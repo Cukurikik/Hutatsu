@@ -52,7 +52,7 @@ class _NoJsProviders implements ProviderManager {
 }
 
 void main() {
-  const mihonChannel = MethodChannel('zangetsu/mihon');
+  const mihonChannel = MethodChannel('hutatsu/mihon');
   const aniChannel = MethodChannel('zangetsu/aniyomi');
 
   Widget harness(Widget child) => MaterialApp(home: child);

@@ -2267,7 +2267,7 @@ final class TvSystemPlayerViewController: AVPlayerViewController, AVPlayerViewCo
             previewImage: UIImage(systemName: "play.rectangle.fill")!
         )
         // URL filled after Dart resolve on accept — placeholder keeps proposal eligible.
-        proposal.url = URL(string: "zangetsu://next/\(nextIdx)")
+        proposal.url = URL(string: "hutatsu://next/\(nextIdx)")
         proposal.automaticAcceptanceInterval = 8
         item.nextContentProposal = proposal
     }

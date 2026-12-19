@@ -16,7 +16,7 @@ import 'package:hutatsu/core/zmode/metadata_provider_prefs.dart';
 import 'package:hutatsu/core/zmode/zmode_prefs.dart';
 import 'package:hutatsu/features/home/home_catalogue_prefs.dart';
 import 'package:hutatsu/features/home/metadata_switch_sheet.dart';
-import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu_source_bridge/stremio.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _manifest = {

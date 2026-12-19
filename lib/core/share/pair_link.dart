@@ -1,9 +1,8 @@
 import '../environment.dart';
-import '../supabase/auth_route.dart';
 
 /// Encodes TV pairing links and parses incoming pair URLs from either the
-/// website (`https://zangetsu.online/pair/…`) or the `hutatsu://pair` /
-/// `zangetsu://pair` deeplink.
+/// Hutatsu website (`https://hutatsu.vercel.app/pair/…`) or the
+/// `hutatsu://pair` deeplink.
 class PairLink {
   const PairLink({
     this.code,
@@ -48,7 +47,7 @@ class PairLink {
     String? authority,
   }) {
     return Uri(
-      scheme: Environment.trackerRedirectScheme,
+      scheme: Environment.openLinkScheme,
       host: Environment.pairLinkHost,
       queryParameters: _query(
         code: code,
@@ -66,7 +65,6 @@ class PairLink {
     String? authority,
   }) => {
     'code': code,
-    if ((authority ?? AuthRoute.active.authority) == 'vps') 'auth': 'vps',
     if (nonce != null && nonce.isNotEmpty) 'nonce': nonce,
     if (trackers) 'trackers': '1',
   };
@@ -85,13 +83,15 @@ class PairLink {
       )
       .toString();
 
-  /// Accepts `hutatsu://pair?…`, `zangetsu://pair?…` and the configured [Environment.sitePairUrl].
+  /// Accepts `hutatsu://pair?…` and the configured [Environment.sitePairUrl].
   static PairLink? parse(Uri uri) {
     if (!_isPairUri(uri)) return null;
     if ((uri.queryParametersAll['auth']?.length ?? 0) > 1) return null;
     final q = uri.queryParameters;
     final authority = q['auth'] ?? 'cloud';
-    if (authority != 'cloud' && authority != 'vps') return null;
+    // Only the cloud authority exists; a link naming the removed
+    // previous-backend authority is refused, never silently mapped.
+    if (authority != 'cloud') return null;
     return PairLink(
       code: q['code'],
       nonce: q['nonce'],
@@ -101,11 +101,7 @@ class PairLink {
   }
 
   static bool _isPairUri(Uri uri) {
-    // Hutatsu rebrand: pair links arrive on either scheme — the new
-    // `hutatsu` scheme (share/open links) or the legacy `zangetsu` scheme
-    // (tracker redirects / pair QRs generated with trackerRedirectScheme).
-    if ((uri.scheme == Environment.trackerRedirectScheme ||
-            uri.scheme == Environment.openLinkScheme) &&
+    if (uri.scheme == Environment.openLinkScheme &&
         uri.host == Environment.pairLinkHost) {
       return true;
     }

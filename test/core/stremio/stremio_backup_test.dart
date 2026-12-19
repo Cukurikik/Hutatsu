@@ -8,7 +8,7 @@ import 'package:hutatsu/core/stremio/stremio_backup.dart';
 import 'package:hutatsu/core/stremio/stremio_backup_cipher.dart';
 import 'package:hutatsu/core/stremio/stremio_manager.dart';
 import 'package:hutatsu/core/stremio/stremio_remote.dart';
-import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu_source_bridge/stremio.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 class Secrets implements StremioSecretStore {

@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu_source_bridge/hutatsu_source_bridge.dart';
 
 import '../cache/index_cache.dart';
 import '../error/exceptions.dart';

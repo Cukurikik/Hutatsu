@@ -532,7 +532,7 @@ void main() {
       await captureContext(tester);
       // hutatsu://open?…
       expectResolvesCue(AppRoutes.detail, DetailRouteArgs(item: _item(EntityId('9'))));
-      // hutatsu://pair?code=…&nonce=… (and https://…/pair/, zangetsu://pair)
+      // hutatsu://pair?code=…&nonce=… (and https://…/pair/)
       expectResolves(
         AppRoutes.pairTv,
         const PairTvRouteArgs(code: 'ABC123', nonce: 'n'),

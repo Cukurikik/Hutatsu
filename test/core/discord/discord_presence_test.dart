@@ -124,12 +124,12 @@ void main() {
       final json = const DiscordActivity(
         name: 'Frieren',
         type: 3,
-        buttons: [(label: 'Open in Zangetsu', url: WebUrl('https://zangetsu.online/open/?s=x'))],
+        buttons: [(label: 'Open in Hutatsu', url: WebUrl('https://hutatsu.vercel.app/open/?s=x'))],
       ).toJson(AppId('app'));
-      expect(json['buttons'], ['Open in Zangetsu']);
+      expect(json['buttons'], ['Open in Hutatsu']);
       expect(
         (json['metadata'] as Map)['button_urls'],
-        ['https://zangetsu.online/open/?s=x'],
+        ['https://hutatsu.vercel.app/open/?s=x'],
       );
     });
 

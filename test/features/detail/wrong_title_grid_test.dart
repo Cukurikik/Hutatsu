@@ -71,7 +71,7 @@ void main() {
     dir = await Directory.systemTemp.createTemp('wrongtitlegrid');
     Hive.init(dir.path);
     await registerPickerDeps(aniyomi: [aniSource(id: EntityNumericId(1), name: 'AllAnime')]);
-    for (final ch in const ['zangetsu/aniyomi', 'zangetsu/mihon']) {
+    for (final ch in const ['zangetsu/aniyomi', 'hutatsu/mihon']) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
             MethodChannel(ch),

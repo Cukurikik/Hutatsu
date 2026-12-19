@@ -29,7 +29,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// which native method went out over the channel, which items came back — not
 /// merely that a call didn't throw.
 
-const _channel = MethodChannel('zangetsu/mihon');
+const _channel = MethodChannel('hutatsu/mihon');
 
 MihonSourceInfo _info({
   EntityNumericId id = const EntityNumericId(7),

@@ -22,6 +22,7 @@ void main() {
   test('rotates through at most three safe image names', () async {
     final artwork = ProfilePickerArtwork(
       box: box,
+      manifestUrl: 'https://example.invalid/profile-picker/manifest.json',
       fetchManifest: () async => {
         'images': [
           'one.webp',
@@ -41,7 +42,7 @@ void main() {
 
     expect(
       first,
-      startsWith('https://avatars.zangetsu.online/profile-picker/'),
+      startsWith('https://example.invalid/profile-picker/'),
     );
     expect(first, endsWith('/profile-picker/one.webp'));
     expect(second, endsWith('/profile-picker/two.jpg'));
@@ -53,6 +54,7 @@ void main() {
   test('keeps the first image cached while the picker rotates', () async {
     final artwork = ProfilePickerArtwork(
       box: box,
+      manifestUrl: 'https://example.invalid/profile-picker/manifest.json',
       fetchManifest: () async => {
         'images': ['one.webp', 'two.webp', 'three.webp'],
       },
@@ -68,6 +70,7 @@ void main() {
     var fetches = 0;
     final artwork = ProfilePickerArtwork(
       box: box,
+      manifestUrl: 'https://example.invalid/profile-picker/manifest.json',
       fetchManifest: () async {
         fetches++;
         return {
@@ -87,10 +90,11 @@ void main() {
   test('starts with the first image on each new picker session', () async {
     await box.put(
       ProfilePickerArtwork.lastUrlKey,
-      'https://pub-a8b67f6edb404cb1b7545e19bc2b5b94.r2.dev/profile-picker/two.webp',
+      'https://example.invalid/profile-picker/two.webp',
     );
     final artwork = ProfilePickerArtwork(
       box: box,
+      manifestUrl: 'https://example.invalid/profile-picker/manifest.json',
       fetchManifest: () async => {
         'images': ['one.webp', 'two.webp', 'three.webp'],
       },
@@ -104,12 +108,13 @@ void main() {
     'retains the last valid backdrop if the manifest is unavailable',
     () async {
       const cachedUrl =
-          'https://pub-a8b67f6edb404cb1b7545e19bc2b5b94.r2.dev/profile-picker/cached.webp';
+          'https://example.invalid/profile-picker/cached.webp';
       var fetches = 0;
       await box.put(ProfilePickerArtwork.lastUrlKey, cachedUrl);
       final artwork = ProfilePickerArtwork(
         box: box,
-        fetchManifest: () async {
+        manifestUrl: 'https://example.invalid/profile-picker/manifest.json',
+      fetchManifest: () async {
           fetches++;
           throw const SocketException('offline');
         },
@@ -128,6 +133,7 @@ void main() {
     );
     final artwork = ProfilePickerArtwork(
       box: box,
+      manifestUrl: 'https://example.invalid/profile-picker/manifest.json',
       fetchManifest: () async => {'images': []},
     );
 

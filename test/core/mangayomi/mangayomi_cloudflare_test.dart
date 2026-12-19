@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/mangayomi/mangayomi_manager.dart';
 import 'package:hutatsu/core/mangayomi/mangayomi_provider.dart';
-import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu_source_bridge/hutatsu_source_bridge.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeManager extends MangayomiManager {
@@ -54,7 +54,7 @@ class _FakeWorker extends MangayomiRuntimeWorker {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('zangetsu/mihon');
+  const channel = MethodChannel('hutatsu/mihon');
 
   final source = MangayomiSource(
     repository: Uri.parse('https://repo.example/index.json'),

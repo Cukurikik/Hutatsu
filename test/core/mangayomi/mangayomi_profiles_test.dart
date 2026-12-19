@@ -5,7 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/mangayomi/mangayomi_manager.dart';
 import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
-import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu_source_bridge/hutatsu_source_bridge.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Mangayomi per profile: a source's code is installed once, each profile owns

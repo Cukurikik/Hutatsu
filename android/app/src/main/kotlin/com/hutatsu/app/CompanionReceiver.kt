@@ -38,7 +38,7 @@ object CompanionReceiver {
     val uuid: UUID = UUID.fromString("c6f0857a-50aa-4b65-9230-888184401761")
     // Discovery and persisted pairing identifiers are protocol compatibility keys.
     /** mDNS / DNS-SD service type advertised for LAN discovery. */
-    const val serviceType = "_zangetsu-remote._tcp."
+    const val serviceType = "_hutatsu-remote._tcp."
     private val main = Handler(Looper.getMainLooper())
     /** Background threads for accept loops and per-connection reads; commands hop to [main]. */
     private val workers = Executors.newCachedThreadPool()
@@ -132,7 +132,7 @@ object CompanionReceiver {
                         val packet = java.net.DatagramPacket(bytes, bytes.size)
                         udp.receive(packet)
                         if (String(packet.data, 0, packet.length, Charsets.UTF_8) != "ZANGETSU_DISCOVER_V1") continue
-                        val reply = JSONObject().put("service", "zangetsu-remote")
+                        val reply = JSONObject().put("service", "hutatsu-remote")
                             .put("name", android.os.Build.MODEL).put("deviceId", deviceId).put("port", port).toString().toByteArray(Charsets.UTF_8)
                         udp.send(java.net.DatagramPacket(reply, reply.size, packet.address, packet.port))
                     } catch (_: Exception) { break }

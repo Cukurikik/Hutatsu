@@ -29,7 +29,7 @@ class SubtitleFontService {
   static const Set<String> bundled = {'Inter', 'Noto Sans'};
 
   static const String _base =
-      'https://raw.githubusercontent.com/Spyou/Zangetsu/main/assets/fonts/';
+      'https://raw.githubusercontent.com/Cukurikik/Hutatsu/main/assets/fonts/';
 
   final Dio _dio = NetworkClientProfile.longFetch.create();
   final Set<String> _registered = {}; // FontLoader-registered this session

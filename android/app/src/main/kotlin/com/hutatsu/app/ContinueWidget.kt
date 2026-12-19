@@ -103,7 +103,7 @@ object ContinueWidget {
                 }
                 return views
             }
-            val uri = Uri.Builder().scheme("zangetsu").authority("resume")
+            val uri = Uri.Builder().scheme("hutatsu").authority("resume")
                 .appendQueryParameter("s", prefs.getString("source", ""))
                 .appendQueryParameter("id", prefs.getString("show", ""))
                 .build()

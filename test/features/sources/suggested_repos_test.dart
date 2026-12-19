@@ -19,7 +19,7 @@ import 'package:hutatsu/features/sources/mihon_repo_tab.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/sources/suggested_repo_section.dart';
 import 'package:hutatsu/features/sources/suggested_repos.dart';
-import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu_source_bridge/hutatsu_source_bridge.dart';
 
 /// Fake Mangayomi bridge service: an in-memory repository list, recording
 /// every add so a test can prove which spelling was registered.
@@ -75,7 +75,7 @@ class _FakeManifestAdapter implements HttpClientAdapter {
 // through each format's manual add-repo path (locked by the dialog tests).
 void main() {
   group('suggested repo data', () {
-    test('exactly 88 entries with per-format counts locked', () {
+    test('exactly 87 entries with per-format counts locked', () {
       // 11 ronde-45 entries + 47 CloudStream (ronde 46: 45 of the 47
       // documented unique URLs; eclipsia and the Vietnamese repo
       // joined in ronde 48 after re-verification proved both index
@@ -84,10 +84,10 @@ void main() {
       // manifest-verified only) + 4 Seanime marketplaces (ronde
       // 51, index-verified only; 5rahim lists no supported
       // extension and Carloss616 answers 404).
-      expect(kSuggestedRepos, hasLength(88)); // +1 IReader (ronde 54), +1 wasu (14 Dec), +3 Shosetsu (ronde 56), +1 Kotatsu (ronde 57), +4 Hayase (ronde 58; NZB index absent), +1 Echo (ronde 59)
+      expect(kSuggestedRepos, hasLength(87)); // -1 legacy provider index (no Hutatsu index yet) // +1 IReader (ronde 54), +1 wasu (14 Dec), +3 Shosetsu (ronde 56), +1 Kotatsu (ronde 57), +4 Hayase (ronde 58; NZB index absent), +1 Echo (ronde 59)
       int count(SuggestedRepoFormat f) =>
           kSuggestedRepos.where((r) => r.format == f).length;
-      expect(count(SuggestedRepoFormat.hutatsu), 1);
+      expect(count(SuggestedRepoFormat.hutatsu), 0);
       expect(count(SuggestedRepoFormat.mangayomi), 4);
       expect(count(SuggestedRepoFormat.aniyomi), 2);
       expect(count(SuggestedRepoFormat.mihon), 3);
@@ -106,7 +106,6 @@ void main() {
 
     test('URLs are the exact canonical allowlist', () {
       expect(kSuggestedRepos.map((r) => r.url).toList(), [
-        'https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json',
         'https://raw.githubusercontent.com/Swakshan/mangayomi-swak-extensions/refs/heads/main/anime_index.json',
         'https://raw.githubusercontent.com/Swakshan/mangayomi-swak-extensions/refs/heads/main/index.json',
         'https://raw.githubusercontent.com/Mallyd11/mangayomi-anime-extensions/main/anime_index.json',
@@ -271,7 +270,7 @@ void main() {
           .where((r) => r.nsfw == SuggestedRepoNsfw.clean)
           .map((r) => r.name)
           .toList();
-      expect(clean, ['Hutatsu JS providers', 'Swakshan (anime)']);
+      expect(clean, ['Swakshan (anime)']);
       final mixed = kSuggestedRepos
           .where((r) => r.nsfw == SuggestedRepoNsfw.mixed)
           .map((r) => r.name)
@@ -797,9 +796,9 @@ void main() {
 
     test('native mirror variant is claimed, not duplicated', () async {
       const variant =
-          'https://cdn.jsdelivr.net/gh/Spyou/zangetsu-providers@main/index.json';
-      const canonical = 'https://raw.githubusercontent.com/Spyou/'
-          'zangetsu-providers/main/index.json';
+          'https://cdn.jsdelivr.net/gh/example/hutatsu-providers@main/index.json';
+      const canonical = 'https://raw.githubusercontent.com/example/'
+          'hutatsu-providers/main/index.json';
       await ProviderReposRegistry.init();
       final adapter = _FakeManifestAdapter();
       final registry = ProviderReposRegistry(

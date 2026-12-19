@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23758
+version: 2.3.7+23759
 
 environment:
   sdk: ^3.11.5
@@ -39,10 +39,10 @@ dependencies:
     sdk: flutter
   cue: ^0.4.0
   liquid_glass_widgets: ^1.15.0
-  zangetsu_source_bridge:
-    git:
-      url: https://github.com/Spyou/Zangetsu-Source-Bridge.git
-      ref: 9e72a71c68f0d0bfb806477d0dd764519f4cae68
+  # Vendored in-repo (packages/hutatsu_source_bridge) so the bridge is
+  # Hutatsu-owned code, not a git dependency on the previous project.
+  hutatsu_source_bridge:
+    path: packages/hutatsu_source_bridge
   flutter_localizations:
     sdk: flutter
   intl: any
@@ -168,7 +168,7 @@ dependencies:
   # retired user-token path (OAuth tokens live in Hive, like trackers).
   web_socket_channel: ^3.0.1
   flutter_secure_storage: ^10.3.1
-  # Capture the OAuth redirect (zangetsu://anilist-auth) back into the app for
+  # Capture the OAuth redirect (hutatsu://anilist-auth) back into the app for
   # AniList account linking.
   app_links: ^6.3.2
   # Render the QR on the TV device-pairing screen (pure Dart).

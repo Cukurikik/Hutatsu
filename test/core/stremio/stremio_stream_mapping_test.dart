@@ -3,7 +3,7 @@ import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/stremio/stremio_link_session.dart';
 import 'package:hutatsu/core/stremio/stremio_ref.dart';
 import 'package:hutatsu/core/stremio/stremio_stream_mapping.dart';
-import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu_source_bridge/stremio.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _ref = StremioRef(

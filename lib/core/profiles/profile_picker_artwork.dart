@@ -7,12 +7,13 @@ class ProfilePickerArtwork {
   ProfilePickerArtwork({
     required Box box,
     required Future<Object?> Function() fetchManifest,
+    String manifestUrl = kProfilePickerArtworkManifestUrl,
   }) : _box = box,
-       _fetchManifest = fetchManifest;
+       _fetchManifest = fetchManifest,
+       _manifestUrl = manifestUrl;
 
   static const lastUrlKey = 'profile_picker_artwork_last_url';
   static const _maxImages = 3;
-  static const _legacyHost = 'pub-a8b67f6edb404cb1b7545e19bc2b5b94.r2.dev';
   static final _fileName = RegExp(
     r'^[a-zA-Z0-9_-]{1,64}\.(?:webp|png|jpe?g)$',
     caseSensitive: false,
@@ -20,6 +21,7 @@ class ProfilePickerArtwork {
 
   final Box _box;
   final Future<Object?> Function() _fetchManifest;
+  final String _manifestUrl;
   List<String>? _manifestImages;
   int _nextIndex = 0;
 
@@ -29,8 +31,7 @@ class ProfilePickerArtwork {
     final uri = Uri.tryParse(raw);
     if (uri == null ||
         uri.scheme != 'https' ||
-        (uri.host != Uri.parse(kProfilePickerArtworkManifestUrl).host &&
-            uri.host != _legacyHost) ||
+        uri.host != Uri.parse(_manifestUrl).host ||
         uri.query.isNotEmpty ||
         uri.pathSegments.length != 2 ||
         uri.pathSegments.first != 'profile-picker' ||
@@ -60,10 +61,12 @@ class ProfilePickerArtwork {
     }
   }
 
-  static List<String> _images(Object? manifest) {
+  List<String> _images(Object? manifest) {
     if (manifest is! Map || manifest['images'] is! List) return const [];
 
-    final base = Uri.parse(kProfilePickerArtworkManifestUrl);
+    // No Hutatsu artwork bucket published yet: honestly no rotation.
+    if (_manifestUrl.isEmpty) return const [];
+    final base = Uri.parse(_manifestUrl);
     final images = <String>[];
     for (final item in manifest['images'] as List) {
       if (item is! String || !_fileName.hasMatch(item)) continue;

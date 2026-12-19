@@ -53,23 +53,23 @@ class Environment {
     defaultValue: 'https://hutatsu-assets.njirlah.workers.dev',
   );
 
-  // The previous backend's VPS PostgREST does not trust the owner
-  // project's tokens (R61). It remains only as the profile PIN
-  // lock endpoint, and only when explicitly configured via
-  // --dart-define=VPS_SYNC_URL=...; synced profile locks stay
-  // honestly unavailable until that RPC moves to the owner
-  // project. Local data is unaffected.
+  // No Hutatsu VPS sync endpoint exists: the previous backend is gone
+  // and its PostgREST never trusted the owner project's tokens (R61).
+  // The profile PIN lock / KLIPY proxy endpoint therefore stays
+  // honestly unavailable unless explicitly configured via
+  // --dart-define=VPS_SYNC_URL=... pointing at a Hutatsu deployment.
+  // Local data is unaffected.
   static const ApiUrl vpsSyncUrl = ApiUrl(String.fromEnvironment(
     'VPS_SYNC_URL',
-    defaultValue: 'https://sync.zangetsu.online',
+    defaultValue: '',
   ));
   static const bool vpsSyncConfigured = bool.hasEnvironment('VPS_SYNC_URL');
 
-  /// Legacy web base (class C): hutatsu.vercel.app does not yet serve
-  /// /open/, /pair/ or /tv-connect/ (404 checked 2026-12-16), so
-  /// share/pair links keep this host until those routes exist there;
-  /// then flip this one constant.
-  static const BaseUrl siteBaseUrl = BaseUrl('https://zangetsu.online');
+  /// Hutatsu web base (Vercel, live). NOTE: /open/, /pair/ and
+  /// /tv-connect/ do not exist there yet (404 checked 2026-12-16), so
+  /// https share/pair links land on the site root 404 until those
+  /// routes ship; the hutatsu:// deep links below work regardless.
+  static const BaseUrl siteBaseUrl = BaseUrl('https://hutatsu.vercel.app');
 
   /// Share links point here. The page opens the app if installed (via the
   /// [openLinkScheme] scheme below), otherwise offers the download. Its domain
@@ -78,17 +78,17 @@ class Environment {
 
   /// TV pairing page on the website. Used when someone opens a shared/https
   /// pair link in a browser; the page can hand off to the app via
-  /// `hutatsu://pair` (share links) — tracker QR deep links still use
-  /// the legacy scheme ([trackerRedirectScheme]) until re-registered.
-  /// App-facing TV QRs encode the deeplink directly.
+  /// `hutatsu://pair`. App-facing TV QRs encode the deeplink directly.
   static const WebUrl sitePairUrl = WebUrl('$siteBaseUrl/pair/');
 
   /// The "open" page redirects to `hutatsu://open?…`; an installed app catches
   /// it (see [OpenLinkService] + the Android manifest intent-filter).
-  /// Share/open links use the `hutatsu` scheme, while tracker OAuth
-  /// redirects keep the legacy scheme ([trackerRedirectScheme]) until
-  /// the redirect URIs are re-registered with AniList/MAL/Simkl/
-  /// MangaBaka. Do not reunite the two schemes before that.
+  /// Share/open links and tracker OAuth redirects all use the
+  /// `hutatsu` scheme ([trackerRedirectScheme] is the same value).
+  /// Tracker providers must have the hutatsu:// redirect URIs
+  /// re-registered (AniList/MAL/Simkl/MangaBaka) for login to return
+  /// to the app; until then tracker login fails honestly at the
+  /// provider instead of calling back into the old app.
   static const String openLinkScheme = 'hutatsu';
   static const HostName openLinkHost = HostName('open');
   static const HostName pairLinkHost = HostName('pair');
@@ -104,10 +104,10 @@ class Environment {
   static const CollectionId backupsCollectionId = CollectionId('backups');
 
   // ── Tracker OAuth ──────────────────────────────────────────────────────────
-  // Legacy call (class C): redirects are registered with
-  // AniList/MAL/Simkl/MangaBaka under this scheme; changing it without
-  // re-registering `hutatsu://` with every provider breaks tracker login.
-  static const String trackerRedirectScheme = 'zangetsu';
+  // Hutatsu scheme. Redirect URIs hutatsu://<host> must be registered
+  // with AniList/MAL/Simkl/MangaBaka; the old scheme is not claimed
+  // anywhere (manifest/plist/parser) any more.
+  static const String trackerRedirectScheme = 'hutatsu';
 
   // AniList — implicit grant (token in URL fragment, 1-year, no secret).
   static const ClientId anilistClientId = ClientId('43052');

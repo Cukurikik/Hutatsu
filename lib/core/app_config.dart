@@ -2,8 +2,8 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// Single source of truth for the product name. Hutatsu is ANDIKA's app;
 /// the Dart package is `hutatsu` and the Android Kotlin package is
 /// `com.hutatsu.app`. A few legacy calls stay by doctrine (class C):
-/// `kAppId`, the tracker redirect scheme, backend URLs, MethodChannel
-/// names, the companion protocol and the source bridge.
+/// `kAppId`, MethodChannel names and the companion protocol. The
+/// tracker scheme, backend URLs and the source bridge are Hutatsu.
 const String kAppName = 'Hutatsu';
 
 /// Running app version shown in Settings/About. Populated from the real build
@@ -29,22 +29,20 @@ const AppId kAppId = AppId('watch_app');
 /// Manifest schema version this app speaks. Repos below this are rejected.
 const int kManifestSchemaVersion = 2;
 
-/// Where "Send report" posts the diagnostic log — the Cloudflare Worker in
-/// `cloudflare/log-intake/` (see its README to deploy). No path, no trailing
-/// slash.
+/// Where "Send report" posts the diagnostic log. No Hutatsu log-intake
+/// Worker is deployed yet, so this stays empty: the report button
+/// falls back to the share sheet and avatar upload/delete report
+/// unavailable honestly instead of posting to the previous backend.
 ///
-/// Empty means "not set up" — the report button falls back to the share sheet
-/// rather than failing, so a fork with no Worker of its own still works.
-///
-/// Only the public URL lives here. The Discord webhook stays on the Worker:
-/// this app is open source and its APK is public, so anything put in the app
-/// can be read straight back out of it.
-const ApiUrl kLogIntakeUrl = ApiUrl('https://zangetsu-logs.log-intake.workers.dev');
+/// Only the public URL would live here. Any webhook secret stays on
+/// the Worker: this app is open source and its APK is public, so
+/// anything put in the app can be read straight back out of it.
+const ApiUrl kLogIntakeUrl = ApiUrl('');
 
-/// Public R2 manifest for the rotating profile-picker backdrops. The manifest
-/// contains up to three image filenames stored beside it in this bucket.
-const WebUrl kProfilePickerArtworkManifestUrl =
-    WebUrl('https://avatars.zangetsu.online/profile-picker/manifest.json');
+/// Public manifest for the rotating profile-picker backdrops. No
+/// Hutatsu artwork bucket is published yet, so this stays empty and
+/// the picker uses its bundled backdrop honestly.
+const WebUrl kProfilePickerArtworkManifestUrl = WebUrl('');
 
 /// Developer announcements feed (a plain JSON file in the public app repo).
 /// The app READS this on launch to show in-app announcements — never writes.

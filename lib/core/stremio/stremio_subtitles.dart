@@ -1,4 +1,4 @@
-import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu_source_bridge/stremio.dart';
 
 import '../models/video_source.dart';
 import 'package:hutatsu/core/collections/dedupe.dart';

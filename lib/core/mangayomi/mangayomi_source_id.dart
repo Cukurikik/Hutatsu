@@ -1,4 +1,4 @@
-import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu_source_bridge/hutatsu_source_bridge.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 MangayomiContentType? mangayomiContentTypeOf(SourceId sourceId) {

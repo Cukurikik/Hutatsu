@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu_source_bridge/hutatsu_source_bridge.dart';
 
 import '../models/episode.dart';
 import '../models/home_section.dart';
@@ -19,7 +19,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 
 const MethodChannel _mangayomiCloudflareChannel = MethodChannel(
-  'zangetsu/mihon',
+  'hutatsu/mihon',
 );
 
 class MangayomiProvider implements BaseProvider, ReadingProvider {

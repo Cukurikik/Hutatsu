@@ -222,17 +222,9 @@ class SuggestedRepo {
 /// carried `tvTypes: [NSFW]` plugins; the catalogue filter hides
 /// those while the general 18+ toggle is off.
 const List<SuggestedRepo> kSuggestedRepos = [
-  // Hutatsu JS providers — sampled index: 10 sources, all `nsfw: false`.
-  // Visible label is Hutatsu; the index URL is still the legacy provider
-  // repo (class C call) until the official Hutatsu extension repo exists.
-  SuggestedRepo(
-    name: 'Hutatsu JS providers',
-    format: SuggestedRepoFormat.hutatsu,
-    kind: SuggestedRepoKind.streaming,
-    url:
-        'https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json',
-    nsfw: SuggestedRepoNsfw.clean,
-  ),
+  // The official Hutatsu JS provider index does not exist yet (the
+  // managed-extension index is its replacement); no suggestion points
+  // at the previous project's provider repo.
   // Mangayomi — Swakshan anime sampled index: 15 entries, all
   // `isNsfw: false`. The manga index makes no clean claim here.
   SuggestedRepo(

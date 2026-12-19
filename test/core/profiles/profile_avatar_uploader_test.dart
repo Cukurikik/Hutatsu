@@ -45,6 +45,7 @@ void main() {
 
       final result = await ProfileAvatarUploader(
         dio,
+        endpoint: 'https://example.invalid',
       ).upload(bytes: png, token: 'token');
 
       expect(result, 'https://cdn.example/avatar.jpg');
@@ -70,6 +71,7 @@ void main() {
 
     final result = await ProfileAvatarUploader(
       dio,
+      endpoint: 'https://example.invalid',
     ).upload(bytes: png, token: 'token');
 
     expect(result, 'https://cdn.example/avatar.jpg');
@@ -84,6 +86,7 @@ void main() {
 
     final result = await ProfileAvatarUploader(
       dio,
+      endpoint: 'https://example.invalid',
     ).upload(bytes: gif, token: 'token');
 
     expect(result, 'https://cdn.example/avatar.gif');
@@ -103,6 +106,7 @@ void main() {
 
     final result = await ProfileAvatarUploader(
       dio,
+      endpoint: 'https://example.invalid',
     ).upload(bytes: gif, token: 'token');
 
     expect(result, 'https://cdn.example/avatar.gif');
@@ -116,6 +120,7 @@ void main() {
 
     await ProfileAvatarUploader(
       dio,
+      endpoint: 'https://example.invalid',
     ).upload(bytes: _animatedGif(repeat: 2), token: 'token');
 
     final uploaded = img.decodeGif(adapter.uploadedBytes)!;
@@ -131,6 +136,7 @@ void main() {
 
     await ProfileAvatarUploader(
       dio,
+      endpoint: 'https://example.invalid',
     ).upload(bytes: gifWithoutLoopMetadata, token: 'token');
 
     final uploaded = img.decodeGif(adapter.uploadedBytes)!;
@@ -157,7 +163,7 @@ void main() {
       );
       final gif = source.finish()!;
 
-      await ProfileAvatarUploader(dio).upload(bytes: gif, token: 'token');
+      await ProfileAvatarUploader(dio, endpoint: 'https://example.invalid').upload(bytes: gif, token: 'token');
 
       final uploaded = img.decodeGif(adapter.uploadedBytes)!;
       expect(uploaded.width, 512);
@@ -175,7 +181,7 @@ void main() {
     final png = img.encodePng(source);
     expect(png.length, lessThanOrEqualTo(ProfileAvatarUploader.maxAvatarBytes));
 
-    await ProfileAvatarUploader(dio).upload(bytes: png, token: 'token');
+    await ProfileAvatarUploader(dio, endpoint: 'https://example.invalid').upload(bytes: png, token: 'token');
 
     final uploaded = img.decodeImage(adapter.uploadedBytes)!;
     expect(uploaded.width, 700);
@@ -193,6 +199,7 @@ void main() {
 
       final result = await ProfileAvatarUploader(
         dio,
+        endpoint: 'https://example.invalid',
       ).uploadCover(bytes: png, token: 'token');
 
       expect(result, 'https://cdn.example/avatar.jpg');
@@ -225,7 +232,7 @@ void main() {
       final png = img.encodePng(source, level: 0);
       expect(png.length, greaterThan(ProfileAvatarUploader.maxAvatarBytes));
 
-      await ProfileAvatarUploader(dio).upload(bytes: png, token: 'token');
+      await ProfileAvatarUploader(dio, endpoint: 'https://example.invalid').upload(bytes: png, token: 'token');
 
       final uploaded = img.decodeImage(adapter.uploadedBytes)!;
       expect(uploaded.width / uploaded.height, closeTo(2, 0.01));
@@ -240,6 +247,7 @@ void main() {
 
     final result = await ProfileAvatarUploader(
       dio,
+      endpoint: 'https://example.invalid',
     ).upload(bytes: gif, token: 'token');
 
     expect(result, 'https://cdn.example/avatar.gif');
@@ -279,6 +287,7 @@ void main() {
 
       final result = await ProfileAvatarUploader(
         dio,
+        endpoint: 'https://example.invalid',
       ).upload(bytes: encoder.finish()!, token: 'token');
 
       expect(result, isNull);
@@ -306,6 +315,7 @@ void main() {
 
     final result = await ProfileAvatarUploader(
       dio,
+      endpoint: 'https://example.invalid',
     ).upload(bytes: png, token: 'token');
 
     expect(result, 'https://cdn.example/avatar.jpg');
@@ -324,6 +334,7 @@ void main() {
 
     final result = await ProfileAvatarUploader(
       dio,
+      endpoint: 'https://example.invalid',
     ).upload(bytes: Uint8List.fromList([1, 2, 3]), token: 'token');
 
     expect(result, isNull);
@@ -336,6 +347,7 @@ void main() {
 
     final deleted = await ProfileAvatarUploader(
       dio,
+      endpoint: 'https://example.invalid',
     ).delete(url: WebUrl('https://cdn.example/avatars/user/photo.jpg'), token: 'token');
 
     expect(deleted, isTrue);
@@ -350,6 +362,7 @@ void main() {
 
     final deleted = await ProfileAvatarUploader(
       dio,
+      endpoint: 'https://example.invalid',
     ).delete(url: WebUrl('klipy:one-piece-zoro'), token: 'token');
 
     expect(deleted, isTrue);
@@ -362,6 +375,7 @@ void main() {
 
     final deleted = await ProfileAvatarUploader(
       dio,
+      endpoint: 'https://example.invalid',
     ).delete(url: WebUrl('https://static.klipy.com/zoro-wave.gif'), token: 'token');
 
     expect(deleted, isTrue);

@@ -1570,7 +1570,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // Mihon channel: same idea for manga — load Mihon manga-extension APKs,
         // register sources, and expose them for browse/search/read. Separate
         // bridge and separate source registry from Aniyomi's; nothing shared.
-        val mihonChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/mihon")
+        val mihonChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/mihon")
         MihonBridge(applicationContext, extensionScope("mihon")).attach(mihonChannel)
 
         // Tsundoku channel (ronde 53): novel DEX extensions, separate

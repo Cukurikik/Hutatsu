@@ -37,7 +37,7 @@ void main() {
             details: 'Episode 2',
             startMs: 100,
             endMs: 200,
-            buttons: [(label: 'Open', url: WebUrl('https://zangetsu.online'))],
+            buttons: [(label: 'Open', url: WebUrl('https://hutatsu.vercel.app'))],
           ),
           status: 'dnd',
         );

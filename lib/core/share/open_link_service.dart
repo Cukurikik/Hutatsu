@@ -33,13 +33,10 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Listens for incoming share links (`hutatsu://open?…`) and pairing links
-/// (`hutatsu://pair?…` or `https://zangetsu.online/pair/?…`) and opens the
-/// matching screen. Tracker OAuth listeners share the same [AppLinks] stream
-/// and ignore anything they don't own.
-///
-/// Hutatsu rebrand: share/open/pair links use the `hutatsu` scheme; the
-/// `zangetsu` scheme is still accepted for legacy links and tracker OAuth
-/// redirects (see `Environment.trackerRedirectScheme`).
+/// (`hutatsu://pair?…` or `https://hutatsu.vercel.app/pair/?…`) and opens
+/// the matching screen. Tracker OAuth listeners share the same [AppLinks]
+/// stream and ignore anything they don't own. Only the `hutatsu` scheme
+/// is claimed; links minted by the previous app do not open Hutatsu.
 class OpenLinkService with WidgetsBindingObserver {
   OpenLinkService() {
     // app_links has no tvOS implementation — listening throws MissingPluginException.
@@ -117,10 +114,7 @@ class OpenLinkService with WidgetsBindingObserver {
   }
 
   void _route(Uri uri) {
-    // Hutatsu rebrand: accept the new `hutatsu-remote` scheme and the legacy
-    // `zangetsu-remote` scheme (older TVs still emit the legacy one).
-    if ((uri.scheme == 'hutatsu-remote' || uri.scheme == 'zangetsu-remote') &&
-        uri.host == 'remote') {
+    if (uri.scheme == 'hutatsu-remote' && uri.host == 'remote') {
       _openRemote(uri);
       return;
     }
@@ -132,8 +126,7 @@ class OpenLinkService with WidgetsBindingObserver {
       return;
     }
     // hutatsu://pair?code=… (TV QR) or HTTPS /pair/?code=… (web share /
-    // landing page). Same payload either way. Legacy zangetsu://pair links
-    // are still parsed by PairLink (tracker scheme).
+    // landing page). Same payload either way.
     final pair = PairLink.parse(uri);
     if (pair != null) {
       if (pair.authority != AuthRoute.active.authority) {

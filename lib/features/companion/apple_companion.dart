@@ -542,7 +542,7 @@ class AppleCompanion {
         if (dg == null) return;
         try {
           final data = jsonDecode(utf8.decode(dg.data));
-          if (data is! Map || data['service'] != 'zangetsu-remote') return;
+          if (data is! Map || data['service'] != 'hutatsu-remote') return;
           final port = data['port'];
           if (port is! int || port < 1 || port > 65535) return;
           final address = '${dg.address.address}:$port';

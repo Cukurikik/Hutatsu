@@ -119,7 +119,7 @@ class _KlipyAvatarUrlService extends KlipyGifService {
   _KlipyAvatarUrlService()
     : super(
         Dio(),
-        baseUrl: BaseUrl('https://sync.zangetsu.online/klipy/v1'),
+        baseUrl: BaseUrl('https://example.invalid/klipy/v1'),
         accessToken: () => 'test-access-token',
       );
 

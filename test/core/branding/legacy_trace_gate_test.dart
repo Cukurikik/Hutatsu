@@ -272,16 +272,7 @@ const _rootAllowlist = <String, List<String>>{
     "android/app/src/main/kotlin/com/spyou/watch_app/aniyomi/",
   ],
   // C: source-bridge dependency (2) + tracker redirect comment (1).
-  "pubspec.yaml": [
-    "zangetsu_source_bridge:",
-    "url: https://github.com/Spyou/Zangetsu-Source-Bridge.git",
-    "# Capture the OAuth redirect (zangetsu://anilist-auth) back into the app for",
-  ],
   // C: source-bridge lock entries (2).
-  "pubspec.lock": [
-    "zangetsu_source_bridge:",
-    "url: \"https://github.com/Spyou/Zangetsu-Source-Bridge.git\"",
-  ],
 };
 
 /// Every root outside lib/**, test/**, root files and .github/**
@@ -306,33 +297,14 @@ const _nonLibBaseline = <String, List<String>>{
   "android/app/src/androidTest/kotlin/com/hutatsu/app/CompanionProtocolTest.kt": [
     "\"zangetsu-pair-v2|phone|pin|\$nonce|\$tvKey|\$phoneKey|\$clientId\",",
   ],
-  "android/app/src/main/AndroidManifest.xml": [
-    "to zangetsu://<host> and captured by app_links.",
-    "Hutatsu rebrand: the tracker hosts STAY on the zangetsu://",
-    "zangetsu:// open/room/pair entries below are legacy fallback",
-    "<data android:scheme=\"zangetsu\" android:host=\"anilist-auth\"/>",
-    "<data android:scheme=\"zangetsu\" android:host=\"mal-auth\"/>",
-    "<data android:scheme=\"zangetsu\" android:host=\"simkl-auth\"/>",
-    "<data android:scheme=\"zangetsu\" android:host=\"mangabaka-auth\"/>",
-    "<!-- Legacy zangetsu:// links (older builds / tracker QRs). -->",
-    "<data android:scheme=\"zangetsu\" android:host=\"open\"/>",
-    "<data android:scheme=\"zangetsu\" android:host=\"room\"/>",
-    "<data android:scheme=\"zangetsu\" android:host=\"pair\"/>",
-    "<data android:scheme=\"zangetsu-remote\" android:host=\"remote\"/>",
-    "Separate <intent-filter> from the zangetsu:// block above on",
-    "mime types, so merging them would also claim zangetsu://*",
-  ],
   "android/app/src/main/kotlin/com/hutatsu/app/CompanionReceiver.kt": [
-    "const val serviceType = \"_zangetsu-remote._tcp.\"",
     "/** UDP port that answers \"ZANGETSU_DISCOVER_V1\" probes when mDNS is blocked. */",
     "if (String(packet.data, 0, packet.length, Charsets.UTF_8) != \"ZANGETSU_DISCOVER_V1\") continue",
-    "val reply = JSONObject().put(\"service\", \"zangetsu-remote\")",
     "\"zangetsu-pair-v\$pairingVersion|\$label|\$mode|\$nonce|\$tvKey|\$clientKey|\$clientId\"",
     "proof(shared, \"zangetsu-token|\$nonce|\$clientId\")",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/ContinueWidget.kt": [
     "MethodChannel(messenger, \"zangetsu/widget\").setMethodCallHandler { call, result ->",
-    "val uri = Uri.Builder().scheme(\"zangetsu\").authority(\"resume\")",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/DiscordPresenceBridge.kt": [
     "private val channel = MethodChannel(messenger, \"zangetsu/discord_presence\")",
@@ -370,7 +342,6 @@ const _nonLibBaseline = <String, List<String>>{
     "MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/cloudstream\")",
     "\"zangetsu_cs\",",
     "val aniyomiChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/aniyomi\")",
-    "val mihonChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/mihon\")",
     "val tsundokuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/tsundoku\")",
     "val ireaderChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/ireader\")",
     "val kotatsuChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, \"zangetsu/kotatsu\")",
@@ -397,7 +368,6 @@ const _nonLibBaseline = <String, List<String>>{
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/RemoteCompanionBridge.kt": [
     "val message = \"ZANGETSU_DISCOVER_V1\".toByteArray(Charsets.UTF_8)",
-    "if (data.optString(\"service\") != \"zangetsu-remote\") continue",
   ],
   "android/app/src/main/kotlin/com/hutatsu/app/TorrentDownloadEngine.kt": [
     "* Channel `com.spyou.watch_app/torrent_download`:",
@@ -439,9 +409,6 @@ const _nonLibBaseline = <String, List<String>>{
   "android/app/src/main/kotlin/com/hutatsu/app/ireader/IReaderBridge.kt": [
     "* IReader novel-DEX bridge (ronde 54), channel `zangetsu/ireader`.",
   ],
-  "android/app/src/main/kotlin/com/hutatsu/app/mihon/MihonBridge.kt": [
-    "* [MethodChannel] named \"zangetsu/mihon\".",
-  ],
   "android/app/src/main/kotlin/com/hutatsu/app/tiles/TileBridge.kt": [
     "* \"zangetsu/tiles\", backed by [BitmapRegionDecoder] (API 10+) rather than the",
   ],
@@ -450,12 +417,8 @@ const _nonLibBaseline = <String, List<String>>{
   ],
   "apple/AppleCompanionServices.swift": [
     "/// Dart talks to it over the `zangetsu/apple_companion` method channel; every",
-    "/// The TV's advertised `_zangetsu-remote._tcp` service, if published.",
     "let channel = FlutterMethodChannel(name: \"zangetsu/apple_companion\", binaryMessenger: messenger)",
     "kSecAttrService as String: \"zangetsu.companion\", kSecAttrAccount as String: \"pairing\"]",
-    "browser?.searchForServices(ofType: \"_zangetsu-remote._tcp.\", inDomain: \"local.\")",
-    "let service = NetService(domain: \"local.\", type: \"_zangetsu-remote._tcp.\", name: \"Hutatsu Apple TV\", port: Int32(port))",
-    "let url = URL(string: raw), url.scheme == \"zangetsu-remote\", url.host == \"remote\" else { return }",
   ],
   "assets/licenses/adaptive_palette.txt": [
     "android/app/src/main/kotlin/com/spyou/watch_app/aniyomi/",
@@ -484,19 +447,11 @@ const _nonLibBaseline = <String, List<String>>{
     "bucket_name = \"zangetsu-db-backups\"",
   ],
   "ios/Runner/AppDelegate.swift": [
-    "name: \"zangetsu/mihon\",",
     "name: \"zangetsu/manga_translation\",",
     "name: \"zangetsu/novel_http\",",
   ],
   "ios/Runner/DiscordPresenceBridge.mm": [
     "_channel = [FlutterMethodChannel methodChannelWithName:@\"zangetsu/discord_presence\"",
-  ],
-  "ios/Runner/Info.plist": [
-    "<array><string>_zangetsu-remote._tcp</string></array>",
-    "<!-- Custom-scheme hand-off from https://zangetsu.online/pair/ (and",
-    "Hutatsu rebrand: hutatsu:// is the new scheme; zangetsu:// stays",
-    "<string>zangetsu</string>",
-    "<string>zangetsu-remote</string>",
   ],
   "ios/Runner/MangaTranslationBridge.swift": [
     "/// iOS OCR implementation for `zangetsu/manga_translation`.",
@@ -709,17 +664,10 @@ const _nonLibBaseline = <String, List<String>>{
     "name: \"com.spyou.watch_app/device\",",
     "name: \"zangetsu/novel_http\",",
   ],
-  "tvos/Runner/Info.plist": [
-    "<array><string>_zangetsu-remote._tcp</string></array>",
-  ],
-  "tvos/Runner/TVAssetResourceLoader.swift": [
-    "private static let schemePrefix = \"zangetsu-\"",
-  ],
   "tvos/Runner/TvSystemPlayerViewController.swift": [
     "// Subtitle timing debug (`[zangetsu-sub-timing]` in Xcode console).",
     "NSLog(\"[zangetsu-sub-timing] %@\", message)",
     "// Also mirror to Flutter terminal (`flutter: [zangetsu-sub-timing] …`).",
-    "proposal.url = URL(string: \"zangetsu://next/\\(nextIdx)\")",
   ],
 };
 
@@ -741,12 +689,6 @@ const _libBaseline = <String, List<List<String>>>{
     [],
     [
       "/// AniList 403s the app-wide Dio User-Agent (`WATCH_APP`) and anonymous calls",
-    ],
-  ],
-  "lib/core/anilist/anilist_service.dart": [
-    [],
-    [
-      "//   zangetsu://anilist-auth#access_token=...&token_type=Bearer&expires_in=NNN",
     ],
   ],
   "lib/core/aniyomi/aniyomi_extension_service.dart": [
@@ -776,11 +718,10 @@ const _libBaseline = <String, List<List<String>>>{
   "lib/core/app_config.dart": [
     [
       "const AppId kAppId = AppId('watch_app');",
-      "const ApiUrl kLogIntakeUrl = ApiUrl('https://zangetsu-logs.log-intake.workers.dev');",
-      "WebUrl('https://avatars.zangetsu.online/profile-picker/manifest.json');",
       "const String kLegacyDownloadsFolder = 'Zangetsu';",
     ],
-    [],
+    [
+    ],
   ],
   "lib/core/app_icon/app_icon_service.dart": [
     [
@@ -791,12 +732,6 @@ const _libBaseline = <String, List<List<String>>>{
   "lib/core/backup/backup_payload.dart": [
     [
       "const _kApp = 'zangetsu';",
-    ],
-    [],
-  ],
-  "lib/core/backup/sources_backup.dart": [
-    [
-      "import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';",
     ],
     [],
   ],
@@ -817,13 +752,11 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/di/injector.dart": [
     [
-      "import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';",
       "const MethodChannel _novelHttp = MethodChannel('zangetsu/novel_http');",
       "const _deviceChannel = MethodChannel('com.spyou.watch_app/device');",
       "forceTvPreview: const bool.fromEnvironment('ZANGETSU_TV_PREVIEW'),",
     ],
     [
-      "// Share deep links (hutatsu://open?… — legacy zangetsu://open also",
       "// Chromecast session controller. Wraps the native zangetsu/cast channel.",
     ],
   ],
@@ -851,14 +784,6 @@ const _libBaseline = <String, List<List<String>>>{
   "lib/core/echo/echo_extension_service.dart": [
     [
       "static const MethodChannel _channel = MethodChannel('zangetsu/echo');",
-    ],
-    [],
-  ],
-  "lib/core/environment.dart": [
-    [
-      "defaultValue: 'https://sync.zangetsu.online',",
-      "static const BaseUrl siteBaseUrl = BaseUrl('https://zangetsu.online');",
-      "static const String trackerRedirectScheme = 'zangetsu';",
     ],
     [],
   ],
@@ -906,61 +831,6 @@ const _libBaseline = <String, List<List<String>>>{
       "/// Detects the legacy Zangetsu app (package `com.spyou.watch_app`) and",
       "/// old Zangetsu install, so installing Hutatsu can never replace or remove",
     ],
-  ],
-  "lib/core/mangayomi/mangayomi_cloudflare.dart": [
-    [
-      "static const MethodChannel _channel = MethodChannel('zangetsu/mihon');",
-    ],
-    [],
-  ],
-  "lib/core/mangayomi/mangayomi_manager.dart": [
-    [
-      "import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';",
-    ],
-    [],
-  ],
-  "lib/core/mangayomi/mangayomi_provider.dart": [
-    [
-      "import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';",
-      "'zangetsu/mihon',",
-    ],
-    [],
-  ],
-  "lib/core/mangayomi/mangayomi_source_id.dart": [
-    [
-      "import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';",
-    ],
-    [],
-  ],
-  "lib/core/mihon/mihon_extension_service.dart": [
-    [
-      "static const MethodChannel _channel = MethodChannel('zangetsu/mihon');",
-    ],
-    [
-      "/// Dart-side wrapper around the `zangetsu/mihon` [MethodChannel].",
-    ],
-  ],
-  "lib/core/mihon/mihon_image_provider.dart": [
-    [
-      "const MethodChannel _kMihonChannel = MethodChannel('zangetsu/mihon');",
-    ],
-    [
-      "// cookie the browse path uses) via the `zangetsu/mihon` channel's `getImage`",
-    ],
-  ],
-  "lib/core/mihon/mihon_provider.dart": [
-    [
-      "const MethodChannel _mihonChannel = MethodChannel('zangetsu/mihon');",
-    ],
-    [
-      "/// All data methods forward to the `zangetsu/mihon` channel. The bridge's",
-    ],
-  ],
-  "lib/core/mode/content_mode.dart": [
-    [
-      "import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';",
-    ],
-    [],
   ],
   "lib/core/network/network_client.dart": [
     [
@@ -1067,9 +937,10 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/core/reading/page_file_cache.dart": [
     [
-      "final channel = mihonId != null ? 'zangetsu/mihon' : 'zangetsu/aniyomi';",
+      "final channel = mihonId != null ? 'hutatsu/mihon' : 'zangetsu/aniyomi';",
     ],
-    [],
+    [
+    ],
   ],
   "lib/core/reading/tiles/tile_decoder.dart": [
     [
@@ -1092,71 +963,9 @@ const _libBaseline = <String, List<List<String>>>{
       "// Zangetsu (JS) source: the same screen the Sources page opens, keyed by the",
     ],
   ],
-  "lib/core/share/open_link_service.dart": [
-    [
-      "if ((uri.scheme == 'hutatsu-remote' || uri.scheme == 'zangetsu-remote') &&",
-    ],
-    [
-      "/// (`hutatsu://pair?…` or `https://zangetsu.online/pair/?…`) and opens the",
-      "/// `zangetsu` scheme is still accepted for legacy links and tracker OAuth",
-      "// `zangetsu-remote` scheme (older TVs still emit the legacy one).",
-      "// landing page). Same payload either way. Legacy zangetsu://pair links",
-    ],
-  ],
-  "lib/core/share/pair_link.dart": [
-    [],
-    [
-      "/// website (`https://zangetsu.online/pair/…`) or the `hutatsu://pair` /",
-      "/// `zangetsu://pair` deeplink.",
-      "/// Accepts `hutatsu://pair?…`, `zangetsu://pair?…` and the configured [Environment.sitePairUrl].",
-      "// `hutatsu` scheme (share/open links) or the legacy `zangetsu` scheme",
-    ],
-  ],
-  "lib/core/share/share_link.dart": [
-    [],
-    [
-      "/// The legacy `zangetsu://open` scheme is still accepted, the same way",
-    ],
-  ],
   "lib/core/storage/storage_info.dart": [
     [
       "static const MethodChannel _channel = MethodChannel('zangetsu/storage');",
-    ],
-    [],
-  ],
-  "lib/core/stremio/stremio_link_session.dart": [
-    [
-      "import 'package:zangetsu_source_bridge/stremio.dart';",
-    ],
-    [],
-  ],
-  "lib/core/stremio/stremio_manager.dart": [
-    [
-      "import 'package:zangetsu_source_bridge/stremio.dart';",
-    ],
-    [],
-  ],
-  "lib/core/stremio/stremio_provider.dart": [
-    [
-      "import 'package:zangetsu_source_bridge/stremio.dart';",
-    ],
-    [],
-  ],
-  "lib/core/stremio/stremio_stream_mapping.dart": [
-    [
-      "import 'package:zangetsu_source_bridge/stremio.dart';",
-    ],
-    [],
-  ],
-  "lib/core/stremio/stremio_subtitles.dart": [
-    [
-      "import 'package:zangetsu_source_bridge/stremio.dart';",
-    ],
-    [],
-  ],
-  "lib/core/supabase/auth_route.dart": [
-    [
-      "? 'https://sb.zangetsu.online'",
     ],
     [],
   ],
@@ -1202,12 +1011,6 @@ const _libBaseline = <String, List<List<String>>>{
     ],
     [],
   ],
-  "lib/core/ui/source_switcher.dart": [
-    [
-      "import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';",
-    ],
-    [],
-  ],
   "lib/core/update/update_service.dart": [
     [],
     [
@@ -1233,7 +1036,6 @@ const _libBaseline = <String, List<List<String>>>{
       "Text(context.l10n.openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt,",
     ],
     [
-      "/// via the pairing QR — `zangetsu://pair?code=…`, or an https `/pair/` link",
     ],
   ],
   "lib/features/auth/tv_pair_screen.dart": [
@@ -1262,7 +1064,6 @@ const _libBaseline = <String, List<List<String>>>{
       "const CompanionChannel() : super('zangetsu/companion');",
       "static const native = MethodChannel('zangetsu/apple_companion');",
       "static const _probe = 'ZANGETSU_DISCOVER_V1';",
-      "if (data is! Map || data['service'] != 'zangetsu-remote') return;",
     ],
     [
       "/// Creates the shared `zangetsu/companion` channel.",
@@ -1271,11 +1072,9 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/companion/companion_settings_screen.dart": [
     [
-      "scheme: 'zangetsu-remote',",
       "'zangetsu/voice_search',",
     ],
     [
-      "/// (zangetsu-remote://remote?v=1&address=..&qr=..), PIN, address,",
     ],
   ],
   "lib/features/companion/companion_wire.dart": [
@@ -1285,24 +1084,10 @@ const _libBaseline = <String, List<List<String>>>{
     ],
     [],
   ],
-  "lib/features/companion/remote_session.dart": [
-    [
-      "uri.scheme != 'zangetsu-remote' ||",
-    ],
-    [
-      "/// Expects `zangetsu-remote://remote?v=1&address=IP:PORT` with a 6-digit",
-    ],
-  ],
   "lib/features/detail/epub_export_sheet.dart": [
     [
       "sl<DownloadPrefs>().locationLabel ?? context.l10n.downloadsZangetsu;",
       "sl<DownloadPrefs>().locationLabel ?? l10n.downloadsZangetsu;",
-    ],
-    [],
-  ],
-  "lib/features/detail/stremio_episode_links_sheet.dart": [
-    [
-      "import 'package:zangetsu_source_bridge/stremio.dart';",
     ],
     [],
   ],
@@ -1319,14 +1104,6 @@ const _libBaseline = <String, List<List<String>>>{
     ],
     [],
   ],
-  "lib/features/home/home_screen.dart": [
-    [
-      "if (uri.scheme != 'zangetsu' || uri.host != 'resume' || !mounted) return;",
-    ],
-    [
-      "// The Continue Watching widget opens zangetsu://resume?s=<source>&id=<show>.",
-    ],
-  ],
   "lib/features/home/phone_voice_search_sheet.dart": [
     [
       "static const _channel = MethodChannel('zangetsu/phone_voice_search');",
@@ -1342,18 +1119,6 @@ const _libBaseline = <String, List<List<String>>>{
   "lib/features/home/search_screen_tv.dart": [
     [
       "static const _voiceChannel = MethodChannel('zangetsu/voice_search');",
-    ],
-    [],
-  ],
-  "lib/features/home/stremio_discover_sheet.dart": [
-    [
-      "import 'package:zangetsu_source_bridge/stremio.dart';",
-    ],
-    [],
-  ],
-  "lib/features/home/voice_search_artwork.dart": [
-    [
-      "'https://avatars.zangetsu.online/voice-search/zoro-hearing-bf88c2298404.gif',",
     ],
     [],
   ],
@@ -1417,12 +1182,6 @@ const _libBaseline = <String, List<List<String>>>{
       "///   `zangetsu/seek_preview` channel. Instant, free, reliable for files.",
       "///   keyframe needed) via the `zangetsu/keyframe_thumbs` channel. Replaces an",
     ],
-  ],
-  "lib/features/player/subtitle_font_service.dart": [
-    [
-      "'https://raw.githubusercontent.com/Spyou/Zangetsu/main/assets/fonts/';",
-    ],
-    [],
   ],
   "lib/features/player/tv_av_native_player.dart": [
     [],
@@ -1495,12 +1254,6 @@ const _libBaseline = <String, List<List<String>>>{
       "/// The metadata provider store is registered by `registerZangetsuMode`,",
     ],
   ],
-  "lib/features/settings/tracker_settings_screen.dart": [
-    [],
-    [
-      "/// the token returns via the `zangetsu://…` deep link captured by the service.",
-    ],
-  ],
   "lib/features/sources/hutatsu_sources_screen_phone.dart": [
     [
       ": context.l10n.zangetsuProviders,",
@@ -1520,12 +1273,6 @@ const _libBaseline = <String, List<List<String>>>{
       "// Everything else is a JS provider from the Zangetsu repo — those ids carry",
     ],
   ],
-  "lib/features/sources/mangayomi_sources_screen.dart": [
-    [
-      "import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';",
-    ],
-    [],
-  ],
   "lib/features/sources/providers_hub_screen.dart": [
     [
       "title: context.l10n.zangetsu,",
@@ -1536,12 +1283,6 @@ const _libBaseline = <String, List<List<String>>>{
   "lib/features/sources/suggested_repo_section.dart": [
     [
       "SuggestedRepoFormat.hutatsu => l10n.zangetsu,",
-    ],
-    [],
-  ],
-  "lib/features/sources/suggested_repos.dart": [
-    [
-      "'https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json',",
     ],
     [],
   ],
@@ -2355,10 +2096,14 @@ void main() {
       expect(parseCommunity(const []), isEmpty);
     });
 
-    test('suggested Hutatsu providers label is Hutatsu', () {
-      final entry = kSuggestedRepos.firstWhere(
-          (r) => r.format == SuggestedRepoFormat.hutatsu);
-      expect(entry.name, 'Hutatsu JS providers');
+    test('no suggested repo points at the previous project', () {
+      // The official Hutatsu JS provider index does not exist yet;
+      // until it does, no hutatsu-format suggestion is offered rather
+      // than pointing at the previous project's provider repo.
+      expect(
+        kSuggestedRepos.where((r) => r.format == SuggestedRepoFormat.hutatsu),
+        isEmpty,
+      );
     });
 
     test('discord rich presence is not configured under the old app', () {
@@ -2539,19 +2284,20 @@ void main() {
   });
 
   group('class C preserved', () {
-    test('tracker scheme and kAppId unchanged', () {
-      expect(Environment.trackerRedirectScheme, 'zangetsu');
+    test('tracker scheme is hutatsu; kAppId unchanged', () {
+      expect(Environment.trackerRedirectScheme, 'hutatsu');
       expect(kAppId, 'watch_app');
       expect(Environment.anilistRedirectUri.toString(),
-          'zangetsu://anilist-auth');
+          'hutatsu://anilist-auth');
     });
 
-    test('siteBaseUrl stays legacy until web routes exist (documented C)', () {
-      // hutatsu.vercel.app returned 404 for /open/ /pair/ /tv-connect/
-      // on 2026-12-16; flipping would break share/pair links.
-      expect(Environment.siteBaseUrl, 'https://zangetsu.online');
-      expect(Environment.siteOpenUrl, 'https://zangetsu.online/open/');
-      expect(Environment.sitePairUrl, 'https://zangetsu.online/pair/');
+    test('siteBaseUrl is the Hutatsu site', () {
+      // /open/ /pair/ /tv-connect/ do not exist on hutatsu.vercel.app
+      // yet (404 checked 2026-12-16); https links land on the site
+      // until those routes ship, hutatsu:// deep links work now.
+      expect(Environment.siteBaseUrl, 'https://hutatsu.vercel.app');
+      expect(Environment.siteOpenUrl, 'https://hutatsu.vercel.app/open/');
+      expect(Environment.sitePairUrl, 'https://hutatsu.vercel.app/pair/');
     });
 
     test('legacy uninstall target unchanged, Hutatsu never targeted', () {
@@ -2560,10 +2306,11 @@ void main() {
       expect(s, isNot(contains("legacyPackage = 'com.hutatsu")));
     });
 
-    test('source bridge dependency retained', () {
+    test('source bridge is vendored Hutatsu code', () {
       final s = _read('pubspec.yaml');
-      expect(s, contains('zangetsu_source_bridge'));
-      expect(s, contains('Spyou/Zangetsu-Source-Bridge'));
+      expect(s, contains('hutatsu_source_bridge:'));
+      expect(s, contains('path: packages/hutatsu_source_bridge'));
+      expect(s, isNot(contains('source_bridge.git')));
     });
   });
 
@@ -2616,18 +2363,18 @@ void main() {
     // edit. A sweep that lowers a root must
     // lower its number in the same change. Known generated roots are
     // skipped (see _generatedRoots); this gate file is excluded.
-    test('legacy pattern lines per root do not move (ratchet 1035)', () {
+    test('legacy pattern lines per root do not move (ratchet 860)', () {
       const expected = <String, int>{
-        '(root)': 23,
-        'lib': 480,
-        'test': 267,
-        'android/app/src/main': 96,
+        '(root)': 18,
+        'lib': 427,
+        'test': 187,
+        'android/app/src/main': 76,
         'android (outside main)': 3,
-        'apple': 7,
+        'apple': 3,
         'server': 114,
         'cloudflare': 11,
-        'ios': 14,
-        'tvos': 9,
+        'ios': 8,
+        'tvos': 6,
         'supabase': 5,
         'assets': 1,
         'extractors': 0,
@@ -2676,10 +2423,10 @@ void main() {
           contains('hutatsu://room/'));
     });
 
-    test('mDNS service name is Hutatsu, type stays legacy protocol', () {
+    test('mDNS service name and type are Hutatsu', () {
       final s = _read('apple/AppleCompanionServices.swift');
       expect(s, contains('"Hutatsu Apple TV"'));
-      expect(s, contains('_zangetsu-remote._tcp'));
+      expect(s, contains('_hutatsu-remote._tcp'));
     });
 
     test('server headers and webhook username are Hutatsu', () {

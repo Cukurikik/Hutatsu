@@ -19,9 +19,9 @@ class AuthRoute {
   final int generation;
   final String anonKey;
 
-  WebUrl get url => WebUrl(authority == 'vps'
-      ? 'https://sb.zangetsu.online'
-      : Environment.supabaseUrl);
+  // The previous backend's VPS authority is gone; cloud (the owner's
+  // Supabase project) is the only login authority.
+  WebUrl get url => WebUrl(Environment.supabaseUrl);
 
   static const cloud = AuthRoute(
     authority: 'cloud',
@@ -47,7 +47,7 @@ class AuthRoute {
         data['generation'] is! int ||
         (data['generation'] as int) < 1 ||
         (data['generation'] as int) > 0x1fffffffffffff ||
-        !['cloud', 'vps'].contains(data['authority']) ||
+        data['authority'] != 'cloud' ||
         data['anonKey'] is! String ||
         !_publicKey(data['anonKey'] as String)) {
       throw const FormatException('Invalid connection settings');

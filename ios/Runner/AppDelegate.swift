@@ -45,7 +45,7 @@ import UIKit
 
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MangayomiCloudflareBridge") {
       let channel = FlutterMethodChannel(
-        name: "zangetsu/mihon",
+        name: "hutatsu/mihon",
         binaryMessenger: registrar.messenger()
       )
       let bridge = MangayomiCloudflareBridge()
