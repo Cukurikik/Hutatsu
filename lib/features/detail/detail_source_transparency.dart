@@ -60,6 +60,7 @@ import '../../core/tv/tv_focusable.dart';
 import '../../core/zmode/playback_resolver.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../l10n/l10n.dart';
+import '../sources/source_health_dashboard_screen.dart';
 import 'detail_source_label.dart';
 import '../../core/playback/source_transparency.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -1266,6 +1267,19 @@ class _DetailSourceTransparencyState
           ),
           const SizedBox(height: 12),
           checkButton,
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const SourceHealthDashboardScreen(),
+                ),
+              ),
+              icon: const Icon(Icons.monitor_heart_outlined, size: 18),
+              label: const Text('Source health dashboard'),
+            ),
+          ),
           if (retryAt != null) ...[
             const SizedBox(height: 8),
             Text(

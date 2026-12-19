@@ -34,6 +34,7 @@ class SourceHealthRecord {
     required this.reason,
     required this.checkedAtMs,
     this.responseMs,
+    this.lastSuccessAtMs,
   });
 
   final SourceHealth status;
@@ -47,13 +48,25 @@ class SourceHealthRecord {
   /// Last measured response time (ms) when the source responded; null otherwise.
   final int? responseMs;
 
+  /// Epoch-ms of the last outcome where the source actually
+  /// responded (ok / empty / slow), preserved across later
+  /// failures so the health dashboard can say when it last
+  /// worked. Null when it never has, or the record predates
+  /// the field — unknown, never invented.
+  final int? lastSuccessAtMs;
+
   DateTime get checkedAt => DateTime.fromMillisecondsSinceEpoch(checkedAtMs);
+
+  DateTime? get lastSuccessAt => lastSuccessAtMs == null
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(lastSuccessAtMs!);
 
   Map<String, dynamic> toMap() => {
     'status': status.name,
     'reason': reason,
     'checkedAtMs': checkedAtMs,
     if (responseMs != null) 'responseMs': responseMs,
+    if (lastSuccessAtMs != null) 'lastSuccessAtMs': lastSuccessAtMs,
   };
 
   static SourceHealthRecord? fromMap(dynamic raw) {
@@ -70,6 +83,7 @@ class SourceHealthRecord {
       reason: (m['reason'] ?? status.name).toString(),
       checkedAtMs: checkedAtMs,
       responseMs: (m['responseMs'] as num?)?.toInt(),
+      lastSuccessAtMs: (m['lastSuccessAtMs'] as num?)?.toInt(),
     );
   }
 }
@@ -151,13 +165,25 @@ class SourceHealthStore extends ChangeNotifier {
       SourceOutcome.error => (SourceHealth.dead, 'error'),
       _ => (SourceHealth.ok, 'ok'),
     };
+    final nowMs = _clock.now().millisecondsSinceEpoch;
+    // Only a real response stamps last-success: timeout/blocked
+    // mean it did not answer usefully, error means it failed.
+    // A failure preserves the previous stamp instead of erasing
+    // when the source last worked.
+    final responded = switch (outcome) {
+      SourceOutcome.ok || SourceOutcome.empty || SourceOutcome.slow => true,
+      _ => false,
+    };
     await box.put(
       id,
       SourceHealthRecord(
         status: status,
         reason: reason,
-        checkedAtMs: _clock.now().millisecondsSinceEpoch,
+        checkedAtMs: nowMs,
         responseMs: responseMs,
+        lastSuccessAtMs: responded
+            ? nowMs
+            : recordOf(id)?.lastSuccessAtMs,
       ).toMap(),
     );
     notifyListeners();
