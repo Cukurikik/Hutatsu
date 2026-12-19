@@ -22,6 +22,16 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Fondasi gerbang penerapan migrasi server produksi: rencana
+  migrasi hanya boleh jalan dengan persetujuan pemilik yang terikat
+  sidik jari rencana persis, backup segar yang restore-nya sudah
+  diuji, dan dry-run lulus untuk rencana yang sama; versi ganda,
+  urutan versi salah, dan checksum yang berubah dari yang sudah
+  terpasang memblokir, migrasi destruktif butuh pengakuan eksplisit,
+  dan verifikasi sesudah penerapan memutuskan selesai, rollback,
+  atau perbaikan maju saja. Belum ada migrasi produksi yang
+  diterapkan; penerapan tetap menunggu perintah pemilik.
+
 - Fondasi antrean pekerjaan server (pgmq di Postgres/Supabase):
   kontrak jenis pekerjaan tertutup, amplop berplafon ukuran dengan
   kunci idempotensi berbentuk token buram (data pribadi tidak bisa
