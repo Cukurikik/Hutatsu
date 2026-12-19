@@ -31,6 +31,7 @@ import 'cf_solve_needed.dart';
 import 'crypto_ops.dart';
 import 'js_bootstrap.dart';
 import 'js_call_scheduler.dart';
+import 'js_channel_payload.dart';
 import 'js_engine.dart';
 import 'reading_provider.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
@@ -132,7 +133,7 @@ class _JsHost {
   /// Cloudflare solver, the Hive clearance store and [CfSolveNeeded]; console
   /// needs the app log. A port hop costs microseconds against an HTTP request,
   /// and this way none of that has to learn about isolates.
-  void _onChannel(String channel, dynamic payload) {
+  void _onChannel(String channel, Object? payload) {
     switch (channel) {
       case 'fetch':
         _onFetch(payload);
@@ -651,7 +652,7 @@ class _JsHost {
   /// Services one outbox request from the provider runtime
   /// (physical tvOS polling). Unchanged routing: this runtime is
   /// the provider host.
-  Future<void> _serviceProviderRequest(String channel, dynamic payload) async {
+  Future<void> _serviceProviderRequest(String channel, Object? payload) async {
     if (channel == 'fetch') {
       await _onFetch(payload);
     } else if (channel == 'crypto') {
@@ -670,7 +671,7 @@ class _JsHost {
   Future<void> _serviceNuvioRequest(
     JsEngine engine,
     String channel,
-    dynamic payload,
+    Object? payload,
   ) async {
     switch (channel) {
       case 'fetch':
@@ -691,7 +692,7 @@ class _JsHost {
     CallId callId,
     String method,
     Duration timeout, {
-    required Future<void> Function(String channel, dynamic payload) service,
+    required Future<void> Function(String channel, Object? payload) service,
     required bool pumpJobs,
     required bool awaitService,
   }) async {
@@ -739,26 +740,28 @@ class _JsHost {
     throw JsRuntimeException('$method timed out after ${timeout.inSeconds}s');
   }
 
-  Map<String, dynamic> _coerceMap(dynamic raw) {
-    if (raw is String) return jsonDecode(raw) as Map<String, dynamic>;
-    if (raw is Map) return Map<String, dynamic>.from(raw);
-    throw FormatException(
-      'Unexpected message payload type: ${raw.runtimeType}',
-    );
+  /// Fail-closed typed decode of one JS channel payload (Q9):
+  /// malformed or non-JSON-shaped data throws here, at the
+  /// boundary, instead of as a bare cast error inside a handler.
+  JsonMap _coerceMap(Object? raw) {
+    final payload = decodeJsChannelPayload(raw);
+    if (payload == null) {
+      throw const FormatException('Malformed JS channel payload');
+    }
+    return payload;
   }
 
   /// A fetch out of the Nuvio runtime. Unlike [_onFetch] there is
   /// no routing decision to make and no `__src` to trust: the
   /// strict path is the only path.
-  Future<void> _onNuvioFetchRequest(JsEngine engine, dynamic raw) async {
+  Future<void> _onNuvioFetchRequest(JsEngine engine, Object? raw) async {
     EntityId? id;
     try {
       final payload = _coerceMap(raw);
-      id = EntityId(payload['id'] as String);
-      final url = payload['url'] as String;
-      final method = (payload['method'] as String?) ?? 'GET';
-      final headers =
-          (payload['headers'] as Map?)?.cast<String, dynamic>() ?? {};
+      id = EntityId((jsString(payload, 'id') ?? (throw FormatException('JS payload missing string field: id'))));
+      final url = (jsString(payload, 'url') ?? (throw FormatException('JS payload missing string field: url')));
+      final method = jsString(payload, 'method') ?? 'GET';
+      final headers = jsMap(payload, 'headers') ?? const {};
       final hdr = headers.map((k, v) => MapEntry(k, v.toString()));
       await _nuvioFetch(
         engine,
@@ -767,8 +770,8 @@ class _JsHost {
         method,
         hdr,
         payload['body'],
-        payload['followRedirects'] != false,
-        (payload['timeoutMs'] as num?)?.toInt() ?? 0,
+        jsBool(payload, 'followRedirects') != false,
+        jsNum(payload, 'timeoutMs')?.toInt() ?? 0,
       );
     } catch (e) {
       // No log line here: fetch failures are already logged
@@ -782,27 +785,27 @@ class _JsHost {
     }
   }
 
-  Future<void> _onFetch(dynamic raw) async {
+  Future<void> _onFetch(Object? raw) async {
     EntityId? id;
     try {
       final payload = _coerceMap(raw);
-      id = EntityId(payload['id'] as String);
-      final url = payload['url'] as String;
+      id = EntityId((jsString(payload, 'id') ?? (throw FormatException('JS payload missing string field: id'))));
+      final url = (jsString(payload, 'url') ?? (throw FormatException('JS payload missing string field: url')));
       // The JS bootstrap tags every fetch with its caller's __src: a real
       // provider's sourceId, or 'ex:<extractorId>' for an extractor call —
       // the latter names no installed source, so it's not a useful key here.
       // (The __src-derived source id and the request host were only consumed
       // by the OWNER-DISABLED Cloudflare handling below, so they are not
       // read here while that handling stays off.)
-      final method = (payload['method'] as String?) ?? 'GET';
-      final headers =
-          (payload['headers'] as Map?)?.cast<String, dynamic>() ?? {};
+      final method = jsString(payload, 'method') ?? 'GET';
+      final headers = jsMap(payload, 'headers') ?? const {};
       final body = payload['body'];
-      final tMs = (payload['timeoutMs'] as num?)?.toInt() ?? 0;
-      final follow = payload['followRedirects'] != false;
-      final wantCf = payload['browser'] == true || payload['cf'] == true;
+      final tMs = jsNum(payload, 'timeoutMs')?.toInt() ?? 0;
+      final follow = jsBool(payload, 'followRedirects') != false;
+      final wantCf =
+          jsBool(payload, 'browser') == true || jsBool(payload, 'cf') == true;
       final hdr = headers.map((k, v) => MapEntry(k, v.toString()));
-      final src = (payload['__src'] ?? '').toString();
+      final src = jsString(payload, '__src') ?? '';
       if (src.startsWith('nuvio:') ||
           src.startsWith('seanime:') ||
           src.startsWith('shos:')) {
@@ -1213,21 +1216,21 @@ class _JsHost {
   // `dart analyze` flagged them unused. Restore them from git history to
   // re-enable that handling (see the OWNER-DISABLED note in _onFetch).
 
-  void _onCrypto(dynamic raw, {JsEngine? engine}) {
+  void _onCrypto(Object? raw, {JsEngine? engine}) {
     final target = engine ?? _engine;
     EntityId? id;
     try {
       final payload = _coerceMap(raw);
-      id = EntityId(payload['id'] as String);
-      final op = payload['op'] as String;
+      id = EntityId((jsString(payload, 'id') ?? (throw FormatException('JS payload missing string field: id'))));
+      final op = (jsString(payload, 'op') ?? (throw FormatException('JS payload missing string field: op')));
       String result;
       if (op == 'sha256') {
-        result = sha256Hex(payload['message'] as String);
+        result = sha256Hex((jsString(payload, 'message') ?? (throw FormatException('JS payload missing string field: message'))));
       } else if (op == 'aesCtrDecrypt') {
-        final data = base64Decode(payload['dataB64'] as String);
+        final data = base64Decode((jsString(payload, 'dataB64') ?? (throw FormatException('JS payload missing string field: dataB64'))));
         result = aesCtrDecryptToString(
-          keyHex: payload['keyHex'] as String,
-          counterHex: payload['counterHex'] as String,
+          keyHex: (jsString(payload, 'keyHex') ?? (throw FormatException('JS payload missing string field: keyHex'))),
+          counterHex: (jsString(payload, 'counterHex') ?? (throw FormatException('JS payload missing string field: counterHex'))),
           data: Uint8List.fromList(data),
         );
       } else {
@@ -1245,22 +1248,22 @@ class _JsHost {
     }
   }
 
-  void _onTimer(dynamic raw, {JsEngine? engine}) {
+  void _onTimer(Object? raw, {JsEngine? engine}) {
     final target = engine ?? _engine;
     try {
       final payload = _coerceMap(raw);
-      final id = payload['id'] as String;
-      final ms = (payload['ms'] as num?)?.toInt() ?? 0;
+      final id = (jsString(payload, 'id') ?? (throw FormatException('JS payload missing string field: id')));
+      final ms = jsNum(payload, 'ms')?.toInt() ?? 0;
       Future<void>.delayed(Duration(milliseconds: ms < 0 ? 0 : ms), () {
         target.post('__fireTimer(${jsonEncode(id)});');
       });
     } catch (_) {}
   }
 
-  void _onConsole(dynamic raw) {
+  void _onConsole(Object? raw) {
     try {
       final map = _coerceMap(raw);
-      final src = (map['__src'] ?? '?').toString();
+      final src = jsString(map, '__src') ?? '?';
       // Scrapers run in their own runtime where console is dropped
       // before it can reach here; a provider-runtime payload
       // claiming a nuvio src is dropped too, never logged.
@@ -1269,8 +1272,8 @@ class _JsHost {
           src.startsWith('shos:')) {
         return;
       }
-      final level = (map['level'] ?? 'log').toString();
-      final message = (map['message'] ?? '').toString();
+      final level = jsString(map, 'level') ?? 'log';
+      final message = jsString(map, 'message') ?? '';
       ErrorReporting.debug('[$src/js $level] $message');
     } catch (_) {}
   }
