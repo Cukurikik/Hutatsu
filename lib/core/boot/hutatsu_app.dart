@@ -501,7 +501,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
     return LiquidGlassWidgets.wrap(
       child: MaterialApp(
         title: kAppName,
-        theme: buildAppTheme(),
+        theme: buildAppTheme(locale: LocaleController.locale),
         debugShowCheckedModeBanner: false,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
