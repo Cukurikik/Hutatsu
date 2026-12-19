@@ -3604,5 +3604,6 @@
 	"meteredDownloadAnyway": "Tetap unduh",
 	"meteredWaitWifi": "Tunggu Wi-Fi",
 	"offlineReadySummary": "{ready} siap offline · {attention} perlu perhatian",
-	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}}
+	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}},
+	"modePresetTitle": "Mode preset"
 }

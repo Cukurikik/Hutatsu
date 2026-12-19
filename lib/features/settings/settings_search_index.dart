@@ -67,6 +67,11 @@ class SettingsLeaf {
 
 /// Every setting reachable one level below the category rows.
 final settingsLeaves = <SettingsLeaf>[
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
+    (l) => l.modePresetTitle,
+    keywords: 'preset mode sinema cinema hemat saver anak kids tv',
+  ),
   // Playback → PlaybackSettingsScreen
   SettingsLeaf(
     EntityId(LeafParent.playback),

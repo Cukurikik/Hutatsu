@@ -7821,4 +7821,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String offlineReadySummary(int ready, int attention) {
     return '$ready ready offline · $attention need attention';
   }
+
+  @override
+  String get modePresetTitle => 'Mode preset';
 }

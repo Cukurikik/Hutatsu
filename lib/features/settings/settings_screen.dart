@@ -80,6 +80,7 @@ import '../../core/tv/tv_focusable.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'settings_entries.dart';
+import 'mode_preset_header.dart';
 
 part 'settings_playback.dart';
 part 'settings_storage.dart';
@@ -1034,6 +1035,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             );
           }
           if (!_isTv) children.add(_searchField(query));
+          if (query.isEmpty) children.add(const ModePresetHeader());
           if (query.isEmpty) {
             // Browse view: identity rows followed by the settings categories.
             children

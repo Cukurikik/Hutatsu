@@ -7989,4 +7989,7 @@ class AppLocalizationsId extends AppLocalizations {
   String offlineReadySummary(int ready, int attention) {
     return '$ready siap offline · $attention perlu perhatian';
   }
+
+  @override
+  String get modePresetTitle => 'Mode preset';
 }

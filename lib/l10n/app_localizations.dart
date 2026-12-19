@@ -13718,6 +13718,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{ready} ready offline · {attention} need attention'**
   String offlineReadySummary(int ready, int attention);
+
+  /// No description provided for @modePresetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode preset'**
+  String get modePresetTitle;
 }
 
 class _AppLocalizationsDelegate
