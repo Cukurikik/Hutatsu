@@ -405,7 +405,11 @@ void main() {
     });
 
     test('hard entry age ceiling defeats max-stale touch extension', () async {
-      var now = DateTime.utc(2026, 12, 19, 3);
+      // Jam injeksi mulai dari waktu nyata: responseDate entri
+      // dicap paket dengan jam dinding, jadi tanggal tetap di
+      // masa lalu membuat entri tampak dari masa depan (>1 jam)
+      // dan ditolak guard begitu waktu nyata melewatinya.
+      var now = DateTime.now().toUtc();
       final adapter = _FakeAdapter([
         _ok('{"v":1}', cacheControl: 'public, max-age=604800'),
         _ok('{"v":2}', cacheControl: 'public, max-age=604800'),
