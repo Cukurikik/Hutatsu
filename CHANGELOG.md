@@ -22,6 +22,14 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Sesi panjang (menonton/membaca/Echo berjam-jam) kini dipantau
+  pertumbuhan memorinya secara lokal di perangkat: sampel berkala
+  yang sangat terbatas ukurannya menilai apakah memori tumbuh
+  terus-menerus seperti kebocoran atau tetap stabil, dan ringkasan
+  angkanya ikut log diagnostik yang dibagikan pengguna sendiri
+  saat melapor. Tidak ada judul, tautan, atau data akun yang
+  dicatat, dan tidak ada yang dikirim ke server.
+
 - Kanal dukungan dalam aplikasi (Pengaturan > Tentang > Dukungan):
   pilih kategori, tulis catatan, pratinjau konteks versi/perangkat
   yang akan dikirim, dan beri persetujuan eksplisit sebelum log
