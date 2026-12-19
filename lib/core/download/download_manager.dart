@@ -170,7 +170,16 @@ class DownloadManager extends ChangeNotifier {
   // Remaining fallback mirrors per record (CloudStream-style try-next): when a
   // download fails or saves a web page, we advance to the next candidate.
   final Map<String, List<VideoSource>> _candidates = {};
-  StreamSubscription<TaskUpdate>? _sub;
+  // Every stream subscription setup() opens, so dispose() can
+  // cancel ALL of them (S6 ronde 21: only the FileDownloader
+  // updates sub was cancelled; the background-service,
+  // enqueue-error and torrent listeners leaked and could
+  // notifyListeners() after dispose).
+  final List<StreamSubscription<dynamic>> _subs = [];
+  bool _setupDone = false;
+  bool _disposed = false;
+
+  void _track<T>(StreamSubscription<T> sub) => _subs.add(sub);
 
   /// Pause kind per record for THIS session (fix3 HIGH2):
   /// the durable copy is the journal job's `pauseKind`
@@ -181,8 +190,14 @@ class DownloadManager extends ChangeNotifier {
   /// rules; see hls_download_journal.dart.
   final Map<String, String> _pauseKinds = {};
 
-  /// Wire notifications + the update streams. Call once at app start.
+  /// Wire notifications + the update streams. Call once at app start;
+  /// a second call is a no-op (it used to throw on the
+  /// single-subscription updates stream, after double-listening
+  /// the torrent/service streams), and setup after dispose is
+  /// ignored.
   void setup() {
+    if (_setupDone || _disposed) return;
+    _setupDone = true;
     for (final raw in _box.values) {
       final r = DownloadRecord.fromMap(raw);
       _records[r.id] = r;
@@ -202,13 +217,13 @@ class DownloadManager extends ChangeNotifier {
       error: const TaskNotification('Download failed', 'Hutatsu'),
       progressBar: true,
     );
-    _sub = dl.updates.listen(_onUpdate);
+    _track(dl.updates.listen(_onUpdate));
     // Route MP4 downloads through the concurrency-limited queue.
     _mp4Queue.maxConcurrent = _downloadPrefs.parallelDownloads;
     dl.addTaskQueue(_mp4Queue);
     // A task the queue couldn't enqueue at all (rare) → same fallback as a
     // failed start: try the next mirror, else mark failed.
-    _mp4Queue.enqueueErrors.listen((task) async {
+    _track(_mp4Queue.enqueueErrors.listen((task) async {
       final rec = _records[task.taskId];
       if (rec == null ||
           rec.status == DownloadStatus.canceled ||
@@ -225,8 +240,8 @@ class DownloadManager extends ChangeNotifier {
           error: () => "Couldn't start download",
         ),
       );
-      notifyListeners();
-    });
+      if (!_disposed) notifyListeners();
+    }));
     _listenBackgroundService();
     _listenTorrentDownloads();
     unawaited(_publishPreviouslyDownloadedSubtitles());
@@ -347,7 +362,7 @@ class DownloadManager extends ChangeNotifier {
     if (isAppleTv) return;
     try {
       final svc = DownloadService.instance;
-      svc.on('progress').listen((d) {
+      _track(svc.on('progress').listen((d) {
         final id = d?['id'] as String?;
         if (id == null) return;
         final rec = _records[id];
@@ -368,8 +383,8 @@ class DownloadManager extends ChangeNotifier {
           ),
         );
         notifyListeners();
-      });
-      svc.on('done').listen((d) async {
+      }));
+      _track(svc.on('done').listen((d) async {
         final id = d?['id'] as String?;
         if (id == null) return;
         final rec = _records[id];
@@ -394,9 +409,9 @@ class DownloadManager extends ChangeNotifier {
           if (finalized != null) path = finalized;
         }
         await _markDone(rec, path);
-        notifyListeners();
-      });
-      svc.on('paused').listen((d) {
+        if (!_disposed) notifyListeners();
+      }));
+      _track(svc.on('paused').listen((d) {
         final id = d?['id'] as String?;
         if (id == null) return;
         final rec = _records[id];
@@ -407,8 +422,8 @@ class DownloadManager extends ChangeNotifier {
         }
         _put(rec.copyWith(status: DownloadStatus.paused, isHls: true));
         notifyListeners();
-      });
-      svc.on('failed').listen((d) async {
+      }));
+      _track(svc.on('failed').listen((d) async {
         final id = d?['id'] as String?;
         if (id == null) return;
         final rec = _records[id];
@@ -423,8 +438,8 @@ class DownloadManager extends ChangeNotifier {
           '[${rec.quality}]: $err');
         if (await _tryNext(rec)) return; // fell back to another mirror
         _put(rec.copyWith(status: DownloadStatus.failed, error: () => err));
-        notifyListeners();
-      });
+        if (!_disposed) notifyListeners();
+      }));
     } catch (_) {
       // Plugin absent — HLS background path unavailable on this platform.
     }
@@ -435,12 +450,13 @@ class DownloadManager extends ChangeNotifier {
   void _listenTorrentDownloads() {
     // Android-only Method/EventChannel — tvOS has no torrent engine.
     if (isAppleTv) return;
-    _torrentSvc.events().listen(applyTorrentProgress);
+    _track(_torrentSvc.events().listen(applyTorrentProgress));
   }
 
   /// Apply one native torrent progress event to its record.
   @visibleForTesting
   Future<void> applyTorrentProgress(TorrentDownloadProgress p) async {
+      if (_disposed) return;
       final rec = _records[p.id];
       if (rec == null || rec.status == DownloadStatus.canceled) return;
       torrentProgress[p.id] = p;
@@ -477,7 +493,7 @@ class DownloadManager extends ChangeNotifier {
             ),
           );
       }
-      notifyListeners();
+      if (!_disposed) notifyListeners();
   }
 
   /// Apply completion markers the background service wrote while the UI was
@@ -717,9 +733,18 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
+  /// Cancel every subscription setup() opened. Idempotent: a
+  /// second call is a no-op instead of tripping ChangeNotifier's
+  /// double-dispose assert. In-flight async callbacks check
+  /// [_disposed] before notifyListeners().
   @override
   void dispose() {
-    _sub?.cancel();
+    if (_disposed) return;
+    _disposed = true;
+    for (final sub in _subs) {
+      unawaited(sub.cancel());
+    }
+    _subs.clear();
     super.dispose();
   }
 
@@ -2362,7 +2387,29 @@ class DownloadManager extends ChangeNotifier {
 
   // ── Update stream ──────────────────────────────────────────────────────────
 
+  /// Test seam for the stream listener below (the native
+  /// FileDownloader.updates stream cannot be driven in tests).
+  @visibleForTesting
+  Future<void> onUpdateForTest(TaskUpdate update) => _onUpdate(update);
+
+  /// Stream listener: contained (S6 ronde 21). A throw inside
+  /// handling — Hive write, _finish's unguarded filePath(), a
+  /// mirror retry — used to escape as an unhandled async error;
+  /// now it is logged and the record is left for the next
+  /// update / reconcile pass. Late updates after dispose are
+  /// dropped instead of notifying a disposed notifier.
   Future<void> _onUpdate(TaskUpdate update) async {
+    if (_disposed) return;
+    try {
+      await _onUpdateInner(update);
+    } catch (e) {
+      ErrorReporting.error(
+        '[download] update handling failed for '
+        '${update.task.taskId}: $e');
+    }
+  }
+
+  Future<void> _onUpdateInner(TaskUpdate update) async {
     final id = update.task.taskId;
     final rec = _records[id];
     if (rec == null) return;
