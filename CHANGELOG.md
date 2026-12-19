@@ -21,6 +21,16 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Semantic recommendation foundation: rules for a future
+  vector-based recommendation rail. No embedding model is
+  approved by default, so nothing can run until the owner picks
+  one; only catalog metadata may ever be embedded (never history,
+  reviews or queries), personal seeds need explicit opt-in and a
+  signed-in non-incognito session, incognito blocks it entirely,
+  vectors are validated and never returned to the client, ranking
+  is deterministic with a per-franchise cap, and any block falls
+  back to the existing non-semantic rails. No index, model, screen
+  or production change yet.
 - Postgres full-text catalog search foundation: query rules for a
   future catalog index. Raw user text is tokenized and rebuilt into
   a validated tsquery (typed operators are punctuation, never
