@@ -302,6 +302,12 @@ String _foldDiacritics(String value) {
 ///   also `수 없었던 것은 …`) affirms the can instead, so it folds
 ///   to `수있습니다` before the cannot-say form below can claim its
 ///   `수없` — while `시청할 수 없습니다` itself stays a cannot.
+///   An intensifier may sit between `것은` and `아닙니다` in either
+///   form (`금지하지 않는 것은 결코 아닙니다`, `수 없는 것은
+///   절대로 아닙니다`, `…것은 물론 아닙니다`); it carries no
+///   polarity of its own and is stripped in that slot only, so the
+///   same slot in `아닌 것은 …` and the innocent
+///   `금지된/불가한 것은 결코 아닙니다` judges alike.
 /// - A single negation keeps its stem whatever particle carries it:
 ///   `청불조차 아니에요`, `청불 등급으로는 아닙니다` (also
 ///   `으로서는`, `마저`/`까지`/`만은`, `이라고는`) normalize to the
@@ -312,6 +318,16 @@ String _foldDiacritics(String value) {
 String _koNormalizeNegation(String compact) {
   const ending = r'(?:습니다|아요|어요|으며|다고|지만|지요|네요|다|는|을|은|죠)?';
   var out = compact;
+  // Intensifier between `것은`/`건은`/`게` and `아닙니다`
+  // (`결코`/`절대로`/`물론`) emphasizes the copula negation without
+  // changing its polarity, in both `…않는 것은 아닙니다` and
+  // `…수 없는 것은 아닙니다` (and the same slot in
+  // `아닌 것은 …`, `금지된 것은 …`): strip it in that slot only,
+  // so every judge below sees the bare `것은 아니…` tail.
+  out = out.replaceAllMapped(
+    RegExp(r'(것|건|게)(은|이|도|또한)?(?:결코|절대로|물론)(아니|아닙|아님)'),
+    (m) => '${m.group(1)}${m.group(2) ?? ''}${m.group(3)}',
+  );
   // `…수 없는 것은 아닙니다` negates a cannot, affirming the can:
   // folding it to `수있습니다` first keeps the cannot-say form
   // below from claiming its `수없` (`청불이 아니라고 할 수 없는
@@ -658,7 +674,10 @@ bool _isAdultGenre(String genre) {
   // 청불 등급`, `12세 미만 시청불가와 달리 청불`, and the regardless
   // adverbs `별개로`/`상관없이`/`관계없이`/`무관하게`/`무관한`/
   // `독립적으로`/`개별적으로` (also `독립적인`/`개별적인` and the
-  // adnominal `독립된`/`개별된`/`독립한`/`개별한`)/`따로` likewise)
+  // adnominal `독립된`/`개별된`/`독립한`/`개별한`)/`따로` likewise,
+  // and an adnominal modifier directly on the label
+  // (`시청불가와 또다른 청불`, `…와 하나의 청불`, `…새로운 청불`,
+  // `…와 다른 청불`) or `로부터` (`시청불가로부터 청불`))
   // puts the explicit label in a separate clause the floor cannot
   // excuse, and a
   // standalone rating label (`청불 등급`) is adult on its own
@@ -727,6 +746,18 @@ bool _isAdultGenre(String genre) {
         between.endsWith('개별된') ||
         between.endsWith('독립한') ||
         between.endsWith('개별한') ||
+        // Adnominal modifier / `로부터` separate only directly on
+        // the label (`시청불가와 또다른 청불`, `…하나의 청불`,
+        // `…새로운 청불`, `…와 다른 청불`, `시청불가로부터 청불`);
+        // the same modifier before the floor ban itself
+        // (`12세 미만은 새로운 시청불가`, `…은 다른 시청불가`,
+        // `12세 미만으로부터 시청불가`) still belongs to the floor
+        // clause — there `between` ends in `시`, not the modifier.
+        between.endsWith('또다른') ||
+        between.endsWith('하나의') ||
+        between.endsWith('새로운') ||
+        between.endsWith('다른') ||
+        RegExp(r'로부터(?:의|는|도)?$').hasMatch(between) ||
         RegExp(r'무관(?:하|히|으로)').hasMatch(between) ||
         RegExp(r'달리(?![며는던])').hasMatch(between)) {
       return true;

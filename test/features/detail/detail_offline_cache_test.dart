@@ -3778,6 +3778,78 @@ void main() {
     gate = _gate();
   });
 
+  test('re-review21: ko intensifier 것은 아닙니다, adnominal separators',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      // Intensifier between 것은 and 아닙니다 in the negated-verb
+      // form still affirms the ban verb.
+      '미성년자 시청을 금지하지 않는 것은 결코 아닙니다',
+      '청소년 관람을 금지하지 않았던 것은 절대로 아닙니다',
+      '청불 등급으로 분류하지 않는 것은 물론 아닙니다',
+      '미성년자 시청을 금지하지 않는 건 결코 아니에요',
+      '청불이 아닌 것은 결코 아닙니다',
+      // Adnominal modifier / 로부터 directly on the label put the
+      // explicit 청불 in its own clause the floor cannot excuse.
+      '12세 미만 시청불가와 또다른 청불',
+      '15세 이하 시청불가와 하나의 청불',
+      '12세 미만 시청불가 새로운 청불',
+      '12세 미만 시청불가와 다른 청불',
+      '12세 미만 시청불가로부터 청불',
+      '12세 미만 시청불가로부터의 청불',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      // Intensifier in the negated-cannot form still affirms the
+      // can; can-say-not through it is a single negation.
+      '청소년은 시청할 수 없는 것은 결코 아닙니다',
+      '미성년자는 관람할 수 없는 것은 절대로 아닙니다',
+      '청소년은 시청할 수 없었던 것은 물론 아닙니다',
+      '청불이 아니라고 할 수 없는 것은 결코 아닙니다',
+      // Affirming a lower floor / an allowing with an intensifier
+      // stays innocent, as does the innocent 된/한 것은 form.
+      '12세 미만 시청을 금지하지 않는 것은 결코 아닙니다',
+      '미성년자 시청을 허용하지 않는 것은 절대로 아닙니다',
+      '미성년자 시청이 금지된 것은 결코 아닙니다',
+      '청소년 관람이 불가한 것은 절대로 아닙니다',
+      // Guard: the same adnominal modifier before the floor ban
+      // itself belongs to the floor clause and condemns nothing;
+      // with no second label the floor clause stands.
+      '12세 미만은 또다른 시청불가',
+      '12세 미만은 하나의 시청불가',
+      '12세 미만은 새로운 시청불가',
+      '12세 미만은 다른 시청불가',
+      '12세 미만으로부터 시청불가',
+      '12세 미만으로부터의 시청불가',
+      '또다른 12세 미만 시청불가',
+      '새로운 12세 미만 시청불가',
+      '12세 미만 시청불가와 또다른 작품',
+      '12세 미만 시청불가와 새로운 작품',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   test('re-review10: genre zh full-years and ko cannot-watch', () async {
     gate = _gate(kids: true);
     for (final genre in [
