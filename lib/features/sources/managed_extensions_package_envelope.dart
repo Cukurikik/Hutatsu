@@ -219,23 +219,40 @@ typedef ManagedExtensionsPackageCacheWrite =
 class ManagedExtensionsPackagePipeline {
   ManagedExtensionsPackagePipeline({
     required ManagedExtensionsPackageTransport transport,
+
+    /// Transport entry terpisah (cap aliran entry
+    /// 1 MiB di seam transport/cache). Null = pakai
+    /// [transport] yang sama seperti sebelumnya;
+    /// cap + hash entry tetap diperiksa di sini.
+    ManagedExtensionsPackageTransport? entryTransport,
     ManagedExtensionsPackageCacheRead? cacheRead,
     ManagedExtensionsPackageCacheWrite? cacheWrite,
     ManagedExtensionsTvGate Function()? gateReader,
+
+    /// Pembaca scope profil aktif (seam transport/
+    /// cache). Bila diisi, resolusi terikat scope
+    /// awal: scope tak diketahui/berganti di tengah
+    /// cache/transport = gateBlocked, hasil profil
+    /// lama tidak disajikan/ditulis ke profil baru.
+    String? Function()? profileScopeReader,
     DateTime Function()? now,
     List<ManagedExtensionsIndexPin> pins =
         managedExtensionsIndexPinnedKeys,
   }) : _transport = transport,
+       _entryTransport = entryTransport ?? transport,
        _cacheRead = cacheRead,
        _cacheWrite = cacheWrite,
        _gateReader = gateReader ?? (() => const ManagedExtensionsTvGate()),
+       _profileScopeReader = profileScopeReader,
        _now = now ?? DateTime.now,
        _pins = pins;
 
   final ManagedExtensionsPackageTransport _transport;
+  final ManagedExtensionsPackageTransport _entryTransport;
   final ManagedExtensionsPackageCacheRead? _cacheRead;
   final ManagedExtensionsPackageCacheWrite? _cacheWrite;
   final ManagedExtensionsTvGate Function() _gateReader;
+  final String? Function()? _profileScopeReader;
   final DateTime Function() _now;
   final List<ManagedExtensionsIndexPin> _pins;
 
@@ -249,6 +266,23 @@ class ManagedExtensionsPackagePipeline {
       return null;
     }
   }
+
+  /// Scope profil aktif; null bila pembaca tidak
+  /// diisi pemanggil lama, melempar, atau kosong.
+  String? get _scope {
+    try {
+      final scope = _profileScopeReader?.call();
+      if (scope == null || scope.isEmpty) return null;
+      return scope;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// True bila tidak ada pembaca scope (pemanggil
+  /// lama) atau scope aktif masih [bound] persis.
+  bool _scopeStill(String? bound) =>
+      _profileScopeReader == null || _scope == bound;
 
   /// Resolusi paket [pluginId] dari envelope index
   /// [indexRaw]. [provenance] bundled adalah satu-
@@ -317,9 +351,13 @@ class ManagedExtensionsPackagePipeline {
     required ManagedExtensionsVerifiedPackage? lastGood,
   }) async {
     final gate = _gate;
-    if (gate == null || !gate.isOpen) {
-      // Gerbang tertutup: nol cache/transport dan
-      // paket terakhir bagus pun tidak disajikan.
+    final boundScope = _scope;
+    if (gate == null ||
+        !gate.isOpen ||
+        (_profileScopeReader != null && boundScope == null)) {
+      // Gerbang tertutup/identitas belum termuat:
+      // nol cache/transport dan paket terakhir bagus
+      // pun tidak disajikan.
       return const ManagedExtensionsPackageOutcome(
         failure: ManagedExtensionsPackageFailure.gateBlocked,
       );
@@ -447,9 +485,19 @@ class ManagedExtensionsPackagePipeline {
         cached = null;
       }
       final gateAfterCache = _gate;
-      if (gateAfterCache == null || !gateAfterCache.isOpen) {
+      if (gateAfterCache == null ||
+          !gateAfterCache.isOpen ||
+          !_scopeStill(boundScope)) {
         return const ManagedExtensionsPackageOutcome(
           failure: ManagedExtensionsPackageFailure.gateBlocked,
+        );
+      }
+      if (manifest.nsfw && !gateAfterCache.adultToggle) {
+        return _failed(
+          ManagedExtensionsPackageFailure
+              .nsfwNeedsAdultToggle,
+          pluginId: pluginId,
+          lastGood: lastGood,
         );
       }
       if (cached != null &&
@@ -479,15 +527,29 @@ class ManagedExtensionsPackagePipeline {
         Uri.parse(manifest.artifactUrl),
       );
       final gateMid = _gate;
-      if (gateMid == null || !gateMid.isOpen) {
+      if (gateMid == null ||
+          !gateMid.isOpen ||
+          !_scopeStill(boundScope)) {
         return const ManagedExtensionsPackageOutcome(
           failure: ManagedExtensionsPackageFailure.gateBlocked,
         );
       }
-      entryBytes = await _transport(
+      entryBytes = await _entryTransport(
         Uri.parse(manifest.entryUrl),
       );
     } catch (_) {
+      final gateOnError = _gate;
+      if (gateOnError == null ||
+          !gateOnError.isOpen ||
+          !_scopeStill(boundScope)) {
+        // Transport seam membatalkan karena gerbang/
+        // scope berganti: itu gateBlocked, bukan
+        // kegagalan jaringan, dan paket terakhir
+        // bagus pun tidak disajikan lintas profil.
+        return const ManagedExtensionsPackageOutcome(
+          failure: ManagedExtensionsPackageFailure.gateBlocked,
+        );
+      }
       return _failed(
         ManagedExtensionsPackageFailure.transportFailed,
         pluginId: pluginId,
@@ -495,9 +557,18 @@ class ManagedExtensionsPackagePipeline {
       );
     }
     final gateAfter = _gate;
-    if (gateAfter == null || !gateAfter.isOpen) {
+    if (gateAfter == null ||
+        !gateAfter.isOpen ||
+        !_scopeStill(boundScope)) {
       return const ManagedExtensionsPackageOutcome(
         failure: ManagedExtensionsPackageFailure.gateBlocked,
+      );
+    }
+    if (manifest.nsfw && !gateAfter.adultToggle) {
+      return _failed(
+        ManagedExtensionsPackageFailure.nsfwNeedsAdultToggle,
+        pluginId: pluginId,
+        lastGood: lastGood,
       );
     }
     final byteFailure = _verifyBytes(
@@ -522,7 +593,8 @@ class ManagedExtensionsPackagePipeline {
     final gateBeforeWrite = _gate;
     if (cacheWrite != null &&
         gateBeforeWrite != null &&
-        gateBeforeWrite.isOpen) {
+        gateBeforeWrite.isOpen &&
+        _scopeStill(boundScope)) {
       try {
         await cacheWrite(
           pluginId,

@@ -109,6 +109,8 @@ typedef ManagedExtensionsIndexCacheWrite =
     Future<void> Function(String raw);
 typedef ManagedExtensionsIndexBundledRead =
     Future<String?> Function();
+typedef ManagedExtensionsIndexCachePurge =
+    Future<void> Function();
 
 /// Transport produksi di atas package:http: redirect
 /// mati (3xx dinyatakan gagal oleh fetcher, bukan
@@ -161,6 +163,19 @@ Future<void> _productionCacheWrite(String raw) async {
   await prefs.setString(managedExtensionsIndexCacheKey, raw);
 }
 
+/// Hapus cache index device-local bersama dan
+/// verifikasi benar-benar hilang: gagal hapus
+/// melempar, purge tidak pernah mengklaim bersih
+/// padahal cache profil lama masih ada.
+Future<void> _productionCachePurge() async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.remove(managedExtensionsIndexCacheKey);
+  if (prefs.getString(managedExtensionsIndexCacheKey) !=
+      null) {
+    throw StateError('cache index gagal dihapus');
+  }
+}
+
 Future<String?> _productionBundledRead() async {
   try {
     return await rootBundle.loadString(
@@ -184,6 +199,7 @@ class ManagedExtensionsProductionFetcher {
     ManagedExtensionsIndexCacheRead? cacheRead,
     ManagedExtensionsIndexCacheWrite? cacheWrite,
     ManagedExtensionsIndexBundledRead? bundledRead,
+    ManagedExtensionsIndexCachePurge? cachePurge,
     ManagedExtensionsTvGate Function()? gateReader,
     DateTime Function()? now,
     List<ManagedExtensionsIndexPin> pins =
@@ -194,6 +210,7 @@ class ManagedExtensionsProductionFetcher {
        _cacheRead = cacheRead ?? _productionCacheRead,
        _cacheWrite = cacheWrite ?? _productionCacheWrite,
        _bundledRead = bundledRead ?? _productionBundledRead,
+       _cachePurge = cachePurge ?? _productionCachePurge,
        _gateReader = gateReader ?? managedExtensionsTvGate,
        _now = now ?? DateTime.now;
 
@@ -202,6 +219,7 @@ class ManagedExtensionsProductionFetcher {
   final ManagedExtensionsIndexCacheRead _cacheRead;
   final ManagedExtensionsIndexCacheWrite _cacheWrite;
   final ManagedExtensionsIndexBundledRead _bundledRead;
+  final ManagedExtensionsIndexCachePurge _cachePurge;
   final ManagedExtensionsTvGate Function() _gateReader;
   final DateTime Function() _now;
 
@@ -212,6 +230,29 @@ class ManagedExtensionsProductionFetcher {
   final List<ManagedExtensionsIndexPin> _pins;
 
   Future<ManagedExtensionsFetchOutcome>? _inFlight;
+  var _flightGeneration = -1;
+
+  /// Generasi purge jalur profil: fetch yang mulai
+  /// sebelum purge membuang hasilnya (tidak
+  /// menyajikan/menulis cache untuk profil baru),
+  /// dan pemanggil sesudah purge tidak bergabung
+  /// flight profil lama.
+  var _generation = 0;
+
+  bool _stillCurrent(int generation) =>
+      generation == _generation && _gateOpen;
+
+  /// Purge fetcher saat transisi profil: batalkan
+  /// flight berjalan lewat generasi, hapus cache
+  /// index terakhir bagus bersama. Melempar bila
+  /// hapus gagal — pemanggil purge wajib menahan
+  /// baca fail-closed, bukan mengklaim bersih.
+  Future<void> purge() async {
+    _generation++;
+    _inFlight = null;
+    _flightGeneration = -1;
+    await _cachePurge();
+  }
 
   bool get _gateOpen {
     try {
@@ -226,15 +267,22 @@ class ManagedExtensionsProductionFetcher {
   /// transport/cache/bawaan.
   Future<ManagedExtensionsFetchOutcome> call() {
     final running = _inFlight;
-    if (running != null) return running;
-    final future = _run();
+    if (running != null &&
+        _flightGeneration == _generation) {
+      return running;
+    }
+    final generation = _generation;
+    final future = _run(generation);
     _inFlight = future;
+    _flightGeneration = generation;
     return future.whenComplete(() {
       if (identical(_inFlight, future)) _inFlight = null;
     });
   }
 
-  Future<ManagedExtensionsFetchOutcome> _run() async {
+  Future<ManagedExtensionsFetchOutcome> _run(
+    int generation,
+  ) async {
     if (!_gateOpen) {
       return const ManagedExtensionsFetchOutcome(
         failure: ManagedExtensionsFetchFailure.gateBlocked,
@@ -250,9 +298,10 @@ class ManagedExtensionsProductionFetcher {
     } catch (_) {
       cacheRaw = null;
     }
-    // Gerbang bisa tertutup saat cache dibaca
-    // (pindah profil): transport tidak boleh jalan.
-    if (!_gateOpen) {
+    // Gerbang bisa tertutup / purge bisa berjalan
+    // saat cache dibaca (pindah profil): transport
+    // tidak boleh jalan, cache lama tidak disajikan.
+    if (!_stillCurrent(generation)) {
       return const ManagedExtensionsFetchOutcome(
         failure: ManagedExtensionsFetchFailure.gateBlocked,
       );
@@ -268,6 +317,7 @@ class ManagedExtensionsProductionFetcher {
       // tidak sah): cache/bawaan tetap boleh tampil
       // offline; tanpa keduanya jujur belum terbit.
       return _fallback(
+        generation: generation,
         cacheIndex: cacheIndex,
         failure: ManagedExtensionsFetchFailure.noSource,
         now: now,
@@ -280,21 +330,24 @@ class ManagedExtensionsProductionFetcher {
       response = await _transport(uri);
     } catch (_) {
       return _fallback(
+        generation: generation,
         cacheIndex: cacheIndex,
         failure: ManagedExtensionsFetchFailure.network,
         now: now,
       );
     }
-    // Gerbang bisa tertutup saat transport berjalan
-    // (pindah profil Kids/incognito): hasil dibuang,
+    // Gerbang bisa tertutup / purge bisa berjalan
+    // saat transport berjalan (pindah profil,
+    // termasuk dewasa ke dewasa): hasil dibuang,
     // cache tidak ditulis, katalog tidak disajikan.
-    if (!_gateOpen) {
+    if (!_stillCurrent(generation)) {
       return const ManagedExtensionsFetchOutcome(
         failure: ManagedExtensionsFetchFailure.gateBlocked,
       );
     }
     if (response.statusCode == 429) {
       return _fallback(
+        generation: generation,
         cacheIndex: cacheIndex,
         failure: ManagedExtensionsFetchFailure.rateLimited,
         retryAt: _retryAtFrom(response.headers, now),
@@ -304,6 +357,7 @@ class ManagedExtensionsProductionFetcher {
     if (response.statusCode != 200) {
       // Termasuk 3xx: redirect tidak diikuti.
       return _fallback(
+        generation: generation,
         cacheIndex: cacheIndex,
         failure: ManagedExtensionsFetchFailure.network,
         now: now,
@@ -311,6 +365,7 @@ class ManagedExtensionsProductionFetcher {
     }
     if (response.bodyBytes.length > hutatsuPluginIndexMaxBytes) {
       return _fallback(
+        generation: generation,
         cacheIndex: cacheIndex,
         failure: ManagedExtensionsFetchFailure.invalidIndex,
         now: now,
@@ -321,6 +376,7 @@ class ManagedExtensionsProductionFetcher {
       raw = utf8.decode(response.bodyBytes);
     } on FormatException {
       return _fallback(
+        generation: generation,
         cacheIndex: cacheIndex,
         failure: ManagedExtensionsFetchFailure.invalidIndex,
         now: now,
@@ -338,6 +394,7 @@ class ManagedExtensionsProductionFetcher {
     final payloadRaw = verified.indexRaw;
     if (payloadRaw == null) {
       return _fallback(
+        generation: generation,
         cacheIndex: cacheIndex,
         failure:
             ManagedExtensionsFetchFailure.signatureRejected,
@@ -351,6 +408,7 @@ class ManagedExtensionsProductionFetcher {
     final index = parsed.index;
     if (index == null) {
       return _fallback(
+        generation: generation,
         cacheIndex: cacheIndex,
         failure: ManagedExtensionsFetchFailure.invalidIndex,
         now: now,
@@ -366,9 +424,15 @@ class ManagedExtensionsProductionFetcher {
                 ) &&
                 raw != cacheRaw))) {
       return _fallback(
+        generation: generation,
         cacheIndex: cacheIndex,
         failure: ManagedExtensionsFetchFailure.rollbackRejected,
         now: now,
+      );
+    }
+    if (!_stillCurrent(generation)) {
+      return const ManagedExtensionsFetchOutcome(
+        failure: ManagedExtensionsFetchFailure.gateBlocked,
       );
     }
     if (raw != cacheRaw) {
@@ -377,6 +441,22 @@ class ManagedExtensionsProductionFetcher {
       } catch (_) {
         // Gagal tulis cache tidak membatalkan index
         // jaringan yang sah.
+      }
+      if (generation != _generation) {
+        // Purge menyeberangi tulis cache: byte yang
+        // baru mendarat tidak boleh menghidupkan
+        // lagi cache profil lama sesudah purge.
+        try {
+          await _cachePurge();
+        } catch (_) {
+          // Gerbang purge koordinator tetap tertutup
+          // bila purge-nya sendiri gagal; hasil ini
+          // tetap dibuang di bawah.
+        }
+        return const ManagedExtensionsFetchOutcome(
+          failure:
+              ManagedExtensionsFetchFailure.gateBlocked,
+        );
       }
     }
     return _outcome(
@@ -398,12 +478,22 @@ class ManagedExtensionsProductionFetcher {
   /// bersama katalog offline; tanpa kandidat apa pun
   /// semua-gagal jujur, bukan daftar karangan.
   Future<ManagedExtensionsFetchOutcome> _fallback({
+    required int generation,
     required HutatsuPluginIndex? cacheIndex,
     required ManagedExtensionsFetchFailure failure,
     required DateTime now,
     DateTime? retryAt,
     bool notConfiguredIfEmpty = false,
   }) async {
+    // Purge/gerbang tutup yang menyeberangi fetch
+    // (termasuk jalur error transport) membuang
+    // kandidat cache profil lama, bukan
+    // menyajikannya ke profil baru.
+    if (!_stillCurrent(generation)) {
+      return const ManagedExtensionsFetchOutcome(
+        failure: ManagedExtensionsFetchFailure.gateBlocked,
+      );
+    }
     if (cacheIndex != null) {
       return _outcome(
         cacheIndex,
@@ -418,7 +508,7 @@ class ManagedExtensionsProductionFetcher {
     } catch (_) {
       bundledRaw = null;
     }
-    if (!_gateOpen) {
+    if (!_stillCurrent(generation)) {
       return const ManagedExtensionsFetchOutcome(
         failure: ManagedExtensionsFetchFailure.gateBlocked,
       );

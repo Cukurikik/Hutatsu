@@ -39,8 +39,11 @@ library;
 import 'package:get_it/get_it.dart';
 
 import '../../features/sources/managed_extensions_boot_fetcher.dart';
+import '../../features/sources/managed_extensions_fetch_registration.dart';
 import '../../features/sources/managed_extensions_index_signature.dart';
 import '../../features/sources/managed_extensions_production_fetcher.dart';
+import '../../features/sources/managed_extensions_profile_purge.dart';
+import '../../features/sources/managed_extensions_transport_cache.dart';
 import '../../features/sources/managed_extensions_tv_screen.dart';
 import '../public_assets/public_asset_resolver.dart';
 import 'managed_extensions_boot_di.dart';
@@ -57,6 +60,7 @@ registerManagedExtensionsProductionFetcher({
   ManagedExtensionsIndexCacheRead? cacheRead,
   ManagedExtensionsIndexCacheWrite? cacheWrite,
   ManagedExtensionsIndexBundledRead? bundledRead,
+  ManagedExtensionsIndexCachePurge? cachePurge,
   ManagedExtensionsTvGate Function()? gateReader,
   DateTime Function()? now,
   List<ManagedExtensionsIndexPin> pins =
@@ -65,22 +69,108 @@ registerManagedExtensionsProductionFetcher({
   Duration initialDelay = const Duration(seconds: 2),
   GetIt? locator,
 }) {
+  // Gerbang bawaan dilipat gerbang purge jalur
+  // profil: selama purge transisi pending/gagal,
+  // fetcher + sumber katalog + penjadwal boot
+  // tertutup fail-closed di atas gerbang
+  // Kids/incognito/identitas.
+  final effectiveGateReader =
+      gateReader ?? managedExtensionsGateWithProfilePurge;
   final fetcher = ManagedExtensionsProductionFetcher(
     resolver: resolver,
     transport: transport,
     cacheRead: cacheRead,
     cacheWrite: cacheWrite,
     bundledRead: bundledRead,
-    gateReader: gateReader,
+    cachePurge: cachePurge,
+    gateReader: effectiveGateReader,
     now: now,
     pins: pins,
   );
-  return registerManagedExtensionsProductionBootFetch(
+  final result = registerManagedExtensionsProductionBootFetch(
     fetch: fetcher.call,
-    gateReader: gateReader,
+    gateReader: effectiveGateReader,
     now: now,
     schedule: schedule,
     initialDelay: initialDelay,
     locator: locator,
   );
+  if (result.productionRegisteredNow) {
+    _installProfilePurge(
+      fetcher: fetcher,
+      gateReader: effectiveGateReader,
+      pins: pins,
+      source: result.adapterResult?.source,
+      bootFetcher: result.adapterResult?.fetcher,
+    );
+  }
+  return result;
+}
+
+/// Pasang koordinator purge jalur profil di atas
+/// instance yang benar-benar hidup: satu seam
+/// transport/cache paket produksi (merge memakai
+/// seam ini untuk pipeline/loader, bukan instance
+/// kedua), fetcher index, snapshot sumber katalog
+/// (clear sinkron), dan timer boot. Listener
+/// dipasang ke jalur profil nyata (ganti profil/
+/// logout/flip Kids lewat contextRevision,
+/// cold-start lewat identityRevision, hapus profil
+/// lewat revisi daftar, incognito masuk/keluar).
+/// Registrasi kedua tidak menimpa koordinator
+/// pertama, sejalan holder produksi.
+void _installProfilePurge({
+  required ManagedExtensionsProductionFetcher fetcher,
+  required ManagedExtensionsTvGate Function() gateReader,
+  required List<ManagedExtensionsIndexPin> pins,
+  required ManagedExtensionsFetchCatalogSource? source,
+  required ManagedExtensionsBootFetcher? bootFetcher,
+}) {
+  final seam = ManagedExtensionsTransportCacheSeam(
+    gateReader: gateReader,
+    pins: pins,
+  );
+  final coordinator =
+      ManagedExtensionsProfilePurgeCoordinator(
+        identityReader:
+            managedExtensionsProductionProfileIdentity,
+        syncClears: [
+          if (source != null) source.clear,
+        ],
+        steps: [
+          ManagedExtensionsPurgeStep(
+            name: 'fetcher-index',
+            run: (oldScope, next) => fetcher.purge(),
+          ),
+          ManagedExtensionsPurgeStep(
+            name: 'package-cache',
+            run: (oldScope, next) {
+              if (oldScope != null) {
+                return seam.purgeProfileScope(oldScope);
+              }
+              // Scope lama tak diketahui: cold-start
+              // gated purge semua; cold-start dewasa
+              // bersihkan scope sesi sebelumnya saja,
+              // cache profil aktif sendiri tetap.
+              final keep = next.scope;
+              if (next.gated || keep == null) {
+                return seam.purgeAllProfiles();
+              }
+              return seam.purgeAllExcept(keep);
+            },
+          ),
+          ManagedExtensionsPurgeStep(
+            name: 'boot-timer',
+            run: (oldScope, next) async {
+              bootFetcher?.onProfilePurge();
+            },
+          ),
+        ],
+      );
+  ManagedExtensionsProfilePurgeCoordinator.production
+      ?.detach();
+  ManagedExtensionsProfilePurgeCoordinator.production =
+      coordinator;
+  coordinator.transportCacheSeam = seam;
+  coordinator.attachProductionListeners();
 }
