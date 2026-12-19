@@ -871,6 +871,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get scheduleExportIcsFailed => 'Takvim dışa aktarma başarısız oldu.';
 
   @override
+  String get scheduleExportBlocked =>
+      'Bu profilin gizliliğini korumak için takvim dışa aktarma şu anda kullanılamıyor.';
+
+  @override
+  String get scheduleExportEmpty =>
+      'Henüz dışa aktarılacak takip edilen bölüm yok.';
+
+  @override
   String get pressBackAgainToExit => 'Çıkmak için GERİ tuşuna tekrar bas';
 
   @override
@@ -10218,4 +10226,24 @@ class AppLocalizationsTr extends AppLocalizations {
   String offlineReadySummary(int ready, int attention) {
     return '$ready ready offline · $attention need attention';
   }
+
+  @override
+  String get echoLyricsEmpty =>
+      'Henüz söz yok. Bu parça için bir .lrc dosyası içe aktar.';
+
+  @override
+  String get echoLyricsImport => '.lrc içe aktar';
+
+  @override
+  String get echoLyricsInvalid => 'Bu dosya söz olarak okunamadı.';
+
+  @override
+  String get echoLyricsPlain => 'Zamanlamasız sözler';
+
+  @override
+  String get echoLyricsBlocked => 'Bu parça için sözler kullanılamıyor.';
+
+  @override
+  String get echoLyricsNotSaved =>
+      'Bu modda kaydedilmez: içe aktarılan sözler yalnızca bellekte kalır.';
 }

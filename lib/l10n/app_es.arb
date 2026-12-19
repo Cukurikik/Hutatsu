@@ -241,6 +241,8 @@
 	"scheduleExportIcsBlocked": "La exportación del calendario no está disponible para perfiles infantiles, en modo incógnito o antes de que se cargue tu perfil.",
 	"scheduleExportIcsEmpty": "Aún no hay nada próximo para exportar.",
 	"scheduleExportIcsFailed": "La exportación del calendario falló.",
+	"scheduleExportBlocked": "La exportación del calendario no está disponible ahora para proteger la privacidad de este perfil.",
+	"scheduleExportEmpty": "Aún no hay episodios seguidos para exportar.",
 	"pressBackAgainToExit": "Pulsa ATRÁS otra vez para salir",
 	"pressBackAgainToExitTv": "Pulsa atrás otra vez para salir",
 	"selectSource": "Elegir fuente",
@@ -4242,5 +4244,11 @@
 	"meteredDownloadAnyway": "Download anyway",
 	"meteredWaitWifi": "Wait for Wi-Fi",
 	"offlineReadySummary": "{ready} ready offline · {attention} need attention",
-	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}}
+	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}},
+	"echoLyricsEmpty": "Aún no hay letra. Importa un archivo .lrc para esta pista.",
+	"echoLyricsImport": "Importar .lrc",
+	"echoLyricsInvalid": "Ese archivo no se pudo leer como letra.",
+	"echoLyricsPlain": "Letra sin sincronizar",
+	"echoLyricsBlocked": "La letra no está disponible para esta pista.",
+	"echoLyricsNotSaved": "No se guarda en este modo: la letra importada queda solo en memoria."
 }

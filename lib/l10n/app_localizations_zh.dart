@@ -848,6 +848,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scheduleExportIcsFailed => '日历导出失败。';
 
   @override
+  String get scheduleExportBlocked => '为保护此个人资料的隐私，日历导出目前不可用。';
+
+  @override
+  String get scheduleExportEmpty => '暂无可导出的已关注剧集。';
+
+  @override
   String get pressBackAgainToExit => '再按一次返回键退出';
 
   @override
@@ -9850,6 +9856,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String offlineReadySummary(int ready, int attention) {
     return '$ready ready offline · $attention need attention';
   }
+
+  @override
+  String get echoLyricsEmpty => '暂无歌词。为这首歌导入 .lrc 文件。';
+
+  @override
+  String get echoLyricsImport => '导入 .lrc';
+
+  @override
+  String get echoLyricsInvalid => '无法将该文件读作歌词。';
+
+  @override
+  String get echoLyricsPlain => '纯歌词（无时间轴）';
+
+  @override
+  String get echoLyricsBlocked => '这首歌的歌词不可用。';
+
+  @override
+  String get echoLyricsNotSaved => '此模式下不保存：导入的歌词仅保留在内存中。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -10471,6 +10495,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get scheduleExportIcsFailed => '行事曆匯出失敗。';
+
+  @override
+  String get scheduleExportBlocked => '為保護此個人檔案的隱私，日曆匯出目前無法使用。';
+
+  @override
+  String get scheduleExportEmpty => '尚無可匯出的已追蹤集數。';
 
   @override
   String get pressBackAgainToExit => '再按一次返回鍵結束';
@@ -18413,4 +18443,22 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String offlineReadySummary(int ready, int attention) {
     return '$ready ready offline · $attention need attention';
   }
+
+  @override
+  String get echoLyricsEmpty => '尚無歌詞。為這首歌匯入 .lrc 檔案。';
+
+  @override
+  String get echoLyricsImport => '匯入 .lrc';
+
+  @override
+  String get echoLyricsInvalid => '無法將該檔案讀作歌詞。';
+
+  @override
+  String get echoLyricsPlain => '純歌詞（無時間軸）';
+
+  @override
+  String get echoLyricsBlocked => '這首歌的歌詞無法使用。';
+
+  @override
+  String get echoLyricsNotSaved => '此模式下不儲存：匯入的歌詞僅保留在記憶體中。';
 }

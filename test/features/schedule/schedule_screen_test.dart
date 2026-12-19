@@ -307,6 +307,7 @@ void main() {
             format: 'TV',
           ),
         ],
+        followed: const FollowedShows(malIds: {MalId(1)}),
         loadingAiring: false,
         loadingSoon: false,
       );

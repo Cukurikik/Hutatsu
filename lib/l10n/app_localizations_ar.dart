@@ -863,6 +863,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get scheduleExportIcsFailed => 'فشل تصدير التقويم.';
 
   @override
+  String get scheduleExportBlocked =>
+      'تصدير التقويم غير متاح الآن لحماية خصوصية هذا الملف الشخصي.';
+
+  @override
+  String get scheduleExportEmpty => 'لا توجد حلقات متابَعة للتصدير بعد.';
+
+  @override
   String get pressBackAgainToExit => 'اضغط زر الرجوع مرة أخرى للخروج';
 
   @override
@@ -10249,4 +10256,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String offlineReadySummary(int ready, int attention) {
     return '$ready ready offline · $attention need attention';
   }
+
+  @override
+  String get echoLyricsEmpty =>
+      'لا توجد كلمات بعد. استورد ملف .lrc لهذا المسار.';
+
+  @override
+  String get echoLyricsImport => 'استيراد .lrc';
+
+  @override
+  String get echoLyricsInvalid => 'تعذّرت قراءة هذا الملف ككلمات.';
+
+  @override
+  String get echoLyricsPlain => 'كلمات بدون توقيت';
+
+  @override
+  String get echoLyricsBlocked => 'الكلمات غير متاحة لهذا المسار.';
+
+  @override
+  String get echoLyricsNotSaved =>
+      'لا يُحفظ في هذا الوضع: تبقى الكلمات المستوردة في الذاكرة فقط.';
 }

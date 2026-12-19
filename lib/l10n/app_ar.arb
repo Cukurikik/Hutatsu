@@ -268,6 +268,8 @@
 	"scheduleExportIcsBlocked": "تصدير التقويم غير متاح لملفات الأطفال أو وضع التصفح الخفي أو قبل تحميل ملفك.",
 	"scheduleExportIcsEmpty": "لا يوجد شيء قادم لتصديره بعد.",
 	"scheduleExportIcsFailed": "فشل تصدير التقويم.",
+	"scheduleExportBlocked": "تصدير التقويم غير متاح الآن لحماية خصوصية هذا الملف الشخصي.",
+	"scheduleExportEmpty": "لا توجد حلقات متابَعة للتصدير بعد.",
 	"pressBackAgainToExit": "اضغط زر الرجوع مرة أخرى للخروج",
 	"pressBackAgainToExitTv": "اضغط رجوع مرة أخرى للخروج",
 	"selectSource": "اختر المصدر",
@@ -4461,5 +4463,11 @@
 	"meteredDownloadAnyway": "Download anyway",
 	"meteredWaitWifi": "Wait for Wi-Fi",
 	"offlineReadySummary": "{ready} ready offline · {attention} need attention",
-	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}}
+	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}},
+	"echoLyricsEmpty": "لا توجد كلمات بعد. استورد ملف .lrc لهذا المسار.",
+	"echoLyricsImport": "استيراد .lrc",
+	"echoLyricsInvalid": "تعذّرت قراءة هذا الملف ككلمات.",
+	"echoLyricsPlain": "كلمات بدون توقيت",
+	"echoLyricsBlocked": "الكلمات غير متاحة لهذا المسار.",
+	"echoLyricsNotSaved": "لا يُحفظ في هذا الوضع: تبقى الكلمات المستوردة في الذاكرة فقط."
 }

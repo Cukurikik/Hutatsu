@@ -241,6 +241,8 @@
 	"scheduleExportIcsBlocked": "儿童档案、无痕模式或档案加载完成前无法导出日历。",
 	"scheduleExportIcsEmpty": "暂无即将到来的内容可导出。",
 	"scheduleExportIcsFailed": "日历导出失败。",
+	"scheduleExportBlocked": "为保护此个人资料的隐私，日历导出目前不可用。",
+	"scheduleExportEmpty": "暂无可导出的已关注剧集。",
 	"pressBackAgainToExit": "再按一次返回键退出",
 	"pressBackAgainToExitTv": "再按一次返回退出",
 	"selectSource": "选择来源",
@@ -4242,5 +4244,11 @@
 	"meteredDownloadAnyway": "Download anyway",
 	"meteredWaitWifi": "Wait for Wi-Fi",
 	"offlineReadySummary": "{ready} ready offline · {attention} need attention",
-	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}}
+	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}},
+	"echoLyricsEmpty": "暂无歌词。为这首歌导入 .lrc 文件。",
+	"echoLyricsImport": "导入 .lrc",
+	"echoLyricsInvalid": "无法将该文件读作歌词。",
+	"echoLyricsPlain": "纯歌词（无时间轴）",
+	"echoLyricsBlocked": "这首歌的歌词不可用。",
+	"echoLyricsNotSaved": "此模式下不保存：导入的歌词仅保留在内存中。"
 }

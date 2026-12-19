@@ -241,6 +241,8 @@
 	"scheduleExportIcsBlocked": "L'esportazione del calendario non è disponibile per i profili Bambini, in modalità in incognito o prima del caricamento del profilo.",
 	"scheduleExportIcsEmpty": "Niente in arrivo da esportare per ora.",
 	"scheduleExportIcsFailed": "Esportazione del calendario non riuscita.",
+	"scheduleExportBlocked": "L'esportazione del calendario non è disponibile ora per proteggere la privacy di questo profilo.",
+	"scheduleExportEmpty": "Nessun episodio seguito da esportare per ora.",
 	"pressBackAgainToExit": "Premi di nuovo INDIETRO per uscire",
 	"pressBackAgainToExitTv": "Premi di nuovo indietro per uscire",
 	"selectSource": "Scegli sorgente",
@@ -4242,5 +4244,11 @@
 	"meteredDownloadAnyway": "Download anyway",
 	"meteredWaitWifi": "Wait for Wi-Fi",
 	"offlineReadySummary": "{ready} ready offline · {attention} need attention",
-	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}}
+	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}},
+	"echoLyricsEmpty": "Nessun testo ancora. Importa un file .lrc per questo brano.",
+	"echoLyricsImport": "Importa .lrc",
+	"echoLyricsInvalid": "Impossibile leggere quel file come testo.",
+	"echoLyricsPlain": "Testo senza sincronizzazione",
+	"echoLyricsBlocked": "Il testo non è disponibile per questo brano.",
+	"echoLyricsNotSaved": "Non salvato in questa modalità: il testo importato resta solo in memoria."
 }

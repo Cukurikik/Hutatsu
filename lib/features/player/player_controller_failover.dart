@@ -7,6 +7,7 @@ import 'package:media_kit/media_kit.dart' hide PlayerState;
 import '../../core/di/injector.dart';
 import '../../core/models/video_source.dart';
 import '../../core/playback/link_warmup.dart';
+import '../../core/playback/audio_eq_preset.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/source_health_store.dart';
 import '../../core/playback/filler_service.dart';
@@ -568,12 +569,27 @@ extension PlayerCubitFailover on PlayerCubit {
   /// af chain (opt-in normalization).
   String audioFilterChain() {
     final prefs = sl<PlaybackPrefs>();
+    final preset = AudioEqPreset.parse(prefs.audioEqPreset);
+    final customEq = eqEnabled && eqFilterChain(eqGains).isNotEmpty;
     final parts = <String>[
-      if (prefs.audioNormalize) 'dynaudnorm',
-      if (eqEnabled && eqFilterChain(eqGains).isNotEmpty)
-        eqFilterChain(eqGains),
+      if (prefs.audioNormalize || preset.forcesNormalize) 'dynaudnorm',
+      if (customEq)
+        eqFilterChain(eqGains)
+      else if (preset.mpvFilter != null)
+        preset.mpvFilter!,
     ];
     return parts.join(',');
+  }
+
+  /// Wave10 B12: cycle the named EQ preset, persist, apply live.
+  Future<AudioEqPreset> cycleAudioEqPreset() async {
+    final prefs = sl<PlaybackPrefs>();
+    final current = AudioEqPreset.parse(prefs.audioEqPreset);
+    final next =
+        AudioEqPreset.values[(current.index + 1) % AudioEqPreset.values.length];
+    if (eqPersistAllowed) await prefs.setAudioEqPreset(next.id);
+    await applyAudioFilters();
+    return next;
   }
 
   // ── Audio EQ (Player v2, phone) ──────────────────────────────────────────

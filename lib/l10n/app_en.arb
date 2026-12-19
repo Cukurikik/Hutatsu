@@ -385,6 +385,8 @@
 	"scheduleExportIcsBlocked": "Calendar export is unavailable for Kids profiles, in incognito mode, or before your profile has loaded.",
 	"scheduleExportIcsEmpty": "Nothing upcoming to export yet.",
 	"scheduleExportIcsFailed": "Calendar export failed.",
+	"scheduleExportBlocked": "Calendar export is unavailable right now to protect this profile's privacy.",
+	"scheduleExportEmpty": "No followed episodes to export yet.",
 	"pressBackAgainToExit": "Press BACK again to exit",
 	"pressBackAgainToExitTv": "Press back again to exit",
 	"selectSource": "Select Source",
@@ -5754,5 +5756,11 @@
 	"meteredDownloadAnyway": "Download anyway",
 	"meteredWaitWifi": "Wait for Wi-Fi",
 	"offlineReadySummary": "{ready} ready offline · {attention} need attention",
-	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}}
+	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}},
+	"echoLyricsEmpty": "No lyrics yet. Import an .lrc file for this track.",
+	"echoLyricsImport": "Import .lrc",
+	"echoLyricsInvalid": "That file could not be read as lyrics.",
+	"echoLyricsPlain": "Plain lyrics (no timing)",
+	"echoLyricsBlocked": "Lyrics are not available for this track.",
+	"echoLyricsNotSaved": "Not saved in this mode: imported lyrics stay in memory only."
 }

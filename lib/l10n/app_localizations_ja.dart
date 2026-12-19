@@ -852,6 +852,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get scheduleExportIcsFailed => 'カレンダーの書き出しに失敗しました。';
 
   @override
+  String get scheduleExportBlocked =>
+      'このプロフィールのプライバシー保護のため、カレンダーの書き出しは現在利用できません。';
+
+  @override
+  String get scheduleExportEmpty => '書き出せるフォロー中のエピソードはまだありません。';
+
+  @override
   String get pressBackAgainToExit => 'もう一度 BACK で終了';
 
   @override
@@ -9960,4 +9967,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String offlineReadySummary(int ready, int attention) {
     return '$ready ready offline · $attention need attention';
   }
+
+  @override
+  String get echoLyricsEmpty => '歌詞はまだありません。この曲の .lrc ファイルを取り込んでください。';
+
+  @override
+  String get echoLyricsImport => '.lrc を取り込む';
+
+  @override
+  String get echoLyricsInvalid => 'そのファイルを歌詞として読めませんでした。';
+
+  @override
+  String get echoLyricsPlain => '歌詞（タイミングなし）';
+
+  @override
+  String get echoLyricsBlocked => 'この曲の歌詞は利用できません。';
+
+  @override
+  String get echoLyricsNotSaved => 'このモードでは保存されません。取り込んだ歌詞はメモリ内のみです。';
 }

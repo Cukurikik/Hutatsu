@@ -355,9 +355,20 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         val type = intent.type ?: return
         if (!type.startsWith("text/plain")) return
         val raw = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
-            ?: return
+        val subject =
+            intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString()
+        // Stream extra is probed for presence only, never read:
+        // a file/URI grant is refused whole in Dart (wave10 B1).
+        val hasStream = intent.hasExtra(Intent.EXTRA_STREAM)
         intent.removeExtra(Intent.EXTRA_TEXT)
-        val value = raw.trim()
+        intent.removeExtra(Intent.EXTRA_SUBJECT)
+        intent.removeExtra(Intent.EXTRA_STREAM)
+        // Neutralize the action so an engine restart cannot
+        // re-deliver an emptied share as malformed.
+        intent.action = Intent.ACTION_MAIN
+        if (raw == null && subject == null) return
+        val rawText = raw ?: subject ?: return
+        val value = rawText.trim()
         if (value.isEmpty()) return
         // Cap at 2049 so an oversize payload reaches Dart as
         // oversize and is discarded whole, never silently cut
@@ -368,6 +379,12 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
             pendingShares.addLast(
                 mapOf(
                     "value" to capped,
+                    "text" to capped,
+                    "subject" to subject,
+                    "mime" to type,
+                    "hasStream" to hasStream,
+                    "oversize" to ((raw?.length ?: 0) > 8192 ||
+                        (subject?.length ?: 0) > 500),
                     "createdAtMs" to System.currentTimeMillis(),
                 ),
             )

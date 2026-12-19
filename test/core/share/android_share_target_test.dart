@@ -69,15 +69,28 @@ void main() {
 
     test('web URL previews canonical, offers search and save', () {
       final p = buildAndroidSharePreview(
-        _item('https://user:pass@Example.com/title?utm_source=x&token=abc&id=7'),
+        _item('https://Example.com/title?utm_source=x&id=7'),
         _adult,
       )!;
       expect(p.kind, AndroidShareKind.webUrl);
       expect(p.canSave, isTrue);
       expect(p.canSearch, isTrue);
       expect(p.saveUrl, 'https://example.com/title?id=7');
-      expect(p.previewText, isNot(contains('pass')));
-      expect(p.previewText, isNot(contains('token')));
+    });
+
+    test('credential-bearing and LAN URLs are refused whole', () {
+      // Wave10 B1 unify: box1 host validation wins over stripping.
+      expect(
+        buildAndroidSharePreview(
+          _item('https://user:pass@example.com/title'),
+          _adult,
+        ),
+        isNull,
+      );
+      expect(
+        buildAndroidSharePreview(_item('https://192.168.1.5/admin'), _adult),
+        isNull,
+      );
     });
 
     test('browser share shape extracts the URL token', () {

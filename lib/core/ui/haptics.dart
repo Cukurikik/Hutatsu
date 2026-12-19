@@ -36,6 +36,33 @@ abstract final class HapticsPrefs {
   }
 }
 
+
+/// User intensity (B12, wave10 box1): full reproduces legacy kinds,
+/// light downgrades one step, off silences. Stored in playback_prefs
+/// `hapticIntensity`; unknown/corrupt reads full (legacy behaviour).
+enum HapticIntensity {
+  off,
+  light,
+  full;
+
+  String get id => name;
+
+  String get label => switch (this) {
+        HapticIntensity.off => 'Off',
+        HapticIntensity.light => 'Light',
+        HapticIntensity.full => 'Full',
+      };
+
+  static HapticIntensity parse(Object? value) => values.firstWhere(
+        (i) => i.name == value,
+        orElse: () => HapticIntensity.full,
+      );
+
+  HapticIntensity get next => values[(index + 1) % values.length];
+}
+
+enum HapticKind { selection, light, medium }
+
 /// The single door for haptic feedback. Every tap site goes through
 /// here so the gate is honoured everywhere, not per-widget.
 ///
@@ -43,7 +70,72 @@ abstract final class HapticsPrefs {
 /// loaded yet, on a Kids profile, in incognito, or after the user
 /// opts out in Appearance. Before [registerGate] runs (early boot,
 /// tests) the gate is closed.
-abstract final class AppHaptics {
+class AppHaptics {
+  AppHaptics({
+    HapticIntensity Function()? intensity,
+    void Function(HapticKind kind)? sink,
+    DateTime Function()? clock,
+  })  : _intensity = intensity ?? _storedIntensity,
+        _sink = sink,
+        _clock = clock ?? DateTime.now;
+
+  static final AppHaptics instance = AppHaptics();
+
+  static const Duration throttle = Duration(milliseconds: 50);
+
+  final HapticIntensity Function() _intensity;
+  final void Function(HapticKind kind)? _sink;
+  final DateTime Function() _clock;
+  final Map<HapticKind, DateTime> _lastFired = {};
+
+  static HapticIntensity _storedIntensity() {
+    try {
+      if (!Hive.isBoxOpen('playback_prefs')) return HapticIntensity.full;
+      return HapticIntensity.parse(
+        Hive.box<dynamic>('playback_prefs').get('hapticIntensity'),
+      );
+    } catch (_) {
+      return HapticIntensity.full;
+    }
+  }
+
+  /// Intensity + throttle layer (box1) in front of the fail-closed
+  /// gate (yuzu): a downgraded/off kind never reaches the platform,
+  /// and rapid repeats of one kind collapse into one tick.
+  void fire(HapticKind kind) {
+    final effective = switch ((_intensity(), kind)) {
+      (HapticIntensity.off, _) => null,
+      (HapticIntensity.full, final k) => k,
+      (HapticIntensity.light, HapticKind.medium) => HapticKind.light,
+      (HapticIntensity.light, _) => HapticKind.selection,
+    };
+    if (effective == null) return;
+    final now = _clock();
+    final last = _lastFired[effective];
+    if (last != null && now.difference(last) < throttle) return;
+    _lastFired[effective] = now;
+    final sink = _sink;
+    if (sink != null) {
+      sink(effective);
+      return;
+    }
+    switch (effective) {
+      case HapticKind.selection:
+        selectionClick();
+      case HapticKind.light:
+        lightImpact();
+      case HapticKind.medium:
+        mediumImpact();
+    }
+  }
+
+  @visibleForTesting
+  void resetThrottle() => _lastFired.clear();
+
+  static void selection() => instance.fire(HapticKind.selection);
+  static void light() => instance.fire(HapticKind.light);
+  static void medium() => instance.fire(HapticKind.medium);
+
   static bool Function()? _identityLoaded;
   static bool Function()? _isKids;
 

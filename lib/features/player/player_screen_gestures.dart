@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../core/ui/haptics.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import '../../core/di/injector.dart';
@@ -25,7 +26,7 @@ extension PlayerScreenStateGestures on PlayerScreenState {
   /// Double-tap one side to seek; rapid taps accumulate (−10s, −20s, −30s…)
   /// and the indicator shows on that side, YouTube-style.
   void accumSeek(int dir) {
-    HapticFeedback.lightImpact(); // tactile tick on each seek tap
+    AppHaptics.light(); // tactile tick on each seek tap
     if (seekSide != dir) {
       // Direction flipped mid-burst: commit whatever was pending the old way
       // first, then start a fresh count on the new side.
@@ -155,7 +156,7 @@ extension PlayerScreenStateGestures on PlayerScreenState {
       for (final b
           in (dragIsBrightness ? const [0, 100] : const [0, 100, 200])) {
         if ((lastHudPct - b) * (pct - b) <= 0 && lastHudPct != pct) {
-          HapticFeedback.selectionClick();
+          AppHaptics.selection();
           break;
         }
       }

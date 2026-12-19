@@ -53,6 +53,11 @@ enum TrackerRedirectVerdict {
   /// delivery, intent redelivery, double tap). Ignore; the first
   /// delivery owns the exchange.
   ignoredDuplicateCode,
+
+  /// Code smuggled via fragment/user-info, duplicated parameter, or
+  /// carrying whitespace/control characters (wave10 B19 unify).
+  /// Ignore without failing the pending login.
+  ignoredMalformedCode,
 }
 
 /// The outcome of evaluating one redirect deep link.
@@ -129,7 +134,9 @@ TrackerRedirectDecision evaluateTrackerRedirect({
   required Set<String> consumedCodes,
   Duration window = trackerLoginWindow,
 }) {
-  if (uri.scheme != expectedScheme || uri.host != expectedHost) {
+  if (uri.scheme != expectedScheme ||
+      uri.host != expectedHost ||
+      uri.userInfo.isNotEmpty) {
     return const TrackerRedirectDecision(
       TrackerRedirectVerdict.ignoredWrongTarget,
     );
@@ -156,10 +163,22 @@ TrackerRedirectDecision evaluateTrackerRedirect({
       TrackerRedirectVerdict.rejectedProviderError,
     );
   }
+  final codeValues = uri.queryParametersAll['code'] ?? const <String>[];
+  if (codeValues.length > 1 ||
+      uri.fragment.split('&').any((p) => p.startsWith('code='))) {
+    return const TrackerRedirectDecision(
+      TrackerRedirectVerdict.ignoredMalformedCode,
+    );
+  }
   final code = uri.queryParameters['code'];
   if (code == null || code.isEmpty) {
     return const TrackerRedirectDecision(
       TrackerRedirectVerdict.rejectedMissingCode,
+    );
+  }
+  if (code.contains(RegExp(r'[\s\x00-\x1f\x7f]'))) {
+    return const TrackerRedirectDecision(
+      TrackerRedirectVerdict.ignoredMalformedCode,
     );
   }
   if (code.length > trackerMaxCodeLength) {

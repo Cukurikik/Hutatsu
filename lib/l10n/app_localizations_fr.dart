@@ -873,6 +873,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get scheduleExportIcsFailed => 'L\'export du calendrier a échoué.';
 
   @override
+  String get scheduleExportBlocked =>
+      'L\'export du calendrier est indisponible pour le moment afin de protéger la confidentialité de ce profil.';
+
+  @override
+  String get scheduleExportEmpty =>
+      'Aucun épisode suivi à exporter pour le moment.';
+
+  @override
   String get pressBackAgainToExit => 'Appuie encore sur RETOUR pour quitter';
 
   @override
@@ -10296,4 +10304,26 @@ class AppLocalizationsFr extends AppLocalizations {
   String offlineReadySummary(int ready, int attention) {
     return '$ready ready offline · $attention need attention';
   }
+
+  @override
+  String get echoLyricsEmpty =>
+      'Pas encore de paroles. Importez un fichier .lrc pour ce titre.';
+
+  @override
+  String get echoLyricsImport => 'Importer .lrc';
+
+  @override
+  String get echoLyricsInvalid =>
+      'Ce fichier n\'a pas pu être lu comme des paroles.';
+
+  @override
+  String get echoLyricsPlain => 'Paroles sans synchronisation';
+
+  @override
+  String get echoLyricsBlocked =>
+      'Les paroles ne sont pas disponibles pour ce titre.';
+
+  @override
+  String get echoLyricsNotSaved =>
+      'Non enregistré dans ce mode : les paroles importées restent en mémoire.';
 }

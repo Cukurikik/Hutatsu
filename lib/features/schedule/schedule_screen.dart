@@ -333,10 +333,12 @@ class _ScheduleBodyState extends State<ScheduleBody>
               : true,
           incognito: IncognitoMode.on,
         );
+    // Wave10 ICS unify: followed episodes only (box1), adult rows
+    // never enter (service excludes them; gate above is the backstop).
     final result = buildScheduleIcs(
       gate: gate,
-      airing: state.airingAll,
-      comingSoon: state.comingSoon,
+      airing: state.airingAll.where(state.followed.matches).toList(),
+      comingSoon: const [],
       now: DateTime.now(),
     );
     if (!context.mounted) return;

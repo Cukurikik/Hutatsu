@@ -1,4 +1,5 @@
 import '../app_intents/app_intent_link.dart';
+import 'android_share_intent.dart';
 import 'share_inbox.dart';
 import 'share_link.dart';
 
@@ -42,6 +43,17 @@ class AndroidShareItem {
     final items = <AndroidShareItem>[];
     for (final entry in raw) {
       if (entry is! Map) continue;
+      // Wave10 B1 unify (box1 validation): stream/oversize/mime
+      // refusal flags drop the entry whole, never partially.
+      if (entry['hasStream'] == true || entry['oversize'] == true) {
+        continue;
+      }
+      final mime = entry['mime'];
+      if (mime != null &&
+          (mime is! String ||
+              mime.split(';').first.trim().toLowerCase() != 'text/plain')) {
+        continue;
+      }
       final value = entry['value'];
       if (value is! String || value.trim().isEmpty) continue;
       if (value.length > ShareInboxItem.maxUrlLength) continue;
@@ -171,6 +183,13 @@ AndroidSharePreview? buildAndroidSharePreview(
 
   final canonical = canonicalSavedUrl(value);
   if (canonical != null) {
+    // Wave10 B1 unify (box1 host validation): loopback/LAN/
+    // credential-bearing URLs are refused, never saved/shown.
+    final uri = Uri.tryParse(value);
+    if (uri != null &&
+        (uri.userInfo.isNotEmpty || isLocalOrPrivateShareHost(uri.host))) {
+      return null;
+    }
     final searchDecision = classifyShareItem(
       ShareInboxItem(
         id: 'android-share',

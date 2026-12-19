@@ -869,6 +869,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get scheduleExportIcsFailed => 'Ekspor kalender gagal.';
 
   @override
+  String get scheduleExportBlocked =>
+      'Ekspor kalender tidak tersedia saat ini untuk melindungi privasi profil ini.';
+
+  @override
+  String get scheduleExportEmpty =>
+      'Belum ada episode yang diikuti untuk diekspor.';
+
+  @override
   String get pressBackAgainToExit => 'Tekan BACK lagi untuk keluar';
 
   @override
@@ -10234,4 +10242,24 @@ class AppLocalizationsId extends AppLocalizations {
   String offlineReadySummary(int ready, int attention) {
     return '$ready siap offline · $attention perlu perhatian';
   }
+
+  @override
+  String get echoLyricsEmpty =>
+      'Belum ada lirik. Impor file .lrc untuk lagu ini.';
+
+  @override
+  String get echoLyricsImport => 'Impor .lrc';
+
+  @override
+  String get echoLyricsInvalid => 'File itu tidak bisa dibaca sebagai lirik.';
+
+  @override
+  String get echoLyricsPlain => 'Lirik polos (tanpa waktu)';
+
+  @override
+  String get echoLyricsBlocked => 'Lirik tidak tersedia untuk lagu ini.';
+
+  @override
+  String get echoLyricsNotSaved =>
+      'Tidak disimpan dalam mode ini: lirik impor hanya di memori.';
 }

@@ -1737,6 +1737,18 @@ abstract class AppLocalizations {
   /// **'Calendar export failed.'**
   String get scheduleExportIcsFailed;
 
+  /// No description provided for @scheduleExportBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar export is unavailable right now to protect this profile\'s privacy.'**
+  String get scheduleExportBlocked;
+
+  /// No description provided for @scheduleExportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No followed episodes to export yet.'**
+  String get scheduleExportEmpty;
+
   /// No description provided for @pressBackAgainToExit.
   ///
   /// In en, this message translates to:
@@ -17612,6 +17624,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{ready} ready offline · {attention} need attention'**
   String offlineReadySummary(int ready, int attention);
+
+  /// No description provided for @echoLyricsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No lyrics yet. Import an .lrc file for this track.'**
+  String get echoLyricsEmpty;
+
+  /// No description provided for @echoLyricsImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import .lrc'**
+  String get echoLyricsImport;
+
+  /// No description provided for @echoLyricsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That file could not be read as lyrics.'**
+  String get echoLyricsInvalid;
+
+  /// No description provided for @echoLyricsPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain lyrics (no timing)'**
+  String get echoLyricsPlain;
+
+  /// No description provided for @echoLyricsBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics are not available for this track.'**
+  String get echoLyricsBlocked;
+
+  /// No description provided for @echoLyricsNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved in this mode: imported lyrics stay in memory only.'**
+  String get echoLyricsNotSaved;
 }
 
 class _AppLocalizationsDelegate

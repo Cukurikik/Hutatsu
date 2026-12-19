@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart' show CupertinoPicker;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../core/ui/haptics.dart';
 
 import '../../core/models/episode.dart';
 import 'episode_filter.dart';
@@ -357,7 +358,7 @@ class DownloadSheetMinimalBuilder {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
-        HapticFeedback.selectionClick();
+        AppHaptics.selection();
         onTap();
       },
       child: txt,
@@ -450,7 +451,7 @@ class DownloadSheetMinimalBuilder {
             ),
           ),
           onSelectedItemChanged: (i) {
-            HapticFeedback.selectionClick();
+            AppHaptics.selection();
             setState(() => setCount(i + 1));
           },
           childCount: maxCount,

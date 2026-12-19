@@ -343,6 +343,8 @@
 	"scheduleExportIcsBlocked": "Ekspor kalender tidak tersedia untuk profil Anak, mode penyamaran, atau sebelum profil termuat.",
 	"scheduleExportIcsEmpty": "Belum ada jadwal mendatang untuk diekspor.",
 	"scheduleExportIcsFailed": "Ekspor kalender gagal.",
+	"scheduleExportBlocked": "Ekspor kalender tidak tersedia saat ini untuk melindungi privasi profil ini.",
+	"scheduleExportEmpty": "Belum ada episode yang diikuti untuk diekspor.",
 	"pressBackAgainToExit": "Tekan BACK lagi untuk keluar",
 	"pressBackAgainToExitTv": "Tekan kembali lagi untuk keluar",
 	"selectSource": "Pilih Sumber",
@@ -4540,5 +4542,11 @@
 	"meteredDownloadAnyway": "Tetap unduh",
 	"meteredWaitWifi": "Tunggu Wi-Fi",
 	"offlineReadySummary": "{ready} siap offline · {attention} perlu perhatian",
-	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}}
+	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}},
+	"echoLyricsEmpty": "Belum ada lirik. Impor file .lrc untuk lagu ini.",
+	"echoLyricsImport": "Impor .lrc",
+	"echoLyricsInvalid": "File itu tidak bisa dibaca sebagai lirik.",
+	"echoLyricsPlain": "Lirik polos (tanpa waktu)",
+	"echoLyricsBlocked": "Lirik tidak tersedia untuk lagu ini.",
+	"echoLyricsNotSaved": "Tidak disimpan dalam mode ini: lirik impor hanya di memori."
 }
