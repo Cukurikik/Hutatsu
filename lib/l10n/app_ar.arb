@@ -4228,17 +4228,38 @@
 	"pluginInstallBannerBody": "يفسّر Hutatsu فقط الإدخالات التصريحية المتحقق من بصمتها. لا يتم تشغيل كود طرف ثالث أبدًا. تبقى الإضافات متوقفة حتى يتم تفعيلها لكل ملف شخصي، والتثبيت مغلق لملفات الأطفال والوضع الخفي.",
 	"detailSubtitleMatrixTitle": "لغات الترجمة",
 	"detailSubtitleMatrixKnown": "تم فحص {known} من {total} حلقة",
-	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"@detailSubtitleMatrixKnown": {
+		"placeholders": {
+			"known": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"detailSubtitleMatrixNote": "تظهر اللغات بعد حل مصدر الحلقة أو تنزيلها. الحلقات غير المفحوصة غير معروفة، وليست بلا ترجمة.",
 	"detailSubtitleFavourite": "لغة الترجمة المفضلة",
 	"detailSubtitleNoFavourite": "بلا مفضلة",
 	"detailSubtitleOnlyFavourite": "الحلقات المعروف أنها تحتوي على {language} فقط",
-	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleOnlyFavourite": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"detailSubtitleOnlyFavouriteGeneric": "حلقات لغتي المفضلة فقط",
 	"detailSubtitleLanguageUnknown": "لغة غير معروفة",
 	"detailSubtitleNoneKnown": "لا يوجد مسار ترجمة في المصدر المفحوص",
 	"detailSubtitleNoFavouriteEpisodes": "لا توجد حلقة مفحوصة معروفة بترجمة {language} بعد",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleNoFavouriteEpisodes": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"managedExtIndexLive": "الكتالوج محدّث من الفهرس الرئيسي.",
 	"managedExtIndexMirror": "تعذّر الوصول إلى الفهرس الرئيسي — يعرض الكتالوج من المرآة الاحتياطية.",
 	"managedExtIndexCache": "غير متصل — يعرض آخر كتالوج موثّق محفوظ على هذا الجهاز.",
@@ -4270,7 +4291,13 @@
 	"encryptedBackupSavedTitle": "تم حفظ النسخة الاحتياطية المشفرة",
 	"encryptedBackupKeepFingerprint": "احتفظ ببصمة SHA-256 هذه مع الملف. ستطلب الاستعادة كتابتها تمامًا كما هي.",
 	"backupCredentialFieldsExcluded": "{count, plural, zero{تم استبعاد {count} حقل بيانات اعتماد من النسخة الاحتياطية.} one{تم استبعاد حقل بيانات اعتماد واحد من النسخة الاحتياطية.} two{تم استبعاد حقلا بيانات اعتماد من النسخة الاحتياطية.} few{تم استبعاد {count} حقول بيانات اعتماد من النسخة الاحتياطية.} many{تم استبعاد {count} حقل بيانات اعتماد من النسخة الاحتياطية.} other{تم استبعاد {count} حقل بيانات اعتماد من النسخة الاحتياطية.}}",
-	"@backupCredentialFieldsExcluded": {"placeholders": {"count": {"type": "int"}}},
+	"@backupCredentialFieldsExcluded": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"backupCouldNotSaveUnchanged": "تعذّر حفظ النسخة الاحتياطية. بياناتك الحالية لم تتغيّر.",
 	"saveLegacyPlaintextTitle": "حفظ نسخة احتياطية قديمة بنص عادي؟",
 	"saveLegacyPlaintextWarning": "هذا الملف غير مشفر: أي شخص يحصل عليه يمكنه قراءة مصادرك وقائمتك وإعداداتك. استخدم النسخة الاحتياطية المشفرة ما لم تحتج إلى الصيغة القديمة.",
@@ -4303,5 +4330,17 @@
 	"backupFormatAddonUnsupported": "لا يمكن لهذا الإصدار استعادة نسخة الإضافات الاحتياطية.",
 	"echoLyricsKaraoke": "كاريوكي",
 	"echoVisualizer": "المؤثرات البصرية",
-	"echoSmartQueue": "قائمة ذكية"
+	"echoSmartQueue": "قائمة ذكية",
+	"continueWithProvider": "المتابعة باستخدام {provider}",
+	"orDivider": "أو",
+	"providerSignInUnavailable": "خيار تسجيل الدخول هذا غير متاح. استخدم البريد الإلكتروني بدلاً من ذلك.",
+	"providerSignInFailed": "تعذر بدء تسجيل الدخول هذا. حاول مرة أخرى أو استخدم البريد الإلكتروني.",
+	"completeVerification": "يرجى إكمال التحقق أدناه",
+	"tooManyAuthAttempts": "محاولات كثيرة جدًا. حاول مرة أخرى لاحقًا.",
+	"signOutOtherDevices": "تسجيل الخروج من الأجهزة الأخرى",
+	"signOutOtherDevicesConfirm": "سيؤدي هذا إلى تسجيل خروج حسابك من جميع الأجهزة الأخرى، بما في ذلك التلفزيونات. سيبقى هذا الجهاز مسجلًا. قد تحتفظ الأجهزة الأخرى بالوصول حتى تنتهي صلاحية رمز جلستها.",
+	"signOutEverywhere": "تسجيل الخروج من كل مكان",
+	"signOutEverywhereConfirm": "سيؤدي هذا إلى تسجيل خروج حسابك من جميع الأجهزة، بما في ذلك هذا الجهاز. قد تحتفظ الأجهزة الأخرى بالوصول حتى تنتهي صلاحية رمز جلستها.",
+	"otherDevicesSignedOut": "تم تسجيل الخروج من الأجهزة الأخرى",
+	"sessionRevokeFailed": "تعذر تسجيل الخروج من الأجهزة الأخرى. تحقق من اتصالك وحاول مرة أخرى."
 }

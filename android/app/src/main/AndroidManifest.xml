@@ -210,6 +210,11 @@
                 <data android:scheme="hutatsu" android:host="room"/>
                 <!-- TV pairing QR: hutatsu://pair?code=… (see OpenLinkService). -->
                 <data android:scheme="hutatsu" android:host="pair"/>
+                <!-- Provider sign-in callback: hutatsu://auth-callback
+                     (see login_providers.dart). supabase_flutter's
+                     session-in-URI detection consumes it; OpenLinkService
+                     ignores the host. -->
+                <data android:scheme="hutatsu" android:host="auth-callback"/>
                 <data android:scheme="hutatsu-remote" android:host="remote"/>
                 <!-- Legacy zangetsu:// links (older builds / tracker QRs). -->
                 <data android:scheme="zangetsu" android:host="open"/>

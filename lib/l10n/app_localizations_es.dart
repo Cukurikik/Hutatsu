@@ -9927,4 +9927,49 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Esta compilación no puede restaurar la copia de seguridad de complementos.';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Continuar con $provider';
+  }
+
+  @override
+  String get orDivider => 'o';
+
+  @override
+  String get providerSignInUnavailable =>
+      'Esa opción de inicio de sesión no está disponible. Usa el correo electrónico.';
+
+  @override
+  String get providerSignInFailed =>
+      'No se pudo iniciar ese inicio de sesión. Inténtalo de nuevo o usa el correo electrónico.';
+
+  @override
+  String get completeVerification => 'Completa la verificación siguiente';
+
+  @override
+  String get tooManyAuthAttempts =>
+      'Demasiados intentos. Inténtalo de nuevo más tarde.';
+
+  @override
+  String get signOutOtherDevices => 'Cerrar sesión en otros dispositivos';
+
+  @override
+  String get signOutOtherDevicesConfirm =>
+      'Esto cierra tu cuenta en todos los demás dispositivos, incluidos los televisores. Este dispositivo seguirá con la sesión iniciada. Los demás pueden conservar el acceso hasta que expire su token de sesión.';
+
+  @override
+  String get signOutEverywhere => 'Cerrar sesión en todas partes';
+
+  @override
+  String get signOutEverywhereConfirm =>
+      'Esto cierra tu cuenta en todos los dispositivos, incluido este. Los demás pueden conservar el acceso hasta que expire su token de sesión.';
+
+  @override
+  String get otherDevicesSignedOut =>
+      'Se ha cerrado la sesión en los demás dispositivos';
+
+  @override
+  String get sessionRevokeFailed =>
+      'No se pudo cerrar sesión en otros dispositivos. Revisa tu conexión e inténtalo de nuevo.';
 }

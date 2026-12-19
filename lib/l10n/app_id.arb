@@ -4339,17 +4339,38 @@
 	"pluginInstallBannerBody": "Hanya entry deklaratif terverifikasi hash yang ditafsirkan Hutatsu. Kode pihak ketiga tidak pernah dijalankan. Ekstensi tetap nonaktif sampai diaktifkan per profil, dan pemasangan tertutup untuk profil Anak dan mode samaran.",
 	"detailSubtitleMatrixTitle": "Bahasa subtitle",
 	"detailSubtitleMatrixKnown": "{known} dari {total} episode sudah dicek",
-	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"@detailSubtitleMatrixKnown": {
+		"placeholders": {
+			"known": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"detailSubtitleMatrixNote": "Bahasa muncul setelah sumber episode ter-resolve atau episode diunduh. Episode yang belum dicek berarti belum diketahui, bukan tanpa subtitle.",
 	"detailSubtitleFavourite": "Bahasa subtitle favorit",
 	"detailSubtitleNoFavourite": "Tanpa favorit",
 	"detailSubtitleOnlyFavourite": "Hanya episode yang diketahui punya {language}",
-	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleOnlyFavourite": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"detailSubtitleOnlyFavouriteGeneric": "Hanya episode dengan bahasa favorit saya",
 	"detailSubtitleLanguageUnknown": "Bahasa belum diketahui",
 	"detailSubtitleNoneKnown": "Tidak ada track subtitle pada sumber yang sudah dicek",
 	"detailSubtitleNoFavouriteEpisodes": "Belum ada episode tercek yang diketahui punya subtitle {language}",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleNoFavouriteEpisodes": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"managedExtIndexLive": "Katalog mutakhir dari index utama.",
 	"managedExtIndexMirror": "Index utama tidak terjangkau — katalog dari cermin cadangan.",
 	"managedExtIndexCache": "Offline — katalog terakhir terverifikasi yang tersimpan di perangkat ini.",
@@ -4381,7 +4402,13 @@
 	"encryptedBackupSavedTitle": "Backup terenkripsi tersimpan",
 	"encryptedBackupKeepFingerprint": "Simpan sidik jari SHA-256 ini bersama berkasnya. Pemulihan akan memintamu mengetiknya persis.",
 	"backupCredentialFieldsExcluded": "{count, plural, one {{count} kolom kredensial dikecualikan dari backup.} other {{count} kolom kredensial dikecualikan dari backup.}}",
-	"@backupCredentialFieldsExcluded": {"placeholders": {"count": {"type": "int"}}},
+	"@backupCredentialFieldsExcluded": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"backupCouldNotSaveUnchanged": "Tidak dapat menyimpan backup. Data kamu saat ini tidak berubah.",
 	"saveLegacyPlaintextTitle": "Simpan backup plaintext lama?",
 	"saveLegacyPlaintextWarning": "Berkas ini TIDAK terenkripsi: siapa pun yang mendapatkannya dapat membaca sumber, daftar, dan pengaturanmu. Gunakan backup terenkripsi kecuali kamu membutuhkan format lama.",
@@ -4411,5 +4438,17 @@
 	"unlockAddonBackupBody": "Masukkan kata sandi yang digunakan saat backup ini disimpan.",
 	"backupFormatNotHutatsu": "Ini bukan backup Hutatsu.",
 	"backupFormatNewerVersion": "Dibuat oleh versi Hutatsu yang lebih baru.",
-	"backupFormatAddonUnsupported": "Build ini tidak dapat memulihkan backup addon."
+	"backupFormatAddonUnsupported": "Build ini tidak dapat memulihkan backup addon.",
+	"continueWithProvider": "Lanjutkan dengan {provider}",
+	"orDivider": "atau",
+	"providerSignInUnavailable": "Opsi masuk itu tidak tersedia. Gunakan email saja.",
+	"providerSignInFailed": "Tidak bisa memulai masuk itu. Coba lagi atau gunakan email.",
+	"completeVerification": "Selesaikan verifikasi di bawah ini",
+	"tooManyAuthAttempts": "Terlalu banyak percobaan. Coba lagi nanti.",
+	"signOutOtherDevices": "Keluar dari perangkat lain",
+	"signOutOtherDevicesConfirm": "Ini mengeluarkan akunmu dari semua perangkat lain, termasuk TV. Perangkat ini tetap masuk. Perangkat lain mungkin masih bisa mengakses sampai token sesi mereka kedaluwarsa.",
+	"signOutEverywhere": "Keluar dari semua perangkat",
+	"signOutEverywhereConfirm": "Ini mengeluarkan akunmu dari semua perangkat, termasuk yang ini. Perangkat lain mungkin masih bisa mengakses sampai token sesi mereka kedaluwarsa.",
+	"otherDevicesSignedOut": "Perangkat lain sudah dikeluarkan",
+	"sessionRevokeFailed": "Tidak bisa mengeluarkan perangkat lain. Periksa koneksimu dan coba lagi."
 }

@@ -9882,4 +9882,48 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Build ini tidak dapat memulihkan backup addon.';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Lanjutkan dengan $provider';
+  }
+
+  @override
+  String get orDivider => 'atau';
+
+  @override
+  String get providerSignInUnavailable =>
+      'Opsi masuk itu tidak tersedia. Gunakan email saja.';
+
+  @override
+  String get providerSignInFailed =>
+      'Tidak bisa memulai masuk itu. Coba lagi atau gunakan email.';
+
+  @override
+  String get completeVerification => 'Selesaikan verifikasi di bawah ini';
+
+  @override
+  String get tooManyAuthAttempts =>
+      'Terlalu banyak percobaan. Coba lagi nanti.';
+
+  @override
+  String get signOutOtherDevices => 'Keluar dari perangkat lain';
+
+  @override
+  String get signOutOtherDevicesConfirm =>
+      'Ini mengeluarkan akunmu dari semua perangkat lain, termasuk TV. Perangkat ini tetap masuk. Perangkat lain mungkin masih bisa mengakses sampai token sesi mereka kedaluwarsa.';
+
+  @override
+  String get signOutEverywhere => 'Keluar dari semua perangkat';
+
+  @override
+  String get signOutEverywhereConfirm =>
+      'Ini mengeluarkan akunmu dari semua perangkat, termasuk yang ini. Perangkat lain mungkin masih bisa mengakses sampai token sesi mereka kedaluwarsa.';
+
+  @override
+  String get otherDevicesSignedOut => 'Perangkat lain sudah dikeluarkan';
+
+  @override
+  String get sessionRevokeFailed =>
+      'Tidak bisa mengeluarkan perangkat lain. Periksa koneksimu dan coba lagi.';
 }

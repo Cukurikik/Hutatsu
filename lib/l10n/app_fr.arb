@@ -4009,17 +4009,38 @@
 	"pluginInstallBannerBody": "Hutatsu n'interprète que les entrées déclaratives vérifiées par hachage. Le code tiers n'est jamais exécuté. Les extensions restent désactivées jusqu'à activation par profil, et l'installation est fermée pour les profils Enfant et navigation privée.",
 	"detailSubtitleMatrixTitle": "Langues des sous-titres",
 	"detailSubtitleMatrixKnown": "{known} épisodes sur {total} vérifiés",
-	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"@detailSubtitleMatrixKnown": {
+		"placeholders": {
+			"known": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"detailSubtitleMatrixNote": "Les langues apparaissent une fois la source d'un épisode résolue ou l'épisode téléchargé. Les épisodes non vérifiés sont inconnus, pas sans sous-titres.",
 	"detailSubtitleFavourite": "Langue de sous-titres favorite",
 	"detailSubtitleNoFavourite": "Aucun favori",
 	"detailSubtitleOnlyFavourite": "Seulement les épisodes connus pour avoir {language}",
-	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleOnlyFavourite": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"detailSubtitleOnlyFavouriteGeneric": "Seulement les épisodes dans ma langue favorite",
 	"detailSubtitleLanguageUnknown": "Langue inconnue",
 	"detailSubtitleNoneKnown": "Aucune piste de sous-titres sur la source vérifiée",
 	"detailSubtitleNoFavouriteEpisodes": "Aucun épisode vérifié ne propose encore de sous-titres en {language}",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleNoFavouriteEpisodes": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"managedExtIndexLive": "Le catalogue est à jour depuis l'index principal.",
 	"managedExtIndexMirror": "Index principal injoignable — catalogue depuis le miroir de secours.",
 	"managedExtIndexCache": "Hors ligne — dernier catalogue vérifié enregistré sur cet appareil.",
@@ -4051,7 +4072,13 @@
 	"encryptedBackupSavedTitle": "Sauvegarde chiffrée enregistrée",
 	"encryptedBackupKeepFingerprint": "Conservez cette empreinte SHA-256 avec le fichier. La restauration vous demandera de la saisir exactement.",
 	"backupCredentialFieldsExcluded": "{count, plural, one {{count} champ d'identifiants a été exclu de la sauvegarde.} other {{count} champs d'identifiants ont été exclus de la sauvegarde.}}",
-	"@backupCredentialFieldsExcluded": {"placeholders": {"count": {"type": "int"}}},
+	"@backupCredentialFieldsExcluded": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"backupCouldNotSaveUnchanged": "Impossible d'enregistrer la sauvegarde. Vos données actuelles sont inchangées.",
 	"saveLegacyPlaintextTitle": "Enregistrer une ancienne sauvegarde en texte clair ?",
 	"saveLegacyPlaintextWarning": "Ce fichier n'est PAS chiffré : toute personne qui l'obtient peut lire vos sources, votre liste et vos paramètres. Utilisez la sauvegarde chiffrée sauf si vous avez besoin de l'ancien format.",
@@ -4084,5 +4111,17 @@
 	"backupFormatAddonUnsupported": "Cette version ne peut pas restaurer la sauvegarde des extensions.",
 	"echoLyricsKaraoke": "Karaoke",
 	"echoVisualizer": "Visualiseur",
-	"echoSmartQueue": "File intelligente"
+	"echoSmartQueue": "File intelligente",
+	"continueWithProvider": "Continuer avec {provider}",
+	"orDivider": "ou",
+	"providerSignInUnavailable": "Cette option de connexion n'est pas disponible. Utilise l'e-mail à la place.",
+	"providerSignInFailed": "Impossible de démarrer cette connexion. Réessaie ou utilise l'e-mail.",
+	"completeVerification": "Veuillez terminer la vérification ci-dessous",
+	"tooManyAuthAttempts": "Trop de tentatives. Réessayez plus tard.",
+	"signOutOtherDevices": "Déconnecter les autres appareils",
+	"signOutOtherDevicesConfirm": "Ceci déconnecte votre compte de tous les autres appareils, y compris les TV. Cet appareil reste connecté. Les autres peuvent garder l'accès jusqu'à l'expiration de leur jeton de session.",
+	"signOutEverywhere": "Se déconnecter partout",
+	"signOutEverywhereConfirm": "Ceci déconnecte votre compte de tous les appareils, y compris celui-ci. Les autres peuvent garder l'accès jusqu'à l'expiration de leur jeton de session.",
+	"otherDevicesSignedOut": "Les autres appareils ont été déconnectés",
+	"sessionRevokeFailed": "Impossible de déconnecter les autres appareils. Vérifiez votre connexion et réessayez."
 }

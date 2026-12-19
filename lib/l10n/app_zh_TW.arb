@@ -4009,17 +4009,38 @@
 	"pluginInstallBannerBody": "Hutatsu 僅解釋經過雜湊驗證的宣告式項目。從不執行第三方程式碼。擴充功能在依個人檔案啟用之前保持關閉，兒童和無痕個人檔案無法安裝。",
 	"detailSubtitleMatrixTitle": "字幕語言",
 	"detailSubtitleMatrixKnown": "已檢查 {total} 集中的 {known} 集",
-	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"@detailSubtitleMatrixKnown": {
+		"placeholders": {
+			"known": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"detailSubtitleMatrixNote": "劇集來源解析完成或劇集下載後會顯示語言。未檢查的劇集是未知，並非沒有字幕。",
 	"detailSubtitleFavourite": "偏好字幕語言",
 	"detailSubtitleNoFavourite": "無偏好",
 	"detailSubtitleOnlyFavourite": "僅顯示已知有{language}的劇集",
-	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleOnlyFavourite": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"detailSubtitleOnlyFavouriteGeneric": "僅顯示我偏好語言的劇集",
 	"detailSubtitleLanguageUnknown": "未知語言",
 	"detailSubtitleNoneKnown": "已檢查來源中沒有字幕軌",
 	"detailSubtitleNoFavouriteEpisodes": "尚無已檢查劇集已知有{language}字幕",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleNoFavouriteEpisodes": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"managedExtIndexLive": "目錄已從主索引更新。",
 	"managedExtIndexMirror": "主索引無法存取 — 顯示備用鏡像的目錄。",
 	"managedExtIndexCache": "離線 — 顯示此裝置上保存的最近已驗證目錄。",
@@ -4051,7 +4072,13 @@
 	"encryptedBackupSavedTitle": "加密備份已儲存",
 	"encryptedBackupKeepFingerprint": "請將此 SHA-256 指紋與檔案一起保存。還原時會要求你準確輸入它。",
 	"backupCredentialFieldsExcluded": "{count, plural, one {已從備份中排除 {count} 個憑證欄位。} other {已從備份中排除 {count} 個憑證欄位。}}",
-	"@backupCredentialFieldsExcluded": {"placeholders": {"count": {"type": "int"}}},
+	"@backupCredentialFieldsExcluded": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"backupCouldNotSaveUnchanged": "無法儲存備份。你目前的資料未變更。",
 	"saveLegacyPlaintextTitle": "儲存舊版明文備份？",
 	"saveLegacyPlaintextWarning": "此檔案未加密：任何取得它的人都可以讀取你的來源、清單和設定。除非你需要舊格式，否則請使用加密備份。",
@@ -4084,5 +4111,17 @@
 	"backupFormatAddonUnsupported": "此版本無法還原外掛備份。",
 	"echoLyricsKaraoke": "卡拉OK",
 	"echoVisualizer": "視覺化",
-	"echoSmartQueue": "智慧佇列"
+	"echoSmartQueue": "智慧佇列",
+	"continueWithProvider": "使用 {provider} 繼續",
+	"orDivider": "或",
+	"providerSignInUnavailable": "該登入方式不可用。請改用電子郵件。",
+	"providerSignInFailed": "無法開始該登入。請重試或使用電子郵件。",
+	"completeVerification": "請完成下面的驗證",
+	"tooManyAuthAttempts": "嘗試次數過多，請稍後再試。",
+	"signOutOtherDevices": "登出其他裝置",
+	"signOutOtherDevicesConfirm": "這將使您的帳戶在包括電視在內的所有其他裝置上登出。此裝置將保持登入。其他裝置在目前工作階段權杖過期前可能仍可存取。",
+	"signOutEverywhere": "登出所有裝置",
+	"signOutEverywhereConfirm": "這將使您的帳戶在包括此裝置在內的所有裝置上登出。其他裝置在目前工作階段權杖過期前可能仍可存取。",
+	"otherDevicesSignedOut": "已登出其他裝置",
+	"sessionRevokeFailed": "無法登出其他裝置。請檢查連線後重試。"
 }

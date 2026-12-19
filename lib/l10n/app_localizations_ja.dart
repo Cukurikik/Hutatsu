@@ -9636,4 +9636,45 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get backupFormatAddonUnsupported => 'このビルドではアドオンバックアップを復元できません。';
+
+  @override
+  String continueWithProvider(String provider) {
+    return '$providerで続行';
+  }
+
+  @override
+  String get orDivider => 'または';
+
+  @override
+  String get providerSignInUnavailable => 'そのサインイン方法は利用できません。メールを使ってください。';
+
+  @override
+  String get providerSignInFailed => 'そのサインインを開始できませんでした。再試行するかメールを使ってください。';
+
+  @override
+  String get completeVerification => '下の認証を完了してください';
+
+  @override
+  String get tooManyAuthAttempts => '試行回数が多すぎます。しばらくしてからもう一度お試しください。';
+
+  @override
+  String get signOutOtherDevices => '他のデバイスからサインアウト';
+
+  @override
+  String get signOutOtherDevicesConfirm =>
+      'テレビを含む他のすべてのデバイスからアカウントがサインアウトされます。このデバイスはサインインしたままです。他のデバイスはセッショントークンの期限が切れるまでアクセスできる場合があります。';
+
+  @override
+  String get signOutEverywhere => 'すべてのデバイスからサインアウト';
+
+  @override
+  String get signOutEverywhereConfirm =>
+      'このデバイスを含むすべてのデバイスからアカウントがサインアウトされます。他のデバイスはセッショントークンの期限が切れるまでアクセスできる場合があります。';
+
+  @override
+  String get otherDevicesSignedOut => '他のデバイスからサインアウトしました';
+
+  @override
+  String get sessionRevokeFailed =>
+      '他のデバイスからサインアウトできませんでした。接続を確認してもう一度お試しください。';
 }

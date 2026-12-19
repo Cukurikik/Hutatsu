@@ -14,11 +14,23 @@ import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/account_screen.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
+import 'package:hutatsu/features/auth/login_providers.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
 class _SignedOutAuthCubit extends Cubit<AuthState> implements AuthCubit {
   _SignedOutAuthCubit()
       : super(const AuthState(status: AuthStatus.unauthenticated));
+
+  // The login screen asks which providers are enabled; none are.
+  @override
+  Future<List<LoginProvider>> enabledLoginProviders() async => const [];
+
+  @override
+  Future<bool> loginWithProvider(LoginProvider provider) async => false;
+
+  // Captcha is unconfigured in this build, so no widget renders.
+  @override
+  bool get captchaConfigured => false;
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

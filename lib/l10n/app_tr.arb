@@ -4228,17 +4228,38 @@
 	"pluginInstallBannerBody": "Hutatsu yalnızca karma ile doğrulanmış bildirimsel girişleri yorumlar. Üçüncü taraf kodu asla çalıştırılmaz. Uzantılar profil başına etkinleştirilene kadar kapalı kalır ve kurulum Çocuk ve gizli profiller için kapalıdır.",
 	"detailSubtitleMatrixTitle": "Altyazı dilleri",
 	"detailSubtitleMatrixKnown": "{total} bölümden {known} tanesi kontrol edildi",
-	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"@detailSubtitleMatrixKnown": {
+		"placeholders": {
+			"known": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"detailSubtitleMatrixNote": "Diller, bir bölümün kaynağı çözüldüğünde veya bölüm indirildiğinde görünür. Kontrol edilmeyen bölümler bilinmiyor demektir, altyazısız demek değildir.",
 	"detailSubtitleFavourite": "Favori altyazı dili",
 	"detailSubtitleNoFavourite": "Favori yok",
 	"detailSubtitleOnlyFavourite": "Yalnızca {language} içerdiği bilinen bölümler",
-	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleOnlyFavourite": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"detailSubtitleOnlyFavouriteGeneric": "Yalnızca favori dilimdeki bölümler",
 	"detailSubtitleLanguageUnknown": "Bilinmeyen dil",
 	"detailSubtitleNoneKnown": "Kontrol edilen kaynakta altyazı parçası yok",
 	"detailSubtitleNoFavouriteEpisodes": "Henüz {language} altyazısı olduğu bilinen kontrol edilmiş bölüm yok",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleNoFavouriteEpisodes": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"managedExtIndexLive": "Katalog ana dizinden güncel.",
 	"managedExtIndexMirror": "Ana dizine ulaşılamıyor — katalog yedek aynadan gösteriliyor.",
 	"managedExtIndexCache": "Çevrimdışı — bu cihazda kayıtlı son doğrulanmış katalog gösteriliyor.",
@@ -4270,7 +4291,13 @@
 	"encryptedBackupSavedTitle": "Şifreli yedek kaydedildi",
 	"encryptedBackupKeepFingerprint": "Bu SHA-256 parmak izini dosyayla birlikte saklayın. Geri yükleme, onu aynen yazmanızı isteyecektir.",
 	"backupCredentialFieldsExcluded": "{count, plural, one {{count} kimlik bilgisi alanı yedekten çıkarıldı.} other {{count} kimlik bilgisi alanı yedekten çıkarıldı.}}",
-	"@backupCredentialFieldsExcluded": {"placeholders": {"count": {"type": "int"}}},
+	"@backupCredentialFieldsExcluded": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"backupCouldNotSaveUnchanged": "Yedek kaydedilemedi. Mevcut verileriniz değişmedi.",
 	"saveLegacyPlaintextTitle": "Eski düz metin yedeği kaydedilsin mi?",
 	"saveLegacyPlaintextWarning": "Bu dosya şifreli DEĞİLDİR: onu ele geçiren herkes kaynaklarınızı, listenizi ve ayarlarınızı okuyabilir. Eski biçime ihtiyacınız yoksa şifreli yedeği kullanın.",
@@ -4303,5 +4330,17 @@
 	"backupFormatAddonUnsupported": "Bu sürüm eklenti yedeğini geri yükleyemez.",
 	"echoLyricsKaraoke": "Karaoke",
 	"echoVisualizer": "Görselleştirici",
-	"echoSmartQueue": "Akıllı kuyruk"
+	"echoSmartQueue": "Akıllı kuyruk",
+	"continueWithProvider": "{provider} ile devam et",
+	"orDivider": "veya",
+	"providerSignInUnavailable": "Bu giriş seçeneği kullanılamıyor. E-posta kullan.",
+	"providerSignInFailed": "Bu giriş başlatılamadı. Tekrar dene veya e-posta kullan.",
+	"completeVerification": "Lütfen aşağıdaki doğrulamayı tamamlayın",
+	"tooManyAuthAttempts": "Çok fazla deneme. Lütfen daha sonra tekrar deneyin.",
+	"signOutOtherDevices": "Diğer cihazlardan çıkış yap",
+	"signOutOtherDevicesConfirm": "Bu, hesabınızı TV'ler dahil diğer tüm cihazlardan çıkarır. Bu cihazda oturum açık kalır. Diğer cihazlar, oturum belirteçleri dolana kadar erişimi koruyabilir.",
+	"signOutEverywhere": "Her yerden çıkış yap",
+	"signOutEverywhereConfirm": "Bu, hesabınızı bu cihaz dahil tüm cihazlardan çıkarır. Diğer cihazlar, oturum belirteçleri dolana kadar erişimi koruyabilir.",
+	"otherDevicesSignedOut": "Diğer cihazlardan çıkış yapıldı",
+	"sessionRevokeFailed": "Diğer cihazlardan çıkış yapılamadı. Bağlantınızı kontrol edip tekrar deneyin."
 }

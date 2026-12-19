@@ -84,6 +84,22 @@ class AccountScreen extends StatelessWidget {
             ),
           if (signedIn)
             SettingsTile(
+              icon: Icons.devices_other_rounded,
+              title: context.l10n.signOutOtherDevices,
+              subtitleMaxLines: 2,
+              trailing: const SizedBox.shrink(),
+              onTap: () => _confirmRevoke(context, others: true),
+            ),
+          if (signedIn)
+            SettingsTile(
+              icon: Icons.logout_rounded,
+              title: context.l10n.signOutEverywhere,
+              subtitleMaxLines: 2,
+              trailing: const SizedBox.shrink(),
+              onTap: () => _confirmRevoke(context, others: false),
+            ),
+          if (signedIn)
+            SettingsTile(
               icon: Icons.logout_rounded,
               title: context.l10n.logOut,
               destructive: true,
@@ -210,4 +226,64 @@ class _Header extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Confirms and runs a session revoke (S2). Supabase cannot list
+/// sessions or revoke one named device from the client, so the
+/// copy says exactly what happens: every other device, or every
+/// device including this one. A failed request is reported as
+/// failed — never as signed out.
+Future<void> _confirmRevoke(BuildContext context, {required bool others}) async {
+  final l10n = context.l10n;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dctx) => AlertDialog(
+      backgroundColor: AppColors.surface,
+      title: Text(
+        others ? l10n.signOutOtherDevices : l10n.signOutEverywhere,
+        style: AppText.title,
+      ),
+      content: Text(
+        others
+            ? l10n.signOutOtherDevicesConfirm
+            : l10n.signOutEverywhereConfirm,
+        style: AppText.caption,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dctx, false),
+          child: Text(l10n.cancel, style: AppText.button),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(dctx, true),
+          child: Text(
+            others ? l10n.signOutOtherDevices : l10n.signOutEverywhere,
+            style: AppText.button.copyWith(color: AppColors.accent),
+          ),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  // Sign-out-everywhere also ends this device's session and
+  // wipes the local library, so it takes the same backup-first
+  // path as a plain log out. Revoking only other devices does
+  // not touch local data.
+  if (!others && !await backupLibraryForSignOut(context)) return;
+  if (!context.mounted) return;
+  final cubit = sl<AuthCubit>();
+  final ok = others
+      ? await cubit.revokeOtherSessions()
+      : await cubit.revokeAllSessions();
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        ok
+            ? (others ? l10n.otherDevicesSignedOut : l10n.signOutEverywhere)
+            : l10n.sessionRevokeFailed,
+      ),
+    ),
+  );
+  if (ok && !others && context.mounted) Navigator.of(context).pop();
 }

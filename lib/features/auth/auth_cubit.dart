@@ -6,10 +6,16 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive/hive.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthException, UserAttributes;
+    show AuthChangeEvent, AuthException, GoTrueClientSignInProvider,
+        LaunchMode, SignOutScope, UserAttributes;
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase
+    show AuthState;
 
+import '../../core/supabase/auth_route.dart';
 import '../../core/supabase/auth_user.dart';
 import '../../core/supabase/supabase_service.dart';
+import 'auth_guard.dart';
+import 'login_providers.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
@@ -91,9 +97,245 @@ bool authIdentityChanged(AuthState previous, AuthState current) =>
 /// Owns Supabase email/password auth and the account profile. Other features react
 /// to [isLoggedIn] via BlocBuilder/BlocListener.
 class AuthCubit extends Cubit<AuthState> {
-  AuthCubit(this._sb) : super(const AuthState());
+  AuthCubit(
+    this._sb, {
+    EnabledLoginProvidersLoader? providerLoader,
+    TurnstileConfig turnstileConfig = TurnstileConfig.fromEnvironment,
+    AuthAttemptLimiter? attemptLimiter,
+  }) : _providerLoader = providerLoader,
+       _turnstileConfig = turnstileConfig,
+       _attemptLimiter = attemptLimiter ?? AuthAttemptLimiter(),
+       super(const AuthState()) {
+    _listenForProviderSignIn();
+  }
 
   final SupabaseService _sb;
+  final EnabledLoginProvidersLoader? _providerLoader;
+
+  /// S2 abuse guards. Captcha is inert until the owner supplies
+  /// the Turnstile defines at build time and enables captcha in
+  /// the Supabase dashboard; the limiter is an in-memory UX
+  /// backoff only (server rate limits stay authoritative).
+  final TurnstileConfig _turnstileConfig;
+  final AuthAttemptLimiter _attemptLimiter;
+
+  /// Whether the auth screens must render the Turnstile widget
+  /// and hand a fresh token to every password attempt.
+  bool get captchaConfigured => _turnstileConfig.isConfigured;
+
+  TurnstileConfig get turnstileConfig => _turnstileConfig;
+
+  /// Gate shared by every password attempt: client cooldown
+  /// first, then captcha. Returns the token to send (null when
+  /// captcha is unconfigured), or throws [_AuthGuardRefusal]
+  /// before any network call when the attempt must not proceed.
+  String? _guardPasswordAttempt(String? captchaToken) {
+    if (_attemptLimiter.isCoolingDown) {
+      throw const _AuthGuardRefusal(
+        'Too many attempts. Please try again later.',
+      );
+    }
+    return switch (evaluateCaptchaGate(_turnstileConfig, captchaToken)) {
+      CaptchaNotRequired() => null,
+      CaptchaTokenReady(:final token) => token,
+      CaptchaRefused(:final reason) => throw _AuthGuardRefusal(
+        reason == CaptchaRefusal.misconfigured
+            ? 'Sign-in verification is not configured correctly'
+            : 'Please complete the verification below',
+      ),
+    };
+  }
+
+  StreamSubscription<supabase.AuthState>? _authChanges;
+  bool _adoptingProviderSession = false;
+
+  /// Until when a `signedIn` event is one this app asked for
+  /// (password flow, TV pairing). Provider sign-in uses the
+  /// persisted [_pendingProviderKey] instead, because the
+  /// browser round-trip can outlive the process.
+  DateTime? _signInExpectedUntil;
+  static const String _pendingProviderKey = 'pending_provider_until';
+
+  /// Marks the next sign-in as expected for [window]. Callers
+  /// that establish a session outside this cubit (TV pairing's
+  /// verifyOTP) must call this first, or the session is treated
+  /// as unsolicited and purged by [_listenForProviderSignIn].
+  void expectSignIn([Duration window = const Duration(minutes: 2)]) {
+    final until = DateTime.now().add(window);
+    if (_signInExpectedUntil == null ||
+        until.isAfter(_signInExpectedUntil!)) {
+      _signInExpectedUntil = until;
+    }
+  }
+
+  bool get _signInExpected {
+    final now = DateTime.now();
+    if (_signInExpectedUntil != null &&
+        now.isBefore(_signInExpectedUntil!)) {
+      return true;
+    }
+    final pending = _cache?.get(_pendingProviderKey);
+    return pending is int &&
+        now.millisecondsSinceEpoch < pending;
+  }
+
+  void _clearSignInExpectation() {
+    _signInExpectedUntil = null;
+    try {
+      _cache?.delete(_pendingProviderKey);
+    } catch (_) {}
+  }
+  List<LoginProvider>? _enabledProviders;
+  Future<List<LoginProvider>>? _enabledProvidersInFlight;
+
+  /// Adopts a session that arrives outside [login] — a provider
+  /// sign-in returning through `hutatsu://auth-callback`, where
+  /// supabase_flutter exchanges the PKCE code and stores the
+  /// session but nothing else tells this cubit. Only `signedIn`
+  /// is adopted: a `signedOut` event (dead refresh token, remote
+  /// revocation) must never emit unauthenticated here, because
+  /// that fires the local-library clear; the cached user plus
+  /// [AuthState.needsReconnect] path owns that case. Subscribing
+  /// is retried from [restore] and [loginWithProvider] because at
+  /// construction the Supabase singleton may not exist yet (boot
+  /// init failure), and the background retry re-runs [restore].
+  void _listenForProviderSignIn() {
+    if (_authChanges != null) return;
+    try {
+      _authChanges = _sb.client.auth.onAuthStateChange.listen((change) {
+        if (change.event != AuthChangeEvent.signedIn) return;
+        final uid = change.session?.user.id;
+        if (uid == null) return;
+        // Unsolicited session: supabase_flutter adopts any
+        // hutatsu:// link carrying session parameters, so a
+        // forged link could otherwise fixate the app into an
+        // attacker's account. Only sessions this app asked for
+        // (password flow, TV pairing, a launched provider
+        // sign-in) or the already-signed-in identity are kept;
+        // anything else is purged before it is ever adopted.
+        if (!_signInExpected && state.user?.id != uid) {
+          unawaited(_purgeUnsolicitedSession());
+          return;
+        }
+        _clearSignInExpectation();
+        // A password flow in flight emits authenticated itself;
+        // adopting here too would only duplicate the profile load.
+        if (state.busy) return;
+        // Password login/reconnect emit through their own flow;
+        // re-adopting the same identity would only churn profile
+        // and sync work. A different id is a real account switch.
+        if (state.isLoggedIn &&
+            state.user?.id == uid &&
+            !state.needsReconnect) {
+          return;
+        }
+        if (_adoptingProviderSession) return;
+        _adoptingProviderSession = true;
+        unawaited(
+          _emitFromCurrentUser().whenComplete(
+            () => _adoptingProviderSession = false,
+          ),
+        );
+      }, onError: (_) {});
+    } catch (_) {
+      // Supabase not initialized yet; retried on restore/login.
+    }
+  }
+
+  Future<void> _purgeUnsolicitedSession() async {
+    try {
+      // Local only: purging a forged session must never revoke
+      // the account's sessions on other devices.
+      await _sb.client.auth.signOut(scope: SignOutScope.local);
+    } catch (_) {}
+    // A cached account just lost its live session to the purge;
+    // surface reconnect instead of silently breaking sync. The
+    // cached user and local library stay untouched.
+    if (!isClosed && state.isLoggedIn) {
+      emit(state.copyWith(needsReconnect: true));
+    }
+  }
+
+  /// Providers the Supabase project reports enabled, registry
+  /// order. Cached for the launch; fail-closed to empty on any
+  /// loader failure so buttons simply stay hidden.
+  Future<List<LoginProvider>> enabledLoginProviders() {
+    final cached = _enabledProviders;
+    if (cached != null) return Future.value(cached);
+    return _enabledProvidersInFlight ??= () async {
+      try {
+        final loader = _providerLoader ??
+            () => fetchEnabledLoginProviders(
+                  authBaseUrl: AuthRoute.active.url,
+                  publishableKey: AuthRoute.active.anonKey,
+                );
+        final providers = await loader();
+        _enabledProviders = providers;
+        return providers;
+      } catch (_) {
+        return const <LoginProvider>[];
+      } finally {
+        _enabledProvidersInFlight = null;
+      }
+    }();
+  }
+
+  /// Starts a provider sign-in in the external browser. Returns
+  /// true when the browser was launched; the session itself
+  /// arrives later through the auth-callback deep link and is
+  /// adopted by [_listenForProviderSignIn]. Re-checks the enabled
+  /// list here so no caller can launch a provider the owner has
+  /// not configured in Supabase, whatever the UI rendered.
+  Future<bool> loginWithProvider(LoginProvider provider) async {
+    if (state.busy) return false;
+    _listenForProviderSignIn();
+    final enabled = await enabledLoginProviders();
+    if (!enabled.contains(provider)) {
+      emit(
+        state.copyWith(
+          busy: false,
+          error: () => 'Provider sign-in is not available',
+        ),
+      );
+      return false;
+    }
+    emit(state.copyWith(busy: true, error: () => null));
+    try {
+      _cache?.put(
+        _pendingProviderKey,
+        DateTime.now()
+            .add(const Duration(minutes: 10))
+            .millisecondsSinceEpoch,
+      );
+    } catch (_) {}
+    try {
+      final launched = await _sb.client.auth.signInWithOAuth(
+        provider.oauthProvider,
+        redirectTo: loginProviderRedirectTo,
+        authScreenLaunchMode: LaunchMode.externalApplication,
+      );
+      // Launch is not completion: clear busy so cancelling in the
+      // browser cannot wedge the form; the signedIn adoption
+      // emits authenticated when the callback lands.
+      emit(state.copyWith(
+        busy: false,
+        error: launched ? () => null : () => 'Provider sign-in failed',
+      ));
+      return launched;
+    } catch (_) {
+      emit(state.copyWith(
+        busy: false,
+        error: () => 'Provider sign-in failed',
+      ));
+      return false;
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    await _authChanges?.cancel();
+    return super.close();
+  }
 
   /// True when the Supabase client holds a session with a VALID (non-expired)
   /// token — i.e. one that can actually write to the cloud. Note a session can
@@ -279,6 +521,7 @@ class AuthCubit extends Cubit<AuthState> {
   /// validate against Supabase in the background. Only when there is no cache
   /// (first run / signed out) do we await the network check.
   Future<void> restore() async {
+    _listenForProviderSignIn();
     final cached = _readCachedUser();
     if (cached != null) {
       emit(
@@ -343,15 +586,27 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  Future<bool> login(String email, String password) async {
+  Future<bool> login(
+    String email,
+    String password, {
+    String? captchaToken,
+  }) async {
+    expectSignIn();
     emit(state.copyWith(busy: true, error: () => null));
     try {
+      final token = _guardPasswordAttempt(captchaToken);
       await _sb.client.auth.signInWithPassword(
         email: email,
         password: password,
+        captchaToken: token,
       );
+      _attemptLimiter.recordSuccess();
       return await _emitFromCurrentUser();
+    } on _AuthGuardRefusal catch (e) {
+      emit(state.copyWith(busy: false, error: () => e.message));
+      return false;
     } on AuthException catch (e) {
+      _attemptLimiter.recordFailure();
       emit(
         state.copyWith(busy: false, error: () => _loginError(e)),
       );
@@ -372,19 +627,27 @@ class AuthCubit extends Cubit<AuthState> {
   /// clears the local library — it just mints a fresh session for the same
   /// account, then clears [AuthState.needsReconnect]. Used when the session
   /// lapsed but the cached user is intact. Returns true on success.
-  Future<bool> reconnect(String password) async {
+  Future<bool> reconnect(String password, {String? captchaToken}) async {
     final email = state.user?.email;
     if (email == null || email.isEmpty) return false;
+    expectSignIn();
     emit(state.copyWith(busy: true, error: () => null));
     try {
+      final token = _guardPasswordAttempt(captchaToken);
       await _sb.client.auth.signInWithPassword(
         email: email,
         password: password,
+        captchaToken: token,
       );
+      _attemptLimiter.recordSuccess();
       final ok = await _emitFromCurrentUser();
       if (ok) emit(state.copyWith(needsReconnect: false));
       return ok;
+    } on _AuthGuardRefusal catch (e) {
+      emit(state.copyWith(busy: false, error: () => e.message));
+      return false;
     } on AuthException catch (e) {
+      _attemptLimiter.recordFailure();
       emit(state.copyWith(busy: false, error: () => _reconnectError(e)));
       return false;
     } catch (_) {
@@ -399,7 +662,21 @@ class AuthCubit extends Cubit<AuthState> {
       emit(state.copyWith(busy: false, error: () => 'Authentication failed'));
       return false;
     }
-    final profile = await _loadProfile(authUser.id);
+    var profile = await _loadProfile(authUser.id);
+    if (profile == null) {
+      // First provider sign-in (or a profile row that never got
+      // created): seed it from the provider metadata so the
+      // account has a display name everywhere. Best-effort — a
+      // refused upsert must not fail a valid sign-in.
+      final seedName = AuthUser.fromSupabase(authUser, null).name;
+      try {
+        await _sb.client.from('profiles').upsert({
+          'id': authUser.id,
+          'display_name': seedName,
+        });
+        profile = {'display_name': seedName};
+      } catch (_) {}
+    }
     final u = AuthUser.fromSupabase(authUser, profile);
     _writeCachedUser(u);
     emit(
@@ -408,19 +685,29 @@ class AuthCubit extends Cubit<AuthState> {
         user: () => u,
         avatarUrl: () => _avatarFromUser(u),
         busy: false,
+        needsReconnect: false,
       ),
     );
     return true;
   }
 
-  Future<bool> signUp(String name, String email, String password) async {
+  Future<bool> signUp(
+    String name,
+    String email,
+    String password, {
+    String? captchaToken,
+  }) async {
+    expectSignIn();
     emit(state.copyWith(busy: true, error: () => null));
     try {
+      final token = _guardPasswordAttempt(captchaToken);
       await _sb.client.auth.signUp(
         email: email,
         password: password,
         data: {'name': name},
+        captchaToken: token,
       );
+      _attemptLimiter.recordSuccess();
       final authUser = _sb.client.auth.currentUser;
       if (authUser == null) {
         // Account created but no session: email confirmation is on for
@@ -449,7 +736,11 @@ class AuthCubit extends Cubit<AuthState> {
         ),
       );
       return true;
+    } on _AuthGuardRefusal catch (e) {
+      emit(state.copyWith(busy: false, error: () => e.message));
+      return false;
     } on AuthException catch (e) {
+      _attemptLimiter.recordFailure();
       emit(state.copyWith(busy: false, error: () => _signUpError(e)));
       return false;
     } catch (_) {
@@ -460,14 +751,30 @@ class AuthCubit extends Cubit<AuthState> {
 
   /// Send a password-recovery email via Supabase. Does NOT touch auth state —
   /// it works while signed out. Returns null on success, or an error message.
-  Future<String?> sendRecovery(String email) async {
+  Future<String?> sendRecovery(String email, {String? captchaToken}) async {
     try {
-      await _sb.client.auth.resetPasswordForEmail(email);
+      final token = _guardPasswordAttempt(captchaToken);
+      await _sb.client.auth.resetPasswordForEmail(
+        email,
+        captchaToken: token,
+      );
+      _attemptLimiter.recordSuccess();
       return null;
+    } on _AuthGuardRefusal catch (e) {
+      return e.message;
     } on AuthException catch (e) {
-      return _isRateLimited(e)
-          ? 'Too many reset emails. Please try again later.'
-          : e.message;
+      _attemptLimiter.recordFailure();
+      return switch (classifyAuthGuardError(
+        code: e.code,
+        message: e.message,
+        statusCode: e.statusCode,
+      )) {
+        AuthGuardError.captchaFailed =>
+          'Please complete the verification below',
+        AuthGuardError.rateLimited =>
+          'Too many reset emails. Please try again later.',
+        AuthGuardError.other => e.message,
+      };
     } catch (_) {
       return 'Could not send the reset email';
     }
@@ -475,12 +782,58 @@ class AuthCubit extends Cubit<AuthState> {
 
   Future<void> logout() async {
     try {
-      await _sb.client.auth.signOut();
+      // Explicit local scope: a plain log out ends only this
+      // device's session. Ending other devices is the separate,
+      // confirmed revoke action below.
+      await _sb.client.auth.signOut(scope: SignOutScope.local);
     } catch (_) {
       /* ignore — clear locally regardless */
     }
     _clearCachedUser();
     emit(const AuthState(status: AuthStatus.unauthenticated));
+  }
+
+  /// Revokes sessions on other devices (lost TV/phone) while
+  /// keeping this device signed in, via Supabase's `others`
+  /// scope. Supabase offers no client API to list sessions or
+  /// revoke one named device, so this ends every other session;
+  /// their refresh tokens die immediately, while an access token
+  /// already issued stays valid until it expires.
+  ///
+  /// Fail-closed and honest: without a live session nothing is
+  /// sent, and a failed request returns false with local state
+  /// untouched instead of claiming the devices were signed out.
+  Future<bool> revokeOtherSessions() =>
+      _revokeSessions(SessionRevokeScope.others);
+
+  /// Revokes every session including this device's (`global`
+  /// scope) and signs out locally. Same fail-closed contract as
+  /// [revokeOtherSessions]: on failure the user stays signed in
+  /// here and the caller must not claim success.
+  Future<bool> revokeAllSessions() =>
+      _revokeSessions(SessionRevokeScope.global);
+
+  Future<bool> _revokeSessions(SessionRevokeScope scope) async {
+    if (!state.isLoggedIn || !hasLiveSession || state.busy) return false;
+    emit(state.copyWith(busy: true, error: () => null));
+    try {
+      await _sb.client.auth.signOut(
+        scope: switch (scope) {
+          SessionRevokeScope.others => SignOutScope.others,
+          SessionRevokeScope.global => SignOutScope.global,
+        },
+      );
+    } catch (_) {
+      emit(state.copyWith(busy: false));
+      return false;
+    }
+    if (scope == SessionRevokeScope.global) {
+      _clearCachedUser();
+      emit(const AuthState(status: AuthStatus.unauthenticated));
+    } else {
+      emit(state.copyWith(busy: false));
+    }
+    return true;
   }
 
   Future<bool> updateName(String name) async {
@@ -582,7 +935,18 @@ class AuthCubit extends Cubit<AuthState> {
       e.code == 'over_email_send_rate_limit' ||
       e.message.toLowerCase().contains('rate limit');
 
+  static bool _isCaptchaFailed(AuthException e) =>
+      classifyAuthGuardError(
+        code: e.code,
+        message: e.message,
+        statusCode: e.statusCode,
+      ) ==
+      AuthGuardError.captchaFailed;
+
   static String _loginError(AuthException e) {
+    if (_isCaptchaFailed(e)) {
+      return 'Please complete the verification below';
+    }
     if (_isEmailNotConfirmed(e)) {
       return 'Please confirm your email first, then sign in.';
     }
@@ -593,6 +957,9 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   static String _reconnectError(AuthException e) {
+    if (_isCaptchaFailed(e)) {
+      return 'Please complete the verification below';
+    }
     if (_isEmailNotConfirmed(e)) {
       return 'Please confirm your email first, then sign in.';
     }
@@ -610,6 +977,9 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   static String _signUpError(AuthException e) {
+    if (_isCaptchaFailed(e)) {
+      return 'Please complete the verification below';
+    }
     if (e.code == 'user_already_exists' ||
         e.message.contains('already registered')) {
       return 'An account with this email may already exist. '
@@ -623,4 +993,11 @@ class AuthCubit extends Cubit<AuthState> {
     }
     return e.message;
   }
+}
+
+/// A password attempt refused locally by the S2 guards (client
+/// cooldown or captcha gate) before any network call.
+class _AuthGuardRefusal implements Exception {
+  const _AuthGuardRefusal(this.message);
+  final String message;
 }

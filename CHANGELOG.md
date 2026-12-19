@@ -22,6 +22,20 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Auth guards for Supabase sign-in: Cloudflare Turnstile
+  captcha wiring that stays off until the owner configures it
+  (fail-closed, fresh single-use token per attempt), honest
+  rate-limit messaging with a client-side attempt cooldown,
+  and account actions to sign out other devices or everywhere.
+  See `SUPABASE-S2.md`.
+
+- Provider sign-in through Supabase Auth (Apple, Discord,
+  GitHub, Twitch, X), config-driven and fail-closed: buttons
+  appear only for providers the owner has enabled in the
+  Supabase dashboard, returning through
+  `hutatsu://auth-callback`. Email/password sign-in and TV
+  pairing are unchanged. See `LOGIN-PROVIDER.md`.
+
 - Changelog dan kebijakan privasi kini ada di repo:
   `CHANGELOG.md` mengikuti Keep a Changelog + Semantic
   Versioning dengan bagian Unreleased teratas dan riwayat

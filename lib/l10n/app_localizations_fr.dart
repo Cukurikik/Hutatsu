@@ -9934,4 +9934,49 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Cette version ne peut pas restaurer la sauvegarde des extensions.';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Continuer avec $provider';
+  }
+
+  @override
+  String get orDivider => 'ou';
+
+  @override
+  String get providerSignInUnavailable =>
+      'Cette option de connexion n\'est pas disponible. Utilise l\'e-mail à la place.';
+
+  @override
+  String get providerSignInFailed =>
+      'Impossible de démarrer cette connexion. Réessaie ou utilise l\'e-mail.';
+
+  @override
+  String get completeVerification =>
+      'Veuillez terminer la vérification ci-dessous';
+
+  @override
+  String get tooManyAuthAttempts => 'Trop de tentatives. Réessayez plus tard.';
+
+  @override
+  String get signOutOtherDevices => 'Déconnecter les autres appareils';
+
+  @override
+  String get signOutOtherDevicesConfirm =>
+      'Ceci déconnecte votre compte de tous les autres appareils, y compris les TV. Cet appareil reste connecté. Les autres peuvent garder l\'accès jusqu\'à l\'expiration de leur jeton de session.';
+
+  @override
+  String get signOutEverywhere => 'Se déconnecter partout';
+
+  @override
+  String get signOutEverywhereConfirm =>
+      'Ceci déconnecte votre compte de tous les appareils, y compris celui-ci. Les autres peuvent garder l\'accès jusqu\'à l\'expiration de leur jeton de session.';
+
+  @override
+  String get otherDevicesSignedOut =>
+      'Les autres appareils ont été déconnectés';
+
+  @override
+  String get sessionRevokeFailed =>
+      'Impossible de déconnecter les autres appareils. Vérifiez votre connexion et réessayez.';
 }

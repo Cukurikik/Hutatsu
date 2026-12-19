@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/buttons.dart';
 import 'auth_cubit.dart';
+import 'turnstile_widget.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -68,6 +69,20 @@ Future<bool> _backupForLogout(BuildContext context, UserId? userId) async {
 Future<bool> safeLogout(BuildContext context) async {
   final cubit = sl<AuthCubit>();
   final userId = cubit.state.user?.id;
+  if (!await backupLibraryForSignOut(context)) return false;
+  if (!context.mounted || cubit.state.user?.id != userId) return false;
+  await cubit.logout();
+  return true;
+}
+
+/// Makes sure the local library is backed up before a sign-out
+/// that wipes it (plain log out, or S2 sign-out-everywhere).
+/// Returns true when it is safe to proceed: nothing local, the
+/// backup completed, or the user explicitly chose to log out
+/// anyway. False means stop — the library would be lost.
+Future<bool> backupLibraryForSignOut(BuildContext context) async {
+  final cubit = sl<AuthCubit>();
+  final userId = cubit.state.user?.id;
   final hasLocal =
       sl<WatchHistory>().all().isNotEmpty || sl<MyListStore>().all().isNotEmpty;
   if (hasLocal) {
@@ -122,9 +137,7 @@ Future<bool> safeLogout(BuildContext context) async {
       // 'anyway' → fall through: the user accepted losing the local copy.
     }
   }
-  if (!context.mounted || cubit.state.user?.id != userId) return false;
-  await cubit.logout();
-  return true;
+  return context.mounted;
 }
 
 class _ReconnectDialog extends StatefulWidget {
@@ -135,6 +148,8 @@ class _ReconnectDialog extends StatefulWidget {
 
 class _ReconnectDialogState extends State<_ReconnectDialog> {
   final _pw = TextEditingController();
+  final _captchaKey = GlobalKey<TurnstileWidgetState>();
+  String? _captchaToken;
   bool _busy = false;
   String? _error;
 
@@ -150,7 +165,11 @@ class _ReconnectDialogState extends State<_ReconnectDialog> {
       _busy = true;
       _error = null;
     });
-    final ok = await sl<AuthCubit>().reconnect(_pw.text);
+    final ok = await sl<AuthCubit>().reconnect(
+      _pw.text,
+      captchaToken: _captchaToken,
+    );
+    await _captchaKey.currentState?.reset();
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop(true);
@@ -202,6 +221,14 @@ class _ReconnectDialogState extends State<_ReconnectDialog> {
                 ),
               ),
             ),
+            if (sl<AuthCubit>().captchaConfigured) ...[
+              const SizedBox(height: 12),
+              TurnstileWidget(
+                key: _captchaKey,
+                config: sl<AuthCubit>().turnstileConfig,
+                onTokenChanged: (token) => _captchaToken = token,
+              ),
+            ],
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(

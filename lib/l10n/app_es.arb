@@ -4009,17 +4009,38 @@
 	"pluginInstallBannerBody": "Hutatsu solo interpreta entradas declarativas verificadas por hash. Nunca se ejecuta código de terceros. Las extensiones permanecen desactivadas hasta activarse por perfil, y la instalación está cerrada para perfiles infantiles e incógnito.",
 	"detailSubtitleMatrixTitle": "Idiomas de subtítulos",
 	"detailSubtitleMatrixKnown": "{known} de {total} episodios comprobados",
-	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"@detailSubtitleMatrixKnown": {
+		"placeholders": {
+			"known": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"detailSubtitleMatrixNote": "Los idiomas aparecen cuando la fuente de un episodio se ha resuelto o el episodio se ha descargado. Los episodios no comprobados son desconocidos, no sin subtítulos.",
 	"detailSubtitleFavourite": "Idioma de subtítulos favorito",
 	"detailSubtitleNoFavourite": "Sin favorito",
 	"detailSubtitleOnlyFavourite": "Solo episodios que se sabe que tienen {language}",
-	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleOnlyFavourite": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"detailSubtitleOnlyFavouriteGeneric": "Solo episodios con mi idioma favorito",
 	"detailSubtitleLanguageUnknown": "Idioma desconocido",
 	"detailSubtitleNoneKnown": "Sin pista de subtítulos en la fuente comprobada",
 	"detailSubtitleNoFavouriteEpisodes": "Aún ningún episodio comprobado tiene subtítulos en {language}",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleNoFavouriteEpisodes": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"managedExtIndexLive": "El catálogo está actualizado desde el índice principal.",
 	"managedExtIndexMirror": "Índice principal inaccesible: catálogo desde el espejo de respaldo.",
 	"managedExtIndexCache": "Sin conexión: último catálogo verificado guardado en este dispositivo.",
@@ -4051,7 +4072,13 @@
 	"encryptedBackupSavedTitle": "Copia de seguridad cifrada guardada",
 	"encryptedBackupKeepFingerprint": "Guarda esta huella SHA-256 con el archivo. Al restaurar se te pedirá que la escribas exactamente.",
 	"backupCredentialFieldsExcluded": "{count, plural, one {Se excluyó {count} campo de credenciales de la copia de seguridad.} other {Se excluyeron {count} campos de credenciales de la copia de seguridad.}}",
-	"@backupCredentialFieldsExcluded": {"placeholders": {"count": {"type": "int"}}},
+	"@backupCredentialFieldsExcluded": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"backupCouldNotSaveUnchanged": "No se pudo guardar la copia de seguridad. Tus datos actuales no cambiaron.",
 	"saveLegacyPlaintextTitle": "¿Guardar copia de seguridad antigua en texto plano?",
 	"saveLegacyPlaintextWarning": "Este archivo NO está cifrado: cualquiera que lo obtenga puede leer tus fuentes, lista y ajustes. Usa la copia de seguridad cifrada salvo que necesites el formato antiguo.",
@@ -4084,5 +4111,17 @@
 	"backupFormatAddonUnsupported": "Esta compilación no puede restaurar la copia de seguridad de complementos.",
 	"echoLyricsKaraoke": "Karaoke",
 	"echoVisualizer": "Visualizador",
-	"echoSmartQueue": "Cola inteligente"
+	"echoSmartQueue": "Cola inteligente",
+	"continueWithProvider": "Continuar con {provider}",
+	"orDivider": "o",
+	"providerSignInUnavailable": "Esa opción de inicio de sesión no está disponible. Usa el correo electrónico.",
+	"providerSignInFailed": "No se pudo iniciar ese inicio de sesión. Inténtalo de nuevo o usa el correo electrónico.",
+	"completeVerification": "Completa la verificación siguiente",
+	"tooManyAuthAttempts": "Demasiados intentos. Inténtalo de nuevo más tarde.",
+	"signOutOtherDevices": "Cerrar sesión en otros dispositivos",
+	"signOutOtherDevicesConfirm": "Esto cierra tu cuenta en todos los demás dispositivos, incluidos los televisores. Este dispositivo seguirá con la sesión iniciada. Los demás pueden conservar el acceso hasta que expire su token de sesión.",
+	"signOutEverywhere": "Cerrar sesión en todas partes",
+	"signOutEverywhereConfirm": "Esto cierra tu cuenta en todos los dispositivos, incluido este. Los demás pueden conservar el acceso hasta que expire su token de sesión.",
+	"otherDevicesSignedOut": "Se ha cerrado la sesión en los demás dispositivos",
+	"sessionRevokeFailed": "No se pudo cerrar sesión en otros dispositivos. Revisa tu conexión e inténtalo de nuevo."
 }

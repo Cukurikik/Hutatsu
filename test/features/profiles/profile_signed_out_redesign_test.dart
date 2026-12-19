@@ -15,6 +15,7 @@ import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/ui/buttons.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
+import 'package:hutatsu/features/auth/login_providers.dart';
 import 'package:hutatsu/features/profiles/viewer_profile_home_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -135,6 +136,16 @@ class _TestViewerProfileStore extends ViewerProfileStore {
 class _TestAuthCubit extends Cubit<AuthState> implements AuthCubit {
   _TestAuthCubit()
       : super(const AuthState(status: AuthStatus.unauthenticated));
+
+  // The login/signup screens ask which providers are enabled.
+  @override
+  Future<List<LoginProvider>> enabledLoginProviders() async => const [];
+
+  @override
+  Future<bool> loginWithProvider(LoginProvider provider) async => false;
+
+  @override
+  bool get captchaConfigured => false;
 
   @override
   noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

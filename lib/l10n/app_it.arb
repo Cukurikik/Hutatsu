@@ -4009,17 +4009,38 @@
 	"pluginInstallBannerBody": "Hutatsu interpreta solo voci dichiarative verificate tramite hash. Il codice di terze parti non viene mai eseguito. Le estensioni restano disattivate finché non vengono abilitate per profilo e l'installazione è chiusa per profili Bambini e in incognito.",
 	"detailSubtitleMatrixTitle": "Lingue dei sottotitoli",
 	"detailSubtitleMatrixKnown": "{known} episodi su {total} controllati",
-	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"@detailSubtitleMatrixKnown": {
+		"placeholders": {
+			"known": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"detailSubtitleMatrixNote": "Le lingue compaiono quando la fonte di un episodio è stata risolta o l'episodio è stato scaricato. Gli episodi non controllati sono sconosciuti, non senza sottotitoli.",
 	"detailSubtitleFavourite": "Lingua dei sottotitoli preferita",
 	"detailSubtitleNoFavourite": "Nessun preferito",
 	"detailSubtitleOnlyFavourite": "Solo episodi noti con {language}",
-	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleOnlyFavourite": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"detailSubtitleOnlyFavouriteGeneric": "Solo episodi nella mia lingua preferita",
 	"detailSubtitleLanguageUnknown": "Lingua sconosciuta",
 	"detailSubtitleNoneKnown": "Nessuna traccia di sottotitoli nella fonte controllata",
 	"detailSubtitleNoFavouriteEpisodes": "Nessun episodio controllato ha ancora sottotitoli in {language}",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleNoFavouriteEpisodes": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"managedExtIndexLive": "Il catalogo è aggiornato dall'indice principale.",
 	"managedExtIndexMirror": "Indice principale irraggiungibile — catalogo dal mirror di riserva.",
 	"managedExtIndexCache": "Offline — ultimo catalogo verificato salvato su questo dispositivo.",
@@ -4051,7 +4072,13 @@
 	"encryptedBackupSavedTitle": "Backup crittografato salvato",
 	"encryptedBackupKeepFingerprint": "Conserva questa impronta SHA-256 con il file. Il ripristino ti chiederà di digitarla esattamente.",
 	"backupCredentialFieldsExcluded": "{count, plural, one {{count} campo di credenziali è stato escluso dal backup.} other {{count} campi di credenziali sono stati esclusi dal backup.}}",
-	"@backupCredentialFieldsExcluded": {"placeholders": {"count": {"type": "int"}}},
+	"@backupCredentialFieldsExcluded": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"backupCouldNotSaveUnchanged": "Impossibile salvare il backup. I tuoi dati attuali sono invariati.",
 	"saveLegacyPlaintextTitle": "Salvare il vecchio backup in chiaro?",
 	"saveLegacyPlaintextWarning": "Questo file NON è crittografato: chiunque lo ottenga può leggere le tue fonti, la tua lista e le tue impostazioni. Usa il backup crittografato a meno che tu non abbia bisogno del vecchio formato.",
@@ -4084,5 +4111,17 @@
 	"backupFormatAddonUnsupported": "Questa build non può ripristinare il backup degli addon.",
 	"echoLyricsKaraoke": "Karaoke",
 	"echoVisualizer": "Visualizzatore",
-	"echoSmartQueue": "Coda intelligente"
+	"echoSmartQueue": "Coda intelligente",
+	"continueWithProvider": "Continua con {provider}",
+	"orDivider": "o",
+	"providerSignInUnavailable": "Questa opzione di accesso non è disponibile. Usa l'e-mail.",
+	"providerSignInFailed": "Impossibile avviare questo accesso. Riprova o usa l'e-mail.",
+	"completeVerification": "Completa la verifica qui sotto",
+	"tooManyAuthAttempts": "Troppi tentativi. Riprova più tardi.",
+	"signOutOtherDevices": "Esci dagli altri dispositivi",
+	"signOutOtherDevicesConfirm": "Questo disconnette il tuo account da tutti gli altri dispositivi, incluse le TV. Questo dispositivo resta connesso. Gli altri potrebbero mantenere l'accesso finché il token di sessione non scade.",
+	"signOutEverywhere": "Esci ovunque",
+	"signOutEverywhereConfirm": "Questo disconnette il tuo account da tutti i dispositivi, incluso questo. Gli altri potrebbero mantenere l'accesso finché il token di sessione non scade.",
+	"otherDevicesSignedOut": "Gli altri dispositivi sono stati disconnessi",
+	"sessionRevokeFailed": "Impossibile disconnettere gli altri dispositivi. Controlla la connessione e riprova."
 }

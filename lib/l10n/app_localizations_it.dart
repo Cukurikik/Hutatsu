@@ -9914,4 +9914,48 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get backupFormatAddonUnsupported =>
       'Questa build non può ripristinare il backup degli addon.';
+
+  @override
+  String continueWithProvider(String provider) {
+    return 'Continua con $provider';
+  }
+
+  @override
+  String get orDivider => 'o';
+
+  @override
+  String get providerSignInUnavailable =>
+      'Questa opzione di accesso non è disponibile. Usa l\'e-mail.';
+
+  @override
+  String get providerSignInFailed =>
+      'Impossibile avviare questo accesso. Riprova o usa l\'e-mail.';
+
+  @override
+  String get completeVerification => 'Completa la verifica qui sotto';
+
+  @override
+  String get tooManyAuthAttempts => 'Troppi tentativi. Riprova più tardi.';
+
+  @override
+  String get signOutOtherDevices => 'Esci dagli altri dispositivi';
+
+  @override
+  String get signOutOtherDevicesConfirm =>
+      'Questo disconnette il tuo account da tutti gli altri dispositivi, incluse le TV. Questo dispositivo resta connesso. Gli altri potrebbero mantenere l\'accesso finché il token di sessione non scade.';
+
+  @override
+  String get signOutEverywhere => 'Esci ovunque';
+
+  @override
+  String get signOutEverywhereConfirm =>
+      'Questo disconnette il tuo account da tutti i dispositivi, incluso questo. Gli altri potrebbero mantenere l\'accesso finché il token di sessione non scade.';
+
+  @override
+  String get otherDevicesSignedOut =>
+      'Gli altri dispositivi sono stati disconnessi';
+
+  @override
+  String get sessionRevokeFailed =>
+      'Impossibile disconnettere gli altri dispositivi. Controlla la connessione e riprova.';
 }

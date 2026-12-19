@@ -4009,17 +4009,38 @@
 	"pluginInstallBannerBody": "Hutatsu はハッシュ検証済みの宣言的エントリのみを解釈します。サードパーティのコードは決して実行されません。拡張機能はプロフィールごとに有効化するまでオフのままで、キッズとシークレットプロフィールではインストールできません。",
 	"detailSubtitleMatrixTitle": "字幕言語",
 	"detailSubtitleMatrixKnown": "{total}話中{known}話を確認済み",
-	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"@detailSubtitleMatrixKnown": {
+		"placeholders": {
+			"known": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"detailSubtitleMatrixNote": "言語は、エピソードのソースが解決されるかダウンロードされた後に表示されます。未確認のエピソードは不明であり、字幕なしではありません。",
 	"detailSubtitleFavourite": "お気に入りの字幕言語",
 	"detailSubtitleNoFavourite": "お気に入りなし",
 	"detailSubtitleOnlyFavourite": "{language}があると分かっているエピソードのみ",
-	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleOnlyFavourite": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"detailSubtitleOnlyFavouriteGeneric": "お気に入り言語のエピソードのみ",
 	"detailSubtitleLanguageUnknown": "不明な言語",
 	"detailSubtitleNoneKnown": "確認済みソースに字幕トラックがありません",
 	"detailSubtitleNoFavouriteEpisodes": "{language}字幕があると分かっている確認済みエピソードはまだありません",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleNoFavouriteEpisodes": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"managedExtIndexLive": "カタログはメインインデックスから最新です。",
 	"managedExtIndexMirror": "メインインデックスに接続できません — バックアップミラーのカタログを表示中。",
 	"managedExtIndexCache": "オフライン — この端末に保存された最後の検証済みカタログを表示中。",
@@ -4051,7 +4072,13 @@
 	"encryptedBackupSavedTitle": "暗号化バックアップを保存しました",
 	"encryptedBackupKeepFingerprint": "このSHA-256フィンガープリントをファイルと一緒に保管してください。復元時に正確な入力を求められます。",
 	"backupCredentialFieldsExcluded": "{count, plural, one {{count}個の認証情報フィールドがバックアップから除外されました。} other {{count}個の認証情報フィールドがバックアップから除外されました。}}",
-	"@backupCredentialFieldsExcluded": {"placeholders": {"count": {"type": "int"}}},
+	"@backupCredentialFieldsExcluded": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"backupCouldNotSaveUnchanged": "バックアップを保存できませんでした。現在のデータは変更されていません。",
 	"saveLegacyPlaintextTitle": "旧形式の平文バックアップを保存しますか？",
 	"saveLegacyPlaintextWarning": "このファイルは暗号化されていません。入手した人は誰でもソース、リスト、設定を読むことができます。旧形式が必要な場合を除き、暗号化バックアップを使用してください。",
@@ -4084,5 +4111,17 @@
 	"backupFormatAddonUnsupported": "このビルドではアドオンバックアップを復元できません。",
 	"echoLyricsKaraoke": "カラオケ",
 	"echoVisualizer": "ビジュアライザー",
-	"echoSmartQueue": "スマートキュー"
+	"echoSmartQueue": "スマートキュー",
+	"continueWithProvider": "{provider}で続行",
+	"orDivider": "または",
+	"providerSignInUnavailable": "そのサインイン方法は利用できません。メールを使ってください。",
+	"providerSignInFailed": "そのサインインを開始できませんでした。再試行するかメールを使ってください。",
+	"completeVerification": "下の認証を完了してください",
+	"tooManyAuthAttempts": "試行回数が多すぎます。しばらくしてからもう一度お試しください。",
+	"signOutOtherDevices": "他のデバイスからサインアウト",
+	"signOutOtherDevicesConfirm": "テレビを含む他のすべてのデバイスからアカウントがサインアウトされます。このデバイスはサインインしたままです。他のデバイスはセッショントークンの期限が切れるまでアクセスできる場合があります。",
+	"signOutEverywhere": "すべてのデバイスからサインアウト",
+	"signOutEverywhereConfirm": "このデバイスを含むすべてのデバイスからアカウントがサインアウトされます。他のデバイスはセッショントークンの期限が切れるまでアクセスできる場合があります。",
+	"otherDevicesSignedOut": "他のデバイスからサインアウトしました",
+	"sessionRevokeFailed": "他のデバイスからサインアウトできませんでした。接続を確認してもう一度お試しください。"
 }

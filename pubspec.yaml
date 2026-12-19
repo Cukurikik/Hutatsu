@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23780
+version: 2.3.7+23781
 
 environment:
   sdk: ^3.11.5
@@ -233,6 +233,9 @@ dependencies:
   # gate + same opt-out (see lib/core/performance/performance_monitor.dart).
   firebase_performance: ^0.11.4+5
   supabase_flutter: ^2.16.0
+  # Turnstile captcha widget (S2); already transitive via
+  # flutter_widget_from_html, promoted to a direct dependency.
+  webview_flutter: ^4.14.0
   firebase_messaging: ^16.4.3
   # Remote Config (F3): pinned to the release built against
   # firebase_core ^4.12.1 exactly, so adding it cannot drag a

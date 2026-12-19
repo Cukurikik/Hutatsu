@@ -19,6 +19,7 @@ import 'package:hutatsu/core/tracker/tracker_hub.dart';
 import 'package:hutatsu/core/ui/buttons.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
+import 'package:hutatsu/features/auth/login_providers.dart';
 import 'package:hutatsu/features/home/my_list_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
@@ -72,6 +73,16 @@ class _FakeSeriesGroupStore implements SeriesGroupStore {
 
 class _FakeAuthCubit extends Cubit<AuthState> implements AuthCubit {
   _FakeAuthCubit(super.initial);
+  // The login/signup screens ask which providers are enabled.
+  @override
+  Future<List<LoginProvider>> enabledLoginProviders() async => const [];
+
+  @override
+  Future<bool> loginWithProvider(LoginProvider provider) async => false;
+
+  @override
+  bool get captchaConfigured => false;
+
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }

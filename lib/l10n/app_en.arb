@@ -830,7 +830,13 @@
 	"dartCastUnknown": "Cast device status is unknown. Search again.",
 	"dartCastConnecting": "Connecting…",
 	"dartCastActive": "Casting to {device}",
-	"@dartCastActive": {"placeholders": {"device": {"type": "String"}}},
+	"@dartCastActive": {
+		"placeholders": {
+			"device": {
+				"type": "String"
+			}
+		}
+	},
 	"dartCastBlocked": "Casting is unavailable for this profile or mode.",
 	"dartCastAdultBlocked": "Adult content needs the 18+ toggle before casting.",
 	"dartCastNativeActive": "Built-in casting is already active. Stop it before using this cast path.",
@@ -3663,15 +3669,33 @@
 	"communityExtensionUnverified": "Unverified",
 	"communityExtensionDownloadInstall": "Download & install",
 	"communityExtensionConfirmTitle": "Install {name}?",
-	"@communityExtensionConfirmTitle": {"placeholders": {"name": {"type": "String"}}},
+	"@communityExtensionConfirmTitle": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"communityExtensionConfirmBody": "This community extension is unverified. Hutatsu has only checked its package hash, signing consistency, and a basic scan. Continue only if you trust its source repository.",
 	"communityCatalogFailed": "Could not load the community catalogue.",
 	"communityCatalogEmpty": "No community extensions to show.",
 	"communityCatalogHidden": "Community extensions are unavailable for this profile.",
 	"communityQuarantinedCount": "{count} quarantined after basic scan",
-	"@communityQuarantinedCount": {"placeholders": {"count": {"type": "int"}}},
+	"@communityQuarantinedCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"communityHiddenNsfwCount": "{count} hidden by the 18+ filter",
-	"@communityHiddenNsfwCount": {"placeholders": {"count": {"type": "int"}}},
+	"@communityHiddenNsfwCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"communityBlockScanPending": "Waiting for basic scan",
 	"communityBlockSignerChanged": "Signing key changed — install blocked",
 	"communityBlockSignerUnchecked": "Signing consistency not checked yet",
@@ -4313,11 +4337,35 @@
 	"smartUnknownSize": "Some smart downloads have unknown size (custom folder), so new smart downloads are paused until sizes are known. Delete the unknown-size download to clear the hold.",
 	"smartBudget": "Download storage budget",
 	"smartBudgetUsage": "All downloads: {used} of {budget} ({remaining} left, manual downloads count too)",
-	"@smartBudgetUsage": {"placeholders": {"used": {"type": "String"}, "budget": {"type": "String"}, "remaining": {"type": "String"}}},
+	"@smartBudgetUsage": {
+		"placeholders": {
+			"used": {
+				"type": "String"
+			},
+			"budget": {
+				"type": "String"
+			},
+			"remaining": {
+				"type": "String"
+			}
+		}
+	},
 	"smartBudgetUsageNoLimit": "All downloads: {used} (manual downloads count too)",
-	"@smartBudgetUsageNoLimit": {"placeholders": {"used": {"type": "String"}}},
+	"@smartBudgetUsageNoLimit": {
+		"placeholders": {
+			"used": {
+				"type": "String"
+			}
+		}
+	},
 	"smartBudgetUnknown": "{count} with unknown size",
-	"@smartBudgetUnknown": {"placeholders": {"count": {"type": "int"}}},
+	"@smartBudgetUnknown": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"smartBudgetExceeded": "Download budget reached — smart downloads are held. Delete something yourself or raise the budget; nothing is deleted automatically. Manual downloads still work.",
 	"smartBudgetUnknownSize": "Some downloads have unknown size, so smart downloads are held until sizes are known or the budget is turned off. Manual downloads still work. Delete the unknown-size download to clear the hold.",
 	"smartCapCorrupt": "The saved smart storage limit could not be read, so smart downloads are held. Use the − / + buttons to set a new limit or turn it off. Manual downloads still work.",
@@ -5358,7 +5406,13 @@
 	"managedExtensionsAdult": "18+",
 	"managedExtTitle": "Managed extensions",
 	"managedExtHubCount": "{count} extension sources",
-	"@managedExtHubCount": {"placeholders": {"count": {"type": "int"}}},
+	"@managedExtHubCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"managedExtBlocked": "Extensions are not available for this profile.",
 	"managedExtOffline": "Offline: showing the last known catalog. New installs are paused.",
 	"managedExtNotPublished": "The managed extension index is not published yet.",
@@ -5436,17 +5490,38 @@
 	"pluginInstallBannerBody": "Only hash-verified declarative entries are interpreted by Hutatsu. Third-party code is never run. Extensions stay off until enabled per profile, and install is closed for Kids and incognito profiles.",
 	"detailSubtitleMatrixTitle": "Subtitle languages",
 	"detailSubtitleMatrixKnown": "{known} of {total} episodes checked",
-	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"@detailSubtitleMatrixKnown": {
+		"placeholders": {
+			"known": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"detailSubtitleMatrixNote": "Languages appear once an episode's source has been resolved or the episode downloaded. Unchecked episodes are unknown, not subtitle-free.",
 	"detailSubtitleFavourite": "Favourite subtitle language",
 	"detailSubtitleNoFavourite": "No favourite",
 	"detailSubtitleOnlyFavourite": "Only episodes known to have {language}",
-	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleOnlyFavourite": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"detailSubtitleOnlyFavouriteGeneric": "Only episodes with my favourite",
 	"detailSubtitleLanguageUnknown": "Unknown language",
 	"detailSubtitleNoneKnown": "No subtitle track on the checked source",
 	"detailSubtitleNoFavouriteEpisodes": "No checked episode is known to have {language} subtitles yet",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleNoFavouriteEpisodes": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"managedExtIndexLive": "Catalog is up to date from the main index.",
 	"managedExtIndexMirror": "Main index unreachable — showing the catalog from the backup mirror.",
 	"managedExtIndexCache": "Offline — showing the last verified catalog saved on this device.",
@@ -5454,18 +5529,48 @@
 	"managedExtIndexAllFailed": "The extension catalog could not be loaded from any source.",
 	"managedExtIndexLoading": "Loading the extension catalog…",
 	"managedExtIndexAgeHours": "Catalog data is {hours} hours old.",
-	"@managedExtIndexAgeHours": {"placeholders": {"hours": {"type": "int"}}},
+	"@managedExtIndexAgeHours": {
+		"placeholders": {
+			"hours": {
+				"type": "int"
+			}
+		}
+	},
 	"managedExtIndexAgeDays": "Catalog data is {days} days old.",
-	"@managedExtIndexAgeDays": {"placeholders": {"days": {"type": "int"}}},
+	"@managedExtIndexAgeDays": {
+		"placeholders": {
+			"days": {
+				"type": "int"
+			}
+		}
+	},
 	"managedExtIndexStale": "This catalog may be out of date.",
 	"managedExtRetryIndex": "Retry loading the catalog",
 	"managedExtRetryInMinutes": "Next retry in about {minutes} minutes.",
-	"@managedExtRetryInMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+	"@managedExtRetryInMinutes": {
+		"placeholders": {
+			"minutes": {
+				"type": "int"
+			}
+		}
+	},
 	"managedExtRetryInHours": "Next retry in about {hours} hours.",
-	"@managedExtRetryInHours": {"placeholders": {"hours": {"type": "int"}}},
+	"@managedExtRetryInHours": {
+		"placeholders": {
+			"hours": {
+				"type": "int"
+			}
+		}
+	},
 	"managedExtRetryAutomatic": "Hutatsu will retry automatically.",
 	"managedExtQuarantinedCount": "{count} entries are quarantined and hidden until verified.",
-	"@managedExtQuarantinedCount": {"placeholders": {"count": {"type": "int"}}},
+	"@managedExtQuarantinedCount": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"managedExtFailureNetwork": "The index could not be reached.",
 	"managedExtFailureInvalid": "The index failed verification and was rejected.",
 	"managedExtFailureRollback": "An older index was offered and rejected.",
@@ -5483,7 +5588,13 @@
 	"encryptedBackupSavedTitle": "Encrypted backup saved",
 	"encryptedBackupKeepFingerprint": "Keep this SHA-256 fingerprint with the file. Restoring will ask you to type it exactly.",
 	"backupCredentialFieldsExcluded": "{count, plural, one {{count} credential field was excluded from the backup.} other {{count} credential fields were excluded from the backup.}}",
-	"@backupCredentialFieldsExcluded": {"placeholders": {"count": {"type": "int"}}},
+	"@backupCredentialFieldsExcluded": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"backupCouldNotSaveUnchanged": "Could not save the backup. Your current data is unchanged.",
 	"saveLegacyPlaintextTitle": "Save legacy plaintext backup?",
 	"saveLegacyPlaintextWarning": "This file is NOT encrypted: anyone who gets it can read your sources, list and settings. Use the encrypted backup unless you need the old format.",
@@ -5513,5 +5624,24 @@
 	"unlockAddonBackupBody": "Enter the password used when this backup was saved.",
 	"backupFormatNotHutatsu": "This isn't a Hutatsu backup.",
 	"backupFormatNewerVersion": "Made by a newer version of Hutatsu.",
-	"backupFormatAddonUnsupported": "This build cannot restore the addon backup."
+	"backupFormatAddonUnsupported": "This build cannot restore the addon backup.",
+	"continueWithProvider": "Continue with {provider}",
+	"@continueWithProvider": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
+	"orDivider": "or",
+	"providerSignInUnavailable": "That sign-in option is not available. Use email instead.",
+	"providerSignInFailed": "Could not start that sign-in. Try again or use email.",
+	"completeVerification": "Please complete the verification below",
+	"tooManyAuthAttempts": "Too many attempts. Please try again later.",
+	"signOutOtherDevices": "Sign out other devices",
+	"signOutOtherDevicesConfirm": "This signs your account out on every other device, including TVs. This device stays signed in. Other devices may keep access until their current session token expires.",
+	"signOutEverywhere": "Sign out everywhere",
+	"signOutEverywhereConfirm": "This signs your account out on every device, including this one. Other devices may keep access until their current session token expires.",
+	"otherDevicesSignedOut": "Other devices have been signed out",
+	"sessionRevokeFailed": "Could not sign out other devices. Check your connection and try again."
 }

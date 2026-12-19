@@ -4009,17 +4009,38 @@
 	"pluginInstallBannerBody": "Hutatsu 仅解释经过哈希验证的声明式条目。从不运行第三方代码。扩展在按个人资料启用之前保持关闭，儿童和无痕个人资料无法安装。",
 	"detailSubtitleMatrixTitle": "字幕语言",
 	"detailSubtitleMatrixKnown": "已检查 {total} 集中的 {known} 集",
-	"@detailSubtitleMatrixKnown": {"placeholders": {"known": {"type": "int"}, "total": {"type": "int"}}},
+	"@detailSubtitleMatrixKnown": {
+		"placeholders": {
+			"known": {
+				"type": "int"
+			},
+			"total": {
+				"type": "int"
+			}
+		}
+	},
 	"detailSubtitleMatrixNote": "剧集来源解析完成或剧集下载后会显示语言。未检查的剧集是未知，并非没有字幕。",
 	"detailSubtitleFavourite": "偏好字幕语言",
 	"detailSubtitleNoFavourite": "无偏好",
 	"detailSubtitleOnlyFavourite": "仅显示已知有{language}的剧集",
-	"@detailSubtitleOnlyFavourite": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleOnlyFavourite": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"detailSubtitleOnlyFavouriteGeneric": "仅显示我偏好语言的剧集",
 	"detailSubtitleLanguageUnknown": "未知语言",
 	"detailSubtitleNoneKnown": "已检查来源中没有字幕轨",
 	"detailSubtitleNoFavouriteEpisodes": "尚无已检查剧集已知有{language}字幕",
-	"@detailSubtitleNoFavouriteEpisodes": {"placeholders": {"language": {"type": "String"}}},
+	"@detailSubtitleNoFavouriteEpisodes": {
+		"placeholders": {
+			"language": {
+				"type": "String"
+			}
+		}
+	},
 	"managedExtIndexLive": "目录已从主索引更新。",
 	"managedExtIndexMirror": "主索引无法访问 — 显示备用镜像的目录。",
 	"managedExtIndexCache": "离线 — 显示此设备上保存的最近已验证目录。",
@@ -4051,7 +4072,13 @@
 	"encryptedBackupSavedTitle": "加密备份已保存",
 	"encryptedBackupKeepFingerprint": "请将此 SHA-256 指纹与文件一起保存。恢复时会要求你准确输入它。",
 	"backupCredentialFieldsExcluded": "{count, plural, one {已从备份中排除 {count} 个凭据字段。} other {已从备份中排除 {count} 个凭据字段。}}",
-	"@backupCredentialFieldsExcluded": {"placeholders": {"count": {"type": "int"}}},
+	"@backupCredentialFieldsExcluded": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"backupCouldNotSaveUnchanged": "无法保存备份。你当前的数据未更改。",
 	"saveLegacyPlaintextTitle": "保存旧版明文备份？",
 	"saveLegacyPlaintextWarning": "此文件未加密：任何获得它的人都可以读取你的来源、列表和设置。除非你需要旧格式，否则请使用加密备份。",
@@ -4084,5 +4111,17 @@
 	"backupFormatAddonUnsupported": "此版本无法恢复插件备份。",
 	"echoLyricsKaraoke": "卡拉OK",
 	"echoVisualizer": "可视化",
-	"echoSmartQueue": "智能队列"
+	"echoSmartQueue": "智能队列",
+	"continueWithProvider": "使用 {provider} 继续",
+	"orDivider": "或",
+	"providerSignInUnavailable": "该登录方式不可用。请改用邮箱。",
+	"providerSignInFailed": "无法开始该登录。请重试或使用邮箱。",
+	"completeVerification": "请完成下面的验证",
+	"tooManyAuthAttempts": "尝试次数过多，请稍后再试。",
+	"signOutOtherDevices": "退出其他设备",
+	"signOutOtherDevicesConfirm": "这将使您的账户在包括电视在内的所有其他设备上退出登录。此设备将保持登录。其他设备在当前会话令牌过期前可能仍可访问。",
+	"signOutEverywhere": "退出所有设备",
+	"signOutEverywhereConfirm": "这将使您的账户在包括此设备在内的所有设备上退出登录。其他设备在当前会话令牌过期前可能仍可访问。",
+	"otherDevicesSignedOut": "已退出其他设备",
+	"sessionRevokeFailed": "无法退出其他设备。请检查连接后重试。"
 }
