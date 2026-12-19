@@ -8474,4 +8474,117 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get inboxPrivateHidden => 'Notifikasi disembunyikan dalam mode ini.';
+
+  @override
+  String get syncCenterTitle => 'Sinkronisasi';
+
+  @override
+  String get syncCenterTileHint => 'Status dan konflik sinkronisasi';
+
+  @override
+  String get syncCenterThisDevice => 'Perangkat ini';
+
+  @override
+  String get syncCenterOtherDevices => 'Perangkat lain';
+
+  @override
+  String get syncCenterOtherDevicesBody =>
+      'Perangkat lain tidak terdaftar di aplikasi ini, jadi tidak bisa didaftar di sini. Perubahan dari perangkat lain muncul di bawah sebagai konflik, atau menahan lease profil selama perangkat itu menyinkronkan.';
+
+  @override
+  String get syncCenterLastSyncNever => 'Belum pernah sinkron di perangkat ini';
+
+  @override
+  String syncCenterLastSync(String time) {
+    return 'Terakhir sinkron $time';
+  }
+
+  @override
+  String syncCenterPending(int count) {
+    return '$count menunggu sinkron';
+  }
+
+  @override
+  String syncCenterConflicts(int count) {
+    return 'Konflik ($count)';
+  }
+
+  @override
+  String get syncCenterUpToDate => 'Semua sudah sinkron';
+
+  @override
+  String get syncCenterSyncNow => 'Sinkronkan sekarang';
+
+  @override
+  String get syncCenterSyncing => 'Menyinkronkan…';
+
+  @override
+  String get syncCenterPausedKids => 'Sinkronisasi dijeda untuk profil Anak.';
+
+  @override
+  String get syncCenterPausedIncognito =>
+      'Sinkronisasi mati selama incognito menyala. Tidak ada yang sinkron saat incognito.';
+
+  @override
+  String get syncCenterPausedGuest =>
+      'Sinkronisasi dijeda untuk penggunaan tamu. Masuk untuk menyinkronkan.';
+
+  @override
+  String get syncCenterPausedIdentity =>
+      'Sinkronisasi dijeda sampai profil selesai dimuat.';
+
+  @override
+  String get syncCenterPausedSignIn => 'Masuk untuk sinkron antar perangkat.';
+
+  @override
+  String get syncCenterUnavailable => 'Sinkronisasi tidak tersedia saat ini.';
+
+  @override
+  String get syncCenterNoConflicts =>
+      'Tidak ada konflik. Perubahan dari perangkat lain yang bentrok dengan perangkat ini akan muncul di sini untuk kamu pilih.';
+
+  @override
+  String get syncCenterConflictTitle => 'Selesaikan konflik';
+
+  @override
+  String get syncCenterConflictBody =>
+      'Item ini berubah di perangkat ini dan di perangkat lain. Tidak ada versi yang ditimpa.';
+
+  @override
+  String get syncCenterKeepThisDevice => 'Pakai versi perangkat ini';
+
+  @override
+  String get syncCenterKeepOtherDevice => 'Pakai versi perangkat lain';
+
+  @override
+  String get syncCenterConfirmKeepThis =>
+      'Versi perangkat ini akan menggantikan versi perangkat lain saat sinkron.';
+
+  @override
+  String get syncCenterConfirmKeepOther =>
+      'Versi perangkat lain tetap dipakai dan perubahan perangkat ini dibuang.';
+
+  @override
+  String get syncCenterDeleted => 'dihapus';
+
+  @override
+  String get syncCenterEdited => 'diubah';
+
+  @override
+  String syncCenterServerVersion(int version) {
+    return 'versi $version';
+  }
+
+  @override
+  String syncCenterDetected(String time) {
+    return 'terdeteksi $time';
+  }
+
+  @override
+  String get syncCenterLeaseHeld =>
+      'Sebuah profil sedang dipakai di perangkat lain; sebagian perubahan menunggu.';
+
+  @override
+  String get syncCenterErrorGeneric =>
+      'Sinkron terakhir tidak selesai. Perubahan tetap antre di perangkat ini.';
 }

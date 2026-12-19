@@ -8210,6 +8210,110 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get inboxPrivateHidden => '此模式下通知已隐藏。';
+
+  @override
+  String get syncCenterTitle => '同步';
+
+  @override
+  String get syncCenterTileHint => '同步状态与冲突';
+
+  @override
+  String get syncCenterThisDevice => '此设备';
+
+  @override
+  String get syncCenterOtherDevices => '其他设备';
+
+  @override
+  String get syncCenterOtherDevicesBody =>
+      '其他设备未在此应用中注册，因此无法在此列出。其他设备的更改会作为冲突显示在下方，或在该设备同步时持有个人资料租约。';
+
+  @override
+  String get syncCenterLastSyncNever => '此设备尚未同步';
+
+  @override
+  String syncCenterLastSync(String time) {
+    return '上次同步 $time';
+  }
+
+  @override
+  String syncCenterPending(int count) {
+    return '$count 项等待同步';
+  }
+
+  @override
+  String syncCenterConflicts(int count) {
+    return '冲突 ($count)';
+  }
+
+  @override
+  String get syncCenterUpToDate => '全部已同步';
+
+  @override
+  String get syncCenterSyncNow => '立即同步';
+
+  @override
+  String get syncCenterSyncing => '同步中…';
+
+  @override
+  String get syncCenterPausedKids => '儿童个人资料的同步已暂停。';
+
+  @override
+  String get syncCenterPausedIncognito => '无痕模式开启时同步已关闭。无痕模式下不会同步任何内容。';
+
+  @override
+  String get syncCenterPausedGuest => '访客使用的同步已暂停。登录后即可同步。';
+
+  @override
+  String get syncCenterPausedIdentity => '同步已暂停，直到个人资料加载完成。';
+
+  @override
+  String get syncCenterPausedSignIn => '登录后可在设备间同步。';
+
+  @override
+  String get syncCenterUnavailable => '同步目前不可用。';
+
+  @override
+  String get syncCenterNoConflicts => '没有冲突。与此设备冲突的其他设备更改将显示在此处供你选择。';
+
+  @override
+  String get syncCenterConflictTitle => '解决冲突';
+
+  @override
+  String get syncCenterConflictBody => '此项目在此设备和其他设备上都已更改。两个版本均未被覆盖。';
+
+  @override
+  String get syncCenterKeepThisDevice => '保留此设备的版本';
+
+  @override
+  String get syncCenterKeepOtherDevice => '保留其他设备的版本';
+
+  @override
+  String get syncCenterConfirmKeepThis => '同步时，此设备的版本将替换其他设备的版本。';
+
+  @override
+  String get syncCenterConfirmKeepOther => '保留其他设备的版本，此设备的更改将被丢弃。';
+
+  @override
+  String get syncCenterDeleted => '已删除';
+
+  @override
+  String get syncCenterEdited => '已编辑';
+
+  @override
+  String syncCenterServerVersion(int version) {
+    return '版本 $version';
+  }
+
+  @override
+  String syncCenterDetected(String time) {
+    return '检测于 $time';
+  }
+
+  @override
+  String get syncCenterLeaseHeld => '某个个人资料正在其他设备上使用；部分更改正在等待。';
+
+  @override
+  String get syncCenterErrorGeneric => '上次同步未完成。更改仍在此设备上排队。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -15117,4 +15221,108 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get inboxPrivateHidden => '此模式下通知已隱藏。';
+
+  @override
+  String get syncCenterTitle => '同步';
+
+  @override
+  String get syncCenterTileHint => '同步狀態與衝突';
+
+  @override
+  String get syncCenterThisDevice => '此裝置';
+
+  @override
+  String get syncCenterOtherDevices => '其他裝置';
+
+  @override
+  String get syncCenterOtherDevicesBody =>
+      '其他裝置未在此應用程式中註冊，因此無法在此列出。其他裝置的變更會作為衝突顯示在下方，或在該裝置同步時持有個人檔案租約。';
+
+  @override
+  String get syncCenterLastSyncNever => '此裝置尚未同步';
+
+  @override
+  String syncCenterLastSync(String time) {
+    return '上次同步 $time';
+  }
+
+  @override
+  String syncCenterPending(int count) {
+    return '$count 項等待同步';
+  }
+
+  @override
+  String syncCenterConflicts(int count) {
+    return '衝突 ($count)';
+  }
+
+  @override
+  String get syncCenterUpToDate => '全部已同步';
+
+  @override
+  String get syncCenterSyncNow => '立即同步';
+
+  @override
+  String get syncCenterSyncing => '同步中…';
+
+  @override
+  String get syncCenterPausedKids => '兒童個人檔案的同步已暫停。';
+
+  @override
+  String get syncCenterPausedIncognito => '無痕模式開啟時同步已關閉。無痕模式下不會同步任何內容。';
+
+  @override
+  String get syncCenterPausedGuest => '訪客使用的同步已暫停。登入後即可同步。';
+
+  @override
+  String get syncCenterPausedIdentity => '同步已暫停，直到個人檔案載入完成。';
+
+  @override
+  String get syncCenterPausedSignIn => '登入後可在裝置間同步。';
+
+  @override
+  String get syncCenterUnavailable => '同步目前無法使用。';
+
+  @override
+  String get syncCenterNoConflicts => '沒有衝突。與此裝置衝突的其他裝置變更將顯示在此處供你選擇。';
+
+  @override
+  String get syncCenterConflictTitle => '解決衝突';
+
+  @override
+  String get syncCenterConflictBody => '此項目在此裝置和其他裝置上都已變更。兩個版本均未被覆寫。';
+
+  @override
+  String get syncCenterKeepThisDevice => '保留此裝置的版本';
+
+  @override
+  String get syncCenterKeepOtherDevice => '保留其他裝置的版本';
+
+  @override
+  String get syncCenterConfirmKeepThis => '同步時，此裝置的版本將取代其他裝置的版本。';
+
+  @override
+  String get syncCenterConfirmKeepOther => '保留其他裝置的版本，此裝置的變更將被捨棄。';
+
+  @override
+  String get syncCenterDeleted => '已刪除';
+
+  @override
+  String get syncCenterEdited => '已編輯';
+
+  @override
+  String syncCenterServerVersion(int version) {
+    return '版本 $version';
+  }
+
+  @override
+  String syncCenterDetected(String time) {
+    return '偵測於 $time';
+  }
+
+  @override
+  String get syncCenterLeaseHeld => '某個個人檔案正在其他裝置上使用；部分變更正在等待。';
+
+  @override
+  String get syncCenterErrorGeneric => '上次同步未完成。變更仍在此裝置上排隊。';
 }

@@ -14606,6 +14606,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notifications are hidden in this mode.'**
   String get inboxPrivateHidden;
+
+  /// No description provided for @syncCenterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get syncCenterTitle;
+
+  /// No description provided for @syncCenterTileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync status and conflicts'**
+  String get syncCenterTileHint;
+
+  /// No description provided for @syncCenterThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get syncCenterThisDevice;
+
+  /// No description provided for @syncCenterOtherDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Other devices'**
+  String get syncCenterOtherDevices;
+
+  /// No description provided for @syncCenterOtherDevicesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Other devices are not registered in this app, so they cannot be listed here. Changes from another device appear below as conflicts, or hold a profile lease while that device is syncing.'**
+  String get syncCenterOtherDevicesBody;
+
+  /// No description provided for @syncCenterLastSyncNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet on this device'**
+  String get syncCenterLastSyncNever;
+
+  /// No description provided for @syncCenterLastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {time}'**
+  String syncCenterLastSync(String time);
+
+  /// No description provided for @syncCenterPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting to sync'**
+  String syncCenterPending(int count);
+
+  /// No description provided for @syncCenterConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicts ({count})'**
+  String syncCenterConflicts(int count);
+
+  /// No description provided for @syncCenterUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is synced'**
+  String get syncCenterUpToDate;
+
+  /// No description provided for @syncCenterSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncCenterSyncNow;
+
+  /// No description provided for @syncCenterSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get syncCenterSyncing;
+
+  /// No description provided for @syncCenterPausedKids.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is paused for Kids profiles.'**
+  String get syncCenterPausedKids;
+
+  /// No description provided for @syncCenterPausedIncognito.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is off while incognito is on. Nothing syncs in incognito.'**
+  String get syncCenterPausedIncognito;
+
+  /// No description provided for @syncCenterPausedGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is paused for guest use. Sign in to sync.'**
+  String get syncCenterPausedGuest;
+
+  /// No description provided for @syncCenterPausedIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is paused until your profile finishes loading.'**
+  String get syncCenterPausedIdentity;
+
+  /// No description provided for @syncCenterPausedSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to sync across devices.'**
+  String get syncCenterPausedSignIn;
+
+  /// No description provided for @syncCenterUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is unavailable right now.'**
+  String get syncCenterUnavailable;
+
+  /// No description provided for @syncCenterNoConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'No conflicts. Changes from another device that clash with this one will appear here for you to choose.'**
+  String get syncCenterNoConflicts;
+
+  /// No description provided for @syncCenterConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve conflict'**
+  String get syncCenterConflictTitle;
+
+  /// No description provided for @syncCenterConflictBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This item changed on this device and on another device. Neither version was overwritten.'**
+  String get syncCenterConflictBody;
+
+  /// No description provided for @syncCenterKeepThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this device\'s version'**
+  String get syncCenterKeepThisDevice;
+
+  /// No description provided for @syncCenterKeepOtherDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the other device\'s version'**
+  String get syncCenterKeepOtherDevice;
+
+  /// No description provided for @syncCenterConfirmKeepThis.
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s version will replace the other device\'s version when it syncs.'**
+  String get syncCenterConfirmKeepThis;
+
+  /// No description provided for @syncCenterConfirmKeepOther.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device\'s version stays and this device\'s change is dropped.'**
+  String get syncCenterConfirmKeepOther;
+
+  /// No description provided for @syncCenterDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'deleted'**
+  String get syncCenterDeleted;
+
+  /// No description provided for @syncCenterEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'edited'**
+  String get syncCenterEdited;
+
+  /// No description provided for @syncCenterServerVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'version {version}'**
+  String syncCenterServerVersion(int version);
+
+  /// No description provided for @syncCenterDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'detected {time}'**
+  String syncCenterDetected(String time);
+
+  /// No description provided for @syncCenterLeaseHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'A profile is in use on another device; some changes are waiting for it.'**
+  String get syncCenterLeaseHeld;
+
+  /// No description provided for @syncCenterErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The last sync did not finish. Changes stay queued on this device.'**
+  String get syncCenterErrorGeneric;
 }
 
 class _AppLocalizationsDelegate

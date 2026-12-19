@@ -8509,4 +8509,117 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get inboxPrivateHidden => 'الإشعارات مخفية في هذا الوضع.';
+
+  @override
+  String get syncCenterTitle => 'المزامنة';
+
+  @override
+  String get syncCenterTileHint => 'حالة المزامنة والتعارضات';
+
+  @override
+  String get syncCenterThisDevice => 'هذا الجهاز';
+
+  @override
+  String get syncCenterOtherDevices => 'أجهزة أخرى';
+
+  @override
+  String get syncCenterOtherDevicesBody =>
+      'الأجهزة الأخرى غير مسجلة في هذا التطبيق، لذا لا يمكن سردها هنا. تظهر تغييرات جهاز آخر أدناه كتعارضات، أو تحتفظ بقفل الملف أثناء مزامنة ذلك الجهاز.';
+
+  @override
+  String get syncCenterLastSyncNever => 'لم تتم المزامنة بعد على هذا الجهاز';
+
+  @override
+  String syncCenterLastSync(String time) {
+    return 'آخر مزامنة $time';
+  }
+
+  @override
+  String syncCenterPending(int count) {
+    return '$count بانتظار المزامنة';
+  }
+
+  @override
+  String syncCenterConflicts(int count) {
+    return 'التعارضات ($count)';
+  }
+
+  @override
+  String get syncCenterUpToDate => 'كل شيء متزامن';
+
+  @override
+  String get syncCenterSyncNow => 'المزامنة الآن';
+
+  @override
+  String get syncCenterSyncing => 'جارٍ المزامنة…';
+
+  @override
+  String get syncCenterPausedKids => 'المزامنة متوقفة لملفات الأطفال.';
+
+  @override
+  String get syncCenterPausedIncognito =>
+      'المزامنة متوقفة أثناء وضع التصفح المتخفي. لا شيء يُزامَن في الوضع المتخفي.';
+
+  @override
+  String get syncCenterPausedGuest =>
+      'المزامنة متوقفة للاستخدام كضيف. سجّل الدخول للمزامنة.';
+
+  @override
+  String get syncCenterPausedIdentity =>
+      'المزامنة متوقفة حتى يكتمل تحميل ملفك.';
+
+  @override
+  String get syncCenterPausedSignIn => 'سجّل الدخول للمزامنة عبر الأجهزة.';
+
+  @override
+  String get syncCenterUnavailable => 'المزامنة غير متاحة حاليًا.';
+
+  @override
+  String get syncCenterNoConflicts =>
+      'لا تعارضات. ستظهر هنا تغييرات جهاز آخر تتعارض مع هذا الجهاز لتختار.';
+
+  @override
+  String get syncCenterConflictTitle => 'حل التعارض';
+
+  @override
+  String get syncCenterConflictBody =>
+      'تغيّر هذا العنصر على هذا الجهاز وعلى جهاز آخر. لم يتم استبدال أي نسخة.';
+
+  @override
+  String get syncCenterKeepThisDevice => 'الاحتفاظ بنسخة هذا الجهاز';
+
+  @override
+  String get syncCenterKeepOtherDevice => 'الاحتفاظ بنسخة الجهاز الآخر';
+
+  @override
+  String get syncCenterConfirmKeepThis =>
+      'ستحل نسخة هذا الجهاز محل نسخة الجهاز الآخر عند المزامنة.';
+
+  @override
+  String get syncCenterConfirmKeepOther =>
+      'تبقى نسخة الجهاز الآخر ويتم تجاهل تغيير هذا الجهاز.';
+
+  @override
+  String get syncCenterDeleted => 'محذوف';
+
+  @override
+  String get syncCenterEdited => 'معدّل';
+
+  @override
+  String syncCenterServerVersion(int version) {
+    return 'الإصدار $version';
+  }
+
+  @override
+  String syncCenterDetected(String time) {
+    return 'اكتُشف $time';
+  }
+
+  @override
+  String get syncCenterLeaseHeld =>
+      'ملف قيد الاستخدام على جهاز آخر؛ بعض التغييرات بانتظاره.';
+
+  @override
+  String get syncCenterErrorGeneric =>
+      'لم تكتمل المزامنة الأخيرة. تبقى التغييرات في الانتظار على هذا الجهاز.';
 }

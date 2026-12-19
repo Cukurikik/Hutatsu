@@ -8441,4 +8441,117 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inboxPrivateHidden => 'Notifications are hidden in this mode.';
+
+  @override
+  String get syncCenterTitle => 'Sync';
+
+  @override
+  String get syncCenterTileHint => 'Sync status and conflicts';
+
+  @override
+  String get syncCenterThisDevice => 'This device';
+
+  @override
+  String get syncCenterOtherDevices => 'Other devices';
+
+  @override
+  String get syncCenterOtherDevicesBody =>
+      'Other devices are not registered in this app, so they cannot be listed here. Changes from another device appear below as conflicts, or hold a profile lease while that device is syncing.';
+
+  @override
+  String get syncCenterLastSyncNever => 'Not synced yet on this device';
+
+  @override
+  String syncCenterLastSync(String time) {
+    return 'Last synced $time';
+  }
+
+  @override
+  String syncCenterPending(int count) {
+    return '$count waiting to sync';
+  }
+
+  @override
+  String syncCenterConflicts(int count) {
+    return 'Conflicts ($count)';
+  }
+
+  @override
+  String get syncCenterUpToDate => 'Everything is synced';
+
+  @override
+  String get syncCenterSyncNow => 'Sync now';
+
+  @override
+  String get syncCenterSyncing => 'Syncing…';
+
+  @override
+  String get syncCenterPausedKids => 'Sync is paused for Kids profiles.';
+
+  @override
+  String get syncCenterPausedIncognito =>
+      'Sync is off while incognito is on. Nothing syncs in incognito.';
+
+  @override
+  String get syncCenterPausedGuest =>
+      'Sync is paused for guest use. Sign in to sync.';
+
+  @override
+  String get syncCenterPausedIdentity =>
+      'Sync is paused until your profile finishes loading.';
+
+  @override
+  String get syncCenterPausedSignIn => 'Sign in to sync across devices.';
+
+  @override
+  String get syncCenterUnavailable => 'Sync is unavailable right now.';
+
+  @override
+  String get syncCenterNoConflicts =>
+      'No conflicts. Changes from another device that clash with this one will appear here for you to choose.';
+
+  @override
+  String get syncCenterConflictTitle => 'Resolve conflict';
+
+  @override
+  String get syncCenterConflictBody =>
+      'This item changed on this device and on another device. Neither version was overwritten.';
+
+  @override
+  String get syncCenterKeepThisDevice => 'Keep this device\'s version';
+
+  @override
+  String get syncCenterKeepOtherDevice => 'Keep the other device\'s version';
+
+  @override
+  String get syncCenterConfirmKeepThis =>
+      'This device\'s version will replace the other device\'s version when it syncs.';
+
+  @override
+  String get syncCenterConfirmKeepOther =>
+      'The other device\'s version stays and this device\'s change is dropped.';
+
+  @override
+  String get syncCenterDeleted => 'deleted';
+
+  @override
+  String get syncCenterEdited => 'edited';
+
+  @override
+  String syncCenterServerVersion(int version) {
+    return 'version $version';
+  }
+
+  @override
+  String syncCenterDetected(String time) {
+    return 'detected $time';
+  }
+
+  @override
+  String get syncCenterLeaseHeld =>
+      'A profile is in use on another device; some changes are waiting for it.';
+
+  @override
+  String get syncCenterErrorGeneric =>
+      'The last sync did not finish. Changes stay queued on this device.';
 }

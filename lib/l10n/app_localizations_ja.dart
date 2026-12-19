@@ -8288,4 +8288,111 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get inboxPrivateHidden => 'このモードでは通知は非表示です。';
+
+  @override
+  String get syncCenterTitle => '同期';
+
+  @override
+  String get syncCenterTileHint => '同期の状態と競合';
+
+  @override
+  String get syncCenterThisDevice => 'このデバイス';
+
+  @override
+  String get syncCenterOtherDevices => '他のデバイス';
+
+  @override
+  String get syncCenterOtherDevicesBody =>
+      '他のデバイスはこのアプリに登録されていないため、ここに一覧表示できません。他のデバイスの変更は下に競合として表示されるか、同期中はプロフィールのリースを保持します。';
+
+  @override
+  String get syncCenterLastSyncNever => 'このデバイスではまだ同期していません';
+
+  @override
+  String syncCenterLastSync(String time) {
+    return '最終同期 $time';
+  }
+
+  @override
+  String syncCenterPending(int count) {
+    return '$count 件が同期待ち';
+  }
+
+  @override
+  String syncCenterConflicts(int count) {
+    return '競合 ($count)';
+  }
+
+  @override
+  String get syncCenterUpToDate => 'すべて同期済みです';
+
+  @override
+  String get syncCenterSyncNow => '今すぐ同期';
+
+  @override
+  String get syncCenterSyncing => '同期中…';
+
+  @override
+  String get syncCenterPausedKids => 'キッズプロフィールでは同期が一時停止しています。';
+
+  @override
+  String get syncCenterPausedIncognito =>
+      'シークレットモード中は同期がオフです。シークレットでは何も同期されません。';
+
+  @override
+  String get syncCenterPausedGuest => 'ゲスト利用では同期が一時停止しています。同期するにはログインしてください。';
+
+  @override
+  String get syncCenterPausedIdentity => 'プロフィールの読み込みが終わるまで同期は一時停止しています。';
+
+  @override
+  String get syncCenterPausedSignIn => 'デバイス間で同期するにはログインしてください。';
+
+  @override
+  String get syncCenterUnavailable => '現在、同期を利用できません。';
+
+  @override
+  String get syncCenterNoConflicts =>
+      '競合はありません。このデバイスと競合する他のデバイスの変更は、選択できるようここに表示されます。';
+
+  @override
+  String get syncCenterConflictTitle => '競合を解決';
+
+  @override
+  String get syncCenterConflictBody =>
+      'この項目はこのデバイスと他のデバイスの両方で変更されました。どちらの版も上書きされていません。';
+
+  @override
+  String get syncCenterKeepThisDevice => 'このデバイスの版を保持';
+
+  @override
+  String get syncCenterKeepOtherDevice => '他のデバイスの版を保持';
+
+  @override
+  String get syncCenterConfirmKeepThis => 'このデバイスの版が、同期時に他のデバイスの版を置き換えます。';
+
+  @override
+  String get syncCenterConfirmKeepOther => '他のデバイスの版が残り、このデバイスの変更は破棄されます。';
+
+  @override
+  String get syncCenterDeleted => '削除済み';
+
+  @override
+  String get syncCenterEdited => '編集済み';
+
+  @override
+  String syncCenterServerVersion(int version) {
+    return 'バージョン $version';
+  }
+
+  @override
+  String syncCenterDetected(String time) {
+    return '検出 $time';
+  }
+
+  @override
+  String get syncCenterLeaseHeld => 'プロフィールが他のデバイスで使用中です。一部の変更が待機しています。';
+
+  @override
+  String get syncCenterErrorGeneric => '前回の同期は完了しませんでした。変更はこのデバイスにキューされたままです。';
 }

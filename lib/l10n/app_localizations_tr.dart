@@ -8465,4 +8465,119 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get inboxPrivateHidden => 'Bildirimler bu modda gizli.';
+
+  @override
+  String get syncCenterTitle => 'Senkronizasyon';
+
+  @override
+  String get syncCenterTileHint => 'Senkronizasyon durumu ve çakışmalar';
+
+  @override
+  String get syncCenterThisDevice => 'Bu cihaz';
+
+  @override
+  String get syncCenterOtherDevices => 'Diğer cihazlar';
+
+  @override
+  String get syncCenterOtherDevicesBody =>
+      'Diğer cihazlar bu uygulamada kayıtlı olmadığı için burada listelenemez. Başka bir cihazın değişiklikleri aşağıda çakışma olarak görünür veya o cihaz senkronize olurken profil kilidini tutar.';
+
+  @override
+  String get syncCenterLastSyncNever => 'Bu cihazda henüz senkronize edilmedi';
+
+  @override
+  String syncCenterLastSync(String time) {
+    return 'Son senkronizasyon $time';
+  }
+
+  @override
+  String syncCenterPending(int count) {
+    return '$count senkronizasyon bekliyor';
+  }
+
+  @override
+  String syncCenterConflicts(int count) {
+    return 'Çakışmalar ($count)';
+  }
+
+  @override
+  String get syncCenterUpToDate => 'Her şey senkronize';
+
+  @override
+  String get syncCenterSyncNow => 'Şimdi senkronize et';
+
+  @override
+  String get syncCenterSyncing => 'Senkronize ediliyor…';
+
+  @override
+  String get syncCenterPausedKids =>
+      'Çocuk profilleri için senkronizasyon duraklatıldı.';
+
+  @override
+  String get syncCenterPausedIncognito =>
+      'Gizli mod açıkken senkronizasyon kapalıdır. Gizli modda hiçbir şey senkronize edilmez.';
+
+  @override
+  String get syncCenterPausedGuest =>
+      'Misafir kullanımı için senkronizasyon duraklatıldı. Senkronize etmek için giriş yapın.';
+
+  @override
+  String get syncCenterPausedIdentity =>
+      'Profiliniz yüklenene kadar senkronizasyon duraklatıldı.';
+
+  @override
+  String get syncCenterPausedSignIn =>
+      'Cihazlar arasında senkronize etmek için giriş yapın.';
+
+  @override
+  String get syncCenterUnavailable => 'Senkronizasyon şu anda kullanılamıyor.';
+
+  @override
+  String get syncCenterNoConflicts =>
+      'Çakışma yok. Bu cihazla çakışan başka cihaz değişiklikleri seçmeniz için burada görünür.';
+
+  @override
+  String get syncCenterConflictTitle => 'Çakışmayı çöz';
+
+  @override
+  String get syncCenterConflictBody =>
+      'Bu öğe hem bu cihazda hem başka bir cihazda değişti. Hiçbir sürümün üzerine yazılmadı.';
+
+  @override
+  String get syncCenterKeepThisDevice => 'Bu cihazın sürümünü koru';
+
+  @override
+  String get syncCenterKeepOtherDevice => 'Diğer cihazın sürümünü koru';
+
+  @override
+  String get syncCenterConfirmKeepThis =>
+      'Bu cihazın sürümü, senkronizasyonda diğer cihazın sürümünün yerini alacak.';
+
+  @override
+  String get syncCenterConfirmKeepOther =>
+      'Diğer cihazın sürümü kalır, bu cihazın değişikliği atılır.';
+
+  @override
+  String get syncCenterDeleted => 'silindi';
+
+  @override
+  String get syncCenterEdited => 'düzenlendi';
+
+  @override
+  String syncCenterServerVersion(int version) {
+    return 'sürüm $version';
+  }
+
+  @override
+  String syncCenterDetected(String time) {
+    return 'tespit $time';
+  }
+
+  @override
+  String get syncCenterLeaseHeld =>
+      'Bir profil başka cihazda kullanılıyor; bazı değişiklikler bekliyor.';
+
+  @override
+  String get syncCenterErrorGeneric =>
+      'Son senkronizasyon tamamlanmadı. Değişiklikler bu cihazda kuyrukta kalır.';
 }

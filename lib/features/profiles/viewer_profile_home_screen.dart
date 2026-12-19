@@ -14,6 +14,8 @@ import '../../core/theme/app_text.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/auth_screens.dart' show ProfileAccountSection;
 import '../settings/settings_route.dart';
+import '../../l10n/app_localizations.dart';
+import 'sync_center_screen.dart';
 import 'viewer_profile_editor_screen.dart';
 import 'viewer_profiles_screen.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
@@ -402,15 +404,34 @@ class ViewerProfileHomeScreen extends StatelessWidget {
 
   /// The profile's feature tiles, in grid order. Add a feature by adding an
   /// entry here; the grid lays it out.
-  List<_ProfileFeature> _features(BuildContext context) => [
-    _ProfileFeature(
-      key: const ValueKey('profile-remote-entry'),
-      icon: Icons.settings_remote_rounded,
-      label: 'Remote',
-      hint: 'Control your TV with this phone',
-      onTap: () => _openRemote(context),
-    ),
-  ];
+  List<_ProfileFeature> _features(BuildContext context) {
+    // Nullable lookup: some hosts (tests) pump this screen without
+    // localization delegates; the tile falls back to English there.
+    final l10n = Localizations.of<AppLocalizations>(
+      context,
+      AppLocalizations,
+    );
+    return [
+      _ProfileFeature(
+        key: const ValueKey('profile-remote-entry'),
+        icon: Icons.settings_remote_rounded,
+        label: 'Remote',
+        hint: 'Control your TV with this phone',
+        onTap: () => _openRemote(context),
+      ),
+      _ProfileFeature(
+        key: const ValueKey('profile-sync-entry'),
+        icon: Icons.sync_rounded,
+        label: l10n?.syncCenterTitle ?? 'Sync',
+        hint: l10n?.syncCenterTileHint ?? 'Sync status and conflicts',
+        onTap: () => Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => const SyncCenterScreen(),
+          ),
+        ),
+      ),
+    ];
+  }
 
   /// Spacing between feature tiles, both across and between rows.
   static const double _featureGap = 12;

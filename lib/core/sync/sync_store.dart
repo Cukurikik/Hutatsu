@@ -16,6 +16,7 @@ class SyncPersistedState {
     Map<String, SyncConflict>? conflicts,
     Map<String, String>? blockedHashes,
     this.cursor = 0,
+    this.lastSyncAtMs,
   }) : queue = queue ?? [],
        mirror = mirror ?? {},
        conflicts = conflicts ?? {},
@@ -31,6 +32,12 @@ class SyncPersistedState {
   /// never sync. A genuinely new edit to the item clears the entry.
   final Map<String, String> blockedHashes;
   int cursor;
+
+  /// Wall-clock ms of the last fully successful sync run for this
+  /// account on this device, persisted so the sync center can show
+  /// an honest "last synced" across restarts. Null = never (or a
+  /// state written before this field existed).
+  int? lastSyncAtMs;
 }
 
 abstract interface class SyncStateStore {
@@ -80,6 +87,10 @@ class HiveSyncStateStore implements SyncStateStore {
       conflicts: _conflictsByKey(listSection('conflicts')),
       blockedHashes: _blockedHashes(_box.get(_key(userId, 'blocked'))),
       cursor: cursorRaw is num ? cursorRaw.toInt() : 0,
+      lastSyncAtMs: switch (_box.get(_key(userId, 'last_sync'))) {
+        final num v => v.toInt(),
+        _ => null,
+      },
     );
   }
 
@@ -106,6 +117,12 @@ class HiveSyncStateStore implements SyncStateStore {
       jsonEncode(state.blockedHashes),
     );
     await _box.put(_key(userId, 'cursor'), state.cursor);
+    final lastSync = state.lastSyncAtMs;
+    if (lastSync == null) {
+      await _box.delete(_key(userId, 'last_sync'));
+    } else {
+      await _box.put(_key(userId, 'last_sync'), lastSync);
+    }
   }
 
   @override
@@ -117,6 +134,7 @@ class HiveSyncStateStore implements SyncStateStore {
       'conflicts',
       'blocked',
       'cursor',
+      'last_sync',
     ]) {
       await _box.delete(_key(userId, section));
     }
@@ -140,6 +158,7 @@ class MemorySyncStateStore implements SyncStateStore {
       conflicts: _conflictsByKey(decoded['conflicts'] as List),
       blockedHashes: _blockedHashes(decoded['blocked']),
       cursor: (decoded['cursor'] as num).toInt(),
+      lastSyncAtMs: (decoded['last_sync'] as num?)?.toInt(),
     );
   }
 
@@ -151,6 +170,7 @@ class MemorySyncStateStore implements SyncStateStore {
       'conflicts': [for (final c in state.conflicts.values) c.toJson()],
       'blocked': state.blockedHashes,
       'cursor': state.cursor,
+      'last_sync': state.lastSyncAtMs,
     });
   }
 
