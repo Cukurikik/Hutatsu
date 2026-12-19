@@ -35,6 +35,9 @@ import '../../core/playback/resume_store.dart';
 import '../../core/playback/title_prefs.dart';
 import '../../core/playback/watch_history.dart';
 import '../../core/profiles/viewer_profile.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/privacy/adult_genre.dart';
+import '../../core/app_intents/spotlight_index.dart';
 import '../../core/provider/provider_registry.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/repository/source_repository.dart';
@@ -114,7 +117,27 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     canStart: _screensaverMayStart,
     pool: _screensaverPool,
     metaOf: _backdropMeta,
+    gateOpen: _screensaverGateOpen,
+    closeSignals: () => [
+      IncognitoMode.notifier,
+      if (sl.isRegistered<ViewerProfileStore>()) ...[
+        sl<ViewerProfileStore>().contextRevision,
+        sl<ViewerProfileStore>().active,
+      ],
+    ],
   );
+
+  /// Ambient artwork is room-visible, so its identity gate fails
+  /// closed (T10): incognito, an unregistered profile store, or an
+  /// identity that has not finished loading for the current account
+  /// means no screensaver at all — the pool on disk may still belong
+  /// to the previous identity, and incognito must not trigger the
+  /// logo/genre metadata fetches a slide performs.
+  bool _screensaverGateOpen() {
+    if (IncognitoMode.on) return false;
+    if (!sl.isRegistered<ViewerProfileStore>()) return false;
+    return sl<ViewerProfileStore>().isLoadedForCurrentUser;
+  }
 
   /// Home is the visible tab, nothing is pushed on top of it and the side
   /// menu is closed.
@@ -124,7 +147,8 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     final scope = TvShellTabScope.maybeOf(context);
     final tab = scope?.activeIndex;
     if (tab != null && tab != TvShellTab.home) return false;
-    return !(scope?.menuOpen?.value ?? false);
+    if (scope?.menuOpen?.value ?? false) return false;
+    return _screensaverGateOpen();
   }
 
   /// The titles on the catalogue picked at the top (Anime, Movies & TV, the
@@ -147,19 +171,28 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
             HomeLoaded(:final sections) => sections,
           };
     }
-    // Same fail-closed adult gate as the because-you row: adult
-    // metadata on AND a non-Kids profile, either missing means
-    // adult titles stay out of the pool even if a catalogue row
-    // still carries one.
+    // T10: ambient artwork is only ever safe artwork. Adult titles
+    // never enter the pool — not behind the adult-metadata toggle,
+    // not for an adult profile — because a screensaver is read by
+    // whoever is in the room. A missing profile store reads as Kids
+    // (proven-safe only) and an unreadable NSFW registry empties the
+    // pool instead of guessing.
     final profiles = sl.isRegistered<ViewerProfileStore>()
         ? sl<ViewerProfileStore>()
         : null;
-    final adultAllowed =
-        sl.isRegistered<PlaybackPrefs>() &&
-        Hive.isBoxOpen(PlaybackPrefs.boxName) &&
-        sl<PlaybackPrefs>().adultMetadata &&
-        (profiles?.adultMetadataAllowed ?? false);
-    return tvScreensaverPoolFor(rows, adultAllowed: adultAllowed);
+    final Set<SourceId> nsfwSourceIds;
+    try {
+      nsfwSourceIds = sl.isRegistered<ProviderRegistry>()
+          ? sl<ProviderRegistry>().nsfwSourceIds()
+          : const {};
+    } catch (_) {
+      return const [];
+    }
+    return tvScreensaverPoolFor(
+      rows,
+      isKids: profiles?.activeProfile.isKids ?? true,
+      nsfwSourceIds: nsfwSourceIds,
+    );
   }
 
   bool _resuming = false;
