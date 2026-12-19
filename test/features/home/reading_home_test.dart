@@ -837,8 +837,8 @@ void main() {
       },
     );
 
-    testWidgets('anime mode, list truly empty — unchanged wording, no button '
-        '(regression)', (tester) async {
+    testWidgets('anime mode, list truly empty — unchanged wording, with the '
+        'UR14 next-action button', (tester) async {
       sl.registerSingleton<MyListStore>(_FakeMyListStore(const []));
       sl.registerSingleton<ContentModeCubit>(
         _FakeContentModeCubit(ContentMode.anime),
@@ -848,7 +848,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Titles you add appear here'), findsOneWidget);
-      expect(find.byType(FilledButton), findsNothing);
+      // UR14: empty states carry a clear next action instead of a dead end.
+      expect(
+        find.widgetWithText(FilledButton, 'Find something'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('manga mode, list truly empty — reading-specific wording', (

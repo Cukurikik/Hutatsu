@@ -89,6 +89,9 @@ class _ChapterDownloadsScreenState extends State<ChapterDownloadsScreen> {
             message: isNovel
                 ? l10n.novelChaptersYouDownloadAppearHere
                 : l10n.mangaChaptersYouDownloadAppearHere,
+            actionLabel: l10n.findSomething,
+            onAction: () =>
+                Navigator.of(context).pushSearch<void>(SearchRouteArgs()),
           );
         }
         if (widget.embedded) return _embeddedLibrary(all, l10n);
@@ -206,6 +209,16 @@ class _ChapterDownloadsScreenState extends State<ChapterDownloadsScreen> {
       return EmptyState(
         icon: Icons.search_off_rounded,
         message: l10n.noDownloadsMatchYourSearch,
+        // The embedded tab's query is owned by the parent Downloads screen
+        // (its search field stays visible above), so only offer Clear when
+        // this screen owns the query itself.
+        actionLabel: widget.query == null ? l10n.clear : null,
+        onAction: widget.query == null
+            ? () => setState(() {
+                _query = '';
+                _searchCtrl.clear();
+              })
+            : null,
       );
     }
     return LayoutBuilder(

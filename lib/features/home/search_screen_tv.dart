@@ -1438,6 +1438,10 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
                             return EmptyState(
                               icon: Icons.error_outline,
                               message: context.l10n.searchFailedTryAgain,
+                              actionLabel: context.l10n.tryAgain,
+                              onAction: () => context.read<SearchBloc>().add(
+                                SearchRunRequested(_controller.text),
+                              ),
                             );
                           case SearchStatus.success:
                             if (_isLibrary) return _resultsGrid(state);

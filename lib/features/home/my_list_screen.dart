@@ -1235,12 +1235,17 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
         content = EmptyState(
           icon: Icons.cloud_off_rounded,
           message: context.l10n.couldnTLoadPullToRefresh,
+          actionLabel: context.l10n.tryAgain,
+          onAction: () => context.read<TrackerListCubit>().refresh(),
         );
       case TrackerListMyList():
         _shuffleAction = null;
         content = EmptyState(
           icon: Icons.bookmark_outline,
           message: context.l10n.noTitlesInThisList,
+          actionLabel: context.l10n.findSomething,
+          onAction: () =>
+              Navigator.of(context).pushSearch<void>(SearchRouteArgs()),
         );
       case TrackerListReady(:final entries):
         if (entries.isEmpty) _shuffleAction = null;
@@ -1248,6 +1253,10 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
             ? EmptyState(
                 icon: Icons.bookmark_outline,
                 message: context.l10n.noTitlesInThisList,
+                actionLabel: context.l10n.findSomething,
+                onAction: () => Navigator.of(
+                  context,
+                ).pushSearch<void>(SearchRouteArgs()),
               )
             : _grid(
                 context,
@@ -1543,6 +1552,23 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
                 : evaluation.unknownCount > 0
                 ? context.l10n.smartPreviewAllUnknown
                 : context.l10n.smartPreviewEmpty,
+            // Smart-collection previews explain themselves; a plain filter
+            // miss gets a way out: clear the search, or go find a title.
+            actionLabel: evaluation != null
+                ? null
+                : _query.isNotEmpty
+                ? context.l10n.clear
+                : context.l10n.findSomething,
+            onAction: evaluation != null
+                ? null
+                : _query.isNotEmpty
+                ? () => setState(() {
+                    _query = '';
+                    _searchController.clear();
+                  })
+                : () => Navigator.of(
+                    context,
+                  ).pushSearch<void>(SearchRouteArgs()),
           );
         }
         // Animated membership: the grid flips to its final layout the moment
@@ -1904,6 +1930,9 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
     return EmptyState(
       icon: Icons.bookmark_outline,
       message: myListEmptyMessage(context.l10n, sl<ContentModeCubit>().state),
+      actionLabel: context.l10n.findSomething,
+      onAction: () =>
+          Navigator.of(context).pushSearch<void>(SearchRouteArgs()),
     );
   }
 }

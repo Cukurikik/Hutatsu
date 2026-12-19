@@ -205,6 +205,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           ? EmptyState(
               icon: Icons.notifications_none_rounded,
               message: context.l10n.noNotificationsYet,
+              actionLabel: context.l10n.findSomething,
+              onAction: () =>
+                  Navigator.of(context).pushSearch<void>(SearchRouteArgs()),
             )
           : ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),

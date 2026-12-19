@@ -64,11 +64,14 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
             // ── Subscription list ─────────────────────────────────────────
             Expanded(
               child: subs.isEmpty
-                  ? const EmptyState(
+                  ? EmptyState(
                       icon: Icons.notifications_none_rounded,
-                      message:
-                          'No notifications yet.\nTap the bell on a show to get alerted '
-                          'when a new episode is out.',
+                      message: context.l10n.noNotificationsYet,
+                      actionLabel: context.l10n.findSomething,
+                      autofocus: true,
+                      onAction: () => Navigator.of(
+                        context,
+                      ).pushSearch<void>(SearchRouteArgs()),
                     )
                   : ListView.separated(
                       clipBehavior: Clip.none,

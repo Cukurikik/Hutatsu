@@ -585,10 +585,18 @@ class _DownloadsScreenState extends State<DownloadsScreen>
             ),
             if (shown.isEmpty)
               SliverFillRemaining(
-                hasScrollBody: false,
+                // EmptyState scrolls internally at large font scales
+                // (UR14); hasScrollBody gives it the remaining height
+                // instead of querying intrinsic dimensions.
+                hasScrollBody: true,
                 child: EmptyState(
                   icon: Icons.search_off_rounded,
                   message: context.l10n.noDownloadsMatchYourSearch,
+                  actionLabel: context.l10n.clear,
+                  onAction: () => setState(() {
+                    _query = '';
+                    _searchCtrl.clear();
+                  }),
                 ),
               )
             else ...[
