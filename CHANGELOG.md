@@ -21,6 +21,13 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Home rails are personal per profile: dragging or hiding a Home
+  row now saves to the active profile's own arrangement for that
+  layout, so one profile's Home no longer rearranges another's.
+  The default profile keeps its existing arrangement untouched;
+  other profiles start from the shipped arrangement and keep
+  their own choices from there, and deleting a profile removes
+  its arrangements with the rest of its data.
 - Next-episode countdown widget: a home-screen widget answers
   "what airs next, and in how long" from the same gated
   snapshot rules as Continue Watching (title only on opt-in

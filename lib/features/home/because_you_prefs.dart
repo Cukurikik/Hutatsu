@@ -6,8 +6,8 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// The per-profile opt-out for the "Because You…" row (ronde 71).
 ///
-/// Hiding the row in the home-rows editor is per layout and applies
-/// to every profile; this switch is per profile, so one profile
+/// Hiding the row in the home-rows editor is per layout and per
+/// profile; this switch is per profile too, so one profile
 /// turning personal picks off never takes them from another. It
 /// lives in the home-rows prefs box under a profile-scoped key —
 /// the profile-delete purge already sweeps that box by prefix, and

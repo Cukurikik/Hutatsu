@@ -18,6 +18,7 @@ import '../../../core/models/media_item.dart';
 import '../../../core/mode/content_mode.dart';
 import '../../../core/mode/content_mode_cubit.dart';
 import '../../../core/platform/apple_tv.dart';
+import '../../../core/profiles/viewer_profile.dart';
 import '../../../core/repository/catalogue_repository.dart';
 import '../../../core/tracker/tracker.dart';
 import '../../../core/tracker/tracker_hub.dart';
@@ -524,7 +525,14 @@ class HomeCubit extends Cubit<HomeState> {
       // home does not offer the row at all.
       withBecauseYou: kind != null,
     );
-    final saved = HomeRowsPrefs.savedFor(layoutKey);
+    // The arrangement is this profile's own: another profile's
+    // drag/hide choices must not rearrange this Home. No store
+    // registered (tests, early boot) reads the default profile's
+    // legacy bucket, the same fallback the editor uses.
+    final profileId = _sl.isRegistered<ViewerProfileStore>()
+        ? _sl<ViewerProfileStore>().dataProfileId
+        : kDefaultProfileId;
+    final saved = HomeRowsPrefs.savedFor(layoutKey, profileId: profileId);
     final layout = sanitizeLayout(
       saved ??
           defaultLayout(

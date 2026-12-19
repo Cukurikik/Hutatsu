@@ -40,7 +40,9 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// lists" / "Discover") are anchored above each group's first row, not fixed
 /// slots, so dragging a row across groups is a real move. Every change saves
 /// and bumps [HomeRowsPrefs.revision], which re-merges Home live behind this
-/// screen. TV has no editor; it mirrors whatever was saved here.
+/// screen. TV has no editor; it mirrors whatever was saved here. The
+/// arrangement belongs to the active profile: editing it here never
+/// rearranges another profile's Home.
 class HomeRowsScreen extends StatefulWidget {
   const HomeRowsScreen({super.key});
 
@@ -178,7 +180,7 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
       ];
     }
     final stored =
-        HomeRowsPrefs.savedFor(_layoutKey) ??
+        HomeRowsPrefs.savedFor(_layoutKey, profileId: _profileId) ??
         defaultLayout(
           sectionIds,
           withTrackerRows: _withTrackerRows,
@@ -292,6 +294,7 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
   Future<void> _save() => HomeRowsPrefs.save(
     _layoutKey,
     [for (final e in _layout) encodeRowEntry(e)],
+    profileId: _profileId,
   );
 
   void _toggle(HomeRowEntry entry, bool shown) {
@@ -305,7 +308,7 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
   }
 
   Future<void> _reset() async {
-    await HomeRowsPrefs.resetFor(_layoutKey);
+    await HomeRowsPrefs.resetFor(_layoutKey, profileId: _profileId);
     if (!mounted) return;
     setState(() => _reload());
   }
@@ -344,7 +347,8 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final arrangement = _arrangement();
-    final canReset = HomeRowsPrefs.savedFor(_layoutKey) != null;
+    final canReset =
+        HomeRowsPrefs.savedFor(_layoutKey, profileId: _profileId) != null;
     final info = _layoutInfo;
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -407,9 +411,9 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  // The per-profile opt-out, beside the per-layout
-                  // hide above: this one follows the profile (and
-                  // the TV rail), the arrangement switch does not.
+                  // The per-profile opt-out, beside the arrangement
+                  // above: both follow the active profile now; this
+                  // switch additionally reaches the TV rail.
                   SettingsCard(
                     children: [
                       SettingsTile(
