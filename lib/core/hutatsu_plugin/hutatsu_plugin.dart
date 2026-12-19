@@ -20,6 +20,7 @@
 library;
 
 export 'hutatsu_plugin_artifact.dart';
+export 'community/hutatsu_plugin_community_bytes_fetcher.dart';
 export 'community/hutatsu_plugin_community_hub_seam.dart';
 export 'community/hutatsu_plugin_community_wiring.dart';
 export 'hutatsu_plugin_gate.dart';
