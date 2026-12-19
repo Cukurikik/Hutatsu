@@ -282,9 +282,8 @@ class _OnbBrandPageState extends State<OnbBrandPage>
               child: Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  // Black tile: the owner artwork is a rectangular JPEG,
-                  // and the tile hides its edges instead of the old circle
-                  // halo (which only suited the transparent vector mark).
+                  // Black tile behind the transparent master mark
+                  // (crescent + katana), same as the launcher ground.
                   color: Colors.black,
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
@@ -295,7 +294,7 @@ class _OnbBrandPageState extends State<OnbBrandPage>
                   ],
                 ),
                 child: Image.asset(
-                  'assets/brand/hutatsu-logo-artwork.png',
+                  'assets/brand/hutatsu-mark.png',
                   width: 96,
                   height: 96,
                   fit: BoxFit.contain,

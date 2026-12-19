@@ -56,10 +56,14 @@ class SplashStyle {
     if (!Hive.isBoxOpen(boxName)) return defaultId;
     final v = Hive.box(boxName).get(_key);
     if (v is String) {
-      // Migration (ronde 11): the animation used to be stored as 'bankai'.
-      // Same animation, new id — the saved choice survives the rename, and
-      // stays the saved choice even if the default ever changes.
-      if (v == _legacyBankaiId) return hutatsuId;
+      // Migration (ronde 11, completed R-B1): the animation used to be
+      // stored under the legacy id. Same animation, new id — the saved
+      // choice survives the rename, and the stored value itself is
+      // rewritten so no legacy id is left in the pref.
+      if (v == _legacyBankaiId) {
+        Hive.box(boxName).put(_key, hutatsuId).ignore();
+        return hutatsuId;
+      }
       if (options.any((o) => o.id == v)) return EntityId(v);
     }
     return defaultId;

@@ -200,7 +200,19 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                 else -> false
             }
         }
-        if (live.size >= 2) {
+        // Migration (ronde R-B1): one logo — the crescent. A legacy alias
+        // left enabled by an older build (alone, or beside the crescent
+        // after an update) is moved to the crescent instead of being kept
+        // because it was the one tapped; the aliases themselves ship
+        // disabled wearing the crescent icon and are removed one release
+        // later so no home-screen shortcut is orphaned. applyIconAlias
+        // enables the crescent first and asks DONT_KILL_APP, so the task
+        // survives on launchers that honour it.
+        val legacyLive = live.keys.any { it != MANIFEST_ICON }
+        if (legacyLive) {
+            Log.i(TAG, "Migrating legacy launcher alias to $MANIFEST_ICON")
+            applyIconAlias(MANIFEST_ICON)
+        } else if (live.size >= 2) {
             val launched = intent?.component?.className ?: return
             val keep = live.entries.firstOrNull { it.value == launched } ?: return
             Log.i(TAG, "Two launcher icons after update; keeping ${keep.key}")
@@ -900,7 +912,9 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                     "current" -> result.success(currentIconAlias())
                     "set" -> {
                         val id = call.argument<String>("id")
-                        if (id == null || !ICON_ALIASES.containsKey(id)) {
+                        // R-B1: only the crescent may be (re)enabled; the
+                        // legacy aliases exist solely for migration.
+                        if (id == null || id != MANIFEST_ICON) {
                             result.error("BAD_ARGS", "unknown icon id: $id", null)
                             return@setMethodCallHandler
                         }

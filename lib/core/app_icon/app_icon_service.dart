@@ -43,7 +43,7 @@ class AppIconService {
   ///
   /// The `'default'` and `'classic'` ids still exist in the native alias map
   /// (persisted, never rename) but are no longer offered: since 9 Des 2026
-  /// every alias shows the same owner artwork, so offering them would be
+  /// every alias shows the same crescent artwork, so offering them would be
   /// three identical choices under different labels. Anyone who had picked
   /// one keeps the same artwork — [selectedId] falls back to [defaultId]
   /// for an id this build no longer ships.
@@ -107,6 +107,14 @@ class AppIconService {
     }
   }
 
+  /// Icon ids older builds offered. Their aliases still ship (disabled,
+  /// wearing the crescent) so a home-screen shortcut is not orphaned, but
+  /// they are no longer a choice: a pref or a live alias naming one is
+  /// migrated to [defaultId] by [reconciledId] and by the native
+  /// reconcile at startup (ronde R-B1). Removed with the aliases one
+  /// release later.
+  static const Set<String> legacyIds = {'default', 'classic'};
+
   /// [selectedId], corrected against what PackageManager actually has enabled,
   /// and the stored pref rewritten to match.
   ///
@@ -125,6 +133,22 @@ class AppIconService {
   /// failure here never rewrites a good preference.
   Future<String> reconciledId() async {
     final actual = await nativeCurrent();
+    // Migration (R-B1): a live legacy alias, or a pref still naming one,
+    // is moved to the crescent — pref rewritten and native alias set —
+    // instead of merely reading back as the default while the old alias
+    // stays enabled on the home screen.
+    if (legacyIds.contains(actual) || legacyIds.contains(_box.get(_key))) {
+      await _box.put(_key, defaultId);
+      if (supported) {
+        try {
+          await _ch.invokeMethod<bool>('set', {'id': defaultId});
+        } catch (_) {
+          // Native reconcile at next startup still forces the crescent;
+          // the pref already names it, so Settings stays truthful.
+        }
+      }
+      return defaultId;
+    }
     if (actual == null || !options.any((o) => o.id == actual)) {
       return selectedId;
     }

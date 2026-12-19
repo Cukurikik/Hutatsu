@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Same owner artwork as the main icon (9 Des 2026: one universal logo). The alias stays so a stored 'classic' preference keeps resolving; its artwork is the owner logo, not the pre-1.9.4 icon. -->
+<!-- The one Hutatsu logo: crescent + katana master mark
+     (assets/brand/hutatsu-mark.svg) as a vector foreground, black ground,
+     monochrome silhouette for Android 13+ themed icons. Every alias
+     (crescent, and the disabled legacy default/classic kept anti-orphan)
+     points at this same artwork (ronde R-B1). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_bg" />
-    <foreground android:drawable="@mipmap/ic_launcher_classic_fg" />
+    <foreground android:drawable="@drawable/ic_launcher_crescent_fg" />
+    <monochrome android:drawable="@drawable/ic_launcher_crescent_mono" />
 </adaptive-icon>

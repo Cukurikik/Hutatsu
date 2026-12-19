@@ -70,7 +70,7 @@ class NotificationService {
 
   Future<void> init() async {
     if (_inited || !_platform.isMobile) return;
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const android = AndroidInitializationSettings('@mipmap/ic_launcher_crescent');
     // PushService owns the runtime permission request, so local notifications
     // do not request the same Android permission a second time.
     const darwin = DarwinInitializationSettings(

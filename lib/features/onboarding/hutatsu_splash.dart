@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
-/// The owner logo artwork as the splash: the crescent moon + katana + Z
-/// artwork the owner chose (9 Des 2026) as Hutatsu's definitive logo.
+/// The one Hutatsu logo as the splash: the crescent moon + katana master
+/// mark (assets/brand/hutatsu-mark.svg), the same mark Home, the launcher,
+/// the TV banner, the picker, iOS and web wear (ronde R-B1). Shown as the
+/// rendered PNG of that master; tool/generate_brand_assets.py regenerates
+/// every surface from the single SVG so they cannot drift apart.
 ///
-/// The artwork is shown as an image, not drawn: the vector mark it replaces
-/// (HutatsuMark, deleted with its geometry - the paths live in git history)
-/// could be thrown and cut in, but a transparent PNG cannot. What
-/// survives of the old choreography is the entrance - the artwork fades in
-/// and settles from just under full scale - driven by [progress] exactly as
-/// before, so callers do not change.
+/// What survives of the old choreography is the entrance - the mark fades
+/// in and settles from just under full scale - driven by [progress]
+/// exactly as before, so callers do not change.
 ///
 /// Reduced motion: this widget animates whatever [progress] it is given.
 /// Callers that own the controller ([SplashScreen]) pass `1.0` when
@@ -21,8 +21,8 @@ class HutatsuSplash extends StatelessWidget {
   final double progress;
   final double size;
 
-  /// The owner logo artwork. Registered in `pubspec.yaml` (flutter assets).
-  static const String artworkAsset = 'assets/brand/hutatsu-logo-artwork.png';
+  /// Rendered master mark. Registered in `pubspec.yaml` (flutter assets).
+  static const String artworkAsset = 'assets/brand/hutatsu-mark.png';
 
   @override
   Widget build(BuildContext context) {

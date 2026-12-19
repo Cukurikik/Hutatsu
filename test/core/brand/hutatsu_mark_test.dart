@@ -3,10 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/onboarding/hutatsu_splash.dart';
 
 /// The vector mark is gone: HutatsuMark (geometry + parser) was deleted when
-/// the owner artwork became the logo (9 Des 2026), and the geometry tests
+/// the crescent + katana master mark became the one logo (R-B1), and the geometry tests
 /// went away with the code they tested - not to reach green. Production
-/// changed first (the splash shows the artwork image); the tests follow it.
-/// This file now covers the artwork splash that replaced the vector mark.
+/// changed first (the splash shows the master mark image); the tests follow it.
+/// This file now covers the master-mark splash that replaced the vector mark.
 void main() {
   group('HutatsuSplash widget', () {
     Future<void> pumpSplash(
@@ -38,7 +38,7 @@ void main() {
     Transform splashScale(WidgetTester tester) =>
         tester.widget<Transform>(splashDescendant(tester, Transform));
 
-    testWidgets('shows the owner artwork image at every stage', (
+    testWidgets('shows the master mark image at every stage', (
       tester,
     ) async {
       for (final progress in [0.0, 0.05, 0.35, 0.6, 0.9, 1.0]) {
@@ -53,7 +53,7 @@ void main() {
       }
     });
 
-    testWidgets('progress 0 hides the artwork completely', (tester) async {
+    testWidgets('progress 0 hides the mark completely', (tester) async {
       await pumpSplash(tester, progress: 0.0);
       expect(splashOpacity(tester).opacity, 0.0);
     });
@@ -81,7 +81,7 @@ void main() {
     });
 
     testWidgets(
-      'reduced motion: progress 1.0 shows the finished artwork at once',
+      'reduced motion: progress 1.0 shows the finished mark at once',
       (tester) async {
         // No animation controller lives in this widget: one pump with the
         // finished progress is the whole appearance. Callers pass 1.0 when
