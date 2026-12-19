@@ -30,6 +30,7 @@ import '../logging/log_report_service.dart';
 import '../mangayomi/mangayomi_manager.dart';
 import '../announce/announcement_service.dart';
 import '../cache/app_image_cache.dart';
+import '../state/session_snapshot.dart';
 import '../cache/index_cache.dart';
 import '../platform/apple_tv.dart';
 import '../platform/app_paths.dart';
@@ -533,6 +534,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await ReadStore.init();
   sl.registerSingleton<ReadStore>(
     ReadStore(currentProfileId: currentProfileId),
+  );
+  // P4 state restoration: exact player/reader session for process death.
+  await SessionSnapshotStore.init();
+  sl.registerSingleton<SessionSnapshotStore>(
+    SessionSnapshotStore(currentProfileId: currentProfileId),
   );
   // Local statistics ledger (ronde 67): daily aggregates per profile,
   // credited from the history save hooks below. Genre/format snapshots

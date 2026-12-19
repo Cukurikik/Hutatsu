@@ -9,6 +9,7 @@ import '../../core/models/page_content.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/reading/read_history.dart';
 import '../../core/reading/read_store.dart';
+import '../../core/state/session_snapshot.dart';
 import '../../core/reading/reader_overrides.dart';
 import '../../core/reading/reader_prefs.dart';
 import '../../core/reading/tap_zones.dart';
@@ -385,6 +386,32 @@ class MangaReaderNavigation {
     if (sl<ReadStore>().finished(widgetSourceId, widgetShowId, ChapterId(ep.id))) {
       maybeScrobble(ep);
     }
+    // P4: snapshot the exact reading session (chapter queue + chapter
+    // + page) for process-death restoration. Peek returned above;
+    // incognito is refused inside the store; finishing the last page
+    // of the last chapter clears instead of saving (store rule).
+    if (sl.isRegistered<SessionSnapshotStore>()) {
+      unawaited(
+        sl<SessionSnapshotStore>()
+            .save(
+              SessionSnapshot(
+                kind: SessionKind.reader,
+                sourceId: widgetSourceId,
+                showId: '$widgetShowId',
+                showTitle: widgetShowTitle,
+                showUrl: widgetShowUrl,
+                cover: widgetCover,
+                malId: widgetMalId,
+                queue: _chapters,
+                index: slot.chapterIdx,
+                pagePos: pos,
+                pageTotal: total,
+                updatedMs: DateTime.now().millisecondsSinceEpoch,
+              ),
+            )
+            .catchError((_) {}),
+      );
+    }
   }
 
   /// Chapter scrobble on completion — mirrors player_controller.dart's
@@ -405,7 +432,22 @@ class MangaReaderNavigation {
     );
   }
 
-  void flushProgress() => saveProgress(flush: true);
+  void flushProgress() {
+    saveProgress(flush: true);
+    // P4: explicit reader exit ends the restorable session (process
+    // death never reaches dispose). After saveProgress so clear wins.
+    if (!widgetPeek && sl.isRegistered<SessionSnapshotStore>()) {
+      unawaited(
+        sl<SessionSnapshotStore>()
+            .clearIfMatches(
+              kind: SessionKind.reader,
+              sourceId: widgetSourceId,
+              showId: '$widgetShowId',
+            )
+            .catchError((_) {}),
+      );
+    }
+  }
 
   void goToChapter(int? newIndex) {
     if (newIndex == null || newIndex < 0 || newIndex >= _chapters.length) {

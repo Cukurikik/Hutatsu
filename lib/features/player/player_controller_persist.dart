@@ -10,6 +10,8 @@ import '../../core/tracker/tracker_hub.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/playback/watch_history.dart';
+import '../../core/state/session_snapshot.dart';
+import '../watch_together/model/room_state.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'player_controller.dart';
@@ -55,6 +57,34 @@ extension PlayerCubitPersist on PlayerCubit {
       lastPos,
       lastDur,
     );
+    // P4: snapshot the exact session (queue + index + position) so a
+    // process death mid-episode can reopen it as-is. Watch-party
+    // sessions are not solo-restorable; peek already returned above;
+    // incognito is refused inside the store.
+    if (roomRole == RoomRole.none &&
+        sl.isRegistered<SessionSnapshotStore>()) {
+      unawaited(
+        sl<SessionSnapshotStore>()
+            .save(
+              SessionSnapshot(
+                kind: SessionKind.player,
+                sourceId: sourceId,
+                showId: showKey,
+                showTitle: showTitle ?? currentEpisode.title,
+                showUrl: showUrl,
+                cover: cover,
+                category: pcActiveCategory,
+                malId: malId,
+                queue: episodes,
+                index: state.currentIndex,
+                positionMs: lastPos.inMilliseconds,
+                durationMs: lastDur.inMilliseconds,
+                updatedMs: DateTime.now().millisecondsSinceEpoch,
+              ),
+            )
+            .catchError((_) {}),
+      );
+    }
     final h = history;
     final title = showTitle;
     if (h != null && title != null) {
@@ -254,6 +284,20 @@ extension PlayerCubitPersist on PlayerCubit {
     // it cannot race an in-flight player.open().
     unawaited(player.pause().catchError((_) {}));
     unawaited(persist(flush: true).catchError((_) {}));
+    // P4: explicit exit ends the restorable session. Process death
+    // never reaches closeBody, which is exactly the case the snapshot
+    // exists for. Ordered after persist so the clear wins the race.
+    if (sl.isRegistered<SessionSnapshotStore>()) {
+      unawaited(
+        sl<SessionSnapshotStore>()
+            .clearIfMatches(
+              kind: SessionKind.player,
+              sourceId: sourceId,
+              showId: showKey,
+            )
+            .catchError((_) {}),
+      );
+    }
     // Leaving the player → drop Watching. Do not immediately restore a
     // "Playing" browse status; that is what kept the profile occupied after
     // the episode ended. Detail screens set browsing on their own init.
