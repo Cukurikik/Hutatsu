@@ -287,7 +287,7 @@ class _HubPhoneView extends StatelessWidget {
           const SizedBox(height: 12),
           _EcoRow(
             icon: Icons.dns_rounded,
-            title: context.l10n.zangetsu,
+            title: context.l10n.hutatsu,
             desc: 'Built-in JS providers',
             info: '$hutatsuCount sources',
             // Reading sources are Hutatsu providers too (activeIsHutatsu
@@ -986,7 +986,7 @@ class _HubTvViewState extends State<_HubTvView> {
                       ),
                     row(
                       icon: Icons.dns_rounded,
-                      title: context.l10n.zangetsuProviders,
+                      title: context.l10n.hutatsuProviders,
                       subtitle: '$hutatsuCount installed',
                       onTap: () => _openRoute((nav) => nav.pushHutatsuSources<void>()),
                     ),

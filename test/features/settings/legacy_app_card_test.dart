@@ -50,8 +50,8 @@ void main() {
     installed = false;
     await pumpCard(tester);
 
-    expect(find.text('Old Zangetsu app detected'), findsNothing);
-    expect(find.text('Remove Old Zangetsu'), findsNothing);
+    expect(find.text('Old app detected'), findsNothing);
+    expect(find.text('Remove old app'), findsNothing);
   });
 
   testWidgets('card shows and the button fires the uninstall intent',
@@ -59,10 +59,10 @@ void main() {
     installed = true;
     await pumpCard(tester);
 
-    expect(find.text('Old Zangetsu app detected'), findsOneWidget);
-    expect(find.text('Remove Old Zangetsu'), findsOneWidget);
+    expect(find.text('Old app detected'), findsOneWidget);
+    expect(find.text('Remove old app'), findsOneWidget);
 
-    await tester.tap(find.text('Remove Old Zangetsu'));
+    await tester.tap(find.text('Remove old app'));
     await tester.pump();
 
     expect(uninstallCalls, hasLength(1));
@@ -76,6 +76,6 @@ void main() {
         .setMockMethodCallHandler(channel, null);
     await pumpCard(tester);
 
-    expect(find.text('Old Zangetsu app detected'), findsNothing);
+    expect(find.text('Old app detected'), findsNothing);
   });
 }

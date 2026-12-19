@@ -3,11 +3,11 @@ import 'package:flutter/services.dart';
 
 import '../platform/platform_info.dart';
 
-/// Detects the legacy Zangetsu app (package `com.spyou.watch_app`) and
+/// Detects the legacy app (package `com.spyou.watch_app`) and
 /// offers a one-tap uninstall through the Android system dialog.
 ///
 /// Hutatsu ships as `com.hutatsu.app`, a different applicationId from the
-/// old Zangetsu install, so installing Hutatsu can never replace or remove
+/// old install, so installing Hutatsu can never replace or remove
 /// the old app — the only path is `Intent.ACTION_DELETE`, which always shows
 /// the system confirmation. There is no silent uninstall and this never asks
 /// for `DELETE_PACKAGES`.

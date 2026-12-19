@@ -702,7 +702,7 @@ const _nonLibBaseline = <String, List<String>>{
     "and current_setting('zangetsu.bridge_replay', true) = 'on' then",
   ],
   "tool/gen_l10n.py": [
-    "\"UPI · India\", \"Krishna Vishwakarma\", \"zangetsu.online\",",
+    "\"UPI · India\", \"Krishna Vishwakarma\",",
   ],
   "tvos/Runner/AppDelegate.swift": [
     "name: \"zangetsu/tv_player\",",
@@ -903,8 +903,7 @@ const _libBaseline = <String, List<List<String>>>{
       "static const String legacyPackage = 'com.spyou.watch_app';",
     ],
     [
-      "/// Detects the legacy Zangetsu app (package `com.spyou.watch_app`) and",
-      "/// old Zangetsu install, so installing Hutatsu can never replace or remove",
+      "/// Detects the legacy app (package `com.spyou.watch_app`) and",
     ],
   ],
   "lib/core/mangayomi/mangayomi_cloudflare.dart": [
@@ -1231,7 +1230,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/auth/pair_tv_screen.dart": [
     [
-      "Text(context.l10n.openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt,",
     ],
     [
       "/// via the pairing QR — `zangetsu://pair?code=…`, or an https `/pair/` link",
@@ -1239,20 +1237,16 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/auth/tv_pair_screen.dart": [
     [
-      ".onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR,",
     ],
     [],
   ],
   "lib/features/auth/tv_tracker_connect_screen.dart": [
     [
-      "subtitle: context.l10n.openZangetsuOnYourNphoneAndScan,",
     ],
     [],
   ],
   "lib/features/backup/backup_screen.dart": [
     [
-      ": context.l10n.savedToDownloadsZangetsu,",
-      "Text(l10n.reopenZangetsuToSeeRestoredLibrarySources),",
     ],
     [
       "/// `zangetsu-backup-YYYYMMDD-HHMM.json` name (falls back to the raw name).",
@@ -1303,8 +1297,6 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/detail/epub_export_sheet.dart": [
     [
-      "sl<DownloadPrefs>().locationLabel ?? context.l10n.downloadsZangetsu;",
-      "sl<DownloadPrefs>().locationLabel ?? l10n.downloadsZangetsu;",
     ],
     [],
   ],
@@ -1316,14 +1308,11 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/downloads/downloads_screen.dart": [
     [
-      "publicFallback: l10n.downloadsZangetsu,",
     ],
     [],
   ],
   "lib/features/downloads/downloads_screen_tv.dart": [
     [
-      "publicFallback: l10n.downloadsZangetsu,",
-      "publicFallback: l10n.downloadsZangetsu,",
     ],
     [],
   ],
@@ -1465,14 +1454,13 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/settings/download_location_screen.dart": [
     [
-      "publicFallback: context.l10n.downloadsZangetsu,",
     ],
     [],
   ],
   "lib/features/settings/settings_about.dart": [
     [],
     [
-      "/// One-tap removal of the legacy Zangetsu app (`com.spyou.watch_app`).",
+      "/// One-tap removal of the legacy app (`com.spyou.watch_app`).",
     ],
   ],
   "lib/features/settings/settings_screen.dart": [
@@ -1489,14 +1477,11 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/sources/hutatsu_sources_screen_phone.dart": [
     [
-      ": context.l10n.zangetsuProviders,",
-      "label: context.l10n.addZangetsuRepo,",
     ],
     [],
   ],
   "lib/features/sources/hutatsu_sources_screen_tv.dart": [
     [
-      "context.l10n.zangetsuProviders,",
     ],
     [],
   ],
@@ -1514,14 +1499,11 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/sources/providers_hub_screen.dart": [
     [
-      "title: context.l10n.zangetsu,",
-      "title: context.l10n.zangetsuProviders,",
     ],
     [],
   ],
   "lib/features/sources/suggested_repo_section.dart": [
     [
-      "SuggestedRepoFormat.hutatsu => l10n.zangetsu,",
     ],
     [],
   ],
@@ -1534,415 +1516,6 @@ const _libBaseline = <String, List<List<String>>>{
   "lib/features/tts/system_tts.dart": [
     [
       "androidNotificationChannelId: 'com.spyou.watch_app.novel_tts',",
-    ],
-    [],
-  ],
-  "lib/l10n/_en_keys.json": [
-    [
-      "\"downloadsZangetsu\": \"Downloads › Hutatsu\",",
-      "\"openZangetsuOnYourNphoneAndScan\": \"Open Hutatsu on your\\\\nphone and scan\",",
-      "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"On the Hutatsu app on your phone, open\\\\n\\\"Pair a TV\\\" and enter this code — or scan the QR.\",",
-      "\"openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt\": \"Open Hutatsu on your TV and sign in with your phone to see it.\",",
-      "\"reopenZangetsuToSeeRestoredLibrarySources\": \"Reopen Hutatsu to see restored library & sources.\",",
-      "\"zangetsuProviders\": \"Hutatsu providers\",",
-      "\"addZangetsuRepo\": \"Add Hutatsu repo\",",
-    ],
-    [],
-  ],
-  "lib/l10n/app_ar.arb": [
-    [
-      "\"downloadsZangetsu\": \"التنزيلات › Hutatsu\",",
-      "\"openZangetsuOnYourNphoneAndScan\": \"افتح Hutatsu على\\nهاتفك وامسح الرمز\",",
-      "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"في تطبيق Hutatsu على هاتفك، افتح\\n«إقران تلفاز» وأدخل هذا الرمز — أو امسح رمز QR.\",",
-      "\"openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt\": \"افتح Hutatsu على تلفازك وسجّل الدخول بهاتفك لتظهر له.\",",
-      "\"reopenZangetsuToSeeRestoredLibrarySources\": \"أعد فتح Hutatsu لرؤية المكتبة والمصادر المستعادة.\",",
-      "\"zangetsuProviders\": \"مزوّدات Hutatsu\",",
-      "\"addZangetsuRepo\": \"إضافة مستودع Hutatsu\",",
-      "\"savedToDownloadsZangetsu\": \"حُفظ في التنزيلات › Hutatsu\",",
-      "\"zangetsu\": \"Hutatsu\",",
-    ],
-    [],
-  ],
-  "lib/l10n/app_de.arb": [
-    [
-      "\"downloadsZangetsu\": \"Downloads › Hutatsu\",",
-      "\"openZangetsuOnYourNphoneAndScan\": \"Öffne Hutatsu auf deinem\\\\nHandy und scanne\",",
-      "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"In der Hutatsu-App auf dem Handy öffne\\\\n„TV koppeln“ und gib diesen Code ein — oder scanne den QR.\",",
-      "\"openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt\": \"Öffne Hutatsu auf der TV und melde dich mit dem Handy an, um es zu sehen.\",",
-      "\"reopenZangetsuToSeeRestoredLibrarySources\": \"Hutatsu erneut öffnen, um Bibliothek & Quellen zu sehen.\",",
-      "\"zangetsuProviders\": \"Hutatsu-Anbieter\",",
-      "\"addZangetsuRepo\": \"Hutatsu-Repo hinzufügen\",",
-      "\"savedToDownloadsZangetsu\": \"Unter Downloads gespeichert › Hutatsu\",",
-      "\"zangetsu\": \"Hutatsu\",",
-    ],
-    [],
-  ],
-  "lib/l10n/app_en.arb": [
-    [
-      "\"legacyAppDetectedTitle\": \"Old Zangetsu app detected\",",
-      "\"legacyAppDetectedBody\": \"Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.\",",
-      "\"legacyAppRemoveButton\": \"Remove Old Zangetsu\",",
-      "\"downloadsZangetsu\": \"Downloads › Hutatsu\",",
-      "\"openZangetsuOnYourNphoneAndScan\": \"Open Hutatsu on your\\\\nphone and scan\",",
-      "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"On the Hutatsu app on your phone, open\\\\n\\\"Pair a TV\\\" and enter this code — or scan the QR.\",",
-      "\"openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt\": \"Open Hutatsu on your TV and sign in with your phone to see it.\",",
-      "\"reopenZangetsuToSeeRestoredLibrarySources\": \"Reopen Hutatsu to see restored library & sources.\",",
-      "\"zangetsuProviders\": \"Hutatsu providers\",",
-      "\"addZangetsuRepo\": \"Add Hutatsu repo\",",
-      "\"savedToDownloadsZangetsu\": \"Saved to Downloads › Hutatsu\",",
-      "\"zangetsu\": \"Hutatsu\",",
-    ],
-    [],
-  ],
-  "lib/l10n/app_es.arb": [
-    [
-      "\"downloadsZangetsu\": \"Descargas › Hutatsu\",",
-      "\"openZangetsuOnYourNphoneAndScan\": \"Abre Hutatsu en tu\\\\nteléfono y escanea\",",
-      "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"En la app Hutatsu del teléfono, abre\\\\n«Emparejar una TV» e introduce este código — o escanea el QR.\",",
-      "\"openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt\": \"Abre Hutatsu en tu TV e inicia sesión con el teléfono para verlo.\",",
-      "\"reopenZangetsuToSeeRestoredLibrarySources\": \"Vuelve a abrir Hutatsu para ver la biblioteca y fuentes restauradas.\",",
-      "\"zangetsuProviders\": \"Proveedores Hutatsu\",",
-      "\"addZangetsuRepo\": \"Añadir repo Hutatsu\",",
-      "\"savedToDownloadsZangetsu\": \"Guardado en Descargas › Hutatsu\",",
-      "\"zangetsu\": \"Hutatsu\",",
-    ],
-    [],
-  ],
-  "lib/l10n/app_fr.arb": [
-    [
-      "\"downloadsZangetsu\": \"Téléchargements › Hutatsu\",",
-      "\"openZangetsuOnYourNphoneAndScan\": \"Ouvre Hutatsu sur ton\\\\ntéléphone et scanne\",",
-      "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"Dans l’app Hutatsu sur ton téléphone, ouvre\\\\n« Associer une TV » et entre ce code — ou scanne le QR.\",",
-      "\"openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt\": \"Ouvre Hutatsu sur ta TV et connecte-toi avec ton téléphone pour le voir.\",",
-      "\"reopenZangetsuToSeeRestoredLibrarySources\": \"Rouvre Hutatsu pour voir la bibliothèque et les sources restaurées.\",",
-      "\"zangetsuProviders\": \"Fournisseurs Hutatsu\",",
-      "\"addZangetsuRepo\": \"Ajouter un dépôt Hutatsu\",",
-      "\"savedToDownloadsZangetsu\": \"Enregistré dans Téléchargements › Hutatsu\",",
-      "\"zangetsu\": \"Hutatsu\",",
-    ],
-    [],
-  ],
-  "lib/l10n/app_id.arb": [
-    [
-      "\"legacyAppDetectedTitle\": \"Aplikasi Zangetsu lama terdeteksi\",",
-      "\"legacyAppDetectedBody\": \"Hutatsu menggantikan aplikasi Zangetsu lama. Kamu bisa menghapus aplikasi lama — tidak ada yang berubah di Hutatsu.\",",
-      "\"legacyAppRemoveButton\": \"Hapus Zangetsu Lama\",",
-      "\"downloadsZangetsu\": \"Unduhan › Hutatsu\",",
-      "\"openZangetsuOnYourNphoneAndScan\": \"Buka Hutatsu di\\\\nponselmu dan pindai\",",
-      "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"Di aplikasi Hutatsu di ponselmu, buka\\\\n\\\"Pasangkan TV\\\" lalu masukkan kode ini — atau pindai QR-nya.\",",
-      "\"openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt\": \"Buka Hutatsu di TV-mu dan masuk dengan ponselmu untuk melihatnya.\",",
-      "\"reopenZangetsuToSeeRestoredLibrarySources\": \"Buka lagi Hutatsu untuk melihat pustaka & sumber yang dipulihkan.\",",
-      "\"zangetsuProviders\": \"Penyedia Hutatsu\",",
-      "\"addZangetsuRepo\": \"Tambah repo Hutatsu\",",
-      "\"savedToDownloadsZangetsu\": \"Disimpan ke Unduhan › Hutatsu\",",
-      "\"zangetsu\": \"Hutatsu\",",
-    ],
-    [],
-  ],
-  "lib/l10n/app_it.arb": [
-    [
-      "\"downloadsZangetsu\": \"Download › Hutatsu\",",
-      "\"openZangetsuOnYourNphoneAndScan\": \"Apri Hutatsu sul tuo\\\\ntelefono e scansiona\",",
-      "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"Nell’app Hutatsu sul telefono, apri\\\\n«Associa una TV» e inserisci questo codice — oppure scansiona il QR.\",",
-      "\"openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt\": \"Apri Hutatsu sulla TV e accedi con il telefono per vederlo.\",",
-      "\"reopenZangetsuToSeeRestoredLibrarySources\": \"Riapri Hutatsu per vedere libreria e sorgenti ripristinate.\",",
-      "\"zangetsuProviders\": \"Provider Hutatsu\",",
-      "\"addZangetsuRepo\": \"Aggiungi repo Hutatsu\",",
-      "\"savedToDownloadsZangetsu\": \"Salvato in Download › Hutatsu\",",
-      "\"zangetsu\": \"Hutatsu\",",
-    ],
-    [],
-  ],
-  "lib/l10n/app_ja.arb": [
-    [
-      "\"downloadsZangetsu\": \"ダウンロード › Hutatsu\",",
-      "\"openZangetsuOnYourNphoneAndScan\": \"スマホで Hutatsu を開き、\\\\nスキャンしてください\",",
-      "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"スマホの Hutatsu で「テレビをペアリング」を開き、\\\\nこのコードを入力するか、QR をスキャンしてください。\",",
-      "\"openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt\": \"テレビで Hutatsu を開き、スマホでサインインすると表示されます。\",",
-      "\"reopenZangetsuToSeeRestoredLibrarySources\": \"Hutatsu を開き直すと、復元したライブラリとソースが表示されます。\",",
-      "\"zangetsuProviders\": \"Hutatsu プロバイダー\",",
-      "\"addZangetsuRepo\": \"Hutatsu リポジトリを追加\",",
-      "\"savedToDownloadsZangetsu\": \"ダウンロードに保存済み › Hutatsu\",",
-      "\"zangetsu\": \"Hutatsu\",",
-    ],
-    [],
-  ],
-  "lib/l10n/app_localizations.dart": [
-    [
-      "String get downloadsZangetsu;",
-      "String get openZangetsuOnYourNphoneAndScan;",
-      "String get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR;",
-      "String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt;",
-      "String get reopenZangetsuToSeeRestoredLibrarySources;",
-      "String get zangetsuProviders;",
-      "String get addZangetsuRepo;",
-      "String get savedToDownloadsZangetsu;",
-      "String get zangetsu;",
-    ],
-    [
-      "/// **'Old Zangetsu app detected'**",
-      "/// **'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.'**",
-      "/// **'Remove Old Zangetsu'**",
-      "/// No description provided for @downloadsZangetsu.",
-      "/// No description provided for @openZangetsuOnYourNphoneAndScan.",
-      "/// No description provided for @onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR.",
-      "/// No description provided for @openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt.",
-      "/// No description provided for @reopenZangetsuToSeeRestoredLibrarySources.",
-      "/// No description provided for @zangetsuProviders.",
-      "/// No description provided for @addZangetsuRepo.",
-      "/// No description provided for @savedToDownloadsZangetsu.",
-      "/// No description provided for @zangetsu.",
-    ],
-  ],
-  "lib/l10n/app_localizations_ar.dart": [
-    [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
-      "String get downloadsZangetsu => 'التنزيلات › Hutatsu';",
-      "String get openZangetsuOnYourNphoneAndScan =>",
-      "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
-      "String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>",
-      "String get reopenZangetsuToSeeRestoredLibrarySources =>",
-      "String get zangetsuProviders => 'مزوّدات Hutatsu';",
-      "String get addZangetsuRepo => 'إضافة مستودع Hutatsu';",
-      "String get savedToDownloadsZangetsu => 'حُفظ في التنزيلات › Hutatsu';",
-      "String get zangetsu => 'Hutatsu';",
-    ],
-    [],
-  ],
-  "lib/l10n/app_localizations_de.dart": [
-    [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
-      "String get downloadsZangetsu => 'Downloads › Hutatsu';",
-      "String get openZangetsuOnYourNphoneAndScan =>",
-      "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
-      "String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>",
-      "String get reopenZangetsuToSeeRestoredLibrarySources =>",
-      "String get zangetsuProviders => 'Hutatsu-Anbieter';",
-      "String get addZangetsuRepo => 'Hutatsu-Repo hinzufügen';",
-      "String get savedToDownloadsZangetsu =>",
-      "String get zangetsu => 'Hutatsu';",
-    ],
-    [],
-  ],
-  "lib/l10n/app_localizations_en.dart": [
-    [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
-      "String get downloadsZangetsu => 'Downloads › Hutatsu';",
-      "String get openZangetsuOnYourNphoneAndScan =>",
-      "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
-      "String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>",
-      "String get reopenZangetsuToSeeRestoredLibrarySources =>",
-      "String get zangetsuProviders => 'Hutatsu providers';",
-      "String get addZangetsuRepo => 'Add Hutatsu repo';",
-      "String get savedToDownloadsZangetsu => 'Saved to Downloads › Hutatsu';",
-      "String get zangetsu => 'Hutatsu';",
-    ],
-    [],
-  ],
-  "lib/l10n/app_localizations_es.dart": [
-    [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
-      "String get downloadsZangetsu => 'Descargas › Hutatsu';",
-      "String get openZangetsuOnYourNphoneAndScan =>",
-      "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
-      "String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>",
-      "String get reopenZangetsuToSeeRestoredLibrarySources =>",
-      "String get zangetsuProviders => 'Proveedores Hutatsu';",
-      "String get addZangetsuRepo => 'Añadir repo Hutatsu';",
-      "String get savedToDownloadsZangetsu => 'Guardado en Descargas › Hutatsu';",
-      "String get zangetsu => 'Hutatsu';",
-    ],
-    [],
-  ],
-  "lib/l10n/app_localizations_fr.dart": [
-    [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
-      "String get downloadsZangetsu => 'Téléchargements › Hutatsu';",
-      "String get openZangetsuOnYourNphoneAndScan =>",
-      "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
-      "String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>",
-      "String get reopenZangetsuToSeeRestoredLibrarySources =>",
-      "String get zangetsuProviders => 'Fournisseurs Hutatsu';",
-      "String get addZangetsuRepo => 'Ajouter un dépôt Hutatsu';",
-      "String get savedToDownloadsZangetsu =>",
-      "String get zangetsu => 'Hutatsu';",
-    ],
-    [],
-  ],
-  "lib/l10n/app_localizations_id.dart": [
-    [
-      "String get legacyAppDetectedTitle => 'Aplikasi Zangetsu lama terdeteksi';",
-      "'Hutatsu menggantikan aplikasi Zangetsu lama. Kamu bisa menghapus aplikasi lama — tidak ada yang berubah di Hutatsu.';",
-      "String get legacyAppRemoveButton => 'Hapus Zangetsu Lama';",
-      "String get downloadsZangetsu => 'Unduhan › Hutatsu';",
-      "String get openZangetsuOnYourNphoneAndScan =>",
-      "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
-      "String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>",
-      "String get reopenZangetsuToSeeRestoredLibrarySources =>",
-      "String get zangetsuProviders => 'Penyedia Hutatsu';",
-      "String get addZangetsuRepo => 'Tambah repo Hutatsu';",
-      "String get savedToDownloadsZangetsu => 'Disimpan ke Unduhan › Hutatsu';",
-      "String get zangetsu => 'Hutatsu';",
-    ],
-    [],
-  ],
-  "lib/l10n/app_localizations_it.dart": [
-    [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
-      "String get downloadsZangetsu => 'Download › Hutatsu';",
-      "String get openZangetsuOnYourNphoneAndScan =>",
-      "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
-      "String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>",
-      "String get reopenZangetsuToSeeRestoredLibrarySources =>",
-      "String get zangetsuProviders => 'Provider Hutatsu';",
-      "String get addZangetsuRepo => 'Aggiungi repo Hutatsu';",
-      "String get savedToDownloadsZangetsu => 'Salvato in Download › Hutatsu';",
-      "String get zangetsu => 'Hutatsu';",
-    ],
-    [],
-  ],
-  "lib/l10n/app_localizations_ja.dart": [
-    [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
-      "String get downloadsZangetsu => 'ダウンロード › Hutatsu';",
-      "String get openZangetsuOnYourNphoneAndScan =>",
-      "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
-      "String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>",
-      "String get reopenZangetsuToSeeRestoredLibrarySources =>",
-      "String get zangetsuProviders => 'Hutatsu プロバイダー';",
-      "String get addZangetsuRepo => 'Hutatsu リポジトリを追加';",
-      "String get savedToDownloadsZangetsu => 'ダウンロードに保存済み › Hutatsu';",
-      "String get zangetsu => 'Hutatsu';",
-    ],
-    [],
-  ],
-  "lib/l10n/app_localizations_pt.dart": [
-    [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
-      "String get downloadsZangetsu => 'Downloads › Hutatsu';",
-      "String get openZangetsuOnYourNphoneAndScan =>",
-      "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
-      "String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>",
-      "String get reopenZangetsuToSeeRestoredLibrarySources =>",
-      "String get zangetsuProviders => 'Provedores do Hutatsu';",
-      "String get addZangetsuRepo => 'Adicionar repo do Hutatsu';",
-      "String get savedToDownloadsZangetsu => 'Salvo em Downloads › Hutatsu';",
-      "String get zangetsu => 'Hutatsu';",
-    ],
-    [],
-  ],
-  "lib/l10n/app_localizations_tr.dart": [
-    [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
-      "String get downloadsZangetsu => 'İndirilenler › Hutatsu';",
-      "String get openZangetsuOnYourNphoneAndScan =>",
-      "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
-      "String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>",
-      "String get reopenZangetsuToSeeRestoredLibrarySources =>",
-      "String get zangetsuProviders => 'Hutatsu sağlayıcıları';",
-      "String get addZangetsuRepo => 'Hutatsu deposu ekle';",
-      "String get savedToDownloadsZangetsu =>",
-      "String get zangetsu => 'Hutatsu';",
-    ],
-    [],
-  ],
-  "lib/l10n/app_localizations_zh.dart": [
-    [
-      "String get legacyAppDetectedTitle => 'Old Zangetsu app detected';",
-      "'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.';",
-      "String get legacyAppRemoveButton => 'Remove Old Zangetsu';",
-      "String get downloadsZangetsu => '下载 › Hutatsu';",
-      "String get openZangetsuOnYourNphoneAndScan => '在手机上打开 Hutatsu\\\\n并扫描';",
-      "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
-      "String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>",
-      "String get reopenZangetsuToSeeRestoredLibrarySources =>",
-      "String get zangetsuProviders => 'Hutatsu 扩展';",
-      "String get addZangetsuRepo => '添加 Hutatsu 仓库';",
-      "String get savedToDownloadsZangetsu => '已保存至下载 › Hutatsu';",
-      "String get zangetsu => 'Hutatsu';",
-      "String get downloadsZangetsu => '下載 › Hutatsu';",
-      "String get openZangetsuOnYourNphoneAndScan => '在手機開啟 Hutatsu\\\\n並掃描';",
-      "get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>",
-      "String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>",
-      "String get reopenZangetsuToSeeRestoredLibrarySources =>",
-      "String get zangetsuProviders => 'Hutatsu 擴充套件';",
-      "String get addZangetsuRepo => '新增 Hutatsu 儲庫';",
-      "String get savedToDownloadsZangetsu => '已儲存至下載 › Hutatsu';",
-      "String get zangetsu => 'Hutatsu';",
-    ],
-    [],
-  ],
-  "lib/l10n/app_pt.arb": [
-    [
-      "\"downloadsZangetsu\": \"Downloads › Hutatsu\",",
-      "\"openZangetsuOnYourNphoneAndScan\": \"Abra o Hutatsu no seu\\\\ncelular e escaneie\",",
-      "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"No app Hutatsu no seu celular, abra\\\\n\\\"Parear uma TV\\\" e digite este código — ou escaneie o QR.\",",
-      "\"openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt\": \"Abra o Hutatsu na sua TV e entre com o celular para vê-lo.\",",
-      "\"reopenZangetsuToSeeRestoredLibrarySources\": \"Abra o Hutatsu de novo para ver a biblioteca e as fontes restauradas.\",",
-      "\"zangetsuProviders\": \"Provedores do Hutatsu\",",
-      "\"addZangetsuRepo\": \"Adicionar repo do Hutatsu\",",
-      "\"savedToDownloadsZangetsu\": \"Salvo em Downloads › Hutatsu\",",
-      "\"zangetsu\": \"Hutatsu\",",
-    ],
-    [],
-  ],
-  "lib/l10n/app_tr.arb": [
-    [
-      "\"downloadsZangetsu\": \"İndirilenler › Hutatsu\",",
-      "\"openZangetsuOnYourNphoneAndScan\": \"Telefonunda Hutatsu'yu aç ve tara\",",
-      "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"Telefonundaki Hutatsu uygulamasında \\\"TV'yi eşle\\\" ekranını aç ve bu kodu gir — ya da QR kodunu tara.\",",
-      "\"openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt\": \"TV'nde Hutatsu'yu aç ve görünmesi için telefonunla oturum aç.\",",
-      "\"reopenZangetsuToSeeRestoredLibrarySources\": \"Geri yüklenen kitaplığı ve kaynakları görmek için Hutatsu'yu yeniden aç.\",",
-      "\"zangetsuProviders\": \"Hutatsu sağlayıcıları\",",
-      "\"addZangetsuRepo\": \"Hutatsu deposu ekle\",",
-      "\"savedToDownloadsZangetsu\": \"İndirilenler › Hutatsu'ya kaydedildi\",",
-      "\"zangetsu\": \"Hutatsu\",",
-    ],
-    [],
-  ],
-  "lib/l10n/app_zh.arb": [
-    [
-      "\"downloadsZangetsu\": \"下载 › Hutatsu\",",
-      "\"openZangetsuOnYourNphoneAndScan\": \"在手机上打开 Hutatsu\\\\n并扫描\",",
-      "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"在手机上的 Hutatsu 中打开「配对电视」，\\\\n输入此代码或扫描二维码。\",",
-      "\"openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt\": \"在电视上打开 Hutatsu，并用手机登录即可看到。\",",
-      "\"reopenZangetsuToSeeRestoredLibrarySources\": \"重新打开 Hutatsu 即可看到还原的资料库和来源。\",",
-      "\"zangetsuProviders\": \"Hutatsu 扩展\",",
-      "\"addZangetsuRepo\": \"添加 Hutatsu 仓库\",",
-      "\"savedToDownloadsZangetsu\": \"已保存至下载 › Hutatsu\",",
-      "\"zangetsu\": \"Hutatsu\",",
-    ],
-    [],
-  ],
-  "lib/l10n/app_zh_TW.arb": [
-    [
-      "\"downloadsZangetsu\": \"下載 › Hutatsu\",",
-      "\"openZangetsuOnYourNphoneAndScan\": \"在手機開啟 Hutatsu\\\\n並掃描\",",
-      "\"onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR\": \"在手機上的 Hutatsu 開啟「配對電視」，\\\\n輸入此代碼或掃描 QR。\",",
-      "\"openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt\": \"在電視開啟 Hutatsu，並用手機登入即可看到。\",",
-      "\"reopenZangetsuToSeeRestoredLibrarySources\": \"重新開啟 Hutatsu 即可看到還原的收藏庫與來源。\",",
-      "\"zangetsuProviders\": \"Hutatsu 擴充套件\",",
-      "\"addZangetsuRepo\": \"新增 Hutatsu 儲庫\",",
-      "\"savedToDownloadsZangetsu\": \"已儲存至下載 › Hutatsu\",",
-      "\"zangetsu\": \"Hutatsu\",",
     ],
     [],
   ],
@@ -2483,13 +2056,13 @@ void main() {
       expect(arbFiles.length, 12);
     });
 
-    test('values clean except legacy-app keys; branding keys say Hutatsu', () {
+    test('keys and values clean, no exception; branding keys say Hutatsu', () {
       const branding = [
-        'downloadsZangetsu',
-        'zangetsuProviders',
-        'addZangetsuRepo',
-        'savedToDownloadsZangetsu',
-        'zangetsu',
+        'downloadsHutatsu',
+        'hutatsuProviders',
+        'addHutatsuRepo',
+        'savedToDownloadsHutatsu',
+        'hutatsu',
       ];
       for (final f in arbFiles) {
         final map = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
@@ -2498,13 +2071,13 @@ void main() {
           expect(map[key] as String, contains('Hutatsu'),
               reason: '${f.path} $key');
         }
-        expect(map['zangetsu'], 'Hutatsu', reason: f.path);
+        expect(map['hutatsu'], 'Hutatsu', reason: f.path);
         map.forEach((key, value) {
+          expect(_pattern.hasMatch(key), isFalse,
+              reason: '${f.path} legacy key $key');
           if (key.startsWith('@') || value is! String) return;
-          if (_pattern.hasMatch(value)) {
-            expect(key.startsWith('legacyApp'), isTrue,
-                reason: '${f.path} $key = $value');
-          }
+          expect(_pattern.hasMatch(value), isFalse,
+              reason: '${f.path} $key = $value');
         });
       }
     });
@@ -2515,7 +2088,7 @@ void main() {
       final en = jsonDecode(_read('lib/l10n/app_en.arb')) as Map<String, dynamic>;
       for (final f in arbFiles) {
         final map = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
-        for (final key in ['zangetsuProviders', 'addZangetsuRepo']) {
+        for (final key in ['hutatsuProviders', 'addHutatsuRepo']) {
           expect(placeholders(map[key] as String),
               placeholders(en[key] as String),
               reason: '${f.path} $key');
@@ -2589,7 +2162,7 @@ void main() {
   group('class D ratchet', () {
     // Exact remaining legacy-pattern lines per root after R66: class B
     // attribution + class C calls/persisted/wire + class D internal
-    // names deliberately not mass-renamed (l10n keys/generated, channel
+    // names deliberately not mass-renamed (channel
     // names, fixtures, deployed unit names). Every root in the checkout
     // is locked, including zero roots and root files: an increase in
     // one root cannot be offset by a decrease in another, a hit in a
@@ -2598,15 +2171,15 @@ void main() {
     // per file above, so a visible hit in any public root cannot be
     // offset by deleting an internal comment. Only test/** is
     // count-only here: fixtures/test names are not public surface,
-    // and exact-binding 267 fixture lines would churn on every test
+    // and exact-binding 261 fixture lines would churn on every test
     // edit. A sweep that lowers a root must
     // lower its number in the same change. Known generated roots are
     // skipped (see _generatedRoots); this gate file is excluded.
-    test('legacy pattern lines per root do not move (ratchet 1035)', () {
+    test('legacy pattern lines per root do not move (ratchet 728)', () {
       const expected = <String, int>{
         '(root)': 23,
-        'lib': 483,
-        'test': 267,
+        'lib': 182,
+        'test': 261,
         'android/app/src/main': 96,
         'android (outside main)': 3,
         'apple': 7,
