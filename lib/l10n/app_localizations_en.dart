@@ -8222,6 +8222,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Not saved in this mode: imported lyrics stay in memory only.';
 
   @override
+  String get echoLyricsKaraoke => 'Karaoke';
+
+  @override
+  String get echoLyricsTranslate => 'Translation';
+
+  @override
+  String get echoLyricsOffset => 'Offset';
+
+  @override
+  String get echoLyricsTranslateFailed =>
+      'Translation is unavailable for these lyrics.';
+
+  @override
   String get audioEq => 'Audio EQ';
 
   @override

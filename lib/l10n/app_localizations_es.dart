@@ -8293,6 +8293,19 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se guarda en este modo: la letra importada queda solo en memoria.';
 
   @override
+  String get echoLyricsKaraoke => 'Karaoke';
+
+  @override
+  String get echoLyricsTranslate => 'Traducción';
+
+  @override
+  String get echoLyricsOffset => 'Desfase';
+
+  @override
+  String get echoLyricsTranslateFailed =>
+      'Traducción no disponible para esta letra.';
+
+  @override
   String get audioEq => 'Ecualizador de audio';
 
   @override

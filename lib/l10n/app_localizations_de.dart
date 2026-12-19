@@ -8304,6 +8304,19 @@ class AppLocalizationsDe extends AppLocalizations {
       'In diesem Modus nicht gespeichert: importierter Songtext bleibt nur im Speicher.';
 
   @override
+  String get echoLyricsKaraoke => 'Karaoke';
+
+  @override
+  String get echoLyricsTranslate => 'Übersetzung';
+
+  @override
+  String get echoLyricsOffset => 'Versatz';
+
+  @override
+  String get echoLyricsTranslateFailed =>
+      'Übersetzung für diesen Text nicht verfügbar.';
+
+  @override
   String get audioEq => 'Audio-EQ';
 
   @override

@@ -7979,6 +7979,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoLyricsNotSaved => '此模式下不保存：导入的歌词仅保留在内存中。';
 
   @override
+  String get echoLyricsKaraoke => '卡拉OK';
+
+  @override
+  String get echoLyricsTranslate => '翻译';
+
+  @override
+  String get echoLyricsOffset => '偏移';
+
+  @override
+  String get echoLyricsTranslateFailed => '此歌词无法翻译。';
+
+  @override
   String get audioEq => '音频均衡器';
 
   @override
@@ -14712,6 +14724,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoLyricsNotSaved => '此模式下不儲存：匯入的歌詞僅保留在記憶體中。';
+
+  @override
+  String get echoLyricsKaraoke => '卡拉OK';
+
+  @override
+  String get echoLyricsTranslate => '翻譯';
+
+  @override
+  String get echoLyricsOffset => '偏移';
+
+  @override
+  String get echoLyricsTranslateFailed => '此歌詞無法翻譯。';
 
   @override
   String get audioEq => '音訊等化器';

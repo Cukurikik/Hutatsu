@@ -169,6 +169,67 @@ class EchoLyrics {
     return starts;
   }
 
+  /// Manual offset (EA4): positive [delta] makes every
+  /// line appear sooner (the LRC `[offset:]` convention),
+  /// negative delays it. Stamps clamp at zero and stay
+  /// non-decreasing, so lookup/karaoke keep working.
+  /// Plain lyrics are returned unchanged.
+  EchoLyrics shiftedBy(Duration delta) {
+    if (!isSynced || delta == Duration.zero) return this;
+    Duration shift(Duration stamp) {
+      final moved = stamp - delta;
+      return moved.isNegative ? Duration.zero : moved;
+    }
+
+    return EchoLyrics(
+      kind: kind,
+      title: title,
+      artist: artist,
+      truncated: truncated,
+      lines: [
+        for (final line in lines)
+          EchoLyricLine(
+            start: shift(line.start!),
+            text: line.text,
+            secondary: line.secondary,
+            words: [
+              for (final w in line.words)
+                EchoLyricWord(
+                  text: w.text,
+                  start: w.start == null ? null : shift(w.start!),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  /// Copy with per-line translation secondaries filled in
+  /// (EA4). Existing bilingual secondaries are never
+  /// overwritten; null/empty entries keep the line as-is.
+  EchoLyrics withTranslations(List<String?> translations) {
+    return EchoLyrics(
+      kind: kind,
+      title: title,
+      artist: artist,
+      truncated: truncated,
+      lines: [
+        for (var i = 0; i < lines.length; i++)
+          EchoLyricLine(
+            start: lines[i].start,
+            text: lines[i].text,
+            secondary:
+                lines[i].secondary ??
+                (i < translations.length &&
+                        (translations[i]?.trim().isNotEmpty ?? false)
+                    ? translations[i]!.trim()
+                    : null),
+            words: lines[i].words,
+          ),
+      ],
+    );
+  }
+
   /// Canonical `.lrc` serialisation for the sidecar cache:
   /// re-parsing this yields the same lines (round-trip is
   /// locked by tests). Plain lyrics serialise as plain text.
@@ -522,4 +583,56 @@ EchoLyrics? parseEchoLyrics(String raw) {
 Duration _shifted(Duration stamp, int offsetMs) {
   final shifted = stamp - Duration(milliseconds: offsetMs);
   return shifted.isNegative ? Duration.zero : shifted;
+}
+
+/// Line translator seam (EA4): translates one line into
+/// [targetLanguage]; throws or returns empty on failure.
+typedef EchoLyricTranslator =
+    Future<String> Function(String text, String targetLanguage);
+
+/// Translates lines that have no bilingual secondary yet
+/// (EA4), preserving stamps/words. Identical lines are
+/// translated once (choruses), at most [maxLines] unique
+/// lines are sent, concurrency is bounded, and a failed
+/// line simply keeps no secondary — the original is never
+/// replaced or hidden. Returns null when nothing was
+/// translated, so the caller can say so honestly.
+Future<EchoLyrics?> translateEchoLyrics(
+  EchoLyrics lyrics, {
+  required EchoLyricTranslator translator,
+  required String targetLanguage,
+  int maxLines = 200,
+}) async {
+  final wanted = <String>{};
+  for (final line in lyrics.lines) {
+    if (line.secondary == null && line.text.trim().isNotEmpty) {
+      wanted.add(line.text);
+      if (wanted.length >= maxLines) break;
+    }
+  }
+  if (wanted.isEmpty) return null;
+  final queue = wanted.toList();
+  final results = <String, String>{};
+  var cursor = 0;
+  Future<void> worker() async {
+    while (cursor < queue.length) {
+      final text = queue[cursor++];
+      try {
+        final translated = (await translator(text, targetLanguage)).trim();
+        // A translation identical to the source adds no
+        // information (already in the target language).
+        if (translated.isNotEmpty && translated != text) {
+          results[text] = translated;
+        }
+      } catch (_) {
+        // Best effort per line, like subtitle translation.
+      }
+    }
+  }
+
+  await Future.wait([for (var i = 0; i < 4; i++) worker()]);
+  if (results.isEmpty) return null;
+  return lyrics.withTranslations([
+    for (final line in lyrics.lines) results[line.text],
+  ]);
 }

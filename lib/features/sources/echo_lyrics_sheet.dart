@@ -5,12 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/di/injector.dart';
+import '../../core/echo/echo_lrclib.dart';
 import '../../core/echo/echo_lyrics.dart';
 import '../../core/echo/echo_lyrics_cache.dart';
 import '../../core/echo/echo_manager.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/translation/plain_text_translation_service.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 
@@ -25,7 +27,16 @@ import '../../l10n/l10n.dart';
 /// unknown-explicit is blocked for Kids and before the
 /// identity loads, and incognito/guest/unloaded contexts
 /// never read or write the sidecar cache (an import there
-/// lives in memory only). No network is used.
+/// lives in memory only).
+///
+/// EA4: when the cache has no synced lyrics, LRCLIB is
+/// queried automatically — but only with the display gate
+/// open and incognito off, because the query itself would
+/// tell a third party what is playing. Manual offset,
+/// a karaoke highlight toggle, and per-line translation
+/// (existing plain-text translation service, no account)
+/// complete the sheet; translation sends lyric lines only
+/// after the user taps the chip.
 Future<void> showEchoLyricsSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
@@ -36,10 +47,12 @@ Future<void> showEchoLyricsSheet(BuildContext context) {
 }
 
 class EchoLyricsSheet extends StatefulWidget {
-  const EchoLyricsSheet({super.key, this.cache});
+  const EchoLyricsSheet({super.key, this.cache, this.lrclib, this.translator});
 
   /// Injectable for tests; production uses app support dir.
   final EchoLyricsSidecarCache? cache;
+  final EchoLrclibClient? lrclib;
+  final EchoLyricTranslator? translator;
 
   @override
   State<EchoLyricsSheet> createState() => _EchoLyricsSheetState();
@@ -58,6 +71,13 @@ class _EchoLyricsSheetState extends State<EchoLyricsSheet> {
   EchoLyrics? _lyrics;
   String? _loadedTrackKey;
   String? _importedTrackKey;
+  String? _fetchedTrackKey;
+  EchoLyrics? _translated;
+  String? _translatedTrackKey;
+  int _offsetMs = 0;
+  bool _karaoke = true;
+  bool _showTranslation = false;
+  bool _translating = false;
   bool _loading = false;
   int _lastScrolledLine = -2;
   final _scroll = ScrollController();
@@ -94,6 +114,17 @@ class _EchoLyricsSheetState extends State<EchoLyricsSheet> {
     );
   }
 
+  bool _fetchAllowed(EchoTrack track) {
+    if (!sl.isRegistered<EchoManager>()) return false;
+    // Identity must be loaded too: it may still resolve
+    // to Kids, and the query itself leaks what is playing.
+    if (!sl<EchoManager>().identityLoaded) return false;
+    return echoLyricsFetchAllowed(
+      incognito: sl<EchoManager>().incognito,
+      displayAllowed: _displayAllowed(track),
+    );
+  }
+
   String _cacheKey(EchoTrack track) => EchoLyricsSidecarCache.keyFor(
     profileId: sl<EchoManager>().captureContext().sourceProfileId,
     extensionKey: track.extensionKey,
@@ -104,7 +135,11 @@ class _EchoLyricsSheetState extends State<EchoLyricsSheet> {
     final key = _trackKey(track);
     _loadedTrackKey = key;
     _lastScrolledLine = -2;
-    if (!_cacheAllowed || !_displayAllowed(track)) {
+    _offsetMs = 0;
+    _translated = null;
+    _translatedTrackKey = null;
+    _showTranslation = false;
+    if (!_displayAllowed(track)) {
       if (mounted) {
         setState(() {
           _lyrics = null;
@@ -114,11 +149,103 @@ class _EchoLyricsSheetState extends State<EchoLyricsSheet> {
       return;
     }
     setState(() => _loading = true);
-    final cached = await _cache.read(_cacheKey(track));
+    EchoLyrics? cached;
+    if (_cacheAllowed) {
+      cached = await _cache.read(_cacheKey(track));
+      if (!mounted || _loadedTrackKey != key) return;
+      _offsetMs = await _cache.readOffsetMs(_cacheKey(track));
+      if (!mounted || _loadedTrackKey != key) return;
+    }
+    if ((cached != null && cached.isSynced) || !_fetchAllowed(track)) {
+      setState(() {
+        _lyrics = cached;
+        _loading = false;
+      });
+      return;
+    }
+    // EA4 automatic LRCLIB sync. The gate is re-checked
+    // after the await: a flip to incognito/Kids/18+-closed
+    // or a track change discards the result entirely.
+    final fetched = await (widget.lrclib ?? EchoLrclibClient()).fetch(track);
     if (!mounted || _loadedTrackKey != key) return;
+    // An import during the fetch wins; never overwrite it.
+    if (_importedTrackKey == key) {
+      setState(() => _loading = false);
+      return;
+    }
+    if (!_fetchAllowed(track)) {
+      setState(() {
+        _lyrics = cached;
+        _loading = false;
+      });
+      return;
+    }
+    final merged = resolveEchoLyrics(primary: fetched, fallback: cached);
     setState(() {
-      _lyrics = cached;
+      _lyrics = merged;
       _loading = false;
+      if (fetched != null) _fetchedTrackKey = key;
+    });
+    if (fetched != null && _cacheAllowed && _loadedTrackKey == key) {
+      await _cache.write(_cacheKey(track), merged!);
+    }
+  }
+
+  void _setOffset(EchoTrack track, int offsetMs) {
+    final clamped = offsetMs.clamp(-30000, 30000);
+    setState(() => _offsetMs = clamped);
+    _lastScrolledLine = -2;
+    if (_cacheAllowed && _loadedTrackKey == _trackKey(track)) {
+      // Fire-and-forget: the session offset already applies.
+      _cache.writeOffsetMs(_cacheKey(track), clamped);
+    }
+  }
+
+  Future<void> _toggleTranslation(EchoTrack track, EchoLyrics lyrics) async {
+    final key = _trackKey(track);
+    if (_showTranslation) {
+      setState(() => _showTranslation = false);
+      return;
+    }
+    if (_translated != null && _translatedTrackKey == key) {
+      setState(() => _showTranslation = true);
+      return;
+    }
+    if (_translating) return;
+    final target = Localizations.localeOf(context).languageCode;
+    setState(() => _translating = true);
+    final translator =
+        widget.translator ??
+        (String text, String lang) => PlainTextTranslationService().translate(
+          text,
+          sourceLanguage: 'auto',
+          targetLanguage: lang,
+        );
+    final translated = await translateEchoLyrics(
+      lyrics,
+      translator: translator,
+      targetLanguage: target,
+    );
+    if (!mounted || _loadedTrackKey != key) return;
+    // Lyrics replaced (import/fetch) while translating:
+    // the translation belongs to the old text, drop it.
+    if (!identical(_lyrics, lyrics)) {
+      setState(() => _translating = false);
+      return;
+    }
+    setState(() => _translating = false);
+    if (translated == null || !_displayAllowed(track)) {
+      if (translated == null) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(context.l10n.echoLyricsTranslateFailed)),
+        );
+      }
+      return;
+    }
+    setState(() {
+      _translated = translated;
+      _translatedTrackKey = key;
+      _showTranslation = true;
     });
   }
 
@@ -153,6 +280,9 @@ class _EchoLyricsSheetState extends State<EchoLyricsSheet> {
     setState(() {
       _lyrics = merged;
       _importedTrackKey = _trackKey(track);
+      _translated = null;
+      _translatedTrackKey = null;
+      _showTranslation = false;
     });
     // The track may have changed while the picker was open:
     // only persist against the track the import was for,
@@ -181,9 +311,17 @@ class _EchoLyricsSheetState extends State<EchoLyricsSheet> {
         final lyrics =
             allowed &&
                     (_cacheAllowed ||
-                        _importedTrackKey == _trackKey(track))
+                        _importedTrackKey == _trackKey(track) ||
+                        _fetchedTrackKey == _trackKey(track))
                 ? _lyrics
                 : null;
+        final base =
+            _showTranslation &&
+                    _translatedTrackKey == _trackKey(track) &&
+                    _translated != null
+                ? _translated
+                : lyrics;
+        final display = base?.shiftedBy(Duration(milliseconds: _offsetMs));
         return SafeArea(
           child: SizedBox(
             height: MediaQuery.sizeOf(context).height * 0.7,
@@ -219,22 +357,85 @@ class _EchoLyricsSheetState extends State<EchoLyricsSheet> {
                       style: AppText.caption,
                     ),
                   ),
+                if (allowed && lyrics != null)
+                  _controls(track, lyrics),
                 Expanded(
                   child: !allowed
                       ? _message(l10n.echoLyricsBlocked)
                       : _loading
                       ? const Center(child: CircularProgressIndicator())
-                      : lyrics == null
+                      : display == null
                       ? _message(l10n.echoLyricsEmpty)
-                      : lyrics.isSynced
-                      ? _syncedList(player, lyrics)
-                      : _plainList(lyrics),
+                      : display.isSynced
+                      ? _syncedList(player, display)
+                      : _plainList(display),
                 ),
               ],
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _controls(EchoTrack track, EchoLyrics lyrics) {
+    final l10n = context.l10n;
+    final seconds = (_offsetMs / 1000).toStringAsFixed(1);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          if (lyrics.isSynced) ...[
+            FilterChip(
+              label: Text(l10n.echoLyricsKaraoke),
+              selected: _karaoke,
+              onSelected: (v) => setState(() => _karaoke = v),
+            ),
+            const SizedBox(width: 8),
+          ],
+          FilterChip(
+            label: Text(l10n.echoLyricsTranslate),
+            selected: _showTranslation,
+            onSelected: _translating
+                ? null
+                : (_) => _toggleTranslation(track, lyrics),
+          ),
+          if (_translating) ...[
+            const SizedBox(width: 8),
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ],
+          if (lyrics.isSynced) ...[
+            const SizedBox(width: 16),
+            Text(l10n.echoLyricsOffset, style: AppText.caption),
+            IconButton(
+              icon: const Icon(Icons.remove),
+              tooltip: '-0.5s',
+              onPressed: () => _setOffset(track, _offsetMs - 500),
+            ),
+            Text(
+              '${_offsetMs > 0 ? '+' : ''}${seconds}s',
+              style: AppText.caption,
+            ),
+            IconButton(
+              icon: const Icon(Icons.add),
+              tooltip: '+0.5s',
+              onPressed: () => _setOffset(track, _offsetMs + 500),
+            ),
+            IconButton(
+              icon: const Icon(Icons.restart_alt),
+              tooltip: '0s',
+              onPressed: _offsetMs == 0
+                  ? null
+                  : () => _setOffset(track, 0),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -260,7 +461,14 @@ class _EchoLyricsSheetState extends State<EchoLyricsSheet> {
             itemCount: lyrics.lines.length,
             itemBuilder: (_, i) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text(lyrics.lines[i].text, style: AppText.body),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(lyrics.lines[i].text, style: AppText.body),
+                  if (lyrics.lines[i].secondary != null)
+                    Text(lyrics.lines[i].secondary!, style: AppText.caption),
+                ],
+              ),
             ),
           ),
         ),
@@ -329,7 +537,7 @@ class _EchoLyricsSheetState extends State<EchoLyricsSheet> {
           ? player.duration
           : null,
     );
-    if (line.words.isEmpty) {
+    if (!_karaoke || line.words.isEmpty) {
       return Text(
         line.text,
         style: AppText.headline,

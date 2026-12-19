@@ -8299,6 +8299,19 @@ class AppLocalizationsFr extends AppLocalizations {
       'Non enregistré dans ce mode : les paroles importées restent en mémoire.';
 
   @override
+  String get echoLyricsKaraoke => 'Karaoké';
+
+  @override
+  String get echoLyricsTranslate => 'Traduction';
+
+  @override
+  String get echoLyricsOffset => 'Décalage';
+
+  @override
+  String get echoLyricsTranslateFailed =>
+      'Traduction indisponible pour ces paroles.';
+
+  @override
   String get audioEq => 'Égaliseur audio';
 
   @override

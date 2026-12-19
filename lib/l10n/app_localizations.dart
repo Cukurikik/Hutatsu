@@ -14200,6 +14200,30 @@ abstract class AppLocalizations {
   /// **'Not saved in this mode: imported lyrics stay in memory only.'**
   String get echoLyricsNotSaved;
 
+  /// No description provided for @echoLyricsKaraoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Karaoke'**
+  String get echoLyricsKaraoke;
+
+  /// No description provided for @echoLyricsTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get echoLyricsTranslate;
+
+  /// No description provided for @echoLyricsOffset.
+  ///
+  /// In en, this message translates to:
+  /// **'Offset'**
+  String get echoLyricsOffset;
+
+  /// No description provided for @echoLyricsTranslateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation is unavailable for these lyrics.'**
+  String get echoLyricsTranslateFailed;
+
   /// No description provided for @audioEq.
   ///
   /// In en, this message translates to:

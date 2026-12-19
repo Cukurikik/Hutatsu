@@ -8061,6 +8061,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoLyricsNotSaved => 'このモードでは保存されません。取り込んだ歌詞はメモリ内のみです。';
 
   @override
+  String get echoLyricsKaraoke => 'カラオケ';
+
+  @override
+  String get echoLyricsTranslate => '翻訳';
+
+  @override
+  String get echoLyricsOffset => 'オフセット';
+
+  @override
+  String get echoLyricsTranslateFailed => 'この歌詞の翻訳は利用できません。';
+
+  @override
   String get audioEq => 'オーディオEQ';
 
   @override

@@ -8291,6 +8291,19 @@ class AppLocalizationsIt extends AppLocalizations {
       'Non salvato in questa modalità: il testo importato resta solo in memoria.';
 
   @override
+  String get echoLyricsKaraoke => 'Karaoke';
+
+  @override
+  String get echoLyricsTranslate => 'Traduzione';
+
+  @override
+  String get echoLyricsOffset => 'Scarto';
+
+  @override
+  String get echoLyricsTranslateFailed =>
+      'Traduzione non disponibile per questo testo.';
+
+  @override
   String get audioEq => 'EQ audio';
 
   @override

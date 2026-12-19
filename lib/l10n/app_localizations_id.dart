@@ -8266,6 +8266,19 @@ class AppLocalizationsId extends AppLocalizations {
       'Tidak disimpan dalam mode ini: lirik impor hanya di memori.';
 
   @override
+  String get echoLyricsKaraoke => 'Karaoke';
+
+  @override
+  String get echoLyricsTranslate => 'Terjemahan';
+
+  @override
+  String get echoLyricsOffset => 'Offset';
+
+  @override
+  String get echoLyricsTranslateFailed =>
+      'Terjemahan tidak tersedia untuk lirik ini.';
+
+  @override
   String get audioEq => 'EQ Audio';
 
   @override

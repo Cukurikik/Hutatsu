@@ -8247,6 +8247,19 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu modda kaydedilmez: içe aktarılan sözler yalnızca bellekte kalır.';
 
   @override
+  String get echoLyricsKaraoke => 'Karaoke';
+
+  @override
+  String get echoLyricsTranslate => 'Çeviri';
+
+  @override
+  String get echoLyricsOffset => 'Kaydırma';
+
+  @override
+  String get echoLyricsTranslateFailed =>
+      'Bu sözler için çeviri kullanılamıyor.';
+
+  @override
   String get audioEq => 'Ses EQ';
 
   @override

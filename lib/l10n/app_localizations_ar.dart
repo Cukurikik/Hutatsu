@@ -8288,6 +8288,18 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا يُحفظ في هذا الوضع: تبقى الكلمات المستوردة في الذاكرة فقط.';
 
   @override
+  String get echoLyricsKaraoke => 'كاريوكي';
+
+  @override
+  String get echoLyricsTranslate => 'الترجمة';
+
+  @override
+  String get echoLyricsOffset => 'الإزاحة';
+
+  @override
+  String get echoLyricsTranslateFailed => 'الترجمة غير متاحة لهذه الكلمات.';
+
+  @override
   String get audioEq => 'معادل الصوت';
 
   @override
