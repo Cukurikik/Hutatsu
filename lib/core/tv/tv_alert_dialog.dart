@@ -4,6 +4,7 @@ import '../app_mode.dart';
 import '../di/injector.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import 'tv_focus_restore.dart';
 import 'tv_focusable.dart';
 
 /// One action in a [TvAlertDialog].
@@ -184,14 +185,19 @@ Future<T?> showTvAlertDialog<T>(
   required List<TvAlertAction> actions,
   bool barrierDismissible = true,
 }) {
-  return showDialog<T>(
-    context: context,
-    barrierColor: Colors.black54,
-    barrierDismissible: barrierDismissible,
-    useRootNavigator: true,
-    requestFocus: true,
-    traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
-    builder: (_) => TvAlertDialog(title: title, body: body, actions: actions),
+  // UR15: closing the dialog returns D-pad focus to the tile/card
+  // that opened it instead of the first focusable underneath.
+  return runWithTvFocusRestore<T>(
+    () => showDialog<T>(
+      context: context,
+      barrierColor: Colors.black54,
+      barrierDismissible: barrierDismissible,
+      useRootNavigator: true,
+      requestFocus: true,
+      traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+      builder: (_) =>
+          TvAlertDialog(title: title, body: body, actions: actions),
+    ),
   );
 }
 

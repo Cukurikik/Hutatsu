@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import '../tv/tv_focus_restore.dart';
 import 'package:flutter/material.dart';
 
 import '../app_mode.dart';
@@ -35,7 +36,7 @@ Future<void> showMediaInfoSheet(
   double? progress,
   VoidCallback? onRemoveFromContinue,
 }) {
-  return showModalBottomSheet<void>(
+  return showTvModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,

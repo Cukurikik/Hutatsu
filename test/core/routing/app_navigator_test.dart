@@ -250,8 +250,14 @@ void main() {
       String cap(String n) => n[0].toUpperCase() + n.substring(1);
       final helper = File('lib/core/routing/app_navigator.dart')
           .readAsStringSync();
+      // UR15: pushDetail/pushDetailPlain wrap the verbatim forward in
+      // runWithTvFocusRestore (focus memory on pop); every other
+      // helper stays a bare forward. The wrapper count is locked so
+      // it cannot spread silently.
+      expect('runWithTvFocusRestore'.allMatches(helper).length, 2);
       final methodPattern = RegExp(
         r'Future<T\?> (push\w+)<T(?:, TO)?>\(([^)]*)\)\s*=>\s*'
+        r'(?:runWithTvFocusRestore<T>\(\s*\(\) =>\s*)?'
         r'(push\w+)<[^>]+>\(AppRoutes\.(\w+)',
       );
       final methods = methodPattern.allMatches(helper).toList();

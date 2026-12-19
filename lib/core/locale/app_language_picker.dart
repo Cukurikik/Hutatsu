@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../tv/tv_focus_restore.dart';
 
 import '../../l10n/l10n.dart';
 import '../theme/app_colors.dart';
@@ -24,7 +25,7 @@ Future<void> pickAppLanguagePhone(BuildContext context) async {
   final device = View.of(context).platformDispatcher.locale;
   final current = LocaleController.tag;
 
-  final picked = await showModalBottomSheet<String>(
+  final picked = await showTvModalBottomSheet<String>(
     context: context,
     backgroundColor: AppColors.surface,
     isScrollControlled: true,

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
+import '../tv/tv_focus_restore.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
@@ -88,7 +89,7 @@ Future<EpisodeAction?> showEpisodeActionSheet(
   // cap. Most phones are shorter, so "Mark this and all above as watched" was
   // cut off the bottom edge. Same treatment showEpisodePlayerSheet below
   // already gets, for the same reason.
-  return showModalBottomSheet<EpisodeAction>(
+  return showTvModalBottomSheet<EpisodeAction>(
     context: context,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
@@ -227,7 +228,7 @@ Future<PlayerChoice?> showEpisodePlayerSheet(
   final installed = await ExternalPlayer().installed();
   if (!context.mounted) return null;
 
-  return showModalBottomSheet<PlayerChoice>(
+  return showTvModalBottomSheet<PlayerChoice>(
     context: context,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
@@ -365,7 +366,7 @@ Future<VideoSource?> showMirrorSheet(
   String? lastUsedLabel,
   VoidCallback? onRetry,
 }) {
-  return showModalBottomSheet<VideoSource>(
+  return showTvModalBottomSheet<VideoSource>(
     context: context,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(

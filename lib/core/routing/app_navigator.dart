@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../tv/tv_focus_restore.dart';
 import 'app_routes.dart';
 
 /// Typed caller side of the route table (ronde 35).
@@ -30,10 +31,16 @@ import 'app_routes.dart';
 /// the table means adding its two methods here; that sweep fails
 /// until the method set matches the table's 64 route constants.
 extension TypedAppNavigation on NavigatorState {
-  Future<T?> pushDetail<T>(DetailRouteArgs args) =>
-      pushNamed<T>(AppRoutes.detail, arguments: args);
+  // UR15: Detail is the excursion every rail card makes; popping it
+  // restores the exact card that opened it (TV only, fail-closed).
+  // Route name, arguments object and pop result are untouched.
+  Future<T?> pushDetail<T>(DetailRouteArgs args) => runWithTvFocusRestore<T>(
+    () => pushNamed<T>(AppRoutes.detail, arguments: args),
+  );
   Future<T?> pushDetailPlain<T>(DetailRouteArgs args) =>
-      pushNamed<T>(AppRoutes.detailPlain, arguments: args);
+      runWithTvFocusRestore<T>(
+        () => pushNamed<T>(AppRoutes.detailPlain, arguments: args),
+      );
   Future<T?> pushPlayer<T>(PlayerRouteArgs args) =>
       pushNamed<T>(AppRoutes.player, arguments: args);
   Future<T?> pushLocalVideo<T>(LocalVideoRouteArgs args) =>

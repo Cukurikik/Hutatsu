@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../tv/tv_focus_restore.dart';
 import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
 
 import '../aniyomi/aniyomi_provider.dart';
@@ -1026,7 +1027,7 @@ class SourceSwitcher extends StatelessWidget {
     final sheetH = (24 + 48 + searchH + autoRowH + (total + headers) * 48 + 24)
         .clamp(240.0, screenH * 0.85);
 
-    showModalBottomSheet<void>(
+    showTvModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
       isScrollControlled: true,

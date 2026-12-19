@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import '../tv/tv_focus_restore.dart';
 import 'package:flutter/material.dart';
 
 import '../app_mode.dart';
@@ -42,7 +43,7 @@ Future<void> showTrackerEntrySheet(
   Future<void> Function(MediaItem item, Future<void> Function() commit)?
   onRemove,
 }) async {
-  await showModalBottomSheet<void>(
+  await showTvModalBottomSheet<void>(
     context: context,
     backgroundColor: AppColors.surface,
     isScrollControlled: true,

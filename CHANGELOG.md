@@ -22,6 +22,13 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Ingatan fokus D-pad (UR15): menutup dialog dan lembar bawah inti
+  (status daftar, info media, pelacak, kategori, bahasa, sumber,
+  pemutar episode) serta kembali dari layar Detail kini mendarat
+  tepat di kartu/ubin yang membukanya, bukan di elemen pertama di
+  bawahnya. Hanya TV; posisi basi/tersembunyi/tertutup popup lain
+  tidak pernah dipulihkan, dan telepon tidak berubah.
+
 - Pesan kesalahan berbahasa manusia kini juga menutupi lobi
   Watch Party, lembar subtitle daring di pemutar, dan pemberitahuan
   layar sumber Hutatsu (pasang/perbarui/tambah/segarkan repositori,

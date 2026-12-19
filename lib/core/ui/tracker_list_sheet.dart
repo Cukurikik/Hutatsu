@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../tv/tv_focus_restore.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -38,7 +39,7 @@ Future<int?> showTrackerListSheet(
   ImdbId? imdbId,
   String? bindingKey,
 }) {
-  return showModalBottomSheet<int?>(
+  return showTvModalBottomSheet<int?>(
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.surface,
