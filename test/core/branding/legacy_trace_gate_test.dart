@@ -1087,9 +1087,7 @@ const _libBaseline = <String, List<List<String>>>{
     [
       "Text(context.l10n.openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt,",
     ],
-    [
-      "/// via the pairing QR — `zangetsu://pair?code=…`, or an https `/pair/` link",
-    ],
+    [],
   ],
   "lib/features/auth/tv_pair_screen.dart": [
     [
@@ -1108,26 +1106,18 @@ const _libBaseline = <String, List<List<String>>>{
       ": context.l10n.savedToDownloadsZangetsu,",
       "Text(l10n.reopenZangetsuToSeeRestoredLibrarySources),",
     ],
-    [
-      "/// `zangetsu-backup-YYYYMMDD-HHMM.json` name (falls back to the raw name).",
-    ],
+    [],
   ],
   "lib/features/companion/apple_companion.dart": [
     [
       "static const _probe = 'ZANGETSU_DISCOVER_V1';",
       "if (data is! Map || data['service'] != 'zangetsu-remote') return;",
     ],
-    [
-      "/// Unicast ZANGETSU_DISCOVER_V1 to each local /24; broadcast would need",
-    ],
+    [],
   ],
   "lib/features/companion/companion_settings_screen.dart": [
-    [
-      "scheme: 'zangetsu-remote',",
-    ],
-    [
-      "/// (zangetsu-remote://remote?v=1&address=..&qr=..), PIN, address,",
-    ],
+    [],
+    [],
   ],
   "lib/features/companion/companion_wire.dart": [
     [
@@ -1138,11 +1128,9 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/companion/remote_session.dart": [
     [
-      "uri.scheme != 'zangetsu-remote' ||",
+      "uri.scheme != 'zangetsu-remote') ||",
     ],
-    [
-      "/// Expects `zangetsu-remote://remote?v=1&address=IP:PORT` with a 6-digit",
-    ],
+    [],
   ],
   "lib/features/detail/detail_title_actions.dart": [
     [],
@@ -1239,9 +1227,7 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/player/player_controller_persist.dart": [
     [],
-    [
-      "// Friend tapping \"Open in Zangetsu\" lands on this exact title (or the",
-    ],
+    [],
   ],
   "lib/features/player/player_screen.dart": [
     [
@@ -1260,9 +1246,7 @@ const _libBaseline = <String, List<List<String>>>{
     ],
   ],
   "lib/features/player/subtitle_font_service.dart": [
-    [
-      "'https://raw.githubusercontent.com/Spyou/Zangetsu/main/assets/fonts/';",
-    ],
+    [],
     [],
   ],
   "lib/features/player/tv_av_native_player.dart": [
@@ -1343,9 +1327,7 @@ const _libBaseline = <String, List<List<String>>>{
   ],
   "lib/features/sources/manage_source_route.dart": [
     [],
-    [
-      "// Everything else is a JS provider from the Zangetsu repo — those ids carry",
-    ],
+    [],
   ],
   "lib/features/sources/mangayomi_sources_screen.dart": [
     [
@@ -2399,10 +2381,10 @@ void main() {
     // edit. A sweep that lowers a root must
     // lower its number in the same change. Known generated roots are
     // skipped (see _generatedRoots); this gate file is excluded.
-    test('legacy pattern lines per root do not move (ratchet 750)', () {
+    test('legacy pattern lines per root do not move (ratchet 741)', () {
       const expected = <String, int>{
         '(root)': 23,
-        'lib': 340,
+        'lib': 331,
         'test': 200,
         'android/app/src/main': 36,
         'android (outside main)': 2,

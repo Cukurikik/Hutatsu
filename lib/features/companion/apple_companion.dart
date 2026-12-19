@@ -530,7 +530,7 @@ class AppleCompanion {
     return merged;
   }
 
-  /// Unicast ZANGETSU_DISCOVER_V1 to each local /24; broadcast would need
+  /// Unicast the discovery probe to each local /24; broadcast would need
   /// the multicast entitlement.
   Future<List<Map<String, String>>> _udpDiscover() async {
     final socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);

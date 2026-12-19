@@ -601,7 +601,7 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
         );
 
   /// TV setup tiles: the on/off switch and, while hosting, the pairing QR
-  /// (zangetsu-remote://remote?v=1&address=..&qr=..), PIN, address,
+  /// (hutatsu-remote://remote?v=1&address=..&qr=..), PIN, address,
   /// Bluetooth options and "Forget paired phones".
   List<Widget> _receiverWidgets() {
     final hosting = _receiver['hosting'] == true;
@@ -661,7 +661,7 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
                         child: QrImageView(
                           size: 170,
                           data: Uri(
-                            scheme: 'zangetsu-remote',
+                            scheme: 'hutatsu-remote',
                             host: 'remote',
                             queryParameters: {
                               'v': '1',

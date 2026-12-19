@@ -47,7 +47,7 @@ Widget? manageSourceScreenFor(SourceId sourceId) {
   if (sourceId.startsWith('seanime:')) return const SeanimeSourcesScreen();
   if (sourceId.startsWith('shos:')) return const ShosetsuSourcesScreen();
   if (sourceId.startsWith('hayase:')) return const HayaseSourcesScreen();
-  // Everything else is a JS provider from the Zangetsu repo — those ids carry
+  // Everything else is a JS provider from the Hutatsu repo — those ids carry
   // no prefix, so this is the fallback rather than a match.
   return const HutatsuSourcesScreen();
 }

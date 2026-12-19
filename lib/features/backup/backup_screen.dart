@@ -550,7 +550,7 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
   }
 
   /// Friendly label for a backup file, parsed from its
-  /// `zangetsu-backup-YYYYMMDD-HHMM.json` name (falls back to the raw name).
+  /// `hutatsu-backup-YYYYMMDD-HHMM.json` name (falls back to the raw name).
   String _backupLabel(File f) {
     final name = f.uri.pathSegments.last;
     final m = RegExp(r'(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})').firstMatch(name);
