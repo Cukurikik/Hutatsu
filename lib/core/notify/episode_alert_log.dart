@@ -6,6 +6,7 @@ import 'cs_notify.dart';
 import 'inbox_gate.dart';
 import 'subscription_store.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../time/calendar_day.dart';
 import '../time/clock.dart';
 
 /// Puts every "new episode / chapter" alert into the Notifications list as well
@@ -62,9 +63,7 @@ class EpisodeAlertLog {
               : title,
           body: '${reading ? 'Chapter' : 'Episode'} $number is out',
           type: 'episode',
-          date:
-              '${when.year}-${when.month.toString().padLeft(2, '0')}-'
-              '${when.day.toString().padLeft(2, '0')}',
+          date: localDateString(when),
           imageUrl: (cover == null || cover.isEmpty) ? null : cover,
           sourceId: sourceId,
           showUrl: ShowUrl(url),

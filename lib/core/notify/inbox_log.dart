@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import '../announce/announcement.dart';
+import '../time/calendar_day.dart';
 import '../time/clock.dart';
 import 'inbox_gate.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -54,9 +55,7 @@ class InboxLog {
   static String _hash(String seed) =>
       sha256.convert(utf8.encode(seed)).toString().substring(0, 32);
 
-  String _date(DateTime when) =>
-      '${when.year}-${when.month.toString().padLeft(2, '0')}-'
-      '${when.day.toString().padLeft(2, '0')}';
+  String _date(DateTime when) => localDateString(when);
 
   /// One download reached a terminal state. [eventKey] makes the
   /// row id: the same terminal event recorded twice (observer

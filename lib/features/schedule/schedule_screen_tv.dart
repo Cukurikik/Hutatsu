@@ -10,6 +10,7 @@ import '../../core/models/media_item.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/schedule/schedule_models.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/time/calendar_day.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_keys.dart';
@@ -131,7 +132,7 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = context.watch<ScheduleCubit>().state;
-    final days = [for (var i = 0; i < 7; i++) _today.add(Duration(days: i))];
+    final days = [for (var i = 0; i < 7; i++) addCalendarDays(_today, i)];
     final showDays = _tab != 1; // anime + my-list use the day picker
     final loading = _tab == 1 ? state.loadingSoon : state.loadingAiring;
     final rows = loading
@@ -426,7 +427,7 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
     final byDay = <DateTime?, List<ComingSoonEntry>>{};
     for (final e in entries) {
       final d = e.releaseDate;
-      final key = d == null ? null : DateTime(d.year, d.month, d.day);
+      final key = d == null ? null : localDayOf(d);
       (byDay[key] ??= []).add(e);
     }
     final keys = byDay.keys.whereType<DateTime>().toList()..sort();
@@ -466,11 +467,7 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
 
   /// Calendar days from today to [day], counted in UTC so a daylight-saving
   /// change never makes tomorrow 23 hours (zero days) away.
-  int _daysFromToday(DateTime day) => DateTime.utc(
-    day.year,
-    day.month,
-    day.day,
-  ).difference(DateTime.utc(_today.year, _today.month, _today.day)).inDays;
+  int _daysFromToday(DateTime day) => calendarDaysBetween(_today, day);
 
   /// Row title for [day]: "Today", "Tomorrow · Saturday", else "Sunday 6"
   /// (with the month when it is not this month).
@@ -495,11 +492,7 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
     ScheduleState state,
   ) {
     final time = _fmtTime(e.airsAtLocal, locale);
-    final day = DateTime(
-      e.airsAtLocal.year,
-      e.airsAtLocal.month,
-      e.airsAtLocal.day,
-    );
+    final day = localDayOf(e.airsAtLocal);
     final diff = e.airsAtLocal.difference(now);
     final c = e.malId == null
         ? null
