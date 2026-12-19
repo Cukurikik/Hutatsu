@@ -7996,4 +7996,80 @@ class AppLocalizationsPt extends AppLocalizations {
   String abRepeatLoops(int count) {
     return '$count repetições';
   }
+
+  @override
+  String get navStyleSection => 'Estilo de navegação';
+
+  @override
+  String get navStyleDock => 'Dock';
+
+  @override
+  String get navStyleLiquidGlass => 'Vidro líquido';
+
+  @override
+  String get navGlassQualitySection => 'Qualidade do vidro';
+
+  @override
+  String get navGlassQualityPremium => 'Premium';
+
+  @override
+  String get navGlassQualityStandard => 'Padrão';
+
+  @override
+  String get navGlassQualityPremiumSubtitle => 'Efeito de vidro mais detalhado';
+
+  @override
+  String get navGlassQualityStandardSubtitle =>
+      'Efeito mais leve para rolagem mais suave';
+
+  @override
+  String get navGlassBlurBackground => 'Desfocar fundo';
+
+  @override
+  String get navGlassBlurBackgroundSubtitle =>
+      'Suaviza a arte atrás da barra líquida';
+
+  @override
+  String get navLiquidBehavior => 'Comportamento de navegação';
+
+  @override
+  String get navKeepExpanded => 'Manter navegação expandida';
+
+  @override
+  String get navKeepExpandedSubtitle =>
+      'Manter guias e rótulos visíveis ao rolar';
+
+  @override
+  String get navNavbarVisibility => 'Visibilidade da barra de navegação';
+
+  @override
+  String get navVisibilityOffDefault => 'Desligado (padrão)';
+
+  @override
+  String get navVisibilityOff => 'Desligado';
+
+  @override
+  String get navVisibilitySubtitle =>
+      'Escurece todo o fundo de vidro para ícones mais claros.';
+
+  @override
+  String get navChangeContentMode => 'Alterar modo de conteúdo';
+
+  @override
+  String get navGlassTint => 'Tonalidade do vidro';
+
+  @override
+  String get navGlassTintSubtitle =>
+      'Ajuste a barra de guias e o botão de modo juntos.';
+
+  @override
+  String get navGlassTintWhite => 'Branco';
+
+  @override
+  String get navGlassTintBlack => 'Preto';
+
+  @override
+  String navGlassTintBlackPercent(int percent) {
+    return 'Tonalidade preta de $percent%';
+  }
 }

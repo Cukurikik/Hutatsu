@@ -3515,5 +3515,35 @@
 	"abRepeatSetEnd": "تعيين النهاية (B)",
 	"abRepeatClear": "مسح التكرار",
 	"abRepeatLoops": "{count} تكرار",
-	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}}
+	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}},
+	"navStyleSection": "نمط التنقل",
+	"navStyleDock": "Dock",
+	"navStyleLiquidGlass": "الزجاج السائل",
+	"navGlassQualitySection": "جودة الزجاج",
+	"navGlassQualityPremium": "مميز",
+	"navGlassQualityStandard": "قياسي",
+	"navGlassQualityPremiumSubtitle": "تأثير الزجاج الأكثر تفصيلًا",
+	"navGlassQualityStandardSubtitle": "تأثير أخف لتمرير أكثر سلاسة",
+	"navGlassBlurBackground": "تمويه الخلفية",
+	"navGlassBlurBackgroundSubtitle": "يخفف حدة العمل الفني خلف شريط التنقل السائل",
+	"navLiquidBehavior": "سلوك التنقل",
+	"navKeepExpanded": "إبقاء التنقل موسعًا",
+	"navKeepExpandedSubtitle": "إبقاء علامات التبويب والتسميات مرئية أثناء التمرير",
+	"navNavbarVisibility": "وضوح شريط التنقل",
+	"navVisibilityOffDefault": "إيقاف (افتراضي)",
+	"navVisibilityOff": "إيقاف",
+	"navVisibilitySubtitle": "يُعتّم خلفية الزجاج بالكامل لأيقونات أوضح.",
+	"navChangeContentMode": "تغيير وضع المحتوى",
+	"navGlassTint": "صبغة الزجاج",
+	"navGlassTintSubtitle": "اضبط شريط علامات التبويب وزر الوضع معًا.",
+	"navGlassTintWhite": "أبيض",
+	"navGlassTintBlack": "أسود",
+	"navGlassTintBlackPercent": "صبغة سوداء {percent}%",
+	"@navGlassTintBlackPercent": {
+		"placeholders": {
+			"percent": {
+				"type": "int"
+			}
+		}
+	}
 }

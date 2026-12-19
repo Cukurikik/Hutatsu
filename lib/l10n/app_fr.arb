@@ -3363,5 +3363,35 @@
 	"abRepeatSetEnd": "Définir la fin (B)",
 	"abRepeatClear": "Effacer la répétition",
 	"abRepeatLoops": "{count} répétitions",
-	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}}
+	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}},
+	"navStyleSection": "Style de navigation",
+	"navStyleDock": "Dock",
+	"navStyleLiquidGlass": "Verre liquide",
+	"navGlassQualitySection": "Qualité du verre",
+	"navGlassQualityPremium": "Premium",
+	"navGlassQualityStandard": "Standard",
+	"navGlassQualityPremiumSubtitle": "Effet de verre le plus détaillé",
+	"navGlassQualityStandardSubtitle": "Effet plus léger pour un défilement plus fluide",
+	"navGlassBlurBackground": "Flouter l’arrière-plan",
+	"navGlassBlurBackgroundSubtitle": "Adoucit l’illustration derrière la barre liquide",
+	"navLiquidBehavior": "Comportement de navigation",
+	"navKeepExpanded": "Garder la navigation déployée",
+	"navKeepExpandedSubtitle": "Garder les onglets et libellés visibles pendant le défilement",
+	"navNavbarVisibility": "Visibilité de la barre de navigation",
+	"navVisibilityOffDefault": "Désactivé (par défaut)",
+	"navVisibilityOff": "Désactivé",
+	"navVisibilitySubtitle": "Assombrit tout l’arrière-plan en verre pour des icônes plus nettes.",
+	"navChangeContentMode": "Changer le mode de contenu",
+	"navGlassTint": "Teinte du verre",
+	"navGlassTintSubtitle": "Réglez la barre d’onglets et le bouton de mode ensemble.",
+	"navGlassTintWhite": "Blanc",
+	"navGlassTintBlack": "Noir",
+	"navGlassTintBlackPercent": "Teinte noire à {percent}%",
+	"@navGlassTintBlackPercent": {
+		"placeholders": {
+			"percent": {
+				"type": "int"
+			}
+		}
+	}
 }

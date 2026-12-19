@@ -13688,6 +13688,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} loops'**
   String abRepeatLoops(int count);
+
+  /// No description provided for @navStyleSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation style'**
+  String get navStyleSection;
+
+  /// No description provided for @navStyleDock.
+  ///
+  /// In en, this message translates to:
+  /// **'Dock'**
+  String get navStyleDock;
+
+  /// No description provided for @navStyleLiquidGlass.
+  ///
+  /// In en, this message translates to:
+  /// **'Liquid glass'**
+  String get navStyleLiquidGlass;
+
+  /// No description provided for @navGlassQualitySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Glass quality'**
+  String get navGlassQualitySection;
+
+  /// No description provided for @navGlassQualityPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get navGlassQualityPremium;
+
+  /// No description provided for @navGlassQualityStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get navGlassQualityStandard;
+
+  /// No description provided for @navGlassQualityPremiumSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Most detailed glass effect'**
+  String get navGlassQualityPremiumSubtitle;
+
+  /// No description provided for @navGlassQualityStandardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighter effect for smoother scrolling'**
+  String get navGlassQualityStandardSubtitle;
+
+  /// No description provided for @navGlassBlurBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Blur background'**
+  String get navGlassBlurBackground;
+
+  /// No description provided for @navGlassBlurBackgroundSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Softens artwork behind the liquid navbar'**
+  String get navGlassBlurBackgroundSubtitle;
+
+  /// No description provided for @navLiquidBehavior.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation behaviour'**
+  String get navLiquidBehavior;
+
+  /// No description provided for @navKeepExpanded.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep navigation expanded'**
+  String get navKeepExpanded;
+
+  /// No description provided for @navKeepExpandedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep tabs and labels visible while scrolling'**
+  String get navKeepExpandedSubtitle;
+
+  /// No description provided for @navNavbarVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Navbar visibility'**
+  String get navNavbarVisibility;
+
+  /// No description provided for @navVisibilityOffDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Off (default)'**
+  String get navVisibilityOffDefault;
+
+  /// No description provided for @navVisibilityOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get navVisibilityOff;
+
+  /// No description provided for @navVisibilitySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Darkens the whole glass background for clearer icons.'**
+  String get navVisibilitySubtitle;
+
+  /// No description provided for @navChangeContentMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Change content mode'**
+  String get navChangeContentMode;
+
+  /// No description provided for @navGlassTint.
+  ///
+  /// In en, this message translates to:
+  /// **'Glass tint'**
+  String get navGlassTint;
+
+  /// No description provided for @navGlassTintSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust the tab bar and mode button together.'**
+  String get navGlassTintSubtitle;
+
+  /// No description provided for @navGlassTintWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get navGlassTintWhite;
+
+  /// No description provided for @navGlassTintBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get navGlassTintBlack;
+
+  /// No description provided for @navGlassTintBlackPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% black tint'**
+  String navGlassTintBlackPercent(int percent);
 }
 
 class _AppLocalizationsDelegate

@@ -7990,4 +7990,80 @@ class AppLocalizationsDe extends AppLocalizations {
   String abRepeatLoops(int count) {
     return '$count Wiederholungen';
   }
+
+  @override
+  String get navStyleSection => 'Navigationsstil';
+
+  @override
+  String get navStyleDock => 'Dock';
+
+  @override
+  String get navStyleLiquidGlass => 'Flüssigglas';
+
+  @override
+  String get navGlassQualitySection => 'Glasqualität';
+
+  @override
+  String get navGlassQualityPremium => 'Premium';
+
+  @override
+  String get navGlassQualityStandard => 'Standard';
+
+  @override
+  String get navGlassQualityPremiumSubtitle => 'Detailliertester Glaseffekt';
+
+  @override
+  String get navGlassQualityStandardSubtitle =>
+      'Leichterer Effekt für flüssigeres Scrollen';
+
+  @override
+  String get navGlassBlurBackground => 'Hintergrund verwischen';
+
+  @override
+  String get navGlassBlurBackgroundSubtitle =>
+      'Mildert Grafiken hinter der Flüssig-Navigationsleiste';
+
+  @override
+  String get navLiquidBehavior => 'Navigationsverhalten';
+
+  @override
+  String get navKeepExpanded => 'Navigation erweitert lassen';
+
+  @override
+  String get navKeepExpandedSubtitle =>
+      'Tabs und Beschriftungen beim Scrollen sichtbar lassen';
+
+  @override
+  String get navNavbarVisibility => 'Sichtbarkeit der Navigationsleiste';
+
+  @override
+  String get navVisibilityOffDefault => 'Aus (Standard)';
+
+  @override
+  String get navVisibilityOff => 'Aus';
+
+  @override
+  String get navVisibilitySubtitle =>
+      'Verdunkelt den gesamten Glashintergrund für klarere Symbole.';
+
+  @override
+  String get navChangeContentMode => 'Inhaltsmodus wechseln';
+
+  @override
+  String get navGlassTint => 'Glastönung';
+
+  @override
+  String get navGlassTintSubtitle =>
+      'Passe Tab-Leiste und Modus-Schaltfläche gemeinsam an.';
+
+  @override
+  String get navGlassTintWhite => 'Weiß';
+
+  @override
+  String get navGlassTintBlack => 'Schwarz';
+
+  @override
+  String navGlassTintBlackPercent(int percent) {
+    return '$percent% Schwarztönung';
+  }
 }

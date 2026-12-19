@@ -7796,4 +7796,75 @@ class AppLocalizationsJa extends AppLocalizations {
   String abRepeatLoops(int count) {
     return '$count 回';
   }
+
+  @override
+  String get navStyleSection => 'ナビゲーションスタイル';
+
+  @override
+  String get navStyleDock => 'ドック';
+
+  @override
+  String get navStyleLiquidGlass => 'リキッドグラス';
+
+  @override
+  String get navGlassQualitySection => 'ガラスの品質';
+
+  @override
+  String get navGlassQualityPremium => 'プレミアム';
+
+  @override
+  String get navGlassQualityStandard => '標準';
+
+  @override
+  String get navGlassQualityPremiumSubtitle => '最も細かいガラス効果';
+
+  @override
+  String get navGlassQualityStandardSubtitle => 'スクロールを滑らかにする軽い効果';
+
+  @override
+  String get navGlassBlurBackground => '背景をぼかす';
+
+  @override
+  String get navGlassBlurBackgroundSubtitle => 'リキッドナビバーの背後のアートワークを柔らかくします';
+
+  @override
+  String get navLiquidBehavior => 'ナビゲーションの動作';
+
+  @override
+  String get navKeepExpanded => 'ナビゲーションを展開したままにする';
+
+  @override
+  String get navKeepExpandedSubtitle => 'スクロール中もタブとラベルを表示したままにする';
+
+  @override
+  String get navNavbarVisibility => 'ナビバーの表示';
+
+  @override
+  String get navVisibilityOffDefault => 'オフ（デフォルト）';
+
+  @override
+  String get navVisibilityOff => 'オフ';
+
+  @override
+  String get navVisibilitySubtitle => 'アイコンを見やすくするためガラス背景全体を暗くします。';
+
+  @override
+  String get navChangeContentMode => 'コンテンツモードを変更';
+
+  @override
+  String get navGlassTint => 'ガラスの色合い';
+
+  @override
+  String get navGlassTintSubtitle => 'タブバーとモードボタンを一緒に調整します。';
+
+  @override
+  String get navGlassTintWhite => '白';
+
+  @override
+  String get navGlassTintBlack => '黒';
+
+  @override
+  String navGlassTintBlackPercent(int percent) {
+    return '黒の色合い $percent%';
+  }
 }

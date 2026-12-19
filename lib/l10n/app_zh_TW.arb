@@ -3363,5 +3363,35 @@
 	"abRepeatSetEnd": "設定終點 (B)",
 	"abRepeatClear": "清除循環",
 	"abRepeatLoops": "已循環 {count} 次",
-	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}}
+	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}},
+	"navStyleSection": "導覽樣式",
+	"navStyleDock": "Dock",
+	"navStyleLiquidGlass": "液態玻璃",
+	"navGlassQualitySection": "玻璃品質",
+	"navGlassQualityPremium": "進階",
+	"navGlassQualityStandard": "標準",
+	"navGlassQualityPremiumSubtitle": "最細緻的玻璃效果",
+	"navGlassQualityStandardSubtitle": "更輕的效果，捲動更流暢",
+	"navGlassBlurBackground": "模糊背景",
+	"navGlassBlurBackgroundSubtitle": "柔化液態導覽列後面的圖稿",
+	"navLiquidBehavior": "導覽行為",
+	"navKeepExpanded": "保持導覽展開",
+	"navKeepExpandedSubtitle": "捲動時保持分頁和標籤可見",
+	"navNavbarVisibility": "導覽列可見性",
+	"navVisibilityOffDefault": "關（預設）",
+	"navVisibilityOff": "關",
+	"navVisibilitySubtitle": "使整個玻璃背景變暗，讓圖示更清晰。",
+	"navChangeContentMode": "變更內容模式",
+	"navGlassTint": "玻璃色調",
+	"navGlassTintSubtitle": "一起調整分頁列和模式按鈕。",
+	"navGlassTintWhite": "白色",
+	"navGlassTintBlack": "黑色",
+	"navGlassTintBlackPercent": "{percent}% 黑色色調",
+	"@navGlassTintBlackPercent": {
+		"placeholders": {
+			"percent": {
+				"type": "int"
+			}
+		}
+	}
 }

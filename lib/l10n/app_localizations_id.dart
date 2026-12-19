@@ -7962,4 +7962,79 @@ class AppLocalizationsId extends AppLocalizations {
   String abRepeatLoops(int count) {
     return '$count ulangan';
   }
+
+  @override
+  String get navStyleSection => 'Gaya navigasi';
+
+  @override
+  String get navStyleDock => 'Dock';
+
+  @override
+  String get navStyleLiquidGlass => 'Kaca cair';
+
+  @override
+  String get navGlassQualitySection => 'Kualitas kaca';
+
+  @override
+  String get navGlassQualityPremium => 'Premium';
+
+  @override
+  String get navGlassQualityStandard => 'Standar';
+
+  @override
+  String get navGlassQualityPremiumSubtitle => 'Efek kaca paling detail';
+
+  @override
+  String get navGlassQualityStandardSubtitle =>
+      'Efek lebih ringan agar gulir lebih mulus';
+
+  @override
+  String get navGlassBlurBackground => 'Blur latar belakang';
+
+  @override
+  String get navGlassBlurBackgroundSubtitle =>
+      'Melembutkan artwork di belakang navbar cair';
+
+  @override
+  String get navLiquidBehavior => 'Perilaku navigasi';
+
+  @override
+  String get navKeepExpanded => 'Jaga navigasi tetap terbuka';
+
+  @override
+  String get navKeepExpandedSubtitle =>
+      'Jaga tab dan label tetap terlihat saat menggulir';
+
+  @override
+  String get navNavbarVisibility => 'Visibilitas navbar';
+
+  @override
+  String get navVisibilityOffDefault => 'Mati (bawaan)';
+
+  @override
+  String get navVisibilityOff => 'Mati';
+
+  @override
+  String get navVisibilitySubtitle =>
+      'Menggelapkan seluruh latar kaca agar ikon lebih jelas.';
+
+  @override
+  String get navChangeContentMode => 'Ganti mode konten';
+
+  @override
+  String get navGlassTint => 'Warna kaca';
+
+  @override
+  String get navGlassTintSubtitle => 'Atur tab bar dan tombol mode bersamaan.';
+
+  @override
+  String get navGlassTintWhite => 'Putih';
+
+  @override
+  String get navGlassTintBlack => 'Hitam';
+
+  @override
+  String navGlassTintBlackPercent(int percent) {
+    return '$percent% warna hitam';
+  }
 }

@@ -3515,5 +3515,35 @@
 	"abRepeatSetEnd": "Definir fim (B)",
 	"abRepeatClear": "Limpar repetição",
 	"abRepeatLoops": "{count} repetições",
-	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}}
+	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}},
+	"navStyleSection": "Estilo de navegação",
+	"navStyleDock": "Dock",
+	"navStyleLiquidGlass": "Vidro líquido",
+	"navGlassQualitySection": "Qualidade do vidro",
+	"navGlassQualityPremium": "Premium",
+	"navGlassQualityStandard": "Padrão",
+	"navGlassQualityPremiumSubtitle": "Efeito de vidro mais detalhado",
+	"navGlassQualityStandardSubtitle": "Efeito mais leve para rolagem mais suave",
+	"navGlassBlurBackground": "Desfocar fundo",
+	"navGlassBlurBackgroundSubtitle": "Suaviza a arte atrás da barra líquida",
+	"navLiquidBehavior": "Comportamento de navegação",
+	"navKeepExpanded": "Manter navegação expandida",
+	"navKeepExpandedSubtitle": "Manter guias e rótulos visíveis ao rolar",
+	"navNavbarVisibility": "Visibilidade da barra de navegação",
+	"navVisibilityOffDefault": "Desligado (padrão)",
+	"navVisibilityOff": "Desligado",
+	"navVisibilitySubtitle": "Escurece todo o fundo de vidro para ícones mais claros.",
+	"navChangeContentMode": "Alterar modo de conteúdo",
+	"navGlassTint": "Tonalidade do vidro",
+	"navGlassTintSubtitle": "Ajuste a barra de guias e o botão de modo juntos.",
+	"navGlassTintWhite": "Branco",
+	"navGlassTintBlack": "Preto",
+	"navGlassTintBlackPercent": "Tonalidade preta de {percent}%",
+	"@navGlassTintBlackPercent": {
+		"placeholders": {
+			"percent": {
+				"type": "int"
+			}
+		}
+	}
 }

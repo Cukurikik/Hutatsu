@@ -3363,5 +3363,35 @@
 	"abRepeatSetEnd": "Ende setzen (B)",
 	"abRepeatClear": "Wiederholung löschen",
 	"abRepeatLoops": "{count} Wiederholungen",
-	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}}
+	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}},
+	"navStyleSection": "Navigationsstil",
+	"navStyleDock": "Dock",
+	"navStyleLiquidGlass": "Flüssigglas",
+	"navGlassQualitySection": "Glasqualität",
+	"navGlassQualityPremium": "Premium",
+	"navGlassQualityStandard": "Standard",
+	"navGlassQualityPremiumSubtitle": "Detailliertester Glaseffekt",
+	"navGlassQualityStandardSubtitle": "Leichterer Effekt für flüssigeres Scrollen",
+	"navGlassBlurBackground": "Hintergrund verwischen",
+	"navGlassBlurBackgroundSubtitle": "Mildert Grafiken hinter der Flüssig-Navigationsleiste",
+	"navLiquidBehavior": "Navigationsverhalten",
+	"navKeepExpanded": "Navigation erweitert lassen",
+	"navKeepExpandedSubtitle": "Tabs und Beschriftungen beim Scrollen sichtbar lassen",
+	"navNavbarVisibility": "Sichtbarkeit der Navigationsleiste",
+	"navVisibilityOffDefault": "Aus (Standard)",
+	"navVisibilityOff": "Aus",
+	"navVisibilitySubtitle": "Verdunkelt den gesamten Glashintergrund für klarere Symbole.",
+	"navChangeContentMode": "Inhaltsmodus wechseln",
+	"navGlassTint": "Glastönung",
+	"navGlassTintSubtitle": "Passe Tab-Leiste und Modus-Schaltfläche gemeinsam an.",
+	"navGlassTintWhite": "Weiß",
+	"navGlassTintBlack": "Schwarz",
+	"navGlassTintBlackPercent": "{percent}% Schwarztönung",
+	"@navGlassTintBlackPercent": {
+		"placeholders": {
+			"percent": {
+				"type": "int"
+			}
+		}
+	}
 }

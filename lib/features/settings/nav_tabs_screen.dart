@@ -162,7 +162,7 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
         children: [
           _preview(),
           const SizedBox(height: 4),
-          SettingsSectionLabel('Navigation style', first: true),
+          SettingsSectionLabel(l10n.navStyleSection, first: true),
           SettingsCard(
             children: [
               for (final style in NavBarStyle.values)
@@ -170,7 +170,9 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
                   icon: style == NavBarStyle.dock
                       ? Icons.dock_rounded
                       : Icons.blur_on_rounded,
-                  title: style == NavBarStyle.dock ? 'Dock' : 'Liquid glass',
+                  title: style == NavBarStyle.dock
+                      ? l10n.navStyleDock
+                      : l10n.navStyleLiquidGlass,
                   trailing: Icon(
                     _style == style
                         ? Icons.radio_button_checked_rounded
@@ -185,7 +187,7 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
             ],
           ),
           if (_style == NavBarStyle.liquid) ...[
-            const SettingsSectionLabel('Glass quality'),
+            SettingsSectionLabel(l10n.navGlassQualitySection),
             SettingsCard(
               children: [
                 for (final quality in [
@@ -194,14 +196,14 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
                 ])
                   SettingsTile(
                     icon: _glassQualityIcon(quality),
-                    title: _glassQualityTitle(quality),
-                    subtitle: _glassQualitySubtitle(quality),
+                    title: _glassQualityTitle(l10n, quality),
+                    subtitle: _glassQualitySubtitle(l10n, quality),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (quality == NavPrefs.defaultGlassQuality) ...[
                           Text(
-                            'Default',
+                            l10n.defaultLabel,
                             style: AppText.caption.copyWith(
                               color: AppColors.textSecondary,
                             ),
@@ -222,8 +224,8 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
                   ),
                 SettingsTile(
                   icon: Icons.blur_on_rounded,
-                  title: 'Blur background',
-                  subtitle: 'Softens artwork behind the liquid navbar',
+                  title: l10n.navGlassBlurBackground,
+                  subtitle: l10n.navGlassBlurBackgroundSubtitle,
                   onTap: () => _setGlassBlurEnabled(!_glassBlurEnabled),
                   trailing: Switch.adaptive(
                     key: const ValueKey('glass-blur-switch'),
@@ -260,7 +262,7 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
           ),
           SettingsSectionLabel(
             _style == NavBarStyle.liquid
-                ? 'Navigation behaviour'
+                ? l10n.navLiquidBehavior
                 : l10n.navDockBehavior,
           ),
           SettingsCard(
@@ -268,10 +270,10 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
               SettingsTile(
                 icon: Icons.unfold_more_rounded,
                 title: _style == NavBarStyle.liquid
-                    ? 'Keep navigation expanded'
+                    ? l10n.navKeepExpanded
                     : l10n.keepDockExpanded,
                 subtitle: _style == NavBarStyle.liquid
-                    ? 'Keep tabs and labels visible while scrolling'
+                    ? l10n.navKeepExpandedSubtitle
                     : l10n.keepDockExpandedSubtitle,
                 onTap: () => _setKeepDockExpanded(!_keepDockExpanded),
                 trailing: Switch.adaptive(
@@ -339,6 +341,7 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
   }
 
   Widget _glassVisibilityControl() {
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       child: Column(
@@ -348,13 +351,13 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Navbar visibility',
+                  l10n.navNavbarVisibility,
                   style: AppText.body.copyWith(color: AppColors.textPrimary),
                 ),
               ),
               Text(
                 _glassVisibility == 0
-                    ? 'Off (default)'
+                    ? l10n.navVisibilityOffDefault
                     : '${(_glassVisibility * 100).round()}%',
                 style: AppText.caption,
               ),
@@ -362,7 +365,7 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Darkens the whole glass background for clearer icons.',
+            l10n.navVisibilitySubtitle,
             style: AppText.caption,
           ),
           Slider(
@@ -370,7 +373,7 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
             value: _glassVisibility,
             divisions: 20,
             label: _glassVisibility == 0
-                ? 'Off'
+                ? l10n.navVisibilityOff
                 : '${(_glassVisibility * 100).round()}%',
             activeColor: AppColors.accent,
             onChanged: (value) => setState(() => _glassVisibility = value),
@@ -454,7 +457,7 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
           const SizedBox(width: 6),
           GlassButton(
             icon: const Icon(Icons.menu_rounded),
-            label: 'Change content mode',
+            label: context.l10n.navChangeContentMode,
             onTap: () {},
             width: 42,
             height: 42,
@@ -480,15 +483,18 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
       ? Icons.auto_awesome_rounded
       : Icons.speed_rounded;
 
-  String _glassQualityTitle(GlassQuality quality) =>
-      quality == GlassQuality.premium ? 'Premium' : 'Standard';
-
-  String _glassQualitySubtitle(GlassQuality quality) =>
+  String _glassQualityTitle(AppLocalizations l10n, GlassQuality quality) =>
       quality == GlassQuality.premium
-      ? 'Most detailed glass effect'
-      : 'Lighter effect for smoother scrolling';
+      ? l10n.navGlassQualityPremium
+      : l10n.navGlassQualityStandard;
+
+  String _glassQualitySubtitle(AppLocalizations l10n, GlassQuality quality) =>
+      quality == GlassQuality.premium
+      ? l10n.navGlassQualityPremiumSubtitle
+      : l10n.navGlassQualityStandardSubtitle;
 
   Widget _glassTintControl() {
+    final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
       child: Column(
@@ -498,7 +504,7 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Glass tint',
+                  l10n.navGlassTint,
                   style: AppText.body.copyWith(
                     color: AppColors.textPrimary,
                     fontSize: 14.5,
@@ -507,7 +513,7 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
               ),
               if (_glassTint == NavPrefs.defaultGlassTint)
                 Text(
-                  'Default',
+                  l10n.defaultLabel,
                   style: AppText.caption.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -515,13 +521,13 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
               else
                 TextButton(
                   onPressed: _resetGlassTint,
-                  child: const Text('Reset'),
+                  child: Text(l10n.reset),
                 ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
-            'Adjust the tab bar and mode button together.',
+            l10n.navGlassTintSubtitle,
             style: AppText.caption.copyWith(color: AppColors.textTertiary),
           ),
           const SizedBox(height: 8),
@@ -544,7 +550,7 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
                         ),
                         top: 0,
                         child: Text(
-                          'Default',
+                          l10n.defaultLabel,
                           style: AppText.caption.copyWith(
                             color: AppColors.textTertiary,
                             fontSize: 9,
@@ -591,7 +597,7 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
                           child: Slider(
                             value: _glassTint,
                             semanticFormatterCallback: (value) =>
-                                '${(value * 100).round()}% black tint',
+                                l10n.navGlassTintBlackPercent((value * 100).round()),
                             onChanged: (value) =>
                                 setState(() => _glassTint = value),
                             onChangeEnd: _saveGlassTint,
@@ -609,14 +615,14 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'White',
+                l10n.navGlassTintWhite,
                 style: AppText.caption.copyWith(
                   color: AppColors.textSecondary,
                   fontSize: 11,
                 ),
               ),
               Text(
-                'Black',
+                l10n.navGlassTintBlack,
                 style: AppText.caption.copyWith(
                   color: AppColors.textSecondary,
                   fontSize: 11,

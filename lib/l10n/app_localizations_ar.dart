@@ -8002,4 +8002,78 @@ class AppLocalizationsAr extends AppLocalizations {
   String abRepeatLoops(int count) {
     return '$count تكرار';
   }
+
+  @override
+  String get navStyleSection => 'نمط التنقل';
+
+  @override
+  String get navStyleDock => 'Dock';
+
+  @override
+  String get navStyleLiquidGlass => 'الزجاج السائل';
+
+  @override
+  String get navGlassQualitySection => 'جودة الزجاج';
+
+  @override
+  String get navGlassQualityPremium => 'مميز';
+
+  @override
+  String get navGlassQualityStandard => 'قياسي';
+
+  @override
+  String get navGlassQualityPremiumSubtitle => 'تأثير الزجاج الأكثر تفصيلًا';
+
+  @override
+  String get navGlassQualityStandardSubtitle => 'تأثير أخف لتمرير أكثر سلاسة';
+
+  @override
+  String get navGlassBlurBackground => 'تمويه الخلفية';
+
+  @override
+  String get navGlassBlurBackgroundSubtitle =>
+      'يخفف حدة العمل الفني خلف شريط التنقل السائل';
+
+  @override
+  String get navLiquidBehavior => 'سلوك التنقل';
+
+  @override
+  String get navKeepExpanded => 'إبقاء التنقل موسعًا';
+
+  @override
+  String get navKeepExpandedSubtitle =>
+      'إبقاء علامات التبويب والتسميات مرئية أثناء التمرير';
+
+  @override
+  String get navNavbarVisibility => 'وضوح شريط التنقل';
+
+  @override
+  String get navVisibilityOffDefault => 'إيقاف (افتراضي)';
+
+  @override
+  String get navVisibilityOff => 'إيقاف';
+
+  @override
+  String get navVisibilitySubtitle =>
+      'يُعتّم خلفية الزجاج بالكامل لأيقونات أوضح.';
+
+  @override
+  String get navChangeContentMode => 'تغيير وضع المحتوى';
+
+  @override
+  String get navGlassTint => 'صبغة الزجاج';
+
+  @override
+  String get navGlassTintSubtitle => 'اضبط شريط علامات التبويب وزر الوضع معًا.';
+
+  @override
+  String get navGlassTintWhite => 'أبيض';
+
+  @override
+  String get navGlassTintBlack => 'أسود';
+
+  @override
+  String navGlassTintBlackPercent(int percent) {
+    return 'صبغة سوداء $percent%';
+  }
 }

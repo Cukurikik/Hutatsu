@@ -7983,4 +7983,81 @@ class AppLocalizationsEs extends AppLocalizations {
   String abRepeatLoops(int count) {
     return '$count repeticiones';
   }
+
+  @override
+  String get navStyleSection => 'Estilo de navegación';
+
+  @override
+  String get navStyleDock => 'Dock';
+
+  @override
+  String get navStyleLiquidGlass => 'Cristal líquido';
+
+  @override
+  String get navGlassQualitySection => 'Calidad del cristal';
+
+  @override
+  String get navGlassQualityPremium => 'Premium';
+
+  @override
+  String get navGlassQualityStandard => 'Estándar';
+
+  @override
+  String get navGlassQualityPremiumSubtitle =>
+      'Efecto de cristal más detallado';
+
+  @override
+  String get navGlassQualityStandardSubtitle =>
+      'Efecto más ligero para un desplazamiento más suave';
+
+  @override
+  String get navGlassBlurBackground => 'Difuminar fondo';
+
+  @override
+  String get navGlassBlurBackgroundSubtitle =>
+      'Suaviza el arte detrás de la barra líquida';
+
+  @override
+  String get navLiquidBehavior => 'Comportamiento de navegación';
+
+  @override
+  String get navKeepExpanded => 'Mantener la navegación expandida';
+
+  @override
+  String get navKeepExpandedSubtitle =>
+      'Mantener pestañas y etiquetas visibles al desplazar';
+
+  @override
+  String get navNavbarVisibility => 'Visibilidad de la barra de navegación';
+
+  @override
+  String get navVisibilityOffDefault => 'Desactivado (predeterminado)';
+
+  @override
+  String get navVisibilityOff => 'Desactivado';
+
+  @override
+  String get navVisibilitySubtitle =>
+      'Oscurece todo el fondo de cristal para iconos más claros.';
+
+  @override
+  String get navChangeContentMode => 'Cambiar modo de contenido';
+
+  @override
+  String get navGlassTint => 'Tinte del cristal';
+
+  @override
+  String get navGlassTintSubtitle =>
+      'Ajusta la barra de pestañas y el botón de modo juntos.';
+
+  @override
+  String get navGlassTintWhite => 'Blanco';
+
+  @override
+  String get navGlassTintBlack => 'Negro';
+
+  @override
+  String navGlassTintBlackPercent(int percent) {
+    return 'Tinte negro al $percent%';
+  }
 }

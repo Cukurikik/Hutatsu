@@ -4051,5 +4051,35 @@
 	"abRepeatSetEnd": "Set end (B)",
 	"abRepeatClear": "Clear repeat",
 	"abRepeatLoops": "{count} loops",
-	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}}
+	"@abRepeatLoops": {"placeholders": {"count": {"type": "int"}}},
+	"navStyleSection": "Navigation style",
+	"navStyleDock": "Dock",
+	"navStyleLiquidGlass": "Liquid glass",
+	"navGlassQualitySection": "Glass quality",
+	"navGlassQualityPremium": "Premium",
+	"navGlassQualityStandard": "Standard",
+	"navGlassQualityPremiumSubtitle": "Most detailed glass effect",
+	"navGlassQualityStandardSubtitle": "Lighter effect for smoother scrolling",
+	"navGlassBlurBackground": "Blur background",
+	"navGlassBlurBackgroundSubtitle": "Softens artwork behind the liquid navbar",
+	"navLiquidBehavior": "Navigation behaviour",
+	"navKeepExpanded": "Keep navigation expanded",
+	"navKeepExpandedSubtitle": "Keep tabs and labels visible while scrolling",
+	"navNavbarVisibility": "Navbar visibility",
+	"navVisibilityOffDefault": "Off (default)",
+	"navVisibilityOff": "Off",
+	"navVisibilitySubtitle": "Darkens the whole glass background for clearer icons.",
+	"navChangeContentMode": "Change content mode",
+	"navGlassTint": "Glass tint",
+	"navGlassTintSubtitle": "Adjust the tab bar and mode button together.",
+	"navGlassTintWhite": "White",
+	"navGlassTintBlack": "Black",
+	"navGlassTintBlackPercent": "{percent}% black tint",
+	"@navGlassTintBlackPercent": {
+		"placeholders": {
+			"percent": {
+				"type": "int"
+			}
+		}
+	}
 }
