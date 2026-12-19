@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 
+import 'sync_collection_prefs.dart';
 import 'sync_lease.dart';
 import 'sync_store.dart';
 import 'sync_transport.dart';
@@ -84,6 +85,7 @@ class SyncEngine {
     required SyncStateStore store,
     required SyncGateState Function() gate,
     SyncLeaseGate? leaseGate,
+    bool Function(String collection)? collectionEnabled,
     String Function()? mutationIdGenerator,
     DateTime Function() now = DateTime.now,
     Future<void> Function(Duration) sleeper = _sleep,
@@ -93,6 +95,7 @@ class SyncEngine {
        _store = store,
        _gate = gate,
        _leaseGate = leaseGate,
+       _collectionEnabled = collectionEnabled,
        _mutationIdGenerator = mutationIdGenerator,
        _now = now,
        _sleeper = sleeper,
@@ -103,6 +106,13 @@ class SyncEngine {
   final SyncStateStore _store;
   final SyncGateState Function() _gate;
   final SyncLeaseGate? _leaseGate;
+
+  /// Per-collection user opt-in (B3 UI). Null = every collection
+  /// enabled, the pre-opt-out behaviour. When it returns false for
+  /// a collection, new outbound mutations for it are dropped at
+  /// enqueue: the local store keeps its row, nothing leaves the
+  /// device, and no pending marker is left retrying forever.
+  final bool Function(String collection)? _collectionEnabled;
   final String Function()? _mutationIdGenerator;
   final DateTime Function() _now;
   final Future<void> Function(Duration) _sleeper;
@@ -235,6 +245,14 @@ class SyncEngine {
     required String? leaseProfileId,
     required bool kickFlush,
   }) async {
+    // Explicit user opt-out for this collection: drop the outbound
+    // mutation before any gate/incognito bookkeeping, so no
+    // blocked-hash or pending state is recorded for an edit the
+    // user told us never to send. Local data is untouched.
+    final collectionEnabled = _collectionEnabled;
+    if (collectionEnabled != null && !collectionEnabled(collection)) {
+      return;
+    }
     await _serialized(() async {
       final key = '$collection/$itemId';
       final editHash = sha256
@@ -460,6 +478,96 @@ class SyncEngine {
       state.conflicts.remove('$collection/$itemId');
       await _persist();
     });
+  }
+
+  /// Drop queued, never-attempted mutations for [collection]
+  /// (user just opted the collection out). Attempted mutations
+  /// keep their server identity and stay queued: they were sent
+  /// before the opt-out and dropping them could break C3
+  /// idempotency. Conflicts stay too — their local side is the
+  /// only preserved copy of that edit. Returns how many queued
+  /// mutations were dropped.
+  Future<int> purgeQueuedCollection(String collection) {
+    return _serialized(() async {
+      final gate = _gate();
+      final userId = gate.userId;
+      if (userId == null || userId.isEmpty) return 0;
+      final state = await _ensureState(userId);
+      final before = state.queue.length;
+      state.queue.removeWhere(
+        (m) => m.collection == collection && !m.attempted,
+      );
+      final removed = before - state.queue.length;
+      if (removed > 0) await _persist();
+      return removed;
+    });
+  }
+
+  /// Explicit user action: delete every known item of
+  /// [collection] from the server (opt-out alone never does).
+  ///
+  /// Tombstones are queued for every non-deleted mirror item,
+  /// every queued upsert, and every conflict whose local or server
+  /// side is still live, bypassing the collection opt-out — the
+  /// user asked for this traffic by name. Queued unattempted
+  /// mutations and conflicts for the collection are superseded by
+  /// the tombstones; attempted mutations stay ahead of their
+  /// tombstone in the queue and the successor-rebase path keeps
+  /// the tombstone's base version correct. Then a sync run pushes
+  /// them; anything still pending (offline, lease, gate) is
+  /// reported in the result, never claimed deleted.
+  ///
+  /// Only user-toggleable collections may be deleted this way:
+  /// `viewer_profiles` and `backups` have their own flows.
+  Future<({int tombstoned, SyncRunResult result})>
+  deleteCollectionFromServer(String collection) async {
+    if (!isUserSyncCollection(collection)) {
+      throw const SyncException('invalid_request');
+    }
+    final tombstoned = await _serialized(() async {
+      final gate = _requireGate();
+      final state = await _ensureState(gate.userId!);
+      final itemIds = <String>{};
+      for (final item in state.mirror.values) {
+        if (item.collection == collection && !item.deleted) {
+          itemIds.add(item.itemId);
+        }
+      }
+      for (final m in state.queue) {
+        if (m.collection == collection && !m.deleted) {
+          itemIds.add(m.itemId);
+        }
+      }
+      for (final c in state.conflicts.values) {
+        if (c.collection == collection &&
+            (!c.localDeleted || !c.serverDeleted)) {
+          itemIds.add(c.itemId);
+        }
+      }
+      state.queue.removeWhere(
+        (m) => m.collection == collection && !m.attempted,
+      );
+      state.conflicts.removeWhere((_, c) => c.collection == collection);
+      var queued = 0;
+      for (final itemId in itemIds) {
+        final mutation = SyncMutation(
+          clientMutationId: _nextMutationId(),
+          collection: collection,
+          itemId: itemId,
+          baseVersion: state.mirror['$collection/$itemId']?.version ?? 0,
+          payload: null,
+          deleted: true,
+          enqueuedAtMs: _now().millisecondsSinceEpoch,
+        );
+        validateSyncMutation(mutation);
+        state.queue.add(mutation);
+        queued++;
+      }
+      await _persist();
+      return queued;
+    });
+    final result = await syncNow();
+    return (tombstoned: tombstoned, result: result);
   }
 
   /// Logout wipe for the currently loaded account. Server data is

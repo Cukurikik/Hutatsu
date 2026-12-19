@@ -64,6 +64,7 @@ import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_sync_lease_remote.dart';
+import '../sync/sync_collection_prefs.dart';
 import '../sync/sync_engine.dart';
 import '../sync/sync_lease.dart';
 import '../sync/sync_store.dart';
@@ -545,7 +546,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // signed-in with a live token, profile identity loaded for this
   // account, not Kids, not incognito, not guest.
   await HiveSyncStateStore.init();
+  // B3 per-collection opt-out flags live in the existing sync-meta
+  // box; open it before the engine so its callback can read
+  // synchronously at enqueue time.
+  await openBoxSafely(SyncCollectionPrefs.boxName);
+  final syncCollectionPrefs = SyncCollectionPrefs.hive();
   final syncEngine = SyncEngine(
+    collectionEnabled: (collection) =>
+        syncCollectionPrefs.isEnabled(currentUserId(), collection),
     transport: HttpSyncTransport(
       baseUrl: Uri.parse(Environment.syncWorkerUrl),
       accessToken: cloudAccessToken,
