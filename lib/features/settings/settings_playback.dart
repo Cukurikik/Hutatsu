@@ -127,6 +127,123 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
     if (mounted) setState(() {});
   }
 
+  // ── mpv quality preset (Hemat / Anime / Maks, per profile) ──────────────
+  // Stored per viewer profile; applied by the player on open (and live when
+  // changed in-player). Settings has no live player, so the transaction
+  // here persists only — render properties take effect at next player open.
+  String? get _mpvPresetIdentity {
+    if (!sl.isRegistered<ViewerProfileStore>()) return null;
+    final store = sl<ViewerProfileStore>();
+    if (!store.isLoadedForCurrentUser) return null;
+    return '${store.ownerKey}:${store.dataProfileId}';
+  }
+
+  bool get _mpvPresetIsKids =>
+      sl.isRegistered<ViewerProfileStore>() &&
+      sl<ViewerProfileStore>().activeProfile.isKids;
+
+  MpvQualityPreset? get _currentMpvPreset {
+    final identity = _mpvPresetIdentity;
+    if (identity == null) return null;
+    return effectiveMpvPreset(
+      stored: mpvQualityPresetFromId(_prefs.mpvQualityPresetIdFor(identity)),
+      identityLoaded: true,
+      isKids: _mpvPresetIsKids,
+    );
+  }
+
+  String _mpvPresetLabel(MpvQualityPreset? preset) {
+    final l10n = context.l10n;
+    return switch (preset) {
+      null => l10n.mpvQualityPresetDefault,
+      MpvQualityPreset.hemat => l10n.mpvQualityPresetHemat,
+      MpvQualityPreset.anime => l10n.mpvQualityPresetAnime,
+      MpvQualityPreset.maks => l10n.mpvQualityPresetMaks,
+    };
+  }
+
+  Future<void> _applyMpvPreset(MpvQualityPreset? preset) async {
+    final l10n = context.l10n;
+    final identity = _mpvPresetIdentity;
+    final gate = evaluateMpvPresetGate(
+      preset: preset,
+      identityLoaded: identity != null,
+      isKids: _mpvPresetIsKids,
+      incognito: IncognitoMode.on,
+    );
+    if (gate != MpvPresetGate.allowed) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.mpvQualityPresetBlocked)));
+      return;
+    }
+    if (preset != null && preset.needsShaders && !_shadersReady) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.mpvQualityPresetNeedsShaders)),
+      );
+      return;
+    }
+    final previousPreset = mpvQualityPresetFromId(
+      _prefs.mpvQualityPresetIdFor(identity!),
+    );
+    final legacy = legacyMpvQualityBundle(
+      shaderStyle: _prefs.videoShaderStyle,
+      shaderTier: _prefs.videoShaderTier,
+      bufferSize: _prefs.videoBufferSize,
+      bufferLength: _prefs.videoBufferLength,
+    );
+    final result = await applyMpvQualityPreset(
+      preset: preset,
+      target: preset == null ? legacy : mpvQualityBundleFor(preset),
+      previousPreset: previousPreset,
+      previous: previousPreset == null
+          ? legacy
+          : mpvQualityBundleFor(previousPreset),
+      gate: gate,
+      // No live player in Settings; the player applies the bundle on open.
+      setProperty: (key, value) async {},
+      persist: ({required preset, required previousPreset, required previous}) =>
+          _prefs.storeMpvQualityPreset(
+            identity: identity,
+            presetId: preset?.id,
+            previousSnapshot: {
+              ...previous.toMap(),
+              'presetId': previousPreset?.id ?? '',
+            },
+          ),
+      refreshShaderChain: (bundle) async {},
+    );
+    if (!mounted) return;
+    if (result.rolledBack) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.mpvQualityPresetFailed)));
+    }
+    setState(() {});
+  }
+
+  Future<void> _pickMpvPreset() async {
+    // String ids so "dismissed" (null) is distinct from the Default option.
+    final picked = await _pick<String>(
+      title: context.l10n.mpvQualityPreset,
+      options: [
+        ('default', _mpvPresetLabel(null)),
+        for (final preset in MpvQualityPreset.values)
+          (preset.id, _mpvPresetLabel(preset)),
+      ],
+      current: _currentMpvPreset?.id ?? 'default',
+    );
+    if (picked == null) return;
+    await _applyMpvPreset(mpvQualityPresetFromId(picked));
+  }
+
+  Future<void> _rollbackMpvPreset() async {
+    final identity = _mpvPresetIdentity;
+    if (identity == null) return;
+    final stored = _prefs.mpvQualityPresetPreviousFor(identity);
+    await _applyMpvPreset(mpvQualityPresetFromId(stored?['presetId']));
+  }
+
   Future<void> _loadCacheSize() async {
     final n = await MediaCache.sizeBytes();
     if (mounted) setState(() => _cacheBytes = n);
@@ -924,6 +1041,32 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                     _prefs.videoShaderTier,
                   ),
                   onTap: _pickShaderTier,
+                ),
+              // One-tap mpv quality preset for this profile: bundles the
+              // Anime4K style/tier, deband/scaler tuning and buffer sizes.
+              // Default = the manual settings above, unchanged.
+              if (!sl<AppMode>().isTv)
+                SettingsTile(
+                  icon: Icons.high_quality_outlined,
+                  title: context.l10n.mpvQualityPreset,
+                  subtitle: _mpvPresetLabel(_currentMpvPreset),
+                  onTap: _pickMpvPreset,
+                ),
+              if (!sl<AppMode>().isTv &&
+                  _mpvPresetIdentity != null &&
+                  _prefs.mpvQualityPresetPreviousFor(_mpvPresetIdentity!) !=
+                      null)
+                SettingsTile(
+                  icon: Icons.undo_outlined,
+                  title: context.l10n.mpvQualityPresetRollback,
+                  subtitle: _mpvPresetLabel(
+                    mpvQualityPresetFromId(
+                      _prefs.mpvQualityPresetPreviousFor(
+                        _mpvPresetIdentity!,
+                      )?['presetId'],
+                    ),
+                  ),
+                  onTap: _rollbackMpvPreset,
                 ),
             ],
           ),

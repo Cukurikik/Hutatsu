@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../app_mode.dart';
 import '../cache/app_image_cache.dart';
+import '../cache/image_decode_budget.dart';
 import '../di/injector.dart';
 import '../metadata/title_logo_service.dart';
 import '../models/media_item.dart';
@@ -412,7 +413,16 @@ class _PosterCardState extends State<PosterCard> {
             artUrl == widget.logoItem!.banner));
     final artFit = BoxFit.cover;
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final memW = (widget.cellWidth * dpr).round();
+    // Bucketed decode width (B10): slight cell-width changes reuse the
+    // same decoded variant; ContentRow prefetch uses the same helper
+    // so the warmed variant is the one the card displays.
+    final memW =
+        decodeWidthFor(
+          logicalWidth: widget.cellWidth,
+          devicePixelRatio: dpr,
+          surface: ImageSurface.cover,
+        ) ??
+        (widget.cellWidth * dpr).round();
     final aniSrcId =
         !usingCustomArt && artUrl == widget.imageUrl ? _aniSrcId : null;
     final mihonSrcId =
@@ -823,6 +833,11 @@ class _PosterCardTitleState extends State<PosterCardTitle> {
       return CachedNetworkImage(
         imageUrl: logo,
         cacheManager: AppImageCache.manager,
+        memCacheWidth: decodeWidthFor(
+          logicalWidth: widget.width,
+          devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+          surface: ImageSurface.logo,
+        ),
         width: widget.width,
         height: widget.maxHeight,
         fit: BoxFit.contain,

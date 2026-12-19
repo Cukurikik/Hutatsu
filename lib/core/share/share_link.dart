@@ -333,9 +333,7 @@ class ShareLink {
   /// Only the hutatsu scheme is accepted; tracker OAuth redirects use
   /// other hosts and are unaffected.
   static ShareTarget? parseTarget(Uri uri) {
-    final isOpenLink =
-        (uri.scheme == Environment.openLinkScheme ||
-            uri.scheme == Environment.trackerRedirectScheme) &&
+    final isOpenLink = uri.scheme == Environment.openLinkScheme &&
         uri.host == Environment.openLinkHost;
     if (!isOpenLink) return null;
     if (uri.userInfo.isNotEmpty || uri.hasPort) return null;

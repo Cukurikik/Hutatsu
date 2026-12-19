@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23796
+version: 2.3.7+23797
 
 environment:
   sdk: ^3.11.5
@@ -40,6 +40,8 @@ dependencies:
   cue: ^0.4.0
   animations: 2.2.0
   liquid_glass_widgets: ^1.15.0
+  # Vendored in-repo (packages/hutatsu_source_bridge) so the bridge is
+  # Hutatsu-owned code, not a git dependency on the previous project.
   hutatsu_source_bridge:
     path: packages/hutatsu_source_bridge
   flutter_localizations:

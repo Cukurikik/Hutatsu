@@ -71,6 +71,7 @@ import '../../features/player/danmaku_provider.dart';
 import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/account_data.dart';
+import '../parental/parental_controls.dart';
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_sync_lease_remote.dart';
 import '../sync/personal_annotation_sync.dart';
@@ -749,6 +750,10 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         if (sl.isRegistered<PersonalAnnotationStore>()) {
           await sl<PersonalAnnotationStore>().purgeProfile(owner, id.value);
         }
+        // Local parental policy/PIN/report die with the profile.
+        if (sl.isRegistered<ParentalControlsStore>()) {
+          await sl<ParentalControlsStore>().forgetProfile(id.value);
+        }
       },
       deleteAvatar: (url) async {
         final token =
@@ -1188,6 +1193,10 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // account wipe clears, so a deleted identity stays refused.
   await AccountTombstoneStore.init();
   sl.registerSingleton<AccountTombstoneStore>(AccountTombstoneStore());
+  // Local parental controls (B18): device-only box, default off
+  // per profile until a parent opts in. Never synced.
+  await ParentalControlsStore.init();
+  sl.registerSingleton<ParentalControlsStore>(ParentalControlsStore());
   await PinnedSources.init(); // favourite sources pinned atop the source picker
   await SearchSourcePrefs.init();
   sl.registerSingleton<SearchSourcePrefs>(SearchSourcePrefs());
@@ -1381,6 +1390,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
 
   // Share deep links (hutatsu://open?…): opens a shared title's
   // Detail, or
+  // Share deep links (hutatsu://open?…): opens a shared title's Detail, or
   // reports an uninstalled source. Eager so its AppLinks listener is live from
   // boot; navigation is deferred until the root Navigator exists.
   sl.registerSingleton<OpenLinkService>(OpenLinkService());
@@ -2590,6 +2600,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       sl<CatalogueRepository>(),
       downloadPrefs: sl<DownloadPrefs>(),
       torrentSvc: sl<TorrentDownloadService>(),
+      parentalDownloadBlocked: parentalDownloadsBlocked,
     )..setup(),
   );
   // Boot resume is deliberately NOT triggered here: at this
@@ -3017,7 +3028,11 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await ChapterDownloadStore.init();
   sl.registerSingleton<ChapterDownloadStore>(ChapterDownloadStore());
   sl.registerSingleton<ChapterDownloader>(
-    ChapterDownloader(sl<SourceRepository>(), sl<ChapterDownloadStore>()),
+    ChapterDownloader(
+      sl<SourceRepository>(),
+      sl<ChapterDownloadStore>(),
+      parentalDownloadBlocked: parentalDownloadsBlocked,
+    ),
   );
   // iOS: a BGTask cold launch must not resume manual chapters
   // before identity/gates exist (fix2 F2/F3). Foreground iOS
@@ -3533,4 +3548,39 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   try {
     registerManagedExtensionsProductionFetcher();
   } catch (_) {}
+}
+
+
+/// Local parental-controls download gate (B18), shared by the
+/// video and chapter download engines. Fail-closed: an unloaded
+/// identity or a throwing store read blocks; a parent who never
+/// opted in (disabled policy) blocks nothing. Incognito never
+/// loosens it. Watch/whitelist/age checks live in
+/// [parentalEvaluate] for the player/reader seam.
+bool parentalDownloadsBlocked() {
+  try {
+    final profileStore = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    final identityLoaded = profileStore?.isLoadedForCurrentUser ?? false;
+    final profileId = profileStore?.dataProfileId.value ?? '';
+    // The guest bucket can never hold a parent policy; it reads
+    // as never-opted-in once identity is loaded.
+    final policy = profileId == kGuestProfileId.value
+        ? ParentalPolicy.disabled
+        : sl<ParentalControlsStore>().policyFor(profileId);
+    return parentalEvaluate(
+          policy,
+          ParentalFacts(
+            identityLoaded: identityLoaded,
+            isKids: profileStore?.activeProfile.isKids ?? true,
+            incognito: IncognitoMode.on,
+            now: DateTime.now(),
+          ),
+          ParentalAction.download,
+        ) !=
+        null;
+  } catch (_) {
+    return true;
+  }
 }

@@ -103,13 +103,11 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
-	<!-- Custom-scheme hand-off from https://hutatsu.vercel.app/pair/ (and
-	     share / tracker OAuth). Without this, Safari's hutatsu:// redirect
-	     after scanning the TV QR never reaches the app. Flutter's own
-	     deep-link handler is off so app_links receives the URI.
-	     Hutatsu rebrand: hutatsu:// is the new scheme; hutatsu:// stays
-	     listed as legacy (tracker OAuth + older links). The website URL
-	     above is still upstream's — backend decision pending. -->
+	<!-- Custom-scheme hand-off from https://hutatsu.vercel.app/pair/
+	     (and share / tracker OAuth). Without this, Safari's hutatsu://
+	     redirect after scanning the TV QR never reaches the app.
+	     Flutter's own deep-link handler is off so app_links receives
+	     the URI. Only hutatsu schemes are claimed. -->
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
 	<key>CFBundleURLTypes</key>
@@ -121,8 +119,6 @@
 			<string>com.hutatsu.app</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>hutatsu</string>
-				<string>hutatsu-remote</string>
 				<string>hutatsu</string>
 				<string>hutatsu-remote</string>
 				<string>discord-$(DISCORD_APPLICATION_ID)</string>

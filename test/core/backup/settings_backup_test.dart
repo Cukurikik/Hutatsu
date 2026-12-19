@@ -120,6 +120,9 @@ void _driftGuard() {
       // Device-local deleted-account tombstone: a backup must
       // neither carry it to another device nor restore one.
       'account_tombstones': 'deleted-account tombstone',
+      // Parent PIN verifier + child day reports: device-local
+      // only, never exported/restored via a settings backup (B18).
+      'parental_controls': 'parent PIN verifier and local child reports',
       'stremio_installations': 'requires device-local secure addon URLs',
       // Device-specific: holds a SAF content:// URI that is meaningless (and
       // unwritable) on another device.

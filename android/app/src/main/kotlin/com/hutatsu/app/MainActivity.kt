@@ -149,6 +149,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // (created above, before super.onCreate).
         // A fragment only calls configureFlutterEngine for an engine it creates
         // itself, never for a cached one — so run our channel setup by hand.
+        captureShareIntent(intent)
         configureFlutterEngine(engine)
         flutterFragment = existing ?: FlutterFragment.withCachedEngine(AudioServicePlugin.getFlutterEngineId())
             .shouldAttachEngineToActivity(true)
@@ -280,8 +281,9 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     // forward its payload to Dart so it opens that show's Detail.
     override fun onNewIntent(intent: Intent) {
         openingExplicitDestination =
-            intent.action == Intent.ACTION_VIEW || intent.hasExtra("notif_payload")
+            intent.action == Intent.ACTION_VIEW || intent.action == Intent.ACTION_SEND || intent.hasExtra("notif_payload")
         super.onNewIntent(intent)
+        captureShareIntent(intent)
         flutterFragment.onNewIntent(intent)
         setIntent(intent)
         intent.getStringExtra("notif_payload")?.let { payload ->
@@ -340,6 +342,39 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     // Set in configureFlutterEngine; used by onNewIntent to hand a tapped
     // "new episode" notification to Dart while the app is already running.
     internal var notifChannel: MethodChannel? = null
+
+    // Android share-target (Audit Skills B1): ACTION_SEND text/plain
+    // payloads parked for Dart. Capped and deduped here, re-capped
+    // and gated in Dart (Kids/incognito/identity fail closed, user
+    // confirms before search/save/open). Stream extras never read.
+    internal var shareTargetChannel: MethodChannel? = null
+    internal val pendingShares = ArrayDeque<Map<String, Any>>()
+
+    private fun captureShareIntent(intent: Intent?) {
+        if (intent == null || intent.action != Intent.ACTION_SEND) return
+        val type = intent.type ?: return
+        if (!type.startsWith("text/plain")) return
+        val raw = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            ?: return
+        intent.removeExtra(Intent.EXTRA_TEXT)
+        val value = raw.trim()
+        if (value.isEmpty()) return
+        // Cap at 2049 so an oversize payload reaches Dart as
+        // oversize and is discarded whole, never silently cut
+        // into a different URL.
+        val capped = if (value.length > 2049) value.substring(0, 2049) else value
+        synchronized(pendingShares) {
+            if (pendingShares.any { it["value"] == capped }) return
+            pendingShares.addLast(
+                mapOf(
+                    "value" to capped,
+                    "createdAtMs" to System.currentTimeMillis(),
+                ),
+            )
+            while (pendingShares.size > 5) pendingShares.removeFirst()
+        }
+        shareTargetChannel?.invokeMethod("shareReceived", null)
+    }
 
     // Cast: wired in configureFlutterEngine; released in onDestroy.
     internal var castManager: CastManager? = null
@@ -521,6 +556,10 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         discordPresence = null
         phoneVoiceSearch?.dispose()
         phoneVoiceSearch = null
+        // A voice dialog outliving the activity must still complete its
+        // Dart future (as a cancel), never leave the mic stuck listening.
+        pendingVoiceResult?.let { try { it.success(null) } catch (_: Exception) {} }
+        pendingVoiceResult = null
         pip.unregister()
         releaseRetriever()
         executor.shutdown()

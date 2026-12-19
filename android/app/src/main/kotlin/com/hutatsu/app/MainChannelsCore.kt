@@ -38,6 +38,27 @@ internal fun MainActivity.registerCoreChannels(flutterEngine: FlutterEngine) {
                 playerOrientationObserver = null
             }
         })
+    // Share-target channel (Audit Skills B1): Dart takes parked
+    // ACTION_SEND text (take clears, so cold + resume never deliver
+    // twice). Dart re-caps and gates Kids/incognito/identity.
+    shareTargetChannel = MethodChannel(
+        flutterEngine.dartExecutor.binaryMessenger,
+        "hutatsu/share_target",
+    ).also { ch ->
+        ch.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "takePendingShares" -> {
+                    val items = synchronized(pendingShares) {
+                        val copy = pendingShares.toList()
+                        pendingShares.clear()
+                        copy
+                    }
+                    result.success(items)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
     discordPresence = DiscordPresenceBridge(this, flutterEngine.dartExecutor.binaryMessenger)
     ContinueWidget.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
 

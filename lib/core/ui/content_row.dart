@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import '../cache/app_image_cache.dart';
+import '../cache/image_decode_budget.dart';
 import '../../l10n/l10n.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
@@ -118,7 +119,14 @@ class _ContentRowState extends State<ContentRow> {
       if (u == null || u.isEmpty) continue;
       final w = widget.itemWidthForIndex?.call(i) ?? widget.itemWidth;
       final provider = ResizeImage.resizeIfNeeded(
-        (w * dpr).round(),
+        // Same bucketed width PosterCard displays at (B10), so prefetch
+        // warms the exact variant instead of a second decode.
+        decodeWidthFor(
+              logicalWidth: w,
+              devicePixelRatio: dpr,
+              surface: ImageSurface.cover,
+            ) ??
+            (w * dpr).round(),
         null,
         CachedNetworkImageProvider(
           u,

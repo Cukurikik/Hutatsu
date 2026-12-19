@@ -54,6 +54,8 @@ class TvSearchInputScreen extends StatefulWidget {
     this.controls,
     this.requestKey,
     this.onQueryChanged,
+    this.externalQuery,
+    this.externalQueryRevision = 0,
     this.onSearchSubmitted,
     this.submittedResults,
     this.submittedLoading = false,
@@ -87,6 +89,12 @@ class TvSearchInputScreen extends StatefulWidget {
 
   /// Keeps the owning screen in sync with each draft edit.
   final ValueChanged<String>? onQueryChanged;
+
+  /// A submitted query produced outside the keyboard (TV voice search).
+  /// Adopted only when [externalQueryRevision] changes, so ordinary
+  /// rebuilds never overwrite what the user is typing.
+  final String? externalQuery;
+  final int externalQueryRevision;
 
   /// Records explicit submissions without closing inline search.
   final ValueChanged<String>? onSearchSubmitted;
@@ -305,7 +313,18 @@ class _TvSearchInputScreenState extends State<TvSearchInputScreen>
   @override
   void didUpdateWidget(TvSearchInputScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.requestKey != widget.requestKey) {
+    if (oldWidget.externalQueryRevision != widget.externalQueryRevision &&
+        widget.externalQuery != null) {
+      // Voice phrase: adopt as the submitted query in place. Focus,
+      // keyboard case state, and the recommendation cache survive;
+      // onQueryChanged is not called back (the owner already has it).
+      _confirmBack = false;
+      _query = widget.externalQuery!;
+      _submitted = true;
+      _syncAutomaticCase();
+      _refreshRecommendations(immediate: true, force: true);
+      _bridgeChanged();
+    } else if (oldWidget.requestKey != widget.requestKey) {
       _submitted = true;
       _recommendCache.clear();
       _refreshRecommendations(immediate: true, force: true);

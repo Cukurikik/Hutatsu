@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../async/latest_only.dart';
+import '../cache/image_decode_budget.dart';
 import '../di/injector.dart';
 import '../metadata/title_logo_service.dart';
 import '../models/media_item.dart';
@@ -84,7 +85,14 @@ class BannerImagePreloader {
           logo.isEmpty) {
         return;
       }
-      await _loadImage(CachedNetworkImageProvider(logo), context);
+      await _loadImage(
+        CachedNetworkImageProvider(
+          logo,
+          // Warm the logo at logo size, not source size (B10).
+          maxWidth: ImageSurface.logo.maxDecodeWidth,
+        ),
+        context,
+      );
     } catch (_) {
       // Text titles remain available when a logo cannot be warmed.
     }

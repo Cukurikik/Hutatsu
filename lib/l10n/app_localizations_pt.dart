@@ -1414,6 +1414,36 @@ class AppLocalizationsPt extends AppLocalizations {
   String get anime4kEnhancement => 'Realce Anime4K';
 
   @override
+  String get mpvQualityPreset => 'mpv quality preset';
+
+  @override
+  String get mpvQualityPresetDefault => 'Default (manual settings)';
+
+  @override
+  String get mpvQualityPresetHemat => 'Saver - no enhancement, small buffer';
+
+  @override
+  String get mpvQualityPresetAnime => 'Anime - balanced enhancement';
+
+  @override
+  String get mpvQualityPresetMaks =>
+      'Max - strongest enhancement, large buffer';
+
+  @override
+  String get mpvQualityPresetBlocked =>
+      'Preset cannot be changed right now (Kids profile, incognito, or profile not ready)';
+
+  @override
+  String get mpvQualityPresetNeedsShaders =>
+      'Download the Anime4K shaders first (tap Anime4K Enhancement above)';
+
+  @override
+  String get mpvQualityPresetRollback => 'Roll back to previous preset';
+
+  @override
+  String get mpvQualityPresetFailed => 'Preset failed and was rolled back';
+
+  @override
   String get anime4kGPUTier => 'Nível da GPU para Anime4K';
 
   @override
@@ -8078,7 +8108,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get shareExtensionBody =>
-      'Permite que a folha de compartilhamento do iOS envie links e texto ao Hutatsu para buscar ou salvar. Perfis infantis não recebem nada; o modo anônimo pode buscar, mas nunca salvar.';
+      'Permite que a folha de compartilhamento envie links e texto ao Hutatsu para buscar ou salvar. Perfis infantis não recebem nada; o modo anônimo pode buscar, mas nunca salvar.';
 
   @override
   String get savedLinksTitle => 'Links salvos';

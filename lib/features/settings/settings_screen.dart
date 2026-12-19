@@ -29,6 +29,7 @@ import '../../core/di/injector.dart';
 import '../../core/platform/apple_tv.dart';
 import '../../core/playback/external_player.dart';
 import '../../core/playback/playback_prefs.dart';
+import '../../core/playback/mpv_quality_preset.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/remote_config/remote_config_service.dart';
 import '../../core/logging/crash_reports.dart';

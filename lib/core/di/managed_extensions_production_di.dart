@@ -15,6 +15,22 @@
 /// ditunda, ketukan Retry/Lanjutkan splash tetap,
 /// dan tidak ada timeout auto-Continue baru.
 ///
+/// Langkah purge tambahan wilayah lain
+/// (store/consent, cache umum) diserahkan lewat
+/// [additionalPurgeSteps] dan terdaftar ke satu
+/// koordinator transisi yang sama sebelum listener
+/// profil dipasang; duplikat nama ditolak pertama
+/// menang dan terlihat di
+/// `coordinator.rejectedStepNames`/
+/// `registeredStepNames`. Bila koordinator produksi
+/// sudah hidup dari registrasi sebelumnya, langkah
+/// tambahan didaftarkan ke koordinator itu
+/// (registrasi terlambat menutup gerbang sinkron +
+/// purge ulang), bukan koordinator kedua. Tanpa
+/// koordinator hidup langkah tidak diadopsi diam-
+/// diam: periksa `registeredStepNames` sesudah
+/// registrasi.
+///
 /// Idempoten dan tidak menimpa diam-diam: holder
 /// produksi/seam fetch yang sudah terdaftar lebih
 /// dulu (adapter merge lain) tetap yang hidup;
@@ -68,6 +84,8 @@ registerManagedExtensionsProductionFetcher({
   ManagedExtensionsBootSchedule? schedule,
   Duration initialDelay = const Duration(seconds: 2),
   GetIt? locator,
+  List<ManagedExtensionsPurgeStep>
+  additionalPurgeSteps = const [],
 }) {
   // Gerbang bawaan dilipat gerbang purge jalur
   // profil: selama purge transisi pending/gagal,
@@ -102,7 +120,18 @@ registerManagedExtensionsProductionFetcher({
       pins: pins,
       source: result.adapterResult?.source,
       bootFetcher: result.adapterResult?.fetcher,
+      additionalPurgeSteps: additionalPurgeSteps,
     );
+  } else {
+    // Satu pemilik transisi yang sudah hidup
+    // menerima langkah tambahan; registrasi
+    // terlambat fail-closed (gerbang tutup +
+    // purge ulang) di dalam registerStep.
+    for (final step in additionalPurgeSteps) {
+      registerManagedExtensionsProductionPurgeStep(
+        step,
+      );
+    }
   }
   return result;
 }
@@ -125,6 +154,8 @@ void _installProfilePurge({
   required List<ManagedExtensionsIndexPin> pins,
   required ManagedExtensionsFetchCatalogSource? source,
   required ManagedExtensionsBootFetcher? bootFetcher,
+  required List<ManagedExtensionsPurgeStep>
+  additionalPurgeSteps,
 }) {
   final seam = ManagedExtensionsTransportCacheSeam(
     gateReader: gateReader,
@@ -140,10 +171,14 @@ void _installProfilePurge({
         steps: [
           ManagedExtensionsPurgeStep(
             name: 'fetcher-index',
+            priority: ManagedExtensionsPurgePriorities
+                .fetcherIndex,
             run: (oldScope, next) => fetcher.purge(),
           ),
           ManagedExtensionsPurgeStep(
             name: 'package-cache',
+            priority: ManagedExtensionsPurgePriorities
+                .packageCache,
             run: (oldScope, next) {
               if (oldScope != null) {
                 return seam.purgeProfileScope(oldScope);
@@ -159,8 +194,14 @@ void _installProfilePurge({
               return seam.purgeAllExcept(keep);
             },
           ),
+          // Langkah tambahan terdaftar sebelum
+          // listener dipasang: tepat waktu, ikut
+          // transisi pertama, urutan prioritas/nama.
+          ...additionalPurgeSteps,
           ManagedExtensionsPurgeStep(
             name: 'boot-timer',
+            priority: ManagedExtensionsPurgePriorities
+                .bootTimer,
             run: (oldScope, next) async {
               bootFetcher?.onProfilePurge();
             },

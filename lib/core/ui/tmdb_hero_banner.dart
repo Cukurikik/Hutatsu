@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../cache/image_decode_budget.dart';
 import '../di/injector.dart';
 import '../metadata/title_logo_service.dart';
 import '../models/media_item.dart';
@@ -38,8 +39,19 @@ void loadTmdbBanners(
         // they're given, so a still-downloading image would crossfade to a
         // blank frame instead of the backdrop.
         try {
+          final mq = MediaQuery.of(context);
           await precacheImage(
-            nativeCoverProvider(WebUrl(url), item.coverHeaders),
+            // Bound the warm-up decode to banner size (B10): a 4K
+            // backdrop must not decode whole just to crossfade in.
+            ResizeImage.resizeIfNeeded(
+              decodeWidthFor(
+                logicalWidth: mq.size.width,
+                devicePixelRatio: mq.devicePixelRatio,
+                surface: ImageSurface.banner,
+              ),
+              null,
+              nativeCoverProvider(WebUrl(url), item.coverHeaders),
+            ),
             context,
           );
         } catch (_) {}

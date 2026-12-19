@@ -1369,6 +1369,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String get anime4kEnhancement => 'Anime4K 增强';
 
   @override
+  String get mpvQualityPreset => 'mpv quality preset';
+
+  @override
+  String get mpvQualityPresetDefault => 'Default (manual settings)';
+
+  @override
+  String get mpvQualityPresetHemat => 'Saver - no enhancement, small buffer';
+
+  @override
+  String get mpvQualityPresetAnime => 'Anime - balanced enhancement';
+
+  @override
+  String get mpvQualityPresetMaks =>
+      'Max - strongest enhancement, large buffer';
+
+  @override
+  String get mpvQualityPresetBlocked =>
+      'Preset cannot be changed right now (Kids profile, incognito, or profile not ready)';
+
+  @override
+  String get mpvQualityPresetNeedsShaders =>
+      'Download the Anime4K shaders first (tap Anime4K Enhancement above)';
+
+  @override
+  String get mpvQualityPresetRollback => 'Roll back to previous preset';
+
+  @override
+  String get mpvQualityPresetFailed => 'Preset failed and was rolled back';
+
+  @override
   String get anime4kGPUTier => 'Anime4K GPU 档位';
 
   @override
@@ -7796,7 +7826,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get shareExtensionBody =>
-      '允许 iOS 分享表单将链接和文本发送到 Hutatsu 进行搜索或保存。儿童资料不会接收任何内容；无痕模式只能搜索，永不保存。';
+      '允许 分享表单将链接和文本发送到 Hutatsu 进行搜索或保存。儿童资料不会接收任何内容；无痕模式只能搜索，永不保存。';
 
   @override
   String get savedLinksTitle => '已保存的链接';
@@ -10858,6 +10888,36 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get anime4kEnhancement => 'Anime4K 增強';
+
+  @override
+  String get mpvQualityPreset => 'mpv quality preset';
+
+  @override
+  String get mpvQualityPresetDefault => 'Default (manual settings)';
+
+  @override
+  String get mpvQualityPresetHemat => 'Saver - no enhancement, small buffer';
+
+  @override
+  String get mpvQualityPresetAnime => 'Anime - balanced enhancement';
+
+  @override
+  String get mpvQualityPresetMaks =>
+      'Max - strongest enhancement, large buffer';
+
+  @override
+  String get mpvQualityPresetBlocked =>
+      'Preset cannot be changed right now (Kids profile, incognito, or profile not ready)';
+
+  @override
+  String get mpvQualityPresetNeedsShaders =>
+      'Download the Anime4K shaders first (tap Anime4K Enhancement above)';
+
+  @override
+  String get mpvQualityPresetRollback => 'Roll back to previous preset';
+
+  @override
+  String get mpvQualityPresetFailed => 'Preset failed and was rolled back';
 
   @override
   String get anime4kGPUTier => 'Anime4K GPU 等級';
@@ -16273,7 +16333,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get shareExtensionBody =>
-      '允許 iOS 分享表單將連結和文字傳送到 Hutatsu 進行搜尋或儲存。兒童設定檔不會接收任何內容；無痕模式只能搜尋，永不儲存。';
+      '允許 分享表單將連結和文字傳送到 Hutatsu 進行搜尋或儲存。兒童設定檔不會接收任何內容；無痕模式只能搜尋，永不儲存。';
 
   @override
   String get savedLinksTitle => '已儲存的連結';

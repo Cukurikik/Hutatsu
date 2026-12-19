@@ -2,10 +2,100 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
-import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../time/clock.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
+
+
+/// Hard caps for anything that arrives from outside the app: the public
+/// announcements feed, a push, a backup file, or the cloud copy. The feed is
+/// fetched on every launch, so an unbounded (or compromised) feed must not
+/// be able to bloat the Hive box, hang launch parsing, or smuggle oversized
+/// text/URLs/headers into the notifications list. Oversized identity fields
+/// (id) reject the entry; display fields are truncated, never trusted raw.
+class AnnouncementCaps {
+  const AnnouncementCaps._();
+
+  /// Whole feed body, checked before JSON decoding.
+  static const int maxFeedBytes = 256 * 1024;
+
+  /// Entries considered from one feed fetch.
+  static const int maxFeedItems = 50;
+
+  static const int maxIdLength = 128;
+  static const int maxTitleLength = 200;
+  static const int maxBodyLength = 4000;
+  static const int maxActionLabelLength = 80;
+  static const int maxDateLength = 32;
+  static const int maxUrlLength = 2048;
+  static const int maxHeaders = 8;
+  static const int maxHeaderNameLength = 64;
+  static const int maxHeaderValueLength = 512;
+
+  /// Types the public feed may claim. `episode` is minted locally only.
+  static const Set<String> feedTypes = {'info', 'warning', 'update'};
+
+  /// Types a stored/backup row may carry (adds the local episode alert).
+  static const Set<String> storedTypes = {...feedTypes, 'episode'};
+}
+
+String _capText(String value, int max) {
+  if (value.length <= max) return value;
+  // Rune-safe: never split a surrogate pair at the cap boundary.
+  return String.fromCharCodes(value.runes.take(max));
+}
+
+/// Only real web links ever open or load from an announcement. Anything
+/// else (file:, data:, javascript:, intent:, oversized) is dropped.
+String? _webUrlOrNull(String? raw) {
+  final u = raw?.trim();
+  if (u == null || u.isEmpty || u.length > AnnouncementCaps.maxUrlLength) {
+    return null;
+  }
+  final lower = u.toLowerCase();
+  if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
+    return null;
+  }
+  // No whitespace/control characters inside a URL we hand to a browser or
+  // image loader.
+  if (u.contains(RegExp(r'[\s\x00-\x1f\x7f]'))) return null;
+  final uri = Uri.tryParse(u);
+  // No embedded credentials, no hostless web URL.
+  if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty) return null;
+  return u;
+}
+
+/// Cover headers from a backup/cloud row: keep the small, boring set an
+/// image fetch may need (Referer, User-Agent, ...). Credential headers are
+/// never replayed to an image host from restored data.
+Map<String, String>? _cleanHeaders(Object? raw) {
+  if (raw is! Map) return null;
+  const banned = {'authorization', 'cookie', 'proxy-authorization'};
+  final out = <String, String>{};
+  for (final e in raw.entries) {
+    if (out.length >= AnnouncementCaps.maxHeaders) break;
+    final name = '${e.key}'.trim();
+    final value = '${e.value}'.trim();
+    if (name.isEmpty ||
+        name.length > AnnouncementCaps.maxHeaderNameLength ||
+        value.isEmpty ||
+        value.length > AnnouncementCaps.maxHeaderValueLength ||
+        banned.contains(name.toLowerCase()) ||
+        name.contains(RegExp(r'[^A-Za-z0-9-]')) ||
+        value.contains(RegExp(r'[\r\n\x00-\x1f\x7f]'))) {
+      continue;
+    }
+    out[name] = value;
+  }
+  return out.isEmpty ? null : out;
+}
+
+String _cleanType(Object? raw, Set<String> allowed) {
+  final t = raw is String ? raw.trim().toLowerCase() : '';
+  return allowed.contains(t) ? t : 'info';
+}
+
+String? _stringOrNull(Object? raw) => raw is String ? raw.trim() : null;
 
 /// A developer announcement fetched from the app's public announcements.json.
 ///
@@ -64,34 +154,46 @@ class Announcement {
   /// required id/title, or when the action is malformed (so bad data is skipped
   /// rather than crashing the fetch).
   static Announcement? fromJson(Map<dynamic, dynamic> m) {
+    // Never throws: one malformed entry must not lose the whole feed.
     final id = (m['id'] ?? '').toString().trim();
     final title = (m['title'] ?? '').toString().trim();
-    if (id.isEmpty || title.isEmpty) return null;
+    if (id.isEmpty ||
+        id.length > AnnouncementCaps.maxIdLength ||
+        title.isEmpty) {
+      return null;
+    }
 
     String? label;
     WebUrl? url;
     final action = m['action'];
     if (action is Map) {
       final l = (action['label'] ?? '').toString().trim();
-      final u = (action['url'] ?? '').toString().trim();
+      final u = _webUrlOrNull((action['url'] ?? '').toString());
       // Only honour real web links; anything else is dropped (no code exec).
-      if (l.isNotEmpty &&
-          (u.startsWith('http://') || u.startsWith('https://'))) {
-        label = l;
+      if (l.isNotEmpty && u != null) {
+        label = _capText(l, AnnouncementCaps.maxActionLabelLength);
         url = WebUrl(u);
       }
     }
 
-    final img = (m['imageUrl'] ?? m['image'] ?? '').toString().trim();
+    final img = _webUrlOrNull(
+      (m['imageUrl'] ?? m['image'] ?? '').toString(),
+    );
+    final date = _stringOrNull(m['date']);
     return Announcement(
       id: EntityId(id),
-      title: title,
-      body: (m['body'] ?? '').toString().trim(),
-      type: (m['type'] ?? 'info').toString().trim().toLowerCase(),
+      title: _capText(title, AnnouncementCaps.maxTitleLength),
+      body: _capText(
+        (m['body'] ?? '').toString().trim(),
+        AnnouncementCaps.maxBodyLength,
+      ),
+      type: _cleanType(m['type'], AnnouncementCaps.feedTypes),
       actionLabel: label,
       actionUrl: url,
-      date: (m['date'] as String?)?.trim(),
-      imageUrl: ImageUrl.fromNullable(img.nullIfEmpty),
+      date: date == null || date.isEmpty
+          ? null
+          : _capText(date, AnnouncementCaps.maxDateLength),
+      imageUrl: ImageUrl.fromNullable(img),
     );
   }
 
@@ -110,22 +212,38 @@ class Announcement {
     if (imageHeaders != null) 'imageHeaders': imageHeaders,
   };
 
-  static Announcement fromMap(Map m) => Announcement(
-    id: EntityId((m['id'] ?? '').toString()),
-    title: (m['title'] ?? '').toString(),
-    body: (m['body'] ?? '').toString(),
-    type: (m['type'] ?? 'info').toString(),
-    actionLabel: m['actionLabel'] as String?,
-    actionUrl: WebUrl.fromNullable(m['actionUrl'] as String?),
-    date: m['date'] as String?,
-    imageUrl: ImageUrl.fromNullable(m['imageUrl'] as String?),
-    sourceId: SourceId.fromNullable(m['sourceId'] as String?),
-    showUrl: ShowUrl.fromNullable(m['showUrl'] as String?),
-    mode: m['mode'] as String?,
-    imageHeaders: m['imageHeaders'] is Map
-        ? (m['imageHeaders'] as Map).map((k, v) => MapEntry('$k', '$v'))
-        : null,
-  );
+  static Announcement fromMap(Map m) {
+    // Type-safe and capped: a hand-edited box/backup row must not throw
+    // here and take the whole notifications list down with it.
+    final date = _stringOrNull(m['date']);
+    final label = _stringOrNull(m['actionLabel']);
+    return Announcement(
+      // Stored id is identity: never truncate it on read (the box key is
+      // already hashed for long ids); caps apply at entry points instead.
+      id: EntityId((m['id'] ?? '').toString()),
+      title: _capText(
+        (m['title'] ?? '').toString(),
+        AnnouncementCaps.maxTitleLength,
+      ),
+      body: _capText(
+        (m['body'] ?? '').toString(),
+        AnnouncementCaps.maxBodyLength,
+      ),
+      type: _cleanType(m['type'], AnnouncementCaps.storedTypes),
+      actionLabel: label == null || label.isEmpty
+          ? null
+          : _capText(label, AnnouncementCaps.maxActionLabelLength),
+      actionUrl: WebUrl.fromNullable(_webUrlOrNull(_stringOrNull(m['actionUrl']))),
+      date: date == null || date.isEmpty
+          ? null
+          : _capText(date, AnnouncementCaps.maxDateLength),
+      imageUrl: ImageUrl.fromNullable(_webUrlOrNull(_stringOrNull(m['imageUrl']))),
+      sourceId: SourceId.fromNullable(_stringOrNull(m['sourceId'])),
+      showUrl: ShowUrl.fromNullable(_stringOrNull(m['showUrl'])),
+      mode: _stringOrNull(m['mode']),
+      imageHeaders: _cleanHeaders(m['imageHeaders']),
+    );
+  }
 }
 
 /// Local, device-only store of received announcements (Hive). Keeps the history
@@ -170,8 +288,28 @@ class AnnouncementStore {
   /// [receivedAt] is a monotonic stamp used only for ordering the history list.
   Future<void> saveNew(Announcement a, int receivedAt) async {
     if (has(a.id)) return;
+    // Direct callers (push, episode alerts) get the same display caps as
+    // the feed; identity fields are untouched.
+    final capped = Announcement(
+      id: a.id,
+      title: _capText(a.title, AnnouncementCaps.maxTitleLength),
+      body: _capText(a.body, AnnouncementCaps.maxBodyLength),
+      type: _cleanType(a.type, AnnouncementCaps.storedTypes),
+      actionLabel: a.actionLabel == null
+          ? null
+          : _capText(a.actionLabel!, AnnouncementCaps.maxActionLabelLength),
+      actionUrl: WebUrl.fromNullable(_webUrlOrNull(a.actionUrl)),
+      date: a.date == null
+          ? null
+          : _capText(a.date!, AnnouncementCaps.maxDateLength),
+      imageUrl: ImageUrl.fromNullable(_webUrlOrNull(a.imageUrl)),
+      sourceId: a.sourceId,
+      showUrl: a.showUrl,
+      mode: a.mode,
+      imageHeaders: _cleanHeaders(a.imageHeaders),
+    );
     await _box.put(_key(a.id), {
-      ...a.toMap(),
+      ...capped.toMap(),
       'seen': false,
       'receivedAt': receivedAt,
     });
@@ -279,28 +417,36 @@ class AnnouncementStore {
       return v is String && v.isNotEmpty ? v : null;
     }
 
-    // Only real web links ever open from a notification.
-    String? web(String? u) =>
-        u != null && (u.startsWith('http://') || u.startsWith('https://'))
-        ? u
-        : null;
-
-    final headers = raw['imageHeaders'];
+    final headers = _cleanHeaders(raw['imageHeaders']);
+    final rawId = (raw['id'] ?? '').toString().trim();
+    final label = str('actionLabel');
+    final date = str('date');
     return {
-      'id': (raw['id'] ?? '').toString(),
-      'title': (raw['title'] ?? '').toString(),
-      'body': (raw['body'] ?? '').toString(),
-      'type': (raw['type'] ?? 'info').toString(),
-      'actionLabel': str('actionLabel'),
-      'actionUrl': web(str('actionUrl')),
-      'date': str('date'),
-      'imageUrl': str('imageUrl'),
+      // Oversized identity is rejected by restoreRow via the empty id,
+      // never silently truncated into a different announcement.
+      'id': rawId.length > AnnouncementCaps.maxIdLength ? '' : rawId,
+      'title': _capText(
+        (raw['title'] ?? '').toString().trim(),
+        AnnouncementCaps.maxTitleLength,
+      ),
+      'body': _capText(
+        (raw['body'] ?? '').toString(),
+        AnnouncementCaps.maxBodyLength,
+      ),
+      'type': _cleanType(raw['type'], AnnouncementCaps.storedTypes),
+      'actionLabel': label == null
+          ? null
+          : _capText(label, AnnouncementCaps.maxActionLabelLength),
+      'actionUrl': _webUrlOrNull(str('actionUrl')),
+      'date': date == null
+          ? null
+          : _capText(date, AnnouncementCaps.maxDateLength),
+      'imageUrl': _webUrlOrNull(str('imageUrl')),
       if (str('sourceId') != null) 'sourceId': str('sourceId'),
       if (str('showUrl') != null) 'showUrl': str('showUrl'),
       if (ContentMode.values.any((m) => m.name == raw['mode']))
         'mode': raw['mode'],
-      if (headers is Map)
-        'imageHeaders': headers.map((k, v) => MapEntry('$k', '$v')),
+      'imageHeaders': ?headers,
       'seen': raw['seen'] == true,
       'receivedAt': raw['receivedAt'] is num
           ? (raw['receivedAt'] as num).toInt()

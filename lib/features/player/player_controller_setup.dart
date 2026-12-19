@@ -12,6 +12,9 @@ import '../../core/models/episode.dart';
 import '../../core/models/video_source.dart';
 import '../../core/playback/hls.dart';
 import '../../core/playback/playback_prefs.dart';
+import '../../core/playback/mpv_quality_preset.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/playback/source_selection.dart';
 import '../../core/playback/title_prefs.dart';
 import '../../core/repository/catalogue_repository.dart';
@@ -393,6 +396,9 @@ extension PlayerCubitSetup on PlayerCubit {
         await applyShader(p);
         // Named colour profile (brightness/contrast/…). 'natural' → neutral.
         await applyColorProfile(p);
+        // Per-profile mpv quality preset (Hemat/Anime/Maks), if one is
+        // stored for this profile. No preset = legacy, untouched above.
+        await applyStoredMpvQualityPreset(p);
       } catch (_) {}
       // Make the bundled subtitle fonts available to mpv/libass (which can't
       // read Flutter's asset bundle). Fire-and-forget so it never delays the
@@ -501,6 +507,168 @@ extension PlayerCubitSetup on PlayerCubit {
   }
   /// Reset all colour values to neutral (0).
   Future<void> resetColor() => applyColorPreset(ColorProfiles.byId(EntityId('natural')));
+  // ── mpv quality preset (Hemat / Anime / Maks, per profile) ──────────────
+  /// Owner+profile identity the preset is stored under, or null when the
+  /// viewer identity is not loaded for the current account (fail-closed:
+  /// no preset is read or written under a guessed identity).
+  String? get mpvPresetIdentity {
+    if (!sl.isRegistered<ViewerProfileStore>()) return null;
+    final store = sl<ViewerProfileStore>();
+    if (!store.isLoadedForCurrentUser) return null;
+    return '${store.ownerKey}:${store.dataProfileId}';
+  }
+
+  bool get _mpvPresetIsKids =>
+      sl.isRegistered<ViewerProfileStore>() &&
+      sl<ViewerProfileStore>().activeProfile.isKids;
+
+  /// The preset stored for the current profile, downgraded fail-closed
+  /// (Kids never runs Anime/Maks; unknown identity is legacy).
+  MpvQualityPreset? get currentMpvQualityPreset {
+    final identity = mpvPresetIdentity;
+    if (identity == null) return null;
+    return effectiveMpvPreset(
+      stored: mpvQualityPresetFromId(
+        sl<PlaybackPrefs>().mpvQualityPresetIdFor(identity),
+      ),
+      identityLoaded: true,
+      isKids: _mpvPresetIsKids,
+    );
+  }
+
+  MpvQualityBundle _legacyBundle(PlaybackPrefs prefs) =>
+      legacyMpvQualityBundle(
+        shaderStyle: prefs.videoShaderStyle,
+        shaderTier: prefs.videoShaderTier,
+        bufferSize: prefs.videoBufferSize,
+        bufferLength: prefs.videoBufferLength,
+      );
+
+  /// Applies the stored preset bundle over the legacy configure above:
+  /// shader chain, render properties and buffer sizes for this profile
+  /// only. The app-wide shader/buffer prefs are never rewritten, so other
+  /// profiles keep their own behaviour. Best-effort like the rest of
+  /// [configureMpv]; a failure leaves the legacy values already set.
+  Future<void> applyStoredMpvQualityPreset(NativePlayer p) async {
+    final preset = currentMpvQualityPreset;
+    if (preset == null) return;
+    final bundle = mpvQualityBundleFor(preset);
+    await p.setProperty(
+      'glsl-shaders',
+      await ShaderPresets.mpvValue(bundle.shaderTier, bundle.shaderStyle),
+    );
+    for (final entry in bundle.renderProperties.entries) {
+      await p.setProperty(entry.key, entry.value);
+    }
+    final secs = PlaybackPrefs.bufferSecsFor(bundle.bufferLength);
+    await p.setProperty('cache-secs', '$secs');
+    await p.setProperty('demuxer-readahead-secs', '$secs');
+    await p.setProperty(
+      'demuxer-max-bytes',
+      PlaybackPrefs.bufferMaxBytesFor(bundle.bufferSize),
+    );
+    await p.setProperty(
+      'demuxer-max-back-bytes',
+      PlaybackPrefs.bufferMaxBackBytesFor(bundle.bufferSize),
+    );
+  }
+
+  /// Live-apply [preset] (null clears back to legacy) as a transaction:
+  /// gate (identity/incognito/Kids, fail-closed) → render properties →
+  /// persist per profile → shader chain. Any failure rolls back to the
+  /// exact previous snapshot. Returns the result for UI feedback.
+  Future<MpvPresetApplyResult> setMpvQualityPreset(
+    MpvQualityPreset? preset,
+  ) async {
+    final prefs = sl<PlaybackPrefs>();
+    final identity = mpvPresetIdentity;
+    final gate = evaluateMpvPresetGate(
+      preset: preset,
+      identityLoaded: identity != null,
+      isKids: _mpvPresetIsKids,
+      incognito: IncognitoMode.on,
+    );
+    final previousPreset = identity == null
+        ? null
+        : mpvQualityPresetFromId(prefs.mpvQualityPresetIdFor(identity));
+    final previous = previousPreset == null
+        ? _legacyBundle(prefs)
+        : mpvQualityBundleFor(previousPreset);
+    final target = preset == null
+        ? _legacyBundle(prefs)
+        : mpvQualityBundleFor(preset);
+    final platform = player.platform;
+    final result = await applyMpvQualityPreset(
+      preset: preset,
+      target: target,
+      previousPreset: previousPreset,
+      previous: previous,
+      gate: gate,
+      setProperty: (key, value) async {
+        if (platform is NativePlayer) await platform.setProperty(key, value);
+      },
+      persist: ({required preset, required previous, required previousPreset}) =>
+          prefs.storeMpvQualityPreset(
+            identity: identity ?? '',
+            presetId: preset?.id,
+            previousSnapshot: {
+              ...previous.toMap(),
+              'presetId': previousPreset?.id ?? '',
+            },
+          ),
+      refreshShaderChain: (bundle) async {
+        if (platform is! NativePlayer) return;
+        await platform.setProperty(
+          'glsl-shaders',
+          await ShaderPresets.mpvValue(bundle.shaderTier, bundle.shaderStyle),
+        );
+        final secs = PlaybackPrefs.bufferSecsFor(bundle.bufferLength);
+        await platform.setProperty('cache-secs', '$secs');
+        await platform.setProperty('demuxer-readahead-secs', '$secs');
+        await platform.setProperty(
+          'demuxer-max-bytes',
+          PlaybackPrefs.bufferMaxBytesFor(bundle.bufferSize),
+        );
+        await platform.setProperty(
+          'demuxer-max-back-bytes',
+          PlaybackPrefs.bufferMaxBackBytesFor(bundle.bufferSize),
+        );
+      },
+    );
+    if (result.applied) {
+      pcToast(
+        preset == null
+            ? 'mpv quality: default'
+            : 'mpv quality: ${preset.id}',
+      );
+    } else if (result.rolledBack) {
+      pcToast('Preset failed, rolled back');
+    }
+    return result;
+  }
+
+  /// Roll back to the snapshot stored before the last preset change.
+  /// The snapshot carries its preset id explicitly; a legacy snapshot
+  /// clears the preset. Rolling back swaps current/previous, so a second
+  /// rollback returns to where you were.
+  Future<MpvPresetApplyResult> rollbackMpvQualityPreset() async {
+    final prefs = sl<PlaybackPrefs>();
+    final identity = mpvPresetIdentity;
+    final snapshot = identity == null
+        ? null
+        : MpvQualityBundle.fromMap(
+            prefs.mpvQualityPresetPreviousFor(identity),
+          );
+    if (snapshot == null) {
+      // Nothing stored to roll back to: clearing to legacy is the honest
+      // fallback, still through the same gate + transaction.
+      return setMpvQualityPreset(null);
+    }
+    final storedPrevious = prefs.mpvQualityPresetPreviousFor(identity!);
+    final match = mpvQualityPresetFromId(storedPrevious?['presetId']);
+    return setMpvQualityPreset(match);
+  }
+
   /// Copy the app's bundled .ttf subtitle fonts to a real on-disk folder and
   /// point mpv/libass at it via `sub-fonts-dir`, so `sub-font` (the Subtitle
   /// style picker) can actually resolve them. Best-effort, never throws.

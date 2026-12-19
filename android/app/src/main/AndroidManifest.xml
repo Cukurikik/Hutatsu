@@ -226,6 +226,17 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="discord-${discordApplicationId}"/>
             </intent-filter>
+            <!-- Share-target (Audit Skills B1): other apps may share
+                 plain text / a URL into Hutatsu. text/plain SEND only:
+                 no http/https VIEW claim (that would put Hutatsu in
+                 every web-link chooser), no SEND_MULTIPLE, no stream
+                 extra is ever read. Native parks capped text and Dart
+                 gates (Kids/incognito/identity) + confirms first. -->
+            <intent-filter android:label="@string/app_name">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
             <!-- "Open with" for local video files, so a file manager / Downloads
                  offers Hutatsu the way it offers any other player.
 

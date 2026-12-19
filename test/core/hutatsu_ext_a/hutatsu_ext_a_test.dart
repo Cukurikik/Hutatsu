@@ -268,6 +268,22 @@ void main() {
       );
     });
 
+    test('kontrol orang tua memblokir ekstensi profil dewasa (B18)', () {
+      expect(
+        hutatsuExtAGate(
+          const HutatsuExtAGateContext(
+            identityLoaded: true,
+            isKids: false,
+            isIncognito: false,
+            adultToggle18: true,
+            parentalBlockExtensions: true,
+          ),
+          request(),
+        ),
+        HutatsuExtAGateDecision.parentalBlocked,
+      );
+    });
+
     test('sumber belum terbukti ditahan aktivasi', () {
       for (final id in ['animesub', 'animeplay']) {
         expect(

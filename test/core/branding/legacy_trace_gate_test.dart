@@ -702,10 +702,14 @@ void main() {
       expect(parseCommunity(const []), isEmpty);
     });
 
-    test('suggested Hutatsu providers label is Hutatsu', () {
-      final entry = kSuggestedRepos.firstWhere(
-          (r) => r.format == SuggestedRepoFormat.hutatsu);
-      expect(entry.name, 'Hutatsu JS providers');
+    test('no suggested repo points at the previous project', () {
+      // The official Hutatsu JS provider index does not exist yet;
+      // until it does, no hutatsu-format suggestion is offered rather
+      // than pointing at the previous project's provider repo.
+      expect(
+        kSuggestedRepos.where((r) => r.format == SuggestedRepoFormat.hutatsu),
+        isEmpty,
+      );
     });
 
     test('discord rich presence is not configured under the old app', () {

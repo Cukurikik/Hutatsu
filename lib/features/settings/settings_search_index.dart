@@ -203,6 +203,16 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.playback),
+    (l) => l.mpvQualityPreset,
+    keywords: 'mpv quality preset hemat anime maks saver deband buffer',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
+    (l) => l.mpvQualityPresetRollback,
+    keywords: 'mpv quality preset rollback previous undo',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
     (l) => l.defaultPlayer,
     keywords: 'external mpv android native vlc',
   ),

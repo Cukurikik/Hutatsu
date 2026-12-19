@@ -115,7 +115,7 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
                   ),
                   if (player.isLive)
                     Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsetsDirectional.only(end: 8),
                       child: Chip(
                         label: Text(context.l10n.live),
                         visualDensity: VisualDensity.compact,
@@ -125,6 +125,9 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
                     context,
                     Icons.skip_previous_rounded,
                     () => player.previous(),
+                    label: MaterialLocalizations.of(
+                      context,
+                    ).previousPageTooltip,
                   ),
                   _control(
                     context,
@@ -132,20 +135,29 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
                         ? Icons.pause_rounded
                         : Icons.play_arrow_rounded,
                     () => player.toggle(),
+                    label: player.isPlaying
+                        ? context.l10n.pause
+                        : context.l10n.play,
                   ),
                   _control(
                     context,
                     Icons.skip_next_rounded,
                     () => player.next(),
+                    label: MaterialLocalizations.of(context).nextPageTooltip,
                   ),
                   if (widget.onLyrics != null)
                     _control(
                       context,
                       Icons.lyrics_rounded,
                       widget.onLyrics!,
-                      tooltip: context.l10n.echoLyrics,
+                      label: context.l10n.echoLyrics,
                     ),
-                  _control(context, Icons.stop_rounded, () => player.stop()),
+                  _control(
+                    context,
+                    Icons.stop_rounded,
+                    () => player.stop(),
+                    label: context.l10n.stopAll,
+                  ),
                 ],
               ),
               if (!player.isLive && duration > Duration.zero)
@@ -222,29 +234,34 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
     );
   }
 
+  /// Every transport control is icon-only, so [label] is required:
+  /// it is the phone tooltip and the TV TalkBack name, never optional.
   Widget _control(
     BuildContext context,
     IconData icon,
     VoidCallback onTap, {
-    String? tooltip,
+    required String label,
   }) {
     if (_isTv) {
-      final control = TvFocusable(
-        onTap: onTap,
-        borderRadius: 24,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Icon(icon, color: AppColors.textPrimary),
+      return Tooltip(
+        message: label,
+        child: TvFocusable(
+          onTap: onTap,
+          borderRadius: 24,
+          semanticLabel: label,
+          child: Padding(
+            // 24dp icon + 12dp padding = the 48dp minimum target.
+            padding: const EdgeInsets.all(12),
+            child: Icon(icon, color: AppColors.textPrimary),
+          ),
         ),
       );
-      return tooltip == null
-          ? control
-          : Tooltip(message: tooltip, child: control);
     }
-    return IconButton(
-      icon: Icon(icon),
-      tooltip: tooltip,
-      onPressed: onTap,
+    return MergeSemantics(
+      child: Semantics(
+        label: label,
+        child: IconButton(icon: Icon(icon), tooltip: label, onPressed: onTap),
+      ),
     );
   }
 }

@@ -13,6 +13,8 @@ import '../../core/models/episode.dart';
 import '../../core/models/video_source.dart';
 import '../../core/playback/hls.dart';
 import '../../core/playback/playback_prefs.dart';
+import '../../core/playback/mpv_quality_preset.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/playback/skip_service.dart';
 import '../../core/torrent/torrent_service.dart';
 import '../../core/playback/resume_store.dart';
@@ -47,11 +49,23 @@ export 'player_controller_persist.dart' show PlayerCubitPersist;
 ///
 /// mpv can't switch `vo` on a live player, so this is read once per open — a
 /// change only takes effect the next time the player is opened.
-String? pcResolveVideoOutput() => resolveVideoOutput(
-  isTv: sl<AppMode>().isTv,
-  choice: sl<PlaybackPrefs>().videoOutput,
-  shaderStyle: sl<PlaybackPrefs>().videoShaderStyle,
-);
+String? pcResolveVideoOutput() {
+  final store = sl.isRegistered<ViewerProfileStore>()
+      ? sl<ViewerProfileStore>()
+      : null;
+  final identity = (store != null && store.isLoadedForCurrentUser)
+      ? '${store.ownerKey}:${store.dataProfileId}'
+      : null;
+  return resolveVideoOutput(
+    isTv: sl<AppMode>().isTv,
+    choice: sl<PlaybackPrefs>().videoOutput,
+    shaderStyle: effectiveMpvShaderStyle(
+      prefs: sl<PlaybackPrefs>(),
+      identity: identity,
+      isKids: store?.activeProfile.isKids ?? false,
+    ),
+  );
+}
 /// The decoder to hand media_kit at VideoController creation — Apple only.
 ///
 /// media_kit applies its OWN default when this is null, and on Apple that

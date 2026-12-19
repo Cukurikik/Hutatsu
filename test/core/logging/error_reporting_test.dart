@@ -294,7 +294,7 @@ void main() {
       // lines, no payload or token), so 394.
       // Detail funnel: +1 debug site (funnel log failure line,
       // context: 'analytics', no title/user data), so 397.
-      expect(debug, 398, reason: 'debugPrint sites migrated (wave9 A3 +1 [quality] inspector)');
+      expect(debug, 397, reason: 'debugPrint sites migrated (wave10 box7 -1 situs debug dihapus)');
       // Firebase F5: +1 info site (App Check monitor status line,
       // context: 'app-check', no token or user data), so 48.
       // Firebase F6: +1 info site (Performance monitor status line,
@@ -316,7 +316,7 @@ void main() {
       // message body or token), so logError 30 -> 31.
       expect(logError, 33, reason: 'log-only error sites');
       expect(reportError, 3, reason: 'zone-handler pairs');
-      expect(showError, 20, reason: 'error toast sites (ronde 73: +2 Siri/Spotlight generic toasts in open_link_service; ronde 75: +1 saved-link toast; continue-direct: +1 blocked/flipped-gate toast in open_link_service, +1 widget-resume gate toast in home_screen; Detail deep link: +1 adult-gate toast in open_link_service — all generic, naming no title)');
+      expect(showError, 22, reason: 'error toast sites (HEAD 20 + wave10 box7 B1 +2 Android share-target generic discard + saved-link toasts, no title/URL payload)');
     });
 
     test('showGlobalSnack keeps only success/info toasts', () {

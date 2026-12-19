@@ -32,6 +32,7 @@ enum HutatsuExtAGateDecision {
   identityNotLoaded,
   kidsProfile,
   incognito,
+  parentalBlocked,
   unknownEntry,
   indexEntryMismatch,
   sourceUnprovenHeld,
@@ -52,6 +53,7 @@ class HutatsuExtAGateContext {
     required this.isKids,
     required this.isIncognito,
     required this.adultToggle18,
+    this.parentalBlockExtensions = false,
   });
 
   final bool identityLoaded;
@@ -60,6 +62,10 @@ class HutatsuExtAGateContext {
 
   /// Toggle 18+ eksplisit pada profil dewasa.
   final bool adultToggle18;
+
+  /// Kontrol orang tua lokal (B18) memblokir ekstensi untuk
+  /// profil ini. Default false = orang tua belum opt-in.
+  final bool parentalBlockExtensions;
 }
 
 class HutatsuExtAGateRequest {
@@ -114,6 +120,9 @@ HutatsuExtAGateDecision hutatsuExtAGate(
   }
   if (context.isKids) return HutatsuExtAGateDecision.kidsProfile;
   if (context.isIncognito) return HutatsuExtAGateDecision.incognito;
+  if (context.parentalBlockExtensions) {
+    return HutatsuExtAGateDecision.parentalBlocked;
+  }
   final entry = request.indexEntry;
   final site = hutatsuExtAById(entry.id);
   if (site == null) return HutatsuExtAGateDecision.unknownEntry;
@@ -169,6 +178,8 @@ String hutatsuExtAGateMessage(HutatsuExtAGateDecision decision) {
       'Ekstensi ini tidak tersedia untuk profil Anak.',
     HutatsuExtAGateDecision.incognito =>
       'Ekstensi tidak bisa diaktifkan dalam mode samaran.',
+    HutatsuExtAGateDecision.parentalBlocked =>
+      'Ekstensi diblokir kontrol orang tua untuk profil ini.',
     HutatsuExtAGateDecision.unknownEntry =>
       'Ekstensi tidak dikenal di katalog resmi.',
     HutatsuExtAGateDecision.indexEntryMismatch =>

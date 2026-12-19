@@ -47,7 +47,7 @@ class AuthRoute {
         data['generation'] is! int ||
         (data['generation'] as int) < 1 ||
         (data['generation'] as int) > 0x1fffffffffffff ||
-        !['cloud', 'vps'].contains(data['authority']) ||
+        data['authority'] != 'cloud' ||
         data['anonKey'] is! String ||
         !_publicKey(data['anonKey'] as String)) {
       throw const FormatException('Invalid connection settings');

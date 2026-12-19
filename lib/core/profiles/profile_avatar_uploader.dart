@@ -9,12 +9,13 @@ import '../app_config.dart';
 import 'profile_avatar_reference.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-/// Uploads a profile photo through the intake Worker (`cloudflare/log-intake/`,
+/// Uploads a profile photo through the Hutatsu intake Worker (when deployed,
 /// `POST /v1/avatar-slot`), which stores the bytes in R2 and returns the
 /// public URL. Never throws: any failure reads as null and the editor keeps
 /// the icon, mirroring `LogReportService.send`.
 class ProfileAvatarUploader {
-  ProfileAvatarUploader(this._dio);
+  ProfileAvatarUploader(this._dio, {String endpoint = kLogIntakeUrl})
+      : _endpoint = endpoint;
 
   static const int maxAvatarBytes = 512 * 1024;
   static const int maxGifAvatarBytes = 1024 * 1024;
@@ -28,6 +29,7 @@ class ProfileAvatarUploader {
   static const int maxGifSourcePixels = 20 * 1024 * 1024;
 
   final Dio _dio;
+  final String _endpoint;
 
   static bool isAllowedGif(Uint8List bytes) {
     if (bytes.isEmpty || bytes.lengthInBytes > maxGifAvatarBytes) return false;
@@ -53,6 +55,9 @@ class ProfileAvatarUploader {
     required String token,
     required _AvatarUpload? Function(Uint8List) prepare,
   }) async {
+    // No Hutatsu avatar-slot Worker yet (kLogIntakeUrl empty):
+    // unavailable honestly, never post to the previous backend.
+    if (_endpoint.isEmpty) return null;
     try {
       final avatar = await compute<Uint8List, _AvatarUpload?>(
         prepare,
@@ -61,7 +66,7 @@ class ProfileAvatarUploader {
       );
       if (avatar == null) return null;
       final res = await _dio.post<dynamic>(
-        '$kLogIntakeUrl/v1/avatar-slot',
+        '$_endpoint/v1/avatar-slot',
         data: Stream<List<int>>.fromIterable([avatar.bytes]),
         options: Options(
           headers: {
@@ -81,9 +86,10 @@ class ProfileAvatarUploader {
 
   Future<bool> delete({required WebUrl url, required String token}) async {
     if (isKlipyAvatarReference(url) || isKlipyAvatarMediaUrl(url)) return true;
+    if (_endpoint.isEmpty) return false;
     try {
       await _dio.delete<void>(
-        '$kLogIntakeUrl/v1/avatar-slot',
+        '$_endpoint/v1/avatar-slot',
         data: {'url': url},
         options: Options(
           headers: {'Authorization': 'Bearer $token'},

@@ -1411,6 +1411,36 @@ class AppLocalizationsFr extends AppLocalizations {
   String get anime4kEnhancement => 'Amélioration Anime4K';
 
   @override
+  String get mpvQualityPreset => 'mpv quality preset';
+
+  @override
+  String get mpvQualityPresetDefault => 'Default (manual settings)';
+
+  @override
+  String get mpvQualityPresetHemat => 'Saver - no enhancement, small buffer';
+
+  @override
+  String get mpvQualityPresetAnime => 'Anime - balanced enhancement';
+
+  @override
+  String get mpvQualityPresetMaks =>
+      'Max - strongest enhancement, large buffer';
+
+  @override
+  String get mpvQualityPresetBlocked =>
+      'Preset cannot be changed right now (Kids profile, incognito, or profile not ready)';
+
+  @override
+  String get mpvQualityPresetNeedsShaders =>
+      'Download the Anime4K shaders first (tap Anime4K Enhancement above)';
+
+  @override
+  String get mpvQualityPresetRollback => 'Roll back to previous preset';
+
+  @override
+  String get mpvQualityPresetFailed => 'Preset failed and was rolled back';
+
+  @override
   String get anime4kGPUTier => 'Palier GPU Anime4K';
 
   @override
@@ -8074,7 +8104,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get shareExtensionBody =>
-      'Autorise la feuille de partage iOS à envoyer des liens et du texte à Hutatsu pour rechercher ou enregistrer. Les profils enfants ne reçoivent rien ; l\'incognito peut rechercher mais jamais enregistrer.';
+      'Autorise la feuille de partage à envoyer des liens et du texte à Hutatsu pour rechercher ou enregistrer. Les profils enfants ne reçoivent rien ; l\'incognito peut rechercher mais jamais enregistrer.';
 
   @override
   String get savedLinksTitle => 'Liens enregistrés';

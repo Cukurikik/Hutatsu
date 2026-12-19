@@ -15,11 +15,11 @@ import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/features/sources/hutatsu_sources_screen.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-// Ronde 45 reversed the old no-recommendations stance on owner order: the
-// Hutatsu (JS-provider) "Add repo" dialog offers a curated one-tap
-// suggestion above the manual URL field. Nothing is fetched or added by
-// opening the dialog; tapping the tile goes through the same
-// SourcesBloc.addRepo path as a pasted URL. PHONE view only (isTv: false).
+// The Hutatsu (JS-provider) "Add repo" dialog offers no one-tap
+// suggestion until the official Hutatsu provider index exists; it must
+// never point at the previous project's provider repo. Nothing is
+// fetched or added by opening the dialog; the manual URL fields stay.
+// PHONE view only (isTv: false).
 
 /// No-op runtime loader — no source is actually installed in these tests.
 class _FakeManager implements ProviderRuntimeLoader {
@@ -141,16 +141,16 @@ void main() {
   }
 
   testWidgets(
-    'add-repo dialog renders the suggestion; tap adds via addRepo path',
+    'add-repo dialog renders manual fields and no legacy suggestion',
     (tester) async {
       await openAddRepoDialog(tester);
 
       expect(find.text('Add repo'), findsOneWidget);
-      expect(find.text('SUGGESTED REPOSITORIES'), findsOneWidget);
-      expect(find.text('Hutatsu JS providers'), findsOneWidget);
+      // No Hutatsu provider index exists yet, so no suggestion section
+      // and no tile pointing at the previous project's repo.
+      expect(find.text('SUGGESTED REPOSITORIES'), findsNothing);
+      expect(find.text('Hutatsu JS providers'), findsNothing);
       // The dialog's own two fields (name + manifest URL) still render.
-      // Scoped to the AlertDialog itself since the screen underneath has
-      // its own search TextField in the tree too.
       expect(
         find.descendant(
           of: find.byType(AlertDialog),
@@ -161,30 +161,6 @@ void main() {
       // Opening the dialog fetched and added nothing.
       expect(adapter.requests, isEmpty);
       expect(GetIt.instance<ProviderReposRegistry>().getAll(), isEmpty);
-
-      // addRepo writes Hive, which needs the real async zone.
-      await tester.runAsync(() async {
-        await tester.tap(find.text('Hutatsu JS providers'));
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-      });
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      // Exactly one manifest fetch, to the suggested URL exactly
-      // (ronde 55 removed the cache-buster query so ETag/304 can
-      // work), and the repo is tracked like a manual add.
-      expect(adapter.requests, hasLength(1));
-      expect(
-        adapter.requests.single.toString(),
-        'https://hutatsu.invalid/providers/index.json',
-      );
-      final repos = GetIt.instance<ProviderReposRegistry>().getAll();
-      expect(repos, hasLength(1));
-      expect(
-        repos.single.url,
-        'https://hutatsu.invalid/providers/index.json',
-      );
-      // No extension was installed by adding the repo.
       expect(GetIt.instance<ProviderRegistry>().getAll(), isEmpty);
     },
   );

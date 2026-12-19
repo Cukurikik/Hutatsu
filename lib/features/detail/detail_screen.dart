@@ -341,11 +341,11 @@ class _DetailViewState extends State<_DetailView>
               (slivers[i] as SliverToBoxAdapter).child != null)
             SliverToBoxAdapter(
               child: Align(
-                alignment: Alignment.topLeft,
+                alignment: AlignmentDirectional.topStart,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: 520 + inset),
                   child: Padding(
-                    padding: EdgeInsets.only(left: inset),
+                    padding: EdgeInsetsDirectional.only(start: inset),
                     child: (slivers[i] as SliverToBoxAdapter).child,
                   ),
                 ),
@@ -1821,7 +1821,9 @@ class _DetailViewState extends State<_DetailView>
           child: AnimatedSize(
             duration: const Duration(milliseconds: 250),
             curve: Curves.easeOut,
-            alignment: wide ? Alignment.topLeft : Alignment.topCenter,
+            alignment: wide
+                ? AlignmentDirectional.topStart
+                : Alignment.topCenter,
             child: _logoUrl != null
                 // Compact natural-size box (never full-width), centred.
                 ? ConstrainedBox(
@@ -1832,7 +1834,13 @@ class _DetailViewState extends State<_DetailView>
                     child: CachedNetworkImage(
                       imageUrl: logoUrl!,
                       fit: BoxFit.contain,
-                      alignment: wide ? Alignment.centerLeft : Alignment.center,
+                      // CachedNetworkImage takes a physical Alignment:
+                      // resolve the start edge from Directionality.
+                      alignment: wide
+                          ? (Directionality.of(context) == TextDirection.rtl
+                                ? Alignment.centerRight
+                                : Alignment.centerLeft)
+                          : Alignment.center,
                       fadeInDuration: const Duration(milliseconds: 250),
                       errorWidget: (_, _, _) => _headerTitleText(detail.title),
                       errorListener: widget.item.sourceId == stremioSourceId

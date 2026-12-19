@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/environment.dart';
 import 'package:hutatsu/core/share/pair_link.dart';
-import 'package:hutatsu/core/supabase/auth_route.dart';
 
 void main() {
   const code = 'ABCD2345';
@@ -61,37 +60,31 @@ void main() {
       isNull,
     );
   });
-  test('VPS account and tracker links carry the selected authority', () {
+  test('links never carry a previous-backend authority selector', () {
     for (final value in [
-      PairLink.qrData(code: code, authority: 'vps'),
-      PairLink.deepLink(code: code, authority: 'vps'),
-      PairLink.trackerWebLink(
-        code: code,
-        nonce: nonce,
-        tracker: 'anilist',
-        authority: 'vps',
-      ),
+      PairLink.qrData(code: code),
+      PairLink.deepLink(code: code),
+      PairLink.trackerWebLink(code: code, nonce: nonce, tracker: 'anilist'),
     ]) {
-      expect(Uri.parse(value).queryParameters['auth'], 'vps');
+      expect(Uri.parse(value).queryParameters.containsKey('auth'), isFalse);
     }
-    expect(
-      Uri.parse(
-        PairLink.qrData(code: code),
-      ).queryParameters.containsKey('auth'),
-      isFalse,
-    );
   });
 
-  test('pair links retain authority and reject an unknown selector', () {
-    expect(
-      PairLink.parse(
-        Uri.parse('hutatsu://pair?code=$code&auth=vps'),
-      )!.authority,
-      'vps',
-    );
+  test('parse keeps cloud authority and refuses the removed one', () {
     expect(
       PairLink.parse(Uri.parse('hutatsu://pair?code=$code'))!.authority,
       'cloud',
+    );
+    expect(
+      PairLink.parse(Uri.parse('hutatsu://pair?code=$code&auth=cloud'))!
+          .authority,
+      'cloud',
+    );
+    // A link naming the removed previous-backend authority is refused,
+    // never silently mapped onto the owner project.
+    expect(
+      PairLink.parse(Uri.parse('hutatsu://pair?code=$code&auth=vps')),
+      isNull,
     );
     expect(
       PairLink.parse(
@@ -103,27 +96,5 @@ void main() {
       PairLink.parse(Uri.parse('hutatsu://pair?code=$code&auth=unknown')),
       isNull,
     );
-  });
-
-  test('links use the launch authority without another settings request', () {
-    AuthRoute.active = const AuthRoute(
-      authority: 'vps',
-      generation: 2,
-      anonKey: 'public',
-    );
-    try {
-      expect(
-        Uri.parse(PairLink.deepLink(code: code)).queryParameters['auth'],
-        'vps',
-      );
-      expect(
-        Uri.parse(
-          PairLink.trackerWebLink(code: code, nonce: nonce, tracker: 'mal'),
-        ).queryParameters['auth'],
-        'vps',
-      );
-    } finally {
-      AuthRoute.active = AuthRoute.cloud;
-    }
   });
 }

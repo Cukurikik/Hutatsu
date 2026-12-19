@@ -1,5 +1,6 @@
 package com.hutatsu.app
 
+import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -8,6 +9,7 @@ import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.hutatsu.app.cloudstream.CsPluginLoaderActivity
@@ -359,13 +361,28 @@ internal fun MainActivity.launchTvPlayer(call: MethodCall, result: MethodChannel
 // Launch the system voice-recognition dialog for TV search. The result
 // (recognised phrase, or null on cancel/none) comes back in onActivityResult.
 internal fun MainActivity.startVoiceSearch(prompt: String?, result: MethodChannel.Result) {
+    // Fail closed (C5): without this app's microphone grant the system
+    // dialog must not open, even though it could record on its own.
+    if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) !=
+        PackageManager.PERMISSION_GRANTED
+    ) {
+        result.error("voice_permission", "Microphone permission not granted", null)
+        return
+    }
     try {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(
                 RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
             )
-            putExtra(RecognizerIntent.EXTRA_PROMPT, prompt ?: "Speak the title")
+            // One final phrase only: no partial transcripts are
+            // requested, retained, or handed to Dart.
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(
+                RecognizerIntent.EXTRA_PROMPT,
+                prompt?.take(80)?.takeIf { it.isNotBlank() } ?: "Speak the title",
+            )
         }
         if (intent.resolveActivity(packageManager) == null) {
             result.error("voice_unavailable", "Voice search is unavailable", null)

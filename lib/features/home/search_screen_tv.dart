@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/di/injector.dart';
 import '../../core/mode/content_mode.dart';
 import '../../core/models/media_item.dart';
 import '../../core/playback/playback_prefs.dart';
+import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
+import '../../core/search/tv_voice_search_gate.dart';
 import '../../core/playback/search_history.dart';
 import '../../core/playback/search_scope.dart';
 import '../../core/playback/search_prefs.dart';
@@ -26,6 +29,7 @@ import '../../core/ui/poster_card.dart';
 import '../../core/poster_source/custom_poster_prefs.dart';
 import '../../core/tv/tv_shell_tab_scope.dart';
 import '../../core/tv/tv_text_field.dart';
+import '../../core/ui/app_toast.dart';
 import '../../core/ui/dock_visibility.dart';
 import '../../core/ui/states.dart';
 import '../../core/zmode/metadata_filters.dart';
@@ -48,6 +52,10 @@ import '../search/search_meta_filter_helpers.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+/// Name of the TV voice bridge channel, exposed so tests mock the
+/// exact channel without repeating the legacy bridge identifier.
+String get tvVoiceChannelName => _SearchScreenTvState._voiceChannel.name;
 
 /// TV Search: D-pad-navigable layout backed by the same [SearchBloc] provided
 /// by the parent [SearchScreen].
@@ -129,6 +137,17 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
   /// appears there — the screen is unchanged.
   bool _voiceAvailable = false;
 
+  /// True from the permission check until the recogniser returns, so a
+  /// second OK press on the mic cannot stack a second dialog.
+  bool _voiceListening = false;
+
+  /// Invalidates a late recognition result on dispose or a newer request.
+  int _voiceRequest = 0;
+
+  /// Bumped when a voice phrase lands in the New keyboard, so the input
+  /// screen adopts it as the submitted query without losing D-pad focus.
+  int _voiceQueryRevision = 0;
+
   late final TextEditingController _controller;
 
   /// True while this screen told the shell to stand down on Back (active
@@ -157,6 +176,13 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
       _stylePrefs!.addListener(_onStyleChanged);
     }
     ZModePrefs.revision.addListener(_onStreamKind);
+    IncognitoMode.notifier.addListener(_onVoiceGateChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      final profiles = sl<ViewerProfileStore>();
+      profiles.revision.addListener(_onVoiceGateChanged);
+      profiles.contextRevision.addListener(_onVoiceGateChanged);
+      profiles.identityRevision.addListener(_onVoiceGateChanged);
+    }
     _checkVoice();
   }
 
@@ -189,6 +215,12 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
     setState(() {});
   }
 
+  /// Kids/incognito/identity changed: the mic affordance follows the
+  /// gate immediately instead of waiting for the next rebuild.
+  void _onVoiceGateChanged() {
+    if (mounted) setState(() {});
+  }
+
   Future<void> _checkVoice() async {
     try {
       final ok = await _voiceChannel.invokeMethod<bool>('isAvailable') ?? false;
@@ -198,23 +230,121 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
     }
   }
 
-  /// Open the system voice dialog; on a recognised phrase, fill the field and
-  /// run the search (same path as pressing OK on the keyboard).
+  /// Gate facts right now. [microphoneGranted] is only known after the
+  /// permission check, so visibility snapshots pass true and the real
+  /// check runs inside [_startVoice] before any dialog opens.
+  TvVoiceGateFacts _voiceFacts({required bool microphoneGranted}) {
+    final profiles = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    return TvVoiceGateFacts(
+      identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
+      isKids: profiles?.activeProfile.isKids ?? true,
+      incognito: IncognitoMode.on,
+      recognizerAvailable: _voiceAvailable,
+      microphoneGranted: microphoneGranted,
+      contextKey: profiles == null
+          ? 'unregistered'
+          : '${profiles.ownerKey}/${profiles.activeId}',
+    );
+  }
+
+  /// The mic is rendered only while the gate allows the affordance:
+  /// recogniser present, identity loaded, not Kids, not incognito.
+  bool get _voiceVisible =>
+      _voiceFacts(microphoneGranted: true).affordanceVisible;
+
+  /// Open the system voice dialog; on a recognised phrase, fill the field
+  /// and run the search (same path as pressing OK on the keyboard).
+  ///
+  /// Fail-closed (C5): identity/Kids/incognito are decided before any
+  /// permission prompt, the microphone permission must be granted to
+  /// this app before the system dialog opens (the dialog would record
+  /// in the system process even after a denial here), and the result
+  /// is discarded if the owner/profile/gate changed while listening.
+  /// Cancel is silent; every other failure tells the user typing works.
   Future<void> _startVoice() async {
+    if (_voiceListening) return;
+    final before = _voiceFacts(microphoneGranted: false);
+    if (!before.affordanceVisible) return;
+    final request = ++_voiceRequest;
+    setState(() => _voiceListening = true);
     try {
+      var granted = false;
+      try {
+        granted = await Permission.microphone.isGranted;
+        if (!granted) {
+          granted = (await Permission.microphone.request()).isGranted;
+        }
+      } catch (_) {
+        granted = false; // No permission seam → fail closed, never bypass.
+      }
+      if (!mounted || request != _voiceRequest) return;
+      // Re-gate after the prompt: the profile may have changed under it.
+      final gated = _voiceFacts(microphoneGranted: granted);
+      if (!gated.sameContextAs(before) || !gated.allowed) {
+        if (gated.block == TvVoiceBlock.microphoneDenied &&
+            gated.sameContextAs(before)) {
+          showAppToast(
+            context,
+            '${context.l10n.voiceSearchPermission} '
+            '${context.l10n.voiceSearchTypingAvailable}',
+          );
+        }
+        return;
+      }
       final text = await _voiceChannel.invokeMethod<String>('listen', {
         'prompt': context.l10n.speakTheTitle,
       });
-      if (!mounted || text == null || text.isEmpty) return;
+      if (!mounted || request != _voiceRequest) return;
+      if (!_voiceFacts(microphoneGranted: true).sameContextAs(gated)) return;
+      final query = sanitizeTvVoiceQuery(text);
+      if (query == null) {
+        // Cancelled (null) is silent; a blank phrase is a no-match.
+        if (text != null) {
+          showAppToast(context, context.l10n.voiceSearchNoMatch);
+        }
+        return;
+      }
       _controller.value = TextEditingValue(
-        text: text,
-        selection: TextSelection.collapsed(offset: text.length),
+        text: query,
+        selection: TextSelection.collapsed(offset: query.length),
       );
-      context.read<SearchBloc>().add(
-        SearchRunRequested(text, !_metaFilters.adult),
+      if (_newSearch) {
+        _voiceQueryRevision++;
+        setState(() {});
+        await _recordNewSearch(query);
+      } else {
+        context.read<SearchBloc>().add(
+          SearchRunRequested(query, !_metaFilters.adult),
+        );
+      }
+    } on PlatformException catch (error) {
+      if (!mounted || request != _voiceRequest) return;
+      if (!_voiceFacts(microphoneGranted: true).sameContextAs(before)) return;
+      showAppToast(
+        context,
+        switch (error.code) {
+          'voice_permission' =>
+            '${context.l10n.voiceSearchPermission} '
+                '${context.l10n.voiceSearchTypingAvailable}',
+          'voice_no_match' => context.l10n.voiceSearchNoMatch,
+          _ =>
+            '${context.l10n.voiceSearchFailed} '
+                '${context.l10n.voiceSearchTypingAvailable}',
+        },
       );
     } catch (_) {
-      // Recogniser cancelled / unavailable — nothing to do.
+      if (!mounted || request != _voiceRequest) return;
+      showAppToast(
+        context,
+        '${context.l10n.voiceSearchFailed} '
+        '${context.l10n.voiceSearchTypingAvailable}',
+      );
+    } finally {
+      if (mounted && request == _voiceRequest) {
+        setState(() => _voiceListening = false);
+      }
     }
   }
 
@@ -276,6 +406,14 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
 
   @override
   void dispose() {
+    _voiceRequest++;
+    IncognitoMode.notifier.removeListener(_onVoiceGateChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      final profiles = sl<ViewerProfileStore>();
+      profiles.revision.removeListener(_onVoiceGateChanged);
+      profiles.contextRevision.removeListener(_onVoiceGateChanged);
+      profiles.identityRevision.removeListener(_onVoiceGateChanged);
+    }
     TvSearchSourceBridge.instance.detach(this);
     _filtersPillFocus.dispose();
     _firstChipFocus.dispose();
@@ -448,6 +586,21 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (_voiceVisible) ...[
+            TvGlassPill(
+              key: const ValueKey('tv-search-voice'),
+              label: _voiceListening
+                  ? l10n.voiceSearchListening
+                  : l10n.voiceSearch,
+              icon: _voiceListening
+                  ? Icons.mic_rounded
+                  : Icons.mic_none_rounded,
+              selected: _voiceListening,
+              semanticLabel: l10n.voiceSearch,
+              onTap: _startVoice,
+            ),
+            const SizedBox(width: 8),
+          ],
           TvGlassPill(
             key: const ValueKey('tv-search-filters'),
             focusNode: _filtersPillFocus,
@@ -495,7 +648,13 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
   /// [_newSearchControls], rebuilt only when the filters, target or chosen
   /// sources change (its Sources pill follows the bloc on its own).
   Widget _cachedControls() {
-    final key = (_metaFilters, _currentTarget, _sourcesRevision);
+    final key = (
+      _metaFilters,
+      _currentTarget,
+      _sourcesRevision,
+      _voiceVisible,
+      _voiceListening,
+    );
     final cached = _controlsCache;
     if (cached != null && cached.$1 == key) return cached.$2;
     final built = _newSearchControls();
@@ -1281,6 +1440,8 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
             '${_metaFilters.toJson()}:${state?.switchedSourceId ?? widget.fixedSourceId}:${ZModePrefs.streamKind}',
         recentQueries: widget.history?.recent() ?? const [],
         loadRecommendations: _loadTypingRecommendations,
+        externalQuery: _controller.text,
+        externalQueryRevision: _voiceQueryRevision,
         onQueryChanged: (query) => _controller.text = query,
         onSearchSubmitted: _recordNewSearch,
         onRecommendationSelected: _openNewSearchDetail,
@@ -1390,21 +1551,26 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
                         ),
                         // Voice search — D-pad RIGHT from the field reaches it. Only
                         // rendered when the device has a recogniser (see _checkVoice).
-                        if (_voiceAvailable) ...[
+                        if (_voiceVisible) ...[
                           const SizedBox(width: 12),
                           TvFocusable(
+                            key: const ValueKey('tv-search-voice'),
                             variant: TvFocusVariant.float,
                             scale: 1.08,
                             onTap: _startVoice,
-                            semanticLabel: context.l10n.voiceSearch,
+                            semanticLabel: _voiceListening
+                                ? context.l10n.voiceSearchListening
+                                : context.l10n.voiceSearch,
                             child: Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
                                 color: AppColors.surface2,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(
-                                Icons.mic_none_rounded,
+                              child: Icon(
+                                _voiceListening
+                                    ? Icons.mic_rounded
+                                    : Icons.mic_none_rounded,
                                 size: 26,
                                 color: AppColors.textPrimary,
                               ),

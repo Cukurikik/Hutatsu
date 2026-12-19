@@ -92,9 +92,11 @@ class DownloadManager extends ChangeNotifier {
     DownloadPrefs? downloadPrefs,
     required TorrentDownloadService torrentSvc,
     PlatformInfo? platform,
+    bool Function()? parentalDownloadBlocked,
   }) : _downloadPrefs = downloadPrefs ?? DownloadPrefs(),
        _torrentSvc = torrentSvc,
-       _platform = platform ?? PlatformInfo.system();
+       _platform = platform ?? PlatformInfo.system(),
+       _parentalDownloadBlocked = parentalDownloadBlocked;
 
   /// The ROUTER, not the source repository.
   ///
@@ -106,6 +108,21 @@ class DownloadManager extends ChangeNotifier {
   final CatalogueRepository _repo;
   final DownloadPrefs _downloadPrefs;
   final TorrentDownloadService _torrentSvc;
+
+  /// Local parental-controls gate (B18): true when the active
+  /// profile may not start/resume downloads. Production wires it
+  /// in the injector; a throwing gate fails closed.
+  final bool Function()? _parentalDownloadBlocked;
+
+  bool get _parentalBlocksDownload {
+    final gate = _parentalDownloadBlocked;
+    if (gate == null) return false;
+    try {
+      return gate();
+    } catch (_) {
+      return true;
+    }
+  }
 
   @visibleForTesting
   TorrentDownloadService get torrentSvcForTest => _torrentSvc;
@@ -779,6 +796,7 @@ class DownloadManager extends ChangeNotifier {
     DownloadOrigin origin = DownloadOrigin.manual,
     ProfileId? profileId,
   }) async {
+    if (_parentalBlocksDownload) return;
     // Best-effort notification permission so the progress notification shows.
     try {
       await Permission.notification.request();
@@ -881,6 +899,7 @@ class DownloadManager extends ChangeNotifier {
     MalId? malId,
     List<VideoSource> fallbacks = const [],
   }) async {
+    if (_parentalBlocksDownload) return;
     try {
       await Permission.notification.request();
     } catch (_) {}
@@ -1772,6 +1791,7 @@ class DownloadManager extends ChangeNotifier {
   }
 
   Future<void> resume(DownloadRecord rec) async {
+    if (_parentalBlocksDownload) return;
     // Explicit resume clears the pause kind; the re-enqueued
     // HLS job is journaled fresh without a marker.
     _pauseKinds.remove(rec.id);
@@ -1847,6 +1867,7 @@ class DownloadManager extends ChangeNotifier {
   /// resumed (paused, revoked, another profile, no consent) are
   /// reconciled to paused instead of lying about seeding.
   Future<void> resumePersistedTorrents() async {
+    if (_parentalBlocksDownload) return;
     List<EntityId> running;
     try {
       running = await _torrentSvc.resumePersisted();
@@ -1886,6 +1907,7 @@ class DownloadManager extends ChangeNotifier {
   /// clear the error, and resolve a fresh source. No-op for done/active
   /// downloads and for torrents (those are re-added from the detail screen).
   Future<void> retry(DownloadRecord rec) async {
+    if (_parentalBlocksDownload) return;
     final manual = manualRetryRecord(rec);
     if (manual == null) return;
     _candidates.remove(rec.id); // resolve fresh mirrors

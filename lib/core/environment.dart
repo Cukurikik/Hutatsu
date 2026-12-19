@@ -53,12 +53,12 @@ class Environment {
     defaultValue: 'https://hutatsu-assets.njirlah.workers.dev',
   );
 
-  // The previous backend's VPS PostgREST does not trust the owner
-  // project's tokens (R61). It remains only as the profile PIN
-  // lock endpoint, and only when explicitly configured via
-  // --dart-define=VPS_SYNC_URL=...; synced profile locks stay
-  // honestly unavailable until that RPC moves to the owner
-  // project. Local data is unaffected.
+  // No Hutatsu VPS sync endpoint exists: the previous backend is gone
+  // and its PostgREST never trusted the owner project's tokens (R61).
+  // The profile PIN lock / KLIPY proxy endpoint therefore stays
+  // honestly unavailable unless explicitly configured via
+  // --dart-define=VPS_SYNC_URL=... pointing at a Hutatsu deployment.
+  // Local data is unaffected.
   static const ApiUrl vpsSyncUrl = ApiUrl(String.fromEnvironment(
     'VPS_SYNC_URL',
     defaultValue: 'https://hutatsu-sync.invalid',

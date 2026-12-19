@@ -632,6 +632,50 @@ class PlaybackPrefs {
   Future<void> setVideoShaderTier(String value) =>
       _box.put('videoShaderTier', value);
 
+  // ── mpv quality preset, per viewer profile (Audit Skills B20) ────────────
+  // Stored under the owner+profile identity (never app-wide) so one
+  // profile's preset cannot leak into another profile or account. The
+  // previous snapshot map is what a rollback returns to. An empty identity
+  // is a programming error and throws, so a preset transaction rolls back
+  // instead of persisting under a guessed key.
+  static String _mpvPresetKey(String identity) {
+    if (identity.trim().isEmpty) {
+      throw ArgumentError.value(identity, 'identity', 'must not be empty');
+    }
+    return 'mpvQualityPreset:$identity';
+  }
+
+  static String _mpvPresetPreviousKey(String identity) =>
+      '${_mpvPresetKey(identity)}:previous';
+
+  /// Stored preset id for [identity], or null for legacy behaviour.
+  String? mpvQualityPresetIdFor(String identity) {
+    final v = _box.get(_mpvPresetKey(identity));
+    return v is String && v.isNotEmpty ? v : null;
+  }
+
+  /// Previous bundle snapshot map for [identity] (rollback target), if any.
+  Map<dynamic, dynamic>? mpvQualityPresetPreviousFor(String identity) {
+    final v = _box.get(_mpvPresetPreviousKey(identity));
+    return v is Map ? v : null;
+  }
+
+  /// Persists the preset choice + rollback snapshot for [identity] in one
+  /// write. A null [presetId] clears the preset back to legacy.
+  Future<void> storeMpvQualityPreset({
+    required String identity,
+    required String? presetId,
+    required Map<String, String> previousSnapshot,
+  }) async {
+    final key = _mpvPresetKey(identity);
+    if (presetId == null) {
+      await _box.delete(key);
+    } else {
+      await _box.put(key, presetId);
+    }
+    await _box.put(_mpvPresetPreviousKey(identity), previousSnapshot);
+  }
+
   // ── Colour adjustment (mpv video-equalizer, each -100..100, 0 = neutral) ────
   // Individual sliders; all 0 (default) = no change = stock playback. A preset
   // (see [ColorProfiles]) just sets these five at once.

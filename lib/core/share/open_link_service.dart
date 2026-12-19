@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart' show Text;
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 
@@ -13,6 +15,9 @@ import '../playback/resume_store.dart';
 import '../repository/catalogue_repository.dart';
 import '../../features/player/player_screen.dart';
 import 'continue_direct.dart';
+import '../../l10n/l10n.dart';
+import '../ui/app_dialog.dart';
+import 'android_share_target.dart';
 import 'saved_links_store.dart';
 import 'share_inbox.dart';
 import '../app_intents/spotlight_index.dart' show SiriSpotlightLabels;
@@ -44,6 +49,10 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// Hutatsu rebrand: share/open/pair links use the `hutatsu` scheme; the
 /// `hutatsu` scheme is still accepted for legacy links and tracker OAuth
 /// redirects (see `Environment.trackerRedirectScheme`).
+/// (`hutatsu://pair?…` or `https://hutatsu.vercel.app/pair/?…`) and opens
+/// the matching screen. Tracker OAuth listeners share the same [AppLinks]
+/// stream and ignore anything they don't own. Only the `hutatsu` scheme
+/// is claimed; links minted by the previous app do not open Hutatsu.
 class OpenLinkService with WidgetsBindingObserver {
   OpenLinkService() {
     // app_links has no tvOS implementation — listening throws MissingPluginException.
@@ -59,16 +68,30 @@ class OpenLinkService with WidgetsBindingObserver {
     // Ronde 73: an App Intent / Spotlight tap may cold-start the
     // app before Dart exists; native parks the link and Dart takes
     // it here and on every resume. iOS phone/tablet only.
-    if (PlatformInfo.system().isIos) {
+    if (PlatformInfo.system().isIos || PlatformInfo.system().isAndroid) {
       WidgetsBinding.instance.addObserver(this);
-      unawaited(_takePendingIntent());
-      // Ronde 75: Share Extension inbox pickup on init (below:
-      // also every resume and the bare hutatsu://share link).
-      unawaited(pickupShareInbox());
+      if (PlatformInfo.system().isIos) {
+        unawaited(_takePendingIntent());
+        // Ronde 75: Share Extension inbox pickup on init (below:
+        // also every resume and the bare hutatsu://share link).
+        unawaited(pickupShareInbox());
+      } else {
+        // Audit Skills B1: Android ACTION_SEND share-target.
+        // Native parks capped text; Dart pulls it under the same
+        // live gate and confirms with the user before acting.
+        _androidShareChannel.setMethodCallHandler((call) async {
+          if (call.method == 'shareReceived') {
+            unawaited(pickupAndroidShare());
+          }
+          return null;
+        });
+        unawaited(pickupAndroidShare());
+      }
       if (sl.isRegistered<ViewerProfileStore>()) {
         sl<ViewerProfileStore>().contextRevision.addListener(() {
           unawaited(syncShareGate());
           unawaited(pickupShareInbox());
+          unawaited(pickupAndroidShare());
         });
         // The FIRST boot load does not bump contextRevision
         // (ronde 74 lesson): without identityRevision a pickup
@@ -78,6 +101,7 @@ class OpenLinkService with WidgetsBindingObserver {
         sl<ViewerProfileStore>().identityRevision.addListener(() {
           unawaited(syncShareGate());
           unawaited(pickupShareInbox());
+          unawaited(pickupAndroidShare());
         });
       }
       IncognitoMode.notifier.addListener(() {
@@ -89,8 +113,12 @@ class OpenLinkService with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(_takePendingIntent());
-      unawaited(pickupShareInbox());
+      if (PlatformInfo.system().isIos) {
+        unawaited(_takePendingIntent());
+        unawaited(pickupShareInbox());
+      } else if (PlatformInfo.system().isAndroid) {
+        unawaited(pickupAndroidShare());
+      }
     }
   }
 
@@ -121,10 +149,7 @@ class OpenLinkService with WidgetsBindingObserver {
   }
 
   void _route(Uri uri) {
-    // Hutatsu rebrand: accept the new `hutatsu-remote` scheme and the legacy
-    // `hutatsu-remote` scheme (older TVs still emit the legacy one).
-    if ((uri.scheme == 'hutatsu-remote' || uri.scheme == 'hutatsu-remote') &&
-        uri.host == 'remote') {
+    if (uri.scheme == 'hutatsu-remote' && uri.host == 'remote') {
       _openRemote(uri);
       return;
     }
@@ -136,8 +161,7 @@ class OpenLinkService with WidgetsBindingObserver {
       return;
     }
     // hutatsu://pair?code=… (TV QR) or HTTPS /pair/?code=… (web share /
-    // landing page). Same payload either way. Legacy hutatsu://pair links
-    // are still parsed by PairLink (tracker scheme).
+    // landing page). Same payload either way.
     final pair = PairLink.parse(uri);
     if (pair != null) {
       if (pair.authority != AuthRoute.active.authority) {
@@ -369,6 +393,133 @@ class OpenLinkService with WidgetsBindingObserver {
       }
     } catch (_) {
       // No App Group / older build: nothing was received.
+    }
+  }
+
+  static const MethodChannel _androidShareChannel = MethodChannel(
+    'hutatsu/share_target',
+  );
+
+  Future<void> _androidShareQueue = Future<void>.value();
+  final Set<String> _androidShareSeen = <String>{};
+
+  /// Android share-target pickup (Audit Skills B1). Waits for
+  /// [appShellReady] so a share that cold-starts the app sits
+  /// behind the boot flow exactly like a deep link — the boot
+  /// Retry/Continue tap is never bypassed or auto-continued.
+  /// Identity unloaded leaves the payload parked native and the
+  /// identity listener retries; Kids/opt-out take and discard
+  /// with a generic notice that names no title.
+  Future<void> pickupAndroidShare() {
+    if (!PlatformInfo.system().isAndroid) return Future<void>.value();
+    final run = _androidShareQueue.then((_) => _pickupAndroidShare());
+    _androidShareQueue = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<void> _pickupAndroidShare() async {
+    try {
+      await appShellReady;
+      final gate = _shareGate();
+      if (androidShareVerdict(gate) == AndroidShareVerdict.deferIdentity) {
+        return;
+      }
+      final raw = await _androidShareChannel.invokeMethod<Object?>(
+        'takePendingShares',
+      );
+      final items = AndroidShareItem.parsePending(raw);
+      if (items.isEmpty) return;
+      if (androidShareVerdict(gate) == AndroidShareVerdict.discard) {
+        ErrorReporting.showError(
+          'Shared content was not opened for this profile.',
+        );
+        return;
+      }
+      for (final item in items) {
+        if (!sharePickupStillValid(gate, _shareGate())) break;
+        if (!_androidShareSeen.add(androidShareDedupeKey(item.value))) {
+          continue;
+        }
+        if (_androidShareSeen.length > 50) {
+          _androidShareSeen.remove(_androidShareSeen.first);
+        }
+        final preview = buildAndroidSharePreview(item, gate);
+        if (preview == null) continue;
+        await _confirmAndroidShare(preview, gate);
+      }
+    } catch (_) {
+      // No native bridge (older build): nothing was received.
+    }
+  }
+
+  Future<void> _confirmAndroidShare(
+    AndroidSharePreview preview,
+    ShareGate gate,
+  ) async {
+    final nav = rootNavigatorKey.currentState;
+    if (nav == null) return;
+    final context = nav.context;
+    final l10n = context.l10n;
+    final choice = await AppDialog.show<String>(
+      context,
+      title: l10n.shareExtensionTitle,
+      body: Text(
+        preview.previewText.isEmpty
+            ? 'Shared link'
+            : preview.previewText,
+      ),
+      actions: [
+        TvAlertAction(
+          label: l10n.cancel,
+          onTap: () => rootNavigatorKey.currentState?.pop<String>('cancel'),
+        ),
+        if (preview.canSearch)
+          TvAlertAction(
+            label: l10n.search,
+            autofocus: !preview.canSave && !preview.canOpen,
+            onTap: () => rootNavigatorKey.currentState?.pop<String>('search'),
+          ),
+        if (preview.canSave)
+          TvAlertAction(
+            label: l10n.save,
+            primary: true,
+            autofocus: true,
+            onTap: () => rootNavigatorKey.currentState?.pop<String>('save'),
+          ),
+        if (preview.canOpen)
+          TvAlertAction(
+            label: 'Open',
+            primary: true,
+            autofocus: true,
+            onTap: () => rootNavigatorKey.currentState?.pop<String>('open'),
+          ),
+      ],
+    );
+    // Identity/gate may have flipped while the dialog was up:
+    // the confirmed action does not run under a new identity.
+    if (!sharePickupStillValid(gate, _shareGate())) return;
+    switch (choice) {
+      case 'search':
+        if (preview.query != null) {
+          _openSearch(preview.query, expectedIdentityKey: gate.identityKey);
+        }
+      case 'save':
+        final url = preview.saveUrl;
+        if (url != null &&
+            sl.isRegistered<SavedLinksStore>() &&
+            await sl<SavedLinksStore>().save(
+              url,
+              expectedProfileId: sl<ViewerProfileStore>().dataProfileId,
+            )) {
+          ErrorReporting.showError(ShareLabels.current().linkSaved);
+        }
+      case 'open':
+        final target = preview.target;
+        if (target != null) {
+          _open(target, expectedIdentityKey: gate.identityKey);
+        }
+      default:
+        break;
     }
   }
 

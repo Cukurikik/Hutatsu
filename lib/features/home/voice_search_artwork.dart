@@ -12,10 +12,13 @@ class VoiceSearchArtwork {
   String? _previous;
 
   String next() {
+    // Only one Hutatsu artwork is published; rotation resumes when a
+    // second URL lands. Never repeat while a choice exists.
     final choices = urls
         .where((url) => url != _previous)
         .toList(growable: false);
-    final chosen = choices[_random.nextInt(choices.length)];
+    final pool = choices.isEmpty ? urls : choices;
+    final chosen = pool[_random.nextInt(pool.length)];
     _previous = chosen;
     return chosen;
   }

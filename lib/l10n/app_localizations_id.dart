@@ -1405,6 +1405,35 @@ class AppLocalizationsId extends AppLocalizations {
   String get anime4kEnhancement => 'Peningkatan Anime4K';
 
   @override
+  String get mpvQualityPreset => 'Preset kualitas mpv';
+
+  @override
+  String get mpvQualityPresetDefault => 'Bawaan (pengaturan manual)';
+
+  @override
+  String get mpvQualityPresetHemat => 'Hemat - tanpa peningkatan, buffer kecil';
+
+  @override
+  String get mpvQualityPresetAnime => 'Anime - peningkatan seimbang';
+
+  @override
+  String get mpvQualityPresetMaks => 'Maks - peningkatan terkuat, buffer besar';
+
+  @override
+  String get mpvQualityPresetBlocked =>
+      'Preset tidak bisa diubah sekarang (profil Anak, incognito, atau profil belum siap)';
+
+  @override
+  String get mpvQualityPresetNeedsShaders =>
+      'Unduh shader Anime4K dulu (ketuk Peningkatan Anime4K di atas)';
+
+  @override
+  String get mpvQualityPresetRollback => 'Kembali ke preset sebelumnya';
+
+  @override
+  String get mpvQualityPresetFailed => 'Preset gagal dan sudah dikembalikan';
+
+  @override
   String get anime4kGPUTier => 'Tingkat GPU Anime4K';
 
   @override
@@ -8043,7 +8072,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get shareExtensionBody =>
-      'Izinkan lembar bagikan iOS mengirim tautan dan teks ke Hutatsu untuk dicari atau disimpan. Profil Kids tidak menerima apa pun; incognito hanya bisa mencari, tidak pernah menyimpan.';
+      'Izinkan lembar bagikan mengirim tautan dan teks ke Hutatsu untuk dicari atau disimpan. Profil Kids tidak menerima apa pun; incognito hanya bisa mencari, tidak pernah menyimpan.';
 
   @override
   String get savedLinksTitle => 'Tautan tersimpan';
