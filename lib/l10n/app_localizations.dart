@@ -10534,6 +10534,24 @@ abstract class AppLocalizations {
   /// **'Tinted glow behind the portrait player, matched to the video'**
   String get ambientPlayerDescription;
 
+  /// No description provided for @danmakuComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Danmaku comments'**
+  String get danmakuComments;
+
+  /// No description provided for @danmakuCommentsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrolling comments over the video. Off by default; never shown for Kids profiles or in incognito.'**
+  String get danmakuCommentsSubtitle;
+
+  /// No description provided for @danmakuCommentsUnavailableSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable for Kids profiles, in incognito, or before your profile loads.'**
+  String get danmakuCommentsUnavailableSubtitle;
+
   /// No description provided for @portraitVideoEdgeToEdge.
   ///
   /// In en, this message translates to:

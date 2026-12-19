@@ -163,8 +163,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 135, reason: '120 in initDependencies (wiring Plugin Cast: DartCastPluginPlanner lazy; (Detail sumber: LastSuccessfulSourceStore eager; ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; ronde 76: EchoLibraryStore eager; Detail v2: PersonalTitleStore eager; Cloudflare C5: SyncEngine eager; Firebase F3: RemoteConfigService eager; Firebase F1: CrashlyticsService eager; Firebase F4: PushService eager; Detail release schedule: ReleaseSubscriptionStore eager; Echo lanjutan: EchoRateStore eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
-      expect(counts.eager, 124);
+      expect(counts.total, 136, reason: '121 in initDependencies (danmaku provider wiring: DanmakuProviderRegistry eager; wiring Plugin Cast: DartCastPluginPlanner lazy; (Detail sumber: LastSuccessfulSourceStore eager; ronde 68: SmartDownloadService eager; ronde 70: SmartCollectionStore eager; ronde 72: LocalLiveActivity eager; ronde 73: SpotlightIndexService eager; ronde 74: IosBackgroundTaskService eager; ronde 75: SavedLinksStore + ContinueWidgetService eager; ronde 76: EchoLibraryStore eager; Detail v2: PersonalTitleStore eager; Cloudflare C5: SyncEngine eager; Firebase F3: RemoteConfigService eager; Firebase F1: CrashlyticsService eager; Firebase F4: PushService eager; Detail release schedule: ReleaseSubscriptionStore eager; Echo lanjutan: EchoRateStore eager) + 9 Z Mode (ronde 59: EchoManager eager + EchoPlayer lazy)');
+      expect(counts.eager, 125);
       expect(counts.lazy, 11);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this

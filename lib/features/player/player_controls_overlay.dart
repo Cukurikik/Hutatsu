@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'player_controller.dart';
 import 'player_controls_config.dart';
+import 'danmaku_quick_button.dart';
 import '../../l10n/l10n.dart';
 import 'player_screen.dart';
 import 'player_controls_widgets.dart';
@@ -352,6 +353,16 @@ class ControlsOverlay extends StatelessWidget {
                                     Navigator.pop(ctx);
                                     onAmbientToggle();
                                   },
+                                ),
+                                // Quick danmaku toggle, always reachable
+                                // here even while the arrangeable bar
+                                // button is still Hidden. The sheet
+                                // stays open so the switch flip is
+                                // visible; state is shared with
+                                // Settings via the same pref.
+                                DanmakuQuickButton(
+                                  style: DanmakuQuickStyle.moreRow,
+                                  onInteract: onInteract,
                                 ),
                               ],
                             ),

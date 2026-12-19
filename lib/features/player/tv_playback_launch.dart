@@ -468,7 +468,7 @@ Future<PlaybackLaunchOutcome> launchTvPlayback({
 
     if (!context.mounted) return PlaybackLaunchOutcome.failed;
 
-    final pushed = Navigator.of(context).pushTvPlayer<void>(TvPlayerRouteArgs(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: ((String v) => (trackedResolve)(WebUrl(v))), pollSources: (pollSources == null ? null : ((String v) => (pollSources)(EpisodeUrl(v)))), showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId));
+    final pushed = Navigator.of(context).pushTvPlayer<void>(TvPlayerRouteArgs(sourceId: sourceId, episodes: episodes, startIndex: startIndex, resume: resume, resolveSources: ((String v) => (trackedResolve)(WebUrl(v))), pollSources: (pollSources == null ? null : ((String v) => (pollSources)(EpisodeUrl(v)))), showUrl: showUrl, showTitle: showTitle, cover: cover, coverHeaders: coverHeaders, category: category, availableCategories: availableCategories, malId: malId, scrobbleTitle: scrobbleTitle, tmdbId: tmdbId, tmdbIsTv: tmdbIsTv, imdbId: imdbId, showGenres: listItem?.genres ?? const [], showIsAdult: listItem?.isAdult ?? false));
     // The route accepted the handoff; settle launched now, not
     // when the player route pops at session end.
     markLaunched();

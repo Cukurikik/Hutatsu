@@ -47,6 +47,7 @@ const List<PlayerControl> kPlayerControls = [
   PlayerControl(EntityId('pip'), 'Picture-in-picture', Icons.picture_in_picture_alt_rounded),
   PlayerControl(EntityId('eq'), 'Equalizer', Icons.equalizer_rounded),
   PlayerControl(EntityId('abRepeat'), 'A–B repeat', Icons.repeat_rounded),
+  PlayerControl(EntityId('danmaku'), 'Danmaku', Icons.comment_outlined),
 ];
 
 /// Where a control can be put.

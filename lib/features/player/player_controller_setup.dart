@@ -93,6 +93,8 @@ extension PlayerCubitSetup on PlayerCubit {
     }
   }
   Episode get currentEpisode => episodes[state.currentIndex];
+  /// Current episode URL rewritten to the live Sub/Dub category.
+  EpisodeUrl get currentEpisodeUrl => pcEpisodeUrl(currentEpisode);
   /// The provider actually playing, not the session id: a Z Mode session's
   /// own id is just 'zm', so read the resolver's winner for the current
   /// episode and fall back to [sourceId] when nothing resolved yet.

@@ -21,7 +21,9 @@ import 'player_screen.dart';
 import 'player_controls_overlay.dart';
 import 'player_episodes_panel.dart';
 import 'player_sheets_color.dart';
-import 'player_overlays.dart';
+import 'danmaku_player_overlay.dart';
+import 'danmaku_provider.dart';
+import '../detail/cubit/detail_cubit.dart' show seasonOf;
 import '../../core/live_activity/local_live_activity.dart' show provenSafeTitle;
 
 extension PlayerScreenStateWatch on PlayerScreenState {
@@ -257,9 +259,25 @@ extension PlayerScreenStateWatch on PlayerScreenState {
           child: PlayerDanmakuOverlay(
             playingStream: psC.player.stream.playing,
             initialPlaying: psC.player.state.playing,
+            positionStream: psC.player.stream.position,
+            initialPosition: psC.player.state.position,
             provenSafeContent: provenSafeTitle(
               genres: widget.showGenres,
               isAdult: widget.showIsAdult,
+            ),
+            request: DanmakuRequest(
+              sourceId: psC.playingSourceId,
+              episodeId: EpisodeId(psC.currentEpisode.id),
+              episodeUrl: psC.currentEpisodeUrl,
+              showUrl: widget.showUrl,
+              showTitle: widget.showTitle,
+              episodeNumber: psC.currentEpisode.number,
+              season: psC.currentEpisode.season ?? seasonOf(psC.currentEpisode),
+              category: psC.activeCategory,
+              malId: widget.malId,
+              tmdbId: widget.tmdbId,
+              tmdbIsTv: widget.tmdbIsTv,
+              imdbId: widget.imdbId,
             ),
           ),
         ),

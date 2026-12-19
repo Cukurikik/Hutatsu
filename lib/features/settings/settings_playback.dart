@@ -30,6 +30,9 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   @override
   void initState() {
     super.initState();
+    // Incognito can flip while this screen is open; rebuild so the
+    // danmaku toggle's disabled state follows its gate.
+    IncognitoMode.notifier.addListener(_onIncognitoChanged);
     _loadCacheSize();
     ShaderPresets.refreshDownloaded().then((v) {
       if (mounted) setState(() => _shadersReady = v);
@@ -87,6 +90,40 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
     );
     if (picked == null) return;
     await _prefs.setVideoShaderTier(picked);
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    IncognitoMode.notifier.removeListener(_onIncognitoChanged);
+    super.dispose();
+  }
+
+  void _onIncognitoChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Danmaku opt-in gate (identity half of the overlay gate):
+  /// enabling needs a loaded identity, a non-Kids profile, and
+  /// incognito off. Unregistered stores read as not-loaded / Kids so
+  /// a missing identity can never enable. Disabling is always
+  /// allowed; the per-title content check stays at playback time.
+  bool get _canEnableDanmaku => danmakuOptInCanEnable(
+    identityLoaded:
+        sl.isRegistered<ViewerProfileStore>() &&
+        sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    isKidsProfile:
+        !sl.isRegistered<ViewerProfileStore>() ||
+        sl<ViewerProfileStore>().activeProfile.isKids,
+    incognito: IncognitoMode.on,
+  );
+
+  Future<void> _onDanmakuChanged(bool value) async {
+    if (value && !_canEnableDanmaku) {
+      if (mounted) setState(() {});
+      return;
+    }
+    await _prefs.setDanmakuEnabled(value);
     if (mounted) setState(() {});
   }
 
@@ -1247,6 +1284,11 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                   await _prefs.setAlwaysShowQuality(v);
                   if (mounted) setState(() {});
                 },
+              ),
+              DanmakuToggleRow(
+                value: _prefs.danmakuEnabled,
+                canEnable: _canEnableDanmaku,
+                onChanged: _onDanmakuChanged,
               ),
             ],
           ),

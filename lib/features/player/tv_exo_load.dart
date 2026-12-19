@@ -63,6 +63,18 @@ extension TvExoPlayerScreenStateLoad on TvExoPlayerScreenState {
     c.position.addListener(scrobbleTick);
     c.position.addListener(maybeAutoSkip);
     c.playing.addListener(onPlayingChanged);
+    // identical() guard: a recreated platform view must not let the
+    // stale controller keep feeding the overlay.
+    c.position.addListener(() {
+      if (identical(teC, c) && !danmakuPosition.isClosed) {
+        danmakuPosition.add(Duration(milliseconds: c.position.value));
+      }
+    });
+    c.playing.addListener(() {
+      if (identical(teC, c) && !danmakuPlaying.isClosed) {
+        danmakuPlaying.add(c.playing.value);
+      }
+    });
     c.duration.addListener(pushDiscordWatchingIfDurationKnown);
     c.position.addListener(maybeDiscordSeek);
     bumpControls();
