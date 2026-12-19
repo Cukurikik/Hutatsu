@@ -12,14 +12,18 @@
 /// bukan menghantam origin tanpa batas dan bukan layar
 /// kosong tanpa status.
 ///
-/// Batas jujur ronde ini:
-/// - Timer dalam proses saja. Belum ada WorkManager/
-///   penjadwal OS (dependensi itu tidak ada di repo dan
-///   tidak bisa ditambah offline), jadi retry tidak
-///   bertahan melewati aplikasi dibunuh. Saat aplikasi
-///   dibuka lagi, fetch boot/manual berikutnya
-///   menghitung ulang `retryAt` dan penjadwal ini
-///   dipersenjatai lagi dari hasil itu.
+/// Batas jujur (B4 scheduler persisten OS):
+/// - Attempt + cooldown `retryAt` kini persisten
+///   (record di cache perangkat) dan kerja OS unik
+///   dijadwalkan lewat bridge WorkManager/BGTask bila
+///   gate profil mengizinkan; aplikasi dibunuh tidak
+///   lagi menghapus cooldown 429 atau jadwal retry.
+///   `retryAt` tetap waktu paling awal, bukan janji
+///   tepat waktu — OS boleh menunda (hemat baterai,
+///   force-quit). Worker OS hanya menstempel tanda
+///   due; fetch nyata selalu lewat callback hub yang
+///   memeriksa gate segar. Kontrak penuh di
+///   `core/background/index_retry_os_scheduler.dart`.
 /// - Retry hanya mengambil ulang index resmi. Tidak ada
 ///   yang dipasang dari sini: entri resmi dikelola
 ///   lapisan install, komunitas tidak masuk index ini
@@ -37,6 +41,7 @@ library;
 
 import 'dart:async';
 
+import '../background/index_retry_os_scheduler.dart';
 import 'hutatsu_plugin_index_fetch.dart';
 
 /// Retry latar maksimum sesudah fetch awal gagal.
@@ -73,6 +78,7 @@ class HutatsuPluginIndexRetryState {
     required this.nextAttempt,
     this.nextRetryAt,
     this.lastStatus,
+    this.osScheduled = false,
   });
 
   final HutatsuPluginIndexRetryPhase phase;
@@ -89,6 +95,13 @@ class HutatsuPluginIndexRetryState {
   /// Status fetch terakhir yang diamati, untuk status
   /// gagal jujur di UI (bukan layar kosong).
   final HutatsuPluginIndexFetchStatus? lastStatus;
+
+  /// Kerja OS unik benar-benar diterima penjadwal OS
+  /// (WorkManager/BGTask). False = hanya timer dalam
+  /// proses + record persisten (platform tanpa
+  /// penjadwal, gate memblokir, atau OS menolak) —
+  /// UI tidak boleh mengklaim terjadwal OS saat false.
+  final bool osScheduled;
 }
 
 /// Pegangan timer suntikan supaya test tidak menunggu
@@ -133,9 +146,23 @@ class HutatsuPluginIndexRetryScheduler {
     DateTime Function()? now,
     HutatsuPluginIndexRetryTimerFactory? timerFactory,
     this.maxRetries = hutatsuPluginIndexRetryMaxRetries,
+
+    /// Lapis persisten/OS (B4). Semua opsional: tanpa
+    /// store/bridge perilaku lama timer dalam proses
+    /// utuh. Tanpa [osGateProvider] gate fail-closed
+    /// (kerja OS tidak pernah dijadwalkan).
+    IndexRetryOsBridge? osBridge,
+    IndexRetryDurableStore? durableStore,
+    IndexRetryOsCapability osCapability =
+        IndexRetryOsCapability.inProcessOnly,
+    IndexRetryOsGate Function()? osGateProvider,
   }) : _retry = retry,
        _now = now ?? DateTime.now,
-       _timerFactory = timerFactory ?? _realTimer;
+       _timerFactory = timerFactory ?? _realTimer,
+       _osBridge = osBridge,
+       _durableStore = durableStore,
+       _osCapability = osCapability,
+       _osGateProvider = osGateProvider;
 
   final Future<HutatsuPluginIndexFetchResult> Function(
     int attempt,
@@ -144,6 +171,13 @@ class HutatsuPluginIndexRetryScheduler {
   final DateTime Function() _now;
   final HutatsuPluginIndexRetryTimerFactory _timerFactory;
   final int maxRetries;
+  final IndexRetryOsBridge? _osBridge;
+  final IndexRetryDurableStore? _durableStore;
+  final IndexRetryOsCapability _osCapability;
+  final IndexRetryOsGate Function()? _osGateProvider;
+  bool _osScheduled = false;
+  bool _observed = false;
+  Future<void> _syncChain = Future.value();
 
   HutatsuPluginIndexRetryPhase _phase =
       HutatsuPluginIndexRetryPhase.idle;
@@ -165,6 +199,7 @@ class HutatsuPluginIndexRetryScheduler {
         nextAttempt: _nextAttempt,
         nextRetryAt: _nextRetryAt,
         lastStatus: _lastResult?.status,
+        osScheduled: _osScheduled,
       );
 
   /// Perubahan fase retry untuk status jujur di UI.
@@ -186,6 +221,102 @@ class HutatsuPluginIndexRetryScheduler {
   void _cancelTimer() {
     _timer?.cancel();
     _timer = null;
+  }
+
+  IndexRetryDurableRecord? get _currentRecord {
+    final retryAt = _nextRetryAt;
+    if (retryAt == null) return null;
+    if (_phase == HutatsuPluginIndexRetryPhase.exhausted ||
+        _nextAttempt <= 0) {
+      return IndexRetryDurableRecord(
+        nextAttempt: 0,
+        retryAt: retryAt,
+        exhausted: true,
+      );
+    }
+    return IndexRetryDurableRecord(
+      nextAttempt: _nextAttempt,
+      retryAt: retryAt,
+      exhausted: false,
+    );
+  }
+
+  /// Sinkronkan record persisten + kerja OS dengan
+  /// keadaan terbaru. Serial lewat rantai supaya tulis
+  /// lama tidak menimpa yang baru; kegagalan store/
+  /// bridge jatuh ke timer dalam proses, bukan error.
+  void _syncOs({bool clearIfNoRecord = true, bool forceHold = false}) {
+    final store = _durableStore;
+    final bridge = _osBridge;
+    if (store == null && bridge == null) return;
+    final record = _currentRecord;
+    if (record == null && !clearIfNoRecord) return;
+    final gate = forceHold
+        ? const IndexRetryOsGate.blocked()
+        : _osGateProvider?.call() ??
+              const IndexRetryOsGate.blocked();
+    final plan = planIndexRetryOs(
+      record: record,
+      capability: _osCapability,
+      gate: gate,
+      now: _now(),
+    );
+    _syncChain = _syncChain.then((_) async {
+      try {
+        if (record == null) {
+          await store?.clear();
+        } else {
+          await store?.write(record);
+        }
+        var scheduled = false;
+        if (bridge != null) {
+          scheduled =
+              plan.decision ==
+                      IndexRetryOsDecision.scheduleOs
+                  ? await bridge.schedule(plan)
+                  : await bridge.cancel().then((_) => false);
+        }
+        if (!_disposed && scheduled != _osScheduled) {
+          _osScheduled = scheduled;
+          _emit();
+        }
+      } catch (_) {
+        // Store/bridge produksi tidak melempar; seam
+        // test yang melempar tidak boleh mematikan
+        // timer dalam proses.
+      }
+    });
+  }
+
+  /// Pulihkan attempt/cooldown persisten sesudah
+  /// aplikasi dibunuh. Hanya sebelum hasil fetch
+  /// pertama diamati — muat manual yang sudah jalan
+  /// selalu menang atas record lama. Record exhausted
+  /// menegakkan cooldown tanpa timer; record terjadwal
+  /// mempersenjatai timer (delay minimum anti-stampede
+  /// bila `retryAt` sudah lewat) dan kerja OS. Tanda
+  /// due worker OS dikonsumsi supaya tidak basi.
+  Future<void> restore() async {
+    final store = _durableStore;
+    if (store == null || _disposed || _observed) return;
+    final record = await store.read(now: _now());
+    if (_disposed || _observed || record == null) return;
+    await _osBridge?.takeDue();
+    if (_disposed || _observed) return;
+    _lastResult = HutatsuPluginIndexFetchResult(
+      status: HutatsuPluginIndexFetchStatus.networkFailed,
+      retryAt: record.retryAt,
+    );
+    if (record.exhausted ||
+        record.nextAttempt > maxRetries) {
+      _phase = HutatsuPluginIndexRetryPhase.exhausted;
+      _nextAttempt = 0;
+      _nextRetryAt = _clampRetryAt(record.retryAt);
+      _emit();
+      _syncOs();
+      return;
+    }
+    _schedule(record.nextAttempt, record.retryAt);
   }
 
   /// Token generasi fetch manual: serahkan ke [observe]
@@ -237,7 +368,9 @@ class HutatsuPluginIndexRetryScheduler {
     if (retryAt == null || _nextAttempt <= 0) return;
     if (_nextAttempt > maxRetries) {
       _phase = HutatsuPluginIndexRetryPhase.exhausted;
+      _nextAttempt = 0;
       _emit();
+      _syncOs();
       return;
     }
     _schedule(_nextAttempt, retryAt);
@@ -257,6 +390,7 @@ class HutatsuPluginIndexRetryScheduler {
       // lama tidak menjadwalkan apa pun.
       return;
     }
+    _observed = true;
     _cancelTimer();
     if (result.status ==
         HutatsuPluginIndexFetchStatus.gateBlocked) {
@@ -266,6 +400,11 @@ class HutatsuPluginIndexRetryScheduler {
       // perlindungan 429.
       _phase = HutatsuPluginIndexRetryPhase.gateBlocked;
       _emit();
+      // Kerja OS dibatalkan (gate), record cooldown
+      // tetap persisten. Tanpa cooldown yang diketahui
+      // jangan hapus record persisten yang belum
+      // sempat di-restore.
+      _syncOs(clearIfNoRecord: false);
       return;
     }
     _lastResult = result;
@@ -277,6 +416,7 @@ class HutatsuPluginIndexRetryScheduler {
       _nextAttempt = 0;
       _nextRetryAt = null;
       _emit();
+      _syncOs();
       return;
     }
     final nextAttempt = attempt + 1;
@@ -285,6 +425,7 @@ class HutatsuPluginIndexRetryScheduler {
       _nextAttempt = 0;
       _nextRetryAt = _clampRetryAt(retryAt);
       _emit();
+      _syncOs();
       return;
     }
     _schedule(nextAttempt, retryAt);
@@ -318,6 +459,7 @@ class HutatsuPluginIndexRetryScheduler {
       _fire(generation);
     });
     _emit();
+    _syncOs();
   }
 
   Future<void> _fire(int generation) async {
@@ -385,6 +527,12 @@ class HutatsuPluginIndexRetryScheduler {
       _phase = HutatsuPluginIndexRetryPhase.idle;
     }
     _emit();
+    // Kerja OS dibatalkan saat transisi profil; record
+    // cooldown (bila ada) tetap persisten. forceHold:
+    // transisi profil tidak menjadwalkan kerja OS atas
+    // nama profil berikutnya; muat berikutnya yang
+    // mempersenjatai ulang lewat armIfNeeded.
+    _syncOs(clearIfNoRecord: false, forceHold: true);
   }
 
   /// Batalkan retry menunggu tanpa mengingat cooldown
@@ -401,6 +549,7 @@ class HutatsuPluginIndexRetryScheduler {
       _nextRetryAt = null;
     }
     _emit();
+    _syncOs();
   }
 
   void dispose() {

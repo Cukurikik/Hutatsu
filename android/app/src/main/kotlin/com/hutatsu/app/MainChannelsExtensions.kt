@@ -1,6 +1,13 @@
 package com.hutatsu.app
 
 import android.content.pm.ActivityInfo
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import java.util.concurrent.TimeUnit
 import android.content.pm.PackageManager
 import android.net.Uri
 import com.hutatsu.app.aniyomi.AniyomiBridge
@@ -246,4 +253,120 @@ internal fun MainActivity.registerExtensionChannels(flutterEngine: FlutterEngine
         }
     EventChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/cast/events")
         .setStreamHandler(cm)
+
+    // B4: persistent OS scheduler for the managed-extension
+    // index retry. Unique one-time WorkManager work; the
+    // worker only stamps a due marker (no network, no
+    // install, no arbitrary code). retryAt is the earliest
+    // time, not a promise — Doze/battery saver may delay.
+    MethodChannel(
+        flutterEngine.dartExecutor.binaryMessenger,
+        "hutatsu/index_retry_scheduler",
+    ).setMethodCallHandler { call, result ->
+        when (call.method) {
+            "schedule" -> {
+                val uniqueName =
+                    call.argument<String>("uniqueName")
+                val delayMs =
+                    (call.argument<Number>("delayMs") ?: 0L)
+                        .toLong()
+                val attempt =
+                    (call.argument<Number>("attempt") ?: 0)
+                        .toInt()
+                val requiresNetwork =
+                    call.argument<Boolean>("requiresNetwork")
+                        ?: true
+                val requiresBatteryNotLow =
+                    call.argument<Boolean>(
+                        "requiresBatteryNotLow",
+                    ) ?: true
+                if (uniqueName != "hutatsu-index-retry" ||
+                    attempt !in 1..IndexRetryWorker.MAX_ATTEMPT
+                ) {
+                    result.success(false)
+                    return@setMethodCallHandler
+                }
+                val clampedDelayMs = delayMs.coerceIn(
+                    60_000L,
+                    7L * 24 * 60 * 60 * 1000,
+                )
+                val constraints = Constraints.Builder()
+                    .apply {
+                        if (requiresNetwork) {
+                            setRequiredNetworkType(
+                                NetworkType.CONNECTED,
+                            )
+                        }
+                        if (requiresBatteryNotLow) {
+                            setRequiresBatteryNotLow(true)
+                        }
+                    }
+                    .build()
+                val request =
+                    OneTimeWorkRequestBuilder<IndexRetryWorker>()
+                        .setInitialDelay(
+                            clampedDelayMs,
+                            TimeUnit.MILLISECONDS,
+                        )
+                        .setConstraints(constraints)
+                        .setInputData(
+                            workDataOf(
+                                IndexRetryWorker.KEY_ATTEMPT to
+                                    attempt,
+                            ),
+                        )
+                        .addTag(uniqueName)
+                        .build()
+                WorkManager.getInstance(applicationContext)
+                    .enqueueUniqueWork(
+                        uniqueName,
+                        ExistingWorkPolicy.REPLACE,
+                        request,
+                    )
+                result.success(true)
+            }
+            "cancel" -> {
+                val uniqueName =
+                    call.argument<String>("uniqueName")
+                if (uniqueName == "hutatsu-index-retry") {
+                    WorkManager.getInstance(applicationContext)
+                        .cancelUniqueWork(uniqueName)
+                    result.success(true)
+                } else {
+                    result.success(false)
+                }
+            }
+            "takeDue" -> {
+                val prefs = getSharedPreferences(
+                    IndexRetryWorker.PREFS,
+                    android.content.Context.MODE_PRIVATE,
+                )
+                val attempt = prefs.getInt(
+                    IndexRetryWorker.KEY_DUE_ATTEMPT,
+                    0,
+                )
+                val atMs = prefs.getLong(
+                    IndexRetryWorker.KEY_DUE_AT_MS,
+                    0L,
+                )
+                prefs.edit()
+                    .remove(IndexRetryWorker.KEY_DUE_ATTEMPT)
+                    .remove(IndexRetryWorker.KEY_DUE_AT_MS)
+                    .apply()
+                if (attempt in 1..IndexRetryWorker.MAX_ATTEMPT &&
+                    atMs > 0L
+                ) {
+                    result.success(
+                        mapOf(
+                            "attempt" to attempt,
+                            "atMs" to atMs,
+                        ),
+                    )
+                } else {
+                    result.success(null)
+                }
+            }
+            else -> result.notImplemented()
+        }
+    }
 }

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
+import 'hls_manifest_inspector.dart';
 
 final _hlsLineBreak = RegExp(r'\r?\n');
 final _resolutionAttr = RegExp(r'RESOLUTION=(\d+)x(\d+)');
@@ -210,6 +211,11 @@ Future<List<HlsVariant>> fetchHlsVariants(
   Map<String, String>? headers,
   Dio dio, {
   bool sniff = false,
+
+  /// Receives the local inspection of whatever body came back, so the
+  /// player can explain a failure (HTML block page, variant without URI,
+  /// unknown codec) without sending the stream URL anywhere.
+  void Function(HlsInspection inspection)? onInspection,
 }) async {
   try {
     final resp = await dio.getUri<String>(
@@ -227,6 +233,15 @@ Future<List<HlsVariant>> fetchHlsVariants(
     ErrorReporting.debug(
       '[quality] fetch status=${resp.statusCode} len=${body.length}',
     );
+    final inspection = inspectHlsManifest(
+      body,
+      baseScheme: Uri.tryParse(masterUrl)?.scheme,
+    );
+    onInspection?.call(inspection);
+    if (inspection.verdict == HlsVerdict.broken) {
+      // safeSummary carries no URL/host/query/token by construction.
+      ErrorReporting.debug('[quality] ${inspection.safeSummary}');
+    }
     if (sniff && !body.trimLeft().startsWith('#EXTM3U')) return const [];
     return parseHlsMaster(body, masterUrl);
   } catch (e) {
