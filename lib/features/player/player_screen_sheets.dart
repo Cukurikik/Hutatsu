@@ -610,8 +610,11 @@ extension PlayerScreenStateSheets on PlayerScreenState {
     );
     sheet<void>(
       DanmakuImportPickerSheet(
-        episodeKey:
-            '${widget.sourceId}:${widget.showUrl ?? ''}:$episodeId',
+        episodeKey: danmakuEpisodeKey(
+          sourceId: widget.sourceId,
+          showUrl: widget.showUrl,
+          episodeId: episodeId,
+        ),
         ownerKey: profiles?.torrentIdentity ?? '',
         gateProvider: gate,
         gateListenable: Listenable.merge(<Listenable?>[

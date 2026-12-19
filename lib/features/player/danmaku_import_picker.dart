@@ -19,8 +19,11 @@
 /// - Impor terikat identitas pemilik sesi: ganti akun/profil membuang
 ///   impor lama, episode lain tidak menerima item.
 /// - Registry provider produksi tetap kosong; overlay membaca item
-///   lewat [DanmakuImportSession.itemsFor] saat seam overlay ter-merge.
+///   lewat [DanmakuImportSession.itemsForOverlay] dengan persetujuan
+///   (opt-in + pengakuan hak) yang dicatat sesi saat impor berhasil.
 library;
+
+import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -51,19 +54,52 @@ Future<String?> pickDanmakuLocalFilePath() async {
 bool danmakuIdentityGateOpen(DanmakuImportGateContext gate) =>
     gate.identityLoaded && !gate.isKidsProfile && !gate.incognito;
 
+/// Kunci episode sesi impor/overlay: sumber + judul + episode.
+/// Picker dan overlay WAJIB memakai kunci yang sama persis, kalau
+/// tidak overlay menganggap episode berganti dan membuang impor.
+String danmakuEpisodeKey({
+  required String sourceId,
+  required String? showUrl,
+  required String episodeId,
+}) => '$sourceId:${showUrl ?? ''}:$episodeId';
+
 /// Sesi impor danmaku lokal: satu store memori terikat pemilik.
 ///
 /// [shared] adalah sesi aplikasi; overlay membaca dari sini. Test
 /// membuat instance sendiri supaya tidak saling mencemari.
-class DanmakuImportSession {
+class DanmakuImportSession extends ChangeNotifier {
   DanmakuImportSession();
 
   static final DanmakuImportSession shared = DanmakuImportSession();
 
   final DanmakuLocalImportStore store = DanmakuLocalImportStore();
   String? _ownerKey;
+  String? _episodeKey;
+  bool _optIn = false;
+  bool _rights = false;
+  bool _notifyQueued = false;
 
   bool get hasImport => store.hasImport;
+
+  /// Persetujuan sesi yang tercatat saat impor berhasil; overlay
+  /// menggabungkannya dengan snapshot gate segar tiap build.
+  bool get optInEnabled => _optIn;
+  bool get rightsAcknowledged => _rights;
+
+  /// Episode pemilik impor saat ini; null bila tidak ada impor.
+  String? get importedEpisodeKey => hasImport ? _episodeKey : null;
+
+  void _notifySoon() {
+    // Ditunda ke microtask: sesi bisa dibersihkan di tengah build
+    // overlay (gate menutup), dan notify sinkron saat itu akan
+    // memicu setState di tengah build.
+    if (_notifyQueued) return;
+    _notifyQueued = true;
+    scheduleMicrotask(() {
+      _notifyQueued = false;
+      notifyListeners();
+    });
+  }
 
   /// Ikat sesi ke [ownerKey]. Pemilik berganti atau gate identitas
   /// tertutup membuang impor lama (fail-closed, tidak dihidupkan lagi
@@ -78,14 +114,36 @@ class DanmakuImportSession {
       return false;
     }
     if (_ownerKey != null && _ownerKey != ownerKey) {
-      store.clear();
+      _clearImport();
     }
     _ownerKey = ownerKey;
     return true;
   }
 
+  /// Catat persetujuan sesudah impor berhasil untuk [episodeKey].
+  /// Gate tampil tertutup pada saat pencatatan membuang impor:
+  /// persetujuan tidak pernah dicatat untuk gate yang tertutup.
+  bool recordImport({
+    required String ownerKey,
+    required String episodeKey,
+    required DanmakuImportGateContext gate,
+  }) {
+    if (!gate.canShow || !bind(ownerKey: ownerKey, gate: gate)) {
+      clear();
+      return false;
+    }
+    _episodeKey = episodeKey;
+    _optIn = gate.optInEnabled;
+    _rights = gate.rightsAcknowledged;
+    _notifySoon();
+    return true;
+  }
+
   /// Item untuk overlay; kosong + impor dibuang bila pemilik tidak
-  /// cocok atau gate tampil tertutup (lihat store).
+  /// cocok atau gate tampil tertutup (lihat store). [gate] adalah
+  /// snapshot segar identitas/Anak/incognito/18+; opt-in dan
+  /// pengakuan hak diambil dari persetujuan sesi tercatat, jadi
+  /// impor tanpa persetujuan tercatat tidak pernah tampil.
   List<DanmakuLocalItem> itemsFor({
     required String ownerKey,
     required String episodeKey,
@@ -97,9 +155,57 @@ class DanmakuImportSession {
     return store.itemsFor(episodeKey: episodeKey, gate: gate);
   }
 
+  /// Jalur overlay: sama seperti [itemsFor] tetapi gate efektif
+  /// dibangun dari snapshot segar + persetujuan sesi, dan episode
+  /// yang berganti dari episode impor membuang impor (bukan sekadar
+  /// menyembunyikannya sampai episode lama dibuka lagi).
+  List<DanmakuLocalItem> itemsForOverlay({
+    required String ownerKey,
+    required String episodeKey,
+    required DanmakuImportGateContext gate,
+  }) {
+    if (!bind(ownerKey: ownerKey, gate: gate)) {
+      return const <DanmakuLocalItem>[];
+    }
+    if (!hasImport) return const <DanmakuLocalItem>[];
+    if (_episodeKey != episodeKey) {
+      _clearImport();
+      return const <DanmakuLocalItem>[];
+    }
+    final effective = DanmakuImportGateContext(
+      identityLoaded: gate.identityLoaded,
+      isKidsProfile: gate.isKidsProfile,
+      incognito: gate.incognito,
+      optInEnabled: _optIn,
+      rightsAcknowledged: _rights,
+      contentProvenSafe: gate.contentProvenSafe,
+      adultToggleEnabled: gate.adultToggleEnabled,
+    );
+    if (!effective.canShow) {
+      _clearImport();
+      return const <DanmakuLocalItem>[];
+    }
+    return store.itemsFor(episodeKey: episodeKey, gate: effective);
+  }
+
+  /// Buang impor hanya bila ia milik [episodeKey] (dispose player
+  /// episode lain tidak membunuh impor sesi ini).
+  void clearIfEpisode(String episodeKey) {
+    if (hasImport && _episodeKey == episodeKey) _clearImport();
+  }
+
+  void _clearImport() {
+    final had = hasImport || _optIn || _rights || _episodeKey != null;
+    store.clear();
+    _episodeKey = null;
+    _optIn = false;
+    _rights = false;
+    if (had) _notifySoon();
+  }
+
   void clear() {
     _ownerKey = null;
-    store.clear();
+    _clearImport();
   }
 }
 
@@ -170,6 +276,12 @@ class DanmakuImportPickerSheetState extends State<DanmakuImportPickerSheet> {
   void initState() {
     super.initState();
     _session.bind(ownerKey: widget.ownerKey, gate: widget.gateProvider());
+    // Impor yang sedang tampil untuk episode ini: toggle mencerminkan
+    // persetujuan tercatat, dan mematikannya membuang impor.
+    if (_session.importedEpisodeKey == widget.episodeKey) {
+      _optIn = _session.optInEnabled;
+      _rights = _session.rightsAcknowledged;
+    }
     widget.gateListenable?.addListener(_onGateChanged);
   }
 
@@ -271,6 +383,21 @@ class DanmakuImportPickerSheetState extends State<DanmakuImportPickerSheet> {
         });
         return;
       }
+      // Catat persetujuan sesi supaya overlay boleh menampilkan;
+      // gate yang menutup tepat di sini membuang impor lagi.
+      if (!_session.recordImport(
+        ownerKey: widget.ownerKey,
+        episodeKey: widget.episodeKey,
+        gate: after,
+      )) {
+        setState(() {
+          _optIn = false;
+          _rights = false;
+          _status = 'Danmaku import is unavailable right now.';
+          _statusIsError = true;
+        });
+        return;
+      }
       setState(() {
         _status = result.items.isEmpty
             ? 'No usable comments were found in that file.'
@@ -353,7 +480,15 @@ class DanmakuImportPickerSheetState extends State<DanmakuImportPickerSheet> {
             title: const Text('Show imported danmaku'),
             value: _optIn,
             onChanged: identityOpen && !_busy
-                ? (value) => setState(() => _optIn = value)
+                ? (value) {
+                    setState(() => _optIn = value);
+                    if (!value &&
+                        _session.importedEpisodeKey ==
+                            widget.episodeKey) {
+                      _session.clear();
+                      widget.onCleared?.call();
+                    }
+                  }
                 : null,
           ),
           CheckboxListTile(
@@ -365,7 +500,15 @@ class DanmakuImportPickerSheetState extends State<DanmakuImportPickerSheet> {
             ),
             value: _rights,
             onChanged: identityOpen && !_busy
-                ? (value) => setState(() => _rights = value ?? false)
+                ? (value) {
+                    setState(() => _rights = value ?? false);
+                    if (!(value ?? false) &&
+                        _session.importedEpisodeKey ==
+                            widget.episodeKey) {
+                      _session.clear();
+                      widget.onCleared?.call();
+                    }
+                  }
                 : null,
           ),
           if (identityOpen &&
