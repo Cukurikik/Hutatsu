@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../cache/app_image_cache.dart';
+import '../cache/image_decode_budget.dart';
 import '../models/media_item.dart';
 
 /// Fanned deck of covers for a grouped series card — [child] (usually a
@@ -39,7 +40,8 @@ class SeriesStackedCover extends StatelessWidget {
     required double scale,
     required double opacity,
   }) {
-    return FractionalTranslation(
+    return LayoutBuilder(
+      builder: (context, constraints) => FractionalTranslation(
       translation: Offset(xFactor, 0),
       child: Transform.rotate(
         angle: rotation,
@@ -55,11 +57,19 @@ class SeriesStackedCover extends StatelessWidget {
                       imageUrl: cover.cover!,
                       cacheManager: AppImageCache.manager,
                       httpHeaders: cover.coverHeaders,
+                      // Peek covers decode at card size, not source size (B10).
+                      memCacheWidth: decodeWidthFor(
+                        logicalWidth: constraints.maxWidth,
+                        devicePixelRatio:
+                            MediaQuery.devicePixelRatioOf(context),
+                        surface: ImageSurface.cover,
+                      ),
                       fit: BoxFit.cover,
                     ),
             ),
           ),
         ),
+      ),
       ),
     );
   }

@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import 'package:hutatsu/core/analytics/analytics.dart';
+import 'package:hutatsu/core/cache/image_decode_budget.dart';
 import 'package:hutatsu/core/app_check/app_check_monitor.dart';
 import 'package:hutatsu/core/performance/performance_monitor.dart';
 import 'package:hutatsu/core/boot/auth_boot.dart';
@@ -43,7 +44,7 @@ int _imageCacheBudgetMb() {
       '/proc/meminfo',
     ).readAsLinesSync().firstWhere((l) => l.startsWith('MemTotal:'));
     final kb = int.parse(RegExp(r'\d+').firstMatch(line)!.group(0)!);
-    return (kb / 1024 * 0.02).round().clamp(80, 200);
+    return imageCacheBudgetMbForRamMb((kb / 1024).round());
   } catch (_) {
     return 80;
   }
@@ -269,9 +270,8 @@ void bootHutatsu() {
       PaintingBinding.instance.imageCache.maximumSizeBytes = imageCacheMb << 20;
       // Cap the count too — the byte ceiling alone lets lots of small images
       // (cast photos, credits) pile up.
-      PaintingBinding.instance.imageCache.maximumSize = imageCacheMb >= 120
-          ? 600
-          : 300;
+      PaintingBinding.instance.imageCache.maximumSize =
+          imageCacheMaxEntriesForBudgetMb(imageCacheMb);
       // Fire the list-reveal animations promptly as items scroll in — the
       // detector defaults to a 500ms batch interval, which would blank-flash each
       // card before it reveals.
