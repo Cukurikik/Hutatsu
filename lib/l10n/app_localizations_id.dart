@@ -9930,4 +9930,141 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get danmakuShortLabel => 'Danmaku';
+
+  @override
+  String get legacyAppDetectedTitle => 'Aplikasi Zangetsu lama terdeteksi';
+
+  @override
+  String get legacyAppDetectedBody =>
+      'Hutatsu menggantikan aplikasi Zangetsu lama. Kamu bisa menghapus aplikasi lama — tidak ada yang berubah di Hutatsu.';
+
+  @override
+  String get legacyAppRemoveButton => 'Hapus Zangetsu Lama';
+
+  @override
+  String get downloadsZangetsu => 'Unduhan › Hutatsu';
+
+  @override
+  String get openZangetsuOnYourNphoneAndScan =>
+      'Buka Hutatsu di\\nponselmu dan pindai';
+
+  @override
+  String
+  get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR =>
+      'Di aplikasi Hutatsu di ponselmu, buka\\n\"Pasangkan TV\" lalu masukkan kode ini — atau pindai QR-nya.';
+
+  @override
+  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt =>
+      'Buka Hutatsu di TV-mu dan masuk dengan ponselmu untuk melihatnya.';
+
+  @override
+  String get reopenZangetsuToSeeRestoredLibrarySources =>
+      'Buka lagi Hutatsu untuk melihat pustaka & sumber yang dipulihkan.';
+
+  @override
+  String get zangetsuProviders => 'Penyedia Hutatsu';
+
+  @override
+  String get addZangetsuRepo => 'Tambah repo Hutatsu';
+
+  @override
+  String get savedToDownloadsZangetsu => 'Disimpan ke Unduhan › Hutatsu';
+
+  @override
+  String get zangetsu => 'Hutatsu';
+
+  @override
+  String get mfaTitle => 'Autentikasi dua faktor';
+
+  @override
+  String get mfaSubtitle => 'Lindungi proses masuk dengan kode autentikator';
+
+  @override
+  String get mfaStatusOn => 'Aktif — kode wajib saat masuk';
+
+  @override
+  String get mfaStatusOff => 'Nonaktif';
+
+  @override
+  String get mfaStatusUnknown => 'Status tidak tersedia';
+
+  @override
+  String get mfaEnable => 'Aktifkan';
+
+  @override
+  String get mfaDisable => 'Nonaktifkan';
+
+  @override
+  String get mfaEnabledMessage =>
+      'Autentikasi dua faktor aktif. Perangkat lain sudah dikeluarkan.';
+
+  @override
+  String get mfaDisabledMessage => 'Autentikasi dua faktor nonaktif.';
+
+  @override
+  String get mfaScanQr =>
+      'Pindai kode QR ini dengan aplikasi autentikatormu, lalu masukkan kode 6 digit yang ditampilkan. Secret hanya ditampilkan sekali.';
+
+  @override
+  String get mfaManualSecret => 'Atau masukkan secret ini secara manual:';
+
+  @override
+  String get mfaCodeHint => 'Kode 6 digit';
+
+  @override
+  String get mfaVerify => 'Verifikasi';
+
+  @override
+  String get mfaChallengeTitle => 'Masukkan kodemu';
+
+  @override
+  String get mfaChallengeBody =>
+      'Masukkan kode 6 digit dari aplikasi autentikatormu untuk menyelesaikan proses masuk.';
+
+  @override
+  String get mfaChallengeUnsupported =>
+      'Akun ini memakai metode verifikasi masuk yang tidak bisa diselesaikan Hutatsu di sini. Batalkan untuk keluar di perangkat ini.';
+
+  @override
+  String get mfaInvalidCode =>
+      'Kode itu tidak diterima. Periksa aplikasi autentikatormu dan coba lagi.';
+
+  @override
+  String get mfaMalformedCode => 'Masukkan kode 6 digit.';
+
+  @override
+  String get mfaCooldown => 'Terlalu banyak percobaan kode. Coba lagi nanti.';
+
+  @override
+  String get mfaNotEnabledOnServer =>
+      'Autentikasi dua faktor belum diaktifkan untuk Hutatsu. Fitur ini harus diaktifkan dulu di dashboard Supabase.';
+
+  @override
+  String get mfaGateBlocked =>
+      'Pengaturan dua faktor tidak tersedia untuk profil ini.';
+
+  @override
+  String get mfaUnavailable =>
+      'Tidak bisa menyelesaikan itu. Periksa koneksimu dan coba lagi.';
+
+  @override
+  String get mfaAlreadyEnabled => 'Autentikasi dua faktor sudah aktif.';
+
+  @override
+  String get mfaNotEnabledOnAccount =>
+      'Autentikasi dua faktor tidak aktif untuk akun ini.';
+
+  @override
+  String get mfaDisableBody =>
+      'Masukkan kata sandi dan kode autentikator terkini. Akun yang hanya masuk lewat provider tidak punya kata sandi dan tidak bisa menonaktifkan ini di sini.';
+
+  @override
+  String get mfaWrongPassword => 'Kata sandi itu tidak diterima.';
+
+  @override
+  String get mfaEnableWarning =>
+      'Sesudah verifikasi, perangkat lain dikeluarkan dan kode akan wajib di setiap proses masuk.';
+
+  @override
+  String get mfaCancelEnrollment => 'Batalkan penyiapan';
 }

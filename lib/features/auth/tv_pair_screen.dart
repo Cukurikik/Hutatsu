@@ -14,6 +14,7 @@ import '../../core/tracker/relay/tracker_relay_crypto.dart';
 import '../../core/tv/tv_back_button.dart';
 import '../../core/tv/tv_focusable.dart';
 import 'auth_cubit.dart';
+import 'mfa_screen.dart';
 import 'tv_pairing_service.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -105,7 +106,22 @@ class _TvPairScreenState extends State<TvPairScreen> {
     final err = await _svc.completeSignIn(res.appSecret!);
     if (!mounted) return;
     if (err == null) {
-      await auth.adoptCurrentSession();
+      var adopted = await auth.adoptCurrentSession();
+      if (!adopted && auth.state.mfaChallengeRequired && mounted) {
+        // Pairing proved only the first factor: the TV
+        // collects the TOTP code with the remote; cancelling
+        // signs the paired session out.
+        adopted = await showMfaChallengeDialog(context);
+      }
+      if (!adopted) {
+        if (mounted) {
+          setState(() {
+            _phase = _Phase.error;
+            _errMsg = null;
+          });
+        }
+        return;
+      }
       await _applyRelayedTrackers(res.trackerBlob);
       if (mounted) Navigator.of(context).maybePop(true);
     } else {

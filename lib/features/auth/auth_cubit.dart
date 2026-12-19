@@ -6,8 +6,9 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive/hive.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthChangeEvent, AuthException, GoTrueClientSignInProvider,
-        LaunchMode, SignOutScope, UserAttributes;
+    show AuthChangeEvent, AuthException, FactorStatus, FactorType,
+        GoTrueClientSignInProvider, LaunchMode, SignOutScope,
+        UserAttributes;
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase
     show AuthState;
 
@@ -16,6 +17,7 @@ import '../../core/supabase/auth_user.dart';
 import '../../core/supabase/supabase_service.dart';
 import 'auth_guard.dart';
 import 'login_providers.dart';
+import 'mfa_totp.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
@@ -30,6 +32,7 @@ class AuthState extends Equatable {
     this.busy = false,
     this.error,
     this.needsReconnect = false,
+    this.mfaPendingFactorId,
   });
 
   final AuthStatus status;
@@ -42,9 +45,24 @@ class AuthState extends Equatable {
   /// prompt; a password re-entry revives the session without logging out (which
   /// would wipe the local library). Distinct from [busy]/[error].
   final bool needsReconnect;
+
+  /// Set while a signed-in session still owes a TOTP code: the
+  /// account has a verified factor but this session is only
+  /// `aal1`. Until the challenge succeeds the session does not
+  /// count as signed in for a fresh login (status stays
+  /// unknown, no identity is adopted); for a reconnect of the
+  /// already-cached identity the cached user stays visible
+  /// with [needsReconnect] set, so the local library is never
+  /// wiped by an unfinished challenge. The factor id is not a
+  /// secret; the code never enters state.
+  final String? mfaPendingFactorId;
   final String? error;
 
   bool get isLoggedIn => status == AuthStatus.authenticated && user != null;
+
+  /// A TOTP challenge must be completed before this session
+  /// is usable. See [mfaPendingFactorId].
+  bool get mfaChallengeRequired => mfaPendingFactorId != null;
   String get displayName =>
       user?.name.isNotEmpty == true ? user!.name : (user?.email ?? '');
 
@@ -55,6 +73,7 @@ class AuthState extends Equatable {
     bool? busy,
     String? Function()? error,
     bool? needsReconnect,
+    String? Function()? mfaPendingFactorId,
   }) => AuthState(
     status: status ?? this.status,
     user: user != null ? user() : this.user,
@@ -62,6 +81,9 @@ class AuthState extends Equatable {
     busy: busy ?? this.busy,
     error: error != null ? error() : this.error,
     needsReconnect: needsReconnect ?? this.needsReconnect,
+    mfaPendingFactorId: mfaPendingFactorId != null
+        ? mfaPendingFactorId()
+        : this.mfaPendingFactorId,
   );
 
   @override
@@ -74,6 +96,7 @@ class AuthState extends Equatable {
     busy,
     error,
     needsReconnect,
+    mfaPendingFactorId,
   ];
 }
 
@@ -102,9 +125,13 @@ class AuthCubit extends Cubit<AuthState> {
     EnabledLoginProvidersLoader? providerLoader,
     TurnstileConfig turnstileConfig = TurnstileConfig.fromEnvironment,
     AuthAttemptLimiter? attemptLimiter,
+    MfaGateContext Function()? mfaGateContext,
+    AuthAttemptLimiter? mfaAttemptLimiter,
   }) : _providerLoader = providerLoader,
        _turnstileConfig = turnstileConfig,
        _attemptLimiter = attemptLimiter ?? AuthAttemptLimiter(),
+       _mfaGateContext = mfaGateContext,
+       _mfaAttemptLimiter = mfaAttemptLimiter ?? AuthAttemptLimiter(),
        super(const AuthState()) {
     _listenForProviderSignIn();
   }
@@ -118,6 +145,18 @@ class AuthCubit extends Cubit<AuthState> {
   /// backoff only (server rate limits stay authoritative).
   final TurnstileConfig _turnstileConfig;
   final AuthAttemptLimiter _attemptLimiter;
+
+  /// Live viewer context for the MFA enroll/unenroll gate
+  /// (Kids / incognito / identity loaded). Null — a cubit
+  /// built without the production wiring — fails closed:
+  /// enrollment stays blocked rather than guessing.
+  final MfaGateContext Function()? _mfaGateContext;
+
+  /// In-memory cooldown for TOTP code attempts, separate from
+  /// the password limiter. UX backoff only; Supabase enforces
+  /// the real limits server-side. Nothing is persisted and no
+  /// code is ever stored or logged.
+  final AuthAttemptLimiter _mfaAttemptLimiter;
 
   /// Whether the auth screens must render the Turnstile widget
   /// and hand a fresh token to every password attempt.
@@ -364,6 +403,15 @@ class AuthCubit extends Cubit<AuthState> {
     try {
       final res = await _sb.client.auth.refreshSession();
       final ok = res.session != null;
+      if (ok && _pendingTotpFactorId() != null) {
+        // Live but first-factor only: the account has a
+        // verified TOTP factor this session has not proved.
+        // Not usable for cloud writes until the challenge
+        // succeeds — report not-fresh so callers prompt for
+        // the code instead of writing at aal1.
+        _emitMfaPending();
+        return false;
+      }
       if (ok && state.needsReconnect) {
         emit(state.copyWith(needsReconnect: false));
       }
@@ -524,11 +572,23 @@ class AuthCubit extends Cubit<AuthState> {
     _listenForProviderSignIn();
     final cached = _readCachedUser();
     if (cached != null) {
+      // A stored session that still owes a TOTP code (enrolled
+      // on another device after this session was minted) must
+      // not silently count as fully signed in: keep the cached
+      // identity visible so the local library is untouched,
+      // but flag reconnect + the pending challenge. The
+      // background validate re-checks against fresh factors.
+      final pendingFactor =
+          _sb.client.auth.currentUser?.id == cached.id.value
+          ? _pendingTotpFactorId()
+          : null;
       emit(
         state.copyWith(
           status: AuthStatus.authenticated,
           user: () => cached,
           avatarUrl: () => _avatarFromUser(cached),
+          needsReconnect: pendingFactor != null,
+          mfaPendingFactorId: () => pendingFactor,
         ),
       );
       unawaited(_validate(hadCache: true)); // refresh, don't block boot
@@ -560,6 +620,14 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
 
+      if (state.mfaChallengeRequired) {
+        // Session is live but owes a TOTP code; the pending
+        // state ensureFreshSession emitted already says so.
+        // Never fall through to unauthenticated here — that
+        // would wipe the local library over an unfinished
+        // challenge and lose the pending factor.
+        return;
+      }
       if (hadCache) {
         // Keep the user logged-in from cache, but flag that the session is dead
         // so cloud sync isn't silently broken. CRITICAL: never clear the cache
@@ -662,6 +730,14 @@ class AuthCubit extends Cubit<AuthState> {
       emit(state.copyWith(busy: false, error: () => 'Authentication failed'));
       return false;
     }
+    if (_pendingTotpFactorId() != null) {
+      // Password / provider / pairing sign-in proved only the
+      // first factor. Do not adopt the identity yet: the UI
+      // collects the TOTP code, verifyMfaChallenge re-enters
+      // here at aal2, and cancelling signs the session out.
+      _emitMfaPending();
+      return false;
+    }
     var profile = await _loadProfile(authUser.id);
     if (profile == null) {
       // First provider sign-in (or a profile row that never got
@@ -686,6 +762,7 @@ class AuthCubit extends Cubit<AuthState> {
         avatarUrl: () => _avatarFromUser(u),
         busy: false,
         needsReconnect: false,
+        mfaPendingFactorId: () => null,
       ),
     );
     return true;
@@ -733,6 +810,7 @@ class AuthCubit extends Cubit<AuthState> {
           user: () => u,
           avatarUrl: () => _avatarFromUser(u),
           busy: false,
+          mfaPendingFactorId: () => null,
         ),
       );
       return true;
@@ -834,6 +912,415 @@ class AuthCubit extends Cubit<AuthState> {
       emit(state.copyWith(busy: false));
     }
     return true;
+  }
+
+
+  // ── TOTP multi-factor authentication ────────────────────────────────
+  // Enrollment, challenge and unenroll go through Supabase
+  // Auth MFA (`auth.mfa`); the server promotes the session to
+  // aal2 only after it accepts a code. Codes and the
+  // enrollment secret are never logged or persisted. When
+  // TOTP is switched off for the project the server refuses
+  // with a `*_not_enabled` code and every entry point reports
+  // that honestly (owner dashboard gate) instead of crashing.
+
+  /// The verified TOTP factor this session still has to prove,
+  /// or null when no challenge is owed (no session, no verified
+  /// factor, or already aal2). Reads the session JWT level and
+  /// the factor list the server last sent with the user.
+  String? _pendingTotpFactorId() {
+    try {
+      final auth = _sb.client.auth;
+      final level = auth.mfa.getAuthenticatorAssuranceLevel();
+      if (!mfaChallengeRequired(
+        currentLevel: level.currentLevel,
+        nextLevel: level.nextLevel,
+      )) {
+        return null;
+      }
+      for (final factor in auth.currentUser?.factors ?? const []) {
+        if (factor.factorType == FactorType.totp &&
+            factor.status == FactorStatus.verified) {
+          return factor.id;
+        }
+      }
+      // A verified factor exists (nextLevel aal2) but it is not
+      // a TOTP factor this app can challenge. Fail closed with
+      // a sentinel no real factor id can equal, so sign-in is
+      // refused instead of waved through at aal1; the UI tells
+      // the user this sign-in method is not supported here and
+      // cancelling signs out.
+      return '';
+    } catch (_) {
+      // Unreadable session state must not wave a sign-in
+      // through, but it also must not lock out accounts with
+      // no MFA over a parse hiccup: only fail closed when the
+      // user record itself lists a verified factor.
+      try {
+        final hasVerified =
+            _sb.client.auth.currentUser?.factors?.any(
+              (f) => f.status == FactorStatus.verified,
+            ) ??
+            false;
+        return hasVerified ? '' : null;
+      } catch (_) {
+        return null;
+      }
+    }
+  }
+
+  /// Emits the pending-challenge state for the current
+  /// session. Same identity already visible (reconnect /
+  /// restore): keep it, flag reconnect. Fresh sign-in: adopt
+  /// no identity yet (status unknown — neither signed in nor
+  /// the unauthenticated wipe path) until the code succeeds.
+  void _emitMfaPending() {
+    final factorId = _pendingTotpFactorId();
+    if (factorId == null) return;
+    final uid = _sb.client.auth.currentUser?.id;
+    if (state.isLoggedIn && uid != null && state.user?.id.value == uid) {
+      emit(
+        state.copyWith(
+          busy: false,
+          needsReconnect: true,
+          mfaPendingFactorId: () => factorId,
+        ),
+      );
+    } else {
+      emit(
+        AuthState(
+          status: AuthStatus.unknown,
+          mfaPendingFactorId: factorId,
+        ),
+      );
+    }
+  }
+
+  /// [hasLiveSession] that cannot throw when Supabase failed
+  /// to initialize at boot (the account tile reads MFA status
+  /// on build; an uninitialized client must read as no live
+  /// session, never crash the screen).
+  bool get _hasLiveSessionSafe {
+    try {
+      return hasLiveSession;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  MfaGateBlock? _mfaGateBlock() {
+    final loader = _mfaGateContext;
+    if (loader == null) return MfaGateBlock.identityNotLoaded;
+    try {
+      return evaluateMfaGate(loader());
+    } catch (_) {
+      return MfaGateBlock.identityNotLoaded;
+    }
+  }
+
+  /// Gate shared by enroll/unenroll: Kids, incognito and
+  /// unloaded identity never reach the network, and neither
+  /// does a signed-out or session-less account. A session
+  /// that itself owes a challenge cannot manage factors.
+  MfaActionResult? _mfaManageRefusal() {
+    final block = _mfaGateBlock();
+    if (block != null) {
+      return MfaActionResult.failed(MfaFailure.gateBlocked, gateBlock: block);
+    }
+    if (!state.isLoggedIn ||
+        !_hasLiveSessionSafe ||
+        state.mfaChallengeRequired) {
+      return const MfaActionResult.failed(MfaFailure.notSignedIn);
+    }
+    return null;
+  }
+
+  MfaFailure _mfaFailureFor(AuthException e) =>
+      switch (classifyMfaServerError(
+        code: e.code,
+        message: e.message,
+        statusCode: e.statusCode,
+      )) {
+        MfaServerError.invalidCode => MfaFailure.invalidCode,
+        MfaServerError.rateLimited => MfaFailure.rateLimited,
+        MfaServerError.notEnabled => MfaFailure.notEnabledOnServer,
+        MfaServerError.aal2Required => MfaFailure.unavailable,
+        MfaServerError.other => MfaFailure.unavailable,
+      };
+
+  /// Current TOTP status from the server (refreshes the
+  /// session so the factor list is fresh). Read-only: the
+  /// Kids/incognito gate applies to changing factors, but the
+  /// account screen hides the entry there anyway; a status
+  /// read still needs a live signed-in session.
+  Future<MfaStatusResult> mfaStatus() async {
+    if (!state.isLoggedIn || !_hasLiveSessionSafe) {
+      return const MfaStatusResult.failed(MfaFailure.notSignedIn);
+    }
+    try {
+      final factors = await _sb.client.auth.mfa.listFactors();
+      for (final factor in factors.totp) {
+        return MfaStatusResult.loaded(
+          MfaStatus(
+            enabled: true,
+            factorId: factor.id,
+            friendlyName: factor.friendlyName,
+          ),
+        );
+      }
+      return const MfaStatusResult.loaded(MfaStatus.disabled);
+    } on AuthException catch (e) {
+      return MfaStatusResult.failed(_mfaFailureFor(e));
+    } catch (_) {
+      return const MfaStatusResult.failed(MfaFailure.unavailable);
+    }
+  }
+
+  /// Starts TOTP enrollment. Returns the one-time secret/URI
+  /// for the QR screen; the factor is unverified and inactive
+  /// until [verifyTotpEnroll] succeeds. Leftover unverified
+  /// TOTP factors from abandoned enrollments are removed
+  /// first so they cannot pile up or shadow the new one.
+  Future<MfaEnrollResult> startTotpEnroll() async {
+    final refusal = _mfaManageRefusal();
+    if (refusal != null) {
+      return MfaEnrollResult.failed(
+        refusal.failure!,
+        gateBlock: refusal.gateBlock,
+      );
+    }
+    try {
+      final factors = await _sb.client.auth.mfa.listFactors();
+      if (factors.totp.isNotEmpty) {
+        return const MfaEnrollResult.failed(MfaFailure.alreadyEnabled);
+      }
+      for (final factor in factors.all) {
+        if (factor.factorType == FactorType.totp &&
+            factor.status == FactorStatus.unverified) {
+          await _sb.client.auth.mfa.unenroll(factor.id);
+        }
+      }
+      final enrolled = await _sb.client.auth.mfa.enroll(
+        factorType: FactorType.totp,
+        issuer: 'Hutatsu',
+        friendlyName: 'Hutatsu',
+      );
+      final totp = enrolled.totp;
+      if (totp == null ||
+          totp.secret.isEmpty ||
+          !totp.uri.startsWith('otpauth://')) {
+        // Malformed enrollment: remove the half-created factor
+        // rather than showing a QR that cannot work.
+        try {
+          await _sb.client.auth.mfa.unenroll(enrolled.id);
+        } catch (_) {}
+        return const MfaEnrollResult.failed(MfaFailure.unavailable);
+      }
+      return MfaEnrollResult.started(
+        TotpEnrollmentInfo(
+          factorId: enrolled.id,
+          secret: totp.secret,
+          uri: totp.uri,
+        ),
+      );
+    } on AuthException catch (e) {
+      return MfaEnrollResult.failed(_mfaFailureFor(e));
+    } catch (_) {
+      return const MfaEnrollResult.failed(MfaFailure.unavailable);
+    }
+  }
+
+  /// Verifies the first code for a fresh enrollment. Only a
+  /// server-accepted code activates the factor (and promotes
+  /// this session to aal2; Supabase signs other sessions out
+  /// at that point, which the UI copy states).
+  Future<MfaActionResult> verifyTotpEnroll(
+    String factorId,
+    String code,
+  ) async {
+    final refusal = _mfaManageRefusal();
+    if (refusal != null) return refusal;
+    return _challengeAndVerify(factorId, code);
+  }
+
+  /// Cancels an unfinished enrollment by unenrolling the
+  /// unverified factor. A verified factor is never removed
+  /// here — that is [disableTotp], with password + code.
+  Future<MfaActionResult> cancelTotpEnroll(String factorId) async {
+    final refusal = _mfaManageRefusal();
+    if (refusal != null) return refusal;
+    try {
+      final factors = await _sb.client.auth.mfa.listFactors();
+      for (final factor in factors.all) {
+        if (factor.id == factorId &&
+            factor.status == FactorStatus.verified) {
+          return const MfaActionResult.failed(MfaFailure.alreadyEnabled);
+        }
+      }
+      await _sb.client.auth.mfa.unenroll(factorId);
+      return const MfaActionResult.ok();
+    } on AuthException catch (e) {
+      return MfaActionResult.failed(_mfaFailureFor(e));
+    } catch (_) {
+      return const MfaActionResult.failed(MfaFailure.unavailable);
+    }
+  }
+
+  /// Disables TOTP: password re-authentication, then a valid
+  /// code, then unenroll. The re-auth drops the session to
+  /// aal1, so the code step is what re-proves the factor
+  /// before the server allows removing it; if the code fails
+  /// the session stays in the pending-challenge state and the
+  /// user must complete or cancel that challenge — it is
+  /// never silently left signed in at aal1. Provider-only
+  /// accounts have no password to re-authenticate with and
+  /// get an honest wrong-password refusal.
+  Future<MfaActionResult> disableTotp({
+    required String password,
+    required String code,
+    String? captchaToken,
+  }) async {
+    final refusal = _mfaManageRefusal();
+    if (refusal != null) return refusal;
+    if (!isWellFormedTotpCode(code)) {
+      return const MfaActionResult.failed(MfaFailure.malformedCode);
+    }
+    if (_mfaAttemptLimiter.isCoolingDown) {
+      return const MfaActionResult.failed(MfaFailure.cooldown);
+    }
+    final email = state.user?.email;
+    if (email == null || email.isEmpty || password.isEmpty) {
+      return const MfaActionResult.failed(MfaFailure.wrongPassword);
+    }
+    final String factorId;
+    try {
+      final factors = await _sb.client.auth.mfa.listFactors();
+      if (factors.totp.isEmpty) {
+        return const MfaActionResult.failed(
+          MfaFailure.notEnabledOnAccount,
+        );
+      }
+      factorId = factors.totp.first.id;
+    } on AuthException catch (e) {
+      return MfaActionResult.failed(_mfaFailureFor(e));
+    } catch (_) {
+      return const MfaActionResult.failed(MfaFailure.unavailable);
+    }
+    if (_attemptLimiter.isCoolingDown) {
+      return const MfaActionResult.failed(MfaFailure.cooldown);
+    }
+    expectSignIn();
+    try {
+      final token = _guardPasswordAttempt(captchaToken);
+      await _sb.client.auth.signInWithPassword(
+        email: email,
+        password: password,
+        captchaToken: token,
+      );
+      _attemptLimiter.recordSuccess();
+    } on _AuthGuardRefusal catch (_) {
+      // Cooldown was checked above, so this refusal is the
+      // captcha gate (missing/malformed token or config).
+      return const MfaActionResult.failed(MfaFailure.captchaRequired);
+    } on AuthException catch (_) {
+      _attemptLimiter.recordFailure();
+      return const MfaActionResult.failed(MfaFailure.wrongPassword);
+    } catch (_) {
+      return const MfaActionResult.failed(MfaFailure.unavailable);
+    }
+    // Session is aal1 now and owes the challenge; publish
+    // that before verifying so a failure (or the app being
+    // killed here) cannot leave a silent aal1 session.
+    _emitMfaPending();
+    final verified = await _challengeAndVerify(factorId, code);
+    if (!verified.ok) return verified;
+    try {
+      await _sb.client.auth.mfa.unenroll(factorId);
+    } on AuthException catch (e) {
+      // Code proved, factor still there: session is aal2 and
+      // signed in; report the failure honestly.
+      await _emitFromCurrentUser();
+      return MfaActionResult.failed(_mfaFailureFor(e));
+    } catch (_) {
+      await _emitFromCurrentUser();
+      return const MfaActionResult.failed(MfaFailure.unavailable);
+    }
+    await _emitFromCurrentUser();
+    return const MfaActionResult.ok();
+  }
+
+  /// Completes the pending sign-in challenge with a code.
+  /// Success adopts the identity at aal2; failure keeps the
+  /// challenge pending (and counts toward the cooldown).
+  Future<MfaActionResult> verifyMfaChallenge(String code) async {
+    final factorId = state.mfaPendingFactorId;
+    if (factorId == null) {
+      return const MfaActionResult.failed(MfaFailure.notSignedIn);
+    }
+    if (factorId.isEmpty) {
+      // Verified factor this app cannot challenge (not TOTP).
+      return const MfaActionResult.failed(MfaFailure.unavailable);
+    }
+    final result = await _challengeAndVerify(factorId, code);
+    if (!result.ok) return result;
+    final adopted = await _emitFromCurrentUser();
+    return adopted
+        ? const MfaActionResult.ok()
+        : const MfaActionResult.failed(MfaFailure.unavailable);
+  }
+
+  /// Cancels the pending challenge: the aal1 session is
+  /// signed out locally, fail-closed. A fresh sign-in adopts
+  /// nothing and lands unauthenticated; a reconnect of the
+  /// cached identity keeps the cached user (and library) with
+  /// the reconnect flag, exactly like a purged session.
+  Future<void> cancelMfaChallenge() async {
+    if (!state.mfaChallengeRequired) return;
+    final wasLoggedIn = state.isLoggedIn;
+    try {
+      await _sb.client.auth.signOut(scope: SignOutScope.local);
+    } catch (_) {}
+    if (wasLoggedIn) {
+      emit(
+        state.copyWith(
+          busy: false,
+          needsReconnect: true,
+          mfaPendingFactorId: () => null,
+        ),
+      );
+    } else {
+      _clearCachedUser();
+      emit(const AuthState(status: AuthStatus.unauthenticated));
+    }
+  }
+
+  /// Shared code check with shape validation and the local
+  /// attempt cooldown. The code goes to Supabase and nowhere
+  /// else: not logged, not stored, not put in state.
+  Future<MfaActionResult> _challengeAndVerify(
+    String factorId,
+    String code,
+  ) async {
+    if (!isWellFormedTotpCode(code)) {
+      return const MfaActionResult.failed(MfaFailure.malformedCode);
+    }
+    if (_mfaAttemptLimiter.isCoolingDown) {
+      return const MfaActionResult.failed(MfaFailure.cooldown);
+    }
+    try {
+      await _sb.client.auth.mfa.challengeAndVerify(
+        factorId: factorId,
+        code: normalizeTotpCode(code),
+      );
+      _mfaAttemptLimiter.recordSuccess();
+      return const MfaActionResult.ok();
+    } on AuthException catch (e) {
+      _mfaAttemptLimiter.recordFailure();
+      return MfaActionResult.failed(_mfaFailureFor(e));
+    } catch (_) {
+      _mfaAttemptLimiter.recordFailure();
+      return const MfaActionResult.failed(MfaFailure.unavailable);
+    }
   }
 
   Future<bool> updateName(String name) async {

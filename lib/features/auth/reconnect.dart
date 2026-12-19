@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/buttons.dart';
 import 'auth_cubit.dart';
+import 'mfa_screen.dart';
 import 'turnstile_widget.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
@@ -19,6 +20,11 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 Future<bool> ensureLiveSession(BuildContext context) async {
   final cubit = sl<AuthCubit>();
   if (cubit.state.user == null) return false; // genuinely signed out
+  if (cubit.state.mfaChallengeRequired) {
+    // A first-factor session is already waiting on its TOTP
+    // code; a password prompt would only mint another one.
+    return showMfaChallengeDialog(context);
+  }
   // Verify by actually refreshing the token — the only reliable check. A stored
   // session can look valid yet 401 every write; refreshSession() proves it and
   // revives it silently when the refresh token is alive (no password needed).
@@ -173,6 +179,13 @@ class _ReconnectDialogState extends State<_ReconnectDialog> {
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop(true);
+    } else if (sl<AuthCubit>().state.mfaChallengeRequired) {
+      // Password proved only the first factor: collect the
+      // TOTP code before calling this reconnected. Cancelling
+      // signs the first-factor session out and keeps the
+      // cached identity/library with the reconnect flag.
+      final signedIn = await showMfaChallengeDialog(context);
+      if (mounted) Navigator.of(context).pop(signedIn);
     } else {
       setState(() {
         _busy = false;

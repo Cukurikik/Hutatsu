@@ -29,6 +29,15 @@ build internal; nomor final rilis mengikuti urutan merge).
   picker kembali, berkas tetap di perangkat untuk sesi episode ini
   saja (tidak diunggah, tidak disimpan), dan impor terikat identitas
   pemilik sesi.
+- Two-factor authentication (TOTP) through Supabase Auth:
+  enroll from the account screen with a QR code and one-time
+  secret, a code required at every sign-in (password,
+  provider, TV pairing and reconnect included; cancelling
+  signs the first-factor session out), and turning it off
+  requires the password plus a current code. Kids profiles,
+  incognito and unloaded identities cannot change factors.
+  The feature stays honestly unavailable until TOTP is
+  enabled in the Supabase dashboard.
 
 - Auth guards for Supabase sign-in: Cloudflare Turnstile
   captcha wiring that stays off until the owner configures it

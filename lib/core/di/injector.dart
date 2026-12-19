@@ -230,6 +230,7 @@ import '../kotatsu/kotatsu_extension_service.dart';
 import '../kotatsu/kotatsu_manager.dart';
 import '../kotatsu/kotatsu_provider.dart';
 import '../../features/auth/auth_cubit.dart';
+import '../../features/auth/mfa_totp.dart';
 import '../../features/auth/tv_pairing_service.dart';
 import '../../features/home/cubit/home_cache.dart';
 import '../../features/home/cubit/home_cubit.dart';
@@ -1301,8 +1302,25 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // boot; navigation is deferred until the root Navigator exists.
   sl.registerSingleton<OpenLinkService>(OpenLinkService());
 
-  // AuthCubit is global so widgets can gate on login.
-  sl.registerSingleton<AuthCubit>(AuthCubit(sl<SupabaseService>()));
+  // AuthCubit is global so widgets can gate on login. The MFA
+  // gate reads the viewer context live (Kids / incognito /
+  // identity loaded), fail-closed when the profile store is
+  // not registered yet.
+  sl.registerSingleton<AuthCubit>(
+    AuthCubit(
+      sl<SupabaseService>(),
+      mfaGateContext: () {
+        final profileStore = sl.isRegistered<ViewerProfileStore>()
+            ? sl<ViewerProfileStore>()
+            : null;
+        return MfaGateContext(
+          identityLoaded: profileStore?.isLoadedForCurrentUser ?? false,
+          isKids: profileStore?.activeProfile.isKids ?? true,
+          incognito: IncognitoMode.on,
+        );
+      },
+    ),
+  );
 
   final manager = ProviderManager(dio: dio);
   sl.registerSingleton<ProviderManager>(manager);

@@ -17084,6 +17084,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Danmaku'**
   String get danmakuShortLabel;
+
+  /// No description provided for @legacyAppDetectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Old Zangetsu app detected'**
+  String get legacyAppDetectedTitle;
+
+  /// No description provided for @legacyAppDetectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Hutatsu replaces the old Zangetsu app. You can remove the old app — nothing in Hutatsu is affected.'**
+  String get legacyAppDetectedBody;
+
+  /// No description provided for @legacyAppRemoveButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Old Zangetsu'**
+  String get legacyAppRemoveButton;
+
+  /// No description provided for @downloadsZangetsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads › Hutatsu'**
+  String get downloadsZangetsu;
+
+  /// No description provided for @openZangetsuOnYourNphoneAndScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Hutatsu on your\\nphone and scan'**
+  String get openZangetsuOnYourNphoneAndScan;
+
+  /// No description provided for @onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR.
+  ///
+  /// In en, this message translates to:
+  /// **'On the Hutatsu app on your phone, open\\n\"Pair a TV\" and enter this code — or scan the QR.'**
+  String get onTheZangetsuAppOnYourPhoneOpenNPairATVAndEnterThisCodeOrScanTheQR;
+
+  /// No description provided for @openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Hutatsu on your TV and sign in with your phone to see it.'**
+  String get openZangetsuOnYourTVAndSignInWithYourPhoneToSeeIt;
+
+  /// No description provided for @reopenZangetsuToSeeRestoredLibrarySources.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen Hutatsu to see restored library & sources.'**
+  String get reopenZangetsuToSeeRestoredLibrarySources;
+
+  /// No description provided for @zangetsuProviders.
+  ///
+  /// In en, this message translates to:
+  /// **'Hutatsu providers'**
+  String get zangetsuProviders;
+
+  /// No description provided for @addZangetsuRepo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Hutatsu repo'**
+  String get addZangetsuRepo;
+
+  /// No description provided for @savedToDownloadsZangetsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Downloads › Hutatsu'**
+  String get savedToDownloadsZangetsu;
+
+  /// No description provided for @zangetsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Hutatsu'**
+  String get zangetsu;
+
+  /// No description provided for @mfaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor authentication'**
+  String get mfaTitle;
+
+  /// No description provided for @mfaSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect sign-in with an authenticator code'**
+  String get mfaSubtitle;
+
+  /// No description provided for @mfaStatusOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On — a code is required at sign-in'**
+  String get mfaStatusOn;
+
+  /// No description provided for @mfaStatusOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get mfaStatusOff;
+
+  /// No description provided for @mfaStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unavailable'**
+  String get mfaStatusUnknown;
+
+  /// No description provided for @mfaEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get mfaEnable;
+
+  /// No description provided for @mfaDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get mfaDisable;
+
+  /// No description provided for @mfaEnabledMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor authentication is on. Other devices have been signed out.'**
+  String get mfaEnabledMessage;
+
+  /// No description provided for @mfaDisabledMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor authentication is off.'**
+  String get mfaDisabledMessage;
+
+  /// No description provided for @mfaScanQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this QR code with your authenticator app, then enter the 6-digit code it shows. The secret is shown only once.'**
+  String get mfaScanQr;
+
+  /// No description provided for @mfaManualSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Or enter this secret manually:'**
+  String get mfaManualSecret;
+
+  /// No description provided for @mfaCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get mfaCodeHint;
+
+  /// No description provided for @mfaVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get mfaVerify;
+
+  /// No description provided for @mfaChallengeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your code'**
+  String get mfaChallengeTitle;
+
+  /// No description provided for @mfaChallengeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code from your authenticator app to finish signing in.'**
+  String get mfaChallengeBody;
+
+  /// No description provided for @mfaChallengeUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This account uses a sign-in verification method Hutatsu cannot complete here. Cancel to sign out on this device.'**
+  String get mfaChallengeUnsupported;
+
+  /// No description provided for @mfaInvalidCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That code was not accepted. Check your authenticator app and try again.'**
+  String get mfaInvalidCode;
+
+  /// No description provided for @mfaMalformedCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code.'**
+  String get mfaMalformedCode;
+
+  /// No description provided for @mfaCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many code attempts. Please try again later.'**
+  String get mfaCooldown;
+
+  /// No description provided for @mfaNotEnabledOnServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor authentication is not enabled for Hutatsu yet. It must be turned on in the Supabase dashboard first.'**
+  String get mfaNotEnabledOnServer;
+
+  /// No description provided for @mfaGateBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor settings are unavailable for this profile.'**
+  String get mfaGateBlocked;
+
+  /// No description provided for @mfaUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete that. Check your connection and try again.'**
+  String get mfaUnavailable;
+
+  /// No description provided for @mfaAlreadyEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor authentication is already on.'**
+  String get mfaAlreadyEnabled;
+
+  /// No description provided for @mfaNotEnabledOnAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor authentication is not on for this account.'**
+  String get mfaNotEnabledOnAccount;
+
+  /// No description provided for @mfaDisableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password and a current authenticator code. Accounts that only sign in with a provider have no password and cannot turn this off here.'**
+  String get mfaDisableBody;
+
+  /// No description provided for @mfaWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'That password was not accepted.'**
+  String get mfaWrongPassword;
+
+  /// No description provided for @mfaEnableWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'After you verify, other devices are signed out and a code will be required at every sign-in.'**
+  String get mfaEnableWarning;
+
+  /// No description provided for @mfaCancelEnrollment.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel setup'**
+  String get mfaCancelEnrollment;
 }
 
 class _AppLocalizationsDelegate
