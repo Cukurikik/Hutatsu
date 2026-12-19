@@ -36,7 +36,7 @@
   <img src="https://img.shields.io/badge/⬇️_DOWNLOAD_HUTATSU-FF4D57?style=for-the-badge&logo=android&logoColor=white&labelColor=1a1a2e" alt="Download Hutatsu" height="42"/>
 </a>
 &nbsp;
-<a href="https://discord.gg/hey6vz9kg6">
+<a href="https://discord.gg/aXShEujgY">
   <img src="https://img.shields.io/badge/💬_JOIN_DISCORD-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=1a1a2e" alt="Discord" height="42"/>
 </a>
 
@@ -75,9 +75,9 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 
 <br/>
 
-| 🧪 Automated tests passing | 🌍 Interface languages | 💡 One-tap source suggestions | 🗂️ Stremio add-ons directory |
+| 🧪 Automated test suite | 🌍 Interface languages | 💡 One-tap source suggestions | 🗂️ Stremio add-ons directory |
 | :------------------------: | :--------------------: | :---------------------------: | :--------------------------: |
-|          **6,385**         |         **12**         |            **79**             |           **557**            |
+|        **Included**        |         **12**         |            **88**             |           **557**            |
 
 </div>
 
@@ -102,7 +102,8 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 ### 📈 Track & discover
 
 - **Rich discovery** — home, genres, release schedule, people pages, and search across every source you enable.
-- **Your library, organized** — my-list, custom lists, series grouping, and full watch/read history.
+- **Your library, organized** — my-list, custom lists, bulk selection, rule-based smart lists, series grouping, and full watch/read history.
+- **Personal home rails** — reorder or hide home rows per viewer profile.
 - **Tracker sync** — AniList, MyAnimeList, Simkl and MangaBaka keep your progress up to date everywhere.
 - **New-episode notifications** so you never miss a release.
 
@@ -118,7 +119,7 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 - **Watch Together** — create a room and watch in sync with friends.
 - **Phone as remote** — control your TV from your phone, with a remote keyboard and picker for painless searching.
 - **Discord Rich Presence** — show what you are watching or reading, if you want to.
-- **Continue-watching widget** and an **incognito mode** for private sessions.
+- **Continue-watching and next-episode countdown widgets**, plus an **incognito mode** for private sessions.
 
 ### 🎨 Make it yours
 
@@ -130,7 +131,7 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 
 ## 🧩 Extension Ecosystems
 
-Hutatsu does not lock you into a single source. It speaks the language of the extension ecosystems you already know — bring your favorite repositories, or start from **79 curated one-tap suggestions** that are never enabled without your say-so.
+Hutatsu does not lock you into a single source. It speaks the language of the extension ecosystems you already know — bring your favorite repositories, or start from **88 curated one-tap suggestions** that are never enabled without your say-so.
 
 <div align="center">
 
@@ -145,6 +146,10 @@ Hutatsu does not lock you into a single source. It speaks the language of the ex
 | 📖 **Tsundoku** | Light novels | Novel extensions with sanitized, size-capped content |
 | 📕 **IReader** | Light novels | Novel extensions with explicit trust confirmation |
 | 🟣 **Mangayomi / LNReader** | Manga & novels | Familiar source formats, right inside Hutatsu |
+| 🐱 **Kotatsu** | Manga | Classic plugin JARs, loaded only through the trust gate |
+| 🌙 **Shosetsu** | Light novels | Adding a repository downloads no Lua; extensions stay off until you enable them |
+| 🌊 **Hayase** | Anime streaming | Sub/dub/multi indexes; nothing is executed when an index is added |
+| 🎵 **Echo** | Music | Music extensions only, installed through the trust gate |
 
 </div>
 
@@ -256,7 +261,7 @@ Hutatsu/
 | 🎬 Playback | mpv-based player with subtitle, casting and offline support |
 | ☁️ Cloud | Supabase accounts and sync, Firebase analytics, crash reporting and messaging |
 | 🧩 Extensions | JavaScript engine plus verified Android extension loading |
-| 🧪 Quality | **6,385 automated tests** passing, static analysis clean |
+| 🧪 Quality | Automated test suite with a README-claims gate, static analysis gate |
 
 </div>
 
@@ -297,7 +302,7 @@ Yes — Hutatsu is fully open source under the GPL-3.0 license.
 <details>
 <summary><b>How do I get support or report a bug?</b></summary>
 <br/>
-Join the <a href="https://discord.gg/hey6vz9kg6">Discord server</a> or open an <a href="https://github.com/Cukurikik/Hutatsu/issues">issue on GitHub</a>.
+Join the <a href="https://discord.gg/aXShEujgY">Discord server</a> or open an <a href="https://github.com/Cukurikik/Hutatsu/issues">issue on GitHub</a>.
 </details>
 
 ---
