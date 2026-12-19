@@ -7,6 +7,8 @@ import '../../core/models/home_row.dart';
 import '../../core/models/watch_status.dart';
 import '../../core/mode/content_mode.dart';
 import '../../core/mode/content_mode_cubit.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -39,14 +41,44 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// slots, so dragging a row across groups is a real move. Every change saves
 /// and bumps [HomeRowsPrefs.revision], which re-merges Home live behind this
 /// screen. TV has no editor; it mirrors whatever was saved here.
+///
+/// The arrangement belongs to the profile active when the editor opens
+/// (T3): dragging or hiding a rail here never moves another profile's
+/// Home. Fail-closed — incognito on, a half-loaded identity, or an
+/// identity that changes while the editor is open leaves the rows
+/// read-only instead of writing under the wrong profile.
 class HomeRowsScreen extends StatefulWidget {
-  const HomeRowsScreen({super.key});
+  const HomeRowsScreen({super.key, this.homeRowsIdentity});
+
+  /// Identity resolver seam for tests; production reads the real stores.
+  final HomeRowsIdentity Function()? homeRowsIdentity;
 
   @override
   State<HomeRowsScreen> createState() => _HomeRowsScreenState();
 }
 
 class _HomeRowsScreenState extends State<HomeRowsScreen> {
+  /// The identity this editor session edits, captured on open. A save is
+  /// only allowed while the live identity still equals it, so an account
+  /// or profile switch behind the editor can never retarget a drag.
+  late final HomeRowsIdentity _identity;
+
+  HomeRowsIdentity _resolveIdentity() {
+    final injected = widget.homeRowsIdentity;
+    if (injected != null) return injected();
+    if (!sl.isRegistered<ViewerProfileStore>()) {
+      return const HomeRowsIdentity.blocked();
+    }
+    final profiles = sl<ViewerProfileStore>();
+    return HomeRowsIdentity(
+      profileId: profiles.dataProfileId,
+      identityLoaded: profiles.isLoadedForCurrentUser,
+      incognito: IncognitoMode.on,
+    );
+  }
+
+  bool get _editable => _identity.gateOpen && _resolveIdentity() == _identity;
+
   /// The layout being edited. Starts on the one the app is in, but the picker
   /// can move it anywhere — the screen used to follow the mode bar silently,
   /// so the only way to arrange Simkl's rows was to switch Home to Movies & TV
@@ -74,6 +106,7 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
   @override
   void initState() {
     super.initState();
+    _identity = _resolveIdentity();
     _kind = _browseKind();
     final providerPrefs = sl.isRegistered<MetadataProviderPrefs>()
         ? sl<MetadataProviderPrefs>()
@@ -168,7 +201,7 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
       ];
     }
     final stored =
-        HomeRowsPrefs.savedFor(_layoutKey) ??
+        HomeRowsPrefs.savedFor(_layoutKey, identity: _identity) ??
         defaultLayout(
           sectionIds,
           withTrackerRows: _withTrackerRows,
@@ -273,12 +306,17 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
   /// exactly like the rows do on Home.
   bool get _reading => _kind == ZKind.manga || _kind == ZKind.novel;
 
-  Future<void> _save() => HomeRowsPrefs.save(
-    _layoutKey,
-    [for (final e in _layout) encodeRowEntry(e)],
-  );
+  Future<bool> _save() {
+    if (!_editable) return Future.value(false);
+    return HomeRowsPrefs.save(
+      _layoutKey,
+      [for (final e in _layout) encodeRowEntry(e)],
+      identity: _identity,
+    );
+  }
 
   void _toggle(HomeRowEntry entry, bool shown) {
+    if (!_editable) return;
     setState(() {
       _layout = [
         for (final e in _layout)
@@ -289,7 +327,8 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
   }
 
   Future<void> _reset() async {
-    await HomeRowsPrefs.resetFor(_layoutKey);
+    if (!_editable) return;
+    await HomeRowsPrefs.resetFor(_layoutKey, identity: _identity);
     if (!mounted) return;
     setState(() => _reload());
   }
@@ -315,6 +354,7 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
   /// the removed row. Nothing may land above the first group label, so index 0
   /// is a floor.
   void _reorder(int oldIndex, int newIndex) {
+    if (!_editable) return;
     final items = _arrangement();
     final moved = items.removeAt(oldIndex);
     items.insert(newIndex < 1 ? 1 : newIndex, moved);
@@ -328,7 +368,9 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final arrangement = _arrangement();
-    final canReset = HomeRowsPrefs.savedFor(_layoutKey) != null;
+    final canReset =
+        _editable &&
+        HomeRowsPrefs.savedFor(_layoutKey, identity: _identity) != null;
     final info = _layoutInfo;
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -441,6 +483,7 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
         children: [
           ReorderableDragStartListener(
             index: index,
+            enabled: _editable,
             child: const Padding(
               padding: EdgeInsetsDirectional.only(end: 10),
               child: Icon(
@@ -461,7 +504,7 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
           Switch.adaptive(
             value: !e.hidden,
             activeThumbColor: AppColors.accent,
-            onChanged: (v) => _toggle(e, v),
+            onChanged: _editable ? (v) => _toggle(e, v) : null,
           ),
         ],
       ),

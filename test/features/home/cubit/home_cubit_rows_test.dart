@@ -29,6 +29,11 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// The finished-load phase; a load that lands anywhere else fails here.
 HomeLoaded _loaded(HomeCubit cubit) => cubit.state as HomeLoaded;
 
+/// T3: these tests arrange the default profile's rails, so the cubit and
+/// the seeds share one loaded, non-incognito identity.
+const _rowsId = HomeRowsIdentity.loaded(kDefaultProfileId);
+HomeRowsIdentity _rowsIdentity() => _rowsId;
+
 HomeSection _zmSection(String title) => HomeSection(
   title: title,
   items: [_item(title)],
@@ -154,12 +159,12 @@ void main() {
   HomeCubit cubitWith(
     _FakeTracker t, {
     List<HomeSection> sections = const [],
-  }) => HomeCubit(_StubRepo(sections), trackerHub: TrackerHub([t]));
+  }) => HomeCubit(_StubRepo(sections), trackerHub: TrackerHub([t]), homeRowsIdentity: _rowsIdentity);
 
   test('relayout re-merges a saved arrangement without refetching', () async {
     final t = _FakeTracker(library: [_entry('One Piece', progress: 100)]);
     final repo = _StubRepo([_zmSection('Trending'), _zmSection('Popular')]);
-    final cubit = HomeCubit(repo, trackerHub: TrackerHub([t]));
+    final cubit = HomeCubit(repo, trackerHub: TrackerHub([t]), homeRowsIdentity: _rowsIdentity);
     addTearDown(cubit.close);
 
     await cubit.load();
@@ -177,7 +182,7 @@ void main() {
       'local:continue',
       '!section:Trending',
       'section:Popular',
-    ]);
+    ], identity: _rowsId);
     cubit.relayout();
 
     expect(_loaded(cubit).rows?.map((r) => r.id), [
@@ -194,7 +199,7 @@ void main() {
   test('relayout before the first load is a no-op, not a crash', () {
     final t = _FakeTracker();
     final repo = _StubRepo([_zmSection('Trending')]);
-    final cubit = HomeCubit(repo, trackerHub: TrackerHub([t]));
+    final cubit = HomeCubit(repo, trackerHub: TrackerHub([t]), homeRowsIdentity: _rowsIdentity);
     addTearDown(cubit.close);
 
     cubit.relayout();
@@ -245,7 +250,7 @@ void main() {
         'local:continue',
         'section:Trending',
         'section:Popular',
-      ]);
+      ], identity: _rowsId);
       final cubit = cubitWith(
         t,
         sections: [_zmSection('Trending'), _zmSection('Popular')],
@@ -299,7 +304,7 @@ void main() {
       'tracker:continue',
       'local:continue',
       'section:Trending',
-    ]);
+    ], identity: _rowsId);
     final cubit = cubitWith(t, sections: [_zmSection('Trending')]);
     addTearDown(cubit.close);
 
@@ -318,7 +323,7 @@ void main() {
     () async {
       final t = _FakeTracker(library: [_entry('One Piece', progress: 1)]);
       final repo = _StubRepo([_zmSection('Trending')]);
-      final cubit = HomeCubit(repo, trackerHub: TrackerHub([t]));
+      final cubit = HomeCubit(repo, trackerHub: TrackerHub([t]), homeRowsIdentity: _rowsIdentity);
       addTearDown(cubit.close);
 
       await cubit.load();
@@ -333,7 +338,7 @@ void main() {
   test('profile change reloads Home but keeps the tracker cache', () async {
     final t = _FakeTracker(library: [_entry('One Piece', progress: 1)]);
     final repo = _StubRepo([_zmSection('Trending')]);
-    final cubit = HomeCubit(repo, trackerHub: TrackerHub([t]));
+    final cubit = HomeCubit(repo, trackerHub: TrackerHub([t]), homeRowsIdentity: _rowsIdentity);
     addTearDown(cubit.close);
 
     await cubit.load();
@@ -347,7 +352,7 @@ void main() {
   test('adult catalogue change does not reload source-backed Home', () async {
     await ZModePrefs.setEnabled(false);
     final repo = _StubRepo([_csSection('Latest')]);
-    final cubit = HomeCubit(repo);
+    final cubit = HomeCubit(repo, homeRowsIdentity: _rowsIdentity);
     addTearDown(cubit.close);
 
     await cubit.load();
@@ -409,10 +414,11 @@ void main() {
       'tracker:continue',
       'local:continue',
       'section:Trending',
-    ]);
+    ], identity: _rowsId);
     final cubit = HomeCubit(
       _StubRepo([_zmSection('Trending')]),
       trackerHub: TrackerHub([anilist, mal]),
+      homeRowsIdentity: _rowsIdentity,
     );
     addTearDown(cubit.close);
 
@@ -446,10 +452,11 @@ void main() {
       'tracker:continue',
       'local:continue',
       'section:Trending',
-    ]);
+    ], identity: _rowsId);
     final cubit = HomeCubit(
       _StubRepo([_zmSection('Trending')]),
       trackerHub: TrackerHub([anilist, mal]),
+      homeRowsIdentity: _rowsIdentity,
     );
     addTearDown(cubit.close);
 
@@ -475,10 +482,11 @@ void main() {
       'tracker:continue',
       'local:continue',
       'section:Trending',
-    ]);
+    ], identity: _rowsId);
     final cubit = HomeCubit(
       _StubRepo([_zmSection('Trending')]),
       trackerHub: TrackerHub([anilist, mal]),
+      homeRowsIdentity: _rowsIdentity,
     );
     addTearDown(cubit.close);
 
@@ -498,7 +506,7 @@ void main() {
       'tracker:continue',
       'local:continue',
       'section:Trending',
-    ]);
+    ], identity: _rowsId);
     final cubit = cubitWith(t, sections: [_zmSection('Trending')]);
     addTearDown(cubit.close);
 
@@ -512,6 +520,51 @@ void main() {
     expect(_loaded(cubit).rows?.map((r) => r.id), [
       'local:continue',
       'section:Trending',
+    ]);
+  });
+
+  test('T3: Home reads the active profile arrangement, gate closed reads '
+      'the shipped one', () async {
+    const kid = HomeRowsIdentity.loaded(ProfileId('kid'));
+    // Default profile hides Trending; kid keeps it and hides Popular.
+    await HomeRowsPrefs.save('anilist::anime', [
+      'local:continue',
+      '!section:Trending',
+      'section:Popular',
+    ], identity: _rowsId);
+    await HomeRowsPrefs.save('anilist::anime', [
+      'local:continue',
+      'section:Trending',
+      '!section:Popular',
+    ], identity: kid);
+
+    final kidCubit = HomeCubit(
+      _StubRepo([_zmSection('Trending'), _zmSection('Popular')]),
+      homeRowsIdentity: () => kid,
+    );
+    addTearDown(kidCubit.close);
+    await kidCubit.load();
+    expect(_loaded(kidCubit).rows?.map((r) => r.id), [
+      'local:continue',
+      'section:Trending',
+    ]);
+
+    // Same stored arrangements, incognito on: neither profile's
+    // personalisation surfaces.
+    final incognitoCubit = HomeCubit(
+      _StubRepo([_zmSection('Trending'), _zmSection('Popular')]),
+      homeRowsIdentity: () => const HomeRowsIdentity(
+        profileId: ProfileId('kid'),
+        identityLoaded: true,
+        incognito: true,
+      ),
+    );
+    addTearDown(incognitoCubit.close);
+    await incognitoCubit.load();
+    expect(_loaded(incognitoCubit).rows?.map((r) => r.id), [
+      'local:continue',
+      'section:Trending',
+      'section:Popular',
     ]);
   });
 }

@@ -812,6 +812,7 @@ class ViewerProfileStore {
       'list_status',
       'list_categories',
       'library_sync_meta',
+      'home_rows_prefs',
     ]) {
       if (!Hive.isBoxOpen(name)) continue;
       final box = Hive.box(name);

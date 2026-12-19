@@ -69,6 +69,9 @@ HomeSection _section(String title) => HomeSection(
   ],
 );
 
+/// T3: the editor edits the default profile's arrangement in these tests.
+const _rowsId = HomeRowsIdentity.loaded(kDefaultProfileId);
+
 void main() {
   late Directory dir;
   // Z Mode defaults on + anime, and no provider prefs are registered, so the
@@ -114,11 +117,16 @@ void main() {
   /// The editor lists every row of the layout — 15+ on AniList anime — which
   /// does not fit the 800x600 default surface, so taps on the lower rows land
   /// outside the render tree. Give it a phone.
-  Future<void> pumpEditor(WidgetTester tester) async {
+  Future<void> pumpEditor(
+    WidgetTester tester, {
+    HomeRowsIdentity identity = _rowsId,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const MaterialApp(home: HomeRowsScreen()));
+    await tester.pumpWidget(
+      MaterialApp(home: HomeRowsScreen(homeRowsIdentity: () => identity)),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -359,13 +367,13 @@ void main() {
     await tester.pump();
     await flushWrites(tester);
 
-    expect(HomeRowsPrefs.savedFor('simkl::movie'), isNotNull);
+    expect(HomeRowsPrefs.savedFor('simkl::movie', identity: _rowsId), isNotNull);
     expect(
-      HomeRowsPrefs.savedFor('simkl::movie'),
+      HomeRowsPrefs.savedFor('simkl::movie', identity: _rowsId),
       contains('!section:Trending movies'),
     );
     // The layout the app is actually in was never touched.
-    expect(HomeRowsPrefs.savedFor(layoutKey), isNull);
+    expect(HomeRowsPrefs.savedFor(layoutKey, identity: _rowsId), isNull);
   });
 
   testWidgets('toggling a row off persists the whole arrangement with a mark', (
@@ -379,7 +387,7 @@ void main() {
     await tester.pump();
     await flushWrites(tester);
 
-    final saved = HomeRowsPrefs.savedFor(layoutKey);
+    final saved = HomeRowsPrefs.savedFor(layoutKey, identity: _rowsId);
     expect(saved, isNotNull);
     expect(saved, contains('!section:Trending'));
     expect(saved, isNot(contains('section:Trending'))); // no bare duplicate
@@ -403,14 +411,35 @@ void main() {
     await tester.tap(switchOf(RowId('section:Trending')));
     await tester.pump();
     await flushWrites(tester);
-    expect(HomeRowsPrefs.savedFor(layoutKey), isNotNull);
+    expect(HomeRowsPrefs.savedFor(layoutKey, identity: _rowsId), isNotNull);
 
     await tester.tap(find.text('Reset'));
     await tester.pumpAndSettle();
     await flushWrites(tester);
 
-    expect(HomeRowsPrefs.savedFor(layoutKey), isNull);
+    expect(HomeRowsPrefs.savedFor(layoutKey, identity: _rowsId), isNull);
     expect(tester.widget<Switch>(switchOf(RowId('section:Trending'))).value, isTrue);
     expect(tester.widget<Switch>(switchOf(RowId('tracker:watching'))).value, isFalse);
+  });
+
+  testWidgets('incognito leaves the editor read-only and writes nothing', (
+    tester,
+  ) async {
+    sl.registerSingleton<TrackerHub>(TrackerHub([_FakeTracker('AniList')]));
+    await pumpEditor(
+      tester,
+      identity: const HomeRowsIdentity(
+        profileId: kDefaultProfileId,
+        identityLoaded: true,
+        incognito: true,
+      ),
+    );
+
+    final sw = tester.widget<Switch>(switchOf(RowId('section:Trending')));
+    expect(sw.onChanged, isNull);
+    await tester.tap(switchOf(RowId('section:Trending')));
+    await tester.pump();
+    await flushWrites(tester);
+    expect(HomeRowsPrefs.savedFor(layoutKey, identity: _rowsId), isNull);
   });
 }

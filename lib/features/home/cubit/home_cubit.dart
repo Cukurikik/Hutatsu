@@ -13,6 +13,7 @@ import '../../../core/error/network_failure.dart';
 import '../../../core/lnreader/novel_cloudflare.dart';
 import '../../../core/models/home_row.dart';
 import '../../../core/personal/personal_setup.dart';
+import '../../../core/privacy/incognito_mode.dart';
 import '../../../core/profiles/viewer_profile.dart';
 import '../../../core/models/home_section.dart';
 import '../../../core/models/media_item.dart';
@@ -174,12 +175,36 @@ final class HomeLoaded extends HomeState {
 /// cached for the session; connecting or disconnecting a tracker invalidates
 /// the cache and re-merges.
 class HomeCubit extends Cubit<HomeState> {
-  HomeCubit(this._repo, {TrackerHub? trackerHub})
-    : _hub = trackerHub,
-      super(const HomeInitial());
+  HomeCubit(
+    this._repo, {
+    TrackerHub? trackerHub,
+    HomeRowsIdentity Function()? homeRowsIdentity,
+  }) : _hub = trackerHub,
+       _homeRowsIdentity = homeRowsIdentity,
+       super(const HomeInitial());
 
   final CatalogueRepository _repo;
   final TrackerHub? _hub;
+  final HomeRowsIdentity Function()? _homeRowsIdentity;
+
+  /// Whose saved rail arrangement Home may read right now (T3). Resolved
+  /// per merge, like [_browseKind]: profile switches, account loads and
+  /// incognito flips all change it under the cubit. Fail-closed — no
+  /// profile store, a half-loaded identity, or incognito on reads the
+  /// shipped arrangement instead of a stored one.
+  HomeRowsIdentity get _rowsIdentity {
+    final injected = _homeRowsIdentity;
+    if (injected != null) return injected();
+    if (!_sl.isRegistered<ViewerProfileStore>()) {
+      return const HomeRowsIdentity.blocked();
+    }
+    final profiles = _sl<ViewerProfileStore>();
+    return HomeRowsIdentity(
+      profileId: profiles.dataProfileId,
+      identityLoaded: profiles.isLoadedForCurrentUser,
+      incognito: IncognitoMode.on,
+    );
+  }
 
   TrackerHub? get _hubOrNull =>
       _hub ?? (_sl.isRegistered<TrackerHub>() ? _sl<TrackerHub>() : null);
@@ -478,7 +503,7 @@ class HomeCubit extends Cubit<HomeState> {
       withStreamingRail: withRail,
       withPersonalRail: personalRow != null,
     );
-    final saved = HomeRowsPrefs.savedFor(layoutKey);
+    final saved = HomeRowsPrefs.savedFor(layoutKey, identity: _rowsIdentity);
     final layout = sanitizeLayout(
       saved ??
           defaultLayout(
