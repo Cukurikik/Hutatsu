@@ -715,6 +715,9 @@ class _ScheduleBodyState extends State<ScheduleBody>
         focusedDay: effectiveSelected,
         currentDay: today,
         calendarFormat: CalendarFormat.week,
+        // Week strip starts today so the loaded today..today+6 range
+        // is fully visible on every weekday (Saturday hid Sunday).
+        startingDayOfWeek: StartingDayOfWeek.values[today.weekday - 1],
         availableCalendarFormats: const {CalendarFormat.week: ''},
         headerVisible: false,
         daysOfWeekHeight: 18,

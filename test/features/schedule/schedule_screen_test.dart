@@ -74,9 +74,9 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 
 void main() {
   testWidgets('renders Anime timeline + Movies & TV segment', (tester) async {
-    // Fixed Monday seed: tomorrow must stay inside the visible week
-    // strip on every weekday the suite runs (Saturday broke this).
-    final today = DateTime(2026, 12, 14);
+    // Key the seed to today's local midnight so the selected day matches.
+    final n = DateTime.now();
+    final today = DateTime(n.year, n.month, n.day);
     final seed = ScheduleState(
       selectedDay: today,
       airingByDay: {
