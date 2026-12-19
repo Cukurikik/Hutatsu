@@ -186,6 +186,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
   final _currentEpisodeFocus = FocusNode(debugLabel: 'tvExoCurrentEpisode');
 
   bool _subApplied = false; // one-shot preferred-language per (re)load
+  bool _audioApplied = false; // UX15 one-shot remembered-audio per (re)load
   bool _subDownloadTried = false; // one auto-download attempt per episode
   final _subDownloads = <TvSubtitleConfig>[]; // sourced-in during playback
   String? _stagedFontPath;
@@ -509,6 +510,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     _seekTargetMs = seekToMs > 0 ? seekToMs : null;
     if (!keepDownloads) {
       _subApplied = false;
+      _audioApplied = false;
       _subDownloadTried = false;
       _subDownloads.clear();
       _skipsFetched = false;
@@ -894,7 +896,52 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     _c?.selectVideoTrack(t?.id);
   }
 
-  void _selectAudio(TvTrack t) => _c?.selectAudioTrack(t.id);
+  /// Manual audio pick: applies now and is remembered for this
+  /// series (UX15). The store itself drops the write in incognito
+  /// and behind the Kids/identity gate.
+  void _selectAudio(TvTrack t) {
+    _audioApplied = true; // a manual pick is never overridden by memory
+    _c?.selectAudioTrack(t.id);
+    final show = widget.showUrl;
+    if (show == null || show.isEmpty) return;
+    if (!sl.isRegistered<TitlePrefsStore>()) return;
+    unawaited(
+      sl<TitlePrefsStore>().setAudioTrack(
+        widget.sourceId,
+        show,
+        tvAudioPrefKey(t),
+      ),
+    );
+  }
+
+  /// UX15: restore this series' remembered audio track once the
+  /// native track list lands. Retried on track-list changes until
+  /// it matches (tracks can arrive in stages); a manual pick sets
+  /// [_audioApplied] so memory never fights the user.
+  void _maybeApplyAudioPref() {
+    final c = _c;
+    if (c == null || _audioApplied) return;
+    final tracks = c.audioTracks.value;
+    if (tracks.isEmpty) return; // not ready yet
+    final show = widget.showUrl;
+    if (show == null || show.isEmpty) {
+      _audioApplied = true;
+      return;
+    }
+    if (!sl.isRegistered<TitlePrefsStore>()) {
+      _audioApplied = true;
+      return;
+    }
+    final pref = sl<TitlePrefsStore>().audioTrack(widget.sourceId, show);
+    if (pref == null) {
+      _audioApplied = true;
+      return;
+    }
+    final pick = pickRememberedAudioTrack(tracks, pref);
+    if (pick == null) return; // may still arrive with a later list
+    _audioApplied = true;
+    if (!pick.selected) c.selectAudioTrack(pick.id);
+  }
 
   void _switchCategory(String cat) {
     if (cat == _category) return;
@@ -1680,6 +1727,7 @@ class _TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
   }
 
   void _onTracksChanged() {
+    _maybeApplyAudioPref();
     _maybeApplySubPref();
     if (_menuOpen && mounted) setState(() {});
   }

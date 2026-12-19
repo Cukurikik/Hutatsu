@@ -738,7 +738,17 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     ),
   );
   await TitlePrefsStore.init();
-  sl.registerSingleton<TitlePrefsStore>(TitlePrefsStore());
+  // UX15: per-series audio/subtitle memory is per profile and
+  // fail-closed — no read/write while identity is not loaded or
+  // the active profile is Kids.
+  sl.registerSingleton<TitlePrefsStore>(
+    TitlePrefsStore(
+      currentProfileId: () => sl<ViewerProfileStore>().dataProfileId,
+      trackMemoryAllowed: () =>
+          sl<ViewerProfileStore>().isLoadedForCurrentUser &&
+          !sl<ViewerProfileStore>().activeProfile.isKids,
+    ),
+  );
   await HomeCache.init();
   await PlaybackPrefs.init();
   await CustomPosterPrefs.init();

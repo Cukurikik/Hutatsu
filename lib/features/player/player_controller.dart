@@ -1668,7 +1668,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     _audioApplied = true;
     final url = showUrl;
     final pref = audioPrefKey(t.language, t.title, EntityId(t.id));
-    if (url != null && url.isNotEmpty && pref.isNotEmpty) {
+    if (!peek && url != null && url.isNotEmpty && pref.isNotEmpty) {
       try {
         await sl<TitlePrefsStore>().setAudioTrack(sourceId, url, pref);
       } catch (_) {
