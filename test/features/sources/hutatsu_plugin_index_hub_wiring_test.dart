@@ -2,6 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/hutatsu_plugin/community/hutatsu_plugin_community_hub_seam.dart';
+import 'package:hutatsu/core/hutatsu_plugin/hutatsu_plugin_artifact.dart';
+import 'package:hutatsu/core/hutatsu_plugin/hutatsu_plugin_manifest.dart';
+import 'package:hutatsu/core/hutatsu_plugin/install/hutatsu_plugin_install_wiring.dart';
 import 'package:hutatsu/core/hutatsu_plugin/hutatsu_plugin_gate.dart';
 import 'package:hutatsu/core/hutatsu_plugin/hutatsu_plugin_index_cache.dart';
 import 'package:hutatsu/core/hutatsu_plugin/hutatsu_plugin_index_fetch.dart';
@@ -112,4 +116,115 @@ void main() {
       HutatsuPluginIndexFetchStatus.gateBlocked,
     );
   });
+
+  test(
+    'komunitas hub: loader/installer null sebelum '
+    'terdaftar, sesudah registrasi katalog + pasang '
+    'eksplisit lewat hub bersama',
+    () async {
+      final dir = await Directory.systemTemp.createTemp(
+        'hubui_community_',
+      );
+      addTearDown(() => dir.delete(recursive: true));
+      final hub = HutatsuPluginIndexHub(
+        cache: HutatsuPluginIndexDeviceCache(
+          directoryProvider: () async => dir,
+        ),
+        contextProvider: () => HutatsuPluginGateContext(
+          identityLoaded: true,
+          isKids: false,
+          isIncognito: false,
+          adultToggle18: false,
+          currentAppVersion: '2.3.7',
+        ),
+      );
+      // Belum ada sumber/fetcher: jujur belum terhubung.
+      expect(hub.communityLoader, isNull);
+      expect(hub.communityInstaller, isNull);
+
+      final artifactBytes = utf8.encode(
+        'artefak-hub-komunitas',
+      );
+      final entryBytes = utf8.encode(
+        jsonEncode(<String, Object?>{
+          'schemaVersion': 1,
+          'id': 'komunitas.hub',
+          'version': '1.0.0',
+          'kind': 'extension',
+          'runtime': 'declarative',
+          'hooks': const ['catalogProvide'],
+        }),
+      );
+      final entry = HutatsuCommunityHubEntry(
+        candidate: HutatsuPluginCatalogCandidate(
+          manifest: HutatsuPluginManifest(
+            schemaVersion: 1,
+            id: 'komunitas.hub',
+            name: 'Komunitas Hub',
+            version: '1.0.0',
+            kind: HutatsuPluginKind.extension,
+            capabilities: const [
+              HutatsuPluginCapability.catalogProvide,
+            ],
+            entryUrl:
+                'https://example.com/komunitas.hub/entry.json',
+            artifactUrl:
+                'https://example.com/komunitas.hub/a.zip',
+            sha256: hutatsuPluginSha256Hex(artifactBytes),
+            nsfw: false,
+            minAppVersion: '2.0.0',
+          ),
+          source: HutatsuPluginSource.communityVerified,
+          entrySha256Pin: hutatsuPluginSha256Hex(
+            entryBytes,
+          ),
+        ),
+        ecosystem: HutatsuCommunityEcosystem.cloudStream,
+        signerStatus:
+            HutatsuCommunitySignerStatus.consistent,
+        signerFingerprint: 'AA:BB:CC',
+        scanStatus: HutatsuCommunityScanStatus.passed,
+        nsfwDeclaration:
+            HutatsuCommunityNsfwDeclaration.declaredSafe,
+      );
+      var fetches = 0;
+      expect(
+        hub.registerCommunitySource(
+          HutatsuCommunityEcosystem.cloudStream,
+          () async => [entry],
+        ),
+        isTrue,
+      );
+      expect(hub.communityLoader, isNotNull);
+      expect(hub.communityInstaller, isNull);
+      expect(
+        hub.registerCommunityBytesFetcher(
+          (candidate) async {
+            fetches++;
+            return HutatsuPluginInstallBytes(
+              artifactBytes: artifactBytes,
+              entryBytes: entryBytes,
+            );
+          },
+        ),
+        isTrue,
+      );
+      expect(hub.communityInstaller, isNotNull);
+
+      final entries = await hub.communityLoader!();
+      expect(entries.map((e) => e.id), ['komunitas.hub']);
+      expect(fetches, 0);
+      final result = await hub.communityInstaller!(
+        entry.candidate,
+        HutatsuPluginInstallConfirmation
+            .fromDisplayedCandidate(
+              entry.candidate,
+              unverifiedAcknowledged: true,
+            ),
+      );
+      expect(result.isInstalled, isTrue);
+      expect(result.startsDisabled, isTrue);
+      expect(fetches, 1);
+    },
+  );
 }

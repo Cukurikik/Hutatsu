@@ -321,6 +321,16 @@ class _HubPhoneView extends StatelessWidget {
                     retryResults:
                         hutatsuPluginIndexHub().retryResults,
                     contextProvider: hutatsuPluginIndexHub().context,
+                    // Komunitas: loader/installer hanya
+                    // non-null sesudah sumber ekosistem +
+                    // fetcher byte terdaftar di hub bersama;
+                    // sebelumnya layar jujur belum terhubung.
+                    // Pasang tetap ketukan eksplisit user,
+                    // label belum terverifikasi.
+                    communityLoader:
+                        hutatsuPluginIndexHub().communityLoader,
+                    communityInstaller: hutatsuPluginIndexHub()
+                        .communityInstaller,
                   ),
                 ),
               ),
@@ -1032,6 +1042,17 @@ class _HubTvViewState extends State<_HubTvView> {
                                   .retryResults,
                               contextProvider:
                                   hutatsuPluginIndexHub().context,
+                              // Sama phone: komunitas belum
+                              // terverifikasi, pasang hanya
+                              // ketukan D-pad eksplisit +
+                              // dialog pengakuan (Batal fokus
+                              // awal aman di layar hub).
+                              communityLoader:
+                                  hutatsuPluginIndexHub()
+                                      .communityLoader,
+                              communityInstaller:
+                                  hutatsuPluginIndexHub()
+                                      .communityInstaller,
                             ),
                           ),
                         ),

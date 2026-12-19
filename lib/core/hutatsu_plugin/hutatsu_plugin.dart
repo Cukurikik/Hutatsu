@@ -20,6 +20,8 @@
 library;
 
 export 'hutatsu_plugin_artifact.dart';
+export 'community/hutatsu_plugin_community_hub_seam.dart';
+export 'community/hutatsu_plugin_community_wiring.dart';
 export 'hutatsu_plugin_gate.dart';
 export 'install/hutatsu_plugin_install_manager.dart';
 export 'install/hutatsu_plugin_install_wiring.dart';

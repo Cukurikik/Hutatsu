@@ -1,7 +1,10 @@
 import 'package:http/http.dart' as http;
 
 import '../../core/cache/profile_cache_purge.dart';
+import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_hub_seam.dart';
+import '../../core/hutatsu_plugin/community/hutatsu_plugin_community_wiring.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_gate.dart';
+import '../../core/hutatsu_plugin/install/hutatsu_plugin_install_wiring.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_index_bundled.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_index_cache.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin_index_fetch.dart';
@@ -28,10 +31,17 @@ import '../../core/hutatsu_plugin/hutatsu_plugin_index_retry.dart';
 /// kosong sampai snapshot resmi distempel saat rilis,
 /// jadi ia ditolak parser dan tidak mengarang katalog.
 /// Verifier tanda tangan Ed25519 belum ada di branch ini.
-/// Komunitas tidak masuk index resmi ini; tidak ada yang
-/// dipasang dari sini — resmi dikelola otomatis oleh
-/// lapisan install, komunitas tetap pilihan eksplisit user
-/// di jalurnya sendiri.
+/// Komunitas tidak masuk index resmi ini dan tidak pernah
+/// terpasang otomatis: jalur komunitas (Aniyomi/Mihon,
+/// CloudStream, LNReader/Shosetsu, Hayase, Shiru, lain)
+/// di-wire lewat [HutatsuCommunityWiring] instance hub
+/// yang sama — sumber katalog per ekosistem + fetcher
+/// byte didaftarkan wilayah pemiliknya, label selalu
+/// belum terverifikasi, dan pasang hanya dari ketukan
+/// eksplisit user sesudah dialog pengakuan. Selama belum
+/// ada sumber/fetcher terdaftar, [communityLoader]/
+/// [communityInstaller] null dan layar jujur menyatakan
+/// katalog/pemasangan komunitas belum terhubung.
 ///
 /// Retry terjadwal: hasil fetch yang membawa `retryAt`
 /// (429/`Retry-After` atau backoff kegagalan, cap di
@@ -65,8 +75,20 @@ class HutatsuPluginIndexHub {
     /// produksi jam perangkat + [Timer] biasa.
     DateTime Function()? now,
     HutatsuPluginIndexRetryTimerFactory? retryTimerFactory,
+
+    /// Wiring komunitas suntikan untuk test; produksi
+    /// dibuat hub dengan konteks + gate purge yang sama
+    /// persis dengan rantai index resmi.
+    HutatsuCommunityWiring? communityWiring,
   }) : _cache = cache ?? HutatsuPluginIndexDeviceCache.production(),
        _contextProvider = contextProvider ?? _failClosedContext {
+    _community =
+        communityWiring ??
+        HutatsuCommunityWiring(
+          contextProvider: _contextProvider,
+          purgeBlocked: () => _purgeGateBlocked,
+          now: now,
+        );
     _fetcher =
         fetcher ??
         hutatsuPluginIndexProductionFetcher(
@@ -86,6 +108,7 @@ class HutatsuPluginIndexHub {
   final HutatsuPluginGateContext Function() _contextProvider;
   late final HutatsuPluginIndexFetcher _fetcher;
   late final HutatsuPluginIndexRetryScheduler _retryScheduler;
+  late final HutatsuCommunityWiring _community;
 
   static HutatsuPluginGateContext _failClosedContext() {
     return HutatsuPluginGateContext(
@@ -117,6 +140,48 @@ class HutatsuPluginIndexHub {
 
   bool get _purgeGateBlocked =>
       !ProfileCachePurge.shared.gate.readsAllowed;
+
+  /// Wiring komunitas hub bersama; wilayah loader
+  /// record/fetcher mendaftarkan sumbernya di sini.
+  HutatsuCommunityWiring get community => _community;
+
+  /// Loader katalog komunitas untuk layar hub phone/TV;
+  /// null selama belum ada sumber ekosistem terdaftar
+  /// (layar jujur belum terhubung, bukan katalog kosong
+  /// karangan). Dinilai saat layar dibuka, jadi sumber
+  /// yang terdaftar sesudah boot langsung terpakai.
+  HutatsuCommunitySourceLoader? get communityLoader =>
+      _community.loader;
+
+  /// Pemasang komunitas untuk layar hub phone/TV; null
+  /// selama fetcher byte belum terdaftar. Pemasang
+  /// me-resolve ulang entri per id + mengevaluasi ulang
+  /// gate/seam segar sebelum byte diambil; memuat
+  /// katalog tidak pernah memasang.
+  Future<HutatsuPluginInstallWiringResult> Function(
+    HutatsuPluginCatalogCandidate candidate,
+    HutatsuPluginInstallConfirmation confirmation,
+  )?
+  get communityInstaller => _community.installer;
+
+  /// Daftarkan sumber katalog komunitas satu ekosistem
+  /// (pendaftar pertama menang; lihat
+  /// [HutatsuCommunityWiring.registerSource]).
+  bool registerCommunitySource(
+    HutatsuCommunityEcosystem ecosystem,
+    HutatsuCommunitySourceLoader loader,
+  ) {
+    return _community.registerSource(ecosystem, loader);
+  }
+
+  /// Daftarkan fetcher byte paket komunitas (pertama
+  /// menang; kontrak batas byte di
+  /// [HutatsuPluginInstallBytesFetcher]).
+  bool registerCommunityBytesFetcher(
+    HutatsuPluginInstallBytesFetcher fetcher,
+  ) {
+    return _community.registerBytesFetcher(fetcher);
+  }
 
   static bool _contextBlocked(
     HutatsuPluginGateContext context,
@@ -198,6 +263,10 @@ class HutatsuPluginIndexHub {
   /// yang baru menjawab 429.
   Future<void> purgeCache() {
     _retryScheduler.purge();
+    // Muat/pasang komunitas yang sedang berjalan ikut
+    // dibatalkan: katalog profil lama tidak disajikan
+    // atau dipasang sesudah transisi profil.
+    _community.purge();
     return _cache.purge();
   }
 
