@@ -21,6 +21,17 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Turnstile activation foundation: rules for a future Cloudflare
+  Turnstile challenge on sign-in, sign-up, password reset and
+  email resend. Nothing is configured by default, so no challenge
+  is required and login is unchanged until the owner provisions
+  the widget and server secret; a half-finished activation is
+  refused instead of silently dropping the challenge, the secret
+  is referenced by name only and never reaches the client, test
+  keys and wildcard or IP hostnames are refused in production,
+  tokens are single-use and short-lived with replay detected
+  from hashes only, and a verification answer for another
+  hostname or action is refused even when it says success.
 - Transactional email foundation: rules for a future custom SMTP
   setup for verification and password-reset mail. No provider is
   approved by default, so nothing can send until the owner picks
