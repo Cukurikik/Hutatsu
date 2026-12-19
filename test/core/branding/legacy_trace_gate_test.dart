@@ -24,6 +24,12 @@
 // case-insensitive, under an exact per-path occurrence ratchet: a
 // vendored .so cannot smuggle a legacy builder path past the gate
 // (NJ7 found 294 such strings the text scan never saw).
+// Obfuscated text forms are scanned too: a needle assembled from
+// adjacent literals, interpolation, escapes, percent/entity encoding
+// or separator insertion is invisible to the plain pattern, so the
+// squash scan below counts every such extra occurrence under an
+// exact per-path ratchet (the known legacy-compat tests and the one
+// assembled checker script). Reversed and base64 forms count too.
 import 'dart:convert';
 import 'dart:io';
 
@@ -313,6 +319,98 @@ const _binaryAllowlist = <String, int>{
   'android/app/src/main/jniLibs/armeabi-v7a/libkeyframe_thumbs.so': 73,
   'android/app/src/main/jniLibs/x86/libkeyframe_thumbs.so': 74,
   'android/app/src/main/jniLibs/x86_64/libkeyframe_thumbs.so': 76,
+};
+
+/// Decode the escape spellings a needle can hide behind: unicode and
+/// hex escapes (Dart/JS/Python forms), HTML entities and percent
+/// encoding. Two passes so a double-encoded needle still surfaces.
+/// Out-of-range code points become a space, never a throw.
+String _decodeEscapes(String content) {
+  var out = content;
+  String chr(int v) =>
+      (v >= 0 && v <= 0x10FFFF) ? String.fromCharCode(v) : ' ';
+  for (var pass = 0; pass < 2; pass++) {
+    out = out
+        .replaceAllMapped(RegExp(r'\\u\{([0-9a-fA-F]{1,6})\}'),
+            (m) => chr(int.parse(m.group(1)!, radix: 16)))
+        .replaceAllMapped(RegExp(r'\\u([0-9a-fA-F]{4})'),
+            (m) => chr(int.parse(m.group(1)!, radix: 16)))
+        .replaceAllMapped(RegExp(r'\\x([0-9a-fA-F]{2})'),
+            (m) => chr(int.parse(m.group(1)!, radix: 16)))
+        .replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]{1,6});'),
+            (m) => chr(int.parse(m.group(1)!, radix: 16)))
+        .replaceAllMapped(RegExp(r'&#(\d{1,7});'),
+            (m) => chr(int.parse(m.group(1)!)))
+        .replaceAllMapped(RegExp(r'%([0-9a-fA-F]{2})'),
+            (m) => chr(int.parse(m.group(1)!, radix: 16)));
+  }
+  return out;
+}
+
+/// Squash away everything that can sit between needle letters in an
+/// assembled string: quotes, concatenation and interpolation syntax,
+/// whitespace and separators. Plain needles survive the squash, so
+/// squash occurrences minus plain occurrences is exactly the number
+/// of obfuscated spellings. watch_app is excluded here: squashing
+/// separators would turn the generic slug watch-app-manga into a hit,
+/// so its variants are matched with boundaries below instead.
+String _squashObfuscation(String content) => _decodeEscapes(content)
+    .replaceAll(RegExp(r'[\x27"\x60+\\$}{ \t\r\n\-_.]'), '')
+    .toLowerCase();
+
+int _occurrences(String haystack, String needle) {
+  var total = 0;
+  var i = 0;
+  while (true) {
+    final at = haystack.indexOf(needle, i);
+    if (at < 0) return total;
+    total++;
+    i = at + needle.length;
+  }
+}
+
+/// watch_app spelled watch-app / watch.app / watchapp (word-bounded,
+/// so watch-app-manga stays clean) or assembled from literals.
+final _watchVariantPattern = RegExp(
+    r"(?<![A-Za-z0-9_-])watch(?:[-.]app|app)(?![A-Za-z0-9_-])"
+    r"|watch['\x22]\s*\+?\s*['\x22]_?app",
+    caseSensitive: false);
+
+/// Reversed and base64 spellings of every needle.
+final _encodedPattern = RegExp(
+    r'ustegnaz|uoyps|anhsirk|ppa_hctaw'
+    r'|emFuZ2V0c3U|c3B5b3U|a3Jpc2huYQ|d2F0Y2hfYXBw',
+    caseSensitive: false);
+
+/// Obfuscated legacy-needle occurrences in [content]: assembled,
+/// escaped, separator-split, reversed or base64 spellings the plain
+/// pattern cannot see. Plain spellings are not double-counted.
+int _obfuscatedHits(String content) {
+  final squashed = _squashObfuscation(content);
+  final lower = content.toLowerCase();
+  var total = 0;
+  for (final needle in const ['zangetsu', 'spyou', 'krishna']) {
+    final extra =
+        _occurrences(squashed, needle) - _occurrences(lower, needle);
+    if (extra > 0) total += extra;
+  }
+  total += _watchVariantPattern.allMatches(content).length;
+  total += _encodedPattern.allMatches(content).length;
+  return total;
+}
+
+/// Exact obfuscated-occurrence ratchet. The only obfuscated spellings
+/// in the checkout are legacy-compat tests that must name the old
+/// scheme/value without writing it plainly, plus the landing checker
+/// that assembles the name so its own scan stays clean. Any new
+/// obfuscated spelling anywhere fails; a stale entry also fails, so
+/// this map only shrinks as compat surfaces are retired.
+const _obfuscatedAllowlist = <String, int>{
+  'cloudflare/pages-landing/check_pages_landing.py': 1,
+  'test/core/backup/backup_service_test.dart': 1,
+  'test/core/share/room_link_test.dart': 2,
+  'test/features/transfer/transfer_protocol_test.dart': 1,
+  'test/features/transfer/transfer_screen_test.dart': 1,
 };
 
 /// Every path (files and directories) in the checkout, minus generated
@@ -2360,6 +2458,41 @@ void main() {
           if (e.value > 0) e.key: e.value,
       };
       final problems = _countProblems(actual, _binaryAllowlist);
+      expect(problems, isEmpty, reason: problems.join('\n'));
+    });
+
+    test('obfuscated needle counter sees assembled and encoded forms', () {
+      expect(_obfuscatedHits('hutatsu'), 0);
+      expect(_obfuscatedHits('zangetsu'), 0, reason: 'plain not double');
+      expect(_obfuscatedHits("'zan' 'getsu'"), 1);
+      expect(_obfuscatedHits('"zang" + "etsu"'), 1);
+      expect(_obfuscatedHits(r"'${'zan'}getsu://room'"), 1);
+      expect(_obfuscatedHits(r'\u007aangetsu'), 1);
+      expect(_obfuscatedHits(r'\u{7a}angetsu'), 1);
+      expect(_obfuscatedHits('%7Aangetsu'), 1);
+      expect(_obfuscatedHits('%257Aangetsu'), 1, reason: 'double-encoded');
+      expect(_obfuscatedHits('&#122;angetsu'), 1);
+      expect(_obfuscatedHits('zan-getsu'), 1);
+      expect(_obfuscatedHits('zan_getsu'), 1);
+      expect(_obfuscatedHits("'sp' 'you'"), 1);
+      expect(_obfuscatedHits('watch-app'), 1);
+      expect(_obfuscatedHits('watchapp'), 1);
+      expect(_obfuscatedHits('watch-app-manga-novel-support'), 0);
+      expect(_obfuscatedHits('ustegnaz'), 1);
+      expect(_obfuscatedHits('emFuZ2V0c3U='), 1);
+      expect(_obfuscatedHits("'zan' 'getsu' and 'sp' 'you'"), 2);
+    });
+
+    test('obfuscated spellings carry no legacy needle past ratchet (6)',
+        () {
+      final scanned = _scanAll();
+      expect(scanned.length, greaterThan(2000),
+          reason: 'obfuscation scan sentinel');
+      final actual = <String, int>{
+        for (final e in scanned.entries)
+          if (_obfuscatedHits(e.value) > 0) e.key: _obfuscatedHits(e.value),
+      };
+      final problems = _countProblems(actual, _obfuscatedAllowlist);
       expect(problems, isEmpty, reason: problems.join('\n'));
     });
   });
