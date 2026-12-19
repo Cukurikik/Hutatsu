@@ -3599,5 +3599,6 @@
 	"localLibraryImportFailed": "Berkas itu tidak bisa diimpor.",
 	"localLibraryImported": "Buku terimpor",
 	"localLibraryAlreadyPresent": "Buku itu sudah ada di perpustakaan lokalmu.",
-	"localLibraryOpenFailed": "Buku itu tidak bisa dibuka."
+	"localLibraryOpenFailed": "Buku itu tidak bisa dibuka.",
+	"subtitleStyleLocked": "Gaya subtitle terkunci untuk profil Anak, incognito, atau saat profil masih dimuat."
 }

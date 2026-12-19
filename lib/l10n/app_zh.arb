@@ -3365,5 +3365,6 @@
 	"localLibraryImportFailed": "无法导入该文件。",
 	"localLibraryImported": "书籍已导入",
 	"localLibraryAlreadyPresent": "这本书已在本地书库中。",
-	"localLibraryOpenFailed": "无法打开这本书。"
+	"localLibraryOpenFailed": "无法打开这本书。",
+	"subtitleStyleLocked": "儿童资料、无痕模式或资料加载期间，字幕样式已锁定。"
 }

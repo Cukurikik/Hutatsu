@@ -3365,5 +3365,6 @@
 	"localLibraryImportFailed": "無法匯入該檔案。",
 	"localLibraryImported": "書籍已匯入",
 	"localLibraryAlreadyPresent": "這本書已在本機書庫中。",
-	"localLibraryOpenFailed": "無法開啟這本書。"
+	"localLibraryOpenFailed": "無法開啟這本書。",
+	"subtitleStyleLocked": "兒童設定檔、無痕模式或設定檔載入期間，字幕樣式已鎖定。"
 }

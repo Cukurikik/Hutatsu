@@ -7993,4 +7993,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get localLibraryOpenFailed => 'Ce livre n\'a pas pu être ouvert.';
+
+  @override
+  String get subtitleStyleLocked =>
+      'Le style des sous-titres est verrouillé pour les profils Enfant, la navigation privée ou pendant le chargement de votre profil.';
 }

@@ -22,6 +22,17 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Pengaturan Gaya Subtitle (Player > Subtitle > Gaya) kini
+  pratinjaunya benar-benar langsung untuk semua kontrol: contoh
+  teks bergerak mengikuti slider posisi (atas/tengah/bawah) dengan
+  pemetaan yang sama persis seperti subtitle di video, selain
+  ukuran, warna, dan latar yang sudah tampil apa adanya, dan
+  pratinjau tetap terlihat saat daftar kontrol digulir. Untuk
+  profil Anak, mode incognito, atau identitas yang belum termuat,
+  gaya terkunci: pratinjau tetap menunjukkan gaya saat ini, tetapi
+  tidak ada perubahan yang disimpan dan font tidak diunduh.
+  Tersedia dalam 12 bahasa.
+
 - Statistik kini punya lapisan visual: heatmap aktivitas 26
   minggu terakhir, bar durasi per minggu (12 minggu), dan bar
   genre teratas. Waktu tercatat dan perkiraan tetap terpisah dan

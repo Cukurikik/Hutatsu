@@ -7965,4 +7965,8 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get localLibraryOpenFailed => 'Buku itu tidak bisa dibuka.';
+
+  @override
+  String get subtitleStyleLocked =>
+      'Gaya subtitle terkunci untuk profil Anak, incognito, atau saat profil masih dimuat.';
 }

@@ -8003,4 +8003,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get localLibraryOpenFailed => 'تعذر فتح هذا الكتاب.';
+
+  @override
+  String get subtitleStyleLocked =>
+      'نمط الترجمة مقفل لملفات الأطفال أو التصفح الخفي أو أثناء تحميل ملفك الشخصي.';
 }

@@ -3517,5 +3517,6 @@
 	"localLibraryImportFailed": "تعذر استيراد هذا الملف.",
 	"localLibraryImported": "تم استيراد الكتاب",
 	"localLibraryAlreadyPresent": "هذا الكتاب موجود بالفعل في مكتبتك المحلية.",
-	"localLibraryOpenFailed": "تعذر فتح هذا الكتاب."
+	"localLibraryOpenFailed": "تعذر فتح هذا الكتاب.",
+	"subtitleStyleLocked": "نمط الترجمة مقفل لملفات الأطفال أو التصفح الخفي أو أثناء تحميل ملفك الشخصي."
 }

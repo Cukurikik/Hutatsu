@@ -126,6 +126,70 @@ TextStyle buildSubtitleTextStyle(PlaybackPrefs p, {required double fontSize}) {
   );
 }
 
+/// Vertical alignment for a stored subtitle position (0 = top, 100 =
+/// bottom). ONE mapping shared by the real overlay ([PositionedSubtitle])
+/// and the style-sheet preview, so dragging the position slider moves the
+/// preview sample exactly where the subtitle will sit on the video (UX13;
+/// the preview used to stay centred whatever the slider said).
+Alignment subtitlePositionAlignment(int position) =>
+    Alignment(0, position.clamp(0, 100) / 50 - 1);
+
+/// Fail-closed write gate for the subtitle-style sheet (UX13). Style prefs
+/// are global (not per profile) and picking a font can download/write files,
+/// so a Kids profile, incognito session, or not-yet-loaded identity must
+/// never persist a change — the sheet still shows the current style in the
+/// preview, it just cannot write. Read fresh before every mutation.
+bool subtitleStyleWriteAllowed({
+  required bool identityLoaded,
+  required bool isKidsProfile,
+  required bool incognito,
+}) => identityLoaded && !isKidsProfile && !incognito;
+
+/// Live preview frame for Pengaturan Gaya Subtitle (Player > Subtitle >
+/// Gaya): a fake video surface whose sample uses the SAME
+/// [buildSubtitleTextStyle] and [subtitlePositionAlignment] as the real
+/// overlay, so size, colour, background and position all preview truthfully
+/// while the controls below scroll.
+class SubtitleStylePreview extends StatelessWidget {
+  const SubtitleStylePreview({
+    super.key,
+    required this.prefs,
+    required this.sampleText,
+  });
+
+  final PlaybackPrefs prefs;
+  final String sampleText;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 132,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF33405E), Color(0xFF0E121B)],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Align(
+          alignment: subtitlePositionAlignment(prefs.subtitlePosition),
+          child: Text(
+            sampleText,
+            textAlign: TextAlign.center,
+            style: buildSubtitleTextStyle(
+              prefs,
+              fontSize: 22.0 * prefs.subtitleScale,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Positions the complete subtitle block within the available video surface.
 class PositionedSubtitle extends StatelessWidget {
   const PositionedSubtitle({
@@ -153,7 +217,7 @@ class PositionedSubtitle extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Align(
-            alignment: Alignment(0, position.clamp(0, 100) / 50 - 1),
+            alignment: subtitlePositionAlignment(position),
             child: Text(
               text,
               textAlign: TextAlign.center,

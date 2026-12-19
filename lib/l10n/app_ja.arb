@@ -3365,5 +3365,6 @@
 	"localLibraryImportFailed": "そのファイルをインポートできませんでした。",
 	"localLibraryImported": "本をインポートしました",
 	"localLibraryAlreadyPresent": "その本はすでにローカルライブラリにあります。",
-	"localLibraryOpenFailed": "その本を開けませんでした。"
+	"localLibraryOpenFailed": "その本を開けませんでした。",
+	"subtitleStyleLocked": "キッズプロフィール、シークレットモード、またはプロフィール読み込み中は字幕スタイルを変更できません。"
 }

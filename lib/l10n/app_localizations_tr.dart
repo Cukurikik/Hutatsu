@@ -7957,4 +7957,8 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get localLibraryOpenFailed => 'Bu kitap açılamadı.';
+
+  @override
+  String get subtitleStyleLocked =>
+      'Altyazı stili; Çocuk profilleri, gizli mod veya profiliniz yüklenirken kilitlidir.';
 }

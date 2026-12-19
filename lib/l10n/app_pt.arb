@@ -3517,5 +3517,6 @@
 	"localLibraryImportFailed": "Não foi possível importar esse arquivo.",
 	"localLibraryImported": "Livro importado",
 	"localLibraryAlreadyPresent": "Esse livro já está na sua biblioteca local.",
-	"localLibraryOpenFailed": "Não foi possível abrir esse livro."
+	"localLibraryOpenFailed": "Não foi possível abrir esse livro.",
+	"subtitleStyleLocked": "O estilo da legenda está bloqueado para perfis infantis, anônimo ou enquanto seu perfil carrega."
 }

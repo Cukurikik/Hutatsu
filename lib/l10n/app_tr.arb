@@ -3516,5 +3516,6 @@
 	"localLibraryImportFailed": "Bu dosya içe aktarılamadı.",
 	"localLibraryImported": "Kitap içe aktarıldı",
 	"localLibraryAlreadyPresent": "Bu kitap zaten yerel kitaplığınızda.",
-	"localLibraryOpenFailed": "Bu kitap açılamadı."
+	"localLibraryOpenFailed": "Bu kitap açılamadı.",
+	"subtitleStyleLocked": "Altyazı stili; Çocuk profilleri, gizli mod veya profiliniz yüklenirken kilitlidir."
 }

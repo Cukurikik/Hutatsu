@@ -8001,4 +8001,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get localLibraryOpenFailed => 'Não foi possível abrir esse livro.';
+
+  @override
+  String get subtitleStyleLocked =>
+      'O estilo da legenda está bloqueado para perfis infantis, anônimo ou enquanto seu perfil carrega.';
 }

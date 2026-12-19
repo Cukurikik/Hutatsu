@@ -3365,5 +3365,6 @@
 	"localLibraryImportFailed": "Diese Datei konnte nicht importiert werden.",
 	"localLibraryImported": "Buch importiert",
 	"localLibraryAlreadyPresent": "Dieses Buch ist bereits in deiner lokalen Bibliothek.",
-	"localLibraryOpenFailed": "Dieses Buch konnte nicht geöffnet werden."
+	"localLibraryOpenFailed": "Dieses Buch konnte nicht geöffnet werden.",
+	"subtitleStyleLocked": "Der Untertitelstil ist für Kinderprofile, Inkognito oder während des Ladens deines Profils gesperrt."
 }

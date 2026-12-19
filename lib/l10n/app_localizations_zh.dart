@@ -7720,6 +7720,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get localLibraryOpenFailed => '无法打开这本书。';
+
+  @override
+  String get subtitleStyleLocked => '儿童资料、无痕模式或资料加载期间，字幕样式已锁定。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14136,4 +14139,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get localLibraryOpenFailed => '無法開啟這本書。';
+
+  @override
+  String get subtitleStyleLocked => '兒童設定檔、無痕模式或設定檔載入期間，字幕樣式已鎖定。';
 }

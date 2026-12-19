@@ -14,6 +14,8 @@ import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/player/player_screen.dart';
 import 'package:hutatsu/features/player/subtitle_font_service.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
@@ -51,6 +53,11 @@ void main() {
     tester,
   ) async {
     GetIt.instance.registerSingleton<AppMode>(const AppMode(isTv: false));
+    // UX13: the style sheet is write-gated fail-closed, so the harness
+    // registers a loaded adult identity like the real app does.
+    GetIt.instance.registerSingleton<ViewerProfileStore>(
+      _LoadedAdultProfiles(),
+    );
     await GetIt.instance.unregister<PlaybackPrefs>();
     final stylePrefs = _StyleTestPrefs();
     GetIt.instance.registerSingleton<PlaybackPrefs>(stylePrefs);
@@ -307,4 +314,18 @@ class _StyleTestPrefs extends PlaybackPrefs {
   Future<void> setSubtitleColorHex(String value) async {
     _color = value;
   }
+}
+
+
+/// Loaded, non-Kids identity for the UX13 subtitle-style write gate.
+class _LoadedAdultProfiles implements ViewerProfileStore {
+  @override
+  bool get isLoadedForCurrentUser => true;
+
+  @override
+  ViewerProfile get activeProfile =>
+      const ViewerProfile(id: EntityId('default'), name: 'Home');
+
+  @override
+  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

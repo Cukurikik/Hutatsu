@@ -4070,5 +4070,6 @@
 	"localLibraryImportFailed": "That file could not be imported.",
 	"localLibraryImported": "Book imported",
 	"localLibraryAlreadyPresent": "That book is already in your local library.",
-	"localLibraryOpenFailed": "That book could not be opened."
+	"localLibraryOpenFailed": "That book could not be opened.",
+	"subtitleStyleLocked": "Subtitle style is locked for Kids profiles, incognito, or while your profile is still loading."
 }

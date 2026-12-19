@@ -13677,6 +13677,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That book could not be opened.'**
   String get localLibraryOpenFailed;
+
+  /// No description provided for @subtitleStyleLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle style is locked for Kids profiles, incognito, or while your profile is still loading.'**
+  String get subtitleStyleLocked;
 }
 
 class _AppLocalizationsDelegate

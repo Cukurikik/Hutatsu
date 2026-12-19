@@ -7794,4 +7794,8 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get localLibraryOpenFailed => 'その本を開けませんでした。';
+
+  @override
+  String get subtitleStyleLocked =>
+      'キッズプロフィール、シークレットモード、またはプロフィール読み込み中は字幕スタイルを変更できません。';
 }
