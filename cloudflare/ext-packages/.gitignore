@@ -1,0 +1,10 @@
+# Kunci penandatangan index: JANGAN pernah masuk repo.
+# keygen.mjs juga menolak menulis di dalam repo; ini lapis kedua.
+*.pem
+*.key
+ext-signing-key*
+# Manifest lokal hasil build-manifest dengan path mesin/CI;
+# manifest.official.json yang ter-commit hanya entries resmi
+# (tanpa kredensial; publish.mjs menolak field kredensial).
+manifest.local.json
+manifest.spec.json

@@ -56,6 +56,11 @@ export function packageKey(e) {
   // Komunitas masuk karantina: prefix ini sengaja tidak ada di
   // allowlist Worker R2.1, jadi tidak bisa diunduh publik sebelum
   // promosi manual sesudah karantina + cek tanda tangan/hash.
+// CF1 prep: --validate-only memeriksa manifest+file lokal tanpa
+// kunci/kredensial; --index-only menerbitkan ulang index saja
+// (paket sudah di R2, untuk republish mingguan); sesudah index
+// naik, cache KV diinvalidasi bila EXT_INDEX_KV_NAMESPACE_ID di
+// env server terisi.
   const prefix = e.channel === "official" ? "ext-packages" : "ext-quarantine";
   return `${prefix}/${e.channel}/${e.siteId}/${e.version}/${e.fileName}`;
 }
@@ -101,9 +106,46 @@ export function verifySignedIndex(index) {
   } catch { return false; }
 }
 
-export function buildPublishPlan({ channel, entries, generatedAt, keyId, privateKeyPem, localFiles = {} }) {
+export async function validateManifest(manifest, channel, { checkLocalFiles = true } = {}) {
+  if (!CHANNELS.has(channel)) fail("channel tidak dikenal");
+  if (!manifest || typeof manifest !== "object" || !Array.isArray(manifest.entries)) {
+    fail("manifest wajib {entries:[...]}");
+  }
+  if (manifest.entries.length > 512) fail("entries maks 512");
+  const seen = new Set();
+  const clean = manifest.entries.map((raw, i) => {
+    const e = validateEntry(raw, i);
+    if (e.channel !== channel) fail(`entries[${i}] channel tidak cocok index ${channel}`);
+    const id = `${e.siteId}@${e.version}`;
+    if (seen.has(id)) fail(`entri duplikat ${id}`);
+    seen.add(id);
+    return e;
+  });
+  let checkedLocalFiles = 0;
+  if (checkLocalFiles) {
+    const localFiles = manifest.localFiles || {};
+    for (const e of clean) {
+      const localPath = localFiles[`${e.siteId}@${e.version}`];
+      if (!localPath) continue;
+      let bytes;
+      try { bytes = await readFile(localPath); }
+      catch { fail(`file lokal tidak terbaca untuk ${e.siteId}@${e.version}`); }
+      if (bytes.length !== e.size || sha256Hex(bytes) !== e.sha256) {
+        fail(`hash/size tidak cocok untuk ${e.siteId}@${e.version}`);
+      }
+      checkedLocalFiles++;
+    }
+  }
+  return { channel, entries: clean.length, checkedLocalFiles,
+    sites: clean.map((e) => `${e.siteId}@${e.version}`) };
+}
+
+export function buildPublishPlan({ channel, entries, generatedAt, keyId, privateKeyPem, localFiles = {}, indexOnly = false }) {
   const index = buildSignedIndex({ channel, entries, generatedAt, keyId, privateKeyPem });
-  const uploads = index.entries.map((e) => ({
+  // Republish mingguan: paket sudah di R2 dari publish pertama,
+  // hanya index bertanda tangan segar yang naik (generatedAt baru
+  // agar tidak basi >30 hari). Publish pertama tetap penuh.
+  const uploads = indexOnly ? [] : index.entries.map((e) => ({
     key: e.key, sha256: e.sha256, size: e.size,
     localPath: localFiles[`${e.siteId}@${e.version}`] ?? null,
     immutable: true,
@@ -111,7 +153,7 @@ export function buildPublishPlan({ channel, entries, generatedAt, keyId, private
   uploads.push({ key: `ext-index/${channel}/index.json`,
     sha256: sha256Hex(Buffer.from(canonicalJson(index), "utf8")),
     size: Buffer.byteLength(canonicalJson(index)), localPath: null, immutable: false });
-  return { dryRun: true, channel, index, uploads };
+  return { dryRun: true, channel, index, uploads, indexOnly };
 }
 
 function run(cmd, args, env) {
@@ -142,32 +184,55 @@ export async function executePlan(plan, env = process.env) {
       `hutatsu-ext-packages/${up.key}`, "--file", up.localPath,
       "--content-type", "application/vnd.android.package-archive", "--remote"], env);
   }
-  const { writeFile, mkdtemp } = await import("node:fs/promises");
+  const { writeFile, mkdtemp, rm } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");
   const dir = await mkdtemp(`${tmpdir()}/hutatsu-ext-index-`);
-  const indexPath = `${dir}/index.json`;
-  await writeFile(indexPath, canonicalJson(plan.index));
-  await run("npx", ["wrangler", "r2", "object", "put",
-    `hutatsu-ext-packages/ext-index/${plan.channel}/index.json`,
-    "--file", indexPath, "--content-type", "application/json", "--remote"], env);
-  return { dryRun: false, uploaded: plan.uploads.length };
+  try {
+    const indexPath = `${dir}/index.json`;
+    await writeFile(indexPath, canonicalJson(plan.index));
+    await run("npx", ["wrangler", "r2", "object", "put",
+      `hutatsu-ext-packages/ext-index/${plan.channel}/index.json`,
+      "--file", indexPath, "--content-type", "application/json", "--remote"], env);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+  // Invalidasi cache KV agar index baru tidak tertahan TTL.
+  // Opsional: tanpa namespace id di env server, cache basi
+  // maksimal TTL Worker (300 dtk) lalu segar sendiri.
+  let kvInvalidated = false;
+  const kvId = env.EXT_INDEX_KV_NAMESPACE_ID;
+  if (kvId) {
+    if (!/^[0-9a-f]{32}$/.test(kvId)) fail("EXT_INDEX_KV_NAMESPACE_ID bukan id KV 32 hex");
+    await run("npx", ["wrangler", "kv", "key", "delete",
+      `--namespace-id=${kvId}`, `index:${plan.channel}`, "--remote"], env);
+    kvInvalidated = true;
+  }
+  return { dryRun: false, uploaded: plan.uploads.length, kvInvalidated };
 }
 
 async function main(argv) {
   const args = Object.fromEntries(argv.filter((a) => a.startsWith("--")).map((a) => {
     const [k, v] = a.slice(2).split("="); return [k, v ?? "true"];
   }));
-  if (!args.manifest || !args.channel || !args["key-id"]) {
-    fail("pakai: node publish.mjs --manifest=manifest.json --channel=official --key-id=hutatsu-ext-2026 [--execute]");
+  if (!args.manifest || !args.channel ||
+      (args["validate-only"] !== "true" && !args["key-id"])) {
+    fail("pakai: node publish.mjs --manifest=manifest.json --channel=official --key-id=hutatsu-ext-2026 [--execute|--index-only] | --validate-only");
+  }
+  const manifest = JSON.parse(await readFile(args.manifest, "utf8"));
+  if (args["validate-only"] === "true") {
+    // Tanpa kunci/kredensial: cocok untuk CI/preflight lokal.
+    console.log(JSON.stringify({ validateOnly: true,
+      ...(await validateManifest(manifest, args.channel)) }, null, 2));
+    return;
   }
   const keyFile = process.env.EXT_INDEX_SIGNING_KEY_FILE;
   if (!keyFile) fail("EXT_INDEX_SIGNING_KEY_FILE wajib menunjuk kunci privat Ed25519 di CI/server");
-  const manifest = JSON.parse(await readFile(args.manifest, "utf8"));
   const privateKeyPem = await readFile(keyFile, "utf8");
   const plan = buildPublishPlan({
     channel: args.channel, entries: manifest.entries,
     generatedAt: args["generated-at"] || new Date().toISOString(),
     keyId: args["key-id"], privateKeyPem, localFiles: manifest.localFiles || {},
+    indexOnly: args["index-only"] === "true",
   });
   if (args.execute === "true") {
     console.log(JSON.stringify(await executePlan(plan)));

@@ -12,8 +12,11 @@ bucket_name = "hutatsu-ext-packages"
 # KV hanya cache index (bukan sumber kebenaran).
 [[kv_namespaces]]
 binding = "EXT_INDEX_KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+# KV live HUTATSU_EXT_INDEX (dibuat 19 Des 2026 via konektor; id publik, bukan secret).
+id = "f9688241543b4f36bc37c5ff679b14b5"
 
 [vars]
+# Gerbang owner: set "true" HANYA sesudah billing alert Cloudflare
+# terverifikasi aktif; sebelum itu Worker fail-closed 503.
 BILLING_ALERT_CONFIRMED = "false"
 INDEX_CACHE_TTL_SECONDS = "300"
