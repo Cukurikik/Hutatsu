@@ -348,7 +348,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     // and gated in Dart (Kids/incognito/identity fail closed, user
     // confirms before search/save/open). Stream extras never read.
     internal var shareTargetChannel: MethodChannel? = null
-    internal val pendingShares = ArrayDeque<Map<String, Any>>()
+    internal val pendingShares = ArrayDeque<Map<String, Any?>>()
 
     private fun captureShareIntent(intent: Intent?) {
         if (intent == null || intent.action != Intent.ACTION_SEND) return
@@ -377,7 +377,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         synchronized(pendingShares) {
             if (pendingShares.any { it["value"] == capped }) return
             pendingShares.addLast(
-                mapOf(
+                mapOf<String, Any?>(
                     "value" to capped,
                     "text" to capped,
                     "subject" to subject,
