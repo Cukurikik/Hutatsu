@@ -14,11 +14,13 @@
 /// * an action the gate blocks is *swallowed* by the innermost
 ///   scope — it never reaches a handler underneath a dialog;
 /// * an unbound, gate-allowed, non-colour action is ignored here
-///   and may still be handled by an outer scope;
+///   and may still be handled by an outer scope, unless the scope
+///   shields unbound keys (popup/dialog surfaces);
 /// * colour slots are screen-defined shortcuts: unbound colour
 ///   presses are swallowed (see decideTvRemoteKey). Colour keys
-///   have no Flutter logical key yet, so they only arrive once a
-///   native keycode forward exists; nothing is claimed before.
+///   have no Flutter logical key, so they arrive through the
+///   native keycode forward in tv_color_key_bridge.dart; mounting
+///   a scope registers it there and installs the channel handler.
 ///
 /// The gate is read fresh on every press through [gateOf], never
 /// cached at build time: a profile switch to Kids, or incognito
@@ -33,19 +35,21 @@ library;
 
 import 'package:flutter/widgets.dart';
 
+import 'tv_color_key_bridge.dart';
 import 'tv_focus_trap.dart';
 import 'tv_overscan.dart';
 import 'tv_remote_keys.dart';
 
 typedef TvRemoteHandler = void Function(TvRemoteAction action);
 
-class TvRemoteKeyScope extends StatelessWidget {
+class TvRemoteKeyScope extends StatefulWidget {
   const TvRemoteKeyScope({
     super.key,
     required this.gateOf,
     required this.handlers,
     required this.child,
     this.enabled = true,
+    this.shieldUnbound = false,
   });
 
   /// Fresh gate facts at press time. See the library doc for why
@@ -63,22 +67,64 @@ class TvRemoteKeyScope extends StatelessWidget {
   /// swallow: a hidden surface must not eat the visible one's keys.
   final bool enabled;
 
+  /// Popup/dialog surfaces set this so unbound non-transport keys
+  /// are swallowed here instead of falling through to the screen
+  /// underneath, whatever the gate says. Transport keys the
+  /// surface does not bind still fall through, so pause keeps
+  /// working over a dialog.
+  final bool shieldUnbound;
+
+  @override
+  State<TvRemoteKeyScope> createState() => _TvRemoteKeyScopeState();
+}
+
+class _TvRemoteKeyScopeState extends State<TvRemoteKeyScope> {
+  late final TvColorKeyScopeEntry _colorEntry;
+
+  @override
+  void initState() {
+    super.initState();
+    _colorEntry = TvColorKeyBridge.register(
+      gateOf: widget.gateOf,
+      handlers: widget.handlers,
+      enabled: widget.enabled,
+      shieldUnbound: widget.shieldUnbound,
+    );
+  }
+
+  @override
+  void didUpdateWidget(TvRemoteKeyScope oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _colorEntry
+      ..gateOf = widget.gateOf
+      ..handlers = widget.handlers
+      ..enabled = widget.enabled
+      ..shieldUnbound = widget.shieldUnbound;
+  }
+
+  @override
+  void dispose() {
+    TvColorKeyBridge.unregister(_colorEntry);
+    super.dispose();
+  }
+
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (!enabled) return KeyEventResult.ignored;
+    if (!widget.enabled) return KeyEventResult.ignored;
     final action = TvRemoteAction.fromLogicalKey(event.logicalKey);
     if (action == null) return KeyEventResult.ignored;
     TvRemoteGate gate;
     try {
-      gate = gateOf();
+      gate = widget.gateOf();
     } catch (_) {
       gate = TvRemoteGate.unknown;
     }
-    final handler = handlers[action];
+    final handler = widget.handlers[action];
     final decision = decideTvRemoteKey(
       action: action,
       phase: tvRemotePhaseOf(event),
       gate: gate,
       bound: handler != null,
+      shieldUnbound: widget.shieldUnbound,
     );
     switch (decision) {
       case TvRemoteDecision.ignore:
@@ -110,7 +156,7 @@ class TvRemoteKeyScope extends StatelessWidget {
       canRequestFocus: false,
       skipTraversal: true,
       onKeyEvent: _onKey,
-      child: child,
+      child: widget.child,
     );
   }
 }
@@ -148,6 +194,7 @@ class TvPopupSurface extends StatelessWidget {
       child: TvRemoteKeyScope(
         gateOf: gateOf,
         handlers: handlers,
+        shieldUnbound: true,
         child: child,
       ),
     );

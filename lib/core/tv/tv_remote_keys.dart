@@ -212,6 +212,7 @@ TvRemoteDecision decideTvRemoteKey({
   required TvRemotePhase phase,
   required TvRemoteGate gate,
   required bool bound,
+  bool shieldUnbound = false,
 }) {
   if (action == null) return TvRemoteDecision.ignore;
   if (phase == TvRemotePhase.up) return TvRemoteDecision.ignore;
@@ -222,7 +223,11 @@ TvRemoteDecision decideTvRemoteKey({
   }
   if (!gate.allows(action)) return TvRemoteDecision.swallow;
   if (!bound) {
-    return action.isColor
+    // Colour slots always swallow unbound; a shielded popup/dialog
+    // scope also swallows unbound non-transport keys so they cannot
+    // fall through to the screen underneath. Unbound transport is
+    // never shielded: pause must keep working over a dialog.
+    return (action.isColor || (shieldUnbound && !action.isTransport))
         ? TvRemoteDecision.swallow
         : TvRemoteDecision.ignore;
   }

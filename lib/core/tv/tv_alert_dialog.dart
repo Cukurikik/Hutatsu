@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../app_mode.dart';
 import '../di/injector.dart';
+import '../privacy/incognito_mode.dart';
+import '../profiles/viewer_profile.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import 'tv_focusable.dart';
-import 'tv_remote_keys.dart';
+import 'tv_remote_gate_adapter.dart';
 import 'tv_remote_scope.dart';
 
 /// One action in a [TvAlertDialog].
@@ -120,12 +122,25 @@ class _TvAlertDialogState extends State<TvAlertDialog> {
         // Remote keys over a dialog: non-transport actions (next
         // episode, guide, colour slots) are swallowed here so they
         // cannot reach the screen underneath; transport the dialog
-        // does not bind (pause) still falls through. The dialog
-        // binds no handlers and knows no profile, so the gate is
-        // honestly "unknown".
+        // does not bind (pause) still falls through. The gate is
+        // the real profile, read fresh on every press (identity
+        // loaded, Kids, incognito; unregistered store fails
+        // closed), and shieldUnbound keeps unbound keys swallowed
+        // even for a clean adult profile. The dialog binds no
+        // handlers yet, so today the gate only decides swallow
+        // reasons; a future bound shortcut inherits it as-is.
         child: TvRemoteKeyScope(
-          gateOf: () => TvRemoteGate.unknown,
+          gateOf: tvRemoteGateReader(
+            identityLoaded: () => sl.isRegistered<ViewerProfileStore>()
+                ? sl<ViewerProfileStore>().isLoadedForCurrentUser
+                : null,
+            isKids: () => sl.isRegistered<ViewerProfileStore>()
+                ? sl<ViewerProfileStore>().activeProfile.isKids
+                : null,
+            incognito: () => IncognitoMode.on,
+          ),
           handlers: const {},
+          shieldUnbound: true,
           child: ConstrainedBox(
           constraints: BoxConstraints(
             minWidth: tv ? 560 : 0,
