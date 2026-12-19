@@ -332,7 +332,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(profiles.activeId, leo!.id);
-    expect(find.text('Current profile · Kids profile'), findsOneWidget);
+    expect(find.text('Current profile'), findsOneWidget);
     expect(find.byTooltip('Edit Home'), findsOneWidget);
     expect(find.byIcon(Icons.more_horiz_rounded), findsNothing);
     expect(find.text('Switch profile'), findsOneWidget);

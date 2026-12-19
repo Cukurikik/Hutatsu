@@ -195,7 +195,7 @@ void main() {
     await remote.upsert(UserId('user-1'), profile);
     final rows = await remote.listFor(UserId('user-1'));
     expect(rows.single['name'], 'Kid');
-    expect(rows.single['is_kids'], isTrue);
+    expect(rows.single['is_kids'], isFalse); // flag kids lama diabaikan
     await remote.delete(UserId('user-1'), ProfileId('p1'));
     final after = await remote.listFor(UserId('user-1'));
     expect(after.single, {'profile_id': 'p1', 'deleted': true});

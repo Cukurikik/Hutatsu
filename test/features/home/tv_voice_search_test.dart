@@ -233,13 +233,13 @@ void main() {
     expect(find.byKey(_micKey), findsNothing);
   });
 
-  testWidgets('Kids profile never sees the mic or a permission prompt', (
+  testWidgets('profil remaja (flag kids lama) tetap melihat mic', (
     tester,
   ) async {
     profiles.kids = true;
     await tester.pumpWidget(harness());
     await tester.pumpAndSettle();
-    expect(find.byKey(_micKey), findsNothing);
+    expect(find.byKey(_micKey), findsOneWidget);
     expect(permissionRequests, 0);
     expect(listenCalls, 0);
   });

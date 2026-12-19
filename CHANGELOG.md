@@ -1056,6 +1056,12 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Removed
 
+- Mode Anak dihapus: Hutatsu adalah aplikasi untuk remaja.
+  Profil lama bertipe anak diperlakukan sebagai profil remaja
+  biasa dan tidak terkunci. Konten/ekstensi 18+ hanya aktif
+  bila pengguna menyalakan toggle 18+ (default mati); sumber
+  yang belum dinilai tidak terkunci permanen.
+
 - Tautan komunitas dan donasi lama yang tidak lagi berlaku.
 - API pencatatan analitik bebas (custom event) dihapus; hanya
   pencatatan nama layar statis yang tersisa.

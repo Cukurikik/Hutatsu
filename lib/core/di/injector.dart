@@ -76,7 +76,6 @@ import '../../features/player/danmaku_provider.dart';
 import '../schedule/airing_service.dart';
 import '../schedule/coming_soon_service.dart';
 import '../privacy/account_data.dart' hide AccountDataService;
-import '../parental/parental_controls.dart';
 import '../account/account_data_service.dart';
 import '../account/supabase_account_remote.dart';
 import '../account/sync_account_sink.dart';
@@ -770,10 +769,6 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         if (sl.isRegistered<PersonalAnnotationStore>()) {
           await sl<PersonalAnnotationStore>().purgeProfile(owner, id.value);
         }
-        // Local parental policy/PIN/report die with the profile.
-        if (sl.isRegistered<ParentalControlsStore>()) {
-          await sl<ParentalControlsStore>().forgetProfile(id.value);
-        }
       },
       deleteAvatar: (url) async {
         final token =
@@ -1242,10 +1237,6 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // account wipe clears, so a deleted identity stays refused.
   await AccountTombstoneStore.init();
   sl.registerSingleton<AccountTombstoneStore>(AccountTombstoneStore());
-  // Local parental controls (B18): device-only box, default off
-  // per profile until a parent opts in. Never synced.
-  await ParentalControlsStore.init();
-  sl.registerSingleton<ParentalControlsStore>(ParentalControlsStore());
   await PinnedSources.init(); // favourite sources pinned atop the source picker
   await SearchSourcePrefs.init();
   sl.registerSingleton<SearchSourcePrefs>(SearchSourcePrefs());
@@ -3916,35 +3907,16 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
 }
 
 
-/// Local parental-controls download gate (B18), shared by the
-/// video and chapter download engines. Fail-closed: an unloaded
-/// identity or a throwing store read blocks; a parent who never
-/// opted in (disabled policy) blocks nothing. Incognito never
-/// loosens it. Watch/whitelist/age checks live in
-/// [parentalEvaluate] for the player/reader seam.
+/// Download gate sesudah Mode Anak/kontrol ortu dihapus
+/// (owner 20 Des 2026, aplikasi remaja): unduhan hanya tertutup
+/// bila identitas belum termuat (fail-closed identitas).
+/// Incognito tidak melonggarkan identitas.
 bool parentalDownloadsBlocked() {
   try {
     final profileStore = sl.isRegistered<ViewerProfileStore>()
         ? sl<ViewerProfileStore>()
         : null;
-    final identityLoaded = profileStore?.isLoadedForCurrentUser ?? false;
-    final profileId = profileStore?.dataProfileId.value ?? '';
-    // The guest bucket can never hold a parent policy; it reads
-    // as never-opted-in once identity is loaded.
-    final policy = profileId == kGuestProfileId.value
-        ? ParentalPolicy.disabled
-        : sl<ParentalControlsStore>().policyFor(profileId);
-    return parentalEvaluate(
-          policy,
-          ParentalFacts(
-            identityLoaded: identityLoaded,
-            isKids: profileStore?.activeProfile.isKids ?? true,
-            incognito: IncognitoMode.on,
-            now: DateTime.now(),
-          ),
-          ParentalAction.download,
-        ) !=
-        null;
+    return !(profileStore?.isLoadedForCurrentUser ?? false);
   } catch (_) {
     return true;
   }

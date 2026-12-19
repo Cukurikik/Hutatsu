@@ -16,10 +16,11 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'viewer_profile.g.dart';
 
-/// The manual reader used `json['isKids'] == true`: anything that is not
-/// literally `true` (missing, null, 1, 'true') reads as false instead of
-/// throwing on a bool cast. Keep that tolerance in the generated code.
-bool _isKidsFromJson(Object? value) => value == true;
+/// Mode Anak dihapus (keputusan owner 20 Des 2026: aplikasi hanya
+/// untuk remaja). Flag `isKids` lama dari data tersimpan/sync selalu
+/// diabaikan: profil lama bertipe kids diperlakukan profil remaja
+/// biasa dan tidak pernah terkunci.
+bool _isKidsFromJson(Object? value) => false;
 
 /// Sentinel for [ViewerProfile.copyWith] and [ViewerProfileStore.update]:
 /// distinguishes "argument omitted" (keep the current value) from an
@@ -33,7 +34,7 @@ class ViewerProfile {
     required this.name,
     this.bio = '',
     this.avatar = 0,
-    this.isKids = false,
+    bool isKids = false,
     this.photoUrl,
     this.coverUrl,
     this.accentColor,
@@ -45,8 +46,10 @@ class ViewerProfile {
   final String name;
   final String bio;
   final int avatar;
+  /// Selalu false: Mode Anak tidak ada lagi. Parameter konstruktor
+  /// lama diterima demi kompatibilitas data/panggilan, lalu diabaikan.
   @JsonKey(fromJson: _isKidsFromJson)
-  final bool isKids;
+  bool get isKids => false;
   final ImageUrl? photoUrl;
   final ImageUrl? coverUrl;
   final int? accentColor;
@@ -690,8 +693,7 @@ class ViewerProfileStore {
             profileTextHasUnsafeChars(bio))) {
       return false;
     }
-    // Wrong-typed isKids must never become "not kids".
-    if (json.containsKey('isKids') && json['isKids'] is! bool) return false;
+    // Flag isKids lama (tipe apa pun) diabaikan: bukan lagi penolakan.
     // Non-finite numbers (NaN/Infinity) must refuse cleanly:
     // toInt() on them throws, which would crash adoption after
     // the transfer commit instead of returning false.

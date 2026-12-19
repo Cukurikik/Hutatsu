@@ -214,7 +214,7 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
     text: widget.profile?.bio ?? '',
   );
   late final int _avatar = widget.profile?.avatar ?? widget.initialAvatar;
-  late bool _isKids = widget.profile?.isKids ?? false;
+  final bool _isKids = false; // Mode Anak dihapus: selalu remaja.
   late bool _usesPrimary = widget.profile == null
       ? true
       : (!sl.isRegistered<ProfileSources>() ||
@@ -821,23 +821,6 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
-              SettingsCard(
-                key: const ValueKey('profile-editor-kids-card'),
-                margin: EdgeInsets.zero,
-                children: [
-                  SettingsTile(
-                    icon: Icons.child_care_rounded,
-                    title: context.l10n.profileKidsProfile,
-                    subtitle: context.l10n.profileKidsSubtitle,
-                    trailing: Switch.adaptive(
-                      value: _isKids,
-                      onChanged: (value) => setState(() => _isKids = value),
-                    ),
-                    onTap: () => setState(() => _isKids = !_isKids),
-                  ),
-                ],
-              ),
               if (sl.isRegistered<ProfileSources>() &&
                   !(widget.profile?.isDefault ?? false)) ...[
                 const SizedBox(height: 10),
@@ -880,16 +863,6 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
                     onTap: _manageLock,
                   ),
                 ],
-              ),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  context.l10n.profileKidsDisclaimer,
-                  style: AppText.caption.copyWith(
-                    color: AppColors.textTertiary,
-                  ),
-                ),
               ),
               if (widget.onDelete != null)
                 Align(

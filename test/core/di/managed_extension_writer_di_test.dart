@@ -255,7 +255,7 @@ void main() {
     });
 
     test(
-        'incognito dan Kids memblokir penulis DI '
+        'incognito memblokir, flag kids lama tidak '
         'tanpa byte tersimpan', () async {
       registerProfile();
       IncognitoMode.notifier.value = true;
@@ -274,11 +274,11 @@ void main() {
       result = await diWriter(diStore()).install(
         _request(),
       );
+      // Mode Anak dihapus: flag lama tidak memblokir penulis.
       expect(
         result.decision,
-        HutatsuInstallWriteDecision.blockedGate,
+        isNot(HutatsuInstallWriteDecision.blockedGate),
       );
-      expect(box.keys, isEmpty);
     });
 
     test(
