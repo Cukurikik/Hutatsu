@@ -3522,6 +3522,8 @@
 	"echoEqBright": "Parlak",
 	"echoEqPodcast": "Podcast",
 	"echoEqNight": "Gece",
+	"echoCrossfade": "Çapraz geçiş",
+	"echoCrossfadeSeconds": "{count} sn",
 	"echoSleepRemaining": "{time} içinde uyku",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
 	"echoLyricsKaraoke": "Karaoke",

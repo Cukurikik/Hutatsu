@@ -6,6 +6,7 @@ import '../../core/echo/echo_declarative_lyrics.dart';
 import '../../core/echo/echo_library.dart';
 import '../../core/echo/echo_lrclib_source.dart';
 import '../../core/echo/echo_lyric_view.dart';
+import '../../core/echo/echo_crossfade.dart';
 import '../../core/echo/echo_eq_preset.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
@@ -490,6 +491,7 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
         const SizedBox(height: 4),
         Center(child: _sleepTimerButton(context)),
         Center(child: _eqPresetButton(context)),
+        Center(child: _crossfadeButton(context)),
         Center(child: _visualizerButton(context)),
         Center(child: _smartQueueButton(context, upcoming.length)),
         if (incognito) ...[
@@ -986,6 +988,71 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
       ),
       label: Text(
         '${l10n.echoEq} · ${_eqPresetLabel(context, _player.eqPreset)}',
+      ),
+    );
+  }
+
+  String _crossfadeLabel(BuildContext context, int seconds) {
+    final l10n = context.l10n;
+    return seconds == 0
+        ? l10n.off
+        : l10n.echoCrossfadeSeconds(seconds);
+  }
+
+  /// Crossfade control: the label is the honest active
+  /// choice (off by default); the dialog offers exactly
+  /// the closed set, marks the active choice, and every
+  /// row is a focusable ListTile for TV D-pad. It only
+  /// exists inside the visible-track body, so a closed
+  /// explicit gate renders no control at all.
+  Widget _crossfadeButton(BuildContext context) {
+    final l10n = context.l10n;
+    final seconds = _player.crossfadeSeconds;
+    return TextButton.icon(
+      onPressed: () => _showCrossfadeDialog(context),
+      icon: Icon(
+        seconds == 0
+            ? Icons.swap_horiz_outlined
+            : Icons.swap_horiz_rounded,
+        color: seconds == 0
+            ? AppColors.textSecondary
+            : AppColors.accent,
+      ),
+      label: Text(
+        '${l10n.echoCrossfade} · '
+        '${_crossfadeLabel(context, seconds)}',
+      ),
+    );
+  }
+
+  Future<void> _showCrossfadeDialog(BuildContext context) async {
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(l10n.echoCrossfade, style: AppText.headline),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final seconds in echoCrossfadeSeconds)
+              ListTile(
+                autofocus:
+                    _isTv && seconds == _player.crossfadeSeconds,
+                title: Text(_crossfadeLabel(context, seconds)),
+                trailing: seconds == _player.crossfadeSeconds
+                    ? Icon(
+                        Icons.check_rounded,
+                        color: AppColors.accent,
+                      )
+                    : null,
+                onTap: () {
+                  _player.setCrossfadeSeconds(seconds);
+                  Navigator.of(context).pop();
+                },
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -3632,6 +3632,8 @@
 	"echoEqBright": "Cerah",
 	"echoEqPodcast": "Podcast",
 	"echoEqNight": "Malam",
+	"echoCrossfade": "Crossfade",
+	"echoCrossfadeSeconds": "{count} dtk",
 	"echoSleepRemaining": "Tidur dalam {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

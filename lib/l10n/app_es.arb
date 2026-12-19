@@ -3371,6 +3371,8 @@
 	"echoEqBright": "Brillante",
 	"echoEqPodcast": "Pódcast",
 	"echoEqNight": "Noche",
+	"echoCrossfade": "Fundido cruzado",
+	"echoCrossfadeSeconds": "{count} s",
 	"echoSleepRemaining": "Dormir en {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
 	"echoLyricsKaraoke": "Karaoke",

@@ -3371,6 +3371,8 @@
 	"echoEqBright": "Hell",
 	"echoEqPodcast": "Podcast",
 	"echoEqNight": "Nacht",
+	"echoCrossfade": "Überblendung",
+	"echoCrossfadeSeconds": "{count} Sek.",
 	"echoSleepRemaining": "Schlaf in {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}},
 	"echoLyricsKaraoke": "Karaoke",

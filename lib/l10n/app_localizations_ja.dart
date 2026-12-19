@@ -7897,6 +7897,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoEqNight => 'ナイト';
 
   @override
+  String get echoCrossfade => 'クロスフェード';
+
+  @override
+  String echoCrossfadeSeconds(int count) {
+    return '$count秒';
+  }
+
+  @override
   String echoSleepRemaining(String time) {
     return '$time後にスリープ';
   }

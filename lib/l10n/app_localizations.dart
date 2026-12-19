@@ -13894,6 +13894,18 @@ abstract class AppLocalizations {
   /// **'Night'**
   String get echoEqNight;
 
+  /// No description provided for @echoCrossfade.
+  ///
+  /// In en, this message translates to:
+  /// **'Crossfade'**
+  String get echoCrossfade;
+
+  /// No description provided for @echoCrossfadeSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sec'**
+  String echoCrossfadeSeconds(int count);
+
   /// No description provided for @echoSleepRemaining.
   ///
   /// In en, this message translates to:

@@ -8094,6 +8094,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get echoEqNight => 'Nuit';
 
   @override
+  String get echoCrossfade => 'Fondu enchaîné';
+
+  @override
+  String echoCrossfadeSeconds(int count) {
+    return '$count s';
+  }
+
+  @override
   String echoSleepRemaining(String time) {
     return 'Sommeil dans $time';
   }

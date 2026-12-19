@@ -8056,6 +8056,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get echoEqNight => 'Gece';
 
   @override
+  String get echoCrossfade => 'Çapraz geçiş';
+
+  @override
+  String echoCrossfadeSeconds(int count) {
+    return '$count sn';
+  }
+
+  @override
   String echoSleepRemaining(String time) {
     return '$time içinde uyku';
   }

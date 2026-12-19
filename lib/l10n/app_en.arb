@@ -4085,6 +4085,9 @@
 	"echoEqBright": "Bright",
 	"echoEqPodcast": "Podcast",
 	"echoEqNight": "Night",
+	"echoCrossfade": "Crossfade",
+	"echoCrossfadeSeconds": "{count} sec",
+	"@echoCrossfadeSeconds": {"placeholders": {"count": {"type": "int"}}},
 	"echoSleepRemaining": "Sleep in {time}",
 	"@echoSleepRemaining": {"placeholders": {"time": {"type": "String"}}}
 }

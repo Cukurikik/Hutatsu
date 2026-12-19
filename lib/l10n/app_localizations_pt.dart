@@ -8097,6 +8097,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get echoEqNight => 'Noite';
 
   @override
+  String get echoCrossfade => 'Crossfade';
+
+  @override
+  String echoCrossfadeSeconds(int count) {
+    return '$count s';
+  }
+
+  @override
   String echoSleepRemaining(String time) {
     return 'Dormir em $time';
   }
