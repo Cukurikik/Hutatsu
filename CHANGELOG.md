@@ -21,6 +21,12 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Echo personal radio: one tap in the music library builds a
+  local station from your favorites and listening history,
+  widened with tracks already in your playlists. It is
+  assembled on-device with no network and no randomness,
+  keeps artists from repeating back to back, and never
+  builds under incognito or without a favorite/history seed.
 - Flake determinism gate for the test suite: CI can no longer
   mask flakes with retry, exclude or continue-on-error, unseeded
   Random stays at zero, and wall-clock dependence (DateTime.now,

@@ -7203,6 +7203,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get echoRadio => 'Radio';
 
   @override
+  String get echoPersonalRadio => 'Radio personnelle';
+
+  @override
   String get echoKindTrack => 'Titre';
 
   @override

@@ -12406,6 +12406,12 @@ abstract class AppLocalizations {
   /// **'Radio'**
   String get echoRadio;
 
+  /// No description provided for @echoPersonalRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal radio'**
+  String get echoPersonalRadio;
+
   /// No description provided for @echoKindTrack.
   ///
   /// In en, this message translates to:

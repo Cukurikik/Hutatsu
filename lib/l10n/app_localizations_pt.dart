@@ -7206,6 +7206,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get echoRadio => 'Rádio';
 
   @override
+  String get echoPersonalRadio => 'Rádio pessoal';
+
+  @override
   String get echoKindTrack => 'Faixa';
 
   @override

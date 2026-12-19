@@ -7034,6 +7034,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoRadio => 'ラジオ';
 
   @override
+  String get echoPersonalRadio => 'パーソナルラジオ';
+
+  @override
   String get echoKindTrack => '曲';
 
   @override

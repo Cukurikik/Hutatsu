@@ -6979,6 +6979,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoRadio => '电台';
 
   @override
+  String get echoPersonalRadio => '个人电台';
+
+  @override
   String get echoKindTrack => '歌曲';
 
   @override
@@ -15183,6 +15186,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoRadio => '電台';
+
+  @override
+  String get echoPersonalRadio => '個人電台';
 
   @override
   String get echoKindTrack => '歌曲';

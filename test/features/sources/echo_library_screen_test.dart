@@ -160,6 +160,8 @@ void main() {
     expect(find.text('Song b'), findsOneWidget);
     expect(find.text('Listening history'), findsOneWidget);
     expect(find.text('Song c'), findsOneWidget);
+    // T7: seeded favorites/history surface personal radio.
+    expect(find.text('Personal radio'), findsOneWidget);
   });
 
   testWidgets('persisted queue restores paused with shuffle/repeat/queue',

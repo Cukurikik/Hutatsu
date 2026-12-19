@@ -7225,6 +7225,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get echoRadio => 'راديو';
 
   @override
+  String get echoPersonalRadio => 'راديو شخصي';
+
+  @override
   String get echoKindTrack => 'أغنية';
 
   @override

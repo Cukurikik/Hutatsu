@@ -7144,6 +7144,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get echoRadio => 'Radio';
 
   @override
+  String get echoPersonalRadio => 'Personal radio';
+
+  @override
   String get echoKindTrack => 'Track';
 
   @override
