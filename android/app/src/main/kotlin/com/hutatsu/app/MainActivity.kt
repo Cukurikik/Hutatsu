@@ -1,5 +1,6 @@
 package com.hutatsu.app
 
+import android.Manifest
 import android.app.PictureInPictureParams
 import android.content.pm.ActivityInfo
 import android.content.ComponentName
@@ -17,6 +18,7 @@ import android.util.Rational
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.work.Constraints
@@ -1010,9 +1012,12 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         phoneVoiceSearch = PhoneVoiceSearchBridge(this, flutterEngine.dartExecutor.binaryMessenger)
 
         // Voice search (TV): open the system speech dialog and hand the
-        // recognised phrase back to Dart. Uses ACTION_RECOGNIZE_SPEECH so no
-        // RECORD_AUDIO permission is needed — the recogniser records in its own
-        // process. isAvailable gates the mic button so it never shows on a box
+        // recognised phrase back to Dart. The recogniser records in its
+        // own process and only the phrase returns — no audio is recorded,
+        // stored, or logged here. Dart must still hold the RECORD_AUDIO
+        // grant before "listen" (checked again below), so the system
+        // dialog is never a way around a microphone denial in this app.
+        // isAvailable gates the mic button so it never shows on a box
         // without a recogniser.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zangetsu/voice_search")
             .setMethodCallHandler { call, result ->
@@ -2211,13 +2216,28 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     // Launch the system voice-recognition dialog for TV search. The result
     // (recognised phrase, or null on cancel/none) comes back in onActivityResult.
     private fun startVoiceSearch(prompt: String?, result: MethodChannel.Result) {
+        // Fail closed: without this app's microphone grant the system
+        // dialog must not open, even though it could record on its own.
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            result.error("voice_permission", "Microphone permission not granted", null)
+            return
+        }
         try {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(
                     RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                     RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
                 )
-                putExtra(RecognizerIntent.EXTRA_PROMPT, prompt ?: "Speak the title")
+                // One final phrase only: no partial transcripts are
+                // requested, retained, or handed to Dart.
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                putExtra(
+                    RecognizerIntent.EXTRA_PROMPT,
+                    prompt?.take(80)?.takeIf { it.isNotBlank() } ?: "Speak the title",
+                )
             }
             if (intent.resolveActivity(packageManager) == null) {
                 result.error("voice_unavailable", "Voice search is unavailable", null)
@@ -2432,6 +2452,10 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         discordPresence = null
         phoneVoiceSearch?.dispose()
         phoneVoiceSearch = null
+        // A voice dialog outliving the activity must still complete its
+        // Dart future (as a cancel), never leave the mic stuck listening.
+        pendingVoiceResult?.let { try { it.success(null) } catch (_: Exception) {} }
+        pendingVoiceResult = null
         pip.unregister()
         releaseRetriever()
         executor.shutdown()
