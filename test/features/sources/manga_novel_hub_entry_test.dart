@@ -257,6 +257,8 @@ void main() {
       (tester) async {
         await pump(tester);
 
+        await tester.ensureVisible(find.text('Hutatsu'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Hutatsu'));
         await tester.pumpAndSettle();
 
