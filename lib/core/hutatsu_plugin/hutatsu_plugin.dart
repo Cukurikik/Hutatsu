@@ -97,6 +97,13 @@ export 'cast/hutatsu_plugin_cast_session.dart';
 /// endpoint entry terverifikasi ke host produksi dan
 /// mengekspos keadaan jujur tanpa query/URL; hasil
 /// basi tidak menimpa layar, label komunitas wajib.
+/// Rute hub interpreter: hub sumber menampilkan
+/// record terverifikasi (resmi berlabel dikelola
+/// otomatis, komunitas eksplisit berlabel belum
+/// terverifikasi) dan ketukan entri membuka
+/// katalog lewat factory host produksi; gate
+/// diperiksa sebelum loader dan saat caller
+/// dibuat, komunitas tidak dipasang otomatis.
 
 export 'capability/hutatsu_plugin_capability_gate.dart';
 export 'runtime_quota/hutatsu_plugin_runtime_quota.dart';
@@ -104,6 +111,8 @@ export 'executor_host/hutatsu_plugin_executor_host.dart';
 export 'executor_host/hutatsu_plugin_interpreter_registry.dart';
 export 'executor_host/hutatsu_plugin_production_interpreters.dart';
 export 'executor_host/hutatsu_plugin_declarative_ui_caller.dart';
+export 'executor_host/hutatsu_plugin_declarative_hub_route.dart';
+export 'executor_host/hutatsu_plugin_declarative_record_loader.dart';
 export 'hutatsu_plugin_artifact.dart';
 export 'install/hutatsu_plugin_install.dart';
 export 'hutatsu_plugin_entry.dart';
