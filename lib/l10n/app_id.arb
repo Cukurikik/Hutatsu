@@ -3641,5 +3641,11 @@
 	"managedExtensionsNoMatches": "Tidak ada ekstensi yang cocok dengan pencarian atau filter Anda.",
 	"managedExtensionsManagedAutomatically": "Dikelola otomatis",
 	"managedExtensionsUnverified": "Belum terverifikasi",
-	"managedExtensionsAdult": "18+"
+	"managedExtensionsAdult": "18+",
+	"aspectRatio": "Rasio aspek",
+	"portrait": "Potret",
+	"controlSlotTop": "Bilah atas",
+	"controlSlotLeft": "Sisi kiri",
+	"controlSlotRight": "Sisi kanan",
+	"controlSlotHidden": "Tersembunyi"
 }

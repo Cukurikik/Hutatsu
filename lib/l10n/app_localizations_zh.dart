@@ -7837,6 +7837,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get aspectRatio => '宽高比';
+
+  @override
+  String get portrait => '竖屏';
+
+  @override
+  String get controlSlotTop => '顶栏';
+
+  @override
+  String get controlSlotLeft => '左侧';
+
+  @override
+  String get controlSlotRight => '右侧';
+
+  @override
+  String get controlSlotHidden => '已隐藏';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14385,4 +14403,22 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get aspectRatio => '長寬比';
+
+  @override
+  String get portrait => '直向';
+
+  @override
+  String get controlSlotTop => '頂欄';
+
+  @override
+  String get controlSlotLeft => '左側';
+
+  @override
+  String get controlSlotRight => '右側';
+
+  @override
+  String get controlSlotHidden => '已隱藏';
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/l10n/app_localizations.dart';
 
 /// The set of player bottom-bar controls the user can arrange.
 ///
@@ -52,11 +53,47 @@ const List<PlayerControl> kPlayerControls = [
 enum ControlSlot { top, left, right, hidden }
 
 extension ControlSlotLabel on ControlSlot {
+  /// English fallback, kept for contexts without localizations.
   String get label => switch (this) {
     ControlSlot.top => 'Top bar',
     ControlSlot.left => 'Left side',
     ControlSlot.right => 'Right side',
     ControlSlot.hidden => 'Hidden',
+  };
+
+  String localizedLabel(AppLocalizations l10n) => switch (this) {
+    ControlSlot.top => l10n.controlSlotTop,
+    ControlSlot.left => l10n.controlSlotLeft,
+    ControlSlot.right => l10n.controlSlotRight,
+    ControlSlot.hidden => l10n.controlSlotHidden,
+  };
+}
+
+extension PlayerControlLabel on PlayerControl {
+  /// The control's name in the user's language. [PlayerControl.label]
+  /// stays as the English fallback/data label; every arrangeable
+  /// control maps to an existing localized string (danmaku included),
+  /// so the arrange-controls screen never leaks English. An unknown
+  /// id from a newer build falls back to its data label.
+  String localizedLabel(AppLocalizations l10n) => switch (id.value) {
+    'speed' => l10n.speed,
+    'tracks' => l10n.audioSubs,
+    'quality' => l10n.quality,
+    'sources' => l10n.sources,
+    'more' => l10n.more,
+    'episodes' => l10n.episodes,
+    'fit' => l10n.aspectRatio,
+    'rotate' => l10n.portrait,
+    'cast' => l10n.cast,
+    'info' => l10n.playbackStats,
+    'decoder' => l10n.playerInfoDecoder,
+    'enhance' => l10n.anime4kEnhancement,
+    'colour' => l10n.colour,
+    'snapshot' => l10n.snapshot,
+    'sleep' => l10n.sleepTimer,
+    'pip' => l10n.pictureInPicture,
+    'danmaku' => l10n.danmakuShortLabel,
+    _ => label,
   };
 }
 

@@ -3561,5 +3561,11 @@
 	"danmakuComments": "Danmaku yorumları",
 	"danmakuCommentsSubtitle": "Videonun üzerinde kayan yorumlar. Varsayılan olarak kapalı; Çocuk profillerinde veya gizli modda asla gösterilmez.",
 	"danmakuCommentsUnavailableSubtitle": "Çocuk profillerinde, gizli modda veya profiliniz yüklenmeden önce kullanılamaz.",
-	"danmakuShortLabel": "Danmaku"
+	"danmakuShortLabel": "Danmaku",
+	"aspectRatio": "En-boy oranı",
+	"portrait": "Dikey",
+	"controlSlotTop": "Üst çubuk",
+	"controlSlotLeft": "Sol taraf",
+	"controlSlotRight": "Sağ taraf",
+	"controlSlotHidden": "Gizli"
 }

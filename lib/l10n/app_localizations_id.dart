@@ -8109,4 +8109,22 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get aspectRatio => 'Rasio aspek';
+
+  @override
+  String get portrait => 'Potret';
+
+  @override
+  String get controlSlotTop => 'Bilah atas';
+
+  @override
+  String get controlSlotLeft => 'Sisi kiri';
+
+  @override
+  String get controlSlotRight => 'Sisi kanan';
+
+  @override
+  String get controlSlotHidden => 'Tersembunyi';
 }

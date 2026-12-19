@@ -8137,4 +8137,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get aspectRatio => 'نسبة العرض إلى الارتفاع';
+
+  @override
+  String get portrait => 'عمودي';
+
+  @override
+  String get controlSlotTop => 'الشريط العلوي';
+
+  @override
+  String get controlSlotLeft => 'الجانب الأيسر';
+
+  @override
+  String get controlSlotRight => 'الجانب الأيمن';
+
+  @override
+  String get controlSlotHidden => 'مخفي';
 }

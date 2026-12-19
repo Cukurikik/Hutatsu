@@ -3410,5 +3410,11 @@
 	"danmakuComments": "彈幕評論",
 	"danmakuCommentsSubtitle": "在影片上捲動的評論。預設關閉；兒童資料或無痕模式下永不顯示。",
 	"danmakuCommentsUnavailableSubtitle": "兒童資料、無痕模式或您的資料載入之前無法使用。",
-	"danmakuShortLabel": "彈幕"
+	"danmakuShortLabel": "彈幕",
+	"aspectRatio": "長寬比",
+	"portrait": "直向",
+	"controlSlotTop": "頂欄",
+	"controlSlotLeft": "左側",
+	"controlSlotRight": "右側",
+	"controlSlotHidden": "已隱藏"
 }

@@ -8091,4 +8091,22 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get aspectRatio => 'En-boy oranı';
+
+  @override
+  String get portrait => 'Dikey';
+
+  @override
+  String get controlSlotTop => 'Üst çubuk';
+
+  @override
+  String get controlSlotLeft => 'Sol taraf';
+
+  @override
+  String get controlSlotRight => 'Sağ taraf';
+
+  @override
+  String get controlSlotHidden => 'Gizli';
 }

@@ -3410,5 +3410,11 @@
 	"danmakuComments": "Danmaku-Kommentare",
 	"danmakuCommentsSubtitle": "Über das Video laufende Kommentare. Standardmäßig aus; nie für Kinderprofile oder im Inkognito-Modus angezeigt.",
 	"danmakuCommentsUnavailableSubtitle": "Für Kinderprofile, im Inkognito-Modus oder bevor dein Profil geladen ist, nicht verfügbar.",
-	"danmakuShortLabel": "Danmaku"
+	"danmakuShortLabel": "Danmaku",
+	"aspectRatio": "Seitenverhältnis",
+	"portrait": "Hochformat",
+	"controlSlotTop": "Obere Leiste",
+	"controlSlotLeft": "Linke Seite",
+	"controlSlotRight": "Rechte Seite",
+	"controlSlotHidden": "Ausgeblendet"
 }

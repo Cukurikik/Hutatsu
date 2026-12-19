@@ -8145,4 +8145,22 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get aspectRatio => 'Proporção';
+
+  @override
+  String get portrait => 'Retrato';
+
+  @override
+  String get controlSlotTop => 'Barra superior';
+
+  @override
+  String get controlSlotLeft => 'Lado esquerdo';
+
+  @override
+  String get controlSlotRight => 'Lado direito';
+
+  @override
+  String get controlSlotHidden => 'Oculto';
 }

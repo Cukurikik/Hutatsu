@@ -8143,4 +8143,22 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get aspectRatio => 'Seitenverhältnis';
+
+  @override
+  String get portrait => 'Hochformat';
+
+  @override
+  String get controlSlotTop => 'Obere Leiste';
+
+  @override
+  String get controlSlotLeft => 'Linke Seite';
+
+  @override
+  String get controlSlotRight => 'Rechte Seite';
+
+  @override
+  String get controlSlotHidden => 'Ausgeblendet';
 }

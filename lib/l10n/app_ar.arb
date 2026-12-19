@@ -3562,5 +3562,11 @@
 	"danmakuComments": "تعليقات دانماكو",
 	"danmakuCommentsSubtitle": "تعليقات متدفقة فوق الفيديو. معطّلة افتراضيًا؛ لا تظهر أبدًا لملفات الأطفال أو في وضع التصفح الخفي.",
 	"danmakuCommentsUnavailableSubtitle": "غير متاح لملفات الأطفال، أو في وضع التصفح الخفي، أو قبل تحميل ملفك الشخصي.",
-	"danmakuShortLabel": "دانماكو"
+	"danmakuShortLabel": "دانماكو",
+	"aspectRatio": "نسبة العرض إلى الارتفاع",
+	"portrait": "عمودي",
+	"controlSlotTop": "الشريط العلوي",
+	"controlSlotLeft": "الجانب الأيسر",
+	"controlSlotRight": "الجانب الأيمن",
+	"controlSlotHidden": "مخفي"
 }

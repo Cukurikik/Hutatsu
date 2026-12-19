@@ -13941,6 +13941,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'18+'**
   String get managedExtensionsAdult;
+
+  /// No description provided for @aspectRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Aspect ratio'**
+  String get aspectRatio;
+
+  /// No description provided for @portrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait'**
+  String get portrait;
+
+  /// No description provided for @controlSlotTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top bar'**
+  String get controlSlotTop;
+
+  /// No description provided for @controlSlotLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left side'**
+  String get controlSlotLeft;
+
+  /// No description provided for @controlSlotRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right side'**
+  String get controlSlotRight;
+
+  /// No description provided for @controlSlotHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get controlSlotHidden;
 }
 
 class _AppLocalizationsDelegate

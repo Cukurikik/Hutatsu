@@ -7918,4 +7918,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get aspectRatio => 'アスペクト比';
+
+  @override
+  String get portrait => '縦向き';
+
+  @override
+  String get controlSlotTop => '上部バー';
+
+  @override
+  String get controlSlotLeft => '左側';
+
+  @override
+  String get controlSlotRight => '右側';
+
+  @override
+  String get controlSlotHidden => '非表示';
 }

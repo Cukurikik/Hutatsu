@@ -8069,4 +8069,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get managedExtensionsAdult => '18+';
+
+  @override
+  String get aspectRatio => 'Aspect ratio';
+
+  @override
+  String get portrait => 'Portrait';
+
+  @override
+  String get controlSlotTop => 'Top bar';
+
+  @override
+  String get controlSlotLeft => 'Left side';
+
+  @override
+  String get controlSlotRight => 'Right side';
+
+  @override
+  String get controlSlotHidden => 'Hidden';
 }

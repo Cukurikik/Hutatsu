@@ -3410,5 +3410,11 @@
 	"danmakuComments": "Comentarios danmaku",
 	"danmakuCommentsSubtitle": "Comentarios que se desplazan sobre el video. Desactivado por defecto; nunca se muestra en perfiles infantiles ni en modo incógnito.",
 	"danmakuCommentsUnavailableSubtitle": "No disponible en perfiles infantiles, en modo incógnito o antes de que se cargue tu perfil.",
-	"danmakuShortLabel": "Danmaku"
+	"danmakuShortLabel": "Danmaku",
+	"aspectRatio": "Relación de aspecto",
+	"portrait": "Vertical",
+	"controlSlotTop": "Barra superior",
+	"controlSlotLeft": "Lado izquierdo",
+	"controlSlotRight": "Lado derecho",
+	"controlSlotHidden": "Oculto"
 }

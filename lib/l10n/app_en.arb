@@ -4090,5 +4090,11 @@
 	"managedExtensionsNoMatches": "No extensions match your search or filter.",
 	"managedExtensionsManagedAutomatically": "Managed automatically",
 	"managedExtensionsUnverified": "Unverified",
-	"managedExtensionsAdult": "18+"
+	"managedExtensionsAdult": "18+",
+	"aspectRatio": "Aspect ratio",
+	"portrait": "Portrait",
+	"controlSlotTop": "Top bar",
+	"controlSlotLeft": "Left side",
+	"controlSlotRight": "Right side",
+	"controlSlotHidden": "Hidden"
 }
