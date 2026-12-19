@@ -77,24 +77,42 @@ class BootSplashScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
-        child: Center(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              return ValueListenableBuilder<BootProgress>(
-                valueListenable: progress,
-                builder: (context, state, _) {
-                  return _BootSplashBody(
-                    progress: state,
-                    reduceMotion: reduceMotion,
-                    size: math.min(constraints.maxWidth * 0.62, 320),
-                    onRetry: onRetry,
-                    onContinue: onContinue,
-                    dismissed: dismissed,
-                  );
-                },
-              );
-            },
-          ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return ValueListenableBuilder<BootProgress>(
+              valueListenable: progress,
+              builder: (context, state, _) {
+                // The failure block (Retry/Continue) must stay
+                // reachable on short surfaces — TV 960x540 logical,
+                // foldable cover, font 200% — because boot never
+                // auto-continues: a clipped Continue button is a
+                // stuck boot. Cap the artwork by height as well as
+                // width, and let the body scroll when even that is
+                // not enough. When height is not the binding
+                // constraint (the common case) the artwork size and
+                // centred layout are exactly as before.
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints:
+                        BoxConstraints(minHeight: constraints.maxHeight),
+                    child: Center(
+                      child: _BootSplashBody(
+                        progress: state,
+                        reduceMotion: reduceMotion,
+                        size: math.min(
+                          math.min(constraints.maxWidth * 0.62, 320),
+                          constraints.maxHeight * 0.45,
+                        ),
+                        onRetry: onRetry,
+                        onContinue: onContinue,
+                        dismissed: dismissed,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
         ),
       ),
     );

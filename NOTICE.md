@@ -189,3 +189,8 @@ Connected services logos
   MangaBaka site icon: https://mangabaka.org/images/maomao/96x96.png
   Discord symbol: https://discord.com/branding
   The marks belong to their respective owners and identify integrations.
+
+Patrol (dev-only E2E test framework, not shipped in the app)
+  https://pub.dev/packages/patrol
+  License: Apache-2.0 (LeanCode). Transitive dev-only: patrol_finders
+  (Apache-2.0), patrol_log (Apache-2.0), dispose_scope (MIT).

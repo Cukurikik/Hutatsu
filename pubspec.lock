@@ -425,6 +425,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
+  dispose_scope:
+    dependency: transitive
+    description:
+      name: dispose_scope
+      sha256: "48ec38ca2631c53c4f8fa96b294c801e55c335db5e3fb9f82cede150cfe5a2af"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.1.0"
   dpad:
     dependency: "direct main"
     description:
@@ -461,10 +469,10 @@ packages:
     dependency: "direct main"
     description:
       name: equatable
-      sha256: "3e0141505477fd8ad55d6eb4e7776d3fe8430be8e497ccb1521370c3f21a3e2b"
+      sha256: "3bce007a596ff8b3119c45d68aaef631272537c03d30e5d4534dd24bf4c5eaa2"
       url: "https://pub.dev"
     source: hosted
-    version: "2.0.8"
+    version: "2.1.0"
   expressions:
     dependency: transitive
     description:
@@ -1661,6 +1669,30 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.9.0"
+  patrol:
+    dependency: "direct dev"
+    description:
+      name: patrol
+      sha256: "6449bf2d2107f1f56a7134857c88e4bb0dd7c732e4368ad37bb3e18fbcfb3bd7"
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.11.0"
+  patrol_finders:
+    dependency: transitive
+    description:
+      name: patrol_finders
+      sha256: "e8ea4cecb135e00e9a41b398384a8f9f963576fcd08b0808cc688807f4f2b391"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.7.1"
+  patrol_log:
+    dependency: transitive
+    description:
+      name: patrol_log
+      sha256: "eb7dbb4c7e679410bd9f4b349bbf0da4a56e5a2efe718613e268fa26f4b7bf41"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.10.2"
   path:
     dependency: transitive
     description:
