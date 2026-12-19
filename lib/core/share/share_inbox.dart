@@ -397,19 +397,31 @@ ShareDecision classifyShareItem(ShareInboxItem item, ShareGate gate) {
 
 /// Localized share toast, resolved in Dart (12 ARB files).
 class ShareLabels {
-  const ShareLabels({required this.linkSaved});
+  const ShareLabels({required this.linkSaved, required this.blocked});
   final String linkSaved;
+
+  /// Generic refusal for a share the gate or validator turned
+  /// away. Deliberately says nothing about the shared content,
+  /// the profile, or which check failed — a Kids profile, an
+  /// opt-out and a malformed payload all read the same.
+  final String blocked;
 
   factory ShareLabels.current() {
     try {
       final locale =
           LocaleController.locale ??
           WidgetsBinding.instance.platformDispatcher.locale;
+      final l10n = lookupAppLocalizations(locale);
       return ShareLabels(
-        linkSaved: lookupAppLocalizations(locale).savedLinkSaved,
+        linkSaved: l10n.savedLinkSaved,
+        blocked: l10n.statsShareBlocked,
       );
     } catch (_) {
-      return ShareLabels(linkSaved: AppLocalizationsEn().savedLinkSaved);
+      final en = AppLocalizationsEn();
+      return ShareLabels(
+        linkSaved: en.savedLinkSaved,
+        blocked: en.statsShareBlocked,
+      );
     }
   }
 }

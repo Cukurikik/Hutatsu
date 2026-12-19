@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 
 import 'package:app_links/app_links.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import '../../features/companion/apple_companion.dart';
 import '../../features/companion/remote_session.dart';
 
@@ -12,6 +13,7 @@ import '../playback/playback_prefs.dart';
 import '../playback/resume_store.dart';
 import '../repository/catalogue_repository.dart';
 import '../../features/player/player_screen.dart';
+import 'android_share_intent.dart';
 import 'continue_direct.dart';
 import 'saved_links_store.dart';
 import 'share_inbox.dart';
@@ -84,6 +86,106 @@ class OpenLinkService with WidgetsBindingObserver {
         unawaited(syncShareGate());
       });
     }
+    // Android share target (ACTION_SEND text/plain): native
+    // forwards text/subject only; classification and the gate
+    // are the iOS inbox's, shared via classifyAndroidShare.
+    if (PlatformInfo.system().isAndroid) {
+      _shareTargetChannel.setMethodCallHandler((call) async {
+        if (call.method == 'incomingShare') {
+          _onAndroidShare(call.arguments);
+        }
+        return null;
+      });
+      if (sl.isRegistered<ViewerProfileStore>()) {
+        // A share that cold-starts the app can land before the
+        // identity does; it parks in memory (below) and these
+        // listeners release it under the loaded identity —
+        // including a Kids identity, which then discards it.
+        sl<ViewerProfileStore>().identityRevision.addListener(
+          _processPendingAndroidShare,
+        );
+        sl<ViewerProfileStore>().contextRevision.addListener(
+          _processPendingAndroidShare,
+        );
+      }
+      unawaited(_takeInitialAndroidShare());
+    }
+  }
+
+  static const MethodChannel _shareTargetChannel = MethodChannel(
+    'hutatsu/share_target',
+  );
+
+  /// One parked Android share, memory only. A newer share
+  /// replaces an unprocessed older one (the user just chose
+  /// Hutatsu again; queueing stale shares to fire later under
+  /// a possibly different profile would be worse). Nothing is
+  /// persisted, and the payload is never logged.
+  AndroidSharePayload? _pendingAndroidShare;
+
+  Future<void> _takeInitialAndroidShare() async {
+    try {
+      final raw = await _shareTargetChannel.invokeMethod<Object?>(
+        'getInitialShare',
+      );
+      if (raw != null) _onAndroidShare(raw);
+    } catch (_) {
+      // No native bridge (older build): nothing was shared.
+    }
+  }
+
+  void _onAndroidShare(Object? raw) {
+    final payload = parseAndroidSharePayload(raw);
+    if (payload == null) {
+      // Refused whole (stream attached, wrong mime, oversize,
+      // malformed): honest generic toast, zero content shown.
+      appShellReady.then(
+        (_) => ErrorReporting.showError(ShareLabels.current().blocked),
+      );
+      return;
+    }
+    _pendingAndroidShare = payload;
+    _processPendingAndroidShare();
+  }
+
+  void _processPendingAndroidShare() {
+    final payload = _pendingAndroidShare;
+    if (payload == null) return;
+    appShellReady.then((_) async {
+      // A newer share may have replaced this one while the
+      // shell was starting; only the parked one may proceed.
+      if (!identical(_pendingAndroidShare, payload)) return;
+      final gate = _shareGate();
+      // Identity not loaded yet: stay parked. Guessing a
+      // profile here is how a share lands under Kids or saves
+      // into the wrong account; the identity listeners retry.
+      if (!gate.identityLoaded) return;
+      _pendingAndroidShare = null;
+      switch (classifyAndroidShare(payload, gate)) {
+        case ShareOpenDetail(:final item):
+          _open(item, expectedIdentityKey: gate.identityKey);
+        case ShareSearch(:final query):
+          _openSearch(query, expectedIdentityKey: gate.identityKey);
+        case ShareSaveLink(:final url):
+          if (!sl.isRegistered<SavedLinksStore>()) {
+            ErrorReporting.showError(ShareLabels.current().blocked);
+            return;
+          }
+          final profileId = sl<ViewerProfileStore>().dataProfileId;
+          await sl<SavedLinksStore>().save(
+            url,
+            expectedProfileId: profileId,
+          );
+          // Toast only if the identity that accepted the share
+          // is still the active one; a mid-save switch already
+          // refused the write inside the store (fix H4).
+          if (sharePickupStillValid(gate, _shareGate())) {
+            ErrorReporting.showError(ShareLabels.current().linkSaved);
+          }
+        case ShareDiscard():
+          ErrorReporting.showError(ShareLabels.current().blocked);
+      }
+    });
   }
 
   @override
@@ -174,7 +276,7 @@ class OpenLinkService with WidgetsBindingObserver {
       }
       return;
     }
-    final item = ShareLink.parse(uri);
+    final item = ShareLink.parse(uri) ?? hutatsuLinkItem(uri.toString());
     if (item == null) return; // not an open-link (or another handler's link)
     _open(item);
   }
@@ -203,6 +305,14 @@ class OpenLinkService with WidgetsBindingObserver {
   /// Navigator as the handlers below — a cold launch delivers the link before
   /// there is anything to push onto.
   void _openLocalVideo(Uri uri, [int attempt = 0]) {
+    // A VIEW intent is another app handing us content, same
+    // trust level as a share: under Kids, incognito or an
+    // unloaded identity the file does not open and its name
+    // is never shown (the toast is generic).
+    if (_sensitiveSurfaceBlocked) {
+      ErrorReporting.showError(ShareLabels.current().blocked);
+      return;
+    }
     final nav = rootNavigatorKey.currentState;
     if (nav == null) {
       if (attempt < 20) {
@@ -627,6 +737,16 @@ class OpenLinkService with WidgetsBindingObserver {
     // A pickup search queued under a previous identity does not
     // run under the new one (fix H4).
     if (!_identityStill(expectedIdentityKey)) return;
+    // A search link is forgeable by any app, and its query would
+    // be displayed prefilled: under Kids or before identity
+    // loads it does not open. Incognito search stays allowed —
+    // nothing persists and the search screen's own gates apply.
+    if (!sl.isRegistered<ViewerProfileStore>() ||
+        !sl<ViewerProfileStore>().isLoadedForCurrentUser ||
+        sl<ViewerProfileStore>().activeProfile.isKids) {
+      ErrorReporting.showError(ShareLabels.current().blocked);
+      return;
+    }
     nav.pushSearch<void>(SearchRouteArgs(initialQuery: query));
   }
 

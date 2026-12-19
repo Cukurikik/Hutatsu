@@ -451,7 +451,9 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     // forward its payload to Dart so it opens that show's Detail.
     override fun onNewIntent(intent: Intent) {
         openingExplicitDestination =
-            intent.action == Intent.ACTION_VIEW || intent.hasExtra("notif_payload")
+            intent.action == Intent.ACTION_VIEW ||
+                intent.action == Intent.ACTION_SEND ||
+                intent.hasExtra("notif_payload")
         super.onNewIntent(intent)
         flutterFragment.onNewIntent(intent)
         setIntent(intent)
@@ -459,6 +461,46 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
             notifChannel?.invokeMethod("openShow", payload)
             intent.removeExtra("notif_payload")
         }
+        if (intent.action == Intent.ACTION_SEND) {
+            shareTargetChannel?.invokeMethod("incomingShare", sharePayload(intent))
+            consumeShareExtras(intent)
+        }
+    }
+
+    // Share target (ACTION_SEND text/plain): forwards ONLY the
+    // text/subject extras plus refusal flags. EXTRA_STREAM is
+    // probed for presence and never read — a file/URI grant is
+    // refused whole in Dart, not opened here. The payload is
+    // never logged. Caps mirror the Dart side, which re-checks
+    // everything; oversize is flagged, never truncated, so a
+    // clipped URL cannot become a different page.
+    private var shareTargetChannel: MethodChannel? = null
+
+    private fun sharePayload(intent: Intent): Map<String, Any?> {
+        // CharSequence, not String: several senders attach a
+        // Spanned, which getStringExtra would silently drop.
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+        val subject =
+            intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString()
+        return mapOf(
+            "text" to text,
+            "subject" to subject,
+            "mime" to intent.type,
+            "hasStream" to intent.hasExtra(Intent.EXTRA_STREAM),
+            "oversize" to ((text?.length ?: 0) > 8192 ||
+                (subject?.length ?: 0) > 500),
+        )
+    }
+
+    private fun consumeShareExtras(intent: Intent) {
+        intent.removeExtra(Intent.EXTRA_TEXT)
+        intent.removeExtra(Intent.EXTRA_SUBJECT)
+        intent.removeExtra(Intent.EXTRA_STREAM)
+        // Neutralize the action too: an engine restart re-asks
+        // getInitialShare, and a still-SEND intent with emptied
+        // extras would otherwise re-deliver as a malformed
+        // share and toast a refusal for a share already handled.
+        intent.action = Intent.ACTION_MAIN
     }
 
     // The in-flight external-player launch, completed in onActivityResult so the
@@ -878,6 +920,31 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                         val payload = intent?.getStringExtra("notif_payload")
                         intent?.removeExtra("notif_payload") // consume once
                         result.success(payload)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+
+        // Share-target channel: getInitialShare covers the cold
+        // start (consume once, so a recreate cannot re-deliver
+        // the same share); onNewIntent covers a share while the
+        // app is already running.
+        shareTargetChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "hutatsu/share_target",
+        ).also { ch ->
+            ch.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getInitialShare" -> {
+                        val launch = intent
+                        if (launch?.action == Intent.ACTION_SEND) {
+                            val payload = sharePayload(launch)
+                            consumeShareExtras(launch)
+                            result.success(payload)
+                        } else {
+                            result.success(null)
+                        }
                     }
                     else -> result.notImplemented()
                 }

@@ -213,6 +213,21 @@
                  purpose: within one filter Android ORs the schemes with the
                  mime types, so merging them would also claim zangetsu://*
                  video/* and, worse, every file:// host for the tracker hosts. -->
+            <!-- Share target: other apps may share plain text / a
+                 link TO Hutatsu. text/plain ONLY — no image, video
+                 or file types, no multi-send — so Hutatsu never
+                 appears as a destination for attachments it would
+                 refuse, and no stream grant ever reaches Dart.
+                 MainActivity forwards EXTRA_TEXT/EXTRA_SUBJECT
+                 only; Dart classifies under the Kids/incognito/
+                 identity gate before anything opens or saves.
+                 Deliberately no http/https VIEW claim either: the
+                 chooser for every web link is not ours to join. -->
+            <intent-filter android:label="@string/app_name">
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
             <intent-filter android:label="@string/app_name">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
