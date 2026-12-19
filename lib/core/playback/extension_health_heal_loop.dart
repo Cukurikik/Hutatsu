@@ -198,6 +198,7 @@ Future<Map<String, HealDecision>> runHealPass({
   required Future<SourceOutcome> Function(String id) probe,
   required DateTime Function() now,
   int maxProbesPerPass = 3,
+  Duration probeTimeout = const Duration(seconds: 15),
 }) async {
   final out = <String, HealDecision>{};
   var probes = 0;
@@ -222,7 +223,7 @@ Future<Map<String, HealDecision>> runHealPass({
     probes++;
     SourceOutcome outcome;
     try {
-      outcome = await probe(id);
+      outcome = await probe(id).timeout(probeTimeout);
     } catch (_) {
       outcome = SourceOutcome.error;
     }

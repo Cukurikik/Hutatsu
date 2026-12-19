@@ -152,6 +152,14 @@ seg.ts
       );
     });
 
+
+    test('audio group missing even with zero renditions; discontinuity-sequence not counted', () {
+      final r = inspectHlsManifest('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=100,CODECS="avc1.1,mp4a.40.2",AUDIO="aud"\nv.m3u8\n');
+      expect(r.diagnostics.map((d) => d.code), contains('audio-group-missing'));
+      final m = inspectHlsManifest('#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-DISCONTINUITY-SEQUENCE:3\n#EXTINF:6,\nseg.ts\n#EXT-X-ENDLIST\n');
+      expect(m.discontinuityCount, 0);
+    });
+
     test('codec families', () {
       expect(hlsCodecFamily('avc1.640028'), 'H.264');
       expect(hlsCodecFamily('hvc1.2.4'), 'HEVC');
@@ -347,6 +355,16 @@ seg.ts
       );
       expect(out['x']!.action, HealAction.waitBackoff);
       expect(loop.stateOf('x').consecutiveProbeFailures, 1);
+    });
+
+    test('hanging probe times out as one failure', () async {
+      final now = DateTime.now();
+      final box = Hive.box(SourceHealthStore.boxName);
+      await box.put('hang', SourceHealthRecord(status: SourceHealth.dead, reason: 'error', checkedAtMs: now.subtract(const Duration(hours: 2)).millisecondsSinceEpoch).toMap());
+      final loop = ExtensionHealthHealLoop();
+      final out = await runHealPass(loop: loop, store: store, ids: ['hang'], probe: (id) => Future<SourceOutcome>.delayed(const Duration(seconds: 5), () => SourceOutcome.ok), now: () => now, probeTimeout: const Duration(milliseconds: 50));
+      expect(out['hang']!.action, HealAction.waitBackoff);
+      expect(loop.stateOf('hang').consecutiveProbeFailures, 1);
     });
   });
 }

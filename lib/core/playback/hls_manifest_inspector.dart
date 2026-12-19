@@ -368,7 +368,7 @@ HlsInspection inspectHlsManifest(String playlist, {String? baseScheme}) {
       mediaSequence = int.tryParse(line.split(':').last.trim());
     } else if (line.startsWith('#EXT-X-ENDLIST')) {
       hasEndList = true;
-    } else if (line.startsWith('#EXT-X-DISCONTINUITY')) {
+    } else if (line == '#EXT-X-DISCONTINUITY') {
       discontinuities++;
     } else if (line.startsWith('#EXT-X-MAP:')) {
       hasInitMap = true;
@@ -505,9 +505,7 @@ HlsInspection inspectHlsManifest(String playlist, {String? baseScheme}) {
         .map((r) => r.groupId)
         .toSet();
     for (final v in variants) {
-      if (v.audioGroup != null &&
-          audioGroups.isNotEmpty &&
-          !audioGroups.contains(v.audioGroup)) {
+      if (v.audioGroup != null && !audioGroups.contains(v.audioGroup)) {
         warn(
           'audio-group-missing',
           'Varian menunjuk grup audio "${v.audioGroup}" yang tidak ada; '
