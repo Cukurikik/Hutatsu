@@ -7,7 +7,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cue/cue.dart';
 import 'package:flutter/foundation.dart'
     show ValueListenable, defaultTargetPlatform, TargetPlatform;
-import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/rendering.dart'
+    show RenderRepaintBoundary, ScrollCacheExtent;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:video_player/video_player.dart' as preview;
@@ -120,6 +121,7 @@ import 'detail_title_actions.dart';
 import 'detail_details_tab.dart';
 import 'detail_source_transparency.dart';
 import 'detail_overview_tab.dart';
+import 'detail_scroll_rhythm.dart';
 import 'detail_tab_widgets.dart';
 import 'detail_screen_tv.dart';
 export 'detail_screen_tv.dart' show DetailScreenTv;
@@ -2305,7 +2307,8 @@ class _DetailViewState extends State<_DetailView>
                   // actions meet a large system text size; identical
                   // space-around layout while everything fits.
                   child: LayoutBuilder(
-                    builder: (context, box) => SingleChildScrollView(
+                    builder: (context, box) => DetailHorizontalFade(
+                      child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(minWidth: box.maxWidth),
@@ -2423,6 +2426,7 @@ class _DetailViewState extends State<_DetailView>
                         ),
                           ],
                         ),
+                      ),
                       ),
                     ),
                   ),

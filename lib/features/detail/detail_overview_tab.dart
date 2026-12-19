@@ -18,6 +18,7 @@ import 'detail_status_views.dart';
 import 'detail_relations_tab.dart';
 import 'detail_tab_widgets.dart';
 import 'detail_cast_relations.dart';
+import 'detail_scroll_rhythm.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Overview tab — Cast, Seasons/Relations and Details as one scrolling page of
@@ -200,12 +201,16 @@ class OverviewTab extends StatelessWidget {
 
   Widget _row(double height, int count, Widget Function(int) item) => SizedBox(
     height: height,
-    child: ListView.separated(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: count,
-      separatorBuilder: (_, _) => const SizedBox(width: 12),
-      itemBuilder: (_, i) => item(i),
+    // Cast / seasons / relations rails fade the edge that still has
+    // cards beyond it, so a half-cut card reads as scrollable.
+    child: DetailHorizontalFade(
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: count,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (_, i) => item(i),
+      ),
     ),
   );
 
@@ -228,7 +233,11 @@ class OverviewTab extends StatelessWidget {
     final avatar = _avatarFor(MediaQuery.sizeOf(context).width);
     final castRowHeight = avatar + 50;
     return SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: 40),
+      // Breathing room past the last section, plus the home-indicator
+      // inset so Details never ends flush against it.
+      padding: EdgeInsets.only(
+        bottom: 40 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -359,7 +368,10 @@ class OverviewTab extends StatelessWidget {
   }
 }
 
-/// The synopsis at the top of Overview: three lines, "Read more" opens it in place.
+/// The synopsis at the top of Overview: four lines, "Read more" opens
+/// it in place — but only when the text is actually longer than four
+/// lines at this width and text size. A short synopsis is plain text:
+/// no toggle that expands nothing, no button semantics announcing one.
 class _OverviewSynopsis extends StatefulWidget {
   const _OverviewSynopsis({required this.text});
   final String text;
@@ -372,37 +384,81 @@ class _OverviewSynopsisState extends State<_OverviewSynopsis> {
   bool _open = false;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    expanded: _open,
-    child: GestureDetector(
-      onTap: () => setState(() => _open = !_open),
-      behavior: HitTestBehavior.opaque,
-    child: AnimatedSize(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
-      alignment: Alignment.topCenter,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            widget.text,
-            style: AppText.body,
-            maxLines: _open ? null : 4,
-            overflow: _open ? TextOverflow.visible : TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            _open ? context.l10n.watchSeeLess : context.l10n.readMore,
-            style: AppText.caption.copyWith(
-              color: AppColors.accent,
-              fontWeight: FontWeight.w700,
+  void didUpdateWidget(_OverviewSynopsis oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A different title's synopsis starts collapsed, however the
+    // previous one was left.
+    if (oldWidget.text != widget.text) _open = false;
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final overflows = detailSynopsisOverflows(
+        text: widget.text,
+        style: AppText.body,
+        maxWidth: constraints.maxWidth,
+        direction: Directionality.of(context),
+        scaler: MediaQuery.textScalerOf(context),
+      );
+      if (!overflows && !_open) {
+        return Text(widget.text, style: AppText.body);
+      }
+      return Semantics(
+        button: true,
+        expanded: _open,
+        child: GestureDetector(
+          onTap: () => setState(() => _open = !_open),
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            alignment: Alignment.topCenter,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.text,
+                  style: AppText.body,
+                  maxLines: _open
+                      ? null
+                      : DetailScrollRhythm.synopsisCollapsedLines,
+                  overflow: _open
+                      ? TextOverflow.visible
+                      : TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _open
+                          ? context.l10n.watchSeeLess
+                          : context.l10n.readMore,
+                      style: AppText.caption.copyWith(
+                        color: AppColors.accent,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    AnimatedRotation(
+                      turns: _open ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOut,
+                      child: Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 18,
+                        color: AppColors.accent,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-        ],
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 

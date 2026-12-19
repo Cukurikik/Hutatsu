@@ -68,17 +68,24 @@ class _IconAction extends StatelessWidget {
                     child: Icon(icon, size: 24, color: color),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
+                  // One rhythm for every action: a long localised label
+                  // ellipsises inside the same slot instead of widening
+                  // its action and pushing the rest off the rail. The
+                  // tooltip/semantics still carry the full name.
+                  SizedBox(
+                    width: 76,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
                     style: AppText.caption.copyWith(
                       color: active
                           ? AppColors.accent
                           : AppColors.textSecondary,
                       fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -181,7 +188,8 @@ class _ChipTabs extends StatelessWidget {
       builder: (context, _) {
         final current = controller.index;
         return LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
+          builder: (context, box) => DetailHorizontalFade(
+            child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const ClampingScrollPhysics(),
             // 4 + the chip's 48dp hit area + 4 = the delegate's 56;
@@ -217,6 +225,7 @@ class _ChipTabs extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         );
