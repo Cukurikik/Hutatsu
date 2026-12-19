@@ -107,6 +107,10 @@ void _driftGuard() {
       'download_prefs': 'device-specific download location',
       // Reference source ids the restoring device may not have installed.
       'pinned_sources': 'source ids',
+      // Smart-list rules are keyed by a hash of owner:profile; a restore
+      // under another identity could never read them, and copying the
+      // names across accounts would leak one profile's lists to another.
+      'library_smart_lists': 'identity-bound smart-list rules (UX20)',
       // Carried by the Notifications bundle instead (NotificationsBackup).
       'subscriptions': 'notifications bundle',
       'zmode_matches': 'source ids',

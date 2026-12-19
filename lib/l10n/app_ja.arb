@@ -3180,5 +3180,13 @@
 	"detailOfflineHoursAgo": "{hours} 時間前",
 	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
 	"detailOfflineDaysAgo": "{days} 日前",
-	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"bulkSelect": "複数選択",
+	"newSmartList": "新しいスマートリスト",
+	"smartListName": "スマートリスト名",
+	"unwatchedOnly": "未視聴のみ",
+	"addToCategory": "カテゴリに追加",
+	"bulkRemoveConfirm": "{count} 件をリストから削除しますか？",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"deleteSmartListConfirm": "このスマートリストを削除しますか？タイトルはリストに残ります。"
 }

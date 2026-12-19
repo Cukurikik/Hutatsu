@@ -13,8 +13,9 @@ import '../../core/mode/content_mode_cubit.dart';
 import '../../core/models/media_item.dart';
 import '../../core/anilist/anilist_service.dart';
 import '../../core/playback/category_store.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/playback/playback_prefs.dart';
-import '../../core/profiles/profile_scope.dart';
 import '../../l10n/ui_strings.dart';
 import '../../core/ui/reveal_item.dart';
 import '../../core/ui/anilist_custom_lists_sheet.dart';
@@ -47,6 +48,7 @@ import '../../core/ui/tracker_badge.dart';
 import '../auth/auth_cubit.dart';
 import 'cubit/my_list_cubit.dart';
 import 'cubit/tracker_list_cubit.dart';
+import 'library_bulk_smart.dart';
 import 'library_filter.dart';
 import 'library_tabs.dart';
 import 'my_list_screen_tv.dart';
@@ -153,6 +155,55 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
   /// Selected user category, or null when a status tab is picked. The two are
   /// mutually exclusive: the tab row holds both, and only one tab is active.
   String? _categoryFilter;
+
+  /// Selected smart list id (UX20), mutually exclusive with the other
+  /// tab filters. Only ever set while the bulk/smart gate is open.
+  String? _smartFilter;
+
+  /// Bulk-selection mode (UX20): long-press a poster or use the library
+  /// menu. Selection holds entry keys only, never titles.
+  bool _bulkMode = false;
+  final BulkSelection _bulkSelection = BulkSelection();
+
+  /// Entries of the tab currently on screen, for "select all visible".
+  /// Refreshed in the grid body builder, same pattern as [_shuffleAction].
+  List<MyListEntry> _visibleEntries = const [];
+
+  SmartListStore? get _smart =>
+      sl.isRegistered<SmartListStore>() ? sl<SmartListStore>() : null;
+
+  /// Fail-closed gate for bulk actions + smart lists: identity loaded,
+  /// not a Kids profile, incognito off. No profile store registered
+  /// (minimal-DI widget tests) also means closed.
+  bool get _bulkGateOpen {
+    if (!sl.isRegistered<ViewerProfileStore>()) return false;
+    final profiles = sl<ViewerProfileStore>();
+    return libraryBulkGateOpen(
+      identityLoaded: profiles.isLoadedForCurrentUser,
+      isKids: profiles.activeProfile.isKids,
+      incognito: IncognitoMode.on,
+    );
+  }
+
+  String? get _bulkIdentity {
+    if (!sl.isRegistered<ViewerProfileStore>()) return null;
+    final profiles = sl<ViewerProfileStore>();
+    return profiles.isLoadedForCurrentUser ? profiles.torrentIdentity : null;
+  }
+
+  /// Gate closed or identity changed under us: selection, bulk mode and
+  /// the smart tab all die immediately — nothing picked under one
+  /// profile may be acted on under another, and Kids/incognito never
+  /// see a smart list name or a bulk bar.
+  void _onBulkGateChanged() {
+    if (!mounted) return;
+    if (!_bulkGateOpen) {
+      _bulkMode = false;
+      _bulkSelection.clear();
+      _smartFilter = null;
+    }
+    setState(() {});
+  }
 
   /// Null when the store isn't registered. Widget tests build this screen with
   /// a minimal DI set, and a library view is not worth an exception over an
@@ -285,6 +336,13 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       _categoryCounts = LibraryCategoryCounts(cats);
       cats.revision.addListener(_onCategoriesChanged);
     }
+    IncognitoMode.notifier.addListener(_onBulkGateChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      final profiles = sl<ViewerProfileStore>();
+      profiles.active.addListener(_onBulkGateChanged);
+      profiles.contextRevision.addListener(_onBulkGateChanged);
+    }
+    _smart?.revision.addListener(_onCategoriesChanged);
     // Cross-device My List freshness is handled by the app-wide foreground
     // poll in main.dart (stale-gated). A 15s force-pull here doubled PostgREST
     // traffic whenever this screen stayed mounted (including the TV branch).
@@ -294,6 +352,13 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _categoryCounts?.store.revision.removeListener(_onCategoriesChanged);
+    IncognitoMode.notifier.removeListener(_onBulkGateChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      final profiles = sl<ViewerProfileStore>();
+      profiles.active.removeListener(_onBulkGateChanged);
+      profiles.contextRevision.removeListener(_onBulkGateChanged);
+    }
+    _smart?.revision.removeListener(_onCategoriesChanged);
     // Screen popped mid-dissolve: the delete was already confirmed, so commit
     // instead of resurrecting the item on the way back in.
     for (final commit in _pendingCommits.values) {
@@ -668,6 +733,23 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
             leadingIcon: const Icon(Icons.swap_horiz_rounded, size: 18),
             child: const Text('Arrange tabs'),
           ),
+        if (isMyList && _bulkGateOpen) ...[
+          MenuItemButton(
+            onPressed: () => setState(() {
+              _bulkMode = !_bulkMode;
+              if (!_bulkMode) _bulkSelection.clear();
+            }),
+            style: _libraryMenuItemStyle(selected: _bulkMode),
+            leadingIcon: const Icon(Icons.checklist_rounded, size: 18),
+            child: Text(context.l10n.bulkSelect),
+          ),
+          MenuItemButton(
+            onPressed: () => _createSmartList(context),
+            style: _libraryMenuItemStyle(),
+            leadingIcon: const Icon(Icons.auto_awesome_rounded, size: 18),
+            child: Text(context.l10n.newSmartList),
+          ),
+        ],
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Divider(color: AppColors.hairline, height: 1),
@@ -1114,6 +1196,13 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
             ),
           );
         }
+        // A pick whose title left the library (or whose profile changed)
+        // is dropped before it can be acted on.
+        _bulkSelection.pruneTo(entries.map(_entryKey));
+        if (!_bulkGateOpen && _bulkMode) {
+          _bulkMode = false;
+          _bulkSelection.clear();
+        }
         final grid = _grid(
           context,
           entries,
@@ -1128,7 +1217,14 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
           color: AppColors.accent,
           backgroundColor: AppColors.surface,
           onRefresh: () => sl<MyListStore>().pullFromCloud(),
-          child: grid,
+          child: _bulkMode && _bulkGateOpen
+              ? Column(
+                  children: [
+                    _bulkBar(context, entries),
+                    Expanded(child: grid),
+                  ],
+                )
+              : grid,
         );
       },
     );
@@ -1325,6 +1421,21 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
             test: (e) => _cats?.isIn(e.item, CategoryId(c.id)) ?? false,
             onLongPress: () => _manageCategory(context, c),
           ),
+      // Rule-based smart lists (UX20), own list only and only while the
+      // gate is open: Kids/incognito/not-loaded never see the tab, its
+      // name, or a count derived from adult titles. Long-press deletes.
+      if (isMyList && _bulkGateOpen)
+        for (final smart in _smart?.all() ?? const <SmartList>[])
+          LibraryTab(
+            id: EntityId('smart:${smart.id}'),
+            label: smart.name,
+            count: modeEntries
+                .where((e) => smart.rule.matches(e, gateOpen: true))
+                .length,
+            test: (e) =>
+                _bulkGateOpen && smart.rule.matches(e, gateOpen: true),
+            onLongPress: () => _manageSmartList(context, smart),
+          ),
       // AniList's own custom lists. Only ever non-empty on that tab — MAL and
       // Simkl have no such concept, and My List uses categories instead.
       if (!isMyList)
@@ -1391,6 +1502,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
           _sortFor(isMyList: isMyList),
           _sortDesc,
         );
+        if ('${view.id}' == selectedId) _visibleEntries = shown;
         if (shown.isEmpty) {
           return EmptyState(
             icon: Icons.filter_list_off_rounded,
@@ -1469,6 +1581,8 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
     // margin up.
     final stacked = entry is SeriesCardEntry && entry.memberItems.length > 1;
     final effectiveCellW = stacked ? cellW * _stackedCoverScale : cellW;
+    final bulk = isMyList && _bulkMode && _bulkGateOpen;
+    final bulkSelected = bulk && _bulkSelection.contains(exitingKey);
     final card = PosterCard(
       title: entry.item.title,
       logoItem: entry.item,
@@ -1490,12 +1604,25 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
           : '${entry.item.type == ProviderType.manga || entry.item.type == ProviderType.novel ? 'Ch' : 'EP'} ${entry.progress}',
       headers: entry.item.coverHeaders,
       cellWidth: effectiveCellW,
-      onTap: () => entry is SeriesCardEntry
-          ? Navigator.of(context).pushSeries<void>(SeriesRouteArgs(group: entry.group, members: entry.memberItems))
-          : onTap(entry.item),
-      // Long-press opens the per-card edit sheet (own list →
-      // status/remove; tracker → the tracker editor).
-      onLongPress: onMore == null ? null : () => onMore(entry),
+      onTap: bulk
+          ? () => setState(() => _bulkSelection.toggle(exitingKey))
+          : () => entry is SeriesCardEntry
+                ? Navigator.of(context).pushSeries<void>(SeriesRouteArgs(group: entry.group, members: entry.memberItems))
+                : onTap(entry.item),
+      // Long-press: own list with the gate open enters bulk selection
+      // (UX20) and picks this card; otherwise the per-card edit sheet
+      // (tracker editor, or own list while Kids/incognito/not-loaded).
+      onLongPress: isMyList && _bulkGateOpen
+          ? () => setState(() {
+              if (!_bulkMode) {
+                _bulkMode = true;
+                _bulkSelection.clear();
+              }
+              _bulkSelection.toggle(exitingKey);
+            })
+          : onMore == null
+          ? null
+          : () => onMore(entry),
     );
     final visual = stacked
         ? Center(
@@ -1516,7 +1643,37 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       child: DisintegratingPoster(
         disintegrating: exiting,
         onDisintegrated: () => _commitExiting(exitingKey),
-        child: visual,
+        child: bulk
+            ? Stack(
+                children: [
+                  visual,
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        color: bulkSelected
+                            ? AppColors.accent
+                            : AppColors.surface2,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.hairline),
+                      ),
+                      child: Icon(
+                        bulkSelected
+                            ? Icons.check_rounded
+                            : Icons.circle_outlined,
+                        size: 16,
+                        color: bulkSelected
+                            ? Colors.white
+                            : AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : visual,
       ),
     );
   }
@@ -1534,6 +1691,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
 
   /// The selection, in the same id space the tabs use.
   TabId get _selectedTabId {
+    if (_smartFilter != null) return TabId('smart:$_smartFilter');
     if (_categoryFilter != null) return TabId('cat:$_categoryFilter');
     if (_customListFilter != null) return TabId('list:$_customListFilter');
     if (_statusFilter != null) return TabId('status:${_statusFilter!.name}');
@@ -1546,6 +1704,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       _statusFilter = null;
       _categoryFilter = null;
       _customListFilter = null;
+      _smartFilter = null;
       if (id.startsWith('status:')) {
         final name = id.substring(7);
         _statusFilter = WatchStatus.values.firstWhere((s) => s.name == name);
@@ -1553,6 +1712,8 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
         _categoryFilter = id.substring(4);
       } else if (id.startsWith('list:')) {
         _customListFilter = id.substring(5);
+      } else if (id.startsWith('smart:')) {
+        _smartFilter = id.substring(6);
       }
     });
   }
@@ -1624,6 +1785,278 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       if ((counts[c.id] ?? 0) > 0) return true;
       return (_categoryCounts?.total(CategoryId(c.id)) ?? 0) == 0;
     };
+  }
+
+
+  // ── Bulk selection + smart lists (UX20) ───────────────────────────────────
+
+  List<MyListEntry> _selectedEntries(List<MyListEntry> entries) => [
+    for (final e in entries)
+      if (_bulkSelection.contains(_entryKey(e))) e,
+  ];
+
+  Widget _bulkBar(BuildContext context, List<MyListEntry> entries) {
+    final l10n = context.l10n;
+    final count = _bulkSelection.count;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+      child: Row(
+        children: [
+          Text(
+            '$count ${l10n.selected}',
+            style: AppText.body.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const Spacer(),
+          TextButton(
+            onPressed: () => setState(
+              () => _bulkSelection.selectAllVisible(
+                _visibleEntries.map(_entryKey),
+              ),
+            ),
+            child: Text(l10n.selectAll),
+          ),
+          IconButton(
+            tooltip: l10n.addToCategory,
+            onPressed: count == 0 || (_cats?.all().isEmpty ?? true)
+                ? null
+                : () => _bulkAddToCategory(context, entries),
+            icon: const Icon(Icons.folder_outlined),
+          ),
+          IconButton(
+            tooltip: l10n.removeFromMyList,
+            onPressed: count == 0
+                ? null
+                : () => _bulkRemove(context, entries),
+            icon: const Icon(Icons.delete_outline_rounded),
+          ),
+          IconButton(
+            tooltip: l10n.done,
+            onPressed: () => setState(() {
+              _bulkMode = false;
+              _bulkSelection.clear();
+            }),
+            icon: const Icon(Icons.close_rounded),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Gate + identity captured before a dialog must still hold after it:
+  /// a profile switch or incognito flip mid-dialog cancels the action.
+  bool _bulkStillValid(String? identityBefore) =>
+      _bulkGateOpen && identityBefore != null && _bulkIdentity == identityBefore;
+
+  Future<void> _bulkAddToCategory(
+    BuildContext context,
+    List<MyListEntry> entries,
+  ) async {
+    final cats = _cats;
+    if (cats == null || !_bulkGateOpen) return;
+    final identityBefore = _bulkIdentity;
+    final picked = await showDialog<ListCategory>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(ctx.l10n.addToCategory),
+        children: [
+          for (final c in cats.all())
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, c),
+              child: Text(c.name),
+            ),
+        ],
+      ),
+    );
+    if (picked == null || !mounted || !_bulkStillValid(identityBefore)) {
+      return;
+    }
+    for (final entry in _selectedEntries(entries)) {
+      for (final item in bulkEntryItems(entry)) {
+        await cats.setMembership(item, CategoryId(picked.id), true);
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _bulkMode = false;
+      _bulkSelection.clear();
+    });
+  }
+
+  Future<void> _bulkRemove(
+    BuildContext context,
+    List<MyListEntry> entries,
+  ) async {
+    if (!_bulkGateOpen || _bulkSelection.isEmpty) return;
+    final identityBefore = _bulkIdentity;
+    final count = _bulkSelection.count;
+    // Generic confirmation: a count, never a title.
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(ctx.l10n.bulkRemoveConfirm(count)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(ctx.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.accent),
+            child: Text(ctx.l10n.remove),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || !_bulkStillValid(identityBefore)) {
+      return;
+    }
+    for (final entry in _selectedEntries(entries)) {
+      for (final item in bulkEntryItems(entry)) {
+        await sl<MyListStore>().remove(item);
+        if (sl.isRegistered<ListStatusStore>()) {
+          await sl<ListStatusStore>().remove(item);
+        }
+        await _cats?.clearFor(item);
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _bulkMode = false;
+      _bulkSelection.clear();
+    });
+  }
+
+  Future<void> _createSmartList(BuildContext context) async {
+    final store = _smart;
+    if (store == null || !_bulkGateOpen) return;
+    final identityBefore = _bulkIdentity;
+    final l10n = context.l10n;
+    final nameController = TextEditingController();
+    final genreController = TextEditingController();
+    var unwatched = false;
+    int? minScore;
+    final rule = await showDialog<SmartListRule>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(ctx.l10n.newSmartList),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.smartListName,
+                  ),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(ctx.l10n.unwatchedOnly),
+                  value: unwatched,
+                  onChanged: (v) =>
+                      setDialogState(() => unwatched = v ?? false),
+                ),
+                DropdownButtonFormField<int?>(
+                  initialValue: minScore,
+                  decoration: InputDecoration(
+                    labelText: ctx.l10n.minimumScore,
+                  ),
+                  items: [
+                    const DropdownMenuItem<int?>(value: null, child: Text('—')),
+                    for (final score in const [60, 70, 80, 90])
+                      DropdownMenuItem<int?>(
+                        value: score,
+                        child: Text('$score+'),
+                      ),
+                  ],
+                  onChanged: (v) => setDialogState(() => minScore = v),
+                ),
+                TextField(
+                  controller: genreController,
+                  decoration: InputDecoration(labelText: ctx.l10n.genres),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(ctx.l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(
+                ctx,
+                SmartListRule(
+                  unwatchedOnly: unwatched,
+                  minScore: minScore,
+                  genre: genreController.text.trim().isEmpty
+                      ? null
+                      : genreController.text.trim(),
+                ),
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.accent,
+              ),
+              child: Text(ctx.l10n.done),
+            ),
+          ],
+        ),
+      ),
+    );
+    final name = nameController.text;
+    nameController.dispose();
+    genreController.dispose();
+    if (rule == null || !mounted || !_bulkStillValid(identityBefore)) return;
+    if (sanitizeSmartListText(name).isEmpty) return;
+    final made = await store.create(name, rule);
+    if (!mounted) return;
+    if (made == null) {
+      ErrorReporting.showError(l10n.thatNameIsTaken);
+      return;
+    }
+    setState(() {
+      _pickedTab = true;
+      _statusFilter = null;
+      _categoryFilter = null;
+      _customListFilter = null;
+      _smartFilter = made.id;
+    });
+  }
+
+  Future<void> _manageSmartList(BuildContext context, SmartList smart) async {
+    final store = _smart;
+    if (store == null || !_bulkGateOpen) return;
+    final identityBefore = _bulkIdentity;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(ctx.l10n.deleteSmartListConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(ctx.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.accent),
+            child: Text(ctx.l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || !_bulkStillValid(identityBefore)) {
+      return;
+    }
+    await store.delete(smart.id);
+    if (!mounted) return;
+    setState(() {
+      if (_smartFilter == smart.id) _smartFilter = null;
+    });
   }
 
   // ── Empty / sign-in ────────────────────────────────────────────────────────

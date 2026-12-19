@@ -292,7 +292,9 @@ void main() {
       expect(log, 4, reason: 'dynamic-level sites');
       expect(logError, 26, reason: 'log-only error sites');
       expect(reportError, 3, reason: 'zone-handler pairs');
-      expect(showError, 14, reason: 'error toast sites');
+      // UX20: +1 genuine new site (smart-list duplicate-name toast in
+      // my_list_screen.dart, no title in the message), so 15.
+      expect(showError, 15, reason: 'error toast sites');
     });
 
     test('showGlobalSnack keeps only success/info toasts', () {

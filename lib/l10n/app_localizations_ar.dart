@@ -7320,4 +7320,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String detailOfflineDaysAgo(int days) {
     return 'قبل $days يوم';
   }
+
+  @override
+  String get bulkSelect => 'تحديد متعدد';
+
+  @override
+  String get newSmartList => 'قائمة ذكية جديدة';
+
+  @override
+  String get smartListName => 'اسم القائمة الذكية';
+
+  @override
+  String get unwatchedOnly => 'غير المشاهدة فقط';
+
+  @override
+  String get addToCategory => 'إضافة إلى فئة';
+
+  @override
+  String bulkRemoveConfirm(int count) {
+    return 'إزالة $count عنوان من قائمتك؟';
+  }
+
+  @override
+  String get deleteSmartListConfirm =>
+      'حذف هذه القائمة الذكية؟ ستبقى عناوينك في قائمتك.';
 }

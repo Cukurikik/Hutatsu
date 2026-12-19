@@ -29,6 +29,7 @@ import '../cache/index_cache.dart';
 import '../platform/apple_tv.dart';
 import '../platform/app_paths.dart';
 import '../playback/category_store.dart';
+import '../../features/home/library_bulk_smart.dart';
 import '../playback/series_groups.dart';
 import '../playback/list_status_store.dart';
 import '../playback/my_list.dart';
@@ -448,6 +449,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         if (sl.isRegistered<EchoManager>()) {
           await sl<EchoManager>().forgetProfile(id.value);
         }
+        if (sl.isRegistered<SmartListStore>()) {
+          await sl<SmartListStore>().forgetProfile(owner, '$id');
+        }
       },
       deleteAvatar: (url) async {
         final token =
@@ -551,6 +555,27 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       currentUserId: currentUserId,
       currentProfileId: currentProfileId,
       backendNamespace: backendNamespace,
+    ),
+  );
+  // Rule-based smart lists for My List (UX20). Identity-scoped and
+  // gate-checked inside the store; see library_bulk_smart.dart.
+  await SmartListStore.init();
+  sl.registerSingleton<SmartListStore>(
+    SmartListStore(
+      identity: () {
+        final profiles = sl<ViewerProfileStore>();
+        return profiles.isLoadedForCurrentUser
+            ? profiles.torrentIdentity
+            : null;
+      },
+      gateOpen: () {
+        final profiles = sl<ViewerProfileStore>();
+        return libraryBulkGateOpen(
+          identityLoaded: profiles.isLoadedForCurrentUser,
+          isKids: profiles.activeProfile.isKids,
+          incognito: IncognitoMode.on,
+        );
+      },
     ),
   );
   // Series groups: manual card-merge for My List. Its own box, beside the

@@ -3180,5 +3180,13 @@
 	"detailOfflineHoursAgo": "{hours} 小时前",
 	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
 	"detailOfflineDaysAgo": "{days} 天前",
-	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"bulkSelect": "多选",
+	"newSmartList": "新建智能列表",
+	"smartListName": "智能列表名称",
+	"unwatchedOnly": "仅未观看",
+	"addToCategory": "添加到分类",
+	"bulkRemoveConfirm": "从列表中移除 {count} 个标题？",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"deleteSmartListConfirm": "删除此智能列表？标题仍保留在列表中。"
 }

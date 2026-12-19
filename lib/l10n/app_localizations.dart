@@ -12609,6 +12609,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{days} d ago'**
   String detailOfflineDaysAgo(int days);
+
+  /// No description provided for @bulkSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select multiple'**
+  String get bulkSelect;
+
+  /// No description provided for @newSmartList.
+  ///
+  /// In en, this message translates to:
+  /// **'New smart list'**
+  String get newSmartList;
+
+  /// No description provided for @smartListName.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart list name'**
+  String get smartListName;
+
+  /// No description provided for @unwatchedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Unwatched only'**
+  String get unwatchedOnly;
+
+  /// No description provided for @addToCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to category'**
+  String get addToCategory;
+
+  /// No description provided for @bulkRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {count} titles from your list?'**
+  String bulkRemoveConfirm(int count);
+
+  /// No description provided for @deleteSmartListConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this smart list? Your titles stay on your list.'**
+  String get deleteSmartListConfirm;
 }
 
 class _AppLocalizationsDelegate

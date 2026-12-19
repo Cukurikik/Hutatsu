@@ -3819,5 +3819,13 @@
 	"detailOfflineHoursAgo": "{hours} h ago",
 	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
 	"detailOfflineDaysAgo": "{days} d ago",
-	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"bulkSelect": "Select multiple",
+	"newSmartList": "New smart list",
+	"smartListName": "Smart list name",
+	"unwatchedOnly": "Unwatched only",
+	"addToCategory": "Add to category",
+	"bulkRemoveConfirm": "Remove {count} titles from your list?",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"deleteSmartListConfirm": "Delete this smart list? Your titles stay on your list."
 }

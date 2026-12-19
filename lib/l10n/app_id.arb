@@ -3414,5 +3414,13 @@
 	"detailOfflineHoursAgo": "{hours} jam lalu",
 	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
 	"detailOfflineDaysAgo": "{days} hari lalu",
-	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"bulkSelect": "Pilih massal",
+	"newSmartList": "Daftar pintar baru",
+	"smartListName": "Nama daftar pintar",
+	"unwatchedOnly": "Belum ditonton saja",
+	"addToCategory": "Tambah ke kategori",
+	"bulkRemoveConfirm": "Hapus {count} judul dari daftar Anda?",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"deleteSmartListConfirm": "Hapus daftar pintar ini? Judul Anda tetap di daftar."
 }

@@ -3332,5 +3332,13 @@
 	"detailOfflineHoursAgo": "há {hours} h",
 	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
 	"detailOfflineDaysAgo": "há {days} d",
-	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"bulkSelect": "Seleção múltipla",
+	"newSmartList": "Nova lista inteligente",
+	"smartListName": "Nome da lista inteligente",
+	"unwatchedOnly": "Somente não assistidos",
+	"addToCategory": "Adicionar à categoria",
+	"bulkRemoveConfirm": "Remover {count} títulos da sua lista?",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"deleteSmartListConfirm": "Excluir esta lista inteligente? Seus títulos permanecem na lista."
 }

@@ -7244,4 +7244,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String detailOfflineDaysAgo(int days) {
     return '$days d ago';
   }
+
+  @override
+  String get bulkSelect => 'Select multiple';
+
+  @override
+  String get newSmartList => 'New smart list';
+
+  @override
+  String get smartListName => 'Smart list name';
+
+  @override
+  String get unwatchedOnly => 'Unwatched only';
+
+  @override
+  String get addToCategory => 'Add to category';
+
+  @override
+  String bulkRemoveConfirm(int count) {
+    return 'Remove $count titles from your list?';
+  }
+
+  @override
+  String get deleteSmartListConfirm =>
+      'Delete this smart list? Your titles stay on your list.';
 }

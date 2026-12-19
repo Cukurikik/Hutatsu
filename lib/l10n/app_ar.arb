@@ -3332,5 +3332,13 @@
 	"detailOfflineHoursAgo": "قبل {hours} ساعة",
 	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
 	"detailOfflineDaysAgo": "قبل {days} يوم",
-	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}}
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"bulkSelect": "تحديد متعدد",
+	"newSmartList": "قائمة ذكية جديدة",
+	"smartListName": "اسم القائمة الذكية",
+	"unwatchedOnly": "غير المشاهدة فقط",
+	"addToCategory": "إضافة إلى فئة",
+	"bulkRemoveConfirm": "إزالة {count} عنوان من قائمتك؟",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"deleteSmartListConfirm": "حذف هذه القائمة الذكية؟ ستبقى عناوينك في قائمتك."
 }
