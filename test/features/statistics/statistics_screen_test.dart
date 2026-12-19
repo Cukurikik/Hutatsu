@@ -12,7 +12,6 @@ import 'package:hutatsu/core/personal/personal_title_store.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
-import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/stats/activity_ledger.dart';
 import 'package:hutatsu/core/stats/stats_aggregate.dart';
 import 'package:hutatsu/core/time/clock.dart';
