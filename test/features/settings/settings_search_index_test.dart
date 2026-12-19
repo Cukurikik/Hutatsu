@@ -22,6 +22,8 @@ const _pages = {
   'lib/features/settings/settings_playback.dart': LeafParent.playback,
   'lib/features/settings/reader_settings_screen.dart': LeafParent.reader,
   'lib/features/settings/appearance_screen.dart': LeafParent.appearance,
+  'lib/features/settings/poster_card_settings_screen.dart':
+      LeafParent.posterCards,
   'lib/features/settings/settings_privacy.dart': LeafParent.privacy,
   'lib/features/settings/settings_storage.dart': LeafParent.storage,
   'lib/features/settings/download_location_screen.dart': LeafParent.downloads,
@@ -67,6 +69,7 @@ void main() {
         LeafParent.playback,
         LeafParent.reader,
         LeafParent.appearance,
+        LeafParent.posterCards,
         LeafParent.privacy,
         LeafParent.storage,
         LeafParent.downloads,

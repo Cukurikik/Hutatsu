@@ -8253,4 +8253,98 @@ class AppLocalizationsFr extends AppLocalizations {
   String echoSleepRemaining(String time) {
     return 'Sommeil dans $time';
   }
+
+  @override
+  String get posterCardsTitle => 'Cartes d’affiche';
+
+  @override
+  String get posterCardsSubtitle => 'Forme et étiquettes des cartes de titres';
+
+  @override
+  String get posterCardShape => 'Forme';
+
+  @override
+  String get posterCardPortrait => 'Portrait';
+
+  @override
+  String get posterCardLandscape => 'Paysage';
+
+  @override
+  String get posterCardLandscapeNote =>
+      'Le paysage utilise une image de fond si disponible. Sinon, l’affiche complète s’affiche sans recadrage.';
+
+  @override
+  String get posterCardSizeSection => 'Taille';
+
+  @override
+  String get posterPortraitCardSize => 'Taille des cartes portrait';
+
+  @override
+  String get posterLandscapeCardSize => 'Taille des cartes paysage';
+
+  @override
+  String get posterCardSizeNote =>
+      'La taille s’applique aux rangées et grilles d’affiches dans toute l’application.';
+
+  @override
+  String get posterCardTitleSection => 'Titre';
+
+  @override
+  String get posterTitlePlacement => 'Position du titre';
+
+  @override
+  String get posterTitlePlacementAutomatic => 'Automatique';
+
+  @override
+  String get posterTitlePlacementInside => 'Dans l’image';
+
+  @override
+  String get posterTitlePlacementBelow => 'Sous l’image';
+
+  @override
+  String get posterCardTitleArtwork => 'Illustration du titre';
+
+  @override
+  String get posterCardTitleArtworkSubtitle =>
+      'Utiliser le vrai logo si disponible, sinon afficher du texte';
+
+  @override
+  String get posterCardLabels => 'Étiquettes';
+
+  @override
+  String get posterSourceReportedSubtitle =>
+      'Affiché lorsque la source le signale';
+
+  @override
+  String get posterSubDubBadge => 'Sous-titres / doublage';
+
+  @override
+  String get posterScoreBadgeSubtitle => 'Note du catalogue si disponible';
+
+  @override
+  String get posterGenreBadgeSubtitle => 'Premier genre disponible';
+
+  @override
+  String get posterGenreLandscapeOnlySubtitle =>
+      'Disponible uniquement sur les cartes paysage';
+
+  @override
+  String get posterAdultBadge => 'Classification 18+';
+
+  @override
+  String get posterAdultBadgeSubtitle =>
+      'Uniquement pour les titres explicitement marqués adultes';
+
+  @override
+  String get posterWatchProgressBadge => 'Progression de visionnage';
+
+  @override
+  String get posterWatchProgressBadgeSubtitle =>
+      'Uniquement lorsque votre suivi fournit un nombre d’épisodes vus';
+
+  @override
+  String get posterCardSizeSmall => 'Petit';
+
+  @override
+  String get posterCardSizeLarge => 'Grand';
 }

@@ -7971,6 +7971,93 @@ class AppLocalizationsZh extends AppLocalizations {
   String echoSleepRemaining(String time) {
     return '$time后睡眠';
   }
+
+  @override
+  String get posterCardsTitle => '海报卡片';
+
+  @override
+  String get posterCardsSubtitle => '标题卡片的形状和标签';
+
+  @override
+  String get posterCardShape => '形状';
+
+  @override
+  String get posterCardPortrait => '竖版';
+
+  @override
+  String get posterCardLandscape => '横版';
+
+  @override
+  String get posterCardLandscapeNote => '横版会在可用时使用背景图。否则完整显示海报，不裁剪。';
+
+  @override
+  String get posterCardSizeSection => '大小';
+
+  @override
+  String get posterPortraitCardSize => '竖版卡片大小';
+
+  @override
+  String get posterLandscapeCardSize => '横版卡片大小';
+
+  @override
+  String get posterCardSizeNote => '卡片大小适用于应用中的所有海报行和网格。';
+
+  @override
+  String get posterCardTitleSection => '标题';
+
+  @override
+  String get posterTitlePlacement => '标题位置';
+
+  @override
+  String get posterTitlePlacementAutomatic => '自动';
+
+  @override
+  String get posterTitlePlacementInside => '图片内';
+
+  @override
+  String get posterTitlePlacementBelow => '图片下方';
+
+  @override
+  String get posterCardTitleArtwork => '标题美术字';
+
+  @override
+  String get posterCardTitleArtworkSubtitle => '可用时使用真实标志，否则显示文本';
+
+  @override
+  String get posterCardLabels => '标签';
+
+  @override
+  String get posterSourceReportedSubtitle => '来源提供时显示';
+
+  @override
+  String get posterSubDubBadge => '字幕 / 配音';
+
+  @override
+  String get posterScoreBadgeSubtitle => '可用时的目录评分';
+
+  @override
+  String get posterGenreBadgeSubtitle => '第一个可用类型';
+
+  @override
+  String get posterGenreLandscapeOnlySubtitle => '仅横版卡片可用';
+
+  @override
+  String get posterAdultBadge => '18+ 分级';
+
+  @override
+  String get posterAdultBadgeSubtitle => '仅适用于明确标记为成人的标题';
+
+  @override
+  String get posterWatchProgressBadge => '观看进度';
+
+  @override
+  String get posterWatchProgressBadgeSubtitle => '仅当追踪器提供已观看数量时';
+
+  @override
+  String get posterCardSizeSmall => '小';
+
+  @override
+  String get posterCardSizeLarge => '大';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14550,4 +14637,91 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String echoSleepRemaining(String time) {
     return '$time後睡眠';
   }
+
+  @override
+  String get posterCardsTitle => '海報卡片';
+
+  @override
+  String get posterCardsSubtitle => '標題卡片的形狀和標籤';
+
+  @override
+  String get posterCardShape => '形狀';
+
+  @override
+  String get posterCardPortrait => '直式';
+
+  @override
+  String get posterCardLandscape => '橫式';
+
+  @override
+  String get posterCardLandscapeNote => '橫式會在可用時使用背景圖。否則完整顯示海報，不裁剪。';
+
+  @override
+  String get posterCardSizeSection => '大小';
+
+  @override
+  String get posterPortraitCardSize => '直式卡片大小';
+
+  @override
+  String get posterLandscapeCardSize => '橫式卡片大小';
+
+  @override
+  String get posterCardSizeNote => '卡片大小適用於應用程式中的所有海報列和網格。';
+
+  @override
+  String get posterCardTitleSection => '標題';
+
+  @override
+  String get posterTitlePlacement => '標題位置';
+
+  @override
+  String get posterTitlePlacementAutomatic => '自動';
+
+  @override
+  String get posterTitlePlacementInside => '圖片內';
+
+  @override
+  String get posterTitlePlacementBelow => '圖片下方';
+
+  @override
+  String get posterCardTitleArtwork => '標題美術字';
+
+  @override
+  String get posterCardTitleArtworkSubtitle => '可用時使用真實標誌，否則顯示文字';
+
+  @override
+  String get posterCardLabels => '標籤';
+
+  @override
+  String get posterSourceReportedSubtitle => '來源提供時顯示';
+
+  @override
+  String get posterSubDubBadge => '字幕 / 配音';
+
+  @override
+  String get posterScoreBadgeSubtitle => '可用時的目錄評分';
+
+  @override
+  String get posterGenreBadgeSubtitle => '第一個可用類型';
+
+  @override
+  String get posterGenreLandscapeOnlySubtitle => '僅橫式卡片可用';
+
+  @override
+  String get posterAdultBadge => '18+ 分級';
+
+  @override
+  String get posterAdultBadgeSubtitle => '僅適用於明確標記為成人的標題';
+
+  @override
+  String get posterWatchProgressBadge => '觀看進度';
+
+  @override
+  String get posterWatchProgressBadgeSubtitle => '僅當追蹤器提供已觀看數量時';
+
+  @override
+  String get posterCardSizeSmall => '小';
+
+  @override
+  String get posterCardSizeLarge => '大';
 }

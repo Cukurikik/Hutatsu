@@ -14181,6 +14181,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sleep in {time}'**
   String echoSleepRemaining(String time);
+
+  /// No description provided for @posterCardsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster cards'**
+  String get posterCardsTitle;
+
+  /// No description provided for @posterCardsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape and labels for title cards'**
+  String get posterCardsSubtitle;
+
+  /// No description provided for @posterCardShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get posterCardShape;
+
+  /// No description provided for @posterCardPortrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait'**
+  String get posterCardPortrait;
+
+  /// No description provided for @posterCardLandscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get posterCardLandscape;
+
+  /// No description provided for @posterCardLandscapeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape uses a backdrop when available. Otherwise the full poster fits without cropping.'**
+  String get posterCardLandscapeNote;
+
+  /// No description provided for @posterCardSizeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get posterCardSizeSection;
+
+  /// No description provided for @posterPortraitCardSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait card size'**
+  String get posterPortraitCardSize;
+
+  /// No description provided for @posterLandscapeCardSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape card size'**
+  String get posterLandscapeCardSize;
+
+  /// No description provided for @posterCardSizeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Card size applies to poster rows and grids throughout the app.'**
+  String get posterCardSizeNote;
+
+  /// No description provided for @posterCardTitleSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get posterCardTitleSection;
+
+  /// No description provided for @posterTitlePlacement.
+  ///
+  /// In en, this message translates to:
+  /// **'Title placement'**
+  String get posterTitlePlacement;
+
+  /// No description provided for @posterTitlePlacementAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get posterTitlePlacementAutomatic;
+
+  /// No description provided for @posterTitlePlacementInside.
+  ///
+  /// In en, this message translates to:
+  /// **'Inside image'**
+  String get posterTitlePlacementInside;
+
+  /// No description provided for @posterTitlePlacementBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Below image'**
+  String get posterTitlePlacementBelow;
+
+  /// No description provided for @posterCardTitleArtwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Title artwork'**
+  String get posterCardTitleArtwork;
+
+  /// No description provided for @posterCardTitleArtworkSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the real logo when available; otherwise show text'**
+  String get posterCardTitleArtworkSubtitle;
+
+  /// No description provided for @posterCardLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Labels'**
+  String get posterCardLabels;
+
+  /// No description provided for @posterSourceReportedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown when the source reports it'**
+  String get posterSourceReportedSubtitle;
+
+  /// No description provided for @posterSubDubBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub / dub'**
+  String get posterSubDubBadge;
+
+  /// No description provided for @posterScoreBadgeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue rating when available'**
+  String get posterScoreBadgeSubtitle;
+
+  /// No description provided for @posterGenreBadgeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First available genre'**
+  String get posterGenreBadgeSubtitle;
+
+  /// No description provided for @posterGenreLandscapeOnlySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only available on landscape cards'**
+  String get posterGenreLandscapeOnlySubtitle;
+
+  /// No description provided for @posterAdultBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'18+ rating'**
+  String get posterAdultBadge;
+
+  /// No description provided for @posterAdultBadgeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for titles explicitly marked adult'**
+  String get posterAdultBadgeSubtitle;
+
+  /// No description provided for @posterWatchProgressBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch progress'**
+  String get posterWatchProgressBadge;
+
+  /// No description provided for @posterWatchProgressBadgeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only where your tracker supplies a watched count'**
+  String get posterWatchProgressBadgeSubtitle;
+
+  /// No description provided for @posterCardSizeSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get posterCardSizeSmall;
+
+  /// No description provided for @posterCardSizeLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get posterCardSizeLarge;
 }
 
 class _AppLocalizationsDelegate

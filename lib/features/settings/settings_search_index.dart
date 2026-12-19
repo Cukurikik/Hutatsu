@@ -28,6 +28,7 @@ abstract final class LeafParent {
   static const playback = 'playback';
   static const reader = 'reader';
   static const appearance = 'appearance';
+  static const posterCards = 'posterCards';
   static const privacy = 'privacy';
   static const storage = 'storage';
   static const downloads = 'downloads';
@@ -503,6 +504,78 @@ final settingsLeaves = <SettingsLeaf>[
     EntityId(LeafParent.appearance),
     (l) => l.animationStyle,
     keywords: 'transition motion',
+  ),
+
+  // Interface → PosterCardSettingsScreen
+  SettingsLeaf(
+    EntityId(LeafParent.posterCards),
+    (l) => l.posterCardShape,
+    keywords: 'poster portrait landscape wide shape',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.posterCards),
+    (l) => l.posterPortraitCardSize,
+    keywords: 'poster portrait card size small large',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.posterCards),
+    (l) => l.posterLandscapeCardSize,
+    keywords: 'poster landscape wide card size small large',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.posterCards),
+    (l) => l.posterTitlePlacement,
+    keywords: 'poster title inside below automatic',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.posterCards),
+    (l) => l.posterCardTitleArtwork,
+    keywords: 'poster logo title artwork',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.posterCards),
+    (l) => l.quality,
+    keywords: 'poster badge hd quality',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.posterCards),
+    (l) => l.posterSubDubBadge,
+    keywords: 'poster badge sub dub audio',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.posterCards),
+    (l) => l.score,
+    keywords: 'poster badge rating score',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.posterCards),
+    (l) => l.smartRuleGenre,
+    keywords: 'poster badge genre category',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.posterCards),
+    (l) => l.posterAdultBadge,
+    keywords: 'poster badge adult 18 age rating',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.posterCards),
+    (l) => l.posterWatchProgressBadge,
+    keywords: 'poster badge watched progress tracker',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.posterCards),
+    (l) => l.customPosterSection,
+    keywords: 'custom poster source url rpdb',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.posterCards),
+    (l) => l.customPosterUse,
+    keywords: 'custom poster source url rpdb',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.posterCards),
+    (l) => l.customPosterHideLabels,
+    keywords: 'custom poster hide badges labels',
   ),
 
   // Advanced → PrivacySettingsScreen

@@ -8049,4 +8049,92 @@ class AppLocalizationsJa extends AppLocalizations {
   String echoSleepRemaining(String time) {
     return '$time後にスリープ';
   }
+
+  @override
+  String get posterCardsTitle => 'ポスターカード';
+
+  @override
+  String get posterCardsSubtitle => 'タイトルカードの形状とラベル';
+
+  @override
+  String get posterCardShape => '形状';
+
+  @override
+  String get posterCardPortrait => '縦向き';
+
+  @override
+  String get posterCardLandscape => '横向き';
+
+  @override
+  String get posterCardLandscapeNote =>
+      '横向きでは利用可能な場合に背景画像を使います。ない場合はポスター全体を切り取らずに表示します。';
+
+  @override
+  String get posterCardSizeSection => 'サイズ';
+
+  @override
+  String get posterPortraitCardSize => '縦向きカードのサイズ';
+
+  @override
+  String get posterLandscapeCardSize => '横向きカードのサイズ';
+
+  @override
+  String get posterCardSizeNote => 'カードサイズはアプリ全体のポスター行とグリッドに適用されます。';
+
+  @override
+  String get posterCardTitleSection => 'タイトル';
+
+  @override
+  String get posterTitlePlacement => 'タイトルの配置';
+
+  @override
+  String get posterTitlePlacementAutomatic => '自動';
+
+  @override
+  String get posterTitlePlacementInside => '画像内';
+
+  @override
+  String get posterTitlePlacementBelow => '画像の下';
+
+  @override
+  String get posterCardTitleArtwork => 'タイトルアート';
+
+  @override
+  String get posterCardTitleArtworkSubtitle => '利用可能な場合は本物のロゴを使い、なければテキストを表示';
+
+  @override
+  String get posterCardLabels => 'ラベル';
+
+  @override
+  String get posterSourceReportedSubtitle => 'ソースが報告した場合に表示';
+
+  @override
+  String get posterSubDubBadge => '字幕 / 吹替';
+
+  @override
+  String get posterScoreBadgeSubtitle => '利用可能な場合のカタログ評価';
+
+  @override
+  String get posterGenreBadgeSubtitle => '利用可能な最初のジャンル';
+
+  @override
+  String get posterGenreLandscapeOnlySubtitle => '横向きカードでのみ利用可能';
+
+  @override
+  String get posterAdultBadge => '18+評価';
+
+  @override
+  String get posterAdultBadgeSubtitle => '成人向けと明示されたタイトルのみ';
+
+  @override
+  String get posterWatchProgressBadge => '視聴進捗';
+
+  @override
+  String get posterWatchProgressBadgeSubtitle => 'トラッカーが視聴数を提供する場合のみ';
+
+  @override
+  String get posterCardSizeSmall => '小';
+
+  @override
+  String get posterCardSizeLarge => '大';
 }

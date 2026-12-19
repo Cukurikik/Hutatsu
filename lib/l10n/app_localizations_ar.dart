@@ -8260,4 +8260,96 @@ class AppLocalizationsAr extends AppLocalizations {
   String echoSleepRemaining(String time) {
     return 'النوم بعد $time';
   }
+
+  @override
+  String get posterCardsTitle => 'بطاقات الملصقات';
+
+  @override
+  String get posterCardsSubtitle => 'شكل بطاقات العناوين وملصقاتها';
+
+  @override
+  String get posterCardShape => 'الشكل';
+
+  @override
+  String get posterCardPortrait => 'عمودي';
+
+  @override
+  String get posterCardLandscape => 'أفقي';
+
+  @override
+  String get posterCardLandscapeNote =>
+      'يستخدم الوضع الأفقي صورة خلفية عند توفرها. وإلا يظهر الملصق كاملاً دون قص.';
+
+  @override
+  String get posterCardSizeSection => 'الحجم';
+
+  @override
+  String get posterPortraitCardSize => 'حجم البطاقة العمودية';
+
+  @override
+  String get posterLandscapeCardSize => 'حجم البطاقة الأفقية';
+
+  @override
+  String get posterCardSizeNote =>
+      'ينطبق حجم البطاقة على صفوف الملصقات وشبكاتها في التطبيق كله.';
+
+  @override
+  String get posterCardTitleSection => 'العنوان';
+
+  @override
+  String get posterTitlePlacement => 'موضع العنوان';
+
+  @override
+  String get posterTitlePlacementAutomatic => 'تلقائي';
+
+  @override
+  String get posterTitlePlacementInside => 'داخل الصورة';
+
+  @override
+  String get posterTitlePlacementBelow => 'أسفل الصورة';
+
+  @override
+  String get posterCardTitleArtwork => 'رسم العنوان';
+
+  @override
+  String get posterCardTitleArtworkSubtitle =>
+      'استخدم الشعار الحقيقي عند توفره؛ وإلا اعرض نصاً';
+
+  @override
+  String get posterCardLabels => 'الملصقات';
+
+  @override
+  String get posterSourceReportedSubtitle => 'يظهر عندما يبلغ المصدر عنه';
+
+  @override
+  String get posterSubDubBadge => 'ترجمة / دبلجة';
+
+  @override
+  String get posterScoreBadgeSubtitle => 'تقييم الكتالوج عند توفره';
+
+  @override
+  String get posterGenreBadgeSubtitle => 'أول نوع متاح';
+
+  @override
+  String get posterGenreLandscapeOnlySubtitle =>
+      'متاح فقط على البطاقات الأفقية';
+
+  @override
+  String get posterAdultBadge => 'تصنيف 18+';
+
+  @override
+  String get posterAdultBadgeSubtitle => 'فقط للعناوين المحددة صراحةً للبالغين';
+
+  @override
+  String get posterWatchProgressBadge => 'تقدم المشاهدة';
+
+  @override
+  String get posterWatchProgressBadgeSubtitle =>
+      'فقط عندما يوفر المتعقب عدد ما تمت مشاهدته';
+
+  @override
+  String get posterCardSizeSmall => 'صغير';
+
+  @override
+  String get posterCardSizeLarge => 'كبير';
 }

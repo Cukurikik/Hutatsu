@@ -8220,4 +8220,98 @@ class AppLocalizationsId extends AppLocalizations {
   String echoSleepRemaining(String time) {
     return 'Tidur dalam $time';
   }
+
+  @override
+  String get posterCardsTitle => 'Kartu poster';
+
+  @override
+  String get posterCardsSubtitle => 'Bentuk dan label kartu judul';
+
+  @override
+  String get posterCardShape => 'Bentuk';
+
+  @override
+  String get posterCardPortrait => 'Potret';
+
+  @override
+  String get posterCardLandscape => 'Lanskap';
+
+  @override
+  String get posterCardLandscapeNote =>
+      'Lanskap memakai backdrop bila tersedia. Jika tidak, poster penuh ditampilkan tanpa dipotong.';
+
+  @override
+  String get posterCardSizeSection => 'Ukuran';
+
+  @override
+  String get posterPortraitCardSize => 'Ukuran kartu potret';
+
+  @override
+  String get posterLandscapeCardSize => 'Ukuran kartu lanskap';
+
+  @override
+  String get posterCardSizeNote =>
+      'Ukuran kartu berlaku untuk baris dan kisi poster di seluruh aplikasi.';
+
+  @override
+  String get posterCardTitleSection => 'Judul';
+
+  @override
+  String get posterTitlePlacement => 'Posisi judul';
+
+  @override
+  String get posterTitlePlacementAutomatic => 'Otomatis';
+
+  @override
+  String get posterTitlePlacementInside => 'Di dalam gambar';
+
+  @override
+  String get posterTitlePlacementBelow => 'Di bawah gambar';
+
+  @override
+  String get posterCardTitleArtwork => 'Karya seni judul';
+
+  @override
+  String get posterCardTitleArtworkSubtitle =>
+      'Pakai logo asli bila tersedia; jika tidak, tampilkan teks';
+
+  @override
+  String get posterCardLabels => 'Label';
+
+  @override
+  String get posterSourceReportedSubtitle =>
+      'Ditampilkan bila sumber melaporkannya';
+
+  @override
+  String get posterSubDubBadge => 'Sub / dub';
+
+  @override
+  String get posterScoreBadgeSubtitle => 'Nilai katalog bila tersedia';
+
+  @override
+  String get posterGenreBadgeSubtitle => 'Genre pertama yang tersedia';
+
+  @override
+  String get posterGenreLandscapeOnlySubtitle =>
+      'Hanya tersedia pada kartu lanskap';
+
+  @override
+  String get posterAdultBadge => 'Rating 18+';
+
+  @override
+  String get posterAdultBadgeSubtitle =>
+      'Hanya untuk judul yang secara eksplisit ditandai dewasa';
+
+  @override
+  String get posterWatchProgressBadge => 'Progres tontonan';
+
+  @override
+  String get posterWatchProgressBadgeSubtitle =>
+      'Hanya bila tracker menyediakan jumlah yang sudah ditonton';
+
+  @override
+  String get posterCardSizeSmall => 'Kecil';
+
+  @override
+  String get posterCardSizeLarge => 'Besar';
 }

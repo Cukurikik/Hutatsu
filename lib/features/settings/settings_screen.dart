@@ -1224,10 +1224,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     _SettingsEntry(
       section: SettingsSection.interface,
+      id: EntityId(LeafParent.posterCards),
       group: 'Look',
       icon: Icons.view_carousel_outlined,
-      title: 'Poster cards',
-      subtitle: 'Shape and labels for title cards',
+      title: l10n.posterCardsTitle,
+      subtitle: l10n.posterCardsSubtitle,
       keywords:
           'poster landscape portrait wide badges quality sub dub '
           'score genre age 18 progress customize cards',
@@ -1793,6 +1794,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       LeafParent.playback => const PlaybackSettingsScreen(),
       LeafParent.reader => const ReaderSettingsScreen(),
       LeafParent.appearance => const AppearanceScreen(),
+      LeafParent.posterCards => const PosterCardSettingsScreen(),
       LeafParent.privacy => const PrivacySettingsScreen(),
       LeafParent.storage => const StorageSettingsScreen(),
       LeafParent.downloads when !_isTv => const DownloadLocationScreen(),

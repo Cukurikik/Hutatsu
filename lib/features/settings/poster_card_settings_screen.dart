@@ -96,13 +96,14 @@ class _PosterCardSettingsScreenState extends State<PosterCardSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final wide = prefs.posterCardLayout == PosterCardLayout.wide;
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: settingsAppBar('Poster cards'),
+      appBar: settingsAppBar(l10n.posterCardsTitle),
       body: ListView(
         padding: const EdgeInsets.only(top: 4, bottom: 32),
         children: [
-          const SettingsSectionLabel('Preview', first: true),
+          SettingsSectionLabel(l10n.smartPreviewTitle, first: true),
           LayoutBuilder(
             builder: (context, constraints) {
               final gridColumns = posterGridColumns(context);
@@ -164,7 +165,7 @@ class _PosterCardSettingsScreenState extends State<PosterCardSettingsScreen> {
               );
             },
           ),
-          const SettingsSectionLabel('Shape'),
+          SettingsSectionLabel(l10n.posterCardShape),
           SettingsCard(
             children: [
               Padding(
@@ -172,15 +173,15 @@ class _PosterCardSettingsScreenState extends State<PosterCardSettingsScreen> {
                 child: SizedBox(
                   width: double.infinity,
                   child: SegmentedButton<PosterCardLayout>(
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: PosterCardLayout.portrait,
-                        label: Text('Portrait'),
+                        label: Text(l10n.posterCardPortrait),
                         icon: Icon(Icons.crop_portrait_rounded),
                       ),
                       ButtonSegment(
                         value: PosterCardLayout.wide,
-                        label: Text('Landscape'),
+                        label: Text(l10n.posterCardLandscape),
                         icon: Icon(Icons.crop_landscape_rounded),
                       ),
                     ],
@@ -195,20 +196,22 @@ class _PosterCardSettingsScreenState extends State<PosterCardSettingsScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
             child: Text(
-              'Landscape uses a backdrop when available. Otherwise the full poster fits without cropping.',
+              l10n.posterCardLandscapeNote,
               style: AppText.caption,
             ),
           ),
-          const SettingsSectionLabel('Size'),
+          SettingsSectionLabel(l10n.posterCardSizeSection),
           SettingsCard(
             children: [
               _sizeControl(
-                'Portrait card size',
+                context,
+                l10n.posterPortraitCardSize,
                 prefs.posterPortraitSize,
                 prefs.setPosterPortraitSize,
               ),
               _sizeControl(
-                'Landscape card size',
+                context,
+                l10n.posterLandscapeCardSize,
                 prefs.posterLandscapeSize,
                 prefs.setPosterLandscapeSize,
               ),
@@ -217,11 +220,11 @@ class _PosterCardSettingsScreenState extends State<PosterCardSettingsScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
             child: Text(
-              'Card size applies to poster rows and grids throughout the app.',
+              l10n.posterCardSizeNote,
               style: AppText.caption,
             ),
           ),
-          const SettingsSectionLabel('Title'),
+          SettingsSectionLabel(l10n.posterCardTitleSection),
           SettingsCard(
             children: [
               Padding(
@@ -229,25 +232,25 @@ class _PosterCardSettingsScreenState extends State<PosterCardSettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 10),
-                      child: Text('Title placement'),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Text(l10n.posterTitlePlacement),
                     ),
                     SizedBox(
                       width: double.infinity,
                       child: SegmentedButton<PosterTitlePlacement>(
-                        segments: const [
+                        segments: [
                           ButtonSegment(
                             value: PosterTitlePlacement.adaptive,
-                            label: Text('Automatic'),
+                            label: Text(l10n.posterTitlePlacementAutomatic),
                           ),
                           ButtonSegment(
                             value: PosterTitlePlacement.inside,
-                            label: Text('Inside image'),
+                            label: Text(l10n.posterTitlePlacementInside),
                           ),
                           ButtonSegment(
                             value: PosterTitlePlacement.below,
-                            label: Text('Below image'),
+                            label: Text(l10n.posterTitlePlacementBelow),
                           ),
                         ],
                         selected: {prefs.posterTitlePlacement},
@@ -260,8 +263,8 @@ class _PosterCardSettingsScreenState extends State<PosterCardSettingsScreen> {
               ),
               _switch(
                 Icons.title_rounded,
-                'Title artwork',
-                'Use the real logo when available; otherwise show text',
+                l10n.posterCardTitleArtwork,
+                l10n.posterCardTitleArtworkSubtitle,
                 prefs.posterTitleStyle == PosterTitleStyle.artwork,
                 (enabled) => prefs.setPosterTitleStyle(
                   enabled ? PosterTitleStyle.artwork : PosterTitleStyle.text,
@@ -269,51 +272,51 @@ class _PosterCardSettingsScreenState extends State<PosterCardSettingsScreen> {
               ),
             ],
           ),
-          const SettingsSectionLabel('Labels'),
+          SettingsSectionLabel(l10n.posterCardLabels),
           SettingsCard(
             children: [
               _switch(
                 Icons.hd_outlined,
-                'Quality',
-                'Shown when the source reports it',
+                l10n.quality,
+                l10n.posterSourceReportedSubtitle,
                 prefs.posterQualityBadge,
                 prefs.setPosterQualityBadge,
               ),
               _switch(
                 Icons.subtitles_outlined,
-                'Sub / dub',
-                'Shown when the source reports it',
+                l10n.posterSubDubBadge,
+                l10n.posterSourceReportedSubtitle,
                 prefs.posterAudioBadge,
                 prefs.setPosterAudioBadge,
               ),
               _switch(
                 Icons.star_outline_rounded,
-                'Score',
-                'Catalogue rating when available',
+                l10n.score,
+                l10n.posterScoreBadgeSubtitle,
                 prefs.posterScoreBadge,
                 prefs.setPosterScoreBadge,
               ),
               _switch(
                 Icons.category_outlined,
-                'Genre',
+                l10n.smartRuleGenre,
                 wide
-                    ? 'First available genre'
-                    : 'Only available on landscape cards',
+                    ? l10n.posterGenreBadgeSubtitle
+                    : l10n.posterGenreLandscapeOnlySubtitle,
                 prefs.posterGenreBadge,
                 prefs.setPosterGenreBadge,
                 enabled: wide,
               ),
               _switch(
                 Icons.eighteen_up_rating_outlined,
-                '18+ rating',
-                'Only for titles explicitly marked adult',
+                l10n.posterAdultBadge,
+                l10n.posterAdultBadgeSubtitle,
                 prefs.posterAdultBadge,
                 prefs.setPosterAdultBadge,
               ),
               _switch(
                 Icons.timelapse_rounded,
-                'Watch progress',
-                'Only where your tracker supplies a watched count',
+                l10n.posterWatchProgressBadge,
+                l10n.posterWatchProgressBadgeSubtitle,
                 prefs.posterProgressBadge,
                 prefs.setPosterProgressBadge,
               ),
@@ -327,6 +330,7 @@ class _PosterCardSettingsScreenState extends State<PosterCardSettingsScreen> {
   }
 
   Widget _sizeControl(
+    BuildContext context,
     String title,
     PosterCardSize size,
     Future<void> Function(PosterCardSize) save,
@@ -339,13 +343,19 @@ class _PosterCardSettingsScreenState extends State<PosterCardSettingsScreen> {
         SizedBox(
           width: double.infinity,
           child: SegmentedButton<PosterCardSize>(
-            segments: const [
-              ButtonSegment(value: PosterCardSize.small, label: Text('Small')),
+            segments: [
+              ButtonSegment(
+                value: PosterCardSize.small,
+                label: Text(context.l10n.posterCardSizeSmall),
+              ),
               ButtonSegment(
                 value: PosterCardSize.standard,
-                label: Text('Default'),
+                label: Text(context.l10n.defaultLabel),
               ),
-              ButtonSegment(value: PosterCardSize.large, label: Text('Large')),
+              ButtonSegment(
+                value: PosterCardSize.large,
+                label: Text(context.l10n.posterCardSizeLarge),
+              ),
             ],
             selected: {size},
             onSelectionChanged: (selected) => _change(save(selected.first)),

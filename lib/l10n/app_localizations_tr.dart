@@ -8214,4 +8214,97 @@ class AppLocalizationsTr extends AppLocalizations {
   String echoSleepRemaining(String time) {
     return '$time içinde uyku';
   }
+
+  @override
+  String get posterCardsTitle => 'Poster kartları';
+
+  @override
+  String get posterCardsSubtitle => 'Başlık kartlarının şekli ve etiketleri';
+
+  @override
+  String get posterCardShape => 'Şekil';
+
+  @override
+  String get posterCardPortrait => 'Dikey';
+
+  @override
+  String get posterCardLandscape => 'Yatay';
+
+  @override
+  String get posterCardLandscapeNote =>
+      'Yatay, varsa arka plan görseli kullanır. Yoksa posterin tamamı kırpılmadan gösterilir.';
+
+  @override
+  String get posterCardSizeSection => 'Boyut';
+
+  @override
+  String get posterPortraitCardSize => 'Dikey kart boyutu';
+
+  @override
+  String get posterLandscapeCardSize => 'Yatay kart boyutu';
+
+  @override
+  String get posterCardSizeNote =>
+      'Kart boyutu uygulamadaki tüm poster satırları ve ızgaraları için geçerlidir.';
+
+  @override
+  String get posterCardTitleSection => 'Başlık';
+
+  @override
+  String get posterTitlePlacement => 'Başlık konumu';
+
+  @override
+  String get posterTitlePlacementAutomatic => 'Otomatik';
+
+  @override
+  String get posterTitlePlacementInside => 'Görselin içinde';
+
+  @override
+  String get posterTitlePlacementBelow => 'Görselin altında';
+
+  @override
+  String get posterCardTitleArtwork => 'Başlık görseli';
+
+  @override
+  String get posterCardTitleArtworkSubtitle =>
+      'Varsa gerçek logoyu kullan; yoksa metni göster';
+
+  @override
+  String get posterCardLabels => 'Etiketler';
+
+  @override
+  String get posterSourceReportedSubtitle => 'Kaynak bildirdiğinde gösterilir';
+
+  @override
+  String get posterSubDubBadge => 'Altyazı / dublaj';
+
+  @override
+  String get posterScoreBadgeSubtitle => 'Varsa katalog puanı';
+
+  @override
+  String get posterGenreBadgeSubtitle => 'Kullanılabilir ilk tür';
+
+  @override
+  String get posterGenreLandscapeOnlySubtitle =>
+      'Yalnızca yatay kartlarda kullanılabilir';
+
+  @override
+  String get posterAdultBadge => '18+ derecelendirmesi';
+
+  @override
+  String get posterAdultBadgeSubtitle =>
+      'Yalnızca açıkça yetişkin olarak işaretlenen başlıklar için';
+
+  @override
+  String get posterWatchProgressBadge => 'İzleme ilerlemesi';
+
+  @override
+  String get posterWatchProgressBadgeSubtitle =>
+      'Yalnızca takipçiniz izlenen sayıyı sağladığında';
+
+  @override
+  String get posterCardSizeSmall => 'Küçük';
+
+  @override
+  String get posterCardSizeLarge => 'Büyük';
 }

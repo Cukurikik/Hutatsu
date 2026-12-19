@@ -8252,4 +8252,98 @@ class AppLocalizationsDe extends AppLocalizations {
   String echoSleepRemaining(String time) {
     return 'Schlaf in $time';
   }
+
+  @override
+  String get posterCardsTitle => 'Posterkarten';
+
+  @override
+  String get posterCardsSubtitle => 'Form und Beschriftungen für Titelkarten';
+
+  @override
+  String get posterCardShape => 'Form';
+
+  @override
+  String get posterCardPortrait => 'Hochformat';
+
+  @override
+  String get posterCardLandscape => 'Querformat';
+
+  @override
+  String get posterCardLandscapeNote =>
+      'Querformat verwendet ein Hintergrundbild, wenn verfügbar. Andernfalls wird das vollständige Poster ohne Zuschnitt angezeigt.';
+
+  @override
+  String get posterCardSizeSection => 'Größe';
+
+  @override
+  String get posterPortraitCardSize => 'Größe der Hochformatkarten';
+
+  @override
+  String get posterLandscapeCardSize => 'Größe der Querformatkarten';
+
+  @override
+  String get posterCardSizeNote =>
+      'Die Kartengröße gilt für Posterzeilen und Raster in der gesamten App.';
+
+  @override
+  String get posterCardTitleSection => 'Titel';
+
+  @override
+  String get posterTitlePlacement => 'Titelposition';
+
+  @override
+  String get posterTitlePlacementAutomatic => 'Automatisch';
+
+  @override
+  String get posterTitlePlacementInside => 'Im Bild';
+
+  @override
+  String get posterTitlePlacementBelow => 'Unter dem Bild';
+
+  @override
+  String get posterCardTitleArtwork => 'Titelgrafik';
+
+  @override
+  String get posterCardTitleArtworkSubtitle =>
+      'Das echte Logo verwenden, wenn verfügbar; andernfalls Text anzeigen';
+
+  @override
+  String get posterCardLabels => 'Beschriftungen';
+
+  @override
+  String get posterSourceReportedSubtitle =>
+      'Wird angezeigt, wenn die Quelle sie meldet';
+
+  @override
+  String get posterSubDubBadge => 'Sub / Dub';
+
+  @override
+  String get posterScoreBadgeSubtitle => 'Katalogbewertung, wenn verfügbar';
+
+  @override
+  String get posterGenreBadgeSubtitle => 'Erstes verfügbares Genre';
+
+  @override
+  String get posterGenreLandscapeOnlySubtitle =>
+      'Nur auf Querformatkarten verfügbar';
+
+  @override
+  String get posterAdultBadge => 'Altersfreigabe 18+';
+
+  @override
+  String get posterAdultBadgeSubtitle =>
+      'Nur für ausdrücklich als Erwachseneninhalt markierte Titel';
+
+  @override
+  String get posterWatchProgressBadge => 'Wiedergabefortschritt';
+
+  @override
+  String get posterWatchProgressBadgeSubtitle =>
+      'Nur, wenn dein Tracker eine gesehene Anzahl liefert';
+
+  @override
+  String get posterCardSizeSmall => 'Klein';
+
+  @override
+  String get posterCardSizeLarge => 'Groß';
 }

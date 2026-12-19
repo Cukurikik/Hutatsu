@@ -8185,4 +8185,97 @@ class AppLocalizationsEn extends AppLocalizations {
   String echoSleepRemaining(String time) {
     return 'Sleep in $time';
   }
+
+  @override
+  String get posterCardsTitle => 'Poster cards';
+
+  @override
+  String get posterCardsSubtitle => 'Shape and labels for title cards';
+
+  @override
+  String get posterCardShape => 'Shape';
+
+  @override
+  String get posterCardPortrait => 'Portrait';
+
+  @override
+  String get posterCardLandscape => 'Landscape';
+
+  @override
+  String get posterCardLandscapeNote =>
+      'Landscape uses a backdrop when available. Otherwise the full poster fits without cropping.';
+
+  @override
+  String get posterCardSizeSection => 'Size';
+
+  @override
+  String get posterPortraitCardSize => 'Portrait card size';
+
+  @override
+  String get posterLandscapeCardSize => 'Landscape card size';
+
+  @override
+  String get posterCardSizeNote =>
+      'Card size applies to poster rows and grids throughout the app.';
+
+  @override
+  String get posterCardTitleSection => 'Title';
+
+  @override
+  String get posterTitlePlacement => 'Title placement';
+
+  @override
+  String get posterTitlePlacementAutomatic => 'Automatic';
+
+  @override
+  String get posterTitlePlacementInside => 'Inside image';
+
+  @override
+  String get posterTitlePlacementBelow => 'Below image';
+
+  @override
+  String get posterCardTitleArtwork => 'Title artwork';
+
+  @override
+  String get posterCardTitleArtworkSubtitle =>
+      'Use the real logo when available; otherwise show text';
+
+  @override
+  String get posterCardLabels => 'Labels';
+
+  @override
+  String get posterSourceReportedSubtitle => 'Shown when the source reports it';
+
+  @override
+  String get posterSubDubBadge => 'Sub / dub';
+
+  @override
+  String get posterScoreBadgeSubtitle => 'Catalogue rating when available';
+
+  @override
+  String get posterGenreBadgeSubtitle => 'First available genre';
+
+  @override
+  String get posterGenreLandscapeOnlySubtitle =>
+      'Only available on landscape cards';
+
+  @override
+  String get posterAdultBadge => '18+ rating';
+
+  @override
+  String get posterAdultBadgeSubtitle =>
+      'Only for titles explicitly marked adult';
+
+  @override
+  String get posterWatchProgressBadge => 'Watch progress';
+
+  @override
+  String get posterWatchProgressBadgeSubtitle =>
+      'Only where your tracker supplies a watched count';
+
+  @override
+  String get posterCardSizeSmall => 'Small';
+
+  @override
+  String get posterCardSizeLarge => 'Large';
 }
