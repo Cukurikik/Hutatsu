@@ -49,7 +49,9 @@ import '../playback/my_list.dart';
 import '../playback/playback_prefs.dart';
 import '../poster_source/custom_poster_prefs.dart';
 import '../playback/pinned_sources.dart';
+import '../notify/alert_digest.dart';
 import '../playback/search_history.dart';
+import '../search/saved_search.dart';
 import '../playback/search_prefs.dart';
 import '../ui/home_rows_prefs.dart';
 import '../tracker/tracker_switch_prefs.dart';
@@ -956,6 +958,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   await SearchHistory.init();
   sl.registerSingleton<SearchHistory>(SearchHistory());
+  // Audit B9: profile-scoped saved searches (typo-tolerant alerts).
+  await SavedSearchStore.init();
+  sl.registerSingleton<SavedSearchStore>(
+    SavedSearchStore(
+      currentProfileId: () =>
+          ProfileId(sl<ViewerProfileStore>().activeId),
+    ),
+  );
   await AnimationPrefs.init(); // list/grid reveal toggle (phone/iOS only)
   await DetailPrefs.init(); // episode lists open reversed when enabled
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
@@ -2190,6 +2200,18 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       },
     ),
   );
+
+  // Audit B9: one digest notification per subscription sweep,
+  // planned under the live profile/Kids/incognito gate at emit.
+  sl<SubscriptionChecker>().digestPolicy = () {
+    final profiles = sl<ViewerProfileStore>();
+    return DigestPolicy(
+      activeProfileId: ProfileId(profiles.activeId),
+      adultAllowed: profiles.adultMetadataAllowed,
+      isKids: profiles.activeProfile.isKids,
+      incognito: IncognitoMode.on,
+    );
+  };
 
   // Developer announcements: read a public JSON feed on launch and surface new
   // messages as a bottom sheet + a Notifications-screen history entry.

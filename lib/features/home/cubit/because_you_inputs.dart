@@ -55,6 +55,7 @@ import '../../../core/playback/my_list.dart';
 import '../../../core/playback/playback_prefs.dart';
 import '../../../core/playback/watch_history.dart';
 import '../../../core/privacy/incognito_mode.dart';
+import '../../../core/recommendation/reco_quality.dart';
 import '../../../core/profiles/profile_scope.dart';
 import '../../../core/profiles/viewer_profile.dart';
 import '../../../core/reading/read_history.dart';
@@ -437,7 +438,10 @@ List<BecauseYouPick> becauseYouPicks({
   }
 
   final type = _typeFor(kind);
-  final picks = scoreBecauseYou(
+  // Audit B9: MMR diversity re-rank over the scorer's already-gated
+  // picks (lambda 0.8 keeps taste dominant; top pick stays first).
+  // Reorders only — it can never admit a candidate the scorer gated.
+  final picks = diversifyBecauseYou(scoreBecauseYou(
     candidates: [
       for (final section in sections)
         for (final item in section.items)
@@ -447,7 +451,7 @@ List<BecauseYouPick> becauseYouPicks({
     exclusions: exclusions,
     adultAllowed: adultAllowed,
     adultVetoIdentities: adultVeto,
-  );
+  ));
   _memoKey = memoKey;
   _memoPicks = picks;
   return picks;

@@ -8,6 +8,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../platform/apple_tv.dart';
 import '../platform/platform_info.dart';
+import 'alert_digest.dart';
 import 'notification_router.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -159,6 +160,48 @@ class NotificationService {
       '${reading ? 'Chapter' : 'Episode'} $episode is out',
       details,
       payload: payload,
+    );
+  }
+
+  /// Stable id for the alert digest, so a later sweep REPLACES the
+  /// previous digest instead of stacking (audit B9).
+  static const NotificationId _alertDigestNotifId = NotificationId(90002);
+
+  /// Show one digest notification for a sweep's new episodes /
+  /// chapters. [plan] is already gate-safe (profile, Kids,
+  /// incognito, adult, redaction decided by [planAlertDigest]);
+  /// an empty plan shows nothing. Android + iPhone like
+  /// [showNewEpisode]; tvOS stays a no-op.
+  Future<void> showAlertDigest(DigestPlan plan) async {
+    if (plan.isEmpty) return;
+    if (!_platform.isAndroid && !_isIosPhone) return;
+    if (!_inited) await init();
+    const details = NotificationDetails(
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      ),
+      android: AndroidNotificationDetails(
+        'new_episodes',
+        'New episodes',
+        channelDescription:
+            'Alerts when a subscribed show has a new episode available',
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+    );
+    final body = [
+      for (final line in plan.lines)
+        '${line.title} — ${line.reading ? 'Chapter' : 'Episode'} '
+            '${line.number} is out',
+      if (plan.overflow > 0) '+${plan.overflow} more',
+    ].join('\n');
+    await _plugin.show(
+      _alertDigestNotifId,
+      plan.total == 1 ? '1 new release' : '${plan.total} new releases',
+      body,
+      details,
     );
   }
 
