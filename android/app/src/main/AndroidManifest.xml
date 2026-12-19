@@ -165,6 +165,8 @@
                 <data android:scheme="zangetsu" android:host="mal-auth"/>
                 <data android:scheme="zangetsu" android:host="simkl-auth"/>
                 <data android:scheme="zangetsu" android:host="mangabaka-auth"/>
+                <!-- Supabase OAuth return: hutatsu://auth-callback (login providers). -->
+                <data android:scheme="hutatsu" android:host="auth-callback"/>
                 <!-- Shared-title deep link: hutatsu://open?d=…&t=… (see OpenLinkService). -->
                 <data android:scheme="hutatsu" android:host="open"/>
                 <data android:scheme="hutatsu" android:host="room"/>

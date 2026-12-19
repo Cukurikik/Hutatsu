@@ -6,10 +6,13 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive/hive.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthException, UserAttributes;
+    show AuthChangeEvent, AuthException, GoTrueClientSignInProvider, LaunchMode, UserAttributes;
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase
+    show AuthState;
 
 import '../../core/supabase/auth_user.dart';
 import '../../core/supabase/supabase_service.dart';
+import 'login_providers.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
@@ -279,6 +282,7 @@ class AuthCubit extends Cubit<AuthState> {
   /// validate against Supabase in the background. Only when there is no cache
   /// (first run / signed out) do we await the network check.
   Future<void> restore() async {
+    _watchExternalSessions();
     final cached = _readCachedUser();
     if (cached != null) {
       emit(
@@ -360,6 +364,90 @@ class AuthCubit extends Cubit<AuthState> {
       emit(state.copyWith(busy: false, error: () => 'Authentication failed'));
       return false;
     }
+  }
+
+  StreamSubscription<supabase.AuthState>? _authChanges;
+  bool _adoptingExternalSession = false;
+
+  /// Adopt sessions established outside the password form — the OAuth
+  /// browser flow returning via `hutatsu://auth-callback`, where
+  /// supabase_flutter detects the session in the deep link. Without
+  /// this listener the session exists in the client but the UI never
+  /// leaves the signed-out state until the next launch. Subscribed
+  /// lazily (the client may not be initialized when the cubit is
+  /// constructed) and only once.
+  void _watchExternalSessions() {
+    if (_authChanges != null) return;
+    try {
+      _authChanges = _sb.client.auth.onAuthStateChange.listen((change) {
+        final sessionUser = change.session?.user;
+        if (sessionUser == null) return;
+        if (change.event != AuthChangeEvent.signedIn &&
+            change.event != AuthChangeEvent.userUpdated) {
+          return;
+        }
+        // Same identity already on screen (token refresh, profile
+        // echo): nothing to adopt, and re-emitting would churn the
+        // auth-change handling downstream.
+        if (state.isLoggedIn && state.user?.id == sessionUser.id) return;
+        if (_adoptingExternalSession) return;
+        _adoptingExternalSession = true;
+        unawaited(
+          _emitFromCurrentUser().whenComplete(
+            () => _adoptingExternalSession = false,
+          ),
+        );
+      });
+    } catch (_) {
+      // Client not initialized yet; loginWithProvider retries the
+      // subscription right before launching the browser flow.
+      _authChanges = null;
+    }
+  }
+
+  /// Start third-party sign-in with [provider] in the external
+  /// browser. Returns true when the browser flow was launched — the
+  /// sign-in itself completes later, when the redirect deep link
+  /// brings a session back and [_watchExternalSessions] adopts it.
+  /// Cancelling in the browser changes nothing: no busy flag is left
+  /// set and the email form stays usable. Returns false (with an
+  /// honest error in state) when the flow could not even launch.
+  Future<bool> loginWithProvider(LoginProvider provider) async {
+    _watchExternalSessions();
+    emit(state.copyWith(busy: true, error: () => null));
+    try {
+      final launched = await _sb.client.auth.signInWithOAuth(
+        provider.oauth,
+        redirectTo: loginProviderRedirect,
+        authScreenLaunchMode: LaunchMode.externalApplication,
+      );
+      emit(state.copyWith(busy: false));
+      if (!launched) {
+        emit(
+          state.copyWith(
+            error: () => 'Could not open ${provider.label} sign-in',
+          ),
+        );
+      }
+      return launched;
+    } on AuthException catch (e) {
+      emit(state.copyWith(busy: false, error: () => _loginError(e)));
+      return false;
+    } catch (_) {
+      emit(
+        state.copyWith(
+          busy: false,
+          error: () => 'Could not open ${provider.label} sign-in',
+        ),
+      );
+      return false;
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    await _authChanges?.cancel();
+    return super.close();
   }
 
   /// A Supabase session was established outside the normal login flow — e.g. the

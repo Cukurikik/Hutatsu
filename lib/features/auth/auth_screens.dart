@@ -20,6 +20,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/buttons.dart';
 import '../../core/tv/tv_focusable.dart';
 import 'auth_cubit.dart';
+import 'login_provider_section.dart';
 import 'auth_screens_tv.dart';
 import 'reconnect.dart';
 import '../../l10n/l10n.dart';
@@ -222,6 +223,7 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () => _submit(context),
           ),
         ),
+        const LoginProviderSection(),
         const SizedBox(height: 14),
         _SwitchLink(
           prompt: context.l10n.dontHaveAnAccount,
