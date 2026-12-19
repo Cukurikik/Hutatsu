@@ -21,6 +21,14 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- On-device subtitle translation foundation: routing rules for
+  translating subtitle cues locally once a language model is on
+  the device. Cue text may leave the device only on the explicit
+  online-fallback route (its own opt-in, never in incognito);
+  model downloads need consent, are blocked in incognito, and
+  defer on metered connections while data saver is on; a ready
+  model works in every mode. No engine, dependency or screen
+  uses it yet; activation waits for the owner ABI decision.
 - Guest mode foundation: a signed-out guest session is local-only
   by construction (no sync, backup, social or account surfaces),
   upgrading into a real account never overwrites account data
