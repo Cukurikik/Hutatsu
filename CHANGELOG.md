@@ -21,6 +21,13 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Android share-target adoption foundation: rules for a possible
+  future `receive_sharing_intent` adoption. Nothing is configured
+  by default, so the native Android share target keeps handling
+  shares unchanged; an open gate without the exact pin, verified
+  licence, offline resolve, value over the native target, device
+  test, or with both handlers live is refused whole, and payloads
+  stay text/URL-only, capped, and never logged.
 - Public-asset UI seam foundation: rules for a future wiring of
   placeholder covers, extension icons, and OG/share images to the
   public-assets Worker. Nothing is configured by default, so UI
