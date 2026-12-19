@@ -31,6 +31,7 @@ abstract final class LeafParent {
   static const privacy = 'privacy';
   static const storage = 'storage';
   static const downloads = 'downloads';
+  static const accessibility = 'accessibility';
 }
 
 class SettingsLeaf {
@@ -623,4 +624,26 @@ final settingsLeaves = <SettingsLeaf>[
     (l) => l.smartDownloads,
     keywords: 'smart auto next episodes wifi storage limit gb delete finished pin',
   ),
+  // Accessibility → AccessibilityScreen (UX18)
+  SettingsLeaf(
+    EntityId(LeafParent.accessibility),
+    (l) => l.accessibilityFontSize,
+    keywords: 'accessibility a11y text bigger smaller scale vision',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.accessibility),
+    (l) => l.accessibilityHighContrast,
+    keywords: 'accessibility a11y contrast vision readable',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.accessibility),
+    (l) => l.accessibilityReduceMotion,
+    keywords: 'accessibility a11y motion animation reduce vestibular',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.accessibility),
+    (l) => l.accessibilitySubtitleSize,
+    keywords: 'accessibility a11y subtitle captions size bigger',
+  ),
+
 ];

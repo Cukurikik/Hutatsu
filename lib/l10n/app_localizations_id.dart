@@ -8587,4 +8587,79 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get syncCenterErrorGeneric =>
       'Sinkron terakhir tidak selesai. Perubahan tetap antre di perangkat ini.';
+
+  @override
+  String get accessibilityTitle => 'Aksesibilitas';
+
+  @override
+  String get accessibilitySubtitle =>
+      'Ukuran font, kontras, gerak, dan subtitle';
+
+  @override
+  String get accessibilityBlurb =>
+      'Coba tiap perubahan di pratinjau dulu. Tidak ada yang berubah sampai kamu ketuk Terapkan dan konfirmasi; Batal membuang draf.';
+
+  @override
+  String get accessibilityPreview => 'Pratinjau';
+
+  @override
+  String get accessibilityPreviewSample =>
+      'Rubah cokelat cepat melompati anjing malas';
+
+  @override
+  String get accessibilityFontSize => 'Ukuran font';
+
+  @override
+  String get accessibilityFontSizeHint =>
+      'Ukuran teks aplikasi, di atas ukuran teks sistem';
+
+  @override
+  String get accessibilityHighContrast => 'Kontras tinggi';
+
+  @override
+  String get accessibilityHighContrastHint =>
+      'Teks sekunder dan pembatas lebih kuat';
+
+  @override
+  String get accessibilityReduceMotion => 'Kurangi gerak';
+
+  @override
+  String get accessibilityReduceMotionHint =>
+      'Matikan animasi daftar dan gerakan lain';
+
+  @override
+  String get accessibilitySubtitleSize => 'Ukuran subtitle';
+
+  @override
+  String get accessibilitySubtitleSizeHint =>
+      'Ukuran teks subtitle di pemutar; gaya lengkap tetap di pemutar';
+
+  @override
+  String get accessibilityConfirmTitle => 'Terapkan perubahan ini?';
+
+  @override
+  String get accessibilityConfirmBody =>
+      'Pengaturan aksesibilitas ini akan disimpan di perangkat ini.';
+
+  @override
+  String get accessibilityConfirmSessionBody =>
+      'Incognito aktif, jadi pengaturan ini hanya berlaku sesi ini dan tidak disimpan.';
+
+  @override
+  String get accessibilityBlocked =>
+      'Hanya profil dewasa yang sudah termuat yang bisa mengubah pengaturan aksesibilitas. Profil Kids dan profil yang belum termuat diblokir.';
+
+  @override
+  String get accessibilitySessionOnly =>
+      'Incognito aktif: perubahan hanya berlaku sesi ini dan tidak disimpan.';
+
+  @override
+  String get accessibilitySaved => 'Pengaturan aksesibilitas disimpan';
+
+  @override
+  String get accessibilitySessionApplied => 'Diterapkan hanya untuk sesi ini';
+
+  @override
+  String get accessibilityUnsaved =>
+      'Perubahan belum disimpan — hanya pratinjau sampai diterapkan';
 }

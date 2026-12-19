@@ -8632,4 +8632,79 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get syncCenterErrorGeneric =>
       'A última sincronização não terminou. As alterações ficam em fila neste dispositivo.';
+
+  @override
+  String get accessibilityTitle => 'Acessibilidade';
+
+  @override
+  String get accessibilitySubtitle =>
+      'Tamanho da fonte, contraste, movimento e legendas';
+
+  @override
+  String get accessibilityBlurb =>
+      'Teste cada alteração na prévia primeiro. Nada muda até tocar em Aplicar e confirmar; Cancelar descarta o rascunho.';
+
+  @override
+  String get accessibilityPreview => 'Prévia';
+
+  @override
+  String get accessibilityPreviewSample =>
+      'A raposa marrom rápida salta sobre o cão preguiçoso';
+
+  @override
+  String get accessibilityFontSize => 'Tamanho da fonte';
+
+  @override
+  String get accessibilityFontSizeHint =>
+      'Tamanho do texto do app, além do tamanho do sistema';
+
+  @override
+  String get accessibilityHighContrast => 'Contraste alto';
+
+  @override
+  String get accessibilityHighContrastHint =>
+      'Texto secundário e divisores mais fortes';
+
+  @override
+  String get accessibilityReduceMotion => 'Reduzir movimento';
+
+  @override
+  String get accessibilityReduceMotionHint =>
+      'Desligar animações de listas e outros movimentos';
+
+  @override
+  String get accessibilitySubtitleSize => 'Tamanho das legendas';
+
+  @override
+  String get accessibilitySubtitleSizeHint =>
+      'Tamanho do texto das legendas no player; o estilo completo fica no player';
+
+  @override
+  String get accessibilityConfirmTitle => 'Aplicar estas alterações?';
+
+  @override
+  String get accessibilityConfirmBody =>
+      'Estas definições de acessibilidade serão guardadas neste dispositivo.';
+
+  @override
+  String get accessibilityConfirmSessionBody =>
+      'O modo anônimo está ligado, por isso estas definições aplicam-se apenas a esta sessão e não são guardadas.';
+
+  @override
+  String get accessibilityBlocked =>
+      'Só um perfil adulto carregado pode alterar as definições de acessibilidade. Perfis Kids e um perfil ainda não carregado estão bloqueados.';
+
+  @override
+  String get accessibilitySessionOnly =>
+      'Anônimo ligado: alterações apenas nesta sessão, não guardadas.';
+
+  @override
+  String get accessibilitySaved => 'Definições de acessibilidade guardadas';
+
+  @override
+  String get accessibilitySessionApplied => 'Aplicado apenas nesta sessão';
+
+  @override
+  String get accessibilityUnsaved =>
+      'Alterações não guardadas — só prévia até aplicar';
 }

@@ -8554,4 +8554,79 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncCenterErrorGeneric =>
       'The last sync did not finish. Changes stay queued on this device.';
+
+  @override
+  String get accessibilityTitle => 'Accessibility';
+
+  @override
+  String get accessibilitySubtitle =>
+      'Font size, contrast, motion and subtitles';
+
+  @override
+  String get accessibilityBlurb =>
+      'Try each change in the preview first. Nothing changes until you tap Apply and confirm; Cancel discards the draft.';
+
+  @override
+  String get accessibilityPreview => 'Preview';
+
+  @override
+  String get accessibilityPreviewSample =>
+      'The quick brown fox jumps over the lazy dog';
+
+  @override
+  String get accessibilityFontSize => 'Font size';
+
+  @override
+  String get accessibilityFontSizeHint =>
+      'App text size, on top of your system text size';
+
+  @override
+  String get accessibilityHighContrast => 'High contrast';
+
+  @override
+  String get accessibilityHighContrastHint =>
+      'Stronger secondary text and dividers';
+
+  @override
+  String get accessibilityReduceMotion => 'Reduce motion';
+
+  @override
+  String get accessibilityReduceMotionHint =>
+      'Turn off list animations and other movement';
+
+  @override
+  String get accessibilitySubtitleSize => 'Subtitle size';
+
+  @override
+  String get accessibilitySubtitleSizeHint =>
+      'Subtitle text size in the player; full style stays in the player';
+
+  @override
+  String get accessibilityConfirmTitle => 'Apply these changes?';
+
+  @override
+  String get accessibilityConfirmBody =>
+      'These accessibility settings will be saved on this device.';
+
+  @override
+  String get accessibilityConfirmSessionBody =>
+      'Incognito is on, so these settings apply for this session only and are not saved.';
+
+  @override
+  String get accessibilityBlocked =>
+      'Only a loaded adult profile can change accessibility settings. Kids profiles and a profile that has not loaded yet are blocked.';
+
+  @override
+  String get accessibilitySessionOnly =>
+      'Incognito is on: changes apply for this session only and are not saved.';
+
+  @override
+  String get accessibilitySaved => 'Accessibility settings saved';
+
+  @override
+  String get accessibilitySessionApplied => 'Applied for this session only';
+
+  @override
+  String get accessibilityUnsaved =>
+      'Unsaved changes — preview only until you apply';
 }

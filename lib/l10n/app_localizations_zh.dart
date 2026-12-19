@@ -8314,6 +8314,69 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncCenterErrorGeneric => '上次同步未完成。更改仍在此设备上排队。';
+
+  @override
+  String get accessibilityTitle => '无障碍';
+
+  @override
+  String get accessibilitySubtitle => '字体大小、对比度、动态效果和字幕';
+
+  @override
+  String get accessibilityBlurb => '先在预览中试每个更改。在点按应用并确认之前不会改变任何内容；取消会丢弃草稿。';
+
+  @override
+  String get accessibilityPreview => '预览';
+
+  @override
+  String get accessibilityPreviewSample => '敏捷的棕色狐狸跳过懒狗';
+
+  @override
+  String get accessibilityFontSize => '字体大小';
+
+  @override
+  String get accessibilityFontSizeHint => '应用文字大小，叠加在系统文字大小之上';
+
+  @override
+  String get accessibilityHighContrast => '高对比度';
+
+  @override
+  String get accessibilityHighContrastHint => '更强的次要文字和分隔线';
+
+  @override
+  String get accessibilityReduceMotion => '减少动态效果';
+
+  @override
+  String get accessibilityReduceMotionHint => '关闭列表动画和其他动态';
+
+  @override
+  String get accessibilitySubtitleSize => '字幕大小';
+
+  @override
+  String get accessibilitySubtitleSizeHint => '播放器中的字幕文字大小；完整样式保留在播放器中';
+
+  @override
+  String get accessibilityConfirmTitle => '应用这些更改吗？';
+
+  @override
+  String get accessibilityConfirmBody => '这些无障碍设置将保存在此设备上。';
+
+  @override
+  String get accessibilityConfirmSessionBody => '无痕模式已开启，因此这些设置仅适用于本次会话，不会保存。';
+
+  @override
+  String get accessibilityBlocked => '只有已加载的成人资料才能更改无障碍设置。儿童资料和尚未加载的资料会被阻止。';
+
+  @override
+  String get accessibilitySessionOnly => '无痕模式已开启：更改仅适用于本次会话，不会保存。';
+
+  @override
+  String get accessibilitySaved => '无障碍设置已保存';
+
+  @override
+  String get accessibilitySessionApplied => '仅应用于本次会话';
+
+  @override
+  String get accessibilityUnsaved => '未保存的更改 — 应用前仅为预览';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -15325,4 +15388,68 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get syncCenterErrorGeneric => '上次同步未完成。變更仍在此裝置上排隊。';
+
+  @override
+  String get accessibilityTitle => '無障礙';
+
+  @override
+  String get accessibilitySubtitle => '字體大小、對比度、動態效果和字幕';
+
+  @override
+  String get accessibilityBlurb => '先在預覽中試每個變更。在點按套用並確認之前不會改變任何內容；取消會捨棄草稿。';
+
+  @override
+  String get accessibilityPreview => '預覽';
+
+  @override
+  String get accessibilityPreviewSample => '敏捷的棕色狐狸跳過懶狗';
+
+  @override
+  String get accessibilityFontSize => '字體大小';
+
+  @override
+  String get accessibilityFontSizeHint => '應用程式文字大小，疊加在系統文字大小之上';
+
+  @override
+  String get accessibilityHighContrast => '高對比度';
+
+  @override
+  String get accessibilityHighContrastHint => '更強的次要文字和分隔線';
+
+  @override
+  String get accessibilityReduceMotion => '減少動態效果';
+
+  @override
+  String get accessibilityReduceMotionHint => '關閉清單動畫和其他動態';
+
+  @override
+  String get accessibilitySubtitleSize => '字幕大小';
+
+  @override
+  String get accessibilitySubtitleSizeHint => '播放器中的字幕文字大小；完整樣式保留在播放器中';
+
+  @override
+  String get accessibilityConfirmTitle => '套用這些變更嗎？';
+
+  @override
+  String get accessibilityConfirmBody => '這些無障礙設定將保存在此裝置上。';
+
+  @override
+  String get accessibilityConfirmSessionBody =>
+      '無痕模式已開啟，因此這些設定僅適用於本次工作階段，不會儲存。';
+
+  @override
+  String get accessibilityBlocked => '只有已載入的成人設定檔才能變更無障礙設定。兒童設定檔和尚未載入的設定檔會被封鎖。';
+
+  @override
+  String get accessibilitySessionOnly => '無痕模式已開啟：變更僅適用於本次工作階段，不會儲存。';
+
+  @override
+  String get accessibilitySaved => '無障礙設定已儲存';
+
+  @override
+  String get accessibilitySessionApplied => '僅套用於本次工作階段';
+
+  @override
+  String get accessibilityUnsaved => '未儲存的變更 — 套用前僅為預覽';
 }

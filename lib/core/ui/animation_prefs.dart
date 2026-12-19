@@ -27,9 +27,18 @@ class AnimationPrefs {
   static const String _key = 'listAnimations';
   static const String _styleKey = 'listAnimStyle';
 
+  static bool _listAnimations = true;
+
+  /// Incognito session override from the accessibility centre
+  /// (UX18): memory only, never persisted. Null means no override.
+  static bool? sessionReduceMotion;
+
   /// Live value read by every reveal. On by default; off means cards appear
-  /// with no animation at all.
-  static bool listAnimations = true;
+  /// with no animation at all. A session reduce-motion override
+  /// wins over the persisted value while it is set.
+  static bool get listAnimations =>
+      sessionReduceMotion == null ? _listAnimations : !sessionReduceMotion!;
+  static set listAnimations(bool value) => _listAnimations = value;
 
   /// Which entrance to use when [listAnimations] is on.
   static ListAnimStyle style = ListAnimStyle.rise;
@@ -50,7 +59,9 @@ class AnimationPrefs {
   }
 
   static Future<void> setListAnimations(bool value) async {
-    listAnimations = value;
+    // An explicit persisted choice replaces any session override.
+    sessionReduceMotion = null;
+    _listAnimations = value;
     revision.value++;
     await (await _open()).put(_key, value);
   }

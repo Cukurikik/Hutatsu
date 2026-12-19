@@ -8618,4 +8618,80 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get syncCenterErrorGeneric =>
       'L\'ultima sincronizzazione non è terminata. Le modifiche restano in coda su questo dispositivo.';
+
+  @override
+  String get accessibilityTitle => 'Accessibilità';
+
+  @override
+  String get accessibilitySubtitle =>
+      'Dimensione carattere, contrasto, movimento e sottotitoli';
+
+  @override
+  String get accessibilityBlurb =>
+      'Prova ogni modifica nell’anteprima. Nulla cambia finché non tocchi Applica e confermi; Annulla scarta la bozza.';
+
+  @override
+  String get accessibilityPreview => 'Anteprima';
+
+  @override
+  String get accessibilityPreviewSample =>
+      'La volpe marrone veloce salta sopra il cane pigro';
+
+  @override
+  String get accessibilityFontSize => 'Dimensione carattere';
+
+  @override
+  String get accessibilityFontSizeHint =>
+      'Dimensione del testo dell’app, oltre a quella di sistema';
+
+  @override
+  String get accessibilityHighContrast => 'Contrasto elevato';
+
+  @override
+  String get accessibilityHighContrastHint =>
+      'Testo secondario e divisori più forti';
+
+  @override
+  String get accessibilityReduceMotion => 'Riduci movimento';
+
+  @override
+  String get accessibilityReduceMotionHint =>
+      'Disattiva animazioni elenco e altri movimenti';
+
+  @override
+  String get accessibilitySubtitleSize => 'Dimensione sottotitoli';
+
+  @override
+  String get accessibilitySubtitleSizeHint =>
+      'Dimensione del testo dei sottotitoli nel player; lo stile completo resta nel player';
+
+  @override
+  String get accessibilityConfirmTitle => 'Applicare queste modifiche?';
+
+  @override
+  String get accessibilityConfirmBody =>
+      'Queste impostazioni di accessibilità saranno salvate su questo dispositivo.';
+
+  @override
+  String get accessibilityConfirmSessionBody =>
+      'La modalità in incognito è attiva, quindi queste impostazioni valgono solo per questa sessione e non vengono salvate.';
+
+  @override
+  String get accessibilityBlocked =>
+      'Solo un profilo adulto caricato può modificare le impostazioni di accessibilità. I profili Kids e un profilo non ancora caricato sono bloccati.';
+
+  @override
+  String get accessibilitySessionOnly =>
+      'Incognito attivo: modifiche solo per questa sessione, non salvate.';
+
+  @override
+  String get accessibilitySaved => 'Impostazioni di accessibilità salvate';
+
+  @override
+  String get accessibilitySessionApplied =>
+      'Applicato solo per questa sessione';
+
+  @override
+  String get accessibilityUnsaved =>
+      'Modifiche non salvate — solo anteprima fino all’applicazione';
 }

@@ -29,8 +29,8 @@ ThemeData buildAppTheme() {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
     ),
-    dividerTheme: const DividerThemeData(
-      color: AppColors.hairline,
+    dividerTheme: DividerThemeData(
+      color: AppColors.hairlineEffective,
       thickness: 0.5,
       space: 0.5,
     ),
@@ -47,7 +47,7 @@ ThemeData buildAppTheme() {
       thumbColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? Colors.white
-            : AppColors.textSecondary,
+            : AppColors.textSecondaryEffective,
       ),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),

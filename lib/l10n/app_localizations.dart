@@ -14792,6 +14792,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The last sync did not finish. Changes stay queued on this device.'**
   String get syncCenterErrorGeneric;
+
+  /// No description provided for @accessibilityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility'**
+  String get accessibilityTitle;
+
+  /// No description provided for @accessibilitySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size, contrast, motion and subtitles'**
+  String get accessibilitySubtitle;
+
+  /// No description provided for @accessibilityBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Try each change in the preview first. Nothing changes until you tap Apply and confirm; Cancel discards the draft.'**
+  String get accessibilityBlurb;
+
+  /// No description provided for @accessibilityPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get accessibilityPreview;
+
+  /// No description provided for @accessibilityPreviewSample.
+  ///
+  /// In en, this message translates to:
+  /// **'The quick brown fox jumps over the lazy dog'**
+  String get accessibilityPreviewSample;
+
+  /// No description provided for @accessibilityFontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size'**
+  String get accessibilityFontSize;
+
+  /// No description provided for @accessibilityFontSizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'App text size, on top of your system text size'**
+  String get accessibilityFontSizeHint;
+
+  /// No description provided for @accessibilityHighContrast.
+  ///
+  /// In en, this message translates to:
+  /// **'High contrast'**
+  String get accessibilityHighContrast;
+
+  /// No description provided for @accessibilityHighContrastHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stronger secondary text and dividers'**
+  String get accessibilityHighContrastHint;
+
+  /// No description provided for @accessibilityReduceMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce motion'**
+  String get accessibilityReduceMotion;
+
+  /// No description provided for @accessibilityReduceMotionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off list animations and other movement'**
+  String get accessibilityReduceMotionHint;
+
+  /// No description provided for @accessibilitySubtitleSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle size'**
+  String get accessibilitySubtitleSize;
+
+  /// No description provided for @accessibilitySubtitleSizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle text size in the player; full style stays in the player'**
+  String get accessibilitySubtitleSizeHint;
+
+  /// No description provided for @accessibilityConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply these changes?'**
+  String get accessibilityConfirmTitle;
+
+  /// No description provided for @accessibilityConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'These accessibility settings will be saved on this device.'**
+  String get accessibilityConfirmBody;
+
+  /// No description provided for @accessibilityConfirmSessionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Incognito is on, so these settings apply for this session only and are not saved.'**
+  String get accessibilityConfirmSessionBody;
+
+  /// No description provided for @accessibilityBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a loaded adult profile can change accessibility settings. Kids profiles and a profile that has not loaded yet are blocked.'**
+  String get accessibilityBlocked;
+
+  /// No description provided for @accessibilitySessionOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Incognito is on: changes apply for this session only and are not saved.'**
+  String get accessibilitySessionOnly;
+
+  /// No description provided for @accessibilitySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility settings saved'**
+  String get accessibilitySaved;
+
+  /// No description provided for @accessibilitySessionApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied for this session only'**
+  String get accessibilitySessionApplied;
+
+  /// No description provided for @accessibilityUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes — preview only until you apply'**
+  String get accessibilityUnsaved;
 }
 
 class _AppLocalizationsDelegate

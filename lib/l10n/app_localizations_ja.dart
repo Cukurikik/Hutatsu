@@ -8395,4 +8395,71 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get syncCenterErrorGeneric => '前回の同期は完了しませんでした。変更はこのデバイスにキューされたままです。';
+
+  @override
+  String get accessibilityTitle => 'アクセシビリティ';
+
+  @override
+  String get accessibilitySubtitle => '文字サイズ、コントラスト、動き、字幕';
+
+  @override
+  String get accessibilityBlurb =>
+      'まずプレビューで各変更を試してください。適用をタップして確認するまで何も変わりません。キャンセルで下書きを破棄します。';
+
+  @override
+  String get accessibilityPreview => 'プレビュー';
+
+  @override
+  String get accessibilityPreviewSample => '素早い茶色のキツネが怠け者の犬を飛び越える';
+
+  @override
+  String get accessibilityFontSize => '文字サイズ';
+
+  @override
+  String get accessibilityFontSizeHint => 'システムの文字サイズに加えたアプリの文字サイズ';
+
+  @override
+  String get accessibilityHighContrast => '高コントラスト';
+
+  @override
+  String get accessibilityHighContrastHint => '補助テキストと区切り線を強くする';
+
+  @override
+  String get accessibilityReduceMotion => '動きを減らす';
+
+  @override
+  String get accessibilityReduceMotionHint => 'リストアニメーションなどの動きをオフにする';
+
+  @override
+  String get accessibilitySubtitleSize => '字幕サイズ';
+
+  @override
+  String get accessibilitySubtitleSizeHint =>
+      'プレーヤーの字幕文字サイズ。完全なスタイルはプレーヤーにあります';
+
+  @override
+  String get accessibilityConfirmTitle => 'これらの変更を適用しますか？';
+
+  @override
+  String get accessibilityConfirmBody => 'これらのアクセシビリティ設定はこのデバイスに保存されます。';
+
+  @override
+  String get accessibilityConfirmSessionBody =>
+      'シークレットモードがオンのため、この設定はこのセッションのみに適用され保存されません。';
+
+  @override
+  String get accessibilityBlocked =>
+      '読み込まれた大人のプロフィールのみがアクセシビリティ設定を変更できます。キッズプロフィールと未読み込みのプロフィールはブロックされます。';
+
+  @override
+  String get accessibilitySessionOnly => 'シークレットモードがオン：変更はこのセッションのみで保存されません。';
+
+  @override
+  String get accessibilitySaved => 'アクセシビリティ設定を保存しました';
+
+  @override
+  String get accessibilitySessionApplied => 'このセッションのみに適用しました';
+
+  @override
+  String get accessibilityUnsaved => '未保存の変更 — 適用まではプレビューのみ';
 }

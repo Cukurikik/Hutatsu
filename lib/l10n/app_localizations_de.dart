@@ -8623,4 +8623,79 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get syncCenterErrorGeneric =>
       'Die letzte Synchronisierung wurde nicht abgeschlossen. Änderungen bleiben auf diesem Gerät in der Warteschlange.';
+
+  @override
+  String get accessibilityTitle => 'Barrierefreiheit';
+
+  @override
+  String get accessibilitySubtitle =>
+      'Schriftgröße, Kontrast, Bewegung und Untertitel';
+
+  @override
+  String get accessibilityBlurb =>
+      'Probiere jede Änderung zuerst in der Vorschau. Nichts ändert sich, bis du auf Anwenden tippst und bestätigst; Abbrechen verwirft den Entwurf.';
+
+  @override
+  String get accessibilityPreview => 'Vorschau';
+
+  @override
+  String get accessibilityPreviewSample =>
+      'Der schnelle braune Fuchs springt über den faulen Hund';
+
+  @override
+  String get accessibilityFontSize => 'Schriftgröße';
+
+  @override
+  String get accessibilityFontSizeHint =>
+      'App-Textgröße zusätzlich zur Systemtextgröße';
+
+  @override
+  String get accessibilityHighContrast => 'Hoher Kontrast';
+
+  @override
+  String get accessibilityHighContrastHint =>
+      'Stärkerer Sekundärtext und Trennlinien';
+
+  @override
+  String get accessibilityReduceMotion => 'Bewegung reduzieren';
+
+  @override
+  String get accessibilityReduceMotionHint =>
+      'Listenanimationen und andere Bewegung ausschalten';
+
+  @override
+  String get accessibilitySubtitleSize => 'Untertitelgröße';
+
+  @override
+  String get accessibilitySubtitleSizeHint =>
+      'Untertiteltextgröße im Player; der volle Stil bleibt im Player';
+
+  @override
+  String get accessibilityConfirmTitle => 'Diese Änderungen anwenden?';
+
+  @override
+  String get accessibilityConfirmBody =>
+      'Diese Barrierefreiheit-Einstellungen werden auf diesem Gerät gespeichert.';
+
+  @override
+  String get accessibilityConfirmSessionBody =>
+      'Inkognito ist an, daher gelten diese Einstellungen nur für diese Sitzung und werden nicht gespeichert.';
+
+  @override
+  String get accessibilityBlocked =>
+      'Nur ein geladenes Erwachsenenprofil kann Barrierefreiheit-Einstellungen ändern. Kinderprofile und noch nicht geladene Profile sind blockiert.';
+
+  @override
+  String get accessibilitySessionOnly =>
+      'Inkognito ist an: Änderungen gelten nur für diese Sitzung und werden nicht gespeichert.';
+
+  @override
+  String get accessibilitySaved => 'Barrierefreiheit-Einstellungen gespeichert';
+
+  @override
+  String get accessibilitySessionApplied => 'Nur für diese Sitzung angewendet';
+
+  @override
+  String get accessibilityUnsaved =>
+      'Ungespeicherte Änderungen — nur Vorschau bis zum Anwenden';
 }

@@ -16,6 +16,7 @@ import '../history/history_screen.dart';
 import '../statistics/statistics_screen.dart';
 import 'app_face_screen.dart';
 import 'appearance_screen.dart';
+import 'accessibility_screen.dart';
 import 'poster_card_settings_screen.dart';
 import 'home_rows_screen.dart';
 import 'nav_tabs_screen.dart';
@@ -462,6 +463,21 @@ class SettingsEntriesBuilder {
       ),
       onTapContext: (rowContext) => push(
         const AppearanceScreen(),
+        originRect: originFor(rowContext),
+      ),
+    ),
+    SettingsEntry(
+      section: SettingsSection.interface,
+      id: EntityId(LeafParent.accessibility),
+      group: 'Look',
+      icon: Icons.accessibility_new_outlined,
+      title: l10n.accessibilityTitle,
+      subtitle: l10n.accessibilitySubtitle,
+      keywords:
+          'accessibility a11y font size text bigger contrast motion '
+          'reduce animation subtitle size captions vision',
+      onTapContext: (rowContext) => push(
+        const AccessibilityScreen(),
         originRect: originFor(rowContext),
       ),
     ),

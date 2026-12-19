@@ -24,6 +24,25 @@ abstract final class AppColors {
   static const textTertiary = Color(0xFF6E6E78);
   static const hairline = Color(0x14FFFFFF);
 
+  /// High-contrast mode (UX18 accessibility centre). The const
+  /// tokens above stay the defaults — hundreds of const call sites
+  /// depend on them — so the stronger values live beside them and
+  /// the central text styles ([AppText.body]/[AppText.caption]),
+  /// the theme divider/switch and the preview read the effective
+  /// getters below. Direct const-token call sites keep the default
+  /// shade; that limit is stated in the UX18 report.
+  static bool highContrast = false;
+  static const textSecondaryHighContrast = Color(0xFFE8E8EE);
+  static const textTertiaryHighContrast = Color(0xFFC9C9D4);
+  static const hairlineHighContrast = Color(0x59FFFFFF);
+
+  static Color get textSecondaryEffective =>
+      highContrast ? textSecondaryHighContrast : textSecondary;
+  static Color get textTertiaryEffective =>
+      highContrast ? textTertiaryHighContrast : textTertiary;
+  static Color get hairlineEffective =>
+      highContrast ? hairlineHighContrast : hairline;
+
   /// Gold star for rating badges (poster + hero). One token so the badge
   /// star is the same gold everywhere.
   static const Color star = Color(0xFFFFC53D);

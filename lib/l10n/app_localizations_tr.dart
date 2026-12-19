@@ -8580,4 +8580,79 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get syncCenterErrorGeneric =>
       'Son senkronizasyon tamamlanmadı. Değişiklikler bu cihazda kuyrukta kalır.';
+
+  @override
+  String get accessibilityTitle => 'Erişilebilirlik';
+
+  @override
+  String get accessibilitySubtitle =>
+      'Yazı boyutu, kontrast, hareket ve altyazı';
+
+  @override
+  String get accessibilityBlurb =>
+      'Her değişikliği önce önizlemede deneyin. Uygula’ya dokunup onaylayana kadar hiçbir şey değişmez; İptal taslağı atar.';
+
+  @override
+  String get accessibilityPreview => 'Önizleme';
+
+  @override
+  String get accessibilityPreviewSample =>
+      'Hızlı kahverengi tilki tembel köpeğin üzerinden atlar';
+
+  @override
+  String get accessibilityFontSize => 'Yazı boyutu';
+
+  @override
+  String get accessibilityFontSizeHint =>
+      'Sistem yazı boyutuna ek uygulama yazı boyutu';
+
+  @override
+  String get accessibilityHighContrast => 'Yüksek kontrast';
+
+  @override
+  String get accessibilityHighContrastHint =>
+      'Daha güçlü ikincil metin ve ayırıcılar';
+
+  @override
+  String get accessibilityReduceMotion => 'Hareketi azalt';
+
+  @override
+  String get accessibilityReduceMotionHint =>
+      'Liste animasyonlarını ve diğer hareketi kapat';
+
+  @override
+  String get accessibilitySubtitleSize => 'Altyazı boyutu';
+
+  @override
+  String get accessibilitySubtitleSizeHint =>
+      'Oynatıcıda altyazı metin boyutu; tam stil oynatıcıda kalır';
+
+  @override
+  String get accessibilityConfirmTitle => 'Bu değişiklikler uygulansın mı?';
+
+  @override
+  String get accessibilityConfirmBody =>
+      'Bu erişilebilirlik ayarları bu cihazda saklanacak.';
+
+  @override
+  String get accessibilityConfirmSessionBody =>
+      'Gizli mod açık, bu yüzden bu ayarlar yalnızca bu oturum için geçerli ve saklanmaz.';
+
+  @override
+  String get accessibilityBlocked =>
+      'Erişilebilirlik ayarlarını yalnızca yüklenmiş bir yetişkin profili değiştirebilir. Çocuk profilleri ve henüz yüklenmemiş profil engellidir.';
+
+  @override
+  String get accessibilitySessionOnly =>
+      'Gizli mod açık: değişiklikler yalnızca bu oturum için, saklanmaz.';
+
+  @override
+  String get accessibilitySaved => 'Erişilebilirlik ayarları saklandı';
+
+  @override
+  String get accessibilitySessionApplied => 'Yalnızca bu oturum için uygulandı';
+
+  @override
+  String get accessibilityUnsaved =>
+      'Kaydedilmemiş değişiklikler — uygulayana kadar yalnızca önizleme';
 }

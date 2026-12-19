@@ -8628,4 +8628,80 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get syncCenterErrorGeneric =>
       'La dernière synchronisation ne s\'est pas terminée. Les changements restent en file sur cet appareil.';
+
+  @override
+  String get accessibilityTitle => 'Accessibilité';
+
+  @override
+  String get accessibilitySubtitle =>
+      'Taille de police, contraste, mouvement et sous-titres';
+
+  @override
+  String get accessibilityBlurb =>
+      'Essayez chaque changement dans l’aperçu d’abord. Rien ne change avant de toucher Appliquer et de confirmer ; Annuler abandonne le brouillon.';
+
+  @override
+  String get accessibilityPreview => 'Aperçu';
+
+  @override
+  String get accessibilityPreviewSample =>
+      'Le renard brun rapide saute par-dessus le chien paresseux';
+
+  @override
+  String get accessibilityFontSize => 'Taille de police';
+
+  @override
+  String get accessibilityFontSizeHint =>
+      'Taille du texte de l’app, en plus de celle du système';
+
+  @override
+  String get accessibilityHighContrast => 'Contraste élevé';
+
+  @override
+  String get accessibilityHighContrastHint =>
+      'Texte secondaire et séparateurs renforcés';
+
+  @override
+  String get accessibilityReduceMotion => 'Réduire les mouvements';
+
+  @override
+  String get accessibilityReduceMotionHint =>
+      'Désactiver les animations de listes et autres mouvements';
+
+  @override
+  String get accessibilitySubtitleSize => 'Taille des sous-titres';
+
+  @override
+  String get accessibilitySubtitleSizeHint =>
+      'Taille du texte des sous-titres dans le lecteur ; le style complet reste dans le lecteur';
+
+  @override
+  String get accessibilityConfirmTitle => 'Appliquer ces changements ?';
+
+  @override
+  String get accessibilityConfirmBody =>
+      'Ces réglages d’accessibilité seront enregistrés sur cet appareil.';
+
+  @override
+  String get accessibilityConfirmSessionBody =>
+      'Le mode navigation privée est actif : ces réglages ne s’appliquent qu’à cette session et ne sont pas enregistrés.';
+
+  @override
+  String get accessibilityBlocked =>
+      'Seul un profil adulte chargé peut modifier les réglages d’accessibilité. Les profils Kids et un profil pas encore chargé sont bloqués.';
+
+  @override
+  String get accessibilitySessionOnly =>
+      'Navigation privée active : changements pour cette session uniquement, non enregistrés.';
+
+  @override
+  String get accessibilitySaved => 'Réglages d’accessibilité enregistrés';
+
+  @override
+  String get accessibilitySessionApplied =>
+      'Appliqué pour cette session uniquement';
+
+  @override
+  String get accessibilityUnsaved =>
+      'Changements non enregistrés — aperçu seulement avant application';
 }

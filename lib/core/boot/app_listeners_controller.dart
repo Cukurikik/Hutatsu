@@ -7,6 +7,7 @@ import 'package:hutatsu/core/lifecycle/disposable_scope.dart';
 import 'package:hutatsu/core/locale/locale_controller.dart';
 import 'package:hutatsu/core/network/network_status.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/accessibility/accessibility_prefs.dart';
 import 'package:hutatsu/core/theme/app_font_prefs.dart';
 import 'package:hutatsu/core/theme/theme_controller.dart';
 import 'package:hutatsu/core/ui/home_rows_prefs.dart';
@@ -49,6 +50,8 @@ class HutatsuAppListenersController {
     // The UI font is baked into every AppText getter and into ThemeData, so a
     // change has to rebuild MaterialApp — same as an accent change.
     scope.addListener(AppFontPrefs.revision, _onThemeChanged);
+    // UX18: font scale / contrast / motion rebuild MaterialApp.
+    scope.addListener(AccessibilityPrefs.revision, _onThemeChanged);
     scope.addListener(LocaleController.revision, _onLocaleChanged);
     scope.addListener(ZModePrefs.revision, _onStreamKindChanged);
     scope.addListener(

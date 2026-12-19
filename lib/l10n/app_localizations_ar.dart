@@ -8622,4 +8622,75 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get syncCenterErrorGeneric =>
       'لم تكتمل المزامنة الأخيرة. تبقى التغييرات في الانتظار على هذا الجهاز.';
+
+  @override
+  String get accessibilityTitle => 'إمكانية الوصول';
+
+  @override
+  String get accessibilitySubtitle => 'حجم الخط والتباين والحركة والترجمة';
+
+  @override
+  String get accessibilityBlurb =>
+      'جرّب كل تغيير في المعاينة أولاً. لا يتغير شيء حتى تضغط تطبيق وتؤكد؛ الإلغاء يتجاهل المسودة.';
+
+  @override
+  String get accessibilityPreview => 'معاينة';
+
+  @override
+  String get accessibilityPreviewSample =>
+      'الثعلب البني السريع يقفز فوق الكلب الكسول';
+
+  @override
+  String get accessibilityFontSize => 'حجم الخط';
+
+  @override
+  String get accessibilityFontSizeHint => 'حجم نص التطبيق فوق حجم نص النظام';
+
+  @override
+  String get accessibilityHighContrast => 'تباين عالٍ';
+
+  @override
+  String get accessibilityHighContrastHint => 'نص ثانوي وفواصل أقوى';
+
+  @override
+  String get accessibilityReduceMotion => 'تقليل الحركة';
+
+  @override
+  String get accessibilityReduceMotionHint => 'إيقاف حركات القوائم وغيرها';
+
+  @override
+  String get accessibilitySubtitleSize => 'حجم الترجمة';
+
+  @override
+  String get accessibilitySubtitleSizeHint =>
+      'حجم نص الترجمة في المشغل؛ النمط الكامل يبقى في المشغل';
+
+  @override
+  String get accessibilityConfirmTitle => 'تطبيق هذه التغييرات؟';
+
+  @override
+  String get accessibilityConfirmBody =>
+      'ستُحفظ إعدادات إمكانية الوصول هذه على هذا الجهاز.';
+
+  @override
+  String get accessibilityConfirmSessionBody =>
+      'وضع التصفح المتخفي مفعّل، لذا تنطبق هذه الإعدادات لهذه الجلسة فقط ولا تُحفظ.';
+
+  @override
+  String get accessibilityBlocked =>
+      'يمكن لملف بالغ محمّل فقط تغيير إعدادات إمكانية الوصول. ملفات الأطفال والملف غير المحمّل محظورة.';
+
+  @override
+  String get accessibilitySessionOnly =>
+      'التصفح المتخفي مفعّل: التغييرات لهذه الجلسة فقط ولا تُحفظ.';
+
+  @override
+  String get accessibilitySaved => 'تم حفظ إعدادات إمكانية الوصول';
+
+  @override
+  String get accessibilitySessionApplied => 'طُبّق لهذه الجلسة فقط';
+
+  @override
+  String get accessibilityUnsaved =>
+      'تغييرات غير محفوظة — معاينة فقط حتى التطبيق';
 }

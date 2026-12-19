@@ -49,6 +49,7 @@ class SettingsBackup {
     'zmode_source_order', // Source Priority: which source Auto Resolve tries first
     'viewer_profiles', // per-account profile names and Kids-mode preference
     'remote_prefs', // phone remote: show button names or icons only
+    'accessibility_prefs', // UX18 font scale + high contrast
   ];
 
   /// Returns a map of `{boxName: {key: value, ...}}` for every open box.
