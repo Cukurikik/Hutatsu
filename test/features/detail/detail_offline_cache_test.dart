@@ -3778,6 +3778,93 @@ void main() {
     gate = _gate();
   });
 
+  test('re-review22: ko intensifier stacked, separators, 인 것은 innocent',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      // Each further intensifier between 것은 and 아닙니다 still
+      // affirms the negated ban verb / the 아닌 label.
+      '미성년자 시청을 금지하지 않는 것은 절대 아닙니다',
+      '청소년 관람을 금지하지 않았던 것은 당연히 아닙니다',
+      '청불 등급으로 분류하지 않는 것은 분명히 아닙니다',
+      '미성년자 시청을 금지하지 않는 건 확실히 아니에요',
+      '청불이 아닌 것은 결단코 아닙니다',
+      // Stacked intensifiers in the same slot judge alike.
+      '미성년자 시청을 금지하지 않는 것은 결코 절대로 아닙니다',
+      '청소년 관람을 금지하지 않는 것은 절대 당연히 분명히 아닙니다',
+      '청불이 아닌 것은 확실히 결단코 물론 아닙니다',
+      // Further adnominal separators / 에서부터 directly on the
+      // label put the explicit 청불 in its own clause.
+      '12세 미만 시청불가와 추가의 청불',
+      '15세 이하 시청불가와 신규의 청불',
+      '12세 미만 시청불가와 상이한 청불',
+      '12세 미만 시청불가와 한가지의 청불',
+      '12세 미만 시청불가에서부터 청불',
+      '12세 미만 시청불가에서부터의 청불',
+      // 인 것은 through a double negation still affirms the ban:
+      // the innocent 인 것은 fold must not claim these first.
+      '미성년자 시청이 금지인 것은 아니라고 할 수 없습니다',
+      '미성년자 시청이 금지인 것은 아니지 않습니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      // Intensifier (also stacked) in the negated-cannot form
+      // still affirms the can; can-say-not through it is a
+      // single negation.
+      '청소년은 시청할 수 없는 것은 절대 아닙니다',
+      '미성년자는 관람할 수 없는 것은 당연히 분명히 아닙니다',
+      '청불이 아니라고 할 수 없는 것은 확실히 결단코 아닙니다',
+      // Affirming a lower floor / an allowing, and the innocent
+      // 된/한 것은 form, stay innocent through the intensifiers.
+      '12세 미만 시청을 금지하지 않는 것은 절대 아닙니다',
+      '미성년자 시청을 허용하지 않는 것은 당연히 아닙니다',
+      '미성년자 시청이 금지된 것은 분명히 아닙니다',
+      '청소년 관람이 불가한 것은 확실히 결단코 아닙니다',
+      // LOW: 인 것은 결코 아닙니다 negates the ban/label itself
+      // and stands innocent, bare and through the intensifier.
+      '미성년자 시청이 금지인 것은 결코 아닙니다',
+      '청소년 관람이 불가인 것은 결코 아닙니다',
+      '청불인 것은 결코 아닙니다',
+      '청불 등급인 것은 결코 아닙니다',
+      '미성년자 시청불가인 것은 결코 아닙니다',
+      '미성년자 시청이 금지인 것은 아닙니다',
+      '청불인 건 결코 아니에요',
+      // Guard: the same separator before the floor ban itself
+      // belongs to the floor clause and condemns nothing.
+      '12세 미만은 추가의 시청불가',
+      '12세 미만은 신규의 시청불가',
+      '12세 미만은 상이한 시청불가',
+      '12세 미만은 한가지의 시청불가',
+      '12세 미만에서부터 시청불가',
+      '12세 미만에서부터의 시청불가',
+      '추가의 12세 미만 시청불가',
+      '12세 미만 시청불가와 추가의 작품',
+      '12세 미만 시청불가와 상이한 작품',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   test('re-review21: ko intensifier 것은 아닙니다, adnominal separators',
       () async {
     gate = _gate(kids: true);

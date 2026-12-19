@@ -304,10 +304,17 @@ String _foldDiacritics(String value) {
 ///   `수없` — while `시청할 수 없습니다` itself stays a cannot.
 ///   An intensifier may sit between `것은` and `아닙니다` in either
 ///   form (`금지하지 않는 것은 결코 아닙니다`, `수 없는 것은
-///   절대로 아닙니다`, `…것은 물론 아닙니다`); it carries no
+///   절대로 아닙니다`, `…것은 물론 아닙니다`, also `절대`/
+///   `당연히`/`분명히`/`확실히`/`결단코`, stacked alike
+///   `…것은 결코 절대로 아닙니다`); it carries no
 ///   polarity of its own and is stripped in that slot only, so the
 ///   same slot in `아닌 것은 …` and the innocent
-///   `금지된/불가한 것은 결코 아닙니다` judges alike.
+///   `금지된/불가한 것은 결코 아닙니다` judges alike. The copula
+///   adnominal negates its noun the same way (`금지인 것은 결코
+///   아닙니다`, `청불인 것은 아닙니다`): dropping `인 것은` leaves
+///   the bare negated stem every judge already stands innocent —
+///   after the double negations above have claimed their forms,
+///   so `금지인 것은 아니라고 할 수 없습니다` still affirms.
 /// - A single negation keeps its stem whatever particle carries it:
 ///   `청불조차 아니에요`, `청불 등급으로는 아닙니다` (also
 ///   `으로서는`, `마저`/`까지`/`만은`, `이라고는`) normalize to the
@@ -319,13 +326,20 @@ String _koNormalizeNegation(String compact) {
   const ending = r'(?:습니다|아요|어요|으며|다고|지만|지요|네요|다|는|을|은|죠)?';
   var out = compact;
   // Intensifier between `것은`/`건은`/`게` and `아닙니다`
-  // (`결코`/`절대로`/`물론`) emphasizes the copula negation without
-  // changing its polarity, in both `…않는 것은 아닙니다` and
-  // `…수 없는 것은 아닙니다` (and the same slot in
-  // `아닌 것은 …`, `금지된 것은 …`): strip it in that slot only,
-  // so every judge below sees the bare `것은 아니…` tail.
+  // (`결코`/`절대로`/`절대`/`물론`/`당연히`/`분명히`/`확실히`/
+  // `결단코`, stacked `결코 절대로` alike) emphasizes the copula
+  // negation without changing its polarity, in both
+  // `…않는 것은 아닙니다` and `…수 없는 것은 아닙니다` (and the
+  // same slot in `아닌 것은 …`, `금지된 것은 …`, `금지인 것은
+  // …`): strip it in that slot only, so every judge below sees
+  // the bare `것은 아니…` tail. `절대로` precedes `절대` so the
+  // longer spelling is consumed whole, never leaving `로`.
   out = out.replaceAllMapped(
-    RegExp(r'(것|건|게)(은|이|도|또한)?(?:결코|절대로|물론)(아니|아닙|아님)'),
+    RegExp(
+      r'(것|건|게)(은|이|도|또한)?'
+      r'(?:결코|절대로|절대|물론|당연히|분명히|확실히|결단코)+'
+      r'(아니|아닙|아님)',
+    ),
     (m) => '${m.group(1)}${m.group(2) ?? ''}${m.group(3)}',
   );
   // `…수 없는 것은 아닙니다` negates a cannot, affirming the can:
@@ -365,6 +379,18 @@ String _koNormalizeNegation(String compact) {
   // the ban; dropping the inner `않지않` leaves the ban verb with no
   // negation tail for any judge to excuse.
   out = out.replaceAll('지않지않', '지');
+  // `금지인 것은 결코 아닙니다` / `청불인 것은 아닙니다` negates
+  // the noun itself: dropping `인 것은`/`인 건은`/`인 게` leaves
+  // the bare negated stem (`금지아닙니다`, `청불아닙니다`,
+  // `시청불가아닙니다`, `청불등급아닙니다`) every judge below
+  // already stands innocent. This runs only after the double
+  // negations above have claimed `아닌 것은 아닙니다`,
+  // `…아니라고 할 수 없습니다` and `…아니지 않습니다`, so an
+  // affirmed ban through those forms is never excused here.
+  out = out.replaceAllMapped(
+    RegExp(r'인(?:것|건|게)(?:은|이|도|또한)?(아니|아닙|아님)'),
+    (m) => m.group(1)!,
+  );
   out = out.replaceAll('아닌', '아니');
   out = out.replaceAllMapped(
     RegExp(r'(?:조차|마저|까지|만은|만도)(아니|아닙|아님)'),
@@ -677,7 +703,9 @@ bool _isAdultGenre(String genre) {
   // adnominal `독립된`/`개별된`/`독립한`/`개별한`)/`따로` likewise,
   // and an adnominal modifier directly on the label
   // (`시청불가와 또다른 청불`, `…와 하나의 청불`, `…새로운 청불`,
-  // `…와 다른 청불`) or `로부터` (`시청불가로부터 청불`))
+  // `…와 다른 청불`, `…와 추가의/신규의/상이한/한가지의 청불`)
+  // or `로부터`/`에서부터` (`시청불가로부터 청불`,
+  // `시청불가에서부터 청불`))
   // puts the explicit label in a separate clause the floor cannot
   // excuse, and a
   // standalone rating label (`청불 등급`) is adult on its own
@@ -746,18 +774,25 @@ bool _isAdultGenre(String genre) {
         between.endsWith('개별된') ||
         between.endsWith('독립한') ||
         between.endsWith('개별한') ||
-        // Adnominal modifier / `로부터` separate only directly on
-        // the label (`시청불가와 또다른 청불`, `…하나의 청불`,
-        // `…새로운 청불`, `…와 다른 청불`, `시청불가로부터 청불`);
-        // the same modifier before the floor ban itself
+        // Adnominal modifier / `로부터`/`에서부터` separate only
+        // directly on the label (`시청불가와 또다른 청불`,
+        // `…하나의 청불`, `…새로운 청불`, `…와 다른 청불`,
+        // `…와 추가의/신규의/상이한/한가지의 청불`,
+        // `시청불가로부터 청불`, `시청불가에서부터 청불`); the
+        // same modifier before the floor ban itself
         // (`12세 미만은 새로운 시청불가`, `…은 다른 시청불가`,
-        // `12세 미만으로부터 시청불가`) still belongs to the floor
+        // `…은 추가의 시청불가`, `12세 미만으로부터 시청불가`,
+        // `12세 미만에서부터 시청불가`) still belongs to the floor
         // clause — there `between` ends in `시`, not the modifier.
         between.endsWith('또다른') ||
         between.endsWith('하나의') ||
         between.endsWith('새로운') ||
         between.endsWith('다른') ||
-        RegExp(r'로부터(?:의|는|도)?$').hasMatch(between) ||
+        between.endsWith('추가의') ||
+        between.endsWith('신규의') ||
+        between.endsWith('상이한') ||
+        between.endsWith('한가지의') ||
+        RegExp(r'(?:로부터|에서부터)(?:의|는|도)?$').hasMatch(between) ||
         RegExp(r'무관(?:하|히|으로)').hasMatch(between) ||
         RegExp(r'달리(?![며는던])').hasMatch(between)) {
       return true;
