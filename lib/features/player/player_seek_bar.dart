@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/di/injector.dart';
-import '../../core/playback/playback_prefs.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/app_mode.dart';
+import 'chapter_markers.dart';
 import 'player_controller.dart';
 import 'seek_preview.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -150,6 +150,14 @@ class SeekRowState extends State<PlayerSeekBar> {
           // Use the drag value while scrubbing, else the live position.
           final value = (dragMs ?? streamMs).clamp(0.0, max);
           final shownPos = Duration(milliseconds: value.round());
+          // Chapter markers (UX14): labelled opening/ending/recap segments
+          // from the skip data already fetched for this episode. Shown
+          // regardless of the skip-button toggle — markers are information,
+          // the toggles only govern automation and the skip pill.
+          final chapters = buildChapterMarkers(
+            widget.controller.currentSkips,
+            widget.duration,
+          );
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -246,17 +254,14 @@ class SeekRowState extends State<PlayerSeekBar> {
                                       if (totalMs > 0)
                                         ...widget.controller.abRepeat.value
                                             .markerFractions(widget.duration),
-                                      if (totalMs > 0 &&
-                                          sl<PlaybackPrefs>().skipIntro)
-                                        for (final iv
-                                            in widget
-                                                .controller
-                                                .currentSkips) ...[
-                                          (iv.start.inMilliseconds / totalMs)
-                                              .clamp(0.0, 1.0),
-                                          (iv.end.inMilliseconds / totalMs)
-                                              .clamp(0.0, 1.0),
-                                        ],
+                                      for (final m in chapters) ...[
+                                        m.startFraction,
+                                        m.endFraction,
+                                      ],
+                                    ],
+                                    segments: [
+                                      for (final m in chapters)
+                                        (m.startFraction, m.endFraction),
                                     ],
                                   ),
                                   thumbColor: AppColors.textPrimary,
@@ -333,6 +338,18 @@ class SeekRowState extends State<PlayerSeekBar> {
                   },
                 ),
               ),
+              if (chapters.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: ChapterMarkerChips(
+                    markers: chapters,
+                    position: shownPos,
+                    onJump: (m) {
+                      widget.controller.seekTo(m.start);
+                      widget.onInteract();
+                    },
+                  ),
+                ),
             ],
           );
         },
@@ -350,6 +367,7 @@ class BufferedSliderTrackShape extends SliderTrackShape
     required this.buffered,
     required this.bufferedColor,
     this.marks = const [],
+    this.segments = const [],
   });
 
   /// Buffered fraction in [0, 1].
@@ -359,6 +377,10 @@ class BufferedSliderTrackShape extends SliderTrackShape
   /// Chapter/skip marker fractions in [0, 1] (AniSkip OP/ED boundaries),
   /// drawn as small notches poking above/below the track.
   final List<double> marks;
+
+  /// Chapter spans as (start, end) fractions in [0, 1], shaded over the
+  /// track so opening/ending/recap read as segments, not just boundaries.
+  final List<(double, double)> segments;
 
   @override
   void paint(
@@ -411,6 +433,22 @@ class BufferedSliderTrackShape extends SliderTrackShape
       ),
       Paint()..color = sliderTheme.activeTrackColor ?? AppColors.accent,
     );
+
+    // 3b. Chapter segments (opening/ending/recap spans) shaded over the
+    // fill so the span itself is visible before and after the playhead.
+    if (segments.isNotEmpty) {
+      final segPaint = Paint()
+        ..color = AppColors.star.withValues(alpha: 0.55);
+      for (final (a, b) in segments) {
+        final left = rect.left + rect.width * a.clamp(0.0, 1.0);
+        final right = rect.left + rect.width * b.clamp(0.0, 1.0);
+        if (right <= left) continue;
+        canvas.drawRect(
+          Rect.fromLTRB(left, rect.top, right, rect.bottom),
+          segPaint,
+        );
+      }
+    }
 
     // 4. Chapter / skip markers (AniSkip OP/ED boundaries) — small notches
     // that overhang the track so they read as markers, not part of the fill.
