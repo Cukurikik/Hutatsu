@@ -21,6 +21,7 @@ import '../../core/ui/buttons.dart';
 import '../../core/tv/tv_focusable.dart';
 import 'auth_cubit.dart';
 import 'login_providers.dart';
+import 'mfa_screen.dart';
 import 'turnstile_widget.dart';
 import 'auth_screens_tv.dart';
 import 'reconnect.dart';
@@ -205,7 +206,15 @@ class _LoginScreenState extends State<LoginScreen> {
     // Turnstile tokens are single-use: always fetch a fresh one
     // for the next attempt, whatever just happened.
     await _captchaKey.currentState?.reset();
-    if (ok && context.mounted) Navigator.of(context).pop();
+    if (!context.mounted) return;
+    if (ok) {
+      Navigator.of(context).pop();
+    } else if (context.read<AuthCubit>().state.mfaChallengeRequired) {
+      // Password proved only the first factor: collect the
+      // TOTP code; cancelling signs the session out.
+      final signedIn = await showMfaChallengeDialog(context);
+      if (signedIn && context.mounted) Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -214,10 +223,19 @@ class _LoginScreenState extends State<LoginScreen> {
     return BlocListener<AuthCubit, AuthState>(
       listenWhen: (previous, current) =>
           _providerSignInStarted &&
-          !previous.isLoggedIn &&
-          current.isLoggedIn,
-      listener: (context, state) {
-        if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+          ((!previous.isLoggedIn && current.isLoggedIn) ||
+              (!previous.mfaChallengeRequired &&
+                  current.mfaChallengeRequired)),
+      listener: (context, state) async {
+        if (state.mfaChallengeRequired) {
+          // Provider sign-in proved only the first factor.
+          final signedIn = await showMfaChallengeDialog(context);
+          if (signedIn && context.mounted && Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          }
+        } else if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
       },
       child: _AuthScaffold(
       title: context.l10n.welcomeBack,
@@ -352,10 +370,19 @@ class _SignupScreenState extends State<SignupScreen> {
     return BlocListener<AuthCubit, AuthState>(
       listenWhen: (previous, current) =>
           _providerSignInStarted &&
-          !previous.isLoggedIn &&
-          current.isLoggedIn,
-      listener: (context, state) {
-        if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+          ((!previous.isLoggedIn && current.isLoggedIn) ||
+              (!previous.mfaChallengeRequired &&
+                  current.mfaChallengeRequired)),
+      listener: (context, state) async {
+        if (state.mfaChallengeRequired) {
+          // Provider sign-in proved only the first factor.
+          final signedIn = await showMfaChallengeDialog(context);
+          if (signedIn && context.mounted && Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          }
+        } else if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
       },
       child: _AuthScaffold(
       title: context.l10n.createAccount,

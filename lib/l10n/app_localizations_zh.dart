@@ -7754,6 +7754,101 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sessionRevokeFailed => '无法退出其他设备。请检查连接后重试。';
+
+  @override
+  String get mfaTitle => 'Two-factor authentication';
+
+  @override
+  String get mfaSubtitle => 'Protect sign-in with an authenticator code';
+
+  @override
+  String get mfaStatusOn => 'On — a code is required at sign-in';
+
+  @override
+  String get mfaStatusOff => 'Off';
+
+  @override
+  String get mfaStatusUnknown => 'Status unavailable';
+
+  @override
+  String get mfaEnable => 'Turn on';
+
+  @override
+  String get mfaDisable => 'Turn off';
+
+  @override
+  String get mfaEnabledMessage =>
+      'Two-factor authentication is on. Other devices have been signed out.';
+
+  @override
+  String get mfaDisabledMessage => 'Two-factor authentication is off.';
+
+  @override
+  String get mfaScanQr =>
+      'Scan this QR code with your authenticator app, then enter the 6-digit code it shows. The secret is shown only once.';
+
+  @override
+  String get mfaManualSecret => 'Or enter this secret manually:';
+
+  @override
+  String get mfaCodeHint => '6-digit code';
+
+  @override
+  String get mfaVerify => 'Verify';
+
+  @override
+  String get mfaChallengeTitle => 'Enter your code';
+
+  @override
+  String get mfaChallengeBody =>
+      'Enter the 6-digit code from your authenticator app to finish signing in.';
+
+  @override
+  String get mfaChallengeUnsupported =>
+      'This account uses a sign-in verification method Hutatsu cannot complete here. Cancel to sign out on this device.';
+
+  @override
+  String get mfaInvalidCode =>
+      'That code was not accepted. Check your authenticator app and try again.';
+
+  @override
+  String get mfaMalformedCode => 'Enter the 6-digit code.';
+
+  @override
+  String get mfaCooldown => 'Too many code attempts. Please try again later.';
+
+  @override
+  String get mfaNotEnabledOnServer =>
+      'Two-factor authentication is not enabled for Hutatsu yet. It must be turned on in the Supabase dashboard first.';
+
+  @override
+  String get mfaGateBlocked =>
+      'Two-factor settings are unavailable for this profile.';
+
+  @override
+  String get mfaUnavailable =>
+      'Could not complete that. Check your connection and try again.';
+
+  @override
+  String get mfaAlreadyEnabled => 'Two-factor authentication is already on.';
+
+  @override
+  String get mfaNotEnabledOnAccount =>
+      'Two-factor authentication is not on for this account.';
+
+  @override
+  String get mfaDisableBody =>
+      'Enter your password and a current authenticator code. Accounts that only sign in with a provider have no password and cannot turn this off here.';
+
+  @override
+  String get mfaWrongPassword => 'That password was not accepted.';
+
+  @override
+  String get mfaEnableWarning =>
+      'After you verify, other devices are signed out and a code will be required at every sign-in.';
+
+  @override
+  String get mfaCancelEnrollment => 'Cancel setup';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).

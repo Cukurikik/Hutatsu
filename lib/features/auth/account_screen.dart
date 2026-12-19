@@ -10,6 +10,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
 import 'auth_cubit.dart';
+import 'mfa_screen.dart';
 import 'reconnect.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -82,6 +83,7 @@ class AccountScreen extends StatelessWidget {
               subtitle: 'Sign a TV into this account with a code',
               onTap: () => Navigator.of(context).pushPairTv<void>(),
             ),
+          if (signedIn) const _MfaTile(),
           if (signedIn)
             SettingsTile(
               icon: Icons.devices_other_rounded,
@@ -286,4 +288,52 @@ Future<void> _confirmRevoke(BuildContext context, {required bool others}) async 
     ),
   );
   if (ok && !others && context.mounted) Navigator.of(context).pop();
+}
+
+/// Two-factor entry with the account's live TOTP status,
+/// refreshed after returning from the manage screen. The
+/// status read needs a live session; without one (or when
+/// the server refuses) it says unavailable instead of
+/// guessing off.
+class _MfaTile extends StatefulWidget {
+  const _MfaTile();
+
+  @override
+  State<_MfaTile> createState() => _MfaTileState();
+}
+
+class _MfaTileState extends State<_MfaTile> {
+  String? _subtitle;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final result = await sl<AuthCubit>().mfaStatus();
+    if (!mounted) return;
+    setState(() {
+      _subtitle = result.status == null
+          ? context.l10n.mfaStatusUnknown
+          : result.status!.enabled
+          ? context.l10n.mfaStatusOn
+          : context.l10n.mfaStatusOff;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => SettingsTile(
+    icon: Icons.shield_outlined,
+    title: context.l10n.mfaTitle,
+    subtitle: _subtitle ?? context.l10n.mfaSubtitle,
+    subtitleMaxLines: 2,
+    onTap: () async {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(builder: (_) => const MfaSettingsScreen()),
+      );
+      if (mounted) await _load();
+    },
+  );
 }

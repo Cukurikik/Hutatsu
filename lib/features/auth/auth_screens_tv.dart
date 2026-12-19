@@ -8,6 +8,7 @@ import '../../core/tv/tv_back_button.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_text_field.dart';
 import 'auth_cubit.dart';
+import 'mfa_screen.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
@@ -65,7 +66,15 @@ class _LoginScreenTvState extends State<LoginScreenTv> {
       _email.text.trim(),
       _password.text,
     );
-    if (ok && context.mounted) Navigator.of(context).pop();
+    if (!context.mounted) return;
+    if (ok) {
+      Navigator.of(context).pop();
+    } else if (context.read<AuthCubit>().state.mfaChallengeRequired) {
+      // TV TOTP: code entry with the remote (TvTextField
+      // pattern); cancelling signs the session out.
+      final signedIn = await showMfaChallengeDialog(context);
+      if (signedIn && context.mounted) Navigator.of(context).pop();
+    }
   }
 
   InputDecoration _fieldDecoration(String hint, IconData icon) =>
