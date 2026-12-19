@@ -117,8 +117,8 @@ void main() {
       final sasButton = tester.widget<TvFocusable>(
         find.byKey(const Key('transfer-sas-match')),
       );
-      sasButton.onTap();
-      sasButton.onTap();
+      sasButton.onTap!();
+      sasButton.onTap!();
       await _settleUntil(
         tester,
         find.byKey(const Key('transfer-preview-commit')),

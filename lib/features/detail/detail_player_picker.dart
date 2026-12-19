@@ -155,7 +155,6 @@ class DetailPlayerPickerActions {
     final cubit = contextOf().read<DetailCubit>();
     SourceSwitcher(
       currentId: EntityId(matcher.sourceForTitle(c) ?? ''),
-      onChanged: (_) {},
       onInstallSources: () => Navigator.of(contextOf()).pushHutatsuSources<void>(HutatsuSourcesRouteArgs(openToRepos: true)),
     ).showPicker(
       contextOf(),

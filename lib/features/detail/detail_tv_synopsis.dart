@@ -231,7 +231,9 @@ class TvDetailInfoState extends State<TvDetailInfo> {
           focusScrollAlignment: 0.08,
           focusScrollCurve: Curves.easeOutCubic,
           focusScrollDuration: const Duration(milliseconds: 420),
-          onTap: () {},
+          // Focus target for reading/scrolling only — OK does nothing,
+          // so it must not announce itself as a button (F2).
+          isButton: false,
           semanticLabel: l10n.details,
           builder: (focused) => AnimatedContainer(
             duration: const Duration(milliseconds: 280),

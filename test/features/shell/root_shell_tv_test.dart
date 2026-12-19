@@ -572,7 +572,7 @@ void main() {
     await tester.pumpAndSettle();
     tester
         .widget<TvFocusable>(find.byKey(const ValueKey('tv-nav-avatar')))
-        .onTap();
+        .onTap!();
     await tester.pumpAndSettle();
     expect(find.text('Change profile?'), findsOneWidget);
     expect(find.text('Log out'), findsOneWidget);
@@ -581,7 +581,7 @@ void main() {
     expect(find.byType(ViewerProfilesScreen), findsNothing);
     tester
         .widget<TvFocusable>(find.byKey(const ValueKey('tv-nav-avatar')))
-        .onTap();
+        .onTap!();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Change'));
     await tester.pumpAndSettle();
@@ -782,7 +782,7 @@ void main() {
               matching: find.byType(TvFocusable),
             ),
           )
-          .onTap();
+          .onTap!();
       await tester.pumpAndSettle();
 
       final fieldFocus = tester.binding.focusManager.primaryFocus;
@@ -861,7 +861,7 @@ void main() {
               matching: find.byType(TvFocusable),
             ),
           )
-          .onTap();
+          .onTap!();
       await tester.pumpAndSettle();
 
       final fieldFocus = tester.binding.focusManager.primaryFocus;
@@ -911,7 +911,7 @@ void main() {
                 matching: find.byType(TvFocusable),
               ),
             )
-            .onTap();
+            .onTap!();
       }
 
       // First visit to Settings lands on its first focusable row.
@@ -986,7 +986,7 @@ void main() {
                 matching: find.byType(TvFocusable),
               ),
             )
-            .onTap();
+            .onTap!();
         await tester.pumpAndSettle();
         final contentFocus = tester.binding.focusManager.primaryFocus!;
         // Siri Remote direction events also reach Flutter as focus intents.

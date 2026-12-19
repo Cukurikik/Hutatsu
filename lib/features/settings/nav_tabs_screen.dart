@@ -414,7 +414,12 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
       extraBlur: _glassBlurEnabled,
       glassVisibility: _glassVisibility,
     );
-    return Row(
+    // Static preview, same contract as _dockPreview: the real glass
+    // widgets need handlers, but tapping a miniature must not act —
+    // IgnorePointer keeps it honest instead of dead-looking (F2).
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: Row(
       children: [
         Expanded(
           child: GlassTabBar.bottom(
@@ -464,6 +469,8 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
           ),
         ],
       ],
+        ),
+      ),
     );
   }
 
