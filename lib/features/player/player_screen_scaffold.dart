@@ -260,7 +260,7 @@ extension PlayerScreenStateScaffold on PlayerScreenState {
                             bottom: bottomBand(context),
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
-                              onLongPressStart: holdSpeedEnabled
+                              onLongPressStart: (holdSpeedEnabled && !locked)
                                   ? (_) {
                                       rateBeforeHold = rateToRestoreAfterHold(
                                         psC.player.state.rate,
@@ -269,7 +269,7 @@ extension PlayerScreenStateScaffold on PlayerScreenState {
                                       setState(() => psHolding = true);
                                     }
                                   : null,
-                              onLongPressEnd: holdSpeedEnabled
+                              onLongPressEnd: (holdSpeedEnabled && !locked)
                                   ? (_) {
                                       psC.setRate(rateBeforeHold);
                                       setState(() => psHolding = false);
@@ -280,6 +280,7 @@ extension PlayerScreenStateScaffold on PlayerScreenState {
                               onVerticalDragUpdate: onVDragUpdate,
                               onVerticalDragEnd: onVDragEnd,
                               onVerticalDragCancel: () {
+                                dragGestureActive = false;
                                 fullscreenExitStartY = null;
                                 fullscreenRotationPull.value = 0;
                               },

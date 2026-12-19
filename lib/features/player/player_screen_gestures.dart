@@ -25,6 +25,7 @@ extension PlayerScreenStateGestures on PlayerScreenState {
   /// Double-tap one side to seek; rapid taps accumulate (−10s, −20s, −30s…)
   /// and the indicator shows on that side, YouTube-style.
   void accumSeek(int dir) {
+    if (locked) return; // the lock used to hide controls, not stop seeks
     HapticFeedback.lightImpact(); // tactile tick on each seek tap
     if (seekSide != dir) {
       // Direction flipped mid-burst: commit whatever was pending the old way
@@ -94,10 +95,24 @@ extension PlayerScreenStateGestures on PlayerScreenState {
     }
   }
   Future<void> onVDragStart(DragStartDetails d) async {
-    if (fullscreenExitStartY != null || !gesturesEnabled) return;
+    dragGestureActive = false;
+    if (fullscreenExitStartY != null) return;
+    dragIsBrightness = dragIsBrightnessSide(
+      x: d.localPosition.dx,
+      width: MediaQuery.of(context).size.width,
+      swapSides: gestureSwapSides,
+    );
+    if (!verticalGestureAllowed(
+      masterEnabled: gesturesEnabled,
+      brightnessEnabled: brightnessGestureEnabled,
+      volumeEnabled: volumeGestureEnabled,
+      isBrightness: dragIsBrightness,
+      locked: locked,
+    )) {
+      return;
+    }
+    dragGestureActive = true;
     lastHudPct = -1; // fresh swipe → don't tick on the first sample
-    dragIsBrightness =
-        d.localPosition.dx < MediaQuery.of(context).size.width / 2;
     if (dragIsBrightness) {
       try {
         dragValue = await ScreenBrightness.instance.application;
@@ -124,17 +139,18 @@ extension PlayerScreenStateGestures on PlayerScreenState {
       fullscreenRotationPull.value = distance > 0 ? distance : 0;
       return;
     }
-    if (!gesturesEnabled || pinching) return;
+    if (!dragGestureActive || pinching) return;
     final h = MediaQuery.of(context).size.height;
     // Drag up (negative delta) increases the value.
     dragValue =
         (dragValue +
-                slideDelta(
+                slideDeltaScaled(
                   -d.primaryDelta!,
                   h,
                   dragIsBrightness
                       ? brightnessSlideHeights
                       : volumeSlideHeights,
+                  gestureSensitivity,
                 ))
             .clamp(0.0, 1.0);
     if (dragIsBrightness) {
@@ -177,7 +193,8 @@ extension PlayerScreenStateGestures on PlayerScreenState {
       }
       return;
     }
-    if (!gesturesEnabled) return;
+    if (!dragGestureActive) return;
+    dragGestureActive = false;
     hudTimer?.cancel();
     hudTimer = Timer(const Duration(milliseconds: 500), () {
       if (mounted) setState(() => hudVisible = false);
@@ -186,7 +203,7 @@ extension PlayerScreenStateGestures on PlayerScreenState {
   // Horizontal swipe across the surface scrubs the position; a time bubble shows
   // the target while dragging, and the seek commits on release.
   void onHDragStart(DragStartDetails d) {
-    if (!swipeSeekEnabled) return;
+    if (!swipeSeekEnabled || locked) return;
     if (psDuration <= Duration.zero) return; // can't scrub without a duration
     hSeekStart = psC.player.state.position;
     hSeekTarget = hSeekStart;
@@ -197,7 +214,12 @@ extension PlayerScreenStateGestures on PlayerScreenState {
     final w = MediaQuery.of(context).size.width;
     // Full width is a minute or a few (see gesture_math.dart), so a swipe is a
     // fine move; the seek bar is for long jumps.
-    final deltaMs = scrubDeltaMs(d.primaryDelta!, w, psDuration.inMilliseconds);
+    final deltaMs = scrubDeltaMsScaled(
+      d.primaryDelta!,
+      w,
+      psDuration.inMilliseconds,
+      gestureSensitivity,
+    );
     var t = hSeekTarget.inMilliseconds + deltaMs;
     t = t.clamp(0, psDuration.inMilliseconds);
     setState(() => hSeekTarget = Duration(milliseconds: t));

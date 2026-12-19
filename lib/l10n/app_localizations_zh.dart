@@ -1548,6 +1548,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get gestureControls => '手势控制';
 
   @override
+  String get brightnessSwipe => '滑动调亮度';
+
+  @override
+  String get volumeSwipe => '滑动调音量';
+
+  @override
+  String get swapBrightnessVolumeSides => '交换亮度与音量两侧';
+
+  @override
+  String get gestureSensitivity => '手势灵敏度';
+
+  @override
+  String get gestureSensitivityLow => '低';
+
+  @override
+  String get gestureSensitivityNormal => '正常';
+
+  @override
+  String get gestureSensitivityHigh => '高';
+
+  @override
   String get swipeLeftForBrightnessRightForVolume => '左侧滑动调亮度，右侧调音量';
 
   @override
@@ -8994,6 +9015,27 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get gestureControls => '手勢控制';
+
+  @override
+  String get brightnessSwipe => '滑動調亮度';
+
+  @override
+  String get volumeSwipe => '滑動調音量';
+
+  @override
+  String get swapBrightnessVolumeSides => '交換亮度與音量兩側';
+
+  @override
+  String get gestureSensitivity => '手勢靈敏度';
+
+  @override
+  String get gestureSensitivityLow => '低';
+
+  @override
+  String get gestureSensitivityNormal => '正常';
+
+  @override
+  String get gestureSensitivityHigh => '高';
 
   @override
   String get swipeLeftForBrightnessRightForVolume => '左側滑動調亮度，右側調音量';

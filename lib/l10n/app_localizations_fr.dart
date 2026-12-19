@@ -1599,6 +1599,27 @@ class AppLocalizationsFr extends AppLocalizations {
   String get gestureControls => 'Contrôles gestuels';
 
   @override
+  String get brightnessSwipe => 'Balayer la luminosité';
+
+  @override
+  String get volumeSwipe => 'Balayer le volume';
+
+  @override
+  String get swapBrightnessVolumeSides => 'Inverser luminosité et volume';
+
+  @override
+  String get gestureSensitivity => 'Sensibilité des gestes';
+
+  @override
+  String get gestureSensitivityLow => 'Faible';
+
+  @override
+  String get gestureSensitivityNormal => 'Normale';
+
+  @override
+  String get gestureSensitivityHigh => 'Élevée';
+
+  @override
   String get swipeLeftForBrightnessRightForVolume =>
       'Swipe à gauche pour la luminosité, à droite pour le volume';
 

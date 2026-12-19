@@ -481,6 +481,32 @@ class PlaybackPrefs {
   bool get swipeSeek => _box.get('swipeSeek', defaultValue: true) as bool;
   Future<void> setSwipeSeek(bool value) => _box.put('swipeSeek', value);
 
+  /// Per-side vertical swipe switches (T1). Separate from the master
+  /// [gestureControls] so brightness can stay while volume goes (or the
+  /// other way round); both default on, which is the shipped behaviour.
+  bool get brightnessGesture =>
+      _box.get('brightnessGesture', defaultValue: true) as bool;
+  Future<void> setBrightnessGesture(bool value) =>
+      _box.put('brightnessGesture', value);
+  bool get volumeGesture =>
+      _box.get('volumeGesture', defaultValue: true) as bool;
+  Future<void> setVolumeGesture(bool value) =>
+      _box.put('volumeGesture', value);
+
+  /// Swap the vertical swipe sides: volume left, brightness right.
+  bool get gestureSwapSides =>
+      _box.get('gestureSwapSides', defaultValue: false) as bool;
+  Future<void> setGestureSwapSides(bool value) =>
+      _box.put('gestureSwapSides', value);
+
+  /// Swipe sensitivity: 'low' | 'normal' | 'high'. Stored raw and parsed
+  /// by GestureSensitivity.parse, which falls back to normal on anything
+  /// unknown.
+  String get gestureSensitivity =>
+      _box.get('gestureSensitivity', defaultValue: 'normal') as String;
+  Future<void> setGestureSensitivity(String value) =>
+      _box.put('gestureSensitivity', value);
+
   /// The player bottom bar's arrangement — which controls sit on the left,
   /// which on the right. Unset means "never customised", so the defaults apply
   /// and the bar looks exactly as it did before the screen existed.

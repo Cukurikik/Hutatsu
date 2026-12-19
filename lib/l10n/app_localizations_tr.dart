@@ -1600,6 +1600,28 @@ class AppLocalizationsTr extends AppLocalizations {
   String get gestureControls => 'Hareket kontrolleri';
 
   @override
+  String get brightnessSwipe => 'Parlaklık kaydırma';
+
+  @override
+  String get volumeSwipe => 'Ses kaydırma';
+
+  @override
+  String get swapBrightnessVolumeSides =>
+      'Parlaklık ve ses taraflarını değiştir';
+
+  @override
+  String get gestureSensitivity => 'Hareket hassasiyeti';
+
+  @override
+  String get gestureSensitivityLow => 'Düşük';
+
+  @override
+  String get gestureSensitivityNormal => 'Normal';
+
+  @override
+  String get gestureSensitivityHigh => 'Yüksek';
+
+  @override
   String get swipeLeftForBrightnessRightForVolume =>
       'Parlaklık için sola, ses için sağa kaydır';
 

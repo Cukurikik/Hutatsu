@@ -1597,6 +1597,28 @@ class AppLocalizationsDe extends AppLocalizations {
   String get gestureControls => 'Gestensteuerung';
 
   @override
+  String get brightnessSwipe => 'Helligkeit wischen';
+
+  @override
+  String get volumeSwipe => 'Lautstärke wischen';
+
+  @override
+  String get swapBrightnessVolumeSides =>
+      'Helligkeits- und Lautstärkeseite tauschen';
+
+  @override
+  String get gestureSensitivity => 'Gestenempfindlichkeit';
+
+  @override
+  String get gestureSensitivityLow => 'Niedrig';
+
+  @override
+  String get gestureSensitivityNormal => 'Normal';
+
+  @override
+  String get gestureSensitivityHigh => 'Hoch';
+
+  @override
   String get swipeLeftForBrightnessRightForVolume =>
       'Links wischen für Helligkeit, rechts für Lautstärke';
 

@@ -1601,6 +1601,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get gestureControls => 'التحكم بالإيماءات';
 
   @override
+  String get brightnessSwipe => 'تمرير السطوع';
+
+  @override
+  String get volumeSwipe => 'تمرير مستوى الصوت';
+
+  @override
+  String get swapBrightnessVolumeSides => 'تبديل جانبي السطوع والصوت';
+
+  @override
+  String get gestureSensitivity => 'حساسية الإيماءات';
+
+  @override
+  String get gestureSensitivityLow => 'منخفضة';
+
+  @override
+  String get gestureSensitivityNormal => 'عادية';
+
+  @override
+  String get gestureSensitivityHigh => 'عالية';
+
+  @override
   String get swipeLeftForBrightnessRightForVolume =>
       'اسحب لليسار للسطوع، ولليمين لمستوى الصوت';
 

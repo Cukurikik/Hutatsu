@@ -1558,6 +1558,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get gestureControls => 'ジェスチャー操作';
 
   @override
+  String get brightnessSwipe => '明るさスワイプ';
+
+  @override
+  String get volumeSwipe => '音量スワイプ';
+
+  @override
+  String get swapBrightnessVolumeSides => '明るさと音量の側を入れ替え';
+
+  @override
+  String get gestureSensitivity => 'ジェスチャーの感度';
+
+  @override
+  String get gestureSensitivityLow => '低い';
+
+  @override
+  String get gestureSensitivityNormal => '通常';
+
+  @override
+  String get gestureSensitivityHigh => '高い';
+
+  @override
   String get swipeLeftForBrightnessRightForVolume => '左スワイプで明るさ、右で音量';
 
   @override

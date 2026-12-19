@@ -1597,6 +1597,27 @@ class AppLocalizationsId extends AppLocalizations {
   String get gestureControls => 'Kontrol gestur';
 
   @override
+  String get brightnessSwipe => 'Geser kecerahan';
+
+  @override
+  String get volumeSwipe => 'Geser volume';
+
+  @override
+  String get swapBrightnessVolumeSides => 'Tukar sisi kecerahan dan volume';
+
+  @override
+  String get gestureSensitivity => 'Sensitivitas gestur';
+
+  @override
+  String get gestureSensitivityLow => 'Rendah';
+
+  @override
+  String get gestureSensitivityNormal => 'Normal';
+
+  @override
+  String get gestureSensitivityHigh => 'Tinggi';
+
+  @override
   String get swipeLeftForBrightnessRightForVolume =>
       'Geser kiri untuk kecerahan, kanan untuk volume';
 

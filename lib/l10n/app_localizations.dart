@@ -3039,6 +3039,48 @@ abstract class AppLocalizations {
   /// **'Gesture controls'**
   String get gestureControls;
 
+  /// No description provided for @brightnessSwipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness swipe'**
+  String get brightnessSwipe;
+
+  /// No description provided for @volumeSwipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume swipe'**
+  String get volumeSwipe;
+
+  /// No description provided for @swapBrightnessVolumeSides.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap brightness and volume sides'**
+  String get swapBrightnessVolumeSides;
+
+  /// No description provided for @gestureSensitivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Gesture sensitivity'**
+  String get gestureSensitivity;
+
+  /// No description provided for @gestureSensitivityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get gestureSensitivityLow;
+
+  /// No description provided for @gestureSensitivityNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get gestureSensitivityNormal;
+
+  /// No description provided for @gestureSensitivityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get gestureSensitivityHigh;
+
   /// No description provided for @swipeLeftForBrightnessRightForVolume.
   ///
   /// In en, this message translates to:

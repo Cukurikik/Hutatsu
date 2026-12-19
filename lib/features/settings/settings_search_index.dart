@@ -271,6 +271,26 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.playback),
+    (l) => l.brightnessSwipe,
+    keywords: 'brightness swipe gesture side',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
+    (l) => l.volumeSwipe,
+    keywords: 'volume swipe gesture side',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
+    (l) => l.swapBrightnessVolumeSides,
+    keywords: 'swap sides brightness volume gesture',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
+    (l) => l.gestureSensitivity,
+    keywords: 'gesture sensitivity swap brightness volume side swipe',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
     (l) => l.swipeToSeek,
     keywords: 'drag scrub gesture',
   ),
