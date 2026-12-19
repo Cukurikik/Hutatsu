@@ -1,0 +1,20 @@
+[Unit]
+Description=Back up the Hutatsu Supabase database to private Backblaze B2
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Owner gate: /etc/hutatsu-backup/supabase-b2.env (mode 600, root-owned)
+# holds B2_APPLICATION_KEY_ID, B2_APPLICATION_KEY, PGHOST, PGUSER and
+# PGPASSWORD. Without it the script exits 2 naming the missing vars --
+# no dump, no network. Never put these values in the repo or chat.
+EnvironmentFile=/etc/hutatsu-backup/supabase-b2.env
+Environment=BACKUP_DIR=/var/backups/hutatsu-supabase
+ExecStart=/usr/bin/python3 /opt/hutatsu-backup/backup_supabase_to_b2.py
+TimeoutStartSec=2h
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups/hutatsu-supabase
+ProtectHome=true
+PrivateTmp=true

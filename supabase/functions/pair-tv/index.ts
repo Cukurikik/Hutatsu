@@ -2,6 +2,7 @@
 // tv_pairings row (the TV does that directly, with its own tv_secret) — every
 // read/update of that row goes through here via the service-role client.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { trackerExchangeGate } from "./secrets.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -53,6 +54,17 @@ Deno.serve(async (req) => {
     if (body.action === "exchange") {
       const { tracker, code, codeVerifier, redirectUri } = body;
       if (!code || !redirectUri) return json({ ok: false, error: "bad_request" }, 400);
+      // Fail closed (S3): AniList/Simkl exchange needs the owner-installed
+      // Edge Function secret. Without it, refuse here with an honest 503
+      // naming the missing env var instead of sending an empty secret
+      // upstream and surfacing an opaque tracker error.
+      const gate = trackerExchangeGate(tracker, (name) => Deno.env.get(name));
+      if (!gate.ok) {
+        return json(
+          { ok: false, error: gate.error, missingEnv: gate.missingEnv ?? null },
+          gate.error === "bad_tracker" ? 400 : 503,
+        );
+      }
       try {
         if (tracker === "anilist") {
           // AniList's implicit grant fails on an https web redirect, so the web
@@ -64,7 +76,7 @@ Deno.serve(async (req) => {
             body: JSON.stringify({
               grant_type: "authorization_code",
               client_id: "48181",
-              client_secret: Deno.env.get("ANILIST_TV_CLIENT_SECRET") ?? "",
+              client_secret: gate.clientSecret!,
               redirect_uri: redirectUri,
               code,
             }),
@@ -129,7 +141,7 @@ Deno.serve(async (req) => {
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
               client_id: CID,
-              client_secret: Deno.env.get("SIMKL_CLIENT_SECRET") ?? "",
+              client_secret: gate.clientSecret!,
               redirect_uri: redirectUri,
               grant_type: "authorization_code",
               code,
