@@ -278,6 +278,55 @@ String _foldDiacritics(String value) {
   return buf.toString();
 }
 
+/// Korean negation normalization, applied to the compact genre before
+/// the subject-ban, structural and `청불` judging below, so every
+/// judge sees the same polarity:
+///
+/// - A double negation affirms what precedes it and is rewritten as
+///   the affirmative copula: `청불이 아니지 않습니다`,
+///   `청불이 아니라고 할 수 없습니다` (also `말할`/`볼`/`단정할`,
+///   `아니라고는 …`), `청불이 아닌 것은 아닙니다`,
+///   `청불이 아닐 수 없습니다`, and the negated-verb form
+///   `금지하지 않지 않습니다`. Affirming a lower floor stays a lower
+///   floor (`12세 미만 시청불가가 아니지 않습니다` affirms only the
+///   12 floor, which its own clause still excuses), and can-say-not
+///   (`아니라고 할 수 있습니다`) is a single negation, untouched.
+/// - A single negation keeps its stem whatever particle carries it:
+///   `청불조차 아니에요`, `청불 등급으로는 아닙니다` (also
+///   `으로서는`, `마저`/`까지`/`만은`, `이라고는`) normalize to the
+///   bare `아니`/`아닙`/`아님` tail the judges already recognize.
+///   The adnominal `아닌` (`청불이 아닌 작품`) is `아`+`닌`, not an
+///   `아니` prefix, so it folds to the stem too — after the double
+///   negation above has claimed `아닌 것은 아닙니다`.
+String _koNormalizeNegation(String compact) {
+  const ending = r'(?:습니다|아요|어요|으며|다고|지만|지요|네요|다|는|을|은|죠)?';
+  var out = compact;
+  out = out.replaceAll(
+    RegExp(r'아니라고(?:는)?(?:말할|단정할|할|볼)?수없' + ending),
+    '입니다',
+  );
+  out = out.replaceAll(
+    RegExp(r'아닌(?:것|게|건)(?:은|이|도)?(?:아니|아닙)' + ending),
+    '입니다',
+  );
+  out = out.replaceAll(RegExp(r'아닐(?:리(?:가)?)?수?없' + ending), '입니다');
+  out = out.replaceAll(RegExp(r'아니지(?:는|도)?않' + ending), '입니다');
+  // Negated-verb double negation: `금지하지 않지 않습니다` affirms
+  // the ban; dropping the inner `않지않` leaves the ban verb with no
+  // negation tail for any judge to excuse.
+  out = out.replaceAll('지않지않', '지');
+  out = out.replaceAll('아닌', '아니');
+  out = out.replaceAllMapped(
+    RegExp(r'(?:조차|마저|까지|만은|만도)(아니|아닙|아님)'),
+    (m) => m.group(1)!,
+  );
+  out = out.replaceAllMapped(
+    RegExp(r'(?:으로는|으로서는|으로|이라고는|라고는)(아니|아닙|아님)'),
+    (m) => m.group(1)!,
+  );
+  return out;
+}
+
 /// Korean minor-prohibition, structural rather than enumerated: a
 /// minor subject (`미성년`, `청소년`, `18|19세/살 미만/이하`, spelled
 /// `열아홉`/`열여덟`/`십구`/`십팔` likewise) and a prohibition word
@@ -486,6 +535,7 @@ bool _isAdultGenre(String genre) {
     'מבוגר',
   ];
   final foldedCompact = folded.replaceAll(RegExp(r'\s+'), '');
+  final koCompact = _koNormalizeNegation(foldedCompact);
   if (rawMarkers.any(foldedCompact.contains)) return true;
   // Under-age prohibitions generalized past the literal spellings:
   // `19歲以下禁止`, `18岁以下不得观看`, `18歲以下不得觀看`,
@@ -555,10 +605,10 @@ bool _isAdultGenre(String genre) {
     r'|[:：,，、·・\-—–_/()\[\]{}<>「」『』!！?？.。~…;；"“”‘’`\u0027|•*※»▶]){0,6})?'
     r'(?:불가(?!하지않|하지는|가아니|가아닙|아니|아닙|도아니|도아닙|도아님|등급아니|등급아닙|등급이아니|등급이아닙|등급은아니|등급은아닙|등급는아니|등급는아닙|등급도아니|등급도아닙|등급아님|등급이아님|등급은아님|등급도아님|아님|가아님|은아님|는아님|은아니|은아닙|는아니|는아닙|한것은아니|한것은아닙|한것은아님)|금지(?!하지않|하지는|되지않|가아니|가아닙|아니|아닙|도아니|도아닙|도아님|등급아니|등급아닙|등급이아니|등급이아닙|등급은아니|등급은아닙|등급는아니|등급는아닙|등급도아니|등급도아닙|등급아님|등급이아님|등급은아님|등급도아님|아님|가아님|은아님|는아님|은아니|은아닙|는아니|는아닙|된것은아니|된것은아닙|된것은아님)|금합니다|안됩니다'
     r'|(?:할|을|하실)?수없(?!지않|지는)|하실수없(?!지않|지는)))',
-  ).hasMatch(foldedCompact)) {
+  ).hasMatch(koCompact)) {
     return true;
   }
-  if (_koMinorProhibition(foldedCompact)) return true;
+  if (_koMinorProhibition(koCompact)) return true;
   // `청불` (youth-prohibited rating) also hides inside `시청불가`
   // whatever the subject, so it is judged with the same negation
   // and lower-floor guards instead of as a bare raw marker:
@@ -571,8 +621,10 @@ bool _isAdultGenre(String genre) {
   // classified above, before this guard can excuse it. The floor
   // guard excuses only its own clause: a separator between the
   // lower-floor subject and `청불` (`12세 미만 시청불가, 별도로
-  // 청불 등급`, `12세 미만 시청불가와 달리 청불`) puts the explicit
-  // label in a separate clause the floor cannot excuse, and a
+  // 청불 등급`, `12세 미만 시청불가와 달리 청불`, and the regardless
+  // adverbs `별개로`/`상관없이`/`관계없이`/`무관하게`/`따로` likewise)
+  // puts the explicit label in a separate clause the floor cannot
+  // excuse, and a
   // standalone rating label (`청불 등급`) is adult on its own
   // unless negated (`청불 등급이 아닙니다`) — the `청불` inside
   // `시청불가 등급` is not standalone, its tail is `가등급`. The
@@ -581,8 +633,8 @@ bool _isAdultGenre(String genre) {
   // (`-`, `—`, `–`, `~`, `、`, `•`, `※`, `▶`, quotes `「」`,
   // `…`, and the rest), so `12세 미만 시청불가-청불` and
   // `12세 미만 시청불가「청불」` classify like the comma form.
-  for (final m in RegExp('청불').allMatches(foldedCompact)) {
-    final tail = foldedCompact.substring(m.end);
+  for (final m in RegExp('청불').allMatches(koCompact)) {
+    final tail = koCompact.substring(m.end);
     // Negation is judged by stem, so every ending stands innocent
     // (`아니에요`, `아니랍니다`, `아닙니다` — `아`+`닙`, not an
     // `아니` prefix — and `아님`), with
@@ -591,13 +643,14 @@ bool _isAdultGenre(String genre) {
     // `청불이 등급이 아니에요`, `시청불가 등급이 아니랍니다`).
     if (RegExp(
       r'^(?:가?하지(?:않|는|아니)'
-      r'|(?:가(?:가|는)?|이|은|는|도)?'
-      r'(?:등급(?:이|은|는|도)?)?(?:아니|아닙|아님))',
+      r'|(?:가(?:가|는)?|이|은|는|도|조차|마저|까지|만은)?'
+      r'(?:등급(?:이|은|는|도|조차|마저|까지|만은|으로는|으로서는|으로)?)?'
+      r'(?:아니|아닙|아님))',
     ).hasMatch(tail)) {
       continue;
     }
     final inViewingBan = m.start > 0 &&
-        foldedCompact[m.start - 1] == '시' &&
+        koCompact[m.start - 1] == '시' &&
         tail.startsWith('가');
     if (!inViewingBan &&
         (tail.startsWith('등급') ||
@@ -608,13 +661,18 @@ bool _isAdultGenre(String genre) {
     }
     // The floor is searched in the whole text before `청불`, however
     // long the innocent floor sentence runs — no fixed window.
-    final before = foldedCompact.substring(0, m.start);
+    final before = koCompact.substring(0, m.start);
     final floors = RegExp(
       r'(?:12|15)[세살](?:미만|이하)|(?:열두|열다섯)(?:세|살)?(?:미만|이하)',
     ).allMatches(before).toList();
     if (floors.isEmpty) return true;
     final between = before.substring(floors.last.end);
     if (between.contains('별도') ||
+        between.contains('별개') ||
+        between.contains('따로') ||
+        between.contains('상관없') ||
+        between.contains('관계없') ||
+        RegExp(r'무관(?:하|히|으로)').hasMatch(between) ||
         RegExp(r'달리(?![며는던])').hasMatch(between)) {
       return true;
     }

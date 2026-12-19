@@ -3576,6 +3576,70 @@ void main() {
     gate = _gate();
   });
 
+  test('re-review18: ko double negation, separators, 조차/으로는', () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      // Double negation affirms the adult label / minor ban.
+      '청불이 아니지 않습니다',
+      '청불 아니지 않아요',
+      '청불이 아니라고 할 수 없습니다',
+      '청불 아니라고 할 수 없어요',
+      '청불 등급이 아니지 않습니다',
+      '미성년자 시청불가가 아니지 않습니다',
+      '청소년 시청금지 아니라고 할 수 없습니다',
+      // Separator adverbs put explicit 청불 in its own clause the
+      // lower floor cannot excuse (bare 청불, no 등급 label).
+      '12세 미만 시청불가와 별개로 청불',
+      '15세 이하 시청불가와 상관없이 청불',
+      '12세 미만 시청불가와 관계없이 청불',
+      '12세 미만 시청불가와 무관하게 청불',
+      '12세 미만 시청불가와 무관히 청불',
+      '청불이 아닌 것은 아닙니다',
+      '미성년자 시청을 금지하지 않지 않습니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      // Single negation with 아닌 작품 / 조차 / 등급으로는 stands.
+      '청불이 아닌 작품',
+      '청불 아닌 작품',
+      '청소년 시청불가가 아닌 작품',
+      '청불조차 아니에요',
+      '청불 조차 아닙니다',
+      '청불 등급으로는 아닙니다',
+      '청불 등급으로는 아니에요',
+      '청소년 시청불가조차 아니에요',
+      '미성년자 시청금지 등급으로는 아닙니다',
+      '청불 등급으로서는 아닙니다',
+      '청불마저 아니에요',
+      // Double negation of a lower floor affirms only that floor.
+      '12세 미만 시청불가가 아니지 않습니다',
+      // Can-say-not is a single negation, not a double one.
+      '청불이 아니라고 할 수 있습니다',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   test('re-review10: genre zh full-years and ko cannot-watch', () async {
     gate = _gate(kids: true);
     for (final genre in [
