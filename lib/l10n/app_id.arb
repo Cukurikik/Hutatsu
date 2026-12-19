@@ -3711,5 +3711,9 @@
 	"posterWatchProgressBadge": "Progres tontonan",
 	"posterWatchProgressBadgeSubtitle": "Hanya bila tracker menyediakan jumlah yang sudah ditonton",
 	"posterCardSizeSmall": "Kecil",
-	"posterCardSizeLarge": "Besar"
+	"posterCardSizeLarge": "Besar",
+	"modeKids": "Anak",
+	"modeKidsActive": "Mode anak aktif",
+	"modeOffline": "Luring",
+	"modeOfflineActive": "Luring, tidak ada koneksi internet"
 }

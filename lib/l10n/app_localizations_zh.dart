@@ -8065,6 +8065,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get posterCardSizeLarge => '大';
+
+  @override
+  String get modeKids => '儿童';
+
+  @override
+  String get modeKidsActive => '儿童模式已开启';
+
+  @override
+  String get modeOffline => '离线';
+
+  @override
+  String get modeOfflineActive => '离线，无网络连接';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14738,4 +14750,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get posterCardSizeLarge => '大';
+
+  @override
+  String get modeKids => '兒童';
+
+  @override
+  String get modeKidsActive => '兒童模式已開啟';
+
+  @override
+  String get modeOffline => '離線';
+
+  @override
+  String get modeOfflineActive => '離線，無網路連線';
 }

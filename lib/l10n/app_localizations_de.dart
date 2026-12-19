@@ -8353,4 +8353,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get posterCardSizeLarge => 'Groß';
+
+  @override
+  String get modeKids => 'Kinder';
+
+  @override
+  String get modeKidsActive => 'Kindermodus ist aktiv';
+
+  @override
+  String get modeOffline => 'Offline';
+
+  @override
+  String get modeOfflineActive => 'Offline, keine Internetverbindung';
 }

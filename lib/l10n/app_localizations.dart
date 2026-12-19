@@ -14367,6 +14367,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Large'**
   String get posterCardSizeLarge;
+
+  /// No description provided for @modeKids.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids'**
+  String get modeKids;
+
+  /// No description provided for @modeKidsActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids mode is on'**
+  String get modeKidsActive;
+
+  /// No description provided for @modeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get modeOffline;
+
+  /// No description provided for @modeOfflineActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline, no internet connection'**
+  String get modeOfflineActive;
 }
 
 class _AppLocalizationsDelegate

@@ -3453,5 +3453,9 @@
 	"posterWatchProgressBadge": "視聴進捗",
 	"posterWatchProgressBadgeSubtitle": "トラッカーが視聴数を提供する場合のみ",
 	"posterCardSizeSmall": "小",
-	"posterCardSizeLarge": "大"
+	"posterCardSizeLarge": "大",
+	"modeKids": "キッズ",
+	"modeKidsActive": "キッズモードがオンです",
+	"modeOffline": "オフライン",
+	"modeOfflineActive": "オフライン、インターネット接続がありません"
 }

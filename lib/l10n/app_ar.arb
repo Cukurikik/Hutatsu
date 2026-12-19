@@ -3605,5 +3605,9 @@
 	"posterWatchProgressBadge": "تقدم المشاهدة",
 	"posterWatchProgressBadgeSubtitle": "فقط عندما يوفر المتعقب عدد ما تمت مشاهدته",
 	"posterCardSizeSmall": "صغير",
-	"posterCardSizeLarge": "كبير"
+	"posterCardSizeLarge": "كبير",
+	"modeKids": "أطفال",
+	"modeKidsActive": "وضع الأطفال مفعّل",
+	"modeOffline": "دون اتصال",
+	"modeOfflineActive": "دون اتصال، لا يوجد اتصال بالإنترنت"
 }

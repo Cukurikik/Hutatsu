@@ -3453,5 +3453,9 @@
 	"posterWatchProgressBadge": "观看进度",
 	"posterWatchProgressBadgeSubtitle": "仅当追踪器提供已观看数量时",
 	"posterCardSizeSmall": "小",
-	"posterCardSizeLarge": "大"
+	"posterCardSizeLarge": "大",
+	"modeKids": "儿童",
+	"modeKidsActive": "儿童模式已开启",
+	"modeOffline": "离线",
+	"modeOfflineActive": "离线，无网络连接"
 }

@@ -3604,5 +3604,9 @@
 	"posterWatchProgressBadge": "İzleme ilerlemesi",
 	"posterWatchProgressBadgeSubtitle": "Yalnızca takipçiniz izlenen sayıyı sağladığında",
 	"posterCardSizeSmall": "Küçük",
-	"posterCardSizeLarge": "Büyük"
+	"posterCardSizeLarge": "Büyük",
+	"modeKids": "Çocuklar",
+	"modeKidsActive": "Çocuk modu açık",
+	"modeOffline": "Çevrimdışı",
+	"modeOfflineActive": "Çevrimdışı, internet bağlantısı yok"
 }

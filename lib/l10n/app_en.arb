@@ -4166,5 +4166,9 @@
 	"posterWatchProgressBadge": "Watch progress",
 	"posterWatchProgressBadgeSubtitle": "Only where your tracker supplies a watched count",
 	"posterCardSizeSmall": "Small",
-	"posterCardSizeLarge": "Large"
+	"posterCardSizeLarge": "Large",
+	"modeKids": "Kids",
+	"modeKidsActive": "Kids mode is on",
+	"modeOffline": "Offline",
+	"modeOfflineActive": "Offline, no internet connection"
 }

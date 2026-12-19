@@ -8321,4 +8321,16 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get posterCardSizeLarge => 'Besar';
+
+  @override
+  String get modeKids => 'Anak';
+
+  @override
+  String get modeKidsActive => 'Mode anak aktif';
+
+  @override
+  String get modeOffline => 'Luring';
+
+  @override
+  String get modeOfflineActive => 'Luring, tidak ada koneksi internet';
 }

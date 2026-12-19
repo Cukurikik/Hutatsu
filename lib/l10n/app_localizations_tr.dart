@@ -8314,4 +8314,16 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get posterCardSizeLarge => 'Büyük';
+
+  @override
+  String get modeKids => 'Çocuklar';
+
+  @override
+  String get modeKidsActive => 'Çocuk modu açık';
+
+  @override
+  String get modeOffline => 'Çevrimdışı';
+
+  @override
+  String get modeOfflineActive => 'Çevrimdışı, internet bağlantısı yok';
 }

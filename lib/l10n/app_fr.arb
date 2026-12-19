@@ -3453,5 +3453,9 @@
 	"posterWatchProgressBadge": "Progression de visionnage",
 	"posterWatchProgressBadgeSubtitle": "Uniquement lorsque votre suivi fournit un nombre d’épisodes vus",
 	"posterCardSizeSmall": "Petit",
-	"posterCardSizeLarge": "Grand"
+	"posterCardSizeLarge": "Grand",
+	"modeKids": "Enfants",
+	"modeKidsActive": "Le mode enfants est activé",
+	"modeOffline": "Hors ligne",
+	"modeOfflineActive": "Hors ligne, aucune connexion Internet"
 }

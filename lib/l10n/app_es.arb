@@ -3453,5 +3453,9 @@
 	"posterWatchProgressBadge": "Progreso de visualización",
 	"posterWatchProgressBadgeSubtitle": "Solo cuando tu rastreador proporciona la cantidad vista",
 	"posterCardSizeSmall": "Pequeño",
-	"posterCardSizeLarge": "Grande"
+	"posterCardSizeLarge": "Grande",
+	"modeKids": "Niños",
+	"modeKidsActive": "El modo niños está activado",
+	"modeOffline": "Sin conexión",
+	"modeOfflineActive": "Sin conexión a internet"
 }

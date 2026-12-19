@@ -8359,4 +8359,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get posterCardSizeLarge => 'كبير';
+
+  @override
+  String get modeKids => 'أطفال';
+
+  @override
+  String get modeKidsActive => 'وضع الأطفال مفعّل';
+
+  @override
+  String get modeOffline => 'دون اتصال';
+
+  @override
+  String get modeOfflineActive => 'دون اتصال، لا يوجد اتصال بالإنترنت';
 }
