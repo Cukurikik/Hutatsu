@@ -3508,5 +3508,14 @@
 	"parentalReasonAgeGate": "age gate",
 	"parentalReasonWhitelist": "not whitelisted",
 	"parentalReasonDownloads": "downloads blocked",
-	"parentalReasonExtensions": "extensions blocked"
+	"parentalReasonExtensions": "extensions blocked",
+	"notificationsUnread": "通知、未読 {count} 件",
+	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
+	"markAllRead": "すべて既読にする",
+	"markRead": "既読にする",
+	"inboxDownloadDone": "ダウンロード完了",
+	"inboxDownloadFailed": "ダウンロード失敗",
+	"inboxExtensionsUpdatedBody": "{updated} 件更新 · {deferred} 件はソースで確認が必要",
+	"@inboxExtensionsUpdatedBody": {"placeholders": {"updated": {"type": "int"}, "deferred": {"type": "int"}}},
+	"inboxPrivateHidden": "このモードでは通知は非表示です。"
 }

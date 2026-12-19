@@ -7,6 +7,7 @@ import 'package:hutatsu/core/announce/announcement.dart';
 import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/di/injector.dart' show sl;
 import 'package:hutatsu/core/notify/subscription_store.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/features/notify/subscriptions_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -62,6 +63,18 @@ Map _row(EntityId id, String title) => {
   'type': 'info',
 };
 
+
+/// UX4: a loaded adult profile, so the inbox gate lets rows show.
+class _LoadedProfiles extends ViewerProfileStore {
+  @override
+  bool get isLoadedForCurrentUser => true;
+  @override
+  ViewerProfile get activeProfile =>
+      const ViewerProfile(id: EntityId('adult-1'), name: 'P');
+  @override
+  ProfileId get dataProfileId => const ProfileId('adult-1');
+}
+
 void main() {
   late Directory dir;
   late _MemStore store;
@@ -77,6 +90,7 @@ void main() {
     sl.registerSingleton<AnnouncementStore>(store);
     sl.registerSingleton<SubscriptionStore>(SubscriptionStore());
     sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+    sl.registerSingleton<ViewerProfileStore>(_LoadedProfiles());
   });
 
   tearDown(() async {

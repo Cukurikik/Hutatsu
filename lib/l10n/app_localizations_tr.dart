@@ -8440,4 +8440,29 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get parentalReasonExtensions => 'extensions blocked';
+
+  @override
+  String notificationsUnread(int count) {
+    return 'Bildirimler, $count okunmamış';
+  }
+
+  @override
+  String get markAllRead => 'Tümünü okundu işaretle';
+
+  @override
+  String get markRead => 'Okundu işaretle';
+
+  @override
+  String get inboxDownloadDone => 'İndirme tamamlandı';
+
+  @override
+  String get inboxDownloadFailed => 'İndirme başarısız';
+
+  @override
+  String inboxExtensionsUpdatedBody(int updated, int deferred) {
+    return '$updated güncellendi · $deferred Kaynaklar\'da onay bekliyor';
+  }
+
+  @override
+  String get inboxPrivateHidden => 'Bildirimler bu modda gizli.';
 }

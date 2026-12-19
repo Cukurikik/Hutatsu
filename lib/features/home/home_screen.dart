@@ -20,6 +20,7 @@ import '../../core/mode/content_mode_cubit.dart';
 import '../../core/models/watch_status.dart';
 import '../../core/tracker/tracker_hub.dart';
 import '../../core/notify/notification_service.dart';
+import '../../core/notify/inbox_log.dart';
 import '../../core/update/extension_auto_updater.dart';
 import '../../core/provider/provider_manager.dart';
 import '../../core/mangayomi/mangayomi_cloudflare.dart';
@@ -412,6 +413,17 @@ class _HomeViewState extends State<_HomeView> {
     final updated = await ExtensionAutoUpdater.run(
       shouldContinue: () => prefs.autoUpdateExtensions,
     );
+    // UX4: the outcome also lands in the notification inbox, so
+    // it can be found after the tray message is swiped away.
+    // Deferred trust confirmations are recorded too — they need
+    // a decision in Sources. Gated inside InboxLog.
+    if (sl.isRegistered<InboxLog>()) {
+      await sl<InboxLog>().recordExtensionsUpdated(
+        eventKey: 'auto-update|$now',
+        updated: updated,
+        deferred: ExtensionAutoUpdater.deferredTrustCount,
+      );
+    }
     if (!mounted) return;
     if (updated > 0) {
       final title = context.l10n.extensionsUpdated;

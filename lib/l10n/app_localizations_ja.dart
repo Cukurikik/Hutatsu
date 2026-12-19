@@ -8263,4 +8263,29 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get parentalReasonExtensions => 'extensions blocked';
+
+  @override
+  String notificationsUnread(int count) {
+    return '通知、未読 $count 件';
+  }
+
+  @override
+  String get markAllRead => 'すべて既読にする';
+
+  @override
+  String get markRead => '既読にする';
+
+  @override
+  String get inboxDownloadDone => 'ダウンロード完了';
+
+  @override
+  String get inboxDownloadFailed => 'ダウンロード失敗';
+
+  @override
+  String inboxExtensionsUpdatedBody(int updated, int deferred) {
+    return '$updated 件更新 · $deferred 件はソースで確認が必要';
+  }
+
+  @override
+  String get inboxPrivateHidden => 'このモードでは通知は非表示です。';
 }

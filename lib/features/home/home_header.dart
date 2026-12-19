@@ -6,6 +6,10 @@ import '../../core/theme/app_colors.dart';
 import '../../core/zmode/zmode_prefs.dart';
 import '../../l10n/l10n.dart';
 import '../../core/announce/announcement.dart';
+import '../../core/di/injector.dart';
+import '../../core/notify/inbox_context.dart';
+import '../../core/notify/inbox_gate.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../sources/source_picker_row_actions.dart';
 import 'home_catalogue_prefs.dart';
 import 'source_catalogue_home_content.dart';
@@ -245,54 +249,92 @@ class HomeHeader extends StatelessWidget {
   /// Clears the adaptive tint after the current frame — [bannerBuilder] runs
   /// during build, so the notifier must not be written synchronously there.
 
+  /// UX4 notification inbox bell: unread count badge, gated by
+  /// the live inbox context so hidden rows (Kids / incognito /
+  /// another profile / identity not loaded) never inflate it.
   Widget _notificationBell(BuildContext context, {bool edgeBanner = false}) {
     void openNotifications() => Navigator.of(context).pushSubscriptions<void>();
 
-    Widget icon() => Stack(
-      clipBehavior: Clip.none,
-      children: [
-        DockIcon(
-          DockGlyph.bell,
-          color: edgeBanner ? Colors.white : AppColors.textSecondary,
-          size: 22,
-        ),
-        if (Hive.isBoxOpen(AnnouncementStore.boxName) &&
-            AnnouncementStore().unseenCount() > 0)
-          Positioned(
-            top: 1,
-            right: 2,
-            child: Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.accent,
-                border: Border.all(color: AppColors.bg, width: 1.5),
-              ),
-            ),
-          ),
-      ],
-    );
+    int unread() {
+      if (!Hive.isBoxOpen(AnnouncementStore.boxName)) return 0;
+      final profiles = sl.isRegistered<ViewerProfileStore>()
+          ? sl<ViewerProfileStore>()
+          : null;
+      return inboxUnreadCount(
+        AnnouncementStore().all(),
+        inboxContextOf(profiles),
+      );
+    }
 
-    // Build the same action fresh inside the listenable's builder so its badge
-    // updates when an announcement is seen.
-    Widget bell() => edgeBanner
-        ? IconButton(
-            tooltip: context.l10n.notifications,
-            style: homeEdgeHeaderButtonStyle(),
-            onPressed: openNotifications,
-            icon: icon(),
+    Widget bell() {
+      final count = unread();
+      final label = count == 0
+          ? context.l10n.notifications
+          : context.l10n.notificationsUnread(count);
+      return IconButton(
+          tooltip: label,
+          style: edgeBanner ? homeEdgeHeaderButtonStyle() : null,
+          onPressed: openNotifications,
+          icon: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              DockIcon(
+                DockGlyph.bell,
+                color: edgeBanner ? Colors.white : AppColors.textSecondary,
+                size: 22,
+              ),
+              if (count > 0)
+                Positioned(
+                  top: -6,
+                  right: -8,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 16),
+                    height: 16,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      color: AppColors.accent,
+                      border: Border.all(color: AppColors.bg, width: 1.5),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      count > 99 ? '99+' : '$count',
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+      );
+    }
+
+    // Rebuild when the inbox rows change, incognito flips, or the
+    // active profile/identity changes: the badge must never show
+    // a count from the previous context. Each builder constructs
+    // the next one fresh so a change at any level re-runs bell().
+    Widget withIncognito() => ValueListenableBuilder<bool>(
+      valueListenable: IncognitoMode.notifier,
+      builder: (context, _, _) => bell(),
+    );
+    Widget withBox() => Hive.isBoxOpen(AnnouncementStore.boxName)
+        ? ValueListenableBuilder(
+            valueListenable: Hive.box(AnnouncementStore.boxName).listenable(),
+            builder: (context, _, _) => withIncognito(),
           )
-        : GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: openNotifications,
-            child: Padding(padding: const EdgeInsets.all(4), child: icon()),
-          );
-    // Rebuild the dot when the announcements box changes (e.g. markAllSeen).
-    if (!Hive.isBoxOpen(AnnouncementStore.boxName)) return bell();
-    return ValueListenableBuilder(
-      valueListenable: Hive.box(AnnouncementStore.boxName).listenable(),
-      builder: (context, _, child) => bell(),
+        : withIncognito();
+    if (!sl.isRegistered<ViewerProfileStore>()) return withBox();
+    final profiles = sl<ViewerProfileStore>();
+    return ValueListenableBuilder<int>(
+      valueListenable: profiles.contextRevision,
+      builder: (context, _, _) => ValueListenableBuilder<int>(
+        valueListenable: profiles.identityRevision,
+        builder: (context, _, _) => withBox(),
+      ),
     );
   }
 

@@ -2,6 +2,9 @@ import 'package:hutatsu/core/notify/notify_sync.dart';
 import 'package:hutatsu/core/notify/cs_notify.dart';
 import 'package:hutatsu/core/backup/notifications_backup.dart';
 import 'package:hutatsu/core/notify/episode_alert_log.dart';
+import 'package:hutatsu/core/notify/inbox_context.dart';
+import 'package:hutatsu/core/notify/inbox_download_observer.dart';
+import 'package:hutatsu/core/notify/inbox_log.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -525,6 +528,12 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         // Local parental policy/PIN/report die with the profile.
         if (sl.isRegistered<ParentalControlsStore>()) {
           await sl<ParentalControlsStore>().forgetProfile(id.value);
+        }
+        // UX4: the deleted profile's inbox rows die with it, so a
+        // recycled profile id cannot resurrect its titles.
+        if (sl.isRegistered<AnnouncementStore>() &&
+            Hive.isBoxOpen(AnnouncementStore.boxName)) {
+          await sl<AnnouncementStore>().purgeProfile(id.value);
         }
       },
       deleteAvatar: (url) async {
@@ -1947,7 +1956,16 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // The alert log writes into the Notifications list. The store is only a
   // wrapper over its Hive box, which is opened a few lines below, before any
   // check can run.
-  sl.registerSingleton<EpisodeAlertLog>(EpisodeAlertLog(AnnouncementStore()));
+  sl.registerSingleton<EpisodeAlertLog>(
+    EpisodeAlertLog(
+      AnnouncementStore(),
+      context: () => inboxContextOf(
+        sl.isRegistered<ViewerProfileStore>()
+            ? sl<ViewerProfileStore>()
+            : null,
+      ),
+    ),
+  );
   // Ronde 74 fix H2: sources PROVEN non-NSFW across every
   // ecosystem that carries a per-source flag. Anything not in
   // this set — NSFW-flagged anywhere, cs:, ecosystems without a
@@ -2039,6 +2057,19 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // messages as a bottom sheet + a Notifications-screen history entry.
   await AnnouncementStore.init();
   sl.registerSingleton<AnnouncementStore>(AnnouncementStore());
+  // UX4 inbox writer for download/extension outcomes. The
+  // download observer that feeds it starts below, once both
+  // download engines exist.
+  sl.registerSingleton<InboxLog>(
+    InboxLog(
+      sl<AnnouncementStore>(),
+      context: () => inboxContextOf(
+        sl.isRegistered<ViewerProfileStore>()
+            ? sl<ViewerProfileStore>()
+            : null,
+      ),
+    ),
+  );
   // Subscribed shows and the Notifications list follow the account, so they come
   // back after a reinstall. Needs both stores above.
   sl.registerSingleton<NotifySync>(
@@ -2285,6 +2316,18 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       sl<ChapterDownloadStore>(),
       parentalDownloadBlocked: parentalDownloadsBlocked,
     ),
+  );
+  // UX4: terminal download transitions land in the notification
+  // inbox. Baseline-first, so finished history does not flood
+  // the inbox at boot; gated at record time by InboxLog.
+  sl.registerSingleton<InboxDownloadObserver>(
+    InboxDownloadObserver(
+      log: sl<InboxLog>(),
+      videoChanges: sl<DownloadManager>(),
+      videoRecords: () => sl<DownloadManager>().all,
+      chapterChanges: sl<ChapterDownloadStore>().listenable(),
+      chapterRecords: () => sl<ChapterDownloadStore>().all(),
+    )..start(),
   );
   // iOS: a BGTask cold launch must not resume manual chapters
   // before identity/gates exist (fix2 F2/F3). Foreground iOS

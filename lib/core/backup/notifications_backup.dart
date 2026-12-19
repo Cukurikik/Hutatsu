@@ -30,7 +30,11 @@ class NotificationsBackup {
   /// - `deleted` — ids of notifications the user deleted.
   Map<String, dynamic> build() => {
     'subscriptions': [for (final s in _subscriptions().all()) s.toMap()],
-    'notifications': _announcements().rows(),
+    // UX4 device-local rows stay on the device that made them.
+    'notifications': [
+      for (final r in _announcements().rows())
+        if (r['localOnly'] != true) r,
+    ],
     'deleted': _announcements().deletedIds(),
   };
 
@@ -96,6 +100,10 @@ class NotificationsBackup {
     if (rows is List) {
       for (final raw in rows) {
         if (raw is! Map) continue;
+        // Download/extension rows are minted on-device only; a
+        // backup claiming one is not restored (UX4).
+        final type = (raw['type'] ?? '').toString();
+        if (type == 'download' || type == 'extension') continue;
         try {
           await feed.restoreRow(raw);
         } catch (_) {

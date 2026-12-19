@@ -8185,6 +8185,31 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get parentalReasonExtensions => 'extensions blocked';
+
+  @override
+  String notificationsUnread(int count) {
+    return '通知，$count 条未读';
+  }
+
+  @override
+  String get markAllRead => '全部标为已读';
+
+  @override
+  String get markRead => '标为已读';
+
+  @override
+  String get inboxDownloadDone => '下载完成';
+
+  @override
+  String get inboxDownloadFailed => '下载失败';
+
+  @override
+  String inboxExtensionsUpdatedBody(int updated, int deferred) {
+    return '$updated 个已更新 · $deferred 个需在来源中确认';
+  }
+
+  @override
+  String get inboxPrivateHidden => '此模式下通知已隐藏。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -15067,4 +15092,29 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get parentalReasonExtensions => 'extensions blocked';
+
+  @override
+  String notificationsUnread(int count) {
+    return '通知，$count 則未讀';
+  }
+
+  @override
+  String get markAllRead => '全部標為已讀';
+
+  @override
+  String get markRead => '標為已讀';
+
+  @override
+  String get inboxDownloadDone => '下載完成';
+
+  @override
+  String get inboxDownloadFailed => '下載失敗';
+
+  @override
+  String inboxExtensionsUpdatedBody(int updated, int deferred) {
+    return '$updated 個已更新 · $deferred 個需在來源中確認';
+  }
+
+  @override
+  String get inboxPrivateHidden => '此模式下通知已隱藏。';
 }

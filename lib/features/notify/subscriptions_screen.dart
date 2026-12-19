@@ -9,6 +9,11 @@ import '../../core/di/injector.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/notify/cs_notify.dart';
+import '../../core/notify/inbox_context.dart';
+import '../../core/notify/inbox_gate.dart';
+import '../../core/notify/inbox_log.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/notify/notification_router.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/notify/subscription_checker.dart';
@@ -23,9 +28,12 @@ import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-/// The Notifications screen: developer announcements (history) on top, then the
-/// "new episode" subscriptions (the shows the bell on Detail subscribed to).
-/// Opening it clears the announcement badge.
+/// The notification inbox (UX4): episode alerts, download
+/// outcomes, extension updates and developer announcements in one
+/// list, then the "new episode" subscriptions. Opening it does
+/// NOT clear the badge — rows are marked read per item or all at
+/// once, and only rows the live gate (Kids / incognito / profile /
+/// identity) lets this viewer see are shown, counted or touched.
 class SubscriptionsScreen extends StatefulWidget {
   const SubscriptionsScreen({super.key});
 
@@ -42,11 +50,53 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   /// is hidden here first.
   final Set<String> _hidden = {};
 
+  InboxContext get _ctx => inboxContextOf(
+    sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null,
+  );
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
-    // Viewing the list clears the "new announcement" badge.
-    _announcements.markAllSeen();
+    // A profile switch, identity landing or incognito flip while
+    // the inbox is open must re-gate the list immediately.
+    IncognitoMode.notifier.addListener(_refresh);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().contextRevision.addListener(_refresh);
+      sl<ViewerProfileStore>().identityRevision.addListener(_refresh);
+    }
+  }
+
+  @override
+  void dispose() {
+    IncognitoMode.notifier.removeListener(_refresh);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().contextRevision.removeListener(_refresh);
+      sl<ViewerProfileStore>().identityRevision.removeListener(_refresh);
+    }
+    super.dispose();
+  }
+
+  /// Marks one visible row read, then runs its action.
+  Future<void> _markRead(Announcement a) async {
+    if (!inboxVisible(a, _ctx)) return;
+    await _announcements.markSeen(a.id);
+    _refresh();
+  }
+
+  Future<void> _markAllRead(List<Announcement> visible) async {
+    final ids = [
+      for (final a in visible)
+        if (!a.seen) a.id,
+    ];
+    if (ids.isEmpty) return;
+    await _announcements.markSeenIds(ids);
+    _refresh();
   }
 
   Future<void> _openDetail(Subscription s) async {
@@ -111,8 +161,15 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     // Re-read after awaits below: the locale may have changed meanwhile.
     var l10n = context.l10n;
-    setState(() => _hidden.addAll(_announcements.all().map((a) => a.id)));
-    final removed = await _announcements.clearAll();
+    // Only rows this viewer may see are cleared: another
+    // profile's inbox is not this viewer's to delete.
+    final visible = inboxVisibleItems(_announcements.all(), _ctx);
+    setState(() => _hidden.addAll(visible.map((a) => a.id)));
+    final removed = <Map>[];
+    for (final a in visible) {
+      final raw = await _announcements.remove(a.id);
+      if (raw != null) removed.add(raw);
+    }
     // Re-read after the await: the locale may have changed meanwhile.
     if (mounted) {
       l10n = context.l10n;
@@ -176,17 +233,27 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   @override
   Widget build(BuildContext context) {
     if (sl<AppMode>().isTv) return const SubscriptionsScreenTv();
-    final subs = _store.all();
+    final ctx = _ctx;
+    final personalVisible =
+        ctx.identityLoaded && !ctx.isKids && !ctx.incognito;
+    final subs = personalVisible ? _store.all() : const <Subscription>[];
     final announcements = [
-      for (final a in _announcements.all())
+      for (final a in inboxVisibleItems(_announcements.all(), ctx))
         if (!_hidden.contains(a.id)) a,
     ];
+    final unread = announcements.where((a) => !a.seen).length;
     final empty = subs.isEmpty && announcements.isEmpty;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: settingsAppBar(
         context.l10n.notifications,
         actions: [
+          if (unread > 0)
+            IconButton(
+              icon: const Icon(Icons.done_all_rounded),
+              tooltip: context.l10n.markAllRead,
+              onPressed: () => _markAllRead(announcements),
+            ),
           if (announcements.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.delete_sweep_outlined),
@@ -204,13 +271,15 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       body: empty
           ? EmptyState(
               icon: Icons.notifications_none_rounded,
-              message: context.l10n.noNotificationsYet,
+              message: personalVisible
+                  ? context.l10n.noNotificationsYet
+                  : context.l10n.inboxPrivateHidden,
             )
           : ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
                 if (announcements.isNotEmpty) ...[
-                  _header(context.l10n.announcements),
+                  _header(context.l10n.notifications),
                   for (final a in announcements) _announcementTile(a),
                 ],
                 if (subs.isNotEmpty) ...[
@@ -236,12 +305,36 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   );
 
   Widget _announcementTile(Announcement a) {
+    final l10n = context.l10n;
+    final download = a.type == 'download'
+        ? parseDownloadBody(a.body)
+        : null;
+    final extension = a.type == 'extension'
+        ? parseExtensionBody(a.body)
+        : null;
     final (icon, tint) = switch (a.type) {
       'warning' => (Icons.warning_amber_rounded, AppColors.warning),
       'update' => (Icons.system_update_rounded, AppColors.accent),
       'episode' => (Icons.play_circle_outline_rounded, AppColors.accent),
+      'download' => (
+        download?.done == false
+            ? Icons.error_outline_rounded
+            : Icons.download_done_rounded,
+        download?.done == false ? AppColors.warning : AppColors.accent,
+      ),
+      'extension' => (Icons.extension_rounded, AppColors.accent),
       _ => (Icons.campaign_rounded, AppColors.accent),
     };
+    final title = extension != null ? l10n.extensionsUpdated : a.title;
+    final body = download != null
+        ? '${download.done ? l10n.inboxDownloadDone : l10n.inboxDownloadFailed}'
+              '${download.itemTitle.isEmpty ? '' : ' · ${download.itemTitle}'}'
+        : extension != null
+        ? l10n.inboxExtensionsUpdatedBody(
+            extension.updated,
+            extension.deferred,
+          )
+        : a.body;
     final iconAvatar = CircleAvatar(
       radius: 20,
       backgroundColor: tint.withValues(alpha: 0.14),
@@ -251,9 +344,19 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     final tile = ListTile(
       // A new-episode alert opens that show; anything else re-opens the full
       // message (with its action button) in the sheet.
-      onTap: a.isEpisodeAlert
-          ? () => openShowFromNotification('${a.sourceId}|${a.showUrl}')
-          : () => showAnnouncementSheet(context, a),
+      onTap: () async {
+        await _markRead(a);
+        if (!mounted) return;
+        if (a.isEpisodeAlert) {
+          await openShowFromNotification('${a.sourceId}|${a.showUrl}');
+        } else if (a.type == 'download') {
+          await Navigator.of(context).pushDownloads<void>();
+        } else if (a.type == 'extension') {
+          await Navigator.of(context).pushProvidersHub<void>();
+        } else {
+          await showAnnouncementSheet(context, a);
+        }
+      },
       leading: hasImage
           ? ClipRRect(
               borderRadius: BorderRadius.circular(a.isEpisodeAlert ? 6 : 8),
@@ -272,28 +375,60 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
               ),
             )
           : iconAvatar,
-      title: Text(
-        a.title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppText.body.copyWith(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.w600,
-        ),
+      title: Row(
+        children: [
+          if (!a.seen) ...[
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.accent,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.body.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: a.seen ? FontWeight.w400 : FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
-      subtitle: a.body.isEmpty
+      subtitle: body.isEmpty
           ? null
           : Text(
-              a.body,
+              body,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppText.caption,
             ),
-      // The same action, for anyone who doesn't know to swipe.
-      trailing: IconButton(
-        icon: Icon(Icons.close_rounded, color: AppColors.textSecondary),
-        tooltip: context.l10n.delete,
-        onPressed: () => _deleteAnnouncement(a),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!a.seen)
+            IconButton(
+              icon: Icon(
+                Icons.done_rounded,
+                color: AppColors.textSecondary,
+              ),
+              tooltip: l10n.markRead,
+              onPressed: () => _markRead(a),
+            ),
+          // The same delete action, for anyone who doesn't know
+          // to swipe.
+          IconButton(
+            icon: Icon(Icons.close_rounded, color: AppColors.textSecondary),
+            tooltip: l10n.delete,
+            onPressed: () => _deleteAnnouncement(a),
+          ),
+        ],
       ),
     );
     return Dismissible(

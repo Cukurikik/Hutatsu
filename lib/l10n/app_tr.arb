@@ -3659,5 +3659,14 @@
 	"parentalReasonAgeGate": "age gate",
 	"parentalReasonWhitelist": "not whitelisted",
 	"parentalReasonDownloads": "downloads blocked",
-	"parentalReasonExtensions": "extensions blocked"
+	"parentalReasonExtensions": "extensions blocked",
+	"notificationsUnread": "Bildirimler, {count} okunmamış",
+	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
+	"markAllRead": "Tümünü okundu işaretle",
+	"markRead": "Okundu işaretle",
+	"inboxDownloadDone": "İndirme tamamlandı",
+	"inboxDownloadFailed": "İndirme başarısız",
+	"inboxExtensionsUpdatedBody": "{updated} güncellendi · {deferred} Kaynaklar'da onay bekliyor",
+	"@inboxExtensionsUpdatedBody": {"placeholders": {"updated": {"type": "int"}, "deferred": {"type": "int"}}},
+	"inboxPrivateHidden": "Bildirimler bu modda gizli."
 }

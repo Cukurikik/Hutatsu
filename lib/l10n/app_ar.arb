@@ -3660,5 +3660,14 @@
 	"parentalReasonAgeGate": "age gate",
 	"parentalReasonWhitelist": "not whitelisted",
 	"parentalReasonDownloads": "downloads blocked",
-	"parentalReasonExtensions": "extensions blocked"
+	"parentalReasonExtensions": "extensions blocked",
+	"notificationsUnread": "الإشعارات، {count} غير مقروءة",
+	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
+	"markAllRead": "تعليم الكل كمقروء",
+	"markRead": "تعليم كمقروء",
+	"inboxDownloadDone": "اكتمل التنزيل",
+	"inboxDownloadFailed": "فشل التنزيل",
+	"inboxExtensionsUpdatedBody": "{updated} تم تحديثها · {deferred} تحتاج تأكيدًا في المصادر",
+	"@inboxExtensionsUpdatedBody": {"placeholders": {"updated": {"type": "int"}, "deferred": {"type": "int"}}},
+	"inboxPrivateHidden": "الإشعارات مخفية في هذا الوضع."
 }

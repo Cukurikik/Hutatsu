@@ -8484,4 +8484,29 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get parentalReasonExtensions => 'extensions blocked';
+
+  @override
+  String notificationsUnread(int count) {
+    return 'الإشعارات، $count غير مقروءة';
+  }
+
+  @override
+  String get markAllRead => 'تعليم الكل كمقروء';
+
+  @override
+  String get markRead => 'تعليم كمقروء';
+
+  @override
+  String get inboxDownloadDone => 'اكتمل التنزيل';
+
+  @override
+  String get inboxDownloadFailed => 'فشل التنزيل';
+
+  @override
+  String inboxExtensionsUpdatedBody(int updated, int deferred) {
+    return '$updated تم تحديثها · $deferred تحتاج تأكيدًا في المصادر';
+  }
+
+  @override
+  String get inboxPrivateHidden => 'الإشعارات مخفية في هذا الوضع.';
 }

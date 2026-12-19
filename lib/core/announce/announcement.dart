@@ -32,11 +32,25 @@ class AnnouncementCaps {
   static const int maxHeaderNameLength = 64;
   static const int maxHeaderValueLength = 512;
 
-  /// Types the public feed may claim. `episode` is minted locally only.
+  /// Types the public feed may claim. `episode`, `download` and
+  /// `extension` are minted locally only (UX4 inbox): a feed that
+  /// could claim them could forge a personal-looking row.
   static const Set<String> feedTypes = {'info', 'warning', 'update'};
 
-  /// Types a stored/backup row may carry (adds the local episode alert).
-  static const Set<String> storedTypes = {...feedTypes, 'episode'};
+  /// Types a stored/backup row may carry (adds the local inbox rows).
+  static const Set<String> storedTypes = {
+    ...feedTypes,
+    'episode',
+    'download',
+    'extension',
+  };
+
+  /// Hard ceiling on stored rows. A rotating feed, a push loop or
+  /// a download storm must not grow the box without bound; the
+  /// oldest rows are pruned (seen first) past this many.
+  static const int maxStoredItems = 300;
+
+  static const int maxProfileIdLength = 64;
 }
 
 String _capText(String value, int max) {
@@ -90,6 +104,17 @@ Map<String, String>? _cleanHeaders(Object? raw) {
   return out.isEmpty ? null : out;
 }
 
+/// A profile stamp from storage/backup: kept verbatim (capped,
+/// control characters stripped) so a stamp that matches no live
+/// profile simply never matches — dropping it to null would make
+/// a personal row visible to everyone as a legacy row.
+String? _cleanProfileId(Object? raw) {
+  if (raw is! String) return null;
+  final cleaned = raw.replaceAll(RegExp(r'[\x00-\x1f\x7f]'), '').trim();
+  if (cleaned.isEmpty) return null;
+  return _capText(cleaned, AnnouncementCaps.maxProfileIdLength);
+}
+
 String _cleanType(Object? raw, Set<String> allowed) {
   final t = raw is String ? raw.trim().toLowerCase() : '';
   return allowed.contains(t) ? t : 'info';
@@ -116,6 +141,9 @@ class Announcement {
     this.showUrl,
     this.mode,
     this.imageHeaders,
+    this.profileId,
+    this.localOnly = false,
+    this.seen = false,
   });
 
   /// Unique, stable id. Drives "show once" — never reuse an id for new content.
@@ -144,6 +172,19 @@ class Announcement {
   final ShowUrl? showUrl;
   final String? mode;
   final Map<String, String>? imageHeaders;
+
+  /// UX4: the data profile a personal row (episode/download)
+  /// belongs to. Null on announcements, extension rows and rows
+  /// stored before profile stamping existed.
+  final String? profileId;
+
+  /// UX4: device-local row (download/extension outcome). Sync and
+  /// backup skip it: it describes this device, not the account.
+  final bool localOnly;
+
+  /// Whether the user has read this row. Stored in the box row;
+  /// carried on the model so the inbox and badge share one count.
+  final bool seen;
 
   bool get isEpisodeAlert =>
       type == 'episode' &&
@@ -210,6 +251,9 @@ class Announcement {
     if (showUrl != null) 'showUrl': showUrl,
     if (mode != null) 'mode': mode,
     if (imageHeaders != null) 'imageHeaders': imageHeaders,
+    if (profileId != null) 'profileId': profileId,
+    if (localOnly) 'localOnly': true,
+    'seen': seen,
   };
 
   static Announcement fromMap(Map m) {
@@ -242,6 +286,9 @@ class Announcement {
       showUrl: ShowUrl.fromNullable(_stringOrNull(m['showUrl'])),
       mode: _stringOrNull(m['mode']),
       imageHeaders: _cleanHeaders(m['imageHeaders']),
+      profileId: _cleanProfileId(m['profileId']),
+      localOnly: m['localOnly'] == true,
+      seen: m['seen'] == true,
     );
   }
 }
@@ -307,12 +354,43 @@ class AnnouncementStore {
       showUrl: a.showUrl,
       mode: a.mode,
       imageHeaders: _cleanHeaders(a.imageHeaders),
+      profileId: _cleanProfileId(a.profileId),
+      localOnly: a.localOnly,
     );
     await _box.put(_key(a.id), {
       ...capped.toMap(),
       'seen': false,
       'receivedAt': receivedAt,
     });
+    await _pruneToCap();
+  }
+
+  /// Keeps the box at [AnnouncementCaps.maxStoredItems] rows:
+  /// oldest seen rows go first, then oldest unseen. Pruned rows
+  /// are tombstoned like deletions so a re-fetch cannot resurrect
+  /// them into a prune/re-add loop.
+  Future<void> _pruneToCap() async {
+    final rows = _box.values.whereType<Map>().toList();
+    var excess = rows.length - AnnouncementCaps.maxStoredItems;
+    if (excess <= 0) return;
+    final sorted = stableSorted(
+      rows,
+      ((a, b) => ((a['receivedAt'] as num?) ?? 0).compareTo(
+        (b['receivedAt'] as num?) ?? 0,
+      )).thenBy((r) => '${r['id'] ?? ''}'),
+    );
+    final victims = [
+      ...sorted.where((r) => r['seen'] == true),
+      ...sorted.where((r) => r['seen'] != true),
+    ];
+    for (final raw in victims) {
+      if (excess <= 0) break;
+      final id = (raw['id'] ?? '').toString();
+      if (id.isEmpty) continue;
+      await _box.delete(_key(EntityId(id)));
+      await _bury(EntityId(id));
+      excess--;
+    }
   }
 
   Future<void> _bury(EntityId id) =>
@@ -363,6 +441,15 @@ class AnnouncementStore {
       if (raw is Map && raw['seen'] != true) {
         await _box.put(k, {...raw, 'seen': true});
       }
+    }
+  }
+
+  /// Marks exactly [ids] read (UX4 per-item / mark-all-visible).
+  /// The caller passes only rows the current gate lets it see, so
+  /// a hidden row is never silently read on someone else's behalf.
+  Future<void> markSeenIds(Iterable<EntityId> ids) async {
+    for (final id in ids) {
+      await markSeen(id);
     }
   }
 
@@ -440,6 +527,9 @@ class AnnouncementStore {
       if (ContentMode.values.any((m) => m.name == raw['mode']))
         'mode': raw['mode'],
       'imageHeaders': ?headers,
+      if (_cleanProfileId(raw['profileId']) != null)
+        'profileId': _cleanProfileId(raw['profileId']),
+      if (raw['localOnly'] == true) 'localOnly': true,
       'seen': raw['seen'] == true,
       'receivedAt': raw['receivedAt'] is num
           ? (raw['receivedAt'] as num).toInt()
@@ -481,6 +571,22 @@ class AnnouncementStore {
     if (id.isEmpty) return;
     await _box.delete(_key(id));
     await _box.put(_tombstone(id), [id, at]);
+  }
+
+  /// UX4: drops every row stamped for [profileId] (profile
+  /// deleted). Tombstoned like a user deletion so sync cannot
+  /// bring the rows back under a recycled profile id. Rows with
+  /// no stamp (announcements, extension, legacy) are untouched.
+  Future<void> purgeProfile(String profileId) async {
+    if (profileId.isEmpty) return;
+    for (final k in _box.keys.toList()) {
+      final raw = _box.get(k);
+      if (raw is! Map) continue;
+      if (_cleanProfileId(raw['profileId']) != profileId) continue;
+      final id = (raw['id'] ?? '').toString();
+      await _box.delete(k);
+      if (id.isNotEmpty) await _bury(EntityId(id));
+    }
   }
 
   /// Wipes everything: notifications and the record of deleted ones. Used when

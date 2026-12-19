@@ -8473,4 +8473,30 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get parentalReasonExtensions => 'extensions blocked';
+
+  @override
+  String notificationsUnread(int count) {
+    return 'Notifiche, $count non lette';
+  }
+
+  @override
+  String get markAllRead => 'Segna tutto come letto';
+
+  @override
+  String get markRead => 'Segna come letto';
+
+  @override
+  String get inboxDownloadDone => 'Download completato';
+
+  @override
+  String get inboxDownloadFailed => 'Download non riuscito';
+
+  @override
+  String inboxExtensionsUpdatedBody(int updated, int deferred) {
+    return '$updated aggiornate · $deferred da confermare in Fonti';
+  }
+
+  @override
+  String get inboxPrivateHidden =>
+      'Le notifiche sono nascoste in questa modalità.';
 }

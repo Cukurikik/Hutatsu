@@ -3508,5 +3508,14 @@
 	"parentalReasonAgeGate": "age gate",
 	"parentalReasonWhitelist": "not whitelisted",
 	"parentalReasonDownloads": "downloads blocked",
-	"parentalReasonExtensions": "extensions blocked"
+	"parentalReasonExtensions": "extensions blocked",
+	"notificationsUnread": "通知，{count} 条未读",
+	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
+	"markAllRead": "全部标为已读",
+	"markRead": "标为已读",
+	"inboxDownloadDone": "下载完成",
+	"inboxDownloadFailed": "下载失败",
+	"inboxExtensionsUpdatedBody": "{updated} 个已更新 · {deferred} 个需在来源中确认",
+	"@inboxExtensionsUpdatedBody": {"placeholders": {"updated": {"type": "int"}, "deferred": {"type": "int"}}},
+	"inboxPrivateHidden": "此模式下通知已隐藏。"
 }

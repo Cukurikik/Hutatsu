@@ -3742,5 +3742,14 @@
 	"parentalReasonAgeGate": "batas umur",
 	"parentalReasonWhitelist": "tidak di whitelist",
 	"parentalReasonDownloads": "unduhan diblokir",
-	"parentalReasonExtensions": "ekstensi diblokir"
+	"parentalReasonExtensions": "ekstensi diblokir",
+	"notificationsUnread": "Notifikasi, {count} belum dibaca",
+	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
+	"markAllRead": "Tandai semua dibaca",
+	"markRead": "Tandai dibaca",
+	"inboxDownloadDone": "Unduhan selesai",
+	"inboxDownloadFailed": "Unduhan gagal",
+	"inboxExtensionsUpdatedBody": "{updated} diperbarui · {deferred} perlu konfirmasi di Sumber",
+	"@inboxExtensionsUpdatedBody": {"placeholders": {"updated": {"type": "int"}, "deferred": {"type": "int"}}},
+	"inboxPrivateHidden": "Notifikasi disembunyikan dalam mode ini."
 }

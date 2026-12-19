@@ -8449,4 +8449,29 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get parentalReasonExtensions => 'ekstensi diblokir';
+
+  @override
+  String notificationsUnread(int count) {
+    return 'Notifikasi, $count belum dibaca';
+  }
+
+  @override
+  String get markAllRead => 'Tandai semua dibaca';
+
+  @override
+  String get markRead => 'Tandai dibaca';
+
+  @override
+  String get inboxDownloadDone => 'Unduhan selesai';
+
+  @override
+  String get inboxDownloadFailed => 'Unduhan gagal';
+
+  @override
+  String inboxExtensionsUpdatedBody(int updated, int deferred) {
+    return '$updated diperbarui · $deferred perlu konfirmasi di Sumber';
+  }
+
+  @override
+  String get inboxPrivateHidden => 'Notifikasi disembunyikan dalam mode ini.';
 }

@@ -14564,6 +14564,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'extensions blocked'**
   String get parentalReasonExtensions;
+
+  /// No description provided for @notificationsUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications, {count} unread'**
+  String notificationsUnread(int count);
+
+  /// No description provided for @markAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get markAllRead;
+
+  /// No description provided for @markRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark read'**
+  String get markRead;
+
+  /// No description provided for @inboxDownloadDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Download finished'**
+  String get inboxDownloadDone;
+
+  /// No description provided for @inboxDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed'**
+  String get inboxDownloadFailed;
+
+  /// No description provided for @inboxExtensionsUpdatedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{updated} updated · {deferred} need confirmation in Sources'**
+  String inboxExtensionsUpdatedBody(int updated, int deferred);
+
+  /// No description provided for @inboxPrivateHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are hidden in this mode.'**
+  String get inboxPrivateHidden;
 }
 
 class _AppLocalizationsDelegate

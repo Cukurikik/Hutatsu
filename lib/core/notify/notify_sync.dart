@@ -358,6 +358,10 @@ class NotifySync {
       }
       final local = localRows[refId];
       if (local == null) {
+        // Download/extension rows are minted on-device only; a
+        // cloud row claiming one is not restored (UX4).
+        final type = (row['type'] ?? '').toString();
+        if (type == 'download' || type == 'extension') continue;
         await _feed.restoreRow(_noteFromRow(row));
       } else {
         final cloudSeen = row['seen'] == true;
@@ -370,6 +374,10 @@ class NotifySync {
       }
     }
     for (final r in localRows.values) {
+      // UX4 device-local rows (download/extension outcomes) never
+      // leave this device: they describe its downloads and its
+      // extensions, not the account.
+      if (r['localOnly'] == true) continue;
       final id = (r['id'] ?? '').toString();
       if (!seen.contains(id)) push.add(_noteRow(uid, r));
     }
@@ -530,6 +538,7 @@ class NotifySync {
         for (final k in noteKeys) {
           final v = box.get(k);
           if (v is Map) {
+            if (v['localOnly'] == true) continue;
             notes.add(_noteRow(uid, v));
           } else if (v is List && v.length >= 2 && v[0] is String) {
             notes.add(

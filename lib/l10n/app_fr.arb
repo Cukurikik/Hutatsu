@@ -3508,5 +3508,14 @@
 	"parentalReasonAgeGate": "age gate",
 	"parentalReasonWhitelist": "not whitelisted",
 	"parentalReasonDownloads": "downloads blocked",
-	"parentalReasonExtensions": "extensions blocked"
+	"parentalReasonExtensions": "extensions blocked",
+	"notificationsUnread": "Notifications, {count} non lues",
+	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
+	"markAllRead": "Tout marquer comme lu",
+	"markRead": "Marquer comme lu",
+	"inboxDownloadDone": "Téléchargement terminé",
+	"inboxDownloadFailed": "Échec du téléchargement",
+	"inboxExtensionsUpdatedBody": "{updated} mises à jour · {deferred} à confirmer dans Sources",
+	"@inboxExtensionsUpdatedBody": {"placeholders": {"updated": {"type": "int"}, "deferred": {"type": "int"}}},
+	"inboxPrivateHidden": "Les notifications sont masquées dans ce mode."
 }

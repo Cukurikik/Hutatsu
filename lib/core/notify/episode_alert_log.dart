@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../announce/announcement.dart';
 import '../mode/content_mode.dart';
 import 'cs_notify.dart';
+import 'inbox_gate.dart';
 import 'subscription_store.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../time/clock.dart';
@@ -15,11 +16,23 @@ import '../time/clock.dart';
 /// can't add it twice, and an alert the user deleted is not added back
 /// ([AnnouncementStore.has] also answers "deleted").
 class EpisodeAlertLog {
-  EpisodeAlertLog(this._store, {Clock? clock})
-      : _clock = clock ?? const SystemClock();
+  EpisodeAlertLog(
+    this._store, {
+    Clock? clock,
+    InboxContext Function()? context,
+  }) : _clock = clock ?? const SystemClock(),
+       _context = context;
 
   final AnnouncementStore _store;
   final Clock _clock;
+
+  /// UX4 inbox gate. When wired, an alert found under Kids,
+  /// incognito or an unloaded identity is not recorded at all —
+  /// its title must not wait in the store for a later session —
+  /// and a recorded alert is stamped with the active profile.
+  /// Null keeps the pre-UX4 behaviour for tests that build the
+  /// log bare; production always wires it (injector).
+  final InboxContext Function()? _context;
 
   static String idFor(SourceId sourceId, WebUrl url, int number) =>
       'ep:$sourceId|$url|$number';
@@ -37,6 +50,8 @@ class EpisodeAlertLog {
     DateTime? at,
   }) async {
     try {
+      final ctx = _context?.call();
+      if (ctx != null && !inboxMayRecordPersonal(ctx)) return;
       final reading = mode != ContentMode.anime;
       final when = at ?? _clock.now();
       await _store.saveNew(
@@ -55,6 +70,7 @@ class EpisodeAlertLog {
           showUrl: ShowUrl(url),
           mode: mode.name,
           imageHeaders: coverHeaders,
+          profileId: ctx?.profileId,
         ),
         when.millisecondsSinceEpoch,
       );
