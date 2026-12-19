@@ -36,3 +36,18 @@ bucket_name = "hutatsu-public-assets"
 
 [images]
 binding = "IMAGES"
+
+# Anti-abuse budget (B14): 600 weighted units per client IP per
+# 60 s per Cloudflare location; weights live in src/index.js
+# (RATE_LIMIT_DELTAS: asset 1, variant 5, index 20, health 60,
+# invalid 20). The Worker fail-closes (503) without this binding,
+# so deploy code + this config together (wrangler >= 4.36).
+# namespace_id must be unique in the account: another binding
+# with the same id would share counters for the same keys.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "14019"
+
+[ratelimits.simple]
+limit = 600
+period = 60

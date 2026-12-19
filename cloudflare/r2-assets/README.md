@@ -69,7 +69,25 @@ billable bucket.
   Content-Type/transform/cache of the representation its ETag
   names (original, variant, or fallback).
 - `/health` reports `configured`, bucket bound/unbound, billing-alert
-  flag, and `images: binding | fallback-original`.
+  flag, `images: binding | fallback-original`, and
+  `rateLimit: binding | unbound`.
+- Anti-abuse budget (B14): every request — asset, index JSON,
+  health, wrong method, off-allowlist scan — is counted against a
+  per-client-IP budget (Workers Rate Limiting binding, 600
+  weighted units/60 s per Cloudflare location) BEFORE any
+  R2/Images work. Weights: plain asset 1, transform variant 5,
+  `ext-index/`+`release/` JSON 20, health 60, invalid 20. Over
+  budget: `429 {error: rate_limited}` + `Retry-After: 60` (the app
+  already honours 429: index fetch stops incl. mirrors, retry
+  cooldown persists). Identity is `CF-Connecting-IP` only;
+  `X-Forwarded-For` is never trusted and there is no client
+  secret — the door is public, the budget is the protection.
+  Fail-closed like the billing gate: no `RATE_LIMITER` binding or
+  a limiter error means `503`, never silently serving an
+  unprotected billable bucket. The binding is approximate and
+  per-location by design (flood cap, not exact accounting), and
+  IPs are shared (NAT), which is why weights stay modest.
+  `GET`/`HEAD` with a body is refused (`400 bad_body`).
 
 Tests (pure node, fake bucket, no network):
 
@@ -89,10 +107,16 @@ node --test cloudflare/r2-assets/assets.test.mjs
    not for production) and never put user data/avatar/mirrored
    external covers in it. S3 tokens, if used for uploads, are
    least-privilege per bucket.
-3. **Deploy.** `wrangler deploy` from this directory. Verify
-   `/health` is 200 `configured:true`, upload one test asset under an
-   allowlisted prefix, fetch original + `?v=w320` + `?v=w640`, and
-   confirm a traversal/off-allowlist path 404s.
+3. **Deploy.** `wrangler deploy` from this directory (wrangler
+   >= 4.36 for the `[[ratelimits]]` binding; code + `wrangler.toml`
+   together — deploying the code without the binding fail-closes
+   the door to 503). Before deploying, confirm `namespace_id`
+   14019 is unused by any other rate-limit binding in the account
+   (a shared id shares counters). Verify `/health` is 200
+   `configured:true` with `rateLimit:"binding"`, upload one test
+   asset under an allowlisted prefix, fetch original + `?v=w320` +
+   `?v=w640`, confirm a traversal/off-allowlist path 404s, and
+   confirm a burst past the budget answers 429 + `Retry-After`.
 4. **Custom domain (owner gate — domain, later).** `skom.id` lives in
    another Cloudflare account and this account has 0 zones, so
    `cdn.<domain>` waits for the domain decision. When a zone exists,

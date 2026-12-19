@@ -41,10 +41,30 @@
  *   ASSETS                  R2 bucket binding (hutatsu-public-assets)
  *   IMAGES                  Images binding (transforms; optional —
  *                           absent = originals with fallback header)
+ *   RATE_LIMITER            Workers Rate Limiting binding (required —
+ *                           absent = 503, see anti-abuse below)
  *   BILLING_ALERT_CONFIRMED var — must be exactly "true" to serve
+ *
+ * Anti-abuse (B14): this is a public, unauthenticated door in front
+ * of a bucket that BILLS past its free tier and a transform quota
+ * (5,000 unique/month), so every request — asset, index JSON,
+ * health, wrong method, off-allowlist scan — is counted against a
+ * per-client-IP budget BEFORE any R2/Images work, weighted by cost
+ * class (see RATE_LIMIT_DELTAS). Over budget answers 429 with
+ * Retry-After; the app already honours that (index fetch stops,
+ * including mirrors, and the retry scheduler persists the
+ * cooldown). The limiter is fail-closed like the billing gate: no
+ * binding, or a limiter error, means 503 instead of silently
+ * serving an unprotected billable bucket. The binding counts per
+ * Cloudflare location and is approximate by design — it caps
+ * floods, it is not exact accounting. Client identity is
+ * CF-Connecting-IP only (set/overwritten by Cloudflare, not
+ * spoofable through it); X-Forwarded-For is never trusted, and
+ * there is no secret in the client to steal — the door is public
+ * by design, the budget is the protection.
  */
 
-const BUILD = 'c6-2';
+const BUILD = 'c6-3';
 
 /** The only key prefixes that may ever be served. No listing, no
  *  other prefixes — a stray private object in the bucket stays
@@ -90,6 +110,107 @@ const MAX_ASSET_BYTES = 25 * 1024 * 1024;
  *  encoded traversal (%2e%2e, %2f, %5c, double-encoded %252e) has
  *  nothing to decode into — it is simply refused. */
 const KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
+
+/** Rate-limit window; must match [ratelimits.simple] in
+ *  wrangler.toml (period may only be 10 or 60). Retry-After on a
+ *  429 names this whole window: the binding reports no remaining
+ *  budget or reset instant, so nothing finer is claimed. */
+export const RATE_LIMIT_PERIOD_SECONDS = 60;
+
+/** Cost weights against the per-IP budget (600/window in
+ *  wrangler.toml). Plain assets are cheap and bursty (icon grids),
+ *  so they cost 1. Transform variants burn the monthly unique-
+ *  transform quota and CPU, index/release JSON is the machine API
+ *  a well-behaved app fetches a few times a day (its own retry
+ *  backoff starts at a minute), health is for monitors, and wrong
+ *  methods / off-allowlist scans are pure flood — those classes
+ *  drain the same budget 5-60x faster (weights stay modest
+ *  because IPs are shared via NAT: a screen of variant icons
+ *  must fit easily inside one window), so an abuser throttles
+ *  their own plain-asset access too. */
+export const RATE_LIMIT_DELTAS = {
+  asset: 1,
+  variant: 5,
+  index: 20,
+  health: 60,
+  invalid: 20,
+};
+
+/** Budget key: the Cloudflare-set client IP, strictly shaped.
+ *  Anything else (missing, oversized, non-IP characters) shares
+ *  one 'unknown' bucket instead of minting fresh budgets per
+ *  forged header value. */
+export function rateLimitKey(request) {
+  const ip = request.headers.get('CF-Connecting-IP');
+  if (typeof ip !== 'string') return 'unknown';
+  const trimmed = ip.trim();
+  if (trimmed.length === 0 || trimmed.length > 45) return 'unknown';
+  if (!/^[0-9a-fA-F:.]+$/.test(trimmed)) return 'unknown';
+  return trimmed.toLowerCase();
+}
+
+/** Cost class from method/path/query alone — no R2 work, so even
+ *  refused requests are counted before they can flood. */
+export function rateLimitDelta(request, url) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return RATE_LIMIT_DELTAS.invalid;
+  }
+  if (url.pathname === '/health') return RATE_LIMIT_DELTAS.health;
+  if (
+    url.pathname.startsWith('/ext-index/') ||
+    url.pathname.startsWith('/release/')
+  ) {
+    return RATE_LIMIT_DELTAS.index;
+  }
+  // Invalid before variant: a scan must not drain slower just
+  // by adding ?v= to an off-allowlist path.
+  if (!validateKey(url.pathname)) return RATE_LIMIT_DELTAS.invalid;
+  if (url.searchParams.has('v')) return RATE_LIMIT_DELTAS.variant;
+  return RATE_LIMIT_DELTAS.asset;
+}
+
+export function hasRateLimiter(env) {
+  return Boolean(
+    env &&
+      env.RATE_LIMITER &&
+      typeof env.RATE_LIMITER.limit === 'function',
+  );
+}
+
+/** Null = within budget, proceed. Otherwise the 429/503 response
+ *  to return. Fail-closed: a limiter that throws or answers
+ *  nonsense is 503 + Retry-After, never a silent pass. */
+async function checkRateLimit(request, env, url) {
+  let result;
+  try {
+    result = await env.RATE_LIMITER.limit({
+      key: rateLimitKey(request),
+      delta: rateLimitDelta(request, url),
+    });
+  } catch {
+    return json(
+      { error: 'rate_limiter_unavailable' },
+      503,
+      { 'Retry-After': String(RATE_LIMIT_PERIOD_SECONDS) },
+    );
+  }
+  if (result && result.success === true) return null;
+  if (result && result.success === false) {
+    return json(
+      {
+        error: 'rate_limited',
+        retryAfterSeconds: RATE_LIMIT_PERIOD_SECONDS,
+      },
+      429,
+      { 'Retry-After': String(RATE_LIMIT_PERIOD_SECONDS) },
+    );
+  }
+  return json(
+    { error: 'rate_limiter_unavailable' },
+    503,
+    { 'Retry-After': String(RATE_LIMIT_PERIOD_SECONDS) },
+  );
+}
 
 function json(body, status, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
@@ -199,6 +320,7 @@ export function configured(env) {
       env.ASSETS &&
       typeof env.ASSETS.get === 'function' &&
       typeof env.ASSETS.head === 'function' &&
+      hasRateLimiter(env) &&
       env.BILLING_ALERT_CONFIRMED === 'true',
   );
 }
@@ -217,6 +339,7 @@ function health(env) {
         env && env.IMAGES && typeof env.IMAGES.input === 'function'
           ? 'binding'
           : 'fallback-original',
+      rateLimit: hasRateLimiter(env) ? 'binding' : 'unbound',
     },
     ok ? 200 : 503,
   );
@@ -394,8 +517,26 @@ async function serveAsset(request, env, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Count first, before method/health/R2: floods of cheap
+    // refusals still cost Worker requests, so they drain the
+    // same budget. No binding = nothing to count with; the
+    // configured() gate below then refuses honestly (503),
+    // while /health stays reachable to say why.
+    if (hasRateLimiter(env)) {
+      const limited = await checkRateLimit(request, env, url);
+      if (limited) return limited;
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return json({ error: 'method_not_allowed' }, 405, { Allow: 'GET, HEAD' });
+    }
+    // GET/HEAD with a body is never a legitimate asset fetch;
+    // refuse instead of ignoring smuggled bytes.
+    const contentLength = request.headers.get('Content-Length');
+    if (
+      request.headers.has('Transfer-Encoding') ||
+      (contentLength !== null && contentLength.trim() !== '0')
+    ) {
+      return json({ error: 'bad_body' }, 400);
     }
     if (url.pathname === '/health') return health(env);
     if (!configured(env)) {
