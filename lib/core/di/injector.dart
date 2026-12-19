@@ -28,7 +28,7 @@ import 'package:flutter/widgets.dart'
 import 'package:get_it/get_it.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
-import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu_source_bridge/hutatsu_source_bridge.dart';
 
 import '../analytics/analytics.dart';
 import '../analytics/detail_funnel.dart';
@@ -557,7 +557,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   if (!isTv && isAppleTv) isTv = true;
   isTv = resolveIsTvMode(
     deviceIsTv: isTv,
-    forceTvPreview: const bool.fromEnvironment('ZANGETSU_TV_PREVIEW'),
+    forceTvPreview: const bool.fromEnvironment('HUTATSU_TV_PREVIEW'),
     debugBuild: kDebugMode,
   );
   if (isTv) tvosProvidersReady = false;
@@ -1295,8 +1295,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     }),
   );
 
-  // Share deep links (hutatsu://open?… — legacy zangetsu://open also
-  // accepted): opens a shared title's Detail, or
+  // Share deep links (hutatsu://open?…): opens a shared title's
+  // Detail, or
   // reports an uninstalled source. Eager so its AppLinks listener is live from
   // boot; navigation is deferred until the root Navigator exists.
   sl.registerSingleton<OpenLinkService>(OpenLinkService());

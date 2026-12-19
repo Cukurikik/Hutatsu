@@ -26,6 +26,11 @@ import '../../core/live_activity/local_live_activity.dart'
     show provenSafeTitle;
 import 'player_episodes_panel.dart';
 import 'player_sheets_color.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
+import 'danmaku_import_overlay.dart';
+import 'danmaku_import_picker.dart';
+import 'danmaku_local_import.dart';
 
 extension PlayerScreenStateWatch on PlayerScreenState {
   // ── Anime4K enhancement (real-time GLSL upscaler) ─────────────────────────
@@ -288,6 +293,11 @@ extension PlayerScreenStateWatch on PlayerScreenState {
             ),
           ),
         ),
+        // Komentar danmaku impor lokal user (fail-closed): di atas
+        // video, di bawah poster loading/kontrol. Gate tertutup =
+        // nol komentar; registry provider tetap kosong, nol jaringan.
+        Positioned.fill(child: buildDanmakuImportOverlay()),
+
         Positioned.fill(
           child: StreamBuilder<int?>(
             stream: psC.player.stream.width,
@@ -338,6 +348,50 @@ extension PlayerScreenStateWatch on PlayerScreenState {
             ),
           ),
       ],
+    );
+  }
+  /// Overlay danmaku impor lokal dengan gate/pemilik/episode dibaca
+  /// segar tiap build: identitas termuat + bukan Anak + incognito
+  /// mati + toggle 18+ (berkas user tidak pernah terbukti aman),
+  /// digabung opt-in + pengakuan hak tercatat di sesi impor.
+  Widget buildDanmakuImportOverlay() {
+    ViewerProfileStore? profiles() =>
+        sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    return DanmakuImportOverlay(
+      episodeKeyProvider: () {
+        final index = psC.state.currentIndex;
+        final episodeId =
+            index >= 0 && index < psC.episodes.length
+            ? psC.episodes[index].id
+            : 'unknown';
+        return danmakuEpisodeKey(
+          sourceId: widget.sourceId,
+          showUrl: widget.showUrl,
+          episodeId: episodeId,
+        );
+      },
+      ownerKeyProvider: () => profiles()?.torrentIdentity ?? '',
+      gateProvider: () {
+        final store = profiles();
+        return DanmakuImportGateContext(
+          identityLoaded: store?.isLoadedForCurrentUser ?? false,
+          isKidsProfile: store?.activeProfile.isKids ?? true,
+          incognito: IncognitoMode.on,
+          contentProvenSafe: false,
+          adultToggleEnabled:
+              sl.isRegistered<PlaybackPrefs>() &&
+              sl<PlaybackPrefs>().nsfwSources,
+        );
+      },
+      gateListenable: Listenable.merge(<Listenable?>[
+        IncognitoMode.notifier,
+        PlaybackPrefs.nsfwSourcesChanges,
+        profiles()?.revision,
+      ]),
+      positionStream: psC.player.stream.position,
+      initialPosition: psC.player.state.position,
     );
   }
   Widget buildUpNextCard() {

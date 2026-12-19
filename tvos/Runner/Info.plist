@@ -17,7 +17,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Connect your phone and TV to control Hutatsu and continue playback.</string>
 	<key>NSBonjourServices</key>
-	<array><string>_zangetsu-remote._tcp</string></array>
+	<array><string>_hutatsu-remote._tcp</string></array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

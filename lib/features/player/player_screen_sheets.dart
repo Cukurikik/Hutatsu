@@ -34,6 +34,10 @@ import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'player_screen.dart';
 import 'player_sheets_audio.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
+import 'danmaku_import_picker.dart';
+import 'danmaku_local_import.dart';
 import 'player_sheets_color.dart';
 
 extension PlayerScreenStateSheets on PlayerScreenState {
@@ -560,6 +564,12 @@ extension PlayerScreenStateSheets on PlayerScreenState {
                 Navigator.pop(context);
                 loadSubtitleFromFile();
               },
+              onImportDanmaku: castMode
+                  ? null
+                  : () {
+                      Navigator.pop(context);
+                      openDanmakuImportPicker();
+                    },
               onSearchOnline: () {
                 Navigator.pop(context);
                 openOnlineSubtitleSheet();
@@ -594,6 +604,48 @@ extension PlayerScreenStateSheets on PlayerScreenState {
               },
             ),
         ],
+      ),
+    );
+  }
+  /// UI picker impor danmaku lokal (fail-closed): gate dibaca segar
+  /// dari identitas profil + incognito + toggle NSFW 18+; opt-in dan
+  /// pengakuan hak diisi sheet per pembukaan, default mati. Berkas
+  /// tidak diunggah/dipersist; overlay membaca sesi bersama.
+  void openDanmakuImportPicker() {
+    final index = psC.state.currentIndex;
+    final episodeId =
+        index >= 0 && index < psC.episodes.length
+            ? psC.episodes[index].id
+            : 'unknown';
+    final profiles =
+        sl.isRegistered<ViewerProfileStore>()
+            ? sl<ViewerProfileStore>()
+            : null;
+    DanmakuImportGateContext gate() => DanmakuImportGateContext(
+      identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
+      isKidsProfile: profiles?.activeProfile.isKids ?? true,
+      incognito: IncognitoMode.on,
+      contentProvenSafe: false,
+      adultToggleEnabled:
+          sl.isRegistered<PlaybackPrefs>() &&
+          sl<PlaybackPrefs>().nsfwSources,
+    );
+    sheet<void>(
+      DanmakuImportPickerSheet(
+        episodeKey: danmakuEpisodeKey(
+          sourceId: widget.sourceId,
+          showUrl: widget.showUrl,
+          episodeId: episodeId,
+        ),
+        ownerKey: profiles?.torrentIdentity ?? '',
+        gateProvider: gate,
+        gateListenable: Listenable.merge(<Listenable?>[
+          IncognitoMode.notifier,
+          PlaybackPrefs.nsfwSourcesChanges,
+          profiles?.revision,
+        ]),
+        onImported: (_) => bumpControls(),
+        onCleared: bumpControls,
       ),
     );
   }

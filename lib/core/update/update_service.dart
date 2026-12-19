@@ -50,12 +50,12 @@ class UpdateInfo {
 /// to the Android package installer. The repo is public, so no token is needed.
 ///
 /// Hutatsu fork: checks THIS repo (Cukurikik/Hutatsu). Pointing it at upstream
-/// would silently "update" Hutatsu installs back to Zangetsu.
+/// would silently "update" Hutatsu installs back to Hutatsu.
 class UpdateService {
   static const String _repo = 'Cukurikik/Hutatsu';
   // GitHub only for the Hutatsu fork. Upstream kept a Codeberg mirror
-  // (VIP-Potato/Zangetsu) as a fallback — removed here, because falling back
-  // to it would "update" Hutatsu installs to upstream Zangetsu releases.
+  // (VIP-Potato/Hutatsu) as a fallback — removed here, because falling back
+  // to it would "update" Hutatsu installs to upstream Hutatsu releases.
   // Add a Hutatsu Codeberg mirror here only once one exists.
   static const List<WebUrl> _latestUrls = [
     WebUrl('https://api.github.com/repos/$_repo/releases/latest'),

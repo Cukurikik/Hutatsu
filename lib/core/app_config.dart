@@ -24,7 +24,7 @@ String kAppBuild = '';
 /// Legacy-call note: this id stays on purpose. Provider-repo
 /// manifests in the wild declare this id, so renaming it would make existing
 /// repos fail the guard. Renaming it breaks existing provider repos.
-const AppId kAppId = AppId('watch_app');
+const AppId kAppId = AppId('hutatsu');
 
 /// Manifest schema version this app speaks. Repos below this are rejected.
 const int kManifestSchemaVersion = 2;
@@ -39,12 +39,12 @@ const int kManifestSchemaVersion = 2;
 /// Only the public URL lives here. The Discord webhook stays on the Worker:
 /// this app is open source and its APK is public, so anything put in the app
 /// can be read straight back out of it.
-const ApiUrl kLogIntakeUrl = ApiUrl('https://zangetsu-logs.log-intake.workers.dev');
+const ApiUrl kLogIntakeUrl = ApiUrl('https://hutatsu-logs.log-intake.workers.dev');
 
 /// Public R2 manifest for the rotating profile-picker backdrops. The manifest
 /// contains up to three image filenames stored beside it in this bucket.
 const WebUrl kProfilePickerArtworkManifestUrl =
-    WebUrl('https://avatars.zangetsu.online/profile-picker/manifest.json');
+    WebUrl('https://hutatsu-avatars.invalid/profile-picker/manifest.json');
 
 /// Developer announcements feed (a plain JSON file in the public app repo).
 /// The app READS this on launch to show in-app announcements — never writes.
@@ -68,7 +68,7 @@ const String kDownloadsFolder = 'Hutatsu';
 
 /// Legacy public Downloads folder (class C): still scanned/read so old
 /// downloads and backups keep working; never written to by new code.
-const String kLegacyDownloadsFolder = 'Zangetsu';
+const String kLegacyDownloadsFolder = 'Hutatsu';
 
 /// Public Downloads sub-directory for [showTitle] (new writes).
 String publicDownloadsSubDir(String showTitle) =>

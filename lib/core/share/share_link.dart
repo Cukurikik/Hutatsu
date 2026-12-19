@@ -330,11 +330,8 @@ class ShareLink {
   /// saved-from) degrade instead of refusing: a link with a
   /// broken cover still opens the right title.
   ///
-  /// The legacy `zangetsu://open` scheme is still accepted, the same way
-  /// PairLink accepts both schemes: the manifest keeps it as the legacy
-  /// fallback for links shared by older builds, and the open page used to
-  /// redirect there, so refusing it drops shared titles the OS still
-  /// delivers. Tracker OAuth redirects are unaffected — they use other hosts.
+  /// Only the hutatsu scheme is accepted; tracker OAuth redirects use
+  /// other hosts and are unaffected.
   static ShareTarget? parseTarget(Uri uri) {
     final isOpenLink =
         (uri.scheme == Environment.openLinkScheme ||

@@ -36,10 +36,10 @@ void main() {
       expect(ecosystemOf(SourceId('mg:repo:0:0:17')), SearchEcosystem.mangayomi);
     });
 
-    test('maps anything else to Zangetsu', () {
+    test('maps anything else to Hutatsu', () {
       expect(ecosystemOf(SourceId('allanime')), SearchEcosystem.hutatsu);
       expect(ecosystemOf(SourceId('netmirror')), SearchEcosystem.hutatsu);
-      // No colon → not an Aniyomi/CloudStream id, so it stays Zangetsu.
+      // No colon → not an Aniyomi/CloudStream id, so it stays Hutatsu.
       expect(ecosystemOf(SourceId('anilist')), SearchEcosystem.hutatsu);
       expect(ecosystemOf(SourceId('csfd')), SearchEcosystem.hutatsu);
       expect(ecosystemOf(SourceId('')), SearchEcosystem.hutatsu);
@@ -57,7 +57,7 @@ void main() {
       expect(ecosystemTabsFor(const []), [SearchEcosystem.all]);
     });
 
-    test('only Zangetsu sources → All + Zangetsu (no CS/Ani tabs)', () {
+    test('only Hutatsu sources → All + Hutatsu (no CS/Ani tabs)', () {
       expect(ecosystemTabsFor(const [SourceId('allanime'), SourceId('netmirror')]), [
         SearchEcosystem.all,
         SearchEcosystem.hutatsu,
@@ -109,7 +109,7 @@ void main() {
       );
     });
 
-    test('only an Aniyomi source → All + Aniyomi (no Zangetsu/CS tabs)', () {
+    test('only an Aniyomi source → All + Aniyomi (no Hutatsu/CS tabs)', () {
       expect(ecosystemTabsFor(const [SourceId('ani:1')]), [
         SearchEcosystem.all,
         SearchEcosystem.aniyomi,
@@ -119,7 +119,7 @@ void main() {
 
   group('SearchState group filtering by ecosystem', () {
     final groups = [
-      _group(SourceId('allanime'), arrival: 0), // Zangetsu
+      _group(SourceId('allanime'), arrival: 0), // Hutatsu
       _group(SourceId('cs:AnimePahe'), arrival: 1), // CloudStream
       _group(SourceId('ani:1'), arrival: 2), // Aniyomi
     ];
@@ -143,7 +143,7 @@ void main() {
       expect(base.visibleResults, hasLength(3));
     });
 
-    test('Zangetsu tab shows only Zangetsu groups', () {
+    test('Hutatsu tab shows only Hutatsu groups', () {
       final s = base.copyWith(ecosystem: SearchEcosystem.hutatsu);
       expect(s.sortedVisibleGroups.map((g) => g.sourceId), ['allanime']);
       expect(s.visibleGroups.map((g) => g.sourceId), ['allanime']);

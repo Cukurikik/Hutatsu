@@ -813,7 +813,7 @@ class _JsHost {
         await _nuvioFetch(_engine, id, url, method, hdr, body, follow, tMs);
         return;
       }
-      // OWNER-DISABLED 2026-10-03: Zangetsu-provider Cloudflare handling is
+      // OWNER-DISABLED 2026-10-03: Hutatsu-provider Cloudflare handling is
       // off (owner request). The lines below used to attach a cached
       // clearance, retry protocol blocks over the native lane, and solve +
       // replay real challenges. With them off, a challenged host's raw
@@ -1493,8 +1493,8 @@ class JsProvider implements BaseProvider, ReadingProvider {
     );
     final map = jsonDecode(raw) as Map<String, dynamic>;
     // Sozo Read manga/novel detail payloads carry the chapter list under
-    // `chapters`; Zangetsu's MediaDetail reads `episodes` (Task E4 compat
-    // alias). Only fills in when `episodes` is absent, so a Zangetsu-shaped
+    // `chapters`; Hutatsu's MediaDetail reads `episodes` (Task E4 compat
+    // alias). Only fills in when `episodes` is absent, so a Hutatsu-shaped
     // payload's own `episodes` key always wins.
     if (!map.containsKey('episodes') && map.containsKey('chapters')) {
       map['episodes'] = map['chapters'];

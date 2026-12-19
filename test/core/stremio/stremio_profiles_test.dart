@@ -8,7 +8,7 @@ import 'package:http/testing.dart';
 import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
 import 'package:hutatsu/core/stremio/stremio_manager.dart';
-import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu_source_bridge/stremio.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Stremio addons per profile: stored once, owned per profile.

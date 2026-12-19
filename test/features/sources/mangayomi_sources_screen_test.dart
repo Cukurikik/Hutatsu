@@ -8,7 +8,7 @@ import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/mangayomi/mangayomi_manager.dart';
 import 'package:hutatsu/core/prefs/source_lang_prefs.dart';
 import 'package:hutatsu/features/sources/mangayomi_sources_screen.dart';
-import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu_source_bridge/hutatsu_source_bridge.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 MangayomiSource source(

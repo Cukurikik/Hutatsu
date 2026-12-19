@@ -33,6 +33,7 @@ import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'player_screen.dart';
+import 'danmaku_import_picker.dart';
 
 extension PlayerScreenStateSession on PlayerScreenState {
   Future<void> launchExternalThenPop() async {
@@ -435,6 +436,20 @@ extension PlayerScreenStateSession on PlayerScreenState {
     }
   }
   void disposeBody() {
+    // Impor danmaku lokal hanya hidup selama sesi player episode
+    // ini: meninggalkan player membuangnya (tidak dipersist).
+    if (ready) {
+      final index = psC.state.currentIndex;
+      if (index >= 0 && index < psC.episodes.length) {
+        DanmakuImportSession.shared.clearIfEpisode(
+          danmakuEpisodeKey(
+            sourceId: widget.sourceId,
+            showUrl: widget.showUrl,
+            episodeId: psC.episodes[index].id,
+          ),
+        );
+      }
+    }
     fullscreenRotationPull.dispose();
     psMinimizeRequests.dispose();
     orientationTurns?.cancel();

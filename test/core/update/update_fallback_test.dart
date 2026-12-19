@@ -103,16 +103,16 @@ void main() {
     // Shape copied from a real Forgejo response (codeberg.org).
     final assets = [
       for (final n in [
-        'zangetsu-1.9.3-universal.apk',
-        'zangetsu-1.9.3-arm64-v8a.apk',
-        'zangetsu-1.9.3-tv.apk',
+        'hutatsu-1.9.3-universal.apk',
+        'hutatsu-1.9.3-arm64-v8a.apk',
+        'hutatsu-1.9.3-tv.apk',
       ])
         {
           'name': n,
           'size': 1234,
           'type': 'attachment',
           'browser_download_url':
-              'https://codeberg.org/VIP-Potato/Zangetsu/releases/download/v1.9.3/$n',
+              'https://codeberg.org/VIP-Potato/Hutatsu/releases/download/v1.9.3/$n',
         },
     ];
     final svc = UpdateService();

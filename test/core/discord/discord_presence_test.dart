@@ -75,33 +75,33 @@ void main() {
   group('discordSourceLine', () {
     test('title source renders the title', () {
       expect(
-        discordSourceLine('title', title: 'Frieren', episode: 'Episode 4', appText: 'Zangetsu'),
+        discordSourceLine('title', title: 'Frieren', episode: 'Episode 4', appText: 'Hutatsu'),
         'Frieren',
       );
     });
 
     test('episode source falls back to title without an episode', () {
       expect(
-        discordSourceLine('episode', title: 'Frieren', appText: 'Zangetsu'),
+        discordSourceLine('episode', title: 'Frieren', appText: 'Hutatsu'),
         'Frieren',
       );
       expect(
-        discordSourceLine('episode', title: 'Frieren', episode: 'Episode 4', appText: 'Zangetsu'),
+        discordSourceLine('episode', title: 'Frieren', episode: 'Episode 4', appText: 'Hutatsu'),
         'Episode 4',
       );
     });
 
     test('app source renders the per-line app text', () {
       expect(
-        discordSourceLine('app', title: 'Frieren', episode: 'Episode 4', appText: 'on Zangetsu'),
-        'on Zangetsu',
+        discordSourceLine('app', title: 'Frieren', episode: 'Episode 4', appText: 'on Hutatsu'),
+        'on Hutatsu',
       );
     });
 
     test('unknown source falls back to the app text', () {
       expect(
-        discordSourceLine('x', title: 'Frieren', appText: 'Zangetsu'),
-        'Zangetsu',
+        discordSourceLine('x', title: 'Frieren', appText: 'Hutatsu'),
+        'Hutatsu',
       );
     });
   });
@@ -124,12 +124,12 @@ void main() {
       final json = const DiscordActivity(
         name: 'Frieren',
         type: 3,
-        buttons: [(label: 'Open in Zangetsu', url: WebUrl('https://zangetsu.online/open/?s=x'))],
+        buttons: [(label: 'Open in Hutatsu', url: WebUrl('https://hutatsu.vercel.app/open/?s=x'))],
       ).toJson(AppId('app'));
-      expect(json['buttons'], ['Open in Zangetsu']);
+      expect(json['buttons'], ['Open in Hutatsu']);
       expect(
         (json['metadata'] as Map)['button_urls'],
-        ['https://zangetsu.online/open/?s=x'],
+        ['https://hutatsu.vercel.app/open/?s=x'],
       );
     });
 

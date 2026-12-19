@@ -19,19 +19,19 @@ class CompanionProtocolTest {
     /** Pins the version-2 transcript and both proofs to the vector shared with Dart. */
     @Test fun pairingProofMatchesSharedVector() {
         assertEquals(
-            "zangetsu-pair-v2|phone|pin|$nonce|$tvKey|$phoneKey|$clientId",
+            "hutatsu-pair-v2|phone|pin|$nonce|$tvKey|$phoneKey|$clientId",
             CompanionReceiver.pairingTranscript("phone", "pin", nonce, tvKey, phoneKey, clientId),
         )
         assertEquals(
-            "628d73ebfb5474bcd555fd5af1286b05f59642ce69bda36677a9a4d120a9c5ff",
+            "f2d90e4ff7052077319cc54e45fc434ec907938225c6a358166bc60e58287601",
             CompanionReceiver.pairingProof("123456", "phone", "pin", nonce, tvKey, phoneKey, clientId),
         )
         assertEquals(
-            "155534e70efa0388888ddd71d2eb3eb77515676b322035abcf52348fdc043317",
+            "001bcfca427063ddfd1cd6755ee9a8c1668ad8133df2e092c6bd9f7c7565f25f",
             CompanionReceiver.pairingProof("123456", "tv", "pin", nonce, tvKey, phoneKey, clientId),
         )
         assertEquals(
-            "0d876c464033436d89b41ff45db5254cdef445f66f483baebc34e7f0b9873661",
+            "cb82141f16e945209a6f449e23f53f01218cf31cdf2f0191bbd3eebc8b45b0ae",
             CompanionReceiver.pairingProof("tok", "phone", "remembered", nonce, tvKey, "", clientId),
         )
     }
@@ -41,7 +41,7 @@ class CompanionProtocolTest {
         val proof = CompanionReceiver.pairingProof("123456", "phone", "pin", nonce, tvKey, phoneKey, clientId)
         val swappedPhone = "04" + "33".repeat(64)
         assertEquals(
-            "db4a0a70dcb4805f078cd13fef5e7819ea066706e008dcf181c84646d98c116d",
+            "4b8809ec7fdc00a5f4a8b580bc876b5e9d37bc7ffce4a90aa91ebf21ff8ede27",
             CompanionReceiver.pairingProof("123456", "phone", "pin", nonce, tvKey, swappedPhone, clientId),
         )
         assertFalse(CompanionReceiver.proofMatches(proof,

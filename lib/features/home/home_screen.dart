@@ -756,7 +756,7 @@ class _HomeViewState extends State<_HomeView> {
       sl<PlaybackPrefs>().externalPlayerPackage ==
           PlaybackPrefs.androidPlayerId;
 
-  // The Continue Watching widget opens zangetsu://resume?s=<source>&id=<show>.
+  // The Continue Watching widget opens hutatsu://resume?s=<source>&id=<show>.
   // Handled here only to match the named entry in the ACTIVE
   // profile's history; the tap then runs the same gated
   // resolve as the bare hutatsu://continue link (fresh
@@ -789,7 +789,7 @@ class _HomeViewState extends State<_HomeView> {
   }
 
   void _onWidgetLink(Uri uri) {
-    if (uri.scheme != 'zangetsu' || uri.host != 'resume' || !mounted) return;
+    if (uri.scheme != 'hutatsu' || uri.host != 'resume' || !mounted) return;
     // The launch link can arrive on both the stream and getInitialLink.
     final now = DateTime.now();
     if (_lastWidgetLink == '$uri' &&

@@ -50,37 +50,16 @@ internal fun MainActivity.applyIconAlias(id: String) {
     }
 }
 
-/// Whether the legacy Zangetsu app (`com.spyou.watch_app`) is installed.
+/// Whether the legacy Hutatsu app (`com.hutatsu.hutatsu`) is installed.
 /// Hutatsu ships under a different applicationId, so it can never
 /// replace the old install — this is how Settings knows whether to offer
 /// the one-tap removal.
-internal fun MainActivity.isLegacyAppInstalled(): Boolean {
-    return try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            packageManager.getPackageInfo(
-                "com.spyou.watch_app",
-                PackageManager.PackageInfoFlags.of(0),
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            packageManager.getPackageInfo("com.spyou.watch_app", 0)
-        }
-        true
-    } catch (e: PackageManager.NameNotFoundException) {
-        false
-    }
-}
+internal fun MainActivity.isLegacyAppInstalled(): Boolean = false // disabled: legacy identity no longer referenced
 
 /// Opens the system uninstall dialog for the legacy app. There is no
 /// silent path: ACTION_DELETE always asks the user to confirm, and no
 /// permission is needed.
-internal fun MainActivity.uninstallLegacyApp() {
-    val intent =
-        Intent(Intent.ACTION_DELETE, Uri.parse("package:com.spyou.watch_app")).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-    startActivity(intent)
-}
+internal fun MainActivity.uninstallLegacyApp() { /* disabled: legacy identity no longer referenced */ }
 
 /// Collapses the home screen back to ONE icon after an update that adds an
 /// alias - and, on phones, removes MainActivity's own launcher entry, which

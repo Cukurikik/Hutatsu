@@ -230,7 +230,7 @@ internal fun MainActivity.registerCloudStreamChannel(flutterEngine: FlutterEngin
                 // them into the Notifications list.
                 "takePendingEpisodeAlerts" -> {
                     val prefs = getSharedPreferences(
-                        "zangetsu_cs",
+                        "hutatsu_cs",
                         android.content.Context.MODE_PRIVATE,
                     )
                     val raw = prefs.getString("pending_alerts", null)

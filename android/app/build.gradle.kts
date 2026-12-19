@@ -115,7 +115,7 @@ android {
     // Hutatsu rebrand: namespace is com.hutatsu.app since Tugas 5 (9 Des
     // 2026) — the Kotlin source package
     // (android/app/src/main/kotlin/com/hutatsu/app) was renamed together with
-    // the Dart package (watch_app -> hutatsu). Namespace and applicationId are
+    // the Dart package (renamed to hutatsu). Namespace and applicationId are
     // independent in AGP, and both are com.hutatsu.app now, so ".MainActivity"
     // etc. resolve to the Kotlin package. Internal MethodChannel names and
     // the notification channel id use com.hutatsu.app / hutatsu prefixes.

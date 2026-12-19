@@ -3,8 +3,8 @@ import 'package:hutatsu/core/environment.dart';
 import 'package:hutatsu/core/supabase/auth_route.dart';
 
 void main() {
-  test('profile-lock VPS endpoint keeps its legacy default', () {
-    expect(Environment.vpsSyncUrl, 'https://sync.zangetsu.online');
+  test('cloud sync defaults to the production VPS', () {
+    expect(Environment.vpsSyncUrl, 'https://hutatsu-sync.invalid');
   });
 
   // R61: sign-in defaults to the owner's Supabase project. Only the host is

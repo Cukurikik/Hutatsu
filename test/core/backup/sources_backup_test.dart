@@ -23,7 +23,7 @@ import 'package:hutatsu/core/provider/provider_manager.dart'
     show AniyomiManager;
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/provider/provider_repo_registry.dart';
-import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu_source_bridge/hutatsu_source_bridge.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 // ── Stubs ──────────────────────────────────────────────────────────────────────

@@ -384,7 +384,7 @@ class CastManager(private val activity: Activity) : EventChannel.StreamHandler {
             "positionMs" to posMs.toInt(),
             "durationMs" to durMs.toInt(),
             "playing" to playing,
-            // CAF ints — Dart logs them on change so a shared zangetsu.log
+            // CAF ints — Dart logs them on change so a shared hutatsu.log
             // shows play/pause/idle without a native logcat.
             "playerState" to (status?.playerState ?: MediaStatus.PLAYER_STATE_UNKNOWN),
             "idleReason" to (status?.idleReason ?: MediaStatus.IDLE_REASON_NONE),

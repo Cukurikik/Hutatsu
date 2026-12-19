@@ -12,7 +12,7 @@ import 'tv_pairing_service.dart';
 import '../../l10n/l10n.dart';
 
 /// Phone: approve a TV pairing. Enter the code shown on the TV (or arrive here
-/// via the pairing QR — `zangetsu://pair?code=…`, or an https `/pair/` link
+/// via the pairing QR — `hutatsu://pair?code=…`, or an https `/pair/` link
 /// forwarded to that deeplink), confirm the device, and sign the TV into this
 /// account. Requires the phone to be signed in.
 class PairTvScreen extends StatefulWidget {

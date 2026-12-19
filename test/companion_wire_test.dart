@@ -120,23 +120,23 @@ void main() {
           clientKey: phoneKey,
           clientId: ClientId(clientId),
         ),
-        'zangetsu-pair-v2|phone|pin|$nonce|$tvKey|$phoneKey|$clientId',
+        'hutatsu-pair-v2|phone|pin|$nonce|$tvKey|$phoneKey|$clientId',
       );
       expect(
         proof(),
-        '628d73ebfb5474bcd555fd5af1286b05f59642ce69bda36677a9a4d120a9c5ff',
+        'f2d90e4ff7052077319cc54e45fc434ec907938225c6a358166bc60e58287601',
       );
       expect(
         proof(label: 'tv'),
-        '155534e70efa0388888ddd71d2eb3eb77515676b322035abcf52348fdc043317',
+        '001bcfca427063ddfd1cd6755ee9a8c1668ad8133df2e092c6bd9f7c7565f25f',
       );
       expect(
         proof(secret: 'tok', mode: 'remembered', phone: ''),
-        '0d876c464033436d89b41ff45db5254cdef445f66f483baebc34e7f0b9873661',
+        'cb82141f16e945209a6f449e23f53f01218cf31cdf2f0191bbd3eebc8b45b0ae',
       );
       expect(
         proof(phone: '04${'33' * 64}'),
-        'db4a0a70dcb4805f078cd13fef5e7819ea066706e008dcf181c84646d98c116d',
+        '4b8809ec7fdc00a5f4a8b580bc876b5e9d37bc7ffce4a90aa91ebf21ff8ede27',
       );
     });
 
@@ -513,7 +513,7 @@ void main() {
     );
     expect(
       companionPairingToken(shared, 'n0nce', ClientId('client-0123456789abcdef')),
-      '21e28a2bc0e00ae7af60a500c8be22a87201304b975343b566b1bd1da35cb2fd',
+      '237dfb72afc802183bc9bb02b1e207ce4e77b371557299e14e0ae584c7042296',
     );
     final b = CompanionKey.generate();
     expect(a.shared(b.publicHex), b.shared(a.publicHex));

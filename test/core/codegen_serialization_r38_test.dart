@@ -19,7 +19,7 @@ import 'package:hutatsu/core/supabase/auth_user.dart';
 import 'package:hutatsu/core/tracker/relay/tracker_blob.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/search/meta_filter_options.dart';
-import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu_source_bridge/stremio.dart';
 
 String enc(Object? value) => jsonEncode(value);
 Map<String, dynamic> dec(String s) =>

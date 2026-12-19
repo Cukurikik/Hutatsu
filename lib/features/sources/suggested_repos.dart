@@ -230,7 +230,7 @@ const List<SuggestedRepo> kSuggestedRepos = [
     format: SuggestedRepoFormat.hutatsu,
     kind: SuggestedRepoKind.streaming,
     url:
-        'https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json',
+        'https://hutatsu.invalid/providers/index.json',
     nsfw: SuggestedRepoNsfw.clean,
   ),
   // Mangayomi — Swakshan anime sampled index: 15 entries, all

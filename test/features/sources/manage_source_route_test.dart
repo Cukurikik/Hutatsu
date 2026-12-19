@@ -29,7 +29,7 @@ void main() {
       expect(manageSourceScreenFor(SourceId('lnr:x')), isA<LnReaderSourcesScreen>());
     });
 
-    test('an unprefixed id is a JS provider → Zangetsu', () {
+    test('an unprefixed id is a JS provider → Hutatsu', () {
       // JS provider ids carry no prefix, so this is the fallback. If a new
       // ecosystem ever ships an unprefixed id it would land here wrongly —
       // which is exactly why the prefixes above are pinned.

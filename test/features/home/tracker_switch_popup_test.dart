@@ -110,11 +110,11 @@ void main() {
       await _open(
         t,
         trackers: [a],
-        ownName: 'Krishna',
+        ownName: 'Andika',
         ownAvatarUrl: ImageUrl('https://example.com/me.png'),
         onPick: (_) {},
       );
-      expect(find.text('Krishna'), findsOneWidget);
+      expect(find.text('Andika'), findsOneWidget);
       expect(find.text('anime-fan'), findsOneWidget);
       expect(find.byType(ClipOval), findsNWidgets(2));
       expect(

@@ -19,9 +19,9 @@ class _Discord extends DiscordRpc {
   @override
   bool get enabled => active;
   @override
-  String get displayName => 'Krishna';
+  String get displayName => 'Andika';
   @override
-  String get username => 'krishna';
+  String get username => 'andika';
   @override
   ImageUrl get avatarUrl => ImageUrl('');
   @override
@@ -206,7 +206,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Connect Discord'), findsOneWidget);
     expect(find.byType(Switch), findsNothing);
-    expect(find.text('Krishna'), findsNothing);
+    expect(find.text('Andika'), findsNothing);
     expect(find.text('Discord status'), findsNothing);
   });
 

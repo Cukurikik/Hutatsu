@@ -20,7 +20,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/sources/stremio_sources_screen.dart';
 import 'package:hutatsu/features/sources/suggested_repo_section.dart';
 import 'package:hutatsu/features/sources/suggested_repos.dart';
-import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu_source_bridge/stremio.dart';
 
 // Ronde 47: curated Stremio addon suggestions. Manifest-verified only
 // (13 Dec 2026); a suggestion is never active by default, opening the

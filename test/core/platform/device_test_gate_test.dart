@@ -8,7 +8,8 @@ import "package:hutatsu/core/platform/device_test_gate.dart";
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23780;
+const int vc = 23789;
+
 
 DeviceTestSnapshot ready({
   DeviceTestSigning signing = DeviceTestSigning.debug,
@@ -360,11 +361,11 @@ void main() {
       expect(gradle, contains('"**/x86/**"'));
     });
 
-    test("aplikasi lama hanya uninstall manual dialog sistem", () {
-      final legacy = read("lib/core/legacy_app/legacy_app_service.dart");
-      expect(legacy, contains("legacyPackage"));
-      expect(legacy, contains("can never replace or remove"));
-      expect(legacy, contains("system confirmation"));
+    test("deteksi aplikasi lama dihapus seluruhnya", () {
+      expect(
+        File("lib/core/legacy_app/legacy_app_service.dart").existsSync(),
+        isFalse,
+      );
     });
 
     test("boot ketukan tanpa timer auto-Continue", () {
@@ -390,8 +391,8 @@ void main() {
       expect(runbook, contains("device_test_gate.dart"));
     });
 
-    test("version code ronde ini 23780", () {
-      expect(read("pubspec.yaml"), contains("version: 2.3.7+23780"));
+    test("version code ronde ini 23789", () {
+      expect(read("pubspec.yaml"), contains("version: 2.3.7+23789"));
     });
   });
 }

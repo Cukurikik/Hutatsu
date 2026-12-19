@@ -76,7 +76,7 @@ void main() {
   testWidgets('Search is on the bar by default with Z Mode on', (
     tester,
   ) async {
-    // See the module doc comment on watch_app's known Hive-in-testWidgets
+    // See the module doc comment on hutatsu's known Hive-in-testWidgets
     // hazard: a real write here needs a genuine event-loop turn, which the
     // pump-driven test binding never gives it on its own.
     await tester.runAsync(() => ZModePrefs.setEnabled(true));

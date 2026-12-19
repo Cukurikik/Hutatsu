@@ -20,7 +20,7 @@ class AuthRoute {
   final String anonKey;
 
   WebUrl get url => WebUrl(authority == 'vps'
-      ? 'https://sb.zangetsu.online'
+      ? 'https://hutatsu-sb.invalid'
       : Environment.supabaseUrl);
 
   static const cloud = AuthRoute(

@@ -125,7 +125,7 @@ class AppleCompanion {
       41285; // must equal CompanionReceiver.discoveryPort
 
   /// Payload of the UDP discovery probe; the TV replies with JSON.
-  static const _probe = 'ZANGETSU_DISCOVER_V1';
+  static const _probe = 'HUTATSU_DISCOVER_V1';
 
   /// Throttles optional Live Activity snapshots; media UI failure must not interrupt control.
   Future<void> _snapshot(Map<String, dynamic> state) async {
@@ -530,7 +530,7 @@ class AppleCompanion {
     return merged;
   }
 
-  /// Unicast ZANGETSU_DISCOVER_V1 to each local /24; broadcast would need
+  /// Unicast HUTATSU_DISCOVER_V1 to each local /24; broadcast would need
   /// the multicast entitlement.
   Future<List<Map<String, String>>> _udpDiscover() async {
     final socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
@@ -542,7 +542,7 @@ class AppleCompanion {
         if (dg == null) return;
         try {
           final data = jsonDecode(utf8.decode(dg.data));
-          if (data is! Map || data['service'] != 'zangetsu-remote') return;
+          if (data is! Map || data['service'] != 'hutatsu-remote') return;
           final port = data['port'];
           if (port is! int || port < 1 || port > 65535) return;
           final address = '${dg.address.address}:$port';

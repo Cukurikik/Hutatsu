@@ -19,7 +19,7 @@ import 'package:hutatsu/features/sources/mihon_repo_tab.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/sources/suggested_repo_section.dart';
 import 'package:hutatsu/features/sources/suggested_repos.dart';
-import 'package:zangetsu_source_bridge/zangetsu_source_bridge.dart';
+import 'package:hutatsu_source_bridge/hutatsu_source_bridge.dart';
 
 /// Fake Mangayomi bridge service: an in-memory repository list, recording
 /// every add so a test can prove which spelling was registered.
@@ -106,7 +106,7 @@ void main() {
 
     test('URLs are the exact canonical allowlist', () {
       expect(kSuggestedRepos.map((r) => r.url).toList(), [
-        'https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json',
+        'https://hutatsu.invalid/providers/index.json',
         'https://raw.githubusercontent.com/Swakshan/mangayomi-swak-extensions/refs/heads/main/anime_index.json',
         'https://raw.githubusercontent.com/Swakshan/mangayomi-swak-extensions/refs/heads/main/index.json',
         'https://raw.githubusercontent.com/Mallyd11/mangayomi-anime-extensions/main/anime_index.json',
@@ -797,9 +797,9 @@ void main() {
 
     test('native mirror variant is claimed, not duplicated', () async {
       const variant =
-          'https://cdn.jsdelivr.net/gh/Spyou/zangetsu-providers@main/index.json';
-      const canonical = 'https://raw.githubusercontent.com/Spyou/'
-          'zangetsu-providers/main/index.json';
+          'https://cdn.jsdelivr.net/gh/hutatsu/providers@main/index.json';
+      const canonical = 'https://raw.githubusercontent.com/hutatsu/'
+          'providers/main/index.json';
       await ProviderReposRegistry.init();
       final adapter = _FakeManifestAdapter();
       final registry = ProviderReposRegistry(

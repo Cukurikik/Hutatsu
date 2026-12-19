@@ -41,7 +41,7 @@ void main() {
 
     expect(
       first,
-      startsWith('https://avatars.zangetsu.online/profile-picker/'),
+      startsWith('https://hutatsu-avatars.invalid/profile-picker/'),
     );
     expect(first, endsWith('/profile-picker/one.webp'));
     expect(second, endsWith('/profile-picker/two.jpg'));

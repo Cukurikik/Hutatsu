@@ -120,7 +120,7 @@ class DownloadManager extends ChangeNotifier {
   /// App-private staging folder under application documents. The legacy
   /// name is persisted in download records/job journals (class C), so it
   /// stays; only PUBLIC Downloads writes use [kDownloadsFolder].
-  static const String _sharedDir = 'Zangetsu';
+  static const String _sharedDir = 'Hutatsu';
 
   /// When a source clearly supplies both cuts, keep only the selected one.
   /// Single-cut and unlabelled lists stay untouched; language tracks on a

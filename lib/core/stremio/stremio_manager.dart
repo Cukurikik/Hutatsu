@@ -6,7 +6,7 @@ import 'dart:convert' show jsonDecode, jsonEncode, utf8;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu_source_bridge/stremio.dart';
 
 import '../cache/index_cache.dart';
 import '../cache/memory_cache.dart';

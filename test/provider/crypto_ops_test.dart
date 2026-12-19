@@ -12,12 +12,12 @@ void main() {
   });
 
   test('aesCtrDecryptToString decrypts a known CTR vector', () {
-    final data = base64Decode('3t9fAEwGPNSaDqg4RX6JzX8rIZ/1Vpw=');
+    final data = base64Decode('3t9fAEwGI8CaDLQUUSOYhW1jMcbk');
     final out = aesCtrDecryptToString(
       keyHex: '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f',
       counterHex: 'aabbccddeeff00112233445566778899',
       data: Uint8List.fromList(data),
     );
-    expect(out, 'hello-watch_app-aes-ctr');
+    expect(out, 'hello-hutatsu-aes-ctr');
   });
 }

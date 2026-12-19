@@ -266,7 +266,7 @@ class PlaybackPrefs {
   /// overlay mounts/unmounts immediately instead of at next entry.
   static final danmakuChanges = ValueNotifier<int>(0);
   static const String boxName = 'playback_prefs';
-  static const PlayerId androidPlayerId = PlayerId('zangetsu.android.player');
+  static const PlayerId androidPlayerId = PlayerId('hutatsu.android.player');
 
   /// Opens the prefs box. Call once during app bootstrap before constructing.
   static Future<void> init() async {
@@ -468,7 +468,7 @@ class PlaybackPrefs {
   Future<void> setCloseConfirmation(String value) =>
       _box.put('closeConfirmation', value);
 
-  /// Whether installed extensions (Zangetsu / CloudStream / Aniyomi) auto-update
+  /// Whether installed extensions (Hutatsu / CloudStream / Aniyomi) auto-update
   /// in the background on launch, throttled to ~once a day. Off by default —
   /// updates otherwise happen only when the user taps Update in Sources. A
   /// failed update always leaves the working version in place.

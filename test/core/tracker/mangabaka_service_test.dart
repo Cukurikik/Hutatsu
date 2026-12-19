@@ -137,10 +137,10 @@ void main() {
       await svc.importSession({
         'accessToken': 'tok',
         'refreshToken': 'ref',
-        'viewerName': 'krishna',
+        'viewerName': 'andika',
       });
       expect(svc.isConnected, isTrue);
-      expect(svc.viewerName, 'krishna');
+      expect(svc.viewerName, 'andika');
       final out = svc.exportSession();
       expect(out?['accessToken'], 'tok');
       expect(out?['refreshToken'], 'ref');
@@ -211,7 +211,7 @@ void main() {
 
   test('the registered client is public: the id ships, no secret exists', () {
     expect(Environment.mangabakaClientId, isNotEmpty);
-    expect(Environment.mangabakaRedirectUri, 'zangetsu://mangabaka-auth');
+    expect(Environment.mangabakaRedirectUri, 'hutatsu://mangabaka-auth');
     expect(Environment.mangabakaScopes, contains('library.write'));
     expect(Environment.mangabakaScopes, contains('offline_access'));
   });

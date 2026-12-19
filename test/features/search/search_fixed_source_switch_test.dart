@@ -11,7 +11,7 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/stremio/stremio_provider.dart';
 import 'package:hutatsu/core/stremio/stremio_manager.dart';
 import 'package:hutatsu/core/stremio/stremio_ref.dart';
-import 'package:zangetsu_source_bridge/stremio.dart';
+import 'package:hutatsu_source_bridge/stremio.dart';
 import 'package:hutatsu/core/playback/my_list.dart';
 import 'package:hutatsu/core/playback/search_history.dart';
 import 'package:hutatsu/core/playback/search_prefs.dart';

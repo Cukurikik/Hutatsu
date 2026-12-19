@@ -189,22 +189,20 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-            <!-- Tracker OAuth redirects (AniList / MyAnimeList / Simkl) sent back
-                 to zangetsu://<host> and captured by app_links.
-                 Hutatsu rebrand: the tracker hosts STAY on the zangetsu://
-                 scheme — those redirect URIs are registered with the tracker
-                 providers under it (see Environment.trackerRedirectScheme).
-                 Share/open/pair links use the new hutatsu:// scheme; the
-                 zangetsu:// open/room/pair entries below are legacy fallback
-                 so links shared by older builds still open the app. -->
+            <!-- Tracker OAuth redirects (AniList / MyAnimeList / Simkl / MangaBaka)
+                 to hutatsu://<host>, captured by app_links. Owner order
+                 2026-12-19: legacy scheme removed; tracker login works
+                 only after hutatsu:// redirect URIs are re-registered
+                 with each provider. Share/open/pair/remote use hutatsu://
+                 and hutatsu-remote:// below. -->
             <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="zangetsu" android:host="anilist-auth"/>
-                <data android:scheme="zangetsu" android:host="mal-auth"/>
-                <data android:scheme="zangetsu" android:host="simkl-auth"/>
-                <data android:scheme="zangetsu" android:host="mangabaka-auth"/>
+                <data android:scheme="hutatsu" android:host="anilist-auth"/>
+                <data android:scheme="hutatsu" android:host="mal-auth"/>
+                <data android:scheme="hutatsu" android:host="simkl-auth"/>
+                <data android:scheme="hutatsu" android:host="mangabaka-auth"/>
                 <!-- Shared-title deep link: hutatsu://open?d=…&t=… (see OpenLinkService). -->
                 <data android:scheme="hutatsu" android:host="open"/>
                 <data android:scheme="hutatsu" android:host="room"/>
@@ -216,11 +214,7 @@
                      ignores the host. -->
                 <data android:scheme="hutatsu" android:host="auth-callback"/>
                 <data android:scheme="hutatsu-remote" android:host="remote"/>
-                <!-- Legacy zangetsu:// links (older builds / tracker QRs). -->
-                <data android:scheme="zangetsu" android:host="open"/>
-                <data android:scheme="zangetsu" android:host="room"/>
-                <data android:scheme="zangetsu" android:host="pair"/>
-                <data android:scheme="zangetsu-remote" android:host="remote"/>
+                <data android:scheme="hutatsu-remote" android:host="remote"/>
             </intent-filter>
             <!-- Hostless Discord callback, separate from tracker hosts.
                  The ID comes from the DISCORD_APPLICATION_ID build input
@@ -240,9 +234,9 @@
                  fast way to make the app feel like spyware. file:// and
                  content:// only — something the user already has on the device.
 
-                 Separate <intent-filter> from the zangetsu:// block above on
+                 Separate <intent-filter> from the hutatsu:// block above on
                  purpose: within one filter Android ORs the schemes with the
-                 mime types, so merging them would also claim zangetsu://*
+                 mime types, so merging them would also claim hutatsu://*
                  video/* and, worse, every file:// host for the tracker hosts. -->
             <intent-filter android:label="@string/app_name">
                 <action android:name="android.intent.action.VIEW"/>
