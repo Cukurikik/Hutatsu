@@ -9365,4 +9365,146 @@ class AppLocalizationsJa extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return '$language字幕があると分かっている確認済みエピソードはまだありません';
   }
+
+  @override
+  String get backupKidsClosed => 'Kidsプロフィールではバックアップの書き出しと復元は利用できません。';
+
+  @override
+  String get backupIncognitoClosed => 'バックアップを書き出すか復元するにはシークレットモードをオフにしてください。';
+
+  @override
+  String get backupProfileStillLoading => 'プロフィールを読み込み中です。少し待ってからもう一度お試しください。';
+
+  @override
+  String get backupWrongPasswordOrChanged =>
+      'パスワードが間違っているか、バックアップファイルが変更されています。何も復元されていません。';
+
+  @override
+  String get backupFingerprintMismatchNothingRestored =>
+      'フィンガープリントが一致しませんでした。何も復元されていません。';
+
+  @override
+  String get backupContainsCredentialFieldsRefused =>
+      'バックアップに認証情報フィールドが含まれているため拒否されました。';
+
+  @override
+  String get backupEncryptedCouldNotBeUsed =>
+      'その暗号化バックアップは使用できませんでした。何も変更されていません。';
+
+  @override
+  String get encryptedBackupSavedTitle => '暗号化バックアップを保存しました';
+
+  @override
+  String get encryptedBackupKeepFingerprint =>
+      'このSHA-256フィンガープリントをファイルと一緒に保管してください。復元時に正確な入力を求められます。';
+
+  @override
+  String backupCredentialFieldsExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count個の認証情報フィールドがバックアップから除外されました。',
+      one: '$count個の認証情報フィールドがバックアップから除外されました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupCouldNotSaveUnchanged =>
+      'バックアップを保存できませんでした。現在のデータは変更されていません。';
+
+  @override
+  String get saveLegacyPlaintextTitle => '旧形式の平文バックアップを保存しますか？';
+
+  @override
+  String get saveLegacyPlaintextWarning =>
+      'このファイルは暗号化されていません。入手した人は誰でもソース、リスト、設定を読むことができます。旧形式が必要な場合を除き、暗号化バックアップを使用してください。';
+
+  @override
+  String get savePlaintextLabel => '平文で保存';
+
+  @override
+  String get restoreLegacyPlaintextTitle => '旧形式の平文バックアップを復元しますか？';
+
+  @override
+  String get restoreLegacyPlaintextWarning =>
+      'これは暗号化されていない旧形式のバックアップファイルです。自分で作成し、入手元を信頼できる場合にのみ復元してください。';
+
+  @override
+  String get restoreLabel => '復元';
+
+  @override
+  String get createBackupSection => 'バックアップを作成';
+
+  @override
+  String get saveEncryptedBackupFile => '暗号化バックアップファイルを保存';
+
+  @override
+  String get saveEncryptedBackupSubtitle =>
+      '復元時に確認するSHA-256フィンガープリント付きのパスワード保護ファイル';
+
+  @override
+  String get saveLegacyPlaintextFile => '旧形式の平文ファイルを保存';
+
+  @override
+  String get saveLegacyPlaintextSubtitle =>
+      '暗号化されていない旧形式 — ファイルを持つ人は誰でも読むことができます';
+
+  @override
+  String get restoreBackupSection => 'バックアップを復元';
+
+  @override
+  String get passwordsDoNotMatch => 'パスワードが一致しません。';
+
+  @override
+  String get encryptedBackupPasswordTitle => '暗号化バックアップのパスワード';
+
+  @override
+  String get unlockEncryptedBackupTitle => '暗号化バックアップのロックを解除';
+
+  @override
+  String get encryptedBackupPasswordBody =>
+      'このパスワードはバックアップファイル全体を暗号化します。Hutatsuは保存せず、復旧もできません。パスワードがなければバックアップは復元できません。';
+
+  @override
+  String get unlockEncryptedBackupBody =>
+      'この暗号化バックアップを保存したときに使用したパスワードを入力してください。まだ何も復元されません。';
+
+  @override
+  String get confirmPasswordLabel => 'パスワードを確認';
+
+  @override
+  String get backupPinMismatchError => 'バックアップのフィンガープリントと一致しません。何も復元されていません。';
+
+  @override
+  String get backupPinFieldLabel => '適用するにはSHA-256フィンガープリントを入力';
+
+  @override
+  String get confirmEncryptedBackupTitle => '暗号化バックアップを確認';
+
+  @override
+  String get confirmEncryptedBackupBody =>
+      'バックアップは復号されましたが、適用されていません。このSHA-256フィンガープリントをバックアップ作成時に表示されたものと照合し、復元するために正確に入力してください。';
+
+  @override
+  String get protectAddonBackupTitle => 'アドオンバックアップを保護';
+
+  @override
+  String get unlockAddonBackupTitle => 'アドオンバックアップのロックを解除';
+
+  @override
+  String get protectAddonBackupBody =>
+      'アドオンURLには非公開のアカウントトークンが含まれる場合があります。別のデバイスで復元するためにこのパスワードを保管してください。';
+
+  @override
+  String get unlockAddonBackupBody => 'このバックアップを保存したときに使用したパスワードを入力してください。';
+
+  @override
+  String get backupFormatNotHutatsu => 'これはHutatsuのバックアップではありません。';
+
+  @override
+  String get backupFormatNewerVersion => 'より新しいバージョンのHutatsuで作成されています。';
+
+  @override
+  String get backupFormatAddonUnsupported => 'このビルドではアドオンバックアップを復元できません。';
 }

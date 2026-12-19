@@ -9576,4 +9576,155 @@ class AppLocalizationsTr extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return 'Henüz $language altyazısı olduğu bilinen kontrol edilmiş bölüm yok';
   }
+
+  @override
+  String get backupKidsClosed =>
+      'Yedek dışa aktarma ve geri yükleme, Çocuk profilinde kapalıdır.';
+
+  @override
+  String get backupIncognitoClosed =>
+      'Yedeği dışa aktarmak veya geri yüklemek için gizli modu kapatın.';
+
+  @override
+  String get backupProfileStillLoading =>
+      'Profiliniz hâlâ yükleniyor. Birazdan tekrar deneyin.';
+
+  @override
+  String get backupWrongPasswordOrChanged =>
+      'Parola yanlış veya yedek dosyası değiştirilmiş. Hiçbir şey geri yüklenmedi.';
+
+  @override
+  String get backupFingerprintMismatchNothingRestored =>
+      'Parmak izi eşleşmedi. Hiçbir şey geri yüklenmedi.';
+
+  @override
+  String get backupContainsCredentialFieldsRefused =>
+      'Yedek, kimlik bilgisi alanları içeriyor ve reddedildi.';
+
+  @override
+  String get backupEncryptedCouldNotBeUsed =>
+      'Bu şifreli yedek kullanılamadı. Hiçbir şey değiştirilmedi.';
+
+  @override
+  String get encryptedBackupSavedTitle => 'Şifreli yedek kaydedildi';
+
+  @override
+  String get encryptedBackupKeepFingerprint =>
+      'Bu SHA-256 parmak izini dosyayla birlikte saklayın. Geri yükleme, onu aynen yazmanızı isteyecektir.';
+
+  @override
+  String backupCredentialFieldsExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kimlik bilgisi alanı yedekten çıkarıldı.',
+      one: '$count kimlik bilgisi alanı yedekten çıkarıldı.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupCouldNotSaveUnchanged =>
+      'Yedek kaydedilemedi. Mevcut verileriniz değişmedi.';
+
+  @override
+  String get saveLegacyPlaintextTitle =>
+      'Eski düz metin yedeği kaydedilsin mi?';
+
+  @override
+  String get saveLegacyPlaintextWarning =>
+      'Bu dosya şifreli DEĞİLDİR: onu ele geçiren herkes kaynaklarınızı, listenizi ve ayarlarınızı okuyabilir. Eski biçime ihtiyacınız yoksa şifreli yedeği kullanın.';
+
+  @override
+  String get savePlaintextLabel => 'Düz metin kaydet';
+
+  @override
+  String get restoreLegacyPlaintextTitle =>
+      'Eski düz metin yedeği geri yüklensin mi?';
+
+  @override
+  String get restoreLegacyPlaintextWarning =>
+      'Bu, şifresiz eski bir yedek dosyasıdır. Yalnızca kendiniz oluşturduysanız ve kaynağına güveniyorsanız geri yükleyin.';
+
+  @override
+  String get restoreLabel => 'Geri yükle';
+
+  @override
+  String get createBackupSection => 'Yedek oluştur';
+
+  @override
+  String get saveEncryptedBackupFile => 'Şifreli yedek dosyası kaydet';
+
+  @override
+  String get saveEncryptedBackupSubtitle =>
+      'Geri yüklemede doğrulamak için SHA-256 parmak izi olan, parolayla korunan dosya';
+
+  @override
+  String get saveLegacyPlaintextFile => 'Eski düz metin dosyası kaydet';
+
+  @override
+  String get saveLegacyPlaintextSubtitle =>
+      'Şifresiz eski biçim — dosyaya sahip herkes onu okuyabilir';
+
+  @override
+  String get restoreBackupSection => 'Yedeği geri yükle';
+
+  @override
+  String get passwordsDoNotMatch => 'Parolalar eşleşmiyor.';
+
+  @override
+  String get encryptedBackupPasswordTitle => 'Şifreli yedek parolası';
+
+  @override
+  String get unlockEncryptedBackupTitle => 'Şifreli yedeğin kilidini aç';
+
+  @override
+  String get encryptedBackupPasswordBody =>
+      'Bu parola, yedek dosyasının tamamını şifreler. Hutatsu onu saklamaz ve kurtaramaz — onsuz yedek geri yüklenemez.';
+
+  @override
+  String get unlockEncryptedBackupBody =>
+      'Bu şifreli yedek kaydedilirken kullanılan parolayı girin. Henüz hiçbir şey geri yüklenmiyor.';
+
+  @override
+  String get confirmPasswordLabel => 'Parolayı onayla';
+
+  @override
+  String get backupPinMismatchError =>
+      'Bu, yedek parmak iziyle eşleşmiyor. Hiçbir şey geri yüklenmedi.';
+
+  @override
+  String get backupPinFieldLabel => 'Uygulamak için SHA-256 parmak izini yazın';
+
+  @override
+  String get confirmEncryptedBackupTitle => 'Şifreli yedeği onayla';
+
+  @override
+  String get confirmEncryptedBackupBody =>
+      'Yedeğin şifresi çözüldü ancak UYGULANMADI. Bu SHA-256 parmak izini, yedek oluşturulurken gösterilenle karşılaştırın, ardından geri yüklemek için aynen yazın.';
+
+  @override
+  String get protectAddonBackupTitle => 'Eklenti yedeğini koru';
+
+  @override
+  String get unlockAddonBackupTitle => 'Eklenti yedeğinin kilidini aç';
+
+  @override
+  String get protectAddonBackupBody =>
+      'Eklenti URL\'leri özel hesap belirteçleri içerebilir. Bunları başka bir cihazda geri yüklemek için bu parolayı saklayın.';
+
+  @override
+  String get unlockAddonBackupBody =>
+      'Bu yedek kaydedilirken kullanılan parolayı girin.';
+
+  @override
+  String get backupFormatNotHutatsu => 'Bu bir Hutatsu yedeği değil.';
+
+  @override
+  String get backupFormatNewerVersion =>
+      'Daha yeni bir Hutatsu sürümüyle oluşturulmuş.';
+
+  @override
+  String get backupFormatAddonUnsupported =>
+      'Bu sürüm eklenti yedeğini geri yükleyemez.';
 }

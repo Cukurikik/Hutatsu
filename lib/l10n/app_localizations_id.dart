@@ -9595,4 +9595,153 @@ class AppLocalizationsId extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return 'Belum ada episode tercek yang diketahui punya subtitle $language';
   }
+
+  @override
+  String get backupKidsClosed =>
+      'Ekspor dan pemulihan backup ditutup pada profil Anak.';
+
+  @override
+  String get backupIncognitoClosed =>
+      'Matikan mode penyamaran untuk mengekspor atau memulihkan backup.';
+
+  @override
+  String get backupProfileStillLoading =>
+      'Profilmu masih dimuat. Coba lagi sebentar lagi.';
+
+  @override
+  String get backupWrongPasswordOrChanged =>
+      'Kata sandi salah, atau berkas backup telah diubah. Tidak ada yang dipulihkan.';
+
+  @override
+  String get backupFingerprintMismatchNothingRestored =>
+      'Sidik jari tidak cocok. Tidak ada yang dipulihkan.';
+
+  @override
+  String get backupContainsCredentialFieldsRefused =>
+      'Backup berisi kolom kredensial dan ditolak.';
+
+  @override
+  String get backupEncryptedCouldNotBeUsed =>
+      'Backup terenkripsi itu tidak dapat digunakan. Tidak ada yang diubah.';
+
+  @override
+  String get encryptedBackupSavedTitle => 'Backup terenkripsi tersimpan';
+
+  @override
+  String get encryptedBackupKeepFingerprint =>
+      'Simpan sidik jari SHA-256 ini bersama berkasnya. Pemulihan akan memintamu mengetiknya persis.';
+
+  @override
+  String backupCredentialFieldsExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kolom kredensial dikecualikan dari backup.',
+      one: '$count kolom kredensial dikecualikan dari backup.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupCouldNotSaveUnchanged =>
+      'Tidak dapat menyimpan backup. Data kamu saat ini tidak berubah.';
+
+  @override
+  String get saveLegacyPlaintextTitle => 'Simpan backup plaintext lama?';
+
+  @override
+  String get saveLegacyPlaintextWarning =>
+      'Berkas ini TIDAK terenkripsi: siapa pun yang mendapatkannya dapat membaca sumber, daftar, dan pengaturanmu. Gunakan backup terenkripsi kecuali kamu membutuhkan format lama.';
+
+  @override
+  String get savePlaintextLabel => 'Simpan plaintext';
+
+  @override
+  String get restoreLegacyPlaintextTitle => 'Pulihkan backup plaintext lama?';
+
+  @override
+  String get restoreLegacyPlaintextWarning =>
+      'Ini berkas backup lama yang tidak terenkripsi. Pulihkan hanya jika kamu membuatnya sendiri dan percaya asal-usulnya.';
+
+  @override
+  String get restoreLabel => 'Pulihkan';
+
+  @override
+  String get createBackupSection => 'Buat backup';
+
+  @override
+  String get saveEncryptedBackupFile => 'Simpan berkas backup terenkripsi';
+
+  @override
+  String get saveEncryptedBackupSubtitle =>
+      'Berkas dilindungi kata sandi dengan sidik jari SHA-256 untuk diverifikasi saat pemulihan';
+
+  @override
+  String get saveLegacyPlaintextFile => 'Simpan berkas plaintext lama';
+
+  @override
+  String get saveLegacyPlaintextSubtitle =>
+      'Format lama tidak terenkripsi — siapa pun yang memiliki berkasnya dapat membacanya';
+
+  @override
+  String get restoreBackupSection => 'Pulihkan backup';
+
+  @override
+  String get passwordsDoNotMatch => 'Kata sandi tidak cocok.';
+
+  @override
+  String get encryptedBackupPasswordTitle => 'Kata sandi backup terenkripsi';
+
+  @override
+  String get unlockEncryptedBackupTitle => 'Buka backup terenkripsi';
+
+  @override
+  String get encryptedBackupPasswordBody =>
+      'Kata sandi ini mengenkripsi seluruh berkas backup. Hutatsu tidak menyimpannya dan tidak dapat memulihkannya — tanpanya backup tidak dapat dipulihkan.';
+
+  @override
+  String get unlockEncryptedBackupBody =>
+      'Masukkan kata sandi yang digunakan saat backup terenkripsi ini disimpan. Belum ada yang dipulihkan.';
+
+  @override
+  String get confirmPasswordLabel => 'Konfirmasi kata sandi';
+
+  @override
+  String get backupPinMismatchError =>
+      'Itu tidak cocok dengan sidik jari backup. Tidak ada yang dipulihkan.';
+
+  @override
+  String get backupPinFieldLabel => 'Ketik sidik jari SHA-256 untuk menerapkan';
+
+  @override
+  String get confirmEncryptedBackupTitle => 'Konfirmasi backup terenkripsi';
+
+  @override
+  String get confirmEncryptedBackupBody =>
+      'Backup telah didekripsi tetapi TIDAK diterapkan. Periksa sidik jari SHA-256 ini terhadap yang ditampilkan saat backup dibuat, lalu ketik persis untuk memulihkan.';
+
+  @override
+  String get protectAddonBackupTitle => 'Lindungi backup addon';
+
+  @override
+  String get unlockAddonBackupTitle => 'Buka backup addon';
+
+  @override
+  String get protectAddonBackupBody =>
+      'URL addon mungkin berisi token akun pribadi. Simpan kata sandi ini untuk memulihkannya di perangkat lain.';
+
+  @override
+  String get unlockAddonBackupBody =>
+      'Masukkan kata sandi yang digunakan saat backup ini disimpan.';
+
+  @override
+  String get backupFormatNotHutatsu => 'Ini bukan backup Hutatsu.';
+
+  @override
+  String get backupFormatNewerVersion =>
+      'Dibuat oleh versi Hutatsu yang lebih baru.';
+
+  @override
+  String get backupFormatAddonUnsupported =>
+      'Build ini tidak dapat memulihkan backup addon.';
 }

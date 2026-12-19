@@ -25,7 +25,7 @@ class _StremioBackupPasswordDialogState
     final error = password.length < 8 || password.length > 1024
         ? context.l10n.passwordMustBeAtLeast8Characters
         : widget.confirm && password != _confirmation.text
-        ? 'Passwords do not match.'
+        ? context.l10n.passwordsDoNotMatch
         : null;
     if (error != null) {
       setState(() => _error = error);
@@ -61,20 +61,22 @@ class _StremioBackupPasswordDialogState
 
   @override
   Widget build(BuildContext context) => TvAlertDialog(
-    title: widget.confirm ? 'Protect addon backup' : 'Unlock addon backup',
+    title: widget.confirm
+        ? context.l10n.protectAddonBackupTitle
+        : context.l10n.unlockAddonBackupTitle,
     body: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           widget.confirm
-              ? 'Addon URLs may contain private account tokens. Keep this password to restore them on another device.'
-              : 'Enter the password used when this backup was saved.',
+              ? context.l10n.protectAddonBackupBody
+              : context.l10n.unlockAddonBackupBody,
         ),
         const SizedBox(height: 12),
         _field(_password, context.l10n.password),
         if (widget.confirm) ...[
           const SizedBox(height: 12),
-          _field(_confirmation, 'Confirm password'),
+          _field(_confirmation, context.l10n.confirmPasswordLabel),
         ],
       ],
     ),
@@ -84,7 +86,7 @@ class _StremioBackupPasswordDialogState
         onTap: () => Navigator.of(context).pop(),
       ),
       TvAlertAction(
-        label: 'Continue',
+        label: context.l10n.continueLabel,
         primary: true,
         autofocus: true,
         onTap: _submit,

@@ -9639,4 +9639,158 @@ class AppLocalizationsDe extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return 'Noch keine geprüfte Episode mit $language-Untertiteln bekannt';
   }
+
+  @override
+  String get backupKidsClosed =>
+      'Backup-Export und -Wiederherstellung sind in einem Kids-Profil geschlossen.';
+
+  @override
+  String get backupIncognitoClosed =>
+      'Schalte den Inkognito-Modus aus, um ein Backup zu exportieren oder wiederherzustellen.';
+
+  @override
+  String get backupProfileStillLoading =>
+      'Dein Profil wird noch geladen. Versuche es gleich noch einmal.';
+
+  @override
+  String get backupWrongPasswordOrChanged =>
+      'Falsches Passwort, oder die Backup-Datei wurde verändert. Es wurde nichts wiederhergestellt.';
+
+  @override
+  String get backupFingerprintMismatchNothingRestored =>
+      'Der Fingerabdruck stimmte nicht überein. Es wurde nichts wiederhergestellt.';
+
+  @override
+  String get backupContainsCredentialFieldsRefused =>
+      'Das Backup enthält Anmeldeinformationsfelder und wurde abgelehnt.';
+
+  @override
+  String get backupEncryptedCouldNotBeUsed =>
+      'Dieses verschlüsselte Backup konnte nicht verwendet werden. Es wurde nichts verändert.';
+
+  @override
+  String get encryptedBackupSavedTitle => 'Verschlüsseltes Backup gespeichert';
+
+  @override
+  String get encryptedBackupKeepFingerprint =>
+      'Bewahre diesen SHA-256-Fingerabdruck mit der Datei auf. Beim Wiederherstellen musst du ihn exakt eingeben.';
+
+  @override
+  String backupCredentialFieldsExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Anmeldeinformationsfelder wurden aus dem Backup ausgeschlossen.',
+      one:
+          '$count Anmeldeinformationsfeld wurde aus dem Backup ausgeschlossen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupCouldNotSaveUnchanged =>
+      'Das Backup konnte nicht gespeichert werden. Deine aktuellen Daten sind unverändert.';
+
+  @override
+  String get saveLegacyPlaintextTitle => 'Altes Klartext-Backup speichern?';
+
+  @override
+  String get saveLegacyPlaintextWarning =>
+      'Diese Datei ist NICHT verschlüsselt: Jeder, der sie bekommt, kann deine Quellen, Liste und Einstellungen lesen. Verwende das verschlüsselte Backup, außer du brauchst das alte Format.';
+
+  @override
+  String get savePlaintextLabel => 'Klartext speichern';
+
+  @override
+  String get restoreLegacyPlaintextTitle =>
+      'Altes Klartext-Backup wiederherstellen?';
+
+  @override
+  String get restoreLegacyPlaintextWarning =>
+      'Dies ist eine alte unverschlüsselte Backup-Datei. Stelle sie nur wieder her, wenn du sie selbst erstellt hast und ihrer Herkunft vertraust.';
+
+  @override
+  String get restoreLabel => 'Wiederherstellen';
+
+  @override
+  String get createBackupSection => 'Backup erstellen';
+
+  @override
+  String get saveEncryptedBackupFile => 'Verschlüsselte Backup-Datei speichern';
+
+  @override
+  String get saveEncryptedBackupSubtitle =>
+      'Passwortgeschützte Datei mit SHA-256-Fingerabdruck zur Prüfung beim Wiederherstellen';
+
+  @override
+  String get saveLegacyPlaintextFile => 'Alte Klartext-Datei speichern';
+
+  @override
+  String get saveLegacyPlaintextSubtitle =>
+      'Altes unverschlüsseltes Format — jeder mit der Datei kann sie lesen';
+
+  @override
+  String get restoreBackupSection => 'Backup wiederherstellen';
+
+  @override
+  String get passwordsDoNotMatch => 'Die Passwörter stimmen nicht überein.';
+
+  @override
+  String get encryptedBackupPasswordTitle =>
+      'Passwort für verschlüsseltes Backup';
+
+  @override
+  String get unlockEncryptedBackupTitle => 'Verschlüsseltes Backup entsperren';
+
+  @override
+  String get encryptedBackupPasswordBody =>
+      'Dieses Passwort verschlüsselt die gesamte Backup-Datei. Hutatsu speichert es nicht und kann es nicht wiederherstellen — ohne es kann das Backup nicht wiederhergestellt werden.';
+
+  @override
+  String get unlockEncryptedBackupBody =>
+      'Gib das Passwort ein, das beim Speichern dieses verschlüsselten Backups verwendet wurde. Es wird noch nichts wiederhergestellt.';
+
+  @override
+  String get confirmPasswordLabel => 'Passwort bestätigen';
+
+  @override
+  String get backupPinMismatchError =>
+      'Das stimmt nicht mit dem Backup-Fingerabdruck überein. Es wurde nichts wiederhergestellt.';
+
+  @override
+  String get backupPinFieldLabel =>
+      'SHA-256-Fingerabdruck zum Anwenden eingeben';
+
+  @override
+  String get confirmEncryptedBackupTitle => 'Verschlüsseltes Backup bestätigen';
+
+  @override
+  String get confirmEncryptedBackupBody =>
+      'Das Backup wurde entschlüsselt, aber NICHT angewendet. Vergleiche diesen SHA-256-Fingerabdruck mit dem, der beim Erstellen des Backups angezeigt wurde, und gib ihn dann exakt ein, um wiederherzustellen.';
+
+  @override
+  String get protectAddonBackupTitle => 'Addon-Backup schützen';
+
+  @override
+  String get unlockAddonBackupTitle => 'Addon-Backup entsperren';
+
+  @override
+  String get protectAddonBackupBody =>
+      'Addon-URLs können private Konto-Token enthalten. Bewahre dieses Passwort auf, um sie auf einem anderen Gerät wiederherzustellen.';
+
+  @override
+  String get unlockAddonBackupBody =>
+      'Gib das Passwort ein, das beim Speichern dieses Backups verwendet wurde.';
+
+  @override
+  String get backupFormatNotHutatsu => 'Dies ist kein Hutatsu-Backup.';
+
+  @override
+  String get backupFormatNewerVersion =>
+      'Erstellt mit einer neueren Version von Hutatsu.';
+
+  @override
+  String get backupFormatAddonUnsupported =>
+      'Diese Version kann das Addon-Backup nicht wiederherstellen.';
 }

@@ -9636,4 +9636,162 @@ class AppLocalizationsFr extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return 'Aucun épisode vérifié ne propose encore de sous-titres en $language';
   }
+
+  @override
+  String get backupKidsClosed =>
+      'L\'exportation et la restauration de sauvegarde sont fermées sur un profil Enfants.';
+
+  @override
+  String get backupIncognitoClosed =>
+      'Désactivez le mode incognito pour exporter ou restaurer une sauvegarde.';
+
+  @override
+  String get backupProfileStillLoading =>
+      'Votre profil est encore en cours de chargement. Réessayez dans un instant.';
+
+  @override
+  String get backupWrongPasswordOrChanged =>
+      'Mot de passe incorrect, ou le fichier de sauvegarde a été modifié. Rien n\'a été restauré.';
+
+  @override
+  String get backupFingerprintMismatchNothingRestored =>
+      'L\'empreinte ne correspondait pas. Rien n\'a été restauré.';
+
+  @override
+  String get backupContainsCredentialFieldsRefused =>
+      'La sauvegarde contient des champs d\'identifiants et a été refusée.';
+
+  @override
+  String get backupEncryptedCouldNotBeUsed =>
+      'Cette sauvegarde chiffrée n\'a pas pu être utilisée. Rien n\'a été modifié.';
+
+  @override
+  String get encryptedBackupSavedTitle => 'Sauvegarde chiffrée enregistrée';
+
+  @override
+  String get encryptedBackupKeepFingerprint =>
+      'Conservez cette empreinte SHA-256 avec le fichier. La restauration vous demandera de la saisir exactement.';
+
+  @override
+  String backupCredentialFieldsExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count champs d\'identifiants ont été exclus de la sauvegarde.',
+      one: '$count champ d\'identifiants a été exclu de la sauvegarde.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupCouldNotSaveUnchanged =>
+      'Impossible d\'enregistrer la sauvegarde. Vos données actuelles sont inchangées.';
+
+  @override
+  String get saveLegacyPlaintextTitle =>
+      'Enregistrer une ancienne sauvegarde en texte clair ?';
+
+  @override
+  String get saveLegacyPlaintextWarning =>
+      'Ce fichier n\'est PAS chiffré : toute personne qui l\'obtient peut lire vos sources, votre liste et vos paramètres. Utilisez la sauvegarde chiffrée sauf si vous avez besoin de l\'ancien format.';
+
+  @override
+  String get savePlaintextLabel => 'Enregistrer en texte clair';
+
+  @override
+  String get restoreLegacyPlaintextTitle =>
+      'Restaurer une ancienne sauvegarde en texte clair ?';
+
+  @override
+  String get restoreLegacyPlaintextWarning =>
+      'Ceci est un ancien fichier de sauvegarde non chiffré. Ne le restaurez que si vous l\'avez créé vous-même et que vous faites confiance à son origine.';
+
+  @override
+  String get restoreLabel => 'Restaurer';
+
+  @override
+  String get createBackupSection => 'Créer une sauvegarde';
+
+  @override
+  String get saveEncryptedBackupFile =>
+      'Enregistrer un fichier de sauvegarde chiffrée';
+
+  @override
+  String get saveEncryptedBackupSubtitle =>
+      'Fichier protégé par mot de passe avec empreinte SHA-256 à vérifier lors de la restauration';
+
+  @override
+  String get saveLegacyPlaintextFile =>
+      'Enregistrer un ancien fichier en texte clair';
+
+  @override
+  String get saveLegacyPlaintextSubtitle =>
+      'Ancien format non chiffré — toute personne ayant le fichier peut le lire';
+
+  @override
+  String get restoreBackupSection => 'Restaurer une sauvegarde';
+
+  @override
+  String get passwordsDoNotMatch => 'Les mots de passe ne correspondent pas.';
+
+  @override
+  String get encryptedBackupPasswordTitle =>
+      'Mot de passe de la sauvegarde chiffrée';
+
+  @override
+  String get unlockEncryptedBackupTitle =>
+      'Déverrouiller la sauvegarde chiffrée';
+
+  @override
+  String get encryptedBackupPasswordBody =>
+      'Ce mot de passe chiffre tout le fichier de sauvegarde. Hutatsu ne le stocke pas et ne peut pas le récupérer — sans lui, la sauvegarde ne peut pas être restaurée.';
+
+  @override
+  String get unlockEncryptedBackupBody =>
+      'Saisissez le mot de passe utilisé lors de l\'enregistrement de cette sauvegarde chiffrée. Rien n\'est encore restauré.';
+
+  @override
+  String get confirmPasswordLabel => 'Confirmer le mot de passe';
+
+  @override
+  String get backupPinMismatchError =>
+      'Cela ne correspond pas à l\'empreinte de la sauvegarde. Rien n\'a été restauré.';
+
+  @override
+  String get backupPinFieldLabel =>
+      'Saisissez l\'empreinte SHA-256 pour appliquer';
+
+  @override
+  String get confirmEncryptedBackupTitle => 'Confirmer la sauvegarde chiffrée';
+
+  @override
+  String get confirmEncryptedBackupBody =>
+      'La sauvegarde a été déchiffrée mais PAS appliquée. Comparez cette empreinte SHA-256 à celle affichée lors de la création de la sauvegarde, puis saisissez-la exactement pour restaurer.';
+
+  @override
+  String get protectAddonBackupTitle => 'Protéger la sauvegarde des extensions';
+
+  @override
+  String get unlockAddonBackupTitle =>
+      'Déverrouiller la sauvegarde des extensions';
+
+  @override
+  String get protectAddonBackupBody =>
+      'Les URL d\'extensions peuvent contenir des jetons de compte privés. Conservez ce mot de passe pour les restaurer sur un autre appareil.';
+
+  @override
+  String get unlockAddonBackupBody =>
+      'Saisissez le mot de passe utilisé lors de l\'enregistrement de cette sauvegarde.';
+
+  @override
+  String get backupFormatNotHutatsu =>
+      'Ceci n\'est pas une sauvegarde Hutatsu.';
+
+  @override
+  String get backupFormatNewerVersion =>
+      'Créée par une version plus récente de Hutatsu.';
+
+  @override
+  String get backupFormatAddonUnsupported =>
+      'Cette version ne peut pas restaurer la sauvegarde des extensions.';
 }

@@ -9634,4 +9634,158 @@ class AppLocalizationsPt extends AppLocalizations {
   String detailSubtitleNoFavouriteEpisodes(String language) {
     return 'Nenhum episódio verificado tem legendas em $language ainda';
   }
+
+  @override
+  String get backupKidsClosed =>
+      'A exportação e a restauração de backup estão fechadas num perfil Kids.';
+
+  @override
+  String get backupIncognitoClosed =>
+      'Desative o modo incógnito para exportar ou restaurar um backup.';
+
+  @override
+  String get backupProfileStillLoading =>
+      'O seu perfil ainda está a carregar. Tente novamente daqui a pouco.';
+
+  @override
+  String get backupWrongPasswordOrChanged =>
+      'Palavra-passe errada, ou o ficheiro de backup foi alterado. Nada foi restaurado.';
+
+  @override
+  String get backupFingerprintMismatchNothingRestored =>
+      'A impressão digital não correspondeu. Nada foi restaurado.';
+
+  @override
+  String get backupContainsCredentialFieldsRefused =>
+      'O backup contém campos de credenciais e foi recusado.';
+
+  @override
+  String get backupEncryptedCouldNotBeUsed =>
+      'Esse backup encriptado não pôde ser usado. Nada foi alterado.';
+
+  @override
+  String get encryptedBackupSavedTitle => 'Backup encriptado guardado';
+
+  @override
+  String get encryptedBackupKeepFingerprint =>
+      'Guarde esta impressão digital SHA-256 com o ficheiro. A restauração pedir-lhe-á que a escreva exatamente.';
+
+  @override
+  String backupCredentialFieldsExcluded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count campos de credenciais foram excluídos do backup.',
+      one: '$count campo de credenciais foi excluído do backup.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupCouldNotSaveUnchanged =>
+      'Não foi possível guardar o backup. Os seus dados atuais estão inalterados.';
+
+  @override
+  String get saveLegacyPlaintextTitle =>
+      'Guardar backup antigo em texto simples?';
+
+  @override
+  String get saveLegacyPlaintextWarning =>
+      'Este ficheiro NÃO está encriptado: qualquer pessoa que o obtenha pode ler as suas fontes, lista e definições. Use o backup encriptado, salvo se precisar do formato antigo.';
+
+  @override
+  String get savePlaintextLabel => 'Guardar em texto simples';
+
+  @override
+  String get restoreLegacyPlaintextTitle =>
+      'Restaurar backup antigo em texto simples?';
+
+  @override
+  String get restoreLegacyPlaintextWarning =>
+      'Este é um ficheiro de backup antigo não encriptado. Só o restaure se o tiver criado você mesmo e confiar na sua origem.';
+
+  @override
+  String get restoreLabel => 'Restaurar';
+
+  @override
+  String get createBackupSection => 'Criar um backup';
+
+  @override
+  String get saveEncryptedBackupFile => 'Guardar ficheiro de backup encriptado';
+
+  @override
+  String get saveEncryptedBackupSubtitle =>
+      'Ficheiro protegido por palavra-passe com impressão digital SHA-256 para verificar na restauração';
+
+  @override
+  String get saveLegacyPlaintextFile =>
+      'Guardar ficheiro antigo em texto simples';
+
+  @override
+  String get saveLegacyPlaintextSubtitle =>
+      'Formato antigo não encriptado — qualquer pessoa com o ficheiro pode lê-lo';
+
+  @override
+  String get restoreBackupSection => 'Restaurar um backup';
+
+  @override
+  String get passwordsDoNotMatch => 'As palavras-passe não coincidem.';
+
+  @override
+  String get encryptedBackupPasswordTitle =>
+      'Palavra-passe do backup encriptado';
+
+  @override
+  String get unlockEncryptedBackupTitle => 'Desbloquear backup encriptado';
+
+  @override
+  String get encryptedBackupPasswordBody =>
+      'Esta palavra-passe encripta todo o ficheiro de backup. O Hutatsu não a guarda e não a pode recuperar — sem ela, o backup não pode ser restaurado.';
+
+  @override
+  String get unlockEncryptedBackupBody =>
+      'Introduza a palavra-passe usada quando este backup encriptado foi guardado. Ainda nada é restaurado.';
+
+  @override
+  String get confirmPasswordLabel => 'Confirmar palavra-passe';
+
+  @override
+  String get backupPinMismatchError =>
+      'Isso não corresponde à impressão digital do backup. Nada foi restaurado.';
+
+  @override
+  String get backupPinFieldLabel =>
+      'Escreva a impressão digital SHA-256 para aplicar';
+
+  @override
+  String get confirmEncryptedBackupTitle => 'Confirmar backup encriptado';
+
+  @override
+  String get confirmEncryptedBackupBody =>
+      'O backup foi desencriptado, mas NÃO aplicado. Compare esta impressão digital SHA-256 com a mostrada quando o backup foi criado e depois escreva-a exatamente para restaurar.';
+
+  @override
+  String get protectAddonBackupTitle => 'Proteger backup de addons';
+
+  @override
+  String get unlockAddonBackupTitle => 'Desbloquear backup de addons';
+
+  @override
+  String get protectAddonBackupBody =>
+      'Os URL de addons podem conter tokens privados da conta. Guarde esta palavra-passe para os restaurar noutro dispositivo.';
+
+  @override
+  String get unlockAddonBackupBody =>
+      'Introduza a palavra-passe usada quando este backup foi guardado.';
+
+  @override
+  String get backupFormatNotHutatsu => 'Isto não é um backup do Hutatsu.';
+
+  @override
+  String get backupFormatNewerVersion =>
+      'Criado por uma versão mais recente do Hutatsu.';
+
+  @override
+  String get backupFormatAddonUnsupported =>
+      'Esta compilação não pode restaurar o backup de addons.';
 }
