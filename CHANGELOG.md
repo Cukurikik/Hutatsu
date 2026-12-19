@@ -961,6 +961,16 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Changed
 
+- CI diperkeras: action GitHub v4 yang deprecated (Node 20) naik ke
+  checkout v5.1.0, setup-java v5.7.0, setup-node v5.0.0,
+  upload-artifact v6.0.0 (v5 masih Node 20) dan
+  action-gh-release v3.0.6, semuanya tetap dipin SHA penuh.
+  Temuan info analyzer kini dijaga ratchet baseline 0 (terukur
+  "No issues found!"), tidak lagi bebas bertambah lewat
+  `--no-fatal-infos`. Timeout job/step CI dan rilis dinaikkan
+  mengikuti suite >13 ribu test, dan workflow republish indeks
+  ekstensi yang belum punya timeout kini dibatasi 20 menit.
+
 - Urutan daftar di seluruh aplikasi kini stabil dan deterministik:
   item yang seri tidak lagi bertukar posisi secara acak.
 - Judul duplikat dari sumber berbeda kini digabung dengan kunci
