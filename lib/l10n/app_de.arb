@@ -3147,6 +3147,8 @@
 	"statsSharePeriodAll": "Zeitraum: gesamte aufgezeichnete Zeit",
 	"statsCurrentStreakAllTime": "Aktuelle Serie, insgesamt (Tage): {count}",
 	"statsLongestStreakAllTime": "Längste Serie, insgesamt (Tage): {count}",
+	"statsStreakToggle": "Serie anzeigen",
+	"statsStreakToggleHint": "Das Ausblenden der Serie stoppt die Aufzeichnung nicht und löscht keinen Verlauf. Schalte sie wieder ein, um den wahren Wert zu sehen.",
 	"smartDownloads": "Intelligente Downloads",
 	"smartDownloadsSubtitle": "Die nächsten Folgen oder Kapitel deiner Titel automatisch bereithalten, nur für dieses Profil.",
 	"smartNextCount": "Nächste {count} behalten",

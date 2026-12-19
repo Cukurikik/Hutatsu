@@ -7217,6 +7217,13 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get statsStreakToggle => 'Afficher la série';
+
+  @override
+  String get statsStreakToggleHint =>
+      'Masquer la série n arrête pas l enregistrement et ne supprime pas l historique. Réactivez-la pour voir le vrai compte.';
+
+  @override
   String get smartDownloads => 'Téléchargements intelligents';
 
   @override

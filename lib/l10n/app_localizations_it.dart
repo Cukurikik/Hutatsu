@@ -7209,6 +7209,13 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get statsStreakToggle => 'Mostra serie';
+
+  @override
+  String get statsStreakToggleHint =>
+      'Nascondere la serie non interrompe la registrazione né elimina la cronologia. Riattivala per vedere il conteggio vero.';
+
+  @override
   String get smartDownloads => 'Download intelligenti';
 
   @override

@@ -3147,6 +3147,8 @@
 	"statsSharePeriodAll": "周期：全部记录时间",
 	"statsCurrentStreakAllTime": "当前连续记录，全时段（天）：{count}",
 	"statsLongestStreakAllTime": "最长连续记录，全时段（天）：{count}",
+	"statsStreakToggle": "显示连续记录",
+	"statsStreakToggleHint": "隐藏连续记录不会停止记录，也不会删除历史。重新打开即可看到真实天数。",
 	"smartDownloads": "智能下载",
 	"smartDownloadsSubtitle": "自动准备你追更作品的下一集或下一章，仅限此个人资料。",
 	"smartNextCount": "保留接下来 {count} 个",

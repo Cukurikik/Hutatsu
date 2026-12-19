@@ -7191,6 +7191,13 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get statsStreakToggle => 'Tampilkan runtutan';
+
+  @override
+  String get statsStreakToggleHint =>
+      'Menyembunyikan runtutan tidak menghentikan pencatatan atau menghapus riwayat. Nyalakan lagi untuk melihat hitungan sebenarnya.';
+
+  @override
   String get smartDownloads => 'Unduh pintar';
 
   @override

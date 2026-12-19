@@ -3800,6 +3800,8 @@
 	"@statsCurrentStreakAllTime": {"placeholders": {"count": {"type": "int"}}},
 	"statsLongestStreakAllTime": "Longest streak, all time (days): {count}",
 	"@statsLongestStreakAllTime": {"placeholders": {"count": {"type": "int"}}},
+	"statsStreakToggle": "Show streak",
+	"statsStreakToggleHint": "Hiding the streak does not stop recording or delete history. Turn it back on to see the true count.",
 	"smartDownloads": "Smart downloads",
 	"smartDownloadsSubtitle": "Automatically keep the next episodes or chapters of titles you follow, for this profile only.",
 	"smartNextCount": "Keep next {count}",

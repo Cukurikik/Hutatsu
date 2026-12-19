@@ -7,6 +7,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/stats/activity_ledger.dart';
 import 'package:hutatsu/core/stats/stats_aggregate.dart';
+import 'package:hutatsu/core/stats/streak_prefs.dart';
 import 'package:hutatsu/core/time/clock.dart';
 import 'package:hutatsu/features/statistics/statistics_screen.dart';
 import 'package:hutatsu/l10n/l10n.dart';
@@ -233,6 +234,42 @@ void main() {
     await tester.tap(find.text('Share Wrapped'));
     await settle(tester);
     expect(shared, contains('Period: this month'));
+  });
+
+  testWidgets('streak toggle off hides cards and Wrapped streak line',
+      (tester) async {
+    StreakPrefs.enabled = true;
+    await tester.runAsync(seed);
+    String? shared;
+    await tester.pumpWidget(app(onShare: (t) => shared = t));
+    await settle(tester);
+    expect(find.text('Show streak'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('Current streak, all time'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('Current streak, all time'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byType(Switch),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byType(Switch));
+    await settle(tester);
+    expect(StreakPrefs.enabled, isFalse);
+    await tester.scrollUntilVisible(
+      find.text('Share Wrapped'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('Current streak, all time'), findsNothing);
+    expect(find.textContaining('Longest streak, all time'), findsNothing);
+    await tester.tap(find.text('Share Wrapped'));
+    await settle(tester);
+    expect(shared, isNotNull);
+    expect(shared, isNot(contains('streak')));
+    await tester.runAsync(() => StreakPrefs.setEnabled(true));
   });
 
   testWidgets('TV size renders and D-pad reaches the share button', (

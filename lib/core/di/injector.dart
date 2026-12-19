@@ -92,6 +92,7 @@ import '../playback/title_prefs.dart';
 import '../../features/detail/detail_restoration.dart';
 import '../playback/watch_history.dart';
 import '../stats/activity_ledger.dart';
+import '../stats/streak_prefs.dart';
 import '../provider/cf_clearance_store.dart';
 import '../provider/cloudstream_provider.dart';
 import '../provider/provider_downloader.dart';
@@ -835,6 +836,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await SearchHistory.init();
   sl.registerSingleton<SearchHistory>(SearchHistory());
   await AnimationPrefs.init(); // list/grid reveal toggle (phone/iOS only)
+  await StreakPrefs.init(); // streak show/hide toggle (D8)
   await DetailPrefs.init(); // episode lists open reversed when enabled
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
   await PinnedSources.init(); // favourite sources pinned atop the source picker

@@ -18,6 +18,7 @@ import '../../core/profiles/viewer_profile.dart';
 import '../../core/reading/read_history.dart';
 import '../../core/stats/activity_ledger.dart';
 import '../../core/stats/stats_aggregate.dart';
+import '../../core/stats/streak_prefs.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/time/clock.dart';
 import '../../l10n/l10n.dart';
@@ -44,8 +45,9 @@ String _formatLabel(AppLocalizations l10n, String format) =>
 String buildWrappedShareText(
   AppLocalizations l10n,
   StatsResult result,
-  DateTime? since,
-) {
+  DateTime? since, {
+  bool showStreak = true,
+}) {
   final lines = <String>[
     l10n.statsWrappedTitle,
     // The period the numbers cover, named explicitly: a month Wrapped
@@ -67,7 +69,7 @@ String buildWrappedShareText(
           '${statsDurationLabel(l10n, result.estimatedMs)}',
     l10n.statsEpisodesFinished(result.episodesFinished),
     l10n.statsChaptersFinished(result.chaptersFinished),
-    l10n.statsCurrentStreakAllTime(result.currentStreak),
+    if (showStreak) l10n.statsCurrentStreakAllTime(result.currentStreak),
     if (result.topGenres.isNotEmpty) ...[
       '${l10n.statsTopGenre}: ${result.topGenres.first.name}',
       l10n.statsGenreCoverage((result.genreCoverage * 100).round()),
@@ -179,7 +181,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   Future<void> _share() async {
     final result = _result;
     if (result.isEmpty) return;
-    final text = buildWrappedShareText(context.l10n, result, _since);
+    final text = buildWrappedShareText(
+      context.l10n,
+      result,
+      _since,
+      showStreak: StreakPrefs.visible(StreakPrefs.enabled),
+    );
     final onShare = widget.onShare;
     if (onShare != null) {
       onShare(text);
@@ -242,6 +249,24 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                _card(
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      l10n.statsStreakToggle,
+                      style: TextStyle(color: AppColors.textPrimary),
+                    ),
+                    subtitle: Text(
+                      l10n.statsStreakToggleHint,
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                    value: StreakPrefs.enabled,
+                    onChanged: (value) {
+                      StreakPrefs.setEnabled(value);
+                      setState(() {});
+                    },
+                  ),
+                ),
                 if (result.isEmpty)
                   _card(
                     Semantics(
@@ -284,14 +309,16 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       l10n.statsPagesRead(result.pagesRead),
                       '${result.pagesRead}',
                     ),
-                  _statCard(
-                    l10n.statsCurrentStreakAllTime(result.currentStreak),
-                    '${result.currentStreak}',
-                  ),
-                  _statCard(
-                    l10n.statsLongestStreakAllTime(result.longestStreak),
-                    '${result.longestStreak}',
-                  ),
+                  if (StreakPrefs.visible(StreakPrefs.enabled)) ...[
+                    _statCard(
+                      l10n.statsCurrentStreakAllTime(result.currentStreak),
+                      '${result.currentStreak}',
+                    ),
+                    _statCard(
+                      l10n.statsLongestStreakAllTime(result.longestStreak),
+                      '${result.longestStreak}',
+                    ),
+                  ],
                   if (result.topGenres.isNotEmpty)
                     _statCard(
                       l10n.statsTopGenre,

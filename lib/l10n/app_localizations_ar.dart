@@ -7239,6 +7239,13 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get statsStreakToggle => 'إظهار السلسلة';
+
+  @override
+  String get statsStreakToggleHint =>
+      'إخفاء السلسلة لا يوقف التسجيل ولا يحذف السجل. أعد تشغيلها لرؤية العدد الحقيقي.';
+
+  @override
   String get smartDownloads => 'التنزيلات الذكية';
 
   @override

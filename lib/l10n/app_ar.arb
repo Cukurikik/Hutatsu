@@ -3299,6 +3299,8 @@
 	"statsSharePeriodAll": "الفترة: كل الوقت المسجل",
 	"statsCurrentStreakAllTime": "السلسلة الحالية، منذ البداية (أيام): {count}",
 	"statsLongestStreakAllTime": "أطول سلسلة، منذ البداية (أيام): {count}",
+	"statsStreakToggle": "إظهار السلسلة",
+	"statsStreakToggleHint": "إخفاء السلسلة لا يوقف التسجيل ولا يحذف السجل. أعد تشغيلها لرؤية العدد الحقيقي.",
 	"smartDownloads": "التنزيلات الذكية",
 	"smartDownloadsSubtitle": "جهّز تلقائيًا الحلقات أو الفصول التالية للعناوين التي تتابعها، لهذا الملف الشخصي فقط.",
 	"smartNextCount": "احتفظ بالتالية {count}",

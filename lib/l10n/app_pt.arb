@@ -3299,6 +3299,8 @@
 	"statsSharePeriodAll": "Período: todo o tempo registrado",
 	"statsCurrentStreakAllTime": "Sequência atual, de todo o tempo (dias): {count}",
 	"statsLongestStreakAllTime": "Maior sequência, de todo o tempo (dias): {count}",
+	"statsStreakToggle": "Mostrar sequência",
+	"statsStreakToggleHint": "Ocultar a sequência não para o registo nem apaga o histórico. Volte a ativá-la para ver a contagem verdadeira.",
 	"smartDownloads": "Downloads inteligentes",
 	"smartDownloadsSubtitle": "Mantenha automaticamente os próximos episódios ou capítulos dos seus títulos, apenas para este perfil.",
 	"smartNextCount": "Manter os próximos {count}",

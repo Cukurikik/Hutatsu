@@ -3147,6 +3147,8 @@
 	"statsSharePeriodAll": "Periodo: tutto il tempo registrato",
 	"statsCurrentStreakAllTime": "Serie attuale, dall'inizio (giorni): {count}",
 	"statsLongestStreakAllTime": "Serie più lunga, dall'inizio (giorni): {count}",
+	"statsStreakToggle": "Mostra serie",
+	"statsStreakToggleHint": "Nascondere la serie non interrompe la registrazione né elimina la cronologia. Riattivala per vedere il conteggio vero.",
 	"smartDownloads": "Download intelligenti",
 	"smartDownloadsSubtitle": "Tieni automaticamente i prossimi episodi o capitoli dei tuoi titoli, solo per questo profilo.",
 	"smartNextCount": "Tieni i prossimi {count}",

@@ -6992,6 +6992,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get statsStreakToggle => '显示连续记录';
+
+  @override
+  String get statsStreakToggleHint => '隐藏连续记录不会停止记录，也不会删除历史。重新打开即可看到真实天数。';
+
+  @override
   String get smartDownloads => '智能下载';
 
   @override
@@ -13433,6 +13439,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String statsLongestStreakAllTime(int count) {
     return '最長連續記錄，全時段（天）：$count';
   }
+
+  @override
+  String get statsStreakToggle => '顯示連續紀錄';
+
+  @override
+  String get statsStreakToggleHint => '隱藏連續紀錄不會停止記錄，也不會刪除歷史。重新開啟即可看到真實天數。';
 
   @override
   String get smartDownloads => '智慧下載';

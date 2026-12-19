@@ -12418,6 +12418,18 @@ abstract class AppLocalizations {
   /// **'Longest streak, all time (days): {count}'**
   String statsLongestStreakAllTime(int count);
 
+  /// No description provided for @statsStreakToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show streak'**
+  String get statsStreakToggle;
+
+  /// No description provided for @statsStreakToggleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiding the streak does not stop recording or delete history. Turn it back on to see the true count.'**
+  String get statsStreakToggleHint;
+
   /// No description provided for @smartDownloads.
   ///
   /// In en, this message translates to:

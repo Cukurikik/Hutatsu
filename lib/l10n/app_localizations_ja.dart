@@ -7048,6 +7048,13 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get statsStreakToggle => '連続記録を表示';
+
+  @override
+  String get statsStreakToggleHint =>
+      '連続記録を隠しても記録は止まらず、履歴も消えません。再びオンにすると実際の日数が表示されます。';
+
+  @override
   String get smartDownloads => 'スマートダウンロード';
 
   @override

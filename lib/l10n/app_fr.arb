@@ -3147,6 +3147,8 @@
 	"statsSharePeriodAll": "Période : tout le temps enregistré",
 	"statsCurrentStreakAllTime": "Série actuelle, depuis le début (jours) : {count}",
 	"statsLongestStreakAllTime": "Plus longue série, depuis le début (jours) : {count}",
+	"statsStreakToggle": "Afficher la série",
+	"statsStreakToggleHint": "Masquer la série n arrête pas l enregistrement et ne supprime pas l historique. Réactivez-la pour voir le vrai compte.",
 	"smartDownloads": "Téléchargements intelligents",
 	"smartDownloadsSubtitle": "Gardez automatiquement les prochains épisodes ou chapitres de vos titres, pour ce profil uniquement.",
 	"smartNextCount": "Garder les {count} suivants",

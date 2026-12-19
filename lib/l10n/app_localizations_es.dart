@@ -7209,6 +7209,13 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get statsStreakToggle => 'Mostrar racha';
+
+  @override
+  String get statsStreakToggleHint =>
+      'Ocultar la racha no detiene el registro ni borra el historial. Vuelve a activarla para ver el conteo real.';
+
+  @override
   String get smartDownloads => 'Descargas inteligentes';
 
   @override

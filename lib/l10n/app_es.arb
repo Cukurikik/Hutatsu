@@ -3147,6 +3147,8 @@
 	"statsSharePeriodAll": "Periodo: todo el tiempo registrado",
 	"statsCurrentStreakAllTime": "Racha actual, de todo el tiempo (días): {count}",
 	"statsLongestStreakAllTime": "Racha más larga, de todo el tiempo (días): {count}",
+	"statsStreakToggle": "Mostrar racha",
+	"statsStreakToggleHint": "Ocultar la racha no detiene el registro ni borra el historial. Vuelve a activarla para ver el conteo real.",
 	"smartDownloads": "Descargas inteligentes",
 	"smartDownloadsSubtitle": "Mantén automáticamente los siguientes episodios o capítulos de tus títulos, solo para este perfil.",
 	"smartNextCount": "Mantener los siguientes {count}",

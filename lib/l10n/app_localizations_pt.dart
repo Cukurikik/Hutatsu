@@ -7221,6 +7221,13 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get statsStreakToggle => 'Mostrar sequência';
+
+  @override
+  String get statsStreakToggleHint =>
+      'Ocultar a sequência não para o registo nem apaga o histórico. Volte a ativá-la para ver a contagem verdadeira.';
+
+  @override
   String get smartDownloads => 'Downloads inteligentes';
 
   @override

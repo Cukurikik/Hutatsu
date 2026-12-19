@@ -7184,6 +7184,13 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get statsStreakToggle => 'Seriyi göster';
+
+  @override
+  String get statsStreakToggleHint =>
+      'Seriyi gizlemek kaydı durdurmaz ve geçmişi silmez. Gerçek sayıyı görmek için tekrar açın.';
+
+  @override
   String get smartDownloads => 'Akıllı indirmeler';
 
   @override

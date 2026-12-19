@@ -3381,6 +3381,8 @@
 	"statsSharePeriodAll": "Periode: seluruh waktu tercatat",
 	"statsCurrentStreakAllTime": "Runtutan saat ini, sepanjang waktu (hari): {count}",
 	"statsLongestStreakAllTime": "Runtutan terpanjang, sepanjang waktu (hari): {count}",
+	"statsStreakToggle": "Tampilkan runtutan",
+	"statsStreakToggleHint": "Menyembunyikan runtutan tidak menghentikan pencatatan atau menghapus riwayat. Nyalakan lagi untuk melihat hitungan sebenarnya.",
 	"smartDownloads": "Unduh pintar",
 	"smartDownloadsSubtitle": "Otomatis siapkan episode atau chapter berikutnya dari judul yang kamu ikuti, hanya untuk profil ini.",
 	"smartNextCount": "Siapkan {count} berikutnya",

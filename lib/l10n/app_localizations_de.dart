@@ -7217,6 +7217,13 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get statsStreakToggle => 'Serie anzeigen';
+
+  @override
+  String get statsStreakToggleHint =>
+      'Das Ausblenden der Serie stoppt die Aufzeichnung nicht und löscht keinen Verlauf. Schalte sie wieder ein, um den wahren Wert zu sehen.';
+
+  @override
   String get smartDownloads => 'Intelligente Downloads';
 
   @override

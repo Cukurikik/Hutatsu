@@ -7159,6 +7159,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get statsStreakToggle => 'Show streak';
+
+  @override
+  String get statsStreakToggleHint =>
+      'Hiding the streak does not stop recording or delete history. Turn it back on to see the true count.';
+
+  @override
   String get smartDownloads => 'Smart downloads';
 
   @override

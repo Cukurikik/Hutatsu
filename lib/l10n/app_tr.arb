@@ -3298,6 +3298,8 @@
 	"statsSharePeriodAll": "Dönem: kaydedilen tüm süre",
 	"statsCurrentStreakAllTime": "Güncel seri, tüm zamanlar (gün): {count}",
 	"statsLongestStreakAllTime": "En uzun seri, tüm zamanlar (gün): {count}",
+	"statsStreakToggle": "Seriyi göster",
+	"statsStreakToggleHint": "Seriyi gizlemek kaydı durdurmaz ve geçmişi silmez. Gerçek sayıyı görmek için tekrar açın.",
 	"smartDownloads": "Akıllı indirmeler",
 	"smartDownloadsSubtitle": "Takip ettiğiniz başlıkların sonraki bölüm veya kısımlarını yalnızca bu profil için otomatik hazır tutun.",
 	"smartNextCount": "Sonraki {count} taneyi tut",
