@@ -4008,6 +4008,125 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accentColour => 'Couleur d\'accent';
 
   @override
+  String get themeAndColour => 'Thème et couleur';
+
+  @override
+  String get backgroundColour => 'Couleur de fond';
+
+  @override
+  String get backgroundColourSubtitle =>
+      'Derrière chaque écran ; Accueil et Détail utilisent la teinte adaptative lorsqu’elle est activée. Reste sombre pour un texte lisible';
+
+  @override
+  String get adaptiveColour => 'Couleur adaptative';
+
+  @override
+  String get adaptiveColourSubtitle =>
+      'Teinte le fond d’Accueil et de Détail à partir de la couleur de l’affiche';
+
+  @override
+  String get titleArtwork => 'Visuel du titre';
+
+  @override
+  String get titleArtworkSubtitle =>
+      'Affiche le logo officiel du titre au lieu du texte simple dans Détail';
+
+  @override
+  String get appFont => 'Police de l’app';
+
+  @override
+  String get appFontSubtitle => 'Tout dans l’app est dessiné avec cette police';
+
+  @override
+  String get behaviour => 'Comportement';
+
+  @override
+  String get reverseEpisodeListAlwaysOn =>
+      'Toujours inverser la liste des épisodes';
+
+  @override
+  String get reverseEpisodeListSubtitle =>
+      'Chaque écran de détail s’ouvre du plus récent au plus ancien ; le bouton de liste l’inverse encore pour cette visite';
+
+  @override
+  String get hapticFeedback => 'Retour haptique';
+
+  @override
+  String get hapticFeedbackSubtitle =>
+      'Petites vibrations lors des appuis et gestes ; jamais sur un profil Enfant ni en navigation privée';
+
+  @override
+  String get turnOffPureBlackBackgroundFirst =>
+      'Désactivez d’abord le fond noir pur';
+
+  @override
+  String backgroundColourPreview(String hueName) {
+    return '$hueName · aperçu';
+  }
+
+  @override
+  String get colourOrange => 'Orange';
+
+  @override
+  String get colourLime => 'Citron vert';
+
+  @override
+  String get colourTeal => 'Sarcelle';
+
+  @override
+  String get colourCyan => 'Cyan';
+
+  @override
+  String get colourAzure => 'Azur';
+
+  @override
+  String get colourBlue => 'Bleu';
+
+  @override
+  String get colourIndigo => 'Indigo';
+
+  @override
+  String get colourViolet => 'Violet';
+
+  @override
+  String get colourMagenta => 'Magenta';
+
+  @override
+  String get colourMuted => 'Atténué';
+
+  @override
+  String get colourSoft => 'Doux';
+
+  @override
+  String get colourRich => 'Riche';
+
+  @override
+  String get colourFull => 'Plein';
+
+  @override
+  String get colourDim => 'Faible';
+
+  @override
+  String get colourDeep => 'Profond';
+
+  @override
+  String get colourMax => 'Max';
+
+  @override
+  String get systemDefaultFontSubtitle =>
+      'Police par défaut de votre téléphone';
+
+  @override
+  String get fontPreviewSubtitle => 'Regardez anime, films et séries';
+
+  @override
+  String get downloadsOnFirstUse => 'Téléchargée à la première utilisation';
+
+  @override
+  String get fontDownloadFailed =>
+      'Impossible de télécharger cette police — toujours en ligne ?';
+
+  @override
   String get display => 'Afficher';
 
   @override

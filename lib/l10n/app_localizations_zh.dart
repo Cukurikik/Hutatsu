@@ -3881,6 +3881,116 @@ class AppLocalizationsZh extends AppLocalizations {
   String get accentColour => '强调色';
 
   @override
+  String get themeAndColour => '主题与颜色';
+
+  @override
+  String get backgroundColour => '背景颜色';
+
+  @override
+  String get backgroundColourSubtitle => '位于每个屏幕之后；开启时主页和详情使用自适应色调。保持深色以便文字可读';
+
+  @override
+  String get adaptiveColour => '自适应颜色';
+
+  @override
+  String get adaptiveColourSubtitle => '用海报颜色为主页和详情背景着色';
+
+  @override
+  String get titleArtwork => '标题图';
+
+  @override
+  String get titleArtworkSubtitle => '在详情中显示官方标题标志，而不是纯文本';
+
+  @override
+  String get appFont => '应用字体';
+
+  @override
+  String get appFontSubtitle => '应用中的所有内容都用此字体绘制';
+
+  @override
+  String get behaviour => '行为';
+
+  @override
+  String get reverseEpisodeListAlwaysOn => '始终反转剧集列表';
+
+  @override
+  String get reverseEpisodeListSubtitle => '每个详情屏幕都从最新开始；列表按钮仍可为本次访问反转';
+
+  @override
+  String get hapticFeedback => '触觉反馈';
+
+  @override
+  String get hapticFeedbackSubtitle => '点按和手势时轻微振动；儿童档案或无痕模式下绝不振动';
+
+  @override
+  String get turnOffPureBlackBackgroundFirst => '请先关闭纯黑背景';
+
+  @override
+  String backgroundColourPreview(String hueName) {
+    return '$hueName · 预览';
+  }
+
+  @override
+  String get colourOrange => '橙';
+
+  @override
+  String get colourLime => '青柠绿';
+
+  @override
+  String get colourTeal => '蓝绿';
+
+  @override
+  String get colourCyan => '青';
+
+  @override
+  String get colourAzure => '天蓝';
+
+  @override
+  String get colourBlue => '蓝';
+
+  @override
+  String get colourIndigo => '靛';
+
+  @override
+  String get colourViolet => '紫';
+
+  @override
+  String get colourMagenta => '品红';
+
+  @override
+  String get colourMuted => '低饱和';
+
+  @override
+  String get colourSoft => '柔和';
+
+  @override
+  String get colourRich => '浓郁';
+
+  @override
+  String get colourFull => '饱满';
+
+  @override
+  String get colourDim => '暗';
+
+  @override
+  String get colourDeep => '深';
+
+  @override
+  String get colourMax => '最大';
+
+  @override
+  String get systemDefaultFontSubtitle => '手机默认字体';
+
+  @override
+  String get fontPreviewSubtitle => '观看动漫、电影和剧集';
+
+  @override
+  String get downloadsOnFirstUse => '首次使用时下载';
+
+  @override
+  String get fontDownloadFailed => '无法下载该字体——仍在线吗？';
+
+  @override
   String get display => '展示';
 
   @override
@@ -11169,6 +11279,116 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get accentColour => '強調色';
+
+  @override
+  String get themeAndColour => '主題與顏色';
+
+  @override
+  String get backgroundColour => '背景顏色';
+
+  @override
+  String get backgroundColourSubtitle => '位於每個畫面之後；開啟時首頁和詳情使用自適應色調。保持深色以便文字可讀';
+
+  @override
+  String get adaptiveColour => '自適應顏色';
+
+  @override
+  String get adaptiveColourSubtitle => '用海報顏色為首頁和詳情背景著色';
+
+  @override
+  String get titleArtwork => '標題圖';
+
+  @override
+  String get titleArtworkSubtitle => '在詳情中顯示官方標題標誌，而不是純文字';
+
+  @override
+  String get appFont => '應用程式字型';
+
+  @override
+  String get appFontSubtitle => '應用程式中的所有內容都用此字型繪製';
+
+  @override
+  String get behaviour => '行為';
+
+  @override
+  String get reverseEpisodeListAlwaysOn => '一律反轉劇集清單';
+
+  @override
+  String get reverseEpisodeListSubtitle => '每個詳情畫面都從最新開始；清單按鈕仍可為本次造訪反轉';
+
+  @override
+  String get hapticFeedback => '觸覺回饋';
+
+  @override
+  String get hapticFeedbackSubtitle => '點按和手勢時輕微震動；兒童檔案或無痕模式下絕不震動';
+
+  @override
+  String get turnOffPureBlackBackgroundFirst => '請先關閉純黑背景';
+
+  @override
+  String backgroundColourPreview(String hueName) {
+    return '$hueName · 預覽';
+  }
+
+  @override
+  String get colourOrange => '橙';
+
+  @override
+  String get colourLime => '青檸綠';
+
+  @override
+  String get colourTeal => '藍綠';
+
+  @override
+  String get colourCyan => '青';
+
+  @override
+  String get colourAzure => '天藍';
+
+  @override
+  String get colourBlue => '藍';
+
+  @override
+  String get colourIndigo => '靛';
+
+  @override
+  String get colourViolet => '紫';
+
+  @override
+  String get colourMagenta => '洋紅';
+
+  @override
+  String get colourMuted => '低飽和';
+
+  @override
+  String get colourSoft => '柔和';
+
+  @override
+  String get colourRich => '濃郁';
+
+  @override
+  String get colourFull => '飽滿';
+
+  @override
+  String get colourDim => '暗';
+
+  @override
+  String get colourDeep => '深';
+
+  @override
+  String get colourMax => '最大';
+
+  @override
+  String get systemDefaultFontSubtitle => '手機預設字型';
+
+  @override
+  String get fontPreviewSubtitle => '觀看動畫、電影和影集';
+
+  @override
+  String get downloadsOnFirstUse => '首次使用時下載';
+
+  @override
+  String get fontDownloadFailed => '無法下載該字型——仍在線上嗎？';
 
   @override
   String get display => '展示';

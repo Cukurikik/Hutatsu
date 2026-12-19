@@ -3973,6 +3973,123 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accentColour => 'Accent colour';
 
   @override
+  String get themeAndColour => 'Theme & colour';
+
+  @override
+  String get backgroundColour => 'Background colour';
+
+  @override
+  String get backgroundColourSubtitle =>
+      'Behind every screen; Home and Detail use the adaptive tint while it is on. Kept dark for readable text';
+
+  @override
+  String get adaptiveColour => 'Adaptive colour';
+
+  @override
+  String get adaptiveColourSubtitle =>
+      'Tints the background of Home and Detail from the poster colour';
+
+  @override
+  String get titleArtwork => 'Title artwork';
+
+  @override
+  String get titleArtworkSubtitle =>
+      'Show the official title logo instead of plain text on Detail';
+
+  @override
+  String get appFont => 'App font';
+
+  @override
+  String get appFontSubtitle => 'Everything in the app is drawn in this';
+
+  @override
+  String get behaviour => 'Behaviour';
+
+  @override
+  String get reverseEpisodeListAlwaysOn => 'Reverse episode list always on';
+
+  @override
+  String get reverseEpisodeListSubtitle =>
+      'Every detail screen opens newest-first; the list button still flips it for that visit';
+
+  @override
+  String get hapticFeedback => 'Haptic feedback';
+
+  @override
+  String get hapticFeedbackSubtitle =>
+      'Small vibrations on taps and gestures; never on a Kids profile or in incognito';
+
+  @override
+  String get turnOffPureBlackBackgroundFirst =>
+      'Turn off Pure black background first';
+
+  @override
+  String backgroundColourPreview(String hueName) {
+    return '$hueName · preview';
+  }
+
+  @override
+  String get colourOrange => 'Orange';
+
+  @override
+  String get colourLime => 'Lime';
+
+  @override
+  String get colourTeal => 'Teal';
+
+  @override
+  String get colourCyan => 'Cyan';
+
+  @override
+  String get colourAzure => 'Azure';
+
+  @override
+  String get colourBlue => 'Blue';
+
+  @override
+  String get colourIndigo => 'Indigo';
+
+  @override
+  String get colourViolet => 'Violet';
+
+  @override
+  String get colourMagenta => 'Magenta';
+
+  @override
+  String get colourMuted => 'Muted';
+
+  @override
+  String get colourSoft => 'Soft';
+
+  @override
+  String get colourRich => 'Rich';
+
+  @override
+  String get colourFull => 'Full';
+
+  @override
+  String get colourDim => 'Dim';
+
+  @override
+  String get colourDeep => 'Deep';
+
+  @override
+  String get colourMax => 'Max';
+
+  @override
+  String get systemDefaultFontSubtitle => 'Your phone\'s default font';
+
+  @override
+  String get fontPreviewSubtitle => 'Watch anime, movies and series';
+
+  @override
+  String get downloadsOnFirstUse => 'Downloads on first use';
+
+  @override
+  String get fontDownloadFailed =>
+      'Couldn\'t download that font — still online?';
+
+  @override
   String get display => 'Display';
 
   @override

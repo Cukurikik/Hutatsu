@@ -4012,6 +4012,126 @@ class AppLocalizationsPt extends AppLocalizations {
   String get accentColour => 'Cor de destaque';
 
   @override
+  String get themeAndColour => 'Tema e cor';
+
+  @override
+  String get backgroundColour => 'Cor de fundo';
+
+  @override
+  String get backgroundColourSubtitle =>
+      'Atrás de cada ecrã; Início e Detalhe usam o tom adaptativo quando está ativo. Mantém-se escuro para texto legível';
+
+  @override
+  String get adaptiveColour => 'Cor adaptativa';
+
+  @override
+  String get adaptiveColourSubtitle =>
+      'Tingue o fundo de Início e Detalhe com a cor do póster';
+
+  @override
+  String get titleArtwork => 'Arte do título';
+
+  @override
+  String get titleArtworkSubtitle =>
+      'Mostra o logótipo oficial do título em vez de texto simples no Detalhe';
+
+  @override
+  String get appFont => 'Tipo de letra da app';
+
+  @override
+  String get appFontSubtitle =>
+      'Tudo na app é desenhado com este tipo de letra';
+
+  @override
+  String get behaviour => 'Comportamento';
+
+  @override
+  String get reverseEpisodeListAlwaysOn =>
+      'Inverter sempre a lista de episódios';
+
+  @override
+  String get reverseEpisodeListSubtitle =>
+      'Cada ecrã de detalhe abre do mais recente; o botão da lista continua a invertê-la nessa visita';
+
+  @override
+  String get hapticFeedback => 'Feedback háptico';
+
+  @override
+  String get hapticFeedbackSubtitle =>
+      'Pequenas vibrações em toques e gestos; nunca num perfil Criança nem em incógnito';
+
+  @override
+  String get turnOffPureBlackBackgroundFirst =>
+      'Desative primeiro o fundo preto puro';
+
+  @override
+  String backgroundColourPreview(String hueName) {
+    return '$hueName · pré-visualização';
+  }
+
+  @override
+  String get colourOrange => 'Laranja';
+
+  @override
+  String get colourLime => 'Lima';
+
+  @override
+  String get colourTeal => 'Verde-azulado';
+
+  @override
+  String get colourCyan => 'Ciano';
+
+  @override
+  String get colourAzure => 'Azul-celeste';
+
+  @override
+  String get colourBlue => 'Azul';
+
+  @override
+  String get colourIndigo => 'Índigo';
+
+  @override
+  String get colourViolet => 'Violeta';
+
+  @override
+  String get colourMagenta => 'Magenta';
+
+  @override
+  String get colourMuted => 'Esbatido';
+
+  @override
+  String get colourSoft => 'Suave';
+
+  @override
+  String get colourRich => 'Intenso';
+
+  @override
+  String get colourFull => 'Completo';
+
+  @override
+  String get colourDim => 'Fraco';
+
+  @override
+  String get colourDeep => 'Profundo';
+
+  @override
+  String get colourMax => 'Máx.';
+
+  @override
+  String get systemDefaultFontSubtitle =>
+      'Tipo de letra predefinido do telemóvel';
+
+  @override
+  String get fontPreviewSubtitle => 'Veja anime, filmes e séries';
+
+  @override
+  String get downloadsOnFirstUse => 'Transferido na primeira utilização';
+
+  @override
+  String get fontDownloadFailed =>
+      'Não foi possível transferir o tipo de letra — ainda está online?';
+
+  @override
   String get display => 'Tela';
 
   @override

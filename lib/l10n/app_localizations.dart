@@ -7240,6 +7240,222 @@ abstract class AppLocalizations {
   /// **'Accent colour'**
   String get accentColour;
 
+  /// No description provided for @themeAndColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme & colour'**
+  String get themeAndColour;
+
+  /// No description provided for @backgroundColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Background colour'**
+  String get backgroundColour;
+
+  /// No description provided for @backgroundColourSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Behind every screen; Home and Detail use the adaptive tint while it is on. Kept dark for readable text'**
+  String get backgroundColourSubtitle;
+
+  /// No description provided for @adaptiveColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Adaptive colour'**
+  String get adaptiveColour;
+
+  /// No description provided for @adaptiveColourSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tints the background of Home and Detail from the poster colour'**
+  String get adaptiveColourSubtitle;
+
+  /// No description provided for @titleArtwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Title artwork'**
+  String get titleArtwork;
+
+  /// No description provided for @titleArtworkSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the official title logo instead of plain text on Detail'**
+  String get titleArtworkSubtitle;
+
+  /// No description provided for @appFont.
+  ///
+  /// In en, this message translates to:
+  /// **'App font'**
+  String get appFont;
+
+  /// No description provided for @appFontSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in the app is drawn in this'**
+  String get appFontSubtitle;
+
+  /// No description provided for @behaviour.
+  ///
+  /// In en, this message translates to:
+  /// **'Behaviour'**
+  String get behaviour;
+
+  /// No description provided for @reverseEpisodeListAlwaysOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse episode list always on'**
+  String get reverseEpisodeListAlwaysOn;
+
+  /// No description provided for @reverseEpisodeListSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every detail screen opens newest-first; the list button still flips it for that visit'**
+  String get reverseEpisodeListSubtitle;
+
+  /// No description provided for @hapticFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptic feedback'**
+  String get hapticFeedback;
+
+  /// No description provided for @hapticFeedbackSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Small vibrations on taps and gestures; never on a Kids profile or in incognito'**
+  String get hapticFeedbackSubtitle;
+
+  /// No description provided for @turnOffPureBlackBackgroundFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off Pure black background first'**
+  String get turnOffPureBlackBackgroundFirst;
+
+  /// No description provided for @backgroundColourPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'{hueName} · preview'**
+  String backgroundColourPreview(String hueName);
+
+  /// No description provided for @colourOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get colourOrange;
+
+  /// No description provided for @colourLime.
+  ///
+  /// In en, this message translates to:
+  /// **'Lime'**
+  String get colourLime;
+
+  /// No description provided for @colourTeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Teal'**
+  String get colourTeal;
+
+  /// No description provided for @colourCyan.
+  ///
+  /// In en, this message translates to:
+  /// **'Cyan'**
+  String get colourCyan;
+
+  /// No description provided for @colourAzure.
+  ///
+  /// In en, this message translates to:
+  /// **'Azure'**
+  String get colourAzure;
+
+  /// No description provided for @colourBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get colourBlue;
+
+  /// No description provided for @colourIndigo.
+  ///
+  /// In en, this message translates to:
+  /// **'Indigo'**
+  String get colourIndigo;
+
+  /// No description provided for @colourViolet.
+  ///
+  /// In en, this message translates to:
+  /// **'Violet'**
+  String get colourViolet;
+
+  /// No description provided for @colourMagenta.
+  ///
+  /// In en, this message translates to:
+  /// **'Magenta'**
+  String get colourMagenta;
+
+  /// No description provided for @colourMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get colourMuted;
+
+  /// No description provided for @colourSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft'**
+  String get colourSoft;
+
+  /// No description provided for @colourRich.
+  ///
+  /// In en, this message translates to:
+  /// **'Rich'**
+  String get colourRich;
+
+  /// No description provided for @colourFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get colourFull;
+
+  /// No description provided for @colourDim.
+  ///
+  /// In en, this message translates to:
+  /// **'Dim'**
+  String get colourDim;
+
+  /// No description provided for @colourDeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep'**
+  String get colourDeep;
+
+  /// No description provided for @colourMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get colourMax;
+
+  /// No description provided for @systemDefaultFontSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone\'s default font'**
+  String get systemDefaultFontSubtitle;
+
+  /// No description provided for @fontPreviewSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch anime, movies and series'**
+  String get fontPreviewSubtitle;
+
+  /// No description provided for @downloadsOnFirstUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads on first use'**
+  String get downloadsOnFirstUse;
+
+  /// No description provided for @fontDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download that font — still online?'**
+  String get fontDownloadFailed;
+
   /// No description provided for @display.
   ///
   /// In en, this message translates to:

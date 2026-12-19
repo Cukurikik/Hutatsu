@@ -4014,6 +4014,122 @@ class AppLocalizationsAr extends AppLocalizations {
   String get accentColour => 'لون التمييز';
 
   @override
+  String get themeAndColour => 'المظهر واللون';
+
+  @override
+  String get backgroundColour => 'لون الخلفية';
+
+  @override
+  String get backgroundColourSubtitle =>
+      'خلف كل شاشة؛ تستخدم الرئيسية والتفاصيل الصبغة التكيفية عند تفعيلها. يبقى داكنًا لنص مقروء';
+
+  @override
+  String get adaptiveColour => 'اللون التكيفي';
+
+  @override
+  String get adaptiveColourSubtitle =>
+      'يصبغ خلفية الرئيسية والتفاصيل من لون الملصق';
+
+  @override
+  String get titleArtwork => 'عمل العنوان الفني';
+
+  @override
+  String get titleArtworkSubtitle =>
+      'إظهار شعار العنوان الرسمي بدل النص العادي في التفاصيل';
+
+  @override
+  String get appFont => 'خط التطبيق';
+
+  @override
+  String get appFontSubtitle => 'يُرسم كل شيء في التطبيق بهذا الخط';
+
+  @override
+  String get behaviour => 'السلوك';
+
+  @override
+  String get reverseEpisodeListAlwaysOn => 'عكس قائمة الحلقات دائمًا';
+
+  @override
+  String get reverseEpisodeListSubtitle =>
+      'تفتح كل شاشة تفاصيل بالأحدث أولًا؛ ما زال زر القائمة يعكسها لتلك الزيارة';
+
+  @override
+  String get hapticFeedback => 'الاهتزاز اللمسي';
+
+  @override
+  String get hapticFeedbackSubtitle =>
+      'اهتزازات صغيرة عند النقر والإيماءات؛ لا يحدث أبدًا في ملف طفل أو وضع التخفي';
+
+  @override
+  String get turnOffPureBlackBackgroundFirst =>
+      'أوقف الخلفية السوداء تمامًا أولًا';
+
+  @override
+  String backgroundColourPreview(String hueName) {
+    return '$hueName · معاينة';
+  }
+
+  @override
+  String get colourOrange => 'برتقالي';
+
+  @override
+  String get colourLime => 'ليموني';
+
+  @override
+  String get colourTeal => 'أخضر مزرق';
+
+  @override
+  String get colourCyan => 'سماوي';
+
+  @override
+  String get colourAzure => 'أزرق سماوي';
+
+  @override
+  String get colourBlue => 'أزرق';
+
+  @override
+  String get colourIndigo => 'نيلي';
+
+  @override
+  String get colourViolet => 'بنفسجي';
+
+  @override
+  String get colourMagenta => 'أرجواني';
+
+  @override
+  String get colourMuted => 'باهت';
+
+  @override
+  String get colourSoft => 'ناعم';
+
+  @override
+  String get colourRich => 'غني';
+
+  @override
+  String get colourFull => 'كامل';
+
+  @override
+  String get colourDim => 'خافت';
+
+  @override
+  String get colourDeep => 'عميق';
+
+  @override
+  String get colourMax => 'أقصى';
+
+  @override
+  String get systemDefaultFontSubtitle => 'خط هاتفك الافتراضي';
+
+  @override
+  String get fontPreviewSubtitle => 'شاهد الأنمي والأفلام والمسلسلات';
+
+  @override
+  String get downloadsOnFirstUse => 'يُنزَّل عند أول استخدام';
+
+  @override
+  String get fontDownloadFailed => 'تعذر تنزيل هذا الخط — هل ما زلت متصلًا؟';
+
+  @override
   String get display => 'الشاشة';
 
   @override

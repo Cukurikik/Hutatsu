@@ -466,8 +466,33 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.appearance),
-    (_) => 'Adaptive colour',
+    (l) => l.backgroundColour,
+    keywords: 'background color theme dark',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.appearance),
+    (l) => l.adaptiveColour,
     keywords: 'poster background tint color theme',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.appearance),
+    (l) => l.titleArtwork,
+    keywords: 'logo title detail artwork',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.appearance),
+    (l) => l.appFont,
+    keywords: 'font typeface text',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.appearance),
+    (l) => l.reverseEpisodeListAlwaysOn,
+    keywords: 'episodes newest first reverse order',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.appearance),
+    (l) => l.hapticFeedback,
+    keywords: 'vibration haptics touch gestures',
   ),
   SettingsLeaf(
     EntityId(LeafParent.appearance),

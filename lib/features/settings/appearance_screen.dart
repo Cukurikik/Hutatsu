@@ -49,6 +49,18 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     (p) => p.$2.toARGB32() == AppColors.accent.toARGB32(),
   );
 
+  String _accentName(BuildContext context, String name) => switch (name) {
+    'Coral' => context.l10n.accentCoral,
+    'Blue' => context.l10n.accentBlue,
+    'Violet' => context.l10n.accentViolet,
+    'Emerald' => context.l10n.accentEmerald,
+    'Amber' => context.l10n.accentAmber,
+    'Rose' => context.l10n.accentRose,
+    'Cyan' => context.l10n.accentCyan,
+    'Crimson' => context.l10n.accentCrimson,
+    _ => name,
+  };
+
   Future<void> _pickCustom() async {
     final result = await _showColourPicker(
       title: context.l10n.customColour,
@@ -112,34 +124,35 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
       hsv = hsv.withValue(ThemeController.maxBackgroundValue);
     }
 
-    String hueName(double h) => const [
-      'Red',
-      'Orange',
-      'Yellow',
-      'Lime',
-      'Green',
-      'Teal',
-      'Cyan',
-      'Azure',
-      'Blue',
-      'Indigo',
-      'Violet',
-      'Magenta',
+    final l10n = context.l10n;
+    String hueName(double h) => [
+      l10n.colourRed,
+      l10n.colourOrange,
+      l10n.colourYellow,
+      l10n.colourLime,
+      l10n.colourGreen,
+      l10n.colourTeal,
+      l10n.colourCyan,
+      l10n.colourAzure,
+      l10n.colourBlue,
+      l10n.colourIndigo,
+      l10n.colourViolet,
+      l10n.colourMagenta,
     ][((h % 360) / 30).floor() % 12];
     String satName(double s) => s < 0.15
-        ? 'Muted'
+        ? l10n.colourMuted
         : s < 0.45
-        ? 'Soft'
+        ? l10n.colourSoft
         : s < 0.75
-        ? 'Rich'
-        : 'Full';
+        ? l10n.colourRich
+        : l10n.colourFull;
     String brightName(double v) => v < 0.14
-        ? 'Dim'
+        ? l10n.colourDim
         : v < 0.28
-        ? 'Soft'
+        ? l10n.colourSoft
         : v < 0.4
-        ? 'Deep'
-        : 'Max';
+        ? l10n.colourDeep
+        : l10n.colourMax;
 
     return showDialog<Color>(
       context: context,
@@ -225,7 +238,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('Background colour', style: AppText.headline),
+                    Text(context.l10n.backgroundColour, style: AppText.headline),
                     const SizedBox(height: 16),
                     // A Stack, not `color` + `gradient` in one BoxDecoration:
                     // when a gradient is present Flutter ignores the colour, so
@@ -268,7 +281,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
-                                '${hueName(hsv.hue)} · preview',
+                                context.l10n.backgroundColourPreview(hueName(hsv.hue)),
                                 style: const TextStyle(
                                   color: AppColors.textPrimary,
                                   fontSize: 10,
@@ -282,7 +295,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                     ),
                     const SizedBox(height: 20),
                     trackRow(
-                      'Hue',
+                      context.l10n.hue,
                       hueName(hsv.hue),
                       const [
                         Color(0xFFF43F5E),
@@ -300,7 +313,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                       (v) => hsv.withHue(v),
                     ),
                     trackRow(
-                      'Saturation',
+                      context.l10n.saturation,
                       satName(hsv.saturation),
                       [
                         HSVColor.fromAHSV(1, hsv.hue, 0, hsv.value).toColor(),
@@ -311,7 +324,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                       (v) => hsv.withSaturation(v),
                     ),
                     trackRow(
-                      'Brightness',
+                      context.l10n.brightness,
                       brightName(hsv.value),
                       [
                         const Color(0xFF050507),
@@ -329,7 +342,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                           onPressed: () =>
                               Navigator.pop(ctx, AppColors.defaultBg),
                           child: Text(
-                            'Reset',
+                            context.l10n.reset,
                             style: TextStyle(color: AppColors.textSecondary),
                           ),
                         ),
@@ -376,7 +389,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
   Future<void> _pickBackground() async {
     if (_blockedByMaterialYou()) return;
     if (ThemeController.amoled) {
-      showAppToast(context, 'Turn off Pure black background first');
+      showAppToast(context, context.l10n.turnOffPureBlackBackgroundFirst);
       return;
     }
     final result = await _showBackgroundPicker();
@@ -406,7 +419,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       // Matches the row that opens it in Interface → Look.
-      appBar: settingsAppBar('Theme & colour'),
+      appBar: settingsAppBar(context.l10n.themeAndColour),
       body: SettingsSearchList(
         padding: const EdgeInsets.only(top: 4, bottom: 32),
         children: [
@@ -427,7 +440,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                 children: [
                   for (final (name, color) in presets) ...[
                     _AccentCard(
-                      name: name,
+                      name: _accentName(context, name),
                       color: color,
                       selected:
                           !_accentIsCustom &&
@@ -480,9 +493,9 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
               ),
               SettingsTile(
                 icon: Icons.format_color_fill_rounded,
-                title: 'Background colour',
+                title: context.l10n.backgroundColour,
                 subtitle:
-                    'Behind every screen; Home and Detail use the adaptive tint while it is on. Kept dark for readable text',
+                    context.l10n.backgroundColourSubtitle,
                 subtitleMaxLines: null,
                 trailing: Container(
                   width: 22,
@@ -497,18 +510,18 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
               ),
               _switchTile(
                 icon: Icons.auto_awesome_outlined,
-                title: 'Adaptive colour',
+                title: context.l10n.adaptiveColour,
                 subtitle:
-                    'Tints the background of Home and Detail from the poster colour',
+                    context.l10n.adaptiveColourSubtitle,
                 value: ThemeController.adaptiveColour,
                 onChanged: ThemeController.setAdaptiveColour,
                 subtitleMaxLines: null,
               ),
               _switchTile(
                 icon: Icons.title_rounded,
-                title: 'Title artwork',
+                title: context.l10n.titleArtwork,
                 subtitle:
-                    'Show the official title logo instead of plain text on Detail',
+                    context.l10n.titleArtworkSubtitle,
                 value: ThemeController.titleLogo,
                 onChanged: ThemeController.setTitleLogo,
                 subtitleMaxLines: null,
@@ -517,14 +530,19 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
           ),
 
           // ── Font ──────────────────────────────────────────────────────────
-          SettingsSectionLabel('Font'),
+          SettingsSectionLabel(context.l10n.font),
           SettingsCard(
             children: [
               SettingsTile(
                 icon: Icons.text_fields_rounded,
-                title: 'App font',
-                subtitle: 'Everything in the app is drawn in this',
-                trailing: Text(AppFontPrefs.label, style: AppText.caption),
+                title: context.l10n.appFont,
+                subtitle: context.l10n.appFontSubtitle,
+                trailing: Text(
+                  AppFontPrefs.isSystem(AppFontPrefs.family)
+                      ? context.l10n.system
+                      : AppFontPrefs.label,
+                  style: AppText.caption,
+                ),
                 onTap: _pickFont,
               ),
             ],
@@ -556,23 +574,23 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
             ],
           ),
           // ── Behaviour ─────────────────────────────────────────────────────
-          SettingsSectionLabel('Behaviour'),
+          SettingsSectionLabel(context.l10n.behaviour),
           SettingsCard(
             children: [
               _switchTile(
                 icon: Icons.swap_vert_rounded,
-                title: 'Reverse episode list always on',
+                title: context.l10n.reverseEpisodeListAlwaysOn,
                 subtitle:
-                    'Every detail screen opens newest-first; the list button still flips it for that visit',
+                    context.l10n.reverseEpisodeListSubtitle,
                 value: DetailPrefs.reverseEpisodesDefault,
                 onChanged: DetailPrefs.setReverseEpisodesDefault,
                 subtitleMaxLines: null,
               ),
               _switchTile(
                 icon: Icons.vibration_rounded,
-                title: 'Haptic feedback',
+                title: context.l10n.hapticFeedback,
                 subtitle:
-                    'Small vibrations on taps and gestures; never on a Kids profile or in incognito',
+                    context.l10n.hapticFeedbackSubtitle,
                 value: HapticsPrefs.enabled,
                 onChanged: (v) async {
                   await HapticsPrefs.setEnabled(v);
@@ -629,7 +647,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                 child: Row(
-                  children: [Text('App font', style: AppText.headline)],
+                  children: [Text(ctx.l10n.appFont, style: AppText.headline)],
                 ),
               ),
               const Divider(color: AppColors.hairline, height: 1),
@@ -641,7 +659,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                   // never loaded just draws the platform default, so the row
                   // would advertise a face you aren't going to get.
                   title: Text(
-                    f.label,
+                    AppFontPrefs.isSystem(f.family) ? ctx.l10n.system : f.label,
                     style: AppText.body.copyWith(
                       fontFamily: f.bundled ? f.family : null,
                       color: AppColors.textPrimary,
@@ -650,10 +668,10 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                   ),
                   subtitle: Text(
                     AppFontPrefs.isSystem(f.family)
-                        ? "Your phone's default font"
+                        ? ctx.l10n.systemDefaultFontSubtitle
                         : f.bundled
-                        ? 'Watch anime, movies and series'
-                        : 'Downloads on first use',
+                        ? ctx.l10n.fontPreviewSubtitle
+                        : ctx.l10n.downloadsOnFirstUse,
                     style: AppText.caption.copyWith(
                       fontFamily: f.bundled ? f.family : null,
                     ),
@@ -682,7 +700,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
       final ok = await AppFontPrefs.ensure(picked);
       if (!mounted) return;
       if (!ok) {
-        showAppToast(context, "Couldn't download that font — still online?");
+        showAppToast(context, context.l10n.fontDownloadFailed);
         return;
       }
     }

@@ -3987,6 +3987,124 @@ class AppLocalizationsTr extends AppLocalizations {
   String get accentColour => 'Vurgu rengi';
 
   @override
+  String get themeAndColour => 'Tema ve renk';
+
+  @override
+  String get backgroundColour => 'Arka plan rengi';
+
+  @override
+  String get backgroundColourSubtitle =>
+      'Her ekranın arkasında; açıkken Ana Sayfa ve Ayrıntılar uyarlanabilir tonu kullanır. Okunaklı metin için koyu kalır';
+
+  @override
+  String get adaptiveColour => 'Uyarlanabilir renk';
+
+  @override
+  String get adaptiveColourSubtitle =>
+      'Ana Sayfa ve Ayrıntılar arka planını poster rengiyle boyar';
+
+  @override
+  String get titleArtwork => 'Başlık görseli';
+
+  @override
+  String get titleArtworkSubtitle =>
+      'Ayrıntılarda düz metin yerine resmi başlık logosunu göster';
+
+  @override
+  String get appFont => 'Uygulama yazı tipi';
+
+  @override
+  String get appFontSubtitle => 'Uygulamadaki her şey bu yazı tipiyle çizilir';
+
+  @override
+  String get behaviour => 'Davranış';
+
+  @override
+  String get reverseEpisodeListAlwaysOn =>
+      'Bölüm listesini her zaman ters çevir';
+
+  @override
+  String get reverseEpisodeListSubtitle =>
+      'Her ayrıntı ekranı en yeni önce açılır; liste düğmesi o ziyarette yine ters çevirir';
+
+  @override
+  String get hapticFeedback => 'Dokunsal geri bildirim';
+
+  @override
+  String get hapticFeedbackSubtitle =>
+      'Dokunma ve hareketlerde küçük titreşimler; Çocuk profilinde veya gizli modda asla';
+
+  @override
+  String get turnOffPureBlackBackgroundFirst =>
+      'Önce saf siyah arka planı kapatın';
+
+  @override
+  String backgroundColourPreview(String hueName) {
+    return '$hueName · önizleme';
+  }
+
+  @override
+  String get colourOrange => 'Turuncu';
+
+  @override
+  String get colourLime => 'Limon yeşili';
+
+  @override
+  String get colourTeal => 'Deniz yeşili';
+
+  @override
+  String get colourCyan => 'Camgöbeği';
+
+  @override
+  String get colourAzure => 'Gök mavisi';
+
+  @override
+  String get colourBlue => 'Mavi';
+
+  @override
+  String get colourIndigo => 'Çivit';
+
+  @override
+  String get colourViolet => 'Menekşe';
+
+  @override
+  String get colourMagenta => 'Macenta';
+
+  @override
+  String get colourMuted => 'Soluk';
+
+  @override
+  String get colourSoft => 'Yumuşak';
+
+  @override
+  String get colourRich => 'Zengin';
+
+  @override
+  String get colourFull => 'Tam';
+
+  @override
+  String get colourDim => 'Kısık';
+
+  @override
+  String get colourDeep => 'Derin';
+
+  @override
+  String get colourMax => 'Maks.';
+
+  @override
+  String get systemDefaultFontSubtitle => 'Telefonunuzun varsayılan yazı tipi';
+
+  @override
+  String get fontPreviewSubtitle => 'Anime, film ve diziler izleyin';
+
+  @override
+  String get downloadsOnFirstUse => 'İlk kullanımda indirilir';
+
+  @override
+  String get fontDownloadFailed =>
+      'Yazı tipi indirilemedi — hâlâ çevrimiçi misiniz?';
+
+  @override
   String get display => 'Ekran';
 
   @override

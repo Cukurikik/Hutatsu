@@ -3905,6 +3905,119 @@ class AppLocalizationsJa extends AppLocalizations {
   String get accentColour => 'アクセントカラー';
 
   @override
+  String get themeAndColour => 'テーマと色';
+
+  @override
+  String get backgroundColour => '背景色';
+
+  @override
+  String get backgroundColourSubtitle =>
+      'すべての画面の背後に表示されます。オンの間、ホームと詳細では適応ティントを使います。文字が読めるよう暗く保たれます';
+
+  @override
+  String get adaptiveColour => '適応カラー';
+
+  @override
+  String get adaptiveColourSubtitle => 'ポスターの色でホームと詳細の背景を染めます';
+
+  @override
+  String get titleArtwork => 'タイトルアート';
+
+  @override
+  String get titleArtworkSubtitle => '詳細で通常テキストの代わりに公式タイトルロゴを表示';
+
+  @override
+  String get appFont => 'アプリフォント';
+
+  @override
+  String get appFontSubtitle => 'アプリ内のすべてがこのフォントで描画されます';
+
+  @override
+  String get behaviour => '動作';
+
+  @override
+  String get reverseEpisodeListAlwaysOn => 'エピソード一覧を常に逆順にする';
+
+  @override
+  String get reverseEpisodeListSubtitle =>
+      'すべての詳細画面が新しい順で開きます。一覧ボタンでその表示だけ反転できます';
+
+  @override
+  String get hapticFeedback => '触覚フィードバック';
+
+  @override
+  String get hapticFeedbackSubtitle =>
+      'タップやジェスチャーで小さく振動します。キッズプロフィールやシークレットでは決して振動しません';
+
+  @override
+  String get turnOffPureBlackBackgroundFirst => '先に純黒の背景をオフにしてください';
+
+  @override
+  String backgroundColourPreview(String hueName) {
+    return '$hueName · プレビュー';
+  }
+
+  @override
+  String get colourOrange => 'オレンジ';
+
+  @override
+  String get colourLime => 'ライム';
+
+  @override
+  String get colourTeal => '青緑';
+
+  @override
+  String get colourCyan => 'シアン';
+
+  @override
+  String get colourAzure => '空色';
+
+  @override
+  String get colourBlue => '青';
+
+  @override
+  String get colourIndigo => '藍';
+
+  @override
+  String get colourViolet => '紫';
+
+  @override
+  String get colourMagenta => 'マゼンタ';
+
+  @override
+  String get colourMuted => 'くすんだ';
+
+  @override
+  String get colourSoft => '柔らかい';
+
+  @override
+  String get colourRich => '鮮やか';
+
+  @override
+  String get colourFull => 'フル';
+
+  @override
+  String get colourDim => '暗い';
+
+  @override
+  String get colourDeep => '深い';
+
+  @override
+  String get colourMax => '最大';
+
+  @override
+  String get systemDefaultFontSubtitle => 'スマートフォンのデフォルトフォント';
+
+  @override
+  String get fontPreviewSubtitle => 'アニメ、映画、シリーズを視聴';
+
+  @override
+  String get downloadsOnFirstUse => '初回使用時にダウンロード';
+
+  @override
+  String get fontDownloadFailed => 'フォントをダウンロードできませんでした。オンラインですか？';
+
+  @override
   String get display => '画面';
 
   @override

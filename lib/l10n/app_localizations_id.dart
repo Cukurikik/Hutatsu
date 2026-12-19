@@ -3993,6 +3993,122 @@ class AppLocalizationsId extends AppLocalizations {
   String get accentColour => 'Warna aksen';
 
   @override
+  String get themeAndColour => 'Tema & warna';
+
+  @override
+  String get backgroundColour => 'Warna latar';
+
+  @override
+  String get backgroundColourSubtitle =>
+      'Di belakang setiap layar; Beranda dan Detail memakai rona adaptif saat aktif. Tetap gelap agar teks terbaca';
+
+  @override
+  String get adaptiveColour => 'Warna adaptif';
+
+  @override
+  String get adaptiveColourSubtitle =>
+      'Memberi rona latar Beranda dan Detail dari warna poster';
+
+  @override
+  String get titleArtwork => 'Karya judul';
+
+  @override
+  String get titleArtworkSubtitle =>
+      'Tampilkan logo judul resmi, bukan teks biasa, di Detail';
+
+  @override
+  String get appFont => 'Font aplikasi';
+
+  @override
+  String get appFontSubtitle => 'Semua isi aplikasi digambar dengan font ini';
+
+  @override
+  String get behaviour => 'Perilaku';
+
+  @override
+  String get reverseEpisodeListAlwaysOn => 'Selalu balik daftar episode';
+
+  @override
+  String get reverseEpisodeListSubtitle =>
+      'Setiap layar detail terbuka dari yang terbaru; tombol daftar tetap membaliknya untuk kunjungan itu';
+
+  @override
+  String get hapticFeedback => 'Umpan balik haptik';
+
+  @override
+  String get hapticFeedbackSubtitle =>
+      'Getaran kecil saat ketukan dan gestur; tidak pernah di profil Anak atau incognito';
+
+  @override
+  String get turnOffPureBlackBackgroundFirst =>
+      'Matikan Latar hitam pekat dulu';
+
+  @override
+  String backgroundColourPreview(String hueName) {
+    return '$hueName · pratinjau';
+  }
+
+  @override
+  String get colourOrange => 'Oranye';
+
+  @override
+  String get colourLime => 'Limau';
+
+  @override
+  String get colourTeal => 'Toska';
+
+  @override
+  String get colourCyan => 'Sian';
+
+  @override
+  String get colourAzure => 'Biru langit';
+
+  @override
+  String get colourBlue => 'Biru';
+
+  @override
+  String get colourIndigo => 'Nila';
+
+  @override
+  String get colourViolet => 'Ungu';
+
+  @override
+  String get colourMagenta => 'Magenta';
+
+  @override
+  String get colourMuted => 'Redup';
+
+  @override
+  String get colourSoft => 'Lembut';
+
+  @override
+  String get colourRich => 'Kaya';
+
+  @override
+  String get colourFull => 'Penuh';
+
+  @override
+  String get colourDim => 'Gelap lembut';
+
+  @override
+  String get colourDeep => 'Dalam';
+
+  @override
+  String get colourMax => 'Maks';
+
+  @override
+  String get systemDefaultFontSubtitle => 'Font bawaan ponselmu';
+
+  @override
+  String get fontPreviewSubtitle => 'Tonton anime, film, dan serial';
+
+  @override
+  String get downloadsOnFirstUse => 'Diunduh saat pertama dipakai';
+
+  @override
+  String get fontDownloadFailed => 'Font tidak bisa diunduh — masih online?';
+
+  @override
   String get display => 'Layar';
 
   @override
