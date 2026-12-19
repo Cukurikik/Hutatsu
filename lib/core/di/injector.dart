@@ -6,6 +6,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
+import '../hutatsu_plugin/hutatsu_plugin_gate.dart'
+    show HutatsuPluginGateContext;
+import '../hutatsu_plugin/install/hutatsu_plugin_install_writer.dart';
 import '../hutatsu_plugin/install/hutatsu_plugin_installed_record_store.dart';
 import '../hutatsu_plugin/executor_host/hutatsu_plugin_declarative_record_loader.dart'
     show HutatsuInstalledRecordsSource;
@@ -400,6 +403,64 @@ Future<void> registerHutatsuMode(GetIt sl) async {
   );
 }
 
+/// Fresh Managed Extensions gate context from real app
+/// state: identity loaded + Kids from
+/// [ViewerProfileStore] (unregistered/unloaded =
+/// fail-closed), incognito from [IncognitoMode], the
+/// explicit 18+ toggle from [PlaybackPrefs.nsfwSources]
+/// (default off, unreadable = off), app version
+/// [kAppVersion]. Same sources the declarative hub
+/// wiring reads per load, so the install writer and
+/// the hub loader can never disagree about the gate.
+/// No sensitive capability is approved here: approval
+/// is per-capability UI consent, which has no state
+/// yet, so a manifest asking for a sensitive
+/// capability is rejected by the writer fail-closed
+/// until that consent seam supplies approvals.
+HutatsuPluginGateContext managedExtensionGateContext() {
+  final profileStore =
+      sl.isRegistered<ViewerProfileStore>()
+          ? sl<ViewerProfileStore>()
+          : null;
+  var adultToggle = false;
+  try {
+    adultToggle = sl.isRegistered<PlaybackPrefs>() &&
+        sl<PlaybackPrefs>().nsfwSources;
+  } catch (_) {
+    // Prefs not ready: toggle counts as off.
+    adultToggle = false;
+  }
+  return HutatsuPluginGateContext(
+    identityLoaded:
+        profileStore?.isLoadedForCurrentUser ?? false,
+    isKids: profileStore?.activeProfile.isKids ?? true,
+    isIncognito: IncognitoMode.on,
+    adultToggle18: adultToggle,
+    currentAppVersion: kAppVersion,
+  );
+}
+
+/// Active profile key (`owner:profileId`) for Managed
+/// Extensions opt-in, explicit community selection,
+/// and consent, read fresh per call and only once
+/// identity is loaded for the current account —
+/// otherwise null, so every approval resolves to
+/// none (fail-closed). The installed-record store
+/// and the install writer share this one provider,
+/// so a record can never be written under a profile
+/// scope the store would not read back.
+String? managedExtensionProfileKey() {
+  final profileStore =
+      sl.isRegistered<ViewerProfileStore>()
+          ? sl<ViewerProfileStore>()
+          : null;
+  if (profileStore == null ||
+      !profileStore.isLoadedForCurrentUser) {
+    return null;
+  }
+  return profileStore.torrentIdentity;
+}
+
 Future<void> initDependencies({bool Function()? isOffline}) async {
   // Detect device class first so every subsequent registration can gate on it.
   // Wrapped in try/catch: no native handler (tests, iOS, web) → phone behavior.
@@ -541,37 +602,40 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     ),
   );
   // Managed Extensions installed-record provider: the
-  // device-local store the install manager/index writes
-  // and the production record loader reads through the
-  // hub wiring. Registered here (the only registration
-  // site) so the hub is no longer honestly empty once
-  // records are installed; with none installed it stays
-  // empty with its explanation. The profile key is read
-  // fresh per load and only once identity is loaded for
-  // the current account — otherwise opt-in, explicit
-  // community selection, and consent all resolve to
-  // none (fail-closed), and the loader/hub gates still
-  // run before any record is shown. The box is not in
-  // any backup/sync allowlist.
+  // device-local store the production record loader
+  // reads through the hub wiring, plus the install
+  // writer that is the only way a record enters it.
+  // Registered here (the only registration site) so
+  // the hub is no longer honestly empty once records
+  // are installed; with none installed it stays empty
+  // with its explanation, and no record is invented.
+  // Store and writer share the one profile-key
+  // provider and the writer reads the same fresh gate
+  // context sources as the hub wiring: identity
+  // unloaded, Kids, or incognito blocks the write
+  // before anything is stored, the pinned
+  // entrySha256 is verified before any parsing, and
+  // community records stay explicit-selection +
+  // quarantine + labelled unverified. The install
+  // manager/index must call the writer's install,
+  // never the store's raw put. The box is not in any
+  // backup/sync allowlist.
   final managedExtensionRecords =
       await HutatsuInstalledRecordStore.open(
-    profileKeyProvider: () {
-      final profileStore =
-          sl.isRegistered<ViewerProfileStore>()
-              ? sl<ViewerProfileStore>()
-              : null;
-      if (profileStore == null ||
-          !profileStore.isLoadedForCurrentUser) {
-        return null;
-      }
-      return profileStore.torrentIdentity;
-    },
+    profileKeyProvider: managedExtensionProfileKey,
   );
   sl.registerSingleton<HutatsuInstalledRecordStore>(
     managedExtensionRecords,
   );
   sl.registerSingleton<HutatsuInstalledRecordsSource>(
     managedExtensionRecords.source,
+  );
+  sl.registerSingleton<HutatsuInstallStoreWriter>(
+    HutatsuInstallStoreWriter(
+      store: managedExtensionRecords,
+      contextProvider: managedExtensionGateContext,
+      profileKeyProvider: managedExtensionProfileKey,
+    ),
   );
   sl.registerSingleton<ProfileLockStore>(
     SyncedProfileLockStore(
