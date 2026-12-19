@@ -18,6 +18,7 @@ import '../home/home_screen_tv.dart'
     show TvBackdropInfo, TvBackdropMeta, TvBackdropStage, TvRail;
 import '../home/tv_search/tv_glass_pill.dart';
 import 'schedule_cubit.dart';
+import 'schedule_ics_export.dart';
 import 'schedule_screen.dart' show openCanonical;
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -57,8 +58,27 @@ const double _kRowEdge = 124;
 /// what is still to air first and the aired episodes last, dimmed. Movies &
 /// TV has no day pills (as before) and gets one row per release date.
 class ScheduleScreenTv extends StatefulWidget {
-  /// Creates the TV Schedule page.
-  const ScheduleScreenTv({super.key});
+  /// Creates the TV Schedule page. The export overrides are test seams
+  /// for the fail-closed calendar-export gate; null in production.
+  const ScheduleScreenTv({
+    super.key,
+    this.onExportIcs,
+    this.identityLoadedOverride,
+    this.isKidsOverride,
+    this.incognitoOverride,
+    this.allowAdultOverride,
+  });
+
+  /// Test seam: receives the built .ics text instead of the OS share
+  /// sheet. Null in production.
+  final void Function(String ics)? onExportIcs;
+
+  /// Test seams for the fail-closed gate; null resolves live from the
+  /// profile store / incognito switch / the 18+ catalogue toggle.
+  final bool? identityLoadedOverride;
+  final bool? isKidsOverride;
+  final bool? incognitoOverride;
+  final bool? allowAdultOverride;
 
   @override
   State<ScheduleScreenTv> createState() => _ScheduleScreenTvState();
@@ -84,6 +104,21 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
     3,
     (i) => FocusNode(debugLabel: 'tv-schedule-tab-$i'),
   );
+
+  /// Focus node for the calendar-export pill left of the tabs.
+  final FocusNode _exportNode = FocusNode(debugLabel: 'tv-schedule-export');
+
+  /// Calendar export, shared with the phone Schedule screen so the
+  /// fail-closed gate is the same code on both.
+  /// A fresh value each read: the action is stateless, and the test
+  /// seams must follow the widget if it is rebuilt with new overrides.
+  ScheduleIcsExport get _icsExport => ScheduleIcsExport(
+        onExportIcs: widget.onExportIcs,
+        identityLoadedOverride: widget.identityLoadedOverride,
+        isKidsOverride: widget.isKidsOverride,
+        incognitoOverride: widget.incognitoOverride,
+        allowAdultOverride: widget.allowAdultOverride,
+      );
 
   /// Focus nodes for the seven day pills, so Up from the rows lands on the
   /// picked day.
@@ -115,14 +150,22 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
     _selectedDay = _today;
     _scope.addDisposable(_focused.dispose);
     _scope.addDisposable(_focusedRow.dispose);
-    for (final node in [..._tabNodes, ..._dayNodes]) {
+    for (final node in [..._tabNodes, ..._dayNodes, _exportNode]) {
       _scope.addDisposable(node.dispose);
     }
     _scope.addDisposable(_rowsController.dispose);
+    // The export gate is live: toggling incognito or switching to a
+    // Kids profile while this screen is open closes exporting at once.
+    _icsExport.addGateListener(_onGateChanged);
+  }
+
+  void _onGateChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _icsExport.removeGateListener(_onGateChanged);
     _scope.dispose();
     super.dispose();
   }
@@ -163,13 +206,27 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
           TvBackdropMeta(description: _shows[item.url]?.synopsis),
         ),
         infoBuilder: _info,
-        header: _ScheduleTabs(
-          labels: [l10n.anime, l10n.moviesTV, l10n.myList],
-          selected: _tab,
-          nodes: _tabNodes,
-          autofocus: !loading && firstCardRow < 0 && !showDays,
-          onSelect: _selectTab,
-          onDown: showDays && !loading ? () => _focusDayPill(days) : null,
+        header: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Spacer(),
+            // Calendar export sits left of the tabs, on the two airing
+            // tabs only (Movies & TV has no airing episodes to export).
+            // It never autofocuses, so arrival focus stays on the first
+            // card / day pill / tab exactly as before.
+            if (showDays) ...[
+              _exportPill(state, days, loading),
+              const SizedBox(width: 10),
+            ],
+            _ScheduleTabs(
+              labels: [l10n.anime, l10n.moviesTV, l10n.myList],
+              selected: _tab,
+              nodes: _tabNodes,
+              autofocus: !loading && firstCardRow < 0 && !showDays,
+              onSelect: _selectTab,
+              onDown: showDays && !loading ? () => _focusDayPill(days) : null,
+            ),
+          ],
         ),
         band: showDays
             ? _DayPills(
@@ -185,6 +242,44 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
               )
             : null,
         rows: _rowsView(rows, firstCardRow, showDays, days, loading),
+      ),
+    );
+  }
+
+  /// The calendar-export pill. Dimmed while the fail-closed gate is
+  /// closed (identity not loaded / Kids / incognito / nothing followed),
+  /// but still focusable: pressing OK then explains why instead of
+  /// exporting, exactly like the phone header button. Down bridges to
+  /// the picked day pill, the same landing as Down from the tabs;
+  /// Left/Right walk between the pill and the tabs by geometry.
+  Widget _exportPill(ScheduleState state, List<DateTime> days, bool loading) {
+    final closed = _icsExport.gateClosed(state);
+    return Padding(
+      padding: const EdgeInsets.only(top: 17),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: (node, event) {
+          if (event.isUp ||
+              event.direction != TraversalDirection.down ||
+              loading) {
+            return KeyEventResult.ignored;
+          }
+          _focusDayPill(days);
+          return KeyEventResult.handled;
+        },
+        child: Opacity(
+          opacity: closed ? 0.45 : 1,
+          child: TvGlassPill(
+            key: const ValueKey('schedule-export-ics-tv'),
+            label: context.l10n.scheduleExportIcs,
+            icon: Icons.calendar_month_rounded,
+            focusNode: _exportNode,
+            height: 34,
+            fontSize: 13,
+            onTap: () => _icsExport.run(context, state, tvStyle: true),
+          ),
+        ),
       ),
     );
   }

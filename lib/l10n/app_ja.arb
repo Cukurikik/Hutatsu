@@ -225,6 +225,7 @@
 	"scheduleExportIcs": "カレンダーを書き出す (.ics)",
 	"scheduleExportBlocked": "このプロフィールのプライバシー保護のため、カレンダーの書き出しは現在利用できません。",
 	"scheduleExportEmpty": "書き出せるフォロー中のエピソードはまだありません。",
+	"scheduleExportFailed": "このデバイスではカレンダーを書き出せませんでした。",
 	"pressBackAgainToExit": "もう一度 BACK で終了",
 	"pressBackAgainToExitTv": "もう一度戻るで終了",
 	"selectSource": "ソースを選択",

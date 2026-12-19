@@ -244,6 +244,7 @@
 	"scheduleExportIcs": "تصدير التقويم (.ics)",
 	"scheduleExportBlocked": "تصدير التقويم غير متاح الآن لحماية خصوصية هذا الملف الشخصي.",
 	"scheduleExportEmpty": "لا توجد حلقات متابَعة للتصدير بعد.",
+	"scheduleExportFailed": "تعذّر تصدير التقويم على هذا الجهاز.",
 	"pressBackAgainToExit": "اضغط زر الرجوع مرة أخرى للخروج",
 	"pressBackAgainToExitTv": "اضغط رجوع مرة أخرى للخروج",
 	"selectSource": "اختر المصدر",

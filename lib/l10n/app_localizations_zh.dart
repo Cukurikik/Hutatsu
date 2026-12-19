@@ -839,6 +839,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scheduleExportEmpty => '暂无可导出的已关注剧集。';
 
   @override
+  String get scheduleExportFailed => '无法在此设备上导出日历。';
+
+  @override
   String get pressBackAgainToExit => '再按一次返回键退出';
 
   @override
@@ -8586,6 +8589,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get scheduleExportEmpty => '尚無可匯出的已追蹤集數。';
+
+  @override
+  String get scheduleExportFailed => '無法在此裝置上匯出日曆。';
 
   @override
   String get pressBackAgainToExit => '再按一次返回鍵結束';

@@ -851,6 +851,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scheduleExportEmpty => 'No followed episodes to export yet.';
 
   @override
+  String get scheduleExportFailed =>
+      'Couldn\'t export the calendar on this device.';
+
+  @override
   String get pressBackAgainToExit => 'Press BACK again to exit';
 
   @override

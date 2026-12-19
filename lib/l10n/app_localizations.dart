@@ -1725,6 +1725,12 @@ abstract class AppLocalizations {
   /// **'No followed episodes to export yet.'**
   String get scheduleExportEmpty;
 
+  /// No description provided for @scheduleExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t export the calendar on this device.'**
+  String get scheduleExportFailed;
+
   /// No description provided for @pressBackAgainToExit.
   ///
   /// In en, this message translates to:

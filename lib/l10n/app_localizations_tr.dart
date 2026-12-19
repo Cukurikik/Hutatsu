@@ -862,6 +862,9 @@ class AppLocalizationsTr extends AppLocalizations {
       'Henüz dışa aktarılacak takip edilen bölüm yok.';
 
   @override
+  String get scheduleExportFailed => 'Takvim bu cihazda dışa aktarılamadı.';
+
+  @override
   String get pressBackAgainToExit => 'Çıkmak için GERİ tuşuna tekrar bas';
 
   @override

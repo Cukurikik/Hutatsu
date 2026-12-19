@@ -860,6 +860,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Belum ada episode yang diikuti untuk diekspor.';
 
   @override
+  String get scheduleExportFailed =>
+      'Kalender tidak dapat diekspor di perangkat ini.';
+
+  @override
   String get pressBackAgainToExit => 'Tekan BACK lagi untuk keluar';
 
   @override

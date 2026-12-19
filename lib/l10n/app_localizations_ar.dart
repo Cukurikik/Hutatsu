@@ -854,6 +854,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get scheduleExportEmpty => 'لا توجد حلقات متابَعة للتصدير بعد.';
 
   @override
+  String get scheduleExportFailed => 'تعذّر تصدير التقويم على هذا الجهاز.';
+
+  @override
   String get pressBackAgainToExit => 'اضغط زر الرجوع مرة أخرى للخروج';
 
   @override

@@ -319,6 +319,7 @@
 	"scheduleExportIcs": "Ekspor kalender (.ics)",
 	"scheduleExportBlocked": "Ekspor kalender tidak tersedia saat ini untuk melindungi privasi profil ini.",
 	"scheduleExportEmpty": "Belum ada episode yang diikuti untuk diekspor.",
+	"scheduleExportFailed": "Kalender tidak dapat diekspor di perangkat ini.",
 	"pressBackAgainToExit": "Tekan BACK lagi untuk keluar",
 	"pressBackAgainToExitTv": "Tekan kembali lagi untuk keluar",
 	"selectSource": "Pilih Sumber",

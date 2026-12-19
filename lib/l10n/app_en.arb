@@ -361,6 +361,7 @@
 	"scheduleExportIcs": "Export calendar (.ics)",
 	"scheduleExportBlocked": "Calendar export is unavailable right now to protect this profile's privacy.",
 	"scheduleExportEmpty": "No followed episodes to export yet.",
+	"scheduleExportFailed": "Couldn't export the calendar on this device.",
 	"pressBackAgainToExit": "Press BACK again to exit",
 	"pressBackAgainToExitTv": "Press back again to exit",
 	"selectSource": "Select Source",

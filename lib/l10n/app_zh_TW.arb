@@ -225,6 +225,7 @@
 	"scheduleExportIcs": "匯出日曆 (.ics)",
 	"scheduleExportBlocked": "為保護此個人檔案的隱私，日曆匯出目前無法使用。",
 	"scheduleExportEmpty": "尚無可匯出的已追蹤集數。",
+	"scheduleExportFailed": "無法在此裝置上匯出日曆。",
 	"pressBackAgainToExit": "再按一次返回鍵結束",
 	"pressBackAgainToExitTv": "再按一次返回結束",
 	"selectSource": "選擇來源",

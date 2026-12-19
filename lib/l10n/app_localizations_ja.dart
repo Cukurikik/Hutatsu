@@ -843,6 +843,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get scheduleExportEmpty => '書き出せるフォロー中のエピソードはまだありません。';
 
   @override
+  String get scheduleExportFailed => 'このデバイスではカレンダーを書き出せませんでした。';
+
+  @override
   String get pressBackAgainToExit => 'もう一度 BACK で終了';
 
   @override

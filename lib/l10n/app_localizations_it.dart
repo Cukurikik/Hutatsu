@@ -862,6 +862,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Nessun episodio seguito da esportare per ora.';
 
   @override
+  String get scheduleExportFailed =>
+      'Impossibile esportare il calendario su questo dispositivo.';
+
+  @override
   String get pressBackAgainToExit => 'Premi di nuovo INDIETRO per uscire';
 
   @override
