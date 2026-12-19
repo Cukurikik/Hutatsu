@@ -511,3 +511,57 @@ test('GET/HEAD with a body is refused', async () => {
   });
   assert.equal(ok.status, 200);
 });
+
+// --- BE9 observability wiring ---
+import { classifyRoute } from './src/index.js';
+
+test('BE9 classifyRoute: index/release/asset/health/invalid, key only when allowlisted', () => {
+  const at = (p) => classifyRoute(new URL(`https://assets.example${p}`));
+  assert.deepEqual(at('/health'), { routeClass: 'health', key: null });
+  assert.deepEqual(at('/ext-index/index-v7.json'),
+    { routeClass: 'index', key: 'ext-index/index-v7.json' });
+  assert.deepEqual(at('/release/release.json'),
+    { routeClass: 'release', key: 'release/release.json' });
+  assert.deepEqual(at('/og/landing-v2.png'),
+    { routeClass: 'asset', key: 'og/landing-v2.png' });
+  assert.deepEqual(at('/wp-admin/setup.php'), { routeClass: 'invalid', key: null });
+  assert.deepEqual(at('/ext-index/../secret.json'), { routeClass: 'invalid', key: null });
+});
+
+test('BE9 health reports log mode without leaking secrets', async () => {
+  const plain = await (await get('/health')).json();
+  assert.equal(plain.logs, 'console-only');
+  const wired = await (await get('/health', {
+    ...env, AXIOM_DATASET: 'hutatsu-worker', AXIOM_TOKEN: 'tok-secret',
+  })).json();
+  assert.equal(wired.logs, 'axiom');
+  assert.ok(!JSON.stringify(wired).includes('tok-secret'));
+});
+
+test('BE9 index fetch emits one structured event, no IP/query leak', async () => {
+  const lines = [];
+  const waited = [];
+  const orig = console.log;
+  console.log = (s) => lines.push(s);
+  try {
+    const res = await worker.fetch(
+      new Request('https://assets.example/ext-index/index-v7.json?token=leak', {
+        headers: { 'CF-Connecting-IP': '203.0.113.9' },
+      }),
+      env,
+      { waitUntil: (p) => waited.push(p) },
+    );
+    assert.equal(res.status, 400); // bad_query: abuse signal, still logged
+    await Promise.all(waited);
+  } finally {
+    console.log = orig;
+  }
+  assert.equal(lines.length, 1);
+  const event = JSON.parse(lines[0]);
+  assert.equal(event.worker, 'hutatsu-assets');
+  assert.equal(event.routeClass, 'index');
+  assert.equal(event.key, 'ext-index/index-v7.json');
+  assert.equal(event.status, 400);
+  assert.ok(!lines[0].includes('203.0.113.9'));
+  assert.ok(!lines[0].includes('token=leak'));
+});

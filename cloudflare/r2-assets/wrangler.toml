@@ -29,6 +29,15 @@ enabled = true
 
 [vars]
 BILLING_ALERT_CONFIRMED = "true"
+# BE9 observability (cloudflare/observability/README.md). Empty
+# dataset = console-only structured logs, serving unchanged. To
+# activate Axiom: create the dataset + ingest-only token, set
+# AXIOM_DATASET here, then `wrangler secret put AXIOM_TOKEN`
+# (and LOG_IP_SALT for offender fingerprints). Secrets never go
+# in this file.
+AXIOM_DATASET = ""
+AXIOM_EDGE = "https://us-east-1.aws.edge.axiom.co"
+LOG_SUCCESS_SAMPLE = "0.1"
 
 [[r2_buckets]]
 binding = "ASSETS"

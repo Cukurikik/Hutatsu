@@ -22,6 +22,15 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Observability Worker kini sebagai kode: satu event terstruktur
+  per request (kelas rute, status, transform, negara/colo/ASN,
+  sidik jari IP ber-salt opsional; tanpa IP mentah, header, query
+  string, atau path tak tervalidasi) ke Workers Logs dan, bila
+  dikonfigurasi, dataset Axiom, lengkap dengan query/monitor
+  dashboard Grafana dan runbook aktivasi. Tanpa konfigurasi =
+  console-only, penyajian tidak berubah; anti-abuse rate-limit
+  yang sudah ada tetap berjalan sebelum pekerjaan R2 apa pun.
+
 - Danmaku impor lokal kini tersambung ke payload channel player
   native TV (AVPlayer/nativeExo): item dari berkas user yang sama
   dikirim ke renderer native lewat channel perangkat yang sama,
