@@ -37,7 +37,7 @@ class _AppFaceScreenState extends State<AppFaceScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: settingsAppBar('Icon, splash & banner'),
+      appBar: settingsAppBar(context.l10n.settingsAppFace),
       body: ListView(
         padding: const EdgeInsets.only(top: 4, bottom: 32),
         children: [
@@ -60,8 +60,8 @@ class _AppFaceScreenState extends State<AppFaceScreen> {
           // ── Home banner ───────────────────────────────────────────────────
           // Phone only: the TV home draws its own banner and doesn't read this.
           if (!sl<AppMode>().isTv) ...[
-            SettingsSectionLabel('Home banner'),
-            _blurb('How the featured title shows on Home.'),
+            SettingsSectionLabel(context.l10n.settingsHomeBanner),
+            _blurb(context.l10n.settingsHomeBannerBlurb),
             const SizedBox(height: 10),
             _bannerPicker(),
           ],

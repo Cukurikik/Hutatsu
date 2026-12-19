@@ -10131,4 +10131,116 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mfaCancelEnrollment => 'Cancelar configuración';
+
+  @override
+  String get statsShareBlocked =>
+      'Compartir no está disponible ahora para proteger la privacidad de este perfil.';
+
+  @override
+  String get aspectRatio => 'Relación de aspecto';
+
+  @override
+  String get portrait => 'Vertical';
+
+  @override
+  String get controlSlotTop => 'Barra superior';
+
+  @override
+  String get controlSlotLeft => 'Lado izquierdo';
+
+  @override
+  String get controlSlotRight => 'Lado derecho';
+
+  @override
+  String get controlSlotHidden => 'Oculto';
+
+  @override
+  String get settingsProfiles => 'Perfiles';
+
+  @override
+  String settingsWatchingAs(String name) {
+    return 'Viendo como $name';
+  }
+
+  @override
+  String get settingsSignInToSync => 'Inicia sesión para sincronizar';
+
+  @override
+  String get settingsTvRemoteControlSubtitle =>
+      'Controla este TV con tu teléfono';
+
+  @override
+  String get settingsTvRemoteConnectSubtitle => 'Conéctate a tu TV';
+
+  @override
+  String get settingsLinkService => 'Vincular un servicio';
+
+  @override
+  String settingsTrackersConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rastreadores conectados',
+      one: '1 rastreador conectado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSourcePriority => 'Prioridad de fuentes';
+
+  @override
+  String get settingsSourcePrioritySubtitle =>
+      'Orden en que Auto Resolve prueba las fuentes';
+
+  @override
+  String get settingsThemeColour => 'Tema y color';
+
+  @override
+  String get settingsThemeColourSubtitle =>
+      'Color de acento, modo oscuro y fuente';
+
+  @override
+  String get settingsAppFace => 'Icono, splash y banner';
+
+  @override
+  String get settingsAppFaceSubtitle => 'Cómo se ve la app antes de abrirla';
+
+  @override
+  String get settingsPosterCards => 'Tarjetas de póster';
+
+  @override
+  String get settingsPosterCardsSubtitle =>
+      'Forma y etiquetas de las tarjetas de títulos';
+
+  @override
+  String get settingsHomeRowsSubtitle =>
+      'Qué filas se muestran en Inicio y su orden';
+
+  @override
+  String get settingsSearchStyle => 'Estilo de búsqueda';
+
+  @override
+  String get settingsSearchStyleSubtitle => 'Elige Clásico o Nuevo para buscar';
+
+  @override
+  String get settingsSearchStyleNew => 'Nuevo';
+
+  @override
+  String get settingsSearchLayoutSubtitle =>
+      'Cómo se alinean los resultados de distintas fuentes';
+
+  @override
+  String get settingsBatchDownloadStyleSubtitle =>
+      'Cómo se ve la hoja al tomar un lote de episodios';
+
+  @override
+  String get settingsHomeBanner => 'Banner de Inicio';
+
+  @override
+  String get settingsHomeBannerBlurb =>
+      'Cómo se muestra el título destacado en Inicio.';
+
+  @override
+  String get settingsHutatsuLogs => 'Registros de Hutatsu';
 }

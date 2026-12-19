@@ -9814,4 +9814,106 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mfaCancelEnrollment => 'セットアップをキャンセル';
+
+  @override
+  String get statsShareBlocked => 'このプロフィールのプライバシーを守るため、現在共有できません。';
+
+  @override
+  String get aspectRatio => 'アスペクト比';
+
+  @override
+  String get portrait => '縦向き';
+
+  @override
+  String get controlSlotTop => '上部バー';
+
+  @override
+  String get controlSlotLeft => '左側';
+
+  @override
+  String get controlSlotRight => '右側';
+
+  @override
+  String get controlSlotHidden => '非表示';
+
+  @override
+  String get settingsProfiles => 'プロフィール';
+
+  @override
+  String settingsWatchingAs(String name) {
+    return '$nameとして視聴中';
+  }
+
+  @override
+  String get settingsSignInToSync => 'サインインして同期';
+
+  @override
+  String get settingsTvRemoteControlSubtitle => 'スマホでこのTVを操作';
+
+  @override
+  String get settingsTvRemoteConnectSubtitle => 'TVに接続';
+
+  @override
+  String get settingsLinkService => 'サービスを連携';
+
+  @override
+  String settingsTrackersConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件のトラッカーが接続済み',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSourcePriority => 'ソース優先順位';
+
+  @override
+  String get settingsSourcePrioritySubtitle => 'Auto Resolveがソースを試す順序';
+
+  @override
+  String get settingsThemeColour => 'テーマとカラー';
+
+  @override
+  String get settingsThemeColourSubtitle => 'アクセントカラー、ダークモード、フォント';
+
+  @override
+  String get settingsAppFace => 'アイコン、スプラッシュ、バナー';
+
+  @override
+  String get settingsAppFaceSubtitle => 'アプリを開く前の見た目';
+
+  @override
+  String get settingsPosterCards => 'ポスターカード';
+
+  @override
+  String get settingsPosterCardsSubtitle => 'タイトルカードの形とラベル';
+
+  @override
+  String get settingsHomeRowsSubtitle => 'ホームに表示される行とその順序';
+
+  @override
+  String get settingsSearchStyle => '検索スタイル';
+
+  @override
+  String get settingsSearchStyleSubtitle => '検索にクラシックまたは新しいスタイルを選択';
+
+  @override
+  String get settingsSearchStyleNew => '新しい';
+
+  @override
+  String get settingsSearchLayoutSubtitle => '各ソースの結果の並び方';
+
+  @override
+  String get settingsBatchDownloadStyleSubtitle => '複数エピソードをまとめて取得するときのシートの見た目';
+
+  @override
+  String get settingsHomeBanner => 'ホームバナー';
+
+  @override
+  String get settingsHomeBannerBlurb => 'ホームで注目のタイトルが表示される方法。';
+
+  @override
+  String get settingsHutatsuLogs => 'Hutatsuログ';
 }

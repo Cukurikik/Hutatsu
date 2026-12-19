@@ -98,7 +98,7 @@ class _PosterCardSettingsScreenState extends State<PosterCardSettingsScreen> {
     final wide = prefs.posterCardLayout == PosterCardLayout.wide;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: settingsAppBar('Poster cards'),
+      appBar: settingsAppBar(context.l10n.settingsPosterCards),
       body: ListView(
         padding: const EdgeInsets.only(top: 4, bottom: 32),
         children: [

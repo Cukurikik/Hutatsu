@@ -10139,4 +10139,118 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get mfaCancelEnrollment => 'Annuler la configuration';
+
+  @override
+  String get statsShareBlocked =>
+      'Le partage est indisponible pour le moment afin de protéger la confidentialité de ce profil.';
+
+  @override
+  String get aspectRatio => 'Rapport d\'aspect';
+
+  @override
+  String get portrait => 'Portrait';
+
+  @override
+  String get controlSlotTop => 'Barre supérieure';
+
+  @override
+  String get controlSlotLeft => 'Côté gauche';
+
+  @override
+  String get controlSlotRight => 'Côté droit';
+
+  @override
+  String get controlSlotHidden => 'Masqué';
+
+  @override
+  String get settingsProfiles => 'Profils';
+
+  @override
+  String settingsWatchingAs(String name) {
+    return 'Visionnage en tant que $name';
+  }
+
+  @override
+  String get settingsSignInToSync => 'Se connecter pour synchroniser';
+
+  @override
+  String get settingsTvRemoteControlSubtitle =>
+      'Contrôlez ce TV avec votre téléphone';
+
+  @override
+  String get settingsTvRemoteConnectSubtitle => 'Se connecter à votre TV';
+
+  @override
+  String get settingsLinkService => 'Lier un service';
+
+  @override
+  String settingsTrackersConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trackers connectés',
+      one: '1 tracker connecté',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSourcePriority => 'Priorité des sources';
+
+  @override
+  String get settingsSourcePrioritySubtitle =>
+      'Ordre dans lequel Auto Resolve essaie les sources';
+
+  @override
+  String get settingsThemeColour => 'Thème et couleur';
+
+  @override
+  String get settingsThemeColourSubtitle =>
+      'Couleur d\'accent, mode sombre et police';
+
+  @override
+  String get settingsAppFace => 'Icône, splash et bannière';
+
+  @override
+  String get settingsAppFaceSubtitle =>
+      'L\'apparence de l\'app avant son ouverture';
+
+  @override
+  String get settingsPosterCards => 'Cartes d\'affiche';
+
+  @override
+  String get settingsPosterCardsSubtitle =>
+      'Forme et étiquettes des cartes de titres';
+
+  @override
+  String get settingsHomeRowsSubtitle =>
+      'Les rangées affichées sur l\'Accueil et leur ordre';
+
+  @override
+  String get settingsSearchStyle => 'Style de recherche';
+
+  @override
+  String get settingsSearchStyleSubtitle =>
+      'Choisissez Classique ou Nouveau pour la recherche';
+
+  @override
+  String get settingsSearchStyleNew => 'Nouveau';
+
+  @override
+  String get settingsSearchLayoutSubtitle =>
+      'Comment les résultats des différentes sources s\'alignent';
+
+  @override
+  String get settingsBatchDownloadStyleSubtitle =>
+      'L\'apparence de la feuille lors d\'une prise d\'épisodes en lot';
+
+  @override
+  String get settingsHomeBanner => 'Bannière d\'accueil';
+
+  @override
+  String get settingsHomeBannerBlurb =>
+      'Comment le titre mis en avant s\'affiche sur l\'Accueil.';
+
+  @override
+  String get settingsHutatsuLogs => 'Journaux Hutatsu';
 }

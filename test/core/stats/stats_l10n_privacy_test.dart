@@ -59,6 +59,7 @@ const _statsKeys = [
   'statsKidsGateNote',
   'statsKidsExcluded',
   'statsIncognitoNote',
+  'statsShareBlocked',
 ];
 
 Set<String> _placeholders(String value) =>
@@ -93,6 +94,7 @@ void main() {
   test('aggregation and ledger import no network or analytics', () {
     for (final path in [
       'lib/core/stats/stats_aggregate.dart',
+      'lib/core/stats/wrapped_share_card.dart',
       'lib/core/stats/activity_ledger.dart',
       'lib/features/statistics/statistics_screen.dart',
     ]) {

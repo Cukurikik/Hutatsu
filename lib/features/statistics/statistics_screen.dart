@@ -25,6 +25,7 @@ import '../../core/profiles/viewer_profile.dart';
 import '../../core/reading/read_history.dart';
 import '../../core/stats/activity_ledger.dart';
 import '../../core/stats/stats_aggregate.dart';
+import '../../core/stats/wrapped_share_card.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/time/clock.dart';
 import '../../l10n/l10n.dart';
@@ -86,44 +87,41 @@ DateTime _parseLocalDate(String date) => DateTime(
   int.parse(date.substring(8, 10)),
 );
 
-/// The exact text a Wrapped share sends. No profile name, ever, by default.
-String buildWrappedShareText(
-  AppLocalizations l10n,
-  StatsResult result,
-  DateTime? since,
-) {
+/// The exact text a Wrapped share sends, from the privacy-safe card:
+/// aggregates only — no profile name, account, or title of any kind,
+/// ever. Deterministic for a given card and locale.
+String buildWrappedShareText(AppLocalizations l10n, WrappedShareCard card) {
   final lines = <String>[
     l10n.statsWrappedTitle,
     // The period the numbers cover, named explicitly: a month Wrapped
     // must never read as all-time (streaks below are all-time and are
     // labelled as such).
-    switch (result.period) {
+    switch (card.period) {
       StatsPeriod.month => l10n.statsSharePeriodMonth,
       StatsPeriod.year => l10n.statsSharePeriodYear,
       StatsPeriod.all => l10n.statsSharePeriodAll,
     },
-    if (since != null)
+    if (card.since != null)
       l10n.statsSinceRecording(
-        DateFormat.yMMMd(l10n.localeName).format(since),
+        DateFormat.yMMMd(l10n.localeName).format(card.since!),
       ),
     '${l10n.statsRecordedTime}: '
-        '${statsDurationLabel(l10n, result.recordedMs)}',
-    if (result.estimatedMs > 0)
+        '${statsDurationLabel(l10n, card.recordedMs)}',
+    if (card.estimatedMs > 0)
       '${l10n.statsEstimatedTime}: '
-          '${statsDurationLabel(l10n, result.estimatedMs)}',
-    l10n.statsEpisodesFinished(result.episodesFinished),
-    l10n.statsChaptersFinished(result.chaptersFinished),
-    l10n.statsCurrentStreakAllTime(result.currentStreak),
-    if (result.busiestDay != null)
-      '${l10n.statsBusiestDay}: '
-          '${DateFormat.yMMMd(l10n.localeName).format(_parseLocalDate(result.busiestDay!))} · '
-          '${_splitDurationLabel(l10n, result.busiestDayRecordedMs, result.busiestDayEstimatedMs)}',
-    if (result.topGenres.isNotEmpty) ...[
-      '${l10n.statsTopGenre}: ${result.topGenres.first.name}',
-      l10n.statsGenreCoverage((result.genreCoverage * 100).round()),
+          '${statsDurationLabel(l10n, card.estimatedMs)}',
+    l10n.statsEpisodesFinished(card.episodesFinished),
+    l10n.statsChaptersFinished(card.chaptersFinished),
+    if (card.pagesRead > 0) l10n.statsPagesRead(card.pagesRead),
+    l10n.statsActiveDays(card.activeDays),
+    l10n.statsCurrentStreakAllTime(card.currentStreak),
+    l10n.statsLongestStreakAllTime(card.longestStreak),
+    if (card.topFormat != null)
+      '${l10n.statsTopFormat}: ${_formatLabel(l10n, card.topFormat!)}',
+    if (card.topGenreName != null) ...[
+      '${l10n.statsTopGenre}: ${card.topGenreName}',
+      l10n.statsGenreCoverage(card.genreCoveragePercent),
     ],
-    if (result.topTitles.isNotEmpty)
-      '${l10n.statsTopTitle}: ${result.topTitles.first.name}',
   ];
   return lines.join('\n');
 }
@@ -136,6 +134,7 @@ class StatisticsScreen extends StatefulWidget {
     this.legacy,
     this.clock = const SystemClock(),
     this.onShare,
+    this.identityLoadedOverride,
     this.isKidsOverride,
     this.incognitoOverride,
   });
@@ -148,6 +147,9 @@ class StatisticsScreen extends StatefulWidget {
   /// Test seam: replaces the OS share sheet.
   final void Function(String text)? onShare;
 
+  /// Test seams for the fail-closed share gate; null resolves live
+  /// from the profile store / incognito switch.
+  final bool? identityLoadedOverride;
   /// Test seams: force the Kids gate / incognito state instead of
   /// reading the active profile and [IncognitoMode].
   final bool? isKidsOverride;
@@ -160,6 +162,8 @@ class StatisticsScreen extends StatefulWidget {
 class _StatisticsScreenState extends State<StatisticsScreen> {
   StatsPeriod _period = StatsPeriod.all;
   late StatsResult _result;
+  List<LedgerEntry> _entries = const [];
+  int _invalidEntries = 0;
   DateTime? _since;
   LegacySummary _legacy = const LegacySummary();
 
@@ -204,6 +208,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           ? sl<ViewerProfileStore>().dataProfileId
           : kDefaultProfileId);
 
+  void _onGateChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
@@ -222,6 +230,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       _profileStore = sl<ViewerProfileStore>();
       _profileStore!.active.addListener(_onProfileChanged);
       _profileStore!.revision.addListener(_onProfileChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().identityRevision
+          .addListener(_onGateChanged);
+    }
+    IncognitoMode.notifier.addListener(_onGateChanged);
     }
     _compute();
     // Flush pending credit in the background; the numbers above already
@@ -252,6 +265,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     IncognitoMode.notifier.removeListener(_onIncognitoChanged);
     _profileStore?.active.removeListener(_onProfileChanged);
     _profileStore?.revision.removeListener(_onProfileChanged);
+    IncognitoMode.notifier.removeListener(_onGateChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().identityRevision
+          .removeListener(_onGateChanged);
+    }
     if (_ledger.hasPending) _ledger.flush();
     super.dispose();
   }
@@ -260,6 +278,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     final profileId = _profileId;
     _computedProfileId = profileId;
     final data = _ledger.entriesFor(profileId);
+    _entries = data.entries;
+    _invalidEntries = data.invalidEntries;
     _since = _ledger.recordingStartedAt(profileId);
     _legacy = widget.legacy ?? _legacyFromHistory();
     _result = aggregateStats(
@@ -303,13 +323,41 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     });
   }
 
+  /// Fail-closed share gate, resolved live at build and again at tap
+  /// time. An explicit [StatisticsScreen.profileId] is the caller
+  /// asserting whose data this is (test seam); in production the
+  /// profile must be loaded for the current user, and a missing store
+  /// blocks sharing instead of guessing.
+  WrappedShareOutcome _shareOutcome() {
+    final store = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    return buildWrappedShareCard(
+      entries: _entries,
+      profileId: _profileId,
+      period: _period,
+      nowLocal: widget.clock.now(),
+      identityLoaded:
+          widget.identityLoadedOverride ??
+          (widget.profileId != null ||
+              (store?.isLoadedForCurrentUser ?? false)),
+      // No store and no override: fail closed like the screen gate,
+      // never guess an adult profile.
+      isKids:
+          widget.isKidsOverride ?? (store?.activeProfile.isKids ?? true),
+      incognito: widget.incognitoOverride ?? IncognitoMode.on,
+      since: _since,
+      invalidEntries: _invalidEntries,
+    );
+  }
+
   Future<void> _share() async {
-    final result = _result;
-    // Defence in depth: the button is disabled for Kids/incognito,
-    // and the share path itself refuses too, so no other caller or
-    // focus route can send a Wrapped out of a gated profile.
-    if (result.isEmpty || _isKids || _incognito) return;
-    final text = buildWrappedShareText(context.l10n, result, _since);
+    // Re-resolve at tap time: a gate that closed after build (Kids
+    // switch, incognito on, identity reload) must not share. A
+    // blocked attempt persists nothing.
+    final card = _shareOutcome().card;
+    if (card == null) return;
+    final text = buildWrappedShareText(context.l10n, card);
     final onShare = widget.onShare;
     if (onShare != null) {
       onShare(text);
@@ -643,12 +691,36 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: FilledButton.icon(
-            onPressed: (result.isEmpty || _isKids || _incognito)
-                ? null
-                : _share,
-            icon: const Icon(Icons.share_rounded),
-            label: Text(l10n.statsShareWrapped),
+          child: Builder(
+            builder: (context) {
+              final outcome = _shareOutcome();
+              final privacyBlocked =
+                  outcome.block != null &&
+                  outcome.block != WrappedShareBlock.empty;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (privacyBlocked) ...[
+                    Semantics(
+                      label: l10n.statsShareBlocked,
+                      child: Text(
+                        l10n.statsShareBlocked,
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  FilledButton.icon(
+                    onPressed: outcome.canShare ? _share : null,
+                    icon: const Icon(Icons.share_rounded),
+                    label: Text(l10n.statsShareWrapped),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

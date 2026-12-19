@@ -10094,4 +10094,116 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mfaCancelEnrollment => 'إلغاء الإعداد';
+
+  @override
+  String get statsShareBlocked =>
+      'المشاركة غير متاحة حاليًا لحماية خصوصية هذا الملف الشخصي.';
+
+  @override
+  String get aspectRatio => 'نسبة العرض إلى الارتفاع';
+
+  @override
+  String get portrait => 'عمودي';
+
+  @override
+  String get controlSlotTop => 'الشريط العلوي';
+
+  @override
+  String get controlSlotLeft => 'الجانب الأيسر';
+
+  @override
+  String get controlSlotRight => 'الجانب الأيمن';
+
+  @override
+  String get controlSlotHidden => 'مخفي';
+
+  @override
+  String get settingsProfiles => 'الملفات الشخصية';
+
+  @override
+  String settingsWatchingAs(String name) {
+    return 'المشاهدة باسم $name';
+  }
+
+  @override
+  String get settingsSignInToSync => 'سجّل الدخول للمزامنة';
+
+  @override
+  String get settingsTvRemoteControlSubtitle => 'تحكّم في هذا التلفاز بهاتفك';
+
+  @override
+  String get settingsTvRemoteConnectSubtitle => 'الاتصال بالتلفاز';
+
+  @override
+  String get settingsLinkService => 'ربط خدمة';
+
+  @override
+  String settingsTrackersConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count متتبع متصل',
+      many: '$count متتبعًا متصلًا',
+      few: '$count متتبعات متصلة',
+      two: 'متتبعان متصلان',
+      one: 'متتبع واحد متصل',
+      zero: 'لا متتبعات متصلة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSourcePriority => 'أولوية المصادر';
+
+  @override
+  String get settingsSourcePrioritySubtitle =>
+      'ترتيب محاولة Auto Resolve للمصادر';
+
+  @override
+  String get settingsThemeColour => 'السمة واللون';
+
+  @override
+  String get settingsThemeColourSubtitle => 'لون التمييز والوضع الداكن والخط';
+
+  @override
+  String get settingsAppFace => 'الأيقونة وشاشة البدء واللافتة';
+
+  @override
+  String get settingsAppFaceSubtitle => 'مظهر التطبيق قبل فتحه';
+
+  @override
+  String get settingsPosterCards => 'بطاقات الملصقات';
+
+  @override
+  String get settingsPosterCardsSubtitle => 'شكل بطاقات العناوين وملصقاتها';
+
+  @override
+  String get settingsHomeRowsSubtitle => 'الصفوف الظاهرة في الرئيسية وترتيبها';
+
+  @override
+  String get settingsSearchStyle => 'نمط البحث';
+
+  @override
+  String get settingsSearchStyleSubtitle => 'اختر الكلاسيكي أو الجديد للبحث';
+
+  @override
+  String get settingsSearchStyleNew => 'جديد';
+
+  @override
+  String get settingsSearchLayoutSubtitle =>
+      'كيفية ترتيب نتائج المصادر المختلفة';
+
+  @override
+  String get settingsBatchDownloadStyleSubtitle =>
+      'مظهر الورقة عند أخذ مجموعة حلقات';
+
+  @override
+  String get settingsHomeBanner => 'لافتة الرئيسية';
+
+  @override
+  String get settingsHomeBannerBlurb =>
+      'كيفية ظهور العنوان المميز في الرئيسية.';
+
+  @override
+  String get settingsHutatsuLogs => 'سجلات Hutatsu';
 }

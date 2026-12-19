@@ -460,7 +460,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
     await SharePlus.instance.share(
-      ShareParams(files: [XFile(file.path)], subject: 'Hutatsu logs'),
+      ShareParams(files: [XFile(file.path)], subject: context.l10n.settingsHutatsuLogs),
     );
   }
 
@@ -539,8 +539,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final selected = await showDialog<String>(
       context: context,
       builder: (ctx) => _TvOptionPicker<String>(
-        title: 'Search style',
-        options: const [('classic', 'Classic'), ('new', 'New')],
+        title: context.l10n.settingsSearchStyle,
+        options: [
+          ('classic', context.l10n.batchDownloadClassic),
+          ('new', context.l10n.settingsSearchStyleNew),
+        ],
         current: prefs.tvSearchStyle,
       ),
     );
@@ -796,8 +799,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         photoDiameter: 34,
                       ),
                     ),
-                    title: 'Profiles',
-                    subtitle: 'Watching as ${profile.name}',
+                    title: context.l10n.settingsProfiles,
+                    subtitle: context.l10n.settingsWatchingAs(profile.name),
                   ),
                 ),
                 _accountTile(auth),
@@ -839,7 +842,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       title: AccountScreen.title,
       subtitle: auth.isLoggedIn
           ? AccountScreen.statusLabel(context, auth)
-          : 'Sign in to sync',
+          : context.l10n.settingsSignInToSync,
       onTap: () =>
           _push(const AccountScreen(), originRect: _originFor(rowContext)),
     ),
@@ -1405,7 +1408,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               // Pop the section via cubit — don't Navigator.pop (that used to
               // bubble to the TV shell and leave the Settings tab entirely).
               TvFocusable(
-                semanticLabel: 'Back',
+                semanticLabel: context.l10n.back,
                 onTap: _settingsCubit.back,
                 child: ExcludeSemantics(
                   child: Padding(
@@ -1423,7 +1426,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Back',
+                          context.l10n.back,
                           style: AppText.body.copyWith(
                             color: AppColors.textPrimary,
                           ),

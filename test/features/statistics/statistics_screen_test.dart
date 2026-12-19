@@ -12,6 +12,7 @@ import 'package:hutatsu/core/personal/personal_title_store.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/stats/activity_ledger.dart';
 import 'package:hutatsu/core/stats/stats_aggregate.dart';
 import 'package:hutatsu/core/time/clock.dart';
@@ -84,6 +85,7 @@ void main() {
     // Pass isKids: null to probe that fail-closed path.
     bool? isKids = false,
     bool? incognito,
+    bool? identityLoadedOverride,
   }) => MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
@@ -95,6 +97,7 @@ void main() {
       onShare: onShare,
       isKidsOverride: isKids,
       incognitoOverride: incognito,
+      identityLoadedOverride: identityLoadedOverride,
     ),
   );
 
@@ -196,6 +199,9 @@ void main() {
     expect(shared, contains('1 h 30 min'));
     expect(shared, contains('Action'));
     expect(shared, isNot(contains('default')));
+    // Aggregate-only card: no title, safe or otherwise, is shared.
+    expect(shared, isNot(contains('Judul Hebat')));
+    expect(shared, contains('Active days: 1'));
   });
 
   testWidgets('period switch to an empty month shows period empty state', (
@@ -542,7 +548,8 @@ void main() {
     );
     await tester.tap(find.text('Share Wrapped'));
     await settle(tester);
-    expect(shared, contains('Busiest day: Dec 16, 2026'));
+    expect(shared, isNot(contains('Busiest day')));
+    expect(shared, contains('Episodes finished'));
     expect(shared, isNot(contains('default')));
   });
 
@@ -586,5 +593,109 @@ void main() {
     expect(statsDeltaPercentLabel('en', -0.04), '-0.04');
     expect(statsDeltaPercentLabel('en', 0.001), '<+0.01');
     expect(statsDeltaPercentLabel('en', -0.001), '<-0.01');
+  });
+
+  testWidgets('kids / identity-not-loaded / incognito close sharing', (
+    tester,
+  ) async {
+    await tester.runAsync(seed);
+    for (final gate in [
+      (identity: null, kids: true, incognito: null),
+      (identity: false, kids: null, incognito: null),
+      (identity: null, kids: null, incognito: true),
+    ]) {
+      String? shared;
+      await tester.pumpWidget(
+        app(
+          onShare: (t) => shared = t,
+          identityLoadedOverride: gate.identity,
+          isKids: gate.kids,
+          incognito: gate.incognito,
+        ),
+      );
+      await settle(tester);
+      await tester.scrollUntilVisible(
+        find.text('Share Wrapped'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Share Wrapped'));
+      await settle(tester);
+      expect(
+        find.textContaining('Sharing is unavailable'),
+        findsOneWidget,
+        reason: '$gate',
+      );
+      final button = tester.widget<FilledButton>(
+        find.byType(FilledButton),
+      );
+      expect(button.onPressed, isNull, reason: '$gate');
+      await tester.tap(find.text('Share Wrapped'), warnIfMissed: false);
+      await settle(tester);
+      expect(shared, isNull, reason: '$gate');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settle(tester);
+    }
+  });
+
+  testWidgets('live incognito toggle closes share, persists nothing', (
+    tester,
+  ) async {
+    await tester.runAsync(seed);
+    final box = Hive.box<Map>(ActivityLedger.boxName);
+    final keysBefore = box.keys.toSet();
+    String? shared;
+    await tester.pumpWidget(app(onShare: (t) => shared = t));
+    await settle(tester);
+    await tester.scrollUntilVisible(
+      find.text('Share Wrapped'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Share Wrapped'));
+    await settle(tester);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNotNull,
+    );
+    // Incognito on while the screen is open: gate closes live.
+    IncognitoMode.notifier.value = true;
+    addTearDown(() => IncognitoMode.notifier.value = false);
+    await settle(tester);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+    await tester.tap(find.text('Share Wrapped'), warnIfMissed: false);
+    await settle(tester);
+    expect(shared, isNull);
+    // No trace: the blocked attempt wrote nothing to the ledger box.
+    expect(box.keys.toSet(), keysBefore);
+    IncognitoMode.notifier.value = false;
+    await settle(tester);
+    await tester.tap(find.text('Share Wrapped'));
+    await settle(tester);
+    expect(shared, isNotNull);
+    expect(shared, isNot(contains('Judul Hebat')));
+  });
+
+  testWidgets('share text is deterministic across rebuilds', (tester) async {
+    await tester.runAsync(seed);
+    final texts = <String>[];
+    await tester.pumpWidget(app(onShare: texts.add));
+    await settle(tester);
+    for (var i = 0; i < 2; i++) {
+      await tester.scrollUntilVisible(
+        find.text('Share Wrapped'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Share Wrapped'));
+      await settle(tester);
+      await tester.tap(find.text('Share Wrapped'));
+      await settle(tester);
+    }
+    expect(texts, hasLength(2));
+    expect(texts[1], texts[0]);
   });
 }

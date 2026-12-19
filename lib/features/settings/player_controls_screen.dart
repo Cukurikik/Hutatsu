@@ -113,8 +113,8 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
               slot == ControlSlot.top
                   // Shown so the limit is visible before you hit it, rather
                   // than discovered as a greyed-out menu item.
-                  ? '${slot.label} · ${_top.length}/${PlayerControlsConfig.maxTop}'
-                  : slot.label,
+                  ? '${slot.localizedLabel(context.l10n)} · ${_top.length}/${PlayerControlsConfig.maxTop}'
+                  : slot.localizedLabel(context.l10n),
             ),
             _card(slot),
           ],
@@ -296,11 +296,7 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              // Danmaku is localized; the other arrangeable-control
-              // labels still come from kPlayerControls in English.
-              c.id.value == 'danmaku'
-                  ? context.l10n.danmakuShortLabel
-                  : c.label,
+              c.localizedLabel(context.l10n),
               style: AppText.body.copyWith(color: tint, fontSize: 14.5),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -347,7 +343,9 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
             height: 42,
             enabled: !(s == ControlSlot.top && topFull),
             child: Text(
-              s == ControlSlot.top && topFull ? context.l10n.topBarFull(s.label) : s.label,
+              s == ControlSlot.top && topFull
+                  ? context.l10n.topBarFull(s.localizedLabel(context.l10n))
+                  : s.localizedLabel(context.l10n),
               style: AppText.caption.copyWith(
                 color: s == ControlSlot.top && topFull
                     ? AppColors.textTertiary
