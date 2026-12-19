@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Hutatsu Supabase backup to B2 daily
+
+[Timer]
+# 03:45 UTC daily, after the VPS R2 backup (03:15 UTC) so the two
+# dumps never compete for bandwidth/CPU on the same host.
+OnCalendar=*-*-* 03:45:00 UTC
+Persistent=true
+Unit=hutatsu-supabase-backup.service
+
+[Install]
+WantedBy=timers.target
