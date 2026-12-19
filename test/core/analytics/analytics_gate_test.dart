@@ -38,6 +38,11 @@ class FakeAnalyticsBackend implements AnalyticsBackend {
   Future<void> logScreenView(String screenName) async {
     calls.add('screen:$screenName');
   }
+
+  @override
+  Future<void> logEvent(String name, Map<String, Object> parameters) async {
+    calls.add('event:$name:$parameters');
+  }
 }
 
 AnalyticsGate gate({
@@ -331,11 +336,23 @@ void main() {
     }
   });
 
-  test('no general-purpose custom event API remains', () {
+  test('custom events are allowlist-only, no general-purpose API (BE7)', () {
     final source =
         File('lib/core/analytics/analytics.dart').readAsStringSync();
-    expect(source, isNot(contains('logEvent')));
+    // The only public custom-event entry takes a typed allowlisted
+    // event; there is no free-form name/parameter surface, and no
+    // user-id / user-property API to attach identity to events.
+    expect(source, contains('static void logEvent(AnalyticsEvent event)'));
+    expect(source, isNot(contains('static void logEvent(String')));
     expect(source, isNot(contains('static Future<void> log(')));
+    expect(source, contains('isSafeAnalyticsEvent(name, parameters)'));
+    expect(source, isNot(contains('setUserProperty')));
+    expect(source, isNot(contains('setDefaultEventParameters')));
+    final events =
+        File('lib/core/analytics/analytics_event.dart').readAsStringSync();
+    expect(events, contains('sealed class AnalyticsEvent'));
+    expect(events, contains('final class PushReceivedEvent'));
+    expect(events, contains('final class PushOpenedEvent'));
     expect(source, contains('adStorageConsentGranted: false'));
     expect(
       source,

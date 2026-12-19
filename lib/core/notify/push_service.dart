@@ -4,11 +4,13 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import '../analytics/analytics.dart';
 import '../announce/announcement.dart';
 import '../logging/error_reporting.dart';
 import '../platform/platform_info.dart';
 import '../di/injector.dart';
 import 'notification_service.dart';
+import 'push_background.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Firebase Cloud Messaging — broadcast a custom notification to every user for
@@ -22,12 +24,20 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///   • Background / killed — the system shows the notification (image included).
 ///   • Foreground — FCM stays silent, so we redraw it via [NotificationService].
 ///
-/// Every message we can see (foreground, or one the user tapped to open the app)
-/// is also recorded into the [AnnouncementStore] so it shows in the in-app
-/// Notifications list and bumps the bell badge. A background notification the
-/// user never taps stays in the system tray only — we don't write from a
-/// background isolate, which would risk the Hive box the main isolate holds
-/// open.
+/// Every message we can see (foreground, tapped to open the app, or received
+/// by the background handler) is also recorded into the [AnnouncementStore]
+/// so it shows in the in-app Notifications list and bumps the bell badge.
+/// BE7: the background handler (`push_background.dart`) cannot touch the
+/// Hive box the main isolate holds open, so it queues the payload in
+/// SharedPreferences and this service drains that queue on init. Data-only
+/// messages carrying `title`/`body` in their data map are handled the same
+/// way instead of being dropped.
+///
+/// Receipt/open are also logged as allowlisted Analytics custom events
+/// (`push_received` / `push_opened`, source bucket + has-link only) through
+/// the fail-closed Analytics gate: incognito, Kids, guest/unknown identity
+/// and opt-out all drop them, and no title, link or message id is ever a
+/// parameter.
 ///
 /// Runs on Android AND iOS. Unlike the episode alerts this does not depend on
 /// the app waking itself — APNs and FCM do the delivering — so the reason
@@ -123,6 +133,13 @@ class PushService {
 
   Future<void> _startMessaging() async {
     final fm = FirebaseMessaging.instance;
+    // BE7: register the background handler first, before anything that
+    // can throw, so a later failure cannot leave data-only/background
+    // messages unhandled. The plugin persists the callback handle, so
+    // after this first registration the handler also runs when a
+    // message wakes a killed app. Re-registering on a retry is a no-op
+    // replacement of the same top-level function.
+    FirebaseMessaging.onBackgroundMessage(hutatsuPushBackgroundHandler);
     // Android 13+ POST_NOTIFICATIONS; on iOS this is the system prompt.
     await fm.requestPermission();
     if (_platform.isIos) {
@@ -148,56 +165,86 @@ class PushService {
     if (!_listenersAttached) {
       _listenersAttached = true;
       FirebaseMessaging.onMessage.listen((m) {
-        final n = m.notification;
-        if (n != null) {
-          NotificationService.instance.showMessage(
-            id: EntityNumericId(m.hashCode & 0x7fffffff),
-            title: n.title ?? 'Hutatsu',
-            body: n.body ?? '',
-            imageUrl: ImageUrl.fromNullable(n.android?.imageUrl),
-          );
-        }
-        _record(m);
+        final payload = PushPayload.fromRemoteMessage(m);
+        if (payload == null) return;
+        NotificationService.instance.showMessage(
+          id: EntityNumericId(payload.id.hashCode & 0x7fffffff),
+          title: payload.title,
+          body: payload.body,
+          imageUrl: ImageUrl.fromNullable(payload.imageUrl),
+        );
+        _record(payload, PushEventSource.foreground);
       });
       // Tapped from the tray (background), or launched by a tap while killed.
-      FirebaseMessaging.onMessageOpenedApp.listen(_record);
+      FirebaseMessaging.onMessageOpenedApp.listen((m) {
+        final payload = PushPayload.fromRemoteMessage(m);
+        if (payload != null) _recordOpened(payload, PushEventSource.opened);
+      });
     }
     final initial = await fm.getInitialMessage();
-    if (initial != null) _record(initial);
+    if (initial != null) {
+      final payload = PushPayload.fromRemoteMessage(initial);
+      if (payload != null) _recordOpened(payload, PushEventSource.initial);
+    }
+    // BE7: record whatever the background handler queued while the app
+    // was backgrounded/killed. Idempotent by payload id, so a message
+    // that was also tapped open above is not recorded twice.
+    await _drainBackgroundQueue();
+  }
+
+  Future<void> _drainBackgroundQueue() async {
+    try {
+      final queued = await const PushBackgroundQueue().drain();
+      for (final payload in queued) {
+        _record(payload, PushEventSource.background);
+      }
+    } catch (e, st) {
+      // A queue failure must not take push init down with it; entries
+      // stay queued for the next init when removal did not happen.
+      ErrorReporting.logError(e, st, context: 'push');
+    }
+  }
+
+  void _recordOpened(PushPayload payload, PushEventSource source) {
+    _record(payload, source, opened: true);
   }
 
   /// Persist a received message to the in-app Notifications list. Idempotent
   /// (keyed by message id) so recording the same message twice is a no-op.
-  void _record(RemoteMessage m) {
-    final n = m.notification;
-    if (n == null || (n.title == null && n.body == null)) return;
+  void _record(
+    PushPayload payload,
+    PushEventSource source, {
+    bool opened = false,
+  }) {
+    // Analytics first, independent of whether the store is ready: the
+    // gate inside Analytics.logEvent decides if this may be collected.
+    Analytics.logEvent(
+      opened
+          ? PushOpenedEvent(source: source, hasLink: payload.link != null)
+          : PushReceivedEvent(source: source, hasLink: payload.link != null),
+    );
     try {
       final store = sl<AnnouncementStore>();
-      final id = 'push_${m.messageId ?? m.hashCode}';
-      if (store.has(EntityId(id))) return;
-      final rawLink = m.data['url'] ?? m.data['link'];
-      final link = rawLink is String &&
-              (rawLink.startsWith('http://') || rawLink.startsWith('https://'))
-          ? rawLink
-          : null;
+      if (store.has(EntityId(payload.id))) return;
       unawaited(store.saveNew(
         Announcement(
-          id: EntityId(id),
-          title: n.title ?? 'Hutatsu',
-          body: n.body ?? '',
-          actionLabel: link != null ? 'Open' : null,
-          actionUrl: WebUrl.fromNullable(link),
-          date: _today(m.sentTime),
-          imageUrl: ImageUrl.fromNullable(n.android?.imageUrl),
+          id: EntityId(payload.id),
+          title: payload.title,
+          body: payload.body,
+          actionLabel: payload.link != null ? 'Open' : null,
+          actionUrl: WebUrl.fromNullable(payload.link),
+          date: _today(payload.sentAtMs),
+          imageUrl: ImageUrl.fromNullable(payload.imageUrl),
         ),
-        m.sentTime?.millisecondsSinceEpoch ??
-            DateTime.now().millisecondsSinceEpoch,
+        payload.sentAtMs,
       ));
     } catch (_) {}
   }
 
-  static String _today(DateTime? t) {
-    final d = t ?? DateTime.now();
+  static String _today(int sentAtMs) {
+    final d = sentAtMs > 0
+        ? DateTime.fromMillisecondsSinceEpoch(sentAtMs)
+        : DateTime.now();
     final mm = d.month.toString().padLeft(2, '0');
     final dd = d.day.toString().padLeft(2, '0');
     return '${d.year}-$mm-$dd';

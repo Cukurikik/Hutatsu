@@ -6,6 +6,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../logging/error_reporting.dart';
+import 'analytics_event.dart';
+
+export 'analytics_event.dart';
 
 /// Firebase F2: Analytics is fail-closed.
 ///
@@ -13,9 +16,11 @@ import '../logging/error_reporting.dart';
 /// gate only for a loaded, signed-in, non-Kids profile while incognito is off
 /// and the device-wide opt-out is off. Guests and unknown identity stay off:
 /// a local profile without an account is not proof that the viewer is an
-/// adult. The only event Hutatsu itself logs is a static route name; there is
-/// deliberately no general-purpose custom-event API for titles, searches,
-/// URLs, account ids, profile ids, or other user data to leak through.
+/// adult. Hutatsu logs static route names plus the allowlisted custom
+/// events in `analytics_event.dart` (BE7): typed subtypes built only from
+/// enums/booleans, so there is still no general-purpose custom-event API
+/// for titles, searches, URLs, tokens, account ids, profile ids, or other
+/// user data to leak through.
 enum AnalyticsGateReason {
   firebaseUnavailable,
   identityUnknown,
@@ -111,6 +116,7 @@ abstract interface class AnalyticsBackend {
   Future<void> clearUserId();
   Future<void> resetData();
   Future<void> logScreenView(String screenName);
+  Future<void> logEvent(String name, Map<String, Object> parameters);
 }
 
 class FirebaseAnalyticsBackend implements AnalyticsBackend {
@@ -146,6 +152,12 @@ class FirebaseAnalyticsBackend implements AnalyticsBackend {
   @override
   Future<void> logScreenView(String screenName) => _hasApp
       ? _analytics.logScreenView(screenName: screenName)
+      : Future<void>.value();
+
+  @override
+  Future<void> logEvent(String name, Map<String, Object> parameters) =>
+      _hasApp
+      ? _analytics.logEvent(name: name, parameters: parameters)
       : Future<void>.value();
 }
 
@@ -383,6 +395,37 @@ class Analytics {
       } catch (e) {
         if (kDebugMode) {
           ErrorReporting.debug('screen_view failed: $e',
+              context: 'analytics');
+        }
+      }
+    });
+    _queue = operation.catchError((Object _) {});
+    unawaited(operation);
+  }
+
+  /// Log one allowlisted custom event (BE7).
+  ///
+  /// Same fail-closed contract as screen views: dropped unless the gate
+  /// is actually open right now (loaded signed-in non-Kids profile,
+  /// incognito off, opt-out off), serialized with gate transitions, and
+  /// dropped by the generation check if the gate closes or the identity
+  /// changes before it flushes — an event queued under one identity can
+  /// never land after the close/reset and upload under a later one.
+  /// The rendered name/parameters are re-validated even though the
+  /// typed event cannot express free text.
+  static void logEvent(AnalyticsEvent event) {
+    if (!enabled) return;
+    final name = event.name;
+    final parameters = event.parameters;
+    if (!isSafeAnalyticsEvent(name, parameters)) return;
+    final generation = _generation;
+    final operation = _queue.then((_) async {
+      if (generation != _generation || !enabled) return;
+      try {
+        await _backend.logEvent(name, parameters);
+      } catch (e) {
+        if (kDebugMode) {
+          ErrorReporting.debug('custom event failed: $e',
               context: 'analytics');
         }
       }
