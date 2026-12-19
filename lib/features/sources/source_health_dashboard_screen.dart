@@ -1,21 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../core/di/injector.dart';
-import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/source_health_dashboard.dart';
 import '../../core/playback/source_health_store.dart';
 import '../../core/playback/source_transparency.dart'
-    show SourceTransparencyBlock, SourceTransparencyContext;
-import '../../core/privacy/incognito_mode.dart';
-import '../../core/profiles/profile_scope.dart';
-import '../../core/profiles/viewer_profile.dart';
-import '../../core/provider/provider_registry.dart';
-import '../../core/repository/source_repository.dart';
+    show SourceTransparencyContext;
 import '../../core/state/active_source_cubit.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
-import '../../core/ui/source_switcher.dart' show categorizedSources;
+import 'source_surface_wiring.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// UX5 source health dashboard (Settings > Extensions, and the
@@ -43,7 +37,8 @@ class _SourceHealthDashboardScreenState
 
   /// Provenance walks every installed manager; resolve it once
   /// per screen, not per health-store rebuild.
-  late final Map<EntityId, SourceTrustLabel> _trust = _trustById();
+  late final Map<EntityId, SourceTrustLabel> _trust =
+      sourceTrustById();
 
   @override
   void initState() {
@@ -65,95 +60,12 @@ class _SourceHealthDashboardScreenState
     if (mounted) setState(() {});
   }
 
-  /// Same fail-closed privacy context as the Detail transparency
-  /// section, minus the title: Kids / guest / incognito / an
-  /// identity that has not loaded yet refuse the whole dashboard.
-  SourceTransparencyContext _readContext() {
-    final profiles = sl.isRegistered<ViewerProfileStore>()
-        ? sl<ViewerProfileStore>()
-        : null;
-    final prefs = sl.isRegistered<PlaybackPrefs>()
-        ? sl<PlaybackPrefs>()
-        : null;
-    if (profiles == null || prefs == null) {
-      return SourceTransparencyContext(
-        identityLoaded: false,
-        isKids: false,
-        isGuest: false,
-        isIncognito: IncognitoMode.on,
-        adultToggle18: false,
-        titleAdult: false,
-        profileId: null,
-        identityKey: '',
-      );
-    }
-    return SourceTransparencyContext(
-      identityLoaded: profiles.isLoadedForCurrentUser,
-      isKids: profiles.activeProfile.isKids,
-      isGuest: profiles.dataProfileId == kGuestProfileId,
-      isIncognito: IncognitoMode.on,
-      adultToggle18: prefs.nsfwSources,
-      titleAdult: false,
-      profileId: profiles.dataProfileId,
-      identityKey: profiles.torrentIdentity,
-    );
-  }
+  /// Same fail-closed privacy context as the Detail
+  /// transparency section, minus the title (shared wiring).
+  SourceTransparencyContext _readContext() => readSourceGateContext();
 
-  /// Proven provenance only: a known origin repo means community;
-  /// a bare bundled provider id means official; anything else is
-  /// honestly unverified, never upgraded by guessing.
-  Map<EntityId, SourceTrustLabel> _trustById() {
-    final trust = <EntityId, SourceTrustLabel>{};
-    try {
-      final b = categorizedSources();
-      for (final r in [
-        ...b.anime,
-        ...b.movies,
-        ...b.nsfw,
-        ...b.manga,
-        ...b.novel,
-      ]) {
-        if (r.repo != null && r.repo!.isNotEmpty) {
-          trust[r.id] = SourceTrustLabel.community;
-        } else if (!r.id.contains(':')) {
-          trust.putIfAbsent(r.id, () => SourceTrustLabel.official);
-        }
-      }
-    } catch (_) {
-      // Provenance is best-effort; unknown stays unverified.
-    }
-    return trust;
-  }
-
-  SourceHealthDashboard _dashboard(SourceTransparencyContext ctx) {
-    var sources = sl<SourceRepository>().loadedSources;
-    if (!ctx.adultToggle18) {
-      // NSFW-flagged sources are neither named nor switchable
-      // while the 18+ toggle is off.
-      try {
-        final nsfw = sl<ProviderRegistry>().nsfwSourceIds();
-        sources = [
-          for (final s in sources)
-            if (!nsfw.contains(SourceId(s.id))) s,
-        ];
-      } catch (_) {
-        // Unreadable registry: fail closed, name nothing.
-        return const SourceHealthDashboard(
-          entries: [],
-          block: SourceTransparencyBlock.unknownContext,
-        );
-      }
-    }
-    return buildSourceHealthDashboard(
-      sources: sources,
-      recordOf: _health.recordOf,
-      trustById: _trust,
-      activeId: sl.isRegistered<ActiveSourceCubit>()
-          ? EntityId(sl<ActiveSourceCubit>().state)
-          : null,
-      block: ctx.block,
-    );
-  }
+  SourceHealthDashboard _dashboard(SourceTransparencyContext ctx) =>
+      buildRegisteredSourceDashboard(ctx, trust: _trust);
 
   void _switchTo(SourceDashboardEntry entry) {
     // Re-read the gate at tap time: a profile/incognito flip
