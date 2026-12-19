@@ -534,6 +534,37 @@ String _koNormalizeNegation(String compact) {
     ),
     (m) => '${m.group(1)}이아닙니다',
   );
+  // `…하지 않다고 할 수 없는 nominal이 아닌 nominal` negates
+  // the whole cannot-say nominal, flipping the affirmed
+  // predicate back: `가능하지/허용하지 않다고 할 수 없는
+  // 것이 아닌 영화` (also `건이 아닌 작품`, `애니메이션`/
+  // `영상` alike) is the ban, `불가능하지/금지하지 않다고 할
+  // 수 없는 것이 아닌 영화` stands innocent. Folded explicitly
+  // before the can-say fold below, whose guard would otherwise
+  // strand it for the `수 없는 것` fold to flip wrongly; a
+  // further negation of the outer nominal keeps its polarity.
+  out = out.replaceAll(
+    RegExp(
+      '(?<!불)(?:가능하지|허용하지)(?:는|도)?않다고(?:는)?'
+      '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?'
+      '수$cannotSlot없(?:는|던|었던)$punct$nominal$punct'
+      '(?:$particle)?$punct아닌$punct(?:$intensifier$punct)*$nominal'
+      '(?!(?:$punct(?:$particle)?$punct'
+      '(?:아니|아닙|아님|아닐|일$cannotNoun$cannotSlot없)))',
+    ),
+    '금지된것은입니다',
+  );
+  out = out.replaceAll(
+    RegExp(
+      '(?:불가능하지|금지하지|금하지|불가하지)(?:는|도)?않다고(?:는)?'
+      '(?:(?:(?!아니|않|라고)[가-힣]){0,6}할|볼|여길|믿을)?'
+      '수$cannotSlot없(?:는|던|었던)$punct$nominal$punct'
+      '(?:$particle)?$punct아닌$punct(?:$intensifier$punct)*$nominal'
+      '(?!(?:$punct(?:$particle)?$punct'
+      '(?:아니|아닙|아님|아닐|일$cannotNoun$cannotSlot없)))',
+    ),
+    '허용됩니다',
+  );
   // `…하지 않다고(는) 할 수 없습니다` (cannot say the negated
   // predicate) affirms the predicate itself, explicitly before
   // the can-say fold below and the non-allowing/negated-impossible
@@ -763,27 +794,31 @@ String _koNormalizeNegation(String compact) {
     (m) => '${m.group(1)}것은아닙니다',
   );
   out = out.replaceAll(RegExp('인$mirrorTail'), '아닙니다');
-  // Cannot-prohibit stands innocent: `금지할/금할 수 없습니다`
-  // and `금지할 수 없는 작품/영화입니다` canonicalize to the
-  // allowing before any judge can claim their `금지`/`수없`,
-  // while cannot-allow (`허용할 수 없습니다`, `허용할 수 없는
-  // 작품입니다`) is untouched and stays the ban. The affirmed
-  // nominal tail keeps the double negations out: `금지할 수
-  // 없는 작품이 아닙니다` / `…것이 아닌 작품` (can prohibit)
-  // and `금지할 수 없지 않습니다` were already claimed above
-  // or never match the affirmed ending.
+  // Cannot-allow is the ban and cannot-prohibit stands
+  // innocent, symmetric through the shared `수` slot and the
+  // shared ending plus its plain forms (`없어`/`없답니다`/
+  // `없었던`): `허용할 수만/수도/수는/수가/수,/수 정말/
+  // 수조차도/수마저도/수까지도/수조차 정말 없습니다` and
+  // `허용할 수 없어/없죠/없답니다` canonicalize to the ban
+  // nominal before any judge, so the slot cannot strand the
+  // `수없` the judges look for, while `금지할/금할 수만
+  // 없습니다`, `금지할 수 없어/없죠/없네요/없답니다/없으며/
+  // 없다고/없지만/없지요` and `금지할 수조차 없죠`
+  // canonicalize to the allowing. The guards keep the double
+  // negations out in both directions: `허용할/금지할 수 없는
+  // 작품이 아닙니다`, `…것이 아닌 작품` (can allow / can
+  // prohibit) and `…수 없지 않습니다` never fold here.
+  const cannotEnding = '(?:답니다|어요|어|었던|던)?$ending';
+  const cannotGuard =
+      '(?!지(?:는|도)?않|(?:서는|선)안'
+      '|(?:는|던|었던)?$punct$nominal$punct(?:$particle)?$punct'
+      '(?:아니|아닙|아님|아닌))';
   out = out.replaceAll(
-    RegExp(
-      '(?:금지할|금할)수$cannotSlot없(?:습니다|어요|아요|다|음)'
-      '(?![가-힣])',
-    ),
-    '허용됩니다',
+    RegExp('허용할수$cannotSlot없$cannotEnding$cannotGuard'),
+    '금지된것은입니다',
   );
   out = out.replaceAll(
-    RegExp(
-      '(?:금지할|금할)수없(?:는|던|었던)$punct$nominal$punct'
-      '(?:$particle)?$punct(?:입니다|이에요|예요|이다)(?![가-힣])',
-    ),
+    RegExp('(?:금지할|금할)수$cannotSlot없$cannotEnding$cannotGuard'),
     '허용됩니다',
   );
   // Double-negated cannot keeps its polarity the same way:

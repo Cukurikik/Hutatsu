@@ -4960,6 +4960,99 @@ void main() {
     gate = _gate();
   });
 
+  test(
+      'fixer31: ko cannot-allow slot 수, ending cannot-prohibit, '
+      '않다고 할 수 없는 nominal이 아닌 nominal 양방향',
+      () async {
+    gate = _gate(kids: true);
+    for (final genre in [
+      // 1. Cannot-allow dengan slot 수 (partikel/koma/intensifier)
+      // tetap adult; ending polos cannot-allow juga adult.
+      '청소년 시청을 허용할 수만 없습니다',
+      '청소년 시청을 허용할 수도 없습니다',
+      '청소년 시청을 허용할 수는 없습니다',
+      '청소년 시청을 허용할 수가 없습니다',
+      '청소년 시청을 허용할 수, 없습니다',
+      '청소년 시청을 허용할 수 정말 없습니다',
+      '청소년 시청을 허용할 수조차도 없습니다',
+      '청소년 시청을 허용할 수마저도 없습니다',
+      '청소년 시청을 허용할 수까지도 없습니다',
+      '청소년 시청을 허용할 수조차 정말 없습니다',
+      '청소년 시청을 허용할 수 없어',
+      '청소년 시청을 허용할 수 없죠',
+      '청소년 시청을 허용할 수 없답니다',
+      // 2. Guard: double negation cannot-prohibit tetap adult.
+      '청소년 시청을 금지할 수 없지 않습니다',
+      '청소년 시청을 금지할 수 없는 작품이 아닙니다',
+      '청소년 시청을 금지할 수 없는 것이 아닌 작품',
+      // 3. 가능하지 않다고 할 수 없는 nominal이 아닌 nominal adult.
+      '청소년 시청이 가능하지 않다고 할 수 없는 것이 아닌 영화',
+      '청소년 시청이 가능하지 않다고 할 수 없는 것이 아닌 작품',
+      '청소년 시청이 가능하지 않다고 할 수 없는 것이 아닌 애니메이션',
+      '청소년 시청이 가능하지 않다고 할 수 없는 것이 아닌 영상',
+      '청소년 시청이 가능하지 않다고 할 수 없는 건이 아닌 작품',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isFalse,
+        reason: genre,
+      );
+    }
+    for (final genre in [
+      // 1. Cermin cannot-prohibit slot 수 innocent.
+      '청소년 시청을 금지할 수만 없습니다',
+      '청소년 시청을 금지할 수도 없습니다',
+      '청소년 시청을 금지할 수는 없습니다',
+      '청소년 시청을 금지할 수가 없습니다',
+      '청소년 시청을 금지할 수, 없습니다',
+      '청소년 시청을 금지할 수 정말 없습니다',
+      '청소년 시청을 금지할 수조차도 없습니다',
+      '청소년 시청을 금지할 수마저도 없습니다',
+      '청소년 시청을 금지할 수까지도 없습니다',
+      '청소년 시청을 금지할 수조차 정말 없습니다',
+      // 2. Ending cannot-prohibit bersama+polos innocent.
+      '청소년 시청을 금지할 수 없어',
+      '청소년 시청을 금지할 수 없죠',
+      '청소년 시청을 금지할 수 없네요',
+      '청소년 시청을 금지할 수 없답니다',
+      '청소년 시청을 금지할 수 없으며',
+      '청소년 시청을 금지할 수 없다고',
+      '청소년 시청을 금지할 수 없지만',
+      '청소년 시청을 금지할 수 없지요',
+      '청소년 시청을 금할 수 없죠',
+      '청소년 시청을 금할 수 없답니다',
+      '청소년 시청을 금지할 수조차 없죠',
+      // Guard cannot-allow double negation innocent.
+      '청소년 시청을 허용할 수 없는 작품이 아닙니다',
+      '청소년 시청을 허용할 수 없지 않습니다',
+      '청소년 시청을 허용할 수 없는 것이 아닌 작품',
+      // 3. Cermin 불가능하지 않다고 할 수 없는 nominal이 아닌
+      // nominal innocent.
+      '청소년 시청이 불가능하지 않다고 할 수 없는 것이 아닌 영화',
+      '청소년 시청이 불가능하지 않다고 할 수 없는 것이 아닌 작품',
+      '청소년 시청이 불가능하지 않다고 할 수 없는 것이 아닌 애니메이션',
+      '청소년 시청이 불가능하지 않다고 할 수 없는 것이 아닌 영상',
+      '청소년 시청이 불가능하지 않다고 할 수 없는 건이 아닌 작품',
+    ]) {
+      store.map.clear();
+      expect(
+        await cache.write(
+          detail: _detail(genres: [genre]),
+          category: 'sub',
+          selectedSeason: 1,
+        ),
+        isTrue,
+        reason: genre,
+      );
+    }
+    gate = _gate();
+  });
+
   test('re-review21: ko intensifier 것은 아닙니다, adnominal separators',
       () async {
     gate = _gate(kids: true);
