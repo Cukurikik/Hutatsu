@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../core/ui/haptics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'remote_picker_sheet.dart';
@@ -130,7 +130,7 @@ class _RemoteSourcesSheetState extends State<RemoteSourcesSheet> {
 
   /// Turns [id] on or off.
   void _toggle(EntityId id) {
-    HapticFeedback.selectionClick();
+    AppHaptics.selectionClick();
     setState(() {
       if (!_on.remove(id)) _on.add(id);
     });

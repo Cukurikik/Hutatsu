@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../core/ui/haptics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'remote_picker_sheet.dart';
@@ -88,7 +88,7 @@ class _RemoteFiltersSheetState extends State<RemoteFiltersSheet> {
 
   /// Sends a change and shows the filters the TV answers with.
   Future<void> _send(String key, String value) async {
-    HapticFeedback.selectionClick();
+    AppHaptics.selectionClick();
     final reply = await widget.send(key, value);
     if (!mounted) return;
     final next = remoteSearchFilters(reply);

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../core/ui/haptics.dart';
 import '../../core/tv/tv_marquee_text.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -231,7 +231,7 @@ class _RemotePickerSheetState extends State<RemotePickerSheet> {
                     item: items[i],
                     selected: i == _data.selected,
                     onTap: () {
-                      HapticFeedback.selectionClick();
+                      AppHaptics.selectionClick();
                       Navigator.pop<RemotePick>(context, (
                         index: i,
                         state: _state,

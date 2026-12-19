@@ -1713,6 +1713,30 @@ abstract class AppLocalizations {
   /// **'Schedule'**
   String get schedule;
 
+  /// No description provided for @scheduleExportIcs.
+  ///
+  /// In en, this message translates to:
+  /// **'Export calendar (.ics)'**
+  String get scheduleExportIcs;
+
+  /// No description provided for @scheduleExportIcsBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar export is unavailable for Kids profiles, in incognito mode, or before your profile has loaded.'**
+  String get scheduleExportIcsBlocked;
+
+  /// No description provided for @scheduleExportIcsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing upcoming to export yet.'**
+  String get scheduleExportIcsEmpty;
+
+  /// No description provided for @scheduleExportIcsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar export failed.'**
+  String get scheduleExportIcsFailed;
+
   /// No description provided for @pressBackAgainToExit.
   ///
   /// In en, this message translates to:

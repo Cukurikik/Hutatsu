@@ -127,6 +127,9 @@ void _driftGuard() {
       // device-local and rebuilt from the network; a backup must
       // not carry one profile's cached catalogue to another device.
       'offline_catalog_cache': 'device-local offline cache',
+      // C8: TV playback prefs are owner+profile-scoped device
+      // choices; restoring raw keys could import another account's.
+      'tv_playback_prefs': 'owner+profile-scoped TV playback prefs',
       'stremio_installations': 'requires device-local secure addon URLs',
       // Device-specific: holds a SAF content:// URI that is meaningless (and
       // unwritable) on another device.
@@ -236,6 +239,10 @@ void _driftGuard() {
       // restoring it would import freshness claims (and evidence
       // about configured manifest URLs that stay in secure storage).
       'index_cache': 'device-local index cache, never restored',
+      // Bounded public catalogue HTTP cache: device-local cache
+      // scoped per owner+profile; restoring it would import
+      // freshness claims (and another identity's entries).
+      'catalog_http_cache': 'device-local catalogue cache, never restored',
       // Ronde 57 review LOW: *BoxName constants (installed/repos/
       // nsfw/enabled per DEX ecosystem) escaped this guard
       // because the scan only matched plain `boxName =`. They

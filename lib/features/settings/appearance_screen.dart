@@ -13,6 +13,7 @@ import '../../core/di/injector.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../l10n/l10n.dart';
 import '../../core/ui/animation_prefs.dart';
+import '../../core/ui/haptics.dart';
 import '../../core/ui/detail_prefs.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -565,6 +566,18 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                     'Every detail screen opens newest-first; the list button still flips it for that visit',
                 value: DetailPrefs.reverseEpisodesDefault,
                 onChanged: DetailPrefs.setReverseEpisodesDefault,
+                subtitleMaxLines: null,
+              ),
+              _switchTile(
+                icon: Icons.vibration_rounded,
+                title: 'Haptic feedback',
+                subtitle:
+                    'Small vibrations on taps and gestures; never on a Kids profile or in incognito',
+                value: HapticsPrefs.enabled,
+                onChanged: (v) async {
+                  await HapticsPrefs.setEnabled(v);
+                  if (mounted) setState(() {});
+                },
                 subtitleMaxLines: null,
               ),
             ],

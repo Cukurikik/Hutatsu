@@ -850,6 +850,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get schedule => 'جدول البث';
 
   @override
+  String get scheduleExportIcs => 'تصدير التقويم (.ics)';
+
+  @override
+  String get scheduleExportIcsBlocked =>
+      'تصدير التقويم غير متاح لملفات الأطفال أو وضع التصفح الخفي أو قبل تحميل ملفك.';
+
+  @override
+  String get scheduleExportIcsEmpty => 'لا يوجد شيء قادم لتصديره بعد.';
+
+  @override
+  String get scheduleExportIcsFailed => 'فشل تصدير التقويم.';
+
+  @override
   String get pressBackAgainToExit => 'اضغط زر الرجوع مرة أخرى للخروج';
 
   @override

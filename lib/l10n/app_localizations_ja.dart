@@ -839,6 +839,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get schedule => 'スケジュール';
 
   @override
+  String get scheduleExportIcs => 'カレンダーを書き出す (.ics)';
+
+  @override
+  String get scheduleExportIcsBlocked =>
+      'キッズプロフィール、シークレットモード、プロフィール読み込み前はカレンダーを書き出せません。';
+
+  @override
+  String get scheduleExportIcsEmpty => '書き出す予定はまだありません。';
+
+  @override
+  String get scheduleExportIcsFailed => 'カレンダーの書き出しに失敗しました。';
+
+  @override
   String get pressBackAgainToExit => 'もう一度 BACK で終了';
 
   @override

@@ -1,14 +1,19 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/playback/my_list.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
+import '../../core/schedule/ics_export.dart';
 import '../../core/schedule/airing_service.dart';
 import '../../core/schedule/coming_soon_service.dart';
 import '../../core/schedule/schedule_models.dart';
@@ -167,7 +172,13 @@ String _slotLabel(AppLocalizations l10n, int hour) {
 // ── screen body ──────────────────────────────────────────────────────────────
 
 class ScheduleBody extends StatefulWidget {
-  const ScheduleBody({super.key});
+  const ScheduleBody({super.key, this.onExportIcs, this.icsGate});
+
+  /// Test seam: receives the built calendar instead of the share sheet.
+  final void Function(String ics)? onExportIcs;
+
+  /// Test seam: gate inputs; production reads the live profile/incognito.
+  final IcsGateInputs Function()? icsGate;
   @override
   State<ScheduleBody> createState() => _ScheduleBodyState();
 }
@@ -285,6 +296,13 @@ class _ScheduleBodyState extends State<ScheduleBody>
           Expanded(
             child: Text(context.l10n.schedule, style: AppText.largeTitle),
           ),
+          IconButton(
+            key: const ValueKey('schedule-export-ics'),
+            tooltip: context.l10n.scheduleExportIcs,
+            onPressed: () => _exportIcs(context, state),
+            icon: const Icon(Icons.event_available_rounded),
+            color: AppColors.textPrimary,
+          ),
           // Anime-list filter only applies to the anime tab; slide it in/out.
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
@@ -300,6 +318,65 @@ class _ScheduleBodyState extends State<ScheduleBody>
         ],
       ),
     );
+  }
+
+  /// Exports the already-loaded schedule as an .ics calendar. The gate
+  /// is re-resolved at tap time: identity not loaded, Kids, or
+  /// incognito produce no file at all, only an honest note.
+  Future<void> _exportIcs(BuildContext context, ScheduleState state) async {
+    final gate = widget.icsGate?.call() ??
+        (
+          identityLoaded: sl.isRegistered<ViewerProfileStore>() &&
+              sl<ViewerProfileStore>().isLoadedForCurrentUser,
+          isKids: sl.isRegistered<ViewerProfileStore>()
+              ? sl<ViewerProfileStore>().activeProfile.isKids
+              : true,
+          incognito: IncognitoMode.on,
+        );
+    final result = buildScheduleIcs(
+      gate: gate,
+      airing: state.airingAll,
+      comingSoon: state.comingSoon,
+      now: DateTime.now(),
+    );
+    if (!context.mounted) return;
+    switch (result.gate) {
+      case IcsExportGate.ok:
+        final onExport = widget.onExportIcs;
+        if (onExport != null) {
+          onExport(result.ics!);
+          return;
+        }
+        try {
+          await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile.fromData(
+                utf8.encode(result.ics!),
+                name: 'hutatsu-schedule.ics',
+                mimeType: 'text/calendar',
+              ),
+            ],
+              subject: context.l10n.scheduleExportIcs,
+            ),
+          );
+        } catch (_) {
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.l10n.scheduleExportIcsFailed)),
+          );
+        }
+      case IcsExportGate.empty:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.scheduleExportIcsEmpty)),
+        );
+      case IcsExportGate.identityNotLoaded ||
+            IcsExportGate.kids ||
+            IcsExportGate.incognito:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.scheduleExportIcsBlocked)),
+        );
+    }
   }
 
   Widget _scheduleFilterMenu(

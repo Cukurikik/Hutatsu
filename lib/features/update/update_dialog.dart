@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_alert_dialog.dart' show TvFocusClaim;
 import '../../core/tv/tv_focusable.dart';
+import '../../core/update/force_update_gate.dart';
 import '../../core/update/update_service.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -19,8 +20,35 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 Future<void> maybeShowUpdateDialog(
   BuildContext context, {
   bool manual = false,
+  UpdateService? service,
+  ForceUpdateGate gate = const ForceUpdateGate(),
+  MinimumVersionSource minimumVersionSource =
+      const FirebaseRemoteConfigMinimumVersionSource(),
 }) async {
-  final service = UpdateService();
+  service ??= UpdateService();
+  // Force-update gate first: a build below the remotely configured minimum
+  // gets a dialog it cannot skip or dismiss — but only when a newer release
+  // is actually downloadable. A blocked verdict with no actionable update
+  // (release not published yet, GitHub unreachable) fails open into the
+  // optional flow below rather than trapping the user with no way forward.
+  final decision = await gate.check(
+    source: minimumVersionSource,
+    currentVersion: service.currentVersion,
+  );
+  if (!context.mounted) return;
+  if (decision.isBlocked) {
+    final forcedInfo = await service.checkForUpdate();
+    if (!context.mounted) return;
+    if (forcedInfo != null) {
+      await showUpdateDialog(
+        context,
+        info: forcedInfo,
+        service: service,
+        forced: true,
+      );
+      return;
+    }
+  }
   final info = await service.checkForUpdate(respectSkip: !manual);
   if (!context.mounted) return;
   if (info == null) {
@@ -49,14 +77,18 @@ Future<void> showUpdateDialog(
   BuildContext context, {
   required UpdateInfo info,
   required UpdateService service,
+  bool forced = false,
 }) {
   final tv = _isTv;
   return showDialog<void>(
     context: context,
     useRootNavigator: true,
+    // A forced update cannot be tapped away; the optional prompt keeps the
+    // platform-default dismissible barrier.
+    barrierDismissible: !forced,
     requestFocus: tv ? true : null,
     traversalEdgeBehavior: tv ? TraversalEdgeBehavior.closedLoop : null,
-    builder: (_) => _UpdateDialog(info: info, service: service),
+    builder: (_) => _UpdateDialog(info: info, service: service, forced: forced),
   );
 }
 
@@ -217,10 +249,20 @@ class _TvDialogFocusState extends State<_TvDialogFocus> {
 }
 
 class _UpdateDialog extends StatefulWidget {
-  const _UpdateDialog({required this.info, required this.service});
+  const _UpdateDialog({
+    required this.info,
+    required this.service,
+    this.forced = false,
+  });
 
   final UpdateInfo info;
   final UpdateService service;
+
+  /// True when the running build is below the configured minimum version:
+  /// no Skip/Later, no back-button or barrier dismissal, and the dialog
+  /// stays up after the installer launches (cancelling the install must not
+  /// quietly return to a too-old build).
+  final bool forced;
 
   @override
   State<_UpdateDialog> createState() => _UpdateDialogState();
@@ -256,8 +298,15 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       setState(() => _progress = 1);
       final ok = await widget.service.installApk(file);
       if (!mounted) return;
-      if (ok) {
+      if (ok && !widget.forced) {
         Navigator.of(context).pop(); // installer launched — close the dialog
+      } else if (ok) {
+        // Forced: stay blocked. The install may be cancelled in the system
+        // installer; Update remains available to retry.
+        setState(() {
+          _busy = false;
+          _progress = null;
+        });
       } else {
         setState(() {
           _busy = false;
@@ -285,7 +334,11 @@ class _UpdateDialogState extends State<_UpdateDialog> {
 
   Widget _buildDialog(BuildContext context, bool tv, _DialogNodes nodes) {
     final notes = widget.info.notes;
-    return Dialog(
+    return PopScope(
+      // Back must not dismiss a forced update; the optional prompt pops
+      // as before.
+      canPop: !widget.forced,
+      child: Dialog(
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
@@ -318,6 +371,16 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               'Version ${widget.info.version}',
               style: AppText.caption.copyWith(color: AppColors.accent),
             ),
+            if (widget.forced) ...[
+              const SizedBox(height: 8),
+              Text(
+                context.l10n.checkForUpdatesSubtitle,
+                style: AppText.body.copyWith(
+                  color: AppColors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             if (notes.isNotEmpty) ...[
               Text(context.l10n.whatSNew, style: AppText.caption),
@@ -367,7 +430,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                 spacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (!_busy)
+                  if (!_busy && !widget.forced)
                     _tvButton(
                       tv: tv,
                       node: nodes.tertiary,
@@ -382,7 +445,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                         ),
                       ),
                     ),
-                  if (!_busy)
+                  if (!_busy && !widget.forced)
                     _tvButton(
                       tv: tv,
                       node: nodes.secondary,
@@ -403,6 +466,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                   _tvButton(
                     tv: tv,
                     node: nodes.primary,
+                    // Forced has no Later to land on: Update takes D-pad
+                    // focus so OK on open starts the only way forward.
+                    autofocus: widget.forced,
                     onTap: () {
                       if (!_busy) _startUpdate();
                     },
@@ -424,6 +490,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

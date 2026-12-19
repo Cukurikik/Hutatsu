@@ -12,6 +12,7 @@ import '../models/provider_info.dart';
 import '../zmode/metadata_provider_prefs.dart';
 import '../di/injector.dart';
 import 'episode_metadata_service.dart';
+import 'jikan_kitsu_metadata.dart';
 import 'title_badges.dart';
 import '../zmode/season_chain.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -34,12 +35,31 @@ class MetadataEnrichment {
     Dio dio, [
     String? Function()? anilistToken,
     MetadataProviderPrefs? Function()? providerPrefs,
-  ]) : _dio = dio,
+  ]) : this._(dio, anilistToken, providerPrefs, null);
+
+  /// [jikanKitsu] is the key-less fallback for MAL-id resolution when
+  /// AniList cannot answer (anonymous access is disabled there and the
+  /// owner cannot register). Null in tests that do not exercise it —
+  /// behaviour is then exactly the AniList-only original.
+  MetadataEnrichment.withFallback(
+    Dio dio, {
+    String? Function()? anilistToken,
+    MetadataProviderPrefs? Function()? providerPrefs,
+    required JikanKitsuMetadataClient jikanKitsu,
+  }) : this._(dio, anilistToken, providerPrefs, jikanKitsu);
+
+  MetadataEnrichment._(
+    Dio dio,
+    String? Function()? anilistToken,
+    MetadataProviderPrefs? Function()? providerPrefs,
+    this._jikanKitsu,
+  ) : _dio = dio,
        _prefs = providerPrefs,
        _anilist = AniListApi(dio, anilistToken ?? () => null);
 
   final Dio _dio;
   final AniListApi _anilist;
+  final JikanKitsuMetadataClient? _jikanKitsu;
   final MetadataProviderPrefs? Function()? _prefs;
 
   /// Built lazily and kept: the chain caches per franchise, and throwing that
@@ -78,13 +98,27 @@ class MetadataEnrichment {
   static const String _tmdbBase = 'https://api.themoviedb.org/3';
   static const String _img = 'https://image.tmdb.org/t/p';
 
-  /// Resolve a MAL id for an id-less ANIME from its title (AniList search).
-  /// Best-effort, null on miss / non-anime.
+  /// Resolve a MAL id for an id-less ANIME from its title. AniList
+  /// first; when it cannot answer (anonymous access is disabled and
+  /// no token is signed in), the key-less Jikan/Kitsu surface gets a
+  /// chance — but only on a confident exact-title match, never a
+  /// guess. Best-effort, null on miss / non-anime.
   Future<int?> resolveMalId(MediaDetail d) async {
     if (d.malId != null) return d.malId;
     if (d.type != ProviderType.anime || d.title.trim().isEmpty) return null;
     try {
-      return await _anilist.idMalByTitle(d.title);
+      final id = await _anilist.idMalByTitle(d.title);
+      if (id != null) return id;
+    } catch (_) {
+      // Fall through to the key-less surface below.
+    }
+    final fallback = _jikanKitsu;
+    if (fallback == null) return null;
+    try {
+      return await fallback.confidentMalId(
+        d.title,
+        year: int.tryParse(d.year ?? ''),
+      );
     } catch (_) {
       return null;
     }

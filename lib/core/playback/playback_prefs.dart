@@ -6,6 +6,8 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import 'shader_choice.dart';
+
 /// Subtitle font families bundled in the app (registered in pubspec's
 /// `flutter: fonts:`). Used by the player's Subtitle-style font picker; the
 /// stored value is the mpv `sub-font` family name. The leading empty entry is
@@ -70,7 +72,7 @@ String? resolveVideoOutput({
 }) {
   if (isTv) return null;
   if (choice != 'auto') return choice;
-  return shaderStyle != 'off' ? 'gpu-next' : null;
+  return shaderStyleEnabled(shaderStyle) ? 'gpu-next' : null;
 }
 
 /// Scalers used alongside the optional mpv shader enhancement.
@@ -622,15 +624,17 @@ class PlaybackPrefs {
   // (default), 'a' Sharpen, 'b' De-blur, 'c' Denoise. TIER = GPU cost: 'mid'
   // (light) / 'high' (heavy). Applied via `glsl-shaders`; routed through the
   // gpu-next renderer + deband/HQ-scaling render tuning when style != 'off'.
+  // Stored values are untrusted (hostile/newer build): sanitize on
+  // the way in and out instead of casting, so a bad value reads as
+  // off/mid rather than crashing or switching the renderer alone.
   String get videoShaderStyle =>
-      _box.get('videoShaderStyle', defaultValue: 'off') as String;
+      sanitizeShaderStyle(_box.get('videoShaderStyle'));
   Future<void> setVideoShaderStyle(String value) =>
-      _box.put('videoShaderStyle', value);
+      _box.put('videoShaderStyle', sanitizeShaderStyle(value));
 
-  String get videoShaderTier =>
-      _box.get('videoShaderTier', defaultValue: 'mid') as String;
+  String get videoShaderTier => sanitizeShaderTier(_box.get('videoShaderTier'));
   Future<void> setVideoShaderTier(String value) =>
-      _box.put('videoShaderTier', value);
+      _box.put('videoShaderTier', sanitizeShaderTier(value));
 
   // ── mpv quality preset, per viewer profile (Audit Skills B20) ────────────
   // Stored under the owner+profile identity (never app-wide) so one

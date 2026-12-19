@@ -857,6 +857,20 @@ class AppLocalizationsIt extends AppLocalizations {
   String get schedule => 'Calendario';
 
   @override
+  String get scheduleExportIcs => 'Esporta calendario (.ics)';
+
+  @override
+  String get scheduleExportIcsBlocked =>
+      'L\'esportazione del calendario non è disponibile per i profili Bambini, in modalità in incognito o prima del caricamento del profilo.';
+
+  @override
+  String get scheduleExportIcsEmpty => 'Niente in arrivo da esportare per ora.';
+
+  @override
+  String get scheduleExportIcsFailed =>
+      'Esportazione del calendario non riuscita.';
+
+  @override
   String get pressBackAgainToExit => 'Premi di nuovo INDIETRO per uscire';
 
   @override

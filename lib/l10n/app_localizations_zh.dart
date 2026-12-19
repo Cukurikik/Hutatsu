@@ -836,6 +836,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get schedule => '日程';
 
   @override
+  String get scheduleExportIcs => '导出日历 (.ics)';
+
+  @override
+  String get scheduleExportIcsBlocked => '儿童档案、无痕模式或档案加载完成前无法导出日历。';
+
+  @override
+  String get scheduleExportIcsEmpty => '暂无即将到来的内容可导出。';
+
+  @override
+  String get scheduleExportIcsFailed => '日历导出失败。';
+
+  @override
   String get pressBackAgainToExit => '再按一次返回键退出';
 
   @override
@@ -10447,6 +10459,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get schedule => '日程';
+
+  @override
+  String get scheduleExportIcs => '匯出行事曆 (.ics)';
+
+  @override
+  String get scheduleExportIcsBlocked => '兒童檔案、無痕模式或檔案載入完成前無法匯出行事曆。';
+
+  @override
+  String get scheduleExportIcsEmpty => '尚無即將到來的內容可匯出。';
+
+  @override
+  String get scheduleExportIcsFailed => '行事曆匯出失敗。';
 
   @override
   String get pressBackAgainToExit => '再按一次返回鍵結束';

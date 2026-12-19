@@ -1,5 +1,7 @@
 import 'package:hutatsu/core/notify/app_badge_service.dart';
 import 'package:hutatsu/core/notify/notify_sync.dart';
+import 'package:hutatsu/core/network/connectivity_gate.dart';
+import 'package:hutatsu/core/network/catalog_http_cache.dart';
 import 'package:hutatsu/core/notify/cs_notify.dart';
 import 'package:hutatsu/core/backup/notifications_backup.dart';
 import 'package:hutatsu/core/notify/episode_alert_log.dart';
@@ -104,6 +106,7 @@ import '../tv/watch_next_channel.dart';
 import '../tv/watch_next_service.dart';
 import '../background/ios_background_tasks.dart';
 import '../live_activity/local_live_activity.dart';
+import '../notify/launcher_badge.dart';
 import '../../features/companion/apple_companion.dart';
 import '../profiles/profile_scope.dart';
 import '../profiles/viewer_profile.dart';
@@ -113,6 +116,7 @@ import '../profiles/synced_profile_lock_store.dart';
 import '../profiles/profile_avatar_uploader.dart';
 import '../search/title_suggestion_service.dart';
 import '../ui/animation_prefs.dart';
+import '../ui/haptics.dart';
 import '../ui/detail_prefs.dart';
 import '../playback/parental_guide_service.dart';
 import '../playback/skip_service.dart';
@@ -183,6 +187,7 @@ import '../theme/app_font_prefs.dart';
 import '../theme/theme_controller.dart';
 import '../metadata/episode_metadata_service.dart';
 import '../metadata/metadata_enrichment.dart';
+import '../metadata/jikan_kitsu_metadata.dart';
 import '../metadata/people_service.dart';
 import '../app_config.dart';
 import '../environment.dart';
@@ -1213,6 +1218,12 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     ),
   );
   await AnimationPrefs.init(); // list/grid reveal toggle (phone/iOS only)
+  await HapticsPrefs.init(); // haptic opt-out (Appearance toggle)
+  AppHaptics.registerGate(
+    identityLoaded: () =>
+        sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    isKids: () => sl<ViewerProfileStore>().activeProfile.isKids,
+  );
   await DetailPrefs.init(); // episode lists open reversed when enabled
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
   // Remote Config device-wide opt-out must be loaded before the
@@ -1312,6 +1323,44 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   // One retry on TMDB's other host when a network blocks the usual one.
   dio.interceptors.add(TmdbFallbackInterceptor(dio));
+  // Bounded HTTP cache for public catalogue GETs (audit skills
+  // B2 sisa): TMDB rows/detail/credits/discover only, scoped per
+  // owner+profile, total bypass while identity is unloaded, on a
+  // Kids profile, or in incognito. Registered after the auth
+  // interceptor (so the app api_key can be stripped before
+  // keying) and after the fallback host retry (so a blocked
+  // primary still tries the live fallback before any stale
+  // entry is served). No DI registration, like IndexCache, so
+  // the injector pin does not move; identity/profile/incognito
+  // changes purge the previous scope.
+  await CatalogHttpCache.init();
+  String? catalogScope() {
+    final store = sl<ViewerProfileStore>();
+    if (!store.isLoadedForCurrentUser ||
+        store.activeProfile.isKids ||
+        IncognitoMode.on) {
+      return null;
+    }
+    return store.torrentIdentity;
+  }
+
+  final catalogCache = CatalogHttpCache(scope: catalogScope);
+  dio.interceptors.add(catalogCache);
+  var lastCatalogScope = catalogScope();
+  void syncCatalogScope() {
+    final next = catalogScope();
+    final previous = lastCatalogScope;
+    if (next == previous) return;
+    lastCatalogScope = next;
+    if (previous != null) {
+      catalogCache.purgeScope(previous).catchError((_) {});
+    }
+  }
+
+  sl<ViewerProfileStore>().revision.addListener(syncCatalogScope);
+  sl<ViewerProfileStore>().contextRevision.addListener(syncCatalogScope);
+  sl<ViewerProfileStore>().active.addListener(syncCatalogScope);
+  IncognitoMode.notifier.addListener(syncCatalogScope);
   // AniList gets a longer read than the 8s above and honours 429 — see
   // AniListNetworkPolicy. Registered so the UI can ask how long the wait is.
   final aniListPolicy = AniListNetworkPolicy();
@@ -1356,7 +1405,21 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // Pass the AniList token (lazily — AniListService is registered below) so the
   // enrichment's searches authenticate; AniList now 403s anonymous API calls.
   sl.registerSingleton<MetadataEnrichment>(
-    MetadataEnrichment(dio, () => sl<AniListService>().store.token),
+    MetadataEnrichment.withFallback(
+      dio,
+      anilistToken: () => sl<AniListService>().store.token,
+      // Key-less Jikan/Kitsu MAL-id fallback (audit skills B2): the
+      // gate is read live and fails closed — identity unloaded, Kids
+      // or incognito means no request leaves the device, and adult
+      // results are never allowed on this path.
+      jikanKitsu: JikanKitsuMetadataClient(
+        dio,
+        gate: () =>
+            sl<ViewerProfileStore>().isLoadedForCurrentUser &&
+            !sl<ViewerProfileStore>().activeProfile.isKids &&
+            !IncognitoMode.on,
+      ),
+    ),
   );
 
   // Per-episode descriptions for the episode list (AniZip for anime, TMDB
@@ -3137,6 +3200,60 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // Launch reconciliation: identity not loaded yet, so purge any
   // rows a previous account/profile left on the launcher.
   unawaited(sl<WatchNextService>().purgeNow());
+  // Launcher icon badge (audit skills B2): the unseen-notification
+  // total behind the in-app bell, capped, behind a total
+  // fail-closed gate — identity unloaded, Kids, or incognito clear
+  // it, and any unseen content alert of unknown adult status
+  // clears it whole while the explicit 18+ toggles are off (both
+  // toggles: an alert can come from an NSFW source or an
+  // adult-metadata title, and its origin is not recorded). No
+  // notification permission is requested for the badge and nothing
+  // is logged. TV has no launcher badge; the gate resolves to 0
+  // there so nothing stale survives.
+  sl.registerSingleton<LauncherBadgeService>(
+    LauncherBadgeService.production(
+      gate: () => LauncherBadgeGate(
+        supported: !(sl.isRegistered<AppMode>() && sl<AppMode>().isTv),
+        identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        incognito: IncognitoMode.on,
+        adultContentEnabled: sl<PlaybackPrefs>().nsfwSources &&
+            sl<PlaybackPrefs>().adultMetadata,
+      ),
+      summary: () => Hive.isBoxOpen(AnnouncementStore.boxName)
+          ? sl<AnnouncementStore>().unseenSummary()
+          : (unseenTotal: 0, hasUnseenContentAlert: false),
+    ),
+  );
+  // Any notification arriving, being seen, or being deleted moves
+  // the unseen total; the service dedupes unchanged numbers.
+  if (Hive.isBoxOpen(AnnouncementStore.boxName)) {
+    Hive.box(AnnouncementStore.boxName).watch().listen((_) {
+      unawaited(sl<LauncherBadgeService>().refresh());
+    });
+  }
+  PlaybackPrefs.nsfwSourcesChanges.addListener(
+    sl<LauncherBadgeService>().refresh,
+  );
+  PlaybackPrefs.adultMetadataChanges.addListener(
+    sl<LauncherBadgeService>().refresh,
+  );
+  IncognitoMode.notifier.addListener(() {
+    if (IncognitoMode.on) {
+      unawaited(sl<LauncherBadgeService>().clearNow());
+    } else {
+      unawaited(sl<LauncherBadgeService>().refresh());
+    }
+  });
+  sl<ViewerProfileStore>().contextRevision.addListener(() {
+    // Profile switch / logout / account transition: clear the
+    // previous identity's number first, then rebuild under the new.
+    unawaited(sl<LauncherBadgeService>().clearAndRefresh());
+  });
+  // Launch reconciliation: identity is not loaded yet, so this
+  // clears any badge a previous account/profile/run left behind;
+  // the contextRevision listener rebuilds once identity loads.
+  unawaited(sl<LauncherBadgeService>().clearNow());
 
   sl<ViewerProfileStore>().contextRevision.addListener(() {
     unawaited(sl<TorrentService>().clearCache());
@@ -3574,7 +3691,10 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // rows for the active source) while the intro animation plays — Home then
   // appears already populated instead of flashing skeletons.
   sl.registerLazySingleton<HomeCubit>(
-    () => HomeCubit(sl<CatalogueRepository>()),
+    () => HomeCubit(
+      sl<CatalogueRepository>(),
+      connectivityGate: ConnectivityGate.production(),
+    ),
   );
 
   sl<MetadataRepository>().onStreamHomeCached = (kind, rows) {

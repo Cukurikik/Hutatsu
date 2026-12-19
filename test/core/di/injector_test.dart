@@ -171,8 +171,8 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 157, reason: '155 wave10 box6 + 2 wave10 daytona2 eager (TvPlaybackPrefs + TvNativeClient)');
-      expect(counts.eager, 142);
+      expect(counts.total, 158, reason: '157 wave10 daytona2 + 1 wave10 yuzu eager (LauncherBadgeService)');
+      expect(counts.eager, 143);
       expect(counts.lazy, 15);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this

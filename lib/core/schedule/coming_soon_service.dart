@@ -17,6 +17,8 @@ List<ComingSoonEntry> parseTmdbResults(List<dynamic> results,
     if (raw is! Map) continue;
     final id = raw['id'];
     if (id is! int) continue;
+    // Adult-flagged rows never enter the schedule (or its ICS export).
+    if (raw['adult'] == true) continue;
     final title = (isTv ? raw['name'] : raw['title']) as String? ?? '';
     if (title.isEmpty) continue;
     final posterPath = raw['poster_path'] as String?;

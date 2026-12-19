@@ -853,6 +853,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get schedule => 'Zeitplan';
 
   @override
+  String get scheduleExportIcs => 'Kalender exportieren (.ics)';
+
+  @override
+  String get scheduleExportIcsBlocked =>
+      'Der Kalenderexport ist für Kinderprofile, im Inkognito-Modus oder vor dem Laden deines Profils nicht verfügbar.';
+
+  @override
+  String get scheduleExportIcsEmpty => 'Noch nichts Kommendes zu exportieren.';
+
+  @override
+  String get scheduleExportIcsFailed => 'Kalenderexport fehlgeschlagen.';
+
+  @override
   String get pressBackAgainToExit => 'Nochmal ZURÜCK drücken zum Beenden';
 
   @override
