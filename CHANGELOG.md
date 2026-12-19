@@ -22,6 +22,17 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Fondasi kebijakan tugas latar terjadwal Android: registry tugas
+  tertutup (cek episode, cek update ekstensi, sync cloud) dengan
+  nama unik deterministik yang tidak menabrak worker native
+  existing, periodik minimal 15 menit, update ekstensi periodik
+  wajib jaringan unmetered, backoff dan percobaan ulang terbatas
+  hanya kegagalan transien, input tugas allowlist tanpa
+  URL/judul/token/identitas profil, gate identitas/incognito/
+  opt-in menahan atau membatalkan jadwal, dan gerbang adopsi
+  plugin penjadwal tertutup sampai pin exact terbukti resolve,
+  lisensi terverifikasi, migrasi worker native dan callback
+  headless ditinjau, serta APK universal utuh.
 - Fondasi kontrak channel Cast/PiP: metode dan kontrol tertutup
   persis yang ada di tiga channel dua arah, handshake versi
   protokol menolak peer lebih tua/lebih baru, argumen muat media
