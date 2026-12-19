@@ -293,8 +293,8 @@ void main() {
       // Cloudflare C5: +2 debug sites (category/group seed failure
       // lines, no payload or token), so 394.
       // Detail funnel: +1 debug site (funnel log failure line,
-      // context: 'analytics', no title/user data), so 395.
-      expect(debug, 395, reason: 'debugPrint sites migrated');
+      // context: 'analytics', no title/user data), so 397.
+      expect(debug, 397, reason: 'debugPrint sites migrated');
       // Firebase F5: +1 info site (App Check monitor status line,
       // context: 'app-check', no token or user data), so 48.
       // Firebase F6: +1 info site (Performance monitor status line,
