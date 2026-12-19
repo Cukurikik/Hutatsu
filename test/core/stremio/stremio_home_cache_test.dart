@@ -222,4 +222,20 @@ void main() {
       expect(saved().length, lessThanOrEqualTo(8));
     },
   );
+
+  test('purgeAll deletes every preview; queued write cannot resurrect',
+      () async {
+    final store = cache();
+    await store.write('scope-a', [_row]);
+    await store.write('scope-b', [_row]);
+    expect(saved(), hasLength(2));
+
+    final queued = store.write('scope-a', [_row]);
+    await store.purgeAll();
+    await queued;
+
+    expect(saved(), isEmpty);
+    expect(await store.read('scope-a'), isNull);
+    expect(await store.read('scope-b'), isNull);
+  });
 }

@@ -166,7 +166,8 @@ HutatsuPluginSeamResult hutatsuPluginDeclarativeInstallSeam(
       return reject(HutatsuPluginSeamDecision.entryInvalid);
     }
   }
-  if (decoded['schemaVersion'] != 1) {
+  final schemaVersion = decoded['schemaVersion'];
+  if (schemaVersion is! int || schemaVersion != 1) {
     return reject(HutatsuPluginSeamDecision.entryInvalid);
   }
   if (decoded['runtime'] != 'declarative') {
@@ -206,7 +207,8 @@ HutatsuPluginSeamResult hutatsuPluginDeclarativeInstallSeam(
       if (entry.value is! bool ||
           !RegExp(r'^[A-Za-z][A-Za-z0-9_]{0,63}$')
               .hasMatch(entry.key) ||
-          hutatsuPluginIsCredentialName(entry.key)) {
+          hutatsuPluginIsCredentialName(entry.key) ||
+          hutatsuPluginIsHostControlName(entry.key)) {
         return reject(HutatsuPluginSeamDecision.entryInvalid);
       }
     }

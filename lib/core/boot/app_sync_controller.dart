@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/cache/profile_cache_purge.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/notify/cs_notify.dart';
 import 'package:hutatsu/core/notify/episode_alert_log.dart';
@@ -362,6 +363,20 @@ class HutatsuAppSyncController {
     } else if (state.status == AuthStatus.unauthenticated) {
       // Best-effort wipe: every step runs even if an earlier one failed, so
       // no previous-account data survives a logout (ronde 12 audit).
+      // Purge profile caches first: the gate blocks remembered
+      // rows synchronously, before the identity reload lands.
+      await _wipeStep(() async {
+        final result = await ProfileCachePurge.shared.purge(
+          ProfileCachePurgeReason.logout,
+        );
+        if (!result.clean) {
+          ErrorReporting.debug(
+            'logout cache purge incomplete: '
+            '${result.failures.join(',')}',
+            context: 'privacy',
+          );
+        }
+      });
       await _wipeStep(() async {
         if (sl.isRegistered<NotifySync>()) {
           await sl<NotifySync>().forgetUser();
