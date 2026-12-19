@@ -19,6 +19,11 @@
 // file or not); only test/** stays a per-root count ratchet. Path
 // names are
 // checked too, with an exact class-C allowlist for deployed unit files.
+// Binary files (the _binaryExtensions set the text scan skips) are
+// scanned byte-wise for the same needles, ASCII and UTF-16LE/BE,
+// case-insensitive, under an exact per-path occurrence ratchet: a
+// vendored .so cannot smuggle a legacy builder path past the gate
+// (NJ7 found 294 such strings the text scan never saw).
 import 'dart:convert';
 import 'dart:io';
 
@@ -219,6 +224,96 @@ Map<String, String> _scanAll() {
   walk(Directory('.'));
   return out;
 }
+
+/// Legacy needles as bytes. The text pattern above already covers
+/// every alternative; binary scanning needs the literal needles so
+/// UTF-16 encodings (Windows/Apple resource strings) are caught too.
+const _legacyNeedles = ['zangetsu', 'spyou', 'krishna', 'watch_app'];
+
+/// Non-overlapping occurrences of every legacy needle in [bytes],
+/// case-insensitive, in ASCII, UTF-16LE and UTF-16BE encodings.
+int _binaryHits(List<int> bytes) {
+  final lower = [
+    for (final b in bytes) (b >= 0x41 && b <= 0x5a) ? b + 0x20 : b,
+  ];
+  var total = 0;
+  for (final needle in _legacyNeedles) {
+    final ascii = needle.codeUnits;
+    final variants = <List<int>>[
+      ascii,
+      [for (final c in ascii) ...[c, 0]],
+      [for (final c in ascii) ...[0, c]],
+    ];
+    for (final variant in variants) {
+      var i = 0;
+      while (i + variant.length <= lower.length) {
+        var match = true;
+        for (var j = 0; j < variant.length; j++) {
+          if (lower[i + j] != variant[j]) {
+            match = false;
+            break;
+          }
+        }
+        if (match) {
+          total++;
+          i += variant.length;
+        } else {
+          i++;
+        }
+      }
+    }
+  }
+  return total;
+}
+
+/// Every binary file in the checkout, mapped to its legacy-needle
+/// occurrence count: the binary-extension set the text scan skips,
+/// plus any other file whose bytes contain a NUL, so renaming a
+/// binary to a text extension cannot evade the gate. The one
+/// exclusion is __pycache__: untracked bytecode compiled from
+/// Python source the text scan already covers, whose presence
+/// varies per machine. Zero counts are kept so the caller can
+/// sentinel-check that the scan really covered the binary surface.
+Map<String, int> _scanBinary() {
+  final out = <String, int>{};
+  void walk(Directory dir) {
+    for (final entity in dir.listSync()) {
+      final path = _norm(entity.path);
+      if (_isGenerated(path)) continue;
+      if (entity is Directory) {
+        if (path.split('/').last != '__pycache__') walk(entity);
+      } else if (entity is File) {
+        if (path == _gateFile) continue;
+        final dot = path.lastIndexOf('.');
+        final binaryExt = dot >= 0 &&
+            _binaryExtensions.contains(path.substring(dot).toLowerCase());
+        try {
+          final bytes = entity.readAsBytesSync();
+          if (!binaryExt && !bytes.contains(0)) continue;
+          out[path] = _binaryHits(bytes);
+        } on FileSystemException {
+          continue;
+        }
+      }
+    }
+  }
+
+  walk(Directory('.'));
+  return out;
+}
+
+/// Exact binary occurrence ratchet. The only hits in the checkout
+/// are the legacy builder home path embedded as debug/panic strings
+/// in the vendored keyframe-thumbs .so (one per ABI). NJ7 scrubbed
+/// them same-length on its branch; when that merges, this map must
+/// shrink to empty in the same merge -- a stale entry fails, and
+/// any increase or new binary hit fails immediately.
+const _binaryAllowlist = <String, int>{
+  'android/app/src/main/jniLibs/arm64-v8a/libkeyframe_thumbs.so': 71,
+  'android/app/src/main/jniLibs/armeabi-v7a/libkeyframe_thumbs.so': 73,
+  'android/app/src/main/jniLibs/x86/libkeyframe_thumbs.so': 74,
+  'android/app/src/main/jniLibs/x86_64/libkeyframe_thumbs.so': 76,
+};
 
 /// Every path (files and directories) in the checkout, minus generated
 /// output, for the legacy path-name check.
@@ -2238,6 +2333,33 @@ void main() {
       });
       expect(files, greaterThan(2000), reason: 'ratchet sentinel');
       final problems = _countProblems(actual, expected);
+      expect(problems, isEmpty, reason: problems.join('\n'));
+    });
+    test('binary needle counter sees ASCII and UTF-16, any case', () {
+      List<int> utf16(String s, {required bool littleEndian}) => [
+            for (final c in s.codeUnits)
+              ...(littleEndian ? [c, 0] : [0, c]),
+          ];
+      expect(_binaryHits('hutatsu'.codeUnits), 0);
+      expect(_binaryHits('KrIsHnA'.codeUnits), 1);
+      expect(_binaryHits('krishnakrishna'.codeUnits), 2);
+      expect(_binaryHits('krishn'.codeUnits), 0);
+      expect(_binaryHits(utf16('Zangetsu', littleEndian: true)), 1);
+      expect(_binaryHits(utf16('watch_app', littleEndian: false)), 1);
+      expect(
+          _binaryHits([...'spyou'.codeUnits, 0, ...'krishna'.codeUnits]), 2);
+    });
+
+    test('binary files carry no legacy needle past the ratchet (294)',
+        () {
+      final scanned = _scanBinary();
+      expect(scanned.length, greaterThan(100),
+          reason: 'binary scan sentinel: surface must not silently empty');
+      final actual = <String, int>{
+        for (final e in scanned.entries)
+          if (e.value > 0) e.key: e.value,
+      };
+      final problems = _countProblems(actual, _binaryAllowlist);
       expect(problems, isEmpty, reason: problems.join('\n'));
     });
   });
