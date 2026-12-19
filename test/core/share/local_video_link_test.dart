@@ -42,10 +42,10 @@ void main() {
 
     test('share and pairing deep links', () {
       for (final u in [
-        'zangetsu://open?d=x&t=y',
-        'zangetsu://pair?code=1234',
-        'zangetsu://room?code=1234',
-        'https://zangetsu.online/pair/?code=1234',
+        'hutatsu://open?d=x&t=y',
+        'hutatsu://pair?code=1234',
+        'hutatsu://room?code=1234',
+        'https://hutatsu.vercel.app/pair/?code=1234',
       ]) {
         expect(LocalVideoLink.matches(Uri.parse(u)), isFalse, reason: u);
       }

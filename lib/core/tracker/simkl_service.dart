@@ -86,6 +86,20 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   // ── OAuth (authorization code + secret) ─────────────────────────────────────
 
+  /// Authorization URL for the owner-registered Simkl app. The redirect
+  /// must stay byte-identical to the registered hutatsu://auth/simkl.
+  static Uri get authorizeUri => Uri.parse(
+        'https://simkl.com/oauth/authorize?response_type=code'
+        '&client_id=${Environment.simklClientId}'
+        '&redirect_uri=${Uri.encodeComponent(Environment.simklRedirectUri)}',
+      );
+
+  /// True only for the registered Simkl redirect hutatsu://auth/simkl.
+  static bool isSimklRedirect(Uri uri) =>
+      uri.scheme == Environment.simklRedirectScheme &&
+      uri.host == Environment.simklRedirectHost &&
+      uri.path == Environment.simklRedirectPath;
+
   @override
   Future<bool> connect() {
     // A second tap joins the login already in flight instead of
