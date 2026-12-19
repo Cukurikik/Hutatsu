@@ -3297,7 +3297,7 @@
 	"widgetShowTitles": "Mostrar títulos en el widget",
 	"widgetShowTitlesBody": "Permite que el widget de continuar viendo muestre el título y la portada. Los perfiles infantiles y los títulos sensibles siempre son genéricos; el incógnito lo borra.",
 	"shareExtensionTitle": "Compartir con Hutatsu",
-	"shareExtensionBody": "Permite que la hoja de compartir de iOS envíe enlaces y texto a Hutatsu para buscar o guardar. Los perfiles infantiles no reciben nada; el incógnito solo puede buscar, nunca guardar.",
+	"shareExtensionBody": "Permite que la hoja de compartir envíe enlaces y texto a Hutatsu para buscar o guardar. Los perfiles infantiles no reciben nada; el incógnito solo puede buscar, nunca guardar.",
 	"savedLinksTitle": "Enlaces guardados",
 	"savedLinksEmpty": "Aún no hay enlaces guardados. Comparte un enlace con Hutatsu desde otra app y elige Guardar.",
 	"savedLinkSaved": "Enlace guardado",

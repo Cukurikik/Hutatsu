@@ -7729,7 +7729,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get shareExtensionBody =>
-      'iOS paylaşım sayfasının arama veya kaydetme için Hutatsu\'ya bağlantı ve metin göndermesine izin ver. Çocuk profilleri hiçbir şey almaz; gizli mod arayabilir ama asla kaydedemez.';
+      'paylaşım sayfasının arama veya kaydetme için Hutatsu\'ya bağlantı ve metin göndermesine izin ver. Çocuk profilleri hiçbir şey almaz; gizli mod arayabilir ama asla kaydedemez.';
 
   @override
   String get savedLinksTitle => 'Kaydedilen bağlantılar';

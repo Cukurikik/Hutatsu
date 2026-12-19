@@ -3297,7 +3297,7 @@
 	"widgetShowTitles": "Afficher les titres dans le widget",
 	"widgetShowTitlesBody": "Autorise le widget de reprise à afficher le titre et la jaquette. Les profils enfants et les titres sensibles restent toujours génériques ; le mode incognito l'efface.",
 	"shareExtensionTitle": "Partager vers Hutatsu",
-	"shareExtensionBody": "Autorise la feuille de partage iOS à envoyer des liens et du texte à Hutatsu pour rechercher ou enregistrer. Les profils enfants ne reçoivent rien ; l'incognito peut rechercher mais jamais enregistrer.",
+	"shareExtensionBody": "Autorise la feuille de partage à envoyer des liens et du texte à Hutatsu pour rechercher ou enregistrer. Les profils enfants ne reçoivent rien ; l'incognito peut rechercher mais jamais enregistrer.",
 	"savedLinksTitle": "Liens enregistrés",
 	"savedLinksEmpty": "Aucun lien enregistré pour le moment. Partagez un lien vers Hutatsu depuis une autre app et choisissez Enregistrer.",
 	"savedLinkSaved": "Lien enregistré",

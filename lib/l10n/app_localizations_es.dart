@@ -7757,7 +7757,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get shareExtensionBody =>
-      'Permite que la hoja de compartir de iOS envíe enlaces y texto a Hutatsu para buscar o guardar. Los perfiles infantiles no reciben nada; el incógnito solo puede buscar, nunca guardar.';
+      'Permite que la hoja de compartir envíe enlaces y texto a Hutatsu para buscar o guardar. Los perfiles infantiles no reciben nada; el incógnito solo puede buscar, nunca guardar.';
 
   @override
   String get savedLinksTitle => 'Enlaces guardados';

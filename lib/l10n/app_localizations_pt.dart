@@ -7770,7 +7770,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get shareExtensionBody =>
-      'Permite que a folha de compartilhamento do iOS envie links e texto ao Hutatsu para buscar ou salvar. Perfis infantis não recebem nada; o modo anônimo pode buscar, mas nunca salvar.';
+      'Permite que a folha de compartilhamento envie links e texto ao Hutatsu para buscar ou salvar. Perfis infantis não recebem nada; o modo anônimo pode buscar, mas nunca salvar.';
 
   @override
   String get savedLinksTitle => 'Links salvos';

@@ -110,6 +110,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
       await sl<OpenLinkService>().syncShareGate();
       if (value) {
         unawaited(sl<OpenLinkService>().pickupShareInbox());
+        unawaited(sl<OpenLinkService>().pickupAndroidShare());
       }
     }
     if (mounted) setState(() {});
@@ -465,8 +466,10 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   onChanged: _onWidgetTitlesChanged,
                 ),
               ),
-              // Share Extension exists only on iPhone (ronde 75).
-              if (localLiveActivityPlatformSupported)
+              // Share into Hutatsu: iOS Share Extension (ronde 75)
+              // and Android ACTION_SEND share-target (Audit B1).
+              if (localLiveActivityPlatformSupported ||
+                  PlatformInfo.system().isAndroid)
               SettingsTile(
                 icon: Icons.ios_share_outlined,
                 title: context.l10n.shareExtensionTitle,
@@ -481,7 +484,8 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
                   onChanged: _onShareExtChanged,
                 ),
               ),
-              if (localLiveActivityPlatformSupported)
+              if (localLiveActivityPlatformSupported ||
+                  PlatformInfo.system().isAndroid)
               SettingsTile(
                 icon: Icons.link_outlined,
                 title: context.l10n.savedLinksTitle,

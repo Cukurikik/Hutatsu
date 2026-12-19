@@ -3449,7 +3449,7 @@
 	"widgetShowTitles": "Mostrar títulos no widget",
 	"widgetShowTitlesBody": "Permite que o widget de continuar assistindo mostre o título e a capa. Perfis infantis e títulos sensíveis são sempre genéricos; o modo anônimo o limpa.",
 	"shareExtensionTitle": "Compartilhar com o Hutatsu",
-	"shareExtensionBody": "Permite que a folha de compartilhamento do iOS envie links e texto ao Hutatsu para buscar ou salvar. Perfis infantis não recebem nada; o modo anônimo pode buscar, mas nunca salvar.",
+	"shareExtensionBody": "Permite que a folha de compartilhamento envie links e texto ao Hutatsu para buscar ou salvar. Perfis infantis não recebem nada; o modo anônimo pode buscar, mas nunca salvar.",
 	"savedLinksTitle": "Links salvos",
 	"savedLinksEmpty": "Ainda não há links salvos. Compartilhe um link com o Hutatsu de outro app e escolha Salvar.",
 	"savedLinkSaved": "Link salvo",

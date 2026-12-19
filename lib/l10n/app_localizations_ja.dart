@@ -7573,7 +7573,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get shareExtensionBody =>
-      'iOSの共有シートからリンクやテキストをHutatsuに送って検索・保存できます。キッズプロフィールは受け取らず、シークレットでは検索のみで保存はできません。';
+      '共有シートからリンクやテキストをHutatsuに送って検索・保存できます。キッズプロフィールは受け取らず、シークレットでは検索のみで保存はできません。';
 
   @override
   String get savedLinksTitle => '保存したリンク';

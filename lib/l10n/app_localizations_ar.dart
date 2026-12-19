@@ -7778,7 +7778,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get shareExtensionBody =>
-      'السماح لورقة مشاركة iOS بإرسال الروابط والنصوص إلى Hutatsu للبحث أو الحفظ. لا تتلقى ملفات Kids شيئًا؛ ويمكن للتصفح الخفي البحث فقط دون الحفظ أبدًا.';
+      'السماح لورقة المشاركة بإرسال الروابط والنصوص إلى Hutatsu للبحث أو الحفظ. لا تتلقى ملفات Kids شيئًا؛ ويمكن للتصفح الخفي البحث فقط دون الحفظ أبدًا.';
 
   @override
   String get savedLinksTitle => 'الروابط المحفوظة';

@@ -7756,7 +7756,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get shareExtensionBody =>
-      'Consenti alla condivisione iOS di inviare link e testo a Hutatsu per cercare o salvare. I profili bambini non ricevono nulla; l\'incognito può cercare ma mai salvare.';
+      'Consenti alla condivisione di inviare link e testo a Hutatsu per cercare o salvare. I profili bambini non ricevono nulla; l\'incognito può cercare ma mai salvare.';
 
   @override
   String get savedLinksTitle => 'Link salvati';

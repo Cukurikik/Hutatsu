@@ -3297,7 +3297,7 @@
 	"widgetShowTitles": "在小组件中显示标题",
 	"widgetShowTitlesBody": "允许继续观看小组件显示标题和封面。儿童资料和敏感标题始终为通用显示；无痕模式会清空它。",
 	"shareExtensionTitle": "分享到 Hutatsu",
-	"shareExtensionBody": "允许 iOS 分享表单将链接和文本发送到 Hutatsu 进行搜索或保存。儿童资料不会接收任何内容；无痕模式只能搜索，永不保存。",
+	"shareExtensionBody": "允许 分享表单将链接和文本发送到 Hutatsu 进行搜索或保存。儿童资料不会接收任何内容；无痕模式只能搜索，永不保存。",
 	"savedLinksTitle": "已保存的链接",
 	"savedLinksEmpty": "尚无已保存的链接。从其他应用将链接分享到 Hutatsu 并选择保存。",
 	"savedLinkSaved": "链接已保存",

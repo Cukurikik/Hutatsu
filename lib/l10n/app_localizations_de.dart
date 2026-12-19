@@ -7764,7 +7764,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get shareExtensionBody =>
-      'Erlaubt dem iOS-Teilen-Menü, Links und Text zum Suchen oder Speichern an Hutatsu zu senden. Kinderprofile erhalten nichts; Inkognito kann nur suchen, nie speichern.';
+      'Erlaubt dem Teilen-Menü, Links und Text zum Suchen oder Speichern an Hutatsu zu senden. Kinderprofile erhalten nichts; Inkognito kann nur suchen, nie speichern.';
 
   @override
   String get savedLinksTitle => 'Gespeicherte Links';

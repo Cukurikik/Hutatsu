@@ -7764,7 +7764,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get shareExtensionBody =>
-      'Autorise la feuille de partage iOS à envoyer des liens et du texte à Hutatsu pour rechercher ou enregistrer. Les profils enfants ne reçoivent rien ; l\'incognito peut rechercher mais jamais enregistrer.';
+      'Autorise la feuille de partage à envoyer des liens et du texte à Hutatsu pour rechercher ou enregistrer. Les profils enfants ne reçoivent rien ; l\'incognito peut rechercher mais jamais enregistrer.';
 
   @override
   String get savedLinksTitle => 'Liens enregistrés';

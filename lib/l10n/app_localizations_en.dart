@@ -7703,7 +7703,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareExtensionBody =>
-      'Let the iOS share sheet send links and text to Hutatsu to search or save. Kids profiles receive nothing; incognito can search but never save.';
+      'Let the share sheet send links and text to Hutatsu to search or save. Kids profiles receive nothing; incognito can search but never save.';
 
   @override
   String get savedLinksTitle => 'Saved links';

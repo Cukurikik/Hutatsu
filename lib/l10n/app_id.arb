@@ -3531,7 +3531,7 @@
 	"widgetShowTitles": "Tampilkan judul di widget",
 	"widgetShowTitlesBody": "Izinkan widget lanjut menonton menampilkan judul dan sampul. Profil Kids dan judul sensitif selalu generik; incognito mengosongkannya.",
 	"shareExtensionTitle": "Bagikan ke Hutatsu",
-	"shareExtensionBody": "Izinkan lembar bagikan iOS mengirim tautan dan teks ke Hutatsu untuk dicari atau disimpan. Profil Kids tidak menerima apa pun; incognito hanya bisa mencari, tidak pernah menyimpan.",
+	"shareExtensionBody": "Izinkan lembar bagikan mengirim tautan dan teks ke Hutatsu untuk dicari atau disimpan. Profil Kids tidak menerima apa pun; incognito hanya bisa mencari, tidak pernah menyimpan.",
 	"savedLinksTitle": "Tautan tersimpan",
 	"savedLinksEmpty": "Belum ada tautan tersimpan. Bagikan tautan ke Hutatsu dari aplikasi lain lalu pilih Simpan.",
 	"savedLinkSaved": "Tautan disimpan",

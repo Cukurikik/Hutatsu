@@ -305,7 +305,7 @@ void main() {
       expect(log, 4, reason: 'dynamic-level sites');
       expect(logError, 29, reason: 'log-only error sites (F2: +1 CrashReports enable failure, separated so it cannot revoke the Analytics gate; F5: +1 App Check monitor failure helper, fail-open; F6: +1 Performance monitor failure helper, fail-closed)');
       expect(reportError, 3, reason: 'zone-handler pairs');
-      expect(showError, 18, reason: 'error toast sites (ronde 73: +2 Siri/Spotlight generic toasts in open_link_service; ronde 75: +1 saved-link toast; Detail deep link: +1 adult-gate toast in open_link_service)');
+      expect(showError, 20, reason: 'error toast sites (ronde 73: +2 Siri/Spotlight generic toasts in open_link_service; ronde 75: +1 saved-link toast; Detail deep link: +1 adult-gate toast in open_link_service; Audit B1: +2 Android share-target generic discard + saved-link toasts, no title/URL payload)');
     });
 
     test('showGlobalSnack keeps only success/info toasts', () {

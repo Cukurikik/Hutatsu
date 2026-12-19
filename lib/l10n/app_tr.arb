@@ -3448,7 +3448,7 @@
 	"widgetShowTitles": "Widget'ta başlıkları göster",
 	"widgetShowTitlesBody": "İzlemeye devam et widget'ının başlığı ve kapağı göstermesine izin ver. Çocuk profilleri ve hassas başlıklar her zaman genel kalır; gizli mod onu temizler.",
 	"shareExtensionTitle": "Hutatsu'ya paylaş",
-	"shareExtensionBody": "iOS paylaşım sayfasının arama veya kaydetme için Hutatsu'ya bağlantı ve metin göndermesine izin ver. Çocuk profilleri hiçbir şey almaz; gizli mod arayabilir ama asla kaydedemez.",
+	"shareExtensionBody": "paylaşım sayfasının arama veya kaydetme için Hutatsu'ya bağlantı ve metin göndermesine izin ver. Çocuk profilleri hiçbir şey almaz; gizli mod arayabilir ama asla kaydedemez.",
 	"savedLinksTitle": "Kaydedilen bağlantılar",
 	"savedLinksEmpty": "Henüz kaydedilen bağlantı yok. Başka bir uygulamadan Hutatsu'ya bağlantı paylaşıp Kaydet'i seç.",
 	"savedLinkSaved": "Bağlantı kaydedildi",

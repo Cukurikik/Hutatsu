@@ -13303,7 +13303,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareExtensionBody.
   ///
   /// In en, this message translates to:
-  /// **'Let the iOS share sheet send links and text to Hutatsu to search or save. Kids profiles receive nothing; incognito can search but never save.'**
+  /// **'Let the share sheet send links and text to Hutatsu to search or save. Kids profiles receive nothing; incognito can search but never save.'**
   String get shareExtensionBody;
 
   /// No description provided for @savedLinksTitle.

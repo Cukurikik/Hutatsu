@@ -3297,7 +3297,7 @@
 	"widgetShowTitles": "Titel im Widget anzeigen",
 	"widgetShowTitlesBody": "Erlaubt dem Widget „Weiter ansehen“, Titel und Cover zu zeigen. Kinderprofile und sensible Titel bleiben immer generisch; Inkognito leert es.",
 	"shareExtensionTitle": "An Hutatsu teilen",
-	"shareExtensionBody": "Erlaubt dem iOS-Teilen-Menü, Links und Text zum Suchen oder Speichern an Hutatsu zu senden. Kinderprofile erhalten nichts; Inkognito kann nur suchen, nie speichern.",
+	"shareExtensionBody": "Erlaubt dem Teilen-Menü, Links und Text zum Suchen oder Speichern an Hutatsu zu senden. Kinderprofile erhalten nichts; Inkognito kann nur suchen, nie speichern.",
 	"savedLinksTitle": "Gespeicherte Links",
 	"savedLinksEmpty": "Noch keine gespeicherten Links. Teile einen Link aus einer anderen App an Hutatsu und wähle Speichern.",
 	"savedLinkSaved": "Link gespeichert",

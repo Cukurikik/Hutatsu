@@ -3297,7 +3297,7 @@
 	"widgetShowTitles": "在小工具中顯示標題",
 	"widgetShowTitlesBody": "允許繼續觀看小工具顯示標題和封面。兒童設定檔和敏感標題始終為通用顯示；無痕模式會清空它。",
 	"shareExtensionTitle": "分享到 Hutatsu",
-	"shareExtensionBody": "允許 iOS 分享表單將連結和文字傳送到 Hutatsu 進行搜尋或儲存。兒童設定檔不會接收任何內容；無痕模式只能搜尋，永不儲存。",
+	"shareExtensionBody": "允許 分享表單將連結和文字傳送到 Hutatsu 進行搜尋或儲存。兒童設定檔不會接收任何內容；無痕模式只能搜尋，永不儲存。",
 	"savedLinksTitle": "已儲存的連結",
 	"savedLinksEmpty": "尚無已儲存的連結。從其他應用程式將連結分享到 Hutatsu 並選擇儲存。",
 	"savedLinkSaved": "連結已儲存",

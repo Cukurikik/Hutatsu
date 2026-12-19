@@ -7737,7 +7737,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get shareExtensionBody =>
-      'Izinkan lembar bagikan iOS mengirim tautan dan teks ke Hutatsu untuk dicari atau disimpan. Profil Kids tidak menerima apa pun; incognito hanya bisa mencari, tidak pernah menyimpan.';
+      'Izinkan lembar bagikan mengirim tautan dan teks ke Hutatsu untuk dicari atau disimpan. Profil Kids tidak menerima apa pun; incognito hanya bisa mencari, tidak pernah menyimpan.';
 
   @override
   String get savedLinksTitle => 'Tautan tersimpan';
