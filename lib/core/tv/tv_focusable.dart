@@ -293,7 +293,7 @@ class _TvFocusableState extends State<TvFocusable> {
             decoration: BoxDecoration(
               color: _focused ? Colors.white.withValues(alpha: 0.08) : null,
               border: Border.all(
-                color: _focused ? Colors.white : Colors.transparent,
+                color: _focused ? AppColors.focusRing : Colors.transparent,
                 width: 2.5,
               ),
               borderRadius: BorderRadius.circular(widget.borderRadius),
@@ -352,9 +352,14 @@ class _TvFocusableState extends State<TvFocusable> {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: AppColors.accent.withValues(alpha: 0.10),
+                        // UR12: opaque floored ring (>=3.5:1 on the
+                        // lightest surface). The old 55%-alpha accent
+                        // composited to 2.27-3.92:1 on the background
+                        // — under the 3:1 non-text floor for the
+                        // red/blue/violet presets at 10 feet.
                         border: Border.all(
-                          color: AppColors.accent.withValues(alpha: 0.55),
-                          width: 2,
+                          color: AppColors.focusRingAccent,
+                          width: 2.5,
                         ),
                         borderRadius: BorderRadius.circular(
                           widget.borderRadius,
@@ -392,7 +397,7 @@ class _TvFocusableState extends State<TvFocusable> {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(radius + outline),
-                        border: Border.all(color: Colors.white, width: outline),
+                        border: Border.all(color: AppColors.focusRing, width: outline),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.6),

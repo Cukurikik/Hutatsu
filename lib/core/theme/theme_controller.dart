@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 
 import '../platform/platform_info.dart';
 import 'app_colors.dart';
+import 'contrast.dart';
 
 /// Applies device appearance defaults and the active profile's optional
 /// overrides, then bumps [revision] so the app rebuilds. Untouched profiles
@@ -20,10 +21,15 @@ class ThemeController {
   static const String _titleLogoKey = 'titleLogo';
   static const String _bgKey = 'backgroundColour';
 
-  /// Near-black palette used when AMOLED is on (bg + card surfaces).
+  /// Pure-black palette used when AMOLED is on (bg + card surfaces).
+  /// The background stays true black (0xFF000000, pixels off); UR12
+  /// lifted the two card steps a notch (0xFF0D0D11/0xFF17171C →
+  /// 0xFF101014/0xFF1C1C22) because the old steps separated from the
+  /// background and each other by only 1.08:1 — cards dissolved into
+  /// the black. Still near-black, now 1.11:1 / 1.12:1 per step.
   static const Color amoledBg = Color(0xFF000000);
-  static const Color amoledSurface = Color(0xFF0D0D11);
-  static const Color amoledSurface2 = Color(0xFF17171C);
+  static const Color amoledSurface = Color(0xFF101014);
+  static const Color amoledSurface2 = Color(0xFF1C1C22);
 
   /// Bumped whenever the accent changes, so listeners (root app, shell) rebuild.
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
@@ -138,8 +144,6 @@ class ThemeController {
   static void _applyColors() {
     final d = materialYou ? _dynamic : null;
 
-    AppColors.accent = d?.accent ?? _profileAccent ?? accent;
-
     if (amoled) {
       AppColors.bg = amoledBg;
       AppColors.surface = amoledSurface;
@@ -154,6 +158,23 @@ class ThemeController {
       AppColors.surface = AppColors.defaultSurface;
       AppColors.surface2 = AppColors.defaultSurface2;
     }
+
+    // UR12 accent floor: whatever the source (preset, custom wheel,
+    // profile, wallpaper), the applied accent must read as text on
+    // the background and the card surface. Stock presets and the
+    // Material You tone-80 accent already pass and stay untouched;
+    // a near-black custom pick is lightened with its hue kept
+    // instead of vanishing into the dark. The stored pick is not
+    // rewritten — only the applied colour is floored.
+    final rawAccent = d?.accent ?? _profileAccent ?? accent;
+    // Two passes: with a light custom background the surface pass can
+    // move the accent back toward the background's luminance.
+    var floored = rawAccent;
+    for (var pass = 0; pass < 2; pass++) {
+      floored = Contrast.ensureMinContrast(floored, AppColors.bg);
+      floored = Contrast.ensureMinContrast(floored, AppColors.surface);
+    }
+    AppColors.accent = floored;
   }
 
   /// Ceiling for a custom background's HSV value (#6B). The app draws white
