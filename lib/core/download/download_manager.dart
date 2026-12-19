@@ -28,6 +28,7 @@ import 'download_prefs.dart';
 import 'hls_downloader.dart';
 import 'hls_download_journal.dart';
 import 'download_record.dart';
+import 'metered_download.dart';
 import 'smart_download.dart' show DownloadOrigin;
 import 'download_service.dart';
 import 'external_subtitle_export.dart';
@@ -57,6 +58,7 @@ DownloadRecord? manualRetryRecord(DownloadRecord rec) {
     smartAttempts: 0,
     nextRetryAtMs: () => null,
     finishedObservedAtMs: () => null,
+    deferredMetered: false,
   );
 }
 
@@ -93,10 +95,24 @@ class DownloadManager extends ChangeNotifier {
     required TorrentDownloadService torrentSvc,
     PlatformInfo? platform,
     bool Function()? parentalDownloadBlocked,
+    MeteredDownloadGuard? meteredGuard,
   }) : _downloadPrefs = downloadPrefs ?? DownloadPrefs(),
        _torrentSvc = torrentSvc,
        _platform = platform ?? PlatformInfo.system(),
-       _parentalDownloadBlocked = parentalDownloadBlocked;
+       _parentalDownloadBlocked = parentalDownloadBlocked,
+       _meteredGuard = meteredGuard {
+    // Seam B8: penjaga memutuskan tunda/lanjut, mesin tetap di sini.
+    _meteredGuard?.registerResumer(
+      DeferredDownloadKind.video,
+      resumeMeteredDeferred,
+    );
+  }
+
+  /// Penjaga kebijakan metered/Wi-Fi (B8). Null di tes/alat yang
+  /// tidak memasangnya: perilaku lama persis.
+  final MeteredDownloadGuard? _meteredGuard;
+
+  MeteredDownloadGuard? get meteredGuard => _meteredGuard;
 
   /// The ROUTER, not the source repository.
   ///
@@ -256,6 +272,54 @@ class DownloadManager extends ChangeNotifier {
     if (!_platform.isIos) {
       unawaited(_recoverBackgroundHlsJobs());
     }
+    unawaited(_reregisterMeteredDeferred());
+  }
+
+  /// Record tunda-metered yang selamat dari restart didaftarkan ulang
+  /// ke penjaga (registry bisa hilang; flag record adalah bukti) lalu
+  /// dicek: Wi-Fi = lanjut otomatis, metered = tetap antre. Scope
+  /// belum terbukti = penjaga menolak, dicoba lagi saat profil termuat.
+  Future<void> _reregisterMeteredDeferred() async {
+    final guard = _meteredGuard;
+    if (guard == null) return;
+    for (final rec in _records.values.toList()) {
+      if (rec.deferredMetered &&
+          rec.status == DownloadStatus.queued) {
+        await guard.defer(
+          recordId: rec.id,
+          kind: DeferredDownloadKind.video,
+        );
+      }
+    }
+    await guard.checkNow();
+  }
+
+  /// Callback resume penjaga metered: lanjutkan record tunda yang
+  /// hash-nya cocok. Pause pengguna menang (tidak dilanjutkan, entri
+  /// dibuang penjaga); record hilang/dibatalkan juga tidak diklaim.
+  Future<Set<String>> resumeMeteredDeferred(
+    Set<String> recordHashes,
+  ) async {
+    final resumed = <String>{};
+    for (final rec in _records.values.toList()) {
+      final hash = DeferredDownload.hashOf(rec.id);
+      if (!recordHashes.contains(hash)) continue;
+      if (!rec.deferredMetered ||
+          rec.status != DownloadStatus.queued) {
+        continue;
+      }
+      final fresh = rec.copyWith(deferredMetered: false);
+      _put(fresh);
+      resumed.add(hash);
+      final candidates = _candidates[rec.id];
+      if (candidates != null && candidates.isNotEmpty) {
+        unawaited(_enqueueTaskFor(fresh, candidates.first));
+      } else {
+        unawaited(_resolveAndEnqueue(fresh));
+      }
+    }
+    if (resumed.isNotEmpty) notifyListeners();
+    return resumed;
   }
 
   /// Existing completed downloads predate public subtitle copies. Publish them
@@ -795,8 +859,24 @@ class DownloadManager extends ChangeNotifier {
     MalId? malId,
     DownloadOrigin origin = DownloadOrigin.manual,
     ProfileId? profileId,
+    bool allowMeteredOverride = false,
+    bool isAdultContent = false,
+    int? estimatedBytesPerEpisode,
   }) async {
     if (_parentalBlocksDownload) return;
+    // B8: unduhan manual sadar metered. Smart sudah digerbang
+    // planner-nya sendiri (Wi-Fi-only opt-in), tidak digerbang dobel.
+    MeteredDecision? meteredDecision;
+    if (origin == DownloadOrigin.manual && _meteredGuard != null) {
+      meteredDecision = await _meteredGuard.decide(
+        estimatedBytes: estimatedBytesPerEpisode == null
+            ? null
+            : estimatedBytesPerEpisode * episodes.length,
+        explicitOverride: allowMeteredOverride,
+        isAdultContent: isAdultContent,
+      );
+      if (meteredDecision.blocked) return;
+    }
     // Best-effort notification permission so the progress notification shows.
     try {
       await Permission.notification.request();
@@ -815,6 +895,7 @@ class DownloadManager extends ChangeNotifier {
       return t != 0 ? t : a.id.compareTo(b.id);
     });
     final pending = <DownloadRecord>[];
+    final alreadyDeferred = <DownloadRecord>[];
     for (final ep in ordered) {
       final id = _idFor(sourceId, showId, EpisodeId(ep.id));
       final existing = _records[id];
@@ -825,6 +906,12 @@ class DownloadManager extends ChangeNotifier {
           (existing.status == DownloadStatus.done ||
               existing.isActive ||
               existing.status == DownloadStatus.finalizing)) {
+        // Re-tap pada record tunda-metered: daftarkan ulang antre-nya
+        // (registry bisa hilang) atau lanjutkan bila kini boleh.
+        if (existing.deferredMetered &&
+            existing.status == DownloadStatus.queued) {
+          alreadyDeferred.add(existing);
+        }
         continue;
       }
       // Last gate against hijack: a smart enqueue never overwrites a
@@ -870,12 +957,47 @@ class DownloadManager extends ChangeNotifier {
         nextRetryAtMs: carrySmart ? existing.nextRetryAtMs : null,
         finishedObservedAtMs:
             carrySmart ? existing.finishedObservedAtMs : null,
+        deferredMetered: meteredDecision?.deferred ?? false,
       );
       _put(rec);
       pending.add(rec);
     }
     notifyListeners();
 
+    if (alreadyDeferred.isNotEmpty && _meteredGuard != null) {
+      if (meteredDecision?.deferred ?? false) {
+        for (final rec in alreadyDeferred) {
+          await _meteredGuard.defer(
+            recordId: rec.id,
+            kind: DeferredDownloadKind.video,
+            estimatedBytes: estimatedBytesPerEpisode,
+          );
+        }
+      } else if (meteredDecision?.allowed ?? false) {
+        await resumeMeteredDeferred({
+          for (final rec in alreadyDeferred)
+            DeferredDownload.hashOf(rec.id),
+        });
+        for (final rec in alreadyDeferred) {
+          await _meteredGuard.forget(
+            rec.id,
+            DeferredDownloadKind.video,
+          );
+        }
+      }
+    }
+    if (meteredDecision?.deferred ?? false) {
+      // Antre tunda persisten; lanjut otomatis saat Wi-Fi. Tanpa
+      // resolve: resolve sendiri memakai jaringan metered.
+      for (final rec in pending) {
+        await _meteredGuard!.defer(
+          recordId: rec.id,
+          kind: DeferredDownloadKind.video,
+          estimatedBytes: estimatedBytesPerEpisode,
+        );
+      }
+      return;
+    }
     for (final rec in pending) {
       await _resolveAndEnqueue(rec);
     }
@@ -898,8 +1020,20 @@ class DownloadManager extends ChangeNotifier {
     required int nowMs,
     MalId? malId,
     List<VideoSource> fallbacks = const [],
+    bool allowMeteredOverride = false,
+    bool isAdultContent = false,
+    int? estimatedBytes,
   }) async {
     if (_parentalBlocksDownload) return;
+    MeteredDecision? meteredDecision;
+    if (_meteredGuard != null) {
+      meteredDecision = await _meteredGuard.decide(
+        estimatedBytes: estimatedBytes,
+        explicitOverride: allowMeteredOverride,
+        isAdultContent: isAdultContent,
+      );
+      if (meteredDecision.blocked) return;
+    }
     try {
       await Permission.notification.request();
     } catch (_) {}
@@ -933,6 +1067,7 @@ class DownloadManager extends ChangeNotifier {
       // Explicit user-chosen source = manual download, even when it
       // replaces a smart record; the pin survives either way.
       pinned: replacing?.pinned ?? false,
+      deferredMetered: meteredDecision?.deferred ?? false,
     );
     _put(rec);
     notifyListeners();
@@ -942,6 +1077,17 @@ class DownloadManager extends ChangeNotifier {
       source,
       ...fallbacks.where((s) => s.url != source.url),
     ];
+    if (meteredDecision?.deferred ?? false) {
+      // Sumber pilihan disimpan sesi ini; sesudah restart resume
+      // me-resolve ulang (sumber pilihan tidak dipersist sebagai URL
+      // di registry tunda).
+      await _meteredGuard!.defer(
+        recordId: rec.id,
+        kind: DeferredDownloadKind.video,
+        estimatedBytes: estimatedBytes,
+      );
+      return;
+    }
     await _enqueueTaskFor(rec, source);
   }
 
@@ -1795,6 +1941,22 @@ class DownloadManager extends ChangeNotifier {
     // Explicit resume clears the pause kind; the re-enqueued
     // HLS job is journaled fresh without a marker.
     _pauseKinds.remove(rec.id);
+    if (rec.deferredMetered && !rec.isTorrent && _meteredGuard != null) {
+      // Resume eksplisit pada unduhan tunda = override metered
+      // pengguna untuk unduhan ini (Kids tetap ditolak kebijakan,
+      // tanpa jaringan tetap tunda).
+      final decision = await _meteredGuard.decide(
+        explicitOverride: true,
+      );
+      if (!decision.allowed) return;
+      await _meteredGuard.forget(rec.id, DeferredDownloadKind.video);
+      rec = rec.copyWith(
+        status: DownloadStatus.queued,
+        deferredMetered: false,
+      );
+      _put(rec);
+      notifyListeners();
+    }
     if (rec.isTorrent) {
       try {
         await _torrentSvc.resume(rec.id);
@@ -1901,6 +2063,9 @@ class DownloadManager extends ChangeNotifier {
   Future<void> onProfileContextChanged() async {
     await pauseAllTorrents(reason: 'profile');
     await resumePersistedTorrents();
+    // Identitas profil baru saja termuat/berganti: antre tunda scope
+    // ini boleh dicek; antre scope lain tetap tidak disentuh.
+    await _reregisterMeteredDeferred();
   }
 
   /// Re-download a failed record from scratch: forget any stale mirror list,
@@ -1911,6 +2076,21 @@ class DownloadManager extends ChangeNotifier {
     final manual = manualRetryRecord(rec);
     if (manual == null) return;
     _candidates.remove(rec.id); // resolve fresh mirrors
+    // Retry manual tetap sadar metered (B8): tap retry bukan override
+    // metered eksplisit.
+    if (_meteredGuard != null) {
+      final decision = await _meteredGuard.decide();
+      if (decision.blocked) return;
+      if (decision.deferred) {
+        _put(manual.copyWith(deferredMetered: true));
+        notifyListeners();
+        await _meteredGuard.defer(
+          recordId: rec.id,
+          kind: DeferredDownloadKind.video,
+        );
+        return;
+      }
+    }
     await _resolveAndEnqueue(manual);
   }
 
@@ -1928,6 +2108,7 @@ class DownloadManager extends ChangeNotifier {
       ),
     );
     notifyListeners();
+    await _meteredGuard?.forget(rec.id, DeferredDownloadKind.video);
     if (rec.isTorrent) {
       try {
         await _torrentSvc.cancel(rec.id);
@@ -1977,6 +2158,7 @@ class DownloadManager extends ChangeNotifier {
       _put(current.copyWith(status: DownloadStatus.canceled, progress: 0));
       notifyListeners();
     }
+    await _meteredGuard?.forget(rec.id, DeferredDownloadKind.video);
     if (rec.isTorrent) {
       try {
         await _torrentSvc.cancel(rec.id);

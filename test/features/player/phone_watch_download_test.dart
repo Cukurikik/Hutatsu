@@ -118,6 +118,9 @@ class _Downloads extends DownloadManager {
     required int nowMs,
     MalId? malId,
     List<VideoSource> fallbacks = const [],
+    bool allowMeteredOverride = false,
+    bool isAdultContent = false,
+    int? estimatedBytes,
   }) async {
     calls++;
     savedShowId = showId;

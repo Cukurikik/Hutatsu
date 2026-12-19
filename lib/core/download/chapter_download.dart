@@ -48,6 +48,7 @@ class ChapterDownload {
     this.smartAttempts = 0,
     this.nextRetryAtMs,
     this.finishedObservedAtMs,
+    this.deferredMetered = false,
   });
 
   /// `sourceId|chapterUrl` — stable across a chapter-list refetch, which
@@ -115,6 +116,10 @@ class ChapterDownload {
   final int? nextRetryAtMs;
   final int? finishedObservedAtMs;
 
+  /// Ditunda kebijakan metered/Wi-Fi (B8), sama seperti video:
+  /// antre persisten, lanjut otomatis, bukan pause pengguna.
+  final bool deferredMetered;
+
   @JsonKey(includeFromJson: false, includeToJson: false)
   bool get isActive =>
       status == ChapterDownloadStatus.queued ||
@@ -145,6 +150,7 @@ class ChapterDownload {
     int? smartAttempts,
     int? Function()? nextRetryAtMs,
     int? Function()? finishedObservedAtMs,
+    bool? deferredMetered,
   }) => ChapterDownload(
     number: number,
     archivePath: archivePath ?? this.archivePath,
@@ -175,9 +181,15 @@ class ChapterDownload {
     finishedObservedAtMs: finishedObservedAtMs != null
         ? finishedObservedAtMs()
         : this.finishedObservedAtMs,
+    deferredMetered: deferredMetered ?? this.deferredMetered,
   );
 
-  Map<String, dynamic> toJson() => _$ChapterDownloadToJson(this);
+  // deferredMetered digabung manual supaya file generated tidak
+  // perlu diubah tangan; fromJson toleran di bawah membacanya.
+  Map<String, dynamic> toJson() => {
+    ..._$ChapterDownloadToJson(this),
+    'deferredMetered': deferredMetered,
+  };
 
   static ChapterDownload? fromJson(dynamic raw) {
     if (raw is! Map) return null;
@@ -222,6 +234,7 @@ class ChapterDownload {
       smartAttempts: (m['smartAttempts'] as num?)?.toInt() ?? 0,
       nextRetryAtMs: (m['nextRetryAtMs'] as num?)?.toInt(),
       finishedObservedAtMs: (m['finishedObservedAtMs'] as num?)?.toInt(),
+      deferredMetered: m['deferredMetered'] == true,
     );
   }
 }

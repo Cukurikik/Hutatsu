@@ -94,6 +94,8 @@ import '../widget/continue_widget_service.dart';
 import '../widget/continue_widget_snapshot.dart';
 import '../background/background_refresh_gate.dart';
 import '../widget/home_widget_transport.dart';
+import '../tv/watch_next_channel.dart';
+import '../tv/watch_next_service.dart';
 import '../background/ios_background_tasks.dart';
 import '../live_activity/local_live_activity.dart';
 import '../../features/companion/apple_companion.dart';
@@ -201,8 +203,11 @@ import '../backup/settings_backup.dart';
 import '../download/chapter_download_store.dart';
 import '../download/chapter_downloader.dart';
 import '../download/download_manager.dart';
+import '../offline/hive_offline_kv_store.dart';
+import '../offline/offline_e2e.dart';
 import '../download/download_prefs.dart';
 import '../download/download_service.dart';
+import '../download/metered_download.dart';
 import '../download/smart_download_service.dart';
 import '../torrent/torrent_download_service.dart';
 import '../torrent/torrent_prefs.dart';
@@ -2595,14 +2600,42 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // singleton (ronde 58 review HIGH 1): constructing its own
   // service here once bypassed the per-profile consent gate on
   // every torrent download.
+  // B8: penjaga metered/Wi-Fi unduhan manual + antre tunda per
+  // scope (registry hash saja, tanpa URL/token) di store offline
+  // B17. Scope dibaca live: identitas belum termuat / Kids /
+  // incognito fail-closed di kebijakan.
+  final meteredGuard = MeteredDownloadGuard(
+    networkGate: PlatformNetworkGate(appleChannel: AppleCompanion.native),
+    scope: () {
+      final store = sl<ViewerProfileStore>();
+      return OfflineScope(
+        ownerKey: store.isLoadedForCurrentUser ? store.ownerKey : '',
+        profileId: store.dataProfileId,
+        isKids: store.activeProfile.isKids,
+        incognito: IncognitoMode.on,
+        identityKnown: store.isLoadedForCurrentUser,
+      );
+    },
+    prefs: () => sl<DownloadPrefs>().metered,
+    store: HiveOfflineKvStore(),
+  );
+  sl.registerSingleton<MeteredDownloadGuard>(meteredGuard);
   sl.registerSingleton<DownloadManager>(
     DownloadManager(
       sl<CatalogueRepository>(),
       downloadPrefs: sl<DownloadPrefs>(),
       torrentSvc: sl<TorrentDownloadService>(),
       parentalDownloadBlocked: parentalDownloadsBlocked,
+      meteredGuard: meteredGuard,
     )..setup(),
   );
+  // Offline ujung-ke-ujung (B17): cache katalog/Detail/cari per
+  // scope + antre aksi offline. Lazy: tidak ada baca/tulis sebelum
+  // identitas profil diketahui; gerbang scope fail-closed di modul.
+  sl.registerLazySingleton<OfflineCatalogCache>(
+    () => OfflineCatalogCache(HiveOfflineKvStore()),
+  );
+  sl.registerLazySingleton<OfflineActionQueue>(OfflineActionQueue.new);
   // Boot resume is deliberately NOT triggered here: at this
   // point AuthCubit.restore + ViewerProfileStore.loadForUser
   // have not run, so the profile identity does not exist yet
@@ -2947,6 +2980,60 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // the contextRevision listener rebuilds once identity loads.
   unawaited(sl<ContinueWidgetService>().clearNow());
 
+  // Audit Skills C8: Android TV Watch Next + Leanback preview
+  // channel from Continue Watching. TV only; same fail-closed
+  // identity discipline as the widget — Kids/incognito/unloaded
+  // identity purges the launcher rows, adult-marked titles never
+  // publish, NSFW sources need the 18+ toggle and a clean title.
+  sl.registerSingleton<WatchNextService>(
+    WatchNextService(
+      gate: () => WatchNextGate(
+        identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        incognito: IncognitoMode.on,
+        adultToggleEnabled: sl<PlaybackPrefs>().nsfwSources,
+        nsfwSourceIds: allEcosystemNsfwSourceIds(),
+      ),
+      entries: () => sl.isRegistered<WatchHistory>()
+          ? sl<WatchHistory>().recent(limit: 20)
+          : const [],
+      channelName: () => ContinueWidgetLabels.current().continueWatching,
+      episodeLabel: (number) => number == null
+          ? ContinueWidgetLabels.current().episode
+          : ContinueWidgetLabels.current().episodeNumber(
+              number == number.truncate()
+                  ? '${number.toInt()}'
+                  : '$number',
+            ),
+      sender: WatchNextService.channelSend,
+      isTv: () => sl.isRegistered<AppMode>() && sl<AppMode>().isTv,
+    ),
+  );
+  PlaybackPrefs.nsfwSourcesChanges.addListener(
+    sl<WatchNextService>().refresh,
+  );
+  // History recorded/removed/finished: republish the row.
+  WatchHistory.revision.addListener(sl<WatchNextService>().refresh);
+  IncognitoMode.notifier.addListener(() {
+    if (IncognitoMode.on) {
+      unawaited(sl<WatchNextService>().purgeNow());
+    } else {
+      sl<WatchNextService>().refresh();
+    }
+  });
+  sl<ViewerProfileStore>().contextRevision.addListener(() {
+    // Logout / profile switch / profile delete: purge the
+    // previous identity's launcher rows first, then rebuild
+    // under the new identity's gate.
+    unawaited(() async {
+      await sl<WatchNextService>().purgeNow();
+      sl<WatchNextService>().refresh();
+    }());
+  });
+  // Launch reconciliation: identity not loaded yet, so purge any
+  // rows a previous account/profile left on the launcher.
+  unawaited(sl<WatchNextService>().purgeNow());
+
   sl<ViewerProfileStore>().contextRevision.addListener(() {
     unawaited(sl<TorrentService>().clearCache());
     unawaited(sl<DownloadManager>().onProfileContextChanged());
@@ -3032,6 +3119,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       sl<SourceRepository>(),
       sl<ChapterDownloadStore>(),
       parentalDownloadBlocked: parentalDownloadsBlocked,
+      meteredGuard: sl<MeteredDownloadGuard>(),
     ),
   );
   // iOS: a BGTask cold launch must not resume manual chapters

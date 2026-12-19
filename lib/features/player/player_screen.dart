@@ -17,6 +17,7 @@ import '../../core/playback/parental_guide_service.dart';
 import '../../core/playback/watch_history.dart';
 import '../../core/cast/cast_controller.dart';
 import 'player_dart_cast_panel.dart';
+import '../../core/cast/presentation_session.dart';
 import '../watch_together/watch_together_controller.dart';
 import '../../core/app_mode.dart';
 import '../companion/remote_session.dart';
@@ -475,6 +476,10 @@ class PlayerScreenState extends State<PlayerScreen> {
   bool pipSupported = false;
  // device supports PiP + we're on Android
   bool psInPip = false;
+  // Satu pemilik sesi presentasi (fullscreen/PiP/mini/cast): transisi,
+  // gate, dan routing transport diputuskan di sini, bukan per permukaan.
+  final PresentationSessionOwner presentationOwner =
+      PresentationSessionOwner();
  // currently rendering inside the PiP window
   StreamSubscription<PiPStatus>? pipSub;
   StreamSubscription<bool>? iosPipPlaying;
