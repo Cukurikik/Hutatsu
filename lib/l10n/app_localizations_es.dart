@@ -4017,6 +4017,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'Tiñe el fondo de Inicio y Detalle con el color del póster';
 
   @override
+  String get posterAccent => 'Acento del póster';
+
+  @override
+  String get posterAccentSubtitle =>
+      'El color de acento sigue al póster en Inicio y Detalle. Desactivado mantiene tu color elegido. No se usa en TV, perfiles infantiles ni en incógnito.';
+
+  @override
   String get titleArtwork => 'Arte del título';
 
   @override

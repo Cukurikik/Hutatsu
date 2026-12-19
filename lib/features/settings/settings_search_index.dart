@@ -477,6 +477,11 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.appearance),
+    (l) => l.posterAccent,
+    keywords: 'poster accent color theme artwork dynamic',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.appearance),
     (l) => l.titleArtwork,
     keywords: 'logo title detail artwork',
   ),

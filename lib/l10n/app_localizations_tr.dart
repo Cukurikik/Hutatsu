@@ -4004,6 +4004,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Ana Sayfa ve Ayrıntılar arka planını poster rengiyle boyar';
 
   @override
+  String get posterAccent => 'Poster vurgusu';
+
+  @override
+  String get posterAccentSubtitle =>
+      'Vurgu rengi Ana Sayfa ve Ayrıntıda posteri izler. Kapalı, seçtiğiniz rengi korur. TV, Çocuk profilleri veya gizli modda kullanılmaz.';
+
+  @override
   String get titleArtwork => 'Başlık görseli';
 
   @override

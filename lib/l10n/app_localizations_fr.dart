@@ -4025,6 +4025,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Teinte le fond d’Accueil et de Détail à partir de la couleur de l’affiche';
 
   @override
+  String get posterAccent => 'Accent de l\'affiche';
+
+  @override
+  String get posterAccentSubtitle =>
+      'La couleur d\'accent suit l\'affiche sur l\'accueil et le détail. Désactivé conserve votre couleur choisie. Inutilisé sur TV, profils enfants et en navigation privée.';
+
+  @override
   String get titleArtwork => 'Visuel du titre';
 
   @override

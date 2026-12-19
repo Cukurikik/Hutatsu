@@ -1612,6 +1612,8 @@
 	"backgroundColourSubtitle": "Derrière chaque écran ; Accueil et Détail utilisent la teinte adaptative lorsqu’elle est activée. Reste sombre pour un texte lisible",
 	"adaptiveColour": "Couleur adaptative",
 	"adaptiveColourSubtitle": "Teinte le fond d’Accueil et de Détail à partir de la couleur de l’affiche",
+	"posterAccent": "Accent de l'affiche",
+	"posterAccentSubtitle": "La couleur d'accent suit l'affiche sur l'accueil et le détail. Désactivé conserve votre couleur choisie. Inutilisé sur TV, profils enfants et en navigation privée.",
 	"titleArtwork": "Visuel du titre",
 	"titleArtworkSubtitle": "Affiche le logo officiel du titre au lieu du texte simple dans Détail",
 	"appFont": "Police de l’app",

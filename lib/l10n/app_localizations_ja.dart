@@ -3921,6 +3921,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get adaptiveColourSubtitle => 'ポスターの色でホームと詳細の背景を染めます';
 
   @override
+  String get posterAccent => 'ポスターアクセント';
+
+  @override
+  String get posterAccentSubtitle =>
+      'アクセントカラーがホームと詳細のポスターに追従します。オフでは選択した色のままです。TV、キッズプロフィール、シークレットモードでは使いません。';
+
+  @override
   String get titleArtwork => 'タイトルアート';
 
   @override

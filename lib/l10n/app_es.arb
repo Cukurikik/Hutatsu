@@ -1612,6 +1612,8 @@
 	"backgroundColourSubtitle": "Detrás de cada pantalla; Inicio y Detalle usan el tinte adaptativo cuando está activado. Se mantiene oscuro para que el texto se lea",
 	"adaptiveColour": "Color adaptativo",
 	"adaptiveColourSubtitle": "Tiñe el fondo de Inicio y Detalle con el color del póster",
+	"posterAccent": "Acento del póster",
+	"posterAccentSubtitle": "El color de acento sigue al póster en Inicio y Detalle. Desactivado mantiene tu color elegido. No se usa en TV, perfiles infantiles ni en incógnito.",
 	"titleArtwork": "Arte del título",
 	"titleArtworkSubtitle": "Muestra el logotipo oficial del título en lugar de texto simple en Detalle",
 	"appFont": "Fuente de la app",

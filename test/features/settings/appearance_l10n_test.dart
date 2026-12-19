@@ -15,6 +15,8 @@ void main() {
     'backgroundColourSubtitle',
     'adaptiveColour',
     'adaptiveColourSubtitle',
+    'posterAccent',
+    'posterAccentSubtitle',
     'titleArtwork',
     'titleArtworkSubtitle',
     'appFont',

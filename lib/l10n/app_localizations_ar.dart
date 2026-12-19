@@ -4031,6 +4031,13 @@ class AppLocalizationsAr extends AppLocalizations {
       'يصبغ خلفية الرئيسية والتفاصيل من لون الملصق';
 
   @override
+  String get posterAccent => 'لون الملصق المميز';
+
+  @override
+  String get posterAccentSubtitle =>
+      'يتبع لون التمييز الملصق في الرئيسية والتفاصيل. الإيقاف يُبقي لونك المختار. لا يُستخدم على التلفاز أو ملفات الأطفال أو وضع التخفي.';
+
+  @override
   String get titleArtwork => 'عمل العنوان الفني';
 
   @override

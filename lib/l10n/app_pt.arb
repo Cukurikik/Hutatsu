@@ -1683,6 +1683,8 @@
 	"backgroundColourSubtitle": "Atrás de cada ecrã; Início e Detalhe usam o tom adaptativo quando está ativo. Mantém-se escuro para texto legível",
 	"adaptiveColour": "Cor adaptativa",
 	"adaptiveColourSubtitle": "Tingue o fundo de Início e Detalhe com a cor do póster",
+	"posterAccent": "Destaque do pôster",
+	"posterAccentSubtitle": "A cor de destaque segue o pôster no Início e nos Detalhes. Desligado mantém a cor escolhida. Não usado em TV, perfis infantis ou anônimo.",
 	"titleArtwork": "Arte do título",
 	"titleArtworkSubtitle": "Mostra o logótipo oficial do título em vez de texto simples no Detalhe",
 	"appFont": "Tipo de letra da app",

@@ -4010,6 +4010,13 @@ class AppLocalizationsId extends AppLocalizations {
       'Memberi rona latar Beranda dan Detail dari warna poster';
 
   @override
+  String get posterAccent => 'Aksen poster';
+
+  @override
+  String get posterAccentSubtitle =>
+      'Warna aksen mengikuti poster di Beranda dan Detail. Mati berarti aksen pilihanmu tetap dipakai. Tidak dipakai di TV, profil Anak, atau mode incognito.';
+
+  @override
   String get titleArtwork => 'Karya judul';
 
   @override

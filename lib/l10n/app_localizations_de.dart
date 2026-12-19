@@ -4019,6 +4019,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Tönt den Hintergrund von Start und Details anhand der Posterfarbe';
 
   @override
+  String get posterAccent => 'Poster-Akzent';
+
+  @override
+  String get posterAccentSubtitle =>
+      'Die Akzentfarbe folgt dem Poster auf Start und Detail. Aus behält deine gewählte Farbe. Nicht auf TV, Kinderprofilen oder im Inkognito-Modus.';
+
+  @override
   String get titleArtwork => 'Titelgrafik';
 
   @override

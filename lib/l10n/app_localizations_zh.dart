@@ -3896,6 +3896,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get adaptiveColourSubtitle => '用海报颜色为主页和详情背景着色';
 
   @override
+  String get posterAccent => '海报强调色';
+
+  @override
+  String get posterAccentSubtitle =>
+      '强调色会跟随主页和详情页的海报。关闭则保留你选择的颜色。电视、儿童档案或无痕模式下不使用。';
+
+  @override
   String get titleArtwork => '标题图';
 
   @override
@@ -11381,6 +11388,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get adaptiveColourSubtitle => '用海報顏色為首頁和詳情背景著色';
+
+  @override
+  String get posterAccent => '海報強調色';
+
+  @override
+  String get posterAccentSubtitle =>
+      '強調色會跟隨首頁和詳情頁的海報。關閉則保留你選擇的顏色。電視、兒童檔案或無痕模式下不使用。';
 
   @override
   String get titleArtwork => '標題圖';

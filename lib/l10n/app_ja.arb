@@ -1612,6 +1612,8 @@
 	"backgroundColourSubtitle": "すべての画面の背後に表示されます。オンの間、ホームと詳細では適応ティントを使います。文字が読めるよう暗く保たれます",
 	"adaptiveColour": "適応カラー",
 	"adaptiveColourSubtitle": "ポスターの色でホームと詳細の背景を染めます",
+	"posterAccent": "ポスターアクセント",
+	"posterAccentSubtitle": "アクセントカラーがホームと詳細のポスターに追従します。オフでは選択した色のままです。TV、キッズプロフィール、シークレットモードでは使いません。",
 	"titleArtwork": "タイトルアート",
 	"titleArtworkSubtitle": "詳細で通常テキストの代わりに公式タイトルロゴを表示",
 	"appFont": "アプリフォント",

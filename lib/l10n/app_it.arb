@@ -1612,6 +1612,8 @@
 	"backgroundColourSubtitle": "Dietro ogni schermata; Home e Dettagli usano la tinta adattiva quando è attiva. Resta scuro per un testo leggibile",
 	"adaptiveColour": "Colore adattivo",
 	"adaptiveColourSubtitle": "Tinge lo sfondo di Home e Dettagli con il colore della locandina",
+	"posterAccent": "Accento poster",
+	"posterAccentSubtitle": "Il colore di accento segue il poster in Home e Dettaglio. Disattivato mantiene il colore scelto. Non usato su TV, profili bambini o in incognito.",
 	"titleArtwork": "Grafica del titolo",
 	"titleArtworkSubtitle": "Mostra il logo ufficiale del titolo invece del testo semplice in Dettagli",
 	"appFont": "Carattere dell’app",

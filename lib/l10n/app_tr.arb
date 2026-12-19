@@ -1682,6 +1682,8 @@
 	"backgroundColourSubtitle": "Her ekranın arkasında; açıkken Ana Sayfa ve Ayrıntılar uyarlanabilir tonu kullanır. Okunaklı metin için koyu kalır",
 	"adaptiveColour": "Uyarlanabilir renk",
 	"adaptiveColourSubtitle": "Ana Sayfa ve Ayrıntılar arka planını poster rengiyle boyar",
+	"posterAccent": "Poster vurgusu",
+	"posterAccentSubtitle": "Vurgu rengi Ana Sayfa ve Ayrıntıda posteri izler. Kapalı, seçtiğiniz rengi korur. TV, Çocuk profilleri veya gizli modda kullanılmaz.",
 	"titleArtwork": "Başlık görseli",
 	"titleArtworkSubtitle": "Ayrıntılarda düz metin yerine resmi başlık logosunu göster",
 	"appFont": "Uygulama yazı tipi",

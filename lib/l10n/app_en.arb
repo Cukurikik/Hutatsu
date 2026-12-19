@@ -1903,6 +1903,8 @@
 	"backgroundColourSubtitle": "Behind every screen; Home and Detail use the adaptive tint while it is on. Kept dark for readable text",
 	"adaptiveColour": "Adaptive colour",
 	"adaptiveColourSubtitle": "Tints the background of Home and Detail from the poster colour",
+	"posterAccent": "Poster accent",
+	"posterAccentSubtitle": "Accent colour follows the poster on Home and Detail. Off keeps your chosen accent. Not used on TV, Kids profiles, or in incognito.",
 	"titleArtwork": "Title artwork",
 	"titleArtworkSubtitle": "Show the official title logo instead of plain text on Detail",
 	"appFont": "App font",

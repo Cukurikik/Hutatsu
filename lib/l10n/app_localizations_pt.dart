@@ -4029,6 +4029,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Tingue o fundo de Início e Detalhe com a cor do póster';
 
   @override
+  String get posterAccent => 'Destaque do pôster';
+
+  @override
+  String get posterAccentSubtitle =>
+      'A cor de destaque segue o pôster no Início e nos Detalhes. Desligado mantém a cor escolhida. Não usado em TV, perfis infantis ou anônimo.';
+
+  @override
   String get titleArtwork => 'Arte do título';
 
   @override

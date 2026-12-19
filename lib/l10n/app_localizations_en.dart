@@ -3990,6 +3990,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tints the background of Home and Detail from the poster colour';
 
   @override
+  String get posterAccent => 'Poster accent';
+
+  @override
+  String get posterAccentSubtitle =>
+      'Accent colour follows the poster on Home and Detail. Off keeps your chosen accent. Not used on TV, Kids profiles, or in incognito.';
+
+  @override
   String get titleArtwork => 'Title artwork';
 
   @override

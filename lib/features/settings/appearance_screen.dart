@@ -518,6 +518,14 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                 subtitleMaxLines: null,
               ),
               _switchTile(
+                icon: Icons.color_lens_outlined,
+                title: context.l10n.posterAccent,
+                subtitle: context.l10n.posterAccentSubtitle,
+                value: ThemeController.posterAccent,
+                onChanged: ThemeController.setPosterAccent,
+                subtitleMaxLines: null,
+              ),
+              _switchTile(
                 icon: Icons.title_rounded,
                 title: context.l10n.titleArtwork,
                 subtitle:

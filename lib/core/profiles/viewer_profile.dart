@@ -1022,6 +1022,7 @@ class ViewerProfileStore {
         accentColor: profile.accentColor,
         materialYou: profile.materialYou,
         amoled: profile.amoled,
+        isKids: profile.isKids,
       );
 
   List<ViewerProfile> _readLocal(String owner) =>

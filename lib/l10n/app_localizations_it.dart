@@ -4018,6 +4018,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Tinge lo sfondo di Home e Dettagli con il colore della locandina';
 
   @override
+  String get posterAccent => 'Accento poster';
+
+  @override
+  String get posterAccentSubtitle =>
+      'Il colore di accento segue il poster in Home e Dettaglio. Disattivato mantiene il colore scelto. Non usato su TV, profili bambini o in incognito.';
+
+  @override
   String get titleArtwork => 'Grafica del titolo';
 
   @override

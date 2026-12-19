@@ -1763,6 +1763,8 @@
 	"backgroundColourSubtitle": "Di belakang setiap layar; Beranda dan Detail memakai rona adaptif saat aktif. Tetap gelap agar teks terbaca",
 	"adaptiveColour": "Warna adaptif",
 	"adaptiveColourSubtitle": "Memberi rona latar Beranda dan Detail dari warna poster",
+	"posterAccent": "Aksen poster",
+	"posterAccentSubtitle": "Warna aksen mengikuti poster di Beranda dan Detail. Mati berarti aksen pilihanmu tetap dipakai. Tidak dipakai di TV, profil Anak, atau mode incognito.",
 	"titleArtwork": "Karya judul",
 	"titleArtworkSubtitle": "Tampilkan logo judul resmi, bukan teks biasa, di Detail",
 	"appFont": "Font aplikasi",

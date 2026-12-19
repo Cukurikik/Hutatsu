@@ -7270,6 +7270,18 @@ abstract class AppLocalizations {
   /// **'Tints the background of Home and Detail from the poster colour'**
   String get adaptiveColourSubtitle;
 
+  /// No description provided for @posterAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster accent'**
+  String get posterAccent;
+
+  /// No description provided for @posterAccentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent colour follows the poster on Home and Detail. Off keeps your chosen accent. Not used on TV, Kids profiles, or in incognito.'**
+  String get posterAccentSubtitle;
+
   /// No description provided for @titleArtwork.
   ///
   /// In en, this message translates to:

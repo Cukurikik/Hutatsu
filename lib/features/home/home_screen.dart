@@ -1134,10 +1134,19 @@ class _HomeViewState extends State<_HomeView> {
           onInfo: onInfo,
           onToggleList: toggleList,
           meta: _heroMeta,
-          onArtColor: ThemeController.adaptiveColour
-              ? (c) => _heroTint.value = c == null
-                    ? null
-                    : tintFromDominant(c, blend: adaptiveColourBlend)
+          onArtColor:
+              ThemeController.adaptiveColour ||
+                  (ThemeController.posterAccent && !sl<AppMode>().isTv)
+              ? (c) {
+                  _heroTint.value =
+                      !ThemeController.adaptiveColour || c == null
+                      ? null
+                      : tintFromDominant(c, blend: adaptiveColourBlend);
+                  ThemeController.applyPosterArtwork(
+                    c,
+                    isTv: sl<AppMode>().isTv,
+                  );
+                }
               : null,
           backgroundTint: ThemeController.adaptiveColour ? _heroTint : null,
         );
@@ -1152,10 +1161,19 @@ class _HomeViewState extends State<_HomeView> {
           onToggleList: toggleList,
           meta: _heroMeta,
           style: HeroTransition.cinematic,
-          onArtColor: ThemeController.adaptiveColour
-              ? (c) => _heroTint.value = c == null
-                    ? null
-                    : tintFromDominant(c, blend: adaptiveColourBlend)
+          onArtColor:
+              ThemeController.adaptiveColour ||
+                  (ThemeController.posterAccent && !sl<AppMode>().isTv)
+              ? (c) {
+                  _heroTint.value =
+                      !ThemeController.adaptiveColour || c == null
+                      ? null
+                      : tintFromDominant(c, blend: adaptiveColourBlend);
+                  ThemeController.applyPosterArtwork(
+                    c,
+                    isTv: sl<AppMode>().isTv,
+                  );
+                }
               : null,
           backgroundTint: ThemeController.adaptiveColour ? _heroTint : null,
           isActive: isActive,
