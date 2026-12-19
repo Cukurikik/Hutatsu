@@ -187,6 +187,23 @@ class _AudioSubsSheetState extends State<_AudioSubsSheet> {
                     },
                   ),
                   _SheetRow(
+                    label: 'Audio EQ',
+                    subtitle:
+                        AudioEqPreset.parse(
+                          sl<PlaybackPrefs>().audioEqPreset,
+                        ).label,
+                    active:
+                        AudioEqPreset.parse(
+                              sl<PlaybackPrefs>().audioEqPreset,
+                            ) !=
+                            AudioEqPreset.flat,
+                    onTap: () async {
+                      await c.cycleAudioEqPreset();
+                      if (mounted) setState(() {});
+                      widget.onInteract();
+                    },
+                  ),
+                  _SheetRow(
                     label: context.l10n.subtitleStyle,
                     icon: Icons.text_fields_rounded,
                     active: false,

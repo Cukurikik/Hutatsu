@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
+import '../../core/ui/app_haptics.dart';
 import '../../core/theme/app_colors.dart';
 
 /// Apple TV style touch surface: a swipe moves one D-pad step per [stepDistance],
@@ -121,7 +121,7 @@ class _GlassPadState extends State<GlassPad> {
         final longPress = widget.onLongPress;
         if (_pointer != null && !_moved && longPress != null) {
           _longPressed = true;
-          HapticFeedback.mediumImpact();
+          AppHaptics.medium();
           longPress();
         }
       });
@@ -159,7 +159,7 @@ class _GlassPadState extends State<GlassPad> {
       _anchor = horizontal
           ? Offset(_anchor.dx + sign * widget.stepDistance, p.dy)
           : Offset(p.dx, _anchor.dy + sign * widget.stepDistance);
-      HapticFeedback.selectionClick();
+      AppHaptics.selection();
       widget.onStep(_direction!);
       stepped = true;
     }
@@ -196,7 +196,7 @@ class _GlassPadState extends State<GlassPad> {
     final tap = !cancelled && !_moved && !_longPressed && !_held;
     _finish();
     if (tap && widget.onTap != null) {
-      HapticFeedback.selectionClick();
+      AppHaptics.selection();
       widget.onTap!();
     }
   }

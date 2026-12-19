@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../../core/ui/app_haptics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_marquee_text.dart';
@@ -943,7 +943,7 @@ class _Pill extends StatelessWidget {
             onTap: onTap == null
                 ? null
                 : () {
-                    HapticFeedback.selectionClick();
+                    AppHaptics.selection();
                     onTap!();
                   },
             child: ConstrainedBox(
@@ -1326,7 +1326,7 @@ class _CircularRemotePadState extends State<CircularRemotePad> {
   /// Dispatches only the current pad direction while enforcing one active touch.
   void _send(String key) {
     if (widget.enabled) {
-      HapticFeedback.selectionClick();
+      AppHaptics.selection();
       widget.onKey(key);
     }
   }

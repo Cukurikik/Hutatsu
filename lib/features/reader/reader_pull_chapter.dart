@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../../core/ui/app_haptics.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -109,7 +109,7 @@ class _ReaderPullChapterState extends State<ReaderPullChapter> {
       setState(() => _pull += n.overscroll);
       if (!_armed && _progress >= 1 && _allowed) {
         _armed = true;
-        HapticFeedback.mediumImpact();
+        AppHaptics.medium();
       } else if (_armed && _progress < 1) {
         _armed = false;
       }

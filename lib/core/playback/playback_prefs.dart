@@ -6,6 +6,9 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import '../ui/app_haptics.dart';
+import 'audio_eq_preset.dart';
+
 /// Subtitle font families bundled in the app (registered in pubspec's
 /// `flutter: fonts:`). Used by the player's Subtitle-style font picker; the
 /// stored value is the mpv `sub-font` family name. The leading empty entry is
@@ -551,6 +554,20 @@ class PlaybackPrefs {
       _box.get('audioNormalize', defaultValue: false) as bool;
   Future<void> setAudioNormalize(bool value) =>
       _box.put('audioNormalize', value);
+
+  /// Audio EQ preset id ('flat' default = no EQ filter, legacy chain).
+  /// Unknown stored values resolve to flat on read.
+  String get audioEqPreset =>
+      AudioEqPreset.parse(_box.get('audioEqPreset')).id;
+  Future<void> setAudioEqPreset(String value) =>
+      _box.put('audioEqPreset', AudioEqPreset.parse(value).id);
+
+  /// Haptic intensity id ('full' default = legacy behaviour everywhere
+  /// AppHaptics is routed). Unknown stored values resolve to full.
+  String get hapticIntensity =>
+      HapticIntensity.parse(_box.get('hapticIntensity')).id;
+  Future<void> setHapticIntensity(String value) =>
+      _box.put('hapticIntensity', HapticIntensity.parse(value).id);
 
   /// Video decoder mode (labels match the wider ecosystem now):
   ///  • 'copy'   = Hardware+ — MediaCodec decoded into mpv's pipeline

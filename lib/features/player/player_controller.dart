@@ -25,6 +25,7 @@ import '../../core/models/provider_info.dart';
 import '../../core/models/video_source.dart';
 import '../../core/playback/hls.dart';
 import '../../core/playback/link_warmup.dart';
+import '../../core/playback/audio_eq_preset.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/source_health_store.dart';
 import '../../core/playback/filler_service.dart';
@@ -3264,6 +3265,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       'libass',
       'ffmpeg-fallback',
       'dynaudnorm',
+      'superequalizer',
     ];
     return harmless.any(message.toLowerCase().contains);
   }
@@ -4157,7 +4159,11 @@ class PlayerCubit extends Cubit<PlayerState> {
   /// native `volume` property (see _configureMpv). Only dynaudnorm lives in the
   /// af chain (opt-in normalization).
   String _audioFilterChain() {
-    return sl<PlaybackPrefs>().audioNormalize ? 'dynaudnorm' : '';
+    final prefs = sl<PlaybackPrefs>();
+    return audioFilterChain(
+      preset: AudioEqPreset.parse(prefs.audioEqPreset),
+      normalize: prefs.audioNormalize,
+    );
   }
 
   Future<void> _applyAudioFilters() async {
@@ -4173,6 +4179,16 @@ class PlayerCubit extends Cubit<PlayerState> {
     final prefs = sl<PlaybackPrefs>();
     await prefs.setAudioNormalize(!prefs.audioNormalize);
     await _applyAudioFilters();
+  }
+
+  /// Cycle the audio EQ preset (flat -> dialog -> bass -> detail -> night),
+  /// persist it and apply it live. Flat restores the exact legacy chain.
+  Future<void> cycleAudioEqPreset() async {
+    final prefs = sl<PlaybackPrefs>();
+    final next = AudioEqPreset.parse(prefs.audioEqPreset).next;
+    await prefs.setAudioEqPreset(next.id);
+    await _applyAudioFilters();
+    _toast('Audio EQ: ${next.label}');
   }
 
   Future<void> _persist({bool flush = false}) async {

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../../core/ui/app_haptics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'remote_session.dart';
@@ -329,7 +329,7 @@ class _RemoteKeyboardSheetState extends State<RemoteKeyboardSheet> {
   Future<void> _submit() async {
     if (_controller.field == null || _closing) return;
     unawaited(_controller.submit());
-    unawaited(HapticFeedback.lightImpact());
+    AppHaptics.light();
     _close(_Close.submit);
   }
 

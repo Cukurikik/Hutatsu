@@ -1338,6 +1338,19 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                     if (mounted) setState(() {});
                   },
                 ),
+                SettingsTile(
+                  icon: Icons.vibration_rounded,
+                  title: 'Haptics',
+                  subtitle:
+                      HapticIntensity.parse(_prefs.hapticIntensity).label,
+                  onTap: () async {
+                    final next =
+                        HapticIntensity.parse(_prefs.hapticIntensity).next;
+                    await _prefs.setHapticIntensity(next.id);
+                    if (mounted) setState(() {});
+                    AppHaptics.selection();
+                  },
+                ),
               ],
             ),
           ],

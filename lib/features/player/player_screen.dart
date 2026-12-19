@@ -34,7 +34,9 @@ import '../../core/download/download_manager.dart';
 import '../../core/download/download_record.dart';
 import '../downloads/episode_download_icon.dart';
 import '../downloads/episode_download_source_sheet.dart';
+import '../../core/playback/audio_eq_preset.dart';
 import '../../core/playback/playback_prefs.dart';
+import '../../core/ui/app_haptics.dart';
 import '../../core/live_activity/local_live_activity.dart'
     show provenSafeTitle;
 import 'subtitle_style.dart';
@@ -2472,7 +2474,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// Double-tap one side to seek; rapid taps accumulate (−10s, −20s, −30s…)
   /// and the indicator shows on that side, YouTube-style.
   void _accumSeek(int dir) {
-    HapticFeedback.lightImpact(); // tactile tick on each seek tap
+    AppHaptics.light(); // tactile tick on each seek tap
     if (_seekSide != dir) {
       // Direction flipped mid-burst: commit whatever was pending the old way
       // first, then start a fresh count on the new side.
@@ -2613,7 +2615,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       for (final b
           in (_dragIsBrightness ? const [0, 100] : const [0, 100, 200])) {
         if ((_lastHudPct - b) * (pct - b) <= 0 && _lastHudPct != pct) {
-          HapticFeedback.selectionClick();
+          AppHaptics.selection();
           break;
         }
       }
