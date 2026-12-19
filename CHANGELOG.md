@@ -22,6 +22,14 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Statistik kini punya lapisan visual: heatmap aktivitas 26
+  minggu terakhir, bar durasi per minggu (12 minggu), dan bar
+  genre teratas. Waktu tercatat dan perkiraan tetap terpisah dan
+  berlabel di setiap angka (bar bertumpuk solid/pudar), datanya
+  dari ledger lokal per profil yang sama dengan angka statistik
+  lain — tanpa jaringan, tanpa judul apa pun di lapisan visual,
+  jadi aman untuk profil Anak dan incognito.
+
 - Tab Episode di Detail kini punya matriks ketersediaan episode ×
   sumber: baris episode yang sudah tercek, kolom sumber stream yang
   diketahui (termasuk kolom Unduhan untuk episode yang sudah

@@ -8,6 +8,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -21,6 +22,7 @@ import '../../core/stats/stats_aggregate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/time/clock.dart';
 import '../../l10n/l10n.dart';
+import 'stats_visuals.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 String statsDurationLabel(AppLocalizations l10n, int ms) {
@@ -200,6 +202,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         title: Text(l10n.statistics),
       ),
       body: ListView(
+              // Finite page: build it all so semantics and TV D-pad
+              // focus traversal can reach every card and the share
+              // button below the visual layer.
+              scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
               padding: const EdgeInsets.all(16),
               children: [
                 if (_since != null)
@@ -302,6 +308,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     )
                   else
                     _statCard(l10n.statsTopGenre, l10n.statsNoGenreData),
+                  if (result.topGenres.isNotEmpty)
+                    _visualCard(
+                      'Genres',
+                      StatsGenreBars(
+                        genres: result.topGenres,
+                        formatMs: (ms) => statsDurationLabel(l10n, ms),
+                      ),
+                    ),
                   if (result.topFormats.isNotEmpty)
                     _statCard(
                       l10n.statsTopFormat,
@@ -312,6 +326,36 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       l10n.statsTopTitle,
                       result.topTitles.first.name,
                     ),
+                  if (result.daily.isNotEmpty) ...[
+                    _visualCard(
+                      'Activity',
+                      StatsHeatmap(
+                        daily: result.daily,
+                        today: localDateOf(widget.clock.now()),
+                        formatMs: (ms) => statsDurationLabel(l10n, ms),
+                        weeks: _period == StatsPeriod.month ? 6 : 26,
+                        windowStart: statsPeriodRange(
+                          _period,
+                          widget.clock.now(),
+                        ).$1,
+                      ),
+                    ),
+                    _visualCard(
+                      'Duration by week',
+                      StatsWeeklyBars(
+                        daily: result.daily,
+                        today: localDateOf(widget.clock.now()),
+                        formatMs: (ms) => statsDurationLabel(l10n, ms),
+                        recordedLabel: l10n.statsRecordedTime,
+                        estimatedLabel: l10n.statsEstimatedTime,
+                        weeks: _period == StatsPeriod.month ? 6 : 12,
+                        windowStart: statsPeriodRange(
+                          _period,
+                          widget.clock.now(),
+                        ).$1,
+                      ),
+                    ),
+                  ],
                 ],
                 if (!_legacy.isEmpty) ...[
                   const SizedBox(height: 8),
@@ -360,6 +404,23 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             ),
     );
   }
+
+  Widget _visualCard(String title, Widget child) => _card(
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 12),
+        child,
+      ],
+    ),
+  );
 
   Widget _card(Widget child) => Container(
     margin: const EdgeInsets.only(bottom: 12),

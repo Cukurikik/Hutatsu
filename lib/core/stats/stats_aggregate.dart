@@ -346,6 +346,28 @@ class LegacySummary {
   bool get isEmpty => watchTitles == 0 && readTitles == 0;
 }
 
+/// One local calendar day of credited time inside a period, for
+/// the visual layer (heatmap / weekly bars). Recorded and
+/// estimated stay separate buckets here too.
+class StatsDay {
+  const StatsDay({
+    required this.localDate,
+    required this.recordedMs,
+    required this.estimatedMs,
+    required this.active,
+  });
+
+  final String localDate;
+  final int recordedMs;
+  final int estimatedMs;
+
+  /// Same rule as [StatsResult.activeDays]: at least
+  /// [kStatsActiveDayMs] credited, or a completed unit that day.
+  final bool active;
+
+  int get totalMs => recordedMs + estimatedMs;
+}
+
 class StatsResult {
   const StatsResult({
     required this.period,
@@ -366,6 +388,7 @@ class StatsResult {
     required this.longestStreak,
     required this.invalidEntries,
     required this.entryCount,
+    required this.daily,
   });
 
   final StatsPeriod period;
@@ -393,6 +416,11 @@ class StatsResult {
   final int longestStreak;
   final int invalidEntries;
   final int entryCount;
+
+  /// Period-scoped per-day credited time, ascending by date, from
+  /// the same deduped rows as every other number here. Days with
+  /// no row are absent; the visual layer fills explicit zeros.
+  final List<StatsDay> daily;
 
   bool get isEmpty => entryCount == 0;
   int get totalMs => recordedMs + estimatedMs;
@@ -475,6 +503,8 @@ StatsResult aggregateStats(
   var genreUnknownMs = 0;
   var formatUnknownMs = 0;
   final periodDayMs = <String, int>{};
+  final periodDayRecordedMs = <String, int>{};
+  final periodDayEstimatedMs = <String, int>{};
   final periodDayCompleted = <String>{};
 
   for (final e in rows) {
@@ -491,6 +521,10 @@ StatsResult aggregateStats(
     }
     pagesRead += e.pagesRead;
     periodDayMs[e.localDate] = (periodDayMs[e.localDate] ?? 0) + e.totalMs;
+    periodDayRecordedMs[e.localDate] =
+        (periodDayRecordedMs[e.localDate] ?? 0) + e.recordedMs;
+    periodDayEstimatedMs[e.localDate] =
+        (periodDayEstimatedMs[e.localDate] ?? 0) + e.estimatedMs;
     if (e.completed) periodDayCompleted.add(e.localDate);
     final unitId =
         (e.completed && e.identityKey != null && (e.unitKey ?? '').isNotEmpty)
@@ -624,6 +658,17 @@ StatsResult aggregateStats(
     longestStreak: longest,
     invalidEntries: invalid,
     entryCount: rows.length,
+    daily: [
+      for (final date in stableSorted(periodDayMs.keys.toList()))
+        StatsDay(
+          localDate: date,
+          recordedMs: periodDayRecordedMs[date] ?? 0,
+          estimatedMs: periodDayEstimatedMs[date] ?? 0,
+          active:
+              periodDayMs[date]! >= kStatsActiveDayMs ||
+              periodDayCompleted.contains(date),
+        ),
+    ],
   );
 }
 
