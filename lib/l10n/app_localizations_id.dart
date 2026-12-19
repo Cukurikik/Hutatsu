@@ -8127,4 +8127,94 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get controlSlotHidden => 'Tersembunyi';
+
+  @override
+  String get settingsProfiles => 'Profil';
+
+  @override
+  String settingsWatchingAs(String name) {
+    return 'Menonton sebagai $name';
+  }
+
+  @override
+  String get settingsSignInToSync => 'Masuk untuk sinkronisasi';
+
+  @override
+  String get settingsTvRemoteControlSubtitle =>
+      'Kendalikan TV ini dengan ponsel Anda';
+
+  @override
+  String get settingsTvRemoteConnectSubtitle => 'Hubungkan ke TV Anda';
+
+  @override
+  String get settingsLinkService => 'Tautkan layanan';
+
+  @override
+  String settingsTrackersConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pelacak terhubung',
+      one: '1 pelacak terhubung',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSourcePriority => 'Prioritas Sumber';
+
+  @override
+  String get settingsSourcePrioritySubtitle =>
+      'Urutan Auto Resolve mencoba sumber';
+
+  @override
+  String get settingsThemeColour => 'Tema & warna';
+
+  @override
+  String get settingsThemeColourSubtitle => 'Warna aksen, mode gelap, dan font';
+
+  @override
+  String get settingsAppFace => 'Ikon, splash & banner';
+
+  @override
+  String get settingsAppFaceSubtitle =>
+      'Tampilan aplikasi sebelum Anda membukanya';
+
+  @override
+  String get settingsPosterCards => 'Kartu poster';
+
+  @override
+  String get settingsPosterCardsSubtitle => 'Bentuk dan label kartu judul';
+
+  @override
+  String get settingsHomeRowsSubtitle =>
+      'Baris yang tampil di Beranda dan urutannya';
+
+  @override
+  String get settingsSearchStyle => 'Gaya pencarian';
+
+  @override
+  String get settingsSearchStyleSubtitle =>
+      'Pilih Klasik atau Baru untuk pencarian';
+
+  @override
+  String get settingsSearchStyleNew => 'Baru';
+
+  @override
+  String get settingsSearchLayoutSubtitle =>
+      'Cara hasil dari berbagai sumber sejajar';
+
+  @override
+  String get settingsBatchDownloadStyleSubtitle =>
+      'Tampilan lembar saat mengambil beberapa episode sekaligus';
+
+  @override
+  String get settingsHomeBanner => 'Banner Beranda';
+
+  @override
+  String get settingsHomeBannerBlurb =>
+      'Cara judul unggulan tampil di Beranda.';
+
+  @override
+  String get settingsHutatsuLogs => 'Log Hutatsu';
 }

@@ -8150,4 +8150,95 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get controlSlotHidden => 'Nascosto';
+
+  @override
+  String get settingsProfiles => 'Profili';
+
+  @override
+  String settingsWatchingAs(String name) {
+    return 'Stai guardando come $name';
+  }
+
+  @override
+  String get settingsSignInToSync => 'Accedi per sincronizzare';
+
+  @override
+  String get settingsTvRemoteControlSubtitle =>
+      'Controlla questa TV con il telefono';
+
+  @override
+  String get settingsTvRemoteConnectSubtitle => 'Collegati alla tua TV';
+
+  @override
+  String get settingsLinkService => 'Collega un servizio';
+
+  @override
+  String settingsTrackersConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tracker collegati',
+      one: '1 tracker collegato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSourcePriority => 'Priorità fonti';
+
+  @override
+  String get settingsSourcePrioritySubtitle =>
+      'Ordine in cui Auto Resolve prova le fonti';
+
+  @override
+  String get settingsThemeColour => 'Tema e colore';
+
+  @override
+  String get settingsThemeColourSubtitle =>
+      'Colore accento, modalità scura e carattere';
+
+  @override
+  String get settingsAppFace => 'Icona, splash e banner';
+
+  @override
+  String get settingsAppFaceSubtitle => 'Come appare l\'app prima di aprirla';
+
+  @override
+  String get settingsPosterCards => 'Schede poster';
+
+  @override
+  String get settingsPosterCardsSubtitle =>
+      'Forma ed etichette delle schede dei titoli';
+
+  @override
+  String get settingsHomeRowsSubtitle =>
+      'Quali righe appaiono in Home e il loro ordine';
+
+  @override
+  String get settingsSearchStyle => 'Stile di ricerca';
+
+  @override
+  String get settingsSearchStyleSubtitle =>
+      'Scegli Classico o Nuovo per la ricerca';
+
+  @override
+  String get settingsSearchStyleNew => 'Nuovo';
+
+  @override
+  String get settingsSearchLayoutSubtitle =>
+      'Come si allineano i risultati delle varie fonti';
+
+  @override
+  String get settingsBatchDownloadStyleSubtitle =>
+      'Come appare il foglio quando prendi un gruppo di episodi';
+
+  @override
+  String get settingsHomeBanner => 'Banner Home';
+
+  @override
+  String get settingsHomeBannerBlurb =>
+      'Come il titolo in evidenza appare in Home.';
+
+  @override
+  String get settingsHutatsuLogs => 'Log Hutatsu';
 }

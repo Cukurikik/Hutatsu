@@ -8087,4 +8087,91 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get controlSlotHidden => 'Hidden';
+
+  @override
+  String get settingsProfiles => 'Profiles';
+
+  @override
+  String settingsWatchingAs(String name) {
+    return 'Watching as $name';
+  }
+
+  @override
+  String get settingsSignInToSync => 'Sign in to sync';
+
+  @override
+  String get settingsTvRemoteControlSubtitle =>
+      'Control this TV with your phone';
+
+  @override
+  String get settingsTvRemoteConnectSubtitle => 'Connect to your TV';
+
+  @override
+  String get settingsLinkService => 'Link a service';
+
+  @override
+  String settingsTrackersConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trackers connected',
+      one: '1 tracker connected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSourcePriority => 'Source Priority';
+
+  @override
+  String get settingsSourcePrioritySubtitle =>
+      'Order Auto Resolve tries sources in';
+
+  @override
+  String get settingsThemeColour => 'Theme & colour';
+
+  @override
+  String get settingsThemeColourSubtitle => 'Accent colour, dark mode and font';
+
+  @override
+  String get settingsAppFace => 'Icon, splash & banner';
+
+  @override
+  String get settingsAppFaceSubtitle => 'How the app looks before you open it';
+
+  @override
+  String get settingsPosterCards => 'Poster cards';
+
+  @override
+  String get settingsPosterCardsSubtitle => 'Shape and labels for title cards';
+
+  @override
+  String get settingsHomeRowsSubtitle =>
+      'Which rows show on Home, and their order';
+
+  @override
+  String get settingsSearchStyle => 'Search style';
+
+  @override
+  String get settingsSearchStyleSubtitle => 'Choose Classic or New for search';
+
+  @override
+  String get settingsSearchStyleNew => 'New';
+
+  @override
+  String get settingsSearchLayoutSubtitle =>
+      'How results from different sources line up';
+
+  @override
+  String get settingsBatchDownloadStyleSubtitle =>
+      'How the sheet looks when you grab a batch of episodes';
+
+  @override
+  String get settingsHomeBanner => 'Home banner';
+
+  @override
+  String get settingsHomeBannerBlurb => 'How the featured title shows on Home.';
+
+  @override
+  String get settingsHutatsuLogs => 'Hutatsu logs';
 }

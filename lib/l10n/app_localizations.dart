@@ -13977,6 +13977,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hidden'**
   String get controlSlotHidden;
+
+  /// No description provided for @settingsProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles'**
+  String get settingsProfiles;
+
+  /// No description provided for @settingsWatchingAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching as {name}'**
+  String settingsWatchingAs(String name);
+
+  /// No description provided for @settingsSignInToSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to sync'**
+  String get settingsSignInToSync;
+
+  /// No description provided for @settingsTvRemoteControlSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Control this TV with your phone'**
+  String get settingsTvRemoteControlSubtitle;
+
+  /// No description provided for @settingsTvRemoteConnectSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to your TV'**
+  String get settingsTvRemoteConnectSubtitle;
+
+  /// No description provided for @settingsLinkService.
+  ///
+  /// In en, this message translates to:
+  /// **'Link a service'**
+  String get settingsLinkService;
+
+  /// No description provided for @settingsTrackersConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {1 tracker connected} other {{count} trackers connected}}'**
+  String settingsTrackersConnected(int count);
+
+  /// No description provided for @settingsSourcePriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Source Priority'**
+  String get settingsSourcePriority;
+
+  /// No description provided for @settingsSourcePrioritySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order Auto Resolve tries sources in'**
+  String get settingsSourcePrioritySubtitle;
+
+  /// No description provided for @settingsThemeColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme & colour'**
+  String get settingsThemeColour;
+
+  /// No description provided for @settingsThemeColourSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent colour, dark mode and font'**
+  String get settingsThemeColourSubtitle;
+
+  /// No description provided for @settingsAppFace.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon, splash & banner'**
+  String get settingsAppFace;
+
+  /// No description provided for @settingsAppFaceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How the app looks before you open it'**
+  String get settingsAppFaceSubtitle;
+
+  /// No description provided for @settingsPosterCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster cards'**
+  String get settingsPosterCards;
+
+  /// No description provided for @settingsPosterCardsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape and labels for title cards'**
+  String get settingsPosterCardsSubtitle;
+
+  /// No description provided for @settingsHomeRowsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which rows show on Home, and their order'**
+  String get settingsHomeRowsSubtitle;
+
+  /// No description provided for @settingsSearchStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search style'**
+  String get settingsSearchStyle;
+
+  /// No description provided for @settingsSearchStyleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Classic or New for search'**
+  String get settingsSearchStyleSubtitle;
+
+  /// No description provided for @settingsSearchStyleNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get settingsSearchStyleNew;
+
+  /// No description provided for @settingsSearchLayoutSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How results from different sources line up'**
+  String get settingsSearchLayoutSubtitle;
+
+  /// No description provided for @settingsBatchDownloadStyleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How the sheet looks when you grab a batch of episodes'**
+  String get settingsBatchDownloadStyleSubtitle;
+
+  /// No description provided for @settingsHomeBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Home banner'**
+  String get settingsHomeBanner;
+
+  /// No description provided for @settingsHomeBannerBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'How the featured title shows on Home.'**
+  String get settingsHomeBannerBlurb;
+
+  /// No description provided for @settingsHutatsuLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Hutatsu logs'**
+  String get settingsHutatsuLogs;
 }
 
 class _AppLocalizationsDelegate

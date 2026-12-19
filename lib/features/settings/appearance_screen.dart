@@ -405,7 +405,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       // Matches the row that opens it in Interface → Look.
-      appBar: settingsAppBar('Theme & colour'),
+      appBar: settingsAppBar(context.l10n.settingsThemeColour),
       body: SettingsSearchList(
         padding: const EdgeInsets.only(top: 4, bottom: 32),
         children: [

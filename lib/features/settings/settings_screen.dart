@@ -475,7 +475,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
     await SharePlus.instance.share(
-      ShareParams(files: [XFile(file.path)], subject: 'Hutatsu logs'),
+      ShareParams(files: [XFile(file.path)], subject: context.l10n.settingsHutatsuLogs),
     );
   }
 
@@ -554,8 +554,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final selected = await showDialog<String>(
       context: context,
       builder: (ctx) => _TvOptionPicker<String>(
-        title: 'Search style',
-        options: const [('classic', 'Classic'), ('new', 'New')],
+        title: context.l10n.settingsSearchStyle,
+        options: [
+          ('classic', context.l10n.batchDownloadClassic),
+          ('new', context.l10n.settingsSearchStyleNew),
+        ],
         current: prefs.tvSearchStyle,
       ),
     );
@@ -811,8 +814,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         photoDiameter: 34,
                       ),
                     ),
-                    title: 'Profiles',
-                    subtitle: 'Watching as ${profile.name}',
+                    title: context.l10n.settingsProfiles,
+                    subtitle: context.l10n.settingsWatchingAs(profile.name),
                   ),
                 ),
                 _accountTile(auth),
@@ -854,7 +857,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       title: AccountScreen.title,
       subtitle: auth.isLoggedIn
           ? AccountScreen.statusLabel(context, auth)
-          : 'Sign in to sync',
+          : context.l10n.settingsSignInToSync,
       onTap: () =>
           _push(const AccountScreen(), originRect: _originFor(rowContext)),
     ),
@@ -950,10 +953,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _SettingsEntry(
         section: SettingsSection.account,
         icon: Icons.connected_tv_rounded,
-        title: 'TV remote',
+        title: l10n.liveActivityTvRemote,
         subtitle: _isTv
-            ? 'Control this TV with your phone'
-            : 'Connect to your TV',
+            ? l10n.settingsTvRemoteControlSubtitle
+            : l10n.settingsTvRemoteConnectSubtitle,
         keywords: 'remote companion pairing bluetooth wifi tv',
         onTapContext: (rowContext) => _push(
           const CompanionSettingsScreen(),
@@ -976,10 +979,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       icon: Icons.link_rounded,
       title: settingsSectionTitle(l10n, SettingsSection.account),
       subtitle: connectedCount == 0
-          ? 'Link a service'
-          : connectedCount == 1
-          ? '1 tracker connected'
-          : '$connectedCount trackers connected',
+          ? l10n.settingsLinkService
+          : l10n.settingsTrackersConnected(connectedCount),
       keywords:
           'anilist myanimelist mal simkl mangabaka discord tracker rich presence',
       onTapContext: (rowContext) async {
@@ -1026,8 +1027,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _SettingsEntry(
       section: SettingsSection.sources,
       icon: Icons.low_priority_rounded,
-      title: 'Source Priority',
-      subtitle: 'Order Auto Resolve tries sources in',
+      title: l10n.settingsSourcePriority,
+      subtitle: l10n.settingsSourcePrioritySubtitle,
       keywords: 'source priority order auto resolve sweep anime movies tv',
       onTapContext: (rowContext) => _push(
         const SourcePriorityScreen(),
@@ -1187,8 +1188,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       id: EntityId(LeafParent.appearance),
       group: 'Look',
       icon: Icons.palette_outlined,
-      title: 'Theme & colour',
-      subtitle: 'Accent colour, dark mode and font',
+      title: l10n.settingsThemeColour,
+      subtitle: l10n.settingsThemeColourSubtitle,
       keywords:
           'appearance accent colour color theme highlight personalise '
           'dark amoled black font type animation motion',
@@ -1218,8 +1219,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         section: SettingsSection.interface,
         group: 'Look',
         icon: Icons.auto_awesome_outlined,
-        title: 'Icon, splash & banner',
-        subtitle: 'How the app looks before you open it',
+        title: l10n.settingsAppFace,
+        subtitle: l10n.settingsAppFaceSubtitle,
         keywords:
             'app icon launcher splash startup animation hutatsu wordmark '
             'home banner card panels face',
@@ -1232,8 +1233,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       section: SettingsSection.interface,
       group: 'Look',
       icon: Icons.view_carousel_outlined,
-      title: 'Poster cards',
-      subtitle: 'Shape and labels for title cards',
+      title: l10n.settingsPosterCards,
+      subtitle: l10n.settingsPosterCardsSubtitle,
       keywords:
           'poster landscape portrait wide badges quality sub dub '
           'score genre age 18 progress customize cards',
@@ -1248,7 +1249,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         group: 'Layout',
         icon: Icons.view_agenda_outlined,
         title: l10n.homeRows,
-        subtitle: 'Which rows show on Home, and their order',
+        subtitle: l10n.settingsHomeRowsSubtitle,
         keywords: 'home rows order hide show continue watching trending',
         onTapContext: (rowContext) => _push(
           const HomeRowsScreen(),
@@ -1275,8 +1276,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         section: SettingsSection.interface,
         group: 'Layout',
         icon: Icons.keyboard_alt_outlined,
-        title: 'Search style',
-        subtitle: 'Choose Classic or New for search',
+        title: l10n.settingsSearchStyle,
+        subtitle: l10n.settingsSearchStyleSubtitle,
         keywords: 'tv search style keyboard classic new alphabet letters input',
         trailing: _value(
           sl<SearchPrefs>().tvSearchStyle == 'new' ? 'New' : 'Classic',
@@ -1288,7 +1289,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       group: 'Layout',
       icon: Icons.grid_view_rounded,
       title: l10n.searchLayout,
-      subtitle: 'How results from different sources line up',
+      subtitle: l10n.settingsSearchLayoutSubtitle,
       keywords: 'search layout grid list results view interface',
       trailing: _value(sl<SearchPrefs>().layout.localizedLabel(context)),
       onTap: _pickSearchLayout,
@@ -1298,7 +1299,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       group: 'Layout',
       icon: Icons.download_rounded,
       title: l10n.batchDownloadStyle,
-      subtitle: 'How the sheet looks when you grab a batch of episodes',
+      subtitle: l10n.settingsBatchDownloadStyleSubtitle,
       keywords:
           'batch download style sheet minimal classic wheel episodes multi',
       trailing: _value(
@@ -1936,7 +1937,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               // Pop the section via cubit — don't Navigator.pop (that used to
               // bubble to the TV shell and leave the Settings tab entirely).
               TvFocusable(
-                semanticLabel: 'Back',
+                semanticLabel: context.l10n.back,
                 onTap: _settingsCubit.back,
                 child: ExcludeSemantics(
                   child: Padding(
@@ -1954,7 +1955,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Back',
+                          context.l10n.back,
                           style: AppText.body.copyWith(
                             color: AppColors.textPrimary,
                           ),

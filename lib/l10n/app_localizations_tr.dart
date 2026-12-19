@@ -8109,4 +8109,94 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get controlSlotHidden => 'Gizli';
+
+  @override
+  String get settingsProfiles => 'Profiller';
+
+  @override
+  String settingsWatchingAs(String name) {
+    return '$name olarak izleniyor';
+  }
+
+  @override
+  String get settingsSignInToSync => 'Senkronize etmek için giriş yap';
+
+  @override
+  String get settingsTvRemoteControlSubtitle =>
+      'Bu TV\'yi telefonunla kontrol et';
+
+  @override
+  String get settingsTvRemoteConnectSubtitle => 'TV\'ne bağlan';
+
+  @override
+  String get settingsLinkService => 'Bir hizmet bağla';
+
+  @override
+  String settingsTrackersConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count takipçi bağlı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSourcePriority => 'Kaynak Önceliği';
+
+  @override
+  String get settingsSourcePrioritySubtitle =>
+      'Auto Resolve\'un kaynakları deneme sırası';
+
+  @override
+  String get settingsThemeColour => 'Tema ve renk';
+
+  @override
+  String get settingsThemeColourSubtitle =>
+      'Vurgu rengi, koyu mod ve yazı tipi';
+
+  @override
+  String get settingsAppFace => 'Simge, açılış ve afiş';
+
+  @override
+  String get settingsAppFaceSubtitle => 'Uygulamanın açılmadan önceki görünümü';
+
+  @override
+  String get settingsPosterCards => 'Afiş kartları';
+
+  @override
+  String get settingsPosterCardsSubtitle =>
+      'Başlık kartlarının şekli ve etiketleri';
+
+  @override
+  String get settingsHomeRowsSubtitle =>
+      'Ana sayfada hangi satırların göründüğü ve sıraları';
+
+  @override
+  String get settingsSearchStyle => 'Arama stili';
+
+  @override
+  String get settingsSearchStyleSubtitle =>
+      'Arama için Klasik veya Yeni\'yi seç';
+
+  @override
+  String get settingsSearchStyleNew => 'Yeni';
+
+  @override
+  String get settingsSearchLayoutSubtitle =>
+      'Farklı kaynaklardan sonuçların nasıl sıralandığı';
+
+  @override
+  String get settingsBatchDownloadStyleSubtitle =>
+      'Bir grup bölüm alırken sayfanın görünümü';
+
+  @override
+  String get settingsHomeBanner => 'Ana sayfa afişi';
+
+  @override
+  String get settingsHomeBannerBlurb =>
+      'Öne çıkan başlığın Ana sayfada nasıl göründüğü.';
+
+  @override
+  String get settingsHutatsuLogs => 'Hutatsu günlükleri';
 }

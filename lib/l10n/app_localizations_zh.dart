@@ -7855,6 +7855,87 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get controlSlotHidden => '已隐藏';
+
+  @override
+  String get settingsProfiles => '个人资料';
+
+  @override
+  String settingsWatchingAs(String name) {
+    return '以$name身份观看';
+  }
+
+  @override
+  String get settingsSignInToSync => '登录以同步';
+
+  @override
+  String get settingsTvRemoteControlSubtitle => '用手机控制这台电视';
+
+  @override
+  String get settingsTvRemoteConnectSubtitle => '连接到你的电视';
+
+  @override
+  String get settingsLinkService => '关联服务';
+
+  @override
+  String settingsTrackersConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个跟踪器已连接',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSourcePriority => '来源优先级';
+
+  @override
+  String get settingsSourcePrioritySubtitle => 'Auto Resolve 尝试来源的顺序';
+
+  @override
+  String get settingsThemeColour => '主题与颜色';
+
+  @override
+  String get settingsThemeColourSubtitle => '强调色、深色模式和字体';
+
+  @override
+  String get settingsAppFace => '图标、启动屏与横幅';
+
+  @override
+  String get settingsAppFaceSubtitle => '打开应用前的外观';
+
+  @override
+  String get settingsPosterCards => '海报卡片';
+
+  @override
+  String get settingsPosterCardsSubtitle => '标题卡片的形状与标签';
+
+  @override
+  String get settingsHomeRowsSubtitle => '主页显示哪些行及其顺序';
+
+  @override
+  String get settingsSearchStyle => '搜索样式';
+
+  @override
+  String get settingsSearchStyleSubtitle => '为搜索选择经典或新样式';
+
+  @override
+  String get settingsSearchStyleNew => '新样式';
+
+  @override
+  String get settingsSearchLayoutSubtitle => '不同来源的结果如何排列';
+
+  @override
+  String get settingsBatchDownloadStyleSubtitle => '批量获取剧集时面板的外观';
+
+  @override
+  String get settingsHomeBanner => '主页横幅';
+
+  @override
+  String get settingsHomeBannerBlurb => '精选标题在主页的显示方式。';
+
+  @override
+  String get settingsHutatsuLogs => 'Hutatsu 日志';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14421,4 +14502,85 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get controlSlotHidden => '已隱藏';
+
+  @override
+  String get settingsProfiles => '個人資料';
+
+  @override
+  String settingsWatchingAs(String name) {
+    return '以$name身分觀看';
+  }
+
+  @override
+  String get settingsSignInToSync => '登入以同步';
+
+  @override
+  String get settingsTvRemoteControlSubtitle => '用手機控制這台電視';
+
+  @override
+  String get settingsTvRemoteConnectSubtitle => '連接到你的電視';
+
+  @override
+  String get settingsLinkService => '連結服務';
+
+  @override
+  String settingsTrackersConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個追蹤器已連接',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSourcePriority => '來源優先順序';
+
+  @override
+  String get settingsSourcePrioritySubtitle => 'Auto Resolve 嘗試來源的順序';
+
+  @override
+  String get settingsThemeColour => '主題與顏色';
+
+  @override
+  String get settingsThemeColourSubtitle => '強調色、深色模式與字型';
+
+  @override
+  String get settingsAppFace => '圖示、啟動畫面與橫幅';
+
+  @override
+  String get settingsAppFaceSubtitle => '開啟應用程式前的外觀';
+
+  @override
+  String get settingsPosterCards => '海報卡片';
+
+  @override
+  String get settingsPosterCardsSubtitle => '標題卡片的形狀與標籤';
+
+  @override
+  String get settingsHomeRowsSubtitle => '首頁顯示哪些列及其順序';
+
+  @override
+  String get settingsSearchStyle => '搜尋樣式';
+
+  @override
+  String get settingsSearchStyleSubtitle => '為搜尋選擇經典或新樣式';
+
+  @override
+  String get settingsSearchStyleNew => '新樣式';
+
+  @override
+  String get settingsSearchLayoutSubtitle => '不同來源的結果如何排列';
+
+  @override
+  String get settingsBatchDownloadStyleSubtitle => '批量取得劇集時面板的外觀';
+
+  @override
+  String get settingsHomeBanner => '首頁橫幅';
+
+  @override
+  String get settingsHomeBannerBlurb => '精選標題在首頁的顯示方式。';
+
+  @override
+  String get settingsHutatsuLogs => 'Hutatsu 日誌';
 }

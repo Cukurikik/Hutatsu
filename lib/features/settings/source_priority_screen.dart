@@ -9,6 +9,7 @@ import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../core/ui/source_switcher.dart' show categorizedSources;
+import '../../l10n/l10n.dart';
 import '../../core/zmode/source_order_prefs.dart';
 import '../../core/zmode/source_score_store.dart';
 import '../../core/zmode/zmode_ids.dart';
@@ -279,13 +280,13 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
     if (_isTv) {
       return Scaffold(
         backgroundColor: AppColors.bg,
-        appBar: settingsAppBar('Source Priority'),
+        appBar: settingsAppBar(context.l10n.settingsSourcePriority),
         body: _tvBody(),
       );
     }
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: settingsAppBar('Source Priority'),
+      appBar: settingsAppBar(context.l10n.settingsSourcePriority),
       // No horizontal padding here on purpose: SettingsCard carries its own
       // 16px margin, so anything given an inset by this ListView ends up 12px
       // further in than the cards and the whole screen looks ragged.
