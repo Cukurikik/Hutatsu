@@ -597,7 +597,7 @@ void main() {
   );
 
   testWidgets(
-    'TV Kids-blocked page cancels the parent prefetch plan (M3)',
+    'TV profil remaja tidak diblokir Kids, prefetch tidak dibatalkan',
     (tester) async {
       sl.registerSingleton<ViewerProfileStore>(_KidsProfileStore());
       final adultDetail = _testDetail.copyWith(
@@ -625,7 +625,7 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(cancels, greaterThan(0));
+      expect(cancels, 0);
     },
   );
 

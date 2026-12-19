@@ -374,7 +374,7 @@ void main() {
   });
 
   testWidgets(
-    'edit saves the name and kids setting without changing the avatar',
+    'edit saves the name without kids setting or changing avatar',
     (tester) async {
       final store = _RecordingProfileStore();
       await tester.pumpWidget(_profileStoreEditorHost(store));
@@ -387,16 +387,14 @@ void main() {
       );
       tester.testTextInput.hide();
       await tester.pumpAndSettle();
-      await _scrollTo(tester, find.text('Kids profile'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Kids profile'));
-      await tester.pump();
+      // Mode Anak dihapus: tidak ada toggle Kids di editor.
+      expect(find.text('Kids profile'), findsNothing);
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
       expect(store.renamedTo, 'Evening');
       expect(store.updatedAvatar, 1);
-      expect(store.updatedIsKids, isTrue);
+      expect(store.updatedIsKids, isFalse);
     },
   );
 

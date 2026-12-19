@@ -183,8 +183,7 @@ void main() {
   );
 
   test(
-    'cloud merge flipping active Kids policy bumps context, '
-    'same-policy merge does not', () async {
+    'cloud merge with legacy Kids flag stays teen, no lock', () async {
       final remote = _MemoryProfileRemote()
         ..rows[kDefaultProfileId] = const ViewerProfile(
           id: EntityId(kDefaultProfileId),
@@ -196,7 +195,6 @@ void main() {
       );
       await cloudStore.loadForUser();
       expect(cloudStore.activeProfile.isKids, isFalse);
-      final adultContext = cloudStore.contextRevision.value;
 
       // Another device marked the SAME active profile Kids:
       // the merge must fire the context listeners (Echo gate
@@ -208,16 +206,14 @@ void main() {
         isKids: true,
       );
       await cloudStore.loadForUser();
-      expect(cloudStore.activeProfile.isKids, isTrue);
-      expect(
-        cloudStore.contextRevision.value,
-        greaterThan(adultContext),
-      );
+      // Mode Anak dihapus: flag lama diabaikan, profil tetap remaja.
+      expect(cloudStore.activeProfile.isKids, isFalse);
+      expect(cloudStore.adultMetadataAllowed, isTrue);
 
       // Identical reload: no churn.
       final kidsContext = cloudStore.contextRevision.value;
       await cloudStore.loadForUser();
-      expect(cloudStore.activeProfile.isKids, isTrue);
+      expect(cloudStore.activeProfile.isKids, isFalse);
       expect(cloudStore.contextRevision.value, kidsContext);
 
       // Flipping back to adult is a context change too,
@@ -228,10 +224,7 @@ void main() {
       );
       await cloudStore.loadForUser();
       expect(cloudStore.activeProfile.isKids, isFalse);
-      expect(
-        cloudStore.contextRevision.value,
-        greaterThan(kidsContext),
-      );
+      expect(cloudStore.contextRevision.value, kidsContext);
     },
   );
 
@@ -269,21 +262,23 @@ void main() {
   );
 
   test('switches profiles without changing the default profile', () async {
-    final kid = await store.create('Kid', isKids: true);
+    final kid = await store.create('Remaja', isKids: true);
     expect(kid, isNotNull);
     await store.switchTo(ProfileId(kid!.id));
     expect(store.contextRevision.value, 1);
-    expect(store.activeProfile.isKids, isTrue);
-    expect(store.adultMetadataAllowed, isFalse);
+    // Profil lama kids = remaja biasa, tidak terkunci.
+    expect(store.activeProfile.isKids, isFalse);
+    expect(store.adultMetadataAllowed, isTrue);
 
-    await store.rename(ProfileId(kid.id), 'Kids');
-    expect(store.activeProfile.name, 'Kids');
+    await store.rename(ProfileId(kid.id), 'Remaja2');
+    expect(store.activeProfile.name, 'Remaja2');
     expect(store.contextRevision.value, 1);
     await store.update(ProfileId(kid.id), isKids: false);
-    expect(store.contextRevision.value, 2);
+    // Flag kids lama tidak mengubah konteks remaja.
+    expect(store.contextRevision.value, 1);
 
     await store.switchTo(kDefaultProfileId);
-    expect(store.contextRevision.value, 3);
+    expect(store.contextRevision.value, 2);
     expect(store.activeProfile.name, 'Account');
     expect(store.adultMetadataAllowed, isTrue);
     expect(await store.delete(kDefaultProfileId), isFalse);

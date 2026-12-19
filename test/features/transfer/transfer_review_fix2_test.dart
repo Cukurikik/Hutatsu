@@ -204,7 +204,7 @@ void main() {
       expect(plan.writes.where((w) => w.box == 'viewer_profiles'), isEmpty);
     });
 
-    test('adopt rejects wrong-typed isKids and bad id, save failure honest',
+    test('adopt ignores legacy isKids, rejects bad id, save failure honest',
         () async {
       final store = ViewerProfileStore();
       expect(
@@ -213,7 +213,7 @@ void main() {
           'name': 'Ex',
           'isKids': 'true',
         }),
-        isFalse,
+        isTrue,
       );
       expect(
         await store.adoptTransferredProfile({'id': 'a::b', 'name': 'Ex'}),
@@ -226,7 +226,7 @@ void main() {
         }),
         isFalse,
       );
-      expect(store.profiles.where((p) => p.id == 'prof-x'), isEmpty);
+      expect(store.profiles.where((p) => p.id == 'prof-x').single.isKids, isFalse);
       // _saveLocal failure (box closed) must not throw or keep a
       // phantom in-memory profile.
       await Hive.box('viewer_profiles').close();

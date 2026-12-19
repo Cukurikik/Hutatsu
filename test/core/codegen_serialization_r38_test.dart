@@ -29,7 +29,7 @@ void main() {
   group('ViewerProfile', () {
     test('full golden bytes and round trip', () {
       const golden =
-          '{"id":"p1","name":"Ana","bio":"hi","avatar":3,"isKids":true,'
+          '{"id":"p1","name":"Ana","bio":"hi","avatar":3,"isKids":false,'
           '"photoUrl":"https://x/p.png","coverUrl":null,"accentColor":42,'
           '"materialYou":true,"amoled":null}';
       final p = ViewerProfile.fromJson(dec(golden));
@@ -39,7 +39,7 @@ void main() {
       expect(enc(p.toJson()), golden);
     });
 
-    test('missing fields default; doubles truncate; isKids is == true', () {
+    test('missing fields default; doubles truncate; isKids lama diabaikan', () {
       final p = ViewerProfile.fromJson({'id': 'p2', 'name': 'Bo'});
       expect(p.bio, '');
       expect(p.avatar, 0);

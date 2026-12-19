@@ -1,15 +1,12 @@
-/// Fail-closed gate for the adult (18+) settings tiles: NSFW sources,
-/// the adult catalogue, and NSFW Aniyomi sources.
+/// Gate toggle 18+ untuk aplikasi remaja (keputusan owner
+/// 20 Des 2026: Mode Anak tidak ada, aplikasi hanya untuk remaja).
 ///
-/// Enabling any of them needs a loaded identity, a healthy signed-in
-/// session (not guest, not unknown, not waiting on a reconnect), a
-/// non-Kids profile, and incognito off — the same posture as the
-/// privacy opt-out undo gates, plus incognito. Before identity loads
-/// the active profile is a placeholder and its Kids flag proves
-/// nothing, so the gate stays closed.
-///
-/// Disabling is always allowed: a Kids, guest, unloaded, or incognito
-/// session must always be able to turn adult content back off.
+/// Konten/ekstensi 18+ hanya aktif bila pengguna menyatakan 18+
+/// lewat toggle-nya (default mati di PlaybackPrefs). Menyalakan
+/// toggle cukup butuh identitas termuat dan incognito mati:
+/// tidak butuh login sehat dan tidak ada profil Kids yang
+/// mengunci. Belum dinilai (rating tidak dikenal) bukan alasan
+/// toggle terkunci permanen. Mematikan selalu boleh.
 class SettingsAdultGate {
   const SettingsAdultGate({
     required this.identityLoaded,
@@ -21,18 +18,19 @@ class SettingsAdultGate {
   /// The profile store has loaded for the current user.
   final bool identityLoaded;
 
-  /// Signed in with a live session.
+  /// Kept for call-site compatibility; a teen self-declaration
+  /// does not require a signed-in session.
   final bool signedInHealthy;
 
-  /// The active profile is a Kids profile.
+  /// Kept for call-site compatibility; Kids mode no longer exists
+  /// and a legacy flag never locks the 18+ toggle.
   final bool isKids;
 
   /// Incognito mode is on.
   final bool incognito;
 
-  /// Whether an adult setting may be turned ON in this state.
-  bool get canEnable =>
-      identityLoaded && signedInHealthy && !isKids && !incognito;
+  /// Whether the 18+ toggle may be turned ON in this state.
+  bool get canEnable => identityLoaded && !incognito;
 
   /// Whether changing an adult setting to [value] is allowed:
   /// turning it off always is, turning it on needs [canEnable].

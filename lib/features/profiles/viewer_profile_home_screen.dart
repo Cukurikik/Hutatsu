@@ -161,8 +161,6 @@ class ViewerProfileHomeScreen extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              if (profile.isKids)
-                                Text(context.l10n.profileKidsProfile, style: AppText.caption),
                               Semantics(
                                 container: true,
                                 button: true,

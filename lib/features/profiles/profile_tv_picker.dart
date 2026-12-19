@@ -291,13 +291,6 @@ class TvProfilePicker extends StatelessWidget {
                               : FontWeight.w600,
                         ),
                       ),
-                      if (profile.isKids)
-                        Text(
-                          'KIDS',
-                          style: AppText.overline.copyWith(
-                            color: focused ? AppColors.bg : AppColors.accent,
-                          ),
-                        ),
                     ],
                   ),
                 ),

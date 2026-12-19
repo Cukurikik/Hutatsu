@@ -768,11 +768,6 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              'Kids profiles hide adult-rated catalogue titles. Third-party source catalogs may not have age ratings, so this is not a parental lock.',
-              style: AppText.caption.copyWith(color: AppColors.textTertiary),
-            ),
           ],
         ),
       ),
@@ -813,7 +808,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                     icon: viewerProfileAvatarIcon(profile.avatar),
                     leading: _settingsAvatar(profile, 34),
                     title: profile.name,
-                    subtitle: profile.isKids ? 'Kids profile' : null,
+                    subtitle: null,
                     onTap: () => _edit(profile),
                     trailing: Tooltip(
                       message: 'Edit ${profile.name}',
@@ -917,9 +912,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                           const SizedBox(width: 5),
                           Flexible(
                             child: Text(
-                              profile.isKids
-                                  ? 'Current profile · Kids profile'
-                                  : 'Current profile',
+                              'Current profile',
                               style: AppText.caption.copyWith(
                                 color: AppColors.textSecondary,
                               ),
@@ -1380,16 +1373,6 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                   ),
                 ),
-                if (profile.isKids) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    'KIDS',
-                    style: AppText.overline.copyWith(
-                      color: AppColors.accent,
-                      fontSize: 10,
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
@@ -1516,9 +1499,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
         ),
       ),
       title: profile.name,
-      subtitle: profile.isKids
-          ? 'Kids profile'
-          : (profile.isDefault ? 'Default profile' : 'Profile'),
+      subtitle: profile.isDefault ? 'Default profile' : 'Profile',
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

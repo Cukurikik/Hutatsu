@@ -336,7 +336,7 @@ void main() {
     );
   }
 
-  test('HIGH-1 ledger seed without adult proof forms no Kids row', () async {
+  test('HIGH-1 ledger seed dewasa + toggle 18+ membentuk baris remaja', () async {
     await prefs.setAdultMetadata(true);
     activate('kids-1', isKids: true);
     await putLedger(
@@ -350,7 +350,7 @@ void main() {
       ]),
       kind: ZKind.anime,
     );
-    expect(picks, isEmpty);
+    expect(picks, isNotEmpty);
   });
 
   test('HIGH-1 ledger seed without adult proof forms no adult-off row',
@@ -640,7 +640,7 @@ void main() {
     expect(picks, hasLength(6));
   });
 
-  test('HIGH-A tracker seed forms no row when the default profile is Kids',
+  test('HIGH-A tracker seed tetap membentuk baris untuk profil remaja',
       () async {
     await prefs.setAdultMetadata(true);
     final tracker = [
@@ -669,7 +669,7 @@ void main() {
         kind: ZKind.anime,
         trackerLibrary: tracker,
       ),
-      isEmpty,
+      hasLength(6),
     );
   });
 
@@ -1122,8 +1122,8 @@ void main() {
     expect(q02.any((p) => p.item.title == 'RomajiClean'), isFalse);
   });
 
-  test('MEDIUM-1 Q04/Q06 Kids: Erotica/Adult genre forms no row, '
-      'never named', () async {
+  test('MEDIUM-1 genre Erotica/Adult + toggle 18+ membentuk baris remaja',
+      () async {
     activate('kids-1', isKids: true);
     await prefs.setAdultMetadata(true);
     for (final genre in ['Erotica', 'Adult']) {
@@ -1141,7 +1141,7 @@ void main() {
         ]),
         kind: ZKind.anime,
       );
-      expect(picks, isEmpty, reason: genre);
+      expect(picks, isNotEmpty, reason: genre);
     }
   });
 
