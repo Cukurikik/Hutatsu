@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../core/search/search_facets.dart';
 import 'search_state.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -115,6 +116,16 @@ class SearchStatusFilterChanged extends SearchEvent {
 
   @override
   List<Object?> get props => [filter];
+}
+
+/// Replaces the faceted selection (UX7). Pure view narrowing over the
+/// already-fetched results — never re-runs search, never persisted.
+class SearchFacetsChanged extends SearchEvent {
+  const SearchFacetsChanged(this.facets);
+  final SearchFacets facets;
+
+  @override
+  List<Object?> get props => [facets];
 }
 
 /// Fired once on open to load trending titles for the idle screen.

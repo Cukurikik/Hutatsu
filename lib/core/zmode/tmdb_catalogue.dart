@@ -557,6 +557,13 @@ class TmdbCatalogue implements VideoCatalogue {
 
   // ── helpers ──────────────────────────────────────────────────────────────
 
+  /// Year out of an ISO date (`2024-04-01`), null when absent/malformed.
+  static int? _yearOf(String? date) {
+    if (date == null || date.length < 4) return null;
+    final year = int.tryParse(date.substring(0, 4));
+    return (year == null || year < 1900 || year > 2100) ? null : year;
+  }
+
   static int? _score(Object? v) {
     final d = (v as num?)?.toDouble();
     return d == null || d <= 0 ? null : (d * 10).round();
@@ -629,6 +636,13 @@ class TmdbCatalogue implements VideoCatalogue {
           ),
           score: _score(m['vote_average']),
           isAdult: m['adult'] == true,
+          // List rows already carry the release/first-air date; only the
+          // year is kept, for the faceted filter. No season is derived
+          // from the month — that would invent data TMDB never said.
+          year: _yearOf(
+            (isTv ? m['first_air_date'] : m['release_date']) as String?,
+          ),
+          format: isTv ? 'tv' : 'movie',
         ),
       );
     }

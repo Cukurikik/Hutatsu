@@ -394,6 +394,12 @@ class SimklCatalogue implements VideoCatalogue {
           tmdbId: TmdbId(tmdbId),
           tmdbIsTv: isTv,
           score: _score(row['ratings']),
+          // Search rows carry the release year when Simkl knows it.
+          year: switch ((row['year'] as num?)?.toInt()) {
+            final y? when y >= 1900 && y <= 2100 => y,
+            _ => null,
+          },
+          format: isTv ? 'tv' : 'movie',
         ),
       );
     }

@@ -509,6 +509,17 @@ class MalCatalogue implements AnimeCatalogue {
               if (g is Map && g['name'] is String) g['name'] as String,
           ],
           score: _score(m['mean']),
+          // start_season/media_type are already in _listFields — carried
+          // onto the row for the faceted filter instead of dropped.
+          year: switch (
+            ((m['start_season'] as Map?)?['year'] as num?)?.toInt()
+          ) {
+            final y? when y >= 1900 && y <= 2100 => y,
+            _ => null,
+          },
+          season: ((m['start_season'] as Map?)?['season'] as String?)
+              ?.toLowerCase(),
+          format: (m['media_type'] as String?)?.toLowerCase(),
         ),
       );
     }

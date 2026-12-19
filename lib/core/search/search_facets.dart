@@ -1,0 +1,308 @@
+import 'package:equatable/equatable.dart';
+
+import '../models/media_detail.dart' show MediaStatus;
+import '../models/media_item.dart';
+import '../privacy/adult_genre.dart';
+
+/// Faceted narrowing over search results that are ALREADY fetched.
+///
+/// UX7: the Filter button on Search now offers year / season / format /
+/// status / minimum score / genre / source as multi-select facets. Every
+/// value comes from the result rows themselves ([MediaItem.year],
+/// [MediaItem.season], [MediaItem.format], [MediaItem.status],
+/// [MediaItem.score], [MediaItem.genres], [MediaItem.sourceId]) — applying
+/// a facet never sends a new query anywhere, to any provider. A facet
+/// group with no data in the current results offers nothing (the sheet
+/// hides it), exactly like the existing status/audio groups.
+///
+/// Selection semantics: OR inside one facet group (2023 or 2024), AND
+/// across groups (2024 AND Action AND score 70+). An item missing the
+/// data a selected group keys on never matches that group — that is what
+/// filtering means, and the sheet discloses it where it matters.
+///
+/// The selection is session-only by construction: nothing here is
+/// persisted, so an incognito/Kids session leaves no trace on disk and a
+/// fresh Search starts unfiltered.
+class SearchFacets extends Equatable {
+  const SearchFacets({
+    this.years = const {},
+    this.seasons = const {},
+    this.formats = const {},
+    this.statuses = const {},
+    this.genres = const {},
+    this.sourceIds = const {},
+    this.minScore,
+  }) : assert(
+         minScore == null || (minScore >= 0 && minScore <= 100),
+         'minScore is on the 0..100 scale',
+       );
+
+  /// Release years, e.g. `{2023, 2024}`.
+  final Set<int> years;
+
+  /// Release seasons, lowercase provider spelling:
+  /// `winter` / `spring` / `summer` / `fall`.
+  final Set<String> seasons;
+
+  /// Formats, lowercase provider spelling: `tv`, `movie`, `ova`, `ona`,
+  /// `special`, `music`, `manga`, `novel`, `one_shot`, …
+  final Set<String> formats;
+
+  /// Publication statuses.
+  final Set<MediaStatus> statuses;
+
+  /// Genre names, stored lowercase; matched case-insensitively.
+  final Set<String> genres;
+
+  /// Source ids the results may come from.
+  final Set<String> sourceIds;
+
+  /// Minimum community score, 0–100, or null for any.
+  final int? minScore;
+
+  bool get isEmpty =>
+      years.isEmpty &&
+      seasons.isEmpty &&
+      formats.isEmpty &&
+      statuses.isEmpty &&
+      genres.isEmpty &&
+      sourceIds.isEmpty &&
+      minScore == null;
+
+  bool get isNotEmpty => !isEmpty;
+
+  /// How many facet GROUPS are narrowing (badge count, same convention as
+  /// the metadata sheet: three picked years are one active filter).
+  int get activeGroupCount =>
+      (years.isNotEmpty ? 1 : 0) +
+      (seasons.isNotEmpty ? 1 : 0) +
+      (formats.isNotEmpty ? 1 : 0) +
+      (statuses.isNotEmpty ? 1 : 0) +
+      (genres.isNotEmpty ? 1 : 0) +
+      (sourceIds.isNotEmpty ? 1 : 0) +
+      (minScore != null ? 1 : 0);
+
+  /// True when [item] passes every selected group.
+  bool matches(MediaItem item) {
+    if (years.isNotEmpty && (item.year == null || !years.contains(item.year))) {
+      return false;
+    }
+    if (seasons.isNotEmpty &&
+        (item.season == null || !seasons.contains(item.season))) {
+      return false;
+    }
+    if (formats.isNotEmpty &&
+        (item.format == null || !formats.contains(item.format))) {
+      return false;
+    }
+    if (statuses.isNotEmpty &&
+        (item.status == null || !statuses.contains(item.status))) {
+      return false;
+    }
+    if (genres.isNotEmpty &&
+        !item.genres.any((g) => genres.contains(g.trim().toLowerCase()))) {
+      return false;
+    }
+    if (sourceIds.isNotEmpty && !sourceIds.contains(item.sourceId)) {
+      return false;
+    }
+    if (minScore != null && (item.score == null || item.score! < minScore!)) {
+      return false;
+    }
+    return true;
+  }
+
+  SearchFacets copyWith({
+    Set<int>? years,
+    Set<String>? seasons,
+    Set<String>? formats,
+    Set<MediaStatus>? statuses,
+    Set<String>? genres,
+    Set<String>? sourceIds,
+    int? minScore,
+    bool clearMinScore = false,
+  }) => SearchFacets(
+    years: years ?? this.years,
+    seasons: seasons ?? this.seasons,
+    formats: formats ?? this.formats,
+    statuses: statuses ?? this.statuses,
+    genres: genres ?? this.genres,
+    sourceIds: sourceIds ?? this.sourceIds,
+    minScore: clearMinScore ? null : (minScore ?? this.minScore),
+  );
+
+  static Set<T> _toggled<T>(Set<T> set, T value) =>
+      set.contains(value) ? ({...set}..remove(value)) : {...set, value};
+
+  SearchFacets toggleYear(int year) => copyWith(years: _toggled(years, year));
+  SearchFacets toggleSeason(String season) =>
+      copyWith(seasons: _toggled(seasons, season));
+  SearchFacets toggleFormat(String format) =>
+      copyWith(formats: _toggled(formats, format));
+  SearchFacets toggleStatus(MediaStatus status) =>
+      copyWith(statuses: _toggled(statuses, status));
+  SearchFacets toggleGenre(String genre) =>
+      copyWith(genres: _toggled(genres, genre.trim().toLowerCase()));
+  SearchFacets toggleSource(String sourceId) =>
+      copyWith(sourceIds: _toggled(sourceIds, sourceId));
+
+  @override
+  List<Object?> get props => [
+    years,
+    seasons,
+    formats,
+    statuses,
+    genres,
+    sourceIds,
+    minScore,
+  ];
+}
+
+/// One offerable facet value with how many current results carry it.
+class FacetOption<T> extends Equatable {
+  const FacetOption(this.value, this.count);
+
+  final T value;
+  final int count;
+
+  @override
+  List<Object?> get props => [value, count];
+}
+
+/// The facet values the current result set can actually offer, each with
+/// a live count. Derived from the rows on screen — never a fixed list —
+/// so a chip always matches at least one result.
+class AvailableFacets extends Equatable {
+  const AvailableFacets({
+    this.years = const [],
+    this.seasons = const [],
+    this.formats = const [],
+    this.statuses = const [],
+    this.genres = const [],
+    this.sources = const [],
+    this.hasScore = false,
+  });
+
+  /// Newest first.
+  final List<FacetOption<int>> years;
+
+  /// Calendar order: winter, spring, summer, fall.
+  final List<FacetOption<String>> seasons;
+
+  /// Most common first, then alphabetical.
+  final List<FacetOption<String>> formats;
+  final List<FacetOption<MediaStatus>> statuses;
+
+  /// Display spelling (first seen), alphabetical, capped like
+  /// [SearchState.availableGenres] so the sheet stays a sheet.
+  final List<FacetOption<String>> genres;
+
+  /// (sourceId, sourceName) pairs, most results first.
+  final List<FacetOption<(String, String)>> sources;
+
+  /// At least one result carries a community score.
+  final bool hasScore;
+
+  bool get isEmpty =>
+      years.isEmpty &&
+      seasons.isEmpty &&
+      formats.isEmpty &&
+      statuses.isEmpty &&
+      genres.isEmpty &&
+      sources.isEmpty &&
+      !hasScore;
+
+  @override
+  List<Object?> get props => [
+    years,
+    seasons,
+    formats,
+    statuses,
+    genres,
+    sources,
+    hasScore,
+  ];
+}
+
+const List<String> _seasonOrder = ['winter', 'spring', 'summer', 'fall'];
+
+/// Derives [AvailableFacets] from result [groups] (source id, source
+/// name, rows).
+///
+/// Gate: [adultAllowed] defaults to the caller's fail-closed answer —
+/// when false (Kids, incognito, identity not loaded yet, or the 18+
+/// Privacy switch off) adult rows contribute nothing to any count and
+/// adult genre names are never offered as chips. The adult facet is the
+/// existing 18+ toggle, never a filter chip.
+AvailableFacets deriveAvailableFacets(
+  Iterable<({String sourceId, String sourceName, List<MediaItem> items})>
+  groups, {
+  required bool adultAllowed,
+}) {
+  final years = <int, int>{};
+  final seasons = <String, int>{};
+  final formats = <String, int>{};
+  final statuses = <MediaStatus, int>{};
+  final genres = <String, (String, int)>{};
+  final sources = <(String, String), int>{};
+  var hasScore = false;
+
+  void bump<T>(Map<T, int> map, T key) => map[key] = (map[key] ?? 0) + 1;
+
+  for (final group in groups) {
+    for (final item in group.items) {
+      if (!adultAllowed &&
+          (item.isAdult || item.genres.any(isAdultGenreName))) {
+        continue;
+      }
+      bump(sources, (group.sourceId, group.sourceName));
+      if (item.year != null) bump(years, item.year!);
+      if (item.season != null && _seasonOrder.contains(item.season)) {
+        bump(seasons, item.season!);
+      }
+      if (item.format != null && item.format!.isNotEmpty) {
+        bump(formats, item.format!);
+      }
+      if (item.status != null) bump(statuses, item.status!);
+      if (item.score != null) hasScore = true;
+      for (final genre in item.genres) {
+        final trimmed = genre.trim();
+        if (trimmed.isEmpty) continue;
+        if (!adultAllowed && isAdultGenreName(trimmed)) continue;
+        final key = trimmed.toLowerCase();
+        final seen = genres[key];
+        genres[key] = (seen?.$1 ?? trimmed, (seen?.$2 ?? 0) + 1);
+      }
+    }
+  }
+
+  List<FacetOption<T>> byCount<T>(Map<T, int> map) {
+    final out = [for (final e in map.entries) FacetOption(e.key, e.value)];
+    out.sort((a, b) {
+      final c = b.count.compareTo(a.count);
+      return c != 0 ? c : '${a.value}'.compareTo('${b.value}');
+    });
+    return out;
+  }
+
+  final yearOptions = [
+    for (final e in years.entries) FacetOption(e.key, e.value),
+  ]..sort((a, b) => b.value.compareTo(a.value));
+  final genreOptions = [
+    for (final e in genres.values) FacetOption(e.$1, e.$2),
+  ]..sort((a, b) => a.value.toLowerCase().compareTo(b.value.toLowerCase()));
+
+  return AvailableFacets(
+    years: yearOptions,
+    seasons: [
+      for (final s in _seasonOrder)
+        if (seasons[s] != null) FacetOption(s, seasons[s]!),
+    ],
+    formats: byCount(formats),
+    statuses: byCount(statuses),
+    genres: genreOptions.take(20).toList(),
+    // One source is not a choice; the group only exists with 2+.
+    sources: sources.length < 2 ? const [] : byCount(sources),
+    hasScore: hasScore,
+  );
+}

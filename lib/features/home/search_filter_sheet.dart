@@ -5,7 +5,11 @@ import '../../core/mode/content_mode.dart';
 import '../../core/mode/content_mode_cubit.dart';
 import '../../core/models/media_detail.dart';
 import '../../core/models/media_item.dart';
+import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/search_source_prefs.dart';
+import '../../core/profiles/viewer_profile.dart';
+import '../../core/search/search_facets.dart';
+import '../../core/privacy/adult_genre.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
@@ -142,7 +146,8 @@ class SearchFilterSheet extends StatelessWidget {
       ..add(const SearchContentFilterChanged(SearchContentFilter.all))
       ..add(const SearchAudioFilterChanged(SearchAudioFilter.any))
       ..add(const SearchGenreFilterChanged(null))
-      ..add(const SearchStatusFilterChanged(SearchStatusFilter.any));
+      ..add(const SearchStatusFilterChanged(SearchStatusFilter.any))
+      ..add(const SearchFacetsChanged(SearchFacets()));
   }
 
   bool _canReset(SearchState state, SearchSourcePrefs prefs) =>
@@ -198,6 +203,7 @@ class SearchFilterSheet extends StatelessWidget {
                       _audioSelector(context),
                     _genreSelector(context),
                     _statusSelector(context),
+                    _facetSections(context),
                     if (!context.read<SearchBloc>().state.currentSourceOnly)
                       _sourcesSummaryRow(context, sections, prefs, mode),
                   ],
@@ -230,7 +236,8 @@ class SearchFilterSheet extends StatelessWidget {
                 p.contentFilter != c.contentFilter ||
                 p.audioFilter != c.audioFilter ||
                 p.genreFilter != c.genreFilter ||
-                p.statusFilter != c.statusFilter,
+                p.statusFilter != c.statusFilter ||
+                p.facets != c.facets,
             builder: (context, state) {
               final count = state.activeFilterCount;
               if (count == 0) return const SizedBox.shrink();
@@ -258,6 +265,7 @@ class SearchFilterSheet extends StatelessWidget {
                 p.audioFilter != c.audioFilter ||
                 p.genreFilter != c.genreFilter ||
                 p.statusFilter != c.statusFilter ||
+                p.facets != c.facets ||
                 p.sort != c.sort ||
                 p.currentSourceOnly != c.currentSourceOnly,
             builder: (context, state) {
@@ -292,6 +300,7 @@ class SearchFilterSheet extends StatelessWidget {
           p.audioFilter != c.audioFilter ||
           p.genreFilter != c.genreFilter ||
           p.statusFilter != c.statusFilter ||
+          p.facets != c.facets ||
           p.sort != c.sort ||
           p.groups != c.groups ||
           p.ecosystem != c.ecosystem ||
@@ -496,13 +505,26 @@ class SearchFilterSheet extends StatelessWidget {
   Widget _genreSelector(BuildContext context) {
     return BlocBuilder<SearchBloc, SearchState>(
       buildWhen: (p, c) =>
-          p.genreFilter != c.genreFilter || p.groups != c.groups,
+          p.genreFilter != c.genreFilter ||
+          p.facets != c.facets ||
+          p.groups != c.groups,
       builder: (context, state) {
-        final available = state.availableGenres;
-        if (available.isEmpty && state.genreFilter == null) {
+        // Adult genre chips only behind the 18+ gate (UX7): with the
+        // gate closed they are never offered, fail-closed.
+        final available = _adultAllowed
+            ? state.availableGenres
+            : state.availableGenres
+                  .where((g) => !isAdultGenreName(g))
+                  .toList();
+        if (available.isEmpty &&
+            state.genreFilter == null &&
+            state.facets.genres.isEmpty) {
           return const SizedBox.shrink();
         }
         final selectedLower = state.genreFilter?.trim().toLowerCase();
+        bool isSelected(String g) =>
+            g.toLowerCase() == selectedLower ||
+            state.facets.genres.contains(g.toLowerCase());
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
           child: Column(
@@ -529,27 +551,41 @@ class SearchFilterSheet extends StatelessWidget {
                 children: [
                   _pill(
                     label: context.l10n.any,
-                    selected: state.genreFilter == null,
-                    onTap: () => context.read<SearchBloc>().add(
-                      const SearchGenreFilterChanged(null),
-                    ),
+                    selected:
+                        state.genreFilter == null &&
+                        state.facets.genres.isEmpty,
+                    onTap: () => context.read<SearchBloc>()
+                      ..add(const SearchGenreFilterChanged(null))
+                      ..add(
+                        SearchFacetsChanged(
+                          state.facets.copyWith(genres: const {}),
+                        ),
+                      ),
                   ),
+                  // Multi-select (UX7): each chip toggles one genre in the
+                  // facet selection; the legacy persisted single genre
+                  // still shows selected and tapping it clears that too.
                   for (final g in available)
                     _pill(
                       label: g,
-                      selected: g.toLowerCase() == selectedLower,
+                      selected: isSelected(g),
                       onTap: () {
-                        final next = g.toLowerCase() == selectedLower
-                            ? null
-                            : g;
-                        context.read<SearchBloc>().add(
-                          SearchGenreFilterChanged(next),
-                        );
+                        if (g.toLowerCase() == selectedLower) {
+                          context.read<SearchBloc>().add(
+                            const SearchGenreFilterChanged(null),
+                          );
+                        } else {
+                          context.read<SearchBloc>().add(
+                            SearchFacetsChanged(state.facets.toggleGenre(g)),
+                          );
+                        }
                       },
                     ),
                 ],
               ),
-              if (state.genreFilter != null && state.hasItemsWithoutGenre) ...[
+              if ((state.genreFilter != null ||
+                      state.facets.genres.isNotEmpty) &&
+                  state.hasItemsWithoutGenre) ...[
                 const SizedBox(height: 6),
                 Text(
                   "some sources don't provide genres",
@@ -576,12 +612,20 @@ class SearchFilterSheet extends StatelessWidget {
   Widget _statusSelector(BuildContext context) {
     return BlocBuilder<SearchBloc, SearchState>(
       buildWhen: (p, c) =>
-          p.statusFilter != c.statusFilter || p.groups != c.groups,
+          p.statusFilter != c.statusFilter ||
+          p.facets != c.facets ||
+          p.groups != c.groups,
       builder: (context, state) {
         if (!state.hasAnyStatus &&
-            state.statusFilter == SearchStatusFilter.any) {
+            state.statusFilter == SearchStatusFilter.any &&
+            state.facets.statuses.isEmpty) {
           return const SizedBox.shrink();
         }
+        MediaStatus? legacyStatus() => switch (state.statusFilter) {
+          SearchStatusFilter.ongoing => MediaStatus.ongoing,
+          SearchStatusFilter.completed => MediaStatus.completed,
+          SearchStatusFilter.any => null,
+        };
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
           child: Column(
@@ -593,19 +637,237 @@ class SearchFilterSheet extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final f in SearchStatusFilter.values)
+                  _pill(
+                    label: SearchStatusFilter.any.label,
+                    selected:
+                        state.statusFilter == SearchStatusFilter.any &&
+                        state.facets.statuses.isEmpty,
+                    onTap: () => context.read<SearchBloc>()
+                      ..add(
+                        const SearchStatusFilterChanged(
+                          SearchStatusFilter.any,
+                        ),
+                      )
+                      ..add(
+                        SearchFacetsChanged(
+                          state.facets.copyWith(statuses: const {}),
+                        ),
+                      ),
+                  ),
+                  // Multi-select (UX7), same pattern as genre: chips
+                  // toggle facet statuses; the legacy persisted single
+                  // status shows selected and tapping it clears it.
+                  for (final f in const [
+                    SearchStatusFilter.ongoing,
+                    SearchStatusFilter.completed,
+                  ])
                     _pill(
                       label: f.label,
-                      selected: state.statusFilter == f,
-                      onTap: () => context.read<SearchBloc>().add(
-                        SearchStatusFilterChanged(f),
-                      ),
+                      selected:
+                          state.statusFilter == f ||
+                          state.facets.statuses.contains(
+                            f == SearchStatusFilter.ongoing
+                                ? MediaStatus.ongoing
+                                : MediaStatus.completed,
+                          ),
+                      onTap: () {
+                        if (state.statusFilter == f) {
+                          context.read<SearchBloc>().add(
+                            const SearchStatusFilterChanged(
+                              SearchStatusFilter.any,
+                            ),
+                          );
+                        } else {
+                          context.read<SearchBloc>().add(
+                            SearchFacetsChanged(
+                              state.facets.toggleStatus(
+                                f == SearchStatusFilter.ongoing
+                                    ? MediaStatus.ongoing
+                                    : MediaStatus.completed,
+                              ),
+                            ),
+                          );
+                        }
+                      },
                     ),
+                  // Statuses only the facet model knows (cancelled etc.)
+                  // stay reachable to clear when selected.
+                  for (final st in state.facets.statuses)
+                    if (st != MediaStatus.ongoing &&
+                        st != MediaStatus.completed &&
+                        st != legacyStatus())
+                      _pill(
+                        label: st.name,
+                        selected: true,
+                        onTap: () => context.read<SearchBloc>().add(
+                          SearchFacetsChanged(state.facets.toggleStatus(st)),
+                        ),
+                      ),
                 ],
               ),
               const SizedBox(height: 6),
             ],
           ),
+        );
+      },
+    );
+  }
+
+  /// Fail-closed adult gate for facet derivation: Kids, incognito,
+  /// identity-not-loaded and 18+-off all answer false, so adult rows
+  /// count toward nothing and adult genre chips never appear. Same
+  /// pattern the search screen uses for its adult toggle.
+  bool get _adultAllowed =>
+      sl.isRegistered<PlaybackPrefs>() &&
+      sl<PlaybackPrefs>().adultMetadata &&
+      (!sl.isRegistered<ViewerProfileStore>() ||
+          sl<ViewerProfileStore>().adultMetadataAllowed);
+
+  static String _cap(String v) =>
+      v.isEmpty ? v : '${v[0].toUpperCase()}${v.substring(1)}';
+
+  static String _formatLabel(String format) => switch (format) {
+    'tv' => 'TV',
+    'ova' => 'OVA',
+    'ona' => 'ONA',
+    'one_shot' => 'One-shot',
+    _ => _cap(format),
+  };
+
+  /// One facet group: label + multi-select chips with live counts.
+  /// Renders nothing when the current results offer no values and
+  /// nothing is selected — a group that can only empty the list is
+  /// never shown (same rule as status/audio).
+  Widget _facetGroup<T>(
+    BuildContext context, {
+    required String label,
+    required List<FacetOption<T>> options,
+    required bool Function(T) selected,
+    required String Function(T) labelOf,
+    required void Function(T) onToggle,
+    required bool anySelected,
+    required VoidCallback onClear,
+  }) {
+    if (options.isEmpty && !anySelected) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _filterLabel(label),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _pill(
+                label: context.l10n.any,
+                selected: !anySelected,
+                onTap: onClear,
+              ),
+              for (final o in options)
+                _pill(
+                  label: '${labelOf(o.value)} · ${o.count}',
+                  selected: selected(o.value),
+                  onTap: () => onToggle(o.value),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+        ],
+      ),
+    );
+  }
+
+  /// UX7 facet groups over the already-fetched results: year, season,
+  /// format, minimum score, source. Values and counts are derived from
+  /// the rows on screen; applying one never sends a new query anywhere.
+  Widget _facetSections(BuildContext context) {
+    return BlocBuilder<SearchBloc, SearchState>(
+      buildWhen: (p, c) => p.facets != c.facets || p.groups != c.groups,
+      builder: (context, state) {
+        final available = state.availableFacets(adultAllowed: _adultAllowed);
+        final facets = state.facets;
+        void apply(SearchFacets next) =>
+            context.read<SearchBloc>().add(SearchFacetsChanged(next));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _facetGroup<int>(
+              context,
+              label: context.l10n.year.toUpperCase(),
+              options: available.years.take(16).toList(),
+              selected: facets.years.contains,
+              labelOf: (y) => '$y',
+              onToggle: (y) => apply(facets.toggleYear(y)),
+              anySelected: facets.years.isNotEmpty,
+              onClear: () => apply(facets.copyWith(years: const {})),
+            ),
+            _facetGroup<String>(
+              context,
+              label: context.l10n.season.toUpperCase(),
+              options: available.seasons,
+              selected: facets.seasons.contains,
+              labelOf: _cap,
+              onToggle: (s) => apply(facets.toggleSeason(s)),
+              anySelected: facets.seasons.isNotEmpty,
+              onClear: () => apply(facets.copyWith(seasons: const {})),
+            ),
+            _facetGroup<String>(
+              context,
+              label: context.l10n.format.toUpperCase(),
+              options: available.formats,
+              selected: facets.formats.contains,
+              labelOf: _formatLabel,
+              onToggle: (f) => apply(facets.toggleFormat(f)),
+              anySelected: facets.formats.isNotEmpty,
+              onClear: () => apply(facets.copyWith(formats: const {})),
+            ),
+            if (available.hasScore || facets.minScore != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _filterLabel(context.l10n.minimumScore.toUpperCase()),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _pill(
+                          label: context.l10n.any,
+                          selected: facets.minScore == null,
+                          onTap: () =>
+                              apply(facets.copyWith(clearMinScore: true)),
+                        ),
+                        for (final score in const [50, 60, 70, 80, 90])
+                          _pill(
+                            label: '$score+',
+                            selected: facets.minScore == score,
+                            onTap: () => apply(
+                              facets.minScore == score
+                                  ? facets.copyWith(clearMinScore: true)
+                                  : facets.copyWith(minScore: score),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                ),
+              ),
+            _facetGroup<(String, String)>(
+              context,
+              label: context.l10n.sources.toUpperCase(),
+              options: available.sources,
+              selected: (s) => facets.sourceIds.contains(s.$1),
+              labelOf: (s) => s.$2,
+              onToggle: (s) => apply(facets.toggleSource(s.$1)),
+              anySelected: facets.sourceIds.isNotEmpty,
+              onClear: () => apply(facets.copyWith(sourceIds: const {})),
+            ),
+          ],
         );
       },
     );
