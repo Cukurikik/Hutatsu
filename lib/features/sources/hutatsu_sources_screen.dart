@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/app_mode.dart';
+import '../../core/error/human_error.dart';
 import '../../core/ui/source_icon_tile.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/provider_info.dart';
@@ -36,6 +37,38 @@ import 'package:hutatsu/core/collections/stable_sort.dart';
 
 part 'hutatsu_sources_screen_phone.dart';
 part 'hutatsu_sources_screen_tv.dart';
+
+/// Renders a [SourcesState] notice: plain notices verbatim, error
+/// notices (P7) as the localized human sentence for their kind,
+/// wrapped in the action's prefix. The bloc stores no rendered
+/// error string, so no raw system/network text can leak here.
+String sourcesNoticeText(BuildContext context, SourcesState state) {
+  final l10n = context.l10n;
+  final action = state.noticeErrorAction;
+  if (action == null) return state.notice ?? '';
+  if (action == SourcesNoticeErrorAction.profileLocked) {
+    return l10n.profileUsePrimarySourcesOnSubtitle;
+  }
+  final human = humanErrorMessageForKind(
+    l10n,
+    state.noticeErrorKind ?? HumanErrorKind.unknown,
+  );
+  return switch (action) {
+    SourcesNoticeErrorAction.install => l10n.installFailed(human),
+    SourcesNoticeErrorAction.update => l10n.updateFailed(human),
+    SourcesNoticeErrorAction.addRepo => l10n.failedToAddRepo(human),
+    SourcesNoticeErrorAction.refreshRepo => l10n.checkFailed(human),
+    SourcesNoticeErrorAction.profileLocked =>
+      l10n.profileUsePrimarySourcesOnSubtitle,
+  };
+}
+
+/// Whether [state] carries a notice (plain or structured error)
+/// newer than [previous] — the BlocListener trigger for both
+/// phone and TV.
+bool sourcesNoticeChanged(SourcesState previous, SourcesState state) =>
+    (state.notice != null || state.noticeErrorAction != null) &&
+    state.noticeSeq != previous.noticeSeq;
 
 /// Dedicated Hutatsu (JS provider) ecosystem screen — Installed and
 /// Repositories as two tabs. Self-contained: creates its own [SourcesBloc]

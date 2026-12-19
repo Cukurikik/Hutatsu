@@ -98,6 +98,10 @@ HumanErrorKind classifyHumanError(Object? error) {
   if (s.contains('malformed') ||
       s.contains('unreadable') ||
       s.contains('invalid') ||
+      // ProviderRepoException phrasing: "Repo URL is not valid",
+      // "Manifest is not valid JSON: ..." — the link/data is wrong,
+      // which is exactly the invalid sentence's recovery action.
+      s.contains('not valid') ||
       s.contains('could not parse') ||
       s.contains('failed to parse')) {
     return HumanErrorKind.invalid;

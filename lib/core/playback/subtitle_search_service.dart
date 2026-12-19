@@ -143,7 +143,9 @@ class SubtitleSearchService {
     } on DioException catch (e) {
       throw SubtitleSearchException(_dioMessage(e, 'search'));
     } catch (e) {
-      throw SubtitleSearchException('Subtitle search failed: $e');
+      // No raw $e: this message is shown verbatim in the sheet, and
+      // the raw text can carry URLs/tokens. Specific, human only.
+      throw const SubtitleSearchException('Subtitle search failed.');
     }
   }
 
@@ -194,7 +196,7 @@ class SubtitleSearchService {
     } on DioException catch (e) {
       throw SubtitleSearchException(_dioMessage(e, 'download'));
     } catch (e) {
-      throw SubtitleSearchException('Could not save subtitle: $e');
+      throw const SubtitleSearchException('Could not save subtitle.');
     }
   }
 

@@ -22,6 +22,14 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Pesan kesalahan berbahasa manusia kini juga menutupi lobi
+  Watch Party, lembar subtitle daring di pemutar, dan pemberitahuan
+  layar sumber Hutatsu (pasang/perbarui/tambah/segarkan repositori,
+  telepon + TV): kegagalan tidak lagi menampilkan teks mentah
+  sistem/jaringan, melainkan kalimat terlokalisasi yang sama beserta
+  tindakan pemulihannya. Pesan khusus subtitle (kunci API, kuota)
+  dan profil utama tetap spesifik.
+
 - Pesan kesalahan berbahasa manusia kini juga menutupi layar
   sumber (tab pembaruan), cadangan, dan daftar saya: kegagalan
   memperbarui sumber, memulihkan cadangan (awan, terenkripsi,

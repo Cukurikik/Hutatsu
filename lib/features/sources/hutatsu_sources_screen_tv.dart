@@ -34,13 +34,11 @@ class _ZTvViewState extends State<_ZTvView> {
   @override
   Widget build(BuildContext context) {
     return BlocListener<SourcesBloc, SourcesState>(
-      listenWhen: (a, b) =>
-          b.notice != null &&
-          (a.notice != b.notice || a.noticeSeq != b.noticeSeq),
+      listenWhen: sourcesNoticeChanged,
       listener: (context, state) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(state.notice!)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(sourcesNoticeText(context, state))),
+        );
       },
       child: Scaffold(
         backgroundColor: AppColors.bg,
@@ -1134,7 +1132,14 @@ class _ZTvAddRepoDialogState extends State<_ZTvAddRepoDialog> {
     }
     setState(() {
       _loading = false;
-      _error = error;
+      _error = error.locked
+          ? context.l10n.profileUsePrimarySourcesOnSubtitle
+          : context.l10n.failedToAddRepo(
+              humanErrorMessageForKind(
+                context.l10n,
+                error.kind ?? HumanErrorKind.unknown,
+              ),
+            );
     });
   }
 

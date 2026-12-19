@@ -274,4 +274,71 @@ void main() {
     expect(ui, contains('l10n.updatedName(name)'));
     expect(ui, isNot(contains(r"'Updated $name'")));
   });
+
+  test('P7 surface gate: watch-party/player-sheets/sources-bloc no raw', () {
+    // Watch party: the log line may keep the raw error; the
+    // snackbar must be the localized wrapper + human sentence.
+    final lobby = File(
+      'lib/features/watch_together/ui/watch_party_lobby_screen.dart',
+    ).readAsStringSync();
+    expect(lobby, contains('couldnTCreateParty(humanErrorMessage'));
+    expect(lobby, isNot(contains('Text("Couldn\'t create party')));
+
+    // Player online-subtitle sheet: generic failures go through
+    // human_error; the specific SubtitleSearchException messages
+    // stay, so the service must never embed a raw error in them.
+    final sheet = File(
+      'lib/features/player/player_sheets_online.dart',
+    ).readAsStringSync();
+    expect(sheet, contains('humanErrorMessage'));
+    expect(sheet, isNot(contains(r"('$e')")));
+    final service = File(
+      'lib/core/playback/subtitle_search_service.dart',
+    ).readAsStringSync();
+    expect(service, isNot(contains(r"'Subtitle search failed: $e'")));
+    expect(service, isNot(contains(r"'Could not save subtitle: $e'")));
+
+    // Sources bloc: structured notices only — no raw interpolation,
+    // no exception message/toString rendered as a notice, and
+    // addRepo returns a kind, not a string.
+    final bloc = File(
+      'lib/features/sources/bloc/sources_bloc.dart',
+    ).readAsStringSync();
+    expect(bloc, contains('_emitErrorNotice'));
+    expect(bloc, contains('classifyHumanError'));
+    expect(bloc, isNot(contains(r"Couldn't install")));
+    expect(bloc, isNot(contains(r"Couldn't update")));
+    expect(bloc, isNot(contains('_emitNotice(emit, e.message)')));
+    expect(bloc, isNot(contains('_emitNotice(emit, e.toString())')));
+    expect(bloc, isNot(contains('return e.message')));
+    expect(bloc, isNot(contains('return e.toString()')));
+    final state = File(
+      'lib/features/sources/bloc/sources_state.dart',
+    ).readAsStringSync();
+    expect(state, contains('noticeErrorKind'));
+    expect(state, contains('SourcesNoticeErrorAction'));
+    // Phone + TV render through the shared structured helper.
+    for (final path in [
+      'lib/features/sources/hutatsu_sources_screen_phone.dart',
+      'lib/features/sources/hutatsu_sources_screen_tv.dart',
+    ]) {
+      final src = File(path).readAsStringSync();
+      expect(src, contains('sourcesNoticeText'), reason: path);
+      expect(src, contains('humanErrorMessageForKind'), reason: path);
+      expect(src, isNot(contains('Text(state.notice!)')), reason: path);
+    }
+  });
+
+  test('classifyHumanError: repo-url phrasing is invalid', () {
+    expect(
+      classifyHumanError(Exception('Repo URL is not valid')),
+      HumanErrorKind.invalid,
+    );
+    expect(
+      classifyHumanError(
+        Exception('Manifest is not valid JSON: Unexpected character'),
+      ),
+      HumanErrorKind.invalid,
+    );
+  });
 }
