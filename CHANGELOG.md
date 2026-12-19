@@ -22,6 +22,20 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Fondasi kebijakan tugas latar terjadwal iOS: registry tugas
+  tertutup yang sama dengan Android dengan identifier BGTask
+  deterministik yang tidak menabrak identifier existing, tipe
+  refresh hanya untuk fetch kecil dan processing wajib jaringan
+  untuk update ekstensi, batas paling awal 15 menit–7 hari tanpa
+  klaim jadwal tepat karena OS yang memutuskan, anggaran kerja
+  per tipe dengan expiration handler wajib menyelesaikan tugas,
+  input tugas allowlist tanpa URL/judul/token/identitas profil,
+  gate identitas/incognito/opt-in menahan atau membatalkan
+  jadwal, dan gerbang adopsi plugin penjadwal tertutup sampai
+  pin exact yang sama dengan Android terbukti resolve, lisensi
+  terverifikasi, identifier plist dan registrasi AppDelegate
+  ditinjau, migrasi identifier existing dan callback headless
+  ditinjau, serta uji perangkat iOS lolos.
 - Fondasi kebijakan tugas latar terjadwal Android: registry tugas
   tertutup (cek episode, cek update ekstensi, sync cloud) dengan
   nama unik deterministik yang tidak menabrak worker native
