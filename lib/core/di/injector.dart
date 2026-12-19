@@ -708,7 +708,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     BackupCloud(remote: BackupRemote(engine: syncEngine)),
   );
   await TitlePrefsStore.init();
-  sl.registerSingleton<TitlePrefsStore>(TitlePrefsStore());
+  sl.registerSingleton<TitlePrefsStore>(
+    TitlePrefsStore(currentProfileId: currentProfileId),
+  );
   await DetailRestorationStore.init();
   await HomeCache.init();
   // Remembered Home rows are partitioned by profile scope:
@@ -1246,7 +1248,10 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         // profile only - never a profile named by the file.
         currentProfileId: () => sl<ViewerProfileStore>().dataProfileId,
       ),
-      SettingsBackup(),
+      SettingsBackup(
+        // title_prefs exports/imports for the active profile only.
+        currentProfileId: () => sl<ViewerProfileStore>().dataProfileId,
+      ),
       notifications: NotificationsBackup(
         subscriptions: () => sl<SubscriptionStore>(),
         announcements: () => sl<AnnouncementStore>(),

@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import '../models/video_source.dart';
 import '../privacy/incognito_mode.dart';
+import '../profiles/profile_scope.dart';
 import 'subtitle_language.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
@@ -12,7 +13,19 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Remembers per-title user choices (currently the sub/dub category), keyed by
 /// `"<sourceId>::<showUrl>"`. Netflix-style "remember my choice for this title".
+///
+/// Rows are scoped per profile ([profileScopedKey]): the legacy unprefixed
+/// rows written before scoping existed belong to the default profile only, so a
+/// remembered category/quality/subtitle/favorite (or a Stremio link hash)
+/// never leaks into another profile on the same device. The guest bucket
+/// gets its own scope like every other per-profile store.
 class TitlePrefsStore {
+  TitlePrefsStore({ProfileId Function()? currentProfileId})
+    : _currentProfileId = currentProfileId;
+
+  final ProfileId Function()? _currentProfileId;
+  ProfileId get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
+
   static const String boxName = 'title_prefs';
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) {
@@ -22,7 +35,24 @@ class TitlePrefsStore {
 
   Box<Map> get _box => Hive.box<Map>(boxName);
   String _key(SourceId sourceId, ShowUrl showUrl) =>
-      hiveKey('$sourceId::$showUrl');
+      profileScopedKey(_profileId, hiveKey('$sourceId::$showUrl'));
+
+  /// Deletes every remembered row owned by [profileId] and nothing else:
+  /// a non-default profile loses only its `p:<id>::` rows, while purging
+  /// the default profile removes the legacy unprefixed rows but leaves
+  /// other profiles' scoped rows untouched. Returns the row count.
+  /// Profile deletion sweeps the same prefix in ViewerProfileStore; this
+  /// is the store-level purge for callers that hold the store.
+  Future<int> purgeProfile(ProfileId profileId) async {
+    if (!Hive.isBoxOpen(boxName)) return 0;
+    final doomed = _box.keys
+        .where((key) => profileOwnsKey(key, profileId))
+        .toList();
+    for (final key in doomed) {
+      await _box.delete(key);
+    }
+    return doomed.length;
+  }
 
   String? category(SourceId sourceId, ShowUrl showUrl) {
     final m = _box.get(_key(sourceId, showUrl));
