@@ -422,9 +422,58 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     private var volumeKeyPaging = false
     private var volumeKeyChannel: MethodChannel? = null
 
+    // Native TV colour/media key forwarding (hutatsu/tv_native_keys).
+    // Colour keys (PROG_RED..BLUE) have no reliable Flutter logical-key
+    // delivery across TV vendors and media transport keys can be claimed
+    // by the system/media session first, so while a Dart handler is
+    // registered (the TV player) these keycodes are forwarded to Dart and
+    // consumed here, before Flutter, so nothing dispatches twice.
+    // OFF unless Dart enables it: consuming media keys app-wide would
+    // steal them from surfaces that never asked (audio, reader, home).
+    // Keep the set in sync with tvNativeForwardedKeyCodes in
+    // lib/core/tv/tv_native_key_bridge.dart (contract test pins both).
+    private var tvNativeKeysEnabled = false
+    private var tvNativeKeyChannel: MethodChannel? = null
+    private val tvNativeKeyCodes = setOf(
+        android.view.KeyEvent.KEYCODE_HEADSETHOOK,
+        android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+        android.view.KeyEvent.KEYCODE_MEDIA_STOP,
+        android.view.KeyEvent.KEYCODE_MEDIA_NEXT,
+        android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+        android.view.KeyEvent.KEYCODE_MEDIA_REWIND,
+        android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
+        android.view.KeyEvent.KEYCODE_MEDIA_PLAY,
+        android.view.KeyEvent.KEYCODE_MEDIA_PAUSE,
+        android.view.KeyEvent.KEYCODE_CAPTIONS,
+        android.view.KeyEvent.KEYCODE_PROG_RED,
+        android.view.KeyEvent.KEYCODE_PROG_GREEN,
+        android.view.KeyEvent.KEYCODE_PROG_YELLOW,
+        android.view.KeyEvent.KEYCODE_PROG_BLUE,
+        android.view.KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK,
+    )
+
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         // On the remote screen the phone's volume keys change the TV's volume.
         if (RemoteCompanionBridge.shared?.hardwareVolume(event) == true) return true
+        if (tvNativeKeysEnabled && event.keyCode in tvNativeKeyCodes) {
+            // ACTION_MULTIPLE and friends are swallowed, never forwarded
+            // as a phantom down press.
+            if (event.action != android.view.KeyEvent.ACTION_DOWN &&
+                event.action != android.view.KeyEvent.ACTION_UP
+            ) {
+                return true
+            }
+            val phase = when {
+                event.action == android.view.KeyEvent.ACTION_UP -> "up"
+                event.repeatCount > 0 -> "repeat"
+                else -> "down"
+            }
+            tvNativeKeyChannel?.invokeMethod(
+                "nativeKey",
+                mapOf("keyCode" to event.keyCode, "phase" to phase),
+            )
+            return true
+        }
         if (volumeKeyPaging) {
             val code = event.keyCode
             if (code == android.view.KeyEvent.KEYCODE_VOLUME_UP ||
@@ -754,6 +803,24 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
                 when (call.method) {
                     "setEnabled" -> {
                         volumeKeyPaging = call.argument<Boolean>("enabled") ?: false
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+
+        // Native TV colour/media keys: Dart enables forwarding only while
+        // a handler (TV player) is registered; see dispatchKeyEvent.
+        tvNativeKeyChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "hutatsu/tv_native_keys",
+        ).apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setEnabled" -> {
+                        tvNativeKeysEnabled =
+                            call.argument<Boolean>("enabled") ?: false
                         result.success(null)
                     }
                     else -> result.notImplemented()

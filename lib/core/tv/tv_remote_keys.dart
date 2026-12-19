@@ -10,6 +10,7 @@ enum TvRemoteAction {
   toggleDanmaku,
   openSubtitles,
   openQuality,
+  openAudio,
   play,
   pause,
   playPause,
@@ -31,6 +32,12 @@ TvRemoteAction? tvRemoteActionFor(LogicalKeyboardKey key) {
   }
   if (key == LogicalKeyboardKey.colorF2Yellow) {
     return TvRemoteAction.openQuality;
+  }
+  if (key == LogicalKeyboardKey.closedCaptionToggle) {
+    return TvRemoteAction.openSubtitles;
+  }
+  if (key == LogicalKeyboardKey.mediaAudioTrack) {
+    return TvRemoteAction.openAudio;
   }
   if (key == LogicalKeyboardKey.mediaPlay) return TvRemoteAction.play;
   if (key == LogicalKeyboardKey.mediaPause) return TvRemoteAction.pause;

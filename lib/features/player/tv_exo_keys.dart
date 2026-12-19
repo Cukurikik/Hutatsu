@@ -206,6 +206,15 @@ extension TvExoPlayerScreenStateKeys on TvExoPlayerScreenState {
       // the screen below; repeats of one-shot actions stay ignored.
       return e is KeyUpEvent;
     }
+    return performRemoteAction(action);
+  }
+
+  /// Executes a classified colour/media action, from either the Flutter
+  /// logical-key path above or the native keycode bridge
+  /// (tv_native_key_bridge.dart) for presses Flutter never delivers.
+  /// Returns false when an overlay owns the remote; the native bridge
+  /// swallows that press instead of letting it fall through.
+  bool performRemoteAction(TvRemoteAction action) {
     if (speedMenuOpen ||
         episodesOpen ||
         searchResults != null ||
@@ -230,6 +239,8 @@ extension TvExoPlayerScreenStateKeys on TvExoPlayerScreenState {
         openMenuAt(TvSettingsPage.subs);
       case TvRemoteAction.openQuality:
         openMenuAt(TvSettingsPage.quality);
+      case TvRemoteAction.openAudio:
+        openMenuAt(TvSettingsPage.audio);
       case TvRemoteAction.play:
         teC?.play();
       case TvRemoteAction.pause:

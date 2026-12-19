@@ -13,6 +13,7 @@ import '../../core/playback/subtitle_search_service.dart';
 import '../../core/playback/tv_playback_tracker.dart';
 import '../../core/playback/tv_track_helpers.dart';
 import '../../core/lifecycle/disposable_scope.dart';
+import '../../core/tv/tv_native_key_bridge.dart';
 import 'tv_exo_controller.dart';
 import 'tv_progressive_sources.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -220,6 +221,16 @@ class TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     // devices don't drop into a screensaver/daydream mid-episode. Gated by the
     // same user pref; released in dispose().
     if (sl<PlaybackPrefs>().keepScreenOn) WakelockPlus.enable();
+    // Native colour/media keycodes Flutter may never deliver on a TV.
+    // Forwarding is on only while this player is alive (bridge disables
+    // it when the last handler unregisters), so media keys elsewhere in
+    // the app keep their normal system/media-session behaviour.
+    scope.addDisposable(
+      TvNativeKeyBridge.register((action) {
+        if (!mounted) return false;
+        return performRemoteAction(action);
+      }),
+    );
     ensureFiller();
   }
   bool loadErrorDialogOpen = false;
