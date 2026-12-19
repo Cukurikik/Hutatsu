@@ -22,6 +22,13 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
 
+- Fondasi kontrak channel loader ekstensi: metode dan kode error
+  tertutup persis yang ada, handshake versi protokol menolak peer
+  lebih tua/lebih baru, argumen tervalidasi (identity, path di
+  bawah root internal tanpa kabur, nama kelas sah), pesan error
+  tanpa path/hash/identity, dan gerbang adopsi generator kontrak
+  bertipe tertutup sampai pin exact dua sisi sama, resolve
+  terbukti, dan hasil generate ditinjau.
 - Fondasi gerbang penerapan migrasi server produksi: rencana
   migrasi hanya boleh jalan dengan persetujuan pemilik yang terikat
   sidik jari rencana persis, backup segar yang restore-nya sudah
