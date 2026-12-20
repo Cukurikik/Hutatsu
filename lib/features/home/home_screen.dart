@@ -1325,7 +1325,6 @@ section.more == null
                     offline,
                     rateLimitedSeconds,
                     cloudflareUrl,
-                    showSkeletons,
                     loadedEmpty,
                   ) = switch (state) {
                     HomeInitial() => (
@@ -1335,7 +1334,6 @@ section.more == null
                       null,
                       null,
                       false,
-                      false,
                     ),
                     HomeLoading(previous: final previous?) => (
                       previous.sections,
@@ -1343,7 +1341,6 @@ section.more == null
                       previous.offline,
                       previous.rateLimitedSeconds,
                       previous.cloudflareUrl,
-                      previous.sections.isEmpty,
                       false,
                     ),
                     HomeLoading() => (
@@ -1352,7 +1349,6 @@ section.more == null
                       false,
                       null,
                       null,
-                      true,
                       false,
                     ),
                     HomeLoaded() => (
@@ -1361,19 +1357,22 @@ section.more == null
                       state.offline,
                       state.rateLimitedSeconds,
                       state.cloudflareUrl,
-                      false,
                       state.sections.isEmpty,
                     ),
                   };
+                  // Skeletons while a load is owed/running with no
+                  // rows to keep — HomeInitial included, so the
+                  // first frame is never a blank pane.
+                  final showSkeletons = state.showsSkeleton;
                   // Which sections render as rows (the phone drops a
                   // non-repeating first section so the hero isn't duplicated
                   // right below itself) is decided by the cubit's merge now —
                   // providerRowSections in home_rows_composer.dart, moved
                   // verbatim from here. This build only branches on whether a
                   // load finished at all.
-                  // showSkeletons / loadedEmpty come from the phase switch
+                  // showSkeletons / loadedEmpty come from the phase
                   // above: skeletons while a load with nothing to show
-                  // runs; the empty view when a load finished with no
+                  // is owed or runs; the empty view when a load finished with no
                   // rows — almost always a dead/blocked site (or a
                   // search-only source), shown instead of a blank screen.
                   // Manga/novel with nothing installed: the mode-switch fallback

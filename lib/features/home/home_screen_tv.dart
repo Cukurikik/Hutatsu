@@ -885,22 +885,19 @@ section.more == null
     final state = context.watch<HomeCubit>().state;
     // Ronde 23: destructure the sealed phase once; a refresh keeps the
     // previous load's sections and failure flags on screen.
-    final (sections, loading, offline, cloudflareUrl) = switch (state) {
-      HomeInitial() => (const <HomeSection>[], false, false, null),
+    final (sections, offline, cloudflareUrl) = switch (state) {
+      HomeInitial() => (const <HomeSection>[], false, null),
       HomeLoading(previous: final previous?) => (
         previous.sections,
-        true,
         previous.offline,
         previous.cloudflareUrl,
       ),
-      HomeLoading() => (const <HomeSection>[], true, false, null),
-      HomeLoaded() => (
-        state.sections,
-        false,
-        state.offline,
-        state.cloudflareUrl,
-      ),
+      HomeLoading() => (const <HomeSection>[], false, null),
+      HomeLoaded() => (state.sections, state.offline, state.cloudflareUrl),
     };
+    // HomeInitial is a load still owed: the pane shows its
+    // loading surface, not a blank grid with nothing to focus.
+    final loading = state.isLoading;
 
     // Nothing installed for this mode. The phone shows _NoSourcesGuide here;
     // TV used to fall through and render an empty scroll view — a blank pane

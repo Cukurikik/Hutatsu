@@ -70,6 +70,23 @@ sealed class HomeState extends Equatable {
     HomeLoaded(:final sections) => _heroItemsOf(sections),
   };
 
+  /// True while a load is owed or in flight. [HomeInitial] counts:
+  /// nothing has been fetched yet, so the screens owe the user a
+  /// loading surface, not a blank pane with neither skeleton nor
+  /// empty view (the empty view is only honest once a load has
+  /// finished empty).
+  bool get isLoading => this is HomeInitial || this is HomeLoading;
+
+  /// True when the screens should paint row skeletons: a load is
+  /// owed/running and there are no sections to keep on screen. A
+  /// refresh over a previous load keeps its rows instead; a
+  /// finished load (even empty) never shows skeletons.
+  bool get showsSkeleton => switch (this) {
+    HomeInitial() || HomeLoading(previous: null) => true,
+    HomeLoading(previous: final previous?) => previous.sections.isEmpty,
+    HomeLoaded() => false,
+  };
+
   static List<MediaItem> _heroItemsOf(List<HomeSection> sections) {
     if (sections.isEmpty) return const [];
     if (sections.first.more?.sourceId == 'stremio') {
@@ -324,6 +341,26 @@ class HomeCubit extends Cubit<HomeState> {
     );
   }
 
+  /// True when a profile-cache purge began after [generation] was
+  /// captured: this load fetched (or held) rows under the previous
+  /// profile, so its result may neither paint nor be remembered.
+  bool _purgeMoved(int generation) =>
+      generation != ProfileCachePurge.shared.gate.generation;
+
+  /// A purge landing mid-load used to discard the result and
+  /// return, leaving [HomeLoading] with no previous rows on
+  /// screen — skeletons forever, because nothing else owed Home a
+  /// reload. Discard the stale result AND start the load the new
+  /// profile is owed: reset, so the tracker cache and held rows
+  /// from the previous profile cannot seed it, and remembered
+  /// rows stay behind the purge gate until it lands clean. Each
+  /// restart captures the new generation, so only a further purge
+  /// can restart it again.
+  void _restartAfterPurge() {
+    if (isClosed) return;
+    unawaited(load(reset: true));
+  }
+
   /// (Re)load the rows. Emits `loading: true` (keeping any existing sections so
   /// rows don't flash empty), fetches the provider's home, and emits the fresh
   /// result. A total failure yields an empty section list rather than throwing.
@@ -394,6 +431,13 @@ class HomeCubit extends Cubit<HomeState> {
     final gate = _connectivityGate;
     if (gate != null && !await gate.shouldStartNetworkFetch()) {
       if (isClosed || !_latestLoad.isCurrent(gen)) return;
+      // A purge during the gate probe makes the held rows the
+      // previous profile's: they must not paint, and the new
+      // profile is still owed a load (which re-checks the gate).
+      if (_purgeMoved(purgeGeneration)) {
+        _restartAfterPurge();
+        return;
+      }
       emit(
         HomeLoaded(
           sections: heldSections,
@@ -506,7 +550,13 @@ class HomeCubit extends Cubit<HomeState> {
 
     // A newer load started while we were fetching — discard this stale result.
     if (isClosed || !_latestLoad.isCurrent(gen)) return;
-    if (purgeGeneration != ProfileCachePurge.shared.gate.generation) return;
+    // A purge landed mid-fetch: discard this profile-stale result
+    // and load again for the new profile instead of leaving the
+    // loading skeletons up with nothing owed behind them.
+    if (_purgeMoved(purgeGeneration)) {
+      _restartAfterPurge();
+      return;
+    }
     // Remember the good load so the next cold start paints instantly.
     if (sections.isNotEmpty) {
       unawaited(HomeCache.write(sourceId, cacheKey, sections));

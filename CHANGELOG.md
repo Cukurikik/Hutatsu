@@ -191,6 +191,11 @@ build internal; nomor final rilis mengikuti urutan merge).
   PIN berpindah ke kolom berikutnya, dan tab pada miniatur navigasi
   kaca memilih tab awal. Gerbang test menjaga handler kosong tetap
   nol tanpa daftar pengecualian.
+- Home tidak lagi tertinggal di skeleton selamanya bila profil
+  berganti (purge cache) di tengah load: hasil profil lama dibuang
+  dan Home memuat ulang untuk profil baru. State awal Home juga
+  kini menampilkan skeleton, bukan panel kosong, selagi load
+  pertama belum berjalan.
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.
