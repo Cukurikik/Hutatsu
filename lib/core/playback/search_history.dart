@@ -59,6 +59,9 @@ class SearchHistory {
       !(_canRecord?.call() ?? true);
 
   List<String> _stored() {
+    // Box not opened yet (boot race / test seam): fail closed with an
+    // empty history instead of throwing HiveError into search.
+    if (!Hive.isBoxOpen(boxName)) return const [];
     final raw = _box.get(_key);
     if (raw is List) {
       return raw.map((e) => '$e').where((e) => e.isNotEmpty).toList();
@@ -91,7 +94,7 @@ class SearchHistory {
   }
 
   Future<void> add(String query) async {
-    if (_sealed) return; // incognito / Kids identity: don't record
+    if (_sealed || !Hive.isBoxOpen(boxName)) return;
     final q = query.trim();
     if (q.isEmpty) return;
     final list = _stored().toList();
@@ -103,6 +106,7 @@ class SearchHistory {
   }
 
   Future<void> remove(String query) async {
+    if (!Hive.isBoxOpen(boxName)) return;
     final list = _stored().toList()
       ..removeWhere((e) => e.toLowerCase() == query.trim().toLowerCase());
     await _box.put(_key, list);
@@ -110,5 +114,8 @@ class SearchHistory {
 
   /// Deletes this profile's history only; other profiles' buckets are
   /// untouched.
-  Future<void> clear() async => _box.delete(_key);
+  Future<void> clear() async {
+    if (!Hive.isBoxOpen(boxName)) return;
+    await _box.delete(_key);
+  }
 }
