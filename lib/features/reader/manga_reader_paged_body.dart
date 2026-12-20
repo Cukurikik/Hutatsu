@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/page_content.dart';
+import '../../core/reading/chapter_nav.dart';
 import '../../core/reading/reader_prefs.dart';
 import '../../core/reading/reader_settings.dart';
 import 'reader_auto_scroll.dart';
@@ -272,7 +273,11 @@ class MangaReaderPagedBody {
   /// The old floating contextOf().l10n.nextChapter button sat on top of the artwork; this
   /// gets out of the way instead. Webtoon does the same thing with a footer
   /// under the strip.
-  bool get hasTransitionPage => _index < _chapters.length - 1;
+  // Scanlator-aware, not positional: at the true end of a multi-group
+  // list there are still rows after the current chapter (another group's
+  // same/lower number), and a positional check added a phantom
+  // transition page with no next chapter behind it.
+  bool get hasTransitionPage => hasNextChapter(_chapters, _index);
 
   Widget buildPaged(List<PageImage> pages, String direction) {
     final spreads = _activeSpreads();

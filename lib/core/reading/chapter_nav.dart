@@ -72,3 +72,16 @@ String chapterCountLabel(List<Episode> chapters) {
       ? '${highest.toInt()}'
       : '$highest';
 }
+
+/// Whether a next chapter actually exists from [index] - scanlator-aware,
+/// like [adjacentChapterIndex]. A positional index check lies at the true
+/// end of a multi-group list: rows of another group with the same/lower
+/// number still sit after the last chapter being read, so the reader
+/// offered a phantom end-of-chapter transition page whose footer had no
+/// next chapter to open.
+bool hasNextChapter(List<Episode> chapters, int index) =>
+    adjacentChapterIndex(chapters, index, step: 1) != null;
+
+/// Whether a previous chapter actually exists from [index].
+bool hasPrevChapter(List<Episode> chapters, int index) =>
+    adjacentChapterIndex(chapters, index, step: -1) != null;

@@ -995,6 +995,27 @@ void main() {
       await disposeHarness(tester);
     });
 
+    testWidgets('opened chapter renders pages + screenshot (P0 RB2)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
+      await tester.pumpWidget(harness());
+      await settle(tester);
+      // Chapter pages loaded (not loading/error): header counts them.
+      await tester.tapAt(const Offset(195, 422));
+      await settle(tester);
+      expect(find.textContaining('ch 1'), findsWidgets);
+      expect(find.text(kChapterLoadFailedMessage), findsNothing);
+      await expectLater(
+        find.byType(MangaReaderScreen),
+        matchesGoldenFile('goldens/reader_chapter_p0_rb2.png'),
+      );
+      await disposeHarness(tester);
+    });
+
     testWidgets('ltr direction renders a non-reversed PageView', (
       tester,
     ) async {

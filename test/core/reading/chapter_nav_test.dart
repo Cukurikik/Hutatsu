@@ -134,6 +134,27 @@ void main() {
     expect(chapterNumberLabel(unnumbered, 9), '10');
   });
 
+  test('hasNextChapter is scanlator-aware at the true end (no phantom)', () {
+    // Alpha ch2 is the last Alpha chapter; Beta ch2 still sits AFTER it
+    // in the list, so a positional `index < length - 1` check claimed a
+    // next chapter existed and the paged reader added a phantom
+    // transition page with no next chapter behind it.
+    final list = [
+      _c(1, 'Alpha'),
+      _c(1, 'Beta'),
+      _c(2, 'Alpha'),
+      _c(2, 'Beta'),
+    ];
+    expect(hasNextChapter(list, 2), isFalse);
+    expect(hasNextChapter(list, 0), isTrue);
+    expect(hasNextChapter(list, 3), isFalse);
+    expect(hasPrevChapter(list, 2), isTrue);
+    expect(hasPrevChapter(list, 0), isFalse);
+    // A group that stops hands over: Alpha ends at 2, Beta has 3.
+    final handover = [_c(1, 'Alpha'), _c(2, 'Alpha'), _c(3, 'Beta')];
+    expect(hasNextChapter(handover, 1), isTrue);
+  });
+
   test('out of range and a zero step answer null rather than throwing', () {
     expect(adjacentChapterIndex(mixed, -1, step: 1), isNull);
     expect(adjacentChapterIndex(mixed, 99, step: 1), isNull);
