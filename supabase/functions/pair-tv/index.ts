@@ -10,6 +10,11 @@
 // read/update of that row goes through here via the service-role client.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { trackerExchangeGate } from "./secrets.ts";
+import {
+  validPairCode,
+  validTrackerBlob,
+  validTvSecret,
+} from "./validate.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -43,14 +48,14 @@ Deno.serve(async (req) => {
     // (the user has no app). The nonce gates readability, so a stranger who
     // only knows the on-screen code can at worst drop an undecryptable blob.
     if (body.action === "drop") {
+      if (!validPairCode(body.code) || !validTrackerBlob(body.trackerBlob)) {
+        return json({ ok: false, error: "bad_request" }, 400);
+      }
       const { data: row } = await admin.from("tv_pairings")
         .select("id,expires_at")
         .eq("code", body.code).eq("status", "pending").maybeSingle();
       if (!row || row.expires_at < Date.now()) {
         return json({ ok: false, error: "expired" }, 410);
-      }
-      if (typeof body.trackerBlob !== "string" || body.trackerBlob.length === 0) {
-        return json({ ok: false, error: "bad_blob" }, 400);
       }
       await admin.from("tv_pairings").update({
         status: "approved",
@@ -185,6 +190,9 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "info") {
+      if (!validPairCode(body.code)) {
+        return json({ ok: false, error: "not_found" }, 404);
+      }
       const { data } = await admin.from("tv_pairings")
         .select("device_name,expires_at")
         .eq("code", body.code).eq("status", "pending").maybeSingle();
@@ -193,6 +201,13 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "approve") {
+      if (
+        !validPairCode(body.code) ||
+        (body.trackerBlob !== undefined && body.trackerBlob !== null &&
+          !validTrackerBlob(body.trackerBlob))
+      ) {
+        return json({ ok: false, error: "bad_request" }, 400);
+      }
       // Phone must be signed in — this is what proves who is granting access.
       const authz = req.headers.get("Authorization")?.replace("Bearer ", "") ?? "";
       const { data: userRes } = await admin.auth.getUser(authz);
@@ -232,6 +247,9 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "poll") {
+      if (!validPairCode(body.code) || !validTvSecret(body.tvSecret)) {
+        return json({ ok: false, error: "not_found" }, 404);
+      }
       // tv_secret must match too — code alone isn't enough to collect the
       // minted login token, otherwise anyone who saw the pairing code (it's
       // shown on-screen / shareable) could steal the session instead of the
@@ -243,9 +261,14 @@ Deno.serve(async (req) => {
       if (row.expires_at < Date.now()) return json({ ok: false, error: "expired" }, 410);
       if (row.status !== "approved") return json({ ok: true, status: "pending" });
 
-      // Consume: the login token is one-time, so this row can't be polled
-      // again for the same secret.
-      await admin.from("tv_pairings").update({ status: "consumed" }).eq("id", row.id);
+      // Consume atomically: only the poll that flips approved->consumed
+      // collects the one-time secret; a racing second poll loses.
+      const { data: consumed } = await admin.from("tv_pairings")
+        .update({ status: "consumed" })
+        .eq("id", row.id).eq("status", "approved").select("id");
+      if (!consumed || consumed.length === 0) {
+        return json({ ok: false, error: "not_found" }, 404);
+      }
       return json({
         ok: true,
         status: "approved",

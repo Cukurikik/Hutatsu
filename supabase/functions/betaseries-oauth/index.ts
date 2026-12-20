@@ -60,6 +60,7 @@ Deno.serve(async (req) => {
     const tr = await fetch("https://api.betaseries.com/oauth/access_token", {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
+      signal: AbortSignal.timeout(10000),
       body: new URLSearchParams({
         client_id: apiKey!,
         client_secret: clientSecret!,
@@ -69,7 +70,7 @@ Deno.serve(async (req) => {
     });
     const tj = await tr.json().catch(() => null);
     const token = tj?.access_token;
-    if (!tr.ok || typeof token !== "string" || token.length === 0) {
+    if (!tr.ok || typeof token !== "string" || token.length === 0 || token.length > 4096) {
       return json({ ok: false, error: "exchange_failed" }, 400);
     }
     return json({ ok: true, access_token: token });

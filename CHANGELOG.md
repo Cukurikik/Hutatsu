@@ -37,6 +37,10 @@ build internal; nomor final rilis mengikuti urutan merge).
 - Pusat Unduhan kini berbahasa penuh 12 bahasa (judul antrean, seret
   prioritas, perkiraan ruang, alasan gagal, pesan blokir) dan tidak
   lagi diblokir gate umur; gate identitas/incognito tetap fail-closed.
+- MB10 pair-tv satu jalur resmi diperkeras: validasi kode/
+  secret/blob sebelum query, consume atomik anti double-collect;
+  betaseries-oauth menolak code ber-whitespace/kontrol, timeout
+  tukar 10 detik, cap token. Deploy Edge Function = gerbang.
 - MB2 katalog global: fallback lokal riwayat perangkat saat
   Algolia belum terkonfigurasi/tergerbang/gagal/kosong, label
   jujur "di perangkat ini", nol jaringan; Algolia live tetap

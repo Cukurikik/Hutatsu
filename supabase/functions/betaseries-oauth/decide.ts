@@ -19,7 +19,10 @@ export function decideExchange(body: unknown): ExchangeDecision {
   if (redirect_uri !== BETASERIES_REDIRECT_URI) {
     return { ok: false, status: 400, error: "bad_redirect" };
   }
-  if (typeof code !== "string" || code.length === 0 || code.length > 512) {
+  if (
+    typeof code !== "string" || code.length === 0 || code.length > 512 ||
+    code.trim() !== code || /[\u0000-\u0020\u007f]/.test(code)
+  ) {
     return { ok: false, status: 400, error: "bad_code" };
   }
   return { ok: true, code };
