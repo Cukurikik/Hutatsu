@@ -21,6 +21,13 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Fixed
+- Duplikat intent-filter `hutatsu-remote://remote` di AndroidManifest
+  dihapus (tersisa satu pendaftaran), dan ketiadaan skema URL di
+  tvOS kini terdokumentasi sebagai keputusan disengaja di Info.plist:
+  QR pairing dipindai HP (skema terdaftar di iOS/Android), TV
+  menerima pairing lewat LAN Bonjour, dan app_links belum punya
+  implementasi tvOS sehingga mendaftarkan skema hanya akan membuang
+  tautan sesudah app terbuka.
 - Deep link Android tidak lagi melempar unknown-route: handler
   deep-link bawaan Flutter dimatikan di AndroidManifest (sejajar
   iOS) supaya tautan ber-path seperti `hutatsu://room/CODE` dan

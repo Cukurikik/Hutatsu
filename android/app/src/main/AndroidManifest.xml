@@ -234,7 +234,6 @@
                 <data android:scheme="hutatsu" android:host="continue"/>
                 <data android:scheme="hutatsu" android:host="search"/>
                 <data android:scheme="hutatsu" android:host="share"/>
-                <data android:scheme="hutatsu-remote" android:host="remote"/>
             </intent-filter>
             <!-- Hostless Discord callback, separate from tracker hosts.
                  The ID comes from the DISCORD_APPLICATION_ID build input

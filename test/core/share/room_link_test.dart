@@ -123,4 +123,51 @@ void main() {
       reason: 'built-in deep linking must stay disabled on MainActivity',
     );
   });
+
+  test('manifest has no duplicate deep-link data entries (R14 gate)', () {
+    // hutatsu-remote://remote was registered twice in the same
+    // intent-filter. Exact <data .../> duplicates are dead weight
+    // that hide which registration is real; hutatsu://auth with
+    // different pathPrefix values stays legitimate because the
+    // full element differs.
+    final manifest =
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    final entries = RegExp(r'<data android:scheme="[^"]+"[^>]*/>')
+        .allMatches(manifest)
+        .map((m) => m.group(0)!)
+        .toList();
+    expect(entries, isNotEmpty);
+    expect(
+      entries.toSet().length,
+      entries.length,
+      reason: 'duplicate <data> deep-link entries in AndroidManifest',
+    );
+    expect(
+      'android:scheme="hutatsu-remote" android:host="remote"'
+          .allMatches(manifest)
+          .length,
+      1,
+    );
+  });
+
+  test('tvOS deliberately registers no URL scheme (R14 gate)', () {
+    // The pair QR is shown on the TV and scanned by the phone, so
+    // hutatsu:// + hutatsu-remote:// belong to iOS/Android; the TV
+    // receives pairing over LAN Bonjour. app_links has no tvOS
+    // implementation and the tvOS Runner has no native open-URL
+    // handler, so CFBundleURLTypes there would launch the app and
+    // drop the link. Registering a scheme must arrive together
+    // with a real tvOS handler, which means updating this gate.
+    final tvos = File('tvos/Runner/Info.plist').readAsStringSync();
+    expect(tvos.contains('<key>CFBundleURLTypes</key>'), isFalse);
+    expect(tvos, contains('_hutatsu-remote._tcp'));
+    expect(
+      RegExp(r'FlutterDeepLinkingEnabled</key>\s*<false/>').hasMatch(tvos),
+      isTrue,
+      reason: 'built-in deep linking must stay disabled on tvOS',
+    );
+    final ios = File('ios/Runner/Info.plist').readAsStringSync();
+    expect(ios, contains('<string>hutatsu</string>'));
+    expect(ios, contains('<string>hutatsu-remote</string>'));
+  });
 }
