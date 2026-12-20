@@ -18,6 +18,8 @@ import '../../core/zmode/zmode_ids.dart';
 import '../home/home_screen_tv.dart'
     show TvBackdropInfo, TvBackdropMeta, TvBackdropStage, TvRail;
 import '../home/tv_search/tv_glass_pill.dart';
+import 'schedule_calendar.dart';
+import 'schedule_calendar_gate_live.dart';
 import 'schedule_cubit.dart';
 import 'schedule_ics_export.dart';
 import 'schedule_screen.dart' show openCanonical;
@@ -68,6 +70,7 @@ class ScheduleScreenTv extends StatefulWidget {
     this.isKidsOverride,
     this.incognitoOverride,
     this.allowAdultOverride,
+    this.calendarGateOverride,
   });
 
   /// Test seam: receives the built .ics text instead of the OS share
@@ -80,6 +83,7 @@ class ScheduleScreenTv extends StatefulWidget {
   final bool? isKidsOverride;
   final bool? incognitoOverride;
   final bool? allowAdultOverride;
+  final ScheduleCalendarGate? calendarGateOverride;
 
   @override
   State<ScheduleScreenTv> createState() => _ScheduleScreenTvState();
@@ -88,7 +92,7 @@ class ScheduleScreenTv extends StatefulWidget {
 /// Holds the picked tab and day, the focused show and the D-pad bridges
 /// between the rows, the day pills and the tabs.
 class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
-  int _tab = 0; // 0 = Anime, 1 = Movies & TV, 2 = My List
+  int _tab = 0; // 0 = Anime, 1 = Movies & TV, 2 = My List, 3 = Kalender
   late final DateTime _today;
   late DateTime _selectedDay;
 
@@ -99,12 +103,13 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
   /// it is the first row, so they never sit over a later row's title.
   final ValueNotifier<int> _focusedRow = ValueNotifier<int>(0);
 
-  /// Focus nodes for the three tabs, so Up from the rows and pills lands on
+  /// Focus nodes for the four tabs, so Up from the rows and pills lands on
   /// the picked one.
   final List<FocusNode> _tabNodes = List.generate(
-    3,
+    4,
     (i) => FocusNode(debugLabel: 'tv-schedule-tab-$i'),
   );
+  final List<FocusNode> _weekNodes = List.generate(3, (_) => FocusNode());
 
   /// Focus node for the calendar-export pill left of the tabs.
   final FocusNode _exportNode = FocusNode(debugLabel: 'tv-schedule-export');
@@ -173,15 +178,30 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
 
   @override
   Widget build(BuildContext context) {
+    // Live gate: a Kids/incognito/profile switch while this page is open
+    // must hide calendar titles immediately, not on the next rebuild.
+    return ScheduleCalendarGateBuilder(
+      gateOverride: widget.calendarGateOverride,
+      builder: (context, gate) => _buildWithGate(context, gate),
+    );
+  }
+
+  Widget _buildWithGate(BuildContext context, ScheduleCalendarGate gate) {
     final l10n = context.l10n;
     final state = context.watch<ScheduleCubit>().state;
     final days = [for (var i = 0; i < 7; i++) addCalendarDays(_today, i)];
     final showDays = _tab != 1; // anime + my-list use the day picker
     final loading = _tab == 1 ? state.loadingSoon : state.loadingAiring;
+    final isCalendar =
+        _tab != 1 && state.viewMode == ScheduleViewMode.calendar;
+    final weekStart =
+        state.calendarWeekStart ?? scheduleWeekStart(_today);
     final rows = loading
         ? const <_ScheduleRow>[]
         : _tab == 1
         ? _movieRows(state.comingSoon)
+        : isCalendar
+        ? _calendarRows(state, gate, weekStart)
         : _airingRows(
             _tab == 2 ? state.myListByDay : state.airingByDay,
             days,
@@ -229,7 +249,23 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
             ),
           ],
         ),
-        band: showDays
+        band: isCalendar
+            ? _WeekNavPills(
+                weekStart: weekStart,
+                today: _today,
+                nodes: _weekNodes,
+                shown: _focusedRow,
+                onShift: (weeks) {
+                  context.read<ScheduleCubit>().shiftCalendarWeek(weeks);
+                  _restartRows();
+                },
+                onCurrent: () {
+                  context.read<ScheduleCubit>().goToCurrentCalendarWeek();
+                  _restartRows();
+                },
+                onUp: () => _tabNodes[_tab].requestFocus(),
+              )
+            : showDays
             ? _DayPills(
                 days: days,
                 selectedDay: _selectedDay,
@@ -447,7 +483,65 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
   void _selectTab(int tab) {
     if (tab == _tab) return;
     setState(() => _tab = tab);
+    // Kalender is the UX12 weekly calendar; every other tab is the list.
+    context.read<ScheduleCubit>().setViewMode(
+      tab == 3 ? ScheduleViewMode.calendar : ScheduleViewMode.list,
+    );
     _restartRows();
+  }
+
+  /// UX12 calendar rows: one row per day of [weekStart]'s week, followed
+  /// episodes only. A closed gate (Kids/incognito/unloaded identity)
+  /// yields a single title-free row — no followed title reaches the
+  /// cards or the backdrop.
+  List<_ScheduleRow> _calendarRows(
+    ScheduleState state,
+    ScheduleCalendarGate gate,
+    DateTime weekStart,
+  ) {
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
+    final now = DateTime.now();
+    if (!gate.mayShowTitles) {
+      return [
+        _ScheduleRow(
+          id: EntityId('calendar-hidden'),
+          title: l10n.scheduleViewCalendar,
+          items: const [],
+          emptyMessage: l10n.scheduleCalendarHidden,
+        ),
+      ];
+    }
+    final entries = state.calendarByWeek[weekStart];
+    if (entries == null) {
+      return [
+        _ScheduleRow(
+          id: EntityId('calendar-unloaded'),
+          title: l10n.scheduleViewCalendar,
+          items: const [],
+          emptyMessage: state.offline
+              ? l10n.offlineTitle
+              : l10n.scheduleCalendarEmptyWeek,
+        ),
+      ];
+    }
+    final week = buildScheduleCalendarWeek(
+      weekStart: weekStart,
+      entries: entries,
+      followed: state.activeFollowed ?? state.followed,
+    );
+    return [
+      for (final day in week)
+        _ScheduleRow(
+          id: EntityId('calendar-${day.day.millisecondsSinceEpoch}'),
+          title: _dayTitle(day.day, l10n, locale),
+          items: [
+            for (final e in day.entries)
+              _remember(_airingShow(e, l10n, locale, now, state)),
+          ],
+          emptyMessage: l10n.scheduleCalendarEmptyDay,
+        ),
+    ];
   }
 
   /// Picks [day], as the old day chips did, and starts the rows from it.
@@ -463,7 +557,9 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
     _focusedRow.value = 0;
     if (_rowsController.hasClients) _rowsController.jumpTo(0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _firstItem != null) _focused.value = _firstItem;
+      // Null clears the backdrop too: switching to a gated/empty calendar
+      // must not keep the previous tab's title on screen.
+      if (mounted) _focused.value = _firstItem;
     });
   }
 
@@ -618,7 +714,7 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
       ].join('  •  '),
       countdown: _countdown(l10n, e.airsAtLocal, now),
 
-      followed: _tab == 2 || state.followed.matches(e),
+      followed: _tab == 2 || _tab == 3 || state.followed.matches(e),
       synopsis: e.synopsis,
       canonical: c,
     );
@@ -1055,6 +1151,112 @@ class _DayPills extends StatelessWidget {
           opacity: row == 0 ? 1 : 0,
           duration: const Duration(milliseconds: 200),
           child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// UX12 calendar week navigation for TV: previous week, the visible
+/// range (tap = back to the current week), next week. Same band slot
+/// and show/hide behaviour as the day pills; D-pad Left/Right walks the
+/// three pills, Up returns to the tabs.
+class _WeekNavPills extends StatelessWidget {
+  const _WeekNavPills({
+    required this.weekStart,
+    required this.today,
+    required this.nodes,
+    required this.shown,
+    required this.onShift,
+    required this.onCurrent,
+    required this.onUp,
+  });
+
+  final DateTime weekStart;
+  final DateTime today;
+  final List<FocusNode> nodes;
+  final ValueListenable<int> shown;
+  final ValueChanged<int> onShift;
+  final VoidCallback onCurrent;
+  final VoidCallback onUp;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
+    final days = scheduleWeekDays(weekStart);
+    final range =
+        '${DateFormat.MMMd(locale).format(days.first)} – '
+        '${DateFormat.MMMd(locale).format(days.last)}';
+    final canPrev = scheduleCanShiftWeek(weekStart, -1, today);
+    final canNext = scheduleCanShiftWeek(weekStart, 1, today);
+    final isCurrentWeek = weekStart == scheduleWeekStart(today);
+    final pills = Padding(
+      padding: const EdgeInsets.only(left: 12, right: 12),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TvGlassPill(
+              key: const ValueKey('tv-schedule-calendar-prev-week'),
+              label: l10n.scheduleWeekPrevious,
+              icon: Icons.chevron_left_rounded,
+              focusNode: nodes[0],
+              height: 26,
+              fontSize: 12,
+              horizontalPadding: 10,
+              onTap: canPrev ? () => onShift(-1) : () {},
+            ),
+            const SizedBox(width: 6),
+            TvGlassPill(
+              key: const ValueKey('tv-schedule-calendar-current-week'),
+              label: isCurrentWeek
+                  ? '${l10n.scheduleWeekCurrent} · $range'
+                  : range,
+              semanticLabel: l10n.scheduleWeekCurrent,
+              focusNode: nodes[1],
+              selected: isCurrentWeek,
+              height: 26,
+              fontSize: 12,
+              horizontalPadding: 10,
+              onTap: onCurrent,
+            ),
+            const SizedBox(width: 6),
+            TvGlassPill(
+              key: const ValueKey('tv-schedule-calendar-next-week'),
+              label: l10n.scheduleWeekNext,
+              trailingIcon: Icons.chevron_right_rounded,
+              focusNode: nodes[2],
+              height: 26,
+              fontSize: 12,
+              horizontalPadding: 10,
+              onTap: canNext ? () => onShift(1) : () {},
+            ),
+          ],
+        ),
+      ),
+    );
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: (node, event) {
+        if (event.isUp || event.direction != TraversalDirection.up) {
+          return KeyEventResult.ignored;
+        }
+        onUp();
+        return KeyEventResult.handled;
+      },
+      child: ValueListenableBuilder<int>(
+        valueListenable: shown,
+        child: pills,
+        builder: (context, row, child) => ExcludeFocus(
+          excluding: row != 0,
+          child: AnimatedOpacity(
+            opacity: row == 0 ? 1 : 0,
+            duration: const Duration(milliseconds: 200),
+            child: child,
+          ),
         ),
       ),
     );

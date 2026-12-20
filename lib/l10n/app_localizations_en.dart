@@ -11281,4 +11281,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get crashReportsBody => 'Send anonymous crash reports';
+
+  @override
+  String get statsStreakToggle => 'Show streak';
+
+  @override
+  String get statsStreakToggleHint =>
+      'Hiding the streak does not stop recording or delete history. Turn it back on to see the true count.';
+
+  @override
+  String get becauseYouLessLikeThis => 'Less like this';
+
+  @override
+  String get becauseYouLessLikeThisDone =>
+      'Got it — we\'ll show less like this.';
+
+  @override
+  String get scheduleViewList => 'List';
+
+  @override
+  String get scheduleViewCalendar => 'Calendar';
+
+  @override
+  String get scheduleWeekPrevious => 'Previous week';
+
+  @override
+  String get scheduleWeekNext => 'Next week';
+
+  @override
+  String get scheduleWeekCurrent => 'This week';
+
+  @override
+  String get scheduleCalendarEmptyDay => 'No followed episodes';
+
+  @override
+  String get scheduleCalendarEmptyWeek => 'No followed episodes this week';
+
+  @override
+  String get scheduleCalendarHidden =>
+      'The weekly calendar is hidden for Kids and incognito profiles.';
+
+  @override
+  String get modeIndicatorKids => 'Kids';
+
+  @override
+  String get emailRequired => 'Email is required';
+
+  @override
+  String get invalidEmail => 'Enter a valid email address';
+
+  @override
+  String get passwordRequired => 'Password is required';
+
+  @override
+  String get nameRequired => 'Name is required';
+
+  @override
+  String get passwordWeak => 'Weak';
+
+  @override
+  String get passwordFair => 'Fair';
+
+  @override
+  String get passwordStrong => 'Strong';
+
+  @override
+  String get passwordVeryStrong => 'Very strong';
 }

@@ -4589,5 +4589,28 @@
 		}
 	},
 	"crashReportsBody": "傳送匿名當機回報"
+,
+	"statsStreakToggle": "顯示連續紀錄",
+	"statsStreakToggleHint": "隱藏連續紀錄不會停止記錄，也不會刪除歷史。重新開啟即可看到真實天數。",
+	"becauseYouLessLikeThis": "減少這類推薦",
+	"becauseYouLessLikeThisDone": "好的，我們會減少這類推薦。",
+	"scheduleViewList": "列表",
+	"scheduleViewCalendar": "行事曆",
+	"scheduleWeekPrevious": "上一週",
+	"scheduleWeekNext": "下一週",
+	"scheduleWeekCurrent": "本週",
+	"scheduleCalendarEmptyDay": "沒有追蹤的集數",
+	"scheduleCalendarEmptyWeek": "本週沒有追蹤的集數",
+	"scheduleCalendarHidden": "兒童與無痕模式下不顯示週曆。",
+	"modeIndicatorKids": "兒童",
+	"emailRequired": "電子郵件為必填",
+	"invalidEmail": "請輸入有效的電子郵件地址",
+	"passwordRequired": "密碼為必填",
+	"nameRequired": "姓名為必填",
+	"passwordWeak": "弱",
+	"passwordFair": "普通",
+	"passwordStrong": "強",
+	"passwordVeryStrong": "非常強",
+	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
 
 }

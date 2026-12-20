@@ -7,6 +7,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_back_button.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_text_field.dart';
+import 'account_form.dart';
 import 'auth_cubit.dart';
 import 'mfa_screen.dart';
 import '../../l10n/l10n.dart';
@@ -54,6 +55,14 @@ class _LoginScreenTvState extends State<LoginScreenTv> {
   final _email = TextEditingController();
   final _password = TextEditingController();
 
+  bool _submitted = false;
+
+  AccountFieldError? get _emailError =>
+      _submitted ? validateAccountEmail(_email.text) : null;
+  AccountFieldError? get _passwordError => _submitted
+      ? validateAccountPassword(_password.text, signup: false)
+      : null;
+
   @override
   void dispose() {
     _email.dispose();
@@ -62,6 +71,8 @@ class _LoginScreenTvState extends State<LoginScreenTv> {
   }
 
   Future<void> _submit(BuildContext context) async {
+    setState(() => _submitted = true);
+    if (_emailError != null || _passwordError != null) return;
     final ok = await context.read<AuthCubit>().login(
       _email.text.trim(),
       _password.text,
@@ -77,8 +88,12 @@ class _LoginScreenTvState extends State<LoginScreenTv> {
     }
   }
 
-  InputDecoration _fieldDecoration(String hint, IconData icon) =>
-      InputDecoration(
+  InputDecoration _fieldDecoration(
+    String hint,
+    IconData icon, {
+    String? errorText,
+  }) => InputDecoration(
+        errorText: errorText,
         hintText: hint,
         hintStyle: AppText.body.copyWith(color: AppColors.textTertiary),
         prefixIcon: Icon(icon, color: AppColors.textTertiary, size: 20),
@@ -123,9 +138,11 @@ class _LoginScreenTvState extends State<LoginScreenTv> {
                 autofocus: true,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
+                onChanged: (_) => setState(() {}),
                 decoration: _fieldDecoration(
                   context.l10n.email,
                   Icons.mail_outline,
+                  errorText: accountFieldErrorText(context.l10n, _emailError),
                 ),
               ),
               const SizedBox(height: 14),
@@ -135,10 +152,15 @@ class _LoginScreenTvState extends State<LoginScreenTv> {
                 controller: _password,
                 obscureText: true,
                 textInputAction: TextInputAction.done,
+                onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _submit(context),
                 decoration: _fieldDecoration(
                   context.l10n.password,
                   Icons.lock_outline,
+                  errorText: accountFieldErrorText(
+                    context.l10n,
+                    _passwordError,
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -278,6 +300,16 @@ class _SignupScreenTvState extends State<SignupScreenTv> {
   final _email = TextEditingController();
   final _password = TextEditingController();
 
+  bool _submitted = false;
+
+  AccountFieldError? get _nameError =>
+      _submitted ? validateAccountName(_name.text) : null;
+  AccountFieldError? get _emailError =>
+      _submitted ? validateAccountEmail(_email.text) : null;
+  AccountFieldError? get _passwordError => _submitted
+      ? validateAccountPassword(_password.text, signup: true)
+      : null;
+
   @override
   void dispose() {
     _name.dispose();
@@ -287,14 +319,8 @@ class _SignupScreenTvState extends State<SignupScreenTv> {
   }
 
   Future<void> _submit(BuildContext context) async {
-    if (_password.text.length < 8) {
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.passwordMustBeAtLeast8Characters),
-          ),
-        );
+    setState(() => _submitted = true);
+    if (_nameError != null || _emailError != null || _passwordError != null) {
       return;
     }
     final ok = await context.read<AuthCubit>().signUp(
@@ -305,8 +331,12 @@ class _SignupScreenTvState extends State<SignupScreenTv> {
     if (ok && context.mounted) Navigator.of(context).pop();
   }
 
-  InputDecoration _fieldDecoration(String hint, IconData icon) =>
-      InputDecoration(
+  InputDecoration _fieldDecoration(
+    String hint,
+    IconData icon, {
+    String? errorText,
+  }) => InputDecoration(
+        errorText: errorText,
         hintText: hint,
         hintStyle: AppText.body.copyWith(color: AppColors.textTertiary),
         prefixIcon: Icon(icon, color: AppColors.textTertiary, size: 20),
@@ -348,9 +378,11 @@ class _SignupScreenTvState extends State<SignupScreenTv> {
                 controller: _name,
                 autofocus: true,
                 textInputAction: TextInputAction.next,
+                onChanged: (_) => setState(() {}),
                 decoration: _fieldDecoration(
                   context.l10n.name,
                   Icons.person_outline,
+                  errorText: accountFieldErrorText(context.l10n, _nameError),
                 ),
               ),
               const SizedBox(height: 14),
@@ -359,9 +391,11 @@ class _SignupScreenTvState extends State<SignupScreenTv> {
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
+                onChanged: (_) => setState(() {}),
                 decoration: _fieldDecoration(
                   context.l10n.email,
                   Icons.mail_outline,
+                  errorText: accountFieldErrorText(context.l10n, _emailError),
                 ),
               ),
               const SizedBox(height: 14),
@@ -370,11 +404,20 @@ class _SignupScreenTvState extends State<SignupScreenTv> {
                 controller: _password,
                 obscureText: true,
                 textInputAction: TextInputAction.done,
+                onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _submit(context),
                 decoration: _fieldDecoration(
                   context.l10n.password8Characters,
                   Icons.lock_outline,
+                  errorText: accountFieldErrorText(
+                    context.l10n,
+                    _passwordError,
+                  ),
                 ),
+              ),
+              PasswordStrengthMeter(
+                password: _password.text,
+                labelFor: (s) => passwordStrengthLabel(context.l10n, s),
               ),
               const SizedBox(height: 24),
 

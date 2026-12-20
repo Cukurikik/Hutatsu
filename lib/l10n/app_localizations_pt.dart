@@ -11394,4 +11394,70 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get crashReportsBody => 'Enviar relatórios de falha anônimos';
+
+  @override
+  String get statsStreakToggle => 'Mostrar sequência';
+
+  @override
+  String get statsStreakToggleHint =>
+      'Ocultar a sequência não para o registo nem apaga o histórico. Volte a ativá-la para ver a contagem verdadeira.';
+
+  @override
+  String get becauseYouLessLikeThis => 'Menos como isto';
+
+  @override
+  String get becauseYouLessLikeThisDone =>
+      'Entendido — mostraremos menos como isto.';
+
+  @override
+  String get scheduleViewList => 'Lista';
+
+  @override
+  String get scheduleViewCalendar => 'Calendário';
+
+  @override
+  String get scheduleWeekPrevious => 'Semana anterior';
+
+  @override
+  String get scheduleWeekNext => 'Próxima semana';
+
+  @override
+  String get scheduleWeekCurrent => 'Esta semana';
+
+  @override
+  String get scheduleCalendarEmptyDay => 'Sem episódios seguidos';
+
+  @override
+  String get scheduleCalendarEmptyWeek => 'Sem episódios seguidos esta semana';
+
+  @override
+  String get scheduleCalendarHidden =>
+      'O calendário semanal está oculto para perfis infantis e anônimos.';
+
+  @override
+  String get modeIndicatorKids => 'Infantil';
+
+  @override
+  String get emailRequired => 'O e-mail é obrigatório';
+
+  @override
+  String get invalidEmail => 'Insira um e-mail válido';
+
+  @override
+  String get passwordRequired => 'A senha é obrigatória';
+
+  @override
+  String get nameRequired => 'O nome é obrigatório';
+
+  @override
+  String get passwordWeak => 'Fraca';
+
+  @override
+  String get passwordFair => 'Razoável';
+
+  @override
+  String get passwordStrong => 'Forte';
+
+  @override
+  String get passwordVeryStrong => 'Muito forte';
 }

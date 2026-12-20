@@ -4589,5 +4589,28 @@
 		}
 	},
 	"crashReportsBody": "Anonyme Absturzberichte senden"
+,
+	"statsStreakToggle": "Serie anzeigen",
+	"statsStreakToggleHint": "Das Ausblenden der Serie stoppt die Aufzeichnung nicht und löscht keinen Verlauf. Schalte sie wieder ein, um den wahren Wert zu sehen.",
+	"becauseYouLessLikeThis": "Weniger wie das",
+	"becauseYouLessLikeThisDone": "Verstanden — wir zeigen weniger wie das.",
+	"scheduleViewList": "Liste",
+	"scheduleViewCalendar": "Kalender",
+	"scheduleWeekPrevious": "Vorherige Woche",
+	"scheduleWeekNext": "Nächste Woche",
+	"scheduleWeekCurrent": "Diese Woche",
+	"scheduleCalendarEmptyDay": "Keine gefolgten Episoden",
+	"scheduleCalendarEmptyWeek": "Keine gefolgten Episoden diese Woche",
+	"scheduleCalendarHidden": "Der Wochenkalender ist für Kinder- und Inkognito-Profile ausgeblendet.",
+	"modeIndicatorKids": "Kinder",
+	"emailRequired": "E-Mail ist erforderlich",
+	"invalidEmail": "Gib eine gültige E-Mail-Adresse ein",
+	"passwordRequired": "Passwort ist erforderlich",
+	"nameRequired": "Name ist erforderlich",
+	"passwordWeak": "Schwach",
+	"passwordFair": "Mittel",
+	"passwordStrong": "Stark",
+	"passwordVeryStrong": "Sehr stark",
+	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
 
 }

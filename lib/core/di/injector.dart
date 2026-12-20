@@ -1100,7 +1100,9 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     BackupCloud(remote: BackupRemote(engine: syncEngine)),
   );
   await TitlePrefsStore.init();
-  sl.registerSingleton<TitlePrefsStore>(TitlePrefsStore());
+  sl.registerSingleton<TitlePrefsStore>(
+    TitlePrefsStore(currentProfileId: currentProfileId),
+  );
   await DetailRestorationStore.init();
   // UX15: per-series audio/subtitle memory is per profile and
   // fail-closed — no read/write while identity is not loaded or
@@ -1270,6 +1272,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   await StreakPrefs.init(); // D8 streak opt-out (per identity)
   await AccessibilityPrefs.init(); // UX18 font scale + high contrast
+  await StreakPrefs.init(); // streak show/hide toggle (D8)
   await DetailPrefs.init(); // episode lists open reversed when enabled
   await CoachMarks.init(); // one-time contextual hints, per profile
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
@@ -1840,7 +1843,10 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         // profile only - never a profile named by the file.
         currentProfileId: () => sl<ViewerProfileStore>().dataProfileId,
       ),
-      SettingsBackup(),
+      SettingsBackup(
+        // title_prefs exports/imports for the active profile only.
+        currentProfileId: () => sl<ViewerProfileStore>().dataProfileId,
+      ),
       notifications: NotificationsBackup(
         subscriptions: () => sl<SubscriptionStore>(),
         announcements: () => sl<AnnouncementStore>(),

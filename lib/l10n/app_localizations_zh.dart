@@ -10868,6 +10868,69 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get crashReportsBody => '发送匿名崩溃报告';
+
+  @override
+  String get statsStreakToggle => '显示连续记录';
+
+  @override
+  String get statsStreakToggleHint => '隐藏连续记录不会停止记录，也不会删除历史。重新打开即可看到真实天数。';
+
+  @override
+  String get becauseYouLessLikeThis => '减少这类推荐';
+
+  @override
+  String get becauseYouLessLikeThisDone => '好的，我们会减少这类推荐。';
+
+  @override
+  String get scheduleViewList => '列表';
+
+  @override
+  String get scheduleViewCalendar => '日历';
+
+  @override
+  String get scheduleWeekPrevious => '上一周';
+
+  @override
+  String get scheduleWeekNext => '下一周';
+
+  @override
+  String get scheduleWeekCurrent => '本周';
+
+  @override
+  String get scheduleCalendarEmptyDay => '没有关注的剧集';
+
+  @override
+  String get scheduleCalendarEmptyWeek => '本周没有关注的剧集';
+
+  @override
+  String get scheduleCalendarHidden => '儿童和无痕模式下不显示周历。';
+
+  @override
+  String get modeIndicatorKids => '儿童';
+
+  @override
+  String get emailRequired => '邮箱为必填项';
+
+  @override
+  String get invalidEmail => '请输入有效的邮箱地址';
+
+  @override
+  String get passwordRequired => '密码为必填项';
+
+  @override
+  String get nameRequired => '姓名为必填项';
+
+  @override
+  String get passwordWeak => '弱';
+
+  @override
+  String get passwordFair => '一般';
+
+  @override
+  String get passwordStrong => '强';
+
+  @override
+  String get passwordVeryStrong => '非常强';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -20446,4 +20509,67 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get crashReportsBody => '傳送匿名當機回報';
+
+  @override
+  String get statsStreakToggle => '顯示連續紀錄';
+
+  @override
+  String get statsStreakToggleHint => '隱藏連續紀錄不會停止記錄，也不會刪除歷史。重新開啟即可看到真實天數。';
+
+  @override
+  String get becauseYouLessLikeThis => '減少這類推薦';
+
+  @override
+  String get becauseYouLessLikeThisDone => '好的，我們會減少這類推薦。';
+
+  @override
+  String get scheduleViewList => '列表';
+
+  @override
+  String get scheduleViewCalendar => '行事曆';
+
+  @override
+  String get scheduleWeekPrevious => '上一週';
+
+  @override
+  String get scheduleWeekNext => '下一週';
+
+  @override
+  String get scheduleWeekCurrent => '本週';
+
+  @override
+  String get scheduleCalendarEmptyDay => '沒有追蹤的集數';
+
+  @override
+  String get scheduleCalendarEmptyWeek => '本週沒有追蹤的集數';
+
+  @override
+  String get scheduleCalendarHidden => '兒童與無痕模式下不顯示週曆。';
+
+  @override
+  String get modeIndicatorKids => '兒童';
+
+  @override
+  String get emailRequired => '電子郵件為必填';
+
+  @override
+  String get invalidEmail => '請輸入有效的電子郵件地址';
+
+  @override
+  String get passwordRequired => '密碼為必填';
+
+  @override
+  String get nameRequired => '姓名為必填';
+
+  @override
+  String get passwordWeak => '弱';
+
+  @override
+  String get passwordFair => '普通';
+
+  @override
+  String get passwordStrong => '強';
+
+  @override
+  String get passwordVeryStrong => '非常強';
 }

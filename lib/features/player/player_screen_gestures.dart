@@ -11,6 +11,7 @@ import '../../core/playback/playback_prefs.dart';
 import '../../core/models/episode_title.dart';
 import '../../core/playback/skip_service.dart';
 import '../../core/app_mode.dart';
+import '../../core/ui/ios_edge_policy.dart';
 import 'gesture_math.dart';
 import 'next_up_helpers.dart';
 import 'next_up_pill.dart';
@@ -80,6 +81,14 @@ extension PlayerScreenStateGestures on PlayerScreenState {
     final system = MediaQuery.systemGestureInsetsOf(context).bottom;
     return system > 24 ? system : 24;
   }
+
+  /// The same at the left, for iOS swipe-back (UR16): the drag layer
+  /// leaves this band to the route so an edge swipe goes back instead of
+  /// swipe-seeking, mirroring the top/bottom system bands. Zero off iOS.
+  double swipeBackBand(BuildContext context) => swipeBackReservedWidth(
+    platform: Theme.of(context).platform,
+    systemGestureLeft: MediaQuery.systemGestureInsetsOf(context).left,
+  );
   // The center of landscape video is reserved for returning to the watch page.
   // The sides adjust brightness and volume. Each drag seeds from the current value, then
   // tracks finger movement; a swipe across ~70% of the height covers 0→100%.

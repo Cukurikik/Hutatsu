@@ -552,7 +552,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     onSelectionChanged: (s) => _setPeriod(s.first),
                   ),
                 ),
-                const SizedBox(height: 16),
                 if (result.isEmpty)
                   _card(
                     Semantics(
@@ -598,7 +597,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   if (_streakToggleOffered)
                     SwitchListTile(
                       key: const ValueKey('streak-toggle'),
-                      title: Text(l10n.showLabel),
+                      title: Text(l10n.statsStreakToggle),
                       value: StreakPrefs.enabledFor(
                         _identity.owner,
                         _identity.profileId,

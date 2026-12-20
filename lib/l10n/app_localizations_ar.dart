@@ -11334,4 +11334,69 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get crashReportsBody => 'إرسال تقارير تعطل مجهولة';
+
+  @override
+  String get statsStreakToggle => 'إظهار السلسلة';
+
+  @override
+  String get statsStreakToggleHint =>
+      'إخفاء السلسلة لا يوقف التسجيل ولا يحذف السجل. أعد تشغيلها لرؤية العدد الحقيقي.';
+
+  @override
+  String get becauseYouLessLikeThis => 'أقل مثل هذا';
+
+  @override
+  String get becauseYouLessLikeThisDone => 'تم — سنعرض أقل مثل هذا.';
+
+  @override
+  String get scheduleViewList => 'قائمة';
+
+  @override
+  String get scheduleViewCalendar => 'التقويم';
+
+  @override
+  String get scheduleWeekPrevious => 'الأسبوع السابق';
+
+  @override
+  String get scheduleWeekNext => 'الأسبوع التالي';
+
+  @override
+  String get scheduleWeekCurrent => 'هذا الأسبوع';
+
+  @override
+  String get scheduleCalendarEmptyDay => 'لا حلقات متابَعة';
+
+  @override
+  String get scheduleCalendarEmptyWeek => 'لا حلقات متابَعة هذا الأسبوع';
+
+  @override
+  String get scheduleCalendarHidden =>
+      'التقويم الأسبوعي مخفي لملفات الأطفال ووضع التصفح المتخفي.';
+
+  @override
+  String get modeIndicatorKids => 'الأطفال';
+
+  @override
+  String get emailRequired => 'البريد الإلكتروني مطلوب';
+
+  @override
+  String get invalidEmail => 'أدخل عنوان بريد إلكتروني صالحًا';
+
+  @override
+  String get passwordRequired => 'كلمة المرور مطلوبة';
+
+  @override
+  String get nameRequired => 'الاسم مطلوب';
+
+  @override
+  String get passwordWeak => 'ضعيفة';
+
+  @override
+  String get passwordFair => 'متوسطة';
+
+  @override
+  String get passwordStrong => 'قوية';
+
+  @override
+  String get passwordVeryStrong => 'قوية جدًا';
 }

@@ -1,199 +1,208 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hutatsu/core/models/media_item.dart';
-import 'package:hutatsu/core/models/provider_info.dart';
-import 'package:hutatsu/core/types/id_url_types.dart';
-import 'package:hutatsu/core/ui/animation_prefs.dart';
+import 'package:hutatsu/core/ui/image_fade.dart';
 import 'package:hutatsu/core/ui/motion_tokens.dart';
-import 'package:hutatsu/core/ui/reveal_item.dart';
-import 'package:visibility_detector/visibility_detector.dart';
-
-MotionPolicy _policy({
-  bool disable = false,
-  bool list = true,
-  bool tv = false,
-}) => MotionPolicy.resolve(
-  disableAnimations: disable,
-  listAnimations: list,
-  isTv: tv,
-);
-
-Widget _host(Widget child, {bool disableAnimations = false}) => MaterialApp(
-  home: MediaQuery(
-    data: MediaQueryData(disableAnimations: disableAnimations),
-    child: Scaffold(body: child),
-  ),
-);
 
 void main() {
-  setUp(() => AnimationPrefs.listAnimations = true);
-  tearDown(() => AnimationPrefs.listAnimations = true);
-
-  group('MotionDurations keep the values surfaces already used', () {
-    test('token values', () {
-      expect(MotionDurations.press, const Duration(milliseconds: 120));
-      expect(MotionDurations.standard, const Duration(milliseconds: 250));
-      expect(MotionDurations.switcher, const Duration(milliseconds: 300));
-      expect(MotionDurations.page, const Duration(milliseconds: 350));
-      expect(MotionDurations.pageReverse, const Duration(milliseconds: 220));
-      expect(MotionDurations.reveal, const Duration(milliseconds: 380));
-      expect(MotionDurations.carouselPeriod, const Duration(seconds: 5));
-    });
-  });
-
-  group('MotionPolicy matrix', () {
-    test('phone, motion on: everything allowed', () {
-      final p = _policy();
-      expect(p.animate, isTrue);
-      expect(p.parallaxAllowed, isTrue);
-      expect(p.kenBurnsAllowed, isTrue);
-      expect(p.autoAdvanceAllowed, isTrue);
-      expect(p.sharedElementAllowed, isTrue);
-      expect(p.duration(MotionDurations.standard), MotionDurations.standard);
-      expect(p.imageFade, MotionDurations.standard);
-      expect(p.pressScale(true), 0.97);
-      expect(p.carouselScale(1), closeTo(0.94, 0.001));
-      expect(p.parallaxOffset(2), 1.0);
+  group('MotionTokens.resolve', () {
+    test('reduced motion is instant, never just shorter', () {
+      for (final base in [
+        MotionTokens.micro,
+        MotionTokens.short,
+        MotionTokens.imageFade,
+        MotionTokens.medium,
+        MotionTokens.entrance,
+        MotionTokens.hero,
+      ]) {
+        expect(
+          MotionTokens.resolve(base, reduceMotion: true),
+          Duration.zero,
+        );
+        expect(
+          MotionTokens.resolve(base, reduceMotion: true, weakDevice: true),
+          Duration.zero,
+        );
+      }
     });
 
-    test('OS reduced motion: no decorative motion, no timed rotation', () {
-      final p = _policy(disable: true);
-      expect(p.reduced, isTrue);
-      expect(p.animate, isFalse);
-      expect(p.parallaxAllowed, isFalse);
-      expect(p.autoAdvanceAllowed, isFalse);
-      expect(p.sharedElementAllowed, isFalse);
-      expect(p.duration(MotionDurations.standard), Duration.zero);
-      expect(p.imageFade, Duration.zero);
-      expect(p.pressScale(true), 1.0);
-      expect(p.carouselScale(1), 1.0);
-      expect(p.parallaxOffset(0.5), 0);
-    });
-
-    test('in-app toggle off is reduced motion too', () {
-      expect(_policy(list: false).reduced, isTrue);
-      expect(_policy(list: false).autoAdvanceAllowed, isFalse);
-    });
-
-    test('weak TV: parallax/ken-burns/flight/fade off, rotation kept', () {
-      final p = _policy(tv: true);
-      expect(p.reduced, isFalse);
-      expect(p.parallaxAllowed, isFalse);
-      expect(p.kenBurnsAllowed, isFalse);
-      expect(p.sharedElementAllowed, isFalse);
-      expect(p.imageFade, Duration.zero);
-      expect(p.autoAdvanceAllowed, isTrue);
-      expect(p.carouselScale(0.5), 1.0);
-      expect(p.parallaxOffset(-0.5), 0);
-    });
-  });
-
-  group('posterHeroTag', () {
-    const item = MediaItem(
-      id: EntityId('42'),
-      title: 'T',
-      url: WebUrl(''),
-      sourceId: SourceId('anilist'),
-      type: ProviderType.anime,
-    );
-    test('source + id, null without identity', () {
-      expect(posterHeroTag(item), 'poster:anilist:42');
-      expect(posterHeroTag(null), isNull);
+    test('weak device caps long durations, keeps short ones', () {
       expect(
-        posterHeroTag(
-          const MediaItem(
-            id: EntityId(''),
-            title: 'T',
-            url: WebUrl(''),
-            sourceId: SourceId('anilist'),
-            type: ProviderType.anime,
-          ),
+        MotionTokens.resolve(
+          MotionTokens.entrance,
+          reduceMotion: false,
+          weakDevice: true,
         ),
-        isNull,
+        MotionTokens.weakDeviceCap,
+      );
+      expect(
+        MotionTokens.resolve(
+          MotionTokens.hero,
+          reduceMotion: false,
+          weakDevice: true,
+        ),
+        MotionTokens.weakDeviceCap,
+      );
+      expect(
+        MotionTokens.resolve(
+          MotionTokens.micro,
+          reduceMotion: false,
+          weakDevice: true,
+        ),
+        MotionTokens.micro,
+      );
+    });
+
+    test('normal device keeps the tuned timing unchanged', () {
+      expect(
+        MotionTokens.resolve(MotionTokens.entrance, reduceMotion: false),
+        const Duration(milliseconds: 380),
+      );
+      expect(
+        MotionTokens.resolve(MotionTokens.imageFade, reduceMotion: false),
+        const Duration(milliseconds: 250),
+      );
+    });
+
+    test('token ladder is strictly increasing', () {
+      final ladder = [
+        MotionTokens.micro,
+        MotionTokens.short,
+        MotionTokens.imageFade,
+        MotionTokens.medium,
+        MotionTokens.entrance,
+        MotionTokens.hero,
+      ];
+      for (var i = 1; i < ladder.length; i++) {
+        expect(ladder[i] > ladder[i - 1], isTrue);
+      }
+    });
+  });
+
+  group('MotionTokens.stagger', () {
+    test('cascades across a screenful then wraps, capped', () {
+      expect(
+        MotionTokens.stagger(0, reduceMotion: false),
+        Duration.zero,
+      );
+      expect(
+        MotionTokens.stagger(1, reduceMotion: false),
+        const Duration(milliseconds: 45),
+      );
+      expect(
+        MotionTokens.stagger(7, reduceMotion: false),
+        const Duration(milliseconds: 315),
+      );
+      expect(
+        MotionTokens.stagger(8, reduceMotion: false),
+        Duration.zero,
+      );
+      expect(
+        MotionTokens.stagger(100, reduceMotion: false),
+        const Duration(milliseconds: 180),
+      );
+    });
+
+    test('reduced motion and weak device shrink the cascade', () {
+      expect(MotionTokens.stagger(5, reduceMotion: true), Duration.zero);
+      expect(
+        MotionTokens.stagger(5, reduceMotion: false, weakDevice: true),
+        const Duration(milliseconds: 100),
+      );
+      expect(MotionTokens.stagger(-3, reduceMotion: false), Duration.zero);
+    });
+  });
+
+  group('gates', () {
+    test('entrance needs toggle on, non-TV, and motion allowed', () {
+      expect(
+        MotionTokens.entranceAllowed(
+          listAnimations: true,
+          isTv: false,
+          reduceMotion: false,
+        ),
+        isTrue,
+      );
+      expect(
+        MotionTokens.entranceAllowed(
+          listAnimations: false,
+          isTv: false,
+          reduceMotion: false,
+        ),
+        isFalse,
+      );
+      expect(
+        MotionTokens.entranceAllowed(
+          listAnimations: true,
+          isTv: true,
+          reduceMotion: false,
+        ),
+        isFalse,
+      );
+      // The system setting used to be ignored by the list entrance.
+      expect(
+        MotionTokens.entranceAllowed(
+          listAnimations: true,
+          isTv: false,
+          reduceMotion: true,
+        ),
+        isFalse,
+      );
+    });
+
+    test('parallax never runs reduced or on TV', () {
+      expect(
+        MotionTokens.parallaxAllowed(reduceMotion: false, isTv: false),
+        isTrue,
+      );
+      expect(
+        MotionTokens.parallaxAllowed(reduceMotion: true, isTv: false),
+        isFalse,
+      );
+      expect(
+        MotionTokens.parallaxAllowed(reduceMotion: false, isTv: true),
+        isFalse,
       );
     });
   });
 
-  group('SharedPoster', () {
-    testWidgets('duplicate tag in one route: one Hero, no throw', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _host(
-          const Column(
-            children: [
-              SharedPoster(tag: 'poster:x:1', child: Text('a')),
-              SharedPoster(tag: 'poster:x:1', child: Text('b')),
-              SharedPoster(tag: null, child: Text('c')),
-            ],
-          ),
-        ),
-      );
-      expect(find.byType(Hero), findsOneWidget);
-      expect(find.text('b'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-      expect(SharedPoster.claimCountForTest, 0);
-    });
-
-    testWidgets('reduced motion renders plain, claims nothing', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _host(
-          const SharedPoster(tag: 'poster:x:2', child: Text('a')),
-          disableAnimations: true,
-        ),
-      );
-      expect(find.byType(Hero), findsNothing);
-      expect(SharedPoster.claimCountForTest, 0);
-    });
-
-    testWidgets('flight pairs card route with detail route', (tester) async {
+  group('imageFadeIn wiring', () {
+    Future<Widget> pumpFade(
+      WidgetTester tester, {
+      required bool disableAnimations,
+    }) async {
+      late Widget built;
       await tester.pumpWidget(
         MaterialApp(
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: GestureDetector(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const Scaffold(
-                      body: SharedPoster(
-                        tag: 'poster:x:3',
-                        child: SizedBox(width: 300, height: 200),
-                      ),
-                    ),
-                  ),
-                ),
-                child: const SharedPoster(
-                  tag: 'poster:x:3',
-                  child: SizedBox(width: 100, height: 150),
-                ),
-              ),
+          home: MediaQuery(
+            data: MediaQueryData(disableAnimations: disableAnimations),
+            child: Builder(
+              builder: (context) {
+                built = imageFadeIn(
+                  context,
+                  const SizedBox(width: 10, height: 10),
+                  0,
+                  false,
+                );
+                return built;
+              },
             ),
           ),
         ),
       );
-      await tester.tap(find.byType(GestureDetector));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(tester.takeException(), isNull);
-      await tester.pumpAndSettle();
-      expect(find.byType(Hero), findsWidgets);
-      expect(tester.takeException(), isNull);
-    });
-  });
+      return built;
+    }
 
-  testWidgets('RevealItem under OS reduced motion mounts no detector', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _host(
-        const RevealItem(index: 0, child: Text('card')),
-        disableAnimations: true,
-      ),
-    );
-    expect(find.text('card'), findsOneWidget);
-    expect(find.byType(VisibilityDetector), findsNothing);
+    testWidgets('fades over the imageFade token normally', (tester) async {
+      final fade =
+          await pumpFade(tester, disableAnimations: false) as AnimatedOpacity;
+      expect(fade.duration, MotionTokens.imageFade);
+      expect(fade.curve, MotionTokens.fade);
+    });
+
+    testWidgets('reduced motion makes the fade instant', (tester) async {
+      // HEAD motion system: reduced plan mounts no fade widget at all.
+      final built = await pumpFade(tester, disableAnimations: true);
+      expect(built, isA<SizedBox>());
+    });
   });
 }

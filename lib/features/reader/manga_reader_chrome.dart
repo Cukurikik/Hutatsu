@@ -612,7 +612,7 @@ class MangaReaderChrome {
     return AnimatedPositioned(
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
-      right: 16,
+      right: 16 + MediaQuery.paddingOf(contextOf()).right,
       bottom: MediaQuery.paddingOf(contextOf()).bottom + (_chromeVisible ? 82 : 16),
       child: MangaTranslationFloatingControl(
         key: const ValueKey('manga-translation-floating-control'),

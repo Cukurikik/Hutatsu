@@ -35,6 +35,9 @@ Future<void> showMediaInfoSheet(
   String? progressLabel,
   double? progress,
   VoidCallback? onRemoveFromContinue,
+  String? reasonText,
+  String? lessLikeLabel,
+  VoidCallback? onLessLikeThis,
 }) {
   return showTvModalBottomSheet<void>(
     context: context,
@@ -58,6 +61,9 @@ Future<void> showMediaInfoSheet(
       progressLabel: progressLabel,
       progress: progress,
       onRemoveFromContinue: onRemoveFromContinue,
+      reasonText: reasonText,
+      lessLikeLabel: lessLikeLabel,
+      onLessLikeThis: onLessLikeThis,
     ),
   );
 }
@@ -80,6 +86,9 @@ class _MediaInfoSheet extends StatefulWidget {
     this.progressLabel,
     this.progress,
     this.onRemoveFromContinue,
+    this.reasonText,
+    this.lessLikeLabel,
+    this.onLessLikeThis,
   });
 
   final String title;
@@ -98,6 +107,17 @@ class _MediaInfoSheet extends StatefulWidget {
   final String? progressLabel;
   final double? progress;
   final VoidCallback? onRemoveFromContinue;
+
+  /// UX11: why this title was recommended, quoted from the
+  /// pick's real seed. Null on every non-recommendation sheet,
+  /// so the reason can never be invented by the sheet itself.
+  final String? reasonText;
+
+  /// UX11 "less like this" action, label localized by the
+  /// caller. Null hides the action entirely (Kids / identity
+  /// not loaded / not a recommendation).
+  final String? lessLikeLabel;
+  final VoidCallback? onLessLikeThis;
 
   @override
   State<_MediaInfoSheet> createState() => _MediaInfoSheetState();
@@ -264,6 +284,30 @@ class _MediaInfoSheetState extends State<_MediaInfoSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (widget.reasonText != null) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.auto_awesome_outlined,
+                  size: 16,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    widget.reasonText!,
+                    key: const ValueKey('media-info-reason'),
+                    style: AppText.caption.copyWith(
+                      color: AppColors.textSecondary,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+          ],
           if (p != null) ...[
             if (widget.progressLabel != null)
               Padding(
@@ -417,6 +461,15 @@ class _MediaInfoSheetState extends State<_MediaInfoSheet> {
                     widget.onOpenDetail();
                   },
                 ),
+                if (widget.onLessLikeThis != null)
+                  _IconAction(
+                    icon: Icons.thumb_down_alt_outlined,
+                    label: widget.lessLikeLabel ?? 'Less like this',
+                    onTap: () {
+                      Navigator.pop(context);
+                      widget.onLessLikeThis!();
+                    },
+                  ),
                 if (widget.onRemoveFromContinue != null)
                   _IconAction(
                     icon: Icons.delete_outline_rounded,

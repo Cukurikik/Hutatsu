@@ -4589,5 +4589,28 @@
 		}
 	},
 	"crashReportsBody": "发送匿名崩溃报告"
+,
+	"statsStreakToggle": "显示连续记录",
+	"statsStreakToggleHint": "隐藏连续记录不会停止记录，也不会删除历史。重新打开即可看到真实天数。",
+	"becauseYouLessLikeThis": "减少这类推荐",
+	"becauseYouLessLikeThisDone": "好的，我们会减少这类推荐。",
+	"scheduleViewList": "列表",
+	"scheduleViewCalendar": "日历",
+	"scheduleWeekPrevious": "上一周",
+	"scheduleWeekNext": "下一周",
+	"scheduleWeekCurrent": "本周",
+	"scheduleCalendarEmptyDay": "没有关注的剧集",
+	"scheduleCalendarEmptyWeek": "本周没有关注的剧集",
+	"scheduleCalendarHidden": "儿童和无痕模式下不显示周历。",
+	"modeIndicatorKids": "儿童",
+	"emailRequired": "邮箱为必填项",
+	"invalidEmail": "请输入有效的邮箱地址",
+	"passwordRequired": "密码为必填项",
+	"nameRequired": "姓名为必填项",
+	"passwordWeak": "弱",
+	"passwordFair": "一般",
+	"passwordStrong": "强",
+	"passwordVeryStrong": "非常强",
+	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
 
 }

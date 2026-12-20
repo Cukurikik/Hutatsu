@@ -19526,6 +19526,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send anonymous crash reports'**
   String get crashReportsBody;
+
+  /// No description provided for @statsStreakToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show streak'**
+  String get statsStreakToggle;
+
+  /// No description provided for @statsStreakToggleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiding the streak does not stop recording or delete history. Turn it back on to see the true count.'**
+  String get statsStreakToggleHint;
+
+  /// No description provided for @becauseYouLessLikeThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Less like this'**
+  String get becauseYouLessLikeThis;
+
+  /// No description provided for @becauseYouLessLikeThisDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it — we\'ll show less like this.'**
+  String get becauseYouLessLikeThisDone;
+
+  /// No description provided for @scheduleViewList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get scheduleViewList;
+
+  /// No description provided for @scheduleViewCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get scheduleViewCalendar;
+
+  /// No description provided for @scheduleWeekPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous week'**
+  String get scheduleWeekPrevious;
+
+  /// No description provided for @scheduleWeekNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next week'**
+  String get scheduleWeekNext;
+
+  /// No description provided for @scheduleWeekCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get scheduleWeekCurrent;
+
+  /// No description provided for @scheduleCalendarEmptyDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No followed episodes'**
+  String get scheduleCalendarEmptyDay;
+
+  /// No description provided for @scheduleCalendarEmptyWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'No followed episodes this week'**
+  String get scheduleCalendarEmptyWeek;
+
+  /// No description provided for @scheduleCalendarHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The weekly calendar is hidden for Kids and incognito profiles.'**
+  String get scheduleCalendarHidden;
+
+  /// No description provided for @modeIndicatorKids.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids'**
+  String get modeIndicatorKids;
+
+  /// No description provided for @emailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Email is required'**
+  String get emailRequired;
+
+  /// No description provided for @invalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address'**
+  String get invalidEmail;
+
+  /// No description provided for @passwordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Password is required'**
+  String get passwordRequired;
+
+  /// No description provided for @nameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Name is required'**
+  String get nameRequired;
+
+  /// No description provided for @passwordWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak'**
+  String get passwordWeak;
+
+  /// No description provided for @passwordFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get passwordFair;
+
+  /// No description provided for @passwordStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong'**
+  String get passwordStrong;
+
+  /// No description provided for @passwordVeryStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Very strong'**
+  String get passwordVeryStrong;
 }
 
 class _AppLocalizationsDelegate

@@ -11316,4 +11316,70 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get crashReportsBody => 'Anonim çökme raporları gönder';
+
+  @override
+  String get statsStreakToggle => 'Seriyi göster';
+
+  @override
+  String get statsStreakToggleHint =>
+      'Seriyi gizlemek kaydı durdurmaz ve geçmişi silmez. Gerçek sayıyı görmek için tekrar açın.';
+
+  @override
+  String get becauseYouLessLikeThis => 'Bunun gibi daha az';
+
+  @override
+  String get becauseYouLessLikeThisDone =>
+      'Anlaşıldı — bunun gibi daha az göstereceğiz.';
+
+  @override
+  String get scheduleViewList => 'Liste';
+
+  @override
+  String get scheduleViewCalendar => 'Takvim';
+
+  @override
+  String get scheduleWeekPrevious => 'Önceki hafta';
+
+  @override
+  String get scheduleWeekNext => 'Sonraki hafta';
+
+  @override
+  String get scheduleWeekCurrent => 'Bu hafta';
+
+  @override
+  String get scheduleCalendarEmptyDay => 'Takip edilen bölüm yok';
+
+  @override
+  String get scheduleCalendarEmptyWeek => 'Bu hafta takip edilen bölüm yok';
+
+  @override
+  String get scheduleCalendarHidden =>
+      'Haftalık takvim Çocuk ve gizli profillerde gizlidir.';
+
+  @override
+  String get modeIndicatorKids => 'Çocuk';
+
+  @override
+  String get emailRequired => 'E-posta gerekli';
+
+  @override
+  String get invalidEmail => 'Geçerli bir e-posta adresi girin';
+
+  @override
+  String get passwordRequired => 'Şifre gerekli';
+
+  @override
+  String get nameRequired => 'Ad gerekli';
+
+  @override
+  String get passwordWeak => 'Zayıf';
+
+  @override
+  String get passwordFair => 'Orta';
+
+  @override
+  String get passwordStrong => 'Güçlü';
+
+  @override
+  String get passwordVeryStrong => 'Çok güçlü';
 }

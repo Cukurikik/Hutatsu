@@ -6104,5 +6104,27 @@
 		}
 	},
 	"crashReportsBody": "Send anonymous crash reports"
+,
+	"statsStreakToggle": "Show streak",
+	"statsStreakToggleHint": "Hiding the streak does not stop recording or delete history. Turn it back on to see the true count.",
+	"becauseYouLessLikeThis": "Less like this",
+	"becauseYouLessLikeThisDone": "Got it — we'll show less like this.",
+	"scheduleViewList": "List",
+	"scheduleViewCalendar": "Calendar",
+	"scheduleWeekPrevious": "Previous week",
+	"scheduleWeekNext": "Next week",
+	"scheduleWeekCurrent": "This week",
+	"scheduleCalendarEmptyDay": "No followed episodes",
+	"scheduleCalendarEmptyWeek": "No followed episodes this week",
+	"scheduleCalendarHidden": "The weekly calendar is hidden for Kids and incognito profiles.",
+	"modeIndicatorKids": "Kids",
+	"emailRequired": "Email is required",
+	"invalidEmail": "Enter a valid email address",
+	"passwordRequired": "Password is required",
+	"nameRequired": "Name is required",
+	"passwordWeak": "Weak",
+	"passwordFair": "Fair",
+	"passwordStrong": "Strong",
+	"passwordVeryStrong": "Very strong"
 
 }

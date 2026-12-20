@@ -252,9 +252,42 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
 
     internal var volumeKeyChannel: MethodChannel? = null
 
+    // TV remote colour keys (KEYCODE_PROG_RED..BLUE, 183-186) have no
+    // Flutter logical key, so they are forwarded to Dart here and the
+    // event pair is consumed. Only the colour codes are forwarded:
+    // media/channel/guide keys already arrive as logical keys and
+    // forwarding them would dispatch twice. Dart applies the profile
+    // gate (Kids/incognito/identity) and innermost-scope dispatch;
+    // native never decides policy. Null until configureFlutterEngine
+    // runs, in which case the keys fall through untouched as before.
+    private var tvColorKeyChannel: MethodChannel? = null
+
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         // On the remote screen the phone's volume keys change the TV's volume.
         if (RemoteCompanionBridge.shared?.hardwareVolume(event) == true) return true
+        val colorChannel = tvColorKeyChannel
+        if (colorChannel != null &&
+            event.keyCode in android.view.KeyEvent.KEYCODE_PROG_RED..
+                android.view.KeyEvent.KEYCODE_PROG_BLUE
+        ) {
+            // Down, auto-repeat (held key; Dart swallows repeats of
+            // toggle/shortcut actions) and the matching up are all
+            // forwarded so Dart sees a clean pair; any other action
+            // is swallowed without forwarding.
+            val phase = when {
+                event.action == android.view.KeyEvent.ACTION_UP -> "up"
+                event.action != android.view.KeyEvent.ACTION_DOWN -> null
+                event.repeatCount > 0 -> "repeat"
+                else -> "down"
+            }
+            if (phase != null) {
+                colorChannel.invokeMethod(
+                    "colorKey",
+                    mapOf("keyCode" to event.keyCode, "phase" to phase),
+                )
+            }
+            return true
+        }
         if (volumeKeyPaging) {
             val code = event.keyCode
             if (code == android.view.KeyEvent.KEYCODE_VOLUME_UP ||

@@ -1,5 +1,8 @@
 import 'package:hive/hive.dart';
 
+import '../profiles/profile_scope.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
+
 /// Codec that dumps and restores the plain preference Hive boxes.
 ///
 /// Excluded intentionally:
@@ -22,6 +25,12 @@ import 'package:hive/hive.dart';
 /// closed box and [build] skips it silently, so a lazily-opened box would look
 /// backed up and quietly save nothing.
 class SettingsBackup {
+  SettingsBackup({ProfileId Function()? currentProfileId})
+    : _currentProfileId = currentProfileId;
+
+  final ProfileId Function()? _currentProfileId;
+  ProfileId get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
+
   static const List<String> boxNames = [
     'playback_prefs', // player, subtitle style, DNS, speed, etc.
     'app_prefs', // active source + app-level prefs
@@ -56,13 +65,21 @@ class SettingsBackup {
 
   /// Returns a map of `{boxName: {key: value, ...}}` for every open box.
   /// Closed boxes are silently skipped.
+  ///
+  /// `title_prefs` rows are per-profile: only the active profile's rows
+  /// are exported, so a backup file never carries another profile's
+  /// remembered titles (legacy unprefixed rows belong to the default
+  /// profile and export only while it is active).
   Map<String, dynamic> build() {
     final out = <String, dynamic>{};
     for (final name in boxNames) {
       final box = _boxFor(name);
       if (box == null) continue;
-      out[name] = Map<String, dynamic>.from(
-        (box.toMap() as Map).map((k, v) => MapEntry(k.toString(), v)),
+      final entries = (box.toMap() as Map).entries.where(
+        (e) => name != 'title_prefs' || profileOwnsKey(e.key, _profileId),
+      );
+      out[name] = Map<String, dynamic>.fromEntries(
+        entries.map((e) => MapEntry(e.key.toString(), e.value)),
       );
     }
     return out;
@@ -83,6 +100,14 @@ class SettingsBackup {
       // Per-key put (not putAll): a Box<Map> rejects a Map<String,dynamic> whose
       // static value type isn't Map, whereas put() checks each value at runtime.
       for (final e in kv.entries) {
+        // Imported title_prefs land only in the active profile's bucket:
+        // a crafted or stale backup must not resurrect a purged profile's
+        // rows or plant legacy rows into the default profile while
+        // another profile is restoring.
+        if (entry.key == 'title_prefs' &&
+            !profileOwnsKey(e.key, _profileId)) {
+          continue;
+        }
         await box.put(e.key, e.value);
       }
     }

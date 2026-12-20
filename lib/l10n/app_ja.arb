@@ -4589,5 +4589,28 @@
 		}
 	},
 	"crashReportsBody": "匿名のクラッシュレポートを送信"
+,
+	"statsStreakToggle": "連続記録を表示",
+	"statsStreakToggleHint": "連続記録を隠しても記録は止まらず、履歴も消えません。再びオンにすると実際の日数が表示されます。",
+	"becauseYouLessLikeThis": "こういうのは減らす",
+	"becauseYouLessLikeThisDone": "了解しました。こういうおすすめを減らします。",
+	"scheduleViewList": "リスト",
+	"scheduleViewCalendar": "カレンダー",
+	"scheduleWeekPrevious": "前の週",
+	"scheduleWeekNext": "次の週",
+	"scheduleWeekCurrent": "今週",
+	"scheduleCalendarEmptyDay": "フォロー中のエピソードなし",
+	"scheduleCalendarEmptyWeek": "今週はフォロー中のエピソードなし",
+	"scheduleCalendarHidden": "週間カレンダーはキッズ・シークレットプロフィールでは非表示です。",
+	"modeIndicatorKids": "キッズ",
+	"emailRequired": "メールアドレスが必要です",
+	"invalidEmail": "有効なメールアドレスを入力してください",
+	"passwordRequired": "パスワードが必要です",
+	"nameRequired": "名前が必要です",
+	"passwordWeak": "弱い",
+	"passwordFair": "普通",
+	"passwordStrong": "強い",
+	"passwordVeryStrong": "非常に強い",
+	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
 
 }

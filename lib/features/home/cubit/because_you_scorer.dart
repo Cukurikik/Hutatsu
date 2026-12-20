@@ -463,7 +463,7 @@ Set<String> becauseYouExternalKeys(MediaItem item) => {
   ),
 };
 
-String _normalizeGenre(String genre) =>
+String becauseYouNormalizeGenre(String genre) =>
     foldFullwidthLatin(genre.trim()).toLowerCase();
 
 /// Strip control / bidi-override characters from text that will be
@@ -507,7 +507,7 @@ class _Candidate {
 Map<String, String> _genreMap(List<String> genres, bool adultAllowed) {
   final out = <String, String>{};
   for (final genre in genres) {
-    final normalized = _normalizeGenre(genre);
+    final normalized = becauseYouNormalizeGenre(genre);
     if (normalized.isEmpty) continue;
     // A genre that is adult by definition follows the same gate as
     // an adult flag: off (Kids / adult metadata off) means it
@@ -560,7 +560,7 @@ Set<String> becauseYouSeedIdentities(BecauseYouSeed seed) => {
 };
 
 String _genreListKey(List<String> genres) =>
-    (genres.map(_normalizeGenre).toList()..sort()).join('\u0001');
+    (genres.map(becauseYouNormalizeGenre).toList()..sort()).join('\u0001');
 
 /// Rank [candidates] against [seeds]. Returns an unmodifiable list,
 /// empty when the row must be absent (cold start / too few picks).
@@ -591,6 +591,8 @@ List<BecauseYouPick> scoreBecauseYou({
   /// clean twin is never suggested or quoted), never affinity
   /// suppression, so adult taste cannot suppress a Kids row.
   List<BecauseYouSeed> negativeSeeds = const [],
+  Set<String> hiddenIdentities = const {},
+  Map<String, int> lessLikeGenrePenalty = const {},
 }) {
   // Seeds: genre-bearing only, adult-gated, deduped by identity key
   // and by folded title (the same finished title arriving from both
@@ -736,6 +738,12 @@ List<BecauseYouPick> scoreBecauseYou({
       continue;
     }
     if (exclusions.excludes(item)) continue;
+    if (hiddenIdentities.isNotEmpty &&
+        becauseYouItemIdentities(item).any(
+          hiddenIdentities.map(becauseYouNormalizeIdentityKey).contains,
+        )) {
+      continue;
+    }
     // A dropped title is not suggested back through another
     // source's clean copy.
     if (droppedCandidateIdentities.isNotEmpty &&
@@ -788,10 +796,15 @@ List<BecauseYouPick> scoreBecauseYou({
   for (final candidate in deduped) {
     // Net score counts dropped genres against the pick; the
     // reason may only name net-positive shared genres.
-    final score = candidate.genres.keys.fold<int>(
-      0,
-      (sum, g) => sum + (affinity[g] ?? 0),
-    );
+    final score =
+        candidate.genres.keys.fold<int>(
+          0,
+          (sum, g) => sum + (affinity[g] ?? 0),
+        ) -
+        candidate.genres.keys.fold<int>(
+          0,
+          (sum, g) => sum + (lessLikeGenrePenalty[g] ?? 0),
+        );
     if (score <= 0) continue;
     final matched = [
       for (final genre in candidate.genres.keys)

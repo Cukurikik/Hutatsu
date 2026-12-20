@@ -11395,4 +11395,70 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get crashReportsBody => 'Enviar informes de fallos anónimos';
+
+  @override
+  String get statsStreakToggle => 'Mostrar racha';
+
+  @override
+  String get statsStreakToggleHint =>
+      'Ocultar la racha no detiene el registro ni borra el historial. Vuelve a activarla para ver el conteo real.';
+
+  @override
+  String get becauseYouLessLikeThis => 'Menos como esto';
+
+  @override
+  String get becauseYouLessLikeThisDone =>
+      'Entendido: mostraremos menos como esto.';
+
+  @override
+  String get scheduleViewList => 'Lista';
+
+  @override
+  String get scheduleViewCalendar => 'Calendario';
+
+  @override
+  String get scheduleWeekPrevious => 'Semana anterior';
+
+  @override
+  String get scheduleWeekNext => 'Semana siguiente';
+
+  @override
+  String get scheduleWeekCurrent => 'Esta semana';
+
+  @override
+  String get scheduleCalendarEmptyDay => 'Sin episodios seguidos';
+
+  @override
+  String get scheduleCalendarEmptyWeek => 'Sin episodios seguidos esta semana';
+
+  @override
+  String get scheduleCalendarHidden =>
+      'El calendario semanal está oculto para perfiles infantiles e incógnito.';
+
+  @override
+  String get modeIndicatorKids => 'Infantil';
+
+  @override
+  String get emailRequired => 'El correo es obligatorio';
+
+  @override
+  String get invalidEmail => 'Introduce un correo válido';
+
+  @override
+  String get passwordRequired => 'La contraseña es obligatoria';
+
+  @override
+  String get nameRequired => 'El nombre es obligatorio';
+
+  @override
+  String get passwordWeak => 'Débil';
+
+  @override
+  String get passwordFair => 'Regular';
+
+  @override
+  String get passwordStrong => 'Fuerte';
+
+  @override
+  String get passwordVeryStrong => 'Muy fuerte';
 }

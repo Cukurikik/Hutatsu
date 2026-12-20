@@ -4808,5 +4808,28 @@
 		}
 	},
 	"crashReportsBody": "Anonim çökme raporları gönder"
+,
+	"statsStreakToggle": "Seriyi göster",
+	"statsStreakToggleHint": "Seriyi gizlemek kaydı durdurmaz ve geçmişi silmez. Gerçek sayıyı görmek için tekrar açın.",
+	"becauseYouLessLikeThis": "Bunun gibi daha az",
+	"becauseYouLessLikeThisDone": "Anlaşıldı — bunun gibi daha az göstereceğiz.",
+	"scheduleViewList": "Liste",
+	"scheduleViewCalendar": "Takvim",
+	"scheduleWeekPrevious": "Önceki hafta",
+	"scheduleWeekNext": "Sonraki hafta",
+	"scheduleWeekCurrent": "Bu hafta",
+	"scheduleCalendarEmptyDay": "Takip edilen bölüm yok",
+	"scheduleCalendarEmptyWeek": "Bu hafta takip edilen bölüm yok",
+	"scheduleCalendarHidden": "Haftalık takvim Çocuk ve gizli profillerde gizlidir.",
+	"modeIndicatorKids": "Çocuk",
+	"emailRequired": "E-posta gerekli",
+	"invalidEmail": "Geçerli bir e-posta adresi girin",
+	"passwordRequired": "Şifre gerekli",
+	"nameRequired": "Ad gerekli",
+	"passwordWeak": "Zayıf",
+	"passwordFair": "Orta",
+	"passwordStrong": "Güçlü",
+	"passwordVeryStrong": "Çok güçlü",
+	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
 
 }

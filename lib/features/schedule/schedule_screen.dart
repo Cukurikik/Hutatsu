@@ -1,18 +1,14 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/playback/my_list.dart';
-import '../../core/privacy/incognito_mode.dart';
-import '../../core/profiles/viewer_profile.dart';
 import '../../core/schedule/ics_export.dart';
 import '../../core/schedule/airing_service.dart';
 import '../../core/schedule/coming_soon_service.dart';
@@ -24,6 +20,9 @@ import '../../core/zmode/zmode_ids.dart';
 import '../../core/zmode/zmode_prefs.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import 'schedule_calendar.dart';
+import 'schedule_calendar_gate_live.dart';
+import 'schedule_calendar_view.dart';
 import 'schedule_cubit.dart';
 import 'schedule_ics_export.dart';
 import 'schedule_screen_tv.dart';
@@ -181,6 +180,7 @@ class ScheduleBody extends StatefulWidget {
     this.isKidsOverride,
     this.incognitoOverride,
     this.allowAdultOverride,
+    this.calendarGateOverride,
   });
 
   /// Test seam: receives the built calendar instead of the share sheet.
@@ -192,6 +192,7 @@ class ScheduleBody extends StatefulWidget {
   final bool? isKidsOverride;
   final bool? incognitoOverride;
   final bool? allowAdultOverride;
+  final ScheduleCalendarGate? calendarGateOverride;
   @override
   State<ScheduleBody> createState() => _ScheduleBodyState();
 }
@@ -275,8 +276,37 @@ class _ScheduleBodyState extends State<ScheduleBody>
               children: [
                 _header(context, state, cubit),
                 _tabRow(context, state, cubit),
-                Expanded(
-                  child: TabBarView(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: ScheduleViewToggle(
+                    mode: state.viewMode,
+                    onChanged: cubit.setViewMode,
+                  ),
+                ),
+                if (state.viewMode == ScheduleViewMode.calendar)
+                  Expanded(
+                    child: ScheduleCalendarGateBuilder(
+                      gateOverride: widget.calendarGateOverride,
+                      builder: (context, gate) => ScheduleCalendarView(
+                        state: state,
+                        gate: gate,
+                        onShiftWeek: cubit.shiftCalendarWeek,
+                        onCurrentWeek: cubit.goToCurrentCalendarWeek,
+                        onEntryTap: (e) => openCanonical(
+                          context,
+                          kind: ZKind.anime,
+                          id: EntityId.fromNullable(
+                            e.malId == null ? null : 'mal:${e.malId}',
+                          ),
+                          title: e.title,
+                          coverUrl: e.coverUrl,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Expanded(
+                    child: TabBarView(
                     controller: _tabs,
                     children: [
                       _page(
@@ -329,13 +359,6 @@ class _ScheduleBodyState extends State<ScheduleBody>
           Expanded(
             child: Text(context.l10n.schedule, style: AppText.largeTitle),
           ),
-          IconButton(
-            key: const ValueKey('schedule-export-ics'),
-            tooltip: context.l10n.scheduleExportIcs,
-            onPressed: () => _exportIcs(context, state),
-            icon: const Icon(Icons.event_available_rounded),
-            color: AppColors.textPrimary,
-          ),
           if (_tab == 0)
             IconButton(
               key: const ValueKey('schedule-export-ics'),
@@ -361,67 +384,6 @@ class _ScheduleBodyState extends State<ScheduleBody>
         ],
       ),
     );
-  }
-
-  /// Exports the already-loaded schedule as an .ics calendar. The gate
-  /// is re-resolved at tap time: identity not loaded, Kids, or
-  /// incognito produce no file at all, only an honest note.
-  Future<void> _exportIcs(BuildContext context, ScheduleState state) async {
-    final gate = widget.icsGate?.call() ??
-        (
-          identityLoaded: sl.isRegistered<ViewerProfileStore>() &&
-              sl<ViewerProfileStore>().isLoadedForCurrentUser,
-          isKids: sl.isRegistered<ViewerProfileStore>()
-              ? sl<ViewerProfileStore>().activeProfile.isKids
-              : true,
-          incognito: IncognitoMode.on,
-        );
-    // Wave10 ICS unify: followed episodes only (box1), adult rows
-    // never enter (service excludes them; gate above is the backstop).
-    final result = buildScheduleIcs(
-      gate: gate,
-      airing: state.airingAll.where(state.followed.matches).toList(),
-      comingSoon: const [],
-      now: DateTime.now(),
-    );
-    if (!context.mounted) return;
-    switch (result.gate) {
-      case IcsExportGate.ok:
-        final onExport = widget.onExportIcs;
-        if (onExport != null) {
-          onExport(result.ics!);
-          return;
-        }
-        try {
-          await SharePlus.instance.share(
-          ShareParams(
-            files: [
-              XFile.fromData(
-                utf8.encode(result.ics!),
-                name: 'hutatsu-schedule.ics',
-                mimeType: 'text/calendar',
-              ),
-            ],
-              subject: context.l10n.scheduleExportIcs,
-            ),
-          );
-        } catch (_) {
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.scheduleExportIcsFailed)),
-          );
-        }
-      case IcsExportGate.empty:
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.scheduleExportIcsEmpty)),
-        );
-      case IcsExportGate.identityNotLoaded ||
-            IcsExportGate.kids ||
-            IcsExportGate.incognito:
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.scheduleExportIcsBlocked)),
-        );
-    }
   }
 
   Widget _scheduleFilterMenu(

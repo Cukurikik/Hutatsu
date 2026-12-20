@@ -969,6 +969,13 @@ class ViewerProfileStore {
       // Per-profile streak opt-out keys (D8); the unscoped UI
       // prefs in this box are untouched by the prefix sweep.
       'ui_prefs',
+      // Per-title remembered choices are profile-scoped; the legacy
+      // unprefixed rows belong to the default profile and survive a
+      // non-default profile deletion (prefix sweep only).
+      'title_prefs',
+      // Imported-library entries still waiting for catalogue matching
+      // must die with their profile instead of hanging forever.
+      'foreign_import_library',
     ]) {
       if (!Hive.isBoxOpen(name)) continue;
       // Boxes open with different value types (watch/read history and the

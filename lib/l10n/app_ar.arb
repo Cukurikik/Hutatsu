@@ -4808,5 +4808,28 @@
 		}
 	},
 	"crashReportsBody": "إرسال تقارير تعطل مجهولة"
+,
+	"statsStreakToggle": "إظهار السلسلة",
+	"statsStreakToggleHint": "إخفاء السلسلة لا يوقف التسجيل ولا يحذف السجل. أعد تشغيلها لرؤية العدد الحقيقي.",
+	"becauseYouLessLikeThis": "أقل مثل هذا",
+	"becauseYouLessLikeThisDone": "تم — سنعرض أقل مثل هذا.",
+	"scheduleViewList": "قائمة",
+	"scheduleViewCalendar": "التقويم",
+	"scheduleWeekPrevious": "الأسبوع السابق",
+	"scheduleWeekNext": "الأسبوع التالي",
+	"scheduleWeekCurrent": "هذا الأسبوع",
+	"scheduleCalendarEmptyDay": "لا حلقات متابَعة",
+	"scheduleCalendarEmptyWeek": "لا حلقات متابَعة هذا الأسبوع",
+	"scheduleCalendarHidden": "التقويم الأسبوعي مخفي لملفات الأطفال ووضع التصفح المتخفي.",
+	"modeIndicatorKids": "الأطفال",
+	"emailRequired": "البريد الإلكتروني مطلوب",
+	"invalidEmail": "أدخل عنوان بريد إلكتروني صالحًا",
+	"passwordRequired": "كلمة المرور مطلوبة",
+	"nameRequired": "الاسم مطلوب",
+	"passwordWeak": "ضعيفة",
+	"passwordFair": "متوسطة",
+	"passwordStrong": "قوية",
+	"passwordVeryStrong": "قوية جدًا",
+	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
 
 }

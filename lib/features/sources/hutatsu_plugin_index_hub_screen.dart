@@ -13,6 +13,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_back_button.dart';
 import '../../core/tv/tv_list_focusable.dart';
+import 'catalog_trust.dart';
 
 /// Pemuatan index untuk layar hub; produksi diserahkan
 /// wiring hub (fetcher bersama + cache device-local),
@@ -669,10 +670,115 @@ class _HutatsuPluginIndexHubScreenState
     );
   }
 
+  Widget _trustChip(CatalogTrust trust) {
+    final color = trust.isWarning
+        ? AppColors.warning
+        : AppColors.success;
+    return Semantics(
+      label: trust.semanticLabel,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 8,
+          vertical: 3,
+        ),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: color),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              trust.isWarning
+                  ? Icons.warning_amber_rounded
+                  : Icons.verified_rounded,
+              size: 14,
+              color: color,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              trust.chipLabel,
+              style: TextStyle(
+                color: color,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.4,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Sheet detail & catatan perubahan (UR9). Gate dicek
+  /// ulang saat sheet dibangun: flip Kids/incognito
+  /// sesudah ketukan tidak membocorkan nama entri.
+  /// Manifest ketat belum punya field changelog, jadi
+  /// sheet jujur menyatakan ketiadaannya.
+  void _showDetailSheet(
+    HutatsuPluginManifest plugin,
+    CatalogTrust trust,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) {
+        if (_gateBlocked(_context())) {
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Katalog ekstensi tidak tersedia untuk '
+              'profil saat ini.',
+            ),
+          );
+        }
+        final lines = catalogChangelogLines(
+          version: plugin.version,
+          author: plugin.author,
+          minAppVersion: plugin.minAppVersion,
+          nsfw: plugin.nsfw,
+          capabilityLabels: [
+            for (final c in plugin.capabilities) c.labelId,
+          ],
+        );
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        plugin.name,
+                        style: AppText.headline,
+                      ),
+                    ),
+                    _trustChip(trust),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                for (final line in lines) ...[
+                  Text(line, style: AppText.body),
+                  const SizedBox(height: 6),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _tileBody({
     required HutatsuPluginManifest plugin,
     required String label,
     required Color labelColor,
+    required CatalogTrust trust,
+    bool installing = false,
     Widget? action,
     String? detail,
   }) {
@@ -692,6 +798,8 @@ class _HutatsuPluginIndexHubScreenState
               Expanded(
                 child: Text(plugin.name, style: AppText.headline),
               ),
+              _trustChip(trust),
+              const SizedBox(width: 8),
               Text(
                 _kindLabel(plugin.kind),
                 style: AppText.caption,
@@ -723,8 +831,27 @@ class _HutatsuPluginIndexHubScreenState
                 ),
               ),
               ?action,
+              if (!widget.isTv)
+                IconButton(
+                  tooltip: 'Detail & catatan perubahan',
+                  icon: const Icon(Icons.info_outline_rounded),
+                  onPressed: () =>
+                      _showDetailSheet(plugin, trust),
+                ),
             ],
           ),
+          if (catalogInstallProgress(
+            installing: installing,
+            installed: false,
+          ).showBar) ...[
+            const SizedBox(height: 10),
+            Semantics(
+              label: 'Memasang ${plugin.name}',
+              child: const LinearProgressIndicator(
+                minHeight: 4,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -738,6 +865,7 @@ class _HutatsuPluginIndexHubScreenState
       plugin: plugin,
       label: 'Resmi · dikelola otomatis',
       labelColor: AppColors.success,
+      trust: catalogTrustFor(official: true),
     );
     if (!widget.isTv) return body;
     return TvListFocusable(
@@ -799,6 +927,8 @@ class _HutatsuPluginIndexHubScreenState
           plugin: plugin,
           label: label,
           labelColor: AppColors.warning,
+          trust: catalogTrustFor(official: false),
+          installing: installing,
           detail: detail,
           action: Text(
             installing
@@ -815,6 +945,8 @@ class _HutatsuPluginIndexHubScreenState
       plugin: plugin,
       label: label,
       labelColor: AppColors.warning,
+      trust: catalogTrustFor(official: false),
+      installing: installing,
       detail: detail,
       action: widget.communityInstaller == null
           ? Text(

@@ -11000,4 +11000,68 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get crashReportsBody => '匿名のクラッシュレポートを送信';
+
+  @override
+  String get statsStreakToggle => '連続記録を表示';
+
+  @override
+  String get statsStreakToggleHint =>
+      '連続記録を隠しても記録は止まらず、履歴も消えません。再びオンにすると実際の日数が表示されます。';
+
+  @override
+  String get becauseYouLessLikeThis => 'こういうのは減らす';
+
+  @override
+  String get becauseYouLessLikeThisDone => '了解しました。こういうおすすめを減らします。';
+
+  @override
+  String get scheduleViewList => 'リスト';
+
+  @override
+  String get scheduleViewCalendar => 'カレンダー';
+
+  @override
+  String get scheduleWeekPrevious => '前の週';
+
+  @override
+  String get scheduleWeekNext => '次の週';
+
+  @override
+  String get scheduleWeekCurrent => '今週';
+
+  @override
+  String get scheduleCalendarEmptyDay => 'フォロー中のエピソードなし';
+
+  @override
+  String get scheduleCalendarEmptyWeek => '今週はフォロー中のエピソードなし';
+
+  @override
+  String get scheduleCalendarHidden => '週間カレンダーはキッズ・シークレットプロフィールでは非表示です。';
+
+  @override
+  String get modeIndicatorKids => 'キッズ';
+
+  @override
+  String get emailRequired => 'メールアドレスが必要です';
+
+  @override
+  String get invalidEmail => '有効なメールアドレスを入力してください';
+
+  @override
+  String get passwordRequired => 'パスワードが必要です';
+
+  @override
+  String get nameRequired => '名前が必要です';
+
+  @override
+  String get passwordWeak => '弱い';
+
+  @override
+  String get passwordFair => '普通';
+
+  @override
+  String get passwordStrong => '強い';
+
+  @override
+  String get passwordVeryStrong => '非常に強い';
 }

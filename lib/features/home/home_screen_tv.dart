@@ -64,6 +64,9 @@ import '../../core/ui/source_switcher.dart';
 import '../player/tv_playback_launch.dart';
 import '../sources/source_picker_row_actions.dart';
 import 'home_screen.dart' show HomeLoadedEmptyView;
+import '../../core/models/home_row.dart';
+import 'because_you_feedback.dart';
+import 'because_you_feedback_live.dart';
 import 'because_you_row.dart';
 import 'cubit/home_cubit.dart';
 import 'streaming_services_row.dart';
@@ -761,7 +764,13 @@ section.more == null
 
   /// Netflix-style long-press info card for a browse-row item — same sheet the
   /// phone home opens on long-press. Held OK on [TvFocusable] is the TV path.
-  void _showInfo(MediaItem item) {
+  /// [pick] is set only from the "Because You…" rail (UX11):
+  /// reason + "less like this" while the feedback gate allows
+  /// it; Kids / identity-not-loaded gets the plain sheet.
+  void _showInfo(MediaItem item, {BecauseYouPick? pick}) {
+    final showReason =
+        pick != null &&
+        becauseYouFeedbackModeNow() != BecauseYouFeedbackMode.blocked;
     showMediaInfoSheet(
       context,
       title: item.title,
@@ -785,7 +794,41 @@ section.more == null
         );
         return _inList(item);
       },
+      reasonText: showReason
+          ? becauseYouReasonText(context, pick.reason)
+          : null,
+      lessLikeLabel: showReason
+          ? context.l10n.becauseYouLessLikeThis
+          : null,
+      onLessLikeThis: showReason
+          ? () => _lessLikeThis(item, becauseYouFeedbackProfileId())
+          : null,
     );
+  }
+
+  /// UX11: record the rejection (gate re-read at write time
+  /// inside), then confirm. The store's revision bump
+  /// re-merges Home behind the sheet.
+  Future<void> _lessLikeThis(MediaItem item, ProfileId? profileId) async {
+    final recorded = await recordBecauseYouLessLikeThis(
+      item,
+      expectedProfileId: profileId,
+    );
+    if (!recorded || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.becauseYouLessLikeThisDone)),
+    );
+  }
+
+  void _showBecauseYouInfo(List<BecauseYouPick> picks, MediaItem item) {
+    BecauseYouPick? pick;
+    for (final p in picks) {
+      if (p.item.sourceId == item.sourceId && p.item.id == item.id) {
+        pick = p;
+        break;
+      }
+    }
+    _showInfo(item, pick: pick);
   }
 
   /// Long-press info card for a Continue Watching item — Resume + Remove + My
@@ -1141,7 +1184,8 @@ section.more == null
                 child: TvRail(
                   section: becauseSection,
                   onTap: _openDetail,
-                  onLongPress: _showInfo,
+                  onLongPress: (item) =>
+                      _showBecauseYouInfo(becausePicks, item),
                   onSeeAll: () => _openSeeAll(becauseSection),
                   focusScrollAlignment: 0,
                   focusScrollCurve: _kRowGlide,

@@ -11402,4 +11402,70 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get crashReportsBody => 'Envoyer des rapports de plantage anonymes';
+
+  @override
+  String get statsStreakToggle => 'Afficher la série';
+
+  @override
+  String get statsStreakToggleHint =>
+      'Masquer la série n arrête pas l enregistrement et ne supprime pas l historique. Réactivez-la pour voir le vrai compte.';
+
+  @override
+  String get becauseYouLessLikeThis => 'Moins comme ça';
+
+  @override
+  String get becauseYouLessLikeThisDone =>
+      'C\'est noté : on en montrera moins comme ça.';
+
+  @override
+  String get scheduleViewList => 'Liste';
+
+  @override
+  String get scheduleViewCalendar => 'Calendrier';
+
+  @override
+  String get scheduleWeekPrevious => 'Semaine précédente';
+
+  @override
+  String get scheduleWeekNext => 'Semaine suivante';
+
+  @override
+  String get scheduleWeekCurrent => 'Cette semaine';
+
+  @override
+  String get scheduleCalendarEmptyDay => 'Aucun épisode suivi';
+
+  @override
+  String get scheduleCalendarEmptyWeek => 'Aucun épisode suivi cette semaine';
+
+  @override
+  String get scheduleCalendarHidden =>
+      'Le calendrier hebdomadaire est masqué pour les profils Enfant et navigation privée.';
+
+  @override
+  String get modeIndicatorKids => 'Enfant';
+
+  @override
+  String get emailRequired => 'L\'e-mail est requis';
+
+  @override
+  String get invalidEmail => 'Saisissez une adresse e-mail valide';
+
+  @override
+  String get passwordRequired => 'Le mot de passe est requis';
+
+  @override
+  String get nameRequired => 'Le nom est requis';
+
+  @override
+  String get passwordWeak => 'Faible';
+
+  @override
+  String get passwordFair => 'Moyen';
+
+  @override
+  String get passwordStrong => 'Fort';
+
+  @override
+  String get passwordVeryStrong => 'Très fort';
 }

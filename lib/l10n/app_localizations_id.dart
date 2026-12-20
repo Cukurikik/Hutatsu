@@ -11329,4 +11329,71 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get crashReportsBody => 'Kirim laporan crash anonim';
+
+  @override
+  String get statsStreakToggle => 'Tampilkan runtutan';
+
+  @override
+  String get statsStreakToggleHint =>
+      'Menyembunyikan runtutan tidak menghentikan pencatatan atau menghapus riwayat. Nyalakan lagi untuk melihat hitungan sebenarnya.';
+
+  @override
+  String get becauseYouLessLikeThis => 'Kurangi seperti ini';
+
+  @override
+  String get becauseYouLessLikeThisDone =>
+      'Siap — kami akan mengurangi yang seperti ini.';
+
+  @override
+  String get scheduleViewList => 'Daftar';
+
+  @override
+  String get scheduleViewCalendar => 'Kalender';
+
+  @override
+  String get scheduleWeekPrevious => 'Minggu sebelumnya';
+
+  @override
+  String get scheduleWeekNext => 'Minggu berikutnya';
+
+  @override
+  String get scheduleWeekCurrent => 'Minggu ini';
+
+  @override
+  String get scheduleCalendarEmptyDay => 'Tidak ada episode yang diikuti';
+
+  @override
+  String get scheduleCalendarEmptyWeek =>
+      'Tidak ada episode yang diikuti minggu ini';
+
+  @override
+  String get scheduleCalendarHidden =>
+      'Kalender mingguan disembunyikan untuk profil Anak dan mode samaran.';
+
+  @override
+  String get modeIndicatorKids => 'Anak';
+
+  @override
+  String get emailRequired => 'Email wajib diisi';
+
+  @override
+  String get invalidEmail => 'Masukkan alamat email yang valid';
+
+  @override
+  String get passwordRequired => 'Kata sandi wajib diisi';
+
+  @override
+  String get nameRequired => 'Nama wajib diisi';
+
+  @override
+  String get passwordWeak => 'Lemah';
+
+  @override
+  String get passwordFair => 'Cukup';
+
+  @override
+  String get passwordStrong => 'Kuat';
+
+  @override
+  String get passwordVeryStrong => 'Sangat kuat';
 }
