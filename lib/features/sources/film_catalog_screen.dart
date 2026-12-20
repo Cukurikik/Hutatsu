@@ -5,8 +5,48 @@ import 'package:flutter/material.dart';
 import '../../core/cache/app_image_cache.dart';
 import '../../core/di/injector.dart';
 import '../../core/hutatsu_ext/hutatsu_ext.dart';
+import '../../core/models/episode.dart';
+import '../../core/models/video_source.dart';
+import '../../core/playback/resume_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/types/id_url_types.dart';
+import '../player/player_screen.dart';
+import 'film_embed_player_screen.dart';
+
+/// Pembuka satu server film terpilih. Produksi: embed ke
+/// [FilmEmbedPlayerScreen], stream langsung ke player internal.
+/// Seam ini hanya untuk test wiring ketukan server.
+typedef FilmSourceOpener =
+    void Function(
+      BuildContext context,
+      HutatsuExtSource source,
+      List<HutatsuExtSource> allSources,
+    );
+
+/// Petakan sumber langsung (HLS/file) ke [VideoSource] player
+/// internal. Embed sengaja tidak ikut: URL-nya halaman HTML,
+/// bukan stream, dan memaksanya ke mpv hanya gagal parse.
+List<VideoSource> filmDirectVideoSources(
+  List<HutatsuExtSource> sources, {
+  required Uri referer,
+}) {
+  return <VideoSource>[
+    for (final s in sources)
+      if (s.kind != HutatsuExtSourceKind.embed)
+        VideoSource(
+          url: WebUrl(s.url.toString()),
+          label: '${s.label} · ${s.url.host}',
+          container: s.kind == HutatsuExtSourceKind.directHls
+              ? SourceContainer.hls
+              : SourceContainer.unknown,
+          headers: <String, String>{
+            'User-Agent': HutatsuExtClient.userAgent,
+            'Referer': referer.toString(),
+          },
+        ),
+  ];
+}
 
 /// Fetcher produksi ekstensi film bawaan: Dio aplikasi, UA browser
 /// mobile (situs film menolak UA kosong), form POST untuk ajax
@@ -47,12 +87,20 @@ Future<HutatsuExtHttpResponse> hutatsuExtDioFetch(
 /// langsung mengambil katalog nyata dari website sumber, ketuk
 /// judul membuka detail + daftar server embed nyata.
 class FilmCatalogScreen extends StatefulWidget {
-  const FilmCatalogScreen({super.key, required this.entry, this.client});
+  const FilmCatalogScreen({
+    super.key,
+    required this.entry,
+    this.client,
+    this.onOpenSource,
+  });
 
   final HutatsuExtCatalogEntry entry;
 
   /// Injeksi test; bawaan Dio produksi.
   final HutatsuExtClient? client;
+
+  /// Injeksi test wiring server; bawaan player produksi.
+  final FilmSourceOpener? onOpenSource;
 
   @override
   State<FilmCatalogScreen> createState() => _FilmCatalogScreenState();
@@ -87,6 +135,7 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
           entry: widget.entry,
           item: item,
           client: _client,
+          onOpenSource: widget.onOpenSource,
         ),
       ),
     );
@@ -187,11 +236,13 @@ class _FilmWatchScreen extends StatefulWidget {
     required this.entry,
     required this.item,
     required this.client,
+    this.onOpenSource,
   });
 
   final HutatsuExtCatalogEntry entry;
   final HutatsuExtListItem item;
   final HutatsuExtClient client;
+  final FilmSourceOpener? onOpenSource;
 
   @override
   State<_FilmWatchScreen> createState() => _FilmWatchScreenState();
@@ -217,6 +268,60 @@ class _FilmWatchScreenState extends State<_FilmWatchScreen> {
       _result = result;
       _loading = false;
     });
+  }
+
+  void _openSource(
+    HutatsuExtSource source,
+    List<HutatsuExtSource> allSources,
+  ) {
+    final opener = widget.onOpenSource;
+    if (opener != null) {
+      opener(context, source, allSources);
+      return;
+    }
+    if (source.kind == HutatsuExtSourceKind.embed) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => FilmEmbedPlayerScreen(
+            title: widget.item.title,
+            source: source,
+            referer: widget.item.detailUrl,
+          ),
+        ),
+      );
+      return;
+    }
+    final direct = filmDirectVideoSources(
+      allSources,
+      referer: widget.item.detailUrl,
+    );
+    final selected = direct.firstWhere(
+      (v) => v.url.toString() == source.url.toString(),
+      orElse: () => direct.first,
+    );
+    final detailUrl = widget.item.detailUrl.toString();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PlayerScreen(
+          sourceId: SourceId('hutatsu-ext:${widget.entry.id}'),
+          episodes: [
+            Episode(
+              id: EntityId(detailUrl),
+              title: widget.item.title,
+              url: WebUrl(detailUrl),
+            ),
+          ],
+          startIndex: 0,
+          resume: sl.isRegistered<ResumeStore>()
+              ? sl<ResumeStore>()
+              : ResumeStore(),
+          resolveSources: (_) async => direct,
+          initialSource: selected,
+          showTitle: widget.item.title,
+          isMovie: true,
+        ),
+      ),
+    );
   }
 
   @override
@@ -249,9 +354,12 @@ class _FilmWatchScreenState extends State<_FilmWatchScreen> {
                     leading: const Icon(Icons.play_circle_outline),
                     title: Text(source.label, style: AppText.body),
                     subtitle: Text(
-                      source.url.host,
+                      '${source.url.host} · '
+                      '${source.kind == HutatsuExtSourceKind.embed ? 'embed' : 'stream langsung'}',
                       style: AppText.caption,
                     ),
+                    trailing: const Icon(Icons.play_arrow_rounded),
+                    onTap: () => _openSource(source, result!.sources),
                   ),
               ],
             ),
