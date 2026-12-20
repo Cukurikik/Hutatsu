@@ -10928,4 +10928,63 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get dataSaverManualNote =>
       'Elegir una calidad mayor a mano en el reproductor sigue funcionando: solo se limitan las elecciones automáticas.';
+
+  @override
+  String get scheduleExportFailed =>
+      'No se pudo exportar el calendario en este dispositivo.';
+
+  @override
+  String get managedExtensionsChangelog => 'Registro de cambios';
+
+  @override
+  String get echoLyricsTranslate => 'Traducción';
+
+  @override
+  String get echoLyricsOffset => 'Desfase';
+
+  @override
+  String get echoLyricsTranslateFailed =>
+      'Traducción no disponible para esta letra.';
+
+  @override
+  String get audioEq => 'Ecualizador de audio';
+
+  @override
+  String get audioEqPresetFlat => 'Plano';
+
+  @override
+  String get audioEqPresetDialog => 'Diálogo';
+
+  @override
+  String get audioEqPresetBass => 'Graves';
+
+  @override
+  String get audioEqPresetDetail => 'Detalle';
+
+  @override
+  String get audioEqPresetNight => 'Noche';
+
+  @override
+  String audioEqToast(String preset) {
+    return 'Ecualizador de audio: $preset';
+  }
+
+  @override
+  String get haptics => 'Hápticos';
+
+  @override
+  String get hapticIntensityLight => 'Suave';
+
+  @override
+  String get hapticIntensityFull => 'Completo';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle =>
+      'No disponible antes de que se cargue tu perfil.';
+
+  @override
+  String get spoilerShieldReveal => 'Toca para revelar el spoiler';
+
+  @override
+  String get modeIndicatorOffline => 'Sin conexión';
 }

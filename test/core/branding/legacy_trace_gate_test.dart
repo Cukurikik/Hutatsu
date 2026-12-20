@@ -258,13 +258,9 @@ const _rootAllowlist = <String, List<String>>{
     "advertised under the name \"Zangetsu\" or any confusingly similar name",
     "You may not use the name of the original author(s) of Zangetsu to",
   ],
-  "LICENSE-Apache-2.0.txt": [
-    "android/app/src/main/kotlin/com/spyou/watch_app/aniyomi/",
-  ],
   "NOTICE.md": [
     "Hutatsu is based on Zangetsu. Original work:",
     "Copyright (C) 2026 Krishna Vishwakarma (https://github.com/Spyou),",
-    "android/app/src/main/kotlin/com/spyou/watch_app/aniyomi/) are derived from",
     "https://avatars.zangetsu.online/voice-search/zoro-hearing-bf88c2298404.gif",
   ],
 };
@@ -959,7 +955,7 @@ void main() {
     // skipped (see _generatedRoots); this gate file is excluded.
     test('legacy pattern lines per root do not move (ratchet 10)', () {
       const expected = <String, int>{
-        '(root)': 8,
+        '(root)': 6,
         'lib': 0,
         'test': 0,
         'android/app/src/main': 0,

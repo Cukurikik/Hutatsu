@@ -1536,9 +1536,10 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                 ),
                 SettingsTile(
                   icon: Icons.vibration_rounded,
-                  title: 'Haptics',
+                  title: context.l10n.haptics,
                   subtitle:
-                      HapticIntensity.parse(_prefs.hapticIntensity).label,
+                      HapticIntensity.parse(_prefs.hapticIntensity)
+                          .localizedLabel(context.l10n),
                   onTap: () async {
                     final next =
                         HapticIntensity.parse(_prefs.hapticIntensity).next;

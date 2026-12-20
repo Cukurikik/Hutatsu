@@ -4439,5 +4439,24 @@
 	"dataSaverEffectDownloads": "智慧下載和種子等待 Wi-Fi",
 	"dataSaverEffectTrailer": "詳情頁預告片不自動播放",
 	"dataSaverManualNote": "在播放器裡手動選擇更高畫質仍然可以——省流量只限制自動選擇。"
+,
+	"scheduleExportFailed": "無法在此裝置上匯出日曆。",
+	"managedExtensionsChangelog": "更新日誌",
+	"echoLyricsTranslate": "翻譯",
+	"echoLyricsOffset": "偏移",
+	"echoLyricsTranslateFailed": "此歌詞無法翻譯。",
+	"audioEq": "音訊等化器",
+	"audioEqPresetFlat": "平坦",
+	"audioEqPresetDialog": "對話",
+	"audioEqPresetBass": "低音",
+	"audioEqPresetDetail": "細節",
+	"audioEqPresetNight": "夜間",
+	"audioEqToast": "音訊等化器：{preset}",
+	"haptics": "觸感回饋",
+	"hapticIntensityLight": "輕",
+	"hapticIntensityFull": "強",
+	"spoilerShieldUnavailableSubtitle": "個人資料載入前無法使用。",
+	"spoilerShieldReveal": "點按顯示劇透",
+	"modeIndicatorOffline": "離線"
 
 }

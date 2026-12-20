@@ -2,190 +2,292 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
+import 'package:hutatsu/core/hive/safe_box.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
-import '../hive/safe_box.dart';
+import '../di/injector.dart';
+import '../privacy/incognito_mode.dart';
+import '../profiles/profile_scope.dart';
+import '../profiles/viewer_profile.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
-import '../../l10n/l10n.dart';
 
-/// Spoiler shield (UX10): when on, the synopsis of a title the viewer has
-/// not started and the thumbnail + description of an episode they have not
-/// watched are blurred until tapped open, one item at a time.
+/// Spoiler shield (UX10): opt-in blur over the synopsis and thumbnail of
+/// episodes that have not been watched yet, revealed one item at a time.
 ///
-/// Off by default — it changes what every Detail screen shows, so it is
-/// strictly opt-in. The reveal is session-only and per item: nothing is
-/// written when an item is opened, so leaving and coming back shields it
-/// again (the point is not seeing it by accident, not a permanent unlock).
-/// Watched or in-progress items are never shielded; there is nothing left
-/// to spoil about something already under way.
-class SpoilerShieldPrefs {
+/// Default OFF — with the shield off every surface renders exactly as
+/// before. The preference is stored per profile; in incognito it is
+/// session-only and never persisted, and per-item reveals are always
+/// session-only (never written anywhere), keyed by profile + incognito
+/// state so a reveal can never leak across profiles or out of incognito.
+///
+/// Fail-closed rules:
+///  * Toggling needs a loaded identity, so the preference is never
+///    written into the wrong profile's bucket. Kids profiles may toggle
+///    (the shield is protective); incognito toggles session-only.
+///  * Revealing needs a loaded identity, and a Kids profile can never
+///    reveal an adult title's synopsis/thumbnail through the shield.
+///    Adult content itself stays gated by the existing Kids/identity
+///    gates — this is the spoiler layer, not a second adult gate.
+///  * A wrong-typed stored value reads OFF, never crashes a list.
+
+/// Whether an episode's synopsis/thumbnail should be covered.
+bool spoilerShieldShouldCover({
+  required bool enabled,
+  required bool watched,
+  required bool inProgress,
+}) => enabled && !watched && !inProgress;
+
+/// Whether the shield may be toggled right now.
+bool spoilerShieldCanToggle({required bool identityLoaded}) => identityLoaded;
+
+/// Whether a covered item may be revealed right now.
+bool spoilerShieldCanReveal({
+  required bool identityLoaded,
+  required bool isKidsProfile,
+  required bool isAdultTitle,
+}) => identityLoaded && !(isKidsProfile && isAdultTitle);
+
+/// Per-profile shield preference (Hive `ui_prefs`, profile-scoped key)
+/// plus the incognito session-only override.
+abstract final class SpoilerShieldPrefs {
   static const String boxName = 'ui_prefs';
-  static const String _key = 'spoilerShield';
+  static const String _legacyKey = 'spoilerShield';
 
-  /// Live value read by every shield. Off until the viewer turns it on in
-  /// Settings > Appearance > Display.
-  static bool enabled = false;
+  /// Bumped on every preference change so live lists/settings agree.
+  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
 
-  /// Bumped when the toggle changes so shields already on screen apply it
-  /// at once instead of waiting for the next navigation.
-  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
+  /// Incognito session value. Null until toggled in incognito; never
+  /// persisted, and dropped when incognito ends (see [resetSession]).
+  static bool? _sessionValue;
+  static bool _incognitoListenerArmed = false;
 
-  static Future<Box> _open() async => Hive.isBoxOpen(boxName)
-      ? Hive.box(boxName)
-      : await openBoxSafely(boxName);
-
-  static Future<void> init() async {
-    final box = await _open();
-    enabled = box.get(_key, defaultValue: false) as bool;
+  static void _armIncognitoListener() {
+    if (_incognitoListenerArmed) return;
+    _incognitoListenerArmed = true;
+    IncognitoMode.notifier.addListener(() {
+      if (!IncognitoMode.on) resetSession();
+    });
   }
 
-  static Future<void> setEnabled(bool value) async {
-    enabled = value;
+  static String keyFor(ProfileId profileId) =>
+      profileScopedKey(profileId, _legacyKey);
+
+  static Future<Box> _open() async =>
+      Hive.isBoxOpen(boxName) ? Hive.box(boxName) : await openBoxSafely(boxName);
+
+  /// Synchronous read for list building. A box that is not open yet, or
+  /// a wrong-typed value, reads OFF (the pre-UX10 behaviour).
+  static bool enabledFor(ProfileId profileId, {required bool incognito}) {
+    _armIncognitoListener();
+    if (incognito) return _sessionValue ?? false;
+    if (!Hive.isBoxOpen(boxName)) return false;
+    return Hive.box(boxName).get(keyFor(profileId)) == true;
+  }
+
+  static Future<void> setEnabled(
+    ProfileId profileId,
+    bool value, {
+    required bool incognito,
+  }) async {
+    if (incognito) {
+      _sessionValue = value;
+    } else {
+      await (await _open()).put(keyFor(profileId), value);
+    }
+    changes.value++;
+  }
+
+  /// Drop the incognito session value (called when incognito ends, so
+  /// the next incognito session starts from the stored preference's
+  /// absence — OFF — rather than inheriting the last session's choice).
+  static void resetSession() {
+    if (_sessionValue == null) return;
+    _sessionValue = null;
+    changes.value++;
+  }
+
+  @visibleForTesting
+  static void debugResetSession() => _sessionValue = null;
+}
+
+/// Current shield state resolved from the live stores, fail-closed:
+/// no profile store / identity not loaded reads disabled + cannot
+/// toggle + cannot reveal (old behaviour, nothing leaks by guessing).
+({bool enabled, bool canToggle, bool canReveal, String itemScope})
+spoilerShieldNow({required bool isAdultTitle}) {
+  final store = sl.isRegistered<ViewerProfileStore>()
+      ? sl<ViewerProfileStore>()
+      : null;
+  final loaded = store?.isLoadedForCurrentUser ?? false;
+  final incognito = IncognitoMode.on;
+  if (store == null || !loaded) {
+    return (
+      enabled: false,
+      canToggle: false,
+      canReveal: false,
+      itemScope: 'unloaded',
+    );
+  }
+  final profileId = store.dataProfileId;
+  return (
+    enabled: SpoilerShieldPrefs.enabledFor(profileId, incognito: incognito),
+    canToggle: spoilerShieldCanToggle(identityLoaded: true),
+    canReveal: spoilerShieldCanReveal(
+      identityLoaded: true,
+      isKidsProfile: store.activeProfile.isKids,
+      isAdultTitle: isAdultTitle,
+    ),
+    itemScope: '${store.ownerKey}|$profileId|${incognito ? 'incognito' : 'normal'}',
+  );
+}
+
+/// Session-only revealed items, shared by every shield surface so
+/// revealing an episode's thumbnail also reveals its synopsis.
+abstract final class SpoilerShieldReveals {
+  static final Set<String> _revealed = <String>{};
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
+
+  static bool isRevealed(String itemKey) => _revealed.contains(itemKey);
+
+  static void reveal(String itemKey) {
+    if (!_revealed.add(itemKey)) return;
     revision.value++;
-    await (await _open()).put(_key, value);
+  }
+
+  @visibleForTesting
+  static void debugClear() {
+    _revealed.clear();
+    revision.value++;
   }
 }
 
-/// The one decision every surface shares: shield only when the viewer opted
-/// in, the item is untouched, and this item has not been tapped open yet.
-bool spoilerShielded({
-  required bool enabled,
-  required bool started,
-  required bool revealed,
-}) => enabled && !started && !revealed;
-
-/// Blur strength for shielded content. Strong enough that episode stills
-/// and synopsis text are unreadable, light enough that the layout (and
-/// where the tap target is) stays obvious.
-const double kSpoilerBlurSigma = 14;
-
-/// Wraps [child] in the shield: blurred with a "hidden, tap to reveal"
-/// cover while [spoilerShielded] holds, plain [child] otherwise.
-///
-/// [itemKey] identifies the item (episode id, synopsis text): when a list
-/// cell is recycled for a different item the reveal resets, so opening one
-/// episode's description never unshields the next episode that reuses the
-/// slot. [started] is watched/in-progress for an episode, has-any-mark for
-/// a title synopsis.
-///
-/// The cover is a real button for screen readers and the blurred child is
-/// excluded from semantics, so a spoiler is never read aloud either. The
-/// tap is consumed here — inside an episode row it reveals instead of
-/// starting playback.
+/// Covers [child] with a blur + reveal affordance while [covered] and
+/// the item has not been revealed this session. The covered child is
+/// excluded from semantics, so a screen reader cannot read the hidden
+/// synopsis; the reveal control carries [revealLabel] instead. A tap
+/// on the cover reveals only this item and never reaches the row's own
+/// tap (play) underneath. When [canReveal] is false the cover is inert
+/// (Kids + adult title, or identity not loaded).
 class SpoilerShield extends StatefulWidget {
   const SpoilerShield({
     super.key,
+    this.covered,
+    this.canReveal,
     required this.itemKey,
-    required this.started,
-    required this.child,
+    this.revealLabel,
+    this.started = false,
     this.compact = false,
+    required this.child,
   });
 
-  final Object itemKey;
+  final bool? covered;
+  final bool? canReveal;
   final bool started;
-  final Widget child;
 
-  /// Small cover (icon only) for tight slots like an episode description;
-  /// the full cover also names what is hidden.
+  /// Session reveal identity: profile scope + show + episode.
+  final Object itemKey;
+
+  /// Accessible label / visible hint for the reveal control.
+  final String? revealLabel;
+
+  /// Icon-only cover for small thumbnails.
   final bool compact;
+
+  final Widget child;
 
   @override
   State<SpoilerShield> createState() => _SpoilerShieldState();
 }
 
 class _SpoilerShieldState extends State<SpoilerShield> {
-  bool _revealed = false;
+  @override
+  void initState() {
+    super.initState();
+    SpoilerShieldReveals.revision.addListener(_refresh);
+  }
 
   @override
-  void didUpdateWidget(SpoilerShield oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.itemKey != widget.itemKey) _revealed = false;
+  void dispose() {
+    SpoilerShieldReveals.revision.removeListener(_refresh);
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: SpoilerShieldPrefs.revision,
-      builder: (context, _, _) {
-        final shielded = spoilerShielded(
-          enabled: SpoilerShieldPrefs.enabled,
-          started: widget.started,
-          revealed: _revealed,
-        );
-        if (!shielded) return widget.child;
-        return Semantics(
-          button: true,
-          label: context.l10n.spoilerHiddenTapToReveal,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => _revealed = true),
-            child: Stack(
-              children: [
-                ExcludeSemantics(
-                  child: ImageFiltered(
-                    imageFilter: ui.ImageFilter.blur(
-                      sigmaX: kSpoilerBlurSigma,
-                      sigmaY: kSpoilerBlurSigma,
-                    ),
-                    child: widget.child,
-                  ),
-                ),
-                // Visual only: the Semantics above already names the
-                // cover once; without this the cover text merges into
-                // that label and it is announced twice.
-                Positioned.fill(
-                  child: ExcludeSemantics(
-                    child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.bg.withValues(alpha: 0.35),
-                    ),
-                    child: Center(
-                      child: widget.compact
-                          ? const Icon(
+    final now = spoilerShieldNow(isAdultTitle: false);
+    final covered = widget.covered ?? (now.enabled && !widget.started);
+    final canReveal = widget.canReveal ?? now.canReveal;
+    final revealLabel = widget.revealLabel ?? 'Spoiler hidden. Tap to reveal.';
+    if (!covered ||
+        SpoilerShieldReveals.isRevealed(widget.itemKey.toString())) {
+      return widget.child;
+    }
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        ExcludeSemantics(
+          child: ImageFiltered(
+            imageFilter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: widget.child,
+          ),
+        ),
+        Positioned.fill(
+          child: Semantics(
+            button: canReveal,
+            label: revealLabel,
+            child: Material(
+              color: AppColors.bg.withValues(alpha: 0.35),
+              child: InkWell(
+                onTap: canReveal
+                    ? () =>
+                          SpoilerShieldReveals.reveal(widget.itemKey.toString())
+                    : null,
+                child: Center(
+                  child: widget.compact
+                      ? const Icon(
+                          Icons.visibility_off_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        )
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
                               Icons.visibility_off_rounded,
                               color: Colors.white,
-                              size: 18,
-                            )
-                          : Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.visibility_off_rounded,
-                                  color: Colors.white,
-                                  size: 18,
-                                ),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    context.l10n.spoilerHiddenTapToReveal,
-                                    style: AppText.caption.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
+                              size: 16,
                             ),
-                    ),
-                    ),
-                  ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                revealLabel,
+                                style: AppText.caption.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
                 ),
-              ],
+              ),
             ),
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 }
 
-/// Thumbnail-only shield for episode stills: the still is blurred while
-/// the episode is untouched, but the row keeps its own tap (play) and
-/// long-press, so there is no reveal tap here — watching the episode, or
-/// turning the shield off, is what unblurs it. Decorative: the row's
-/// semantics already announce watched/not-watched.
+/// Thumbnail-only shield (HEAD surface): blurred while untouched,
+/// row tap stays with the row; no reveal tap here.
 class SpoilerShieldedArt extends StatelessWidget {
   const SpoilerShieldedArt({
     super.key,
@@ -199,22 +301,16 @@ class SpoilerShieldedArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<int>(
-      valueListenable: SpoilerShieldPrefs.revision,
+      valueListenable: SpoilerShieldPrefs.changes,
       builder: (context, _, _) {
-        final shielded = spoilerShielded(
-          enabled: SpoilerShieldPrefs.enabled,
-          started: started,
-          revealed: false,
-        );
+        final shielded =
+            spoilerShieldNow(isAdultTitle: false).enabled && !started;
         if (!shielded) return child;
         return Stack(
           fit: StackFit.expand,
           children: [
             ImageFiltered(
-              imageFilter: ui.ImageFilter.blur(
-                sigmaX: kSpoilerBlurSigma,
-                sigmaY: kSpoilerBlurSigma,
-              ),
+              imageFilter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
               child: child,
             ),
             const Positioned(
@@ -230,7 +326,7 @@ class SpoilerShieldedArt extends StatelessWidget {
                   child: Icon(
                     Icons.visibility_off_rounded,
                     color: Colors.white,
-                    size: 11,
+                    size: 14,
                   ),
                 ),
               ),

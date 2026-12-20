@@ -5952,5 +5952,25 @@
 	"dataSaverEffectDownloads": "Smart downloads and torrents wait for Wi-Fi",
 	"dataSaverEffectTrailer": "Detail trailers do not autoplay",
 	"dataSaverManualNote": "Picking a higher quality by hand inside the player still works — Data Saver only caps automatic choices."
+,
+	"scheduleExportFailed": "Couldn't export the calendar on this device.",
+	"managedExtensionsChangelog": "Changelog",
+	"echoLyricsTranslate": "Translation",
+	"echoLyricsOffset": "Offset",
+	"echoLyricsTranslateFailed": "Translation is unavailable for these lyrics.",
+	"audioEq": "Audio EQ",
+	"audioEqPresetFlat": "Flat",
+	"audioEqPresetDialog": "Dialog",
+	"audioEqPresetBass": "Bass",
+	"audioEqPresetDetail": "Detail",
+	"audioEqPresetNight": "Night",
+	"audioEqToast": "Audio EQ: {preset}",
+	"@audioEqToast": {"description": "Toast after cycling the audio EQ preset in the player.", "placeholders": {"preset": {"type": "String", "example": "Night"}}},
+	"haptics": "Haptics",
+	"hapticIntensityLight": "Light",
+	"hapticIntensityFull": "Full",
+	"spoilerShieldUnavailableSubtitle": "Unavailable before your profile loads.",
+	"spoilerShieldReveal": "Tap to reveal spoiler",
+	"modeIndicatorOffline": "Offline"
 
 }

@@ -1,0 +1,294 @@
+// EA4: LRCLIB automatic sync, manual offset, translation
+// merge. All fixtures invented; fetcher is faked, no
+// network, no real lyrics.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/echo/echo_lrclib.dart';
+import 'package:hutatsu/core/echo/echo_lyrics.dart';
+import 'package:hutatsu/core/echo/echo_lyrics_cache.dart';
+import 'package:hutatsu/core/echo/echo_track.dart';
+
+EchoTrack _track({
+  String title = 'Fixture Song',
+  List<String> artists = const ['Fixture Artist'],
+  int? durationMs = 200000,
+}) => EchoTrack(
+  extensionKey: 'fixture',
+  id: 't1',
+  title: title,
+  artists: artists,
+  album: 'Fixture Album',
+  durationMs: durationMs,
+  isExplicit: false,
+  explicitUnknown: false,
+  trackJson: const {},
+);
+
+Map<String, dynamic> _candidate({
+  String artist = 'Fixture Artist',
+  num duration = 200,
+  String? synced = '[00:05.00]first line\n[00:10.00]second line\n',
+  String? plain = 'first line\nsecond line\n',
+  bool instrumental = false,
+}) => {
+  'id': 1,
+  'trackName': 'Fixture Song',
+  'artistName': artist,
+  'albumName': 'Fixture Album',
+  'duration': duration,
+  'instrumental': instrumental,
+  'plainLyrics': plain,
+  'syncedLyrics': synced,
+};
+
+void main() {
+  group('fetch gate', () {
+    test('incognito or closed display gate never fetches', () {
+      expect(
+        echoLyricsFetchAllowed(incognito: true, displayAllowed: true),
+        isFalse,
+      );
+      expect(
+        echoLyricsFetchAllowed(incognito: false, displayAllowed: false),
+        isFalse,
+      );
+      expect(
+        echoLyricsFetchAllowed(incognito: false, displayAllowed: true),
+        isTrue,
+      );
+    });
+  });
+
+  group('candidate validation', () {
+    test('synced preferred, plain fallback, never invented stamps', () {
+      final synced = parseEchoLrclibCandidate(
+        _candidate(),
+        trackArtist: 'Fixture Artist',
+        trackDurationSec: 200,
+      )!;
+      expect(synced.isSynced, isTrue);
+      expect(synced.lines.first.start, const Duration(seconds: 5));
+
+      final plain = parseEchoLrclibCandidate(
+        _candidate(synced: null),
+        trackArtist: 'Fixture Artist',
+        trackDurationSec: 200,
+      )!;
+      expect(plain.isSynced, isFalse);
+      expect(plain.lines.first.start, isNull);
+    });
+
+    test('duration mismatch over 2s is a different recording', () {
+      expect(
+        parseEchoLrclibCandidate(
+          _candidate(duration: 210),
+          trackArtist: 'Fixture Artist',
+          trackDurationSec: 200,
+        ),
+        isNull,
+      );
+      expect(
+        parseEchoLrclibCandidate(
+          _candidate(duration: 202),
+          trackArtist: 'Fixture Artist',
+          trackDurationSec: 200,
+        ),
+        isNotNull,
+      );
+    });
+
+    test('artist mismatch rejected even when title matches', () {
+      expect(
+        parseEchoLrclibCandidate(
+          _candidate(artist: 'Someone Else'),
+          trackArtist: 'Fixture Artist',
+          trackDurationSec: 200,
+        ),
+        isNull,
+      );
+      expect(echoLrclibArtistMatches('Fixture Artist', 'fixture artist'), isTrue);
+      expect(
+        echoLrclibArtistMatches('Fixture Artist', 'Fixture Artist feat. Guest'),
+        isTrue,
+      );
+      expect(echoLrclibArtistMatches('Fixture Artist', ''), isFalse);
+    });
+
+    test('no artist and no candidate duration: rejected', () {
+      final candidate = _candidate()..remove('duration');
+      expect(
+        parseEchoLrclibCandidate(
+          candidate,
+          trackArtist: null,
+          trackDurationSec: 200,
+        ),
+        isNull,
+      );
+      expect(echoLrclibArtistMatches('A', 'ABBA'), isFalse);
+      expect(echoLrclibArtistMatches('A', 'a'), isTrue);
+    });
+
+    test('instrumental returns null, not borrowed words', () {
+      expect(
+        parseEchoLrclibCandidate(
+          _candidate(instrumental: true),
+          trackArtist: 'Fixture Artist',
+          trackDurationSec: 200,
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('client', () {
+    test('exact get synced wins without search', () async {
+      final seen = <Uri>[];
+      final client = EchoLrclibClient(
+        fetcher: (uri) async {
+          seen.add(uri);
+          return (status: 200, body: jsonEncode(_candidate()));
+        },
+      );
+      final lyrics = await client.fetch(_track());
+      expect(lyrics!.isSynced, isTrue);
+      expect(seen, hasLength(1));
+      expect(seen.single.path, '/api/get');
+      expect(seen.single.queryParameters['duration'], '200');
+    });
+
+    test('404 exact falls back to search, wrong artist skipped', () async {
+      final client = EchoLrclibClient(
+        fetcher: (uri) async {
+          if (uri.path == '/api/get') return (status: 404, body: '{}');
+          return (
+            status: 200,
+            body: jsonEncode([
+              _candidate(artist: 'Someone Else'),
+              _candidate(),
+            ]),
+          );
+        },
+      );
+      final lyrics = await client.fetch(_track());
+      expect(lyrics!.isSynced, isTrue);
+      expect(lyrics.lines.first.text, 'first line');
+    });
+
+    test('transport failure and junk body are no-lyrics, not throws',
+        () async {
+      final down = EchoLrclibClient(fetcher: (_) async => null);
+      expect(await down.fetch(_track()), isNull);
+      final junk = EchoLrclibClient(
+        fetcher: (_) async => (status: 200, body: '<html>nope'),
+      );
+      expect(await junk.fetch(_track()), isNull);
+    });
+
+    test('no artist and no duration: refuses to guess', () async {
+      var called = false;
+      final client = EchoLrclibClient(
+        fetcher: (_) async {
+          called = true;
+          return (status: 200, body: jsonEncode(_candidate()));
+        },
+      );
+      expect(
+        await client.fetch(_track(artists: const [], durationMs: null)),
+        isNull,
+      );
+      expect(called, isFalse);
+    });
+  });
+
+  group('manual offset', () {
+    test('positive sooner, negative later, clamped at zero', () {
+      final lyrics = parseEchoLyrics(
+        '[00:05.00]first line here\n[00:10.00]second line\n',
+      )!;
+      final sooner = lyrics.shiftedBy(const Duration(seconds: 2));
+      expect(sooner.lines.first.start, const Duration(seconds: 3));
+      expect(sooner.lineIndexAt(const Duration(seconds: 3)), 0);
+      final later = lyrics.shiftedBy(const Duration(seconds: -2));
+      expect(later.lines.first.start, const Duration(seconds: 7));
+      final clamped = lyrics.shiftedBy(const Duration(minutes: 5));
+      expect(clamped.lines.first.start, Duration.zero);
+      expect(
+        clamped.lines[1].start! >= clamped.lines[0].start!,
+        isTrue,
+      );
+      // Original untouched; plain unchanged.
+      expect(lyrics.lines.first.start, const Duration(seconds: 5));
+      final plain = parseEchoLyrics('just words\n')!;
+      expect(identical(plain.shiftedBy(const Duration(seconds: 1)), plain),
+          isTrue);
+    });
+
+    test('offset sidecar round-trips clamped, remove cleans it', () async {
+      final dir = await Directory.systemTemp.createTemp('ea4_offset');
+      addTearDown(() => dir.delete(recursive: true));
+      final cache = EchoLyricsSidecarCache(directoryProvider: () async => dir);
+      final key = EchoLyricsSidecarCache.keyFor(
+        profileId: 'p',
+        extensionKey: 'fixture',
+        trackId: 't1',
+      );
+      expect(await cache.readOffsetMs(key), 0);
+      await cache.writeOffsetMs(key, 1500);
+      expect(await cache.readOffsetMs(key), 1500);
+      await cache.writeOffsetMs(key, 999999);
+      expect(await cache.readOffsetMs(key), 30000);
+      await cache.remove(key);
+      expect(await cache.readOffsetMs(key), 0);
+      expect(await cache.readOffsetMs('not-a-hash'), 0);
+    });
+  });
+
+  group('translation', () {
+    test('fills missing secondaries, dedupes chorus, keeps bilingual',
+        () async {
+      final lyrics = parseEchoLyrics(
+        '[00:05.00]hello world\n'
+        '[00:10.00]already paired\n'
+        '[00:10.00]sudah berpasangan\n'
+        '[00:15.00]hello world\n',
+      )!;
+      var calls = 0;
+      final translated = await translateEchoLyrics(
+        lyrics,
+        targetLanguage: 'id',
+        translator: (text, lang) async {
+          calls++;
+          return 'terjemahan: $text';
+        },
+      );
+      expect(calls, 1);
+      expect(translated!.lines[0].secondary, 'terjemahan: hello world');
+      expect(translated.lines[1].secondary, 'sudah berpasangan');
+      expect(translated.lines[2].secondary, 'terjemahan: hello world');
+      expect(translated.lines[0].start, const Duration(seconds: 5));
+    });
+
+    test('all failures or identical results return null honestly',
+        () async {
+      final lyrics = parseEchoLyrics('[00:05.00]hello world\n')!;
+      expect(
+        await translateEchoLyrics(
+          lyrics,
+          targetLanguage: 'id',
+          translator: (_, _) async => throw StateError('down'),
+        ),
+        isNull,
+      );
+      expect(
+        await translateEchoLyrics(
+          lyrics,
+          targetLanguage: 'en',
+          translator: (text, _) async => text,
+        ),
+        isNull,
+      );
+    });
+  });
+}

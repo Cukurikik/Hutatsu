@@ -4658,5 +4658,24 @@
 	"dataSaverEffectDownloads": "Akıllı indirmeler ve torrentler Wi-Fi bekler",
 	"dataSaverEffectTrailer": "Detay fragmanları otomatik oynamaz",
 	"dataSaverManualNote": "Oynatıcıda elle daha yüksek kalite seçmek hâlâ çalışır — yalnızca otomatik seçimler sınırlanır."
+,
+	"scheduleExportFailed": "Takvim bu cihazda dışa aktarılamadı.",
+	"managedExtensionsChangelog": "Değişiklik günlüğü",
+	"echoLyricsTranslate": "Çeviri",
+	"echoLyricsOffset": "Kaydırma",
+	"echoLyricsTranslateFailed": "Bu sözler için çeviri kullanılamıyor.",
+	"audioEq": "Ses EQ",
+	"audioEqPresetFlat": "Düz",
+	"audioEqPresetDialog": "Diyalog",
+	"audioEqPresetBass": "Bas",
+	"audioEqPresetDetail": "Detay",
+	"audioEqPresetNight": "Gece",
+	"audioEqToast": "Ses EQ: {preset}",
+	"haptics": "Titreşim",
+	"hapticIntensityLight": "Hafif",
+	"hapticIntensityFull": "Tam",
+	"spoilerShieldUnavailableSubtitle": "Profilin yüklenmeden kullanılamaz.",
+	"spoilerShieldReveal": "Spoilerı göstermek için dokun",
+	"modeIndicatorOffline": "Çevrimdışı"
 
 }

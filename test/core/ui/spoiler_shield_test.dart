@@ -1,185 +1,282 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/profiles/profile_scope.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/ui/spoiler_shield.dart';
+import 'package:hutatsu/features/settings/spoiler_shield_toggle_row.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
-Widget _app(Widget child) {
-  return MaterialApp(
-    localizationsDelegates: const [
-      AppLocalizations.delegate,
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(body: Center(child: child)),
-  );
-}
-
-Widget _shield({Object itemKey = 'ep1', bool started = false}) {
-  return SizedBox(
-    width: 300,
-    child: SpoilerShield(
-      itemKey: itemKey,
-      started: started,
-      child: const Text('The hero was the villain all along'),
-    ),
-  );
-}
+Widget _host(Widget child) => MaterialApp(
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  home: Scaffold(body: child),
+);
 
 void main() {
-  setUp(() {
-    SpoilerShieldPrefs.enabled = false;
-    SpoilerShieldPrefs.revision.value = 0;
-  });
-  tearDown(() {
-    SpoilerShieldPrefs.enabled = false;
-  });
-
-  group('spoilerShielded decision', () {
-    test('only opt-in + untouched + unrevealed shields', () {
+  group('spoiler shield gate logic', () {
+    test('covers only unwatched, not-in-progress, enabled items', () {
       expect(
-        spoilerShielded(enabled: true, started: false, revealed: false),
+        spoilerShieldShouldCover(enabled: true, watched: false, inProgress: false),
         isTrue,
       );
       expect(
-        spoilerShielded(enabled: false, started: false, revealed: false),
+        spoilerShieldShouldCover(enabled: false, watched: false, inProgress: false),
         isFalse,
       );
       expect(
-        spoilerShielded(enabled: true, started: true, revealed: false),
+        spoilerShieldShouldCover(enabled: true, watched: true, inProgress: false),
         isFalse,
       );
       expect(
-        spoilerShielded(enabled: true, started: false, revealed: true),
+        spoilerShieldShouldCover(enabled: true, watched: false, inProgress: true),
         isFalse,
       );
     });
 
-    test('off by default', () {
-      expect(SpoilerShieldPrefs.enabled, isFalse);
+    test('toggle needs a loaded identity', () {
+      expect(spoilerShieldCanToggle(identityLoaded: true), isTrue);
+      expect(spoilerShieldCanToggle(identityLoaded: false), isFalse);
+    });
+
+    test('reveal: unloaded blocked, Kids+adult blocked, rest allowed', () {
+      expect(
+        spoilerShieldCanReveal(
+          identityLoaded: false,
+          isKidsProfile: false,
+          isAdultTitle: false,
+        ),
+        isFalse,
+      );
+      expect(
+        spoilerShieldCanReveal(
+          identityLoaded: true,
+          isKidsProfile: true,
+          isAdultTitle: true,
+        ),
+        isFalse,
+      );
+      expect(
+        spoilerShieldCanReveal(
+          identityLoaded: true,
+          isKidsProfile: true,
+          isAdultTitle: false,
+        ),
+        isTrue,
+      );
+      expect(
+        spoilerShieldCanReveal(
+          identityLoaded: true,
+          isKidsProfile: false,
+          isAdultTitle: true,
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  group('SpoilerShieldPrefs', () {
+    late Directory dir;
+
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('spoiler_shield_test');
+      Hive.init(dir.path);
+      SpoilerShieldPrefs.debugResetSession();
+      IncognitoMode.notifier.value = false;
+    });
+
+    tearDown(() async {
+      await Hive.close();
+      IncognitoMode.notifier.value = false;
+      SpoilerShieldPrefs.debugResetSession();
+      if (dir.existsSync()) await dir.delete(recursive: true);
+    });
+
+    test('defaults off, per profile, wrong type reads off', () async {
+      const a = ProfileId('profile-a');
+      const b = ProfileId('profile-b');
+      expect(SpoilerShieldPrefs.enabledFor(a, incognito: false), isFalse);
+      await SpoilerShieldPrefs.setEnabled(a, true, incognito: false);
+      expect(SpoilerShieldPrefs.enabledFor(a, incognito: false), isTrue);
+      // Another profile never inherits the preference.
+      expect(SpoilerShieldPrefs.enabledFor(b, incognito: false), isFalse);
+      await Hive.box(SpoilerShieldPrefs.boxName)
+          .put(SpoilerShieldPrefs.keyFor(a), 'yes');
+      expect(SpoilerShieldPrefs.enabledFor(a, incognito: false), isFalse);
+    });
+
+    test('incognito toggle is session-only and dropped on exit', () async {
+      const a = ProfileId('profile-a');
+      IncognitoMode.notifier.value = true;
+      await SpoilerShieldPrefs.setEnabled(a, true, incognito: true);
+      expect(SpoilerShieldPrefs.enabledFor(a, incognito: true), isTrue);
+      // Nothing persisted for the profile.
+      expect(SpoilerShieldPrefs.enabledFor(a, incognito: false), isFalse);
+      // Leaving incognito drops the session value.
+      IncognitoMode.notifier.value = false;
+      IncognitoMode.notifier.value = true;
+      expect(SpoilerShieldPrefs.enabledFor(a, incognito: true), isFalse);
+    });
+
+    test('default profile uses the legacy unscoped key', () {
+      expect(SpoilerShieldPrefs.keyFor(kDefaultProfileId), 'spoilerShield');
+      expect(
+        SpoilerShieldPrefs.keyFor(const ProfileId('profile-a')),
+        startsWith('p:profile-a::'),
+      );
     });
   });
 
   group('SpoilerShield widget', () {
-    testWidgets('disabled: child plain, no cover', (tester) async {
-      await tester.pumpWidget(_app(_shield()));
-      expect(find.text('The hero was the villain all along'), findsOneWidget);
-      expect(find.byIcon(Icons.visibility_off_rounded), findsNothing);
-      expect(find.byType(ImageFiltered), findsNothing);
-    });
+    setUp(SpoilerShieldReveals.debugClear);
 
-    testWidgets('enabled + untouched: blurred cover, tap reveals once',
+    Widget shield({
+      bool covered = true,
+      bool canReveal = true,
+      String itemKey = 'scope|show|ep1',
+      VoidCallback? onRowTap,
+    }) => _host(
+      InkWell(
+        onTap: onRowTap,
+        child: SpoilerShield(
+          covered: covered,
+          canReveal: canReveal,
+          itemKey: itemKey,
+          revealLabel: 'Tap to reveal spoiler',
+          child: const Text('secret synopsis'),
+        ),
+      ),
+    );
+
+    testWidgets('covered: blurred, semantics hidden, tap reveals only it',
         (tester) async {
-      SpoilerShieldPrefs.enabled = true;
-      await tester.pumpWidget(_app(_shield()));
-      expect(find.byIcon(Icons.visibility_off_rounded), findsOneWidget);
+      var rowTaps = 0;
+      await tester.pumpWidget(shield(onRowTap: () => rowTaps++));
       expect(find.byType(ImageFiltered), findsOneWidget);
-      // The spoiler itself is out of semantics while covered.
-      expect(
-        find.bySemanticsLabel('The hero was the villain all along'),
-        findsNothing,
-      );
-      expect(
-        find.bySemanticsLabel('Spoiler hidden — tap to reveal'),
-        findsOneWidget,
-      );
+      expect(find.text('Tap to reveal spoiler'), findsOneWidget);
+      final handle = tester.ensureSemantics();
+      expect(find.bySemanticsLabel(RegExp('Tap to reveal spoiler')), findsWidgets);
+      expect(find.bySemanticsLabel(RegExp('secret synopsis')), findsNothing);
+      handle.dispose();
 
       await tester.tap(find.byType(SpoilerShield));
       await tester.pump();
-      expect(find.byIcon(Icons.visibility_off_rounded), findsNothing);
       expect(find.byType(ImageFiltered), findsNothing);
-      expect(find.text('The hero was the villain all along'), findsOneWidget);
+      expect(find.text('secret synopsis'), findsOneWidget);
+      // Revealing never plays the episode underneath.
+      expect(rowTaps, 0);
     });
 
-    testWidgets('started item is never shielded', (tester) async {
-      SpoilerShieldPrefs.enabled = true;
-      await tester.pumpWidget(_app(_shield(started: true)));
-      expect(find.byIcon(Icons.visibility_off_rounded), findsNothing);
-      expect(find.byType(ImageFiltered), findsNothing);
-    });
-
-    testWidgets('recycled slot for a new item re-shields', (tester) async {
-      SpoilerShieldPrefs.enabled = true;
-      await tester.pumpWidget(_app(_shield(itemKey: 'ep1')));
-      await tester.tap(find.byType(SpoilerShield));
-      await tester.pump();
-      expect(find.byType(ImageFiltered), findsNothing);
-
-      await tester.pumpWidget(_app(_shield(itemKey: 'ep2')));
-      expect(find.byType(ImageFiltered), findsOneWidget);
-      expect(find.byIcon(Icons.visibility_off_rounded), findsOneWidget);
-    });
-
-    testWidgets('toggling the pref applies to shields already on screen',
+    testWidgets('reveal is per item and shared across surfaces',
         (tester) async {
-      await tester.pumpWidget(_app(_shield()));
-      expect(find.byType(ImageFiltered), findsNothing);
-
-      SpoilerShieldPrefs.enabled = true;
-      SpoilerShieldPrefs.revision.value++;
-      await tester.pump();
-      expect(find.byType(ImageFiltered), findsOneWidget);
-
-      SpoilerShieldPrefs.enabled = false;
-      SpoilerShieldPrefs.revision.value++;
-      await tester.pump();
-      expect(find.byType(ImageFiltered), findsNothing);
-    });
-
-    testWidgets('compact cover is icon-only', (tester) async {
-      SpoilerShieldPrefs.enabled = true;
       await tester.pumpWidget(
-        _app(
-          const SizedBox(
-            width: 300,
-            child: SpoilerShield(
-              itemKey: 'ep1',
-              started: false,
-              compact: true,
-              child: Text('desc'),
-            ),
+        _host(
+          Column(
+            children: [
+              SpoilerShield(
+                covered: true,
+                canReveal: true,
+                itemKey: 'scope|show|ep1',
+                revealLabel: 'reveal one',
+                compact: true,
+                child: const Text('thumb one'),
+              ),
+              SpoilerShield(
+                covered: true,
+                canReveal: true,
+                itemKey: 'scope|show|ep1',
+                revealLabel: 'reveal one',
+                child: const Text('synopsis one'),
+              ),
+              SpoilerShield(
+                covered: true,
+                canReveal: true,
+                itemKey: 'scope|show|ep2',
+                revealLabel: 'reveal two',
+                child: const Text('synopsis two'),
+              ),
+            ],
           ),
         ),
       );
-      expect(find.byIcon(Icons.visibility_off_rounded), findsOneWidget);
-      expect(find.text('Spoiler hidden — tap to reveal'), findsNothing);
+      expect(find.byType(ImageFiltered), findsNWidgets(3));
+      await tester.tap(find.text('reveal one').first);
+      await tester.pump();
+      // Thumbnail + synopsis of ep1 open; ep2 stays covered.
+      expect(find.byType(ImageFiltered), findsOneWidget);
+      expect(find.text('reveal two'), findsOneWidget);
+    });
+
+    testWidgets('canReveal false: cover is inert', (tester) async {
+      await tester.pumpWidget(shield(canReveal: false));
+      await tester.tap(find.byType(SpoilerShield));
+      await tester.pump();
+      expect(find.byType(ImageFiltered), findsOneWidget);
+    });
+
+    testWidgets('not covered: child renders untouched', (tester) async {
+      await tester.pumpWidget(shield(covered: false));
+      expect(find.byType(ImageFiltered), findsNothing);
+      expect(find.text('secret synopsis'), findsOneWidget);
     });
   });
 
-  group('SpoilerShieldedArt', () {
-    testWidgets('blurs untouched art, leaves started art plain',
-        (tester) async {
-      SpoilerShieldPrefs.enabled = true;
+  group('SpoilerShieldToggleRow', () {
+    testWidgets('off + identity loaded: tap enables', (tester) async {
+      bool? changed;
       await tester.pumpWidget(
-        _app(
-          const SizedBox(
-            width: 116,
-            height: 65,
-            child: SpoilerShieldedArt(
-              started: false,
-              child: ColoredBox(color: Colors.red),
-            ),
+        _host(
+          SpoilerShieldToggleRow(
+            value: false,
+            canToggle: true,
+            onChanged: (v) => changed = v,
           ),
         ),
       );
-      expect(find.byType(ImageFiltered), findsOneWidget);
-      expect(find.byIcon(Icons.visibility_off_rounded), findsOneWidget);
+      expect(find.text('Spoiler shield'), findsOneWidget);
+      await tester.tap(find.text('Spoiler shield'));
+      expect(changed, isTrue);
+    });
 
+    testWidgets('off + identity unloaded: disabled with reason',
+        (tester) async {
+      bool? changed;
       await tester.pumpWidget(
-        _app(
-          const SizedBox(
-            width: 116,
-            height: 65,
-            child: SpoilerShieldedArt(
-              started: true,
-              child: ColoredBox(color: Colors.red),
-            ),
+        _host(
+          SpoilerShieldToggleRow(
+            value: false,
+            canToggle: false,
+            onChanged: (v) => changed = v,
           ),
         ),
       );
-      expect(find.byType(ImageFiltered), findsNothing);
+      expect(
+        find.text('Unavailable before your profile loads.'),
+        findsOneWidget,
+      );
+      final sw = tester.widget<Switch>(find.byType(Switch));
+      expect(sw.onChanged, isNull);
+      await tester.tap(find.text('Spoiler shield'), warnIfMissed: false);
+      expect(changed, isNull);
+    });
+
+    testWidgets('on + identity unloaded: still turn-off-able',
+        (tester) async {
+      bool? changed;
+      await tester.pumpWidget(
+        _host(
+          SpoilerShieldToggleRow(
+            value: true,
+            canToggle: false,
+            onChanged: (v) => changed = v,
+          ),
+        ),
+      );
+      await tester.tap(find.text('Spoiler shield'));
+      expect(changed, isFalse);
     });
   });
 }

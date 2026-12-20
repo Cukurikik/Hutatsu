@@ -10881,4 +10881,61 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get dataSaverManualNote =>
       'اختيار جودة أعلى يدويًا داخل المشغل ما زال يعمل — يُحد فقط الاختيار التلقائي.';
+
+  @override
+  String get scheduleExportFailed => 'تعذّر تصدير التقويم على هذا الجهاز.';
+
+  @override
+  String get managedExtensionsChangelog => 'سجل التغييرات';
+
+  @override
+  String get echoLyricsTranslate => 'الترجمة';
+
+  @override
+  String get echoLyricsOffset => 'الإزاحة';
+
+  @override
+  String get echoLyricsTranslateFailed => 'الترجمة غير متاحة لهذه الكلمات.';
+
+  @override
+  String get audioEq => 'معادل الصوت';
+
+  @override
+  String get audioEqPresetFlat => 'مسطح';
+
+  @override
+  String get audioEqPresetDialog => 'حوار';
+
+  @override
+  String get audioEqPresetBass => 'جهير';
+
+  @override
+  String get audioEqPresetDetail => 'تفاصيل';
+
+  @override
+  String get audioEqPresetNight => 'ليلي';
+
+  @override
+  String audioEqToast(String preset) {
+    return 'معادل الصوت: $preset';
+  }
+
+  @override
+  String get haptics => 'الاهتزاز اللمسي';
+
+  @override
+  String get hapticIntensityLight => 'خفيف';
+
+  @override
+  String get hapticIntensityFull => 'كامل';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle =>
+      'غير متاح قبل تحميل ملفك الشخصي.';
+
+  @override
+  String get spoilerShieldReveal => 'انقر لكشف الحرق';
+
+  @override
+  String get modeIndicatorOffline => 'غير متصل';
 }

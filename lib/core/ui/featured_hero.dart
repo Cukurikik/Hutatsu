@@ -36,6 +36,13 @@ const double kHeroHeaderRoom = 58;
 double heroTopReserve(double topInset) =>
     math.max(90, topInset + kHeroHeaderRoom);
 
+/// UR2 compact hero stack: on short screens (landscape/split-screen,
+/// height < 600dp, matching HeroDensity in featured_carousel.dart) the
+/// content block tightens so title, meta and the CTA row never compete
+/// for the card: smaller logo cap, one-line title, tighter gaps and a
+/// lower bottom inset. Regular screens are pixel-identical to before.
+bool heroCompactForSize(Size size) => size.height < 600;
+
 /// Lightweight metadata shown under the hero title: a few genres + episode
 /// count (or year for movies). Lazily fetched, so it never blocks the banner.
 class HeroMeta {
@@ -294,6 +301,9 @@ class _FeaturedHeroState extends State<FeaturedHero> {
 
   Widget _card(ImageProvider? provider, Color tint, int memW, Color pageColor) {
     final logoUrl = _logoUrl;
+    final size = MediaQuery.sizeOf(context);
+    final compact = heroCompactForSize(size);
+    final narrow = size.width < 340;
     return ClipRRect(
       borderRadius: BorderRadius.circular(28),
       child: Stack(
@@ -375,7 +385,7 @@ class _FeaturedHeroState extends State<FeaturedHero> {
           Positioned(
             left: 20,
             right: 20,
-            bottom: 40,
+            bottom: compact ? 20 : 40,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -385,26 +395,26 @@ class _FeaturedHeroState extends State<FeaturedHero> {
                   onTap: widget.onInfo,
                   child: _logoUrl != null
                       ? ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 96),
+                          constraints: BoxConstraints(maxHeight: compact ? 52 : 96),
                           child: CachedNetworkImage(
                             imageUrl: logoUrl!,
                             fit: BoxFit.contain,
                             memCacheWidth: memW,
                             fadeInDuration: const Duration(milliseconds: 250),
                             // If the logo image itself fails, fall back to text.
-                            errorWidget: (_, _, _) => _titleText(),
+                            errorWidget: (_, _, _) => _titleText(compact: compact),
                             errorListener:
                                 widget.item.sourceId == stremioSourceId
                                 ? (_) => _loadLogo(failedUrl: WebUrl(logoUrl))
                                 : null,
                           ),
                         )
-                      : _titleText(),
+                      : _titleText(compact: compact),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: compact ? 8 : 12),
                 // Metadata line (reserve height so the card never jumps).
                 SizedBox(height: 18, child: Center(child: _metaLine())),
-                const SizedBox(height: 18),
+                SizedBox(height: compact ? 10 : 18),
                 // Single action row — Play + inline My List (info is on the
                 // title tap / long-press), so the overlay stays compact.
                 // Each button is passed through [_wrap] so TV callers can
@@ -414,7 +424,7 @@ class _FeaturedHeroState extends State<FeaturedHero> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _wrap(_playButton(), widget.onPlay, autofocus: true),
-                    const SizedBox(width: 10),
+                    SizedBox(width: narrow ? 8 : 10),
                     _wrap(
                       _circleBtn(
                         widget.inList ? Icons.check_rounded : Icons.add_rounded,
@@ -426,7 +436,7 @@ class _FeaturedHeroState extends State<FeaturedHero> {
                       ),
                       widget.onToggleList,
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: narrow ? 8 : 10),
                     _wrap(
                       _circleBtn(
                         Icons.info_outline_rounded,
@@ -445,15 +455,17 @@ class _FeaturedHeroState extends State<FeaturedHero> {
     );
   }
 
-  Widget _titleText() => Text(
+  Widget _titleText({bool compact = false}) => Text(
     widget.item.title,
     textAlign: TextAlign.center,
     style: AppText.largeTitle.copyWith(
-      fontSize: 30,
+      fontSize: compact ? 24 : 30,
       height: 1.02,
       letterSpacing: -0.6,
     ),
-    maxLines: 2,
+    // Compact (short screen): one line, so a long title can never push
+    // the meta line into the CTA row; full title stays on Detail.
+    maxLines: compact ? 1 : 2,
     overflow: TextOverflow.ellipsis,
   );
 
@@ -497,6 +509,7 @@ class _FeaturedHeroState extends State<FeaturedHero> {
   }
 
   Widget _playButton() {
+    final narrow = MediaQuery.sizeOf(context).width < 340;
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
@@ -504,7 +517,7 @@ class _FeaturedHeroState extends State<FeaturedHero> {
         borderRadius: BorderRadius.circular(12),
         onTap: widget.onPlay,
         child: SizedBox(
-          width: 138,
+          width: narrow ? 112 : 138,
           height: 44,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,

@@ -4439,5 +4439,24 @@
 	"dataSaverEffectDownloads": "Téléchargements intelligents et torrents attendent le Wi-Fi",
 	"dataSaverEffectTrailer": "Les bandes-annonces ne démarrent pas toutes seules",
 	"dataSaverManualNote": "Choisir une qualité supérieure à la main dans le lecteur reste possible — seuls les choix automatiques sont plafonnés."
+,
+	"scheduleExportFailed": "Impossible d'exporter le calendrier sur cet appareil.",
+	"managedExtensionsChangelog": "Journal des modifications",
+	"echoLyricsTranslate": "Traduction",
+	"echoLyricsOffset": "Décalage",
+	"echoLyricsTranslateFailed": "Traduction indisponible pour ces paroles.",
+	"audioEq": "Égaliseur audio",
+	"audioEqPresetFlat": "Plat",
+	"audioEqPresetDialog": "Dialogue",
+	"audioEqPresetBass": "Basses",
+	"audioEqPresetDetail": "Détail",
+	"audioEqPresetNight": "Nuit",
+	"audioEqToast": "Égaliseur audio : {preset}",
+	"haptics": "Retours haptiques",
+	"hapticIntensityLight": "Léger",
+	"hapticIntensityFull": "Complet",
+	"spoilerShieldUnavailableSubtitle": "Indisponible avant le chargement de votre profil.",
+	"spoilerShieldReveal": "Touchez pour révéler le spoiler",
+	"modeIndicatorOffline": "Hors ligne"
 
 }

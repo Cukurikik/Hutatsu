@@ -35,6 +35,9 @@ import '../repository/source_repository.dart';
 import '../ui/global_messenger.dart';
 import 'local_video_link.dart';
 import 'pair_link.dart';
+import 'room_link.dart';
+import '../../features/watch_together/ui/watch_together_sheet.dart'
+    show joinWatchPartyByCode;
 import 'share_link.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
@@ -193,8 +196,22 @@ class OpenLinkService with WidgetsBindingObserver {
       handleIntentLink(intent);
       return;
     }
+    // P8: watch-party room link (hutatsu://room/CODE), under the
+    // same sensitive-surface gate as a shared title.
+    final roomCode = RoomLink.parse(uri);
+    if (roomCode != null) {
+      _openRoom(roomCode);
+      return;
+    }
     final target = ShareLink.parseTarget(uri);
-    if (target == null) return; // not an open-link (or another handler's link)
+    if (target == null) {
+      // P8 safe fallback: broken/forged app-scheme link lands
+      // honestly instead of silently dropping.
+      if (isBrokenAppLink(uri)) {
+        ErrorReporting.showError(ShareLabels.current().blocked);
+      }
+      return;
+    }
     _open(target);
   }
 
@@ -227,6 +244,28 @@ class OpenLinkService with WidgetsBindingObserver {
     unawaited(
       RemoteSession.instance.connectQr(uri.toString()).catchError((_) {}),
     );
+  }
+
+  /// Join a watch-party room from a deep link. Cold-start safe
+  /// like the other handlers: waits for the root Navigator, then
+  /// runs the shared by-code join (missing/ended rooms get the
+  /// honest roomNotFound message from that flow itself).
+  void _openRoom(String code, [int attempt = 0]) {
+    if (_sensitiveSurfaceBlocked) {
+      ErrorReporting.showError(ShareLabels.current().blocked);
+      return;
+    }
+    final nav = rootNavigatorKey.currentState;
+    if (nav == null) {
+      if (attempt < 20) {
+        Future.delayed(
+          const Duration(milliseconds: 250),
+          () => _openRoom(code, attempt + 1),
+        );
+      }
+      return;
+    }
+    unawaited(joinWatchPartyByCode(nav.context, code));
   }
 
   /// Play a file the OS handed us. Same cold-start-safe wait for the root

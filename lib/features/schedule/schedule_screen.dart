@@ -25,6 +25,7 @@ import '../../core/zmode/zmode_prefs.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'schedule_cubit.dart';
+import 'schedule_ics_export.dart';
 import 'schedule_screen_tv.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
@@ -172,13 +173,25 @@ String _slotLabel(AppLocalizations l10n, int hour) {
 // ── screen body ──────────────────────────────────────────────────────────────
 
 class ScheduleBody extends StatefulWidget {
-  const ScheduleBody({super.key, this.onExportIcs, this.icsGate});
+  const ScheduleBody({
+    super.key,
+    this.onExportIcs,
+    this.icsGate,
+    this.identityLoadedOverride,
+    this.isKidsOverride,
+    this.incognitoOverride,
+    this.allowAdultOverride,
+  });
 
   /// Test seam: receives the built calendar instead of the share sheet.
   final void Function(String ics)? onExportIcs;
 
   /// Test seam: gate inputs; production reads the live profile/incognito.
   final IcsGateInputs Function()? icsGate;
+  final bool? identityLoadedOverride;
+  final bool? isKidsOverride;
+  final bool? incognitoOverride;
+  final bool? allowAdultOverride;
   @override
   State<ScheduleBody> createState() => _ScheduleBodyState();
 }
@@ -190,6 +203,18 @@ class _ScheduleBodyState extends State<ScheduleBody>
   /// Tab controller and countdown timer, released in the exact
   /// sequence the hand-written dispose used (FIFO).
   final _scope = DisposableScope(order: DisposableOrder.fifo);
+
+  /// Calendar export, shared with the TV Schedule screen so the
+  /// fail-closed gate is the same code on both.
+  /// A fresh value each read: the action is stateless, and the test
+  /// seams must follow the widget if it is rebuilt with new overrides.
+  ScheduleIcsExport get _icsExport => ScheduleIcsExport(
+        onExportIcs: widget.onExportIcs,
+        identityLoadedOverride: widget.identityLoadedOverride,
+        isKidsOverride: widget.isKidsOverride,
+        incognitoOverride: widget.incognitoOverride,
+        allowAdultOverride: widget.allowAdultOverride,
+      );
 
   int get _tab => _tabs.index;
 
@@ -218,10 +243,18 @@ class _ScheduleBodyState extends State<ScheduleBody>
         if (mounted) setState(() {});
       }),
     );
+    // The export gate is live: toggling incognito or switching to a
+    // Kids profile while this screen is open closes exporting at once.
+    _icsExport.addGateListener(_onGateChanged);
+  }
+
+  void _onGateChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _icsExport.removeGateListener(_onGateChanged);
     _scope.dispose();
     super.dispose();
   }
@@ -303,6 +336,16 @@ class _ScheduleBodyState extends State<ScheduleBody>
             icon: const Icon(Icons.event_available_rounded),
             color: AppColors.textPrimary,
           ),
+          if (_tab == 0)
+            IconButton(
+              key: const ValueKey('schedule-export-ics'),
+              tooltip: context.l10n.scheduleExportIcs,
+              onPressed: () => _icsExport.run(context, state),
+              icon: const Icon(Icons.calendar_month_rounded),
+              color: _icsExport.gateClosed(state)
+                  ? AppColors.textSecondary
+                  : AppColors.textPrimary,
+            ),
           // Anime-list filter only applies to the anime tab; slide it in/out.
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),

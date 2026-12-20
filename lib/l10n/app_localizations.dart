@@ -18692,6 +18692,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Picking a higher quality by hand inside the player still works — Data Saver only caps automatic choices.'**
   String get dataSaverManualNote;
+
+  /// No description provided for @scheduleExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t export the calendar on this device.'**
+  String get scheduleExportFailed;
+
+  /// No description provided for @managedExtensionsChangelog.
+  ///
+  /// In en, this message translates to:
+  /// **'Changelog'**
+  String get managedExtensionsChangelog;
+
+  /// No description provided for @echoLyricsTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get echoLyricsTranslate;
+
+  /// No description provided for @echoLyricsOffset.
+  ///
+  /// In en, this message translates to:
+  /// **'Offset'**
+  String get echoLyricsOffset;
+
+  /// No description provided for @echoLyricsTranslateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation is unavailable for these lyrics.'**
+  String get echoLyricsTranslateFailed;
+
+  /// No description provided for @audioEq.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio EQ'**
+  String get audioEq;
+
+  /// No description provided for @audioEqPresetFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get audioEqPresetFlat;
+
+  /// No description provided for @audioEqPresetDialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Dialog'**
+  String get audioEqPresetDialog;
+
+  /// No description provided for @audioEqPresetBass.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass'**
+  String get audioEqPresetBass;
+
+  /// No description provided for @audioEqPresetDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Detail'**
+  String get audioEqPresetDetail;
+
+  /// No description provided for @audioEqPresetNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get audioEqPresetNight;
+
+  /// Toast after cycling the audio EQ preset in the player.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio EQ: {preset}'**
+  String audioEqToast(String preset);
+
+  /// No description provided for @haptics.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptics'**
+  String get haptics;
+
+  /// No description provided for @hapticIntensityLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get hapticIntensityLight;
+
+  /// No description provided for @hapticIntensityFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get hapticIntensityFull;
+
+  /// No description provided for @spoilerShieldUnavailableSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable before your profile loads.'**
+  String get spoilerShieldUnavailableSubtitle;
+
+  /// No description provided for @spoilerShieldReveal.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to reveal spoiler'**
+  String get spoilerShieldReveal;
+
+  /// No description provided for @modeIndicatorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get modeIndicatorOffline;
 }
 
 class _AppLocalizationsDelegate

@@ -128,7 +128,6 @@ import '../ui/animation_prefs.dart';
 import '../ui/haptics.dart';
 import '../accessibility/accessibility_prefs.dart';
 import '../ui/detail_prefs.dart';
-import '../ui/spoiler_shield.dart';
 import '../playback/parental_guide_service.dart';
 import '../playback/skip_service.dart';
 import '../playback/resume_store.dart';
@@ -1095,6 +1094,17 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await TitlePrefsStore.init();
   sl.registerSingleton<TitlePrefsStore>(TitlePrefsStore());
   await DetailRestorationStore.init();
+  // UX15: per-series audio/subtitle memory is per profile and
+  // fail-closed — no read/write while identity is not loaded or
+  // the active profile is Kids.
+  sl.registerSingleton<TitlePrefsStore>(
+    TitlePrefsStore(
+      currentProfileId: () => sl<ViewerProfileStore>().dataProfileId,
+      trackMemoryAllowed: () =>
+          sl<ViewerProfileStore>().isLoadedForCurrentUser &&
+          !sl<ViewerProfileStore>().activeProfile.isKids,
+    ),
+  );
   await HomeCache.init();
   // Remembered Home rows are partitioned by profile scope:
   // unloaded identity or incognito reads/writes nothing, and
@@ -1253,7 +1263,6 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await StreakPrefs.init(); // D8 streak opt-out (per identity)
   await AccessibilityPrefs.init(); // UX18 font scale + high contrast
   await DetailPrefs.init(); // episode lists open reversed when enabled
-  await SpoilerShieldPrefs.init(); // UX10 blur unwatched synopsis/stills
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
   // Remote Config device-wide opt-out must be loaded before the
   // service below can sync, or a first sync could fetch for a

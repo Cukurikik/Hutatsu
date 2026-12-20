@@ -345,3 +345,45 @@ TvCaptionStyle captionStyleFromPrefs({
     fontFamily: font,
   );
 }
+
+/// UX15: how a remembered TV audio track is written down:
+/// `language|label`, mirroring the phone player's key so both
+/// players read each other's memory for the same series. The
+/// native track id is never stored — it is a per-stream group
+/// index that means nothing on the next episode.
+String tvAudioPrefKey(TvTrack track) {
+  final lang = track.language.trim();
+  final label = (track.label ?? '').trim();
+  return '$lang|$label';
+}
+
+/// UX15: the track a remembered [pref] (`language|label`, or a
+/// legacy language-only value) points at in [tracks], or null.
+/// Exact label first (two tracks can share a language), then
+/// language — the same order the phone player restores in.
+TvTrack? pickRememberedAudioTrack(List<TvTrack> tracks, String? pref) {
+  if (pref == null || pref.isEmpty || tracks.isEmpty) return null;
+  final bar = pref.indexOf('|');
+  final wantLang = (bar < 0 ? pref : pref.substring(0, bar))
+      .trim()
+      .toLowerCase();
+  final wantLabel = bar < 0
+      ? ''
+      : pref.substring(bar + 1).trim().toLowerCase();
+  if (wantLabel.isNotEmpty) {
+    for (final t in tracks) {
+      if ((t.label ?? '').trim().toLowerCase() == wantLabel) return t;
+    }
+  }
+  if (wantLang.isNotEmpty) {
+    final wantIso = languageOfSource(wantLang)?.iso1;
+    for (final t in tracks) {
+      final lang = t.language.trim().toLowerCase();
+      if (lang == wantLang) return t;
+      if (wantIso != null && languageOfSource(lang)?.iso1 == wantIso) {
+        return t;
+      }
+    }
+  }
+  return null;
+}

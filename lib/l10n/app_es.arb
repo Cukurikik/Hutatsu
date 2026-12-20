@@ -4439,5 +4439,24 @@
 	"dataSaverEffectDownloads": "Descargas inteligentes y torrents esperan Wi-Fi",
 	"dataSaverEffectTrailer": "Los tráilers de Detalle no se reproducen solos",
 	"dataSaverManualNote": "Elegir una calidad mayor a mano en el reproductor sigue funcionando: solo se limitan las elecciones automáticas."
+,
+	"scheduleExportFailed": "No se pudo exportar el calendario en este dispositivo.",
+	"managedExtensionsChangelog": "Registro de cambios",
+	"echoLyricsTranslate": "Traducción",
+	"echoLyricsOffset": "Desfase",
+	"echoLyricsTranslateFailed": "Traducción no disponible para esta letra.",
+	"audioEq": "Ecualizador de audio",
+	"audioEqPresetFlat": "Plano",
+	"audioEqPresetDialog": "Diálogo",
+	"audioEqPresetBass": "Graves",
+	"audioEqPresetDetail": "Detalle",
+	"audioEqPresetNight": "Noche",
+	"audioEqToast": "Ecualizador de audio: {preset}",
+	"haptics": "Hápticos",
+	"hapticIntensityLight": "Suave",
+	"hapticIntensityFull": "Completo",
+	"spoilerShieldUnavailableSubtitle": "No disponible antes de que se cargue tu perfil.",
+	"spoilerShieldReveal": "Toca para revelar el spoiler",
+	"modeIndicatorOffline": "Sin conexión"
 
 }

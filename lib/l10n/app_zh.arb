@@ -4439,5 +4439,24 @@
 	"dataSaverEffectDownloads": "智能下载和种子等待 Wi-Fi",
 	"dataSaverEffectTrailer": "详情页预告片不自动播放",
 	"dataSaverManualNote": "在播放器里手动选择更高画质仍然可以——省流量只限制自动选择。"
+,
+	"scheduleExportFailed": "无法在此设备上导出日历。",
+	"managedExtensionsChangelog": "更新日志",
+	"echoLyricsTranslate": "翻译",
+	"echoLyricsOffset": "偏移",
+	"echoLyricsTranslateFailed": "此歌词无法翻译。",
+	"audioEq": "音频均衡器",
+	"audioEqPresetFlat": "平坦",
+	"audioEqPresetDialog": "对话",
+	"audioEqPresetBass": "低音",
+	"audioEqPresetDetail": "细节",
+	"audioEqPresetNight": "夜间",
+	"audioEqToast": "音频均衡器：{preset}",
+	"haptics": "触感反馈",
+	"hapticIntensityLight": "轻",
+	"hapticIntensityFull": "强",
+	"spoilerShieldUnavailableSubtitle": "个人资料加载前不可用。",
+	"spoilerShieldReveal": "点按显示剧透",
+	"modeIndicatorOffline": "离线"
 
 }

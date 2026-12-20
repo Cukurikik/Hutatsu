@@ -101,8 +101,47 @@ class EchoLyricsSidecarCache {
     if (file == null) return;
     try {
       if (await file.exists()) await file.delete();
+      final offset = File('${file.path}.offset');
+      if (await offset.exists()) await offset.delete();
     } on FileSystemException {
       // Best effort: a stuck file is bounded by prune.
+    }
+  }
+
+  /// Manual lyric offset for a cached track (EA4), in
+  /// milliseconds, clamped to the parser's ±30 s. Stored
+  /// beside the sidecar under the same hashed key, so it
+  /// inherits the profile scoping and reveals nothing.
+  /// Callers check [echoLyricsCacheAllowed] first, exactly
+  /// as for the lyrics themselves.
+  Future<int> readOffsetMs(String key) async {
+    final file = await _fileFor(key);
+    if (file == null) return 0;
+    try {
+      final offset = File('${file.path}.offset');
+      if (!await offset.exists()) return 0;
+      if (await offset.length() > 16) {
+        await offset.delete();
+        return 0;
+      }
+      final value = int.tryParse((await offset.readAsString()).trim());
+      if (value == null) return 0;
+      return value.clamp(-30000, 30000);
+    } on FileSystemException {
+      return 0;
+    }
+  }
+
+  Future<void> writeOffsetMs(String key, int offsetMs) async {
+    final file = await _fileFor(key);
+    if (file == null) return;
+    try {
+      await file.parent.create(recursive: true);
+      await File(
+        '${file.path}.offset',
+      ).writeAsString('${offsetMs.clamp(-30000, 30000)}', flush: true);
+    } on FileSystemException {
+      // Best effort: the session offset still applies.
     }
   }
 
@@ -113,6 +152,24 @@ class EchoLyricsSidecarCache {
       final stat = await entity.stat();
       entries.add((entity, stat.size, stat.modified));
     }
+    // Offset sidecars whose lyrics were evicted/removed
+    // are orphans; do not let them accumulate unbounded.
+    final live = {for (final e in entries) e.$1.path};
+    await for (final entity in dir.list()) {
+      if (entity is File && entity.path.endsWith('.lrc.offset')) {
+        final owner = entity.path.substring(
+          0,
+          entity.path.length - '.offset'.length,
+        );
+        if (!live.contains(owner)) {
+          try {
+            await entity.delete();
+          } on FileSystemException {
+            // Keep pruning the rest.
+          }
+        }
+      }
+    }
     entries.sort((a, b) => a.$3.compareTo(b.$3)); // oldest first
     var total = entries.fold<int>(0, (sum, e) => sum + e.$2);
     var count = entries.length;
@@ -120,6 +177,8 @@ class EchoLyricsSidecarCache {
       if (count <= maxEntries && total <= maxTotalBytes) break;
       try {
         await file.delete();
+        final offset = File('${file.path}.offset');
+        if (await offset.exists()) await offset.delete();
         count--;
         total -= size;
       } on FileSystemException {

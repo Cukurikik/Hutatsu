@@ -4439,5 +4439,24 @@
 	"dataSaverEffectDownloads": "スマートダウンロードとトレントはWi-Fiを待つ",
 	"dataSaverEffectTrailer": "詳細の予告編を自動再生しない",
 	"dataSaverManualNote": "プレーヤーで手動で高画質を選ぶことは可能です。データセーバーは自動選択のみを制限します。"
+,
+	"scheduleExportFailed": "このデバイスではカレンダーを書き出せませんでした。",
+	"managedExtensionsChangelog": "変更履歴",
+	"echoLyricsTranslate": "翻訳",
+	"echoLyricsOffset": "オフセット",
+	"echoLyricsTranslateFailed": "この歌詞の翻訳は利用できません。",
+	"audioEq": "オーディオEQ",
+	"audioEqPresetFlat": "フラット",
+	"audioEqPresetDialog": "ダイアログ",
+	"audioEqPresetBass": "低音",
+	"audioEqPresetDetail": "ディテール",
+	"audioEqPresetNight": "ナイト",
+	"audioEqToast": "オーディオEQ: {preset}",
+	"haptics": "触覚フィードバック",
+	"hapticIntensityLight": "弱",
+	"hapticIntensityFull": "強",
+	"spoilerShieldUnavailableSubtitle": "プロフィールが読み込まれるまでは利用できません。",
+	"spoilerShieldReveal": "タップしてネタバレを表示",
+	"modeIndicatorOffline": "オフライン"
 
 }

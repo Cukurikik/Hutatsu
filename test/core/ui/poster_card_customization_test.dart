@@ -499,9 +499,8 @@ void main() {
     );
   });
 
-  testWidgets('genre and adult labels sit inside landscape artwork', (
-    tester,
-  ) async {
+  testWidgets('adult and progress labels sit inside landscape artwork, '
+      'genre yields to the two-badge cap', (tester) async {
     await tester.runAsync(() async {
       await PlaybackPrefs().setPosterCardLayout(PosterCardLayout.wide);
       await PlaybackPrefs().setPosterGenreBadge(true);
@@ -528,18 +527,18 @@ void main() {
 
     final artwork = find.byType(ClipRSuperellipse);
     final artworkRect = tester.getRect(artwork);
-    final actionRect = tester.getRect(find.text('Action'));
     final adultRect = tester.getRect(find.text('18+'));
+    // UR3: at most two badges visible — the age rating and the
+    // personal progress badge outrank the genre label.
     expect(
       find.descendant(of: artwork, matching: find.text('Action')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.descendant(of: artwork, matching: find.text('18+')),
       findsOneWidget,
     );
     expect(find.text('EP 4/12'), findsOneWidget);
-    expect(actionRect.right, lessThan(adultRect.left));
     expect(adultRect.right, lessThan(artworkRect.right));
     expect(adultRect.bottom, greaterThan(artworkRect.bottom - 16));
   });

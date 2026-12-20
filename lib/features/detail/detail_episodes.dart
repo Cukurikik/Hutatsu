@@ -48,6 +48,7 @@ class _EpisodesTab extends StatefulWidget {
     this.subtitleKnownTracks = const {},
     this.subtitleGateInputs,
     this.subtitleCategory = 'sub',
+    this.isAdultTitle = false,
   });
 
   /// Episode/chapter selected on the viewer's other device
@@ -74,6 +75,8 @@ class _EpisodesTab extends StatefulWidget {
 
   /// Sub/dub cut the known tracks and download sidecars belong to.
   final String subtitleCategory;
+
+  final bool isAdultTitle;
 
   /// The catalogue knows episodes exist but none are released yet — the empty
   /// state says "not yet aired" instead of "no episodes". Defaults off so

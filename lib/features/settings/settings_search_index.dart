@@ -411,6 +411,11 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.playback),
+    (l) => l.haptics,
+    keywords: 'vibration tactile feedback intensity buzz',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
     (l) => l.bufferAndCache,
     keywords: 'buffer cache memory disk mb seconds minutes length size stall android player custom',
   ),

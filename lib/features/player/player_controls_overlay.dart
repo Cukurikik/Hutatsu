@@ -4,11 +4,11 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'player_controller.dart';
 import 'player_controls_config.dart';
+import 'danmaku_quick_button.dart';
 import '../../l10n/l10n.dart';
 import 'player_screen.dart';
 import 'player_controls_widgets.dart';
 import 'player_controls_overlay_bars.dart';
-import 'danmaku_quick_button.dart';
 
 // The controls laid over the video: top bar, centre transport, bottom block.
 class ControlsOverlay extends StatelessWidget {
@@ -18,6 +18,7 @@ class ControlsOverlay extends StatelessWidget {
     required this.duration,
     required this.onDurationChanged,
     required this.onInteract,
+    this.onScrubbingChanged,
     required this.onBack,
     required this.onSpeed,
     required this.onAudioSubs,
@@ -66,6 +67,7 @@ class ControlsOverlay extends StatelessWidget {
   final Duration duration;
   final ValueChanged<Duration> onDurationChanged;
   final VoidCallback onInteract;
+  final ValueChanged<bool>? onScrubbingChanged; // UR5 auto-hide hold
   final VoidCallback onBack;
   final VoidCallback onSpeed;
   final VoidCallback onAudioSubs;

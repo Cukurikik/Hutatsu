@@ -10559,4 +10559,60 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get dataSaverManualNote =>
       'プレーヤーで手動で高画質を選ぶことは可能です。データセーバーは自動選択のみを制限します。';
+
+  @override
+  String get scheduleExportFailed => 'このデバイスではカレンダーを書き出せませんでした。';
+
+  @override
+  String get managedExtensionsChangelog => '変更履歴';
+
+  @override
+  String get echoLyricsTranslate => '翻訳';
+
+  @override
+  String get echoLyricsOffset => 'オフセット';
+
+  @override
+  String get echoLyricsTranslateFailed => 'この歌詞の翻訳は利用できません。';
+
+  @override
+  String get audioEq => 'オーディオEQ';
+
+  @override
+  String get audioEqPresetFlat => 'フラット';
+
+  @override
+  String get audioEqPresetDialog => 'ダイアログ';
+
+  @override
+  String get audioEqPresetBass => '低音';
+
+  @override
+  String get audioEqPresetDetail => 'ディテール';
+
+  @override
+  String get audioEqPresetNight => 'ナイト';
+
+  @override
+  String audioEqToast(String preset) {
+    return 'オーディオEQ: $preset';
+  }
+
+  @override
+  String get haptics => '触覚フィードバック';
+
+  @override
+  String get hapticIntensityLight => '弱';
+
+  @override
+  String get hapticIntensityFull => '強';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle => 'プロフィールが読み込まれるまでは利用できません。';
+
+  @override
+  String get spoilerShieldReveal => 'タップしてネタバレを表示';
+
+  @override
+  String get modeIndicatorOffline => 'オフライン';
 }

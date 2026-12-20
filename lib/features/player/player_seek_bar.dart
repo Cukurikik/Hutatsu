@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'player_controls_ur5.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,12 +20,14 @@ class PlayerSeekBar extends StatefulWidget {
     required this.controller,
     required this.duration,
     required this.onInteract,
+    this.onScrubbingChanged,
     this.trailing,
   });
 
   final PlayerCubit controller;
   final Duration duration;
   final VoidCallback onInteract;
+  final ValueChanged<bool>? onScrubbingChanged; // UR5 auto-hide hold
 
   /// Sits at the far end of the timestamp's line (the MegaSkip pill). Riding
   /// the same row costs no extra height — it used to own a line to itself,
@@ -215,10 +218,11 @@ class SeekRowState extends State<PlayerSeekBar> {
                   builder: (context, cons) {
                     final w = cons.maxWidth;
                     final frac = max > 0 ? (value / max).clamp(0.0, 1.0) : 0.0;
-                    const bubbleW = 168.0;
-                    final left = (frac * w - bubbleW / 2).clamp(
-                      0.0,
-                      (w - bubbleW).clamp(0.0, double.infinity),
+                    final bubbleW = seekPreviewBubbleWidth(w);
+                    final left = seekPreviewBubbleLeft(
+                      fraction: frac,
+                      trackWidth: w,
+                      bubbleWidth: bubbleW,
                     );
                     return Stack(
                       clipBehavior: Clip.none,
@@ -442,10 +446,18 @@ class BufferedSliderTrackShape extends SliderTrackShape
 /// back to a plain time bubble (no box, no spinner) instead of spinning
 /// forever.
 class PreviewBubble extends StatelessWidget {
-  const PreviewBubble({super.key, required this.preview, required this.time});
+  const PreviewBubble({
+    super.key,
+    required this.preview,
+    required this.time,
+    this.width = 168,
+    this.delta = '',
+  });
 
   final SeekPreview? preview;
   final String time;
+  final double width; // UR5: adaptif trek sempit
+  final String delta; // UR5: "+1:23" dari posisi awal drag
 
   @override
   Widget build(BuildContext context) {
@@ -466,8 +478,8 @@ class PreviewBubble extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: Container(
-                        width: 168,
-                        height: 94,
+                        width: width,
+                        height: width * 9 / 16,
                         color: Colors.black,
                         child: bytes == null
                             ? const Center(
@@ -500,7 +512,7 @@ class PreviewBubble extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             child: Text(
-              time,
+              delta.isEmpty ? time : '$time  $delta',
               style: AppText.caption.copyWith(
                 color: AppColors.textPrimary,
                 fontWeight: FontWeight.w600,

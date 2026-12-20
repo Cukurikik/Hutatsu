@@ -10822,4 +10822,63 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dataSaverManualNote =>
       'Picking a higher quality by hand inside the player still works — Data Saver only caps automatic choices.';
+
+  @override
+  String get scheduleExportFailed =>
+      'Couldn\'t export the calendar on this device.';
+
+  @override
+  String get managedExtensionsChangelog => 'Changelog';
+
+  @override
+  String get echoLyricsTranslate => 'Translation';
+
+  @override
+  String get echoLyricsOffset => 'Offset';
+
+  @override
+  String get echoLyricsTranslateFailed =>
+      'Translation is unavailable for these lyrics.';
+
+  @override
+  String get audioEq => 'Audio EQ';
+
+  @override
+  String get audioEqPresetFlat => 'Flat';
+
+  @override
+  String get audioEqPresetDialog => 'Dialog';
+
+  @override
+  String get audioEqPresetBass => 'Bass';
+
+  @override
+  String get audioEqPresetDetail => 'Detail';
+
+  @override
+  String get audioEqPresetNight => 'Night';
+
+  @override
+  String audioEqToast(String preset) {
+    return 'Audio EQ: $preset';
+  }
+
+  @override
+  String get haptics => 'Haptics';
+
+  @override
+  String get hapticIntensityLight => 'Light';
+
+  @override
+  String get hapticIntensityFull => 'Full';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle =>
+      'Unavailable before your profile loads.';
+
+  @override
+  String get spoilerShieldReveal => 'Tap to reveal spoiler';
+
+  @override
+  String get modeIndicatorOffline => 'Offline';
 }

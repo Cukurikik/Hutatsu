@@ -24,6 +24,8 @@ import 'letterbox_detector.dart';
 import '../../core/ui/backdrop_focus.dart';
 import '../../core/ui/data_saver_prefs.dart';
 import '../../core/ui/detail_prefs.dart';
+import '../../core/ui/spoiler_shield.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/ui/poster_palette.dart';
 import '../../core/ui/mobile_hero_art.dart';
 import '../../core/ui/motion_system.dart';
@@ -2102,6 +2104,7 @@ class _DetailViewState extends State<_DetailView>
           filmMeta: _filmMeta(detail),
           filmTitle: detail.title,
           hasScheduledVideos: detail.hasScheduledVideos,
+          isAdultTitle: detail.isAdult || widget.item.isAdult,
         ),
         // ── Comments: not built yet ─────────────────────────────────────────
         detailEmptyTab(Icons.forum_outlined, context.l10n.watchComingSoon),

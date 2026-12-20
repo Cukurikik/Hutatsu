@@ -41,6 +41,8 @@ class ManagedExtensionCatalogEntry {
     this.version = '',
     this.installState = ManagedExtensionInstallState.available,
     this.needsAdultToggle = false,
+    this.installProgress,
+    this.changelog = '',
   });
 
   final String id;
@@ -54,6 +56,54 @@ class ManagedExtensionCatalogEntry {
   /// True when the entry is adult/NSFW-flagged or its classification is not
   /// proven safe. Such entries stay hidden until the 18+ source toggle is on.
   final bool needsAdultToggle;
+
+  /// Download/install progress 0..1 while an install or update is running,
+  /// null when idle. Supplied by the index/install rounds; the screen only
+  /// renders it and blocks a second install tap while it is non-null.
+  final double? installProgress;
+
+  /// Release notes for [version] as plain lines (one change per line,
+  /// optionally bulleted). Empty hides the changelog affordance entirely.
+  final String changelog;
+}
+
+/// Trust shown at a glance on every catalog row (UR9): official entries are
+/// Hutatsu-managed; community entries are always unverified and must never
+/// read as official, however they are labelled elsewhere.
+enum ManagedExtensionTrust { official, communityUnverified }
+
+ManagedExtensionTrust managedExtensionTrust(
+  ManagedExtensionCatalogEntry entry,
+) =>
+    entry.origin == ManagedExtensionOrigin.official
+        ? ManagedExtensionTrust.official
+        : ManagedExtensionTrust.communityUnverified;
+
+/// Clamped install progress, or null when idle / not a usable number.
+double? managedExtensionProgress(ManagedExtensionCatalogEntry entry) {
+  final raw = entry.installProgress;
+  if (raw == null || raw.isNaN) return null;
+  if (raw <= 0) return 0;
+  if (raw >= 1) return 1;
+  return raw;
+}
+
+/// Changelog as clean display lines: bullets stripped, blanks dropped,
+/// capped so a hostile or broken index cannot flood the sheet.
+List<String> managedExtensionChangelogLines(
+  ManagedExtensionCatalogEntry entry,
+) {
+  final lines = <String>[];
+  for (final raw in entry.changelog.split('\n')) {
+    var line = raw.trim();
+    if (line.startsWith('- ') || line.startsWith('\u2022 ')) {
+      line = line.substring(2).trim();
+    }
+    if (line.isEmpty) continue;
+    lines.add(line);
+    if (lines.length >= 20) break;
+  }
+  return lines;
 }
 
 /// Fail-closed visibility gate. Defaults are closed on purpose.
@@ -180,6 +230,45 @@ class _ManagedExtensionCatalogScreenState
       widget.isTvOverride ??
       (sl.isRegistered<AppMode>() && sl<AppMode>().isTv);
 
+  bool _stillVisible(ManagedExtensionCatalogEntry entry) =>
+      visibleManagedExtensionEntries(
+        entries: widget.entries,
+        gate: _gate(),
+        origin: _origin,
+        query: _search.text,
+      ).any((candidate) => candidate.id == entry.id);
+
+  void _showChangelog(ManagedExtensionCatalogEntry entry) {
+    final sheet = _ChangelogSheet(
+      entry: entry,
+      gateListenable: _gateListenable(),
+      stillVisible: () => _stillVisible(entry),
+      autofocusClose: _isTv,
+    );
+    if (_isTv) {
+      showDialog<void>(
+        context: context,
+        builder: (_) => Dialog(
+          backgroundColor: AppColors.surface,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: sheet,
+          ),
+        ),
+      );
+    } else {
+      showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: AppColors.surface,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (_) => sheet,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -268,6 +357,21 @@ class _ManagedExtensionCatalogScreenState
                 ],
               ),
               const SizedBox(height: 22),
+              if (gate.mayShowCatalog && visible.isNotEmpty) ...[
+                Text(
+                  '${context.l10n.managedExtensionsOfficial} '
+                  '${visible.where((e) => e.origin == ManagedExtensionOrigin.official).length}'
+                  ' \u00b7 ${context.l10n.managedExtensionsCommunity} '
+                  '${visible.where((e) => e.origin == ManagedExtensionOrigin.community).length}'
+                  ' \u00b7 ${context.l10n.managedExtensionsUnverified} '
+                  '${visible.where((e) => managedExtensionTrust(e) == ManagedExtensionTrust.communityUnverified).length}',
+                  style: AppText.caption.copyWith(
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               if (!gate.mayShowCatalog)
                 _EmptyState(
                   icon: Icons.lock_outline_rounded,
@@ -293,15 +397,15 @@ class _ManagedExtensionCatalogScreenState
                         : () {
                             // Re-check at tap time: a profile/incognito/adult
                             // gate may have flipped after this row was built.
-                            final stillVisible =
-                                visibleManagedExtensionEntries(
-                              entries: widget.entries,
-                              gate: _gate(),
-                              origin: _origin,
-                              query: _search.text,
-                            ).any((candidate) => candidate.id == entry.id);
-                            if (stillVisible) widget.onInstall!(entry);
+                            if (_stillVisible(entry)) {
+                              widget.onInstall!(entry);
+                            }
                           },
+                    onChangelog: () {
+                      if (_stillVisible(entry)) {
+                        _showChangelog(entry);
+                      }
+                    },
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -405,19 +509,26 @@ class _EntryRow extends StatelessWidget {
     required this.entry,
     required this.isTv,
     required this.onInstall,
+    required this.onChangelog,
   });
 
   final ManagedExtensionCatalogEntry entry;
   final bool isTv;
   final VoidCallback? onInstall;
+  final VoidCallback onChangelog;
 
   bool get _canInstall =>
       entry.origin == ManagedExtensionOrigin.community &&
       onInstall != null &&
+      managedExtensionProgress(entry) == null &&
       (entry.installState == ManagedExtensionInstallState.available ||
           entry.installState == ManagedExtensionInstallState.updateAvailable);
 
   String _stateLabel(BuildContext context) {
+    final progress = managedExtensionProgress(entry);
+    if (progress != null) {
+      return context.l10n.downloadingPercent((progress * 100).round());
+    }
     if (entry.origin == ManagedExtensionOrigin.official &&
         entry.installState != ManagedExtensionInstallState.unavailable) {
       return context.l10n.managedExtensionsManagedAutomatically;
@@ -440,9 +551,8 @@ class _EntryRow extends StatelessWidget {
       if (entry.version.trim().isNotEmpty)
         context.l10n.versionLabel(entry.version.trim()),
     ].join(' · ');
-    final originLabel = entry.origin == ManagedExtensionOrigin.official
-        ? context.l10n.managedExtensionsOfficial
-        : context.l10n.managedExtensionsCommunity;
+    final progress = managedExtensionProgress(entry);
+    final hasChangelog = managedExtensionChangelogLines(entry).isNotEmpty;
     final content = Container(
       constraints: const BoxConstraints(minHeight: 72),
       padding: const EdgeInsets.all(16),
@@ -481,14 +591,29 @@ class _EntryRow extends StatelessWidget {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    _Badge(originLabel),
-                    if (entry.origin == ManagedExtensionOrigin.community)
-                      _Badge(context.l10n.managedExtensionsUnverified),
-                    if (entry.needsAdultToggle)
-                      _Badge(context.l10n.managedExtensionsAdult),
+                    ..._trustBadges(context, entry),
+                    if (hasChangelog)
+                      _ChangelogChip(
+                        label: context.l10n.managedExtensionsChangelog,
+                        isTv: isTv,
+                        onTap: onChangelog,
+                      ),
                   ],
                 ),
+                if (progress != null) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 6,
+                      backgroundColor: AppColors.surface2,
+                      color: AppColors.accent,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -507,12 +632,18 @@ class _EntryRow extends StatelessWidget {
       ),
     );
 
-    if (!_canInstall) return content;
-    final label = '${context.l10n.install} ${entry.name}';
+    // Row tap installs when installable; otherwise it opens the changelog
+    // when there is one, so official/installed rows are not dead ends.
+    final VoidCallback? rowTap =
+        _canInstall ? onInstall : (hasChangelog ? onChangelog : null);
+    if (rowTap == null) return content;
+    final label = _canInstall
+        ? '${context.l10n.install} ${entry.name}'
+        : '${context.l10n.managedExtensionsChangelog} ${entry.name}';
     if (isTv) {
       return TvListFocusable(
         semanticLabel: label,
-        onTap: onInstall!,
+        onTap: rowTap,
         child: content,
       );
     }
@@ -521,27 +652,233 @@ class _EntryRow extends StatelessWidget {
       label: label,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: onInstall,
+        onTap: rowTap,
         child: content,
       ),
     );
   }
 }
 
+/// Origin/trust badges with icon + colour so official, community and
+/// unverified read at a glance and never share one grey pill (UR9).
+List<Widget> _trustBadges(
+  BuildContext context,
+  ManagedExtensionCatalogEntry entry,
+) {
+  final official =
+      managedExtensionTrust(entry) == ManagedExtensionTrust.official;
+  return [
+    _Badge(
+      official
+          ? context.l10n.managedExtensionsOfficial
+          : context.l10n.managedExtensionsCommunity,
+      icon: official ? Icons.verified_outlined : Icons.groups_outlined,
+      foreground: official ? AppColors.success : AppColors.textSecondary,
+      background: official ? AppColors.successSoft : AppColors.surface2,
+    ),
+    if (!official)
+      _Badge(
+        context.l10n.managedExtensionsUnverified,
+        icon: Icons.gpp_maybe_outlined,
+        foreground: AppColors.warning,
+        background: AppColors.warning.withValues(alpha: 0.14),
+      ),
+    if (entry.needsAdultToggle)
+      _Badge(
+        context.l10n.managedExtensionsAdult,
+        icon: Icons.lock_outline_rounded,
+        foreground: AppColors.warning,
+        background: AppColors.warning.withValues(alpha: 0.14),
+      ),
+  ];
+}
+
 class _Badge extends StatelessWidget {
-  const _Badge(this.label);
+  const _Badge(
+    this.label, {
+    this.icon,
+    this.foreground = AppColors.textSecondary,
+    this.background,
+  });
 
   final String label;
+  final IconData? icon;
+  final Color foreground;
+  final Color? background;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.surface2,
+        color: background ?? AppColors.surface2,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(label, style: AppText.caption),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: foreground),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            label,
+            style: AppText.caption.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChangelogChip extends StatelessWidget {
+  const _ChangelogChip({
+    required this.label,
+    required this.isTv,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isTv;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final chip = _Badge(label, icon: Icons.history_rounded);
+    if (isTv) {
+      return TvListFocusable(
+        semanticLabel: label,
+        onTap: onTap,
+        child: chip,
+      );
+    }
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: chip,
+      ),
+    );
+  }
+}
+
+/// Read-only changelog sheet/dialog: name, trust badges, version, install
+/// progress when running, and the release-note lines. No install action
+/// lives here, so opening it can never trigger a download.
+class _ChangelogSheet extends StatelessWidget {
+  const _ChangelogSheet({
+    required this.entry,
+    required this.gateListenable,
+    required this.stillVisible,
+    required this.autofocusClose,
+  });
+
+  final ManagedExtensionCatalogEntry entry;
+  final Listenable gateListenable;
+  final bool Function() stillVisible;
+  final bool autofocusClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: gateListenable,
+      builder: (context, _) {
+        // Fail closed if the profile/incognito/adult gate flips while the
+        // sheet is open: no entry name or notes stay on screen.
+        if (!stillVisible()) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                context.l10n.managedExtensionsUnavailable,
+                style: AppText.body,
+              ),
+            ),
+          );
+        }
+        return _content(context);
+      },
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    final progress = managedExtensionProgress(entry);
+    final lines = managedExtensionChangelogLines(entry);
+    final details = [
+      if (entry.ecosystem.trim().isNotEmpty) entry.ecosystem.trim(),
+      if (entry.category.trim().isNotEmpty) entry.category.trim(),
+      if (entry.version.trim().isNotEmpty)
+        context.l10n.versionLabel(entry.version.trim()),
+    ].join(' \u00b7 ');
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(entry.name, style: AppText.headline),
+            if (details.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(details, style: AppText.caption),
+            ],
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _trustBadges(context, entry),
+            ),
+            if (progress != null) ...[
+              const SizedBox(height: 14),
+              Text(
+                context.l10n
+                    .downloadingPercent((progress * 100).round()),
+                style: AppText.body,
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 6,
+                  backgroundColor: AppColors.surface2,
+                  color: AppColors.accent,
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Text(
+              context.l10n.managedExtensionsChangelog,
+              style: AppText.body.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            for (final line in lines)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('\u2022  ', style: AppText.body),
+                    Expanded(child: Text(line, style: AppText.body)),
+                  ],
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                autofocus: autofocusClose,
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(context.l10n.close),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

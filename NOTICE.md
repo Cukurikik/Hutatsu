@@ -64,7 +64,7 @@ Aniyomi / Tachiyomi
   https://github.com/mihonapp/mihon           (Mihon manga-source runtime)
   License: Apache-2.0
   Portions of the Android extension-loading code (files under
-  android/app/src/main/kotlin/com/spyou/watch_app/aniyomi/) are derived from
+  android/app/src/main/kotlin/com/hutatsu/app/aniyomi/) are derived from
   Aniyomi/Tachiyomi and retain their original Apache-2.0 headers.
 
   The vendored extension runtime under

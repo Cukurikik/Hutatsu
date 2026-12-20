@@ -4658,5 +4658,24 @@
 	"dataSaverEffectDownloads": "Downloads inteligentes e torrents esperam o Wi-Fi",
 	"dataSaverEffectTrailer": "Trailers nos Detalhes não tocam sozinhos",
 	"dataSaverManualNote": "Escolher uma qualidade maior manualmente no player continua funcionando — só as escolhas automáticas são limitadas."
+,
+	"scheduleExportFailed": "Não foi possível exportar o calendário neste dispositivo.",
+	"managedExtensionsChangelog": "Registro de alterações",
+	"echoLyricsTranslate": "Tradução",
+	"echoLyricsOffset": "Deslocamento",
+	"echoLyricsTranslateFailed": "Tradução indisponível para esta letra.",
+	"audioEq": "EQ de áudio",
+	"audioEqPresetFlat": "Plano",
+	"audioEqPresetDialog": "Diálogo",
+	"audioEqPresetBass": "Graves",
+	"audioEqPresetDetail": "Detalhe",
+	"audioEqPresetNight": "Noite",
+	"audioEqToast": "EQ de áudio: {preset}",
+	"haptics": "Hápticos",
+	"hapticIntensityLight": "Leve",
+	"hapticIntensityFull": "Completo",
+	"spoilerShieldUnavailableSubtitle": "Indisponível antes de o perfil carregar.",
+	"spoilerShieldReveal": "Toque para revelar o spoiler",
+	"modeIndicatorOffline": "Offline"
 
 }

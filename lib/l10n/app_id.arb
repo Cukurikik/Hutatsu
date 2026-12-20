@@ -4738,5 +4738,24 @@
 	"dataSaverEffectDownloads": "Unduhan pintar dan torrent menunggu Wi-Fi",
 	"dataSaverEffectTrailer": "Trailer Detail tidak putar otomatis",
 	"dataSaverManualNote": "Memilih kualitas lebih tinggi manual di player tetap bisa — Hemat Data hanya membatasi pilihan otomatis."
+,
+	"scheduleExportFailed": "Kalender tidak dapat diekspor di perangkat ini.",
+	"managedExtensionsChangelog": "Catatan perubahan",
+	"echoLyricsTranslate": "Terjemahan",
+	"echoLyricsOffset": "Offset",
+	"echoLyricsTranslateFailed": "Terjemahan tidak tersedia untuk lirik ini.",
+	"audioEq": "EQ Audio",
+	"audioEqPresetFlat": "Datar",
+	"audioEqPresetDialog": "Dialog",
+	"audioEqPresetBass": "Bass",
+	"audioEqPresetDetail": "Detail",
+	"audioEqPresetNight": "Malam",
+	"audioEqToast": "EQ Audio: {preset}",
+	"haptics": "Getaran sentuh",
+	"hapticIntensityLight": "Ringan",
+	"hapticIntensityFull": "Penuh",
+	"spoilerShieldUnavailableSubtitle": "Tidak tersedia sebelum profilmu termuat.",
+	"spoilerShieldReveal": "Ketuk untuk membuka spoiler",
+	"modeIndicatorOffline": "Luring"
 
 }

@@ -10857,4 +10857,62 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get dataSaverManualNote =>
       'Oynatıcıda elle daha yüksek kalite seçmek hâlâ çalışır — yalnızca otomatik seçimler sınırlanır.';
+
+  @override
+  String get scheduleExportFailed => 'Takvim bu cihazda dışa aktarılamadı.';
+
+  @override
+  String get managedExtensionsChangelog => 'Değişiklik günlüğü';
+
+  @override
+  String get echoLyricsTranslate => 'Çeviri';
+
+  @override
+  String get echoLyricsOffset => 'Kaydırma';
+
+  @override
+  String get echoLyricsTranslateFailed =>
+      'Bu sözler için çeviri kullanılamıyor.';
+
+  @override
+  String get audioEq => 'Ses EQ';
+
+  @override
+  String get audioEqPresetFlat => 'Düz';
+
+  @override
+  String get audioEqPresetDialog => 'Diyalog';
+
+  @override
+  String get audioEqPresetBass => 'Bas';
+
+  @override
+  String get audioEqPresetDetail => 'Detay';
+
+  @override
+  String get audioEqPresetNight => 'Gece';
+
+  @override
+  String audioEqToast(String preset) {
+    return 'Ses EQ: $preset';
+  }
+
+  @override
+  String get haptics => 'Titreşim';
+
+  @override
+  String get hapticIntensityLight => 'Hafif';
+
+  @override
+  String get hapticIntensityFull => 'Tam';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle =>
+      'Profilin yüklenmeden kullanılamaz.';
+
+  @override
+  String get spoilerShieldReveal => 'Spoilerı göstermek için dokun';
+
+  @override
+  String get modeIndicatorOffline => 'Çevrimdışı';
 }

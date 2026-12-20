@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import '../models/video_source.dart';
 import '../privacy/incognito_mode.dart';
+import '../profiles/profile_scope.dart';
 import 'subtitle_language.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
@@ -13,6 +14,26 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// Remembers per-title user choices (currently the sub/dub category), keyed by
 /// `"<sourceId>::<showUrl>"`. Netflix-style "remember my choice for this title".
 class TitlePrefsStore {
+  TitlePrefsStore({
+    ProfileId Function()? currentProfileId,
+    bool Function()? trackMemoryAllowed,
+  }) : _currentProfileId = currentProfileId,
+       _trackMemoryAllowed = trackMemoryAllowed;
+
+  final ProfileId Function()? _currentProfileId;
+
+  /// UX15 fail-closed gate for the per-series audio/subtitle memory:
+  /// false while the identity is not loaded yet or the active profile
+  /// is a Kids profile, and then the memory is neither read nor
+  /// written. Production wiring (injector) always supplies this;
+  /// the default only keeps bare unit-test stores working.
+  final bool Function()? _trackMemoryAllowed;
+
+  ProfileId get _profileId =>
+      _currentProfileId?.call() ?? kDefaultProfileId;
+
+  bool get _trackMemoryOpen => _trackMemoryAllowed?.call() ?? true;
+
   static const String boxName = 'title_prefs';
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) {
@@ -23,6 +44,50 @@ class TitlePrefsStore {
   Box<Map> get _box => Hive.box<Map>(boxName);
   String _key(SourceId sourceId, ShowUrl showUrl) =>
       hiveKey('$sourceId::$showUrl');
+
+  /// UX15 row for the per-series audio/subtitle memory. Keyed by a
+  /// hash of source+show (never the raw title/URL, so no token a
+  /// provider stuffed into the URL can land in a Hive key) and
+  /// scoped to the active profile, so one profile's pick never
+  /// leaks into another's playback.
+  String _trackKey(SourceId sourceId, ShowUrl showUrl) => profileScopedKey(
+    _profileId,
+    'tm:${sha256.convert(utf8.encode('$sourceId::$showUrl'))}',
+  );
+
+  /// Reads one track-memory field, or null when the gate is closed
+  /// (Kids / identity not loaded: zero reads) or nothing is stored.
+  /// The default profile falls back to the legacy shared row so
+  /// picks remembered before UX15 keep working; other profiles
+  /// never see that legacy row.
+  Object? _trackField(SourceId sourceId, ShowUrl showUrl, String field) {
+    if (!_trackMemoryOpen) return null;
+    final row = _box.get(_trackKey(sourceId, showUrl));
+    if (row != null && row.containsKey(field)) return row[field];
+    if (_profileId == kDefaultProfileId) {
+      final legacy = _box.get(_key(sourceId, showUrl));
+      if (legacy != null && legacy.containsKey(field)) return legacy[field];
+    }
+    return null;
+  }
+
+  /// Writes one track-memory field. Incognito is session-only
+  /// (zero persist) and a closed gate (Kids / identity not loaded)
+  /// writes nothing either.
+  Future<void> _setTrackField(
+    SourceId sourceId,
+    ShowUrl showUrl,
+    String field,
+    String value,
+  ) async {
+    if (IncognitoMode.on || !_trackMemoryOpen) return;
+    final k = _trackKey(sourceId, showUrl);
+    final m = _box.get(k) == null
+        ? <String, dynamic>{}
+        : Map<String, dynamic>.from(_box.get(k)!);
+    m[field] = value;
+    await _box.put(k, m);
+  }
 
   String? category(SourceId sourceId, ShowUrl showUrl) {
     final m = _box.get(_key(sourceId, showUrl));
@@ -135,8 +200,7 @@ class TitlePrefsStore {
   /// Beats the global preference when set — the show's own choice wins.
   /// Both Stremio and non-Stremio remember here, keyed by source+show.
   String? subtitleChoice(SourceId sourceId, ShowUrl showUrl) {
-    final m = _box.get(_key(sourceId, showUrl));
-    final v = m == null ? null : Map<String, dynamic>.from(m)['subtitleChoice'];
+    final v = _trackField(sourceId, showUrl, 'subtitleChoice');
     if (v is! String || v.isEmpty) return null;
     return v == 'off' ? v : languageOfSource(v)?.iso1;
   }
@@ -146,24 +210,17 @@ class TitlePrefsStore {
     ShowUrl showUrl,
     String choice,
   ) async {
-    if (IncognitoMode.on) return;
     final normalized = choice == 'off' || choice.isEmpty
         ? choice
         : languageOfSource(choice)?.iso1;
     if (normalized == null) return;
-    final k = _key(sourceId, showUrl);
-    final m = _box.get(k) == null
-        ? <String, dynamic>{}
-        : Map<String, dynamic>.from(_box.get(k)!);
-    m['subtitleChoice'] = normalized;
-    await _box.put(k, m);
+    await _setTrackField(sourceId, showUrl, 'subtitleChoice', normalized);
   }
 
   /// Remembered embedded audio-track choice for this title (language/label),
   /// e.g. 'hin'. Re-applied on reopen for multi-audio files (e.g. 4khdhub).
   String? audioTrack(SourceId sourceId, ShowUrl showUrl) {
-    final m = _box.get(_key(sourceId, showUrl));
-    final v = m == null ? null : Map<String, dynamic>.from(m)['audioTrack'];
+    final v = _trackField(sourceId, showUrl, 'audioTrack');
     return (v is String && v.isNotEmpty) ? v : null;
   }
 
@@ -172,12 +229,11 @@ class TitlePrefsStore {
     ShowUrl showUrl,
     String pref,
   ) async {
-    final k = _key(sourceId, showUrl);
-    final m = _box.get(k) == null
-        ? <String, dynamic>{}
-        : Map<String, dynamic>.from(_box.get(k)!);
-    m['audioTrack'] = pref;
-    await _box.put(k, m);
+    // A pref is `language|label`; a URI-shaped value would be a raw
+    // stream URL (possibly token-bearing) and is never stored.
+    final clean = pref.trim();
+    if (clean.isEmpty || clean.contains('://') || clean.length > 200) return;
+    await _setTrackField(sourceId, showUrl, 'audioTrack', clean);
   }
 
   /// Remembered quality choice for this title (e.g. '1080p', '4K', 'highest',

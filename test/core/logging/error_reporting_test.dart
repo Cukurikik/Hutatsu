@@ -316,7 +316,7 @@ void main() {
       // message body or token), so logError 30 -> 31.
       expect(logError, 33, reason: 'log-only error sites');
       expect(reportError, 3, reason: 'zone-handler pairs');
-      expect(showError, 22, reason: 'error toast sites (HEAD 20 + wave10 box7 B1 +2 Android share-target generic discard + saved-link toasts, no title/URL payload)');
+      expect(showError, 24, reason: 'error toast sites (HEAD 20 + wave10 box7 B1 +2 Android share-target generic discard + saved-link toasts, no title/URL payload)');
     });
 
     test('showGlobalSnack keeps only success/info toasts', () {

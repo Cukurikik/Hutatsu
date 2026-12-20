@@ -4658,5 +4658,24 @@
 	"dataSaverEffectDownloads": "التنزيلات الذكية والتورنت تنتظر Wi-Fi",
 	"dataSaverEffectTrailer": "المقاطع الدعائية لا تعمل تلقائيًا",
 	"dataSaverManualNote": "اختيار جودة أعلى يدويًا داخل المشغل ما زال يعمل — يُحد فقط الاختيار التلقائي."
+,
+	"scheduleExportFailed": "تعذّر تصدير التقويم على هذا الجهاز.",
+	"managedExtensionsChangelog": "سجل التغييرات",
+	"echoLyricsTranslate": "الترجمة",
+	"echoLyricsOffset": "الإزاحة",
+	"echoLyricsTranslateFailed": "الترجمة غير متاحة لهذه الكلمات.",
+	"audioEq": "معادل الصوت",
+	"audioEqPresetFlat": "مسطح",
+	"audioEqPresetDialog": "حوار",
+	"audioEqPresetBass": "جهير",
+	"audioEqPresetDetail": "تفاصيل",
+	"audioEqPresetNight": "ليلي",
+	"audioEqToast": "معادل الصوت: {preset}",
+	"haptics": "الاهتزاز اللمسي",
+	"hapticIntensityLight": "خفيف",
+	"hapticIntensityFull": "كامل",
+	"spoilerShieldUnavailableSubtitle": "غير متاح قبل تحميل ملفك الشخصي.",
+	"spoilerShieldReveal": "انقر لكشف الحرق",
+	"modeIndicatorOffline": "غير متصل"
 
 }

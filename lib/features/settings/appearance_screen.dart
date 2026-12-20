@@ -16,6 +16,8 @@ import '../../core/ui/animation_prefs.dart';
 import '../../core/ui/haptics.dart';
 import '../../core/ui/detail_prefs.dart';
 import '../../core/ui/spoiler_shield.dart';
+import '../../core/privacy/incognito_mode.dart';
+import 'spoiler_shield_toggle_row.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Theme and colour: accent as preview cards (+ a Custom colour picker), the
@@ -44,6 +46,50 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     ThemeController.supported().then((ok) {
       if (mounted) setState(() => _wallpaperSupported = ok);
     });
+    SpoilerShieldPrefs.changes.addListener(_onShieldChanged);
+    IncognitoMode.notifier.addListener(_onShieldChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().contextRevision.addListener(_onShieldChanged);
+      sl<ViewerProfileStore>().identityRevision.addListener(_onShieldChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    SpoilerShieldPrefs.changes.removeListener(_onShieldChanged);
+    IncognitoMode.notifier.removeListener(_onShieldChanged);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().contextRevision.removeListener(_onShieldChanged);
+      sl<ViewerProfileStore>().identityRevision.removeListener(_onShieldChanged);
+    }
+    super.dispose();
+  }
+
+  void _onShieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool _shieldToggling = false;
+
+  Future<void> _onSpoilerShieldChanged(bool value) async {
+    if (_shieldToggling) return;
+    final shield = spoilerShieldNow(isAdultTitle: false);
+    if (!shield.canToggle) {
+      if (mounted) setState(() {});
+      return;
+    }
+    _shieldToggling = true;
+    try {
+      final store = sl<ViewerProfileStore>();
+      await SpoilerShieldPrefs.setEnabled(
+        store.dataProfileId,
+        value,
+        incognito: IncognitoMode.on,
+      );
+    } finally {
+      _shieldToggling = false;
+    }
+    if (mounted) setState(() {});
   }
 
   bool get _accentIsCustom => !ThemeController.accentPresets.any(
@@ -554,20 +600,17 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                   ),
                   onTap: _pickAnimStyle,
                 ),
-              _switchTile(
-                icon: Icons.visibility_off_rounded,
-                title: context.l10n.spoilerShield,
-                subtitle: context.l10n.spoilerShieldSubtitle,
-                value: SpoilerShieldPrefs.enabled,
-                onChanged: SpoilerShieldPrefs.setEnabled,
-                subtitleMaxLines: null,
-              ),
             ],
           ),
           // ── Behaviour ─────────────────────────────────────────────────────
           SettingsSectionLabel('Behaviour'),
           SettingsCard(
             children: [
+              SpoilerShieldToggleRow(
+                value: spoilerShieldNow(isAdultTitle: false).enabled,
+                canToggle: spoilerShieldNow(isAdultTitle: false).canToggle,
+                onChanged: _onSpoilerShieldChanged,
+              ),
               _switchTile(
                 icon: Icons.swap_vert_rounded,
                 title: 'Reverse episode list always on',

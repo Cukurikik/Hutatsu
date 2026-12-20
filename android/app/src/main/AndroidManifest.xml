@@ -217,6 +217,12 @@
                      ignores the host. -->
                 <data android:scheme="hutatsu" android:host="auth-callback"/>
                 <data android:scheme="hutatsu-remote" android:host="remote"/>
+                <!-- P8: intent/share hosts Dart already handles
+                     (continue/search/share) must be registered or
+                     the link never reaches the app on Android. -->
+                <data android:scheme="hutatsu" android:host="continue"/>
+                <data android:scheme="hutatsu" android:host="search"/>
+                <data android:scheme="hutatsu" android:host="share"/>
                 <data android:scheme="hutatsu-remote" android:host="remote"/>
             </intent-filter>
             <!-- Hostless Discord callback, separate from tracker hosts.

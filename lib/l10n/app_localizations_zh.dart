@@ -10437,6 +10437,62 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dataSaverManualNote => '在播放器里手动选择更高画质仍然可以——省流量只限制自动选择。';
+
+  @override
+  String get scheduleExportFailed => '无法在此设备上导出日历。';
+
+  @override
+  String get managedExtensionsChangelog => '更新日志';
+
+  @override
+  String get echoLyricsTranslate => '翻译';
+
+  @override
+  String get echoLyricsOffset => '偏移';
+
+  @override
+  String get echoLyricsTranslateFailed => '此歌词无法翻译。';
+
+  @override
+  String get audioEq => '音频均衡器';
+
+  @override
+  String get audioEqPresetFlat => '平坦';
+
+  @override
+  String get audioEqPresetDialog => '对话';
+
+  @override
+  String get audioEqPresetBass => '低音';
+
+  @override
+  String get audioEqPresetDetail => '细节';
+
+  @override
+  String get audioEqPresetNight => '夜间';
+
+  @override
+  String audioEqToast(String preset) {
+    return '音频均衡器：$preset';
+  }
+
+  @override
+  String get haptics => '触感反馈';
+
+  @override
+  String get hapticIntensityLight => '轻';
+
+  @override
+  String get hapticIntensityFull => '强';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle => '个人资料加载前不可用。';
+
+  @override
+  String get spoilerShieldReveal => '点按显示剧透';
+
+  @override
+  String get modeIndicatorOffline => '离线';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -19584,4 +19640,60 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get dataSaverManualNote => '在播放器裡手動選擇更高畫質仍然可以——省流量只限制自動選擇。';
+
+  @override
+  String get scheduleExportFailed => '無法在此裝置上匯出日曆。';
+
+  @override
+  String get managedExtensionsChangelog => '更新日誌';
+
+  @override
+  String get echoLyricsTranslate => '翻譯';
+
+  @override
+  String get echoLyricsOffset => '偏移';
+
+  @override
+  String get echoLyricsTranslateFailed => '此歌詞無法翻譯。';
+
+  @override
+  String get audioEq => '音訊等化器';
+
+  @override
+  String get audioEqPresetFlat => '平坦';
+
+  @override
+  String get audioEqPresetDialog => '對話';
+
+  @override
+  String get audioEqPresetBass => '低音';
+
+  @override
+  String get audioEqPresetDetail => '細節';
+
+  @override
+  String get audioEqPresetNight => '夜間';
+
+  @override
+  String audioEqToast(String preset) {
+    return '音訊等化器：$preset';
+  }
+
+  @override
+  String get haptics => '觸感回饋';
+
+  @override
+  String get hapticIntensityLight => '輕';
+
+  @override
+  String get hapticIntensityFull => '強';
+
+  @override
+  String get spoilerShieldUnavailableSubtitle => '個人資料載入前無法使用。';
+
+  @override
+  String get spoilerShieldReveal => '點按顯示劇透';
+
+  @override
+  String get modeIndicatorOffline => '離線';
 }
