@@ -1493,6 +1493,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Baris transfer kini memakai tipe peta `Object?` pada jalur
+  pengisian tahun rilis dan pemulihan jurnal, sehingga ratchet
+  `dynamic` tetap pada baseline tanpa mengubah perilaku.
 - Golden boot kini menampilkan logo kanonis bulan sabit + katana
   di semua ukuran layar; golden detail dan pratinjau remote
   diselaraskan dengan tipografi aplikasi saat ini.

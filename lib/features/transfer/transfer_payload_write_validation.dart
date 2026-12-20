@@ -193,7 +193,7 @@ bool _validLibraryWrite(
   // null-valued keys included; plan writes may not carry nulls.
   // Non-null extra fields still refuse either way.
   final row = journal
-      ? <String, dynamic>{
+      ? <String, Object?>{
           for (final e in rawRow.entries)
             if (e.value != null) e.key: e.value,
         }

@@ -129,22 +129,11 @@ bool _deepEquals(Object? a, Object? b) {
   return jsonEncode(canonical(a)) == jsonEncode(canonical(b));
 }
 
-/// Computes the merge plan for [payload] into the receiver's
-/// [current] snapshot, landing rows in [targetProfileId].
-///
-/// Semantics match the existing backup merge and are stated in the
-/// preview: union, never delete; My List / reading positions / list
-/// status keep the receiver's existing row; watch and reading
-/// history keep the newer `updatedAt` (ties keep the receiver's, so
-/// re-running the same transfer is a no-op). Settings writes are
-/// included only when [applySettings] was explicitly chosen.
-/// Identity, dedupe, ordering, and sorting go through the shared
-
 /// Existing my-list row stripped of nulls, or null when cleaning it
 /// would lose/change any non-null field (extra fields, truncation,
 /// clamping): such rows are never rewritten by a year fill.
-Map<String, dynamic>? _losslessCurrentRow(Map<String, dynamic> current) {
-  final stripped = <String, dynamic>{
+Map<String, Object?>? _losslessCurrentRow(Map<String, Object?> current) {
+  final stripped = <String, Object?>{
     for (final e in current.entries)
       if (e.value != null) e.key: e.value,
   };
@@ -157,7 +146,18 @@ Map<String, dynamic>? _losslessCurrentRow(Map<String, dynamic> current) {
   return cleaned;
 }
 
+/// Computes the merge plan for [payload] into the receiver's
+/// [current] snapshot, landing rows in [targetProfileId].
+///
+/// Semantics match the existing backup merge and are stated in the
+/// preview: union, never delete; My List / reading positions / list
+/// status keep the receiver's existing row; watch and reading
+/// history keep the newer `updatedAt` (ties keep the receiver's, so
+/// re-running the same transfer is a no-op). Settings writes are
+/// included only when [applySettings] was explicitly chosen.
+/// Identity, dedupe, ordering, and sorting go through the shared
 /// collection primitives so preview and commit cannot drift.
+
 TransferMergePlan computeTransferPlan({
   required ValidatedTransferPayload payload,
   required TransferSnapshot current,
