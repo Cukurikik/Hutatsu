@@ -8,7 +8,7 @@ import 'package:hutatsu/core/platform/final_release_gate.dart';
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23810;
+const int vc = 23811;
 
 
 FinalReleaseSnapshot ready() => const FinalReleaseSnapshot(

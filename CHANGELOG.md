@@ -21,6 +21,13 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- iOS share-target adoption foundation: rules for a possible
+  future `receive_sharing_intent` adoption. Nothing is configured
+  by default, so the native Share Extension keeps handling shares
+  unchanged; an open gate without the exact pin, verified licence,
+  offline resolve, value over the native extension, owner App
+  Group, device test, or with both extensions live is refused
+  whole, and the extension stays offline with capped payloads.
 
 - Observability Worker kini sebagai kode: satu event terstruktur
   per request (kelas rute, status, transform, negara/colo/ASN,
