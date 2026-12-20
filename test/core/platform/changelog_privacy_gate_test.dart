@@ -67,9 +67,9 @@ void main() {
     });
   });
 
-  group('PRIVACY.md di repo', () {
+  group('docs/PRIVACY.md di repo', () {
     test('auth Supabase, Firebase bukan auth, layanan disebut semua', () {
-      final text = read('PRIVACY.md');
+      final text = read('docs/PRIVACY.md');
       expect(text, startsWith('# Kebijakan Privasi Hutatsu'));
       expect(text, contains('Login Hutatsu memakai Supabase'));
       expect(text, contains('Firebase **bukan** auth'));
@@ -88,7 +88,7 @@ void main() {
     });
 
     test('jujur: kontak placeholder owner, tanpa email karangan', () {
-      final text = read('PRIVACY.md');
+      final text = read('docs/PRIVACY.md');
       expect(text, contains('[PERLU DIISI OWNER:'));
       expect(text, contains('belum dirilis'));
       // Tidak ada alamat email apa pun sampai owner mengisinya sendiri.

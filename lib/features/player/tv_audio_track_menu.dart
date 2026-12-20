@@ -59,7 +59,13 @@ List<TvMenuSection> tvAudioSubsSections({
             onSelect: c.onSelect,
           ),
         if (audioTracks.isEmpty)
-          TvMenuOption(label: defaultLabel, selected: true, onSelect: () {})
+          TvMenuOption(
+            label: defaultLabel,
+            selected: true,
+            // Sole Default row: info-only, skipped by D-pad focus
+            // (TvMenuOption.enabled), bukan handler kosong.
+            enabled: false,
+          )
         else
           for (final t in audioTracks)
             TvMenuOption(

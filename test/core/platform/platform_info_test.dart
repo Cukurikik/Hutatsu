@@ -328,7 +328,7 @@ void main() {
       }
     });
 
-    test('lexical platform-static count in lib is locked at 120', () {
+    test('lexical platform-static count in lib is locked at 118', () {
       // 173 before ronde 40, minus 74 migrated code sites, plus the 5
       // reads inside platform_info.dart itself, minus 1 doc comment in
       // cloudstream_provider.dart that now names the seam instead.
@@ -348,7 +348,10 @@ void main() {
       // Ronde 59: +3 platform statics — Echo DEX is
       // Android-only (manager default + hub row + boot gate),
       // so 120.
-      expect(total, 120);
+      // W12 fix audit: -2 bacaan Platform.is* langsung hilang pada
+      // merge gelombang 12 (pindah seam/dihapus, seam tetap 5 di
+      // bawah), jadi 118.
+      expect(total, 118);
 
       final seam =
           File('lib/core/platform/platform_info.dart').readAsStringSync();

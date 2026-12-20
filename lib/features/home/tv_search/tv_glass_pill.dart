@@ -14,7 +14,7 @@ class TvGlassPill extends StatelessWidget {
   const TvGlassPill({
     super.key,
     required this.label,
-    required this.onTap,
+    this.onTap,
     this.onLongPress,
     this.icon,
     this.trailingIcon,
@@ -32,8 +32,10 @@ class TvGlassPill extends StatelessWidget {
   /// Text on the pill.
   final String label;
 
-  /// Called when the pill is activated.
-  final VoidCallback onTap;
+  /// Called when the pill is activated. Null renders the pill
+  /// honestly disabled: dimmed, skipped by D-pad focus, and not a
+  /// button for accessibility (no empty handler).
+  final VoidCallback? onTap;
 
   /// Optional held-OK (or touch long-press) action, for example flipping a
   /// sort direction. Null keeps OK a plain press.
@@ -77,7 +79,7 @@ class TvGlassPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = height / 2;
-    return TvFocusable(
+    final pill = TvFocusable(
       focusNode: focusNode,
       autofocus: autofocus,
       waitForKeyUp: true,
@@ -86,6 +88,7 @@ class TvGlassPill extends StatelessWidget {
       variant: TvFocusVariant.none,
       borderRadius: radius,
       semanticLabel: semanticLabel ?? label,
+      isButton: onTap != null,
       onTap: onTap,
       onLongPress: onLongPress,
       builder: (focused) {
@@ -141,6 +144,10 @@ class TvGlassPill extends StatelessWidget {
           ),
         );
       },
+    );
+    if (onTap != null) return pill;
+    return ExcludeFocus(
+      child: Opacity(opacity: 0.45, child: pill),
     );
   }
 }

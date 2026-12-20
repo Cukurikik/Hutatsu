@@ -35,9 +35,10 @@ kehadiran saja) dan dijaga `test/core/platform/platform_cutover_gate_test.dart`.
   perangkat token asli masih gerbang owner). Jangan mengarang status
   di luar laporan itu.
 - **Ekstensi Terkelola R2 belum live.**
-  `cloudflare/ext-packages/wrangler.toml` masih placeholder
-  `REPLACE_WITH_KV_NAMESPACE_ID` dan
-  `BILLING_ALERT_CONFIRMED = "false"`. Index bertanda tangan schema
+  `cloudflare/ext-packages/wrangler.toml` sudah memakai KV
+  namespace asli (id publik, bukan secret), tetapi
+  `BILLING_ALERT_CONFIRMED = "false"` sehingga Worker tetap
+  fail-closed sampai billing alert terverifikasi owner. Index bertanda tangan schema
   v2 ditolak aplikasi bila `generatedAt` lebih tua dari 30 hari;
   contoh tenggat: index terbit 2026-12-18 UTC basi pada
   **2027-01-17 UTC**, republish wajib jalan sebelum itu (lead 7
@@ -83,7 +84,7 @@ kehadiran saja) dan dijaga `test/core/platform/platform_cutover_gate_test.dart`.
 7. **Cloudflare lanjutan**: env Worker (nama saja)
    `SUPABASE_JWKS_URL`/`SUPABASE_JWT_ISSUER`/`SUPABASE_JWT_AUDIENCE`
    untuk sync, billing alert R2 terkonfirmasi sebelum bucket
-   ekstensi dibuka, KV namespace asli menggantikan placeholder,
+   ekstensi dibuka (KV namespace asli sudah terpasang, id publik),
    kunci privat Ed25519 index hanya di CI secret, manifest resmi
    tersedia. Publish index dry-run dulu, lalu execute; verifikasi
    aplikasi menerima index dan menolak yang basi.
@@ -120,7 +121,8 @@ kehadiran saja) dan dijaga `test/core/platform/platform_cutover_gate_test.dart`.
 3. Domain kustom milik owner + akses DNS-nya.
 4. Provider SMTP + kredensialnya di dashboard (bukan di repo/chat).
 5. Env Vercel production (nama di langkah 4) di dashboard Vercel.
-6. Env/secret Cloudflare + billing alert R2 + KV namespace asli.
+6. Env/secret Cloudflare + billing alert R2 (KV namespace asli
+   sudah terpasang).
 7. Kunci privat Ed25519 index ekstensi di CI secret + manifest resmi.
 8. Plist iOS/tvOS + APNs + Apple team.
 9. Verifikasi dua perangkat sync token asli + uji perangkat rilis.

@@ -50,7 +50,19 @@ void main() {
           }
         }
       }
-      expect(offenders, isEmpty);
+      // Allowlist sempit persis satu: nama env CLOUDFLARE_API_TOKEN
+      // di managed_index_publish_policy adalah nama secret server
+      // yang boleh dirujuk konfigurasi publish (managedIndexPublish-
+      // SecretNames), bukan nilai secret. Offender lain, atau entri
+      // ini hilang/bertambah, wajib gagal agar ditinjau ulang.
+      expect(
+        offenders,
+        [
+          'lib/core/extensions/managed_index_publish_policy.dart:'
+              'CLOUDFLARE_API_TOKEN',
+        ],
+        reason: 'hanya nama env, tanpa nilai secret di lib/',
+      );
     });
   });
 
@@ -67,7 +79,7 @@ void main() {
     });
 
     test('human document exists with the required sections', () {
-      final doc = File('SECURITY-THREAT-MODEL.md').readAsStringSync();
+      final doc = File('docs/SECURITY-THREAT-MODEL.md').readAsStringSync();
       for (final section in [
         '## Assets',
         '## Trust boundaries',

@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// branch ini tidak boleh mundur dari head 7.2 (vc23740).
 void main() {
   test('rencana merge akhir menyebut stack dan syarat merge', () {
-    final plan = File('MERGE-AKHIR-8-2-PLAN.md').readAsStringSync();
+    final plan = File('docs/MERGE-AKHIR-8-2-PLAN.md').readAsStringSync();
     for (final anchor in <String>[
       '8e02e13f', // box7 7.2
       '3b6b910e', // box6 kuota 3.3

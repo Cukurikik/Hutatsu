@@ -444,7 +444,9 @@ void main() {
       // unchanged.
       // Wave10: -1 migrated (duplicate log site removed in the
       // B16/B8 semantic dedupe), so 224.
-      expect(migrated, 256); // Wave12 lemon catch logging +31.
+      // W12 fix audit: +1 situs context: dari stack merge gelombang 12
+      // (situs migrasi sah), jadi 257; antrean [tag] di bawah +1 juga.
+      expect(migrated, 257); // Wave12 lemon catch logging +31, W12 fix +1.
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.
@@ -452,7 +454,9 @@ void main() {
       // unprovable), so 248 remain.
       // Wave9 A3: one new [quality] line (HLS inspector safe
       // summary, no URL), so 249 remain.
-      expect(remainingSingleLine, 249);
+      // W12 fix audit: +1 baris [tag] sah dari stack merge
+      // gelombang 12, jadi 250 remain.
+      expect(remainingSingleLine, 250);
     });
   });
 }

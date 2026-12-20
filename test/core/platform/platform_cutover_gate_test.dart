@@ -188,14 +188,23 @@ void main() {
       expect(read(".gitignore"), contains(".env"));
     });
 
-    test("ext-packages jujur belum live: placeholder + billing false", () {
+    test("ext-packages jujur belum live: KV nyata + billing false", () {
       final wrangler = read("cloudflare/ext-packages/wrangler.toml");
-      // Selama dua penanda ini ada, runbook wajib menyebut belum
-      // live; test ini memaksa penanda dan klaim bergerak bersama.
-      expect(wrangler, contains("REPLACE_WITH_KV_NAMESPACE_ID"));
+      // KV namespace asli sudah terpasang (id publik, bukan secret):
+      // placeholder lama wajib hilang. Selama billing alert belum
+      // terkonfirmasi, Worker fail-closed dan runbook wajib menyebut
+      // belum live; test ini memaksa fakta dan klaim bergerak bersama.
+      expect(wrangler, isNot(contains("REPLACE_WITH_KV_NAMESPACE_ID")));
+      expect(wrangler, contains('binding = "EXT_INDEX_KV"'));
+      expect(
+        RegExp(r'id = "[0-9a-f]{32}"').hasMatch(wrangler),
+        isTrue,
+        reason: "KV namespace id nyata (publik, bukan secret)",
+      );
       expect(wrangler, contains('BILLING_ALERT_CONFIRMED = "false"'));
-      final runbook = read("PLATFORM-CUTOVER.md");
+      final runbook = read("docs/PLATFORM-CUTOVER.md");
       expect(runbook, contains("belum live"));
+      expect(runbook, isNot(contains("REPLACE_WITH_KV_NAMESPACE_ID")));
     });
 
     test("republish index ter-guard secret, nama saja", () {
@@ -228,7 +237,7 @@ void main() {
     });
 
     test("runbook menyebut gerbang owner + rollback, tanpa secret", () {
-      final runbook = read("PLATFORM-CUTOVER.md");
+      final runbook = read("docs/PLATFORM-CUTOVER.md");
       for (final needle in [
         "mailer_autoconfirm",
         "2027-01-17",

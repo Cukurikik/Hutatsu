@@ -1497,6 +1497,14 @@ build internal; nomor final rilis mengikuti urutan merge).
   di semua ukuran layar; golden detail dan pratinjau remote
   diselaraskan dengan tipografi aplikasi saat ini.
 
+- Gerbang dokumen dan hitungan terkunci diselaraskan dengan keadaan
+  repo: dokumen kebijakan, cutover, model ancaman, audit danmaku,
+  dan rencana merge dibaca dari folder dokumen; konfigurasi paket
+  ekstensi dinyatakan apa adanya (namespace penyimpanan asli sudah
+  terpasang, layanan tetap belum live selama konfirmasi billing
+  belum ada); baris audio bawaan tunggal dan tombol pekan jadwal
+  TV yang mentok kini tampil nonaktif jujur, bukan tombol kosong.
+
 - Daftar episode Detail tidak lagi tersendat pada serial panjang
   yang episodenya tanpa nomor: peta posisi episode semusim kini
   dibangun sekali per tampilan, bukan sekali per baris yang
