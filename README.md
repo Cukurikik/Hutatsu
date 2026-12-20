@@ -73,7 +73,7 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 
 | 🧪 Automated test suite | 🌍 Interface languages | 💡 One-tap source suggestions | 🗂️ Stremio add-ons directory |
 | :------------------------: | :--------------------: | :---------------------------: | :--------------------------: |
-|          **6,385**         |         **12**         |            **87**             |           **557**            |
+|         **14,646**         |         **12**         |            **87**             |           **557**            |
 
 </div>
 
@@ -150,7 +150,7 @@ Hutatsu does not lock you into a single source. It speaks the language of the ex
 </div>
 
 > [!IMPORTANT]
-> **Safe by default.** Adult sources are filtered out of suggestions unless you explicitly turn on the 18+ toggle. Suggested repositories are checked for health when you open them, and nothing is installed or activated behind your back.
+> **You stay in control.** Sources marked 18+ are labeled as such so you can decide for yourself what to add. Suggested repositories are checked for health when you open them, and nothing is installed or activated behind your back.
 
 ### 🛡️ Extension trust gate
 
@@ -217,11 +217,14 @@ flutter analyze
 flutter test
 ```
 
-Build a release APK for Android:
+Build a universal release APK for Android (all supported ABIs in one file):
 
 ```bash
-flutter build apk --release
+flutter build apk --release --target-platform android-arm,android-arm64,android-x64
 ```
+
+> [!WARNING]
+> Without your own release keystore (`android/key.properties`), the build falls back to **debug signing**. A debug-signed APK is fine for testing on your own devices, but it is not an official release build and cannot update an install that was signed with a different key.
 
 The project is organized like this:
 
@@ -284,9 +287,9 @@ Android-style extensions are compiled Android plugins, and Apple platforms do no
 </details>
 
 <details>
-<summary><b>Is adult content shown by default?</b></summary>
+<summary><b>How are adult sources handled?</b></summary>
 <br/>
-No. Adult sources are filtered out of the suggestions by default and only appear if you explicitly enable the 18+ toggle.
+Hutatsu hosts no content of its own. Sources you add may include adult material; where a source is marked 18+, Hutatsu labels it so the choice of what to add and open stays yours.
 </details>
 
 <details>

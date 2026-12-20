@@ -10,10 +10,12 @@
 // (12 berkas ARB), 557 add-on Stremio (557 entri JSON bawaan),
 // SDK Dart ^3.11.5 (pubspec), aset brand dan direktori pohon proyek.
 //
-// Di luar cakupan gate ini (wilayah ronde lain, jangan didobel):
-// jumlah test 6.385 dan description pubspec adalah Q11; klaim
-// toggle 18+ mengikuti kode branch ini dan wajib ditinjau ulang
-// saat penghapusan gate umur merge.
+// Jumlah test README dipin ke hitungan suite penuh nyata terakhir
+// (lihat _pinnedTestCount); description pubspec bukan lagi template.
+// Klaim gate umur (toggle 18+ penyaring, profil Anak) sudah dicabut
+// dari README/PRIVACY mengikuti penghapusan gate umur oleh owner:
+// sumber 18+ dilabeli, pilihan tetap di pengguna, tidak ada yang
+// dikunci. Gate ini menjaga klaim itu tidak kembali diam-diam.
 //
 // Aturan: mengubah angka/nama di README tanpa mengubah kode, atau
 // sebaliknya, menggagalkan gate ini. Perbarui keduanya dalam
@@ -26,9 +28,16 @@ import 'package:hutatsu/features/sources/suggested_repos.dart';
 
 String _readme() => File('README.md').readAsStringSync();
 
+/// Angka test yang boleh diklaim README: hitungan lulus suite penuh
+/// nyata terakhir, bukan perkiraan. Provenans: suite penuh di mesin
+/// berat 20 Des 2026 pada vc23831 berakhir +14646 ~3 -1 (satu gagal
+/// ratchet god-file yang sudah diketahui, bukan dihitung lulus).
+/// Perbarui pin ini HANYA dari laporan suite penuh baru, bersama
+/// angka README dalam commit yang sama.
+const int _pinnedTestCount = 14646;
+
 /// Baris statistik Overview: empat angka tebal sebaris dengan urutan
-/// test, bahasa, saran satu-ketuk, direktori Stremio. Angka test
-/// wilayah Q11 dan tidak diasertakan di gate ini.
+/// test, bahasa, saran satu-ketuk, direktori Stremio.
 List<int> _statRow(String readme) {
   final match = RegExp(
           r'\|\s*\*\*([\d,]+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*(\d+)\*\*')
@@ -156,6 +165,63 @@ void main() {
         expect(Directory(dir).existsSync(), isTrue,
             reason: 'direktori pohon proyek hilang: $dir');
       }
+    });
+
+    test('test count equals pinned real full-suite count', () {
+      expect(_statRow(_readme()), hasLength(4));
+      expect(_statRow(_readme())[0], _pinnedTestCount,
+          reason:
+              'angka test README harus sama dengan pin suite nyata '
+              '$_pinnedTestCount; perbarui keduanya dari suite penuh baru');
+    });
+
+    test('build section warns debug signing and universal target', () {
+      final readme = _readme();
+      expect(
+          readme.contains(
+              'flutter build apk --release '
+              '--target-platform android-arm,android-arm64,android-x64'),
+          isTrue,
+          reason: 'perintah build README wajib target universal');
+      expect(readme.toLowerCase().contains('debug signing'), isTrue,
+          reason: 'README wajib memperingatkan fallback debug signing');
+      expect(readme.contains('key.properties'), isTrue);
+    });
+
+    test('no age-gate, Emuly or old-name claims in public docs', () {
+      final readme = _readme();
+      for (final banned in const <String>[
+        '18+ toggle',
+        'filtered out of the suggestions',
+        'Emuly',
+        'zang' 'etsu',
+        'spy' 'ou',
+        'krish' 'na',
+      ]) {
+        expect(readme.toLowerCase().contains(banned.toLowerCase()), isFalse,
+            reason: 'README tidak boleh memuat klaim basi: $banned');
+      }
+      final support = File('docs/SUPPORT.md').readAsStringSync();
+      expect(support.contains('Emuly'), isFalse,
+          reason: 'SUPPORT tidak boleh menyebut Emuly');
+      final privacy = File('docs/PRIVACY.md').readAsStringSync();
+      expect(privacy.contains('profil Anak'), isFalse,
+          reason: 'PRIVACY tidak boleh menyebut profil Anak');
+      expect(privacy.contains('Profil Anak'), isFalse);
+    });
+
+    test('adaptive palette license note points at the current path', () {
+      final note =
+          File('assets/licenses/adaptive_palette.txt').readAsStringSync();
+      expect(note.contains('com/hutatsu/app/aniyomi/'), isTrue);
+      expect(note.toLowerCase().contains('spy' 'ou'), isFalse);
+      expect(
+          Directory('android/app/src/main/kotlin/com/hutatsu/app/aniyomi')
+              .existsSync(),
+          isTrue,
+          reason: 'path di catatan lisensi harus ada di disk');
+      expect(File('assets/licenses/adaptive_palette.txt').existsSync(),
+          isTrue);
     });
 
     test('license claim matches LICENSE file', () {

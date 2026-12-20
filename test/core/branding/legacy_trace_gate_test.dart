@@ -280,9 +280,6 @@ const _rootAllowlist = <String, List<String>>{
 /// entry fails. Edit an entry in the same change that sweeps
 /// or legitimately changes its line.
 const _nonLibBaseline = <String, List<String>>{
-  "assets/licenses/adaptive_palette.txt": [
-    "android/app/src/main/kotlin/com/spyou/watch_app/aniyomi/",
-  ],
   "tool/gen_l10n.py": [
     "\"UPI · India\", \"Krishna Vishwakarma\", \"ANDIKA\", \"hutatsu.vercel.app\",",
   ],
@@ -966,7 +963,7 @@ void main() {
         'ios': 0,
         'tvos': 0,
         'supabase': 0,
-        'assets': 1,
+        'assets': 0,
         'extractors': 0,
         'providers': 0,
         'tool': 1,

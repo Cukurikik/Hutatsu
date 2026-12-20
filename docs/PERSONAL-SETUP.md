@@ -58,4 +58,4 @@ unchanged this round.
 - Localise the page strings (literals this round; l10n was another
   round's territory).
 - Settings editor entry + TV rail.
-- Device proof on a fresh install (Emuly) at merge time.
+- Device proof on a fresh install at merge time.

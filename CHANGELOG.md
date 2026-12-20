@@ -21,6 +21,16 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Changed
+- Dokumentasi publik disinkronkan dengan keadaan nyata: angka test
+  README diperbarui ke hitungan suite penuh terakhir (14.646 lulus)
+  dan dipin gate klaim README supaya tidak basi diam-diam, bagian
+  build README kini memuat perintah APK universal beserta peringatan
+  fallback debug signing tanpa keystore rilis, klaim penyaring
+  toggle 18+ dan profil Anak dicabut dari README/PRIVACY (sumber
+  18+ dilabeli, pilihan tetap di pengguna), rujukan Emuly dihapus
+  dari dokumen dukungan, path lama di catatan lisensi adaptive
+  palette diperbarui ke path sekarang, dan description pubspec
+  bukan lagi teks template.
 - Analyzer strict bertahap mulai: sebelas modul kecil terisolasi
   (announce, app_icon, async, error, power, schedule, shader,
   store_review, support, time, types) kini menyalakan

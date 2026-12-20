@@ -47,6 +47,6 @@ identity and does not start its cooldown.
 
 - Localise the support page text (12 languages) when the l10n
   territory is free; it is literal English like the D3 page.
-- Device/Emuly check at merge: fresh install → support page shows
+- Device check at merge: fresh install → support page shows
   version/device preview, toggles default off, send returns a
   reference, crash switch persists per profile, incognito blocks.
