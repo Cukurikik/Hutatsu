@@ -721,7 +721,7 @@ class _HubHeader extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: Image.asset('assets/icon/app_icon.png', fit: BoxFit.cover),
+            child: Image.asset('assets/brand/hutatsu-app-icon.png', fit: BoxFit.cover),
           ),
         ),
         const SizedBox(width: 14),

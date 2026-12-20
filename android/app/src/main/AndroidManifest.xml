@@ -54,8 +54,8 @@
          Settings → Apps, notifications, recents and share sheets, and it cannot
          follow the user's pick: Android resolves it at install time, while the
          <activity-alias> icons further down only ever affect the home screen.
-         So it names the one crescent + katana mark and stays there; the
-         legacy aliases below carry the same crescent icon and ship
+         So it names the one torii mark and stays there; the
+         legacy aliases below carry the same torii icon and ship
          disabled, kept only so an old home-screen shortcut is not
          orphaned (removed one release later, ronde R-B1). -->
     <application

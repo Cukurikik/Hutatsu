@@ -413,7 +413,7 @@ class _DiscordSettingsScreenState extends State<DiscordSettingsScreen> {
                             ),
                             child: ClipOval(
                               child: Image.asset(
-                                'assets/icon/app_icon.png',
+                                'assets/brand/hutatsu-app-icon.png',
                                 width: 28,
                                 height: 28,
                                 excludeFromSemantics: true,

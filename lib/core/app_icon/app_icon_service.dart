@@ -43,7 +43,7 @@ class AppIconService {
   ///
   /// The `'default'` and `'classic'` ids still exist in the native alias map
   /// (persisted, never rename) but are no longer offered: since 9 Des 2026
-  /// every alias shows the same crescent artwork, so offering them would be
+  /// every alias shows the same torii artwork, so offering them would be
   /// three identical choices under different labels. Anyone who had picked
   /// one keeps the same artwork — [selectedId] falls back to [defaultId]
   /// for an id this build no longer ships.
@@ -55,7 +55,7 @@ class AppIconService {
     AppIconOption(
       id: EntityId('crescent'),
       label: 'Hutatsu',
-      asset: 'assets/icon/preview_crescent.png',
+      asset: 'assets/icon/preview_torii.png',
     ),
   ];
 
@@ -108,7 +108,7 @@ class AppIconService {
   }
 
   /// Icon ids older builds offered. Their aliases still ship (disabled,
-  /// wearing the crescent) so a home-screen shortcut is not orphaned, but
+  /// wearing the torii) so a home-screen shortcut is not orphaned, but
   /// they are no longer a choice: a pref or a live alias naming one is
   /// migrated to [defaultId] by [reconciledId] and by the native
   /// reconcile at startup (ronde R-B1). Removed with the aliases one

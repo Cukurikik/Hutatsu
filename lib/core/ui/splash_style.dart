@@ -27,7 +27,7 @@ class SplashStyle {
   /// Used when no splash choice has been saved.
   static const EntityId defaultId = hutatsuId;
 
-  /// The Hutatsu mark animation (crescent + katana), the default.
+  /// The Hutatsu mark animation (torii), the default.
   static const EntityId hutatsuId = EntityId('hutatsu');
 
   /// Id this same animation shipped under in earlier builds.

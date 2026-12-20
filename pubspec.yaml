@@ -297,7 +297,6 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   build_runner: ^2.4.13
   json_serializable: ^6.9.0
-  flutter_launcher_icons: ^0.14.1
   # E2E UI tests on emulator/device (Apache-2.0, dev-only; never in
   # the app). Exact pin; patrol_cli 4.10.0 in the nightly workflow.
   # E2E on device/emulator (patrol_test/): exact pin, dev-only, never
@@ -369,19 +368,10 @@ dependency_overrides:
   # forcing 0.7.1 unblocks resolution without affecting the Android build.
   js: ^0.7.1
 
-# App launcher icon: the one crescent + katana master mark
-# (assets/brand/hutatsu-mark.svg) on black, 1024x1024. Regenerate every
-# logo surface with tool/generate_brand_assets.py (ronde R-B1).
-# Regenerate with:
-#   dart run flutter_launcher_icons
-flutter_launcher_icons:
-  image_path: "assets/icon/app_icon.png"
-  android: true
-  ios: true
-  remove_alpha_ios: true
-  background_color_ios: "#000000"
-  min_sdk_android: 21
-
+# App launcher icon: the owner-chosen torii master mark
+# (assets/brand/hutatsu-mark.svg, 21 Dec 2026) on cream. Every logo
+# surface is rendered by tool/generate_brand_assets.py — there is no
+# flutter_launcher_icons step and no assets/icon/app_icon.png anymore.
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
@@ -432,18 +422,18 @@ flutter:
     # light-surface variant would need a second asset (the for-light logo
     # has navy #1A1A2E text). See Hutatsu-exploration/LOGO.md.
     - assets/icon/wordmark.png
-    # Master mark render (crescent + katana, 1024x1024 transparent) from
+    # Master mark render (torii + play, 1024x1024 transparent) from
     # assets/brand/hutatsu-mark.svg - the single Hutatsu logo. Shown by the
     # splash, the About screen and the onboarding hero; every other logo
     # surface is rendered from the same master (tool/generate_brand_assets.py).
     - assets/brand/hutatsu-mark.png
-    # Square app icon — shown on the About screen.
-    - assets/icon/app_icon.png
+    # Square app icon on cream — About, Discord settings, providers hub.
+    - assets/brand/hutatsu-app-icon.png
     # Launcher-icon preview for the Appearance picker (mipmaps are not
-    # reachable from Dart, so the one crescent choice is bundled as a
-    # normal asset; the old default/classic previews are gone, R-B1).
-    - assets/icon/preview_crescent.png
-    # Small-size render of the master crescent + katana mark (384x384
+    # reachable from Dart, so the one torii choice is bundled as a
+    # normal asset).
+    - assets/icon/preview_torii.png
+    # Small-size render of the master torii mark (384x384
     # transparent) for the Home header, nav chips and TV shell. Same
     # master as the splash/launcher render above, just smaller.
     - assets/icon/logo_mark.png

@@ -35,7 +35,7 @@ class DiscordConfig {
 
   /// Public square app icon Discord can proxy (same file as the launcher).
   static const ImageUrl appLogoUrl =
-      ImageUrl('https://cdn.jsdelivr.net/gh/Cukurikik/Hutatsu@main/assets/icon/app_icon.png');
+      ImageUrl('https://cdn.jsdelivr.net/gh/Cukurikik/Hutatsu@main/assets/brand/hutatsu-app-icon.png');
 
   static const String appName = 'Hutatsu';
 

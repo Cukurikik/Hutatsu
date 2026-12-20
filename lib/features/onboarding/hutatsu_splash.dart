@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// The one Hutatsu logo as the splash: the crescent moon + katana master
+/// The one Hutatsu logo as the splash: the torii gate + play master
 /// mark (assets/brand/hutatsu-mark.svg), the same mark Home, the launcher,
 /// the TV banner, the picker, iOS and web wear (ronde R-B1). Shown as the
 /// rendered PNG of that master; tool/generate_brand_assets.py regenerates
