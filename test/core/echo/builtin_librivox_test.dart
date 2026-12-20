@@ -1,0 +1,168 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/echo/builtin_librivox.dart';
+import 'package:hutatsu/core/echo/echo_track.dart';
+
+void main() {
+  group('parseBuiltinLibrivoxBooks', () {
+    test('extended catalog book carries first chapter MP3', () {
+      final tracks = parseBuiltinLibrivoxBooks({
+        'books': [
+          {
+            'id': '47',
+            'title': 'Count of Monte Cristo',
+            'totaltimesecs': '178995',
+            'authors': [
+              {'first_name': 'Alexandre', 'last_name': 'Dumas'},
+            ],
+            'sections': [
+              {
+                'id': '121010',
+                'section_number': '1',
+                'title': 'Marseilles',
+                'listen_url':
+                    'https://www.archive.org/download/x/ch1.mp3',
+                'playtime': '1179',
+              },
+            ],
+          },
+        ],
+      });
+      expect(tracks, hasLength(1));
+      expect(tracks.single.id, 'book:47');
+      expect(tracks.single.artistLine, 'Alexandre Dumas');
+      expect(tracks.single.album, 'LibriVox');
+      expect(
+        builtinLibrivoxStreamUrl(tracks.single),
+        'https://www.archive.org/download/x/ch1.mp3',
+      );
+      expect(builtinLibrivoxBookId(tracks.single), '47');
+    });
+
+    test('search book without sections keeps book id only', () {
+      final tracks = parseBuiltinLibrivoxBooks({
+        'books': [
+          {'id': '253', 'title': 'Pride and Prejudice'},
+        ],
+      });
+      expect(tracks.single.title, 'Pride and Prejudice');
+      expect(builtinLibrivoxStreamUrl(tracks.single), isNull);
+      expect(builtinLibrivoxBookId(tracks.single), '253');
+    });
+
+    test('malformed and cleartext entries never throw or leak', () {
+      expect(parseBuiltinLibrivoxBooks(null), isEmpty);
+      expect(parseBuiltinLibrivoxBooks({'error': 'x'}), isEmpty);
+      final tracks = parseBuiltinLibrivoxBooks({
+        'books': [
+          {'id': '', 'title': 'No id'},
+          {'id': '1', 'title': ''},
+          'junk',
+          {
+            'id': '2',
+            'title': 'Cleartext chapter',
+            'sections': [
+              {'listen_url': 'http://example.com/ch1.mp3'},
+            ],
+          },
+          {'id': '2', 'title': 'Duplicate'},
+        ],
+      });
+      expect(tracks, hasLength(1));
+      expect(builtinLibrivoxStreamUrl(tracks.single), isNull);
+    });
+  });
+
+  group('parseBuiltinLibrivoxSections', () {
+    test('chapter queue in order, dead chapters dropped', () {
+      final tracks = parseBuiltinLibrivoxSections({
+        'books': [
+          {
+            'id': '47',
+            'title': 'Count of Monte Cristo',
+            'authors': [
+              {'first_name': 'Alexandre', 'last_name': 'Dumas'},
+            ],
+            'sections': [
+              {
+                'id': '1',
+                'section_number': '1',
+                'title': 'Arrival',
+                'listen_url': 'https://a.b/ch1.mp3',
+                'playtime': '60',
+              },
+              {
+                'id': '2',
+                'section_number': '2',
+                'title': 'Broken',
+                'listen_url': 'http://a.b/ch2.mp3',
+              },
+              {
+                'id': '3',
+                'section_number': '3',
+                'title': 'Departure',
+                'listen_url': 'https://a.b/ch3.mp3',
+                'playtime': 90,
+              },
+            ],
+          },
+        ],
+      });
+      expect(tracks.map((t) => t.title), ['1. Arrival', '3. Departure']);
+      expect(tracks.first.album, 'Count of Monte Cristo');
+      expect(tracks.first.durationMs, 60000);
+      expect(tracks.last.durationMs, 90000);
+    });
+
+    test('empty payload is empty, not a crash', () {
+      expect(parseBuiltinLibrivoxSections(null), isEmpty);
+      expect(parseBuiltinLibrivoxSections({'books': []}), isEmpty);
+    });
+  });
+
+  group('uris and filter', () {
+    test('search uri uses the verified title-prefix form', () {
+      final uri = builtinLibrivoxSearchUri('pride');
+      expect(uri.host, 'librivox.org');
+      expect(uri.path, contains('/title/'));
+      expect(uri.path, contains('pride'));
+      expect(uri.queryParameters['format'], 'json');
+    });
+
+    test('local filter matches title and author', () {
+      EchoTrack book(String id, String title, String author) => EchoTrack(
+        extensionKey: builtinLibrivoxExtensionKey,
+        id: id,
+        title: title,
+        artists: [author],
+        album: 'LibriVox',
+        trackJson: const {},
+      );
+      final books = [
+        book('book:1', 'Pride and Prejudice', 'Jane Austen'),
+        book('book:2', 'Moby Dick', 'Herman Melville'),
+      ];
+      expect(filterBuiltinLibrivoxBooks(books, ''), hasLength(2));
+      expect(
+        filterBuiltinLibrivoxBooks(books, 'austen').single.title,
+        'Pride and Prejudice',
+      );
+      expect(filterBuiltinLibrivoxBooks(books, 'zzz'), isEmpty);
+    });
+
+    test('stream url rejects cleartext and junk payloads', () {
+      EchoTrack withUrl(Object? url) => EchoTrack(
+        extensionKey: builtinLibrivoxExtensionKey,
+        id: 'book:1',
+        title: 'T',
+        trackJson: {'streamUrl': url},
+      );
+      expect(builtinLibrivoxStreamUrl(withUrl('http://a.b/c')), isNull);
+      expect(builtinLibrivoxStreamUrl(withUrl('not a url')), isNull);
+      expect(builtinLibrivoxStreamUrl(withUrl(42)), isNull);
+      expect(
+        builtinLibrivoxStreamUrl(withUrl('https://a.b/c.mp3')),
+        'https://a.b/c.mp3',
+      );
+    });
+  });
+}

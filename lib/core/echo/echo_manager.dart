@@ -14,6 +14,7 @@ import '../dexgate/dex_trust.dart';
 import '../network/bounded_stream.dart';
 import '../network/public_https_url.dart';
 import '../profiles/profile_sources.dart';
+import 'builtin_librivox.dart';
 import 'builtin_radio.dart';
 import 'echo_catalog.dart';
 import 'echo_extension_service.dart';
@@ -414,6 +415,13 @@ class EchoManager extends ChangeNotifier {
     // or cleartext stream payload is never playable.
     if (isBuiltinRadioTrack(track)) {
       return builtinRadioStreamUrl(track) != null;
+    }
+    // Built-in LibriVox (P0): a book track is playable with
+    // its first-chapter MP3 inline, or with only a book id
+    // whose chapters resolve at play time.
+    if (isBuiltinLibrivoxTrack(track)) {
+      return builtinLibrivoxStreamUrl(track) != null ||
+          builtinLibrivoxBookId(track) != null;
     }
     return _currentlyActive(track.extensionKey, profileId) != null;
   }
@@ -1763,6 +1771,28 @@ class EchoManager extends ChangeNotifier {
         );
       }
       return [EchoStream(url: url, isLive: true)];
+    }
+    // Built-in LibriVox resolves to its direct https chapter
+    // MP3; a book id without an inline chapter fetches the
+    // chapter list and opens the first chapter. No
+    // extension code loads for it.
+    if (isBuiltinLibrivoxTrack(track)) {
+      var url = builtinLibrivoxStreamUrl(track);
+      if (url == null) {
+        final bookId = builtinLibrivoxBookId(track);
+        if (bookId != null) {
+          final sections = await fetchBuiltinLibrivoxSections(bookId);
+          if (sections.isNotEmpty) {
+            url = builtinLibrivoxStreamUrl(sections.first);
+          }
+        }
+      }
+      if (url == null) {
+        throw const EchoInstallException(
+          'This audiobook has no playable chapter.',
+        );
+      }
+      return [EchoStream(url: url)];
     }
     final active = _currentlyActive(track.extensionKey, captured);
     if (active == null) {

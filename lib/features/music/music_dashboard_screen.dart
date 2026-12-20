@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/echo/builtin_librivox.dart';
 import '../../core/echo/builtin_radio.dart';
 import '../../core/echo/echo_catalog.dart';
 import '../../core/echo/echo_manager.dart';
@@ -40,6 +41,9 @@ class MusicDashboardScreen extends StatefulWidget {
     this.isActive = true,
     this.radioLoader,
     this.radioSearchLoader,
+    this.librivoxLoader,
+    this.librivoxSearchLoader,
+    this.librivoxSectionsLoader,
   });
 
   /// Built-in radio loader seam (tests/screenshot harness);
@@ -50,6 +54,14 @@ class MusicDashboardScreen extends StatefulWidget {
   /// Radio Browser by name.
   final Future<List<EchoTrack>> Function(String query)?
   radioSearchLoader;
+
+  /// Built-in LibriVox loader seams (tests/screenshot
+  /// harness); production fetches librivox.org directly.
+  final Future<List<EchoTrack>> Function()? librivoxLoader;
+  final Future<List<EchoTrack>> Function(String query)?
+  librivoxSearchLoader;
+  final Future<List<EchoTrack>> Function(String bookId)?
+  librivoxSectionsLoader;
 
   /// TV rail visibility; the phone dock mounts the tab on first
   /// visit, so it is active by construction there.
@@ -71,6 +83,9 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
   List<EchoTrack> _radioStations = const [];
   var _radioLoading = false;
   var _radioFailed = false;
+  List<EchoTrack> _librivoxBooks = const [];
+  var _librivoxLoading = false;
+  var _librivoxFailed = false;
   List<EchoTrack> _searchResults = const [];
   var _searching = false;
   var _searched = false;
@@ -99,6 +114,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _ensureFeed();
         unawaited(_loadRadio());
+        unawaited(_loadLibrivox());
       });
     }
   }
@@ -109,6 +125,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     if (widget.isActive && !oldWidget.isActive) {
       _ensureFeed();
       unawaited(_loadRadio());
+      unawaited(_loadLibrivox());
     }
   }
 
@@ -275,6 +292,73 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     );
   }
 
+  /// Built-in LibriVox (P0): real audiobooks with zero
+  /// input beside the radio shelf. Failure is honest +
+  /// retryable, never a silent empty shelf.
+  Future<void> _loadLibrivox({bool force = false}) async {
+    if (_librivoxLoading) return;
+    if (_librivoxBooks.isNotEmpty && !force) return;
+    setState(() {
+      _librivoxLoading = true;
+      _librivoxFailed = false;
+    });
+    try {
+      final books =
+          await (widget.librivoxLoader ?? fetchBuiltinLibrivoxBooks)();
+      if (!mounted) return;
+      setState(() {
+        _librivoxBooks = books;
+        _librivoxLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _librivoxLoading = false;
+        _librivoxFailed = true;
+      });
+    }
+  }
+
+  Widget _librivoxSection(BuildContext context) {
+    final l10n = context.l10n;
+    final visible = filterBuiltinLibrivoxBooks(
+      _librivoxBooks,
+      _searchController.text,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(context, 'LibriVox'),
+        const SizedBox(height: 8),
+        if (_librivoxLoading && _librivoxBooks.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_librivoxFailed && _librivoxBooks.isEmpty)
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.echoRequestFailed,
+                  style: AppText.caption,
+                ),
+              ),
+              TextButton(
+                onPressed: () => unawaited(_loadLibrivox(force: true)),
+                child: Text(l10n.retry),
+              ),
+            ],
+          )
+        else if (visible.isEmpty)
+          Text(l10n.echoNoTracks, style: AppText.caption)
+        else
+          for (var i = 0; i < visible.length; i++)
+            _trackRow(context, visible[i], queue: visible, index: i),
+      ],
+    );
+  }
+
   Future<void> _search() async {
     final query = _searchController.text.trim();
     if (_searching) return;
@@ -327,6 +411,16 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       addAll(filterBuiltinRadioStations(_radioStations, query));
       if (merged.isEmpty) failed = true;
     }
+    try {
+      addAll(
+        await (widget.librivoxSearchLoader ??
+            searchBuiltinLibrivoxBooks)(query),
+      );
+      if (merged.isNotEmpty) failed = false;
+    } catch (_) {
+      addAll(filterBuiltinLibrivoxBooks(_librivoxBooks, query));
+      if (merged.isEmpty) failed = true;
+    }
     if (!mounted) return;
     setState(() {
       _searchResults = merged;
@@ -343,6 +437,32 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
   }
 
   Future<void> _play(List<EchoTrack> tracks, int index) async {
+    // A LibriVox book queues its whole chapter list, so
+    // next/previous walk chapters instead of stopping after
+    // chapter one. If the chapter fetch fails, the book
+    // track itself still plays (first chapter inline, or
+    // resolved by the manager) instead of a dead tap.
+    if (index >= 0 &&
+        index < tracks.length &&
+        isBuiltinLibrivoxTrack(tracks[index]) &&
+        tracks[index].id.startsWith('book:')) {
+      final bookId = builtinLibrivoxBookId(tracks[index]);
+      if (bookId != null) {
+        try {
+          final sections =
+              await (widget.librivoxSectionsLoader ??
+                  fetchBuiltinLibrivoxSections)(bookId);
+          if (sections.isNotEmpty) {
+            tracks = sections;
+            index = 0;
+          }
+        } catch (_) {
+          // Fall through with the book track as-is.
+        }
+      }
+    }
+    if (!mounted) return;
+    if (!mounted) return;
     // A radio station played from a filtered shelf or search
     // result still queues the whole station shelf, so next/
     // previous can switch stations instead of stopping at
@@ -459,6 +579,11 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
                         _filter == _MusicFilter.radio) ...[
                       const SizedBox(height: 22),
                       _radioSection(context),
+                    ],
+                    if (_filter == _MusicFilter.all ||
+                        _filter == _MusicFilter.songs) ...[
+                      const SizedBox(height: 22),
+                      _librivoxSection(context),
                     ],
                     const SizedBox(height: 22),
                     _sourcesSection(context),
