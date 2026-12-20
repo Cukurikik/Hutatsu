@@ -68,6 +68,30 @@ void main() {
     expect(r.revision, greaterThan(before));
   });
 
+  test('dispose cancels the watch; reading revision re-arms it', () async {
+    final r = registry();
+    r.revision; // arms the watch
+    await box().put('repo::src', {'name': 'src', 'enabled': true});
+    await Future<void>.delayed(Duration.zero);
+    final armed = r.revision;
+    expect(armed, greaterThan(0));
+
+    r.dispose();
+    await box().put('repo::src', {'name': 'src', 'enabled': false});
+    await Future<void>.delayed(Duration.zero);
+    // Frozen: dispose really cancelled the subscription, so the
+    // write above was not observed. (Reading revision here would
+    // re-arm, so capture before any further read.)
+    final frozen = r.revision;
+    expect(frozen, armed);
+
+    // The read above re-armed the watch: the next write moves it.
+    await box().delete('repo::src');
+    await Future<void>.delayed(Duration.zero);
+    expect(r.revision, greaterThan(frozen));
+    r.dispose();
+  });
+
   test('moves when an entry is deleted', () async {
     final r = registry();
     await box().put('repo::src', {'name': 'src', 'enabled': true});

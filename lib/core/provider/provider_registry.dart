@@ -178,6 +178,21 @@ class ProviderRegistry {
   int _revision = 0;
   StreamSubscription<BoxEvent>? _watch;
 
+  /// Cancels the Hive watch armed by [revision].
+  ///
+  /// In production this registry is an app-lifetime singleton
+  /// (registered once in the injector, which passes this as the
+  /// GetIt dispose callback), so the watch normally lives as long as
+  /// the box it observes — one subscription, not a leak. Dispose
+  /// exists for GetIt reset/shutdown and for tests that construct
+  /// registries directly: without it every such instance kept a
+  /// listener on the box forever. Reading [revision] again after
+  /// dispose re-arms the watch, so dispose is safe to call early.
+  void dispose() {
+    unawaited(_watch?.cancel());
+    _watch = null;
+  }
+
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) {
       await openBoxSafely<Map>(boxName);

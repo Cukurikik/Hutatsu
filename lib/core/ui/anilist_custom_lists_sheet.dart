@@ -50,6 +50,7 @@ Future<List<String>?> _promptNewList(
       ],
     ),
   );
+  controller.dispose();
   if (name == null || name.trim().isEmpty) return null;
   final next = await service.createCustomList(name, kind: kind);
   if (next == null) ErrorReporting.showError("Couldn't create the list on AniList");

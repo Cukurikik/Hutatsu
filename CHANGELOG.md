@@ -21,6 +21,18 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Fixed
+- Kebocoran resource ditutup: controller teks dialog (nama akun,
+  daftar AniList, kategori, lompat episode, pref sumber, kode
+  ruang nonton bareng) kini di-dispose sesudah dialog tutup;
+  sheet pilihan mirror dan layar detail musik tidak lagi membuat
+  ValueNotifier baru yang tidak pernah di-dispose pada tiap
+  repaint; widget Turnstile melepas channel JavaScript dan
+  menghentikan halamannya saat dilepas; watch registry provider
+  bisa di-cancel saat shutdown/reset; helper coroutine Kotlin
+  yang meluncur tanpa pemilik (GlobalScope) dihapus, toast
+  peringatan WebView kini diposting ke main looper. Gerbang test
+  menjaga State pemegang resource tetap punya dispose dan
+  GlobalScope tetap nol.
 - Layar pertama tidak lagi campur bahasa Inggris: 12 kunci boot
   (tahap, gagal, coba lagi, lanjut) plus tab Jelajah/Untukmu, judul
   luring, dan status akun kini diterjemahkan di seluruh 12 bahasa,

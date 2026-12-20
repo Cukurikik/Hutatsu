@@ -1878,7 +1878,10 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   );
   sl.registerSingleton<ProviderReposRegistry>(repos);
   sl.registerSingleton<ProviderSettingsRepository>(settings);
-  sl.registerSingleton<ProviderRegistry>(registry);
+  sl.registerSingleton<ProviderRegistry>(
+    registry,
+    dispose: (registry) => registry.dispose(),
+  );
   sl.registerSingleton<BackupService>(
     BackupService(
       SourcesBackup(

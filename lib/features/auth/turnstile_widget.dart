@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -96,6 +97,27 @@ class TurnstileWidgetState extends State<TurnstileWidget> {
       // Page not ready yet; the next callback still delivers a
       // fresh token, and the gate refuses attempts without one.
     }
+  }
+
+  @override
+  void dispose() {
+    // WebViewController has no dispose of its own; the platform view
+    // dies with the widget. Detach the JS channel so no page callback
+    // can reach this State after unmount, and stop the challenge page
+    // so its timers/network do not outlive the auth form. Both calls
+    // are best-effort: a platform without the channel must not turn
+    // unmount into an unhandled async error.
+    unawaited(
+      _controller
+          .removeJavaScriptChannel('HutatsuTurnstile')
+          .catchError((Object _) {}),
+    );
+    unawaited(
+      _controller
+          .loadRequest(Uri.parse('about:blank'))
+          .catchError((Object _) {}),
+    );
+    super.dispose();
   }
 
   @override

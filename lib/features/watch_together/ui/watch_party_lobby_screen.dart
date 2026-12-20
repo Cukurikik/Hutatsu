@@ -272,9 +272,9 @@ Future<void> routeAfterJoin(
 // Private helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-Future<String?> _askCode(BuildContext context) {
+Future<String?> _askCode(BuildContext context) async {
   final ctrl = TextEditingController();
-  return showDialog<String>(
+  final code = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(context.l10n.enterRoomCode),
@@ -296,4 +296,6 @@ Future<String?> _askCode(BuildContext context) {
       ],
     ),
   );
+  ctrl.dispose();
+  return code;
 }

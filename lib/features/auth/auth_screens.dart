@@ -612,6 +612,7 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
         ],
       ),
     );
+    ctrl.dispose();
     if (name == null || name.isEmpty || !context.mounted) {
       return;
     }

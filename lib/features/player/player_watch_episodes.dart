@@ -439,6 +439,7 @@ extension PlayerWatchPageStateEpisodes on PlayerWatchPageState {
         ],
       ),
     );
+    controller.dispose();
     if (go == null || !mounted) return;
     final at = widget.episodes.indexWhere((e) => e.number?.toInt() == go);
     final target = at >= 0 ? at : go - 1;

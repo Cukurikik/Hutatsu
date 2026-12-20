@@ -1062,6 +1062,11 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
 /// Album/artist detail from search results: the tracks the source
 /// actually returned for that album/artist, play-all + per-track.
 class MusicGroupDetailScreen extends StatelessWidget {
+  // App-lifetime, never notified: exists only so ListenableBuilder has
+  // a listenable when no MusicLibraryStore is registered. Static, so
+  // build does not mint an undisposed ValueNotifier per repaint.
+  static final _neverChanges = ValueNotifier<int>(0);
+
   const MusicGroupDetailScreen({
     super.key,
     required this.title,
@@ -1086,7 +1091,7 @@ class MusicGroupDetailScreen extends StatelessWidget {
         title: Text(title, style: AppText.barTitle),
       ),
       body: ListenableBuilder(
-        listenable: store ?? ValueNotifier(0),
+        listenable: store ?? _neverChanges,
         builder: (context, _) => ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
           children: [
@@ -1152,6 +1157,9 @@ class MusicPlaylistDetailScreen extends StatefulWidget {
 
 class _MusicPlaylistDetailScreenState
     extends State<MusicPlaylistDetailScreen> {
+  // See MusicGroupDetailScreen._neverChanges.
+  static final _neverChanges = ValueNotifier<int>(0);
+
   var _resolvingAll = false;
 
   MusicLibraryStore? get _store =>
@@ -1184,7 +1192,7 @@ class _MusicPlaylistDetailScreenState
       bottomNavigationBar: const EchoMiniBar(),
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: store ?? ValueNotifier(0),
+          listenable: store ?? _neverChanges,
           builder: (context, _) {
             final playlist = store?.playlists
                 .where((p) => p.id == widget.playlistId)

@@ -406,6 +406,14 @@ class _MirrorSheet extends StatefulWidget {
 }
 
 class _MirrorSheetState extends State<_MirrorSheet> {
+  // Fallbacks when the caller passes no live/loading listenable. Owned
+  // here so build does not mint a fresh undisposed ValueNotifier on
+  // every repaint.
+  late final _fallbackLive = ValueNotifier<List<VideoSource>>(
+    widget.initial,
+  );
+  final _fallbackLoading = ValueNotifier<bool>(false);
+
   // Sorted rows are rebuilt only when the list changes, not on every repaint.
   List<VideoSource>? _forList;
   List<({AudioKind kind, VideoSource source})> _rows = const [];
@@ -422,6 +430,21 @@ class _MirrorSheetState extends State<_MirrorSheet> {
       ];
     }
     return _rows;
+  }
+
+  @override
+  void didUpdateWidget(covariant _MirrorSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.live == null && !identical(oldWidget.initial, widget.initial)) {
+      _fallbackLive.value = widget.initial;
+    }
+  }
+
+  @override
+  void dispose() {
+    _fallbackLive.dispose();
+    _fallbackLoading.dispose();
+    super.dispose();
   }
 
   bool _isLastUsed(VideoSource s) =>
@@ -577,7 +600,7 @@ class _MirrorSheetState extends State<_MirrorSheet> {
   @override
   Widget build(BuildContext context) {
     final height = MediaQuery.sizeOf(context).height;
-    final loadingListenable = widget.loadingMore ?? ValueNotifier<bool>(false);
+    final loadingListenable = widget.loadingMore ?? _fallbackLoading;
     return SafeArea(
       child: ConstrainedBox(
         // A floor so the sheet doesn't jump taller as links arrive.
@@ -587,7 +610,7 @@ class _MirrorSheetState extends State<_MirrorSheet> {
         ),
         child: ValueListenableBuilder<List<VideoSource>>(
           valueListenable:
-              widget.live ?? ValueNotifier<List<VideoSource>>(widget.initial),
+              widget.live ?? _fallbackLive,
           builder: (context, list, _) => ValueListenableBuilder<bool>(
             valueListenable: loadingListenable,
             builder: (context, loading, _) {
