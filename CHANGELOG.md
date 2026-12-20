@@ -1509,6 +1509,13 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Gerbang rilis: workflow release kini wajib lolos verifikasi pada
+  SHA yang sama sebelum membangun artefak — tag harus cocok dengan
+  versi pubspec, `flutter analyze` (ratchet info 0), suite test
+  penuh, serta kesegaran SBOM + audit lisensi/OSV. Draft rilis
+  melampirkan SBOM dan `SHA256SUMS.txt` di samping AAB/APK, dan
+  catatan rilis diambil dari CHANGELOG, bukan dibuat otomatis.
+  Gerbang Paket 5 owner (keystore + secret signing) tidak berubah.
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.

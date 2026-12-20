@@ -26,6 +26,17 @@ name: Release
 #
 # The keystore is the identity of the app: lose it and no update can ever
 # ship under the same signing key. Back it up before the first release.
+#
+# RELEASE-GATE (R16): the build job `needs: verify`, so no release
+# artifact is ever built from a SHA that has not just passed, in this
+# same workflow run, tag-vs-pubspec validation, flutter analyze (info
+# ratchet 0, same as ci.yml), the full flutter test suite, and the
+# SBOM freshness + licence/OSV audit (same checks as sbom.yml). The
+# draft release attaches the SBOM and SHA256SUMS.txt next to the
+# AAB/APK, and its notes come from CHANGELOG.md (the section for the
+# tag version, else [Unreleased]) -- never auto-generated notes.
+# Paket 5 owner gate is unchanged: secrets still come from the owner,
+# this workflow never creates a keystore.
 
 on:
   workflow_dispatch:
@@ -44,7 +55,119 @@ permissions:
   contents: read
 
 jobs:
+  verify:
+    # RELEASE-GATE: everything that must be green on THIS SHA before a
+    # release artifact may be built. Same analyze ratchet as ci.yml,
+    # same SBOM checks as sbom.yml, full test suite. Read-only: this
+    # job never sees the signing secrets.
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Validate tag matches pubspec version
+        # Fail in seconds, not after a 45-minute suite: inputs.tag must
+        # be v<versionName> or v<versionName>+<versionCode> from
+        # pubspec.yaml. The tag arrives via env, never interpolated
+        # into the script. Cutting a release therefore starts with
+        # bumping pubspec (and moving CHANGELOG [Unreleased] into the
+        # version section), then dispatching with the matching tag.
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import os, re, sys
+          tag = os.environ.get("RELEASE_TAG", "").strip()
+          m = re.search(r"^version:\s*(\S+)\s*$", open("pubspec.yaml").read(), re.M)
+          if not m:
+              print("::error::no version: line in pubspec.yaml")
+              sys.exit(1)
+          version = m.group(1)
+          name = version.split("+", 1)[0]
+          candidate = tag[1:] if tag.startswith("v") else tag
+          if candidate not in (name, version):
+              print(f"::error::inputs.tag '{tag}' does not match pubspec version {version} (expected v{name} or v{version}); bump pubspec first, then dispatch with the matching tag")
+              sys.exit(1)
+          print(f"Tag {tag} matches pubspec version {version}.")
+          PY
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: "3.44.7"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Analyze
+        # Same info ratchet as ci.yml: baseline 0, warnings/errors fatal.
+        timeout-minutes: 15
+        env:
+          INFO_RATCHET_BASELINE: "0"
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos > analyze-output.txt 2>&1
+          code=$?
+          cat analyze-output.txt
+          if [ "$code" -ne 0 ]; then
+            echo "::error::flutter analyze failed (exit $code): warnings/errors are fatal"
+            exit "$code"
+          fi
+          infos=$(grep -c 'info •' analyze-output.txt || true)
+          echo "Info findings: $infos (ratchet baseline: $INFO_RATCHET_BASELINE)"
+          if [ "$infos" -gt "$INFO_RATCHET_BASELINE" ]; then
+            echo "::error::info findings grew $INFO_RATCHET_BASELINE -> $infos; fix the new infos, do not raise the baseline"
+            exit 1
+          fi
+
+      - name: Provide QuickJS native library for tests
+        # Same provisioning as ci.yml (flutter_js FFI hook for host
+        # tests), with the blob pinned by sha256 whichever route
+        # supplied it -- a swapped .so must fail the release gate.
+        run: |
+          set -e
+          PUB_CACHE_DIR="${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev"
+          SO=$(find "$PUB_CACHE_DIR" -path '*/flutter_js-*/linux/shared/libquickjs_c_bridge_plugin.so' -print -quit)
+          if [ -z "$SO" ]; then
+            SO=$(find "$PUB_CACHE_DIR"/flutter_js-* -name 'libquickjs_c_bridge_plugin.so' -print -quit 2>/dev/null || true)
+          fi
+          if [ -z "$SO" ]; then
+            echo "Not in pub cache; fetching the same prebuilt blob from upstream flutter_js"
+            mkdir -p "$RUNNER_TEMP/quickjs"
+            SO="$RUNNER_TEMP/quickjs/libquickjs_c_bridge_plugin.so"
+            curl -fsSL -o "$SO" "https://raw.githubusercontent.com/abner/flutter_js/c3d4bba92278577c6cc73e7b10a69b358f23768b/linux/shared/libquickjs_c_bridge_plugin.so"
+          fi
+          if [ ! -f "$SO" ]; then
+            echo "::error::libquickjs_c_bridge_plugin.so not found (pub cache or upstream fallback)"
+            exit 1
+          fi
+          echo "38e8e9fd71bb040ef3bfb26b32b8866687be20492c1f03ed0c31578abeecf9da  $SO" | sha256sum -c -
+          echo "LIBQUICKJSC_TEST_PATH=$SO" >> "$GITHUB_ENV"
+
+      - name: Test
+        # Full suite on the release SHA -- the release gate is not a
+        # sampled subset. Hang guard matches ci.yml.
+        timeout-minutes: 45
+        run: flutter test --concurrency=2
+
+      - name: Test tool SBOM
+        run: python3 -m unittest tool.test_sbom -v
+
+      - name: SBOM segar terhadap lockfile
+        run: |
+          python3 tool/sbom/sbom.py generate --out tool/sbom/sbom.cdx.json
+          git diff --exit-code -- tool/sbom/sbom.cdx.json
+
+      - name: Audit lisensi + kerentanan OSV
+        run: python3 tool/sbom/sbom.py audit --report sbom-audit.json
+
   release:
+    needs: verify
     runs-on: ubuntu-latest
     # 90 (was 60): two release builds (AAB + APK) plus signing checks.
     timeout-minutes: 90
@@ -87,7 +210,7 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Provide google-services.json (required for release)
         # Same decode as ci.yml, but fail-hard: ci.yml may build without
@@ -230,12 +353,55 @@ jobs:
           echo "Universal ABI check passed: armeabi-v7a + arm64-v8a + x86_64, no x86 folder."
           ls -lh build/app/outputs/bundle/release/app-release.aab build/app/outputs/flutter-apk/app-release.apk
 
+      - name: Generate SBOM + checksums for the draft
+        # The SBOM attached to the draft is regenerated here from the
+        # same lockfile the verify job just audited on this SHA, so
+        # what ships is what was audited. SHA256SUMS.txt covers the
+        # AAB, the APK and the SBOM itself.
+        run: |
+          set -euo pipefail
+          python3 tool/sbom/sbom.py generate --out hutatsu-sbom.cdx.json
+          test -s hutatsu-sbom.cdx.json
+          sha256sum \
+            build/app/outputs/bundle/release/app-release.aab \
+            build/app/outputs/flutter-apk/app-release.apk \
+            hutatsu-sbom.cdx.json > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Release notes from CHANGELOG
+        # Notes are the CHANGELOG section for the tag version, else
+        # [Unreleased]; missing/empty notes fail the release instead
+        # of drafting auto-generated notes nobody reviewed.
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import os, re, sys
+          tag = os.environ.get("RELEASE_TAG", "").strip()
+          name = (tag[1:] if tag.startswith("v") else tag).split("+", 1)[0]
+          text = open("CHANGELOG.md").read()
+          def section(title):
+              m = re.search(r"^## \[" + re.escape(title) + r"\][^\n]*\n(.*?)(?=^## \[|\Z)", text, re.M | re.S)
+              return m.group(1).strip() if m else ""
+          body = section(name) or section("Unreleased")
+          if not body:
+              print(f"::error::CHANGELOG.md has no [{name}] or [Unreleased] section for release notes")
+              sys.exit(1)
+          with open("release-notes.md", "w") as f:
+              f.write(f"# Hutatsu {tag}\n\n{body}\n")
+          print(f"Release notes written from CHANGELOG ({len(body)} chars).")
+          PY
+
       - name: Draft GitHub Release
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ inputs.tag }}
           draft: true
-          generate_release_notes: true
+          body_path: release-notes.md
+          fail_on_unmatched_files: true
           files: |
             build/app/outputs/bundle/release/app-release.aab
             build/app/outputs/flutter-apk/app-release.apk
+            hutatsu-sbom.cdx.json
+            SHA256SUMS.txt
