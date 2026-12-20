@@ -3,9 +3,13 @@ import 'dart:math';
 class VoiceSearchArtwork {
   VoiceSearchArtwork({Random? random}) : _random = random ?? Random();
 
+  // Only published artwork belongs here: a URL on a host that can
+  // never resolve would win the rotation half the time and show a
+  // broken image. Add the second GIF here once it is actually
+  // published (the hutatsu-assets Worker allowlist has no
+  // voice-search/ prefix yet).
   static const urls = [
     'https://media.tenor.com/EjowFmPUajMAAAAj/death-note-l-lawliet.gif',
-    'https://hutatsu-avatars.invalid/voice-search/zoro-hearing-bf88c2298404.gif',
   ];
 
   final Random _random;

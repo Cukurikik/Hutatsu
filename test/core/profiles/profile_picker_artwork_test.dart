@@ -19,6 +19,25 @@ void main() {
     if (await directory.exists()) await directory.delete(recursive: true);
   });
 
+  test('empty manifest URL is honestly off and never fetches', () async {
+    var fetches = 0;
+    final artwork = ProfilePickerArtwork(
+      box: box,
+      manifestUrl: '',
+      fetchManifest: () async {
+        fetches++;
+        return {
+          'images': ['one.webp'],
+        };
+      },
+    );
+
+    expect(await artwork.next(), isNull);
+    expect(artwork.canRotate, isFalse);
+    expect(artwork.cachedUrl, isNull);
+    expect(fetches, 0);
+  });
+
   test('rotates through at most three safe image names', () async {
     final artwork = ProfilePickerArtwork(
       box: box,

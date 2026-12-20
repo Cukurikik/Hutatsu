@@ -21,6 +21,16 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Fixed
+- Host `.invalid` disapu dari kode produksi: artwork pencarian suara
+  tidak lagi merotasi GIF dari host yang tidak akan pernah ter-resolve,
+  manifest backdrop pemilih profil kosong jujur sampai bucket artwork
+  diterbitkan (tanpa fetch sia-sia tiap picker dibuka), dan default
+  endpoint VPS menunjuk Worker sinkronisasi yang hidup supaya probe
+  konektivitas boot tidak selalu menyimpulkan offline dan melewatkan
+  sinkronisasi cloud — fitur VPS sendiri tetap mati sampai
+  `VPS_SYNC_URL` diatur eksplisit. Gate test baru menolak host
+  `.invalid` baru di `lib/` dan `cloudflare/` di luar allowlist
+  eksplisit beralasan.
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.

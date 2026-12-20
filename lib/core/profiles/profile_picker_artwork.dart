@@ -44,6 +44,9 @@ class ProfilePickerArtwork {
   bool get canRotate => (_manifestImages?.length ?? 0) > 1;
 
   Future<String?> next() async {
+    // Empty manifest URL means no artwork bucket is published:
+    // honestly no rotation, and no doomed fetch on every picker open.
+    if (_manifestUrl.isEmpty) return cachedUrl;
     final images = _manifestImages ??= _images(await _readManifest());
     if (images.isEmpty) return cachedUrl;
 

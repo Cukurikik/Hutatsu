@@ -3,8 +3,15 @@ import 'package:hutatsu/core/environment.dart';
 import 'package:hutatsu/core/supabase/auth_route.dart';
 
 void main() {
-  test('cloud sync defaults to the production VPS', () {
-    expect(Environment.vpsSyncUrl, 'https://hutatsu-sync.invalid');
+  test('VPS placeholder defaults to the live sync Worker host', () {
+    // Boot probes this host for connectivity and the injector
+    // validates it, so the default must resolve; the VPS features
+    // themselves stay gated off (vpsSyncConfigured below).
+    expect(
+      Environment.vpsSyncUrl,
+      'https://hutatsu-sync.njirlah.workers.dev',
+    );
+    expect(Uri.parse(Environment.vpsSyncUrl).host, isNot(endsWith('.invalid')));
   });
 
   // R61: sign-in defaults to the owner's Supabase project. Only the host is
