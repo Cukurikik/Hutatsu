@@ -26,6 +26,10 @@ class _SignedOutAuthCubit extends Cubit<AuthState> implements AuthCubit {
   Future<List<LoginProvider>> enabledLoginProviders() async => const [];
 
   @override
+  Future<LoginProvidersResult> loginProvidersResult() async =>
+      const LoginProvidersResult(providers: []);
+
+  @override
   Future<bool> loginWithProvider(LoginProvider provider) async => false;
 
   // Captcha is unconfigured in this build, so no widget renders.

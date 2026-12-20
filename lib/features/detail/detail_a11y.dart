@@ -9,12 +9,11 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 
-/// Muted text on Detail surfaces. [AppColors.textTertiary] (0xFF6E6E78)
-/// is 3.9:1 on the page background and 3.2:1 on surface2 — fine for a
-/// disabled glyph, too faint for information the reader still needs
-/// (a watched episode's title, a details-row label). This step up is
-/// 6.1:1 on bg and 4.9:1 on surface2, still visibly dimmer than
-/// textSecondary so the watched/read hierarchy survives.
+/// Muted text on Detail surfaces. [AppColors.textTertiary] (0xFF8A8A96,
+/// raised in UR12) now passes AA itself — 5.8:1 on the page background
+/// and 4.7:1 on surface2. This step up is 6.1:1 on bg and 5.0:1 on
+/// surface2, still visibly dimmer than textSecondary so the
+/// watched/read hierarchy survives.
 const Color detailMutedText = Color(0xFF8E8E99);
 
 /// WCAG contrast ratio between two opaque colours, 1..21.

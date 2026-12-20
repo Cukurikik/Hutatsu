@@ -465,8 +465,8 @@ class ViewerProfileHomeScreen extends StatelessWidget {
       _ProfileFeature(
         key: const ValueKey('profile-remote-entry'),
         icon: Icons.settings_remote_rounded,
-        label: 'Remote',
-        hint: 'Control your TV with this phone',
+        label: l10n?.profileRemote ?? 'Remote',
+        hint: l10n?.profileRemoteHint ?? 'Control your TV with this phone',
         onTap: () => _openRemote(context),
       ),
       _ProfileFeature(

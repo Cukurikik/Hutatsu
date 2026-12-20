@@ -6,6 +6,9 @@
         <exclude domain="root" path="app_flutter/personal_titles.hive.corrupt"/>
         <exclude domain="root" path="app_flutter/release_subscriptions.hive"/>
         <exclude domain="root" path="app_flutter/release_subscriptions.lock"/>
+        <exclude domain="root" path="app_flutter/detail_offline_cache.hive"/>
+        <exclude domain="root" path="app_flutter/detail_offline_cache.lock"/>
+        <exclude domain="root" path="app_flutter/detail_offline_cache.hive.corrupt"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="companion_pairing.xml"/>
@@ -14,11 +17,8 @@
         <exclude domain="root" path="app_flutter/personal_titles.hive.corrupt"/>
         <exclude domain="root" path="app_flutter/release_subscriptions.hive"/>
         <exclude domain="root" path="app_flutter/release_subscriptions.lock"/>
-        <exclude domain="file" path="app_flutter/detail_offline_cache.hive"/>
-        <exclude domain="file" path="app_flutter/detail_offline_cache.lock"/>
-        <exclude domain="file" path="app_flutter/detail_offline_cache.hive.corrupt"/>
-        <exclude domain="file" path="app_flutter/detail_offline_cache.hive"/>
-        <exclude domain="file" path="app_flutter/detail_offline_cache.lock"/>
-        <exclude domain="file" path="app_flutter/detail_offline_cache.hive.corrupt"/>
+        <exclude domain="root" path="app_flutter/detail_offline_cache.hive"/>
+        <exclude domain="root" path="app_flutter/detail_offline_cache.lock"/>
+        <exclude domain="root" path="app_flutter/detail_offline_cache.hive.corrupt"/>
     </device-transfer>
 </data-extraction-rules>

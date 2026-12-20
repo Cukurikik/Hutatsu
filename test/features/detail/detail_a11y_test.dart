@@ -27,10 +27,12 @@ void main() {
           reason: 'muted text on $bg',
         );
       }
-      // The tertiary token it replaces did not.
+      // The tertiary token was raised (UR12) and now passes AA too:
+      // 4.69:1 on surface2, so this asserts the real AA direction
+      // instead of pinning the old below-AA value.
       expect(
         detailContrastRatio(AppColors.textTertiary, AppColors.defaultSurface2),
-        lessThan(4.5),
+        greaterThanOrEqualTo(4.5),
       );
     });
   });
