@@ -2187,11 +2187,30 @@ null)).then((_) {
         runQuery: _runQuery,
       );
 
+
+  /// MB2: judul riwayat di perangkat untuk fallback katalog lokal.
+  List<MediaItem> _localFallbackItems() {
+    if (!sl.isRegistered<WatchHistory>()) return const [];
+    return [
+      for (final e in sl<WatchHistory>().all())
+        MediaItem(
+          id: EntityId(e.showId),
+          title: e.showTitle,
+          cover: e.cover,
+          coverHeaders: e.coverHeaders,
+          url: WebUrl(e.showUrl),
+          type: ProviderType.anime,
+          sourceId: e.sourceId,
+        ),
+    ];
+  }
+
   Widget _algoliaCatalogSection(SearchState state) => AlgoliaCatalogSection(
         query: state.query,
         search: sl.isRegistered<AlgoliaCatalogSearch>()
             ? sl<AlgoliaCatalogSearch>()
             : null,
+        fallbackItems: _localFallbackItems(),
         tagsFor: _tagsFor,
         openDetail: _openDetail,
         showInfo: _showInfo,

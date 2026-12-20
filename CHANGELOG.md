@@ -37,6 +37,10 @@ build internal; nomor final rilis mengikuti urutan merge).
 - Pusat Unduhan kini berbahasa penuh 12 bahasa (judul antrean, seret
   prioritas, perkiraan ruang, alasan gagal, pesan blokir) dan tidak
   lagi diblokir gate umur; gate identitas/incognito tetap fail-closed.
+- MB2 katalog global: fallback lokal riwayat perangkat saat
+  Algolia belum terkonfigurasi/tergerbang/gagal/kosong, label
+  jujur "di perangkat ini", nol jaringan; Algolia live tetap
+  menunggu provisioning index + search-only key owner.
 - MB7 translator cache: fallback endpoint Google dihapus total
   (Google dilarang), terjemahan hanya lewat rantai translator
   owner + cache proxy bersama `TRANSLATOR_CACHE_PROXY_BASE_URL`

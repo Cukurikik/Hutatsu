@@ -6,6 +6,7 @@ import '../../core/models/media_item.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/poster_source/custom_poster_prefs.dart';
 import '../../core/search/algolia_catalog_search.dart';
+import '../../core/search/local_catalog_fallback.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/poster_card.dart';
@@ -37,6 +38,7 @@ class AlgoliaCatalogSection extends StatefulWidget {
     required this.openDetail,
     required this.showInfo,
     this.search,
+    this.fallbackItems = const [],
   });
 
   final String query;
@@ -48,11 +50,16 @@ class AlgoliaCatalogSection extends StatefulWidget {
   /// nothing. Injectable so tests never touch the service locator.
   final AlgoliaCatalogSearch? search;
 
+  /// MB2: judul di perangkat (riwayat/perpustakaan) untuk fallback
+  /// lokal saat Algolia belum terkonfigurasi, tergerbang, gagal,
+  /// atau kosong. Nol jaringan; UI melabelinya jujur.
+  final List<MediaItem> fallbackItems;
+
   @override
   State<AlgoliaCatalogSection> createState() => _AlgoliaCatalogSectionState();
 }
 
-enum _Phase { hidden, loading, ready, failed }
+enum _Phase { hidden, loading, ready, readyLocal, failed }
 
 class _AlgoliaCatalogSectionState extends State<AlgoliaCatalogSection> {
   _Phase _phase = _Phase.hidden;
@@ -92,10 +99,15 @@ class _AlgoliaCatalogSectionState extends State<AlgoliaCatalogSection> {
         widget.query.trim().length < 2) {
       _cancelToken?.cancel();
       _generation++;
-      if (_phase != _Phase.hidden || _items.isNotEmpty) {
+      final local = widget.query.trim().length < 2
+          ? const <MediaItem>[]
+          : localCatalogFallback(widget.query, widget.fallbackItems);
+      if (local.isNotEmpty ||
+          _phase != _Phase.hidden ||
+          _items.isNotEmpty) {
         void apply() {
-          _phase = _Phase.hidden;
-          _items = const [];
+          _phase = local.isEmpty ? _Phase.hidden : _Phase.readyLocal;
+          _items = local;
         }
 
         if (initial) {
@@ -127,19 +139,37 @@ class _AlgoliaCatalogSectionState extends State<AlgoliaCatalogSection> {
       setState(() {
         switch (result.status) {
           case AlgoliaSearchStatus.ok:
-            _items = result.items;
-            _phase = result.items.isEmpty ? _Phase.hidden : _Phase.ready;
+            if (result.items.isNotEmpty) {
+              _items = result.items;
+              _phase = _Phase.ready;
+            } else {
+              _applyLocalFallback();
+            }
           case AlgoliaSearchStatus.failed:
-            _items = const [];
-            _phase = _Phase.failed;
+            final local =
+                localCatalogFallback(widget.query, widget.fallbackItems);
+            if (local.isNotEmpty) {
+              _items = local;
+              _phase = _Phase.readyLocal;
+            } else {
+              _items = const [];
+              _phase = _Phase.failed;
+            }
           case AlgoliaSearchStatus.notConfigured:
           case AlgoliaSearchStatus.gated:
+            _applyLocalFallback();
           case AlgoliaSearchStatus.emptyQuery:
             _items = const [];
             _phase = _Phase.hidden;
         }
       });
     });
+  }
+
+  void _applyLocalFallback() {
+    final local = localCatalogFallback(widget.query, widget.fallbackItems);
+    _items = local;
+    _phase = local.isEmpty ? _Phase.hidden : _Phase.readyLocal;
   }
 
   @override
@@ -204,6 +234,7 @@ class _AlgoliaCatalogSectionState extends State<AlgoliaCatalogSection> {
           ],
         );
       case _Phase.ready:
+      case _Phase.readyLocal:
         final wide = posterLayout(context) == PosterCardLayout.wide;
         final itemW = wide ? 184.0 : 124.0;
         final itemH = wide ? 146.0 : 210.0;
@@ -212,7 +243,9 @@ class _AlgoliaCatalogSectionState extends State<AlgoliaCatalogSection> {
           mainAxisSize: MainAxisSize.min,
           children: [
             SearchSectionHeader(
-              name: context.l10n.globalCatalog,
+              name: _phase == _Phase.readyLocal
+                  ? context.l10n.onThisDevice
+                  : context.l10n.globalCatalog,
               count: _items.length,
             ),
             SizedBox(
