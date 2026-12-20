@@ -148,7 +148,7 @@ class _MihonAddRepoDialogState extends State<MihonAddRepoDialog> {
 /// Structural twin of `AniyomiRepoTab`
 /// (`lib/features/sources/aniyomi_repo_tab.dart`) — deliberately duplicated
 /// rather than shared (spec Decision 3).
-class MihonRepoTab extends StatelessWidget {
+class MihonRepoTab extends StatefulWidget {
   const MihonRepoTab({
     super.key,
     required this.repoUrls,
@@ -172,8 +172,32 @@ class MihonRepoTab extends StatelessWidget {
   final bool Function(String pkg)? installedPkgsFn;
 
   @override
+  State<MihonRepoTab> createState() => _MihonRepoTabState();
+}
+
+class _MihonRepoTabState extends State<MihonRepoTab> {
+  /// One key per repo section so pull-to-refresh can refetch every
+  /// built section (R30). Sections not built yet fetch in initState
+  /// when they first appear, so they need no refresh.
+  final _sectionKeys = <RepoUrl, GlobalKey<_MihonRepoSectionState>>{};
+
+  @override
+  void didUpdateWidget(MihonRepoTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sectionKeys.removeWhere((url, _) => !widget.repoUrls.contains(url));
+  }
+
+  Future<void> _refreshAll() async {
+    final states = <_MihonRepoSectionState>[
+      for (final key in _sectionKeys.values)
+        if (key.currentState != null) key.currentState!,
+    ];
+    await Future.wait([for (final s in states) s.refreshCatalog()]);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (repoUrls.isEmpty) {
+    if (widget.repoUrls.isEmpty) {
       return EmptyState(
         icon: Icons.extension_outlined,
         message: context.l10n.noMihonReposAddedYetNTapAddMihonRepoToAddOne,
@@ -182,18 +206,26 @@ class MihonRepoTab extends StatelessWidget {
     return RefreshIndicator(
       color: AppColors.accent,
       backgroundColor: AppColors.surface,
-      onRefresh: () async {},
+      onRefresh: _refreshAll,
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-        itemCount: repoUrls.length,
+        itemCount: widget.repoUrls.length,
         itemBuilder: (_, i) => _MihonRepoSection(
-          url: WebUrl(repoUrls[i]),
-          onRemove: () => onRemoveRepo(WebUrl(repoUrls[i])),
-          query: query,
-          fetchIndexFn: fetchIndexFn,
-          installFn: installFn,
-          uninstallFn: uninstallFn,
-          installedPkgsFn: installedPkgsFn,
+          // First occurrence only: a duplicated URL must not mount
+          // two sections under one GlobalKey.
+          key: widget.repoUrls.indexOf(widget.repoUrls[i]) == i
+              ? _sectionKeys.putIfAbsent(
+                  widget.repoUrls[i],
+                  () => GlobalKey<_MihonRepoSectionState>(),
+                )
+              : null,
+          url: WebUrl(widget.repoUrls[i]),
+          onRemove: () => widget.onRemoveRepo(WebUrl(widget.repoUrls[i])),
+          query: widget.query,
+          fetchIndexFn: widget.fetchIndexFn,
+          installFn: widget.installFn,
+          uninstallFn: widget.uninstallFn,
+          installedPkgsFn: widget.installedPkgsFn,
         ),
       ),
     );
@@ -206,8 +238,9 @@ class MihonRepoTab extends StatelessWidget {
 
 class _MihonRepoSection extends StatefulWidget {
   const _MihonRepoSection({
+    super.key,
     required this.url,
-    required this.onRemove,
+    this.onRemove,
     this.query = '',
     this.fetchIndexFn,
     this.installFn,
@@ -217,7 +250,9 @@ class _MihonRepoSection extends StatefulWidget {
   });
 
   final WebUrl url;
-  final VoidCallback onRemove;
+
+  /// Null = no remove row (debug seam / read-only embedding, R30).
+  final VoidCallback? onRemove;
 
   /// Live search query — filters the fetched entries; a non-empty query also
   /// forces the section open so matches are visible.
@@ -306,6 +341,12 @@ class _MihonRepoSectionState extends State<_MihonRepoSection> {
       !sl.isRegistered<MihonManager>() ||
       sl.get<MihonManager>().owns(pkg);
 
+  /// Pull-to-refresh entry (R30): refetch this repo index.
+  Future<void> refreshCatalog() {
+    if (mounted) setState(() => _fetching = true);
+    return _fetchCatalog();
+  }
+
   Future<void> _fetchCatalog() async {
     try {
       final fn = widget.fetchIndexFn ?? MihonRepo.fetchIndex;
@@ -344,7 +385,7 @@ class _MihonRepoSectionState extends State<_MihonRepoSection> {
       confirmLabel: context.l10n.removeDownloadTooltip,
       destructive: true,
     );
-    if (ok == true) widget.onRemove();
+    if (ok == true) widget.onRemove?.call();
   }
 
   /// READ-ONLY check of this repo for extension updates via
@@ -616,15 +657,16 @@ class _MihonRepoSectionState extends State<_MihonRepoSection> {
                             ),
                           ),
                         ),
-                      PopupMenuItem(
-                        value: 'remove',
-                        child: Text(
-                          context.l10n.removeRepo2,
-                          style: AppText.body.copyWith(
-                            color: AppColors.textPrimary,
+                      if (widget.onRemove != null)
+                        PopupMenuItem(
+                          value: 'remove',
+                          child: Text(
+                            context.l10n.removeRepo2,
+                            style: AppText.body.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ),
-                      ),
                     ];
                   },
                 ),
@@ -1055,9 +1097,10 @@ Widget debugMihonRepoSection({
   required Future<List<AniyomiRepoEntry>> Function(RepoUrl url) fetchIndexFn,
   Future<void> Function(AniyomiRepoEntry entry)? installFn,
   bool Function(String pkg)? installedPkgsFn,
+  VoidCallback? onRemove,
 }) => _MihonRepoSection(
   url: url,
-  onRemove: () {},
+  onRemove: onRemove,
   fetchIndexFn: fetchIndexFn,
   installFn: installFn,
   installedPkgsFn: installedPkgsFn,

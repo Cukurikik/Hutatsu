@@ -417,12 +417,11 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
       extraBlur: _glassBlurEnabled,
       glassVisibility: _glassVisibility,
     );
-    // Static preview, same contract as _dockPreview: the real glass
-    // widgets need handlers, but tapping a miniature must not act —
-    // IgnorePointer keeps it honest instead of dead-looking (F2).
-    return IgnorePointer(
-      child: ExcludeSemantics(
-        child: Row(
+    // Live miniature (R30): tapping a preview tab makes it the start
+    // tab — the selected index already mirrors _start, and the start
+    // rows below stay in sync. The mode-menu button stays a passive
+    // glass miniature (below): there is no mode to switch from here.
+    return Row(
       children: [
         Expanded(
           child: GlassTabBar.bottom(
@@ -435,7 +434,7 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
                 ),
             ],
             selectedIndex: _shown.indexOf(_start).clamp(0, _shown.length - 1),
-            onTabSelected: (_) {},
+            onTabSelected: (i) => _setStart(_shown[i]),
             horizontalPadding: 4,
             verticalPadding: 4,
             barHeight: 48,
@@ -460,20 +459,27 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
         ),
         if (_hasSwitcher) ...[
           const SizedBox(width: 6),
-          GlassButton(
-            icon: const Icon(Icons.menu_rounded),
-            label: context.l10n.navChangeContentMode,
-            onTap: () {},
-            width: 42,
-            height: 42,
-            quality: _glassQuality,
-            settings: glass,
-            isStationary: true,
+          // Passive miniature of the mode-menu button: a glass
+          // container, not a button with a dead handler (R30).
+          IgnorePointer(
+            child: ExcludeSemantics(
+              child: GlassContainer(
+                width: 42,
+                height: 42,
+                shape: const LiquidOval(),
+                quality: _glassQuality,
+                settings: glass,
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.menu_rounded,
+                  size: 24,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
           ),
         ],
       ],
-        ),
-      ),
     );
   }
 

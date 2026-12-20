@@ -744,7 +744,8 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
       variant: TvFocusVariant.pill,
       scale: 1.0,
       semanticLabel: semanticLabel,
-      onTap: enabled ? onTap : () {},
+      onTap: enabled ? onTap : null,
+      isButton: enabled,
       // The focused pill is white, so the arrow goes dark on it; a white
       // arrow on the white pill left an empty blob.
       builder: (focused) => Padding(

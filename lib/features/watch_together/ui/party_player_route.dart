@@ -24,8 +24,10 @@ MaterialPageRoute<dynamic> buildPartyPlayerRoute(
   return MaterialPageRoute(
     settings: settings,
     builder: (_) => PopScope(
-      canPop: false,                          // viewer can't Back out of the synced player…
-      onPopInvokedWithResult: (didPop, _) {}, // …they leave via the party bar's Leave
+      // Viewer can't Back out of the synced player; they leave via
+      // the party bar's Leave. No onPopInvokedWithResult: canPop
+      // false alone blocks the pop (R30).
+      canPop: false,
       child: PlayerScreen(
         sourceId: SourceId(room.sourceId),
         episodesResolver: () => repo.episodes(

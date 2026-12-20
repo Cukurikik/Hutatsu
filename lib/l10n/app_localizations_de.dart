@@ -64,41 +64,41 @@ class AppLocalizationsDe extends AppLocalizations {
   String get bootStageAppleTv => 'Apple TV';
 
   @override
-  String get bootStageOfflineProbe => 'Connection check';
+  String get bootStageOfflineProbe => 'Verbindungsprüfung';
 
   @override
-  String get bootStageMediaKit => 'Media player';
+  String get bootStageMediaKit => 'Medienplayer';
 
   @override
-  String get bootStageHive => 'Local storage';
+  String get bootStageHive => 'Lokaler Speicher';
 
   @override
-  String get bootStageSupabase => 'Cloud sync';
+  String get bootStageSupabase => 'Cloud-Synchronisierung';
 
   @override
-  String get bootStageStarting => 'Starting…';
+  String get bootStageStarting => 'Startet…';
 
   @override
   String bootStageFailed(String stage) {
-    return 'Couldn\'t start $stage';
+    return '$stage konnte nicht gestartet werden';
   }
 
   @override
-  String get bootContinue => 'Continue';
+  String get bootContinue => 'Fortfahren';
 
   @override
   String bootRetryWithCount(int count) {
-    return 'Retry ($count left)';
+    return 'Erneut versuchen ($count übrig)';
   }
 
   @override
   String bootFallbackNote(String stage) {
-    return 'Continuing without $stage — it will retry in the background.';
+    return 'Ohne $stage fortfahren — wird im Hintergrund erneut versucht.';
   }
 
   @override
   String bootFallbackNoteGeneric(String stage) {
-    return 'Continuing without $stage.';
+    return 'Ohne $stage fortfahren.';
   }
 
   @override
@@ -838,10 +838,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get myList => 'Meine Liste';
 
   @override
-  String get forYou => 'FOR YOU';
+  String get forYou => 'FÜR DICH';
 
   @override
-  String get browseTab => 'BROWSE';
+  String get browseTab => 'STÖBERN';
 
   @override
   String get explore => 'Explore';
@@ -2341,7 +2341,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get failedToLoadThisTitle => 'Titel konnte nicht geladen werden';
 
   @override
-  String get offlineTitle => 'You\'re offline';
+  String get offlineTitle => 'Du bist offline';
 
   @override
   String get offlineBody => 'Check your connection and try again.';
@@ -2523,7 +2523,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get notSignedIn => 'Nicht angemeldet';
 
   @override
-  String get noAccountConnected => 'No account connected';
+  String get noAccountConnected => 'Kein Konto verbunden';
 
   @override
   String get haveTheApp => 'Hast du die App?';

@@ -133,7 +133,7 @@ class _AniyomiAddRepoDialogState extends State<AniyomiAddRepoDialog> {
 /// - [installFn]: replaces [AniyomiExtensionService.installFromRepo].
 /// - [uninstallFn]: replaces the default uninstall logic.
 /// - [installedPkgsFn]: replaces the Hive-box installed check.
-class AniyomiRepoTab extends StatelessWidget {
+class AniyomiRepoTab extends StatefulWidget {
   const AniyomiRepoTab({
     super.key,
     required this.repoUrls,
@@ -157,8 +157,32 @@ class AniyomiRepoTab extends StatelessWidget {
   final bool Function(String pkg)? installedPkgsFn;
 
   @override
+  State<AniyomiRepoTab> createState() => _AniyomiRepoTabState();
+}
+
+class _AniyomiRepoTabState extends State<AniyomiRepoTab> {
+  /// One key per repo section so pull-to-refresh can refetch every
+  /// built section (R30). Sections not built yet fetch in initState
+  /// when they first appear, so they need no refresh.
+  final _sectionKeys = <RepoUrl, GlobalKey<_AniyomiRepoSectionState>>{};
+
+  @override
+  void didUpdateWidget(AniyomiRepoTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sectionKeys.removeWhere((url, _) => !widget.repoUrls.contains(url));
+  }
+
+  Future<void> _refreshAll() async {
+    final states = <_AniyomiRepoSectionState>[
+      for (final key in _sectionKeys.values)
+        if (key.currentState != null) key.currentState!,
+    ];
+    await Future.wait([for (final s in states) s.refreshCatalog()]);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (repoUrls.isEmpty) {
+    if (widget.repoUrls.isEmpty) {
       return EmptyState(
         icon: Icons.extension_outlined,
         message: context.l10n.noAniyomiReposAddedYetNTapAddAniyomiRepoToAddOne,
@@ -167,18 +191,26 @@ class AniyomiRepoTab extends StatelessWidget {
     return RefreshIndicator(
       color: AppColors.accent,
       backgroundColor: AppColors.surface,
-      onRefresh: () async {},
+      onRefresh: _refreshAll,
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-        itemCount: repoUrls.length,
+        itemCount: widget.repoUrls.length,
         itemBuilder: (_, i) => _AniyomiRepoSection(
-          url: WebUrl(repoUrls[i]),
-          onRemove: () => onRemoveRepo(WebUrl(repoUrls[i])),
-          query: query,
-          fetchIndexFn: fetchIndexFn,
-          installFn: installFn,
-          uninstallFn: uninstallFn,
-          installedPkgsFn: installedPkgsFn,
+          // First occurrence only: a duplicated URL must not mount
+          // two sections under one GlobalKey.
+          key: widget.repoUrls.indexOf(widget.repoUrls[i]) == i
+              ? _sectionKeys.putIfAbsent(
+                  widget.repoUrls[i],
+                  () => GlobalKey<_AniyomiRepoSectionState>(),
+                )
+              : null,
+          url: WebUrl(widget.repoUrls[i]),
+          onRemove: () => widget.onRemoveRepo(WebUrl(widget.repoUrls[i])),
+          query: widget.query,
+          fetchIndexFn: widget.fetchIndexFn,
+          installFn: widget.installFn,
+          uninstallFn: widget.uninstallFn,
+          installedPkgsFn: widget.installedPkgsFn,
         ),
       ),
     );
@@ -191,8 +223,9 @@ class AniyomiRepoTab extends StatelessWidget {
 
 class _AniyomiRepoSection extends StatefulWidget {
   const _AniyomiRepoSection({
+    super.key,
     required this.url,
-    required this.onRemove,
+    this.onRemove,
     this.query = '',
     this.fetchIndexFn,
     this.installFn,
@@ -202,7 +235,9 @@ class _AniyomiRepoSection extends StatefulWidget {
   });
 
   final WebUrl url;
-  final VoidCallback onRemove;
+
+  /// Null = no remove row (debug seam / read-only embedding, R30).
+  final VoidCallback? onRemove;
 
   /// Live search query — filters the fetched entries; a non-empty query also
   /// forces the section open so matches are visible.
@@ -290,6 +325,12 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
       !sl.isRegistered<AniyomiManager>() ||
       sl.get<AniyomiManager>().owns(pkg);
 
+  /// Pull-to-refresh entry (R30): refetch this repo index.
+  Future<void> refreshCatalog() {
+    if (mounted) setState(() => _fetching = true);
+    return _fetchCatalog();
+  }
+
   Future<void> _fetchCatalog() async {
     try {
       final fn = widget.fetchIndexFn ?? AniyomiRepo.fetchIndex;
@@ -328,7 +369,7 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
       confirmLabel: context.l10n.removeDownloadTooltip,
       destructive: true,
     );
-    if (ok == true) widget.onRemove();
+    if (ok == true) widget.onRemove?.call();
   }
 
   /// READ-ONLY check of this repo for extension updates via
@@ -600,15 +641,16 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
                             ),
                           ),
                         ),
-                      PopupMenuItem(
-                        value: 'remove',
-                        child: Text(
-                          context.l10n.removeRepo2,
-                          style: AppText.body.copyWith(
-                            color: AppColors.textPrimary,
+                      if (widget.onRemove != null)
+                        PopupMenuItem(
+                          value: 'remove',
+                          child: Text(
+                            context.l10n.removeRepo2,
+                            style: AppText.body.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ),
-                      ),
                     ];
                   },
                 ),
@@ -1030,9 +1072,10 @@ Widget debugAniyomiRepoSection({
   required Future<List<AniyomiRepoEntry>> Function(RepoUrl url) fetchIndexFn,
   Future<void> Function(AniyomiRepoEntry entry)? installFn,
   bool Function(String pkg)? installedPkgsFn,
+  VoidCallback? onRemove,
 }) => _AniyomiRepoSection(
   url: url,
-  onRemove: () {},
+  onRemove: onRemove,
   fetchIndexFn: fetchIndexFn,
   installFn: installFn,
   installedPkgsFn: installedPkgsFn,

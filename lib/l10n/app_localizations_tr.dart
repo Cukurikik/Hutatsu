@@ -64,41 +64,41 @@ class AppLocalizationsTr extends AppLocalizations {
   String get bootStageAppleTv => 'Apple TV';
 
   @override
-  String get bootStageOfflineProbe => 'Connection check';
+  String get bootStageOfflineProbe => 'Bağlantı denetimi';
 
   @override
-  String get bootStageMediaKit => 'Media player';
+  String get bootStageMediaKit => 'Medya oynatıcı';
 
   @override
-  String get bootStageHive => 'Local storage';
+  String get bootStageHive => 'Yerel depolama';
 
   @override
-  String get bootStageSupabase => 'Cloud sync';
+  String get bootStageSupabase => 'Bulut senkronizasyonu';
 
   @override
-  String get bootStageStarting => 'Starting…';
+  String get bootStageStarting => 'Başlatılıyor…';
 
   @override
   String bootStageFailed(String stage) {
-    return 'Couldn\'t start $stage';
+    return '$stage başlatılamadı';
   }
 
   @override
-  String get bootContinue => 'Continue';
+  String get bootContinue => 'Devam et';
 
   @override
   String bootRetryWithCount(int count) {
-    return 'Retry ($count left)';
+    return 'Yeniden dene ($count kaldı)';
   }
 
   @override
   String bootFallbackNote(String stage) {
-    return 'Continuing without $stage — it will retry in the background.';
+    return '$stage olmadan devam ediliyor — arka planda yeniden denenecek.';
   }
 
   @override
   String bootFallbackNoteGeneric(String stage) {
-    return 'Continuing without $stage.';
+    return '$stage olmadan devam ediliyor.';
   }
 
   @override
@@ -842,10 +842,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get myList => 'My List';
 
   @override
-  String get forYou => 'FOR YOU';
+  String get forYou => 'SENİN İÇİN';
 
   @override
-  String get browseTab => 'BROWSE';
+  String get browseTab => 'GÖZ AT';
 
   @override
   String get explore => 'Explore';
@@ -2522,7 +2522,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get notSignedIn => 'Oturum açık değil';
 
   @override
-  String get noAccountConnected => 'No account connected';
+  String get noAccountConnected => 'Bağlı hesap yok';
 
   @override
   String get haveTheApp => 'Uygulamayı indirdin mi?';

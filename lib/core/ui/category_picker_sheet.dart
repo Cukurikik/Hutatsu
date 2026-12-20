@@ -119,6 +119,7 @@ Future<ListCategory?> _promptNewCategory(
       ],
     ),
   );
+  controller.dispose();
   if (name == null) return null;
   return store.create(name);
 }

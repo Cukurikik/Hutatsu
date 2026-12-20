@@ -165,6 +165,32 @@ build internal; nomor final rilis mengikuti urutan merge).
   callback tracker hanya ditangani sekali oleh app_links, dan
   callback login `hutatsu://auth-callback` tidak lagi memicu
   toast "blocked" palsu sesudah login provider berhasil.
+- Kebocoran resource ditutup: controller teks dialog (nama akun,
+  daftar AniList, kategori, lompat episode, pref sumber, kode
+  ruang nonton bareng) kini di-dispose sesudah dialog tutup;
+  sheet pilihan mirror dan layar detail musik tidak lagi membuat
+  ValueNotifier baru yang tidak pernah di-dispose pada tiap
+  repaint; widget Turnstile melepas channel JavaScript dan
+  menghentikan halamannya saat dilepas; watch registry provider
+  bisa di-cancel saat shutdown/reset; helper coroutine Kotlin
+  yang meluncur tanpa pemilik (GlobalScope) dihapus, toast
+  peringatan WebView kini diposting ke main looper. Gerbang test
+  menjaga State pemegang resource tetap punya dispose dan
+  GlobalScope tetap nol.
+- Layar pertama tidak lagi campur bahasa Inggris: 12 kunci boot
+  (tahap, gagal, coba lagi, lanjut) plus tab Jelajah/Untukmu, judul
+  luring, dan status akun kini diterjemahkan di seluruh 12 bahasa,
+  termasuk nilai Inggris yang tersisa di bahasa Indonesia. Gerbang
+  test menjaga 16 kunci itu tetap terjemah di semua bahasa dan
+  hitungan kunci belum terjemah tetap persis sama dengan baseline.
+- Tidak ada lagi tombol mati: seluruh handler UI kosong di aplikasi
+  kini nol. Baris Default audio yang sudah aktif, pill pindah di ujung
+  daftar, tombol danmaku/refresh yang nonaktif, dan baris Close menu
+  TV menjadi non-interaktif yang jujur; pull-to-refresh tab repositori
+  ekstensi benar-benar memuat ulang indeks, Enter di kolom pemulihan
+  PIN berpindah ke kolom berikutnya, dan tab pada miniatur navigasi
+  kaca memilih tab awal. Gerbang test menjaga handler kosong tetap
+  nol tanpa daftar pengecualian.
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.

@@ -298,7 +298,9 @@ class _SourcePrefsScreenState extends State<SourcePrefsScreen> {
         ],
       ),
     );
-    if (saved == true) await _set(i, controller.text);
+    final text = controller.text;
+    controller.dispose();
+    if (saved == true) await _set(i, text);
   }
 
   @override
