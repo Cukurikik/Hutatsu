@@ -43,8 +43,6 @@ class AccountDataException implements Exception {
   /// Safe to show: never carries a password, token, email or payload.
   String get message => switch (code) {
     AccountDataError.gateBlocked => switch (block) {
-      SyncGateBlock.kidsProfile =>
-        'Account data actions are not available on a Kids profile.',
       SyncGateBlock.incognito =>
         'Turn off incognito mode to manage account data.',
       SyncGateBlock.identityNotLoaded =>

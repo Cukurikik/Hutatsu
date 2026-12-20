@@ -12,14 +12,12 @@ SyncGateState _gate({
   String? userId = 'user-1',
   bool token = true,
   bool identity = true,
-  bool kids = false,
   bool incognito = false,
   bool guest = false,
 }) => SyncGateState(
   userId: userId,
   hasAccessToken: token,
   identityLoaded: identity,
-  isKids: kids,
   incognito: incognito,
   isGuest: guest,
 );
@@ -338,7 +336,6 @@ void main() {
       (_gate(userId: null), SyncGateBlock.signInRequired),
       (_gate(token: false), SyncGateBlock.signInRequired),
       (_gate(identity: false), SyncGateBlock.identityNotLoaded),
-      (_gate(kids: true), SyncGateBlock.kidsProfile),
       (_gate(incognito: true), SyncGateBlock.incognito),
       (_gate(guest: true), SyncGateBlock.guest),
     ];

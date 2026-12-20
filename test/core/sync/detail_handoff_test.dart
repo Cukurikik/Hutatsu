@@ -63,7 +63,6 @@ void main() {
         userId: 'user-1',
         hasAccessToken: true,
         identityLoaded: currentGate.identityLoaded,
-        isKids: false, // engine leg untouched this round
         incognito: currentGate.incognito,
         isGuest: currentGate.isGuest,
       ),

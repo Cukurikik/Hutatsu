@@ -14,7 +14,6 @@ SyncGateState _gate() => const SyncGateState(
   userId: 'user-1',
   hasAccessToken: true,
   identityLoaded: true,
-  isKids: false,
   incognito: false,
   isGuest: false,
 );

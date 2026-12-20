@@ -556,7 +556,6 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       userId: currentUserId(),
       hasAccessToken: token != null && token.trim().isNotEmpty,
       identityLoaded: profileStore?.isLoadedForCurrentUser ?? false,
-      isKids: profileStore?.activeProfile.isKids ?? true,
       incognito: IncognitoMode.on,
       isGuest:
           profileStore == null ||
@@ -915,7 +914,8 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
           userId: g.userId,
           hasAccessToken: g.hasAccessToken,
           identityLoaded: g.identityLoaded,
-          isKids: g.isKids,
+          isKids: !sl.isRegistered<ViewerProfileStore>() ||
+              sl<ViewerProfileStore>().activeProfile.isKids,
           incognito: g.incognito,
           isGuest: g.isGuest,
           presenceOptIn: WatchPresencePrefs.optedIn,
@@ -1777,7 +1777,6 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
           hasAccessToken: token != null && token.trim().isNotEmpty,
           identityLoaded:
               profileStore?.isLoadedForCurrentUser ?? false,
-          isKids: profileStore?.activeProfile.isKids ?? true,
           incognito: IncognitoMode.on,
           isGuest:
               profileStore == null ||

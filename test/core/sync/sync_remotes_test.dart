@@ -33,7 +33,6 @@ void main() {
         userId: 'user-1',
         hasAccessToken: true,
         identityLoaded: true,
-        isKids: false,
         incognito: false,
         isGuest: false,
       ),
@@ -190,7 +189,6 @@ void main() {
     const profile = ViewerProfile(
       id: EntityId('p1'),
       name: 'Kid',
-      isKids: true,
     );
     await remote.upsert(UserId('user-1'), profile);
     final rows = await remote.listFor(UserId('user-1'));

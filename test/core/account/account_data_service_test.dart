@@ -120,14 +120,12 @@ SyncGateState _gate({
   String? userId = 'user-1',
   bool token = true,
   bool identityLoaded = true,
-  bool kids = false,
   bool incognito = false,
   bool guest = false,
 }) => SyncGateState(
   userId: userId,
   hasAccessToken: token,
   identityLoaded: identityLoaded,
-  isKids: kids,
   incognito: incognito,
   isGuest: guest,
 );
@@ -173,7 +171,6 @@ void main() {
 
   group('gate fail-closed', () {
     final blocked = <String, SyncGateState Function()>{
-      'kids': () => _gate(kids: true),
       'incognito': () => _gate(incognito: true),
       'identity not loaded': () => _gate(identityLoaded: false),
       'guest': () => _gate(guest: true),

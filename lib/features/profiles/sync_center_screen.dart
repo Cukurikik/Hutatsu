@@ -150,7 +150,6 @@ class _SyncCenterScreenState extends State<SyncCenterScreen> {
 
   String _pausedText(AppLocalizations l10n, SyncGateBlock block) =>
       switch (block) {
-        SyncGateBlock.kidsProfile => l10n.syncCenterPausedKids,
         SyncGateBlock.incognito => l10n.syncCenterPausedIncognito,
         SyncGateBlock.guest => l10n.syncCenterPausedGuest,
         SyncGateBlock.identityNotLoaded => l10n.syncCenterPausedIdentity,

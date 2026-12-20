@@ -208,7 +208,6 @@ void main() {
         userId: null,
         hasAccessToken: false,
         identityLoaded: false,
-        isKids: false,
         incognito: false,
         isGuest: true,
       ),

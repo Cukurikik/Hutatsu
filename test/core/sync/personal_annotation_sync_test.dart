@@ -30,7 +30,6 @@ Map<String, dynamic> payloadWith(
 
 SyncGateState gate({
   String? userId = 'user-1',
-  bool kids = false,
   bool incognito = false,
   bool guest = false,
   bool identity = true,
@@ -39,7 +38,6 @@ SyncGateState gate({
   userId: userId,
   hasAccessToken: token,
   identityLoaded: identity,
-  isKids: kids,
   incognito: incognito,
   isGuest: guest,
 );
@@ -262,10 +260,9 @@ void main() {
       expect(parsed?.visibleNote, isNull);
     });
 
-    test('enabling and writing fail closed under Kids/incognito/guest/'
+    test('enabling and writing fail closed under incognito/guest/'
         'identity/signed-out; disabling never gated', () async {
       for (final blocked in [
-        gate(kids: true),
         gate(incognito: true),
         gate(guest: true),
         gate(identity: false),

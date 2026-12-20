@@ -38,7 +38,7 @@ class WatchRoomService {
 
   /// BE11: fail-closed privacy gate re-read before every broadcast
   /// send / presence track and on every received chat message.
-  /// Defaults closed when unwired: Kids, incognito, guest,
+  /// Defaults closed when unwired: incognito, guest,
   /// signed-out and unloaded-identity states can neither send nor
   /// receive room broadcast through this service, even if a caller
   /// forgets to gate. The injector wires the shared sync gate.
@@ -48,7 +48,6 @@ class WatchRoomService {
     userId: null,
     hasAccessToken: false,
     identityLoaded: false,
-    isKids: true,
     incognito: true,
     isGuest: true,
   );

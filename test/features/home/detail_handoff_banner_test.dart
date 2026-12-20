@@ -25,7 +25,6 @@ void main() {
         userId: 'user-1',
         hasAccessToken: true,
         identityLoaded: true,
-        isKids: false,
         incognito: false,
         isGuest: false,
       ),

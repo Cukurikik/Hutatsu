@@ -49,9 +49,6 @@ enum SyncGateBlock {
   /// No signed-in session (or no access token for it).
   signInRequired,
 
-  /// Active profile is a Kids profile.
-  kidsProfile,
-
   /// Incognito mode is on.
   incognito,
 
@@ -59,7 +56,7 @@ enum SyncGateBlock {
   guest,
 
   /// Profile identity has not finished loading for this account, so
-  /// Kids/guest state cannot be proven safe yet.
+  /// guest state cannot be proven safe yet.
   identityNotLoaded,
 }
 
@@ -71,7 +68,6 @@ class SyncGateState {
     required this.userId,
     required this.hasAccessToken,
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
     required this.isGuest,
   });
@@ -80,7 +76,6 @@ class SyncGateState {
   final String? userId;
   final bool hasAccessToken;
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
   final bool isGuest;
 
@@ -93,7 +88,6 @@ class SyncGateState {
     }
     if (!identityLoaded) return SyncGateBlock.identityNotLoaded;
     if (isGuest) return SyncGateBlock.guest;
-    if (isKids) return SyncGateBlock.kidsProfile;
     if (incognito) return SyncGateBlock.incognito;
     return null;
   }

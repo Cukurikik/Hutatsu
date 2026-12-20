@@ -35,14 +35,12 @@ SyncGateState _gate({
   String? userId = 'user-1',
   bool token = true,
   bool identity = true,
-  bool kids = false,
   bool incognito = false,
   bool guest = false,
 }) => SyncGateState(
   userId: userId,
   hasAccessToken: token,
   identityLoaded: identity,
-  isKids: kids,
   incognito: incognito,
   isGuest: guest,
 );
@@ -117,7 +115,6 @@ void main() {
   });
 
   for (final (name, gate) in <(String, SyncGateState)>[
-    ('kids', _gate(kids: true)),
     ('incognito', _gate(incognito: true)),
     ('guest', _gate(guest: true)),
     ('identity not loaded', _gate(identity: false)),
@@ -138,7 +135,7 @@ void main() {
       expect(find.textContaining('SECRET'), findsNothing);
       expect(find.textContaining('My List'), findsNothing);
       expect(find.textContaining('Last synced'), findsNothing);
-      // Incognito/Kids/etc: zero sync traffic from this screen.
+      // Incognito/etc: zero sync traffic from this screen.
       expect(transport.pushes, 0);
       expect(transport.pulls, 0);
       // Engine read itself is fail-closed too.
