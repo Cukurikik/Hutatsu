@@ -22,6 +22,10 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Pilih massal Perpustakaan (ponsel) hidup lagi: tekan lama poster
+  masuk mode pilih, ketuk untuk memilih, bilah massal pilih-semua/
+  tambah ke kategori/hapus massal terkonfirmasi; daftar pintar
+  (koleksi pintar) tetap, gate umur dihapus dari gate massal.
 - Scrubber Reader + bookmark/catatan halaman kini berbahasa penuh
   12 bahasa dan tidak lagi diblokir gate umur; gate identitas/
   incognito (sesi saja) tetap.

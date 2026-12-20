@@ -40,29 +40,20 @@ MyListEntry _entry(
 
 void main() {
   group('libraryBulkGateOpen', () {
-    test('only loaded + adult profile + incognito off opens', () {
+    test('only loaded identity + incognito off opens (no age gate)', () {
       expect(
-        libraryBulkGateOpen(
-          identityLoaded: true,
-          isKids: false,
-          incognito: false,
-        ),
+        libraryBulkGateOpen(identityLoaded: true, incognito: false),
         isTrue,
       );
-      for (final (loaded, kids, incognito) in [
-        (false, false, false),
-        (true, true, false),
-        (true, false, true),
-        (false, true, true),
+      for (final (loaded, incognito) in [
+        (false, false),
+        (true, true),
+        (false, true),
       ]) {
         expect(
-          libraryBulkGateOpen(
-            identityLoaded: loaded,
-            isKids: kids,
-            incognito: incognito,
-          ),
+          libraryBulkGateOpen(identityLoaded: loaded, incognito: incognito),
           isFalse,
-          reason: 'loaded=$loaded kids=$kids incognito=$incognito',
+          reason: 'loaded=$loaded incognito=$incognito',
         );
       }
     });

@@ -18,8 +18,8 @@ import 'cubit/my_list_cubit.dart';
 /// resurrect a title the library itself is not showing.
 ///
 /// Gate (fail-closed): bulk actions and smart lists exist only while the
-/// identity is loaded, the active profile is not a Kids profile, and
-/// incognito is off. Anything else — including "we don't know yet" —
+/// identity is loaded and incognito is off (gate umur dihapus total,
+/// owner 20 Des). Anything else — including "we don't know yet" —
 /// closes the gate: no smart tab, no selection, no bulk action, and the
 /// store refuses reads/writes. Incognito therefore never persists a
 /// smart list or a selection.
@@ -27,9 +27,8 @@ import 'cubit/my_list_cubit.dart';
 /// Pure gate decision, kept separate so tests pin every combination.
 bool libraryBulkGateOpen({
   required bool identityLoaded,
-  required bool isKids,
   required bool incognito,
-}) => identityLoaded && !isKids && !incognito;
+}) => identityLoaded && !incognito;
 
 /// Strips control / bidi-override characters and caps length. Names and
 /// genre rules are user text that ends up in tabs and dialogs; they must
@@ -168,8 +167,8 @@ class SmartList {
 /// its SHA-256 lands in the Hive key, so neither owner nor profile id is
 /// readable from the box, and two accounts sharing the `default` profile
 /// id never read each other's lists. Reads and writes additionally
-/// require the gate to be open *now* — a Kids/incognito/not-loaded
-/// session sees an empty store and cannot write, even though the adult
+/// require the gate to be open *now* — an incognito/not-loaded
+/// session sees an empty store and cannot write, even though the
 /// profile's lists stay on disk for when that profile returns.
 class SmartListStore {
   SmartListStore({
