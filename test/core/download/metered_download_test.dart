@@ -14,13 +14,11 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 OfflineScope scope({
   String owner = 'owner-a',
   String profile = 'p1',
-  bool kids = false,
   bool incognito = false,
   bool known = true,
 }) => OfflineScope(
   ownerKey: owner,
   profileId: profile,
-  isKids: kids,
   incognito: incognito,
   identityKnown: known,
 );
@@ -130,20 +128,19 @@ void main() {
       );
     });
 
-    test('no age gate: kids scope downloads and overrides freely', () {
-      // Gate umur dihapus total (owner 20 Des 2026): scope Kids
-      // tidak lagi memblokir unduhan apa pun dan override
-      // metered berlaku seperti profil lain.
+    test('no age gate: scope carries no age lock at all', () {
+      // Gate umur dihapus total (owner 20 Des 2026): OfflineScope
+      // tidak lagi membawa status umur, jadi kebijakan metered
+      // tidak punya kunci umur untuk memblokir unduhan/override.
       expect(
-        decide(s: scope(kids: true), network: NetworkGateState.wifi)
-            .allowed,
+        decide(network: NetworkGateState.wifi).allowed,
         isTrue,
       );
       expect(
-        decide(s: scope(kids: true), override: true).reason,
+        decide(override: true).reason,
         MeteredDecisionReason.allowedExplicitOverride,
       );
-      expect(decide(s: scope(kids: true)).blocked, isFalse);
+      expect(decide().blocked, isFalse);
     });
   });
 
@@ -349,8 +346,8 @@ void main() {
       expect(unknown.readyCount, 0);
       expect(unknown.notes, [OfflineReadinessNote.identityUnknown]);
 
-      final kids = buildOfflineReadinessReport(
-        scope: scope(kids: true),
+      final report = buildOfflineReadinessReport(
+        scope: scope(),
         items: const [
           OfflineReadyItem(
             kind: OfflineReadyKind.video,
@@ -364,7 +361,7 @@ void main() {
           ),
         ],
       );
-      expect(kids.readyCount, 2);
+      expect(report.readyCount, 2);
     });
 
     test('adapters: done without file is missing, deferred flagged',

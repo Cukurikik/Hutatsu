@@ -9,9 +9,9 @@ import 'package:crypto/crypto.dart';
 /// * Identitas belum diketahui ([OfflineScope.identityKnown] false)
 ///   menolak baca, tulis, antre, dan flush — tidak ada fallback ke
 ///   profil default.
-/// * Scope terikat pemilik + profil + status Kids. Cache profil dewasa
-///   tidak pernah terbaca profil Kids (dan sebaliknya), dan payload
-///   dewasa ditolak masuk scope Kids.
+/// * Scope terikat pemilik + profil. Cache satu profil tidak pernah
+///   terbaca profil lain. Tidak ada kunci umur di scope ini (gate
+///   umur dihapus total, owner 20 Des 2026).
 /// * Incognito tidak pernah dipersist: cache-nya sesi-saja dan hilang
 ///   saat scope berubah; aksi incognito ditolak antre sama sekali.
 /// * Flush antre hanya saat online, gerbang terbuka, dan scope sama
@@ -20,20 +20,21 @@ import 'package:crypto/crypto.dart';
 enum OfflineCacheKind { catalog, detail, search }
 
 /// Identitas scope offline. [ownerKey] + [profileId] membedakan akun
-/// dan profil; [isKids] ikut mengikat supaya pergantian status Kids
-/// pada profil yang sama tidak mewarisi cache lama.
+/// dan profil. Status umur bukan bagian scope: gate umur dihapus
+/// total (owner 20 Des 2026), jadi cache/antre tidak lagi terbelah
+/// atau terkunci olehnya. Kunci scope lama (dengan penanda umur)
+/// tidak terbaca lagi — cache katalog memang sekali pakai dan
+/// registri antre tunda hanya hash, bukan berkas unduhan.
 final class OfflineScope {
   const OfflineScope({
     required this.ownerKey,
     required this.profileId,
-    required this.isKids,
     required this.incognito,
     required this.identityKnown,
   });
 
   final String ownerKey;
   final String profileId;
-  final bool isKids;
   final bool incognito;
   final bool identityKnown;
 
@@ -43,7 +44,7 @@ final class OfflineScope {
   /// Kunci scope ter-hash: kunci mentah pemilik/profil tidak pernah
   /// menjadi kunci penyimpanan.
   String get scopeKey => sha256
-      .convert(utf8.encode('$ownerKey|$profileId|${isKids ? 'k' : 'a'}'))
+      .convert(utf8.encode('$ownerKey|$profileId'))
       .toString();
 
   @override
@@ -51,13 +52,12 @@ final class OfflineScope {
       other is OfflineScope &&
       other.ownerKey == ownerKey &&
       other.profileId == profileId &&
-      other.isKids == isKids &&
       other.incognito == incognito &&
       other.identityKnown == identityKnown;
 
   @override
   int get hashCode =>
-      Object.hash(ownerKey, profileId, isKids, incognito, identityKnown);
+      Object.hash(ownerKey, profileId, incognito, identityKnown);
 }
 
 final class OfflineCacheEntry {
@@ -66,21 +66,18 @@ final class OfflineCacheEntry {
     required this.key,
     required this.payload,
     required this.fetchedAt,
-    required this.isAdult,
   });
 
   final OfflineCacheKind kind;
   final String key;
   final String payload;
   final DateTime fetchedAt;
-  final bool isAdult;
 
   Map<String, Object?> toJson() => {
     'kind': kind.name,
     'key': key,
     'payload': payload,
     'fetchedAtMs': fetchedAt.millisecondsSinceEpoch,
-    'isAdult': isAdult,
   };
 
   static OfflineCacheEntry? fromJson(Object? raw) {
@@ -98,7 +95,6 @@ final class OfflineCacheEntry {
       key: key,
       payload: payload,
       fetchedAt: DateTime.fromMillisecondsSinceEpoch(fetchedAtMs),
-      isAdult: raw['isAdult'] == true,
     );
   }
 }
@@ -180,18 +176,15 @@ final class OfflineCatalogCache {
     OfflineScope scope,
     OfflineCacheKind kind,
     String rawKey,
-    String payload, {
-    bool isAdult = false,
-  }) async {
+    String payload,
+  ) async {
     if (!scope.gateOpen) return false;
-    if (scope.isKids && isAdult) return false;
     if (utf8.encode(payload).length > maxPayloadBytes) return false;
     final entry = OfflineCacheEntry(
       kind: kind,
       key: normalizeKey(kind, rawKey),
       payload: payload,
       fetchedAt: _now(),
-      isAdult: isAdult,
     );
     if (scope.incognito) {
       if (_sessionScopeKey != scope.scopeKey) {
@@ -230,10 +223,6 @@ final class OfflineCatalogCache {
       }
     }
     if (entry == null) return null;
-    if (scope.isKids && entry.isAdult) {
-      await _remove(scope, key);
-      return null;
-    }
     final age = _now().difference(entry.fetchedAt);
     if (age > maxStale) {
       await _remove(scope, key);
@@ -250,12 +239,11 @@ final class OfflineCatalogCache {
     OfflineScope scope,
     OfflineCacheKind kind,
     String rawKey,
-    Future<String> Function() fetch, {
-    bool isAdult = false,
-  }) async {
+    Future<String> Function() fetch,
+  ) async {
     try {
       final payload = await fetch();
-      await put(scope, kind, rawKey, payload, isAdult: isAdult);
+      await put(scope, kind, rawKey, payload);
       return (payload: payload, fromCache: false, isStale: false);
     } catch (_) {
       final hit = await get(scope, kind, rawKey);
@@ -268,7 +256,7 @@ final class OfflineCatalogCache {
     }
   }
 
-  /// Scope berubah (ganti profil/akun/status Kids/incognito): cache
+  /// Scope berubah (ganti profil/akun/incognito): cache
   /// sesi incognito selalu dibuang; cache persisten scope lain tidak
   /// disentuh di sini — ia tidak terbaca dari scope baru, dan purge
   /// eksplisit tersedia lewat [purgeScope].

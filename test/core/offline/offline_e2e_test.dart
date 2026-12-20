@@ -4,13 +4,11 @@ import 'package:hutatsu/core/offline/offline_e2e.dart';
 OfflineScope scope({
   String owner = 'owner-a',
   String profile = 'p1',
-  bool kids = false,
   bool incognito = false,
   bool known = true,
 }) => OfflineScope(
   ownerKey: owner,
   profileId: profile,
-  isKids: kids,
   incognito: incognito,
   identityKnown: known,
 );
@@ -70,19 +68,27 @@ void main() {
       );
     });
 
-    test('Kids: payload dewasa ditolak masuk dan tidak terbaca', () async {
+    test('tanpa gate umur: payload apa pun tersimpan dan terbaca',
+        () async {
+      // Gate umur dihapus total (owner 20 Des 2026): scope tidak
+      // lagi membawa status umur dan cache tidak menolak payload
+      // berdasarkan label dewasa. Isolasi antar-profil tetap.
       final cache = OfflineCatalogCache(InMemoryOfflineKvStore());
-      final kids = scope(kids: true);
       expect(
-        await cache.put(kids, OfflineCacheKind.catalog, 'home', 'dewasa',
-            isAdult: true),
-        isFalse,
+        await cache.put(scope(), OfflineCacheKind.catalog, 'home', 'dewasa'),
+        isTrue,
       );
-      expect(await cache.get(kids, OfflineCacheKind.catalog, 'home'), isNull);
-      // Cache dewasa profil sama tidak bocor ke scope Kids.
-      await cache.put(scope(), OfflineCacheKind.catalog, 'home', 'dewasa',
-          isAdult: true);
-      expect(await cache.get(kids, OfflineCacheKind.catalog, 'home'), isNull);
+      expect(
+        (await cache.get(scope(), OfflineCacheKind.catalog, 'home'))
+            ?.entry
+            .payload,
+        'dewasa',
+      );
+      expect(
+        await cache.get(scope(profile: 'p2'), OfflineCacheKind.catalog,
+            'home'),
+        isNull,
+      );
     });
 
     test('identitas belum diketahui fail-closed baca+tulis', () async {

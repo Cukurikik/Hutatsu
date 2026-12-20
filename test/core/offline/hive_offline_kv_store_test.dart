@@ -39,7 +39,6 @@ void main() {
     const scope = OfflineScope(
       ownerKey: 'owner-a',
       profileId: 'p1',
-      isKids: false,
       incognito: false,
       identityKnown: true,
     );

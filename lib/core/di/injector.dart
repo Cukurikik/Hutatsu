@@ -2791,8 +2791,8 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // every torrent download.
   // B8: penjaga metered/Wi-Fi unduhan manual + antre tunda per
   // scope (registry hash saja, tanpa URL/token) di store offline
-  // B17. Scope dibaca live: identitas belum termuat / Kids /
-  // incognito fail-closed di kebijakan.
+  // B17. Scope dibaca live: identitas belum termuat / incognito
+  // fail-closed di kebijakan; tidak ada kunci umur di scope.
   final meteredGuard = MeteredDownloadGuard(
     networkGate: PlatformNetworkGate(appleChannel: AppleCompanion.native),
     scope: () {
@@ -2800,7 +2800,6 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       return OfflineScope(
         ownerKey: store.isLoadedForCurrentUser ? store.ownerKey : '',
         profileId: store.dataProfileId,
-        isKids: store.activeProfile.isKids,
         incognito: IncognitoMode.on,
         identityKnown: store.isLoadedForCurrentUser,
       );
