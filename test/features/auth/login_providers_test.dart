@@ -135,6 +135,106 @@ void main() {
     });
   });
 
+  group('fetchLoginProviders authorize probe', () {
+    // Live project shape (21 Dec 2026): settings lists every
+    // registry provider except `x`, yet authorize?provider=x
+    // answers 302. Absence from `external` must not hide X.
+    MockClient clientWith({
+      required Map<String, Object?> external,
+      required int probeStatus,
+      List<http.Request>? probes,
+    }) {
+      return MockClient((request) async {
+        if (request.url.path == '/auth/v1/settings') {
+          return http.Response(jsonEncode({'external': external}), 200);
+        }
+        probes?.add(request);
+        return http.Response('', probeStatus);
+      });
+    }
+
+    Map<String, Object?> liveExternal() => {
+          'apple': false,
+          'discord': false,
+          'github': true,
+          'gitlab': true,
+          'kakao': true,
+          'spotify': true,
+          'twitch': false,
+          'twitter': false,
+        };
+
+    test('provider absent from settings is probed and shown on 302',
+        () async {
+      final probes = <http.Request>[];
+      final result = await fetchLoginProviders(
+        base: Uri.parse('https://auth.test'),
+        anonKey: 'test-only-key',
+        client: clientWith(
+          external: liveExternal(),
+          probeStatus: 302,
+          probes: probes,
+        ),
+      );
+      expect(result.failed, isFalse);
+      expect(result.providers, [
+        LoginProvider.github,
+        LoginProvider.gitlab,
+        LoginProvider.kakao,
+        LoginProvider.spotify,
+        LoginProvider.x,
+      ]);
+      expect(probes, hasLength(1));
+      expect(probes.single.url.path, '/auth/v1/authorize');
+      expect(probes.single.url.queryParameters['provider'], 'x');
+      expect(
+        probes.single.url.queryParameters['redirect_to'],
+        'hutatsu://auth-callback',
+      );
+      expect(probes.single.followRedirects, isFalse);
+    });
+
+    test('absent provider answering 400 stays hidden, load succeeds',
+        () async {
+      final result = await fetchLoginProviders(
+        base: Uri.parse('https://auth.test'),
+        anonKey: 'test-only-key',
+        client: clientWith(external: liveExternal(), probeStatus: 400),
+      );
+      expect(result.failed, isFalse);
+      expect(result.providers, isNot(contains(LoginProvider.x)));
+      expect(result.providers, hasLength(4));
+    });
+
+    test('inconclusive probe is a load failure, not a hidden button',
+        () async {
+      final result = await fetchLoginProviders(
+        base: Uri.parse('https://auth.test'),
+        anonKey: 'test-only-key',
+        client: clientWith(external: liveExternal(), probeStatus: 500),
+      );
+      expect(result.failed, isTrue);
+      expect(result.providers, isEmpty);
+    });
+
+    test('providers present in settings are never probed', () async {
+      final probes = <http.Request>[];
+      final external = liveExternal()..['x'] = false;
+      final result = await fetchLoginProviders(
+        base: Uri.parse('https://auth.test'),
+        anonKey: 'test-only-key',
+        client: clientWith(
+          external: external,
+          probeStatus: 302,
+          probes: probes,
+        ),
+      );
+      expect(result.failed, isFalse);
+      expect(result.providers, isNot(contains(LoginProvider.x)));
+      expect(probes, isEmpty);
+    });
+  });
+
   group('AuthCubit provider sign-in', () {
     test('refuses to launch a provider the project has not enabled',
         () async {

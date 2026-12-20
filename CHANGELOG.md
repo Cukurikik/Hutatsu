@@ -1482,6 +1482,12 @@ build internal; nomor final rilis mengikuti urutan merge).
   god-file/setState/GetIt/force-unwrap kembali di bawah baseline
   tanpa menaikkan baseline mana pun (baseline god-file dan GetIt
   justru turun mengikuti angka baru).
+- Tombol login X tidak lagi hilang: proyek Supabase tidak
+  mencantumkan kunci `x` di settings auth padahal provider X
+  aktif, jadi aplikasi kini memprobe endpoint authorize untuk
+  provider yang kuncinya absen dari settings (302 = aktif,
+  400 = mati, hasil tak pasti = error jujur bisa dicoba lagi)
+  alih-alih menyembunyikan tombolnya selamanya.
 - Gate unduhan berbasis identitas dipindah keluar dari file
   injector utama ke modul DI tersendiri tanpa mengubah perilaku
   fail-closed-nya, sehingga injector kembali di bawah batas

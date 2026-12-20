@@ -141,8 +141,48 @@ Future<LoginProvidersResult> fetchLoginProviders({
         failure: FormatException('Auth settings has no external map'),
       );
     }
+    final external = decoded['external'] as Map;
+    final enabled = parseEnabledLoginProviders(decoded).toSet();
+    // A registry provider whose key is ABSENT from `external` is not
+    // proven disabled: the live project (verified 21 Dec 2026) omits
+    // the `x` key entirely while `authorize?provider=x` answers 302
+    // to x.com, so trusting absence hid a working X button forever.
+    // Probe each absent provider against the authorize endpoint,
+    // which is side-effect free: 3xx (or 200 where the platform
+    // followed the redirect) means enabled, 400 means the provider
+    // is not enabled, anything else is inconclusive and reported as
+    // a load failure so the UI offers retry instead of silently
+    // hiding the button. Providers present in `external` are never
+    // probed; their settings value decides alone.
+    for (final provider in LoginProvider.values) {
+      if (external.containsKey(provider.id)) continue;
+      final probe = http.Request(
+        'GET',
+        base.resolve('/auth/v1/authorize').replace(
+          queryParameters: {
+            'provider': provider.id,
+            'redirect_to': loginProviderRedirectTo,
+          },
+        ),
+      )..followRedirects = false;
+      final probeResponse = await httpClient.send(probe).timeout(timeout);
+      await probeResponse.stream.drain<void>();
+      final status = probeResponse.statusCode;
+      if (status == 200 || (status >= 300 && status < 400)) {
+        enabled.add(provider);
+      } else if (status != 400) {
+        return LoginProvidersResult(
+          providers: const [],
+          failure: 'Auth authorize probe for ${provider.id} '
+              'answered $status',
+        );
+      }
+    }
     return LoginProvidersResult(
-      providers: parseEnabledLoginProviders(decoded),
+      providers: [
+        for (final provider in LoginProvider.values)
+          if (enabled.contains(provider)) provider,
+      ],
     );
   } catch (e) {
     return LoginProvidersResult(providers: const [], failure: e);

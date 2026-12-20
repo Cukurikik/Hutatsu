@@ -164,7 +164,17 @@ void main() {
         client: MockClient(
           (_) async => http.Response(
             jsonEncode({
-              'external': {'github': true, 'unknown_provider': true},
+              'external': {
+                'apple': false,
+                'discord': false,
+                'github': true,
+                'gitlab': false,
+                'kakao': false,
+                'spotify': false,
+                'twitch': false,
+                'x': false,
+                'unknown_provider': true,
+              },
             }),
             200,
           ),
