@@ -21,6 +21,16 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Fixed
+- Login provider tidak lagi hilang seumur aplikasi sesudah satu
+  kegagalan jaringan saat memuat pengaturan provider: kegagalan
+  dilaporkan jujur dengan tombol coba lagi dan tidak di-cache,
+  jadi tombol provider pulih tanpa restart begitu jaringan
+  kembali. Retry inisialisasi Supabase sesudah timeout tidak
+  lagi mengaku sukses palsu, identitas tersimpan tetap tampil
+  (dengan tanda sambung ulang) bila Supabase belum terinisialisasi,
+  dan sesi dari tautan callback yang tidak diminta tidak lagi
+  diadopsi saat aplikasi baru diluncurkan oleh tautan itu.
+
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.

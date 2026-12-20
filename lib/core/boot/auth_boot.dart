@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/environment.dart';
 import 'package:hutatsu/core/supabase/auth_route.dart';
+import 'package:hutatsu/core/supabase/supabase_init_gate.dart';
 import 'package:hutatsu/features/auth/auth_connection_screen.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
@@ -81,6 +82,44 @@ bool supabaseReady() {
   }
 }
 
+/// The one Supabase initialization this process can perform,
+/// tracked honestly: a timed-out attempt is joined by the next
+/// retry instead of being replaced by supabase_flutter's no-op
+/// "already initialized" success, and a thrown initialization
+/// stays failed. Boot's manual-retry stage should attempt through
+/// this same gate (see AUDIT-R02 report: app_boot is R1-owned).
+final supabaseInitGate = SupabaseInitGate(
+  initialize: _initializeSupabaseOnce,
+);
+
+Future<void> _initializeSupabaseOnce() async {
+  if (supabaseReady()) {
+    // A client already exists but this gate never ran the
+    // initialize that created it, so its auth initialization
+    // (session restore + deep-link observer) either timed out
+    // or threw outside the gate. Calling Supabase.initialize
+    // again would return immediate fake success without
+    // re-running any of it — refuse to claim otherwise. The
+    // restore below still validates whatever session the
+    // original attempt may have landed late.
+    throw StateError(
+      'Supabase client already created by an earlier boot attempt; '
+      'its auth initialization cannot be re-run in this process',
+    );
+  }
+  await Supabase.initialize(
+    url: AuthRoute.active.url,
+    publishableKey: AuthRoute.active.anonKey,
+    // Same pinned persisted-session key as the boot init above.
+    authOptions: FlutterAuthClientOptions(
+      detectSessionInUri: !isAppleTv,
+      localStorage: SharedPreferencesLocalStorage(
+        persistSessionKey: Environment.supabaseSessionStorageKey,
+      ),
+    ),
+  );
+}
+
 /// After a boot-time Supabase init failure (dead/slow network), keep retrying in
 /// the background. Once it comes up, re-run the auth restore so a logged-in
 /// user's login + cloud sync reappear WITHOUT an app restart (AuthCubit only
@@ -89,23 +128,13 @@ bool supabaseReady() {
 Future<void> retrySupabaseInit() async {
   for (var attempt = 0; attempt < 15; attempt++) {
     await Future.delayed(const Duration(seconds: 15));
-    if (supabaseReady()) break; // a prior attempt already set the client
-    try {
-      await Supabase.initialize(
-        url: AuthRoute.active.url,
-        publishableKey: AuthRoute.active.anonKey,
-        // Same pinned persisted-session key as the boot init above.
-        authOptions: FlutterAuthClientOptions(
-          detectSessionInUri: !isAppleTv,
-          localStorage: SharedPreferencesLocalStorage(
-            persistSessionKey: Environment.supabaseSessionStorageKey,
-          ),
-        ),
-      ).timeout(const Duration(seconds: 8));
-      break; // initialized
-    } catch (_) {
-      // still down — try again next loop
-    }
+    if (await supabaseInitGate.attempt()) break; // really initialized
+    // A failed gate can never succeed in this process (the
+    // package will not re-run auth initialization); stop
+    // retrying instead of reporting fake success. A merely
+    // timed-out gate is still running and the next loop joins
+    // that same attempt.
+    if (supabaseInitGate.hasFailed) break;
   }
   // Client is up now → refresh auth so the UI reflects the restored session.
   // A boot that probed offline also skipped the profile cloud merge — run it
