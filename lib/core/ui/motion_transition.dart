@@ -26,7 +26,7 @@ enum MotionPattern {
 /// * `MediaQuery.disableAnimationsOf` (OS reduced-motion / animator
 ///   duration scale 0) → the new child renders immediately, no switcher,
 ///   no animation controller at all.
-/// * [AnimationPrefs.listAnimations] off (the in-app Appearance toggle)
+/// * the in-app Appearance toggle off (via [MotionPolicy])
 ///   → same instant swap.
 /// * [isTv] (TV / D-pad surface) → same instant swap, so focus never
 ///   sits on a half-faded surface and keys are never swallowed.

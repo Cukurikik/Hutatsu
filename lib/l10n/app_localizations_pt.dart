@@ -10397,4 +10397,28 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get humanErrorUnknown =>
       'Algo deu errado. Tente novamente ou tente outra fonte.';
+
+  @override
+  String get brightnessSwipe => 'Deslizar brilho';
+
+  @override
+  String get volumeSwipe => 'Deslizar volume';
+
+  @override
+  String get swapBrightnessVolumeSides => 'Trocar lados de brilho e volume';
+
+  @override
+  String get gestureSensitivity => 'Sensibilidade dos gestos';
+
+  @override
+  String get gestureSensitivityLow => 'Baixa';
+
+  @override
+  String get gestureSensitivityNormal => 'Normal';
+
+  @override
+  String get gestureSensitivityHigh => 'Alta';
+
+  @override
+  String get modePresetTitle => 'Mode preset';
 }

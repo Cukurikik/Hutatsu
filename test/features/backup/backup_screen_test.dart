@@ -11,6 +11,8 @@ import 'package:hutatsu/core/backup/library_backup.dart';
 import 'package:hutatsu/core/backup/settings_backup.dart';
 import 'package:hutatsu/core/backup/sources_backup.dart';
 import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
@@ -155,4 +157,88 @@ void main() {
     await pumpBackup(tester);
     expect(find.byType(TvFocusable), findsNothing);
   });
+
+  testWidgets(
+    'foreign import tile is honest fail-closed without a loaded profile',
+    (tester) async {
+      // No ViewerProfileStore/PlaybackPrefs registered in setUp:
+      // the tile must say import is unavailable, never promise it.
+      await pumpBackup(tester);
+      expect(find.text('Import from another app'), findsOneWidget);
+      expect(
+        find.text(
+          'Unavailable until a profile is loaded; '
+          'guest profiles cannot import',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'foreign import tile follows the existing 18+ toggles live',
+    (tester) async {
+      // Real Hive IO must run outside the widget test's fake
+      // async zone or it never completes.
+      late Directory dir;
+      late PlaybackPrefs prefs;
+      await tester.runAsync(() async {
+        dir = await Directory.systemTemp.createTemp('backup_gate');
+        Hive.init(dir.path);
+        await ViewerProfileStore.init();
+        await PlaybackPrefs.init();
+        final store = ViewerProfileStore();
+        await store.loadForUser(displayName: 'Home');
+        prefs = PlaybackPrefs();
+        sl
+          ..registerSingleton<ViewerProfileStore>(store)
+          ..registerSingleton<PlaybackPrefs>(prefs);
+      });
+      try {
+        await pumpBackup(tester);
+        // Adult profile loaded, both 18+ toggles off by default.
+        expect(
+          find.text(
+            'Preview first; adult or unrated entries stay '
+            'blocked until an 18+ toggle is on in Privacy',
+          ),
+          findsOneWidget,
+        );
+
+        // NSFW sources toggle on: the tile updates live via the
+        // prefs change notifier, no screen reopen needed.
+        await tester.runAsync(() => prefs.setNsfwSources(true));
+        await tester.pump();
+        expect(
+          find.text(
+            'Preview first; adult entries can be added because '
+            'an 18+ toggle is on',
+          ),
+          findsOneWidget,
+        );
+
+        // Adult catalogue toggle alone also counts (read fresh on
+        // rebuild; it has no notifier of its own).
+        await tester.runAsync(() async {
+          await prefs.setNsfwSources(false);
+          await prefs.setAdultMetadata(true);
+        });
+        await pumpBackup(tester);
+        expect(
+          find.text(
+            'Preview first; adult entries can be added because '
+            'an 18+ toggle is on',
+          ),
+          findsOneWidget,
+        );
+      } finally {
+        await tester.pumpWidget(const SizedBox());
+        await tester.runAsync(() async {
+          await Hive.deleteFromDisk();
+          await Hive.close();
+          if (dir.existsSync()) dir.deleteSync(recursive: true);
+        });
+      }
+    },
+  );
 }

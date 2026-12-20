@@ -38,3 +38,71 @@ double slideDelta(double dragUpPx, double heightPx, double heights) {
   if (heightPx <= 0 || heights <= 0) return 0;
   return dragUpPx / (heightPx * heights);
 }
+
+/// How far a swipe has to travel, as chosen in Settings > Gestures (T1).
+/// [normal] is exactly the travel the player always shipped with, so a
+/// never-touched install feels identical; low asks for more travel (fewer
+/// accidental jumps), high for less.
+enum GestureSensitivity {
+  low(0.6),
+  normal(1.0),
+  high(1.5);
+
+  const GestureSensitivity(this.factor);
+
+  /// Multiplier applied to every swipe delta.
+  final double factor;
+
+  /// Stored value -> sensitivity. Anything unknown (a value from a newer
+  /// build, a hand-edited box) falls back to [normal] rather than throwing
+  /// or silently picking an extreme.
+  static GestureSensitivity parse(String? raw) => switch (raw) {
+    'low' => GestureSensitivity.low,
+    'high' => GestureSensitivity.high,
+    _ => GestureSensitivity.normal,
+  };
+}
+
+/// Which vertical swipe a drag at [x] is: brightness on the left half,
+/// volume on the right — or the other way round when the user swapped the
+/// sides. A degenerate width resolves to volume (the right-half default)
+/// rather than guessing brightness.
+bool dragIsBrightnessSide({
+  required double x,
+  required double width,
+  required bool swapSides,
+}) {
+  if (width <= 0) return swapSides;
+  return (x < width / 2) != swapSides;
+}
+
+/// Whether a vertical swipe may run at all: the master switch, the switch
+/// for that side, and the screen lock all have to allow it. The lock is
+/// part of the policy because it used to only hide the controls while the
+/// drags underneath stayed live.
+bool verticalGestureAllowed({
+  required bool masterEnabled,
+  required bool brightnessEnabled,
+  required bool volumeEnabled,
+  required bool isBrightness,
+  required bool locked,
+}) {
+  if (!masterEnabled || locked) return false;
+  return isBrightness ? brightnessEnabled : volumeEnabled;
+}
+
+/// [slideDelta] at the user's chosen sensitivity.
+double slideDeltaScaled(
+  double dragUpPx,
+  double heightPx,
+  double heights,
+  GestureSensitivity sensitivity,
+) => slideDelta(dragUpPx, heightPx, heights) * sensitivity.factor;
+
+/// [scrubDeltaMs] at the user's chosen sensitivity.
+int scrubDeltaMsScaled(
+  double dxPx,
+  double widthPx,
+  int durationMs,
+  GestureSensitivity sensitivity,
+) => (scrubDeltaMs(dxPx, widthPx, durationMs) * sensitivity.factor).round();

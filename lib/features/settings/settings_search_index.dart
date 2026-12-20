@@ -160,6 +160,11 @@ class SettingsLeaf {
 
 /// Every setting reachable one level below the category rows.
 final settingsLeaves = <SettingsLeaf>[
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
+    (l) => l.modePresetTitle,
+    keywords: 'preset mode sinema cinema hemat saver anak kids tv',
+  ),
   // Playback → PlaybackSettingsScreen
   SettingsLeaf(
     EntityId(LeafParent.playback),
@@ -371,6 +376,26 @@ final settingsLeaves = <SettingsLeaf>[
     EntityId(LeafParent.playback),
     (l) => l.gestureControls,
     keywords: 'swipe brightness volume',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
+    (l) => l.brightnessSwipe,
+    keywords: 'brightness swipe gesture side',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
+    (l) => l.volumeSwipe,
+    keywords: 'volume swipe gesture side',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
+    (l) => l.swapBrightnessVolumeSides,
+    keywords: 'swap sides brightness volume gesture',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
+    (l) => l.gestureSensitivity,
+    keywords: 'gesture sensitivity swap brightness volume side swipe',
   ),
   SettingsLeaf(
     EntityId(LeafParent.playback),

@@ -4489,5 +4489,14 @@
 	"humanErrorInvalid": "Esses dados não puderam ser lidos. Verifique o link ou tente outra fonte.",
 	"humanErrorStorage": "O Hutatsu não conseguiu salvar neste dispositivo. Libere espaço e tente novamente.",
 	"humanErrorUnknown": "Algo deu errado. Tente novamente ou tente outra fonte."
+,
+	"brightnessSwipe": "Deslizar brilho",
+	"volumeSwipe": "Deslizar volume",
+	"swapBrightnessVolumeSides": "Trocar lados de brilho e volume",
+	"gestureSensitivity": "Sensibilidade dos gestos",
+	"gestureSensitivityLow": "Baixa",
+	"gestureSensitivityNormal": "Normal",
+	"gestureSensitivityHigh": "Alta",
+	"modePresetTitle": "Mode preset"
 
 }

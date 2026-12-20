@@ -145,7 +145,9 @@ Future<bool> tvNativePlay({
             'fillerFlags': flags,
             'autoSkipFiller': prefs.autoSkipFiller,
           });
-        } catch (_) {}
+        } catch (e) {
+          ErrorReporting.warning('filler info failed: $e', context: 'player');
+        }
       }),
     );
   }
@@ -424,7 +426,9 @@ Future<dynamic> tvNativeOnNativeCall(MethodCall call) async {
             if (other.isNotEmpty) {
               tvNativeEpisodes = await tvNativeEnrichEpisodes(other);
             }
-          } catch (_) {}
+          } catch (e) {
+            ErrorReporting.warning('episode enrich failed: $e', context: 'player');
+          }
         }
       }
       // Cut changed: the request key follows the new category.

@@ -392,7 +392,9 @@ extension PlayerCubitFailover on PlayerCubit {
           identical(episodes[index], ep)) {
         pcSkips = skips;
       }
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('skip list refresh failed: $e', context: 'player');
+    }
   }
   /// Record a sync tap at the current playback position. When both points are
   /// set, folds `voice − text` into [subtitleDelay] and returns that delta (ms);
@@ -463,7 +465,9 @@ extension PlayerCubitFailover on PlayerCubit {
     if (p is NativePlayer) {
       try {
         await p.setProperty('sub-delay', (d.inMilliseconds / 1000).toString());
-      } catch (_) {}
+      } catch (e) {
+        ErrorReporting.warning('subtitle delay failed: $e', context: 'player');
+      }
     }
   }
   Future<void> setAudioDelay(Duration d) async {
@@ -475,7 +479,9 @@ extension PlayerCubitFailover on PlayerCubit {
           'audio-delay',
           (d.inMilliseconds / 1000).toString(),
         );
-      } catch (_) {}
+      } catch (e) {
+        ErrorReporting.warning('audio delay failed: $e', context: 'player');
+      }
     }
   }
   /// Re-apply the current sync offsets (mpv resets them on a new file).
@@ -506,7 +512,9 @@ extension PlayerCubitFailover on PlayerCubit {
     Future<void> set(String k, String v) async {
       try {
         await p.setProperty(k, v);
-      } catch (_) {}
+      } catch (e) {
+        ErrorReporting.warning('mpv property failed: $e', context: 'player');
+      }
     }
 
     // ASS/SSA subtitles carry their OWN embedded styling. With libass ON
@@ -561,7 +569,9 @@ extension PlayerCubitFailover on PlayerCubit {
     if (p is NativePlayer) {
       try {
         await p.setProperty('volume', v.toString());
-      } catch (_) {}
+      } catch (e) {
+        ErrorReporting.warning('volume failed: $e', context: 'player');
+      }
     }
   }
   /// The mpv audio-filter chain from prefs. Volume boost is NOT here — it's the
@@ -688,7 +698,9 @@ extension PlayerCubitFailover on PlayerCubit {
     if (p is! NativePlayer) return;
     try {
       await p.setProperty('af', audioFilterChain());
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('audio filters failed: $e', context: 'player');
+    }
   }
   /// Toggle dynamic audio normalization (mpv 'dynaudnorm' filter) and persist.
   Future<void> toggleAudioNormalize() async {

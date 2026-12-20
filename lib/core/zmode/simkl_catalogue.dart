@@ -408,6 +408,12 @@ class SimklCatalogue implements VideoCatalogue {
           // No adult/nsfw flag exists on these rows (see the
           // caveat in detail()); isAdult stays false rather
           // than guessed.
+          // Search rows carry the release year when Simkl knows it.
+          year: switch ((row['year'] as num?)?.toInt()) {
+            final y? when y >= 1900 && y <= 2100 => y,
+            _ => null,
+          },
+          format: isTv ? 'tv' : 'movie',
         ),
       );
     }

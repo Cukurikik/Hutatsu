@@ -631,6 +631,22 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _pickGestureSensitivity() async {
+    final l10n = context.l10n;
+    final picked = await _pick<String>(
+      title: l10n.gestureSensitivity,
+      options: [
+        ('low', l10n.gestureSensitivityLow),
+        ('normal', l10n.gestureSensitivityNormal),
+        ('high', l10n.gestureSensitivityHigh),
+      ],
+      current: _prefs.gestureSensitivity,
+    );
+    if (picked == null) return;
+    await _prefs.setGestureSensitivity(picked);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _pickOrientation() async {
     final picked = await _pick<String>(
       title: context.l10n.orientationLock,
@@ -1460,6 +1476,43 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                     await _prefs.setGestureControls(v);
                     if (mounted) setState(() {});
                   },
+                ),
+                _toggleRow(
+                  icon: Icons.brightness_6_outlined,
+                  title: context.l10n.brightnessSwipe,
+                  value: _prefs.brightnessGesture,
+                  onChanged: (v) async {
+                    await _prefs.setBrightnessGesture(v);
+                    if (mounted) setState(() {});
+                  },
+                ),
+                _toggleRow(
+                  icon: Icons.volume_up_outlined,
+                  title: context.l10n.volumeSwipe,
+                  value: _prefs.volumeGesture,
+                  onChanged: (v) async {
+                    await _prefs.setVolumeGesture(v);
+                    if (mounted) setState(() {});
+                  },
+                ),
+                _toggleRow(
+                  icon: Icons.swap_vert_rounded,
+                  title: context.l10n.swapBrightnessVolumeSides,
+                  value: _prefs.gestureSwapSides,
+                  onChanged: (v) async {
+                    await _prefs.setGestureSwapSides(v);
+                    if (mounted) setState(() {});
+                  },
+                ),
+                SettingsTile(
+                  icon: Icons.tune_rounded,
+                  title: context.l10n.gestureSensitivity,
+                  subtitle: switch (_prefs.gestureSensitivity) {
+                    'low' => context.l10n.gestureSensitivityLow,
+                    'high' => context.l10n.gestureSensitivityHigh,
+                    _ => context.l10n.gestureSensitivityNormal,
+                  },
+                  onTap: _pickGestureSensitivity,
                 ),
                 _toggleRow(
                   icon: Icons.swap_horiz_rounded,

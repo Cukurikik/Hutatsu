@@ -14,8 +14,8 @@ import 'banner_image_preloader.dart';
 import '../theme/app_colors.dart';
 import 'route_observer.dart';
 import 'featured_hero.dart';
-import 'mobile_hero_art.dart';
 import 'motion_system.dart';
+import 'mobile_hero_art.dart';
 import 'native_cover_provider.dart';
 import 'poster_palette.dart';
 import 'tmdb_hero_banner.dart';
@@ -222,8 +222,9 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
       _syncTimer();
     }
     final route = ModalRoute.of(context);
-    if (route == _route) return;
-
+    if (route == _route) {
+      return;
+    }
     if (_route != null) appRouteObserver.unsubscribe(this);
     if (route is PageRoute<dynamic>) {
       _route = route;
@@ -267,7 +268,7 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> with RouteAware {
     _timer?.cancel();
     _timer = null;
     if (_shouldAutoAdvance && _count > 1) {
-      _timer = Timer.periodic(const Duration(seconds: 5), (_) => _advance());
+      _timer = Timer.periodic(MotionDurations.carouselPeriod, (_) => _advance());
     }
   }
 

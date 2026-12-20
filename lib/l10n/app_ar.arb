@@ -4489,5 +4489,14 @@
 	"humanErrorInvalid": "تعذّرت قراءة تلك البيانات. تحقق من الرابط أو جرّب مصدرًا آخر.",
 	"humanErrorStorage": "تعذّر على Hutatsu الحفظ على هذا الجهاز. حرّر مساحة ثم حاول مرة أخرى.",
 	"humanErrorUnknown": "حدث خطأ ما. حاول مرة أخرى أو جرّب مصدرًا آخر."
+,
+	"brightnessSwipe": "تمرير السطوع",
+	"volumeSwipe": "تمرير مستوى الصوت",
+	"swapBrightnessVolumeSides": "تبديل جانبي السطوع والصوت",
+	"gestureSensitivity": "حساسية الإيماءات",
+	"gestureSensitivityLow": "منخفضة",
+	"gestureSensitivityNormal": "عادية",
+	"gestureSensitivityHigh": "عالية",
+	"modePresetTitle": "Mode preset"
 
 }

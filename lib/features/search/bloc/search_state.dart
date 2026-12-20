@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../core/models/media_detail.dart' show MediaStatus;
 import '../../../core/models/media_item.dart';
+import '../../../core/search/search_facets.dart';
 import '../../../core/models/provider_info.dart';
 import '../../../core/mangayomi/mangayomi_source_id.dart';
 import '../../../core/playback/source_health_store.dart' show SourceOutcome;
@@ -141,6 +142,9 @@ class SearchMeta {
   /// Callers sorting a whole list should compute it ONCE outside the loop
   /// instead of letting every call hit the system clock.
   static int? year(MediaItem item, {int? maxYear}) {
+    // The catalogue-reported year wins; the title parse is only the
+    // fallback for source rows that carry no year of their own.
+    if (item.year != null) return item.year;
     final cap = maxYear ?? DateTime.now().year + 1;
     final matches = _yearPattern.allMatches(item.title);
     int? best;
@@ -321,6 +325,11 @@ class SearchState extends Equatable {
 
   /// Active minimum-rating filter. See [SearchRatingFilter].
   final SearchRatingFilter ratingFilter;
+  /// Faceted narrowing (UX7): year/season/format/status/score/genre/
+  /// source multi-select over the already-fetched results. Session-only
+  /// — never persisted, so incognito/Kids leave no trace and a fresh
+  /// Search starts unfiltered.
+  final SearchFacets facets;
 
   final String? error;
 
@@ -434,6 +443,7 @@ class SearchState extends Equatable {
     this.genreFilter,
     this.statusFilter = SearchStatusFilter.any,
     this.ratingFilter = SearchRatingFilter.any,
+    this.facets = const SearchFacets(),
     this.error,
     this.trending = const [],
     this.suggestions = const [],
@@ -459,7 +469,8 @@ class SearchState extends Equatable {
       audioFilter != SearchAudioFilter.any ||
       genreFilter != null ||
       statusFilter != SearchStatusFilter.any ||
-      ratingFilter != SearchRatingFilter.any;
+      ratingFilter != SearchRatingFilter.any ||
+      facets.isNotEmpty;
 
   /// Count of non-default selections across the whole merged Filters sheet —
   /// [sort] included, unlike [hasActiveFilter] — for the sheet header/toolbar
@@ -471,7 +482,8 @@ class SearchState extends Equatable {
       (audioFilter != SearchAudioFilter.any ? 1 : 0) +
       (genreFilter != null ? 1 : 0) +
       (statusFilter != SearchStatusFilter.any ? 1 : 0) +
-      (ratingFilter != SearchRatingFilter.any ? 1 : 0);
+      (ratingFilter != SearchRatingFilter.any ? 1 : 0) +
+      facets.activeGroupCount;
 
   /// Applies the content-type + audio + genre + status filters to [item].
   bool _passes(MediaItem item) {
@@ -482,8 +494,23 @@ class SearchState extends Equatable {
     }
     if (!statusFilter.matches(item)) return false;
     if (!ratingFilter.matches(item)) return false;
+    if (!facets.matches(item)) return false;
     return true;
   }
+
+  /// Facet values the current results can offer, with live counts.
+  /// [adultAllowed] is the caller's fail-closed gate (Kids/incognito/
+  /// identity-not-loaded/18+-off all pass false): adult rows then count
+  /// toward nothing and adult genre chips are never offered.
+  AvailableFacets availableFacets({required bool adultAllowed}) =>
+      deriveAvailableFacets(
+        [
+          for (final g in groups)
+            if (_inEcosystem(g.sourceId))
+              (sourceId: g.sourceId, sourceName: g.sourceName, items: g.items),
+        ],
+        adultAllowed: adultAllowed,
+      );
 
   /// True when [sourceId]'s ecosystem matches the active tab. The default "All"
   /// tab matches every ecosystem, so nothing is filtered — keeping the All view
@@ -907,6 +934,7 @@ class SearchState extends Equatable {
     bool clearGenreFilter = false,
     SearchStatusFilter? statusFilter,
     SearchRatingFilter? ratingFilter,
+    SearchFacets? facets,
     String? error,
     bool clearError = false,
     List<MediaItem>? trending,
@@ -936,6 +964,7 @@ class SearchState extends Equatable {
     genreFilter: clearGenreFilter ? null : (genreFilter ?? this.genreFilter),
     statusFilter: statusFilter ?? this.statusFilter,
     ratingFilter: ratingFilter ?? this.ratingFilter,
+    facets: facets ?? this.facets,
     error: clearError ? null : (error ?? this.error),
     trending: trending ?? this.trending,
     suggestions: suggestions ?? this.suggestions,
@@ -969,6 +998,7 @@ class SearchState extends Equatable {
     genreFilter,
     statusFilter,
     ratingFilter,
+    facets,
     error,
     trending,
     suggestions,

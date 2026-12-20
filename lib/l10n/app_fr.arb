@@ -4270,5 +4270,14 @@
 	"humanErrorInvalid": "Ces données n'ont pas pu être lues. Vérifiez le lien ou essayez une autre source.",
 	"humanErrorStorage": "Hutatsu n'a pas pu enregistrer sur cet appareil. Libérez de l'espace, puis réessayez.",
 	"humanErrorUnknown": "Quelque chose s'est mal passé. Réessayez ou essayez une autre source."
+,
+	"brightnessSwipe": "Balayer la luminosité",
+	"volumeSwipe": "Balayer le volume",
+	"swapBrightnessVolumeSides": "Inverser luminosité et volume",
+	"gestureSensitivity": "Sensibilité des gestes",
+	"gestureSensitivityLow": "Faible",
+	"gestureSensitivityNormal": "Normale",
+	"gestureSensitivityHigh": "Élevée",
+	"modePresetTitle": "Mode preset"
 
 }

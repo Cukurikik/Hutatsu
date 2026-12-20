@@ -105,7 +105,9 @@ extension PlayerCubitSetup on PlayerCubit {
         );
         if (winner != null && winner.isNotEmpty) return SourceId(winner);
       }
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('source winner lookup failed: $e', context: 'player');
+    }
     return sourceId;
   }
   /// Stable per-show key for resume (the show URL, falling back to sourceId) so
@@ -393,7 +395,9 @@ extension PlayerCubitSetup on PlayerCubit {
         // Per-profile mpv quality preset (Hemat/Anime/Maks), if one is
         // stored for this profile. No preset = legacy, untouched above.
         await applyStoredMpvQualityPreset(p);
-      } catch (_) {}
+      } catch (e) {
+        ErrorReporting.warning('player setup properties failed: $e', context: 'player');
+      }
       // Make the bundled subtitle fonts available to mpv/libass (which can't
       // read Flutter's asset bundle). Fire-and-forget so it never delays the
       // first open; the font picker just works once it's done.
@@ -412,7 +416,9 @@ extension PlayerCubitSetup on PlayerCubit {
         await ShaderPresets.mpvValue(tier, style),
       );
       await applyRenderQuality(p, on: style != 'off', high: tier == 'high');
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('shader failed: $e', context: 'player');
+    }
   }
   /// Render-quality mpv tuning that rides on the Anime4K tier. Enabling deband
   /// smooths colour banding in gradients; the High tier also uses spline36/
@@ -459,7 +465,9 @@ extension PlayerCubitSetup on PlayerCubit {
       await p.setProperty('saturation', '${prefs.colorSaturation}');
       await p.setProperty('gamma', '${prefs.colorGamma}');
       await p.setProperty('hue', '${prefs.colorHue}');
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('colour profile failed: $e', context: 'player');
+    }
   }
   /// Live preview of one colour value while a slider is dragged — sets the mpv
   /// property WITHOUT persisting (fast, no Hive write per frame).
@@ -468,7 +476,9 @@ extension PlayerCubitSetup on PlayerCubit {
     if (p is NativePlayer) {
       try {
         await p.setProperty(mpvProp, '$value');
-      } catch (_) {}
+      } catch (e) {
+        ErrorReporting.warning('colour preview failed: $e', context: 'player');
+      }
     }
   }
   /// Commit one colour value: persist the pref + apply it.
@@ -682,7 +692,9 @@ extension PlayerCubitSetup on PlayerCubit {
             try {
               final data = await rootBundle.load(a);
               await out.writeAsBytes(data.buffer.asUint8List(), flush: true);
-            } catch (_) {}
+            } catch (e) {
+              ErrorReporting.warning('subtitle font extract failed: $e', context: 'player');
+            }
           }
         }
         // Register any already-downloaded fonts so the Flutter overlay can use
@@ -696,6 +708,8 @@ extension PlayerCubitSetup on PlayerCubit {
       // which scans sub-fonts-dir; the family name in sub-font then matches.
       await p.setProperty('sub-fonts-dir', dir.path);
       await p.setProperty('sub-font-provider', 'auto');
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('subtitle font dir failed: $e', context: 'player');
+    }
   }
 }

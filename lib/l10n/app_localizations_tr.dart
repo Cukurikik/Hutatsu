@@ -10326,4 +10326,29 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get humanErrorUnknown =>
       'Bir şeyler ters gitti. Tekrar deneyin veya başka bir kaynak deneyin.';
+
+  @override
+  String get brightnessSwipe => 'Parlaklık kaydırma';
+
+  @override
+  String get volumeSwipe => 'Ses kaydırma';
+
+  @override
+  String get swapBrightnessVolumeSides =>
+      'Parlaklık ve ses taraflarını değiştir';
+
+  @override
+  String get gestureSensitivity => 'Hareket hassasiyeti';
+
+  @override
+  String get gestureSensitivityLow => 'Düşük';
+
+  @override
+  String get gestureSensitivityNormal => 'Normal';
+
+  @override
+  String get gestureSensitivityHigh => 'Yüksek';
+
+  @override
+  String get modePresetTitle => 'Mode preset';
 }

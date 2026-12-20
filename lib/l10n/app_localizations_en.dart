@@ -10294,4 +10294,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get humanErrorUnknown =>
       'Something went wrong. Try again, or try another source.';
+
+  @override
+  String get brightnessSwipe => 'Brightness swipe';
+
+  @override
+  String get volumeSwipe => 'Volume swipe';
+
+  @override
+  String get swapBrightnessVolumeSides => 'Swap brightness and volume sides';
+
+  @override
+  String get gestureSensitivity => 'Gesture sensitivity';
+
+  @override
+  String get gestureSensitivityLow => 'Low';
+
+  @override
+  String get gestureSensitivityNormal => 'Normal';
+
+  @override
+  String get gestureSensitivityHigh => 'High';
+
+  @override
+  String get modePresetTitle => 'Mode preset';
 }

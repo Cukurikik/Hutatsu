@@ -34,6 +34,8 @@ import '../auth/auth_cubit.dart';
 import '../watch_together/ui/watch_party_lobby_screen.dart';
 import '../watch_together/watch_together_controller.dart';
 import '../notify/subscriptions_screen.dart';
+import '../sources/source_health_dashboard_screen.dart';
+import '../sources/source_setup_wizard_screen.dart';
 import '../sources/source_health_screen.dart';
 import '../sources/sources_screen.dart';
 import 'source_priority_screen.dart';
@@ -296,6 +298,31 @@ class SettingsEntriesBuilder {
       subtitle: '${l10n.streamingRegionSubtitle} · ${StreamingPrefs.region}',
       keywords: 'streaming region country provider watch service catalogue',
       onTap: pickStreamingRegion,
+    ),
+    SettingsEntry(
+      section: SettingsSection.sources,
+      icon: Icons.checklist_rounded,
+      title: 'Source setup wizard',
+      subtitle: 'Install extensions, check health, fallback order',
+      keywords:
+          'source setup wizard first install extensions health '
+          'fallback order auto resolve',
+      onTapContext: (rowContext) => push(
+        const SourceSetupWizardScreen(),
+        originRect: originFor(rowContext),
+      ),
+    ),
+    SettingsEntry(
+      section: SettingsSection.sources,
+      icon: Icons.monitor_heart_outlined,
+      title: 'Source health dashboard',
+      subtitle: 'Status, latency and last time each source worked',
+      keywords:
+          'source health dashboard status latency last worked switch extensions',
+      onTapContext: (rowContext) => push(
+        const SourceHealthDashboardScreen(),
+        originRect: originFor(rowContext),
+      ),
     ),
     SettingsEntry(
       section: SettingsSection.sources,

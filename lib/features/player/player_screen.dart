@@ -22,6 +22,7 @@ import '../watch_together/watch_together_controller.dart';
 import '../../core/app_mode.dart';
 import '../companion/remote_session.dart';
 import 'player_controller.dart';
+import 'gesture_math.dart';
 import 'shader_presets.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'player_screen_start.dart';
@@ -364,6 +365,18 @@ class PlayerScreenState extends State<PlayerScreen> {
   // Horizontal drag-to-seek. Its own switch, not part of [gesturesEnabled],
   // which only ever meant the vertical brightness/volume swipes.
   final bool swipeSeekEnabled = sl<PlaybackPrefs>().swipeSeek;
+  // Custom gesture layout (T1), read once like the switches above: which
+  // side is brightness, whether each side is live, and how far a swipe
+  // travels. Defaults reproduce the shipped gestures exactly.
+  final bool brightnessGestureEnabled =
+      sl<PlaybackPrefs>().brightnessGesture;
+  final bool volumeGestureEnabled = sl<PlaybackPrefs>().volumeGesture;
+  final bool gestureSwapSides = sl<PlaybackPrefs>().gestureSwapSides;
+  final GestureSensitivity gestureSensitivity = GestureSensitivity.parse(
+    sl<PlaybackPrefs>().gestureSensitivity,
+  );
+  bool dragGestureActive = false;
+  // the current vertical drag passed every gate (master/side/lock)
   final bool holdSpeedEnabled = sl<PlaybackPrefs>().holdSpeed;
   bool skipIntroEnabled = sl<PlaybackPrefs>().skipIntro;
   // Fields for the in-player info overlay (read once). Shown on demand via the

@@ -581,6 +581,13 @@ extension PlayerScreenStateSession on PlayerScreenState {
   /// back is the blink you see mid-jump. The centre zone can't seek, so it
   /// skips the wait entirely and is instant both ways.
   void tapZone(int dir) {
+    if (locked) {
+      // Locked: a tap anywhere only shows/hides the unlock button. It
+      // must never seek or toggle the full controls underneath.
+      cancelPendingShow();
+      toggleControls();
+      return;
+    }
     final now = DateTime.now();
     final last = lastZoneTapAt;
     final chained =

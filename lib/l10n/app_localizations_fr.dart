@@ -10405,4 +10405,28 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get humanErrorUnknown =>
       'Quelque chose s\'est mal passé. Réessayez ou essayez une autre source.';
+
+  @override
+  String get brightnessSwipe => 'Balayer la luminosité';
+
+  @override
+  String get volumeSwipe => 'Balayer le volume';
+
+  @override
+  String get swapBrightnessVolumeSides => 'Inverser luminosité et volume';
+
+  @override
+  String get gestureSensitivity => 'Sensibilité des gestes';
+
+  @override
+  String get gestureSensitivityLow => 'Faible';
+
+  @override
+  String get gestureSensitivityNormal => 'Normale';
+
+  @override
+  String get gestureSensitivityHigh => 'Élevée';
+
+  @override
+  String get modePresetTitle => 'Mode preset';
 }

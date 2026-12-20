@@ -437,6 +437,9 @@ class _PosterCardState extends State<PosterCard> {
     // parent TvFocusable's onTap could fire. Null handlers = no recognizer = the
     // parent gets the tap. (D-pad is unaffected; it never uses the arena.)
     final interactive = widget.onTap != null || widget.onLongPress != null;
+    // Captured once: image error callbacks re-enter networkArtwork with
+    // a context that may not sit under a MediaQuery.
+    final motion = MotionPolicy.of(context);
     final prefs = _posterPrefs;
     // Episode pill, bottom inside the art (reference: "EP. 12 • SUB").
     // Null unless the caller supplied real episode/new-release data —
@@ -553,14 +556,16 @@ class _PosterCardState extends State<PosterCard> {
         onTapUp: interactive ? _handleTapUp : null,
         onTapCancel: interactive ? _handleTapCancel : null,
         child: AnimatedScale(
-          scale: _pressed ? 0.97 : 1.0,
-          duration: MotionDurations.micro,
-          curve: MotionCurves.enter,
+          scale: motion.pressScale(_pressed),
+          duration: motion.duration(MotionDurations.press),
+          curve: Curves.easeOut,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: ClipRSuperellipse(
+                child: SharedPoster(
+                  tag: posterHeroTagForItem(widget.logoItem),
+                  child: ClipRSuperellipse(
                   borderRadius: BorderRadius.circular(12),
                   child: Stack(
                     fit: StackFit.expand,
@@ -712,6 +717,7 @@ class _PosterCardState extends State<PosterCard> {
                           ),
                         ),
                     ],
+                  ),
                   ),
                 ),
               ),

@@ -4489,5 +4489,14 @@
 	"humanErrorInvalid": "Bu veriler okunamadı. Bağlantıyı kontrol edin veya başka bir kaynak deneyin.",
 	"humanErrorStorage": "Hutatsu bu cihaza kaydedemedi. Alan açıp tekrar deneyin.",
 	"humanErrorUnknown": "Bir şeyler ters gitti. Tekrar deneyin veya başka bir kaynak deneyin."
+,
+	"brightnessSwipe": "Parlaklık kaydırma",
+	"volumeSwipe": "Ses kaydırma",
+	"swapBrightnessVolumeSides": "Parlaklık ve ses taraflarını değiştir",
+	"gestureSensitivity": "Hareket hassasiyeti",
+	"gestureSensitivityLow": "Düşük",
+	"gestureSensitivityNormal": "Normal",
+	"gestureSensitivityHigh": "Yüksek",
+	"modePresetTitle": "Mode preset"
 
 }

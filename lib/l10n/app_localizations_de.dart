@@ -10400,4 +10400,29 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get humanErrorUnknown =>
       'Etwas ist schiefgelaufen. Versuche es erneut oder eine andere Quelle.';
+
+  @override
+  String get brightnessSwipe => 'Helligkeit wischen';
+
+  @override
+  String get volumeSwipe => 'Lautstärke wischen';
+
+  @override
+  String get swapBrightnessVolumeSides =>
+      'Helligkeits- und Lautstärkeseite tauschen';
+
+  @override
+  String get gestureSensitivity => 'Gestenempfindlichkeit';
+
+  @override
+  String get gestureSensitivityLow => 'Niedrig';
+
+  @override
+  String get gestureSensitivityNormal => 'Normal';
+
+  @override
+  String get gestureSensitivityHigh => 'Hoch';
+
+  @override
+  String get modePresetTitle => 'Mode preset';
 }

@@ -18,6 +18,7 @@ import '../detail/episode_filter.dart';
 import 'tv_exo_controller.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'tv_exo_player_screen.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 
 extension TvExoPlayerScreenStateKeys on TvExoPlayerScreenState {
   Future<void> setCaptionColor(String hex) async {
@@ -305,7 +306,9 @@ extension TvExoPlayerScreenStateKeys on TvExoPlayerScreenState {
         );
         subApplied = false;
       }
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('exo key action failed: $e', context: 'player');
+    }
   }
   void maybeSaveProgress() {
     final c = teC;

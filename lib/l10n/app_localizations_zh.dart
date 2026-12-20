@@ -9941,6 +9941,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get humanErrorUnknown => '出现问题。请重试，或尝试其他来源。';
+
+  @override
+  String get brightnessSwipe => '滑动调亮度';
+
+  @override
+  String get volumeSwipe => '滑动调音量';
+
+  @override
+  String get swapBrightnessVolumeSides => '交换亮度与音量两侧';
+
+  @override
+  String get gestureSensitivity => '手势灵敏度';
+
+  @override
+  String get gestureSensitivityLow => '低';
+
+  @override
+  String get gestureSensitivityNormal => '正常';
+
+  @override
+  String get gestureSensitivityHigh => '高';
+
+  @override
+  String get modePresetTitle => 'Mode preset';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -18591,4 +18615,28 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get humanErrorUnknown => '出現問題。請重試，或嘗試其他來源。';
+
+  @override
+  String get brightnessSwipe => '滑動調亮度';
+
+  @override
+  String get volumeSwipe => '滑動調音量';
+
+  @override
+  String get swapBrightnessVolumeSides => '交換亮度與音量兩側';
+
+  @override
+  String get gestureSensitivity => '手勢靈敏度';
+
+  @override
+  String get gestureSensitivityLow => '低';
+
+  @override
+  String get gestureSensitivityNormal => '正常';
+
+  @override
+  String get gestureSensitivityHigh => '高';
+
+  @override
+  String get modePresetTitle => 'Mode preset';
 }

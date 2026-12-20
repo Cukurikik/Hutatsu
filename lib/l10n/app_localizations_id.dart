@@ -10341,4 +10341,28 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get humanErrorUnknown =>
       'Terjadi kesalahan. Coba lagi, atau coba sumber lain.';
+
+  @override
+  String get brightnessSwipe => 'Geser kecerahan';
+
+  @override
+  String get volumeSwipe => 'Geser volume';
+
+  @override
+  String get swapBrightnessVolumeSides => 'Tukar sisi kecerahan dan volume';
+
+  @override
+  String get gestureSensitivity => 'Sensitivitas gestur';
+
+  @override
+  String get gestureSensitivityLow => 'Rendah';
+
+  @override
+  String get gestureSensitivityNormal => 'Normal';
+
+  @override
+  String get gestureSensitivityHigh => 'Tinggi';
+
+  @override
+  String get modePresetTitle => 'Mode preset';
 }

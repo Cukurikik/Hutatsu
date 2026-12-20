@@ -284,7 +284,9 @@ extension PlayerCubitPlayback on PlayerCubit {
     if (p is NativePlayer) {
       try {
         await p.setProperty('hwdec', sl<PlaybackPrefs>().hwdecValue);
-      } catch (_) {}
+      } catch (e) {
+        ErrorReporting.warning('hwdec failed: $e', context: 'player');
+      }
     }
   }
   /// Apply a USER-chosen playback speed and persist it — per-title (this

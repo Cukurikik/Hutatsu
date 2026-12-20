@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Owner logo artwork (9 Des 2026: one universal logo). The foreground is
-     the artwork at 66% of the 108dp canvas, as a mipmap bitmap like the main
-     icon - the artwork is a JPEG, so it cannot live in a vector drawable.
-     The monochrome layer stays a vector: Android 13+ themed icons need a
-     single-colour silhouette, and the crescent is the closest mono
-     representation of the logo; the red slash reads white there. -->
+<!-- The one Hutatsu logo: crescent + katana master mark
+     (assets/brand/hutatsu-mark.svg) as a vector foreground, black ground,
+     monochrome silhouette for Android 13+ themed icons. Every alias
+     (crescent, and the disabled legacy default/classic kept anti-orphan)
+     points at this same artwork (ronde R-B1). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_bg" />
-    <foreground android:drawable="@mipmap/ic_launcher_crescent_fg" />
+    <foreground android:drawable="@drawable/ic_launcher_crescent_fg" />
     <monochrome android:drawable="@drawable/ic_launcher_crescent_mono" />
 </adaptive-icon>

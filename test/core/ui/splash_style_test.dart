@@ -82,10 +82,13 @@ void main() {
     // future-proofing). Only the WRITE mapping is mutation-locked: deleting
     // it fails 'selecting the legacy id stores the Hutatsu id', which checks
     // the raw stored value.
-    test('a stored bankai value reads back as the Hutatsu id', () {
-      Hive.box(SplashStyle.boxName).put('splashStyleId', 'bankai');
+    test('a stored bankai value reads back as the Hutatsu id', () async {
+      await Hive.box(SplashStyle.boxName).put('splashStyleId', 'bankai');
       expect(SplashStyle.selectedId, 'hutatsu');
       expect(SplashStyle.selectedId, SplashStyle.defaultId);
+      // R-B1: the stored value itself is rewritten, no legacy id left.
+      await Future<void>.delayed(Duration.zero);
+      expect(Hive.box(SplashStyle.boxName).get('splashStyleId'), 'hutatsu');
     });
 
     test('a stored bankai value survives reopening as Hutatsu', () async {

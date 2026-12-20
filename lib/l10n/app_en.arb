@@ -5783,5 +5783,14 @@
 	"humanErrorInvalid": "That data could not be read. Check the link, or try another source.",
 	"humanErrorStorage": "Hutatsu could not save to this device. Free up space, then try again.",
 	"humanErrorUnknown": "Something went wrong. Try again, or try another source."
+,
+	"brightnessSwipe": "Brightness swipe",
+	"volumeSwipe": "Volume swipe",
+	"swapBrightnessVolumeSides": "Swap brightness and volume sides",
+	"gestureSensitivity": "Gesture sensitivity",
+	"gestureSensitivityLow": "Low",
+	"gestureSensitivityNormal": "Normal",
+	"gestureSensitivityHigh": "High",
+	"modePresetTitle": "Mode preset"
 
 }

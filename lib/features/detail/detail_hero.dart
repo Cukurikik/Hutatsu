@@ -19,7 +19,12 @@ class _Hero extends StatelessWidget {
     this.imageDecodeWidth = 800,
     this.imageTier = DetailImageTier.backdrop,
     this.pull,
+    this.heroTag,
   });
+
+  /// Shared-element tag pairing this backdrop with the tapped poster
+  /// card (UR13). Null / policy-off / duplicate claim renders plain.
+  final String? heroTag;
 
   /// How far the page is being pulled down past its top. The picture (and the
   /// trailer) zoom with it; the buttons on top do not.
@@ -55,7 +60,10 @@ class _Hero extends StatelessWidget {
 
   /// The static cover backdrop — used as the base layer when there's no
   /// trailer, and as the placeholder/fallback underneath the player.
-  Widget _coverBackdrop() {
+  Widget _coverBackdrop() =>
+      SharedPoster(tag: heroTag, child: _coverArt());
+
+  Widget _coverArt() {
     if (!hasCover) return ColoredBox(color: AppColors.surface2);
     // Aniyomi/Mihon path: when the x-ani-src / x-mihon-src marker is present,
     // fetch image bytes through the source's own OkHttpClient (which carries the

@@ -15,6 +15,9 @@ void main() {
   /// the native side is unreadable (the channel throws).
   String? nativeAlias;
 
+  /// Ids the service asked the native side to enable, in order.
+  final setCalls = <String>[];
+
   /// Installed once in setUp so `select()` can reach the channel too — its
   /// 'set' call would otherwise throw MissingPluginException.
   void installNativeStub() {
@@ -22,6 +25,10 @@ void main() {
         .setMockMethodCallHandler(const MethodChannel('hutatsu/app_icon'), (
           call,
         ) async {
+          if (call.method == 'set') {
+            setCalls.add((call.arguments as Map)['id'] as String);
+            return true;
+          }
           if (call.method != 'current') return null;
           if (nativeAlias == null) throw PlatformException(code: 'unavailable');
           return nativeAlias;
@@ -36,6 +43,7 @@ void main() {
     await Hive.openBox(AppIconService.boxName);
     AppIconService.isSupported = () => true; // reach the Android-only paths
     nativeAlias = null;
+    setCalls.clear();
     installNativeStub();
     icons = AppIconService();
   });
@@ -128,6 +136,27 @@ void main() {
       nativeSays(null);
       expect(await icons.reconciledId(), 'crescent');
       expect(icons.selectedId, 'crescent');
+    });
+
+    test('a live legacy alias is migrated to the crescent (R-B1)', () async {
+      // Update from a build where the user had picked Classic: the alias
+      // is still enabled and the pref still names it. Reconciling must
+      // rewrite the pref AND ask native to enable the crescent, not just
+      // read back as the default while Classic stays on the home screen.
+      await Hive.box(AppIconService.boxName).put('appIconId', 'classic');
+      nativeSays('classic');
+      expect(await icons.reconciledId(), 'crescent');
+      expect(Hive.box(AppIconService.boxName).get('appIconId'), 'crescent');
+      expect(setCalls, ['crescent']);
+    });
+
+    test('a legacy pref migrates even when native already moved (R-B1)',
+        () async {
+      await Hive.box(AppIconService.boxName).put('appIconId', 'default');
+      nativeSays('crescent');
+      expect(await icons.reconciledId(), 'crescent');
+      expect(Hive.box(AppIconService.boxName).get('appIconId'), 'crescent');
+      expect(setCalls, ['crescent']);
     });
 
     test('an alias this build does not ship is ignored', () async {

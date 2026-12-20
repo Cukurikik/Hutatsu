@@ -10358,4 +10358,28 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get humanErrorUnknown =>
       'حدث خطأ ما. حاول مرة أخرى أو جرّب مصدرًا آخر.';
+
+  @override
+  String get brightnessSwipe => 'تمرير السطوع';
+
+  @override
+  String get volumeSwipe => 'تمرير مستوى الصوت';
+
+  @override
+  String get swapBrightnessVolumeSides => 'تبديل جانبي السطوع والصوت';
+
+  @override
+  String get gestureSensitivity => 'حساسية الإيماءات';
+
+  @override
+  String get gestureSensitivityLow => 'منخفضة';
+
+  @override
+  String get gestureSensitivityNormal => 'عادية';
+
+  @override
+  String get gestureSensitivityHigh => 'عالية';
+
+  @override
+  String get modePresetTitle => 'Mode preset';
 }

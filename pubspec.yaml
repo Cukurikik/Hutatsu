@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23812
+version: 2.3.7+23813
 
 environment:
   sdk: ^3.11.5
@@ -369,8 +369,9 @@ dependency_overrides:
   # forcing 0.7.1 unblocks resolution without affecting the Android build.
   js: ^0.7.1
 
-# App launcher icon (Hutatsu logo v2, installed 8 Des 2026 — source file
-# assets/icon/app_icon.png is hutatsu-app-icon.png, 1024x1024, transparent bg).
+# App launcher icon: the one crescent + katana master mark
+# (assets/brand/hutatsu-mark.svg) on black, 1024x1024. Regenerate every
+# logo surface with tool/generate_brand_assets.py (ronde R-B1).
 # Regenerate with:
 #   dart run flutter_launcher_icons
 flutter_launcher_icons:
@@ -421,28 +422,20 @@ flutter:
     # light-surface variant would need a second asset (the for-light logo
     # has navy #1A1A2E text). See Hutatsu-exploration/LOGO.md.
     - assets/icon/wordmark.png
-    # Owner logo artwork (crescent + katana + Z, PNG 1600x1440, transparent) - the
-    # definitive Hutatsu logo since 9 Des 2026. Shown by the splash, the
-    # About screen and the onboarding hero; also the source the launcher
-    # icons and brand lockups are rendered from.
-    - assets/brand/hutatsu-logo-artwork.png
+    # Master mark render (crescent + katana, 1024x1024 transparent) from
+    # assets/brand/hutatsu-mark.svg - the single Hutatsu logo. Shown by the
+    # splash, the About screen and the onboarding hero; every other logo
+    # surface is rendered from the same master (tool/generate_brand_assets.py).
+    - assets/brand/hutatsu-mark.png
     # Square app icon — shown on the About screen.
     - assets/icon/app_icon.png
-    # Launcher-icon previews for the Appearance picker (mipmaps are not
-    # reachable from Dart, so the choices are bundled as normal assets).
+    # Launcher-icon preview for the Appearance picker (mipmaps are not
+    # reachable from Dart, so the one crescent choice is bundled as a
+    # normal asset; the old default/classic previews are gone, R-B1).
     - assets/icon/preview_crescent.png
-    - assets/icon/preview_default.png
-    - assets/icon/preview_classic.png
-    # Hutatsu mark (1024x1024 transparent) — for the mode-switch transition.
-    # assets/icon/logo_mark.png is the Hutatsu mark, derived 8 Des 2026 from
-    # assets/brand/hutatsu-mark.png (1024x1024 -> 192x192, RGBA transparent,
-    # LANCZOS resize). The splash now shows the owner artwork
-    # (assets/brand/hutatsu-logo-artwork.png) instead; the vector geometry
-    # this file was rendered from (lib/core/brand/hutatsu_mark.dart) was
-    # deleted with it. Large displays use the artwork; this 192px file stays
-    # for the small (18-40px) nav chips and footers, where the artwork JPEG
-    # is unreadable at display size.
-    # See Hutatsu-exploration/LOGO.md.
+    # Small-size render of the master crescent + katana mark (384x384
+    # transparent) for the Home header, nav chips and TV shell. Same
+    # master as the splash/launcher render above, just smaller.
     - assets/icon/logo_mark.png
     # Metadata provider marks, from each service's own site, for the switcher
     # sheet. The sheet falls back to initials if one ever fails to decode.

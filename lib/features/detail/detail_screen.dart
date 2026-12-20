@@ -24,6 +24,7 @@ import '../../core/ui/backdrop_focus.dart';
 import '../../core/ui/detail_prefs.dart';
 import '../../core/ui/poster_palette.dart';
 import '../../core/ui/mobile_hero_art.dart';
+import '../../core/ui/motion_system.dart';
 import '../../core/ui/image_gallery.dart';
 import '../../core/privacy/adult_genre.dart';
 import '../../core/privacy/incognito_mode.dart';
@@ -239,8 +240,8 @@ class _CueDetailRoute extends PageRouteBuilder<void>
     with CueModalRouteMixin<void> {
   _CueDetailRoute({required super.pageBuilder, super.settings})
     : super(
-        transitionDuration: const Duration(milliseconds: 350),
-        reverseTransitionDuration: const Duration(milliseconds: 220),
+        transitionDuration: MotionDurations.detailPage,
+        reverseTransitionDuration: MotionDurations.pageReverse,
         // A fade, not a slide: the page eases in over 350ms on a long soft
         // curve and leaves in 220ms. The curve is applied by the motion below,
         // so the animation value is already shaped when it reaches here.
@@ -250,13 +251,13 @@ class _CueDetailRoute extends PageRouteBuilder<void>
 
   @override
   CueMotion get motion => const CueMotion.curved(
-    Duration(milliseconds: 350),
+    MotionDurations.detailPage,
     curve: Cubic(0.5, 0, 0.14, 1),
   );
 
   @override
   CueMotion? get reverseMotion =>
-      const CueMotion.easeIn(Duration(milliseconds: 220));
+      const CueMotion.easeIn(MotionDurations.pageReverse);
 
   @override
   AnimationStatusListener? get onAnimationStatusChanged => null;
@@ -862,7 +863,9 @@ class _DetailViewState extends State<_DetailView>
       if (_logoUrl != url && (url != null || failedUrl != null)) {
         setState(() => _logoUrl = ImageUrl.fromNullable(url));
       }
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('logo resolve failed: $e', context: 'detail');
+    }
   }
 
   /// Best-effort TMDB backdrop lookup for an AniList anime. No-op for every
@@ -2191,11 +2194,16 @@ class _DetailViewState extends State<_DetailView>
                       clipBehavior: Clip.none,
                       children: [
                         FlexibleSpaceBar(
-                          collapseMode: CollapseMode.parallax,
+                          // Scroll parallax is decorative repaint: off on
+                          // weak TV / reduced motion (MotionPolicy).
+                          collapseMode: MotionPolicy.of(context).parallaxAllowed
+                              ? CollapseMode.parallax
+                              : CollapseMode.none,
                           background: RepaintBoundary(
                             child: AnimatedBuilder(
                               animation: _mediaGateChanges,
                               builder: (context, _) => _Hero(
+                                heroTag: posterHeroTagForItem(item),
                               coverUrl: ImageUrl(coverUrl),
                               imageTier: heroTier,
                               // Native-source covers decode at the same

@@ -474,7 +474,9 @@ extension PlayerScreenStateCastPip on PlayerScreenState {
       await floating.enable(
         const ImmediatePiP(aspectRatio: Rational.landscape()),
       );
-    } catch (_) {}
+    } catch (e) {
+      ErrorReporting.warning('PiP enable failed: $e', context: 'player');
+    }
   }
   bool get supportsMinimize =>
       (Platform.isAndroid || Platform.isIOS) &&

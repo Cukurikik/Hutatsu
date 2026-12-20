@@ -4270,5 +4270,14 @@
 	"humanErrorInvalid": "そのデータを読み取れませんでした。リンクを確認するか、別のソースをお試しください。",
 	"humanErrorStorage": "このデバイスに保存できませんでした。空き容量を確保して、もう一度お試しください。",
 	"humanErrorUnknown": "問題が発生しました。もう一度お試しいただくか、別のソースをお試しください。"
+,
+	"brightnessSwipe": "明るさスワイプ",
+	"volumeSwipe": "音量スワイプ",
+	"swapBrightnessVolumeSides": "明るさと音量の側を入れ替え",
+	"gestureSensitivity": "ジェスチャーの感度",
+	"gestureSensitivityLow": "低い",
+	"gestureSensitivityNormal": "通常",
+	"gestureSensitivityHigh": "高い",
+	"modePresetTitle": "Mode preset"
 
 }

@@ -444,7 +444,7 @@ void main() {
       // unchanged.
       // Wave10: -1 migrated (duplicate log site removed in the
       // B16/B8 semantic dedupe), so 224.
-      expect(migrated, 224);
+      expect(migrated, 256); // Wave12 lemon catch logging +31.
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.

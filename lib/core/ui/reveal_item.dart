@@ -60,7 +60,10 @@ class _RevealItemState extends State<RevealItem>
   @override
   void initState() {
     super.initState();
-    if (!AnimationPrefs.listAnimations || sl<AppMode>().isTv) return;
+    if (!AnimationPrefs.listAnimations ||
+        (sl.isRegistered<AppMode>() && sl<AppMode>().isTv)) {
+      return;
+    }
     _c = AnimationController(
       vsync: this,
       duration: MotionDurations.reveal,

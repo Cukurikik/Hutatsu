@@ -14,6 +14,7 @@ import '../../../core/playback/search_prefs.dart';
 import '../../../core/playback/search_source_prefs.dart';
 import '../../../core/playback/source_health_store.dart';
 import '../../../core/repository/catalogue_repository.dart';
+import '../../../core/search/search_facets.dart';
 import '../../../core/search/title_suggestion_service.dart';
 import '../../../core/state/active_source_cubit.dart';
 import '../../../core/stremio/stremio_provider.dart';
@@ -59,6 +60,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     on<SearchGenreFilterChanged>(_onGenreFilterChanged);
     on<SearchStatusFilterChanged>(_onStatusFilterChanged);
     on<SearchRatingFilterChanged>(_onRatingFilterChanged);
+    on<SearchFacetsChanged>(_onFacetsChanged);
     on<SearchRunRequested>(_onRunRequested);
     on<SearchSubmitted>(_onSubmitted);
     on<SearchSourceFiltersApplied>(_onSourceFiltersApplied);
@@ -459,6 +461,16 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       state.copyWith(ratingFilter: event.filter, sourceFilter: kAllSources),
     );
     _prefs.setRatingFilterName(event.filter.name);
+  }
+
+  void _onFacetsChanged(
+    SearchFacetsChanged event,
+    Emitter<SearchState> emit,
+  ) {
+    // Session-only by design: facets are NOT written to _prefs, so an
+    // incognito/Kids session persists nothing and the next Search opens
+    // unfiltered. No re-search either — facets narrow loaded rows.
+    emit(state.copyWith(facets: event.facets, sourceFilter: kAllSources));
   }
 
   /// The single entry point for the heavy search. Sets [query] when provided
@@ -1099,6 +1111,9 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         suggestions: const [],
         sourceFilter: kAllSources,
         ecosystem: SearchEcosystem.all,
+        // Facets narrowed the old mode's rows; carrying them into the
+        // new mode could silently empty its first results.
+        facets: const SearchFacets(),
       ),
     );
   }

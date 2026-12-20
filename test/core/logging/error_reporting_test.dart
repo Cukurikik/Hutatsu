@@ -294,7 +294,7 @@ void main() {
       // lines, no payload or token), so 394.
       // Detail funnel: +1 debug site (funnel log failure line,
       // context: 'analytics', no title/user data), so 397.
-      expect(debug, 397, reason: 'debugPrint sites migrated (wave10 box7 -1 situs debug dihapus)');
+      expect(debug, 398, reason: 'debugPrint sites migrated (wave12 helium +1 situs debug)');
       // Firebase F5: +1 info site (App Check monitor status line,
       // context: 'app-check', no token or user data), so 48.
       // Firebase F6: +1 info site (Performance monitor status line,
@@ -302,7 +302,7 @@ void main() {
       // Cloudflare C5: +3 info sites (sync run/conflict lines,
       // context: 'sync', collection + error code only), so 52.
       expect(info, 52, reason: 'info sites');
-      expect(warning, 8, reason: 'warning sites');
+      expect(warning, 39, reason: 'warning sites (wave12 lemon catch logging +31)');
       // Release-year backfill: +1 error site (cloud year-fill push
       // failure line, no title/user data), so 15.
       expect(error, 15, reason: 'error sites');

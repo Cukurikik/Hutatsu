@@ -4270,5 +4270,14 @@
 	"humanErrorInvalid": "無法讀取該資料。請檢查連結，或嘗試其他來源。",
 	"humanErrorStorage": "Hutatsu 無法儲存到此裝置。請釋放空間後重試。",
 	"humanErrorUnknown": "出現問題。請重試，或嘗試其他來源。"
+,
+	"brightnessSwipe": "滑動調亮度",
+	"volumeSwipe": "滑動調音量",
+	"swapBrightnessVolumeSides": "交換亮度與音量兩側",
+	"gestureSensitivity": "手勢靈敏度",
+	"gestureSensitivityLow": "低",
+	"gestureSensitivityNormal": "正常",
+	"gestureSensitivityHigh": "高",
+	"modePresetTitle": "Mode preset"
 
 }

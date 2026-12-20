@@ -76,4 +76,35 @@ void main() {
       expect(events, ['prepare-start', 'stop', 'prepare-done', 'dispose']);
     },
   );
+
+  test(
+    'shutdown disposes even when an open never settles after stop',
+    () async {
+      final gate = PlayerLifecycleGate(
+        openSettleTimeout: const Duration(milliseconds: 50),
+      );
+      final neverSettles = Completer<void>();
+      final events = <String>[];
+      final token = gate.beginOpen();
+      unawaited(
+        gate.trackOpen(token, () async {
+          events.add('open-start');
+          await neverSettles.future;
+          events.add('open-done');
+        }),
+      );
+
+      await gate.close(
+        stop: () async => events.add('stop'),
+        dispose: () async => events.add('dispose'),
+      );
+
+      expect(events, ['open-start', 'stop', 'dispose']);
+      expect(gate.canContinue(token), isFalse);
+      // Late settlement after disposal must not resurrect the gate.
+      neverSettles.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(gate.beginOpen(), -1);
+    },
+  );
 }

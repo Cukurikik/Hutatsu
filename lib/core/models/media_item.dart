@@ -306,6 +306,30 @@ final class MediaItem extends Equatable {
   /// True only when a catalogue explicitly marks this listing adult.
   final bool isAdult;
 
+  /// Release year the catalogue reports for this listing, when it reports
+  /// one on the list row itself (MAL `start_season.year`, TMDB/Simkl
+  /// release dates). Null on source rows and older payloads. Drives the
+  /// faceted search filter (UX7) and the Newest sort.
+  ///
+  /// Deliberately not serialized, like [quality]: a browse-time hint, not
+  /// something My List needs to remember, so the stored shape (and the
+  /// generated (de)serializer) is untouched.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final int? year;
+
+  /// Release season, lowercase (`winter`/`spring`/`summer`/`fall`), when
+  /// the catalogue reports one on the list row (MAL `start_season`).
+  /// Never derived from a release month — a film opening in April is not
+  /// a "spring season" title. Not serialized, like [year].
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final String? season;
+
+  /// Format, lowercase provider spelling (`tv`, `movie`, `ova`, `ona`,
+  /// `special`, `music`, `manga`, `novel`, `one_shot`, …), when the
+  /// catalogue reports one on the list row. Not serialized, like [year].
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final String? format;
+
   const MediaItem({
     required this.id,
     required this.title,
@@ -335,6 +359,9 @@ final class MediaItem extends Equatable {
     this.score,
     this.releaseYear,
     this.isAdult = false,
+    this.year,
+    this.season,
+    this.format,
   }) : assert(score == null || (score >= 0 && score <= 100),
             'score is on the 0..100 scale'),
         assert(
@@ -345,7 +372,9 @@ final class MediaItem extends Equatable {
         assert(subCount == null || subCount >= 0, 'subCount is a count'),
         assert(dubCount == null || dubCount >= 0, 'dubCount is a count'),
         assert(savedAtMs == null || savedAtMs >= 0,
-            'savedAtMs is ms since epoch');
+            'savedAtMs is ms since epoch'),
+        assert(year == null || (year >= 1900 && year <= 2100),
+            'year is a release year');
 
   factory MediaItem.fromJson(Map<String, dynamic> json) =>
       _$MediaItemFromJson(json);
@@ -401,6 +430,11 @@ final class MediaItem extends Equatable {
     score: score,
     releaseYear: releaseYear ?? this.releaseYear,
     isAdult: isAdult ?? this.isAdult,
+    // Browse hints carried for the same reason as the three above: a
+    // re-pointed row must not lose its facet data.
+    year: year,
+    season: season,
+    format: format,
   );
 
   /// This row enriched from [detail]: its explicit release year

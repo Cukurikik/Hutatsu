@@ -42,6 +42,18 @@ final playerRouteTeardownBarrier = PlayerRouteTeardownBarrier();
 /// the native player concurrently with that open leaves a stale video surface
 /// behind, so the open must settle after stop and before dispose.
 class PlayerLifecycleGate {
+  PlayerLifecycleGate({
+    this.openSettleTimeout = const Duration(seconds: 5),
+  });
+
+  /// Upper bound on waiting for in-flight opens to settle during [close].
+  ///
+  /// Stop is expected to interrupt native loading so an open settles
+  /// promptly; the bound only fires when the native side never answers.
+  /// Without it a stuck open hangs close forever, disposal never runs,
+  /// and the route teardown barrier blocks every replacement player.
+  final Duration openSettleTimeout;
+
   int _generation = 0;
   bool _closing = false;
   final Set<Future<void>> _opens = <Future<void>>{};
@@ -102,7 +114,15 @@ class PlayerLifecycleGate {
     // leaves the old surface alive after the route has gone.
     unawaited(stop().catchError((_) {}));
     final opens = List<Future<void>>.of(_opens);
-    if (opens.isNotEmpty) await Future.wait(opens);
+    if (opens.isNotEmpty) {
+      try {
+        await Future.wait(opens).timeout(openSettleTimeout);
+      } on TimeoutException {
+        // The native open never settled after stop. Disposing anyway is
+        // the same trade-off as the unawaited stop above: a possibly
+        // stale surface beats a teardown that never finishes.
+      }
+    }
     await dispose();
   }
 }

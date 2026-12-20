@@ -10382,4 +10382,29 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get humanErrorUnknown =>
       'Qualcosa è andato storto. Riprova o prova un\'altra fonte.';
+
+  @override
+  String get brightnessSwipe => 'Scorri luminosità';
+
+  @override
+  String get volumeSwipe => 'Scorri volume';
+
+  @override
+  String get swapBrightnessVolumeSides =>
+      'Scambia i lati di luminosità e volume';
+
+  @override
+  String get gestureSensitivity => 'Sensibilità dei gesti';
+
+  @override
+  String get gestureSensitivityLow => 'Bassa';
+
+  @override
+  String get gestureSensitivityNormal => 'Normale';
+
+  @override
+  String get gestureSensitivityHigh => 'Alta';
+
+  @override
+  String get modePresetTitle => 'Mode preset';
 }

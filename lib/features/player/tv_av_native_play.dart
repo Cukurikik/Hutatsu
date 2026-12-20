@@ -173,7 +173,9 @@ Future<bool> tvAvNativePlay({
             'fillerFlags': tvAvNativeTvAvNativeFillerFlags(tvAvNativeEpisodes, s),
             'autoSkipFiller': prefs.autoSkipFiller,
           });
-        } catch (_) {}
+        } catch (e) {
+          ErrorReporting.warning('filler info failed: $e', context: 'player');
+        }
       }),
     );
   }
@@ -557,7 +559,9 @@ Future<dynamic> tvAvNativeOnNativeCall(MethodCall call) async {
             if (other.isNotEmpty) {
               tvAvNativeEpisodes = await tvAvNativeEnrichEpisodes(other);
             }
-          } catch (_) {}
+          } catch (e) {
+            ErrorReporting.warning('episode enrich failed: $e', context: 'player');
+          }
         }
       }
       return null;
