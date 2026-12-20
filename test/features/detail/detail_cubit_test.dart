@@ -240,7 +240,7 @@ class _FakeEpisodeMeta extends EpisodeMetadataService {
   }
 }
 
-/// A loaded non-Kids profile, without Hive/Supabase behind it.
+/// A loaded profile, without Hive/Supabase behind it.
 class _LoadedProfileStore implements ViewerProfileStore {
   @override
   bool get isLoadedForCurrentUser => true;
@@ -249,6 +249,12 @@ class _LoadedProfileStore implements ViewerProfileStore {
       const ViewerProfile(id: EntityId('p1'), name: 'Home');
   @override
   final ValueNotifier<ViewerProfile?> active = ValueNotifier(null);
+  // DetailCubit subscribes to both revision notifiers when a store is
+  // registered (constructor) and unsubscribes on close().
+  @override
+  final ValueNotifier<int> revision = ValueNotifier(0);
+  @override
+  final ValueNotifier<int> contextRevision = ValueNotifier(0);
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }

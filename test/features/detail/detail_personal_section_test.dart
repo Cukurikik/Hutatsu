@@ -724,13 +724,22 @@ void main() {
       ('root', 'app_flutter/release_subscriptions.hive'),
       ('root', 'app_flutter/release_subscriptions.lock'),
     ];
+    // Offline Detail snapshots are identity-scoped cache in the same
+    // Hive directory (root/app_flutter), so the same domain applies:
+    // domain="file" would point at files/app_flutter and exclude
+    // nothing.
+    const offline = [
+      ('root', 'app_flutter/detail_offline_cache.hive'),
+      ('root', 'app_flutter/detail_offline_cache.lock'),
+      ('root', 'app_flutter/detail_offline_cache.hive.corrupt'),
+    ];
 
     test('backup rules: exact domains and paths', () {
       expect(
         excludesOf(
           'android/app/src/main/res/xml/companion_backup_rules.xml',
         ).toSet(),
-        {companion, ...personal, ...release},
+        {companion, ...personal, ...release, ...offline},
       );
     });
 
@@ -740,10 +749,10 @@ void main() {
       );
       // Each exclude appears once per section (cloud-backup and
       // device-transfer), companion included, nothing else.
-      for (final pair in [companion, ...personal, ...release]) {
+      for (final pair in [companion, ...personal, ...release, ...offline]) {
         expect(excludes.where((e) => e == pair).length, 2, reason: '$pair');
       }
-      expect(excludes.length, 12);
+      expect(excludes.length, 18);
     });
   });
 }

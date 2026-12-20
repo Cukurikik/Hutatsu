@@ -1505,6 +1505,13 @@ build internal; nomor final rilis mengikuti urutan merge).
   belum ada); baris audio bawaan tunggal dan tombol pekan jadwal
   TV yang mentok kini tampil nonaktif jujur, bukan tombol kosong.
 
+- Tile Remote di profil kini mengikuti bahasa aplikasi (sebelumnya
+  labelnya selalu bahasa Inggris), dan snapshot Detail offline kini
+  benar-benar dikecualikan dari Auto Backup serta transfer perangkat
+  (sebelumnya domain backup-nya salah dan bagian cloud-backup
+  kehilangan pengecualian itu, jadi salinannya bisa ikut pindah
+  perangkat).
+
 - Daftar episode Detail tidak lagi tersendat pada serial panjang
   yang episodenya tanpa nomor: peta posisi episode semusim kini
   dibangun sekali per tampilan, bukan sekali per baris yang

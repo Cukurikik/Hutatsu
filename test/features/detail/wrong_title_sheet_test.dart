@@ -132,6 +132,15 @@ void main() {
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('wrongshow');
     Hive.init(dir.path);
+    // Poster rows in the sheet resolve through the image cache, which
+    // asks path_provider for the temporary directory. Answer with this
+    // test's own temp dir instead of letting MissingPluginException
+    // fail the correction test.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => dir.path,
+    );
     await registerPickerDeps(aniyomi: [
       aniSource(id: EntityNumericId(1), name: 'AllAnime'),
       aniSource(id: EntityNumericId(2), name: 'HiAnime'),
@@ -165,6 +174,11 @@ void main() {
         sources: src, store: store, prefs: prefs, candidates: (_) => (src.loadedSources).map((e) => (id: EntityId(e.id), name: e.name)).toList()));
   });
   tearDown(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      null,
+    );
     await disposePickerDeps();
     await sl.reset();
     await Hive.close();

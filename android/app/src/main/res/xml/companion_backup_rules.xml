@@ -12,9 +12,9 @@
     <exclude domain="root" path="app_flutter/release_subscriptions.hive"/>
     <exclude domain="root" path="app_flutter/release_subscriptions.lock"/>
     <!-- Offline Detail snapshots are identity-scoped cache: restoring one
-         onto another device/profile would defeat its gate. Hive boxes live
-         under files/app_flutter (path_provider documents dir). -->
-    <exclude domain="file" path="app_flutter/detail_offline_cache.hive"/>
-    <exclude domain="file" path="app_flutter/detail_offline_cache.lock"/>
-    <exclude domain="file" path="app_flutter/detail_offline_cache.hive.corrupt"/>
+         onto another device/profile would defeat its gate. Same Hive
+         directory as above: root/app_flutter, not files/app_flutter. -->
+    <exclude domain="root" path="app_flutter/detail_offline_cache.hive"/>
+    <exclude domain="root" path="app_flutter/detail_offline_cache.lock"/>
+    <exclude domain="root" path="app_flutter/detail_offline_cache.hive.corrupt"/>
 </full-backup-content>
