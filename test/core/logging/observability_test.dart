@@ -446,7 +446,11 @@ void main() {
       // B16/B8 semantic dedupe), so 224.
       // W12 fix audit: +1 situs context: dari stack merge gelombang 12
       // (situs migrasi sah), jadi 257; antrean [tag] di bawah +1 juga.
-      expect(migrated, 257); // Wave12 lemon catch logging +31, W12 fix +1.
+      // Audit R28: +2 situs context: 'source-repo' (kegagalan adapter
+      // berkode), jadi 259. Audit R29: +113 situs warning catch
+      // 'swallowed <runtimeType>' dengan context: statis, jadi 372;
+      // antrean [tag] tidak berubah.
+      expect(migrated, 372); // Audit R28 +2, R29 catch logging +113.
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.

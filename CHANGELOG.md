@@ -1458,6 +1458,14 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Toast gagal menghapus entri tracker kini lewat jalur error yang
+  sama dengan toast kegagalan lain, peta hitungan logging/
+  observability disinkronkan dengan situs sah ronde audit
+  (kegagalan adapter berkode, catch yang kini tercatat tipenya,
+  watchdog boot), rute video lokal di test analitik rute memakai
+  registrasi builder yang sama seperti boot, dan kegagalan tulis
+  AniList terkunci sebagai pengecualian tracker bertipe transient
+  untuk antrean retry.
 - Gabungan ronde audit: kategori changelog diurutkan ulang dan file besar yang tumbuh karena ronde lain dipecah (state auth, tag sumber, init DI, tipe playback) supaya ratchet god-file kembali hijau tanpa melonggarkan baseline.
 - Boot tidak lagi bisa berhenti di splash mati: tahap boot yang macet
   atau melempar error kini ditandai gagal dan menawarkan

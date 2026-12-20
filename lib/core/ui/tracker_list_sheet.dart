@@ -13,6 +13,7 @@ import '../tracker/tracker_binding_store.dart';
 import '../tracker/tracker_hub.dart';
 import 'app_dialog.dart';
 import 'global_messenger.dart';
+import '../logging/error_reporting.dart';
 import 'tracker_badge.dart';
 import 'tracker_sync_sheet.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -241,7 +242,7 @@ class _TrackerListSheetState extends State<TrackerListSheet> {
       kind: _kind,
     );
     if (result.failed) {
-      showGlobalSnack('Could not remove from $name');
+      ErrorReporting.showError('Could not remove from $name');
       if (!mounted) return;
       await _load();
       return;
