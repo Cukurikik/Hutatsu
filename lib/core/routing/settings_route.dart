@@ -168,9 +168,13 @@ class SettingsContainerExpandRoute<T> extends PageRouteBuilder<T> {
       _reduceMotion ? Duration.zero : super.reverseTransitionDuration;
 
   @override
-  AnimationController createAnimationController() => _reduceMotion || fromIcon
-      ? super.createAnimationController()
-      : _SettingsSpringController(vsync: navigator!);
+  AnimationController createAnimationController() {
+    final nav = navigator;
+    if (_reduceMotion || fromIcon || nav == null) {
+      return super.createAnimationController();
+    }
+    return _SettingsSpringController(vsync: nav);
+  }
 
   @override
   Widget buildTransitions(
@@ -317,7 +321,7 @@ class _OriginContainerClipper extends CustomClipper<RRect> {
   RRect getClip(Size size) {
     final fullRect = Offset.zero & size;
     final t = _settledRawProgress(progress);
-    final rawRect = Rect.lerp(origin, fullRect, t)!;
+    final rawRect = Rect.lerp(origin, fullRect, t) ?? fullRect;
     final rect = rawRect.width >= 0.0 && rawRect.height >= 0.0
         ? rawRect
         : Rect.fromLTWH(
@@ -326,11 +330,9 @@ class _OriginContainerClipper extends CustomClipper<RRect> {
             rawRect.width < 0.0 ? 0.0 : rawRect.width,
             rawRect.height < 0.0 ? 0.0 : rawRect.height,
           );
-    final radius = lerpDouble(
-      cornerRadius,
-      0.0,
-      t.clamp(0.0, 1.0),
-    )!.clamp(0.0, cornerRadius);
+    final radius =
+        (lerpDouble(cornerRadius, 0.0, t.clamp(0.0, 1.0)) ?? cornerRadius)
+            .clamp(0.0, cornerRadius);
     return radius > 0.0
         ? RRect.fromRectAndRadius(rect, Radius.circular(radius))
         : RRect.fromRectXY(rect, 0.0, 0.0);
@@ -395,12 +397,12 @@ class _ContainerTransform extends AnimatedWidget {
     }
 
     final t = _settledRawProgress(_progress);
-    final scale = lerpDouble(0.92, 1.0, t)!;
+    final scale = lerpDouble(0.92, 1.0, t) ?? 1.0;
     final matrix = Matrix4.diagonal3Values(scale, scale, 1.0);
     final localOrigin = origin;
     if (localOrigin != null) {
       final fullRect = Offset.zero & size;
-      final rect = Rect.lerp(localOrigin, fullRect, t)!;
+      final rect = Rect.lerp(localOrigin, fullRect, t) ?? fullRect;
       matrix.setEntry(0, 3, rect.center.dx - (size.width * 0.5));
       matrix.setEntry(1, 3, rect.top);
     }
@@ -441,9 +443,11 @@ class SettingsContainerForegroundTransition extends StatefulWidget {
 
 class _SettingsContainerForegroundTransitionState
     extends State<SettingsContainerForegroundTransition> {
-  late AnimationStatus _effectiveStatus;
-  late Animation<double> _contentOpacity;
-  late Animation<double> _backdropOpacity;
+  // Safe defaults until initState wires the real animation,
+  // so an early build cannot crash on an unassigned field.
+  AnimationStatus _effectiveStatus = AnimationStatus.dismissed;
+  Animation<double> _contentOpacity = kAlwaysDismissedAnimation;
+  Animation<double> _backdropOpacity = kAlwaysDismissedAnimation;
   bool _hasOrigin = false;
   double _reverseStartRaw = 1.0;
   double _reverseStartContentOpacity = 1.0;
@@ -661,7 +665,8 @@ class SettingsContainerBackgroundTransition extends StatefulWidget {
 
 class _SettingsContainerBackgroundTransitionState
     extends State<SettingsContainerBackgroundTransition> {
-  late Animation<double> _scrimOpacity;
+  // Safe default until initState; see foreground transition.
+  Animation<double> _scrimOpacity = kAlwaysDismissedAnimation;
 
   @override
   void initState() {
@@ -672,7 +677,7 @@ class _SettingsContainerBackgroundTransitionState
   void _initScrimAnimation() {
     _scrimOpacity = _MappedProgressAnimation(
       parent: widget.progress,
-      evaluate: (raw) => lerpDouble(0.0, 0.35, raw.clamp(0.0, 1.0))!,
+      evaluate: (raw) => lerpDouble(0.0, 0.35, raw.clamp(0.0, 1.0)) ?? 0.0,
     );
   }
 
@@ -732,7 +737,7 @@ class _BackgroundScaleTransform extends AnimatedWidget {
   Widget build(BuildContext context) {
     final settledZero = _progress.status == AnimationStatus.dismissed;
     final t = _settledRawProgress(_progress);
-    final scale = settledZero ? 1.0 : lerpDouble(1.0, 0.96, t)!;
+    final scale = settledZero ? 1.0 : (lerpDouble(1.0, 0.96, t) ?? 1.0);
     return Transform.scale(
       alignment: alignment,
       scale: scale,
@@ -897,17 +902,17 @@ class _SettingsSwitcherStageState extends State<_SettingsSwitcherStage> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (_rootChild != null)
+          if (_rootChild case final Widget rootChild)
             SettingsContainerBackgroundTransition(
               progress: widget.animation,
               originRect: _activeOriginRect,
-              child: _rootChild!,
+              child: rootChild,
             ),
-          if (_sectionChild != null)
+          if (_sectionChild case final Widget sectionChild)
             SettingsContainerForegroundTransition(
               animation: widget.animation,
               originRect: _activeOriginRect,
-              child: _sectionChild!,
+              child: sectionChild,
             ),
         ],
       ),

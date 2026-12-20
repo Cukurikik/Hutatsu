@@ -22,11 +22,6 @@ void main() {
     // the branch (and this entry) when R1 lands or in its follow-up.
     'lib/core/supabase/auth_route.dart':
         'unreachable vps branch, R1 owns the file',
-    // R6 (font non-bundled, yuzu) owns subtitle_font_service.dart
-    // and is replacing/removing the dead font download there.
-    // Remove this entry when R6 lands.
-    'lib/features/player/subtitle_font_service.dart':
-        'dead font host, R6 owns the file',
     // Log-intake Worker vars: avatar upload/delete and the
     // profile-lock RPC base stay unconfigured until a Hutatsu
     // deployment exists; the app reports those unavailable instead

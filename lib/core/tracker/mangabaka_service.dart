@@ -705,7 +705,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       );
       if (r.statusCode == 401) await _onUnauthorized();
       if (r.statusCode != 404) {
-        return r.statusCode != null && r.statusCode! < 300;
+        return (r.statusCode ?? 999) < 300;
       }
       final add = await _dio.post<dynamic>(
         '${Environment.mangabakaApi}/v1/my/library/batch',
@@ -718,7 +718,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         ),
       );
       ErrorReporting.debug('add $seriesId -> ${add.statusCode}', context: 'mb');
-      return add.statusCode != null && add.statusCode! < 300;
+      return (add.statusCode ?? 999) < 300;
     } catch (_) {
       return false;
     }
@@ -851,7 +851,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         validateStatus: (s) => s != null && s < 500,
       ),
     );
-    if (res.statusCode == null || res.statusCode! >= 300) {
+    if ((res.statusCode ?? 999) >= 300) {
       throw TrackerWriteException(
           'MangaBaka rejected the removal (${res.statusCode})',
           transient: true);

@@ -224,6 +224,11 @@ void _driftGuard() {
       // restoring it onto another device would replay mutations
       // under the wrong device identity.
       'cloud_sync_v1': 'sync engine state, device-scoped',
+      // Pending tracker writes are account-bound replay state:
+      // restoring them under another sign-in could replay a
+      // remove/status write against the wrong tracker account.
+      'tracker_retry_queue':
+          'account-bound pending tracker writes, never restored',
       'detail_handoff_local': 'handoff dismissal memory, device-scoped',
       // Ronde 70: smart collection definitions are backed up by
       // LibraryBackup for the ACTIVE profile only; carrying the

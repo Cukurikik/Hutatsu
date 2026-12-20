@@ -46,7 +46,11 @@ const Map<String, (int, int, int, int)> kStrictModules =
 
 /// Baseline global lib/ sesudah R22 (dynamic turun 2.270 -> 2.261,
 /// berkas ber-dynamic 375 -> 374; sisanya sama dengan basis).
-const (int, int, int, int) kGlobalBaseline = (2261, 504, 2251, 296);
+/// Fix39 gate-sisa: kenaikan sesudah merge audit34 diturunkan
+/// lagi di akar (tracker args Object?, settings_route
+/// tanpa late/force-unwrap, pola statusCode/badge) sampai
+/// (2261, 503, 2251); baseline late ikut turun 504 -> 503.
+const (int, int, int, int) kGlobalBaseline = (2261, 503, 2251, 296);
 
 final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
 final RegExp _lateWord = RegExp(r'\blate\b');

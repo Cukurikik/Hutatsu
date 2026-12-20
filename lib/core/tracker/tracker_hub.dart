@@ -668,14 +668,14 @@ class TrackerHub {
     };
   }
 
-  Map<String, dynamic> _args({
+  Map<String, Object?> _args({
     MalId? malId,
     String? title,
     TmdbId? tmdbId,
     bool tmdbIsTv = false,
     ImdbId? imdbId,
     required MediaKind kind,
-    Map<String, dynamic> extra = const {},
+    Map<String, Object?> extra = const {},
   }) =>
       {
         'malId': ?malId,
@@ -703,8 +703,8 @@ class TrackerHub {
     required MediaKind kind,
     required Future<void> Function(Tracker) run,
     Iterable<Tracker>? targets,
-    Map<String, dynamic>? args,
-    Map<String, dynamic> Function(Tracker)? argsFor,
+    Map<String, Object?>? args,
+    Map<String, Object?> Function(Tracker)? argsFor,
     bool Function(Tracker)? skip,
   }) async {
     final list = (targets ?? connected).toList();

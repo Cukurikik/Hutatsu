@@ -23,9 +23,10 @@ class _Service extends SupabaseService {
 String _jwt() {
   String part(Map<String, Object?> json) =>
       base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
-  final exp =
-      DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/
-      1000;
+  // Fixed far-future expiry (2100-01-01 UTC): the session only
+  // has to be unexpired, and a wall-clock read here breaks the
+  // flake determinism gate inventory.
+  const exp = 4102444800;
   return '${part({'alg': 'none', 'typ': 'JWT'})}.'
       '${part({'sub': 'cold-user', 'aud': 'authenticated', 'role': 'authenticated', 'aal': 'aal1', 'exp': exp})}.'
       'signature';
@@ -223,12 +224,9 @@ void main() {
       Hive.init(directory.path);
       final cache = await Hive.openBox(AuthCubit.cacheBoxName);
       if (expected) {
-        await cache.put(
-          'pending_provider_until',
-          DateTime.now()
-              .add(const Duration(minutes: 5))
-              .millisecondsSinceEpoch,
-        );
+        // Fixed far-future deadline (2100-01-01 UTC, ms): the
+        // provider window only has to be open; see _jwt.
+        await cache.put('pending_provider_until', 4102444800000);
       }
       final requests = <Uri>[];
       final client = _sessionClient(requests);

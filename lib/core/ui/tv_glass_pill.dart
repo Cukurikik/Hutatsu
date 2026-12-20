@@ -114,8 +114,8 @@ class TvGlassPill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (leading != null) ...[
-                leading!,
+              if (leading case final Widget leadingWidget) ...[
+                leadingWidget,
                 SizedBox(width: horizontalPadding * 0.55),
               ] else if (icon != null) ...[
                 Icon(icon, size: fontSize + 1, color: iconColor),
@@ -132,9 +132,9 @@ class TvGlassPill extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              if (badge != null && badge! > 0) ...[
+              if (badge case final int badgeCount when badgeCount > 0) ...[
                 const SizedBox(width: 7),
-                _CountBadge(count: badge!, inverted: focused),
+                _CountBadge(count: badgeCount, inverted: focused),
               ],
               if (trailingIcon != null) ...[
                 const SizedBox(width: 6),
