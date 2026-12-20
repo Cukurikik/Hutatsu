@@ -1,0 +1,117 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/provider/provider_downloader.dart';
+import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
+
+class _FakeManager implements ProviderRuntimeLoader {
+  final Set<String> loaded = {};
+
+  @override
+  JsProvider? get(EntityId id) => null;
+
+  @override
+  Future<void> load({
+    required SourceId sourceId,
+    required String jsSource,
+    RepoUrl originRepoUrl = const RepoUrl(''),
+    String displayName = '',
+  }) async {
+    loaded.add(sourceId);
+  }
+
+  @override
+  void setSettings(SourceId sourceId, Map<String, dynamic> s) {}
+
+  @override
+  void remove(EntityId id) => loaded.remove(id);
+}
+
+class _FakeFetcher implements ProviderJsFetcher {
+  @override
+  Future<CachedProvider> fetch({
+    required String name,
+    required WebUrl url,
+    bool force = false,
+  }) async =>
+      CachedProvider(
+        name: name,
+        jsCode: '// $name',
+        url: WebUrl(url),
+        fetchedAt: DateTime.now(),
+      );
+
+  @override
+  Future<void> remove(String name) async {}
+}
+
+/// P0 RB3: MangaDex ships in the app so a fresh install shows manga with
+/// zero input. These pin the three seams that used to make that
+/// impossible: no bundled asset, purgeBundled deleting it at boot, and
+/// type resolution (manifest-only) bucketing it as anime.
+void main() {
+  late Directory tempDir;
+  late _FakeManager manager;
+  late ProviderRegistry registry;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('bundled_mangadex_test');
+    Hive.init(tempDir.path);
+    await ProviderRegistry.init();
+    manager = _FakeManager();
+    registry = ProviderRegistry(downloader: _FakeFetcher(), manager: manager);
+  });
+
+  tearDown(() async {
+    await Hive.deleteFromDisk();
+    await tempDir.delete(recursive: true);
+  });
+
+  test('bundled asset exists, is a manga provider, and is in pubspec', () {
+    final js = File('providers/mangadex.js').readAsStringSync();
+    expect(js, contains("type: 'manga'"));
+    expect(js, contains('function getPages'));
+    expect(js, contains('function getChapters'));
+    expect(js, contains('api.mangadex.org'));
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    expect(pubspec, contains('- providers/mangadex.js'));
+  });
+
+  test('typeOf/typeMapOf resolve mangadex as manga with no repos', () {
+    expect(registry.typeOf(SourceId('mangadex')), 'manga');
+    expect(registry.typeMapOf()['mangadex'], 'manga');
+    expect(registry.manifestMapsOf().types['mangadex'], 'manga');
+    expect(registry.typeOf(SourceId('unknown-source')), isNull);
+  });
+
+  test('purgeBundled keeps the shipped source, drops legacy bundled',
+      () async {
+    await registry.installFromBundled(
+      name: 'mangadex',
+      jsSource: '// mangadex js',
+      displayName: 'MangaDex',
+    );
+    await registry.installFromBundled(name: 'legacy', jsSource: '// legacy');
+
+    await registry.purgeBundled(keep: {'mangadex'});
+
+    final names = registry.getAll().map((e) => e.name).toList();
+    expect(names, ['mangadex']);
+    expect(manager.loaded, contains('mangadex'));
+    expect(manager.loaded, isNot(contains('legacy')));
+  });
+
+  test('re-seeding preserves a user disabled toggle', () async {
+    await registry.installFromBundled(name: 'mangadex', jsSource: '// v1');
+    final key =
+        ProviderRegistry.providerKey(kBundledRepoUrl, SourceId('mangadex'));
+    await registry.setEnabled(key, false);
+
+    await registry.installFromBundled(name: 'mangadex', jsSource: '// v2');
+
+    expect(registry.getAll().single.enabled, isFalse);
+  });
+}

@@ -32,6 +32,12 @@ const String kProviderKeySep = '::';
 /// lookups behave consistently.
 const RepoUrl kBundledRepoUrl = RepoUrl('bundled://');
 
+/// Content type of each app-shipped (bundled) provider. Bundled sources
+/// have no repo manifest, and [ProviderRegistry.typeOf] otherwise reads
+/// types only from manifests — without this a bundled manga source
+/// resolves as anime and never appears in the manga bucket (P0 RB3).
+const Map<String, String> kBundledProviderTypes = {'mangadex': 'manga'};
+
 /// True if [candidate] is a newer version than [current] (numeric, dot-split
 /// semver; non-numeric segments count as 0). Used to flag source updates when
 /// a repo manifest advertises a higher version than the installed entry.
@@ -312,6 +318,8 @@ class ProviderRegistry {
   /// Manifest content type for [sourceId] (`'anime'` / `'movie'`), or null when
   /// no cached manifest declares it. Used to group the source picker.
   String? typeOf(SourceId sourceId) {
+    final bundled = kBundledProviderTypes[sourceId];
+    if (bundled != null) return bundled;
     final repos = _repos;
     if (repos == null) return null;
     for (final repo in repos.getAllRaw()) {
@@ -329,9 +337,9 @@ class ProviderRegistry {
   /// picker's own bucketing) so the repo-manifest deserialize happens once
   /// per operation rather than once per row.
   Map<String, String> typeMapOf() {
+    final out = <String, String>{...kBundledProviderTypes};
     final repos = _repos;
-    if (repos == null) return const <String, String>{};
-    final out = <String, String>{};
+    if (repos == null) return out;
     for (final repo in repos.getAllRaw()) {
       for (final s in repo.sources) {
         out.putIfAbsent(s.id, () => s.type);
@@ -354,11 +362,11 @@ class ProviderRegistry {
   /// everything on the device for free — the same way `SourceIconStore` has
   /// always worked for Aniyomi and Mihon, without touching either.
   ({Map<String, String> types, Map<String, String> logos}) manifestMapsOf() {
+    final types = <String, String>{...kBundledProviderTypes};
     final repos = _repos;
     if (repos == null) {
-      return (types: const <String, String>{}, logos: const <String, String>{});
+      return (types: types, logos: const <String, String>{});
     }
-    final types = <String, String>{};
     final logos = <String, String>{};
     for (final repo in repos.getAllRaw()) {
       for (final s in repo.sources) {
@@ -459,16 +467,17 @@ class ProviderRegistry {
     return entry;
   }
 
-  /// Migration: drop every legacy `bundled://` entry. The app no longer ships
-  /// built-in providers (all sources come from repos), so any bundled entries
-  /// left over from older installs would fail to load (their JS isn't seeded).
-  /// Safe to call every launch — a no-op once nothing bundled remains.
-  Future<void> purgeBundled() async {
+  /// Migration: drop legacy `bundled://` entries except [keep] (the
+  /// providers this build actually ships and seeds at boot). Safe to call
+  /// every launch — a no-op once nothing stale remains.
+  Future<void> purgeBundled({Set<String> keep = const {}}) async {
     final keys = _box.keys
         .map((k) => k.toString())
         .where(
           (k) =>
-              repoUrlOf(k) == kBundledRepoUrl || !k.contains(kProviderKeySep),
+              (repoUrlOf(k) == kBundledRepoUrl ||
+                  !k.contains(kProviderKeySep)) &&
+              !keep.contains(sourceIdOf(k)),
         )
         .toList();
     for (final k in keys) {

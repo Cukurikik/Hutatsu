@@ -1837,12 +1837,18 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     await manager.loadExtractor(extractorId: ExtractorId(ex), jsSource: js);
   }
 
-  // The app ships with NO built-in providers and seeds NO repositories —
-  // every source comes from a repo the user added (one-tap suggestions in
-  // the add-repo dialogs only add on an explicit tap). Drop any
-  // legacy `bundled://` entries left by older installs, then load the
-  // repo-installed providers persisted from previous launches.
-  await registry.purgeBundled();
+  // Built-in manga source (P0, owner 21 Dec): a fresh install with zero
+  // input must already show readable manga, so MangaDex ships in the app
+  // and is seeded here on every boot (a user's enabled toggle survives
+  // the re-seed). Other sources still come from repos the user adds.
+  // Drop legacy `bundled://` entries from older installs, keeping ours.
+  await registry.purgeBundled(keep: {'mangadex'});
+  final mangadexJs = await rootBundle.loadString('providers/mangadex.js');
+  await registry.installFromBundled(
+    name: 'mangadex',
+    jsSource: mangadexJs,
+    displayName: 'MangaDex',
+  );
   // Push every saved per-provider settings row into the runtime so the
   // first provider call sees the user's choices. Strip the repoUrl prefix
   // off the composite key → sourceId.

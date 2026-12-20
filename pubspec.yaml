@@ -396,8 +396,10 @@ flutter:
     # Shared with Android's native network security configuration.
     - android/app/src/main/res/raw/trusted_roots.pem
     - LICENSE-MPL-2.0.txt
-    # No built-in providers — sources are installed from repositories the user adds.
+    # Built-in manga provider (P0): fresh install shows manga with zero
+    # input. Other sources are installed from repositories the user adds.
     # Extractors stay bundled (shared video-host helpers, not providers).
+    - providers/mangadex.js
     - extractors/example_embed.js
     - extractors/okru.js
     - extractors/mp4upload.js
