@@ -2282,6 +2282,22 @@ class DownloadManager extends ChangeNotifier {
     if (rec.supersededPath != rec.filePath) {
       await _deleteMediaFile(rec.supersededPath);
     }
+    // Honest delete (P0 RB5): if a plain file survived every
+    // delete attempt, the space did not come back — keep the
+    // record with the failure named instead of silently
+    // dropping it and stranding the file forever.
+    final survivor = await _survivingPlainFile(rec.filePath) ??
+        await _survivingPlainFile(rec.supersededPath);
+    if (survivor != null) {
+      final kept = (_records[rec.id] ?? rec).copyWith(
+        status: DownloadStatus.failed,
+        error: () =>
+            'Storage refused the delete — the file is still there',
+      );
+      _put(kept);
+      notifyListeners();
+      return;
+    }
     _records.remove(rec.id);
     await _box.delete(rec.id);
     notifyListeners();
@@ -2632,6 +2648,19 @@ class DownloadManager extends ChangeNotifier {
   ///    downloads left the file on disk (the "still in the folder" bug). Delete
   ///    it directly; if scoped storage blocks the raw delete, fall back to the
   ///    plugin's native (MediaStore-aware) delete. Then drop the empty show dir.
+  /// Plain-path file still on disk after a delete attempt,
+  /// or null when gone / not a plain path (SAF content://
+  /// existence is the native side's word, not guessed here).
+  Future<File?> _survivingPlainFile(String? fp) async {
+    if (fp == null || fp.isEmpty || isUriPath(fp)) return null;
+    try {
+      final f = File(fp);
+      return await f.exists() ? f : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _deleteMediaFile(String? fp) async {
     if (fp == null || fp.isEmpty) return;
     try {

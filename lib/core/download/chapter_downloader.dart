@@ -13,6 +13,7 @@ import '../repository/source_repository.dart';
 import 'chapter_download.dart';
 import 'chapter_download_store.dart';
 import 'download_prefs.dart';
+import 'offline_file_store.dart';
 import 'metered_download.dart';
 import 'smart_download.dart' show DownloadOrigin;
 import 'package:hutatsu/core/logging/error_reporting.dart';
@@ -1102,12 +1103,10 @@ class ChapterDownloader extends ChangeNotifier {
       }
     }
     if (data == null || data.isEmpty) throw Exception('Empty image');
-    // Write under a temp name so a kill mid-write can't leave a truncated file
-    // that the retry then counts as already done.
-    final tmp = File('${file.path}${ChapterDownloadStore.partSuffix}');
-    await tmp.writeAsBytes(data, flush: true);
-    await tmp.rename(file.path);
-    return data.length;
+    // Verified write: `.part` staging, flush, rename and a
+    // read-back length check, with storage-full/refused
+    // mapped to an honest error instead of a raw OS message.
+    return writeOfflineFileVerified(file, data);
   }
 
   /// Hive write throttled to ~2/s. The in-memory notify is unthrottled — a
@@ -1150,6 +1149,10 @@ class ChapterDownloader extends ChangeNotifier {
   }
 
   static String _humanError(Object e) {
+    if (e is OfflineStorageException) return e.message;
+    if (e is FileSystemException) {
+      return classifyStorageError(e).message;
+    }
     if (e is DioException) {
       final code = e.response?.statusCode;
       if (code == 403 || code == 401) return 'Source blocked the download';
