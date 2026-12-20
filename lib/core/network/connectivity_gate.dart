@@ -20,8 +20,10 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 ///   unsupported platforms, and FAILS OPEN: a broken probe must never
 ///   lock the app out of its own catalogue.
 ///
-/// The gate never retries by itself and never logs: when transport
-/// returns, the existing manual/scheduled refresh paths may run again.
+/// The gate never retries by itself and never logs. Since audit R12
+/// its [ConnectivityGate.changes] stream feeds the sync trigger, so
+/// a transport that returns flushes the sync queue (debounced, and
+/// still behind the incognito/guest/lease gates in core/sync).
 /// Kids/incognito/identity/NSFW gates live elsewhere and are untouched.
 enum ConnectivityVerdict { transportPresent, noTransport, unknown }
 
@@ -47,8 +49,10 @@ ConnectivityVerdict verdictForTransports(List<ConnectivityResult> results) {
 class ConnectivityGate {
   ConnectivityGate({
     required ConnectivityProbe probe,
+    Stream<ConnectivityVerdict>? changes,
     this.probeTimeout = const Duration(seconds: 1),
-  }) : _probe = probe;
+  }) : _probe = probe,
+       _changes = changes;
 
   /// Production gate over connectivity_plus. Constructing [Connectivity]
   /// touches no platform channel; only the probe call does, and any
@@ -58,10 +62,20 @@ class ConnectivityGate {
     return ConnectivityGate(
       probe: () async =>
           verdictForTransports(await connectivity.checkConnectivity()),
+      changes: connectivity.onConnectivityChanged.map(verdictForTransports),
     );
   }
 
   final ConnectivityProbe _probe;
+  final Stream<ConnectivityVerdict>? _changes;
+
+  /// Verdict changes as the platform reports them (audit R12: the
+  /// sync trigger listens here for transport returning). Empty when
+  /// no stream was wired (probe-only gates in tests/callers that
+  /// never trigger work); subscribing touches the platform channel
+  /// only in the production gate.
+  Stream<ConnectivityVerdict> get changes =>
+      _changes ?? const Stream<ConnectivityVerdict>.empty();
 
   /// A probe that cannot answer quickly must not delay a refresh:
   /// past this bound the verdict is [ConnectivityVerdict.unknown].

@@ -1509,6 +1509,13 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Pemicu sync: antrean sinkronisasi kini ter-flush otomatis saat
+  konektivitas kembali dan saat aplikasi resume (ter-debounce jadi
+  satu flush, tetap menghormati mode incognito, tamu, dan lease
+  perangkat lain), bukan hanya saat enqueue/baca/manual. Respons
+  429 kini menghormati header `Retry-After` server (detik maupun
+  tanggal HTTP, dibatasi 1–300 detik) alih-alih menunggu tetap
+  30 detik.
 - Gerbang rilis: workflow release kini wajib lolos verifikasi pada
   SHA yang sama sebelum membangun artefak — tag harus cocok dengan
   versi pubspec, `flutter analyze` (ratchet info 0), suite test
