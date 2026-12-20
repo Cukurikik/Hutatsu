@@ -463,7 +463,7 @@ class _HealthRow extends StatelessWidget {
       variant: TvFocusVariant.row,
       semanticLabel: result.name,
       isButton: false,
-      onTap: () {},
+      // No onTap: focus-only reading stop, not a dead button (R30).
       child: child,
     );
   }

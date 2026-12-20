@@ -15,8 +15,9 @@ import 'tv_focusable.dart';
 class TvListFocusable extends StatelessWidget {
   const TvListFocusable({
     super.key,
-    required this.onTap,
+    this.onTap,
     this.onLongPress,
+    this.isButton = true,
     this.waitForKeyUp = false,
     this.autofocus = false,
     this.focusNode,
@@ -29,8 +30,12 @@ class TvListFocusable extends StatelessWidget {
          'TvListFocusable needs either child or builder',
        );
 
-  final VoidCallback onTap;
+  /// Null = focus-only / honestly disabled row: OK and touch do
+  /// nothing and no tap action is exposed (R30). Pair with
+  /// `isButton: false` when the row is not an action at all.
+  final VoidCallback? onTap;
   final VoidCallback? onLongPress;
+  final bool isButton;
 
   /// See [TvFocusable.waitForKeyUp]. Needed when [onTap] opens a dialog or
   /// route that autofocuses another [TvFocusable].
@@ -50,6 +55,7 @@ class TvListFocusable extends StatelessWidget {
       variant: variant,
       scale: 1.0,
       semanticLabel: semanticLabel,
+      isButton: isButton,
       onTap: onTap,
       onLongPress: onLongPress,
       waitForKeyUp: waitForKeyUp,

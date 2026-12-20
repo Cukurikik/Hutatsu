@@ -291,7 +291,8 @@ class AudioSubsSheetState extends State<AudioSubsSheet> {
                 SheetRow(
                   label: context.l10n.defaultLabel,
                   active: true,
-                  onTap: () {},
+                  // Sole track, already active: disabled row, no
+                  // dead tap handler (R30).
                 ),
             ],
           ),

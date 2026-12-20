@@ -230,7 +230,8 @@ class DanmakuQuickButtonView extends StatelessWidget {
         // stays even; state is icon fill + accent, never colour alone
         // (the label and semantics carry On/Off too).
         return TvFocusable(
-          onTap: _enabled ? onToggle : () {},
+          onTap: _enabled ? onToggle : null,
+          isButton: _enabled,
           semanticLabel: tooltipLabel,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),

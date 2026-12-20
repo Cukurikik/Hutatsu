@@ -315,7 +315,7 @@ String sourceLabelWithQuality(String label, String? quality) {
 class SheetRow extends StatelessWidget {
   const SheetRow({super.key,     required this.label,
     required this.active,
-    required this.onTap,
+    this.onTap,
     this.icon,
     this.subtitle,
     this.toggleValue,
@@ -326,7 +326,10 @@ class SheetRow extends StatelessWidget {
 
   final String label;
   final bool active;
-  final VoidCallback onTap;
+
+  /// Null = honestly disabled row (e.g. the sole, already-active
+  /// Default audio track): no ripple, no tap semantics (R30).
+  final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
   /// Optional trailing icon (e.g. upload for "Load from file…").
@@ -412,7 +415,7 @@ class SheetRow extends StatelessWidget {
                 else if (toggleValue != null)
                   Switch.adaptive(
                     value: toggleValue!,
-                    onChanged: (_) => onTap(),
+                    onChanged: onTap == null ? null : (_) => onTap!(),
                     activeThumbColor: AppColors.accent,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   )

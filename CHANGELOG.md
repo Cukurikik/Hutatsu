@@ -21,6 +21,14 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Fixed
+- Tidak ada lagi tombol mati: seluruh handler UI kosong di aplikasi
+  kini nol. Baris Default audio yang sudah aktif, pill pindah di ujung
+  daftar, tombol danmaku/refresh yang nonaktif, dan baris Close menu
+  TV menjadi non-interaktif yang jujur; pull-to-refresh tab repositori
+  ekstensi benar-benar memuat ulang indeks, Enter di kolom pemulihan
+  PIN berpindah ke kolom berikutnya, dan tab pada miniatur navigasi
+  kaca memilih tab awal. Gerbang test menjaga handler kosong tetap
+  nol tanpa daftar pengecualian.
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.

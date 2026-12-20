@@ -262,7 +262,7 @@ class _SheetShell extends StatelessWidget {
 Widget _pinField({
   required TextEditingController controller,
   required String hint,
-  required ValueChanged<String> onSubmitted,
+  ValueChanged<String>? onSubmitted,
   bool autofocus = false,
   bool numeric = true,
   bool newPin = false,
@@ -278,7 +278,12 @@ Widget _pinField({
         : TextInputType.visiblePassword,
     inputFormatters: newPin ? [FilteringTextInputFormatter.digitsOnly] : null,
     maxLength: newPin ? 6 : 32,
-    textInputAction: TextInputAction.done,
+    // No onSubmitted = Enter moves to the next field instead of
+    // doing nothing in a dead handler (R30); the last field passes
+    // a real submit and gets Done.
+    textInputAction: onSubmitted == null
+        ? TextInputAction.next
+        : TextInputAction.done,
     onSubmitted: onSubmitted,
     decoration: InputDecoration(
       hintText: hint,
@@ -1253,22 +1258,19 @@ class _PinRecoverySheetState extends State<_PinRecoverySheet> {
           hint: 'Recovery code',
           numeric: false,
           autofocus: true,
-          onSubmitted: (_) {},
         ),
         if (_needsLegacyPin) ...[
           const SizedBox(height: 10),
           _pinField(
             controller: _localPin,
             hint: 'Previous PIN on this device',
-            onSubmitted: (_) {},
-          ),
+            ),
         ],
         const SizedBox(height: 10),
         _pinField(
           controller: _pin,
           hint: 'New PIN (4 or 6 digits)',
           newPin: true,
-          onSubmitted: (_) {},
         ),
         const SizedBox(height: 10),
         _pinField(

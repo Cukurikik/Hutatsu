@@ -148,7 +148,7 @@ class _TsundokuAddRepoDialogState extends State<TsundokuAddRepoDialog> {
 /// Structural twin of `AniyomiRepoTab`
 /// (`lib/features/sources/aniyomi_repo_tab.dart`) — deliberately duplicated
 /// rather than shared (spec Decision 3).
-class TsundokuRepoTab extends StatelessWidget {
+class TsundokuRepoTab extends StatefulWidget {
   const TsundokuRepoTab({
     super.key,
     required this.repoUrls,
@@ -172,8 +172,32 @@ class TsundokuRepoTab extends StatelessWidget {
   final bool Function(String pkg)? installedPkgsFn;
 
   @override
+  State<TsundokuRepoTab> createState() => _TsundokuRepoTabState();
+}
+
+class _TsundokuRepoTabState extends State<TsundokuRepoTab> {
+  /// One key per repo section so pull-to-refresh can refetch every
+  /// built section (R30). Sections not built yet fetch in initState
+  /// when they first appear, so they need no refresh.
+  final _sectionKeys = <RepoUrl, GlobalKey<_TsundokuRepoSectionState>>{};
+
+  @override
+  void didUpdateWidget(TsundokuRepoTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sectionKeys.removeWhere((url, _) => !widget.repoUrls.contains(url));
+  }
+
+  Future<void> _refreshAll() async {
+    final states = <_TsundokuRepoSectionState>[
+      for (final key in _sectionKeys.values)
+        if (key.currentState != null) key.currentState!,
+    ];
+    await Future.wait([for (final s in states) s.refreshCatalog()]);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (repoUrls.isEmpty) {
+    if (widget.repoUrls.isEmpty) {
       return EmptyState(
         icon: Icons.extension_outlined,
         message: context.l10n.noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne,
@@ -182,18 +206,26 @@ class TsundokuRepoTab extends StatelessWidget {
     return RefreshIndicator(
       color: AppColors.accent,
       backgroundColor: AppColors.surface,
-      onRefresh: () async {},
+      onRefresh: _refreshAll,
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-        itemCount: repoUrls.length,
+        itemCount: widget.repoUrls.length,
         itemBuilder: (_, i) => _TsundokuRepoSection(
-          url: WebUrl(repoUrls[i]),
-          onRemove: () => onRemoveRepo(WebUrl(repoUrls[i])),
-          query: query,
-          fetchIndexFn: fetchIndexFn,
-          installFn: installFn,
-          uninstallFn: uninstallFn,
-          installedPkgsFn: installedPkgsFn,
+          // First occurrence only: a duplicated URL must not mount
+          // two sections under one GlobalKey.
+          key: widget.repoUrls.indexOf(widget.repoUrls[i]) == i
+              ? _sectionKeys.putIfAbsent(
+                  widget.repoUrls[i],
+                  () => GlobalKey<_TsundokuRepoSectionState>(),
+                )
+              : null,
+          url: WebUrl(widget.repoUrls[i]),
+          onRemove: () => widget.onRemoveRepo(WebUrl(widget.repoUrls[i])),
+          query: widget.query,
+          fetchIndexFn: widget.fetchIndexFn,
+          installFn: widget.installFn,
+          uninstallFn: widget.uninstallFn,
+          installedPkgsFn: widget.installedPkgsFn,
         ),
       ),
     );
@@ -206,8 +238,9 @@ class TsundokuRepoTab extends StatelessWidget {
 
 class _TsundokuRepoSection extends StatefulWidget {
   const _TsundokuRepoSection({
+    super.key,
     required this.url,
-    required this.onRemove,
+    this.onRemove,
     this.query = '',
     this.fetchIndexFn,
     this.installFn,
@@ -217,7 +250,9 @@ class _TsundokuRepoSection extends StatefulWidget {
   });
 
   final WebUrl url;
-  final VoidCallback onRemove;
+
+  /// Null = no remove row (debug seam / read-only embedding, R30).
+  final VoidCallback? onRemove;
 
   /// Live search query — filters the fetched entries; a non-empty query also
   /// forces the section open so matches are visible.
@@ -306,6 +341,12 @@ class _TsundokuRepoSectionState extends State<_TsundokuRepoSection> {
       !sl.isRegistered<TsundokuManager>() ||
       sl.get<TsundokuManager>().owns(pkg);
 
+  /// Pull-to-refresh entry (R30): refetch this repo index.
+  Future<void> refreshCatalog() {
+    if (mounted) setState(() => _fetching = true);
+    return _fetchCatalog();
+  }
+
   Future<void> _fetchCatalog() async {
     try {
       final fn = widget.fetchIndexFn ?? TsundokuRepo.fetchIndex;
@@ -344,7 +385,7 @@ class _TsundokuRepoSectionState extends State<_TsundokuRepoSection> {
       confirmLabel: context.l10n.removeDownloadTooltip,
       destructive: true,
     );
-    if (ok == true) widget.onRemove();
+    if (ok == true) widget.onRemove?.call();
   }
 
   /// READ-ONLY check of this repo for extension updates via
@@ -616,15 +657,16 @@ class _TsundokuRepoSectionState extends State<_TsundokuRepoSection> {
                             ),
                           ),
                         ),
-                      PopupMenuItem(
-                        value: 'remove',
-                        child: Text(
-                          context.l10n.removeRepo2,
-                          style: AppText.body.copyWith(
-                            color: AppColors.textPrimary,
+                      if (widget.onRemove != null)
+                        PopupMenuItem(
+                          value: 'remove',
+                          child: Text(
+                            context.l10n.removeRepo2,
+                            style: AppText.body.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ),
-                      ),
                     ];
                   },
                 ),
@@ -1055,9 +1097,10 @@ Widget debugTsundokuRepoSection({
   required Future<List<AniyomiRepoEntry>> Function(RepoUrl url) fetchIndexFn,
   Future<void> Function(AniyomiRepoEntry entry)? installFn,
   bool Function(String pkg)? installedPkgsFn,
+  VoidCallback? onRemove,
 }) => _TsundokuRepoSection(
   url: url,
-  onRemove: () {},
+  onRemove: onRemove,
   fetchIndexFn: fetchIndexFn,
   installFn: installFn,
   installedPkgsFn: installedPkgsFn,

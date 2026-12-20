@@ -196,12 +196,15 @@ class TvCardContextAction {
   const TvCardContextAction({
     required this.label,
     required this.icon,
-    required this.onSelected,
+    this.onSelected,
   });
 
   final String label;
   final IconData icon;
-  final VoidCallback onSelected;
+
+  /// Null = dismiss-only row (Close): selecting it just closes the
+  /// menu, which the sheet already does before this would run (R30).
+  final VoidCallback? onSelected;
 }
 
 /// Held-OK context menu for a poster card: a bottom sheet of
@@ -253,7 +256,7 @@ Future<void> showTvCardContextMenu(
                   semanticLabel: actions[i].label,
                   onTap: () {
                     Navigator.of(sheetContext).pop();
-                    actions[i].onSelected();
+                    actions[i].onSelected?.call();
                   },
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -315,7 +318,7 @@ Future<void> showTvPosterContextMenu(
       TvCardContextAction(
         label: l10n.close,
         icon: Icons.close_rounded,
-        onSelected: () {},
+        // Dismiss-only: no onSelected (R30).
       ),
     ],
   );

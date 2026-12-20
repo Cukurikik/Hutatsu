@@ -1208,7 +1208,8 @@ class _HutatsuPluginIndexHubScreenState
                     ),
                     TvListFocusable(
                       semanticLabel: 'Muat ulang index',
-                      onTap: canRefresh ? _load : () {},
+                      onTap: canRefresh ? _load : null,
+                      isButton: canRefresh,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
