@@ -24,12 +24,10 @@ void main() {
   Future<SettingsResetBlock?> reset(
     String section, {
     bool loaded = true,
-    bool kids = false,
     bool incognito = false,
   }) => resetSettingsSection(
         section,
         identityLoaded: loaded,
-        actorIsKids: kids,
         incognito: incognito,
         box: box,
       );
@@ -62,10 +60,8 @@ void main() {
     expect(box.get('defaultQuality'), '480p');
   });
 
-  test('kids, incognito and unloaded identity are fail-closed', () async {
+  test('incognito and unloaded identity are fail-closed', () async {
     await box.put('defaultQuality', '480p');
-    expect(await reset('playback', kids: true),
-        SettingsResetBlock.kidsActor);
     expect(await reset('playback', incognito: true),
         SettingsResetBlock.incognito);
     expect(await reset('playback', loaded: false),

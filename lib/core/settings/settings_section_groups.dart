@@ -108,7 +108,7 @@ SettingsSectionGroup? settingsSectionGroup(String section) {
   return null;
 }
 
-enum SettingsResetBlock { identityNotLoaded, incognito, kidsActor, notResettable }
+enum SettingsResetBlock { identityNotLoaded, incognito, notResettable }
 
 /// Deletes only [SettingsSectionGroup.resetKeys] for [section].
 /// Returns the block when gated (zero deletes), null on success.
@@ -116,13 +116,11 @@ enum SettingsResetBlock { identityNotLoaded, incognito, kidsActor, notResettable
 Future<SettingsResetBlock?> resetSettingsSection(
   String section, {
   required bool identityLoaded,
-  required bool actorIsKids,
   required bool incognito,
   Box<dynamic>? box,
 }) async {
   if (!identityLoaded) return SettingsResetBlock.identityNotLoaded;
   if (incognito) return SettingsResetBlock.incognito;
-  if (actorIsKids) return SettingsResetBlock.kidsActor;
   final group = settingsSectionGroup(section);
   if (group == null || !group.resettable) {
     return SettingsResetBlock.notResettable;

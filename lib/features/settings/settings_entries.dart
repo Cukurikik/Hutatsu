@@ -861,7 +861,6 @@ class SettingsEntriesBuilder {
           final block = await resetSettingsSection(
             group.section,
             identityLoaded: profiles.isLoadedForCurrentUser,
-            actorIsKids: profiles.activeProfile.isKids,
             incognito: IncognitoMode.on,
           );
           if (!rowContext.mounted) return;

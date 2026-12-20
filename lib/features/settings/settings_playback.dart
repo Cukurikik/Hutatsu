@@ -112,9 +112,9 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
     identityLoaded:
         sl.isRegistered<ViewerProfileStore>() &&
         sl<ViewerProfileStore>().isLoadedForCurrentUser,
-    isKidsProfile:
-        !sl.isRegistered<ViewerProfileStore>() ||
-        sl<ViewerProfileStore>().activeProfile.isKids,
+    // Gate umur dihapus (owner 20 Des): profil tidak mengunci;
+    // identityLoaded di atas tetap fail-closed bila store absen.
+    isKidsProfile: false,
     incognito: IncognitoMode.on,
   );
 
@@ -138,17 +138,13 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
     return '${store.ownerKey}:${store.dataProfileId}';
   }
 
-  bool get _mpvPresetIsKids =>
-      sl.isRegistered<ViewerProfileStore>() &&
-      sl<ViewerProfileStore>().activeProfile.isKids;
-
   MpvQualityPreset? get _currentMpvPreset {
     final identity = _mpvPresetIdentity;
     if (identity == null) return null;
     return effectiveMpvPreset(
       stored: mpvQualityPresetFromId(_prefs.mpvQualityPresetIdFor(identity)),
       identityLoaded: true,
-      isKids: _mpvPresetIsKids,
+      isKids: false, // gate umur dihapus; identity/incognito tetap
     );
   }
 
@@ -168,7 +164,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
     final gate = evaluateMpvPresetGate(
       preset: preset,
       identityLoaded: identity != null,
-      isKids: _mpvPresetIsKids,
+      isKids: false, // gate umur dihapus; identity/incognito tetap
       incognito: IncognitoMode.on,
     );
     if (gate != MpvPresetGate.allowed) {
