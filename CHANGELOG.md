@@ -1458,6 +1458,13 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Empat gerbang kualitas yang tertinggal sesudah gabungan audit
+  kembali hijau di akar tanpa melonggarkan test: antrean retry
+  tracker terklasifikasi tidak pernah di-restore dari backup
+  (tulisan tertunda terikat akun), entri allowlist host font
+  yang sudah mati dibuang, fixture auth memakai tenggat tetap
+  alih-alih jam dinding, dan hitungan dynamic/late/force-unwrap
+  diturunkan lagi ke baseline ratchet.
 - Gabungan ronde audit: kategori changelog diurutkan ulang dan file besar yang tumbuh karena ronde lain dipecah (state auth, tag sumber, init DI, tipe playback) supaya ratchet god-file kembali hijau tanpa melonggarkan baseline.
 - Boot tidak lagi bisa berhenti di splash mati: tahap boot yang macet
   atau melempar error kini ditandai gagal dan menawarkan

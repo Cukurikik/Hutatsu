@@ -29,7 +29,7 @@ class TrackerQueuedWrite {
 
   /// JSON-able arguments for [op] (ids, title, status name, progress, ...).
   /// Null fields are omitted.
-  final Map<String, dynamic> args;
+  final Map<String, Object?> args;
 
   /// True for passive auto-tracking writes. Replaying one must respect
   /// incognito at replay time, exactly as the original write did.
@@ -58,7 +58,7 @@ class TrackerQueuedWrite {
         lastError: lastError ?? this.lastError,
       );
 
-  Map<String, dynamic> toMap() => {
+  Map<String, Object?> toMap() => {
         'trackerName': trackerName,
         'op': op,
         'args': args,
