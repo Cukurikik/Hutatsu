@@ -280,6 +280,8 @@ import 'injector_zmode.dart';
 import 'injector_network.dart';
 import 'injector_init_once.dart';
 export 'injector_init_once.dart';
+import 'injector_download_gate.dart';
+export 'injector_download_gate.dart';
 
 export 'injector_network.dart' show applySimklConventions;
 export 'injector_zmode.dart' show registerHutatsuMode;
@@ -3987,19 +3989,4 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   try {
     registerManagedExtensionsProductionFetcher();
   } catch (_) {}
-}
-
-/// Download gate sesudah Mode Anak/kontrol ortu dihapus
-/// (owner 20 Des 2026, aplikasi remaja): unduhan hanya tertutup
-/// bila identitas belum termuat (fail-closed identitas).
-/// Incognito tidak melonggarkan identitas.
-bool parentalDownloadsBlocked() {
-  try {
-    final profileStore = sl.isRegistered<ViewerProfileStore>()
-        ? sl<ViewerProfileStore>()
-        : null;
-    return !(profileStore?.isLoadedForCurrentUser ?? false);
-  } catch (_) {
-    return true;
-  }
 }

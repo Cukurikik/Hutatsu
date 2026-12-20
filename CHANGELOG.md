@@ -1458,6 +1458,10 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Gate unduhan berbasis identitas dipindah keluar dari file
+  injector utama ke modul DI tersendiri tanpa mengubah perilaku
+  fail-closed-nya, sehingga injector kembali di bawah batas
+  ukuran file yang dijaga gate arsitektur.
 - Gabungan enam klaster fix39: tiga `late` baru dari dialog auth dan
   overlay koneksi dihilangkan di akar (controller dibuat di initState, listenable overlay jadi getter) supaya
   hitungan `late` global kembali ke baseline ratchet 503 tanpa
