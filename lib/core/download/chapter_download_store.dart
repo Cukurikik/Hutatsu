@@ -309,6 +309,9 @@ class ChapterDownloadStore {
       // — a half-copied file would otherwise read as a chapter with holes.
       final n = await cbzPageCount(archive);
       if (n == 0) return const [];
+      // Arsip setengah tersalin: jumlah halaman harus sama
+      // dengan yang tercatat, bukan sekadar tidak kosong.
+      if (d.pageCount > 0 && n != d.pageCount) return const [];
       return [for (var i = 0; i < n; i++) cbzUrl(archive, i)];
     }
     if (d.pagePaths.isNotEmpty) {
@@ -328,6 +331,10 @@ class ChapterDownloadStore {
         .toList();
     // Names are zero-padded (001, 002 …) so plain string order is page order.
     files.sort((a, b) => a.path.compareTo(b.path));
+    // Jalur folder staging sama seperti pagePaths: halaman
+    // hilang = chapter berlubang, jangan disajikan offline
+    // dengan nomor halaman bergeser diam-diam.
+    if (d.pageCount > 0 && files.length != d.pageCount) return const [];
     return files.map((f) => f.path).toList();
   }
 
