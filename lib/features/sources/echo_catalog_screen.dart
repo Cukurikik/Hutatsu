@@ -505,8 +505,14 @@ Future<void> playEchoTracks(
     if (ttsYield != null) {
       await ttsYield();
     } else {
-      final handler = await SystemTts.instance();
-      await handler.yieldToMusic();
+      // Bounded: a hung audio-session init must never leave
+      // a tapped station silently unplayed (P0 RB5). The
+      // catch below already treats session failure as
+      // non-blocking for in-app playback.
+      final handler = await SystemTts.instance().timeout(
+        const Duration(seconds: 3),
+      );
+      await handler.yieldToMusic().timeout(const Duration(seconds: 3));
     }
   } catch (_) {
     // No handler on this platform; in-app playback still works.

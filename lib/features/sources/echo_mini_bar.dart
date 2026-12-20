@@ -10,6 +10,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../l10n/l10n.dart';
 import 'echo_lyrics_sheet.dart';
+import 'echo_player_screen.dart';
 import '../tts/system_tts.dart';
 
 /// Shared Echo mini-bar (pilihan 18): the same bar on the
@@ -99,7 +100,14 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
               Row(
                 children: [
                   Expanded(
-                    child: Column(
+                    child: InkWell(
+                      key: const Key('echo-mini-bar-title'),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const EchoPlayerScreen(),
+                        ),
+                      ),
+                      child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -115,9 +123,27 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
+                      ),
                     ),
                   ),
-                  if (player.isLive)
+                  if (player.state == EchoPlaybackState.error ||
+                      player.state == EchoPlaybackState.resolving ||
+                      player.state == EchoPlaybackState.paused)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: Chip(
+                        label: Text(
+                          switch (player.state) {
+                            EchoPlaybackState.error =>
+                              context.l10n.echoPlaybackError,
+                            EchoPlaybackState.resolving => '…',
+                            _ => context.l10n.pause,
+                          },
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    )
+                  else if (player.isLive)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(end: 8),
                       child: Chip(

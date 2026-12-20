@@ -133,8 +133,13 @@ bool echoKeepPlayingOnTaskRemoved({
 /// block in-app playback.
 Future<void> ensureEchoMediaSession() async {
   try {
-    final handler = await SystemTts.instance();
-    await handler.yieldToMusic();
+    // Bounded (P0 RB5): a hung audio-session init must never
+    // leave a tapped station / resume silently unplayed.
+    // Session failure is non-blocking for in-app playback.
+    final handler = await SystemTts.instance().timeout(
+      const Duration(seconds: 3),
+    );
+    await handler.yieldToMusic().timeout(const Duration(seconds: 3));
   } catch (_) {
     // In-app playback still works without the session.
   }

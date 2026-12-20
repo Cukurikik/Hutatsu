@@ -91,24 +91,86 @@ List<EchoTrack> parseBuiltinRadioStations(Object? decoded) {
   return tracks;
 }
 
+/// Search endpoint for [query]. Radio Browser has no
+/// https-only filter and its top-voted matches are often
+/// cleartext-only (verified live 2026-12-21: name=jazz
+/// limit=5 yielded 0 https stations, limit=100 yielded 30),
+/// so search must over-fetch and let the parser drop every
+/// non-https stream instead of showing an empty result.
+Uri builtinRadioSearchUri(String query) => Uri.https(
+  'de1.api.radio-browser.info',
+  '/json/stations/search',
+  {
+    'name': query.trim(),
+    'hidebroken': 'true',
+    'order': 'votes',
+    'reverse': 'true',
+    'limit': '100',
+  },
+);
+
+/// Local filter over already-loaded stations: title, country/
+/// codec line and album, case-insensitive. An empty query
+/// keeps the whole shelf. Pure, so typing filters instantly
+/// before any network search runs.
+List<EchoTrack> filterBuiltinRadioStations(
+  List<EchoTrack> stations,
+  String query,
+) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return stations;
+  return [
+    for (final station in stations)
+      if (station.title.toLowerCase().contains(q) ||
+          station.artistLine.toLowerCase().contains(q) ||
+          (station.album ?? '').toLowerCase().contains(q))
+        station,
+  ];
+}
+
 /// Fetches the current top-voted stations. Throws on network
 /// or HTTP failure so the dashboard can show an honest error
 /// with retry instead of a silent empty shelf.
 Future<List<EchoTrack>> fetchBuiltinRadioStations({
   HttpClient? client,
   Duration timeout = const Duration(seconds: 15),
+}) => _fetchBuiltinRadio(
+  Uri.parse(
+    'https://de1.api.radio-browser.info/json/stations/'
+    'topvote/60?hidebroken=true',
+  ),
+  client: client,
+  timeout: timeout,
+);
+
+/// Searches Radio Browser by station name. An empty query
+/// returns no stations without touching the network; a
+/// network/HTTP failure throws so the dashboard can say so
+/// honestly instead of pretending nothing matched.
+Future<List<EchoTrack>> searchBuiltinRadioStations(
+  String query, {
+  HttpClient? client,
+  Duration timeout = const Duration(seconds: 15),
+}) {
+  if (query.trim().isEmpty) return Future.value(const []);
+  return _fetchBuiltinRadio(
+    builtinRadioSearchUri(query),
+    client: client,
+    timeout: timeout,
+    allowEmpty: true,
+  );
+}
+
+Future<List<EchoTrack>> _fetchBuiltinRadio(
+  Uri uri, {
+  HttpClient? client,
+  Duration timeout = const Duration(seconds: 15),
+  bool allowEmpty = false,
 }) async {
   final http = client ?? HttpClient();
   final ownsClient = client == null;
   try {
-    final request = await http
-        .getUrl(
-          Uri.parse(
-            'https://de1.api.radio-browser.info/json/stations/'
-            'topvote/60?hidebroken=true',
-          ),
-        )
-        .timeout(timeout);
+    final request = await http.getUrl(uri).timeout(timeout);
     request.headers.set(HttpHeaders.userAgentHeader, 'Hutatsu/2.3.7');
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
     final response = await request.close().timeout(timeout);
@@ -120,7 +182,7 @@ Future<List<EchoTrack>> fetchBuiltinRadioStations({
         .join()
         .timeout(timeout);
     final tracks = parseBuiltinRadioStations(jsonDecode(body));
-    if (tracks.isEmpty) {
+    if (tracks.isEmpty && !allowEmpty) {
       throw const HttpException('Radio Browser returned no stations');
     }
     return tracks;

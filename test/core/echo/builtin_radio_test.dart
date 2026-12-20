@@ -126,4 +126,54 @@ void main() {
       expect(manager.isTrackPlayable(track, 'default'), isFalse);
     });
   });
+
+  group('radio search + filter (P0 RB5 isi ulang)', () {
+    test('search URI over-fetches so https stations survive', () {
+      final uri = builtinRadioSearchUri('smooth jazz');
+      expect(uri.host, 'de1.api.radio-browser.info');
+      expect(uri.path, '/json/stations/search');
+      expect(uri.queryParameters['name'], 'smooth jazz');
+      expect(uri.queryParameters['hidebroken'], 'true');
+      // Live-verified: limit=5 name=jazz has 0 https stations,
+      // limit=100 has 30. A small limit would search to empty.
+      expect(int.parse(uri.queryParameters['limit']!), greaterThanOrEqualTo(100));
+    });
+
+    test('empty search query never touches the network', () async {
+      expect(await searchBuiltinRadioStations('  '), isEmpty);
+    });
+
+    test('local filter matches title/country, empty keeps shelf', () {
+      final stations = parseBuiltinRadioStations([
+        {
+          'name': 'SmoothJazz.com 128k mp3',
+          'stationuuid': 'j1',
+          'url_resolved': 'https://example.com/jazz',
+          'country': 'The United States Of America',
+          'codec': 'MP3',
+          'bitrate': 128,
+          'lastcheckok': 1,
+        },
+        {
+          'name': 'MANGORADIO',
+          'stationuuid': 'm1',
+          'url_resolved': 'https://example.com/mango',
+          'country': 'Germany',
+          'codec': 'MP3',
+          'bitrate': 128,
+          'lastcheckok': 1,
+        },
+      ]);
+      expect(filterBuiltinRadioStations(stations, ''), hasLength(2));
+      expect(
+        filterBuiltinRadioStations(stations, 'jazz').single.title,
+        contains('Jazz'),
+      );
+      expect(
+        filterBuiltinRadioStations(stations, 'germany').single.title,
+        'MANGORADIO',
+      );
+      expect(filterBuiltinRadioStations(stations, 'zzz'), isEmpty);
+    });
+  });
 }

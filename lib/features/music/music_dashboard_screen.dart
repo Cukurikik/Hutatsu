@@ -39,11 +39,17 @@ class MusicDashboardScreen extends StatefulWidget {
     super.key,
     this.isActive = true,
     this.radioLoader,
+    this.radioSearchLoader,
   });
 
   /// Built-in radio loader seam (tests/screenshot harness);
   /// production fetches Radio Browser directly.
   final Future<List<EchoTrack>> Function()? radioLoader;
+
+  /// Built-in radio search seam (tests); production searches
+  /// Radio Browser by name.
+  final Future<List<EchoTrack>> Function(String query)?
+  radioSearchLoader;
 
   /// TV rail visibility; the phone dock mounts the tab on first
   /// visit, so it is active by construction there.
@@ -53,7 +59,7 @@ class MusicDashboardScreen extends StatefulWidget {
   State<MusicDashboardScreen> createState() => _MusicDashboardScreenState();
 }
 
-enum _MusicFilter { all, songs, albums, artists, playlists }
+enum _MusicFilter { all, songs, radio, albums, artists, playlists }
 
 class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
   final _searchController = TextEditingController();
@@ -68,6 +74,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
   List<EchoTrack> _searchResults = const [];
   var _searching = false;
   var _searched = false;
+  var _searchFailed = false;
   var _filter = _MusicFilter.all;
   String? _lastRecordedKey;
   ({bool nsfw, bool kids, bool guest, bool incognito, String profile})?
@@ -230,6 +237,10 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
 
   Widget _radioSection(BuildContext context) {
     final l10n = context.l10n;
+    final visible = filterBuiltinRadioStations(
+      _radioStations,
+      _searchController.text,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -255,48 +266,99 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
               ),
             ],
           )
+        else if (visible.isEmpty)
+          Text(l10n.echoNoTracks, style: AppText.caption)
         else
-          for (var i = 0; i < _radioStations.length; i++)
-            _trackRow(
-              context,
-              _radioStations[i],
-              queue: _radioStations,
-              index: i,
-            ),
+          for (var i = 0; i < visible.length; i++)
+            _trackRow(context, visible[i], queue: visible, index: i),
       ],
     );
   }
 
   Future<void> _search() async {
-    final manager = _manager;
     final query = _searchController.text.trim();
-    if (manager == null || query.isEmpty || _searching) return;
-    setState(() => _searching = true);
-    try {
-      final results = await manager.search(query);
-      if (!mounted) return;
-      setState(() {
-        _searchResults = results;
-        _searched = true;
-        _searching = false;
-      });
-      final store = _store;
-      if (store != null) {
-        for (final track in results) {
-          store.rememberSessionTrack(track);
-        }
-      }
-    } catch (_) {
-      if (!mounted) return;
+    if (_searching) return;
+    if (query.isEmpty) {
       setState(() {
         _searchResults = const [];
-        _searched = true;
-        _searching = false;
+        _searched = false;
+        _searchFailed = false;
       });
+      return;
+    }
+    setState(() {
+      _searching = true;
+      _searchFailed = false;
+    });
+    // Extension search and built-in radio search run side by
+    // side: a fresh install / guest with no extension enabled
+    // must still find playable stations from the visible
+    // search box instead of a dead control. One side failing
+    // never hides the other side's real results; both failing
+    // is reported honestly, not as "no tracks".
+    var failed = false;
+    final merged = <EchoTrack>[];
+    final seen = <String>{};
+    void addAll(List<EchoTrack> tracks) {
+      for (final track in tracks) {
+        if (seen.add('${track.extensionKey}:${track.id}')) {
+          merged.add(track);
+        }
+      }
+    }
+
+    final manager = _manager;
+    if (manager != null) {
+      try {
+        addAll(await manager.search(query));
+      } catch (_) {
+        failed = true;
+      }
+    }
+    try {
+      addAll(
+        await (widget.radioSearchLoader ?? searchBuiltinRadioStations)(
+          query,
+        ),
+      );
+    } catch (_) {
+      // Local shelf matches still count as a result; only a
+      // total miss with a failure is an error state.
+      addAll(filterBuiltinRadioStations(_radioStations, query));
+      if (merged.isEmpty) failed = true;
+    }
+    if (!mounted) return;
+    setState(() {
+      _searchResults = merged;
+      _searched = true;
+      _searching = false;
+      _searchFailed = failed && merged.isEmpty;
+    });
+    final store = _store;
+    if (store != null) {
+      for (final track in merged) {
+        store.rememberSessionTrack(track);
+      }
     }
   }
 
   Future<void> _play(List<EchoTrack> tracks, int index) async {
+    // A radio station played from a filtered shelf or search
+    // result still queues the whole station shelf, so next/
+    // previous can switch stations instead of stopping at
+    // the end of a one-item filtered queue.
+    if (index >= 0 &&
+        index < tracks.length &&
+        isBuiltinRadioTrack(tracks[index]) &&
+        _radioStations.length > tracks.length) {
+      final at = _radioStations.indexWhere(
+        (s) => s.id == tracks[index].id,
+      );
+      if (at >= 0) {
+        tracks = _radioStations;
+        index = at;
+      }
+    }
     final store = _store;
     if (store != null) {
       for (final track in tracks) {
@@ -392,8 +454,12 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
                     ],
                     const SizedBox(height: 22),
                     _continueSection(context),
-                    const SizedBox(height: 22),
-                    _radioSection(context),
+                    if (_filter == _MusicFilter.all ||
+                        _filter == _MusicFilter.songs ||
+                        _filter == _MusicFilter.radio) ...[
+                      const SizedBox(height: 22),
+                      _radioSection(context),
+                    ],
                     const SizedBox(height: 22),
                     _sourcesSection(context),
                     const SizedBox(height: 22),
@@ -424,6 +490,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
           child: TextField(
             controller: _searchController,
             textInputAction: TextInputAction.search,
+            onChanged: (_) => setState(() {}),
             onSubmitted: (_) => unawaited(_search()),
             decoration: InputDecoration(
               hintText: l10n.musicSearchHint,
@@ -451,6 +518,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     final chips = <(_MusicFilter, String)>[
       (_MusicFilter.all, l10n.musicAll),
       (_MusicFilter.songs, l10n.musicSongs),
+      (_MusicFilter.radio, l10n.echoRadio),
       (_MusicFilter.albums, l10n.echoKindAlbum),
       (_MusicFilter.artists, l10n.echoKindArtist),
       (_MusicFilter.playlists, l10n.echoKindPlaylist),
@@ -520,7 +588,9 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
             entity,
     ];
     final showSongs =
-        _filter == _MusicFilter.all || _filter == _MusicFilter.songs;
+        _filter == _MusicFilter.all ||
+        _filter == _MusicFilter.songs ||
+        _filter == _MusicFilter.radio;
     final showAlbums =
         _filter == _MusicFilter.all || _filter == _MusicFilter.albums;
     final showArtists =
@@ -537,7 +607,11 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       children: [
         _sectionTitle(context, l10n.search),
         const SizedBox(height: 8),
-        if (empty) Text(l10n.echoNoTracks, style: AppText.caption),
+        if (empty)
+          Text(
+            _searchFailed ? l10n.echoRequestFailed : l10n.echoNoTracks,
+            style: AppText.caption,
+          ),
         if (showSongs)
           for (var i = 0; i < results.length; i++)
             _trackRow(context, results[i], queue: results, index: i),
