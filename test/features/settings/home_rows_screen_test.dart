@@ -118,7 +118,18 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const MaterialApp(home: HomeRowsScreen()));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeRowsScreen(
+          // Loaded default-profile identity: the screen's fail-closed
+          // gate otherwise (correctly) refuses to persist when no
+          // ViewerProfileStore is registered, which is not what these
+          // persistence tests exercise.
+          homeRowsIdentity: () =>
+              const HomeRowsIdentity.loaded(kDefaultProfileId),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 

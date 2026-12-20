@@ -1511,6 +1511,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   (sebelumnya domain backup-nya salah dan bagian cloud-backup
   kehilangan pengecualian itu, jadi salinannya bisa ikut pindah
   perangkat).
+- Riwayat pencarian tidak lagi melempar error bila penyimpanan lokal
+  belum terbuka; pencarian dan saran ketik tetap jalan dengan riwayat
+  kosong sampai penyimpanan siap.
 
 - Daftar episode Detail tidak lagi tersendat pada serial panjang
   yang episodenya tanpa nomor: peta posisi episode semusim kini
