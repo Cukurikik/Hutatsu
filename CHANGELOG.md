@@ -1458,6 +1458,12 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Dialog edit nama akun dan lupa kata sandi tidak lagi memakai
+  `TextEditingController` yang sudah di-dispose saat animasi keluar
+  dialog berjalan: kedua dialog kini memiliki controller-nya sendiri
+  dan men-dispose di `State.dispose()`. Golden boot bahasa Arab
+  (phone/fold/TV) diperbarui mengikuti terjemahan permukaan boot yang
+  masuk sebelumnya; tidak ada perubahan layout atau perilaku boot.
 - Gabungan ronde audit: kategori changelog diurutkan ulang dan file besar yang tumbuh karena ronde lain dipecah (state auth, tag sumber, init DI, tipe playback) supaya ratchet god-file kembali hijau tanpa melonggarkan baseline.
 - Boot tidak lagi bisa berhenti di splash mati: tahap boot yang macet
   atau melempar error kini ditandai gagal dan menawarkan
