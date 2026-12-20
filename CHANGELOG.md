@@ -1482,6 +1482,13 @@ build internal; nomor final rilis mengikuti urutan merge).
   god-file/setState/GetIt/force-unwrap kembali di bawah baseline
   tanpa menaikkan baseline mana pun (baseline god-file dan GetIt
   justru turun mengikuti angka baru).
+- Onboarding tidak lagi mengklaim aplikasi datang tanpa sumber
+  bawaan: teks TV ditulis ulang di 12 bahasa (sumber bawaan siap,
+  tambah repositori kapan saja) dan layar setup personal kini
+  berbahasa Indonesia/Inggris penuh, bukan hardcode Inggris.
+- Vektor uji AES-CTR harness JS dihitung ulang untuk plaintext
+  Hutatsu, jadi harness provider native tidak lagi merah karena
+  vektor basi.
 - Tombol login X tidak lagi hilang: proyek Supabase tidak
   mencantumkan kunci `x` di settings auth padahal provider X
   aktif, jadi aplikasi kini memprobe endpoint authorize untuk
