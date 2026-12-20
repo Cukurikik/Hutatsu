@@ -463,7 +463,6 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     anchorToPageFn: (int index) => _verticalBody.anchorToPage(index),
     setWebtoonTransformFn: (Matrix4 transform) => _verticalBody.setWebtoonTransform(transform),
     slotAtFn: (int i) => _pageItems.slotAt(i),
-    aspect: _aspect,
   );
 
   late final MangaReaderPagedBody _pagedBody = MangaReaderPagedBody(

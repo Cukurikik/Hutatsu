@@ -806,6 +806,10 @@ HutatsuPluginManifestReject? hutatsuPluginValidateManifestStructure(
     return HutatsuPluginManifestReject.badMinAppVersion;
   }
   // entrySha256 rusak diputuskan gate sebagai entryHashMalformed spesifik.
+  final entrySha = manifest.entrySha256;
+  if (!hutatsuExtAIsSha256(entrySha)) {
+    return HutatsuPluginManifestReject.badEntrySha256;
+  }
   final author = manifest.author;
   if (author != null &&
       !hutatsuPluginIsValidText(

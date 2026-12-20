@@ -1,6 +1,6 @@
 import '../playback/playback_prefs.dart';
 
-/// UX1 mode presets (Sinema / Hemat / Anak / TV) shown at the top of
+/// UX1 mode presets (Sinema / Hemat / Ringan / TV) shown at the top of
 /// Settings, unified with Settings search.
 ///
 /// A preset is only a bundle of EXISTING [PlaybackPrefs] seams — no
@@ -13,9 +13,9 @@ import '../playback/playback_prefs.dart';
 /// * identity not loaded yet — nothing is written;
 /// * incognito — nothing is persisted (a preset is a persistent
 ///   device setting, so incognito blocks instead of leaking it);
-/// * a Kids actor may apply only the Anak preset; Sinema/Hemat/TV
-///   are adult-admin choices and are blocked for Kids.
-enum ModePreset { cinema, saver, kids, tv }
+/// No age gate: every preset is open to every profile.
+
+enum ModePreset { cinema, saver, light, tv }
 
 class ModePresetValues {
   const ModePresetValues({
@@ -55,7 +55,7 @@ const modePresetValues = <ModePreset, ModePresetValues>{
     tvSeekSeconds: 10,
     seekButtons: true,
   ),
-  ModePreset.kids: ModePresetValues(
+  ModePreset.light: ModePresetValues(
     quality: '720p',
     autoplayNext: false,
     autoplayTrailer: false,
@@ -75,19 +75,15 @@ const modePresetValues = <ModePreset, ModePresetValues>{
   ),
 };
 
-enum ModePresetBlock { identityNotLoaded, incognito, kidsActor }
+enum ModePresetBlock { identityNotLoaded, incognito }
 
 ModePresetBlock? modePresetBlock(
   ModePreset preset, {
   required bool identityLoaded,
-  required bool actorIsKids,
   required bool incognito,
 }) {
   if (!identityLoaded) return ModePresetBlock.identityNotLoaded;
   if (incognito) return ModePresetBlock.incognito;
-  if (actorIsKids && preset != ModePreset.kids) {
-    return ModePresetBlock.kidsActor;
-  }
   return null;
 }
 
@@ -97,13 +93,11 @@ Future<ModePresetBlock?> applyModePreset(
   ModePreset preset,
   PlaybackPrefs prefs, {
   required bool identityLoaded,
-  required bool actorIsKids,
   required bool incognito,
 }) async {
   final block = modePresetBlock(
     preset,
     identityLoaded: identityLoaded,
-    actorIsKids: actorIsKids,
     incognito: incognito,
   );
   if (block != null) return block;

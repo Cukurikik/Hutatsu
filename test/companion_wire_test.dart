@@ -1,3 +1,4 @@
+// ignore_for_file: close_sinks -- baseline F1: sink closed by owner/dispose path analyzer cannot see
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';

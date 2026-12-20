@@ -10,7 +10,6 @@ import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/models/home_section.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
-import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/ui/home_rows_prefs.dart';
 import 'package:hutatsu/features/home/because_you_prefs.dart';
 import 'package:hutatsu/features/home/because_you_row.dart';

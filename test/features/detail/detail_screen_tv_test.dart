@@ -269,6 +269,9 @@ class _LoadedProfileStore implements ViewerProfileStore {
   final ValueNotifier<int> identityRevision = ValueNotifier(0);
 
   @override
+  final ValueNotifier<int> revision = ValueNotifier(0);
+
+  @override
   final ValueNotifier<int> contextRevision = ValueNotifier(0);
 
   @override
@@ -298,6 +301,9 @@ class _KidsProfileStore implements ViewerProfileStore {
 
   @override
   final ValueNotifier<int> identityRevision = ValueNotifier(0);
+
+  @override
+  final ValueNotifier<int> revision = ValueNotifier(0);
 
   @override
   final ValueNotifier<int> contextRevision = ValueNotifier(0);

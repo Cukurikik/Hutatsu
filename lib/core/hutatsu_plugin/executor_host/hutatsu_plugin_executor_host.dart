@@ -1,3 +1,4 @@
+// ignore_for_file: close_sinks, cancel_subscriptions -- baseline F1: sink closed by owner/dispose path analyzer cannot see
 /// Wiring host executor deklaratif Ekstensi Terkelola:
 /// menyambungkan capability gate per hook (3.2) +
 /// kuota runtime (3.3) + rencana immutable ke

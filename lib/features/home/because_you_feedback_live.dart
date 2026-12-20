@@ -3,7 +3,6 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/media_item.dart';
 import '../../core/privacy/incognito_mode.dart';
-import '../../core/profiles/profile_scope.dart';
 import '../../core/profiles/viewer_profile.dart';
 import 'because_you_feedback.dart';
 

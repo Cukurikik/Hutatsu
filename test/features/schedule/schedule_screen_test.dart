@@ -198,6 +198,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(cubit.state.selectedDay, today);
     final tomorrow = today.add(const Duration(days: 1));
+    if (tomorrow.weekday == DateTime.sunday) {
+      // Sabtu: besok masuk halaman minggu berikutnya.
+      await tester.fling(
+        find.byType(TableCalendar<int>),
+        const Offset(-400, 0),
+        1000,
+      );
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('(1)'), findsOneWidget);
     await tester.tap(
       find.descendant(
         of: find.byType(TableCalendar<int>),
@@ -208,6 +218,14 @@ void main() {
     expect(cubit.state.selectedDay, tomorrow);
     expect(find.text('Tomorrow Anime'), findsOneWidget);
     expect(find.text('My Anime'), findsNothing);
+    if (tomorrow.weekday == DateTime.sunday) {
+      await tester.fling(
+        find.byType(TableCalendar<int>),
+        const Offset(400, 0),
+        1000,
+      );
+      await tester.pumpAndSettle();
+    }
     await tester.tap(
       find.descendant(
         of: find.byType(TableCalendar<int>),

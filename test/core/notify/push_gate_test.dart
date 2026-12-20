@@ -1,3 +1,4 @@
+// ignore_for_file: close_sinks -- baseline F1: sink closed by owner/dispose path analyzer cannot see
 // Firebase F4: Cloud Messaging gate fail-closed, opt-out,
 // protective unsubscribe/delete, payload handling.
 import 'dart:async';

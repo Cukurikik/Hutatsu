@@ -8,7 +8,7 @@ void main() {
     test('accepts the emitted shape, upper-cases the code', () {
       expect(RoomLink.parse(Uri.parse('hutatsu://room/ABC234')), 'ABC234');
       expect(RoomLink.parse(Uri.parse('hutatsu://room/abc234')), 'ABC234');
-      expect(RoomLink.parse(Uri.parse('${'zan'}getsu://room/XYZ789')), 'XYZ789');
+      expect(RoomLink.parse(Uri.parse('${'zan'}getsu://room/XYZ789')), isNull);
     });
 
     test('deepLink round-trips and refuses non-codes', () {
@@ -51,8 +51,8 @@ void main() {
     });
 
     test('tracker OAuth hosts are never refused here', () {
-      for (final host in ['anilist-auth', 'mal-auth', 'simkl-auth', 'mangabaka-auth']) {
-        expect(isBrokenAppLink(Uri.parse('${'zan'}getsu://$host?code=x')), isFalse, reason: host);
+      for (final host in ['anilist-auth', 'mal-auth', 'auth', 'mangabaka-auth']) {
+        expect(isBrokenAppLink(Uri.parse('hutatsu://$host?code=x')), isFalse, reason: host);
       }
     });
 

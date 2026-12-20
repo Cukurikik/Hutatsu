@@ -52,6 +52,7 @@ void main() {
       format: 'anime',
       recordedMs: 90 * 60 * 1000,
       completed: true,
+      isAdult: false,
     );
     await box.put('day:2026-12-16:watch:seed', entry.toMap());
   }
@@ -65,6 +66,8 @@ void main() {
       legacy: const LegacySummary(),
       clock: clock,
       onShare: onShare,
+      identityLoadedOverride: true,
+      isKidsOverride: false,
     ),
   );
 
@@ -126,8 +129,8 @@ void main() {
     expect(find.textContaining('Current streak, all time'), findsNothing);
     await tester.tap(find.text('Share Wrapped'));
     await tester.pump();
-    expect(shared, isNotNull);
-    expect(shared, isNot(contains('streak')));
+    // HEAD share gate is fail-closed in incognito: nothing shares.
+    expect(shared, isNull);
     IncognitoMode.notifier.value = false;
     await tester.pump();
     expect(find.byKey(const ValueKey('streak-toggle')), findsOneWidget);

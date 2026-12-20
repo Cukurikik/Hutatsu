@@ -24,13 +24,11 @@ void main() {
   Future<ModePresetBlock?> apply(
     ModePreset p, {
     bool loaded = true,
-    bool kids = false,
     bool incognito = false,
   }) => applyModePreset(
         p,
         prefs,
         identityLoaded: loaded,
-        actorIsKids: kids,
         incognito: incognito,
       );
 
@@ -56,14 +54,12 @@ void main() {
     expect(currentModePreset(prefs), ModePreset.tv);
   });
 
-  test('kids actor may apply only the kids preset, zero writes else',
+  test('light preset applies 720p without autoplay, open to all',
       () async {
-    expect(await apply(ModePreset.cinema, kids: true),
-        ModePresetBlock.kidsActor);
-    expect(prefs.defaultQuality, 'auto');
-    expect(await apply(ModePreset.kids, kids: true), isNull);
+    expect(await apply(ModePreset.light), isNull);
+    expect(prefs.defaultQuality, '720p');
     expect(prefs.autoplayNext, isFalse);
-    expect(currentModePreset(prefs), ModePreset.kids);
+    expect(currentModePreset(prefs), ModePreset.light);
   });
 
   test('incognito and unloaded identity write nothing', () async {

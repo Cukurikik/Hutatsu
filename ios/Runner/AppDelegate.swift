@@ -52,7 +52,7 @@ import UIKit
     // (e.g. `mpvLibraryPath`) stay not-implemented here.
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HutatsuDeviceChannel") {
       let channel = FlutterMethodChannel(
-        name: "com.spyou.watch_app/device",
+        name: "com.hutatsu.app/device",
         binaryMessenger: registrar.messenger()
       )
       channel.setMethodCallHandler { call, result in

@@ -1,3 +1,4 @@
+// ignore_for_file: close_sinks -- baseline F1: sink closed by owner/dispose path analyzer cannot see
 // Task 18 Part B: MatchLine moved from below the synopsis into the actions
 // column, right under Play/Download. Harness mirrors
 // reading_detail_routing_test.dart's lightweight GetIt stubs (no Hive boxes

@@ -171,5 +171,13 @@ String sanitizeSupportNote(String raw) {
 /// Log text made safe to attach: every line through the shared
 /// redaction (which now also strips URL query strings whole, so no
 /// token/title/query rides in a `?q=...`). Pure.
-String scrubSupportLog(String raw) =>
-    raw.split('\n').map(AppLogger.redact).join('\n');
+String scrubSupportLog(String raw) => raw
+    .split('\n')
+    .map(
+      (line) => AppLogger.redact(line).replaceAllMapped(
+        RegExp(r'(https?://[^/\s]+)(?:/[^\s]*)?', caseSensitive: false),
+        (m) => '${m[1]}/',
+      ),
+    )
+    .join('\n');
+

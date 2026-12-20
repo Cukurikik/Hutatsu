@@ -145,7 +145,7 @@ class _DetailOpeningPreview extends StatelessWidget {
                   height: heroHeight,
                   child: RepaintBoundary(
                     child: _Hero(
-                      heroTag: posterHeroTag(item),
+                      heroTag: posterHeroTagForItem(item),
                       coverUrl: ImageUrl(coverUrl),
                       coverHeaders: item.coverHeaders,
                       hasCover: coverUrl.isNotEmpty,

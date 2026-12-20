@@ -28,6 +28,7 @@ void main() {
     dir = await Directory.systemTemp.createTemp('statistics_screen');
     Hive.init(dir.path);
     await ActivityLedger.init();
+    await StreakPrefs.init();
     clock = FakeClock(DateTime(2026, 12, 16, 20));
     ledger = ActivityLedger(
       clock: clock,
@@ -85,7 +86,7 @@ void main() {
     // Pass isKids: null to probe that fail-closed path.
     bool? isKids = false,
     bool? incognito,
-    bool? identityLoadedOverride,
+    bool? identityLoadedOverride = true,
   }) => MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
@@ -169,6 +170,13 @@ void main() {
     expect(find.textContaining('2 h 15 min'), findsNothing);
     expect(find.textContaining('Since recording started'), findsOneWidget);
     expect(find.textContaining('content seconds'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byType(BarChart),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    // Genre label appears in top-5 list and fl_chart axis: exactly 2.
+    expect(find.text('Action'), findsNWidgets(2));
     // fl_chart genre bars: recorded vs estimated stay separate rods,
     // summarised for screen readers instead of plotted-only.
     await tester.scrollUntilVisible(
@@ -186,11 +194,6 @@ void main() {
     );
     // Opening the screen must not share anything.
     expect(shared, isNull);
-    await tester.scrollUntilVisible(
-      find.text('Share Wrapped'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
     await tester.ensureVisible(find.text('Share Wrapped'));
     await settle(tester);
     await tester.tap(find.text('Share Wrapped'));
@@ -279,11 +282,6 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.bySemanticsLabel('Episodes finished: 1'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Share Wrapped'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
     await tester.ensureVisible(find.text('Share Wrapped'));
     await settle(tester);
     await tester.tap(find.text('Share Wrapped'));
@@ -300,11 +298,6 @@ void main() {
     await tester.tap(find.text('Month'));
     await settle(tester);
     shared = null;
-    await tester.scrollUntilVisible(
-      find.text('Share Wrapped'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
     await tester.ensureVisible(find.text('Share Wrapped'));
     await settle(tester);
     await tester.tap(find.text('Share Wrapped'));
@@ -314,26 +307,27 @@ void main() {
 
   testWidgets('streak toggle off hides cards and Wrapped streak line',
       (tester) async {
-    StreakPrefs.enabled = true;
+    await tester.runAsync(
+      () => StreakPrefs.setEnabledFor('local', const ProfileId('default'), true),
+    );
     await tester.runAsync(seed);
     String? shared;
+    tester.view.physicalSize = const Size(1080, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(app(onShare: (t) => shared = t));
     await settle(tester);
     expect(find.text('Show streak'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.textContaining('Current streak, all time'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(find.textContaining('Current streak, all time'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.byType(Switch),
-      -200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.byType(Switch));
+    await tester.runAsync(() async {
+      await tester.tap(find.byType(Switch));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
     await settle(tester);
-    expect(StreakPrefs.enabled, isFalse);
+    expect(
+      StreakPrefs.enabledFor('local', const ProfileId('default')),
+      isFalse,
+    );
     await tester.scrollUntilVisible(
       find.text('Share Wrapped'),
       200,
@@ -345,7 +339,9 @@ void main() {
     await settle(tester);
     expect(shared, isNotNull);
     expect(shared, isNot(contains('streak')));
-    await tester.runAsync(() => StreakPrefs.setEnabled(true));
+    await tester.runAsync(
+      () => StreakPrefs.setEnabledFor('local', const ProfileId('default'), true),
+    );
   });
 
   testWidgets('TV size renders and D-pad reaches the share button', (
@@ -403,13 +399,11 @@ void main() {
       IncognitoMode.notifier.value = false;
       await sl.reset();
     });
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(app());
     await settle(tester);
-    await tester.scrollUntilVisible(
-      find.textContaining('Titles you rated: 1'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(find.textContaining('Titles you rated: 1'), findsOneWidget);
 
     // Incognito flip hides the card live, no rebuild trigger from

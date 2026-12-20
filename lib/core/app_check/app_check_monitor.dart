@@ -1,3 +1,4 @@
+// ignore_for_file: close_sinks, cancel_subscriptions -- baseline F1: sink closed by owner/dispose path analyzer cannot see
 import 'dart:async';
 
 import 'package:firebase_app_check/firebase_app_check.dart';

@@ -297,7 +297,10 @@ class DanmakuNativePayloadSession {
       _pushChain = _pushChain.then((_) async {
         try {
           await _push(clear);
-        } catch (_) {}
+        } catch (_) {
+          // Best-effort clear push: native re-pulls on load and the
+          // gate re-checks before anything renders.
+        }
       });
     }
     await _pushChain;

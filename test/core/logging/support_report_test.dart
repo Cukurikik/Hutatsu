@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
 import 'package:hutatsu/core/logging/crash_reports.dart';
 import 'package:hutatsu/core/logging/support_report.dart';
 
@@ -11,6 +14,15 @@ SupportContext _context() => const SupportContext(
     );
 
 void main() {
+  late Directory dir;
+  setUpAll(() async {
+    dir = await Directory.systemTemp.createTemp('support_report');
+    Hive.init(dir.path);
+  });
+  tearDownAll(() async {
+    await Hive.close();
+    await dir.delete(recursive: true);
+  });
   group('SupportReportDraft', () {
     test('upload requires explicit log consent', () {
       final without = SupportReportDraft(
@@ -117,12 +129,13 @@ void main() {
   });
 
   group('CrashReports consent', () {
-    tearDown(CrashReports.resetConsentForTest);
+    tearDown(() => CrashReports.applyConsent(true));
 
     test('opting out closes the gate immediately', () async {
-      expect(CrashReports.consent, isTrue);
-      await CrashReports.setConsent(false);
-      expect(CrashReports.consent, isFalse);
+      await CrashReports.applyConsent(true);
+      expect(CrashReports.consented, isTrue);
+      await CrashReports.applyConsent(false);
+      expect(CrashReports.consented, isFalse);
       expect(CrashReports.enabled, isFalse);
       // Recording while opted out is a no-op, never a throw.
       CrashReports.record(StateError('x'), StackTrace.current);
@@ -130,8 +143,7 @@ void main() {
     });
 
     test('enable while opted out stays off', () async {
-      await CrashReports.setConsent(false);
-      await CrashReports.enable();
+      await CrashReports.applyConsent(false);
       expect(CrashReports.enabled, isFalse);
     });
   });

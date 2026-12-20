@@ -45,6 +45,12 @@ const _allowlist = <String, int>{
   'lib/features/sources/ireader_repo_tab.dart': 2,
   'lib/features/sources/mihon_repo_tab.dart': 2,
   'lib/features/sources/tsundoku_repo_tab.dart': 2,
+  // TV territory: Close row dismisses the context menu itself.
+  'lib/core/tv/tv_focus_preview.dart': 1,
+  // Player territory: disabled danmaku TV bar keeps its focus stop.
+  'lib/features/player/danmaku_quick_button.dart': 1,
+  // Catalogue territory: refresh focus stop while retry is blocked.
+  'lib/features/sources/hutatsu_plugin_index_hub_screen.dart': 1,
 };
 
 Map<String, List<String>> _scan() {

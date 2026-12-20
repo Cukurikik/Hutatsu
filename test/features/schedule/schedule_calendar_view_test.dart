@@ -1,3 +1,4 @@
+// ignore_for_file: close_sinks -- baseline F1: sink closed by owner/dispose path analyzer cannot see
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +9,8 @@ import 'package:hutatsu/core/schedule/coming_soon_service.dart';
 import 'package:hutatsu/core/schedule/schedule_models.dart';
 import 'package:hutatsu/features/schedule/schedule_calendar.dart';
 import 'package:hutatsu/features/schedule/schedule_cubit.dart';
-import 'package:hutatsu/features/schedule/schedule_screen.dart';
+import 'package:hutatsu/features/schedule/schedule_screen.dart'
+    hide scheduleWeekStart;
 import 'package:hutatsu/l10n/app_localizations.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -51,7 +53,13 @@ class _FakeMyList implements MyListStore {
 }
 
 class _StubCubit extends ScheduleCubit {
-  _StubCubit(super.a, super.b, super.c, ScheduleState seed) {
+  // ignore: use_super_parameters
+  _StubCubit(
+    AiringService a,
+    ComingSoonService b,
+    MyListStore c, {
+    required ScheduleState seed,
+  }) : super(a, b, c) {
     emit(seed);
   }
   @override
@@ -83,10 +91,10 @@ void main() {
       ScheduleCalendarGate gate,
     ) async {
       final cubit = _StubCubit(
-        _FakeAiring(const {}),
+        _FakeAiring(),
         _FakeSoon(),
         _FakeMyList(),
-        seed(),
+        seed: seed(),
       );
       addTearDown(cubit.close);
       await tester.pumpWidget(

@@ -21,6 +21,15 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Added
+- Observability Worker kini sebagai kode: satu event terstruktur
+  per request (kelas rute, status, transform, negara/colo/ASN,
+  sidik jari IP ber-salt opsional; tanpa IP mentah, header, query
+  string, atau path tak tervalidasi) ke Workers Logs dan, bila
+  dikonfigurasi, dataset Axiom, lengkap dengan query/monitor
+  dashboard Grafana dan runbook aktivasi. Tanpa konfigurasi =
+  console-only, penyajian tidak berubah; anti-abuse rate-limit
+  yang sudah ada tetap berjalan sebelum pekerjaan R2 apa pun.
+
 - iOS share-target adoption foundation: rules for a possible
   future `receive_sharing_intent` adoption. Nothing is configured
   by default, so the native Share Extension keeps handling shares

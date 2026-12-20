@@ -171,10 +171,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // Seksi index plugin resmi mendorong MANGA & NOVEL ke
+  // bawah fold; scroll sampai baris LNReader terlihat.
+  Future<void> scrollToLnReader(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+      find.text('LNReader'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('LNReader row shows up under MANGA & NOVEL with its source count',
       (tester) async {
     lnrService.seed(_pluginA);
     await pump(tester);
+    await scrollToLnReader(tester);
 
     expect(find.text('MANGA & NOVEL'), findsOneWidget);
     expect(find.text('LNReader'), findsOneWidget);
@@ -185,6 +197,7 @@ void main() {
   testWidgets('tapping the LNReader row pushes LnReaderSourcesScreen',
       (tester) async {
     await pump(tester);
+    await scrollToLnReader(tester);
 
     await tester.ensureVisible(find.text('LNReader'));
     await tester.pumpAndSettle();
@@ -218,6 +231,7 @@ void main() {
         ActiveSourceCubit(fallback: 'lnr:plugin-a'),
       );
       await pump(tester);
+      await scrollToLnReader(tester);
 
       expect(find.text('ACTIVE'), findsOneWidget);
     },

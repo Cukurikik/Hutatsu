@@ -658,6 +658,41 @@ class CloudStreamManager extends ChangeNotifier {
         repoVisible: _repoVisible,
         owned: _owned,
       );
+  /// Source ids whose plugin advertises the NSFW TvType, loaded or
+  /// only catalogued (ported from the pre-split manager at merge).
+  Set<SourceId> nsfwSourceIds() {
+    final ids = <SourceId>{
+      for (final p in _providers.values)
+        if (p.isNsfw) p.sourceId,
+    };
+    final groups = repoGroupsAll;
+    final knownTags = <String>{
+      for (final group in groups)
+        if (group.url.isNotEmpty) csRepoTag(RepoUrl(group.url)),
+    };
+    for (final group in groups) {
+      final flagged = {
+        for (final m in group.catalog)
+          if (m.isNsfw) m.internalName.toLowerCase(),
+      };
+      if (flagged.isEmpty) continue;
+      final repoTag =
+          group.url.isEmpty ? null : csRepoTag(RepoUrl(group.url));
+      for (final p in _providers.values) {
+        final sp = p.sourcePlugin;
+        if (sp == null) continue;
+        if (!flagged.contains(sp.split('@').first.toLowerCase())) continue;
+        final tagged = '@'.allMatches(sp).length >= 2;
+        final tagKnown = tagged && knownTags.contains(sp.split('@').last);
+        if (tagKnown && (repoTag == null || !sp.endsWith('@$repoTag'))) {
+          continue;
+        }
+        ids.add(p.sourceId);
+      }
+    }
+    return ids;
+  }
+
 
   /// Whether [internalName] from the repo at [repoUrl] is installed. With
   /// [repoUrl] the check is REPO-SCOPED — this repo's tagged `.cs3` file or a

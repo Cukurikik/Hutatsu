@@ -14,6 +14,8 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
 
 class _FakeBackend implements AnalyticsBackend {
+  @override
+  Future<void> logEvent(String name, Map<String, Object> parameters) async {}
   final List<String> calls = [];
 
   /// When set, funnel sends block on this gate inside the backend,

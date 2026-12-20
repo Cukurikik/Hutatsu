@@ -37,6 +37,7 @@
 /// deklaratif (P10): plugin menyerahkan bobot/aturan
 /// genre saja, host memeringkat kandidat lokalnya;
 /// tidak ada data pengguna yang menyeberang ke plugin.
+
 library;
 
 export 'cast/hutatsu_plugin_cast.dart';

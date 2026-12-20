@@ -307,6 +307,32 @@ extension PlayerScreenStateWatch on PlayerScreenState {
         Positioned.fill(child: buildDanmakuImportOverlay()),
 
         Positioned.fill(
+          child: PlayerDanmakuOverlay(
+            playingStream: psC.player.stream.playing,
+            initialPlaying: psC.player.state.playing,
+            positionStream: psC.player.stream.position,
+            initialPosition: psC.player.state.position,
+            provenSafeContent: provenSafeTitle(
+              genres: widget.showGenres,
+              isAdult: widget.showIsAdult,
+            ),
+            request: DanmakuRequest(
+              sourceId: psC.playingSourceId,
+              episodeId: EpisodeId(psC.currentEpisode.id),
+              episodeUrl: psC.currentEpisodeUrl,
+              showUrl: widget.showUrl,
+              showTitle: widget.showTitle,
+              episodeNumber: psC.currentEpisode.number,
+              season: psC.currentEpisode.season ?? seasonOf(psC.currentEpisode),
+              category: psC.activeCategory,
+              malId: widget.malId,
+              tmdbId: widget.tmdbId,
+              tmdbIsTv: widget.tmdbIsTv,
+              imdbId: widget.imdbId,
+            ),
+          ),
+        ),
+        Positioned.fill(
           child: StreamBuilder<int?>(
             stream: psC.player.stream.width,
             initialData: psC.player.state.width,

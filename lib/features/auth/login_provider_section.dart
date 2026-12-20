@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../core/supabase/auth_route.dart';
+import '../../l10n/l10n.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/buttons.dart';
@@ -15,13 +15,17 @@ import 'login_providers.dart';
 /// never render as dead buttons. A failed settings load is shown
 /// honestly with a retry — it must not look like "no providers".
 class LoginProviderSection extends StatefulWidget {
-  const LoginProviderSection({super.key, this.loader, this.onProvider});
+  const LoginProviderSection({super.key, this.loader, this.onProvider, this.onLaunched});
 
   /// Injectable for tests; defaults to the active auth route.
   final LoginProvidersLoader? loader;
 
   /// Injectable for tests; defaults to [AuthCubit.loginWithProvider].
   final Future<bool> Function(LoginProvider provider)? onProvider;
+
+  /// Called when a provider launch starts, so the host screen can
+  /// pop itself on the returning session (MFA included).
+  final VoidCallback? onLaunched;
 
   @override
   State<LoginProviderSection> createState() => _LoginProviderSectionState();
@@ -31,10 +35,7 @@ class _LoginProviderSectionState extends State<LoginProviderSection> {
   late final LoginProvidersLoader _loader =
       widget.loader ??
       LoginProvidersLoader(
-        () => fetchLoginProviders(
-          base: Uri.parse('${AuthRoute.active.url}'),
-          anonKey: AuthRoute.active.anonKey,
-        ),
+        () => context.read<AuthCubit>().loginProvidersResult(),
       );
 
   LoginProvidersResult? _result;
@@ -59,6 +60,7 @@ class _LoginProviderSectionState extends State<LoginProviderSection> {
 
   Future<void> _tap(LoginProvider provider) async {
     if (_launchingId != null) return;
+    widget.onLaunched?.call();
     setState(() => _launchingId = provider.id);
     final onProvider = widget.onProvider;
     final launched = onProvider != null
@@ -153,7 +155,7 @@ class _LoginProviderSectionState extends State<LoginProviderSection> {
           const SizedBox(height: 14),
           for (final provider in result.providers) ...[
             SecondaryButton(
-              label: provider.label,
+              label: context.l10n.continueWithProvider(provider.displayName),
               icon: Icons.login_rounded,
               onPressed: _launchingId == null ? () => _tap(provider) : null,
             ),

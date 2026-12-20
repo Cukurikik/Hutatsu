@@ -19,8 +19,8 @@
 // transfer_payload) tidak disentuh ronde ini; gate ini menjaga
 // sisanya agar gelombang berikutnya tidak bertambah.
 //
-// Basis terukur pada vc23801 sebelum ronde ini: 35 file di atas
-// ambang, total 77102 baris. Saat merge, baseline wajib
+// Basis terukur ulang saat merge gelombang 12 Luna (vc23812): 38 file di atas
+// ambang, total 89884 baris. Saat merge, baseline wajib
 // diukur ulang pada head merge karena branch lain mengubah file
 // yang sama; angka di sini adalah potret branch ini, bukan klaim
 // tentang main.
@@ -31,41 +31,47 @@ import 'package:flutter_test/flutter_test.dart';
 const int _threshold = 1500;
 
 const Map<String, int> _baseline = <String, int>{
-  'lib/core/di/injector.dart': 3265,
-  'lib/core/download/download_manager.dart': 2564,
-  'lib/core/download/smart_download_service.dart': 1591,
-  'lib/core/echo/echo_library.dart': 3079,
+  'lib/core/di/injector.dart': 4109,
+  'lib/core/download/download_manager.dart': 2882,
+  'lib/core/download/smart_download_service.dart': 1641,
+  'lib/core/echo/echo_library.dart': 3094,
   'lib/core/echo/echo_manager.dart': 2237,
-  'lib/core/echo/echo_player.dart': 3865,
+  'lib/core/echo/echo_player.dart': 5088,
   'lib/core/hutatsu_ext_b/hutatsu_ext_b_html.dart': 3330,
   'lib/core/hutatsu_plugin/hutatsu_plugin_reader.dart': 2007,
   'lib/core/hutatsu_plugin/hutatsu_plugin_sync.dart': 2280,
   'lib/core/hutatsu_plugin/install/hutatsu_plugin_install.dart': 1728,
-  'lib/core/notify/push_service.dart': 1554,
-  'lib/core/playback/my_list.dart': 2008,
-  'lib/core/playback/playback_prefs.dart': 1519,
-  'lib/core/provider/cloudstream_provider.dart': 2648,
+  'lib/core/hutatsu_plugin/install/hutatsu_plugin_install_manager.dart': 1789,
+  'lib/core/notify/push_service.dart': 1553,
+  'lib/core/playback/my_list.dart': 2059,
+  'lib/core/playback/playback_prefs.dart': 1621,
+  'lib/core/provider/cloudstream_manager.dart': 1506,
   'lib/core/provider/provider_manager.dart': 1942,
   'lib/core/repository/source_repository.dart': 2083,
   'lib/core/seanime/seanime_manager.dart': 1980,
   'lib/core/shosetsu/shosetsu_runtime.dart': 2760,
-  'lib/core/ui/source_switcher.dart': 1815,
+  'lib/core/ui/source_switcher.dart': 1817,
   'lib/core/zmode/playback_resolver.dart': 2769,
+  'lib/features/auth/auth_cubit.dart': 1584,
   'lib/features/companion/remote_panel.dart': 1645,
-  'lib/features/detail/detail_screen.dart': 2552,
+  'lib/features/detail/cubit/detail_cubit.dart': 1833,
+  'lib/features/detail/detail_offline_cache.dart': 3722,
+  'lib/features/detail/detail_screen.dart': 2593,
   'lib/features/detail/detail_subtitle_matrix.dart': 3599,
-  'lib/features/downloads/downloads_screen.dart': 1765,
-  'lib/features/home/home_screen.dart': 1525,
-  'lib/features/home/my_list_screen.dart': 1932,
-  'lib/features/home/search_screen.dart': 2410,
-  'lib/features/home/search_screen_tv.dart': 1901,
-  'lib/features/home/tv_search_input_screen.dart': 1568,
-  'lib/features/profiles/viewer_profiles_screen.dart': 1544,
-  'lib/features/settings/settings_screen.dart': 1504,
-  'lib/features/shell/root_shell.dart': 1725,
+  'lib/features/downloads/downloads_screen.dart': 1896,
+  'lib/features/home/home_screen.dart': 1584,
+  'lib/features/home/home_screen_tv.dart': 1545,
+  'lib/features/home/my_list_screen.dart': 1961,
+  'lib/features/home/search_screen.dart': 2447,
+  'lib/features/home/search_screen_tv.dart': 2071,
+  'lib/features/home/tv_search_input_screen.dart': 1587,
+  'lib/features/profiles/viewer_profiles_screen.dart': 1525,
+  'lib/features/settings/settings_playback.dart': 1774,
+  'lib/features/settings/settings_screen.dart': 1530,
+  'lib/features/shell/root_shell.dart': 1863,
   'lib/features/sources/cloudstream_sources_screen_tv.dart': 1510,
-  'lib/features/sources/echo_sources_screen.dart': 1745,
-  'lib/features/transfer/transfer_payload.dart': 3153,
+  'lib/features/sources/echo_player_screen.dart': 1559,
+  'lib/features/sources/echo_sources_screen.dart': 1781,
 };
 
 /// Pelanggaran ratchet untuk [counts] terhadap [baseline], terurut.
@@ -122,15 +128,15 @@ void main() {
     expect(problems, isEmpty, reason: problems.join('\\n'));
   });
 
-  test('baseline sehat: 35 entri, semua di atas ambang', () {
-    expect(_baseline.length, 35);
+  test('baseline sehat: 41 entri, semua di atas ambang', () {
+    expect(_baseline.length, 41);
     expect(
       _baseline.values.every((lines) => lines > _threshold),
       isTrue,
     );
     expect(
       _baseline.values.fold<int>(0, (sum, lines) => sum + lines),
-      77102,
+      89884,
     );
   });
 

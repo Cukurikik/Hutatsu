@@ -1,8 +1,6 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show Rect, Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/tv/tv_overscan.dart';
 import 'package:hutatsu/core/tv/tv_remote_keys.dart';

@@ -542,12 +542,16 @@ void main() {
     });
 
     test('re-gate copyWith clears badges and progress', () {
-      const state = DetailState(
-        badges: TitleBadges(ageRating: '18'),
-        cachedProgress: 9,
+      final state = DetailContentState(
+        data: DetailContentData(
+          detail: _detail(),
+          badges: const TitleBadges(ageRating: '18'),
+          cachedProgress: 9,
+        ),
       );
-      final cleared =
-          state.copyWith(clearBadges: true, clearCachedProgress: true);
+      final cleared = state.withSnapshot(
+        state.data.copyWith(clearBadges: true, clearCachedProgress: true),
+      );
       expect(cleared.badges, isNull);
       expect(cleared.cachedProgress, isNull);
     });

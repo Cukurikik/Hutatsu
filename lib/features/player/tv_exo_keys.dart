@@ -259,6 +259,8 @@ extension TvExoPlayerScreenStateKeys on TvExoPlayerScreenState {
         teNext();
       case TvRemoteAction.previousEpisode:
         prev();
+      default:
+        break;
     }
     return true;
   }

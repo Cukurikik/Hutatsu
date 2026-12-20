@@ -1,3 +1,4 @@
+// ignore_for_file: close_sinks -- baseline F1: sink closed by owner/dispose path analyzer cannot see
 // Echo replay gain: opt-in, downward-only loudness
 // normalization from extension gain metadata. Fixtures
 // only; no extension code runs, and only the bool choice

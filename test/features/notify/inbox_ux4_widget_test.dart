@@ -133,7 +133,7 @@ void main() {
       store.items.values.where((r) => r['seen'] == true),
       hasLength(1),
     );
-    await tester.tap(find.byTooltip('Mark all read'));
+    await tester.tap(find.byTooltip('Mark all as read'));
     await tester.pump();
     expect(store.items['ep']!['seen'], isTrue);
     expect(store.items['dl']!['seen'], isTrue);
@@ -143,7 +143,7 @@ void main() {
       isFalse,
       reason: 'hidden row must not be read on another profile behalf',
     );
-    expect(find.byTooltip('Mark all read'), findsNothing);
+    expect(find.byTooltip('Mark all as read'), findsNothing);
   });
 
   testWidgets('kids sees announcements only', (tester) async {

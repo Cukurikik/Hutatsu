@@ -190,7 +190,7 @@ void main() {
       expect(audio.map((o) => o.label), ['SUB', 'DUB', 'Japanese', 'English']);
       expect(audio[2].selected, isTrue);
       expect(audio[2].trailing, '5.1 · EAC3');
-      audio[3].onSelect();
+      audio[3].onSelect?.call();
       expect(picked, 'en');
       expect(sections.last.options.first.label, 'Off');
       expect(sections.last.options.first.selected, isFalse);

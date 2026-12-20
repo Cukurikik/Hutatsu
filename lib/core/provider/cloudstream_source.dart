@@ -100,6 +100,8 @@ class CloudStreamProvider implements BaseProvider {
       ? '${sourcePlugin!}$keySep$name'
       : name;
 
+  bool get isNsfw => types.any((t) => t.toUpperCase() == 'NSFW');
+
   @override
   SourceId get sourceId =>
       SourceId((disambiguate && sourcePlugin != null && sourcePlugin!.isNotEmpty)

@@ -91,19 +91,10 @@ enum AccessibilityBlock {
   /// Profile identity has not loaded for the current user.
   identityNotLoaded,
 
-  /// The active profile is a Kids profile. These are device-wide
-  /// settings, so a Kids actor must not change them for everyone;
-  /// an adult profile is the admin path (the parental PIN guards
-  /// the parental policy, not this surface, and is not reused).
-  kidsActor,
 }
 
-AccessibilityBlock? accessibilityBlock({
-  required bool identityLoaded,
-  required bool actorIsKids,
-}) {
+AccessibilityBlock? accessibilityBlock({required bool identityLoaded}) {
   if (!identityLoaded) return AccessibilityBlock.identityNotLoaded;
-  if (actorIsKids) return AccessibilityBlock.kidsActor;
   return null;
 }
 

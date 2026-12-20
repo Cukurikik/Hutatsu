@@ -14,7 +14,7 @@ void main() {
   group('forwarding /open/ se/ep/eid/ad', () {
     test('https /open/ ber-pin episode tetap membuka judulnya', () {
       final item = hutatsuLinkItem(
-        'https://zangetsu.online/open/?s=ani%3A123&u=%2Fanime%2Fabc'
+        'https://hutatsu.vercel.app/open/?s=ani%3A123&u=%2Fanime%2Fabc'
         '&t=Pin+Episode&y=a&se=2&ep=7&eid=ep-xyz-7&ad=1',
       );
       expect(item, isNotNull);
@@ -36,7 +36,7 @@ void main() {
 
     test('tautan lama tanpa pin tetap ter-parse persis seperti dulu', () {
       final item = hutatsuLinkItem(
-        'https://zangetsu.online/open/?s=x&u=%2Fa&t=Lama&y=a',
+        'https://hutatsu.vercel.app/open/?s=x&u=%2Fa&t=Lama&y=a',
       );
       expect(item, isNotNull);
       expect(item!.title, 'Lama');

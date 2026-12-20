@@ -1,11 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/analytics/analytics.dart';
+import 'package:hutatsu/core/analytics/detail_funnel_types.dart';
+import 'package:hutatsu/core/analytics/push_funnel_types.dart';
 
 // BE7: custom Analytics events are allowlist-only and ride the same
 // fail-closed gate as screen views. No title/query/token can be a
 // parameter, and incognito/Kids/guest/opt-out drop events entirely.
 
 class FakeBackend implements AnalyticsBackend {
+  @override
+  Future<void> logDetailFunnel(DetailFunnelEvent event) async {}
+  @override
+  Future<void> logPushFunnel(PushFunnelEvent event) async {}
   final List<String> calls = [];
   final List<(String, Map<String, Object>)> events = [];
 

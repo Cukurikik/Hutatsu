@@ -1700,3 +1700,75 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
     if (mounted) setState(() {});
   }
 }
+
+/// Text-entry dialog for the OpenSubtitles API key. Returns the entered string
+/// on save (empty clears the key) or null when dismissed. Owns its own
+/// [TextEditingController] and disposes it on unmount (after the route's exit
+/// animation) — avoids the "used after dispose" crash a caller-owned controller
+/// disposed right after `await showDialog` would hit.
+class _ApiKeyDialog extends StatefulWidget {
+  const _ApiKeyDialog({required this.initial});
+  final String initial;
+
+  @override
+  State<_ApiKeyDialog> createState() => _ApiKeyDialogState();
+}
+
+class _ApiKeyDialogState extends State<_ApiKeyDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.surface,
+      title: Text(context.l10n.opensubtitlesAPIKey, style: AppText.headline),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            cursorColor: AppColors.accent,
+            style: AppText.body.copyWith(color: AppColors.textPrimary),
+            decoration: InputDecoration(
+              labelText: context.l10n.apiKeyLabel,
+              hintText: context.l10n.pasteYourKey,
+            ),
+            onSubmitted: (v) => Navigator.pop(context, v.trim()),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            context.l10n.createAFreeKeyAtOpensubtitlesComConsumers,
+            style: AppText.caption,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(
+            context.l10n.cancel,
+            style: AppText.body.copyWith(color: AppColors.textSecondary),
+          ),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.accent,
+            foregroundColor: AppColors.textPrimary,
+          ),
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: Text(context.l10n.save),
+        ),
+      ],
+    );
+  }
+}

@@ -9,7 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 
 /// UX1 preset header at the top of Settings, directly under the
-/// unified Settings search field. Chips: Sinema / Hemat / Anak / TV.
+/// unified Settings search field. Chips: Sinema / Hemat / Ringan / TV.
 /// The active chip is derived from the live prefs (no stored preset
 /// name), gated chips are disabled with the reason shown, and the
 /// gate is re-read after the confirmation dialog before any write.
@@ -24,7 +24,7 @@ class ModePresetHeader extends StatefulWidget {
 const _labels = <ModePreset, String>{
   ModePreset.cinema: 'Sinema',
   ModePreset.saver: 'Hemat',
-  ModePreset.kids: 'Anak',
+  ModePreset.light: 'Ringan',
   ModePreset.tv: 'TV',
 };
 
@@ -36,7 +36,6 @@ class _ModePresetHeaderState extends State<ModePresetHeader> {
   ModePresetBlock? _block(ModePreset p) => modePresetBlock(
         p,
         identityLoaded: _profiles.isLoadedForCurrentUser,
-        actorIsKids: _profiles.activeProfile.isKids,
         incognito: IncognitoMode.on,
       );
 
@@ -70,7 +69,6 @@ class _ModePresetHeaderState extends State<ModePresetHeader> {
       preset,
       _playback,
       identityLoaded: _profiles.isLoadedForCurrentUser,
-      actorIsKids: _profiles.activeProfile.isKids,
       incognito: IncognitoMode.on,
     );
     if (!mounted) return;

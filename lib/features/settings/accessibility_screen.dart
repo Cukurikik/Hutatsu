@@ -23,9 +23,8 @@ import '../player/subtitle_style.dart';
 /// seams; Cancel — or leaving — discards the draft with zero
 /// persistent change.
 ///
-/// Fail-closed: an unloaded identity or a Kids actor sees a locked
-/// message and no controls (these are device-wide settings; an
-/// adult profile is the admin path). Incognito may preview and
+/// Fail-closed: an unloaded identity sees a locked message
+/// and no controls. Incognito may preview and
 /// apply for the session only — nothing is persisted. The gate is
 /// re-read at apply time, not only at build time.
 class AccessibilityScreen extends StatefulWidget {
@@ -50,7 +49,6 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
 
   AccessibilityBlock? get _block => accessibilityBlock(
     identityLoaded: _profiles.isLoadedForCurrentUser,
-    actorIsKids: _profiles.activeProfile.isKids,
   );
 
   bool get _dirty => _draft != _baseline;

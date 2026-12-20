@@ -10,6 +10,8 @@ import 'package:hutatsu/core/analytics/detail_funnel.dart';
 import 'package:hutatsu/core/analytics/push_funnel.dart';
 
 class _FakeBackend implements AnalyticsBackend {
+  @override
+  Future<void> logEvent(String name, Map<String, Object> parameters) async {}
   final List<String> calls = [];
   Completer<void>? funnelGate;
 

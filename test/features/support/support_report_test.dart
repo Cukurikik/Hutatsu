@@ -124,8 +124,8 @@ void main() {
   });
 
   group('redaction hardening (D12)', () {
-    test('URL path and query never survive redact', () {
-      final out = AppLogger.redact(
+    test('URL path and query never survive scrub', () {
+      final out = scrubSupportLog(
         'GET https://cdn.example/watch/some-title-slug?q=my+search&sig=deadbeef failed',
       );
       expect(out, contains('https://cdn.example/'));

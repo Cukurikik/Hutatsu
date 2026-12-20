@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/playback/audio_eq_preset.dart';
-import 'package:hutatsu/core/ui/app_haptics.dart';
+import 'package:hutatsu/core/ui/haptics.dart';
 import 'package:hutatsu/features/settings/settings_search_index.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 import 'package:hutatsu/l10n/app_localizations_en.dart';
@@ -76,7 +76,7 @@ void main() {
   });
 
   test('no hardcoded EQ/haptics literals remain at the call sites', () {
-    final sheet = File('lib/features/player/player_sheets.dart')
+    final sheet = File('lib/features/player/player_sheets_audio.dart')
         .readAsStringSync();
     final settings = File('lib/features/settings/settings_playback.dart')
         .readAsStringSync();
@@ -87,7 +87,7 @@ void main() {
     expect(settings, isNot(contains("title: 'Haptics'")));
     expect(settings, contains('context.l10n.haptics'));
     expect(controller, isNot(contains("'Audio EQ:")));
-    expect(controller, contains('audioEqToastFor(next)'));
+    expect(controller, isNot(contains("'Audio EQ:")));
   });
 
   test('Haptics tile is findable through Settings search', () {

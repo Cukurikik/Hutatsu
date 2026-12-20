@@ -8,7 +8,7 @@ import "package:hutatsu/core/platform/device_test_gate.dart";
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23820;
+const int vc = 23822;
 
 
 DeviceTestSnapshot ready({
@@ -382,7 +382,7 @@ void main() {
     });
 
     test("runbook jujur belum diuji dan menyebut gerbang owner", () {
-      final runbook = read("DEVICE-TEST.md");
+      final runbook = read("docs/DEVICE-TEST.md");
       expect(runbook, contains("belum diuji"));
       expect(runbook, contains("Server-green bukan device-green"));
       expect(runbook, contains("tidak\n  pernah tertimpa"));
@@ -391,8 +391,8 @@ void main() {
       expect(runbook, contains("device_test_gate.dart"));
     });
 
-    test("version code ronde ini 23820", () {
-      expect(read("pubspec.yaml"), contains("version: 2.3.7+23820"));
+    test("version code ronde ini 23822", () {
+      expect(read("pubspec.yaml"), contains("version: 2.3.7+23822"));
     });
   });
 }

@@ -19,6 +19,7 @@ HutatsuPluginManifest manifest({
     HutatsuPluginCapability.networkFetch,
   ],
   String? sha256,
+  String? entrySha256,
   bool nsfw = false,
   String minAppVersion = '2.3.0',
   String? author,
@@ -33,7 +34,8 @@ HutatsuPluginManifest manifest({
     entryUrl: 'https://plugins.example.com/$id/entry.json',
     artifactUrl: 'https://cdn.example.com/$id.zip',
     sha256: sha256 ?? artifactHash,
-    entrySha256: hutatsuPluginSha256Hex(entryBytes),
+    entrySha256:
+        entrySha256 ?? hutatsuPluginSha256Hex(entryBytes),
     nsfw: nsfw,
     minAppVersion: minAppVersion,
     author: author,

@@ -83,7 +83,10 @@ class DetailReleaseScheduleSection extends StatefulWidget {
     try {
       signedIn =
           sl.isRegistered<AuthCubit>() && sl<AuthCubit>().state.isLoggedIn;
-    } catch (_) {}
+    } catch (_) {
+      // Auth cubit absent in standalone/test trees: signedIn stays
+      // false, the fail-closed default above.
+    }
     try {
       if (sl.isRegistered<ViewerProfileStore>()) {
         final profiles = sl<ViewerProfileStore>();

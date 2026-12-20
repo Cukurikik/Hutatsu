@@ -9,7 +9,7 @@ import 'package:hutatsu/core/platform/platform_info.dart';
 /// crash and never a permanently cached false on a real Apple TV.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('com.spyou.watch_app/device');
+  const channel = MethodChannel('com.hutatsu.app/device');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 

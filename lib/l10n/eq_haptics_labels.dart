@@ -11,7 +11,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/locale/locale_controller.dart';
 import '../core/playback/audio_eq_preset.dart';
-import '../core/ui/app_haptics.dart';
+import '../core/ui/haptics.dart';
 import 'app_localizations.dart';
 import 'app_localizations_en.dart';
 

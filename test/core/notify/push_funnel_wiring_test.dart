@@ -1,3 +1,4 @@
+// ignore_for_file: close_sinks -- baseline F1: sink closed by owner/dispose path analyzer cannot see
 // BE7 wiring: PushService drains background receipt markers
 // only under a proven-open gate, discards them silently under
 // a definitively closed gate, keeps them while identity is

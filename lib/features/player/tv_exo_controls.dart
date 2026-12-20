@@ -83,15 +83,23 @@ extension TvExoPlayerScreenStateControls on TvExoPlayerScreenState {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 20, color: dimmed ? Colors.white54 : Colors.white),
+                    Icon(
+                      icon,
+                      size: 20,
+                      color: dimmed && !focused
+                          ? Colors.white38
+                          : Colors.white,
+                    ),
                     const SizedBox(width: 8),
                     // The Semantics above already announces the label —
                     // exclude this sibling so TalkBack doesn't say it twice.
                     ExcludeSemantics(
                       child: Text(
                         label,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: dimmed && !focused
+                              ? Colors.white38
+                              : Colors.white,
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),

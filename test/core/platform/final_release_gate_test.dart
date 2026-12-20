@@ -8,7 +8,7 @@ import 'package:hutatsu/core/platform/final_release_gate.dart';
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23820;
+const int vc = 23822;
 
 
 FinalReleaseSnapshot ready() => const FinalReleaseSnapshot(
@@ -239,7 +239,7 @@ void main() {
       // ## [x.y.z] - YYYY-MM-DD di bawah Unreleased.
       final file = File('CHANGELOG.md');
       expect(file.existsSync(), isTrue);
-      expect(File('PRIVACY.md').existsSync(), isTrue);
+      expect(File('docs/PRIVACY.md').existsSync(), isTrue);
       final text = file.readAsStringSync();
       final dated = RegExp(
         r'^## \[\d+\.\d+\.\d+\] - \d{4}-\d{2}-\d{2}',
@@ -260,7 +260,7 @@ void main() {
     });
 
     test('runbook audit rilis menyebut klaim terlarang', () {
-      final runbook = read('RELEASE-AUDIT.md');
+      final runbook = read('docs/RELEASE-AUDIT.md');
       expect(runbook, contains('server-green bukan device-green'));
       expect(runbook, contains('Debug-signed bukan rilis'));
       expect(runbook, contains('pin SHA'));

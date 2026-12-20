@@ -35,7 +35,6 @@ import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/mpv_quality_preset.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/remote_config/remote_config_service.dart';
-import '../../core/logging/crash_reports.dart';
 import '../../core/notify/push_service.dart';
 import '../watch_together/watch_presence_prefs.dart';
 import '../../core/app_intents/spotlight_index.dart';

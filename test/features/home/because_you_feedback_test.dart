@@ -5,7 +5,6 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/models/home_row.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
-import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/ui/home_rows_prefs.dart';
 import 'package:hutatsu/features/home/because_you_feedback.dart';

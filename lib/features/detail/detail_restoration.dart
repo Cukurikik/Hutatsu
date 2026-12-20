@@ -232,7 +232,10 @@ class DetailRestorationStore {
   Future<void> clear(String? profileId, SourceId sourceId, WebUrl url) async {
     try {
       await _boxOrNull?.delete(_key(profileId, sourceId, url));
-    } catch (_) {}
+    } catch (_) {
+      // Best-effort delete: a stale restoration entry expires via
+      // _prune and is re-gated before it can restore anything.
+    }
   }
 
   /// Drops expired entries, then oldest-first until the cap

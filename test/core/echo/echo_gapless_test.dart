@@ -1,3 +1,4 @@
+// ignore_for_file: close_sinks -- baseline F1: sink closed by owner/dispose path analyzer cannot see
 // Echo gapless: opt-in preload of the next track on a
 // second backend inside the preload window, swap with
 // only a play press at completion, fail-closed abort.

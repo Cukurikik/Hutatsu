@@ -161,16 +161,6 @@ List<List<int>> pairPages(
 bool doublePageSpreadEligible(Size size) =>
     size.width > size.height || size.shortestSide >= 600;
 
-/// Indices of pages that must stand alone in a spread: measured pages wider
-/// than they are tall (height/width aspect below 1) are full-spread scans or
-/// landscape artwork — pairing one squeezes it into half the window.
-/// Unmeasured pages (null aspect) pair normally; once measured, the pairing
-/// updates and the reader re-anchors on the page being read.
-Set<int> wideSpreadPages(List<double?> aspects) => {
-  for (var i = 0; i < aspects.length; i++)
-    if (aspects[i] != null && aspects[i]! < 1.0) i,
-};
-
 /// A stable signature of a spread pairing, so the reader can tell "the
 /// pairing changed under the PageController" (a wide page was measured, the
 /// window crossed the tablet breakpoint) from an ordinary rebuild.

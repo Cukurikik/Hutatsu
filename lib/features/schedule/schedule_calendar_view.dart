@@ -202,7 +202,7 @@ class ScheduleCalendarView extends StatelessWidget {
     }
     if (state.calendarLoading &&
         !state.calendarByWeek.containsKey(weekStart)) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: AppColors.accent),
       );
     }

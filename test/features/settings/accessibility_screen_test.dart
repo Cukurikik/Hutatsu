@@ -33,22 +33,10 @@ class _FakeProfiles extends ViewerProfileStore {
 
 void main() {
   group('accessibility gate', () {
-    test('loaded adult passes, kids and unloaded identity lock', () {
+    test('loaded identity passes, unloaded identity locks', () {
+      expect(accessibilityBlock(identityLoaded: true), isNull);
       expect(
-        accessibilityBlock(identityLoaded: true, actorIsKids: false),
-        isNull,
-      );
-      expect(
-        accessibilityBlock(identityLoaded: true, actorIsKids: true),
-        AccessibilityBlock.kidsActor,
-      );
-      expect(
-        accessibilityBlock(identityLoaded: false, actorIsKids: false),
-        AccessibilityBlock.identityNotLoaded,
-      );
-      // Unloaded wins over kids: identity is checked first.
-      expect(
-        accessibilityBlock(identityLoaded: false, actorIsKids: true),
+        accessibilityBlock(identityLoaded: false),
         AccessibilityBlock.identityNotLoaded,
       );
     });
@@ -101,13 +89,13 @@ void main() {
       addTearDown(tester.view.reset);
     }
 
-    testWidgets('kids actor sees locked surface, no controls', (tester) async {
+    testWidgets('kids actor sees the same controls (no age gate)', (
+      tester,
+    ) async {
       bigSurface(tester);
       await tester.pumpWidget(screen(_FakeProfiles(actor: _kid)));
       await tester.pump();
-      expect(find.textContaining('Only a loaded adult profile'), findsOneWidget);
-      expect(find.byType(Slider), findsNothing);
-      expect(find.byType(Switch), findsNothing);
+      expect(find.byType(Slider), findsWidgets);
     });
 
     testWidgets('unloaded identity sees locked surface', (tester) async {

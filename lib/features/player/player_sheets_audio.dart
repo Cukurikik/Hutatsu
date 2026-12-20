@@ -203,7 +203,7 @@ class AudioSubsSheetState extends State<AudioSubsSheet> {
                     },
                   ),
                   SheetRow(
-                    label: 'Audio EQ preset',
+                    label: context.l10n.audioEq,
                     subtitle: sl<PlaybackPrefs>().audioEqPreset,
                     active: sl<PlaybackPrefs>().audioEqPreset != 'flat',
                     onTap: () async {

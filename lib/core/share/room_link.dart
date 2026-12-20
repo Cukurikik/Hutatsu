@@ -59,9 +59,7 @@ abstract final class RoomLink {
 bool isBrokenAppLink(Uri uri) {
   final appSchemes = {
     Environment.openLinkScheme,
-    Environment.trackerRedirectScheme,
     '${Environment.openLinkScheme}-remote',
-    '${Environment.trackerRedirectScheme}-remote',
   };
   if (!appSchemes.contains(uri.scheme)) return false;
   final trackerAuthHosts = {

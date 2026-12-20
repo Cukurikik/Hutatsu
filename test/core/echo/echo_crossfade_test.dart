@@ -1,3 +1,4 @@
+// ignore_for_file: close_sinks -- baseline F1: sink closed by owner/dispose path analyzer cannot see
 // Echo crossfade: opt-in overlap of the outgoing and
 // incoming track on a second backend, equal-power volume
 // ramp, fail-closed abort. Fixtures only; no extension

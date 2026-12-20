@@ -93,10 +93,15 @@ extension ControlsOverlayBars on ControlsOverlay {
             );
           }
         case 'danmaku':
-          out.add(DanmakuQuickButton(
-            style: DanmakuQuickStyle.topBar,
-            onInteract: onInteract,
-          ));
+          // Self-binding toggle (own pref/gate listeners), not a
+          // specFor entry: its icon and enabled state follow the
+          // opt-in and the fail-closed gate live.
+          out.add(
+            DanmakuQuickButton(
+              style: DanmakuQuickStyle.topBar,
+              onInteract: onInteract,
+            ),
+          );
         default:
           final spec = specFor(context, id);
           if (spec != null) {
@@ -198,10 +203,13 @@ extension ControlsOverlayBars on ControlsOverlay {
     final out = <Widget>[];
     for (final id in ids) {
       if (id == 'danmaku') {
-        out.add(DanmakuQuickButton(
-          style: DanmakuQuickStyle.bar,
-          onInteract: onInteract,
-        ));
+        // Self-binding toggle, like the top-bar case in topButtons.
+        out.add(
+          DanmakuQuickButton(
+            style: DanmakuQuickStyle.bar,
+            onInteract: onInteract,
+          ),
+        );
         continue;
       }
       final spec = specFor(context, id);

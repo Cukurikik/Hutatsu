@@ -2,7 +2,7 @@ import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hutatsu/core/motion/hutatsu_transitions.dart';
+import 'package:hutatsu/core/ui/motion_transition.dart';
 
 Widget _app({
   required Widget child,
