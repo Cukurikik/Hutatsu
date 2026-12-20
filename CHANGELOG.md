@@ -1473,6 +1473,15 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- CI hijau lagi sesudah fitur layar Perpustakaan/Reader/Detail/Pusat
+  Unduhan: pilih massal Perpustakaan kini hidup di berkasnya sendiri
+  (controller + bilah massal + overlay centang poster), keadaan
+  kosong Perpustakaan dan tab jenis (Anime/Manga/Novel) ikut
+  dipisah, dan lookup store yang berulang diganti satu resolusi
+  yang dipakai ulang — perilaku layar tidak berubah, gate ratchet
+  god-file/setState/GetIt/force-unwrap kembali di bawah baseline
+  tanpa menaikkan baseline mana pun (baseline god-file dan GetIt
+  justru turun mengikuti angka baru).
 - Gate unduhan berbasis identitas dipindah keluar dari file
   injector utama ke modul DI tersendiri tanpa mengubah perilaku
   fail-closed-nya, sehingga injector kembali di bawah batas

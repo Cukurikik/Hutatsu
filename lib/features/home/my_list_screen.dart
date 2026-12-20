@@ -20,7 +20,6 @@ import '../../core/playback/category_store.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
-import '../../l10n/ui_strings.dart';
 import '../../core/ui/reveal_item.dart';
 import '../../core/ui/anilist_custom_lists_sheet.dart';
 import '../../core/prefs/list_sort.dart';
@@ -37,7 +36,6 @@ import '../../core/tracker/tracker.dart';
 import '../../core/tracker/tracker_hub.dart';
 import '../../core/tracker/tracker_switch_prefs.dart';
 import 'tracker_switch_popup.dart';
-import '../../core/ui/buttons.dart';
 import 'list_status_sheet.dart';
 import '../../core/ui/placement_slide.dart';
 import 'animated_library_grid.dart';
@@ -52,8 +50,14 @@ import '../../core/ui/tracker_badge.dart';
 import '../auth/auth_cubit.dart';
 import 'cubit/my_list_cubit.dart';
 import 'cubit/tracker_list_cubit.dart';
+import 'library_bulk_bar.dart';
 import 'library_bulk_smart.dart';
+import 'library_empty_state.dart';
+
+export 'library_empty_state.dart'
+    show myListEmptyMessage, myListFilteredEmptyMessage;
 import 'library_filter.dart';
+import 'library_kind_tabs.dart';
 import 'library_tabs.dart';
 import 'smart_collection_editor.dart';
 import 'smart_collection_facts.dart';
@@ -169,27 +173,25 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
 
   /// MU4 bulk selection (own list, phone): long-press a poster to
   /// enter, tap to toggle, bar actions act on the picked entries.
-  /// Keys only (BulkSelection), gate identity+incognito fail-closed.
-  bool _bulkMode = false;
-  final BulkSelection _bulk = BulkSelection();
+  /// The controller owns mode+keys and notifies only the bar and the
+  /// poster overlays; gate identity+incognito fail-closed.
+  final LibraryBulkController _bulk = LibraryBulkController();
+
+  /// Resolved once, then reused: the gate, the identity listener and
+  /// the smart memo key all read the same store instead of paying a
+  /// service lookup at every call site. A store registered after
+  /// this screen mounts is still picked up on the next read.
+  ViewerProfileStore? _profileStoreCache;
+  ViewerProfileStore? get _profileStore => _profileStoreCache ??=
+      sl.isRegistered<ViewerProfileStore>() ? sl<ViewerProfileStore>() : null;
+
+  MyListStore? _myListStoreCache;
+  MyListStore get _myListStore => _myListStoreCache ??= sl<MyListStore>();
 
   bool _bulkGateOpen() => libraryBulkGateOpen(
-    identityLoaded: sl.isRegistered<ViewerProfileStore>()
-        ? sl<ViewerProfileStore>().isLoadedForCurrentUser
-        : false,
+    identityLoaded: _profileStore?.isLoadedForCurrentUser ?? false,
     incognito: IncognitoMode.on,
   );
-
-  void _exitBulk() {
-    _bulkMode = false;
-    _bulk.clear();
-  }
-
-  void _onBulkGateChanged() {
-    if (_bulkMode && !_bulkGateOpen() && mounted) {
-      setState(_exitBulk);
-    }
-  }
 
   SmartCollectionStore? get _smart => sl.isRegistered<SmartCollectionStore>()
       ? sl<SmartCollectionStore>()
@@ -340,12 +342,10 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
     }
     if (!sl<AppMode>().isTv) {
       _smart?.revision.addListener(_onCategoriesChanged);
-      IncognitoMode.notifier.addListener(_onBulkGateChanged);
-      if (sl.isRegistered<ViewerProfileStore>()) {
-        sl<ViewerProfileStore>().identityRevision.addListener(
-          _onBulkGateChanged,
-        );
-      }
+      _bulk.attachGate(
+        gateOpen: _bulkGateOpen,
+        sources: [IncognitoMode.notifier, _profileStore?.identityRevision],
+      );
     }
     // Cross-device My List freshness is handled by the app-wide foreground
     // poll in main.dart (stale-gated). A 15s force-pull here doubled PostgREST
@@ -357,12 +357,8 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _categoryCounts?.store.revision.removeListener(_onCategoriesChanged);
     _smart?.revision.removeListener(_onCategoriesChanged);
-    IncognitoMode.notifier.removeListener(_onBulkGateChanged);
-    if (sl.isRegistered<ViewerProfileStore>()) {
-      sl<ViewerProfileStore>().identityRevision.removeListener(
-        _onBulkGateChanged,
-      );
-    }
+    _bulk.detachGate();
+    _bulk.dispose();
     // Screen popped mid-dissolve: the delete was already confirmed, so commit
     // instead of resurrecting the item on the way back in.
     for (final commit in _pendingCommits.values) {
@@ -382,7 +378,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
   void _refreshLibrary() {
     if (!mounted) return;
     if (sl.isRegistered<MyListStore>()) {
-      unawaited(sl<MyListStore>().pullFromCloud());
+      unawaited(_myListStore.pullFromCloud());
     }
     unawaited(context.read<TrackerListCubit>().refresh());
   }
@@ -432,7 +428,21 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
               children: [
                 _header(context),
                 if (_searching) _searchField(context),
-                if (widget.pinnedTracker == null) _kindTabs(context),
+                if (widget.pinnedTracker == null)
+                  LibraryKindTabs(
+                    kinds: libraryKindsForTracker(
+                      context.read<TrackerListCubit>().state.tracker,
+                    ),
+                    selected: _selectedKind(context),
+                    onSelected: (k) => setState(() {
+                      if (_selectedKind(context).isReading != k.isReading) {
+                        _customListFilter = null;
+                      }
+                      _kind = k;
+                      _dropCategoryForeignTo(k);
+                      context.read<TrackerListCubit>().selectKind(k);
+                    }),
+                  ),
                 Expanded(
                   child: tlState.isMyList
                       ? _myListBody(context)
@@ -1134,83 +1144,6 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
         : (widget.pinnedKind ?? sl<ContentModeCubit>().state),
   );
 
-  Widget _kindTabs(BuildContext context) {
-    final kinds = libraryKindsForTracker(
-      context.read<TrackerListCubit>().state.tracker,
-    );
-    final selected = _selectedKind(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final segW = (c.maxWidth - 8) / kinds.length;
-          return Container(
-            height: 48,
-            padding: const EdgeInsets.all(4),
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: AppColors.surface2,
-              borderRadius: BorderRadius.circular(23),
-            ),
-            child: Stack(
-              children: [
-                AnimatedAlign(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment(
-                    kinds.length == 1
-                        ? 0
-                        : -1 +
-                              2 *
-                                  (kinds.indexOf(selected) /
-                                      (kinds.length - 1)),
-                    0,
-                  ),
-                  child: Container(
-                    width: segW,
-                    decoration: BoxDecoration(
-                      color: AppColors.accent,
-                      borderRadius: BorderRadius.circular(19),
-                    ),
-                  ),
-                ),
-                Row(
-                  children: [
-                    for (final k in kinds)
-                      Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => setState(() {
-                            if (selected.isReading != k.isReading) {
-                              _customListFilter = null;
-                            }
-                            _kind = k;
-                            _dropCategoryForeignTo(k);
-                            context.read<TrackerListCubit>().selectKind(k);
-                          }),
-                          child: Center(
-                            child: Text(
-                              contentModeLabel(context.l10n, k),
-                              style: AppText.body.copyWith(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: selected == k
-                                    ? Colors.white
-                                    : AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
 
   // ── Filter sheet (type) ────────────────────────────────────────────────────
 
@@ -1221,11 +1154,11 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       builder: (context, entries) {
         if (entries.isEmpty) {
           _shuffleAction = null;
-          final empty = _empty(context);
+          final empty = LibraryEmptyState(mode: sl<ContentModeCubit>().state);
           return RefreshIndicator(
             color: AppColors.accent,
             backgroundColor: AppColors.surface,
-            onRefresh: () => sl<MyListStore>().pullFromCloud(),
+            onRefresh: () => _myListStore.pullFromCloud(),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
@@ -1246,10 +1179,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
             // is open; the status sheet stays reachable by tapping
             // through Detail, and tracker lists keep their sheet.
             if (_bulkGateOpen()) {
-              setState(() {
-                _bulkMode = true;
-                _bulk.toggle(_entryKey(entry));
-              });
+              _bulk.enter(_entryKey(entry));
               return;
             }
             showListStatusSheet(
@@ -1262,130 +1192,44 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
         final body = RefreshIndicator(
           color: AppColors.accent,
           backgroundColor: AppColors.surface,
-          onRefresh: () => sl<MyListStore>().pullFromCloud(),
+          onRefresh: () => _myListStore.pullFromCloud(),
           child: grid,
         );
-        if (!_bulkMode) return body;
-        return Column(
-          children: [_bulkBar(context, entries), Expanded(child: body)],
+        final cubit = context.read<MyListCubit>();
+        return ListenableBuilder(
+          listenable: _bulk,
+          child: body,
+          builder: (context, child) {
+            final gridBody = child ?? body;
+            if (!_bulk.active) return gridBody;
+            return Column(
+              children: [
+                LibraryBulkBar(
+                  controller: _bulk,
+                  entries: entries,
+                  visibleKeys: [
+                    for (final e in _lastModeEntries) _entryKey(e),
+                  ],
+                  entryKey: _entryKey,
+                  gateOpen: _bulkGateOpen,
+                  categoryStore: _cats,
+                  onRemoveItems: (items) async {
+                    for (final item in items) {
+                      await _myListStore.remove(item);
+                      await _cats?.clearFor(item);
+                    }
+                    if (mounted) cubit.reload();
+                  },
+                ),
+                Expanded(child: gridBody),
+              ],
+            );
+          },
         );
       },
     );
   }
 
-
-  /// MU4 bulk bar: count, select-all-visible, add to category,
-  /// remove (confirmed, count only), done. Every action re-checks
-  /// the gate fresh; a profile/incognito flip mid-dialog cancels.
-  Widget _bulkBar(BuildContext context, List<MyListEntry> entries) {
-    final l10n = context.l10n;
-    List<MediaItem> selectedItems() => [
-      for (final e in entries)
-        if (_bulk.contains(_entryKey(e))) ...bulkEntryItems(e),
-    ];
-    return Padding(
-      key: const ValueKey('library-bulk-bar'),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              '${_bulk.count} ${l10n.selected}',
-              style: AppText.body.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-          TextButton(
-            onPressed: () => setState(
-              () => _bulk.selectAllVisible([
-                for (final e in _lastModeEntries) _entryKey(e),
-              ]),
-            ),
-            child: Text(l10n.selectAll),
-          ),
-          if ((_cats?.all() ?? const []).isNotEmpty)
-            TextButton(
-              onPressed: _bulk.isEmpty
-                  ? null
-                  : () async {
-                      final cats = _cats!.all();
-                      final picked = await showModalBottomSheet<ListCategory>(
-                        context: context,
-                        builder: (ctx) => SafeArea(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Text(
-                                  l10n.addToCategory,
-                                  style: AppText.headline,
-                                ),
-                              ),
-                              for (final c in cats)
-                                ListTile(
-                                  title: Text(c.name),
-                                  onTap: () => Navigator.pop(ctx, c),
-                                ),
-                            ],
-                          ),
-                        ),
-                      );
-                      if (picked == null || !mounted || !_bulkGateOpen()) {
-                        return;
-                      }
-                      for (final item in selectedItems()) {
-                        await _cats!.setMembership(
-                          item,
-                          CategoryId(picked.id),
-                          true,
-                        );
-                      }
-                      if (mounted) setState(_exitBulk);
-                    },
-              child: Text(l10n.addToCategory),
-            ),
-          TextButton(
-            onPressed: _bulk.isEmpty
-                ? null
-                : () async {
-                    final items = selectedItems();
-                    final cubit = context.read<MyListCubit>();
-                    final ok = await showDialog<bool>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        content: Text(l10n.bulkRemoveConfirm(items.length)),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(ctx, false),
-                            child: Text(l10n.cancel),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.pop(ctx, true),
-                            child: Text(l10n.remove),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (ok != true || !mounted || !_bulkGateOpen()) return;
-                    for (final item in items) {
-                      await sl<MyListStore>().remove(item);
-                      await _cats?.clearFor(item);
-                    }
-                    if (!mounted) return;
-                    cubit.reload();
-                    setState(_exitBulk);
-                  },
-            child: Text(l10n.remove),
-          ),
-          IconButton(
-            tooltip: l10n.done,
-            icon: const Icon(Icons.check_rounded),
-            onPressed: () => setState(_exitBulk),
-          ),
-        ],
-      ),
-    );
-  }
 
   // ── Tracker body (refresh + load/empty/error) ─────────────────────────────
 
@@ -1575,7 +1419,7 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
             cacheKey:
                 '${smartStore?.profileId}|${smartStore?.revision.value}|'
                 '${mode.name}|${(_gone.toList()..sort()).join(',')}|'
-                '${sl.isRegistered<ViewerProfileStore>() ? sl<ViewerProfileStore>().contextRevision.value : 0}|'
+                '${_profileStore?.contextRevision.value ?? 0}|'
                 '${SmartFactsBuilder.historyRevisionKey}|'
                 '${DateTime.now().millisecondsSinceEpoch ~/ Duration.millisecondsPerHour}',
             entriesIdentity: entries,
@@ -1870,8 +1714,8 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       headers: entry.item.coverHeaders,
       cellWidth: effectiveCellW,
       onTap: () {
-        if (_bulkMode && isMyList) {
-          setState(() => _bulk.toggle(_entryKey(entry)));
+        if (_bulk.active && isMyList) {
+          _bulk.toggle(_entryKey(entry));
           return;
         }
         entry is SeriesCardEntry
@@ -1884,8 +1728,8 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       onLongPress: onMore == null
           ? null
           : () {
-              if (_bulkMode && isMyList) {
-                setState(() => _bulk.toggle(_entryKey(entry)));
+              if (_bulk.active && isMyList) {
+                _bulk.toggle(_entryKey(entry));
                 return;
               }
               onMore(entry);
@@ -1903,7 +1747,6 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
             ),
           )
         : card;
-    final selected = _bulkMode && isMyList && _bulk.contains(exitingKey);
     return PlacementSlide(
       from: slide.from,
       duration: slide.duration,
@@ -1911,30 +1754,12 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
       child: DisintegratingPoster(
         disintegrating: exiting,
         onDisintegrated: () => _commitExiting(exitingKey),
-        child: selected
-            ? Stack(
-                children: [
-                  visual,
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Container(
-                      key: ValueKey('bulk-check-$exitingKey'),
-                      decoration: BoxDecoration(
-                        color: AppColors.accent,
-                        shape: BoxShape.circle,
-                      ),
-                      padding: const EdgeInsets.all(3),
-                      child: const Icon(
-                        Icons.check_rounded,
-                        size: 16,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            : visual,
+        child: BulkSelectionOverlay(
+          controller: _bulk,
+          cellKey: exitingKey,
+          enabled: isMyList,
+          child: visual,
+        ),
       ),
     );
   }
@@ -2095,74 +1920,4 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
     };
   }
 
-  // ── Empty / sign-in ────────────────────────────────────────────────────────
-
-  Widget _empty(BuildContext context) {
-    final auth = context.watch<AuthCubit>().state;
-    if (!auth.isLoggedIn) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.bookmark_outline,
-                size: 56,
-                color: AppColors.textTertiary,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                context.l10n.signInToBuildYourList,
-                style: AppText.headline,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                context.l10n.signInToBuildYourListDesc,
-                style: AppText.body,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: 180,
-                child: PrimaryButton(
-                  pill: true,
-                  label: context.l10n.signIn,
-                  onPressed: () => Navigator.of(context).pushLogin<void>(),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return EmptyState(
-      icon: Icons.bookmark_outline,
-      message: myListEmptyMessage(context.l10n, sl<ContentModeCubit>().state),
-      actionLabel: context.l10n.findSomething,
-      onAction: () =>
-          Navigator.of(context).pushSearch<void>(SearchRouteArgs()),
-    );
-  }
 }
-
-/// EmptyState message for My List's per-status/type filter turning up
-/// nothing (the mode filter itself is applied before this — see [_grid]).
-/// Anime mode's wording is unchanged; a reading mode names its own content
-/// type instead of the generic "Nothing".
-String myListFilteredEmptyMessage(AppLocalizations l10n, ContentMode mode) =>
-    switch (mode) {
-      ContentMode.anime => l10n.nothingHereInThisFilter,
-      ContentMode.manga => l10n.noMangaHereInThisFilter,
-      ContentMode.novel => l10n.noNovelsHereInThisFilter,
-    };
-
-/// EmptyState message for a genuinely empty My List (nothing saved yet, of
-/// ANY type). Anime mode's wording is unchanged.
-String myListEmptyMessage(AppLocalizations l10n, ContentMode mode) =>
-    switch (mode) {
-      ContentMode.anime => l10n.titlesYouAddAppearHere,
-      ContentMode.manga => l10n.mangaYouAddAppearHere,
-      ContentMode.novel => l10n.novelsYouAddAppearHere,
-    };
