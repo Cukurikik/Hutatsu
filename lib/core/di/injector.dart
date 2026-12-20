@@ -2985,8 +2985,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       torrentSvc: sl<TorrentDownloadService>(),
       parentalDownloadBlocked: parentalDownloadsBlocked,
       meteredGuard: meteredGuard,
-    )..setup(),
-  );
+    )..setup(), dispose: (manager) => manager.dispose()); // S6/R29
   // Offline ujung-ke-ujung (B17): cache katalog/Detail/cari per
   // scope + antre aksi offline. Lazy: tidak ada baca/tulis sebelum
   // identitas profil diketahui; gerbang scope fail-closed di modul.

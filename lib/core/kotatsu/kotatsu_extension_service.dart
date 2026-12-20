@@ -71,7 +71,7 @@ class KotatsuExtensionService {
       try {
         final decoded = jsonDecode(raw);
         if (decoded is Map<String, dynamic>) return decoded;
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in jsonDecode', context: 'kotatsu'); }
     }
     return null;
   }
@@ -137,7 +137,7 @@ class KotatsuExtensionService {
             );
         final f = File('${dir.path}/$artifactKey.jar');
         if (await f.exists()) jarPath = f.path;
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in f.exists', context: 'kotatsu'); }
     }
     String? failure;
     if (jarPath != null) {
@@ -171,7 +171,7 @@ class KotatsuExtensionService {
         // is about to run again with its settings intact.
         'clearSettings': true,
       });
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod uninstallExtension', context: 'kotatsu'); }
     return failure;
   }
 
@@ -211,7 +211,7 @@ class KotatsuExtensionService {
         'artifactKey': artifactKey,
         'clearSettings': false,
       });
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod uninstallExtension', context: 'kotatsu'); }
   }
 
   /// Explicit acceptance of a quarantined JAR: pins it
@@ -478,7 +478,7 @@ class KotatsuExtensionService {
       await _channel.invokeMethod<void>('solveCloudflare', {'url': url});
       final host = Uri.tryParse(url)?.host;
       if (host != null && host.isNotEmpty) CfSolveNeeded.clear(HostName(host));
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod solveCloudflare', context: 'kotatsu'); }
   }
 
   static Future<void> openSourceWebView(WebUrl url, {String? title}) async {
@@ -487,7 +487,7 @@ class KotatsuExtensionService {
         'url': url,
         'title': title,
       });
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod openSourceWebView', context: 'kotatsu'); }
   }
 
   /// Downloads, gate-verifies and loads one plugin JAR.
@@ -618,7 +618,7 @@ class KotatsuExtensionService {
         if (await staging.exists()) {
           try {
             await staging.delete();
-          } catch (_) {}
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in staging.delete', context: 'kotatsu'); }
         }
         try {
           final effectiveDownloader = downloader ?? _downloaderOverride;
@@ -701,7 +701,7 @@ class KotatsuExtensionService {
             if (backup != null) {
               try {
                 await installExtension(jarPath, entry.artifactKey);
-              } catch (_) {}
+              } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in installExtension', context: 'kotatsu'); }
             }
             rethrow;
           }
@@ -724,7 +724,7 @@ class KotatsuExtensionService {
         } finally {
           try {
             if (await staging.exists()) await staging.delete();
-          } catch (_) {}
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in staging.exists', context: 'kotatsu'); }
         }
       } on DexTrustRefused {
         rethrow;

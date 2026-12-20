@@ -20,6 +20,18 @@ yang kompatibel, tanpa perubahan yang memutus kompatibilitas).
 Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
+### Fixed
+- Catch kosong kini jujur di download manager, echo player,
+  backup sumber, Kotatsu, cast, media cache, provider,
+  remote session, dan push: kegagalan yang dulu ditelan
+  diam-diam kini tercatat sebagai warning diagnosable
+  (jenis error + operasi + konteks, tanpa isi error), catch
+  JS hardening membawa komentar bukti kenapa aman ditelan,
+  dan gate ratchet baru mengunci total catch kosong agar
+  hanya turun. `dispose()` DownloadManager kini terdaftar
+  di injector sehingga reset/dispose GetIt benar-benar
+  membatalkan subscription-nya.
+
 ### Added
 - Aturan state/DI dan inventaris Hive kini tertulis di
   `docs/STATE-DI-HIVE.md`: pola mana untuk apa (Cubit/Bloc vs

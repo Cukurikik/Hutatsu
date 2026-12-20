@@ -6,6 +6,7 @@ import '../../features/detail/detail_image_pipeline.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path_provider/path_provider.dart';
+import '../logging/error_reporting.dart';
 
 /// Sizes and clears the app's transient media caches — the CachedNetworkImage
 /// disk cache plus Flutter's in-memory image cache. It NEVER touches downloads,
@@ -33,29 +34,29 @@ class MediaCache {
     // 1. CachedNetworkImage disk cache — clears its store index cleanly first.
     try {
       await AppImageCache.manager.emptyCache();
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in manager.emptyCache', context: 'media-cache'); }
     try {
       await DefaultCacheManager().emptyCache();
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in DefaultCacheManager.emptyCache', context: 'media-cache'); }
     // Detail poster/backdrop tiers are separate stores; clear them too
     // or "clear cache" would leave Detail art behind.
     try {
       await DetailImageCache.clear();
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in DetailImageCache.clear', context: 'media-cache'); }
     // 2. In-memory image cache.
     try {
       PaintingBinding.instance.imageCache.clear();
       PaintingBinding.instance.imageCache.clearLiveImages();
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in imageCache.clearLiveImages', context: 'media-cache'); }
     // 3. Remaining cache-dir contents (native caches are the bulk of the size).
     try {
       final dir = await getTemporaryDirectory();
       await for (final e in dir.list(followLinks: false)) {
         try {
           await e.delete(recursive: true);
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in e.delete', context: 'media-cache'); }
       }
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in getTemporaryDirectory', context: 'media-cache'); }
   }
 
   /// Profile-transition purge of the image caches only (disk
@@ -97,10 +98,10 @@ class MediaCache {
         if (e is File) {
           try {
             total += await e.length();
-          } catch (_) {}
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in e.length', context: 'media-cache'); }
         }
       }
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in e.length', context: 'media-cache'); }
     return total;
   }
 
