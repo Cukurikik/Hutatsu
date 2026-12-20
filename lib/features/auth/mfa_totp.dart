@@ -7,8 +7,8 @@
 /// client-side decisions that must stay fail-closed and
 /// testable without a network:
 ///
-/// - who may enroll or unenroll (never a Kids profile, never
-///   incognito, never before the viewer identity has loaded);
+/// - who may enroll or unenroll (never incognito, never before
+///   the viewer identity has loaded; there is no age gate);
 /// - what a well-formed code looks like (exactly six digits;
 ///   the code itself is never logged or persisted anywhere);
 /// - how server refusals are classified, including the honest
@@ -23,37 +23,33 @@ library;
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthenticatorAssuranceLevels;
 
-/// Viewer context the MFA gate reads live, the same inputs the
-/// plugin/sync gates use: identity loaded for the current user,
-/// active profile is Kids, incognito mode is on.
+/// Viewer context the MFA gate reads live: identity loaded for
+/// the current user and incognito mode. No age/Kids input: the
+/// age gate was removed owner-wide, so profile age never blocks
+/// managing two-factor settings.
 class MfaGateContext {
   const MfaGateContext({
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
   });
 
-  /// Fail-closed default: identity unknown, treated as Kids.
+  /// Fail-closed default: identity unknown, incognito assumed.
   /// Used whenever the real context cannot be read.
   static const MfaGateContext blocked = MfaGateContext(
     identityLoaded: false,
-    isKids: true,
     incognito: true,
   );
 
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
 }
 
 /// Why enroll/unenroll is refused before any network call.
-enum MfaGateBlock { identityNotLoaded, kidsProfile, incognito }
+enum MfaGateBlock { identityNotLoaded, incognito }
 
-/// Kids first, then incognito, then unloaded identity — the
-/// order the other gates use, so the message a Kids profile
-/// sees never depends on load timing.
+/// Incognito first, then unloaded identity — the order the
+/// other identity/incognito gates use.
 MfaGateBlock? evaluateMfaGate(MfaGateContext context) {
-  if (context.isKids) return MfaGateBlock.kidsProfile;
   if (context.incognito) return MfaGateBlock.incognito;
   if (!context.identityLoaded) return MfaGateBlock.identityNotLoaded;
   return null;

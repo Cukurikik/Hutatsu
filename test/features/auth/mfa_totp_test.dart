@@ -48,7 +48,6 @@ class _Harness {
     this.enrollEnabled = true,
     MfaGateContext? gate = const MfaGateContext(
       identityLoaded: true,
-      isKids: false,
       incognito: false,
     ),
     AuthAttemptLimiter? mfaLimiter,
@@ -214,22 +213,11 @@ class _Harness {
 
 void main() {
   group('pure MFA rules', () {
-    test('gate: kids, then incognito, then unloaded identity', () {
+    test('gate: incognito, then unloaded identity; no age gate', () {
       expect(
         evaluateMfaGate(
           const MfaGateContext(
             identityLoaded: false,
-            isKids: true,
-            incognito: true,
-          ),
-        ),
-        MfaGateBlock.kidsProfile,
-      );
-      expect(
-        evaluateMfaGate(
-          const MfaGateContext(
-            identityLoaded: false,
-            isKids: false,
             incognito: true,
           ),
         ),
@@ -239,8 +227,16 @@ void main() {
         evaluateMfaGate(
           const MfaGateContext(
             identityLoaded: false,
-            isKids: false,
-            incognito: false,
+                  incognito: true,
+          ),
+        ),
+        MfaGateBlock.incognito,
+      );
+      expect(
+        evaluateMfaGate(
+          const MfaGateContext(
+            identityLoaded: false,
+                  incognito: false,
           ),
         ),
         MfaGateBlock.identityNotLoaded,
@@ -249,8 +245,7 @@ void main() {
         evaluateMfaGate(
           const MfaGateContext(
             identityLoaded: true,
-            isKids: false,
-            incognito: false,
+                  incognito: false,
           ),
         ),
         isNull,
@@ -473,22 +468,15 @@ void main() {
       await h.cubit.close();
     });
 
-    test('gate blocks enroll before network: kids/incognito/unloaded/none',
+    test('gate blocks enroll before network: incognito/unloaded/none',
         () async {
       for (final gate in <MfaGateContext?>[
         const MfaGateContext(
           identityLoaded: true,
-          isKids: true,
-          incognito: false,
-        ),
-        const MfaGateContext(
-          identityLoaded: true,
-          isKids: false,
           incognito: true,
         ),
         const MfaGateContext(
           identityLoaded: false,
-          isKids: false,
           incognito: false,
         ),
         null,

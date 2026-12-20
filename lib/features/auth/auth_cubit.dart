@@ -1065,8 +1065,8 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  /// Gate shared by enroll/unenroll: Kids, incognito and
-  /// unloaded identity never reach the network, and neither
+  /// Gate shared by enroll/unenroll: incognito and unloaded
+  /// identity never reach the network (no age gate), and neither
   /// does a signed-out or session-less account. A session
   /// that itself owes a challenge cannot manage factors.
   MfaActionResult? _mfaManageRefusal() {

@@ -1508,9 +1508,9 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     const SessionWiper('discord', DiscordTokenStore.clear),
   ]);
   // AuthCubit is global so widgets can gate on login. The MFA
-  // gate reads the viewer context live (Kids / incognito /
-  // identity loaded), fail-closed when the profile store is
-  // not registered yet.
+  // gate reads the viewer context live (incognito / identity
+  // loaded; no age gate), fail-closed when the profile store
+  // is not registered yet.
   sl.registerSingleton<AuthCubit>(
     AuthCubit(
       sl<SupabaseService>(),
@@ -1520,7 +1520,6 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
             : null;
         return MfaGateContext(
           identityLoaded: profileStore?.isLoadedForCurrentUser ?? false,
-          isKids: profileStore?.activeProfile.isKids ?? true,
           incognito: IncognitoMode.on,
         );
       },
