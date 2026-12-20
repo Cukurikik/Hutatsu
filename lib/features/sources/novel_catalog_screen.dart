@@ -1,10 +1,13 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/app_mode.dart';
 import '../../core/cache/app_image_cache.dart';
+import '../../core/di/injector.dart';
 import '../../core/hutatsu_ext/hutatsu_ext.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/tv/tv_focusable.dart';
 import 'film_catalog_screen.dart';
 
 /// Katalog novel bawaan satu situs: fresh install nol input
@@ -12,6 +15,13 @@ import 'film_catalog_screen.dart';
 /// judul membuka detail + daftar chapter nyata, ketuk chapter
 /// membuka teks chapter yang benar-benar diambil dari situs itu.
 /// Pola yang sama dengan katalog film bawaan (RB2).
+///
+/// TV: item katalog dan baris chapter dibungkus [TvFocusable]
+/// (autofocus item pertama, highlight D-pad terlihat, OK membuka)
+/// — InkWell/ListTile polos tidak punya pendaratan fokus di TV.
+/// HP tidak berubah.
+bool get _novelIsTv =>
+    sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
 class NovelCatalogScreen extends StatefulWidget {
   const NovelCatalogScreen({
     super.key,
@@ -146,9 +156,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                     itemCount: result.items.length,
                     itemBuilder: (context, i) {
                       final item = result.items[i];
-                      return InkWell(
-                        onTap: () => _open(item),
-                        child: Column(
+                      final tile = Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
@@ -179,7 +187,21 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ],
-                        ),
+                        );
+                      if (_novelIsTv) {
+                        return TvFocusable(
+                          autofocus: i == 0,
+                          waitForKeyUp: true,
+                          variant: TvFocusVariant.float,
+                          borderRadius: 12,
+                          semanticLabel: item.title,
+                          onTap: () => _open(item),
+                          child: tile,
+                        );
+                      }
+                      return InkWell(
+                        onTap: () => _open(item),
+                        child: tile,
                       );
                     },
                   ),
@@ -290,6 +312,20 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
                   );
                 }
                 final chapter = chapters[i - 1];
+                if (_novelIsTv) {
+                  return TvFocusable(
+                    autofocus: i == 1,
+                    waitForKeyUp: true,
+                    variant: TvFocusVariant.row,
+                    semanticLabel: chapter.title,
+                    onTap: () => _openChapter(chapters, i - 1),
+                    child: ListTile(
+                      leading: const Icon(Icons.menu_book_outlined),
+                      title: Text(chapter.title, style: AppText.body),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                    ),
+                  );
+                }
                 return ListTile(
                   leading: const Icon(Icons.menu_book_outlined),
                   title: Text(chapter.title, style: AppText.body),
@@ -403,6 +439,7 @@ class _NovelChapterScreenState extends State<_NovelChapterScreen> {
                       child: const Text('Sebelumnya'),
                     ),
                     FilledButton(
+                      autofocus: _novelIsTv,
                       onPressed: _index < widget.chapters.length - 1
                           ? () => _go(_index + 1)
                           : null,
