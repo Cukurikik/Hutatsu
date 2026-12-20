@@ -22,6 +22,8 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Fitur layar Perpustakaan, Reader, Detail, dan Pusat Unduhan di
+  bawah kini masuk build internal terbaru.
 - Pilih massal Perpustakaan (ponsel) hidup lagi: tekan lama poster
   masuk mode pilih, ketuk untuk memilih, bilah massal pilih-semua/
   tambah ke kategori/hapus massal terkonfirmasi; daftar pintar
