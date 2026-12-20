@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/provider/provider_downloader.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _FakeManager implements ProviderRuntimeLoader {
@@ -102,6 +103,23 @@ void main() {
     expect(names, ['mangadex']);
     expect(manager.loaded, contains('mangadex'));
     expect(manager.loaded, isNot(contains('legacy')));
+  });
+
+  test('bundled mangadex belongs to manga mode, not streaming', () {
+    // Home manga (noSourceForMode), source catalogue, search and the
+    // mode-switch fallback all gate on this ID-only check. The bundled
+    // source has no mihon:/kota: prefix, so without an explicit entry
+    // a fresh install shows the install guide in Manga mode despite
+    // MangaDex being seeded and enabled.
+    expect(
+        sourceIdMatchesContentMode(SourceId('mangadex'), ContentMode.manga),
+        isTrue);
+    expect(
+        sourceIdMatchesContentMode(SourceId('mangadex'), ContentMode.anime),
+        isFalse);
+    expect(
+        sourceIdMatchesContentMode(SourceId('mangadex'), ContentMode.novel),
+        isFalse);
   });
 
   test('re-seeding preserves a user disabled toggle', () async {
