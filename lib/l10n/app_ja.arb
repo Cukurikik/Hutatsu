@@ -2797,7 +2797,7 @@
 			}
 		}
 	},
-	"onboardingTvSubtitle": "{appName} にはソースコードは組み込まれていません。ご自身で追加してください。設定 → プロバイダーからいつでもリポジトリを追加し、インストールする項目を選択できます。",
+	"onboardingTvSubtitle": "{appName} にはソースが組み込まれているので、コンテンツをすぐ楽しめます。設定 → プロバイダーからいつでもリポジトリを追加できます。",
 	"@onboardingTvSubtitle": {
 		"placeholders": {
 			"appName": {
@@ -2805,9 +2805,9 @@
 			}
 		}
 	},
-	"onboardingPickEcosystem": "ストリーミング、マンガ、小説の中からエコシステムを選んでください。",
-	"onboardingAddRepository": "リポジトリのURLを貼り付けて追加します。",
-	"onboardingBrowseAndInstall": "閲覧して、必要なものをインストールしてください。",
+	"onboardingBuiltInReady": "組み込みソースですぐ視聴・読書・再生できます",
+	"onboardingAddMoreAnytime": "いつでもリポジトリを追加できます",
+	"onboardingManageProviders": "設定 → プロバイダーからいつでもソースを管理できます",
 	"providersWaitingInSettings": "今すぐソースを追加するか、まずは周辺情報を確認してみましょう。プロバイダーは設定画面でいつでも利用できます。",
 	"bufferSizeLow": "低（32MB）—低RAM / TV",
 	"bufferSizeDefault": "デフォルト（128MB）",

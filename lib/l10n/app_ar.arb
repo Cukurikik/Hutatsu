@@ -2883,7 +2883,7 @@
 			}
 		}
 	},
-	"onboardingTvSubtitle": "لا يأتي {appName} بمصادر مدمجة — أنت تضيف مصادرك. أضف مستودعًا واختر ما تريد تثبيته، في أي وقت من الإعدادات ← المزوّدات.",
+	"onboardingTvSubtitle": "يأتي {appName} بمصادر مدمجة، فالمحتوى جاهز فورًا. يمكنك إضافة مستودعات أخرى في أي وقت من الإعدادات ← المزوّدات.",
 	"@onboardingTvSubtitle": {
 		"placeholders": {
 			"appName": {
@@ -2891,9 +2891,9 @@
 			}
 		}
 	},
-	"onboardingPickEcosystem": "اختر نظامًا — البث أو المانغا أو الرواية",
-	"onboardingAddRepository": "أضف مستودعًا بلصق رابطه",
-	"onboardingBrowseAndInstall": "تصفّحه وثبّت ما تريد",
+	"onboardingBuiltInReady": "المصادر المدمجة جاهزة للمشاهدة والقراءة والاستماع",
+	"onboardingAddMoreAnytime": "أضف مستودعات أخرى متى شئت",
+	"onboardingManageProviders": "أدر المصادر في أي وقت من الإعدادات ← المزوّدات",
 	"providersWaitingInSettings": "أضف مصدرًا الآن، أو تصفّح قليلًا أولًا — المزوّدات تنتظرك دائمًا في الإعدادات.",
 	"bufferSizeLow": "منخفض (32 ميغابايت) — أجهزة منخفضة الذاكرة / التلفاز",
 	"bufferSizeDefault": "الافتراضي (128 ميغابايت)",

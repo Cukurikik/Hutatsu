@@ -3111,7 +3111,7 @@
 			}
 		}
 	},
-	"onboardingTvSubtitle": "{appName} comes with no sources built in — you add your own. Add a repository and pick what to install, any time from Settings → Providers.",
+	"onboardingTvSubtitle": "{appName} comes with built-in sources, so content is ready right away. You can add more repositories any time from Settings → Providers.",
 	"@onboardingTvSubtitle": {
 		"placeholders": {
 			"appName": {
@@ -3119,9 +3119,9 @@
 			}
 		}
 	},
-	"onboardingPickEcosystem": "Pick an ecosystem — Streaming, Manga or Novel",
-	"onboardingAddRepository": "Add a repository by pasting its URL",
-	"onboardingBrowseAndInstall": "Browse it and install what you want",
+	"onboardingBuiltInReady": "Built-in sources are ready to watch, read and listen",
+	"onboardingAddMoreAnytime": "Add more repositories whenever you want",
+	"onboardingManageProviders": "Manage sources any time from Settings → Providers",
 	"providersWaitingInSettings": "Add a source now, or have a look around first — Providers is always waiting in Settings.",
 	"bufferSizeLow": "Low (32 MB) — low-RAM / TV",
 	"bufferSizeDefault": "Default (128 MB)",
@@ -6185,5 +6185,33 @@
 	"readerRemovePageBookmark": "Remove page bookmark",
 	"readerMarkNoteTitle": "Note · page {page}",
 	"@readerMarkNoteTitle": {"placeholders": {"page": {"type": "int"}}},
-	"readerMarkNoteHint": "Write a note for this page"
+	"readerMarkNoteHint": "Write a note for this page",
+	"onboardingReplay": "Replay onboarding",
+	"onboardingYouAreSignedIn": "You are signed in",
+	"onboardingContinueWithoutAccount": "Continue without account",
+	"onboardingContinueWithoutAccountBody": "Your data will only be stored on this phone. An account syncs My List and history across devices.",
+	"onboardingMakeItYours": "Make it yours",
+	"onboardingPersonalIntro": "Pick up to {max} genres and Home will keep a rail for them. Already track your list somewhere? Connect that account and bring your own list with you.",
+	"@onboardingPersonalIntro": {"placeholders": {"max": {"type": "int"}}},
+	"onboardingPickGenresHint": "Pick up to {max} genres.",
+	"@onboardingPickGenresHint": {"placeholders": {"max": {"type": "int"}}},
+	"onboardingBringYourList": "Bring your list",
+	"onboardingBringYourListBody": "Only your own list is read, private entries are skipped, and nothing already in My List is overwritten.",
+	"onboardingImportMyList": "Import my list",
+	"onboardingSkipForNow": "Skip for now",
+	"onboardingBlockIncognito": "Incognito is on, so nothing personal is saved or imported. You can set this up later from Settings.",
+	"onboardingBlockIdentityLoading": "Your profile is still loading, so personal setup is paused for a moment. Continue now and set it up later from Settings.",
+	"onboardingBlockNeedsAccount": "Importing into My List needs a Hutatsu account. Genre picks still work without one.",
+	"onboardingImportEmpty": "Nothing was imported: the list was empty, or it could not be read. You can try again later.",
+	"onboardingImportAdded": "{count} added to My List",
+	"@onboardingImportAdded": {"placeholders": {"count": {"type": "int"}}},
+	"onboardingImportAlreadyThere": "{count} already there",
+	"@onboardingImportAlreadyThere": {"placeholders": {"count": {"type": "int"}}},
+	"onboardingImportPrivateSkipped": "{count} private entries skipped",
+	"@onboardingImportPrivateSkipped": {"placeholders": {"count": {"type": "int"}}},
+	"onboardingImportLeftForLater": "{count} left for a later import (newest first)",
+	"@onboardingImportLeftForLater": {"placeholders": {"count": {"type": "int"}}},
+	"onboardingImportFailed": "{count} failed",
+	"@onboardingImportFailed": {"placeholders": {"count": {"type": "int"}}},
+	"onboardingImportStoppedEarly": "stopped early — nothing else was touched"
 }

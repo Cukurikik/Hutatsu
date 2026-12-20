@@ -2948,7 +2948,7 @@
 			}
 		}
 	},
-	"onboardingTvSubtitle": "{appName} datang tanpa sumber bawaan — kamu menambahkan sendiri. Tambahkan repositori dan pilih apa yang dipasang, kapan saja dari Pengaturan → Penyedia.",
+	"onboardingTvSubtitle": "{appName} datang dengan sumber bawaan, jadi konten langsung siap. Kamu bisa menambah repositori lain kapan saja dari Pengaturan → Penyedia.",
 	"@onboardingTvSubtitle": {
 		"placeholders": {
 			"appName": {
@@ -2956,9 +2956,9 @@
 			}
 		}
 	},
-	"onboardingPickEcosystem": "Pilih ekosistem — Streaming, Manga atau Novel",
-	"onboardingAddRepository": "Tambahkan repositori dengan menempelkan URL-nya",
-	"onboardingBrowseAndInstall": "Jelajahi lalu pasang yang kamu mau",
+	"onboardingBuiltInReady": "Sumber bawaan siap ditonton, dibaca, dan didengar",
+	"onboardingAddMoreAnytime": "Tambah repositori lain kapan pun kamu mau",
+	"onboardingManageProviders": "Kelola sumber kapan saja dari Pengaturan → Penyedia",
 	"providersWaitingInSettings": "Tambahkan sumber sekarang, atau lihat-lihat dulu — Penyedia selalu menunggumu di Pengaturan.",
 	"bufferSizeLow": "Rendah (32 MB) — RAM rendah / TV",
 	"bufferSizeDefault": "Bawaan (128 MB)",
@@ -4963,5 +4963,26 @@
 	"readerBookmarkPage": "Tandai halaman",
 	"readerRemovePageBookmark": "Hapus penanda halaman",
 	"readerMarkNoteTitle": "Catatan · halaman {page}",
-	"readerMarkNoteHint": "Tulis catatan untuk halaman ini"
+	"readerMarkNoteHint": "Tulis catatan untuk halaman ini",
+	"onboardingReplay": "Putar ulang onboarding",
+	"onboardingYouAreSignedIn": "Kamu sudah masuk",
+	"onboardingContinueWithoutAccount": "Lanjut tanpa akun",
+	"onboardingContinueWithoutAccountBody": "Datamu hanya disimpan di ponsel ini. Akun menyinkronkan Daftar Saya dan riwayat antarperangkat.",
+	"onboardingMakeItYours": "Buat jadi milikmu",
+	"onboardingPersonalIntro": "Pilih hingga {max} genre dan Beranda akan menyiapkan baris khusus untuknya. Sudah mencatat daftarmu di tempat lain? Hubungkan akun itu dan bawa daftarmu sendiri.",
+	"onboardingPickGenresHint": "Pilih hingga {max} genre.",
+	"onboardingBringYourList": "Bawa daftarmu",
+	"onboardingBringYourListBody": "Hanya daftarmu sendiri yang dibaca, entri privat dilewati, dan tidak ada isi Daftar Saya yang ditimpa.",
+	"onboardingImportMyList": "Impor daftar saya",
+	"onboardingSkipForNow": "Lewati dulu",
+	"onboardingBlockIncognito": "Mode penyamaran aktif, jadi tidak ada data pribadi yang disimpan atau diimpor. Kamu bisa mengaturnya nanti dari Pengaturan.",
+	"onboardingBlockIdentityLoading": "Profilmu masih dimuat, jadi penyiapan pribadi berhenti sejenak. Lanjut sekarang dan atur nanti dari Pengaturan.",
+	"onboardingBlockNeedsAccount": "Mengimpor ke Daftar Saya butuh akun Hutatsu. Pilihan genre tetap bekerja tanpa akun.",
+	"onboardingImportEmpty": "Tidak ada yang diimpor: daftarnya kosong, atau tidak bisa dibaca. Kamu bisa mencoba lagi nanti.",
+	"onboardingImportAdded": "{count} ditambahkan ke Daftar Saya",
+	"onboardingImportAlreadyThere": "{count} sudah ada",
+	"onboardingImportPrivateSkipped": "{count} entri privat dilewati",
+	"onboardingImportLeftForLater": "{count} ditinggalkan untuk impor berikutnya (terbaru dulu)",
+	"onboardingImportFailed": "{count} gagal",
+	"onboardingImportStoppedEarly": "berhenti lebih awal — tidak ada hal lain yang diubah"
 }

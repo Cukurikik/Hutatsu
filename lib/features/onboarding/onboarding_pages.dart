@@ -418,7 +418,7 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
         children: [
           const _LogoRow(),
           const SizedBox(height: 28),
-          Text('You are signed in', style: AppText.title),
+          Text(context.l10n.onboardingYouAreSignedIn, style: AppText.title),
           const SizedBox(height: 8),
           Text(
             auth.displayName,
@@ -569,13 +569,12 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
                       borderRadius: BorderRadius.circular(26),
                     ),
                   ),
-                  child: const Text('Continue without account'),
+                  child: Text(context.l10n.onboardingContinueWithoutAccount),
                 ),
               ),
               const SizedBox(height: 14),
               Text(
-                'Your data will only be stored on this phone. An account '
-                'syncs My List and history across devices.',
+                context.l10n.onboardingContinueWithoutAccountBody,
                 textAlign: TextAlign.center,
                 style: AppText.caption.copyWith(color: AppColors.textTertiary),
               ),

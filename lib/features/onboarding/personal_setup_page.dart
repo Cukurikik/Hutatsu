@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tracker/tracker.dart';
 import '../../core/tracker/tracker_hub.dart';
+import '../../l10n/l10n.dart';
 import '../auth/auth_cubit.dart';
 import 'onboarding_pages.dart' show OnbReveal;
 
@@ -19,9 +20,9 @@ import 'onboarding_pages.dart' show OnbReveal;
 /// skippable and nothing traps the user: Skip and Continue always work,
 /// a failed save never blocks leaving.
 ///
-/// Strings are literals like the account page's guest button: l10n is
-/// another round's territory right now, and inventing keys here would
-/// collide with it. Localising this page is a listed follow-up.
+/// Strings are localised (onboarding* keys, en + id; other locales
+/// fall back to English until translated, tracked by the arb parity
+/// baseline).
 class PersonalSetupPage extends StatefulWidget {
   const PersonalSetupPage({
     super.key,
@@ -120,7 +121,7 @@ class _PersonalSetupPageState extends State<PersonalSetupPage> {
       if (_selected.contains(genre)) {
         _selected.remove(genre);
       } else if (_selected.length >= kMaxGenrePicks) {
-        _hint = 'Pick up to $kMaxGenrePicks genres.';
+        _hint = context.l10n.onboardingPickGenresHint(kMaxGenrePicks);
       } else {
         _selected.add(genre);
       }
@@ -170,34 +171,28 @@ class _PersonalSetupPageState extends State<PersonalSetupPage> {
     if (mounted) widget.onNext();
   }
 
-  String _blockText(PersonalSetupBlock block) => switch (block) {
-    PersonalSetupBlock.incognito =>
-      'Incognito is on, so nothing personal is saved or imported. '
-          'You can set this up later from Settings.',
-    PersonalSetupBlock.identityNotLoaded =>
-      'Your profile is still loading, so personal setup is paused '
-          'for a moment. Continue now and set it up later from Settings.',
-    PersonalSetupBlock.needsAccount =>
-      'Importing into My List needs a Hutatsu account. Genre picks '
-          'still work without one.',
-    PersonalSetupBlock.none => '',
-  };
+  String _blockText(AppLocalizations l10n, PersonalSetupBlock block) =>
+      switch (block) {
+        PersonalSetupBlock.incognito => l10n.onboardingBlockIncognito,
+        PersonalSetupBlock.identityNotLoaded =>
+          l10n.onboardingBlockIdentityLoading,
+        PersonalSetupBlock.needsAccount => l10n.onboardingBlockNeedsAccount,
+        PersonalSetupBlock.none => '',
+      };
 
-  String _summaryText(TrackerImportSummary s) {
-    if (s.blocked != PersonalSetupBlock.none) return _blockText(s.blocked);
-    if (s.readEmpty) {
-      return 'Nothing was imported: the list was empty, or it could '
-          'not be read. You can try again later.';
+  String _summaryText(AppLocalizations l10n, TrackerImportSummary s) {
+    if (s.blocked != PersonalSetupBlock.none) {
+      return _blockText(l10n, s.blocked);
     }
+    if (s.readEmpty) return l10n.onboardingImportEmpty;
     final parts = <String>[
-      '${s.added} added to My List',
-      if (s.alreadyListed > 0) '${s.alreadyListed} already there',
+      l10n.onboardingImportAdded(s.added),
+      if (s.alreadyListed > 0) l10n.onboardingImportAlreadyThere(s.alreadyListed),
       if (s.skippedPrivate > 0)
-        '${s.skippedPrivate} private entries skipped',
-      if (s.overCap > 0)
-        '${s.overCap} left for a later import (newest first)',
-      if (s.failed > 0) '${s.failed} failed',
-      if (s.stoppedMidway) 'stopped early — nothing else was touched',
+        l10n.onboardingImportPrivateSkipped(s.skippedPrivate),
+      if (s.overCap > 0) l10n.onboardingImportLeftForLater(s.overCap),
+      if (s.failed > 0) l10n.onboardingImportFailed(s.failed),
+      if (s.stoppedMidway) l10n.onboardingImportStoppedEarly,
     ];
     return '${parts.join(' · ')}.';
   }
@@ -239,21 +234,21 @@ class _PersonalSetupPageState extends State<PersonalSetupPage> {
                 else if (!tracker.isConnected)
                   TextButton(
                     onPressed: () => _connect(tracker),
-                    child: const Text('Connect'),
+                    child: Text(context.l10n.connect),
                   )
                 else
                   TextButton(
                     onPressed: importBlock == PersonalSetupBlock.none
                         ? () => _import(tracker)
                         : null,
-                    child: const Text('Import my list'),
+                    child: Text(context.l10n.onboardingImportMyList),
                   ),
               ],
             ),
             if (summary != null) ...[
               const SizedBox(height: 6),
               Text(
-                _summaryText(summary),
+                _summaryText(context.l10n, summary),
                 style: AppText.caption.copyWith(
                   color: AppColors.textSecondary,
                 ),
@@ -277,23 +272,21 @@ class _PersonalSetupPageState extends State<PersonalSetupPage> {
         children: [
           OnbReveal(
             active: a,
-            child: Text('Make it yours', style: AppText.title),
+            child: Text(context.l10n.onboardingMakeItYours, style: AppText.title),
           ),
           const SizedBox(height: 8),
           OnbReveal(
             active: a,
             order: 1,
             child: Text(
-              'Pick up to $kMaxGenrePicks genres and Home will keep a '
-              'rail for them. Already track your list somewhere? '
-              'Connect that account and bring your own list with you.',
+              context.l10n.onboardingPersonalIntro(kMaxGenrePicks),
               style: AppText.body.copyWith(color: AppColors.textSecondary),
             ),
           ),
           const SizedBox(height: 24),
           if (block != PersonalSetupBlock.none) ...[
             Text(
-              _blockText(block),
+              _blockText(context.l10n, block),
               style: AppText.body.copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 24),
@@ -323,16 +316,14 @@ class _PersonalSetupPageState extends State<PersonalSetupPage> {
             ],
             const SizedBox(height: 28),
             Text(
-              'Bring your list',
+              context.l10n.onboardingBringYourList,
               style: AppText.headline.copyWith(color: AppColors.textPrimary),
             ),
             const SizedBox(height: 6),
             Text(
               importBlock == PersonalSetupBlock.needsAccount
-                  ? _blockText(PersonalSetupBlock.needsAccount)
-                  : 'Only your own list is read, private entries are '
-                        'skipped, and nothing already in My List is '
-                        'overwritten.',
+                  ? _blockText(context.l10n, PersonalSetupBlock.needsAccount)
+                  : context.l10n.onboardingBringYourListBody,
               style: AppText.caption.copyWith(
                 color: AppColors.textSecondary,
               ),
@@ -353,14 +344,14 @@ class _PersonalSetupPageState extends State<PersonalSetupPage> {
                   borderRadius: BorderRadius.circular(26),
                 ),
               ),
-              child: const Text('Continue'),
+              child: Text(context.l10n.continueLabel),
             ),
           ),
           const SizedBox(height: 8),
           Center(
             child: TextButton(
               onPressed: _saving ? null : () => _continue(save: false),
-              child: const Text('Skip for now'),
+              child: Text(context.l10n.onboardingSkipForNow),
             ),
           ),
         ],

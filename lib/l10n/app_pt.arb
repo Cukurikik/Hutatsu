@@ -2883,7 +2883,7 @@
 			}
 		}
 	},
-	"onboardingTvSubtitle": "O {appName} não vem com fontes embutidas — você adiciona as suas. Adicione um repositório e escolha o que instalar, quando quiser, em Configurações → Provedores.",
+	"onboardingTvSubtitle": "O {appName} vem com fontes embutidas, então o conteúdo está pronto na hora. Você pode adicionar mais repositórios quando quiser em Configurações → Provedores.",
 	"@onboardingTvSubtitle": {
 		"placeholders": {
 			"appName": {
@@ -2891,9 +2891,9 @@
 			}
 		}
 	},
-	"onboardingPickEcosystem": "Escolha um ecossistema — Streaming, Mangá ou Novela",
-	"onboardingAddRepository": "Adicione um repositório colando a URL dele",
-	"onboardingBrowseAndInstall": "Navegue e instale o que quiser",
+	"onboardingBuiltInReady": "As fontes embutidas estão prontas para assistir, ler e ouvir",
+	"onboardingAddMoreAnytime": "Adicione mais repositórios quando quiser",
+	"onboardingManageProviders": "Gerencie as fontes quando quiser em Configurações → Provedores",
 	"providersWaitingInSettings": "Adicione uma fonte agora, ou dê uma volta primeiro — Provedores está sempre esperando nas Configurações.",
 	"bufferSizeLow": "Baixo (32 MB) — pouca RAM / TV",
 	"bufferSizeDefault": "Padrão (128 MB)",

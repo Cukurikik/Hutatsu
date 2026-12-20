@@ -165,7 +165,7 @@ class HowItWorksScreen extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: () => Navigator.of(context).pushOnboarding<void>(OnboardingRouteArgs(replay: true, onDone: (ctx) => Navigator.of(ctx).pop())),
               icon: const Icon(Icons.replay_rounded),
-              label: const Text('Replay onboarding'),
+              label: Text(context.l10n.onboardingReplay),
             ),
           ),
         ],

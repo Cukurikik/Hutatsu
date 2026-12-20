@@ -2797,7 +2797,7 @@
 			}
 		}
 	},
-	"onboardingTvSubtitle": "{appName} non include sorgenti predefinite: puoi aggiungerle tu. Aggiungi un repository e scegli cosa installare, in qualsiasi momento da Impostazioni → Provider.",
+	"onboardingTvSubtitle": "{appName} include sorgenti predefinite, quindi i contenuti sono subito pronti. Puoi aggiungere altri repository in qualsiasi momento da Impostazioni → Provider.",
 	"@onboardingTvSubtitle": {
 		"placeholders": {
 			"appName": {
@@ -2805,9 +2805,9 @@
 			}
 		}
 	},
-	"onboardingPickEcosystem": "Scegli un ecosistema: streaming, manga o romanzo.",
-	"onboardingAddRepository": "Aggiungi un repository incollandone l'URL",
-	"onboardingBrowseAndInstall": "Esplora il sito e installa ciò che desideri",
+	"onboardingBuiltInReady": "Le sorgenti predefinite sono pronte da guardare, leggere e ascoltare",
+	"onboardingAddMoreAnytime": "Aggiungi altri repository quando vuoi",
+	"onboardingManageProviders": "Gestisci le sorgenti in qualsiasi momento da Impostazioni → Provider",
 	"providersWaitingInSettings": "Aggiungi una fonte ora, oppure dai prima un'occhiata in giro: la sezione Provider è sempre disponibile nelle Impostazioni.",
 	"bufferSizeLow": "Basso (32 MB) — bassa RAM / TV",
 	"bufferSizeDefault": "Predefinito (128 MB)",

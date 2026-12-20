@@ -5432,19 +5432,20 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String onboardingTvSubtitle(String appName) {
-    return '$appName datang tanpa sumber bawaan — kamu menambahkan sendiri. Tambahkan repositori dan pilih apa yang dipasang, kapan saja dari Pengaturan → Penyedia.';
+    return '$appName datang dengan sumber bawaan, jadi konten langsung siap. Kamu bisa menambah repositori lain kapan saja dari Pengaturan → Penyedia.';
   }
 
   @override
-  String get onboardingPickEcosystem =>
-      'Pilih ekosistem — Streaming, Manga atau Novel';
+  String get onboardingBuiltInReady =>
+      'Sumber bawaan siap ditonton, dibaca, dan didengar';
 
   @override
-  String get onboardingAddRepository =>
-      'Tambahkan repositori dengan menempelkan URL-nya';
+  String get onboardingAddMoreAnytime =>
+      'Tambah repositori lain kapan pun kamu mau';
 
   @override
-  String get onboardingBrowseAndInstall => 'Jelajahi lalu pasang yang kamu mau';
+  String get onboardingManageProviders =>
+      'Kelola sumber kapan saja dari Pengaturan → Penyedia';
 
   @override
   String get providersWaitingInSettings =>
@@ -11555,4 +11556,88 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get readerMarkNoteHint => 'Tulis catatan untuk halaman ini';
+
+  @override
+  String get onboardingReplay => 'Putar ulang onboarding';
+
+  @override
+  String get onboardingYouAreSignedIn => 'Kamu sudah masuk';
+
+  @override
+  String get onboardingContinueWithoutAccount => 'Lanjut tanpa akun';
+
+  @override
+  String get onboardingContinueWithoutAccountBody =>
+      'Datamu hanya disimpan di ponsel ini. Akun menyinkronkan Daftar Saya dan riwayat antarperangkat.';
+
+  @override
+  String get onboardingMakeItYours => 'Buat jadi milikmu';
+
+  @override
+  String onboardingPersonalIntro(int max) {
+    return 'Pilih hingga $max genre dan Beranda akan menyiapkan baris khusus untuknya. Sudah mencatat daftarmu di tempat lain? Hubungkan akun itu dan bawa daftarmu sendiri.';
+  }
+
+  @override
+  String onboardingPickGenresHint(int max) {
+    return 'Pilih hingga $max genre.';
+  }
+
+  @override
+  String get onboardingBringYourList => 'Bawa daftarmu';
+
+  @override
+  String get onboardingBringYourListBody =>
+      'Hanya daftarmu sendiri yang dibaca, entri privat dilewati, dan tidak ada isi Daftar Saya yang ditimpa.';
+
+  @override
+  String get onboardingImportMyList => 'Impor daftar saya';
+
+  @override
+  String get onboardingSkipForNow => 'Lewati dulu';
+
+  @override
+  String get onboardingBlockIncognito =>
+      'Mode penyamaran aktif, jadi tidak ada data pribadi yang disimpan atau diimpor. Kamu bisa mengaturnya nanti dari Pengaturan.';
+
+  @override
+  String get onboardingBlockIdentityLoading =>
+      'Profilmu masih dimuat, jadi penyiapan pribadi berhenti sejenak. Lanjut sekarang dan atur nanti dari Pengaturan.';
+
+  @override
+  String get onboardingBlockNeedsAccount =>
+      'Mengimpor ke Daftar Saya butuh akun Hutatsu. Pilihan genre tetap bekerja tanpa akun.';
+
+  @override
+  String get onboardingImportEmpty =>
+      'Tidak ada yang diimpor: daftarnya kosong, atau tidak bisa dibaca. Kamu bisa mencoba lagi nanti.';
+
+  @override
+  String onboardingImportAdded(int count) {
+    return '$count ditambahkan ke Daftar Saya';
+  }
+
+  @override
+  String onboardingImportAlreadyThere(int count) {
+    return '$count sudah ada';
+  }
+
+  @override
+  String onboardingImportPrivateSkipped(int count) {
+    return '$count entri privat dilewati';
+  }
+
+  @override
+  String onboardingImportLeftForLater(int count) {
+    return '$count ditinggalkan untuk impor berikutnya (terbaru dulu)';
+  }
+
+  @override
+  String onboardingImportFailed(int count) {
+    return '$count gagal';
+  }
+
+  @override
+  String get onboardingImportStoppedEarly =>
+      'berhenti lebih awal — tidak ada hal lain yang diubah';
 }

@@ -2797,7 +2797,7 @@
 			}
 		}
 	},
-	"onboardingTvSubtitle": "{appName} 没有内置任何资源——你需要自行添加。你可以随时在“设置”→“提供程序”中添加资源库并选择要安装的内容。",
+	"onboardingTvSubtitle": "{appName} 内置了资源，内容可立即使用。你可以随时在“设置”→“提供程序”中添加更多资源库。",
 	"@onboardingTvSubtitle": {
 		"placeholders": {
 			"appName": {
@@ -2805,9 +2805,9 @@
 			}
 		}
 	},
-	"onboardingPickEcosystem": "选择一个生态系统——流媒体、漫画或小说",
-	"onboardingAddRepository": "粘贴仓库 URL 即可添加仓库",
-	"onboardingBrowseAndInstall": "浏览并安装你想要的软件。",
+	"onboardingBuiltInReady": "内置资源可直接观看、阅读和收听",
+	"onboardingAddMoreAnytime": "随时添加更多资源库",
+	"onboardingManageProviders": "随时在“设置”→“提供程序”中管理资源",
 	"providersWaitingInSettings": "立即添加来源，或者先四处看看——“提供商”始终在“设置”中等待着您。",
 	"bufferSizeLow": "低（32 MB）— 低内存/电视",
 	"bufferSizeDefault": "默认（128 MB）",

@@ -5277,17 +5277,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String onboardingTvSubtitle(String appName) {
-    return '$appName 没有内置任何资源——你需要自行添加。你可以随时在“设置”→“提供程序”中添加资源库并选择要安装的内容。';
+    return '$appName 内置了资源，内容可立即使用。你可以随时在“设置”→“提供程序”中添加更多资源库。';
   }
 
   @override
-  String get onboardingPickEcosystem => '选择一个生态系统——流媒体、漫画或小说';
+  String get onboardingBuiltInReady => '内置资源可直接观看、阅读和收听';
 
   @override
-  String get onboardingAddRepository => '粘贴仓库 URL 即可添加仓库';
+  String get onboardingAddMoreAnytime => '随时添加更多资源库';
 
   @override
-  String get onboardingBrowseAndInstall => '浏览并安装你想要的软件。';
+  String get onboardingManageProviders => '随时在“设置”→“提供程序”中管理资源';
 
   @override
   String get providersWaitingInSettings => '立即添加来源，或者先四处看看——“提供商”始终在“设置”中等待着您。';
@@ -11082,6 +11082,90 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get readerMarkNoteHint => '为此页写一条笔记';
+
+  @override
+  String get onboardingReplay => 'Replay onboarding';
+
+  @override
+  String get onboardingYouAreSignedIn => 'You are signed in';
+
+  @override
+  String get onboardingContinueWithoutAccount => 'Continue without account';
+
+  @override
+  String get onboardingContinueWithoutAccountBody =>
+      'Your data will only be stored on this phone. An account syncs My List and history across devices.';
+
+  @override
+  String get onboardingMakeItYours => 'Make it yours';
+
+  @override
+  String onboardingPersonalIntro(int max) {
+    return 'Pick up to $max genres and Home will keep a rail for them. Already track your list somewhere? Connect that account and bring your own list with you.';
+  }
+
+  @override
+  String onboardingPickGenresHint(int max) {
+    return 'Pick up to $max genres.';
+  }
+
+  @override
+  String get onboardingBringYourList => 'Bring your list';
+
+  @override
+  String get onboardingBringYourListBody =>
+      'Only your own list is read, private entries are skipped, and nothing already in My List is overwritten.';
+
+  @override
+  String get onboardingImportMyList => 'Import my list';
+
+  @override
+  String get onboardingSkipForNow => 'Skip for now';
+
+  @override
+  String get onboardingBlockIncognito =>
+      'Incognito is on, so nothing personal is saved or imported. You can set this up later from Settings.';
+
+  @override
+  String get onboardingBlockIdentityLoading =>
+      'Your profile is still loading, so personal setup is paused for a moment. Continue now and set it up later from Settings.';
+
+  @override
+  String get onboardingBlockNeedsAccount =>
+      'Importing into My List needs a Hutatsu account. Genre picks still work without one.';
+
+  @override
+  String get onboardingImportEmpty =>
+      'Nothing was imported: the list was empty, or it could not be read. You can try again later.';
+
+  @override
+  String onboardingImportAdded(int count) {
+    return '$count added to My List';
+  }
+
+  @override
+  String onboardingImportAlreadyThere(int count) {
+    return '$count already there';
+  }
+
+  @override
+  String onboardingImportPrivateSkipped(int count) {
+    return '$count private entries skipped';
+  }
+
+  @override
+  String onboardingImportLeftForLater(int count) {
+    return '$count left for a later import (newest first)';
+  }
+
+  @override
+  String onboardingImportFailed(int count) {
+    return '$count failed';
+  }
+
+  @override
+  String get onboardingImportStoppedEarly =>
+      'stopped early — nothing else was touched';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -15837,17 +15921,17 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String onboardingTvSubtitle(String appName) {
-    return '$appName 沒有內建任何資源－你需要自行加入。你可以隨時在「設定」→「提供者」中新增資源庫並選擇要安裝的內容。';
+    return '$appName 內建了資源，內容可立即使用。你可以隨時在「設定」→「提供者」中新增更多資源庫。';
   }
 
   @override
-  String get onboardingPickEcosystem => '選擇一個生態系統－串流媒體、漫畫或小說';
+  String get onboardingBuiltInReady => '內建資源可直接觀看、閱讀和收聽';
 
   @override
-  String get onboardingAddRepository => '貼上倉庫 URL 即可新增倉庫';
+  String get onboardingAddMoreAnytime => '隨時新增更多資源庫';
 
   @override
-  String get onboardingBrowseAndInstall => '瀏覽並安裝你想要的軟體。';
+  String get onboardingManageProviders => '隨時在「設定」→「提供者」中管理資源';
 
   @override
   String get providersWaitingInSettings => '立即新增來源，或先四處看看—「提供者」始終在「設定」中等待著您。';

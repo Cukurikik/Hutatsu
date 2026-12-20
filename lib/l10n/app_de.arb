@@ -2797,7 +2797,7 @@
 			}
 		}
 	},
-	"onboardingTvSubtitle": "{appName} enthält keine integrierten Quellen – Sie fügen Ihre eigenen hinzu. Fügen Sie jederzeit unter Einstellungen → Anbieter ein Repository hinzu und wählen Sie die zu installierenden Pakete aus.",
+	"onboardingTvSubtitle": "{appName} enthält integrierte Quellen, sodass Inhalte sofort bereit sind. Weitere Repositorys können Sie jederzeit unter Einstellungen → Anbieter hinzufügen.",
 	"@onboardingTvSubtitle": {
 		"placeholders": {
 			"appName": {
@@ -2805,9 +2805,9 @@
 			}
 		}
 	},
-	"onboardingPickEcosystem": "Wähle ein Ökosystem – Streaming, Manga oder Roman",
-	"onboardingAddRepository": "Fügen Sie ein Repository hinzu, indem Sie dessen URL einfügen.",
-	"onboardingBrowseAndInstall": "Stöbern Sie darin und installieren Sie, was Sie möchten.",
+	"onboardingBuiltInReady": "Integrierte Quellen sind bereit zum Ansehen, Lesen und Hören",
+	"onboardingAddMoreAnytime": "Fügen Sie jederzeit weitere Repositorys hinzu",
+	"onboardingManageProviders": "Verwalten Sie Quellen jederzeit unter Einstellungen → Anbieter",
 	"providersWaitingInSettings": "Fügen Sie jetzt eine Quelle hinzu oder sehen Sie sich erst einmal um – die Anbieter sind immer in den Einstellungen verfügbar.",
 	"bufferSizeLow": "Niedrig (32 MB) – wenig RAM / Fernseher",
 	"bufferSizeDefault": "Standard (128 MB)",

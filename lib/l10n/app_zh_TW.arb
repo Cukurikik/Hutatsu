@@ -2797,7 +2797,7 @@
 			}
 		}
 	},
-	"onboardingTvSubtitle": "{appName} 沒有內建任何資源－你需要自行加入。你可以隨時在「設定」→「提供者」中新增資源庫並選擇要安裝的內容。",
+	"onboardingTvSubtitle": "{appName} 內建了資源，內容可立即使用。你可以隨時在「設定」→「提供者」中新增更多資源庫。",
 	"@onboardingTvSubtitle": {
 		"placeholders": {
 			"appName": {
@@ -2805,9 +2805,9 @@
 			}
 		}
 	},
-	"onboardingPickEcosystem": "選擇一個生態系統－串流媒體、漫畫或小說",
-	"onboardingAddRepository": "貼上倉庫 URL 即可新增倉庫",
-	"onboardingBrowseAndInstall": "瀏覽並安裝你想要的軟體。",
+	"onboardingBuiltInReady": "內建資源可直接觀看、閱讀和收聽",
+	"onboardingAddMoreAnytime": "隨時新增更多資源庫",
+	"onboardingManageProviders": "隨時在「設定」→「提供者」中管理資源",
 	"providersWaitingInSettings": "立即新增來源，或先四處看看—「提供者」始終在「設定」中等待著您。",
 	"bufferSizeLow": "低（32 MB）— 低記憶體/電視",
 	"bufferSizeDefault": "預設（128 MB）",

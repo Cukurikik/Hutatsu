@@ -2883,7 +2883,7 @@
 			}
 		}
 	},
-	"onboardingTvSubtitle": "{appName} hiç kaynakla gelmez — kendi kaynaklarını ekle. İstediğin zaman Ayarlar → Sağlayıcılar'dan bir depo ekleyip ne kuracağına karar ver.",
+	"onboardingTvSubtitle": "{appName} yerleşik kaynaklarla gelir, içerik hemen hazırdır. İstediğin zaman Ayarlar → Sağlayıcılar'dan daha fazla depo ekleyebilirsin.",
 	"@onboardingTvSubtitle": {
 		"placeholders": {
 			"appName": {
@@ -2891,9 +2891,9 @@
 			}
 		}
 	},
-	"onboardingPickEcosystem": "Bir ekosistem seç — Yayın, Manga veya Roman",
-	"onboardingAddRepository": "Depoyu URL'sini yapıştırarak ekle",
-	"onboardingBrowseAndInstall": "İçinde gez ve istediğini kur",
+	"onboardingBuiltInReady": "Yerleşik kaynaklar izlemeye, okumaya ve dinlemeye hazır",
+	"onboardingAddMoreAnytime": "İstediğin zaman daha fazla depo ekle",
+	"onboardingManageProviders": "Kaynakları istediğin zaman Ayarlar → Sağlayıcılar'dan yönet",
 	"providersWaitingInSettings": "Şimdi bir kaynak ekle ya da önce biraz gez — Sağlayıcılar her zaman Ayarlar'da seni bekliyor.",
 	"bufferSizeLow": "Düşük (32 MB) — düşük RAM / TV",
 	"bufferSizeDefault": "Varsayılan (128 MB)",

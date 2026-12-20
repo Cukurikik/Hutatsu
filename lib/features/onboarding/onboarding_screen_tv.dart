@@ -89,15 +89,15 @@ class _OnboardingScreenTvState extends State<OnboardingScreenTv> {
                     _bullet(Icons.explore_outlined, context.l10n.openProviders),
                     _bullet(
                       Icons.category_outlined,
-                      context.l10n.onboardingPickEcosystem,
+                      context.l10n.onboardingBuiltInReady,
                     ),
                     _bullet(
                       Icons.link_rounded,
-                      context.l10n.onboardingAddRepository,
+                      context.l10n.onboardingAddMoreAnytime,
                     ),
                     _bullet(
                       Icons.download_outlined,
-                      context.l10n.onboardingBrowseAndInstall,
+                      context.l10n.onboardingManageProviders,
                     ),
                   ],
                 ),

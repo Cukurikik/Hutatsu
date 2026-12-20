@@ -5456,19 +5456,20 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String onboardingTvSubtitle(String appName) {
-    return 'O $appName não vem com fontes embutidas — você adiciona as suas. Adicione um repositório e escolha o que instalar, quando quiser, em Configurações → Provedores.';
+    return 'O $appName vem com fontes embutidas, então o conteúdo está pronto na hora. Você pode adicionar mais repositórios quando quiser em Configurações → Provedores.';
   }
 
   @override
-  String get onboardingPickEcosystem =>
-      'Escolha um ecossistema — Streaming, Mangá ou Novela';
+  String get onboardingBuiltInReady =>
+      'As fontes embutidas estão prontas para assistir, ler e ouvir';
 
   @override
-  String get onboardingAddRepository =>
-      'Adicione um repositório colando a URL dele';
+  String get onboardingAddMoreAnytime =>
+      'Adicione mais repositórios quando quiser';
 
   @override
-  String get onboardingBrowseAndInstall => 'Navegue e instale o que quiser';
+  String get onboardingManageProviders =>
+      'Gerencie as fontes quando quiser em Configurações → Provedores';
 
   @override
   String get providersWaitingInSettings =>
@@ -11619,4 +11620,88 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get readerMarkNoteHint => 'Escreva uma nota para esta página';
+
+  @override
+  String get onboardingReplay => 'Replay onboarding';
+
+  @override
+  String get onboardingYouAreSignedIn => 'You are signed in';
+
+  @override
+  String get onboardingContinueWithoutAccount => 'Continue without account';
+
+  @override
+  String get onboardingContinueWithoutAccountBody =>
+      'Your data will only be stored on this phone. An account syncs My List and history across devices.';
+
+  @override
+  String get onboardingMakeItYours => 'Make it yours';
+
+  @override
+  String onboardingPersonalIntro(int max) {
+    return 'Pick up to $max genres and Home will keep a rail for them. Already track your list somewhere? Connect that account and bring your own list with you.';
+  }
+
+  @override
+  String onboardingPickGenresHint(int max) {
+    return 'Pick up to $max genres.';
+  }
+
+  @override
+  String get onboardingBringYourList => 'Bring your list';
+
+  @override
+  String get onboardingBringYourListBody =>
+      'Only your own list is read, private entries are skipped, and nothing already in My List is overwritten.';
+
+  @override
+  String get onboardingImportMyList => 'Import my list';
+
+  @override
+  String get onboardingSkipForNow => 'Skip for now';
+
+  @override
+  String get onboardingBlockIncognito =>
+      'Incognito is on, so nothing personal is saved or imported. You can set this up later from Settings.';
+
+  @override
+  String get onboardingBlockIdentityLoading =>
+      'Your profile is still loading, so personal setup is paused for a moment. Continue now and set it up later from Settings.';
+
+  @override
+  String get onboardingBlockNeedsAccount =>
+      'Importing into My List needs a Hutatsu account. Genre picks still work without one.';
+
+  @override
+  String get onboardingImportEmpty =>
+      'Nothing was imported: the list was empty, or it could not be read. You can try again later.';
+
+  @override
+  String onboardingImportAdded(int count) {
+    return '$count added to My List';
+  }
+
+  @override
+  String onboardingImportAlreadyThere(int count) {
+    return '$count already there';
+  }
+
+  @override
+  String onboardingImportPrivateSkipped(int count) {
+    return '$count private entries skipped';
+  }
+
+  @override
+  String onboardingImportLeftForLater(int count) {
+    return '$count left for a later import (newest first)';
+  }
+
+  @override
+  String onboardingImportFailed(int count) {
+    return '$count failed';
+  }
+
+  @override
+  String get onboardingImportStoppedEarly =>
+      'stopped early — nothing else was touched';
 }

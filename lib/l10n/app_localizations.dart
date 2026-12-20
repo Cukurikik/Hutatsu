@@ -9439,26 +9439,26 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingTvSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'{appName} comes with no sources built in — you add your own. Add a repository and pick what to install, any time from Settings → Providers.'**
+  /// **'{appName} comes with built-in sources, so content is ready right away. You can add more repositories any time from Settings → Providers.'**
   String onboardingTvSubtitle(String appName);
 
-  /// No description provided for @onboardingPickEcosystem.
+  /// No description provided for @onboardingBuiltInReady.
   ///
   /// In en, this message translates to:
-  /// **'Pick an ecosystem — Streaming, Manga or Novel'**
-  String get onboardingPickEcosystem;
+  /// **'Built-in sources are ready to watch, read and listen'**
+  String get onboardingBuiltInReady;
 
-  /// No description provided for @onboardingAddRepository.
+  /// No description provided for @onboardingAddMoreAnytime.
   ///
   /// In en, this message translates to:
-  /// **'Add a repository by pasting its URL'**
-  String get onboardingAddRepository;
+  /// **'Add more repositories whenever you want'**
+  String get onboardingAddMoreAnytime;
 
-  /// No description provided for @onboardingBrowseAndInstall.
+  /// No description provided for @onboardingManageProviders.
   ///
   /// In en, this message translates to:
-  /// **'Browse it and install what you want'**
-  String get onboardingBrowseAndInstall;
+  /// **'Manage sources any time from Settings → Providers'**
+  String get onboardingManageProviders;
 
   /// No description provided for @providersWaitingInSettings.
   ///
@@ -19922,6 +19922,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write a note for this page'**
   String get readerMarkNoteHint;
+
+  /// No description provided for @onboardingReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay onboarding'**
+  String get onboardingReplay;
+
+  /// No description provided for @onboardingYouAreSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'You are signed in'**
+  String get onboardingYouAreSignedIn;
+
+  /// No description provided for @onboardingContinueWithoutAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue without account'**
+  String get onboardingContinueWithoutAccount;
+
+  /// No description provided for @onboardingContinueWithoutAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data will only be stored on this phone. An account syncs My List and history across devices.'**
+  String get onboardingContinueWithoutAccountBody;
+
+  /// No description provided for @onboardingMakeItYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it yours'**
+  String get onboardingMakeItYours;
+
+  /// No description provided for @onboardingPersonalIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up to {max} genres and Home will keep a rail for them. Already track your list somewhere? Connect that account and bring your own list with you.'**
+  String onboardingPersonalIntro(int max);
+
+  /// No description provided for @onboardingPickGenresHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up to {max} genres.'**
+  String onboardingPickGenresHint(int max);
+
+  /// No description provided for @onboardingBringYourList.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your list'**
+  String get onboardingBringYourList;
+
+  /// No description provided for @onboardingBringYourListBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Only your own list is read, private entries are skipped, and nothing already in My List is overwritten.'**
+  String get onboardingBringYourListBody;
+
+  /// No description provided for @onboardingImportMyList.
+  ///
+  /// In en, this message translates to:
+  /// **'Import my list'**
+  String get onboardingImportMyList;
+
+  /// No description provided for @onboardingSkipForNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get onboardingSkipForNow;
+
+  /// No description provided for @onboardingBlockIncognito.
+  ///
+  /// In en, this message translates to:
+  /// **'Incognito is on, so nothing personal is saved or imported. You can set this up later from Settings.'**
+  String get onboardingBlockIncognito;
+
+  /// No description provided for @onboardingBlockIdentityLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile is still loading, so personal setup is paused for a moment. Continue now and set it up later from Settings.'**
+  String get onboardingBlockIdentityLoading;
+
+  /// No description provided for @onboardingBlockNeedsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing into My List needs a Hutatsu account. Genre picks still work without one.'**
+  String get onboardingBlockNeedsAccount;
+
+  /// No description provided for @onboardingImportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was imported: the list was empty, or it could not be read. You can try again later.'**
+  String get onboardingImportEmpty;
+
+  /// No description provided for @onboardingImportAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} added to My List'**
+  String onboardingImportAdded(int count);
+
+  /// No description provided for @onboardingImportAlreadyThere.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} already there'**
+  String onboardingImportAlreadyThere(int count);
+
+  /// No description provided for @onboardingImportPrivateSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} private entries skipped'**
+  String onboardingImportPrivateSkipped(int count);
+
+  /// No description provided for @onboardingImportLeftForLater.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} left for a later import (newest first)'**
+  String onboardingImportLeftForLater(int count);
+
+  /// No description provided for @onboardingImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} failed'**
+  String onboardingImportFailed(int count);
+
+  /// No description provided for @onboardingImportStoppedEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'stopped early — nothing else was touched'**
+  String get onboardingImportStoppedEarly;
 }
 
 class _AppLocalizationsDelegate
