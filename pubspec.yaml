@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23832
+version: 2.3.7+23833
 
 environment:
   sdk: ^3.11.5
@@ -463,7 +463,8 @@ flutter:
 
     # Noto Sans stays bundled — the libass Android fallback + an offline-safe
     # default subtitle font. The other subtitle fonts are download-on-demand
-    # (SubtitleFontService), so they don't add ~6MB to the APK.
+    # (SubtitleFontService fetches them from assets/fonts/ in this repo's
+    # public GitHub), so they don't add ~5MB to the APK.
     - family: Noto Sans
       fonts:
         - asset: assets/fonts/NotoSans-Regular.ttf

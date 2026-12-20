@@ -11,8 +11,10 @@ import 'audio_eq_preset.dart';
 
 import 'shader_choice.dart';
 
-/// Subtitle font families bundled in the app (registered in pubspec's
-/// `flutter: fonts:`). Used by the player's Subtitle-style font picker; the
+/// Subtitle font families offered by the app. Inter, Nunito and Noto Sans
+/// are bundled in the APK (pubspec `flutter: fonts:`); the rest are
+/// download-on-demand via SubtitleFontService. Used by the player's
+/// Subtitle-style font picker; the
 /// stored value is the mpv `sub-font` family name. The leading empty entry is
 /// "Default" (let mpv pick / use the embedded ASS font).
 const List<String> kBundledSubtitleFonts = [

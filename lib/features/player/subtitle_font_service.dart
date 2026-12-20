@@ -14,10 +14,12 @@ import '../../core/playback/playback_prefs.dart'
 import '../../core/playback/tv_track_helpers.dart' show subtitleFontFileName;
 import 'package:hutatsu/core/logging/error_reporting.dart';
 
-/// Download-on-demand for subtitle fonts. Only Inter (UI font) and Noto Sans
-/// (the libass Android fallback) ship in the APK; the rest are fetched from the
-/// app's own public repo on first pick, cached to `<appSupport>/sub_fonts/`, and
-/// registered with Flutter's [FontLoader] so the overlay + preview can use them.
+/// Download-on-demand for subtitle fonts. Only Inter, Nunito (UI fonts) and
+/// Noto Sans (the libass Android fallback) ship in the APK; the rest are
+/// fetched from the app's own public repo (`assets/fonts/` on `main`, the
+/// same raw-GitHub source announcements use) on first pick, cached to
+/// `<appSupport>/sub_fonts/`, and registered with Flutter's [FontLoader]
+/// so the overlay + preview can use them.
 /// The same folder is mpv's `sub-fonts-dir`, so libass sees them too.
 ///
 /// Best-effort throughout: a failed download just means the picked font falls
@@ -27,10 +29,14 @@ class SubtitleFontService {
   static final SubtitleFontService instance = SubtitleFontService._();
 
   /// Families bundled in the APK (registered in pubspec) — always available.
-  static const Set<String> bundled = {'Inter', 'Noto Sans'};
+  static const Set<String> bundled = {'Inter', 'Nunito', 'Noto Sans'};
 
-  static const String _base =
-      'https://hutatsu.invalid/fonts/';
+  /// Where download-on-demand families are fetched from: the font files
+  /// tracked in this app's own public repo. Every non-bundled family in
+  /// [kBundledSubtitleFonts] has its file at `<downloadBase><filename>`.
+  @visibleForTesting
+  static const String downloadBase =
+      'https://raw.githubusercontent.com/Cukurikik/Hutatsu/main/assets/fonts/';
 
   final Dio _dio = NetworkClientProfile.longFetch.create();
   final Set<String> _registered = {}; // FontLoader-registered this session
@@ -110,7 +116,7 @@ class SubtitleFontService {
       final f = File('${dir.path}/$fname');
       if (!f.existsSync()) {
         final resp = await _dio.get<List<int>>(
-          '$_base$fname',
+          '$downloadBase$fname',
           options: Options(responseType: ResponseType.bytes),
         );
         final bytes = resp.data;

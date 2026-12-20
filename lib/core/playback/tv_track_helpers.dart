@@ -304,6 +304,8 @@ String? subtitleFontAsset(String family) {
   switch (family) {
     case 'Inter':
       return 'assets/fonts/Inter.ttf';
+    case 'Nunito':
+      return 'assets/fonts/Nunito-Regular.ttf';
     case 'Noto Sans':
       return 'assets/fonts/NotoSans-Regular.ttf';
     default:

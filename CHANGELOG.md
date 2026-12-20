@@ -21,6 +21,12 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Fixed
+- Pilihan font subtitle/UI non-bundled (Poppins, Roboto, Open Sans, Lato,
+  Montserrat, Rubik, Source Sans 3) kini benar-benar bisa diunduh: sumber
+  unduhannya diarahkan ke `assets/fonts/` di repo publik Hutatsu sendiri,
+  bukan lagi host placeholder yang tidak akan pernah ter-resolve. Nunito
+  yang memang ter-bundle di APK juga tidak lagi diperlakukan sebagai
+  unduhan.
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.
