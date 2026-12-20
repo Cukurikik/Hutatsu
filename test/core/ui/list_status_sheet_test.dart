@@ -21,7 +21,7 @@ import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/supabase/auth_user.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
-import 'package:hutatsu/core/ui/list_status_sheet.dart';
+import 'package:hutatsu/features/home/list_status_sheet.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 

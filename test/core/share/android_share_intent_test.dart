@@ -237,7 +237,7 @@ void main() {
           'android/app/src/main/kotlin/com/hutatsu/app/MainChannelsCore.kt',
         ).readAsStringSync();
     final service = File(
-      'lib/core/share/open_link_service.dart',
+      'lib/features/share/open_link_service.dart',
     ).readAsStringSync();
 
     test('manifest claims SEND text/plain only, no stream types', () {

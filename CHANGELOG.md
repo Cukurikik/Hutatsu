@@ -21,6 +21,7 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Fixed
+- Kebocoran lapisan core ke features diputus: tipe/fungsi bersama (kunci URL repo saran, entri My List, kunci layout Home, pipeline gambar Detail) pindah ke core, sheet status daftar dan layanan tautan terbuka naik ke features, rute video lokal didaftarkan composition root. Gate arsitektur baru mengunci core hanya boleh mengimpor features dari boot/routing/di, dengan ratchet total dan pasangan modul dua arah yang hanya boleh turun.
 - Retry boot tidak lagi menumpuk listener: semua listener dan
   subscription yang dipasang saat inisialisasi tercatat dan
   dilepas sebelum run ulang/saat gagal, jadi satu perubahan

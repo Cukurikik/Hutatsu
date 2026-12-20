@@ -39,7 +39,7 @@ import '../../core/notify/push_service.dart';
 import '../watch_together/watch_presence_prefs.dart';
 import '../../core/app_intents/spotlight_index.dart';
 import '../../core/platform/platform_info.dart';
-import '../../core/share/open_link_service.dart';
+import '../share/open_link_service.dart';
 import '../../core/widget/continue_widget_service.dart';
 import '../../core/widget/home_widget_pin_service.dart';
 import '../../core/widget/home_widget_status.dart';

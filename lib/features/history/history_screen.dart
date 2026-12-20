@@ -23,7 +23,7 @@ import '../../l10n/l10n.dart';
 import '../../core/platform/platform_info.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../core/ui/ios_context_menu.dart';
-import '../../core/ui/list_status_sheet.dart';
+import '../home/list_status_sheet.dart';
 import '../../core/ui/media_info_sheet.dart';
 import '../../core/ui/states.dart';
 import '../home/home_screen.dart' show readerFor;

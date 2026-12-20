@@ -8,7 +8,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 import '../cache/index_cache.dart';
 import '../profiles/profile_sources.dart';
-import '../../features/sources/suggested_repos.dart';
+import 'suggested_repo_url.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';

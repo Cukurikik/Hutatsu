@@ -1,6 +1,6 @@
 import 'package:hive/hive.dart';
 
-import '../../features/home/cubit/my_list_cubit.dart';
+import '../models/my_list_entry.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// How a library list is ordered.

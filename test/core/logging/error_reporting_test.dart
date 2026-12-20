@@ -373,7 +373,7 @@ void main() {
     test('showError is used by exactly the error-toast files', () {
       const expected = {
         'lib/core/anilist/anilist_service.dart',
-        'lib/core/share/open_link_service.dart',
+        'lib/features/share/open_link_service.dart',
         'lib/core/ui/anilist_custom_lists_sheet.dart',
         'lib/features/watch_together/watch_room_service.dart',
         'lib/features/home/home_screen_tv.dart',

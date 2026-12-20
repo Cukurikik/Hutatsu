@@ -105,6 +105,7 @@ import '../platform/display_refresh_rate_service.dart';
 import '../app_intents/quick_actions_service.dart';
 import '../app_intents/handoff_activity.dart';
 import '../app_intents/spotlight_index.dart';
+import '../share/local_video_link.dart';
 import '../share/saved_links_store.dart';
 import '../personal/personal_title_store.dart';
 import '../schedule/next_episode_countdown.dart';
@@ -148,7 +149,8 @@ import '../provider/cf_clearance_store.dart';
 import '../provider/cloudstream_provider.dart';
 import '../provider/provider_downloader.dart';
 import '../provider/provider_manager.dart';
-import '../share/open_link_service.dart';
+import '../../features/player/local_video_route.dart';
+import '../../features/share/open_link_service.dart';
 import '../provider/provider_registry.dart';
 import '../provider/provider_repo_registry.dart';
 import '../repository/catalogue_repository.dart';
@@ -1648,6 +1650,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // Share deep links (hutatsu://open?…): opens a shared title's Detail, or
   // reports an uninstalled source. Eager so its AppLinks listener is live from
   // boot; navigation is deferred until the root Navigator exists.
+  LocalVideoLink.routeBuilder = localVideoRoute; // audit R19
   sl.registerSingleton<OpenLinkService>(OpenLinkService());
 
   // Logout wipes linked-account credentials (A2 T-LOGOUT): tracker

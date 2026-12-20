@@ -11,7 +11,7 @@ import '../../core/ui/featured_carousel.dart';
 import '../../core/ui/featured_hero.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/ui/poster_palette.dart';
-import '../../core/ui/list_status_sheet.dart';
+import 'list_status_sheet.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Featured hero banner, extracted from the home screen state as its own

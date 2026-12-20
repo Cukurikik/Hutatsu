@@ -32,7 +32,7 @@ import '../../core/ui/image_gallery.dart';
 import '../../core/privacy/adult_genre.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/ui/tmdb_hero_banner.dart';
-import 'detail_image_pipeline.dart';
+import '../../core/cache/detail_image_pipeline.dart';
 import 'detail_metadata_provenance.dart';
 import '../../core/models/film.dart';
 import '../../core/zmode/metadata_filters.dart';
