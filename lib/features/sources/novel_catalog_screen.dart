@@ -13,9 +13,18 @@ import 'film_catalog_screen.dart';
 /// membuka teks chapter yang benar-benar diambil dari situs itu.
 /// Pola yang sama dengan katalog film bawaan (RB2).
 class NovelCatalogScreen extends StatefulWidget {
-  const NovelCatalogScreen({super.key, required this.site, this.client});
+  const NovelCatalogScreen({
+    super.key,
+    required this.site,
+    this.client,
+    this.embedded = false,
+  });
 
   final HutatsuNovelSite site;
+
+  /// Ditanam di Home mode Novel (fresh install nol input): tanpa
+  /// Scaffold/AppBar sendiri, katalog langsung jadi isi Home.
+  final bool embedded;
 
   /// Injeksi test; bawaan Dio produksi (fetcher film bawaan).
   final HutatsuNovelClient? client;
@@ -83,18 +92,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: Text(widget.site.name, style: AppText.barTitle),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: _loading ? null : _load,
-          ),
-        ],
-      ),
-      body: Column(
+    final body = Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -187,7 +185,20 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                   ),
           ),
         ],
+    );
+    if (widget.embedded) return body;
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      appBar: AppBar(
+        title: Text(widget.site.name, style: AppText.barTitle),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: _loading ? null : _load,
+          ),
+        ],
       ),
+      body: body,
     );
   }
 }

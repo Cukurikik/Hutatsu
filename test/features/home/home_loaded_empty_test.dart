@@ -28,6 +28,7 @@ import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/core/zmode/zmode_prefs.dart';
+import 'package:hutatsu/core/hutatsu_ext/hutatsu_ext.dart';
 import 'package:hutatsu/features/home/home_screen.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -100,6 +101,7 @@ Future<void> pumpEmptyView(
   Future<void> Function()? onSolveCloudflare,
   bool cloudflareUnsupported = false,
   bool offline = false,
+  HutatsuNovelClient? novelClient,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -113,6 +115,7 @@ Future<void> pumpEmptyView(
           onSolveCloudflare: onSolveCloudflare,
           cloudflareUnsupported: cloudflareUnsupported,
           offline: offline,
+          novelClient: novelClient,
         ),
       ),
     ),
@@ -283,19 +286,56 @@ void main() {
     );
 
     testWidgets(
-      'novel mode, nothing installed: shows the install-CTA empty state, '
-      'the button fires onInstallSources',
+      'novel mode, nothing installed: katalog novel bawaan langsung '
+      'tampil di Home (fresh install nol input), ketuk judul sampai '
+      'teks chapter terbaca',
       (tester) async {
-        var installTapped = false;
+        final client = HutatsuNovelClient(
+          fetch: (url, {formBody, referer}) async {
+            final body = switch (url.path) {
+              '/' =>
+                '<html><body>'
+                    '<a href="https://novelbin.com/b/buku-a" title="Buku A"></a>'
+                    '</body></html>',
+              '/b/buku-a' =>
+                '<html><body><h1>Buku A</h1>'
+                    '<div data-novel-id="buku-a"></div>'
+                    '<div class="desc-text">Sinopsis buku A.</div>'
+                    '</body></html>',
+              '/ajax/chapter-archive' =>
+                '<html><body>'
+                    '<a href="https://novelbin.com/b/buku-a/chapter-1-awal">'
+                    '<span class="chapter-title">Chapter 1: Awal</span></a>'
+                    '</body></html>',
+              '/b/buku-a/chapter-1-awal' =>
+                '<html><body><div id="chr-content">'
+                    '<p>Paragraf pertama buku A.</p></div></body></html>',
+              _ => '',
+            };
+            return HutatsuExtHttpResponse(
+              statusCode: body.isEmpty ? 404 : 200,
+              body: body,
+              finalUrl: url,
+            );
+          },
+        );
         await pumpEmptyView(
           tester,
           mode: ContentMode.novel,
-          onInstall: () => installTapped = true,
+          novelClient: client,
         );
 
-        expect(find.text('No Novel sources yet'), findsOneWidget);
-        await tester.tap(find.widgetWithText(FilledButton, 'Browse sources'));
-        expect(installTapped, isTrue);
+        expect(find.text('No Novel sources yet'), findsNothing);
+        expect(find.text('Buku A'), findsOneWidget);
+
+        await tester.tap(find.text('Buku A'));
+        await tester.pumpAndSettle();
+        expect(find.text('Sinopsis buku A.'), findsOneWidget);
+        expect(find.text('Chapter 1: Awal'), findsOneWidget);
+
+        await tester.tap(find.text('Chapter 1: Awal'));
+        await tester.pumpAndSettle();
+        expect(find.text('Paragraf pertama buku A.'), findsOneWidget);
       },
     );
   });

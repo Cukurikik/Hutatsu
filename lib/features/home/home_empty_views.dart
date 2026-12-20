@@ -10,7 +10,9 @@ import '../../core/zmode/zmode_prefs.dart';
 import '../../l10n/l10n.dart';
 import '../reader/manga_reader_screen.dart';
 import '../reader/novel_reader_screen.dart';
+import '../../core/hutatsu_ext/hutatsu_ext.dart';
 import '../../core/ui/source_switcher.dart';
+import '../sources/novel_catalog_screen.dart';
 import '../../core/ui/states.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -37,6 +39,7 @@ class HomeLoadedEmptyView extends StatelessWidget {
     this.offline = false,
     this.isMetadataProvider = false,
     this.rateLimitedSeconds,
+    this.novelClient,
   });
 
   final ContentMode mode;
@@ -57,6 +60,9 @@ class HomeLoadedEmptyView extends StatelessWidget {
   /// connection, and it is the wrong thing to blame.
   final bool offline;
   final VoidCallback onInstallSources;
+
+  /// Injeksi test katalog novel bawaan; bawaan klien produksi.
+  final HutatsuNovelClient? novelClient;
 
   /// Non-null when the active source is blocked by a Cloudflare challenge;
   /// [onSolveCloudflare] opens the visible solve WebView and reloads after.
@@ -89,6 +95,16 @@ class HomeLoadedEmptyView extends StatelessWidget {
     // here means the catalogue fetch failed, not "nothing installed". His
     // guard, kept on top of this screen.
     if (!ZModePrefs.enabled && !hasSourcesFor(mode)) {
+      // Novel punya ekstensi bawaan terbukti (NovelBin): fresh
+      // install nol input langsung katalog nyata yang bisa dibuka
+      // sampai teks chapter, bukan guide "belum ada sumber".
+      if (mode == ContentMode.novel && hutatsuNovelSites.isNotEmpty) {
+        return NovelCatalogScreen(
+          site: hutatsuNovelSites.first,
+          client: novelClient,
+          embedded: true,
+        );
+      }
       return NoSourcesGuide(mode: mode, onBrowse: onInstallSources);
     }
     return SourceUnavailable(
