@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/app_mode.dart';
@@ -8,6 +10,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../l10n/l10n.dart';
 import 'echo_lyrics_sheet.dart';
+import '../tts/system_tts.dart';
 
 /// Shared Echo mini-bar (pilihan 18): the same bar on the
 /// Echo screen, catalog, detail and radio surfaces, driven
@@ -141,7 +144,19 @@ class _EchoMiniBarState extends State<EchoMiniBar> {
                     player.isPlaying
                         ? Icons.pause_rounded
                         : Icons.play_arrow_rounded,
-                    () => player.toggle(),
+                    // EA3: resuming a restored queue from
+                    // the mini-bar ensures the media
+                    // session/notification exists first;
+                    // pausing stays instant.
+                    () => unawaited(() async {
+                      if (!player.isPlaying &&
+                          player.state !=
+                              EchoPlaybackState.resolving &&
+                          !player.transportWantsPlaying) {
+                        await ensureEchoMediaSession();
+                      }
+                      await player.toggle();
+                    }()),
                     label: player.isPlaying
                         ? context.l10n.pause
                         : context.l10n.play,

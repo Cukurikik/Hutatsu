@@ -139,10 +139,13 @@ class MetadataEnrichment {
     }
   }
 
-  /// Pure guard: the MAL id of the first AniList candidate whose normalized
+  /// Pure guard: the MAL id of the AniList candidate whose normalized
   /// title (romaji OR english) EXACTLY equals [title] and whose seasonYear is
-  /// within ±1 of [year]. Null if none. Kept pure + public so the promotion
-  /// rule can be unit-tested without the network.
+  /// within ±1 of [year]. Null if none — and null if several DIFFERENT
+  /// MAL ids match, because picking the first of those is a guess and a
+  /// wrong id plays the wrong show (see catalog_id_mapping.dart).
+  /// Kept pure + public so the promotion rule can be unit-tested
+  /// without the network.
   static MalId? confidentAnimeMalId(
     String title,
     int year,
@@ -150,6 +153,7 @@ class MetadataEnrichment {
   ) {
     final q = _normTitle(title);
     if (q.isEmpty) return null;
+    final matched = <int>{};
     for (final m in candidates) {
       final sy = (m['seasonYear'] as num?)?.toInt();
       if (sy == null || (sy - year).abs() > 1) continue;
@@ -158,10 +162,10 @@ class MetadataEnrichment {
       final english = t is Map ? _normTitle('${t['english'] ?? ''}') : '';
       if (_titleMatches(q, romaji) || _titleMatches(q, english)) {
         final idMal = (m['idMal'] as num?)?.toInt();
-        if (idMal != null) return MalId(idMal);
+        if (idMal != null && idMal > 0) matched.add(idMal);
       }
     }
-    return null;
+    return matched.length == 1 ? MalId(matched.single) : null;
   }
 
   /// True when the normalized query [q] identifies the AniList title [cand]:

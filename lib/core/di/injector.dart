@@ -646,6 +646,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // signed-in with a live token, profile identity loaded for this
   // account, not Kids, not incognito, not guest.
   await HiveSyncStateStore.init();
+  // Shared fail-closed gate: sync and (BE11) watch-party broadcast
+  // read the exact same snapshot logic, re-read live per action.
   SyncGateState syncGate() {
     final profileStore = sl.isRegistered<ViewerProfileStore>()
         ? sl<ViewerProfileStore>()
@@ -976,7 +978,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     ),
   );
   sl.registerSingleton<WatchRoomService>(
-    WatchRoomService(sl<SupabaseService>()),
+    WatchRoomService(sl<SupabaseService>(), gate: syncGate),
   );
   sl.registerSingleton<WatchTogetherController>(
     WatchTogetherController(

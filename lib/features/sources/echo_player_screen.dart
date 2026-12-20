@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
@@ -17,6 +20,7 @@ import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
+import '../tts/system_tts.dart';
 
 /// Formats a playback position/duration for the full player:
 /// `m:ss`, or `h:mm:ss` past an hour. Negative input (a
@@ -272,6 +276,60 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     }
   }
 
+  /// EA3: (re)starting from this surface first ensures
+  /// the shared media session exists and TTS has yielded
+  /// (restored queue after process death); pausing never
+  /// waits on the platform handler.
+  Future<void> _toggle() async {
+    if (!_player.isPlaying &&
+        _player.state != EchoPlaybackState.resolving &&
+        !_player.transportWantsPlaying) {
+      await ensureEchoMediaSession();
+      if (!mounted) return;
+    }
+    await _player.toggle();
+  }
+
+  /// EA3 TV remote: dedicated media keys drive transport
+  /// from anywhere on this screen, whatever row/button
+  /// holds D-pad focus. Select/enter/space stay with the
+  /// focused control (ignored here), and fast-forward /
+  /// rewind repeat while held.
+  KeyEventResult _onMediaKey(FocusNode node, KeyEvent event) {
+    final key = event.logicalKey;
+    final seekKey =
+        key == LogicalKeyboardKey.mediaFastForward ||
+        key == LogicalKeyboardKey.mediaRewind;
+    if (event is! KeyDownEvent && !(seekKey && event is KeyRepeatEvent)) {
+      return KeyEventResult.ignored;
+    }
+    switch (key) {
+      case LogicalKeyboardKey.mediaPlay:
+        if (!_player.isPlaying) unawaited(_toggle());
+      case LogicalKeyboardKey.mediaPause:
+        if (_player.isPlaying) unawaited(_player.pause());
+      case LogicalKeyboardKey.mediaPlayPause:
+        unawaited(_toggle());
+      case LogicalKeyboardKey.mediaStop:
+        unawaited(_player.stop());
+      case LogicalKeyboardKey.mediaTrackNext:
+        unawaited(_player.next());
+      case LogicalKeyboardKey.mediaTrackPrevious:
+        unawaited(_player.previous());
+      case LogicalKeyboardKey.mediaFastForward:
+        if (_seekable) {
+          unawaited(_player.seekBy(const Duration(seconds: 10)));
+        }
+      case LogicalKeyboardKey.mediaRewind:
+        if (_seekable) {
+          unawaited(_player.seekBy(const Duration(seconds: -10)));
+        }
+      default:
+        return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -345,7 +403,14 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     ];
     final totalRows = queue.length;
     final rendered = totalRows < _queueLimit ? totalRows : _queueLimit;
-    return ListView(
+    return Focus(
+      // Never takes focus itself (TV play autofocus and
+      // D-pad traversal stay exactly as before); media
+      // keys bubble here from the focused control.
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: _onMediaKey,
+      child: ListView(
       padding: EdgeInsets.fromLTRB(20, 12, 20, 40),
       children: [
         Center(child: _cover(track)),
@@ -564,6 +629,7 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
             ),
           ),
       ],
+      ),
     );
   }
 
@@ -712,11 +778,43 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     required bool editable,
   }) {
     final count = indexes.length < budget ? indexes.length : budget;
-    return [
-      for (var r = 0; r < count; r++)
-        _queueRow(context, queue[indexes[r]], indexes[r],
-            editable: editable),
-    ];
+    // EA3 antrean seret: upcoming rows drag by their
+    // handle on touch surfaces. TV keeps the move
+    // up/down buttons (D-pad cannot drag), and those
+    // buttons stay on touch too for accessibility.
+    // Rows key on the queue-entry occurrence id, so a
+    // duplicated track drags exactly the row grabbed.
+    // onReorderItem's newIndex is already adjusted for
+    // the removal, so it maps straight onto the real
+    // queue index of the row now at that position.
+    if (editable && !_isTv && count > 1) {
+      final entryIds = _player.queueEntryIds;
+      return [ReorderableListView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        buildDefaultDragHandles: false,
+        itemCount: count,
+        onReorderItem: (oldRow, newRow) =>
+            _player.moveInQueue(indexes[oldRow], indexes[newRow]),
+        itemBuilder: (context, r) => KeyedSubtree(
+          key: ValueKey('echo-queue-${entryIds[indexes[r]]}'),
+          child: _queueRow(
+            context,
+            queue[indexes[r]],
+            indexes[r],
+            editable: editable,
+            dragIndex: r,
+          ),
+        ),
+      )];
+    }
+    return [Column(
+      children: [
+        for (var r = 0; r < count; r++)
+          _queueRow(context, queue[indexes[r]], indexes[r],
+              editable: editable),
+      ],
+    )];
   }
 
   Widget _cover(EchoTrack track) {
@@ -897,7 +995,7 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
                 : Icons.play_circle_filled_rounded,
             color: AppColors.accent,
           ),
-          onPressed: () => _player.toggle(),
+          onPressed: () => unawaited(_toggle()),
         ),
         IconButton(
           tooltip: l10n.echoSeekForward,
@@ -1372,6 +1470,7 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     EchoTrack track,
     int index, {
     required bool editable,
+    int? dragIndex,
   }) {
     final l10n = context.l10n;
     final current = index == _player.index;
@@ -1410,6 +1509,17 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
             ? Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (dragIndex != null)
+                    ReorderableDragStartListener(
+                      index: dragIndex,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4),
+                        child: Icon(
+                          Icons.drag_handle_rounded,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
                   IconButton(
                     tooltip: l10n.echoMoveUp,
                     visualDensity: VisualDensity.compact,

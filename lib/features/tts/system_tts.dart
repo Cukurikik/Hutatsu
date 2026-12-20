@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 import '../../core/async/latest_only.dart';
+import '../../core/echo/echo_library.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
 import '../../core/privacy/incognito_mode.dart';
@@ -19,6 +20,125 @@ bool get supportsNovelTts =>
     !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.android ||
         (defaultTargetPlatform == TargetPlatform.iOS && !isAppleTv));
+
+/// EA3 media-session mapping for Echo music, pure so the
+/// lockscreen/notification contract is unit-testable
+/// without a platform handler: transport controls, seek
+/// system actions (never for live radio), position+speed
+/// for lockscreen extrapolation, shuffle/repeat modes and
+/// the queue index.
+PlaybackState echoMusicPlaybackState({
+  required EchoPlaybackState state,
+  required Duration position,
+  required double speed,
+  required bool shuffle,
+  required EchoRepeatMode repeat,
+  required int queueIndex,
+  required bool isLive,
+}) {
+  final playing = state == EchoPlaybackState.playing;
+  return PlaybackState(
+    controls: [
+      MediaControl.skipToPrevious,
+      playing ? MediaControl.pause : MediaControl.play,
+      MediaControl.skipToNext,
+      MediaControl.stop,
+    ],
+    androidCompactActionIndices: const [0, 1, 2],
+    systemActions: isLive
+        ? const {}
+        : const {
+            MediaAction.seek,
+            MediaAction.seekForward,
+            MediaAction.seekBackward,
+          },
+    processingState: switch (state) {
+      EchoPlaybackState.resolving => AudioProcessingState.loading,
+      EchoPlaybackState.error => AudioProcessingState.error,
+      EchoPlaybackState.idle => AudioProcessingState.idle,
+      EchoPlaybackState.playing ||
+      EchoPlaybackState.paused => AudioProcessingState.ready,
+    },
+    playing: playing,
+    updatePosition: position,
+    // Paused must not extrapolate: speed 0 pins the
+    // lockscreen clock at updatePosition.
+    speed: playing ? speed : 0,
+    repeatMode: switch (repeat) {
+      EchoRepeatMode.off => AudioServiceRepeatMode.none,
+      EchoRepeatMode.all => AudioServiceRepeatMode.all,
+      EchoRepeatMode.one => AudioServiceRepeatMode.one,
+    },
+    shuffleMode: shuffle
+        ? AudioServiceShuffleMode.all
+        : AudioServiceShuffleMode.none,
+    queueIndex: queueIndex < 0 ? null : queueIndex,
+  );
+}
+
+/// EA3: the MediaItem the session shows for one track.
+/// Incognito names nothing (generic title, no artist,
+/// album, art or track id); a cover that fails the
+/// library's safe-cover rule is never handed to the
+/// system to fetch. The backend duration wins over the
+/// catalog duration when known, so the seek bar spans
+/// the stream actually playing.
+MediaItem echoMusicMediaItem(
+  EchoTrack track, {
+  required bool incognito,
+  Duration backendDuration = Duration.zero,
+  int? queueEntryId,
+}) {
+  // Queue occurrences need unique session ids: the same
+  // track queued twice (or every incognito row) must not
+  // collapse into one queue item. The entry id is a bare
+  // counter, so incognito still names nothing.
+  final occurrence = queueEntryId == null ? '' : ':$queueEntryId';
+  if (incognito) {
+    return MediaItem(id: 'echo:incognito$occurrence', title: 'Hutatsu');
+  }
+  final cover = track.coverUrl;
+  final duration = backendDuration > Duration.zero
+      ? backendDuration
+      : (track.durationMs == null
+            ? null
+            : Duration(milliseconds: track.durationMs!));
+  return MediaItem(
+    id: 'echo:${track.extensionKey}:${track.id}$occurrence',
+    title: track.title,
+    artist: track.artistLine.isEmpty ? null : track.artistLine,
+    album: track.album,
+    duration: duration,
+    artUri: cover != null && isSafeEchoCoverUrl(cover)
+        ? Uri.tryParse(cover)
+        : null,
+  );
+}
+
+/// EA3 background rule: swiping the task away must not
+/// kill music that is actually playing (the foreground
+/// service/notification owns it then); a paused or
+/// TTS-only session still stops with the task.
+bool echoKeepPlayingOnTaskRemoved({
+  required bool musicActive,
+  required bool playing,
+}) => musicActive && playing;
+
+/// EA3: make sure the shared handler/session exists and
+/// novel TTS has yielded before music (re)starts from a
+/// player surface — a restored queue resumed from the
+/// mini-bar or full player after process death otherwise
+/// plays with no notification, lockscreen or media keys.
+/// Best-effort: no handler on this platform must never
+/// block in-app playback.
+Future<void> ensureEchoMediaSession() async {
+  try {
+    final handler = await SystemTts.instance();
+    await handler.yieldToMusic();
+  } catch (_) {
+    // In-app playback still works without the session.
+  }
+}
 
 class SystemTts extends BaseAudioHandler implements TtsOutput {
   SystemTts._(this._session);
@@ -119,13 +239,39 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
 
   bool get musicActive => _music != null;
 
-  /// Called before music starts: novel TTS yields.
+  /// Called before music starts: novel TTS yields and
+  /// the shared session becomes a music session (EA3) —
+  /// without configure+setActive, iOS background audio
+  /// and Android audio focus/interruption handling never
+  /// engage for music, only for TTS speech.
   Future<void> yieldToMusic() async {
     await _cubit?.stop();
+    // The session stops being a speech session here:
+    // _active must not keep claiming speech is configured,
+    // or the next TTS activate() early-returns under the
+    // music configuration and music-idle never releases.
+    _active = false;
+    await _pendingSessionRelease;
+    try {
+      await _session.configure(const AudioSessionConfiguration.music());
+      _musicSessionActive = await _session.setActive(true);
+    } catch (_) {
+      // Session refusal must not block in-app playback.
+      _musicSessionActive = false;
+    }
   }
+
+  bool _musicSessionActive = false;
+  // An idle-music release still in flight: the next
+  // setActive(true) (music or TTS) must land after it,
+  // never be undone by it.
+  Future<void>? _pendingSessionRelease;
+  String? _lastQueueSignature;
 
   void _publishMusic(EchoTrack? track, EchoPlaybackState state) {
     if (track == null || state == EchoPlaybackState.idle) {
+      _lastQueueSignature = null;
+      queue.add(const []);
       mediaItem.add(null);
       playbackState.add(
         PlaybackState(
@@ -134,43 +280,61 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
           playing: false,
         ),
       );
+      // Music ended: release the music session unless TTS
+      // is using it, so focus returns to other apps.
+      if (_musicSessionActive && !_active) {
+        _musicSessionActive = false;
+        _pendingSessionRelease = _session
+            .setActive(false)
+            .catchError((_) => false);
+      }
       return;
     }
-    final playing = state == EchoPlaybackState.playing;
-    // Incognito: the notification/session names nothing —
-    // generic title, no artist/album/art, no track id.
-    // Playback controls still work; recording never happens.
-    final generic = IncognitoMode.on;
+    final player = _music;
+    final incognito = IncognitoMode.on;
     mediaItem.add(
-      generic
-          ? const MediaItem(id: 'echo:incognito', title: 'Hutatsu')
-          : MediaItem(
-              id: 'echo:${track.extensionKey}:${track.id}',
-              title: track.title,
-              artist: track.artistLine.isEmpty ? null : track.artistLine,
-              album: track.album,
-              duration: track.durationMs == null
-                  ? null
-                  : Duration(milliseconds: track.durationMs!),
-              artUri: track.coverUrl == null
-                  ? null
-                  : Uri.tryParse(track.coverUrl!),
-            ),
+      echoMusicMediaItem(
+        track,
+        incognito: incognito,
+        backendDuration: player?.duration ?? Duration.zero,
+        queueEntryId:
+            player != null &&
+                player.index >= 0 &&
+                player.index < player.queueEntryIds.length
+            ? player.queueEntryIds[player.index]
+            : null,
+      ),
     );
+    // Publish the queue to the session (lockscreen queue /
+    // Android Auto style browsing) only when it actually
+    // changed — position/state republishes must not churn
+    // a 500-item queue through the platform channel.
+    if (player != null) {
+      final signature =
+          '${player.queueEntryIds.join(',')}|$incognito';
+      if (signature != _lastQueueSignature) {
+        _lastQueueSignature = signature;
+        final queuedTracks = player.queue;
+        final entryIds = player.queueEntryIds;
+        queue.add([
+          for (var i = 0; i < queuedTracks.length; i++)
+            echoMusicMediaItem(
+              queuedTracks[i],
+              incognito: incognito,
+              queueEntryId: entryIds[i],
+            ),
+        ]);
+      }
+    }
     playbackState.add(
-      PlaybackState(
-        controls: [
-          MediaControl.skipToPrevious,
-          playing ? MediaControl.pause : MediaControl.play,
-          MediaControl.skipToNext,
-          MediaControl.stop,
-        ],
-        androidCompactActionIndices: const [0, 1, 2],
-        processingState: state == EchoPlaybackState.resolving
-            ? AudioProcessingState.loading
-            : AudioProcessingState.ready,
-        playing: playing,
-        updatePosition: _music?.position ?? Duration.zero,
+      echoMusicPlaybackState(
+        state: state,
+        position: player?.position ?? Duration.zero,
+        speed: player?.rate ?? 1,
+        shuffle: player?.shuffle ?? false,
+        repeat: player?.repeat ?? EchoRepeatMode.off,
+        queueIndex: player?.index ?? -1,
+        isLive: player?.isLive ?? false,
       ),
     );
   }
@@ -208,6 +372,11 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
   Future<bool> activate() async {
     // TTS starting stops music: one audio surface at a time.
     await _music?.stop();
+    _musicSessionActive = false;
+    // The stop above may have scheduled a session release;
+    // it must settle before speech activates, or it would
+    // deactivate the speech session right after.
+    await _pendingSessionRelease;
     // Keep the session active through a chapter transition in the background.
     if (_active) return true;
     if (!_initialized) {
@@ -339,17 +508,97 @@ class SystemTts extends BaseAudioHandler implements TtsOutput {
   }
 
   @override
+  Future<void> skipToQueueItem(int index) async {
+    // EA3: the queue is published to the session, so
+    // tapping a lockscreen/Android-Auto queue entry must
+    // actually jump (bounds/gating live in jumpTo).
+    final music = _music;
+    if (music != null) return music.jumpTo(index);
+  }
+
+  @override
   Future<void> seek(Duration position) async {
     final music = _music;
     if (music != null) return music.seek(position);
   }
 
   @override
+  Future<void> fastForward() async {
+    final music = _music;
+    if (music != null) return music.seekBy(const Duration(seconds: 10));
+    return _cubit?.next();
+  }
+
+  @override
+  Future<void> rewind() async {
+    final music = _music;
+    if (music != null) return music.seekBy(const Duration(seconds: -10));
+    return _cubit?.previous();
+  }
+
+  @override
+  Future<void> seekForward(bool begin) async {
+    if (begin) await fastForward();
+  }
+
+  @override
+  Future<void> seekBackward(bool begin) async {
+    if (begin) await rewind();
+  }
+
+  @override
   Future<void> setSpeed(double speed) async {
-    if (musicActive) return;
+    final music = _music;
+    if (music != null) {
+      // The player only accepts its closed rate set; a
+      // session speed request lands on the nearest rate
+      // it actually offers, then republishes honestly.
+      var nearest = echoPlaybackRates.first;
+      for (final rate in echoPlaybackRates) {
+        if ((rate - speed).abs() < (nearest - speed).abs()) {
+          nearest = rate;
+        }
+      }
+      await music.setRate(nearest);
+      music.republishMediaSession();
+      return;
+    }
     return _cubit?.setSpeed(speed);
   }
 
   @override
-  Future<void> onTaskRemoved() => stop();
+  Future<void> setRepeatMode(AudioServiceRepeatMode repeatMode) async {
+    final music = _music;
+    if (music == null) return;
+    music.setRepeat(switch (repeatMode) {
+      AudioServiceRepeatMode.none => EchoRepeatMode.off,
+      AudioServiceRepeatMode.one => EchoRepeatMode.one,
+      AudioServiceRepeatMode.all ||
+      AudioServiceRepeatMode.group => EchoRepeatMode.all,
+    });
+  }
+
+  @override
+  Future<void> setShuffleMode(AudioServiceShuffleMode shuffleMode) async {
+    final music = _music;
+    if (music == null) return;
+    music.setShuffle(shuffleMode != AudioServiceShuffleMode.none);
+  }
+
+  @override
+  Future<void> onTaskRemoved() async {
+    // EA3: background music survives the task swipe; the
+    // notification transport is how the listener stops it.
+    if (echoKeepPlayingOnTaskRemoved(
+      musicActive: musicActive,
+      // Resolving toward play counts: a swipe during the
+      // resolve must not kill music about to sound.
+      playing:
+          (_music?.isPlaying ?? false) ||
+          (_music?.transportWantsPlaying ?? false),
+    )) {
+      return;
+    }
+    await stop();
+  }
 }
