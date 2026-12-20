@@ -20,6 +20,18 @@ yang kompatibel, tanpa perubahan yang memutus kompatibilitas).
 Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
+### Added
+- Aturan state/DI dan inventaris Hive kini tertulis di
+  `docs/STATE-DI-HIVE.md`: pola mana untuk apa (Cubit/Bloc vs
+  `ChangeNotifier` vs `ValueNotifier` vs `setState`), GetIt hanya
+  composition root/batas modul dengan constructor injection
+  sebagai bawaan, dan inventaris 120 box Hive beserta pemilik
+  deklaratifnya. Gate ratchet baru mengunci lookup GetIt,
+  `setState`, dan akses `Hive.box` langsung di luar
+  store/repository agar hanya turun, serta menggagalkan box baru
+  tanpa inventaris atau deklarasi pemilik. Box `content_mode`
+  kini punya konstanta pemilik `ContentModeCubit.boxName`.
+
 ### Deprecated
 - Kontrak backend 5 permukaan kini terinventaris jujur di
   `docs/BACKEND-CONTRACT.md` (Supabase functions/migrations, 7 Worker
