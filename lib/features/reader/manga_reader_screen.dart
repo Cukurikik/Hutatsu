@@ -836,7 +836,11 @@ class _MangaReaderScreenState extends State<MangaReaderScreen>
     final pageTotal = _nav.activeSpreads()?.length ?? _pages?.length ?? 0;
     return Scaffold(
       backgroundColor: readerBgColor(prefs.mangaBackground),
+      // StackFit.expand: every child is Positioned (or shrink when the
+      // chrome is hidden), so a loose Stack collapses to 0x0 under the
+      // Scaffold's loose body constraints and the pages never lay out.
       body: Stack(
+        fit: StackFit.expand,
         children: [
           Positioned.fill(
             child: NotificationListener<ScrollNotification>(

@@ -356,14 +356,29 @@ void main() {
     await settle(tester);
     expect(tester.takeException(), isNull);
     // Focus the period selector, then walk down to Share with the D-pad.
+    // Enter is pressed only once Share itself holds focus: pressing it
+    // at every stop toggles the streak switch on the way past, whose
+    // unawaited Hive flush starts in the fake-async zone and then
+    // deadlocks tearDown's Hive.close() (the 10-minute suite hang).
     await tester.tap(find.text('All'));
     await settle(tester);
-    for (var i = 0; i < 12 && shared == null; i++) {
+    bool shareFocused() {
+      var found = false;
+      FocusManager.instance.primaryFocus?.context
+          ?.visitAncestorElements((element) {
+            if (element.widget is FilledButton) found = true;
+            return !found;
+          });
+      return found;
+    }
+
+    for (var i = 0; i < 12 && !shareFocused(); i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await settle(tester);
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await settle(tester);
     }
+    expect(shareFocused(), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
     expect(shared, isNotNull);
   });
 

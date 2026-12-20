@@ -408,6 +408,9 @@ void main() {
     );
     await tapIo(tester, find.text('Import book'));
     expect(imports, 1);
+    // tapIo's fixed 300 ms is not the import+reload chain's bound
+    // under suite load; drain real IO cycles until the reload lands.
+    await settleIo(tester);
     expect(find.text('Baru.cbz'), findsOneWidget);
   });
 
