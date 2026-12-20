@@ -414,32 +414,10 @@ extension PlayerWatchPageStateEpisodes on PlayerWatchPageState {
   /// Jump to an episode number: switches to its range page, then scrolls
   /// the row into view. Unknown numbers dismiss quietly.
   Future<void> openJumpDialog(AppLocalizations l10n) async {
-    final controller = TextEditingController();
     final go = await showDialog<int>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.jumpToEpisode),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          autofocus: true,
-          decoration: InputDecoration(hintText: l10n.episodeNumber),
-          onSubmitted: (v) => Navigator.pop(ctx, int.tryParse(v.trim())),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () =>
-                Navigator.pop(ctx, int.tryParse(controller.text.trim())),
-            child: Text(l10n.go),
-          ),
-        ],
-      ),
+      builder: (ctx) => _JumpEpisodeDialog(l10n: l10n),
     );
-    controller.dispose();
     if (go == null || !mounted) return;
     final at = widget.episodes.indexWhere((e) => e.number?.toInt() == go);
     final target = at >= 0 ? at : go - 1;
@@ -682,5 +660,57 @@ extension PlayerWatchPageStateEpisodes on PlayerWatchPageState {
       ),
     );
     return dead ? Opacity(opacity: .55, child: tile) : tile;
+  }
+}
+
+/// Jump-to-episode dialog. Owns its [TextEditingController] so disposal
+/// happens in [State.dispose], after the route and its exit animation
+/// are fully unmounted. Disposing right after `await showDialog` returns
+/// is too early: that future completes on pop while the exit animation
+/// still rebuilds the TextField, which then throws "A
+/// TextEditingController was used after being disposed" and corrupts the
+/// element tree for whatever builds next.
+class _JumpEpisodeDialog extends StatefulWidget {
+  const _JumpEpisodeDialog({required this.l10n});
+
+  final AppLocalizations l10n;
+
+  @override
+  State<_JumpEpisodeDialog> createState() => _JumpEpisodeDialogState();
+}
+
+class _JumpEpisodeDialogState extends State<_JumpEpisodeDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    return AlertDialog(
+      title: Text(l10n.jumpToEpisode),
+      content: TextField(
+        controller: _controller,
+        keyboardType: TextInputType.number,
+        autofocus: true,
+        decoration: InputDecoration(hintText: l10n.episodeNumber),
+        onSubmitted: (v) => Navigator.pop(context, int.tryParse(v.trim())),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        TextButton(
+          onPressed: () =>
+              Navigator.pop(context, int.tryParse(_controller.text.trim())),
+          child: Text(l10n.go),
+        ),
+      ],
+    );
   }
 }
