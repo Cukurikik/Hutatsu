@@ -175,6 +175,9 @@ List<HutatsuExtListItem> parseHutatsuExtListPage(String html, Uri base) {
     final detailUrl = _resolve(anchor.attributes['href'], base);
     if (detailUrl == null) continue;
     if (detailUrl.path == '/' || detailUrl.path.isEmpty) continue;
+    // Kartu promo mengarah keluar situs (bit.ly/telegram/dll) bukan
+    // judul katalog situs ini — bentuk nyata klikxxi/klikxxi-cc.
+    if (detailUrl.host != base.host) continue;
 
     var coverUrl = _coverOf(anchor, base);
     Element? scope = anchor.parent;
@@ -207,7 +210,20 @@ List<HutatsuExtListItem> parseHutatsuExtListPage(String html, Uri base) {
     );
     if (title.isEmpty && heading != null) title = _collapse(heading.text);
     if (title.isEmpty) title = _collapse(anchor.text);
-    if (title.length < 2) continue;
+    // Bentuk nyata 21 Des 2026: MuviPro memberi title="Permalink to: X" /
+    // "Permalink ke: X", dan kartu promo/navigasi ikut terbawa cover.
+    title = title
+        .replaceFirst(RegExp(r'^Permalink (?:to|ke):\s*'), '')
+        .trim();
+    if (title.length < 3) continue;
+    const junkTitles = <String>{
+      'hd', 'hdcam', 'hdts', 'klikxxi', 'lk21', 'idlix', 'drakor app',
+      'rebahin official', 'kita nonton official', 'telegram', 'install',
+      'emas188',
+    };
+    if (junkTitles.contains(title.toLowerCase())) continue;
+    if (title.toLowerCase().endsWith(' official')) continue;
+    if (title.toLowerCase().contains('download apk')) continue;
 
     final key = detailUrl.toString();
     final existing = byUrl[key];

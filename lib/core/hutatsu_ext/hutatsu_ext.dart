@@ -8,6 +8,7 @@ library;
 
 export 'hutatsu_ext_artifact.dart';
 export 'hutatsu_ext_catalog.dart';
+export 'hutatsu_ext_client.dart';
 export 'hutatsu_ext_gate.dart';
 export 'hutatsu_ext_html.dart';
 export 'hutatsu_ext_index.dart';

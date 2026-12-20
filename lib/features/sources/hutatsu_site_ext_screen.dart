@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/hutatsu_ext/hutatsu_ext.dart';
 import '../../core/hutatsu_site_ext/hutatsu_site_ext.dart';
+import 'film_catalog_screen.dart';
 import '../../core/hutatsu_site_ext/hutatsu_site_ext_hive.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
@@ -122,9 +124,9 @@ class _HutatsuSiteExtScreenState extends State<HutatsuSiteExtScreen> {
 
   Widget _tile(
     HutatsuSiteExtDescriptor descriptor,
-    HutatsuSiteExtContext context,
+    HutatsuSiteExtContext extContext,
   ) {
-    final status = _manager.statusFor(descriptor, context);
+    final status = _manager.statusFor(descriptor, extContext);
     final busy = _busyId == descriptor.id;
     final installed = _manager.recordFor(descriptor.id) != null;
     final enabled =
@@ -179,6 +181,22 @@ class _HutatsuSiteExtScreenState extends State<HutatsuSiteExtScreen> {
           Wrap(
             spacing: 8,
             children: [
+              if (descriptor.cluster ==
+                  HutatsuSiteExtCluster.filmDrakor)
+                FilledButton(
+                  onPressed: () {
+                    final entry = hutatsuExtClusterCCatalog
+                        .where((e) => e.id == descriptor.id)
+                        .firstOrNull;
+                    if (entry == null) return;
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => FilmCatalogScreen(entry: entry),
+                      ),
+                    );
+                  },
+                  child: const Text('Lihat katalog'),
+                ),
               if (!installed)
                 FilledButton(
                   onPressed: busy
@@ -327,9 +345,9 @@ class _HutatsuSiteExtScreenState extends State<HutatsuSiteExtScreen> {
               children: [
                 Text(
                   'Katalog resmi situs anime, donghua, film, dan '
-                  'drakor. Index ekstensi resmi belum diterbitkan, '
-                  'jadi pemasangan saat ini ditahan dengan jujur — '
-                  'belum ada konten yang diputar dari layar ini.',
+                  'drakor. Film/drakor bawaan langsung bisa dibuka '
+                  'katalognya tanpa memasang apa pun; index artefak '
+                  'resmi belum diterbitkan untuk pemasangan.',
                   style: AppText.caption,
                 ),
                 const SizedBox(height: 12),
