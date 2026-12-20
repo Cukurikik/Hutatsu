@@ -10,7 +10,12 @@ void main() {
   final workflow = File('.github/workflows/release.yml').readAsStringSync();
 
   test('abiFilters carry exactly the three runnable release ABIs', () {
-    expect(gradle, contains('abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")'));
+    expect(
+      gradle,
+      contains(
+        'abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))',
+      ),
+    );
   });
 
   test('only 32-bit x86 jniLibs are excluded, never x86_64', () {

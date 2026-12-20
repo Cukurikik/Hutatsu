@@ -1462,6 +1462,12 @@ build internal; nomor final rilis mengikuti urutan merge).
   tampilan sesudah ditutup: controller teksnya kini dimiliki dialog
   itu sendiri dan dibuang sesudah animasi keluar selesai, bukan
   tepat saat dialog ditutup ketika kolom teksnya masih digambar.
+- Gerbang CI/native kembali selaras: workflow regenerasi golden
+  kini mencakup seluruh file pemilik golden (regenerasi lalu
+  verifikasi polos, commit hanya direktori golden), kontrak
+  `abiFilters` universal tiga ABI dipin pada sintaks blok
+  tunggalnya, dan gate izin mikrofon menunjuk lokasi sheet
+  pencarian suara yang baru.
 - Gabungan ronde audit: kategori changelog diurutkan ulang dan file besar yang tumbuh karena ronde lain dipecah (state auth, tag sumber, init DI, tipe playback) supaya ratchet god-file kembali hijau tanpa melonggarkan baseline.
 - Boot tidak lagi bisa berhenti di splash mati: tahap boot yang macet
   atau melempar error kini ditandai gagal dan menawarkan
