@@ -44,7 +44,7 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Install patrol_cli (pinned, compatible with patrol 4.11.0)
         # patrol_cli >= 4.7.0 pairs with patrol >= 4.9.0 (the CLI's own

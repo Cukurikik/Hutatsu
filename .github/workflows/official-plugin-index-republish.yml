@@ -39,7 +39,7 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Verify committed index matches seed (entrySha256 bound)
         run: dart run tool/generate_official_plugin_index.dart --check

@@ -125,7 +125,7 @@ on:
 
 # Own group: deliberately NOT ci-${{ github.ref }} — this job must neither
 # cancel an in-progress push CI run nor be cancelled by a push (ci.yml has
-# cancel-in-progress: true on its group).
+# cancel-in-progress only on pull_request).
 concurrency:
   group: regenerate-launcher-icons
   cancel-in-progress: false
@@ -153,7 +153,7 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Check the source icon
         # Fail fast if the Hutatsu v2 source is missing/empty — generating

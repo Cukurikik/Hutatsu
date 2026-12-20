@@ -34,7 +34,7 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Build debug APK
         # Deliberately NO google-services.json here (unlike ci.yml /
@@ -53,6 +53,24 @@ jobs:
           HUTATSU_NO_DISCORD: "1"
           HUTATSU_NIGHTLY: "1"
         run: flutter build apk --debug
+
+      - name: Verify debug APK ABI
+        # Universal-ABI proof for the debug artifact people actually
+        # download: libflutter.so (the debug engine; libapp.so only
+        # exists in release/profile) must be present for every runnable
+        # Flutter ABI in the single APK, and no incomplete 32-bit x86
+        # folder may ship. Same contract release.yml proves for the
+        # release APK/AAB, minus the signer check.
+        run: |
+          set -e
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            unzip -l build/app/outputs/flutter-apk/app-debug.apk | grep -q "lib/$abi/libflutter.so" || { echo "::error::debug APK missing lib/$abi/libflutter.so"; exit 1; }
+          done
+          if unzip -l build/app/outputs/flutter-apk/app-debug.apk | grep -q "lib/x86/"; then
+            echo "::error::debug APK ships an incomplete 32-bit x86 lib folder (no Flutter x86 engine)"
+            exit 1
+          fi
+          echo "Debug APK ABI check passed: armeabi-v7a + arm64-v8a + x86_64, no x86 folder."
 
       - name: Upload APK
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0

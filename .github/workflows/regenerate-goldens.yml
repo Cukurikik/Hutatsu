@@ -65,7 +65,7 @@ on:
 
 # Own group: deliberately NOT ci-${{ github.ref }} — this job must neither
 # cancel an in-progress push CI run nor be cancelled by a push (ci.yml has
-# cancel-in-progress: true on its group).
+# cancel-in-progress only on pull_request).
 concurrency:
   group: regenerate-goldens
   cancel-in-progress: false
@@ -93,7 +93,7 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Regenerate goldens on this runner
         # Scoped to the one file that owns the only image goldens in the
