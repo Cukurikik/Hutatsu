@@ -21,6 +21,15 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Fixed
+- Semua ekosistem ekstensi kini berbagi satu kontrak kegagalan yang
+  sama: error dari adapter mana pun terklasifikasi ke kode stabil yang
+  sama (tidak termuat, timeout, terblokir Cloudflare, offline, batas
+  laju, jaringan, parse, ditolak gerbang kepercayaan, kegagalan
+  provider), kesehatan sumber mencatat timeout/blokir dari kode itu
+  bukan dari tebakan teks, dan baris Beranda cadangan yang gagal tidak
+  lagi hilang diam-diam melainkan tercatat dengan kodenya. Pemuatan
+  DEX tetap satu pola verifikasi hash/tanda tangan sebelum classloader
+  dibuat, kini digerbang test per adapter.
 - Mode penyamaran kini gagal-tertutup: kotak penyimpanan privasi yang
   rusak, nilai tersimpan yang tidak valid, atau kegagalan membaca
   tidak lagi diam-diam melanjutkan perekaman riwayat/pelacakan dan
