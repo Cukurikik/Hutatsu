@@ -46,6 +46,7 @@ class SettingsBackup {
     'app_font_prefs', // the UI font
     'home_rows_prefs', // per-profile per-layout home row order + visibility
     'streaming_prefs', // streaming-service region + pinned service rows
+    'data_saver_prefs', // T8 global Data Saver switch (device-level)
     'zmode_source_order', // Source Priority: which source Auto Resolve tries first
     'viewer_profiles', // per-account profile names and Kids-mode preference
     'remote_prefs', // phone remote: show button names or icons only

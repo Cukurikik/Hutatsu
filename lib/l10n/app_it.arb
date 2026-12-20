@@ -4429,5 +4429,15 @@
 	"accessibilitySaved": "Impostazioni di accessibilità salvate",
 	"accessibilitySessionApplied": "Applicato solo per questa sessione",
 	"accessibilityUnsaved": "Modifiche non salvate — solo anteprima fino all’applicazione"
+,
+	"dataSaver": "Risparmio dati",
+	"dataSaverSubtitle": "Un interruttore limita i dati ovunque",
+	"dataSaverBlurb": "Con il risparmio dati attivo, Hutatsu consuma meno traffico su tutte le superfici qui sotto. Le impostazioni salvate non cambiano: disattivandolo tornano esattamente com'erano.",
+	"dataSaverEffectQuality": "Qualità automatica limitata a 480p",
+	"dataSaverEffectPrefetch": "Nessun precaricamento speculativo nei Dettagli",
+	"dataSaverEffectImages": "Poster e sfondi di una misura più piccoli",
+	"dataSaverEffectDownloads": "Download intelligenti e torrent aspettano il Wi-Fi",
+	"dataSaverEffectTrailer": "I trailer nei Dettagli non partono da soli",
+	"dataSaverManualNote": "Scegliere a mano una qualità superiore nel player funziona ancora: sono limitate solo le scelte automatiche."
 
 }

@@ -45,7 +45,7 @@ class TvFocusable extends StatefulWidget {
     super.key,
     this.child,
     this.builder,
-    required this.onTap,
+    this.onTap,
     this.onLongPress,
     this.waitForKeyUp = false,
     this.requireKeyDown = false,
@@ -78,7 +78,10 @@ class TvFocusable extends StatefulWidget {
   /// recolour content for the white [TvFocusVariant.pill].
   final Widget Function(bool focused)? builder;
 
-  final VoidCallback onTap;
+  /// Null for focus-only targets (reading/scrolling stops): OK and touch
+  /// do nothing, and no tap action is exposed to accessibility (F2).
+  /// Pair with `isButton: false` at those call sites.
+  final VoidCallback? onTap;
 
   /// Optional long-press. On the remote this is a held OK/Select (same
   /// timeout as a touch long-press). Null keeps the snappy KeyDown tap.
@@ -167,7 +170,7 @@ class _TvFocusableState extends State<TvFocusable> {
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now - _lastActivateMs < 250) return;
     _lastActivateMs = now;
-    widget.onTap();
+    widget.onTap?.call();
   }
 
   void _fireLongPress() {
@@ -428,7 +431,7 @@ class _TvFocusableState extends State<TvFocusable> {
         label: widget.semanticLabel,
         button: widget.isButton,
         focused: _focused,
-        onTap: _activate,
+        onTap: widget.onTap == null ? null : _activate,
         onLongPress: widget.onLongPress,
         // ActivateIntent lets non-key callers (the companion remote's select)
         // trigger the same deduped [_activate] as a remote OK press.
@@ -499,9 +502,11 @@ class _TvFocusableState extends State<TvFocusable> {
             // scroll. excludeFromSemantics: the outer Semantics already exposes
             // the tap to TalkBack, so this must not add a second, unlabeled node.
             child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+              behavior: widget.onTap == null && widget.onLongPress == null
+                  ? HitTestBehavior.deferToChild
+                  : HitTestBehavior.opaque,
               excludeFromSemantics: true,
-              onTap: _activate,
+              onTap: widget.onTap == null ? null : _activate,
               onLongPress: widget.onLongPress,
               child: box,
             ),

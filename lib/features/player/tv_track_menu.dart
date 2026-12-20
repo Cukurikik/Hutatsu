@@ -11,7 +11,8 @@ class TvMenuOption {
     this.selected = false,
     this.trailing,
     this.showCheck = true,
-    required this.onSelect,
+    this.enabled = true,
+    this.onSelect,
   });
   final String label;
   final bool selected;
@@ -19,7 +20,12 @@ class TvMenuOption {
 
   /// When false, renders a summary/nav row (label + trailing, no check icon).
   final bool showCheck;
-  final VoidCallback onSelect;
+
+  /// False for info-only rows (e.g. the playing provider, or the sole
+  /// Default audio track): rendered dimmed, skipped by D-pad focus, and
+  /// not tappable — an OK press that does nothing reads as dead UI (F2).
+  final bool enabled;
+  final VoidCallback? onSelect;
 }
 
 /// A titled group of options (legacy multi-section menus).
@@ -82,7 +88,12 @@ class _TvTrackMenuState extends State<TvTrackMenu> {
 
   @override
   Widget build(BuildContext context) {
-    var optionIndex = 0;
+    var autofocusUsed = false;
+    bool takeAutofocus(TvMenuOption o) {
+      if (autofocusUsed || !o.enabled) return false;
+      autofocusUsed = true;
+      return true;
+    }
     final useSections = widget.sections.isNotEmpty;
     return Align(
       alignment: AlignmentDirectional.centerEnd,
@@ -143,7 +154,7 @@ class _TvTrackMenuState extends State<TvTrackMenu> {
                     for (final o in s.options)
                       _Row(
                         option: o,
-                        autofocus: optionIndex++ == 0,
+                        autofocus: takeAutofocus(o),
                         onInteract: widget.onInteract,
                       ),
                   ]
@@ -151,7 +162,7 @@ class _TvTrackMenuState extends State<TvTrackMenu> {
                   for (final o in widget.options)
                     _Row(
                       option: o,
-                      autofocus: optionIndex++ == 0,
+                      autofocus: takeAutofocus(o),
                       onInteract: widget.onInteract,
                     ),
               ],
@@ -183,6 +194,8 @@ class _RowState extends State<_Row> {
         _focused ? Colors.white : Colors.white.withValues(alpha: 0.55);
     return Focus(
       autofocus: widget.autofocus,
+      canRequestFocus: o.enabled,
+      skipTraversal: !o.enabled,
       onFocusChange: (f) {
         setState(() => _focused = f);
         if (f) widget.onInteract?.call();
@@ -190,13 +203,13 @@ class _RowState extends State<_Row> {
       onKeyEvent: (_, e) {
         if (e is KeyDownEvent && okKeys.contains(e.logicalKey)) {
           widget.onInteract?.call();
-          o.onSelect();
+          o.onSelect?.call();
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;
       },
       child: GestureDetector(
-        onTap: o.onSelect,
+        onTap: o.enabled ? o.onSelect : null,
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 2),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -219,8 +232,10 @@ class _RowState extends State<_Row> {
               Expanded(
                 child: Text(
                   o.label,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: o.enabled
+                        ? Colors.white
+                        : Colors.white.withValues(alpha: 0.55),
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
                   ),

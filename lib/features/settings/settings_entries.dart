@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../core/app_config.dart';
+import '../../core/ui/data_saver_prefs.dart';
 import '../../core/ui/streaming_prefs.dart';
 import '../../core/di/injector.dart';
 import '../../core/playback/playback_prefs.dart';
@@ -21,6 +22,7 @@ import 'poster_card_settings_screen.dart';
 import 'home_rows_screen.dart';
 import 'nav_tabs_screen.dart';
 import 'reader_settings_screen.dart';
+import 'data_saver_settings_screen.dart';
 import 'torrent_settings_screen.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/locale/app_language_picker.dart';
@@ -464,6 +466,21 @@ class SettingsEntriesBuilder {
       keywords: 'torrent magnet streaming seed data wifi',
       onTapContext: (rowContext) => push(
         const TorrentSettingsScreen(),
+        originRect: originFor(rowContext),
+      ),
+    ),
+    SettingsEntry(
+      section: SettingsSection.downloads,
+      id: EntityId(LeafParent.dataSaver),
+      icon: Icons.data_saver_on_outlined,
+      title: l10n.dataSaver,
+      subtitle: l10n.dataSaverSubtitle,
+      keywords: 'data saver hemat kuota mobile wifi quality 480p bandwidth',
+      trailing: SettingsTrailingValue(
+        DataSaverPrefs.enabled ? l10n.on : l10n.off,
+      ),
+      onTapContext: (rowContext) => push(
+        const DataSaverSettingsScreen(),
         originRect: originFor(rowContext),
       ),
     ),

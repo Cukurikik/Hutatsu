@@ -10824,4 +10824,37 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get accessibilityUnsaved =>
       'Kaydedilmemiş değişiklikler — uygulayana kadar yalnızca önizleme';
+
+  @override
+  String get dataSaver => 'Veri Tasarrufu';
+
+  @override
+  String get dataSaverSubtitle =>
+      'Tek düğme her yerde veri kullanımını sınırlar';
+
+  @override
+  String get dataSaverBlurb =>
+      'Veri Tasarrufu açıkken Hutatsu aşağıdaki her yüzeyde daha az veri harcar. Kaydedilmiş ayarların değişmez — kapatmak onları aynen geri getirir.';
+
+  @override
+  String get dataSaverEffectQuality =>
+      'Otomatik yayın kalitesi 480p ile sınırlı';
+
+  @override
+  String get dataSaverEffectPrefetch =>
+      'Detay sayfalarında spekülatif ön yükleme yok';
+
+  @override
+  String get dataSaverEffectImages => 'Posterler ve arka planlar bir boy küçük';
+
+  @override
+  String get dataSaverEffectDownloads =>
+      'Akıllı indirmeler ve torrentler Wi-Fi bekler';
+
+  @override
+  String get dataSaverEffectTrailer => 'Detay fragmanları otomatik oynamaz';
+
+  @override
+  String get dataSaverManualNote =>
+      'Oynatıcıda elle daha yüksek kalite seçmek hâlâ çalışır — yalnızca otomatik seçimler sınırlanır.';
 }

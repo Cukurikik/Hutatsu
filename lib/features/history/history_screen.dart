@@ -20,7 +20,9 @@ import '../../core/repository/catalogue_repository.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
+import '../../core/platform/platform_info.dart';
 import '../../core/ui/app_dialog.dart';
+import '../../core/ui/ios_context_menu.dart';
 import '../../core/ui/list_status_sheet.dart';
 import '../../core/ui/media_info_sheet.dart';
 import '../home/home_screen.dart' show readerFor;
@@ -679,9 +681,12 @@ class _RowShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    final isIos = PlatformInfo.system().isIos;
+    final row = InkWell(
       onTap: onTap,
-      onLongPress: onLongPress,
+      // UX22: on iOS the native context menu owns press-and-hold;
+      // elsewhere the Material long-press keeps opening info.
+      onLongPress: isIos ? null : onLongPress,
       splashColor: AppColors.accent.withValues(alpha: 0.08),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -727,6 +732,30 @@ class _RowShell extends StatelessWidget {
           ],
         ),
       ),
+    );
+    // UX22: native iOS press-and-hold menu (Resume / Info /
+    // Remove); a plain row on every other platform.
+    return IosContextMenu(
+      actions: [
+        IosContextAction(
+          label: context.l10n.resume,
+          icon: Icons.play_arrow_rounded,
+          onPressed: onTap,
+        ),
+        if (onLongPress != null)
+          IosContextAction(
+            label: context.l10n.info,
+            icon: Icons.info_outline_rounded,
+            onPressed: onLongPress!,
+          ),
+        IosContextAction(
+          label: context.l10n.remove,
+          icon: Icons.delete_outline_rounded,
+          destructive: true,
+          onPressed: onRemove,
+        ),
+      ],
+      child: row,
     );
   }
 }

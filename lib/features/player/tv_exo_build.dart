@@ -73,6 +73,8 @@ extension TvExoPlayerScreenStateBuild on TvExoPlayerScreenState {
     selectedRangeFocus.dispose();
     currentEpisodeFocus.dispose();
     teFillerEps.dispose();
+    unawaited(danmakuPosition.close());
+    unawaited(danmakuPlaying.close());
   }
   Widget buildBody(BuildContext context) {
     final overlayOpen =
@@ -166,6 +168,11 @@ extension TvExoPlayerScreenStateBuild on TvExoPlayerScreenState {
                   onTap: toggleControlsFromTouch,
                 ),
               ),
+              // Danmaku layer over the video, under chrome/menus. Same
+              // fail-closed overlay + empty production registry as the
+              // phone player: default OFF/opt-in, Kids/incognito/
+              // identity/NSFW gate inside PlayerDanmakuOverlay, and no
+              // provider call at all while the gate is closed.
               if (teC != null && teEp != null)
                 Positioned.fill(
                   child: IgnorePointer(
@@ -633,6 +640,12 @@ extension TvExoPlayerScreenStateBuild on TvExoPlayerScreenState {
                             buttons[i].label,
                             buttons[i].onTap,
                           ),
+                        // Danmaku toggle, last in the row. Live state:
+                        // rebuilds on opt-in/incognito/profile flips so
+                        // it never disagrees with Settings. Off + gate
+                        // closed stays focusable (remote users can land
+                        // on it and hear why) but activating is a no-op;
+                        // turning off is always allowed.
                         AnimatedBuilder(
                           animation: Listenable.merge([
                             PlaybackPrefs.danmakuChanges,

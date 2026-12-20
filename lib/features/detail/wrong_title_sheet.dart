@@ -92,7 +92,6 @@ class _MatchLineState extends State<MatchLine> {
   void _pickSource(SourceSelectState state) {
     SourceSwitcher(
       currentId: EntityId(state.selectedId ?? ''),
-      onChanged: (_) {},
       onInstallSources: () => Navigator.of(context).pushHutatsuSources<void>(HutatsuSourcesRouteArgs(openToRepos: true)),
     ).showPicker(
       context,
@@ -751,7 +750,6 @@ class _WrongTitleViewState extends State<_WrongTitleView> {
 
   void _openSourcePicker(WrongTitleCubit cubit) => SourceSwitcher(
     currentId: EntityId(cubit.sourceId),
-    onChanged: (_) {},
     onInstallSources: () => Navigator.of(context).pushHutatsuSources<void>(HutatsuSourcesRouteArgs(openToRepos: true)),
   ).showPicker(context, onPick: (id) => cubit.setSource(id));
 

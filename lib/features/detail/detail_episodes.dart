@@ -548,6 +548,24 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     });
   }
 
+  /// Back to the top of THIS tab's list after a navigation change
+  /// (season, range, group, order, filter). The pinned bar makes those
+  /// controls reachable deep in a long list; staying deep in the new
+  /// season/range would land mid-list with no context. Resolved from
+  /// the bar's own context so only this tab's scrollable moves — the
+  /// shared NestedScrollView controller would move every tab.
+  void _scrollNavToTop(BuildContext navContext) {
+    final position = Scrollable.maybeOf(navContext)?.position;
+    if (position == null || !position.hasPixels || position.pixels <= 0) {
+      return;
+    }
+    position.animateTo(
+      0,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.seasonEps.isEmpty) {
@@ -583,46 +601,69 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     // indexOf scan each (see episodeIdentityIndexes).
     final fullIndexes = episodeIdentityIndexes(widget.eps);
 
-    // One scrollable (slivers): the header + chips scroll with the list so the
-    // tab can never overflow when the NestedScrollView hands it a tiny height
-    // during a layout pass (the Column+Expanded version did).
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: EpisodesHeader(
+    // Season + group/range navigation as one bar. On a long list in a
+    // tall viewport it pins under the tab bar, so switching season or
+    // range never means scrolling back to the top first; on a short
+    // list or short viewport it scrolls away with the content and the
+    // episodes keep the whole height. Either way it is the same bar —
+    // one season control, never a pinned duplicate. Group/range chips
+    // sit with the season they navigate; notices (next airing,
+    // subtitle availability) follow below the bar.
+    final chipRows = (groups.length > 1 ? 1 : 0) + (showRanges ? 1 : 0);
+    final navPinned = detailEpisodeNavPinned(
+      total: total,
+      viewportHeight: MediaQuery.sizeOf(context).height,
+    );
+    final navBar = Builder(
+      builder: (navContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          EpisodesHeader(
             movieLabel: widget.filmMeta,
             versionPicker: widget.versionPicker,
             hasMultipleSeasons:
                 widget.hasMultipleSeasons && widget.filmMeta == null,
             seasons: widget.seasonSet.toList()..sort(),
             currentSeason: widget.currentSeason,
-            onSelectSeason: widget.onSelectSeason,
+            onSelectSeason: (season) {
+              _scrollNavToTop(navContext);
+              widget.onSelectSeason(season);
+            },
             onRefresh: widget.onRefresh,
             sortDirection: _sortDirection,
-            onSelectSortDirection: (direction) => setState(() {
+            onSelectSortDirection: (direction) {
               final reversed = direction == EpisodeSortDirection.descending;
               if (reversed == _reverseList) return;
-              _reverseList = reversed;
+              _scrollNavToTop(navContext);
+              setState(() {
+                _reverseList = reversed;
               // Keep the same range SET selected across the flip (the
               // reversed chunking mirrors the ascending one).
               if (rangeCount > 0) {
                 _rangeIndex = rangeCount - 1 - rangeIndex;
               }
-              _highlightEpId = null;
-            }),
+                _highlightEpId = null;
+              });
+            },
             unwatchedOnly: _unwatchedOnly,
-            onToggleUnwatchedOnly: () => setState(() {
-              _unwatchedOnly = !_unwatchedOnly;
-              _rangeIndex = 0;
-              _highlightEpId = null;
-            }),
+            onToggleUnwatchedOnly: () {
+              _scrollNavToTop(navContext);
+              setState(() {
+                _unwatchedOnly = !_unwatchedOnly;
+                _rangeIndex = 0;
+                _highlightEpId = null;
+              });
+            },
             bookmarkedOnly: _bookmarkedOnly,
             onToggleBookmarkFilter: widget.canBookmarkChapters
-                ? () => setState(() {
-                    _bookmarkedOnly = !_bookmarkedOnly;
-                    _rangeIndex = 0;
-                    _highlightEpId = null;
-                  })
+                ? () {
+                    _scrollNavToTop(navContext);
+                    setState(() {
+                      _bookmarkedOnly = !_bookmarkedOnly;
+                      _rangeIndex = 0;
+                      _highlightEpId = null;
+                    });
+                  }
                 : null,
             grid: _grid,
             onToggleView: () => setState(() => _grid = !_grid),
@@ -637,7 +678,69 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                 : null,
             onUndoBulkMark: _bulkSession == null ? null : _undoBulkMark,
           ),
-        ),
+          if (groups.length > 1) RangeChips(
+              count: groups.length + 1,
+              selected: _scanlator == null
+                  ? 0
+                  : groups.indexOf(_scanlator!) + 1,
+              labelFor: (i) => i == 0 ? context.l10n.all : groups[i - 1],
+              onSelect: (i) {
+                _scrollNavToTop(navContext);
+                setState(() {
+                  _scanlator = i == 0 ? null : groups[i - 1];
+                  _rangeIndex = 0;
+                  _highlightEpId = null;
+                });
+              },
+            ),
+          if (showRanges) RangeChips(
+              count: rangeCount,
+              episodeRanges: true,
+              selected: rangeIndex,
+              labelFor: (i) => episodeRangeLabel(
+                displayEps,
+                i,
+                reversed: _reverseList,
+                fallbackNumber: _bookmarkedOnly
+                    ? (chapter) =>
+                          episodeIndexOf(fullIndexes, widget.eps, chapter) + 1
+                    : _seasonPosition,
+              ),
+              onSelect: (i) {
+                _scrollNavToTop(navContext);
+                setState(() {
+                  _rangeIndex = i;
+                  _highlightEpId = null;
+                });
+              },
+            ),
+        ],
+      ),
+    );
+
+    // One scrollable (slivers) so the tab can never overflow when the
+    // NestedScrollView hands it a tiny height during a layout pass
+    // (the Column+Expanded version did).
+    return CustomScrollView(
+      scrollCacheExtent: const ScrollCacheExtent.pixels(
+        DetailScrollRhythm.episodeCacheExtent,
+      ),
+      slivers: [
+        if (navPinned)
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: DetailPinnedNavDelegate(
+              extent: detailEpisodeNavExtent(
+                textScaler: MediaQuery.textScalerOf(context),
+                chipRows: chipRows,
+                hasSeasonPill:
+                    widget.hasMultipleSeasons && widget.filmMeta == null,
+              ),
+              child: navBar,
+            ),
+          )
+        else
+          SliverToBoxAdapter(child: navBar),
         if (subtitleMatrix != null)
           SliverToBoxAdapter(
             child: DetailSubtitleSection(
@@ -699,44 +802,6 @@ class _EpisodesTabState extends State<_EpisodesTab> {
               ),
             ),
           ),
-        // Only when a title actually has more than one group — a single
-        // scanlator needs no picker, and most titles have exactly one.
-        if (groups.length > 1)
-          SliverToBoxAdapter(
-            child: RangeChips(
-              count: groups.length + 1,
-              selected: _scanlator == null
-                  ? 0
-                  : groups.indexOf(_scanlator!) + 1,
-              labelFor: (i) => i == 0 ? context.l10n.all : groups[i - 1],
-              onSelect: (i) => setState(() {
-                _scanlator = i == 0 ? null : groups[i - 1];
-                _rangeIndex = 0;
-                _highlightEpId = null;
-              }),
-            ),
-          ),
-        if (showRanges)
-          SliverToBoxAdapter(
-            child: RangeChips(
-              count: rangeCount,
-              episodeRanges: true,
-              selected: rangeIndex,
-              labelFor: (i) => episodeRangeLabel(
-                displayEps,
-                i,
-                reversed: _reverseList,
-                fallbackNumber: _bookmarkedOnly
-                    ? (chapter) =>
-                          episodeIndexOf(fullIndexes, widget.eps, chapter) + 1
-                    : _seasonPosition,
-              ),
-              onSelect: (i) => setState(() {
-                _rangeIndex = i;
-                _highlightEpId = null;
-              }),
-            ),
-          ),
         if (_subtitleVisit.onlyFavourite &&
             subtitleMatrix != null &&
             eps.isEmpty)
@@ -774,7 +839,11 @@ class _EpisodesTabState extends State<_EpisodesTab> {
           _buildGrid(store, visible, slice.start, total, fullIndexes)
         else
           _buildList(store, visible, slice.start, total, fullIndexes),
-        const SliverToBoxAdapter(child: SizedBox(height: 48)),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 48 + MediaQuery.paddingOf(context).bottom,
+          ),
+        ),
       ],
     );
   }

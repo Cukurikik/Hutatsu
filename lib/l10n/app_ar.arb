@@ -4648,5 +4648,15 @@
 	"accessibilitySaved": "تم حفظ إعدادات إمكانية الوصول",
 	"accessibilitySessionApplied": "طُبّق لهذه الجلسة فقط",
 	"accessibilityUnsaved": "تغييرات غير محفوظة — معاينة فقط حتى التطبيق"
+,
+	"dataSaver": "توفير البيانات",
+	"dataSaverSubtitle": "مفتاح واحد يحد من استخدام البيانات في كل مكان",
+	"dataSaverBlurb": "عند تفعيل توفير البيانات، يستهلك Hutatsu بيانات أقل في كل الأسطح التالية. إعداداتك المحفوظة لا تتغير — وإيقافه يعيدها كما كانت تمامًا.",
+	"dataSaverEffectQuality": "جودة البث التلقائية محدودة بـ 480p",
+	"dataSaverEffectPrefetch": "لا تحميل مسبق تخميني في صفحات التفاصيل",
+	"dataSaverEffectImages": "الملصقات والخلفيات بحجم أصغر بدرجة",
+	"dataSaverEffectDownloads": "التنزيلات الذكية والتورنت تنتظر Wi-Fi",
+	"dataSaverEffectTrailer": "المقاطع الدعائية لا تعمل تلقائيًا",
+	"dataSaverManualNote": "اختيار جودة أعلى يدويًا داخل المشغل ما زال يعمل — يُحد فقط الاختيار التلقائي."
 
 }

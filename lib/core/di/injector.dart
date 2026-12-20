@@ -69,6 +69,9 @@ import '../search/saved_search.dart';
 import '../playback/search_prefs.dart';
 import '../ui/home_rows_prefs.dart';
 import '../tracker/tracker_switch_prefs.dart';
+import '../discord/discord_token_store.dart';
+import '../privacy/session_wipe.dart';
+import '../ui/data_saver_prefs.dart';
 import '../ui/streaming_prefs.dart';
 import '../ui/nav_prefs.dart';
 import '../playback/search_source_prefs.dart';
@@ -98,6 +101,7 @@ import '../local_library/local_library_store.dart';
 import '../platform/platform_info.dart';
 import '../platform/display_refresh_rate_service.dart';
 import '../app_intents/quick_actions_service.dart';
+import '../app_intents/handoff_activity.dart';
 import '../app_intents/spotlight_index.dart';
 import '../share/saved_links_store.dart';
 import '../personal/personal_title_store.dart';
@@ -1160,6 +1164,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await HomeRowsPrefs.init();
   await TrackerSwitchPrefs.init();
   await StreamingPrefs.init();
+  await DataSaverPrefs.init();
   await DownloadPrefs.init();
   sl.registerSingleton<DownloadPrefs>(
     DownloadPrefs(
@@ -1554,6 +1559,20 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // boot; navigation is deferred until the root Navigator exists.
   sl.registerSingleton<OpenLinkService>(OpenLinkService());
 
+  // Logout wipes linked-account credentials (A2 T-LOGOUT): tracker
+  // sessions + chat token, so the next account on this device inherits
+  // none of them. Each disconnect removes tokens only, never library.
+  final sessionWipe = SessionWipe([
+    if (sl.isRegistered<AniListService>())
+      SessionWiper('anilist', () => sl<AniListService>().disconnect()),
+    if (sl.isRegistered<MalService>())
+      SessionWiper('mal', () => sl<MalService>().disconnect()),
+    if (sl.isRegistered<SimklService>())
+      SessionWiper('simkl', () => sl<SimklService>().disconnect()),
+    if (sl.isRegistered<MangaBakaService>())
+      SessionWiper('mangabaka', () => sl<MangaBakaService>().disconnect()),
+    const SessionWiper('discord', DiscordTokenStore.clear),
+  ]);
   // AuthCubit is global so widgets can gate on login. The MFA
   // gate reads the viewer context live (Kids / incognito /
   // identity loaded), fail-closed when the profile store is
@@ -1574,6 +1593,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       isAccountTombstoned: (accountId) =>
           sl.isRegistered<AccountTombstoneStore>() &&
           sl<AccountTombstoneStore>().isTombstoned(accountId),
+      sessionWipe: sessionWipe,
     ),
   );
 
@@ -3006,6 +3026,41 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // previous account/profile left behind; the contextRevision
   // listener below rebuilds once the real identity loads.
   unawaited(sl<SpotlightIndexService>().clearAndRefresh());
+  // UX22: Apple Handoff of the Detail page on screen (iOS only).
+  // Same privacy gate as Spotlight, read live at publish time;
+  // the Detail wiring publishes, identity/incognito transitions
+  // clear so a previous title never stays current elsewhere.
+  sl.registerSingleton<HandoffActivityService>(
+    HandoffActivityService(
+      sender: (payload) => AppleCompanion.native.invokeMethod<void>(
+        payload == null ? 'handoffClear' : 'handoffPublish',
+        payload?.toMap(),
+      ),
+      gate: () => SpotlightGate(
+        supported: localLiveActivityPlatformSupported,
+        incognito: IncognitoMode.on,
+        identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        optedIn: sl<PlaybackPrefs>().spotlightIndexing,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        nsfwSourceIds: {
+          if (sl.isRegistered<ProviderRegistry>())
+            ...sl<ProviderRegistry>().nsfwSourceIds(),
+          if (sl.isRegistered<AniyomiManager>())
+            for (final provider in sl<AniyomiManager>().all)
+              if (provider is AniyomiProvider && provider.info.nsfw)
+                SourceId(provider.sourceId),
+        },
+      ),
+    ),
+  );
+  IncognitoMode.notifier.addListener(() {
+    if (IncognitoMode.on) {
+      unawaited(sl<HandoffActivityService>().clearNow());
+    }
+  });
+  sl<ViewerProfileStore>().contextRevision.addListener(() {
+    unawaited(sl<HandoffActivityService>().clearNow());
+  });
 
   // Firebase Remote Config (F3): non-personal feature flags and
   // kill switches behind the same fail-closed gate as Analytics

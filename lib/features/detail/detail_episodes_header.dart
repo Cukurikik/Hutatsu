@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import 'detail_a11y.dart';
+import 'detail_scroll_rhythm.dart';
 import 'episode_filter.dart';
 
 /// Darken [accent] toward black, hue preserved, until white text on it
@@ -636,7 +637,8 @@ class RangeChips extends StatelessWidget {
     // the raw accent only gives white ~3.65:1.
     return SizedBox(
       height: 48,
-      child: ListView.separated(
+      child: DetailHorizontalFade(
+        child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
         itemCount: count,
@@ -696,6 +698,7 @@ class RangeChips extends StatelessWidget {
             ),
           );
         },
+        ),
       ),
     );
   }

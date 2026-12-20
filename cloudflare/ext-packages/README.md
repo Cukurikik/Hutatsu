@@ -44,4 +44,49 @@ Publish bertanda tangan (R2.2, server/CI saja):
 - Kunci publik hasil publish wajib di-pin di aplikasi saat deploy
   pertama (hardcode public key + keyId saja, bukan kunci privat).
 
-Test: `node --test src/index.test.mjs publish.test.mjs`
+Test: `node --test src/index.test.mjs publish.test.mjs prep.test.mjs`
+
+## CF1 prep (20 Des 2026, lime) — status live + urutan gerbang
+
+Live terverifikasi via konektor Cloudflare: bucket privat
+`hutatsu-ext-packages` ada (r2.dev mati, masih kosong), KV
+`HUTATSU_EXT_INDEX` ada dan id-nya sudah terisi di
+`wrangler.toml`, Worker `hutatsu-ext-packages` BELUM deploy.
+Deploy/publish belum dijalankan karena gerbang belum jelas aman:
+billing alert belum terverifikasi (flag tetap `false`, Worker
+fail-closed 503), sumber deploy wajib branch merge, dan kunci
+penandatangan + secret server belum ada (gerbang owner).
+
+Alat prep tanpa secret (semua lokal, nol jaringan):
+
+- `node preflight.mjs [--strict]` — laporan gerbang jujur
+  (binding, KV, billing, manifest, kredensial server, kunci)
+  tanpa mencetak nilai secret.
+- `node keygen.mjs --out=/path/di-luar/repo/ext-signing-key.pem
+  --key-id=hutatsu-ext-2026` — buat kunci Ed25519 sekali; privat
+  mode 0600 di luar repo, tidak pernah dicetak; output hanya
+  kunci publik + potongan pin Dart. `--check --key-file=...`
+  memeriksa kunci yang ada. Privat masuk secret CI
+  `EXT_INDEX_SIGNING_KEY_PEM`; jangan commit/chat.
+- `node build-manifest.mjs --spec=spec.json
+  --out=manifest.official.json` — sha256/size dihitung dari APK
+  lokal (magic ZIP dicek), contoh spec di
+  `manifest.spec.example.json`.
+- `node publish.mjs --manifest=... --channel=official
+  --validate-only` — validasi manifest+file tanpa kunci.
+- `--index-only` — republish index saja (paket sudah di R2);
+  dipakai workflow mingguan. Publish pertama tetap penuh
+  (paket dulu, index terakhir, lalu invalidasi cache KV bila
+  `EXT_INDEX_KV_NAMESPACE_ID` di env server terisi).
+
+`manifest.official.json` saat ini 0 entri: publish pertama
+dengannya hanya membuktikan pipeline index v2 bertanda tangan,
+belum ada konten paket — jangan diklaim konten bekerja.
+Urutan sisa CF1: (1) owner aktifkan billing alert lalu flag
+`true`; (2) keygen + secret CI (`CLOUDFLARE_API_TOKEN`,
+`CLOUDFLARE_ACCOUNT_ID`, `EXT_INDEX_SIGNING_KEY_PEM`);
+(3) deploy Worker dari branch merge + cek `/health`;
+(4) manifest berisi APK resmi sungguhan + publish penuh;
+(5) pin kunci publik+keyId di aplikasi; (6) uji Emuly/perangkat
+sesudah permukaan aplikasi berubah. Index v1 live tetap wajib
+republish sebelum 2027-01-17 bila v2 belum live.

@@ -11,6 +11,7 @@ import '../../core/torrent/torrent_prefs.dart';
 import '../../core/torrent/torrent_service.dart';
 import '../../core/torrent/torrent_privacy.dart';
 import '../../core/playback/source_selection.dart';
+import '../../core/ui/data_saver_prefs.dart';
 import '../../core/playback/title_prefs.dart';
 import '../../core/stremio/stremio_ref.dart';
 import '../../core/zmode/playback_resolver.dart';
@@ -194,10 +195,13 @@ extension PlayerCubitSources on PlayerCubit {
   /// has one, else the global default.
   String pcPreferredQuality() {
     final url = showUrl;
-    return (url != null && url.isNotEmpty
+    final saved = (url != null && url.isNotEmpty
             ? sl<TitlePrefsStore>().quality(sourceId, url)
             : null) ??
         sl<PlaybackPrefs>().defaultQuality;
+    // T8 Data Saver caps the AUTOMATIC pick only; a quality chosen by
+    // hand in the player (selectQuality) is never capped.
+    return DataSaverPrefs.effectiveQuality(saved);
   }
   /// Switch to a specific source (sub/dub or quality change), preserving position.
   Future<void> switchSource(VideoSource s) => open(s, seekTo: lastPos);
@@ -408,7 +412,9 @@ extension PlayerCubitSources on PlayerCubit {
     try {
       final t = await sl<TorrentService>().startStream(
         ResourceUri(s.url),
-        allowMobileData: sl<TorrentPrefs>().allowMobileData,
+        allowMobileData: DataSaverPrefs.effectiveAllowMobileData(
+          sl<TorrentPrefs>().allowMobileData,
+        ),
         fileIndex: s.torrentFileIndex,
         episode: s.torrentEpisode,
       );

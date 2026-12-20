@@ -146,6 +146,10 @@ class TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
     (i) => FocusNode(debugLabel: 'tvExoRow$i'),
   );
   bool controlRowFocused = false;
+
+  // Danmaku overlay feeds: the Exo controller exposes ValueNotifiers,
+  // the shared overlay takes streams. Forwarded in onViewCreated;
+  // broadcast so a remounted overlay can resubscribe.
   final danmakuPosition = StreamController<Duration>.broadcast();
   final danmakuPlaying = StreamController<bool>.broadcast();
   bool episodesOpen = false;

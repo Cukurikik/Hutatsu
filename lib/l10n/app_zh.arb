@@ -4429,5 +4429,15 @@
 	"accessibilitySaved": "无障碍设置已保存",
 	"accessibilitySessionApplied": "仅应用于本次会话",
 	"accessibilityUnsaved": "未保存的更改 — 应用前仅为预览"
+,
+	"dataSaver": "省流量模式",
+	"dataSaverSubtitle": "一个开关在所有界面限制流量使用",
+	"dataSaverBlurb": "省流量模式开启时，Hutatsu 在以下所有界面都会少用流量。你保存的设置不会被改动——关闭后会完全恢复原样。",
+	"dataSaverEffectQuality": "自动画质上限 480p",
+	"dataSaverEffectPrefetch": "详情页不做投机预加载",
+	"dataSaverEffectImages": "海报和背景图加载小一号尺寸",
+	"dataSaverEffectDownloads": "智能下载和种子等待 Wi-Fi",
+	"dataSaverEffectTrailer": "详情页预告片不自动播放",
+	"dataSaverManualNote": "在播放器里手动选择更高画质仍然可以——省流量只限制自动选择。"
 
 }

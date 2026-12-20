@@ -240,7 +240,7 @@ extension TvExoPlayerScreenStateMenu on TvExoPlayerScreenState {
       label: 'Provider',
       trailing: playingProviderId(),
       showCheck: false,
-      onSelect: () {},
+      enabled: false,
     ));
     final servers = sortByQuality(qualityPool());
     if (servers.length > 1) {
@@ -422,7 +422,7 @@ extension TvExoPlayerScreenStateMenu on TvExoPlayerScreenState {
       options.add(TvMenuOption(
         label: context.l10n.defaultLabel,
         selected: true,
-        onSelect: () {},
+        enabled: false,
       ));
     } else {
       for (final t in audio) {

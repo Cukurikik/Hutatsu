@@ -59,9 +59,20 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Id KV live HUTATSU_EXT_INDEX (publik, bukan secret):
+          # invalidasi cache index sesudah publish.
+          EXT_INDEX_KV_NAMESPACE_ID: f9688241543b4f36bc37c5ff679b14b5
         run: |
+          # Validasi manifest dulu (tanpa kunci/kredensial).
+          node cloudflare/ext-packages/publish.mjs \
+            --manifest=cloudflare/ext-packages/manifest.official.json \
+            --channel=official --validate-only
           EXEC=""
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.execute }}" = "true" ]; then
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            # Republish mingguan: paket sudah di R2, index saja
+            # yang naik segar (generatedAt tidak basi >30 hari).
+            EXEC="--execute --index-only"
+          elif [ "${{ inputs.execute }}" = "true" ]; then
             EXEC="--execute"
           fi
           node cloudflare/ext-packages/publish.mjs \

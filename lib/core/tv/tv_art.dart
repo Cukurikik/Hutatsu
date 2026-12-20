@@ -1,3 +1,4 @@
+import '../ui/data_saver_prefs.dart';
 import 'low_end_device.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -20,5 +21,8 @@ ImageUrl tvArtUrl(WebUrl url, double pixelWidth) {
   } else {
     size = 'original';
   }
-  return ImageUrl(url.replaceFirst(_tmdbSize, 'image.tmdb.org/t/p/$size/'));
+  final effective = DataSaverPrefs.effectiveTmdbSize(size);
+  return ImageUrl(
+    url.replaceFirst(_tmdbSize, 'image.tmdb.org/t/p/$effective/'),
+  );
 }

@@ -2,19 +2,36 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:hutatsu/core/network/network_client.dart';
+import 'package:hutatsu/core/translation/translator_chain.dart';
 
 /// Translates plain text with Google's keyless translation endpoint.
 ///
 /// This service accepts text only. It does not read or send image, file, or
 /// page data.
 class PlainTextTranslationService {
-  PlainTextTranslationService({Dio? dio}) : _dio = dio ?? _createDio();
+  PlainTextTranslationService({Dio? dio, TranslatorChain? chain})
+      : _dio = dio ?? _createDio(),
+        _chain = chain;
+
+  /// Rantai translator owner (BE6) bila terkonfigurasi lewat dart-define
+  /// URL; tanpa konfigurasi perilaku lama tidak berubah.
+  factory PlainTextTranslationService.withOwnerChain({
+    Dio? dio,
+    bool Function()? isAllowed,
+  }) {
+    final chain = TranslatorChain.fromEnvironment(isAllowed: isAllowed);
+    return PlainTextTranslationService(
+      dio: dio,
+      chain: chain.hasProviders ? chain : null,
+    );
+  }
 
   static const _endpoint =
       'https://translate.googleapis.com/translate_a/single';
   static const _timeout = Duration(seconds: 12);
 
   final Dio _dio;
+  final TranslatorChain? _chain;
 
   /// Translates [text] from [sourceLanguage] into [targetLanguage].
   ///
@@ -26,6 +43,16 @@ class PlainTextTranslationService {
     required String sourceLanguage,
     required String targetLanguage,
   }) async {
+    final chain = _chain;
+    if (chain != null && chain.hasProviders) {
+      final result = await chain.translate(
+        text,
+        sourceLanguage: sourceLanguage,
+        targetLanguage: targetLanguage,
+        publicContent: true,
+      );
+      return result.text;
+    }
     final response = await _dio.get<String>(
       _endpoint,
       queryParameters: {

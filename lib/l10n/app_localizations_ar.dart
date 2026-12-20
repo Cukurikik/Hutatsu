@@ -10849,4 +10849,36 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get accessibilityUnsaved =>
       'تغييرات غير محفوظة — معاينة فقط حتى التطبيق';
+
+  @override
+  String get dataSaver => 'توفير البيانات';
+
+  @override
+  String get dataSaverSubtitle =>
+      'مفتاح واحد يحد من استخدام البيانات في كل مكان';
+
+  @override
+  String get dataSaverBlurb =>
+      'عند تفعيل توفير البيانات، يستهلك Hutatsu بيانات أقل في كل الأسطح التالية. إعداداتك المحفوظة لا تتغير — وإيقافه يعيدها كما كانت تمامًا.';
+
+  @override
+  String get dataSaverEffectQuality => 'جودة البث التلقائية محدودة بـ 480p';
+
+  @override
+  String get dataSaverEffectPrefetch =>
+      'لا تحميل مسبق تخميني في صفحات التفاصيل';
+
+  @override
+  String get dataSaverEffectImages => 'الملصقات والخلفيات بحجم أصغر بدرجة';
+
+  @override
+  String get dataSaverEffectDownloads =>
+      'التنزيلات الذكية والتورنت تنتظر Wi-Fi';
+
+  @override
+  String get dataSaverEffectTrailer => 'المقاطع الدعائية لا تعمل تلقائيًا';
+
+  @override
+  String get dataSaverManualNote =>
+      'اختيار جودة أعلى يدويًا داخل المشغل ما زال يعمل — يُحد فقط الاختيار التلقائي.';
 }

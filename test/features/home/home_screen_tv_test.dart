@@ -453,7 +453,7 @@ void main() {
       // source used for playback.
       await _changeCatalogue(
         tester,
-        () => sourceChip.onChanged(EntityId('cs:source_two')),
+        () => sourceChip.onChanged!(EntityId('cs:source_two')),
       );
       await tester.pumpAndSettle();
       expect(
@@ -499,7 +499,7 @@ void main() {
       Future<void> choose(String key) async {
         await tester.ensureVisible(find.byKey(ValueKey(key)));
         await _changeCatalogue(tester, () {
-          tester.widget<TvFocusable>(find.byKey(ValueKey(key))).onTap();
+          tester.widget<TvFocusable>(find.byKey(ValueKey(key))).onTap!();
         });
         await tester.pumpAndSettle();
         expect(
@@ -621,8 +621,8 @@ void main() {
     final resumeCard = tester
         .widgetList<TvFocusable>(find.byType(TvFocusable))
         .firstWhere((f) => f.semanticLabel?.startsWith('Local Show,') ?? false);
-    resumeCard.onTap();
-    resumeCard.onTap();
+    resumeCard.onTap!();
+    resumeCard.onTap!();
     await tester.pump();
     expect(repo.episodeCalls, 1);
 
@@ -678,7 +678,7 @@ void main() {
         .firstWhere(
           (f) => f.semanticLabel?.startsWith('CloudStream Show,') ?? false,
         );
-    resumeCard.onTap();
+    resumeCard.onTap!();
     await tester.pump();
 
     expect(repo.sourceLoadChecks, ['cs:StreamPlay-Anime']);

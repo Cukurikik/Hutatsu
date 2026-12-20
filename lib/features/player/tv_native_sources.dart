@@ -13,6 +13,7 @@ import '../../core/playback/filler_service.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/title_prefs.dart';
 import '../../core/playback/source_selection.dart';
+import '../../core/ui/data_saver_prefs.dart';
 import '../../core/playback/subtitle_encode_skew.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/repository/source_repository.dart';
@@ -182,11 +183,15 @@ Future<VideoSource?> tvNativeResolveSource(
         pickDefault(
           sources,
           prefer: cat == 'dub' ? AudioKind.dub : AudioKind.sub,
-          preferQuality:
-              (tvNativeShowUrl != null && sl.isRegistered<TitlePrefsStore>()
-                  ? sl<TitlePrefsStore>().quality(tvNativeSourceId, tvNativeShowUrl!)
-                  : null) ??
-              sl<PlaybackPrefs>().defaultQuality,
+          preferQuality: DataSaverPrefs.effectiveQuality(
+            (tvNativeShowUrl != null && sl.isRegistered<TitlePrefsStore>()
+                    ? sl<TitlePrefsStore>().quality(
+                        tvNativeSourceId,
+                        tvNativeShowUrl!,
+                      )
+                    : null) ??
+                sl<PlaybackPrefs>().defaultQuality,
+          ),
         );
     if (picked == null && sources.isEmpty) {
       lastFailureState ??= const TvPlaybackLoadFailure(
@@ -238,7 +243,9 @@ Future<String?> tvNativePlayableUrl(
     final torrents = sl<TorrentService>();
     final t = await torrents.startStream(
       ResourceUri(url),
-      allowMobileData: sl<TorrentPrefs>().allowMobileData,
+      allowMobileData: DataSaverPrefs.effectiveAllowMobileData(
+        sl<TorrentPrefs>().allowMobileData,
+      ),
       fileIndex: fileIndex,
       episode: episode,
     );

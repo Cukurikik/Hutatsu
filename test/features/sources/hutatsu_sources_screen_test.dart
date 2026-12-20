@@ -118,7 +118,7 @@ void main() {
       final repositoriesChip = tester
           .widgetList<TvFocusable>(find.byType(TvFocusable))
           .firstWhere((f) => f.semanticLabel == 'Repositories');
-      repositoriesChip.onTap();
+      repositoriesChip.onTap!();
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('Add repo'), findsOneWidget);
 

@@ -10886,4 +10886,37 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get accessibilityUnsaved =>
       'Modifiche non salvate — solo anteprima fino all’applicazione';
+
+  @override
+  String get dataSaver => 'Risparmio dati';
+
+  @override
+  String get dataSaverSubtitle => 'Un interruttore limita i dati ovunque';
+
+  @override
+  String get dataSaverBlurb =>
+      'Con il risparmio dati attivo, Hutatsu consuma meno traffico su tutte le superfici qui sotto. Le impostazioni salvate non cambiano: disattivandolo tornano esattamente com\'erano.';
+
+  @override
+  String get dataSaverEffectQuality => 'Qualità automatica limitata a 480p';
+
+  @override
+  String get dataSaverEffectPrefetch =>
+      'Nessun precaricamento speculativo nei Dettagli';
+
+  @override
+  String get dataSaverEffectImages =>
+      'Poster e sfondi di una misura più piccoli';
+
+  @override
+  String get dataSaverEffectDownloads =>
+      'Download intelligenti e torrent aspettano il Wi-Fi';
+
+  @override
+  String get dataSaverEffectTrailer =>
+      'I trailer nei Dettagli non partono da soli';
+
+  @override
+  String get dataSaverManualNote =>
+      'Scegliere a mano una qualità superiore nel player funziona ancora: sono limitate solo le scelte automatiche.';
 }

@@ -456,7 +456,7 @@ void main() {
     final dubChip = find.byKey(const ValueKey('tv-version-1'));
     expect(dubChip, findsOneWidget);
     final chipElement = tester.element(dubChip);
-    tester.widget<TvFocusable>(dubChip).onTap();
+    tester.widget<TvFocusable>(dubChip).onTap!();
     await tester.pump();
     expect(tester.element(dubChip), same(chipElement));
     expect(find.byKey(const ValueKey('tv-ep-2')), findsOneWidget);
@@ -732,7 +732,7 @@ void main() {
     );
     expect(pills, findsWidgets);
     expect(find.text('Relations'), findsOneWidget);
-    tester.widget<TvFocusable>(pills.last).onTap();
+    tester.widget<TvFocusable>(pills.last).onTap!();
     await tester.pump();
 
     // Both relation cards must now be keyed TvFocusables.
@@ -1053,7 +1053,7 @@ void main() {
       final range1 = tester.widget<TvFocusable>(
         find.byKey(const ValueKey('tv-range-1')),
       );
-      range1.onTap();
+      range1.onTap!();
       await tester.pump();
 
       expect(find.byKey(const ValueKey('tv-ep-50')), findsOneWidget);

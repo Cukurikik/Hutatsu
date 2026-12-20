@@ -88,7 +88,7 @@ void main() {
     final poster = tester
         .widgetList<TvFocusable>(find.byType(TvFocusable))
         .firstWhere((w) => w.autofocus);
-    poster.onTap();
+    poster.onTap!();
 
     expect(tapped, equals(item1));
   });
@@ -172,7 +172,7 @@ void main() {
     expect(find.byKey(const ValueKey('tv-see-all-next-page')), findsOneWidget);
     tester
         .widget<TvFocusable>(find.byKey(const ValueKey('tv-see-all-next-page')))
-        .onTap();
+        .onTap!();
     await tester.pumpAndSettle();
 
     expect(requestedPages, [1, 2]);

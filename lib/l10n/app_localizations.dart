@@ -18638,6 +18638,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unsaved changes — preview only until you apply'**
   String get accessibilityUnsaved;
+
+  /// No description provided for @dataSaver.
+  ///
+  /// In en, this message translates to:
+  /// **'Data Saver'**
+  String get dataSaver;
+
+  /// No description provided for @dataSaverSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One switch that caps data use everywhere'**
+  String get dataSaverSubtitle;
+
+  /// No description provided for @dataSaverBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'While Data Saver is on, Hutatsu spends less of your data plan on every surface below. Your saved settings underneath are not changed — turning Data Saver off restores them exactly.'**
+  String get dataSaverBlurb;
+
+  /// No description provided for @dataSaverEffectQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic stream quality capped at 480p'**
+  String get dataSaverEffectQuality;
+
+  /// No description provided for @dataSaverEffectPrefetch.
+  ///
+  /// In en, this message translates to:
+  /// **'No speculative prefetch on Detail pages'**
+  String get dataSaverEffectPrefetch;
+
+  /// No description provided for @dataSaverEffectImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Posters and backdrops load one size smaller'**
+  String get dataSaverEffectImages;
+
+  /// No description provided for @dataSaverEffectDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart downloads and torrents wait for Wi-Fi'**
+  String get dataSaverEffectDownloads;
+
+  /// No description provided for @dataSaverEffectTrailer.
+  ///
+  /// In en, this message translates to:
+  /// **'Detail trailers do not autoplay'**
+  String get dataSaverEffectTrailer;
+
+  /// No description provided for @dataSaverManualNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Picking a higher quality by hand inside the player still works — Data Saver only caps automatic choices.'**
+  String get dataSaverManualNote;
 }
 
 class _AppLocalizationsDelegate

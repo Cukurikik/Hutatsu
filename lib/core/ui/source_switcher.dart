@@ -795,13 +795,15 @@ class SourceSwitcher extends StatelessWidget {
   const SourceSwitcher({
     super.key,
     required this.currentId,
-    required this.onChanged,
+    this.onChanged,
     this.onInstallSources,
     this.trailingBuilder,
   });
 
   final EntityId currentId;
-  final void Function(EntityId id) onChanged;
+  /// Fallback consumer when [showPicker] gets no `onPick`. Optional so
+  /// per-title pickers that consume via `onPick` need no empty handler (F2).
+  final void Function(EntityId id)? onChanged;
 
   /// Opens the install flow (Hutatsu sources → Repositories) — shown as a
   /// button on the picker's empty state when a reading mode has no sources
@@ -1053,7 +1055,7 @@ class SourceSwitcher extends StatelessWidget {
           Navigator.of(ctx).pop();
           // onPick lets a caller (Z Mode's per-title selector) consume the
           // choice WITHOUT switching the app's active source.
-          (onPick ?? onChanged)(id);
+          (onPick ?? onChanged)?.call(id);
         },
       ),
     );

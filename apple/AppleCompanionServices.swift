@@ -168,6 +168,22 @@ final class AppleCompanionServices: NSObject, NetServiceBrowserDelegate, NetServ
             #else
             result(nil)
             #endif
+        case "handoffPublish", "handoffClear":
+            // UX22: Apple Handoff for the Detail page on screen.
+            // Dart owns the privacy gate (same rule as Spotlight);
+            // native re-validates shape before becoming current.
+            // iOS only; tvOS answers nil (no Handoff surface).
+            #if os(iOS)
+            if call.method == "handoffClear" {
+                HutatsuHandoff.clear()
+            } else {
+                HutatsuHandoff.publish(
+                    call.arguments as? [String: Any] ?? [:])
+            }
+            result(nil)
+            #else
+            result(nil)
+            #endif
         case "widgetSnapshot", "shareGate", "shareInboxTake",
              "shareInboxClear":
             // Ronde 75: App Group widget snapshot + Share Extension
@@ -384,6 +400,61 @@ enum HutatsuPendingIntent {
 /// system index into an arbitrary-title billboard. Replacing is
 /// delete-domain-then-index, so items from a previous profile can
 /// never survive a rebuild.
+/// Apple Handoff (UX22): the Detail title being browsed, offered
+/// on the viewer's other Apple device. Dart privacy-gates before
+/// sending (adult/Kids/incognito/identity/opt-out, the Spotlight
+/// rule); this side re-checks anyway — activity type allowlist,
+/// deep link must be a hutatsu://open link, title capped and
+/// stripped — so a Dart bug cannot put an arbitrary title on
+/// another device's Lock Screen. eligibleForSearch stays false:
+/// Spotlight indexing is the separate, library-wide surface.
+/// Receiving parks the link in HutatsuPendingIntent (SceneDelegate),
+/// so Dart re-gates under the receiving profile before opening.
+enum HutatsuHandoff {
+    static let activityType = "com.hutatsu.app.open-item"
+    static let deepLinkKey = "hutatsu.deepLink"
+    private static var current: NSUserActivity?
+
+    static func publish(_ raw: [String: Any]) {
+        guard raw["activityType"] as? String == activityType,
+              let deepLink = raw["deepLink"] as? String,
+              deepLink.hasPrefix("hutatsu://open?"),
+              deepLink.count <= 2048,
+              let rawTitle = raw["title"] as? String else {
+            clear()
+            return
+        }
+        let title = rawTitle.unicodeScalars
+            .filter { !CharacterSet.controlCharacters.contains($0) }
+        let cleanTitle = String(
+            String.UnicodeScalarView(title).prefix(200))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanTitle.isEmpty else { clear(); return }
+        if let existing = current,
+           existing.userInfo?[deepLinkKey] as? String == deepLink,
+           existing.title == cleanTitle {
+            existing.becomeCurrent()
+            return
+        }
+        current?.invalidate()
+        let activity = NSUserActivity(activityType: activityType)
+        activity.title = cleanTitle
+        activity.userInfo = [deepLinkKey: deepLink]
+        activity.requiredUserInfoKeys = [deepLinkKey]
+        activity.isEligibleForHandoff = true
+        activity.isEligibleForSearch = false
+        activity.isEligibleForPublicIndexing = false
+        current = activity
+        activity.becomeCurrent()
+    }
+
+    static func clear() {
+        current?.resignCurrent()
+        current?.invalidate()
+        current = nil
+    }
+}
+
 enum HutatsuSpotlight {
     static let domain = "hutatsu.library"
     static let maxItems = 200

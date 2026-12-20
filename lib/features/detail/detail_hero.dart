@@ -226,7 +226,9 @@ class _HeroTrailerState extends State<_HeroTrailer> with RouteAware {
   @override
   void initState() {
     super.initState();
-    _paused = !sl<PlaybackPrefs>().autoplayTrailer;
+    _paused = !DataSaverPrefs.effectiveTrailerAutoplay(
+      sl<PlaybackPrefs>().autoplayTrailer,
+    );
     _resolveAndOpen();
   }
 

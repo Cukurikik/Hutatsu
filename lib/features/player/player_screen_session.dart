@@ -21,6 +21,7 @@ import '../../core/models/video_source.dart';
 import '../../core/stremio/stremio_stream_mapping.dart';
 import '../../core/playback/parental_guide_service.dart';
 import '../../core/playback/source_selection.dart';
+import '../../core/ui/data_saver_prefs.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../core/cast/cast_controller.dart';
 import '../watch_together/watch_together_controller.dart';
@@ -56,7 +57,11 @@ extension PlayerScreenStateSession on PlayerScreenState {
           stremioSeedSources(widget.sourceId, widget.initialSource) ??
           await widget.resolveSources(EpisodeUrl(ep.url));
       final prefer = widget.category == 'dub' ? AudioKind.dub : AudioKind.sub;
-      final src = pickDefault(sources, prefer: prefer);
+      final src = pickDefault(
+        sources,
+        prefer: prefer,
+        preferQuality: DataSaverPrefs.effectiveQuality(null),
+      );
       if (src == null) throw StateError('no source');
       // A torrent can't be handed to an external player as a magnet — stream it
       // through our engine via the in-app player instead.

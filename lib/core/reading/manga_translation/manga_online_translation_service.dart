@@ -52,7 +52,7 @@ class MangaOnlineTranslationService {
   }) : _dio = dio ?? _createDio(),
        _credentials = credentials ?? MangaTranslationCredentialStore(),
        _googleTranslator =
-           googleTranslator ?? PlainTextTranslationService().translate,
+           googleTranslator ?? PlainTextTranslationService.withOwnerChain().translate,
        _diagnosticLogger = diagnosticLogger ?? _debugDiagnosticLogger;
 
   static const geminiModel = 'gemini-3.5-flash-lite';

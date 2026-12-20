@@ -14,6 +14,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase
 
 import '../../core/security/logout_wipe.dart';
 import '../../core/supabase/auth_route.dart';
+import '../../core/privacy/session_wipe.dart';
 import '../../core/supabase/auth_user.dart';
 import '../../core/supabase/supabase_service.dart';
 import 'auth_guard.dart';
@@ -129,7 +130,9 @@ class AuthCubit extends Cubit<AuthState> {
     MfaGateContext Function()? mfaGateContext,
     AuthAttemptLimiter? mfaAttemptLimiter,
     bool Function(String accountId)? isAccountTombstoned,
+    SessionWipe? sessionWipe,
   }) : _providerLoader = providerLoader,
+       _sessionWipe = sessionWipe,
        _isAccountTombstoned = isAccountTombstoned,
        _turnstileConfig = turnstileConfig,
        _attemptLimiter = attemptLimiter ?? AuthAttemptLimiter(),
@@ -397,6 +400,12 @@ class AuthCubit extends Cubit<AuthState> {
     await _authChanges?.cancel();
     return super.close();
   }
+
+  /// Credential wipes for linked external accounts (trackers, chat),
+  /// run at logout so the next account on this device cannot inherit
+  /// the previous account's identities (A2 threat model, T-LOGOUT).
+  /// Null in tests/fixtures that do not exercise logout wiping.
+  final SessionWipe? _sessionWipe;
 
   /// True when the Supabase client holds a session with a VALID (non-expired)
   /// token — i.e. one that can actually write to the cloud. Note a session can
@@ -921,6 +930,11 @@ class AuthCubit extends Cubit<AuthState> {
         },
       ),
       WipeStep(
+        name: 'linked_credentials',
+        category: WipeCategory.session,
+        run: () async => _sessionWipe?.run(),
+      ),
+      WipeStep(
         name: 'cached_identity',
         category: WipeCategory.session,
         run: () async => _clearCachedUser(),
@@ -1392,6 +1406,11 @@ class AuthCubit extends Cubit<AuthState> {
     } catch (_) {
       /* session already gone with the account */
     }
+    // Wipe linked-account credentials even when signOut failed (offline):
+    // the local identity boundary must not depend on the network.
+    // SessionWipe.run never throws and wipes only credentials, never
+    // the local library.
+    await _sessionWipe?.run();
     _clearCachedUser();
     if (!isClosed) {
       emit(const AuthState(status: AuthStatus.unauthenticated));

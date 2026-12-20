@@ -8,6 +8,7 @@ import '../../core/models/provider_info.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/profile_scope.dart';
 import '../../core/profiles/viewer_profile.dart';
+import '../../core/app_intents/handoff_activity.dart';
 import '../../core/sync/detail_handoff.dart';
 import '../../core/sync/sync_engine.dart';
 import '../../core/sync/sync_lease.dart';
@@ -51,6 +52,15 @@ void publishDetailHandoff({
   required double scrollFraction,
   Episode? episode,
 }) {
+  // UX22: Apple Handoff mirrors the same Detail position to the
+  // viewer's other Apple device (iOS only, Spotlight privacy
+  // gate inside the service; refused titles clear instead).
+  if (sl.isRegistered<HandoffActivityService>()) {
+    sl<HandoffActivityService>().publish(
+      item,
+      detailIsAdult: detailIsAdult,
+    );
+  }
   final service = detailHandoffService();
   if (service == null) return;
   unawaited(() async {
