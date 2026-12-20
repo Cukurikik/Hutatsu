@@ -26,6 +26,15 @@ build internal; nomor final rilis mengikuti urutan merge).
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.
 
 ### Added
+- CI Apple + native: workflow baru `apple-build.yml` membangun iOS
+  release tanpa codesign di runner macos tiap malam + manual (probe
+  tvOS manual sampai toolchain flutter-tvos dipin), dan
+  `native-tests.yml` menjalankan unit test Android
+  (`testDebugUnitTest`), harness JS (`js_harness/`), serta test
+  Python `server/sync/` di tiap push/PR. Workflow
+  `regenerate-goldens.yml` kini mencakup semua file pemilik golden
+  (companion, logo, detail, matrix, Alchemist), dijaga gerbang
+  `ci_apple_native_gate_test.dart`.
 - Observability Worker kini sebagai kode: satu event terstruktur
   per request (kelas rute, status, transform, negara/colo/ASN,
   sidik jari IP ber-salt opsional; tanpa IP mentah, header, query
