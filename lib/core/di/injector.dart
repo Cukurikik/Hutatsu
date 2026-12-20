@@ -95,6 +95,7 @@ import '../sync/sync_engine.dart';
 import '../sync/sync_lease.dart';
 import '../sync/sync_store.dart';
 import '../sync/sync_transport.dart';
+import '../sync/sync_trigger.dart';
 import '../sync/sync_types.dart';
 import '../remote_config/remote_config_service.dart';
 import '../logging/crash_reports.dart';
@@ -655,6 +656,18 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       syncEngine.stripQueuedPersonalFields(collection: collection);
   SyncEngine.shared = syncEngine;
   sl.registerSingleton<SyncEngine>(syncEngine);
+  // Audit R12: flush antrean saat connectivity kembali (stream
+  // verdict gerbang yang sama dengan probe Home) dan saat resume
+  // (dipanggil app_sync_controller), ter-debounce satu flush.
+  // Gate dibaca dari engine sendiri — incognito/guest memblokir di
+  // titik flush, lease tetap urusan engine, tidak diterobos.
+  final syncTrigger = SyncTriggerController(
+    connectivityChanges: ConnectivityGate.production().changes,
+    syncNow: syncEngine.syncNow,
+    gateBlock: () => syncEngine.gateBlock,
+  );
+  sl.registerSingleton<SyncTriggerController>(syncTrigger);
+  syncTrigger.start();
 
   await ViewerProfileStore.init();
   sl.registerSingleton<ViewerProfileStore>(

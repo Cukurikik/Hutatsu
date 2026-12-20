@@ -188,25 +188,6 @@ internal fun MainActivity.registerPlayerChannels(flutterEngine: FlutterEngine) {
             }
         }
 
-    // Legacy Hutatsu app: detect + one-tap uninstall (see the helpers
-    // above). The channel name is Hutatsu's own — the legacy package id
-    // only appears as the argument, never as an identifier of this app.
-    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/legacy_app")
-        .setMethodCallHandler { call, result ->
-            when (call.method) {
-                "isInstalled" -> result.success(isLegacyAppInstalled())
-                "uninstall" -> {
-                    try {
-                        uninstallLegacyApp()
-                        result.success(true)
-                    } catch (e: Exception) {
-                        result.error("UNINSTALL", e.message, null)
-                    }
-                }
-                else -> result.notImplemented()
-            }
-        }
-
     val pipChannel =
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/pip")
     // Same channel both ways now: Dart arms auto-PiP and pushes playback

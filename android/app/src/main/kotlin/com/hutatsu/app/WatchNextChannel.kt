@@ -309,6 +309,10 @@ object WatchNextChannel {
  */
 class WatchNextInitReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
+        // Exported for the system INITIALIZE_PROGRAMS broadcast only;
+        // anything else (a forged explicit intent from another app)
+        // must not trigger a republish.
+        if (intent?.action != "android.media.tv.action.INITIALIZE_PROGRAMS") return
         Thread { WatchNextChannel.republish(context.applicationContext) }.start()
     }
 }

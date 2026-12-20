@@ -5,6 +5,53 @@ import 'package:http/http.dart' as http;
 
 import 'sync_types.dart';
 
+/// How long a 429 asks the client to wait (audit R12): the
+/// `Retry-After` header wins over the old hardcoded 30 s, in both
+/// wire forms — delta-seconds (`Retry-After: 120`) and HTTP-date
+/// (`Retry-After: Wed, 21 Oct 2015 07:28:00 GMT`). The value is
+/// clamped to [1 s, 300 s]: a hostile or broken header must neither
+/// hot-loop the queue nor stall the engine's bounded retry sleeper
+/// for hours. Missing/unparseable keeps the previous 30 s default.
+Duration parseRetryAfter(String? value, {DateTime? now}) {
+  const fallback = Duration(seconds: 30);
+  final raw = value?.trim();
+  if (raw == null || raw.isEmpty) return fallback;
+  final seconds = int.tryParse(raw);
+  if (seconds != null) {
+    return Duration(seconds: seconds.clamp(1, 300));
+  }
+  final date = _parseHttpDate(raw);
+  if (date == null) return fallback;
+  final wait = date.difference((now ?? DateTime.now()).toUtc());
+  return Duration(seconds: wait.inSeconds.clamp(1, 300));
+}
+
+const _httpMonths = {
+  'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4, 'May': 5, 'Jun': 6,
+  'Jul': 7, 'Aug': 8, 'Sep': 9, 'Oct': 10, 'Nov': 11, 'Dec': 12,
+};
+
+/// IMF-fixdate only (the form servers must generate); anything else
+/// is unparseable and falls back. Hand-parsed so this file stays
+/// free of `dart:io` (web builds import the transport).
+DateTime? _parseHttpDate(String raw) {
+  final match = RegExp(
+    r'^[A-Za-z]{3}, (\d{2}) ([A-Za-z]{3}) (\d{4}) '
+    r'(\d{2}):(\d{2}):(\d{2}) GMT$',
+  ).firstMatch(raw);
+  if (match == null) return null;
+  final month = _httpMonths[match.group(2)];
+  if (month == null) return null;
+  return DateTime.utc(
+    int.parse(match.group(3)!),
+    month,
+    int.parse(match.group(1)!),
+    int.parse(match.group(4)!),
+    int.parse(match.group(5)!),
+    int.parse(match.group(6)!),
+  );
+}
+
 /// One applied/conflicted result from `sync_push`, keyed by the
 /// mutation id the client sent.
 class SyncPushResult {
@@ -204,9 +251,9 @@ class HttpSyncTransport implements SyncTransport {
       401 || 403 => throw const SyncException('sign_in_required'),
       400 => throw const SyncException('invalid_request'),
       413 => throw const SyncException('payload_too_large'),
-      429 => throw const SyncException(
+      429 => throw SyncException(
         'sync_unavailable',
-        retryAfter: Duration(seconds: 30),
+        retryAfter: parseRetryAfter(response.headers['retry-after']),
       ),
       502 || 503 || 504 => throw const SyncException('sync_unavailable'),
       _ => throw const SyncException('sync_unavailable'),

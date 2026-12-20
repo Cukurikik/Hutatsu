@@ -50,17 +50,6 @@ internal fun MainActivity.applyIconAlias(id: String) {
     }
 }
 
-/// Whether the legacy Hutatsu app (`com.hutatsu.hutatsu`) is installed.
-/// Hutatsu ships under a different applicationId, so it can never
-/// replace the old install — this is how Settings knows whether to offer
-/// the one-tap removal.
-internal fun MainActivity.isLegacyAppInstalled(): Boolean = false // disabled: legacy identity no longer referenced
-
-/// Opens the system uninstall dialog for the legacy app. There is no
-/// silent path: ACTION_DELETE always asks the user to confirm, and no
-/// permission is needed.
-internal fun MainActivity.uninstallLegacyApp() { /* disabled: legacy identity no longer referenced */ }
-
 /// Collapses the home screen back to ONE icon after an update that adds an
 /// alias - and, on phones, removes MainActivity's own launcher entry, which
 /// the main manifest keeps so `flutter run` can find a launch activity in

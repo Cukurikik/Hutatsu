@@ -128,15 +128,28 @@
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
             android:screenOrientation="portrait"
             tools:replace="android:screenOrientation"/>
-        <!-- flutter_background_service declares this service but without a
-             foregroundServiceType, which Android 14+ requires for dataSync.
-             Same attrs as the plugin + the type (merged, no conflict). -->
+        <!-- flutter_background_service declares this service exported=true
+             and without a foregroundServiceType, which Android 14+
+             requires for dataSync. Every start is an explicit same-app
+             intent (plugin + its Boot/Watchdog receivers), so exported
+             is flipped to false here: no other app may start the
+             download isolate. tools:replace wins the merge. The
+             plugin's BootReceiver stays exported (BOOT_COMPLETED is a
+             protected system broadcast); its WatchdogReceiver is only
+             ever fired by this app's own alarm PendingIntent, so it is
+             pinned non-exported below too. -->
         <service
             android:name="id.flutter.flutter_background_service.BackgroundService"
             android:enabled="true"
-            android:exported="true"
+            android:exported="false"
             android:stopWithTask="false"
-            android:foregroundServiceType="dataSync" />
+            android:foregroundServiceType="dataSync"
+            tools:replace="android:exported" />
+        <receiver
+            android:name="id.flutter.flutter_background_service.WatchdogReceiver"
+            android:enabled="true"
+            android:exported="false"
+            tools:replace="android:exported" />
         <!-- Keeps the process alive for native torrent downloads (phase 2). -->
         <service
             android:name=".TorrentDownloadService"

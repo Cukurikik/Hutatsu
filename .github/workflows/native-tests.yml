@@ -1,0 +1,130 @@
+name: Native tests (Android unit + JS harness + server Python)
+
+# Audit ronde 17 (20 Des 2026): tiga wilayah test tidak pernah jalan
+# di CI mana pun — unit/Robolectric Kotlin (ci.yml hanya flutter test
+# host), js_harness/, dan server/sync/test_*.py (diakui komentar
+# ci.yml step Test: "NOT run here"). Regresi native/JS/server lolos
+# sampai suite mesin fleet atau tidak ketahuan sama sekali.
+#
+# Workflow ini TERPISAH dari ci.yml (pemilik ronde 15) supaya verdict
+# native punya antrean sendiri dan tidak memperpanjang job CI 90
+# menit yang sekuensial. Tiga job jalan paralel di runner masing-
+# masing — tidak ada perebutan RAM seperti di satu box fleet.
+#
+# Patrol E2E sengaja TIDAK di sini: tetap nightly terjadwal
+# (patrol-nightly.yml), bukan gerbang push.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: native-tests-${{ github.ref }}
+  # Cancel hanya PR; push main antre supaya verdict tiap head tidak
+  # dibatalkan push berikutnya (pelajaran temuan CI ronde 15).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  android-unit:
+    name: Android unit tests (testDebugUnitTest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: "3.44.7"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Generate Gradle wrapper
+        # android/gradlew gitignored (android/.gitignore) dan tidak
+        # ada di checkout. --config-only membuat wrapper + file
+        # konfigurasi Gradle tanpa mengompilasi APK (terverifikasi
+        # lokal ronde 17: gradlew muncul, tree tetap bersih).
+        run: flutter build apk --debug --config-only
+
+      - name: Run Android unit tests
+        # Robolectric di JVM host (testOptions unitTests
+        # isIncludeAndroidResources di android/app/build.gradle.kts).
+        # HUTATSU_NO_DISCORD: SDK Discord proprietary gitignored,
+        # sama seperti ci.yml. GRADLE_OPTS mengunci heap/worker
+        # supaya tidak mengikuti -Xmx8G gradle.properties.
+        timeout-minutes: 30
+        env:
+          HUTATSU_NO_DISCORD: "1"
+          GRADLE_OPTS: "-Xmx4g -Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false"
+        run: cd android && ./gradlew :app:testDebugUnitTest
+
+      - name: Upload unit test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: android-unit-test-reports
+          path: |
+            android/app/build/reports/tests/
+            android/app/build/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  js-harness:
+    name: JS provider harness (node --test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          # Node 22: versi yang disebut README cloudflare/* untuk
+          # node --test; js_harness memakai node:test bawaan.
+          node-version: "22"
+
+      - name: Run js_harness tests
+        # Glob shell, bukan "node --test js_harness/": perilaku
+        # direktori node --test beda antar versi Node.
+        run: node --test js_harness/*.test.mjs
+
+  server-python:
+    name: Server sync Python tests (unittest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Run server/sync Python tests
+        # Test proxy mengimpor jwt + cryptography (bukan stdlib),
+        # jadi dependensi dipasang dari requirements terpin repo ke
+        # venv sekali pakai — python3 sistem runner tidak disentuh
+        # dan tidak perlu pin action setup-python baru.
+        # test_stremio_sql.py SKIP jujur tanpa env STREMIO_TEST_DB
+        # (butuh PostgreSQL terisolasi stremio_test_*) — unittest
+        # melaporkan skip itu, bukan menyembunyikannya sebagai
+        # pass. Dua file lain (klipy/stremio proxy) jalan penuh
+        # dengan mock.
+        run: |
+          set -e
+          python3 -m venv "$RUNNER_TEMP/server-venv"
+          "$RUNNER_TEMP/server-venv/bin/pip" install \
+            -r server/sync/requirements-klipy.txt
+          "$RUNNER_TEMP/server-venv/bin/python" -m unittest discover \
+            -s server/sync -p 'test_*.py' -v

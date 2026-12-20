@@ -10,12 +10,14 @@ void main() {
   late List<({String path, String? auth, Map<String, dynamic> body})> requests;
   late int statusCode;
   late Object responseBody;
+  late Map<String, String> responseHeaders;
   String? token = 'fixture-token';
 
   setUp(() async {
     requests = [];
     statusCode = 200;
     responseBody = {'ok': true, 'results': [], 'latest_seq': 0};
+    responseHeaders = {};
     token = 'fixture-token';
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
@@ -29,8 +31,9 @@ void main() {
       ));
       request.response
         ..statusCode = statusCode
-        ..headers.contentType = ContentType.json
-        ..write(jsonEncode(responseBody));
+        ..headers.contentType = ContentType.json;
+      responseHeaders.forEach(request.response.headers.set);
+      request.response.write(jsonEncode(responseBody));
       await request.response.close();
     });
   });
@@ -144,6 +147,57 @@ void main() {
         ),
       );
     }
+  });
+
+  test('429 honours Retry-After delta-seconds, not hardcoded 30',
+      () async {
+    statusCode = 429;
+    responseHeaders = {'retry-after': '120'};
+    await expectLater(
+      transport().pull(sinceSeq: 0, limit: 1),
+      throwsA(
+        isA<SyncException>()
+            .having((e) => e.code, 'code', 'sync_unavailable')
+            .having(
+              (e) => e.retryAfter,
+              'retryAfter',
+              const Duration(seconds: 120),
+            ),
+      ),
+    );
+  });
+
+  test('429 without Retry-After keeps the 30s default', () async {
+    statusCode = 429;
+    await expectLater(
+      transport().pull(sinceSeq: 0, limit: 1),
+      throwsA(
+        isA<SyncException>().having(
+          (e) => e.retryAfter,
+          'retryAfter',
+          const Duration(seconds: 30),
+        ),
+      ),
+    );
+  });
+
+  test('parseRetryAfter clamps and parses HTTP-date', () {
+    expect(parseRetryAfter('0'), const Duration(seconds: 1));
+    expect(parseRetryAfter('-5'), const Duration(seconds: 1));
+    expect(parseRetryAfter('99999'), const Duration(seconds: 300));
+    expect(parseRetryAfter('nonsense'), const Duration(seconds: 30));
+    expect(parseRetryAfter(null), const Duration(seconds: 30));
+    expect(parseRetryAfter(' 45 '), const Duration(seconds: 45));
+    final now = DateTime.utc(2026, 12, 20, 12, 0, 0);
+    expect(
+      parseRetryAfter('Sun, 20 Dec 2026 12:02:00 GMT', now: now),
+      const Duration(seconds: 120),
+    );
+    // Tanggal lampau tidak jadi tunggu negatif/nol.
+    expect(
+      parseRetryAfter('Sun, 20 Dec 2026 11:00:00 GMT', now: now),
+      const Duration(seconds: 1),
+    );
   });
 
   test('structured RPC refusal maps through ok:false', () async {

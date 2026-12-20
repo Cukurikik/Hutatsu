@@ -437,7 +437,12 @@ extension PlayerCubitFailover on PlayerCubit {
       try {
         await Gal.putImageBytes(bytes, name: name);
       } on GalException {
-        await Gal.requestAccess();
+        // Denied gallery access is a plain failure, not a retry
+        // that throws again: tell the user and stop.
+        if (!await Gal.requestAccess()) {
+          pcToast('Screenshot failed');
+          return false;
+        }
         await Gal.putImageBytes(bytes, name: name);
       }
       pcToast('Saved to gallery');

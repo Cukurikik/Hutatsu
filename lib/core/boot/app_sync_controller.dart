@@ -21,6 +21,7 @@ import 'package:hutatsu/core/reading/read_history.dart';
 import 'package:hutatsu/core/security/logout_wipe.dart';
 import 'package:hutatsu/core/stremio/stremio_sync.dart';
 import 'package:hutatsu/core/sync/sync_engine.dart';
+import 'package:hutatsu/core/sync/sync_trigger.dart';
 import 'package:hutatsu/core/zmode/match_store.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/home/cubit/home_cubit.dart';
@@ -138,7 +139,16 @@ class HutatsuAppSyncController {
   /// the library if it's older than [syncFreshness] (debounced inside
   /// [MyListStore.pullFromCloudIfStale], so rapid app-switching doesn't hammer
   /// the DB). Also retries locally queued cloud writes.
-  void syncOnResume() => syncLibrary(maxAge: syncFreshness);
+  void syncOnResume() {
+    // Audit R12: antrean engine utuh (bukan hanya retry store
+    // perpustakaan di syncLibrary) ikut ter-flush saat resume,
+    // ter-debounce bersama pemicu connectivity-kembali dan tetap
+    // di belakang gate incognito/guest/lease engine.
+    if (sl.isRegistered<SyncTriggerController>()) {
+      sl<SyncTriggerController>().onResume();
+    }
+    syncLibrary(maxAge: syncFreshness);
+  }
 
   void syncLibrary({required Duration maxAge}) {
     if (sl.isRegistered<StremioSync>()) {

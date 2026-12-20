@@ -131,6 +131,22 @@ bool isWellFormedCaptchaToken(String token) =>
     token.length <= 4096 &&
     !token.contains(RegExp(r'\s'));
 
+/// Navigation allowlist for the Turnstile WebView (the one place
+/// JavaScript runs unrestricted, with a bridge channel attached).
+/// Only the initial blank page and Cloudflare's challenge origin
+/// over HTTPS may load; `data:`, plain HTTP, other hosts, userinfo
+/// tricks and non-default ports are refused, so no other page can
+/// ever reach the `HutatsuTurnstile` bridge.
+bool turnstileNavigationAllowed(String url) {
+  if (url == 'about:blank') return true;
+  final uri = Uri.tryParse(url);
+  if (uri == null) return false;
+  return uri.scheme == 'https' &&
+      uri.host == 'challenges.cloudflare.com' &&
+      uri.userInfo.isEmpty &&
+      (!uri.hasPort || uri.port == 443);
+}
+
 /// In-memory backoff after repeated failed password attempts.
 ///
 /// UX only: Supabase Auth enforces the real per-IP rate limits

@@ -213,6 +213,22 @@ build internal; nomor final rilis mengikuti urutan merge).
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.
 
 ### Added
+- Test karakterisasi wilayah tipis: halaman orang (AniList/TMDB),
+  opt-in presence watch-party, registry remote TV companion,
+  tokenizer HTML novel untuk TTS, permukaan plugins tanpa
+  override, serta ref/sanitizer/mapping/katalog adapter
+  Hayase, IReader, Kotatsu, Nuvio, Seanime, Tsundoku, dan
+  ekstensi klaster A/B — 61 test baru memin perilaku nyata
+  termasuk input rusak dan kegagalan best-effort.
+- CI Apple + native: workflow baru `apple-build.yml` membangun iOS
+  release tanpa codesign di runner macos tiap malam + manual (probe
+  tvOS manual sampai toolchain flutter-tvos dipin), dan
+  `native-tests.yml` menjalankan unit test Android
+  (`testDebugUnitTest`), harness JS (`js_harness/`), serta test
+  Python `server/sync/` di tiap push/PR. Workflow
+  `regenerate-goldens.yml` kini mencakup semua file pemilik golden
+  (companion, logo, detail, matrix, Alchemist), dijaga gerbang
+  `ci_apple_native_gate_test.dart`.
 - Observability Worker kini sebagai kode: satu event terstruktur
   per request (kelas rute, status, transform, negara/colo/ASN,
   sidik jari IP ber-salt opsional; tanpa IP mentah, header, query
@@ -1685,6 +1701,23 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Pemicu sync: antrean sinkronisasi kini ter-flush otomatis saat
+  konektivitas kembali dan saat aplikasi resume (ter-debounce jadi
+  satu flush, tetap menghormati mode incognito, tamu, dan lease
+  perangkat lain), bukan hanya saat enqueue/baca/manual. Respons
+  429 kini menghormati header `Retry-After` server (detik maupun
+  tanggal HTTP, dibatasi 1–300 detik) alih-alih menunggu tetap
+  30 detik.
+- Gerbang rilis: workflow release kini wajib lolos verifikasi pada
+  SHA yang sama sebelum membangun artefak — tag harus cocok dengan
+  versi pubspec, `flutter analyze` (ratchet info 0), suite test
+  penuh, serta kesegaran SBOM + audit lisensi/OSV. Draft rilis
+  melampirkan SBOM dan `SHA256SUMS.txt` di samping AAB/APK, dan
+  catatan rilis diambil dari CHANGELOG, bukan dibuat otomatis.
+  Gerbang Paket 5 owner (keystore + secret signing) tidak berubah.
+- Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
+  metadata SBOM memakai version name rilis tanpa nomor build, dan
+  lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.
 - Boot tidak lagi berhenti di layar error sesudah memilih Lanjutkan
   pada tahap non-kritis yang gagal (mis. Firebase tidak tersedia):
   registrasi ganda penyimpanan preferensi judul yang membuat
@@ -1762,6 +1795,18 @@ build internal; nomor final rilis mengikuti urutan merge).
   dan atas kembali ke pill section yang sedang terpilih.
 
 ### Security
+- Pengerasan native: service latar unduhan dan receiver watchdog
+  plugin tidak lagi diekspor ke aplikasi lain (semua start-nya
+  intent eksplisit se-aplikasi), receiver Watch Next hanya
+  menanggapi broadcast sistem yang sah, WebView Turnstile hanya
+  boleh menavigasi ke origin tantangan Cloudflare via HTTPS
+  (skema `data:`/HTTP/host lain ditolak sebelum menyentuh bridge),
+  channel native mati tanpa pemanggil Dart dihapus, listener
+  Bluetooth receiver gagal dengan status izin bernama saat
+  Nearby devices belum diizinkan, dan penolakan akses galeri
+  untuk screenshot berhenti eksplisit. Gerbang test baru memin
+  daftar izin runtime + titik request-nya, komponen exported,
+  dan kontrak nama channel Dart↔native.
 
 - Seluruh GitHub Actions workflow kini pin SHA commit penuh:
   24 titik `uses:` di 7 workflow (checkout, setup-java,
