@@ -331,10 +331,7 @@ Future<void> hutatsuPushBackgroundHandler(RemoteMessage message) async {
     if (validated == null) return;
     final inbox = await defaultPushBackgroundInbox();
     await inbox.mark(_fnv1a(validated.id));
-  } catch (_) {
-    // A lost receipt marker must never crash the background
-    // isolate; delivery itself is unaffected.
-  }
+  } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in defaultPushBackgroundInbox', context: 'push'); }
 }
 
 /// The SDK seam. Only the production implementation below
@@ -900,7 +897,7 @@ class PushService {
       try {
         await _bounded(_backend.getInitialMessage());
         _dropStaleInitial = false;
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _bounded', context: 'push'); }
     }
     if (gate.open) {
       await _syncOpen(recheckPermission: recheckPermission);
@@ -1036,7 +1033,7 @@ class PushService {
           if (initial != null) {
             await _enqueueMessage(() => _handleOpened(initial));
           }
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _bounded', context: 'push'); }
       }
       // Gate proven open and subscribed: report any background
       // receipts that arrived while away (bucketed count only).
@@ -1404,7 +1401,7 @@ class PushService {
   void _recordPushFunnel(PushFunnelEvent event) {
     try {
       (_pushFunnelRecorder ?? PushFunnel.record)(event);
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in PushFunnel.record', context: 'push'); }
   }
 
   /// Drain background receipt markers (BE7). With [log] the
@@ -1428,7 +1425,7 @@ class PushService {
           ),
         );
       }
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in inbox.drain', context: 'push'); }
   }
 
   Future<void> _handleForeground(RemoteMessage message) async {
@@ -1528,7 +1525,7 @@ class PushService {
             DateTime.now().millisecondsSinceEpoch,
       );
       if (!mayHandle()) await store.discard(id);
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in store.saveNew', context: 'push'); }
   }
 
   Future<void> _showForeground(
@@ -1543,7 +1540,7 @@ class PushService {
         imageUrl: ImageUrl.fromNullable(message.imageUrl),
         shouldShow: mayHandle,
       );
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in ImageUrl.fromNullable', context: 'push'); }
   }
 
   // FCM sentTime is a UTC instant: its raw y/m/d is the UTC date,

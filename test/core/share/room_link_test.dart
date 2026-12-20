@@ -56,6 +56,21 @@ void main() {
       }
     });
 
+    test('provider sign-in callback never draws the blocked toast', () {
+      // Cold start (initial link) and warm start (link stream) both
+      // funnel into OpenLinkService._route, whose only toast for an
+      // unclaimed link is gated on isBrokenAppLink. The callback
+      // shapes supabase_flutter returns (query code / fragment
+      // tokens) must all stay silent here.
+      for (final raw in [
+        'hutatsu://auth-callback',
+        'hutatsu://auth-callback?code=abc',
+        'hutatsu://auth-callback#access_token=x&refresh_token=y',
+      ]) {
+        expect(isBrokenAppLink(Uri.parse(raw)), isFalse, reason: raw);
+      }
+    });
+
     test('foreign schemes are not ours to judge', () {
       for (final raw in [
         'https://example.com/open/?s=x',
@@ -82,5 +97,77 @@ void main() {
       manifest.contains('android:scheme="hutatsu-remote" android:host="remote"'),
       isTrue,
     );
+  });
+
+  test('manifest disables Flutter built-in deep linking (R4 gate)', () {
+    // app_links -> OpenLinkService owns every hutatsu:// link, as
+    // on iOS. Without this opt-out Flutter >=3.27 also feeds path
+    // links (hutatsu://room/CODE, hutatsu://auth/simkl) to the
+    // Navigator as named routes that do not exist, raising
+    // unknown-route on cold start and pushRoute on warm start.
+    final manifest =
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    final mainActivity = RegExp(
+      r'<activity\s+android:name="\.MainActivity"[\s\S]*?</activity>',
+    ).firstMatch(manifest);
+    expect(mainActivity, isNotNull, reason: 'MainActivity block missing');
+    expect(
+      mainActivity!.group(0),
+      contains('android:name="flutter_deeplinking_enabled"'),
+    );
+    expect(
+      RegExp(
+        r'flutter_deeplinking_enabled"\s+android:value="false"',
+      ).hasMatch(mainActivity.group(0)!),
+      isTrue,
+      reason: 'built-in deep linking must stay disabled on MainActivity',
+    );
+  });
+
+  test('manifest has no duplicate deep-link data entries (R14 gate)', () {
+    // hutatsu-remote://remote was registered twice in the same
+    // intent-filter. Exact <data .../> duplicates are dead weight
+    // that hide which registration is real; hutatsu://auth with
+    // different pathPrefix values stays legitimate because the
+    // full element differs.
+    final manifest =
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    final entries = RegExp(r'<data android:scheme="[^"]+"[^>]*/>')
+        .allMatches(manifest)
+        .map((m) => m.group(0)!)
+        .toList();
+    expect(entries, isNotEmpty);
+    expect(
+      entries.toSet().length,
+      entries.length,
+      reason: 'duplicate <data> deep-link entries in AndroidManifest',
+    );
+    expect(
+      'android:scheme="hutatsu-remote" android:host="remote"'
+          .allMatches(manifest)
+          .length,
+      1,
+    );
+  });
+
+  test('tvOS deliberately registers no URL scheme (R14 gate)', () {
+    // The pair QR is shown on the TV and scanned by the phone, so
+    // hutatsu:// + hutatsu-remote:// belong to iOS/Android; the TV
+    // receives pairing over LAN Bonjour. app_links has no tvOS
+    // implementation and the tvOS Runner has no native open-URL
+    // handler, so CFBundleURLTypes there would launch the app and
+    // drop the link. Registering a scheme must arrive together
+    // with a real tvOS handler, which means updating this gate.
+    final tvos = File('tvos/Runner/Info.plist').readAsStringSync();
+    expect(tvos.contains('<key>CFBundleURLTypes</key>'), isFalse);
+    expect(tvos, contains('_hutatsu-remote._tcp'));
+    expect(
+      RegExp(r'FlutterDeepLinkingEnabled</key>\s*<false/>').hasMatch(tvos),
+      isTrue,
+      reason: 'built-in deep linking must stay disabled on tvOS',
+    );
+    final ios = File('ios/Runner/Info.plist').readAsStringSync();
+    expect(ios, contains('<string>hutatsu</string>'));
+    expect(ios, contains('<string>hutatsu-remote</string>'));
   });
 }

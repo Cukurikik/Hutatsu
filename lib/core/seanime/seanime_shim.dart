@@ -35,7 +35,7 @@ String seanimeHardeningJs({
       Object.defineProperty(globalThis, name, {
         value: value, writable: false, configurable: false
       });
-    } catch (e) {}
+    } catch (e) { /* lock best-effort: already non-configurable stays locked */ }
   }
   lock('__providers', Object.freeze({}));
   lock('__settings', Object.freeze({}));
@@ -91,7 +91,7 @@ String seanimeHardeningJs({
     var fn = timers[id];
     if (!fn) return;
     delete timers[id];
-    try { fn(); } catch (e) {}
+    try { fn(); } catch (e) { /* timer callback error must not break the timer registry */ }
   });
   lock('setTimeout', function(fn, ms) {
     var id = 't' + (++timerSeq);
@@ -109,7 +109,7 @@ String seanimeHardeningJs({
     var iid = ++intervalSeq;
     var tick = function() {
       if (!intervals[iid]) return;
-      try { fn(); } catch (e) {}
+      try { fn(); } catch (e) { /* interval callback error must not kill later ticks */ }
       if (intervals[iid]) intervals[iid] = setTimeout(tick, ms || 0);
     };
     intervals[iid] = setTimeout(tick, ms || 0);
@@ -166,7 +166,7 @@ const String seanimeShimJs = r'''
       Object.defineProperty(globalThis, name, {
         value: value, writable: false, configurable: false
       });
-    } catch (e) {}
+    } catch (e) { /* lock best-effort: already non-configurable stays locked */ }
   }
   var SOURCE_ID = globalThis.__seanimeSourceId;
 
@@ -196,7 +196,7 @@ const String seanimeShimJs = r'''
           // promise WITH this same thenable would assimilate
           // it again, forever.
           value: function(onF, onR) {
-            try { delete parsed.then; } catch (e) {}
+            try { delete parsed.then; } catch (e) { /* thenable guard: delete best-effort, assimilation check follows */ }
             try {
               return Promise.resolve(onF ? onF(parsed) : parsed);
             } catch (e) {
@@ -205,7 +205,7 @@ const String seanimeShimJs = r'''
           },
           enumerable: false, configurable: true
         });
-      } catch (e) {}
+      } catch (e) { /* thenable guard best-effort; resolve path still settles */ }
       return parsed;
     }
     return Promise.resolve(parsed);
@@ -223,7 +223,7 @@ const String seanimeShimJs = r'''
       try {
         headers.forEach(function(value, key) { out[String(key)] = String(value); });
         return out;
-      } catch (e) {}
+      } catch (e) { /* headers forEach failed: fall through to for-in copy below */ }
     }
     for (var k in headers) {
       if (Object.prototype.hasOwnProperty.call(headers, k)) {
@@ -303,7 +303,7 @@ const String seanimeShimJs = r'''
           ? { op: 'delete', key: key }
           : { op: 'set', key: key, value: value }
       });
-    } catch (e) {}
+    } catch (e) { /* store persist best-effort: in-memory store already updated */ }
   }
   function storeCheck(key, value) {
     var encoded;

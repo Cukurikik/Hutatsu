@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import '../../core/async/serial_queue.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/di/injector.dart';
+import '../../core/logging/error_reporting.dart';
 
 /// The phone side of the "phone as TV remote" feature: app-owned connection
 /// and playback state that survives disposal of individual remote pages.
@@ -129,7 +130,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
         if (_pendingSkip != null) await _pushSkip(_pendingSkip!);
         try {
           await command('state');
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in command', context: 'remote-session'); }
       } else if (saved && !connected && DateTime.now().isAfter(_retryAfter)) {
         await reconnect();
       } else if (!saved && !connected) {
@@ -167,7 +168,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
       if (wasPaused) {
         try {
           await channel.invokeMethod<void>('resume');
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod resume', context: 'remote-session'); }
         if (saved) _ensurePoller();
       }
       await refreshConnection();
@@ -187,7 +188,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
     if (companion) {
       try {
         await command('state');
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in command', context: 'remote-session'); }
       if (!_inBackground || _paused) return;
     }
     if (playback.value['active'] == true && playback.value['playing'] == true) {
@@ -199,7 +200,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
     _timer = null;
     try {
       await channel.invokeMethod<void>('pause');
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod pause', context: 'remote-session'); }
     // Back in the app while the links closed: the resume path is already
     // reconnecting, so clearing now would wipe its fresh state.
     if (!_inBackground) return;
@@ -232,7 +233,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
       name = result['name'] as String? ?? name;
       transport = result['transport'] as String? ?? transport;
       notifyListeners();
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in channel.invokeMapMethod', context: 'remote-session'); }
   }
 
   /// Pairs/connects a receiver and then refreshes capabilities before notifying the UI.
@@ -344,7 +345,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
       await refreshConnection();
       try {
         if (saved) await channel.invokeMethod<dynamic>('discover');
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod discover', context: 'remote-session'); }
     } finally {
       reconnecting = false;
       notifyListeners();

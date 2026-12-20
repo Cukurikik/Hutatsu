@@ -16,6 +16,20 @@
 	<false/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Connect your phone and TV to control Hutatsu and continue playback.</string>
+	<!-- Deep link tvOS disengaja TANPA CFBundleURLTypes (audit R14):
+	     QR pairing ditampilkan TV lalu dipindai HP; skema hutatsu://
+	     dan hutatsu-remote:// terdaftar di iOS/Android (pihak yang
+	     membuka tautan), sedangkan TV menerima pairing lewat LAN
+	     Bonjour _hutatsu-remote._tcp di bawah, bukan lewat URL.
+	     app_links belum punya implementasi tvOS dan tidak ada handler
+	     open-URL native di Runner tvOS, jadi mendaftarkan skema di
+	     sini hanya akan meluncurkan app lalu membuang tautannya.
+	     Daftarkan CFBundleURLTypes hanya bersama handler tvOS nyata.
+	     FlutterDeepLinkingEnabled=false sejajar iOS/Android (R4):
+	     handler bawaan Flutter tidak boleh menjadikan tautan rute
+	     Navigator; pemilik tautan adalah app_links/OpenLinkService. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 	<key>NSBonjourServices</key>
 	<array><string>_hutatsu-remote._tcp</string></array>
 	<key>CFBundleDevelopmentRegion</key>

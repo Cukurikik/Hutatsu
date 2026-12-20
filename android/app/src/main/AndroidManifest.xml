@@ -160,6 +160,17 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Deep links are owned by app_links -> OpenLinkService,
+                 exactly as on iOS (FlutterDeepLinkingEnabled=false).
+                 Flutter's built-in handler is ON by default since
+                 3.27 and would also turn path links such as
+                 hutatsu://room/CODE and hutatsu://auth/simkl into
+                 Navigator routes; the app has no such named routes,
+                 so cold start raised unknown-route beside the real
+                 handler. Opt out so each link is handled once. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false" />
             <!-- Flutter's `flutter run` / IDE launch parses THIS file (not the
                  merged APK) and requires an <activity> with MAIN + LAUNCHER. It
                  ignores <activity-alias>, but that does not matter here:
@@ -223,7 +234,6 @@
                 <data android:scheme="hutatsu" android:host="continue"/>
                 <data android:scheme="hutatsu" android:host="search"/>
                 <data android:scheme="hutatsu" android:host="share"/>
-                <data android:scheme="hutatsu-remote" android:host="remote"/>
             </intent-filter>
             <!-- Hostless Discord callback, separate from tracker hosts.
                  The ID comes from the DISCORD_APPLICATION_ID build input

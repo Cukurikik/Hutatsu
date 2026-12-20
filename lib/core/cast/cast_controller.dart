@@ -137,9 +137,7 @@ class CastController extends ChangeNotifier {
           cancelOnError: false,
         );
       }
-    } catch (_) {
-      // No native side (iOS / test / missing plugin) — stay unavailable.
-    }
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod init', context: 'cast'); }
   }
 
   // --- Event parsing -------------------------------------------------------
@@ -227,31 +225,31 @@ class CastController extends ChangeNotifier {
         'hlsSegmentFormat': ?hlsSegmentFormat,
         'hlsVideoSegmentFormat': ?hlsVideoSegmentFormat,
       });
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod loadMedia', context: 'cast'); }
   }
 
   Future<void> play() async {
     try {
       await _method.invokeMethod<void>('play');
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod play', context: 'cast'); }
   }
 
   Future<void> pause() async {
     try {
       await _method.invokeMethod<void>('pause');
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod pause', context: 'cast'); }
   }
 
   Future<void> seek(Duration position) async {
     try {
       await _method.invokeMethod<void>('seek', {'ms': position.inMilliseconds});
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod seek', context: 'cast'); }
   }
 
   Future<void> stop() async {
     try {
       await _method.invokeMethod<void>('stop');
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod stop', context: 'cast'); }
   }
 
   /// Opens the native Cast device-chooser dialog.
@@ -261,7 +259,7 @@ class CastController extends ChangeNotifier {
   Future<void> pickDevice() async {
     try {
       await _method.invokeMethod<void>('pickDevice');
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod pickDevice', context: 'cast'); }
   }
 
   /// Manually request active MediaRouter scanning (belt-and-suspenders; the
@@ -270,7 +268,7 @@ class CastController extends ChangeNotifier {
     if (!castSupported) return;
     try {
       await _method.invokeMethod<void>('startDiscovery');
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod startDiscovery', context: 'cast'); }
   }
 
   /// Stop active MediaRouter scanning (e.g. when the player is backgrounded).
@@ -278,7 +276,7 @@ class CastController extends ChangeNotifier {
     if (!castSupported) return;
     try {
       await _method.invokeMethod<void>('stopDiscovery');
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod stopDiscovery', context: 'cast'); }
   }
 
   // --- Dispose -------------------------------------------------------------

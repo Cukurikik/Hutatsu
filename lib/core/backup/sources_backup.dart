@@ -27,6 +27,7 @@ import '../provider/provider_registry.dart';
 import '../provider/provider_repo_registry.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../logging/error_reporting.dart';
 
 /// Codec that backs up and restores provider repos, installed providers, and
 /// per-source settings.
@@ -351,7 +352,7 @@ class SourcesBackup {
           await openBoxSafely<dynamic>(
             AniyomiExtensionService.installedBoxName,
           );
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in openBoxSafely', context: 'sources-backup'); }
       }
       final installedPkgs = _readAniyomiPkgs().toSet();
       final missing = aniPkgs.where((p) => !installedPkgs.contains(p)).toList();
@@ -368,7 +369,7 @@ class SourcesBackup {
             for (final e in await _fetchAniyomiIndex(RepoUrl(url))) {
               entriesByPkg.putIfAbsent(e.pkg, () => e);
             }
-          } catch (_) {} // fetchIndex never throws, but stay defensive
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _fetchAniyomiIndex', context: 'sources-backup'); } // fetchIndex never throws, but stay defensive
         }
         for (final pkg in missing) {
           final entry = entriesByPkg[pkg];
@@ -416,7 +417,7 @@ class SourcesBackup {
       if (!Hive.isBoxOpen(MihonExtensionService.installedBoxName)) {
         try {
           await openBoxSafely<dynamic>(MihonExtensionService.installedBoxName);
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in openBoxSafely', context: 'sources-backup'); }
       }
       final installedPkgs = _readMihonPkgs().toSet();
       final missing = mihonPkgs
@@ -435,7 +436,7 @@ class SourcesBackup {
             for (final e in await _fetchMihonIndex(RepoUrl(url))) {
               entriesByPkg.putIfAbsent(e.pkg, () => e);
             }
-          } catch (_) {} // fetchIndex never throws, but stay defensive
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _fetchMihonIndex', context: 'sources-backup'); } // fetchIndex never throws, but stay defensive
         }
         for (final pkg in missing) {
           final entry = entriesByPkg[pkg];
@@ -483,7 +484,7 @@ class SourcesBackup {
           await openBoxSafely<dynamic>(
             TsundokuExtensionService.installedBoxName,
           );
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in openBoxSafely', context: 'sources-backup'); }
       }
       final installedPkgs = _readTsundokuPkgs().toSet();
       final missing = tsundokuPkgs
@@ -501,7 +502,7 @@ class SourcesBackup {
             for (final e in await _fetchTsundokuIndex(RepoUrl(url))) {
               entriesByPkg.putIfAbsent(e.pkg, () => e);
             }
-          } catch (_) {}
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _fetchTsundokuIndex', context: 'sources-backup'); }
         }
         for (final pkg in missing) {
           final entry = entriesByPkg[pkg];
@@ -549,7 +550,7 @@ class SourcesBackup {
           await openBoxSafely<dynamic>(
             IReaderExtensionService.installedBoxName,
           );
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in openBoxSafely', context: 'sources-backup'); }
       }
       final installedPkgs = _readIReaderPkgs().toSet();
       final missing = ireaderPkgs
@@ -567,7 +568,7 @@ class SourcesBackup {
             for (final e in await _fetchIReaderIndex(RepoUrl(url))) {
               entriesByPkg.putIfAbsent(e.pkg, () => e);
             }
-          } catch (_) {}
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _fetchIReaderIndex', context: 'sources-backup'); }
         }
         for (final pkg in missing) {
           final entry = entriesByPkg[pkg];
@@ -617,7 +618,7 @@ class SourcesBackup {
           await openBoxSafely<dynamic>(
             KotatsuExtensionService.installedBoxName,
           );
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in openBoxSafely', context: 'sources-backup'); }
       }
       final installed = _readKotatsuArtifacts().toSet();
       final missing = kotatsuArtifacts
@@ -635,7 +636,7 @@ class SourcesBackup {
             for (final e in await _fetchKotatsuIndex(RepoUrl(url))) {
               entriesByArtifact.putIfAbsent(e.artifactKey, () => e);
             }
-          } catch (_) {}
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _fetchKotatsuIndex', context: 'sources-backup'); }
         }
         for (final artifact in missing) {
           final entry = entriesByArtifact[artifact];
@@ -696,7 +697,7 @@ class SourcesBackup {
             for (final m in await _lnr.fetchIndex(ApiUrl(url))) {
               entriesById.putIfAbsent(m.id, () => m);
             }
-          } catch (_) {} // fetchIndex may throw on a dead/unreachable repo
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _lnr.fetchIndex', context: 'sources-backup'); } // fetchIndex may throw on a dead/unreachable repo
         }
         for (final id in missing) {
           final meta = entriesById[id];

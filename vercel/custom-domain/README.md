@@ -1,7 +1,12 @@
 # Domain Kustom Hutatsu Web (Vercel V7)
 
-Paket **merge-aman**: kode situs (V1/V4) masih di branch situs yang
-belum merge ke branch utama, jadi paket ini tinggal di
+> **DEPRECATED** (kontrak backend, `docs/BACKEND-CONTRACT.md` §3):
+> owner memutuskan tetap workers.dev/pages.dev/vercel.app tanpa
+> domain sendiri. Jangan dihidupkan/dikerjakan tanpa perintah baru.
+
+Paket **belum terintegrasi**: situs `site/` sudah ada di branch utama,
+tetapi paket ini belum tersalin ke root situs (inventaris:
+`docs/BACKEND-CONTRACT.md` §3). Paket ini tinggal di
 `vercel/custom-domain/` dan tidak membuat file root situs yang bisa
 tabrakan. Isi: runbook ini, `plan.example.json` (template rencana),
 `check_domain_plan.py` (validator stdlib), `redirects.vercel.json`

@@ -14,6 +14,7 @@ import 'echo_rate_store.dart';
 import 'echo_replay_gain.dart';
 import 'echo_smart_queue.dart';
 import 'echo_track.dart';
+import '../logging/error_reporting.dart';
 
 /// Audio backend seam so lifecycle tests run against a fake
 /// instead of mpv. Production is media_kit audio-only
@@ -796,7 +797,7 @@ class EchoPlayer extends ChangeNotifier {
     );
     try {
       await raw.timeout(_stopTimeout);
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in raw.timeout', context: 'echo'); }
   }
 
   void _stopBackendSettled() {
@@ -906,7 +907,7 @@ class EchoPlayer extends ChangeNotifier {
       _eqSessionDisabled = true;
       try {
         await _backend.setEqChain('');
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _backend.setEqChain', context: 'echo'); }
       if (!_disposed) notifyListeners();
     }
   }
@@ -999,7 +1000,7 @@ class EchoPlayer extends ChangeNotifier {
     try {
       await _backend.setVolume(factor);
       _appliedVolumeFactor = factor;
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _backend.setVolume', context: 'echo'); }
   }
 
   void _ensureReplayGainForIdentity({bool applyLive = true}) {
@@ -1379,7 +1380,7 @@ class EchoPlayer extends ChangeNotifier {
           if (e is TimeoutException) {
             try {
               await secondary.stop().timeout(_stopTimeout);
-            } catch (_) {}
+            } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in secondary.stop', context: 'echo'); }
             if (!_crossfadeStillValid(session)) {
               _abortCrossfadeSession(session);
               return;
@@ -1405,7 +1406,7 @@ class EchoPlayer extends ChangeNotifier {
         await secondary.setEqChain('').timeout(_playTimeout);
         try {
           await session.primary.setEqChain('');
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in primary.setEqChain', context: 'echo'); }
         if (!_disposed) notifyListeners();
       }
       if (!_crossfadeStillValid(session)) {
@@ -1499,10 +1500,10 @@ class EchoPlayer extends ChangeNotifier {
     unawaited(() async {
       try {
         await oldPrimary.stop().timeout(_stopTimeout);
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in oldPrimary.stop', context: 'echo'); }
       try {
         await oldPrimary.dispose();
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in oldPrimary.dispose', context: 'echo'); }
     }());
     if (session.secondaryCompleted) {
       unawaited(_advance());
@@ -1603,7 +1604,7 @@ class EchoPlayer extends ChangeNotifier {
           if (e is TimeoutException) {
             try {
               await secondary.stop().timeout(_stopTimeout);
-            } catch (_) {}
+            } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in secondary.stop', context: 'echo'); }
             if (!_crossfadeStillValid(session)) {
               _abortCrossfadeSession(session);
               return;
@@ -1633,7 +1634,7 @@ class EchoPlayer extends ChangeNotifier {
         await secondary.setEqChain('').timeout(_playTimeout);
         try {
           await session.primary.setEqChain('');
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in primary.setEqChain', context: 'echo'); }
         if (!_disposed) notifyListeners();
       }
       if (!_crossfadeStillValid(session)) {
@@ -1755,11 +1756,7 @@ class EchoPlayer extends ChangeNotifier {
       await secondary
           .setVolume(session.nextVolumeFactor)
           .timeout(_playTimeout);
-    } catch (_) {
-      // Already at ~full gain from the last ramp step; a
-      // refused final step must not strand the surface on
-      // the ended primary. The swap proceeds.
-    }
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in timeout', context: 'echo'); }
     if (_xf != session || !_crossfadeStillValid(session)) {
       _abortCrossfadeSession(
           session,
@@ -1809,10 +1806,10 @@ class EchoPlayer extends ChangeNotifier {
     unawaited(() async {
       try {
         await oldPrimary.stop().timeout(_stopTimeout);
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in oldPrimary.stop', context: 'echo'); }
       try {
         await oldPrimary.dispose();
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in oldPrimary.dispose', context: 'echo'); }
     }());
     if (session.secondaryCompleted) {
       unawaited(_advance());
@@ -1861,10 +1858,10 @@ class EchoPlayer extends ChangeNotifier {
       unawaited(() async {
         try {
           await secondary.stop().timeout(_stopTimeout);
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in secondary.stop', context: 'echo'); }
         try {
           await secondary.dispose();
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in secondary.dispose', context: 'echo'); }
       }());
     }
     if (restoreVolume && session.volumeTouched && !_disposed) {

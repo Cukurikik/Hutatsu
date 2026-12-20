@@ -220,7 +220,7 @@ class _JsHost {
       Object.defineProperty(globalThis, name, {
         value: value, writable: false, configurable: false
       });
-    } catch (e) {}
+    } catch (e) { /* lock best-effort: already non-configurable stays locked */ }
   }
   lock('__providers', Object.freeze({}));
   lock('__settings', Object.freeze({}));
@@ -240,7 +240,7 @@ class _JsHost {
     var fn = timers[id];
     if (!fn) return;
     delete timers[id];
-    try { fn(); } catch (e) {}
+    try { fn(); } catch (e) { /* timer callback error must not break the timer registry */ }
   });
   lock('setTimeout', function(fn, ms) {
     var id = 't' + (++timerSeq);
@@ -414,7 +414,7 @@ class _JsHost {
       'if (globalThis.__cheerio) { try {'
       ' Object.defineProperty(globalThis, "__cheerio",'
       ' { value: globalThis.__cheerio, writable: false,'
-      ' configurable: false }); } catch (e) {} }',
+      ' configurable: false }); } catch (e) { /* cheerio lock best-effort: already non-configurable stays locked */ } }',
     );
   }
 
@@ -536,7 +536,7 @@ class _JsHost {
           try {
             final unq = jsonDecode(msg);
             if (unq is String) msg = unq;
-          } catch (_) {}
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in jsonDecode', context: 'provider'); }
         }
         throw JsRuntimeException(msg);
       }
@@ -548,7 +548,7 @@ class _JsHost {
         try {
           final u = jsonDecode(s);
           if (u is String) s = u;
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in jsonDecode', context: 'provider'); }
       }
       return s;
     } finally {
@@ -1257,7 +1257,7 @@ class _JsHost {
       Future<void>.delayed(Duration(milliseconds: ms < 0 ? 0 : ms), () {
         target.post('__fireTimer(${jsonEncode(id)});');
       });
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in target.post', context: 'provider'); }
   }
 
   void _onConsole(Object? raw) {
@@ -1275,7 +1275,7 @@ class _JsHost {
       final level = jsString(map, 'level') ?? 'log';
       final message = jsString(map, 'message') ?? '';
       ErrorReporting.debug('[$src/js $level] $message');
-    } catch (_) {}
+    } catch (e) { /* Best-effort console forwarding: a logging failure must never propagate into the JS host callback. */ }
   }
 
   void dispose() {

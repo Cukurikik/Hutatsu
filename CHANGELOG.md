@@ -109,6 +109,62 @@ build internal; nomor final rilis mengikuti urutan merge).
   `VPS_SYNC_URL` diatur eksplisit. Gate test baru menolak host
   `.invalid` baru di `lib/` dan `cloudflare/` di luar allowlist
   eksplisit beralasan.
+### Changed
+- Registrasi Z Mode dan konvensi header Simkl dipindah
+  dari file injector utama ke file pendamping di modul
+  yang sama, tanpa perubahan perilaku, urutan registrasi,
+  atau lifetime layanan; baseline ratchet god-file untuk
+  injector diturunkan mengikuti ukuran barunya.
+
+### Fixed
+- Catch kosong kini jujur di download manager, echo player,
+  backup sumber, Kotatsu, cast, media cache, provider,
+  remote session, dan push: kegagalan yang dulu ditelan
+  diam-diam kini tercatat sebagai warning diagnosable
+  (jenis error + operasi + konteks, tanpa isi error), catch
+  JS hardening membawa komentar bukti kenapa aman ditelan,
+  dan gate ratchet baru mengunci total catch kosong agar
+  hanya turun. `dispose()` DownloadManager kini terdaftar
+  di injector sehingga reset/dispose GetIt benar-benar
+  membatalkan subscription-nya.
+
+### Added
+- Aturan state/DI dan inventaris Hive kini tertulis di
+  `docs/STATE-DI-HIVE.md`: pola mana untuk apa (Cubit/Bloc vs
+  `ChangeNotifier` vs `ValueNotifier` vs `setState`), GetIt hanya
+  composition root/batas modul dengan constructor injection
+  sebagai bawaan, dan inventaris 120 box Hive beserta pemilik
+  deklaratifnya. Gate ratchet baru mengunci lookup GetIt,
+  `setState`, dan akses `Hive.box` langsung di luar
+  store/repository agar hanya turun, serta menggagalkan box baru
+  tanpa inventaris atau deklarasi pemilik. Box `content_mode`
+  kini punya konstanta pemilik `ContentModeCubit.boxName`.
+
+### Deprecated
+- Kontrak backend 5 permukaan kini terinventaris jujur di
+  `docs/BACKEND-CONTRACT.md` (Supabase functions/migrations, 7 Worker
+  Cloudflare + pustaka observability, paket Vercel yang belum
+  terintegrasi ke `site/`, server/sync lama, situs) dengan gate test
+  drift: kontrak client tanpa lawanan server atau permukaan baru
+  tanpa inventaris menggagalkan test. `migrate-account` (tanpa
+  pemanggil client) dan paket domain kustom ditandai deprecated;
+  klaim basi "branch situs belum merge" di README paket Vercel
+  dikoreksi.
+
+### Fixed
+- Duplikat intent-filter `hutatsu-remote://remote` di AndroidManifest
+  dihapus (tersisa satu pendaftaran), dan ketiadaan skema URL di
+  tvOS kini terdokumentasi sebagai keputusan disengaja di Info.plist:
+  QR pairing dipindai HP (skema terdaftar di iOS/Android), TV
+  menerima pairing lewat LAN Bonjour, dan app_links belum punya
+  implementasi tvOS sehingga mendaftarkan skema hanya akan membuang
+  tautan sesudah app terbuka.
+- Deep link Android tidak lagi melempar unknown-route: handler
+  deep-link bawaan Flutter dimatikan di AndroidManifest (sejajar
+  iOS) supaya tautan ber-path seperti `hutatsu://room/CODE` dan
+  callback tracker hanya ditangani sekali oleh app_links, dan
+  callback login `hutatsu://auth-callback` tidak lagi memicu
+  toast "blocked" palsu sesudah login provider berhasil.
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.

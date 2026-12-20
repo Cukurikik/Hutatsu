@@ -1,7 +1,8 @@
 # Observabilitas Hutatsu Web (Vercel V6)
 
-Paket **merge-aman**: kode situs (V1/V4) masih di branch situs yang belum
-merge ke branch utama, jadi paket ini tinggal di `vercel/observability/`
+Paket **belum terintegrasi**: situs `site/` sudah ada di branch utama,
+tetapi paket ini belum tersalin ke root situs (inventaris:
+`docs/BACKEND-CONTRACT.md` §3). Paket ini tinggal di `vercel/observability/`
 dan tidak membuat file root situs yang bisa tabrakan. Saat branch situs
 merge: salin `health.json` ke root situs (jadi `/health.json`), salin/
 bundle `analytics-guard.js` ke aset situs dan pasang hanya di halaman

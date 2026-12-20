@@ -11,7 +11,7 @@ web yang meneruskan `info`/`approve` ke Edge Function itu dengan JWT user
 (lihat `api/pair/_lib.js`), tidak pernah membaca/menulis tabel
 `tv_pairings` sendiri, dan tidak memegang secret pairing apa pun. Jangan
 menambah logika pairing di sini; perubahan perilaku pairing milik Edge
-Function. Rincian: `docs/BACKEND-DOBEL-HARDENING.md`. Nol dependensi (HTML/CSS/JS vanilla + Vercel Function Node
+Function. Rincian: `docs/BACKEND-DOBEL-HARDENING.md`; inventaris rute: `docs/BACKEND-CONTRACT.md` bagian 3. Nol dependensi (HTML/CSS/JS vanilla + Vercel Function Node
 stdlib), nol skrip pihak ketiga dan nol analytics di rute pair.
 
 Isi:

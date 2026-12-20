@@ -382,7 +382,7 @@ class DownloadManager extends ChangeNotifier {
     if (!isAppleTv) {
       try {
         DownloadService.instance.invoke('setParallel', {'n': v});
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in instance.invoke', context: 'download'); }
     }
   }
 
@@ -472,9 +472,7 @@ class DownloadManager extends ChangeNotifier {
         _put(rec.copyWith(status: DownloadStatus.failed, error: () => err));
         if (!_disposed) notifyListeners();
       }));
-    } catch (_) {
-      // Plugin absent — HLS background path unavailable on this platform.
-    }
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _finalizeHls', context: 'download'); }
   }
 
   /// Apply progress events from the native torrent download engine onto records
@@ -581,13 +579,13 @@ class DownloadManager extends ChangeNotifier {
               );
             }
           }
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in entity.readAsString', context: 'download'); }
         try {
           await entity.delete();
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in entity.delete', context: 'download'); }
       }
       notifyListeners();
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in DownloadService.resultsDir', context: 'download'); }
   }
 
   /// Ronde 74: BGProcessingTask entry — resume journaled HLS jobs
@@ -615,7 +613,7 @@ class DownloadManager extends ChangeNotifier {
         null,
         onlyIfProfile: onlyIfProfile,
       );
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in DownloadService.jobJournal', context: 'download'); }
   }
 
   /// Whether downloads relevant to a background window under
@@ -655,7 +653,7 @@ class DownloadManager extends ChangeNotifier {
         // Background kind: the next gated window / foreground
         // recovery resumes it (journal marker, fix3 HIGH2).
         await pause(rec, background: true);
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in pause', context: 'download'); }
       final fresh = _records[rec.id];
       if (fresh != null &&
           fresh.status != DownloadStatus.done &&
@@ -968,7 +966,7 @@ class DownloadManager extends ChangeNotifier {
     // Best-effort notification permission so the progress notification shows.
     try {
       await Permission.notification.request();
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in notification.request', context: 'download'); }
 
     // First-episode-first: dispatch in (season, number) order so E1 resolves +
     // starts before later episodes, regardless of selection order upstream.
@@ -1124,7 +1122,7 @@ class DownloadManager extends ChangeNotifier {
     }
     try {
       await Permission.notification.request();
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in notification.request', context: 'download'); }
     // Carry the outgoing file on the new record so it survives a restart —
     // in memory it was lost if the app died mid re-download, stranding the old
     // file for good. A previous supersededPath wins if this record never got a
@@ -1553,7 +1551,7 @@ class DownloadManager extends ChangeNotifier {
         if (await _remuxToMp4(tsPath, mp4)) {
           try {
             await File(tsPath).delete();
-          } catch (_) {}
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in File.delete', context: 'download'); }
           return mp4;
         }
         // Remux couldn't handle the stream → keep the .ts, on the volume.
@@ -1579,7 +1577,7 @@ class DownloadManager extends ChangeNotifier {
         publish = mp4;
         try {
           await File(tsPath).delete();
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in File.delete', context: 'download'); }
       }
       // Remux failed on an odd stream → keep the honestly-labelled .ts.
     }
@@ -1623,7 +1621,7 @@ class DownloadManager extends ChangeNotifier {
       await File(localPath).copy(dest);
       try {
         await File(localPath).delete();
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in File.delete', context: 'download'); }
       return dest;
     } catch (_) {
       return null;
@@ -1690,9 +1688,7 @@ class DownloadManager extends ChangeNotifier {
               isDefault: sub.isDefault,
             ),
           );
-        } catch (_) {
-          /* skip this track */
-        }
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _dio.get', context: 'download'); }
       }
       // HLS renditions, merged into one .vtt each. After the sidecars so an
       // explicitly advertised track wins when a stream offers both.
@@ -1717,9 +1713,7 @@ class DownloadManager extends ChangeNotifier {
                 isDefault: t.isDefault,
               ),
             );
-          } catch (_) {
-            /* skip this track */
-          }
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in File.delete', context: 'download'); }
         }
       }
       if (saved.isEmpty) return;
@@ -1729,7 +1723,7 @@ class DownloadManager extends ChangeNotifier {
         for (final s in saved) {
           try {
             await File(s.path).delete();
-          } catch (_) {}
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in File.delete', context: 'download'); }
         }
         return;
       }
@@ -1739,9 +1733,7 @@ class DownloadManager extends ChangeNotifier {
       if (updated.status == DownloadStatus.done) {
         await _publishExternalSubtitles(updated);
       }
-    } catch (_) {
-      /* no subtitles offline — non-fatal */
-    }
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in getApplicationDocumentsDirectory', context: 'download'); }
   }
 
   /// Publish a public copy of saved subtitles so file-browser-launched players
@@ -1841,7 +1833,7 @@ class DownloadManager extends ChangeNotifier {
           try {
             if (await target.exists()) await target.delete();
             publicPath = (await staged.copy(target.path)).path;
-          } catch (_) {}
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in target.exists', context: 'download'); }
         } else if (destination == ExternalSubtitleDestination.safTree) {
           publicPath = await _moveIntoTree(
             staged.path,
@@ -1860,11 +1852,11 @@ class DownloadManager extends ChangeNotifier {
               SharedStorage.downloads,
               directory: directory,
             );
-          } catch (_) {}
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _fileDownloader.pathInSharedStorage', context: 'download'); }
           if (existing != null) {
             try {
               await _fileDownloader.uri.deleteFile(Uri.parse(existing));
-            } catch (_) {}
+            } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in Uri.parse', context: 'download'); }
           }
 
           publicPath = await _fileDownloader.moveFileToSharedStorage(
@@ -1901,7 +1893,7 @@ class DownloadManager extends ChangeNotifier {
           if (await stagingDir.exists()) {
             await stagingDir.delete(recursive: true);
           }
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in stagingDir.exists', context: 'download'); }
       }
       _publishingExternalSubtitles.remove(rec.id);
     }
@@ -1947,7 +1939,7 @@ class DownloadManager extends ChangeNotifier {
     if (rec.isTorrent) {
       try {
         await _torrentSvc.pause(rec.id);
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _torrentSvc.pause', context: 'download'); }
       _put(rec.copyWith(status: DownloadStatus.paused));
       notifyListeners();
       return;
@@ -1980,13 +1972,13 @@ class DownloadManager extends ChangeNotifier {
           rec.id,
           _pauseKinds[rec.id],
         );
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in DownloadService.jobJournal', context: 'download'); }
       try {
         DownloadService.instance.invoke('pause', {
           'ids': [rec.id],
           'kind': _pauseKinds[rec.id],
         });
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in instance.invoke', context: 'download'); }
     }
     // Direct-file task: the in-session object may be gone
     // after a restart while the native task still runs —
@@ -1996,14 +1988,14 @@ class DownloadManager extends ChangeNotifier {
       try {
         final found = await _fileDownloader.taskForId(rec.id);
         if (found is DownloadTask) t = found;
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _fileDownloader.taskForId', context: 'download'); }
     }
     if (t != null) {
       _mp4Queue.removeTasksWithIds([rec.id]);
       var pauseAttempted = false;
       try {
         pauseAttempted = await _fileDownloader.pause(t);
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _fileDownloader.pause', context: 'download'); }
       if (!pauseAttempted) {
         // Partial pause (fix3 LOW): the native task was not
         // pausable (still queued natively / waiting to retry
@@ -2014,7 +2006,7 @@ class DownloadManager extends ChangeNotifier {
         // is guarded in _onUpdate) and resume re-resolves.
         try {
           await _fileDownloader.cancelTaskWithId(rec.id);
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _fileDownloader.cancelTaskWithId', context: 'download'); }
       }
     }
     final fresh = _records[rec.id];
@@ -2081,7 +2073,7 @@ class DownloadManager extends ChangeNotifier {
     if (t != null && !rec.isHls) {
       try {
         resumed = await _fileDownloader.resume(t);
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _fileDownloader.resume', context: 'download'); }
     }
     if (!resumed) {
       // Task object lost (restart), HLS job paused in the
@@ -2099,7 +2091,7 @@ class DownloadManager extends ChangeNotifier {
   Future<void> pauseAllTorrents({required String reason}) async {
     try {
       await _torrentSvc.pauseAll(reason: reason);
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _torrentSvc.pauseAll', context: 'download'); }
     var changed = false;
     for (final rec in _records.values.toList()) {
       if (rec.isTorrent &&
@@ -2202,7 +2194,7 @@ class DownloadManager extends ChangeNotifier {
     if (rec.isTorrent) {
       try {
         await _torrentSvc.cancel(rec.id);
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _torrentSvc.cancel', context: 'download'); }
       torrentProgress.remove(rec.id);
       _tasks.remove(rec.id);
       return;
@@ -2212,16 +2204,16 @@ class DownloadManager extends ChangeNotifier {
       await _fileDownloader.cancelTaskWithId(
         rec.id,
       ); // direct-file task (if enqueued/running)
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _fileDownloader.cancelTaskWithId', context: 'download'); }
     if (!isAppleTv) {
       try {
         await (await DownloadService.jobJournal()).remove(rec.id);
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in DownloadService.jobJournal', context: 'download'); }
       try {
         DownloadService.instance.invoke('cancel', {
           'id': rec.id,
         }); // HLS job (if any)
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in instance.invoke', context: 'download'); }
     }
     _tasks.remove(rec.id);
   }
@@ -2252,21 +2244,21 @@ class DownloadManager extends ChangeNotifier {
     if (rec.isTorrent) {
       try {
         await _torrentSvc.cancel(rec.id);
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _torrentSvc.cancel', context: 'download'); }
       torrentProgress.remove(rec.id);
     }
     try {
       await _fileDownloader.cancelTaskWithId(rec.id);
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _fileDownloader.cancelTaskWithId', context: 'download'); }
     if (!isAppleTv) {
       try {
         await (await DownloadService.jobJournal()).remove(rec.id);
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in DownloadService.jobJournal', context: 'download'); }
       try {
         DownloadService.instance.invoke('cancel', {
           'id': rec.id,
         }); // stop HLS job
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in instance.invoke', context: 'download'); }
     }
     _tasks.remove(rec.id);
     // Remove any saved subtitle sidecar files too.
@@ -2274,7 +2266,7 @@ class DownloadManager extends ChangeNotifier {
       try {
         final f = File(s.path);
         if (await f.exists()) await f.delete();
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in f.exists', context: 'download'); }
       if (s.publicPath != null) await _deleteMediaFile(s.publicPath);
     }
     // Delete the actual media file on disk. Two cases:
@@ -2303,7 +2295,7 @@ class DownloadManager extends ChangeNotifier {
     for (final r in recs.toList()) {
       try {
         await delete(r);
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in delete', context: 'download'); }
     }
     notifyListeners();
   }
@@ -2411,7 +2403,7 @@ class DownloadManager extends ChangeNotifier {
           d = up;
         }
         if (storageOk) gone.add(rec.id);
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _documentExists', context: 'download'); }
     }
     if (measured.isNotEmpty) {
       for (final rec in measured) {
@@ -2559,7 +2551,7 @@ class DownloadManager extends ChangeNotifier {
       if (size > 0 && size < 524288) {
         try {
           await _fileDownloader.uri.deleteFile(Uri.parse(path));
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in Uri.parse', context: 'download'); }
         if (await _tryNext(rec)) return;
         _put(
           rec.copyWith(
@@ -2596,7 +2588,7 @@ class DownloadManager extends ChangeNotifier {
           );
           return;
         }
-      } catch (_) {}
+      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in task.filePath', context: 'download'); }
 
       final subDir = publicDownloadsSubDir(_safe(rec.showTitle));
       final dest = videoDestination(
@@ -2617,7 +2609,7 @@ class DownloadManager extends ChangeNotifier {
             SharedStorage.downloads,
             directory: subDir,
           );
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _fileDownloader.moveToSharedStorage', context: 'download'); }
       }
       // privateStorage: the temp already lives in app-documents, so there is
       // nothing to move and `path` stays null. safTree is unreachable here — a
@@ -2649,20 +2641,20 @@ class DownloadManager extends ChangeNotifier {
         final f = File(fp);
         try {
           if (await f.exists()) await f.delete();
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in f.exists', context: 'download'); }
         if (await f.exists()) {
           try {
             await _fileDownloader.uri.deleteFile(f.uri);
-          } catch (_) {}
+          } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in uri.deleteFile', context: 'download'); }
         }
         try {
           final dir = f.parent;
           if (await dir.exists() && await dir.list().isEmpty) {
             await dir.delete();
           }
-        } catch (_) {}
+        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in dir.exists', context: 'download'); }
       }
-    } catch (_) {}
+    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in f.exists', context: 'download'); }
   }
 
   /// Size of a finished download, or null to leave what's already recorded.

@@ -19,11 +19,14 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 class ContentModeCubit extends Cubit<ContentMode> {
   ContentModeCubit._(this._box, this._active, super.initial);
 
+  /// Pemilik deklaratif box mode konten (docs/STATE-DI-HIVE.md).
+  static const String boxName = 'content_mode';
+
   final Box _box;
   final ActiveSourceCubit _active;
 
   static Future<ContentModeCubit> create(ActiveSourceCubit active) async {
-    final box = await openBoxSafely('content_mode');
+    final box = await openBoxSafely(boxName);
     final cubit = ContentModeCubit._(box, active, _restore(box));
     Observability.mode(cubit.state.name);
     return cubit;
