@@ -309,6 +309,112 @@ class UpstashTranslatorCache implements TranslatorCache {
   }
 }
 
+/// Cache bersama lewat proxy owner (MB7 aktivasi).
+///
+/// Aplikasi hanya memegang URL proxy HTTPS milik owner — token
+/// Upstash/KV tetap di sisi proxy, tidak pernah di APK. Kontrak:
+/// `GET {base}/cache/{key}` -> 200 `{text, provider}` / 404 miss;
+/// `PUT {base}/cache/{key}` body `{text, provider}`. Kunci wajib
+/// bentuk hash `tr:v1:<sha256hex>`; kunci lain ditolak sebelum
+/// jaringan supaya teks mentah tidak pernah jadi path. Error =
+/// degradasi tanpa-cache (miss), bukan error ke pengguna.
+class ProxyTranslatorCache implements TranslatorCache {
+  ProxyTranslatorCache({
+    required String baseUrl,
+    Dio? dio,
+    this.timeout = const Duration(seconds: 3),
+  })  : _baseUrl = baseUrl,
+        _dio = dio ?? Dio() {
+    if (!_isAllowedBaseUrl(baseUrl)) {
+      throw const TranslatorInvalidRequest(
+        'cache proxy butuh base URL HTTPS owner',
+      );
+    }
+  }
+
+  static final RegExp _keyShape = RegExp(r'^tr:v1:[0-9a-f]{64}$');
+  static const int maxCachedChars = 20000;
+
+  final String _baseUrl;
+  final Dio _dio;
+  final Duration timeout;
+
+  Options get _options => Options(
+        responseType: ResponseType.json,
+        connectTimeout: timeout,
+        receiveTimeout: timeout,
+        validateStatus: (status) => status != null && status < 500,
+      );
+
+  @override
+  Future<TranslatorResult?> get(String key) async {
+    if (!_keyShape.hasMatch(key)) return null;
+    try {
+      final response = await _dio.get<dynamic>(
+        _joinUrl(_baseUrl, '/cache/${Uri.encodeComponent(key)}'),
+        options: _options,
+      );
+      if (response.statusCode != 200) return null;
+      final data = response.data;
+      if (data is Map &&
+          data['text'] is String &&
+          (data['text'] as String).isNotEmpty &&
+          (data['text'] as String).length <= maxCachedChars) {
+        return TranslatorResult(
+          text: data['text'] as String,
+          provider: data['provider']?.toString() ?? 'cache',
+          cached: true,
+        );
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> put(String key, TranslatorResult result) async {
+    if (!_keyShape.hasMatch(key) ||
+        result.text.isEmpty ||
+        result.text.length > maxCachedChars) {
+      return;
+    }
+    try {
+      await _dio.put<dynamic>(
+        _joinUrl(_baseUrl, '/cache/${Uri.encodeComponent(key)}'),
+        data: {'text': result.text, 'provider': result.provider},
+        options: _options,
+      );
+    } catch (_) {
+      // Tulis cache gagal tidak boleh menggagalkan terjemahan.
+    }
+  }
+}
+
+/// Dua lapis: memori dulu, proxy bersama sesudahnya; hit proxy
+/// mengisi memori, tulis menembus kedua lapis.
+class TieredTranslatorCache implements TranslatorCache {
+  TieredTranslatorCache({required this.memory, required this.shared});
+
+  final TranslatorCache memory;
+  final TranslatorCache shared;
+
+  @override
+  Future<TranslatorResult?> get(String key) async {
+    final hit = await memory.get(key);
+    if (hit != null) return hit;
+    final sharedHit = await shared.get(key);
+    if (sharedHit != null) await memory.put(key, sharedHit);
+    return sharedHit;
+  }
+
+  @override
+  Future<void> put(String key, TranslatorResult result) async {
+    await memory.put(key, result);
+    await shared.put(key, result);
+  }
+}
+
 /// Token bucket request + kuota karakter harian. Habis = fail-closed.
 class TranslatorRateLimiter {
   TranslatorRateLimiter({
@@ -406,6 +512,8 @@ class TranslatorChain {
     const googleXUrl = String.fromEnvironment('TRANSLATOR_GOOGLE_X_BASE_URL');
     const deepUrl = String.fromEnvironment('TRANSLATOR_DEEP_BASE_URL');
     const lingvaUrl = String.fromEnvironment('TRANSLATOR_LINGVA_BASE_URL');
+    const cacheProxyUrl =
+        String.fromEnvironment('TRANSLATOR_CACHE_PROXY_BASE_URL');
     final providers = <TranslatorProvider>[
       if (googleXUrl.isNotEmpty)
         HttpTranslatorProvider(
@@ -423,9 +531,21 @@ class TranslatorChain {
           baseUrl: lingvaUrl,
         ),
     ];
+    final memory = MemoryTranslatorCache();
+    TranslatorCache cache = memory;
+    if (cacheProxyUrl.isNotEmpty) {
+      try {
+        cache = TieredTranslatorCache(
+          memory: memory,
+          shared: ProxyTranslatorCache(baseUrl: cacheProxyUrl),
+        );
+      } on TranslatorInvalidRequest {
+        cache = memory; // URL proxy tidak valid = memori saja, jujur
+      }
+    }
     return TranslatorChain(
       providers: providers,
-      cache: MemoryTranslatorCache(),
+      cache: cache,
       isAllowed: isAllowed,
     );
   }

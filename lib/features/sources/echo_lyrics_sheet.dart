@@ -216,7 +216,7 @@ class _EchoLyricsSheetState extends State<EchoLyricsSheet> {
     setState(() => _translating = true);
     final translator =
         widget.translator ??
-        (String text, String lang) => PlainTextTranslationService().translate(
+        (String text, String lang) => PlainTextTranslationService.withOwnerChain().translate(
           text,
           sourceLanguage: 'auto',
           targetLanguage: lang,

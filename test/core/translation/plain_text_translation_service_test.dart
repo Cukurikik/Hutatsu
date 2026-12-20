@@ -1,151 +1,84 @@
-import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/playback/subtitle_translate_service.dart';
 import 'package:hutatsu/core/translation/plain_text_translation_service.dart';
+import 'package:hutatsu/core/translation/translator_chain.dart';
 
-const _translationBody =
-    '[[["Hola ","Hello ",null,null,3],'
-    '["mundo","world",null,null,3]],null,"en"]';
-
-Dio _dioRespondingWith(String body) {
-  final dio = Dio();
-  dio.interceptors.add(
-    InterceptorsWrapper(
-      onRequest: (options, handler) {
-        handler.resolve(
-          Response<String>(
-            requestOptions: options,
-            data: body,
-            statusCode: 200,
-          ),
-        );
-      },
-    ),
-  );
-  return dio;
+class _FakeProvider implements TranslatorProvider {
+  _FakeProvider(this.name, this._fn);
+  @override
+  final String name;
+  final Future<String> Function() _fn;
+  @override
+  Future<String> translate(
+    String text, {
+    required String sourceLanguage,
+    required String targetLanguage,
+  }) => _fn();
 }
 
 void main() {
-  test(
-    'sends exact text params and joins translated response segments',
-    () async {
-      late RequestOptions request;
-      final dio = Dio();
-      dio.interceptors.add(
-        InterceptorsWrapper(
-          onRequest: (options, handler) {
-            request = options;
-            handler.resolve(
-              Response<String>(
-                requestOptions: options,
-                data: _translationBody,
-                statusCode: 200,
-              ),
-            );
-          },
-        ),
-      );
-      final service = PlainTextTranslationService(dio: dio);
+  test('MB7: tanpa chain owner gagal jujur, nol egress Google', () async {
+    final service = PlainTextTranslationService();
+    expect(service.isConfigured, isFalse);
+    await expectLater(
+      service.translate('Hello', sourceLanguage: 'auto', targetLanguage: 'es'),
+      throwsA(isA<TranslatorUnavailable>()),
+    );
+  });
 
-      final translated = await service.translate(
-        'Hello world',
-        sourceLanguage: 'fr',
-        targetLanguage: 'es',
-      );
-
-      expect(
-        request.uri.toString(),
-        'https://translate.googleapis.com/translate_a/single?client=dict-chrome-ex&sl=fr&tl=es&dt=t&q=Hello+world',
-      );
-      expect(request.queryParameters, {
-        'client': 'dict-chrome-ex',
-        'sl': 'fr',
-        'tl': 'es',
-        'dt': 't',
-        'q': 'Hello world',
-      });
-      expect(request.responseType, ResponseType.plain);
-      expect(request.connectTimeout, const Duration(seconds: 12));
-      expect(request.receiveTimeout, const Duration(seconds: 12));
-      expect(translated, 'Hola mundo');
-    },
-  );
-
-  test('throws FormatException for a malformed response body', () async {
+  test('MB7: chain owner menjawab, fallback berurutan terbukti', () async {
     final service = PlainTextTranslationService(
-      dio: _dioRespondingWith('not json'),
+      chain: TranslatorChain(providers: [
+        _FakeProvider('a', () async => throw StateError('down')),
+        _FakeProvider('b', () async => 'Hola'),
+      ]),
     );
-
-    await expectLater(
-      service.translate('Hello', sourceLanguage: 'auto', targetLanguage: 'es'),
-      throwsA(isA<FormatException>()),
+    expect(service.isConfigured, isTrue);
+    expect(
+      await service.translate('Hello',
+          sourceLanguage: 'en', targetLanguage: 'es'),
+      'Hola',
     );
   });
 
-  test('throws FormatException for block pages and empty responses', () async {
-    for (final body in ['<html>blocked</html>', '  ']) {
-      final service = PlainTextTranslationService(
-        dio: _dioRespondingWith(body),
-      );
-
-      await expectLater(
-        service.translate(
-          'Hello',
-          sourceLanguage: 'auto',
-          targetLanguage: 'es',
-        ),
-        throwsA(isA<FormatException>()),
-      );
-    }
-  });
-
-  test(
-    'subtitle block response logs without text and keeps original line',
-    () async {
-      final previousDebugPrint = debugPrint;
-      final diagnostics = <String>[];
-      debugPrint = (message, {wrapWidth}) {
-        if (message != null) diagnostics.add(message);
-      };
-      addTearDown(() => debugPrint = previousDebugPrint);
-
-      final service = SubtitleTranslateService.forTesting(
-        translationService: PlainTextTranslationService(
-          dio: _dioRespondingWith('<html>blocked</html>'),
-        ),
-      );
-      const subtitleText = 'Sensitive subtitle text';
-      final translated = await service.translate(
-        '1\n00:00:01,000 --> 00:00:02,000\n$subtitleText\n',
-        'es',
-      );
-
-      expect(translated, contains(subtitleText));
-      expect(diagnostics, [
-        '[translate] unparseable response for "es" — blocked?',
-      ]);
-      expect(diagnostics.join(), isNot(contains(subtitleText)));
-    },
-  );
-
-  test('lets transport failures reach the caller', () async {
-    final dio = Dio();
-    dio.interceptors.add(
-      InterceptorsWrapper(
-        onRequest: (options, handler) => handler.reject(
-          DioException(
-            requestOptions: options,
-            type: DioExceptionType.connectionError,
-          ),
-        ),
+  test('parser subtitle lama tetap kompatibel', () {
+    expect(
+      PlainTextTranslationService.parseTranslatedBody(
+        '[[["Hola ","Hello ",null,null,3],["mundo","world",null,null,3]],null,"en"]',
       ),
+      'Hola mundo',
     );
-    final service = PlainTextTranslationService(dio: dio);
+    expect(PlainTextTranslationService.parseTranslatedBody('not json'), isNull);
+    expect(
+      PlainTextTranslationService.parseTranslatedBody('<html>blocked</html>'),
+      isNull,
+    );
+    expect(PlainTextTranslationService.parseTranslatedBody('  '), isNull);
+  });
 
-    await expectLater(
-      service.translate('Hello', sourceLanguage: 'auto', targetLanguage: 'es'),
-      throwsA(isA<DioException>()),
+  test('subtitle tanpa translator terkonfigurasi menjaga baris asli',
+      () async {
+    final service = SubtitleTranslateService.forTesting(
+      translationService: PlainTextTranslationService(),
     );
+    const subtitleText = 'Sensitive subtitle text';
+    final translated = await service.translate(
+      '1\n00:00:01,000 --> 00:00:02,000\n$subtitleText\n',
+      'es',
+    );
+    expect(translated, contains(subtitleText));
+  });
+
+  test('gate: nol endpoint Google translate di lib', () {
+    final hits = <String>[];
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is File && entity.path.endsWith('.dart')) {
+        final text = entity.readAsStringSync();
+        if (text.contains('translate.googleapis.com')) hits.add(entity.path);
+      }
+    }
+    expect(hits, isEmpty);
   });
 }

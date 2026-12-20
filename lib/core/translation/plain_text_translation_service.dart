@@ -1,85 +1,53 @@
 import 'dart:convert';
 
-import 'package:dio/dio.dart';
-import 'package:hutatsu/core/network/network_client.dart';
 import 'package:hutatsu/core/translation/translator_chain.dart';
 
-/// Translates plain text with Google's keyless translation endpoint.
+/// Translates plain text through the owner translator chain only.
 ///
-/// This service accepts text only. It does not read or send image, file, or
-/// page data.
+/// MB7: the former keyless Google endpoint fallback is removed —
+/// Google is banned totally in Hutatsu, so an unconfigured chain
+/// fails honestly with [TranslatorUnavailable] instead of silently
+/// egressing text to a third party the owner never approved.
+/// Activation is dart-define URLs of owner-operated translators
+/// (see [TranslatorChain.fromEnvironment]); no secret ships in app.
 class PlainTextTranslationService {
-  PlainTextTranslationService({Dio? dio, TranslatorChain? chain})
-      : _dio = dio ?? _createDio(),
-        _chain = chain;
+  PlainTextTranslationService({TranslatorChain? chain}) : _chain = chain;
 
-  /// Rantai translator owner (BE6) bila terkonfigurasi lewat dart-define
-  /// URL; tanpa konfigurasi perilaku lama tidak berubah.
   factory PlainTextTranslationService.withOwnerChain({
-    Dio? dio,
     bool Function()? isAllowed,
   }) {
     final chain = TranslatorChain.fromEnvironment(isAllowed: isAllowed);
     return PlainTextTranslationService(
-      dio: dio,
       chain: chain.hasProviders ? chain : null,
     );
   }
 
-  static const _endpoint =
-      'https://translate.googleapis.com/translate_a/single';
-  static const _timeout = Duration(seconds: 12);
-
-  final Dio _dio;
   final TranslatorChain? _chain;
 
-  /// Translates [text] from [sourceLanguage] into [targetLanguage].
-  ///
-  /// Throws a [FormatException] when the endpoint returns an empty, blocked,
-  /// or unrecognised response. Dio transport failures are allowed to reach the
-  /// caller so each consumer can choose how to handle them.
+  bool get isConfigured => _chain?.hasProviders ?? false;
+
   Future<String> translate(
     String text, {
     required String sourceLanguage,
     required String targetLanguage,
   }) async {
     final chain = _chain;
-    if (chain != null && chain.hasProviders) {
-      final result = await chain.translate(
-        text,
-        sourceLanguage: sourceLanguage,
-        targetLanguage: targetLanguage,
-        publicContent: true,
-      );
-      return result.text;
+    if (chain == null || !chain.hasProviders) {
+      throw const TranslatorUnavailable([]);
     }
-    final response = await _dio.get<String>(
-      _endpoint,
-      queryParameters: {
-        'client': 'dict-chrome-ex',
-        'sl': sourceLanguage,
-        'tl': targetLanguage,
-        'dt': 't',
-        'q': text,
-      },
-      options: Options(
-        responseType: ResponseType.plain,
-        connectTimeout: _timeout,
-        receiveTimeout: _timeout,
-      ),
+    final result = await chain.translate(
+      text,
+      sourceLanguage: sourceLanguage,
+      targetLanguage: targetLanguage,
+      publicContent: true,
     );
-
-    final translated = parseTranslatedBody(response.data);
-    if (translated == null || translated.isEmpty) {
-      throw const FormatException('Invalid translation response body');
-    }
-    return translated;
+    return result.text;
   }
 
-  /// Extracts translated segments, joining them in endpoint order.
-  ///
-  /// Returns null for an empty, blocked, or malformed body. Kept nullable so
-  /// the subtitle service can preserve its existing test-compatible parser.
+  /// Parser kept for subtitle compatibility: extracts translated
+  /// segments from a legacy nested-list body, joining in order.
+  /// Pure parsing only — this service performs no network call
+  /// outside the owner chain.
   static String? parseTranslatedBody(String? body) {
     final raw = body?.trim();
     if (raw == null || raw.isEmpty || raw.startsWith('<')) return null;
@@ -97,7 +65,4 @@ class PlainTextTranslationService {
       return null;
     }
   }
-
-  static Dio _createDio() =>
-      NetworkClientProfile.plainTextTranslation.create();
 }
