@@ -11,7 +11,7 @@ test('aesCtrDecrypt decrypts the known CTR vector', async () => {
   const out = await globalThis.aesCtrDecrypt({
     keyHex: '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f',
     counterHex: 'aabbccddeeff00112233445566778899',
-    dataB64: '3t9fAEwGPNSaDqg4RX6JzX8rIZ/1Vpw=',
+    dataB64: '3t9fAEwGI8CaDLQUUSOYhW1jMcbk',
   });
   assert.equal(out, 'hello-hutatsu-aes-ctr');
 });
