@@ -234,14 +234,18 @@ void main() {
     if (await tmpDir.exists()) await tmpDir.delete(recursive: true);
   });
 
-  test('does not save to My List while signed out', () async {
+  test('guest add saves locally and rides the pending queue', () async {
     final loggedOut = MyListStore(SupabaseService(), () => null, remote: fake);
 
     await loggedOut.add(_item(id: EntityId('guest')));
 
-    expect(loggedOut.all(), isEmpty);
-    expect(Hive.box<Map>(MyListStore.boxName).isEmpty, isTrue);
-    expect(loggedOut.pendingKeys(), isEmpty);
+    // P0 fresh install: a bookmark with no account shows in Library
+    // immediately; pending shields it from a destructive pull and
+    // retryPending pushes it after sign-in. Nothing hits the cloud yet.
+    expect(loggedOut.all(), hasLength(1));
+    expect(Hive.box<Map>(MyListStore.boxName).isNotEmpty, isTrue);
+    expect(loggedOut.pendingKeys(), isNotEmpty);
+    expect(fake.rows, isEmpty);
   });
 
   test(

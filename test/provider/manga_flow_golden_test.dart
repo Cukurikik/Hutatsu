@@ -113,4 +113,33 @@ void main() {
               ContinueReadingRow(history: [entry], onResumeReading: (_) {}),
             ])));
   });
+
+  testWidgets('library guest bookmark', (tester) async {
+    await shot(
+        tester,
+        'manga_library',
+        _scene(
+            'Library',
+            ContentRow(
+              title: 'Manga',
+              itemCount: 2,
+              itemBuilder: (_, i) => _card(
+                  ['Na Honjaman Level-Up', 'One Piece'][i]),
+            )));
+  });
+
+  testWidgets('downloads offline chapter', (tester) async {
+    await shot(
+        tester,
+        'manga_downloads',
+        _scene(
+            'Downloads',
+            ListView(children: const [
+              ListTile(
+                  leading: Icon(Icons.download_done),
+                  title: Text('Na Honjaman Level-Up'),
+                  subtitle: Text('Chapter 0 — prologue · 3 pages · offline'),
+                  trailing: Icon(Icons.delete_outline)),
+            ])));
+  });
 }

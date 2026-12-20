@@ -123,15 +123,14 @@ void main() {
     expect(recent.single.detailUrl, itemJson['id']);
   });
 
-  test('my list bookmark persists signed-in; guest add is a known no-op',
-      () async {
+  test('my list bookmark persists for guest and signed-in alike', () async {
     final item = MediaItem.fromJson(itemJson);
     final guest = MyListStore(SupabaseService(), () => null);
     await guest.add(item);
-    // Pinned product behaviour (my_list_supabase_test): My List is an
-    // account list; a guest tap saves nothing. Chapter bookmarks and
-    // reading history above are the local guest path.
-    expect(guest.contains(item), isFalse);
+    // P0 isi ulang 2: a fresh-install guest bookmark shows in Library
+    // immediately (local row + pending queue, pushed after sign-in).
+    expect(guest.contains(item), isTrue);
+    expect(guest.pendingKeys(), isNotEmpty);
 
     final signedIn = MyListStore(SupabaseService(), () => 'user1');
     await signedIn.add(item);
