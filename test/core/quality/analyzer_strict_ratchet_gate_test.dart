@@ -1,0 +1,146 @@
+// R22 — analyzer strict bertahap + ratchet baseline hanya turun.
+//
+// Sebelas modul kecil terisolasi menyalakan strict-casts,
+// strict-inference, dan strict-raw-types lewat analysis_options.yaml
+// bersarang di direktori modulnya (mewarisi opsi root). Gate ini
+// mengunci tiga hal:
+//   1. Setiap modul strict tetap menyalakan ketiga mode strict;
+//      menghapus/melunakkan satu baris menggagalkan gate.
+//   2. Hitungan dynamic/late/force-unwrap/catch-kosong per modul
+//      strict tidak naik dari baseline sesudah R22.
+//   3. Baseline global lib/ tidak naik. Ronde yang menurunkan
+//      hitungan wajib menurunkan baseline di sini ke angka baru;
+//      menaikkan baseline butuh alasan tertulis di laporan ronde.
+//
+// Metode hitung (regex atas teks mentah .dart di lib/, sama persis
+// dengan hitungan antrean audit untuk dynamic dan catch kosong):
+//   dynamic: \bdynamic\b        basis 627a6989: 2.270 / 375 berkas
+//   catch kosong: catch (...) {} basis: 296
+//   late: \blate\b               basis terukur ulang: 504
+//   force-unwrap: postfix ! sesudah identifier/)/] di luar != dan
+//                 is!            basis terukur ulang: 2.251
+// Angka late 478 / force-unwrap 1.429 di antrean memakai metode
+// lain yang tidak ter-reproduksi regex sederhana; baseline di sini
+// memakai metode di atas yang terukur di basis yang sama, supaya
+// ratchet-nya jujur dan bisa dihitung ulang siapa pun.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// Modul strict R22: path relatif dari lib/ -> baseline
+/// (dynamic, late, force-unwrap, catch kosong) sesudah R22.
+const Map<String, (int, int, int, int)> kStrictModules =
+    <String, (int, int, int, int)>{
+  'core/announce': (9, 0, 2, 0),
+  'core/app_icon': (1, 0, 0, 0),
+  'core/async': (0, 0, 0, 0),
+  'core/error': (0, 0, 1, 0),
+  'core/power': (0, 0, 0, 0),
+  'core/schedule': (3, 0, 7, 0),
+  'core/shader': (0, 0, 0, 0),
+  'core/store_review': (0, 0, 3, 0),
+  'core/support': (1, 0, 0, 0),
+  'core/time': (0, 0, 3, 0),
+  'core/types': (0, 0, 0, 0),
+};
+
+/// Baseline global lib/ sesudah R22 (dynamic turun 2.270 -> 2.261,
+/// berkas ber-dynamic 375 -> 374; sisanya sama dengan basis).
+const (int, int, int, int) kGlobalBaseline = (2261, 504, 2251, 296);
+
+final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
+final RegExp _lateWord = RegExp(r'\blate\b');
+final RegExp _forceUnwrap = RegExp(r'[A-Za-z0-9_)\]]!(?!=)');
+final RegExp _isNot = RegExp(r'\bis!');
+final RegExp _emptyCatch = RegExp(r'catch\s*(\([^)]*\))?\s*\{\s*\}');
+
+(int, int, int, int) countAll(Iterable<File> files) {
+  var dynamicCount = 0;
+  var lateCount = 0;
+  var forceCount = 0;
+  var catchCount = 0;
+  for (final file in files) {
+    final text = file.readAsStringSync();
+    dynamicCount += _dynamicWord.allMatches(text).length;
+    lateCount += _lateWord.allMatches(text).length;
+    forceCount += _forceUnwrap.allMatches(text).length -
+        _isNot.allMatches(text).length;
+    catchCount += _emptyCatch.allMatches(text).length;
+  }
+  return (dynamicCount, lateCount, forceCount, catchCount);
+}
+
+List<File> dartFilesUnder(String dir) {
+  final root = Directory(dir);
+  if (!root.existsSync()) return const <File>[];
+  return root
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.dart'))
+      .toList();
+}
+
+void expectNotAbove(
+  (int, int, int, int) actual,
+  (int, int, int, int) baseline,
+  String where,
+) {
+  const names = <String>['dynamic', 'late', 'force-unwrap', 'catch kosong'];
+  final a = <int>[actual.$1, actual.$2, actual.$3, actual.$4];
+  final b = <int>[baseline.$1, baseline.$2, baseline.$3, baseline.$4];
+  for (var i = 0; i < names.length; i++) {
+    expect(a[i], lessThanOrEqualTo(b[i]),
+        reason: '${names[i]} di $where naik: ${a[i]} > baseline ${b[i]}. '
+            'Pakai tipe eksplisit (Object?/generik), atau turunkan lagi '
+            'di tempat lain pada ronde yang sama; baseline hanya turun.');
+  }
+}
+
+void main() {
+  group('analyzer strict R22', () {
+    test('setiap modul strict menyalakan tiga mode strict', () {
+      for (final module in kStrictModules.keys) {
+        final options = File('lib/$module/analysis_options.yaml');
+        expect(options.existsSync(), isTrue,
+            reason: 'lib/$module/analysis_options.yaml hilang; '
+                'modul strict tidak boleh kehilangan opsinya diam-diam');
+        final text = options.readAsStringSync();
+        expect(text, contains('include: ../../../analysis_options.yaml'),
+            reason: 'lib/$module harus mewarisi opsi root');
+        for (final mode in <String>[
+          'strict-casts: true',
+          'strict-inference: true',
+          'strict-raw-types: true',
+        ]) {
+          expect(text, contains(mode),
+              reason: 'lib/$module kehilangan $mode');
+        }
+      }
+    });
+
+    test('opsi root tidak dilonggarkan', () {
+      final text = File('analysis_options.yaml').readAsStringSync();
+      expect(text, contains('include: package:flutter_lints/flutter.yaml'));
+      expect(text, contains('cancel_subscriptions: true'));
+      expect(text, contains('close_sinks: true'));
+    });
+
+    test('hitungan per modul strict tidak naik dari baseline', () {
+      for (final entry in kStrictModules.entries) {
+        final files = dartFilesUnder('lib/${entry.key}');
+        expect(files, isNotEmpty,
+            reason: 'lib/${entry.key} kosong/hilang; gate tidak boleh '
+                'lolos karena wilayahnya hilang');
+        expectNotAbove(countAll(files), entry.value, 'lib/${entry.key}');
+      }
+    });
+
+    test('baseline global lib/ hanya turun', () {
+      final files = dartFilesUnder('lib');
+      expect(files.length, greaterThan(1000),
+          reason: 'pindaian terlalu sedikit berkas (${files.length}); '
+              'gate mungkin berjalan dari direktori salah');
+      expectNotAbove(countAll(files), kGlobalBaseline, 'lib/ global');
+    });
+  });
+}

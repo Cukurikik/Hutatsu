@@ -85,10 +85,10 @@ class ReleaseSubscriptionStore {
   static const String boxName = 'release_subscriptions';
 
   static Future<void> init() async {
-    if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
+    if (!Hive.isBoxOpen(boxName)) await openBoxSafely<dynamic>(boxName);
   }
 
-  Box get _box => Hive.box(boxName);
+  Box<dynamic> get _box => Hive.box(boxName);
 
   static String _key(
     String owner,

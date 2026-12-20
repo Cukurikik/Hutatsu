@@ -20,6 +20,16 @@ yang kompatibel, tanpa perubahan yang memutus kompatibilitas).
 Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
+### Changed
+- Analyzer strict bertahap mulai: sebelas modul kecil terisolasi
+  (announce, app_icon, async, error, power, schedule, shader,
+  store_review, support, time, types) kini menyalakan
+  strict-casts, strict-inference, dan strict-raw-types lewat opsi
+  bersarang per modul dan bersih dari peringatan strict, tanpa
+  mengubah perilaku. Pemakaian `dynamic` global turun 2.270 menjadi
+  2.261 dan dikunci gate ratchet baru bersama baseline late,
+  force-unwrap, dan catch kosong yang hanya boleh turun.
+
 ### Fixed
 - Host `.invalid` disapu dari kode produksi: artwork pencarian suara
   tidak lagi merotasi GIF dari host yang tidak akan pernah ter-resolve,
