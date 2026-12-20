@@ -56,6 +56,21 @@ void main() {
       }
     });
 
+    test('provider sign-in callback never draws the blocked toast', () {
+      // Cold start (initial link) and warm start (link stream) both
+      // funnel into OpenLinkService._route, whose only toast for an
+      // unclaimed link is gated on isBrokenAppLink. The callback
+      // shapes supabase_flutter returns (query code / fragment
+      // tokens) must all stay silent here.
+      for (final raw in [
+        'hutatsu://auth-callback',
+        'hutatsu://auth-callback?code=abc',
+        'hutatsu://auth-callback#access_token=x&refresh_token=y',
+      ]) {
+        expect(isBrokenAppLink(Uri.parse(raw)), isFalse, reason: raw);
+      }
+    });
+
     test('foreign schemes are not ours to judge', () {
       for (final raw in [
         'https://example.com/open/?s=x',
@@ -81,6 +96,31 @@ void main() {
     expect(
       manifest.contains('android:scheme="hutatsu-remote" android:host="remote"'),
       isTrue,
+    );
+  });
+
+  test('manifest disables Flutter built-in deep linking (R4 gate)', () {
+    // app_links -> OpenLinkService owns every hutatsu:// link, as
+    // on iOS. Without this opt-out Flutter >=3.27 also feeds path
+    // links (hutatsu://room/CODE, hutatsu://auth/simkl) to the
+    // Navigator as named routes that do not exist, raising
+    // unknown-route on cold start and pushRoute on warm start.
+    final manifest =
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    final mainActivity = RegExp(
+      r'<activity\s+android:name="\.MainActivity"[\s\S]*?</activity>',
+    ).firstMatch(manifest);
+    expect(mainActivity, isNotNull, reason: 'MainActivity block missing');
+    expect(
+      mainActivity!.group(0),
+      contains('android:name="flutter_deeplinking_enabled"'),
+    );
+    expect(
+      RegExp(
+        r'flutter_deeplinking_enabled"\s+android:value="false"',
+      ).hasMatch(mainActivity.group(0)!),
+      isTrue,
+      reason: 'built-in deep linking must stay disabled on MainActivity',
     );
   });
 }

@@ -21,6 +21,12 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Fixed
+- Deep link Android tidak lagi melempar unknown-route: handler
+  deep-link bawaan Flutter dimatikan di AndroidManifest (sejajar
+  iOS) supaya tautan ber-path seperti `hutatsu://room/CODE` dan
+  callback tracker hanya ditangani sekali oleh app_links, dan
+  callback login `hutatsu://auth-callback` tidak lagi memicu
+  toast "blocked" palsu sesudah login provider berhasil.
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.

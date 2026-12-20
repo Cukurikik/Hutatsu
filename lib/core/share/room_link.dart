@@ -52,21 +52,29 @@ abstract final class RoomLink {
 /// stays on whatever safe screen they were on) instead of being
 /// silently dropped.
 ///
-/// Tracker OAuth redirects are the one exclusion: they share the
-/// link stream, are owned by the tracker listeners, and must
-/// never draw a refusal toast here. Foreign schemes (https site
-/// links, file/content, discord-*) are not ours to judge.
+/// Auth redirects are the one exclusion: tracker OAuth callbacks
+/// and the provider sign-in callback (`hutatsu://auth-callback`,
+/// consumed by supabase_flutter/AuthCubit) share the link stream,
+/// are owned by their auth listeners, and must never draw a
+/// refusal toast here — a successful login returning from the
+/// browser was greeted with a false "blocked" toast. Foreign
+/// schemes (https site links, file/content, discord-*) are not
+/// ours to judge.
 bool isBrokenAppLink(Uri uri) {
   final appSchemes = {
     Environment.openLinkScheme,
     '${Environment.openLinkScheme}-remote',
   };
   if (!appSchemes.contains(uri.scheme)) return false;
-  final trackerAuthHosts = {
+  final authCallbackHosts = {
     Environment.anilistRedirectHost.toString(),
     Environment.malRedirectHost.toString(),
     Environment.simklRedirectHost.toString(),
     Environment.mangabakaRedirectHost.toString(),
+    // Provider sign-in callback (login_providers.dart
+    // loginProviderRedirectTo); supabase_flutter adopts the
+    // session from this URI, OpenLinkService must ignore it.
+    'auth-callback',
   };
-  return !trackerAuthHosts.contains(uri.host);
+  return !authCallbackHosts.contains(uri.host);
 }
