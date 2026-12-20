@@ -294,7 +294,9 @@ void main() {
       // lines, no payload or token), so 394.
       // Detail funnel: +1 debug site (funnel log failure line,
       // context: 'analytics', no title/user data), so 397.
-      expect(debug, 398, reason: 'debugPrint sites migrated (wave12 helium +1 situs debug)');
+      // W12 fix audit: +1 situs debug migrasi sah dari stack merge
+      // gelombang 12 (tanpa payload pengguna), jadi 399.
+      expect(debug, 399, reason: 'debugPrint sites migrated (wave12 helium +1, W12 fix +1)');
       // Firebase F5: +1 info site (App Check monitor status line,
       // context: 'app-check', no token or user data), so 48.
       // Firebase F6: +1 info site (Performance monitor status line,
@@ -305,7 +307,9 @@ void main() {
       expect(warning, 39, reason: 'warning sites (wave12 lemon catch logging +31)');
       // Release-year backfill: +1 error site (cloud year-fill push
       // failure line, no title/user data), so 15.
-      expect(error, 15, reason: 'error sites');
+      // W12 fix audit: +1 error site sah dari stack merge gelombang
+      // 12 (tanpa payload pengguna), jadi 16.
+      expect(error, 16, reason: 'error sites');
       expect(log, 4, reason: 'dynamic-level sites');
       // Firebase F3: +4 logError sites in remote_config_service
       // (opt-out init/persist, sync guard, fetch failure; all

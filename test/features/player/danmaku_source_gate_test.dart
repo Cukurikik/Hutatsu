@@ -204,7 +204,7 @@ void main() {
   group('dokumen keputusan di repo', () {
     test('DANMAKU-SOURCE-AUDIT.md jujur: registry kosong, tanpa karangan',
         () {
-      final text = read('DANMAKU-SOURCE-AUDIT.md');
+      final text = read('docs/DANMAKU-SOURCE-AUDIT.md');
       expect(text, contains('registry provider produksi'));
       expect(text, contains('kosong'));
       expect(text, contains('fail-closed'));

@@ -1206,7 +1206,7 @@ class _WeekNavPills extends StatelessWidget {
               height: 26,
               fontSize: 12,
               horizontalPadding: 10,
-              onTap: canPrev ? () => onShift(-1) : () {},
+              onTap: canPrev ? () => onShift(-1) : null,
             ),
             const SizedBox(width: 6),
             TvGlassPill(
@@ -1231,7 +1231,7 @@ class _WeekNavPills extends StatelessWidget {
               height: 26,
               fontSize: 12,
               horizontalPadding: 10,
-              onTap: canNext ? () => onShift(1) : () {},
+              onTap: canNext ? () => onShift(1) : null,
             ),
           ],
         ),
