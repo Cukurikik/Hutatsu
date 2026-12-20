@@ -8,7 +8,6 @@ import 'package:hutatsu/core/privacy/account_data.dart';
 AccountDataGateContext ctx({
   bool signedIn = true,
   bool identityLoaded = true,
-  bool isKids = false,
   bool incognito = false,
   bool needsReconnect = false,
   bool mfaChallengePending = false,
@@ -17,7 +16,6 @@ AccountDataGateContext ctx({
 }) => AccountDataGateContext(
   signedIn: signedIn,
   identityLoaded: identityLoaded,
-  isKids: isKids,
   incognito: incognito,
   needsReconnect: needsReconnect,
   mfaChallengePending: mfaChallengePending,
@@ -27,14 +25,8 @@ AccountDataGateContext ctx({
 
 void main() {
   group('gate fail-closed', () {
-    test('open only for loaded adult signed-in identity', () {
+    test('open only for loaded signed-in identity', () {
       expect(evaluateAccountDataGate(ctx()), isNull);
-    });
-    test('kids blocked', () {
-      expect(
-        evaluateAccountDataGate(ctx(isKids: true)),
-        AccountDataBlock.kidsProfile,
-      );
     });
     test('incognito blocked', () {
       expect(
@@ -279,10 +271,10 @@ void main() {
       clock: () => DateTime.utc(2026, 12, 19, 12),
     );
 
-    test('export blocked for kids, collector never runs', () async {
+    test('export blocked in incognito, collector never runs', () async {
       var collected = false;
       final svc = AccountDataService(
-        gateContext: () => ctx(isKids: true),
+        gateContext: () => ctx(incognito: true),
         collectExportSections: () async {
           collected = true;
           return {};
@@ -297,7 +289,7 @@ void main() {
       );
       final result = await svc.exportData();
       expect(result.ok, isFalse);
-      expect(result.block, AccountDataBlock.kidsProfile);
+      expect(result.block, AccountDataBlock.incognito);
       expect(collected, isFalse);
     });
 
@@ -395,7 +387,7 @@ void main() {
       final events = <String>[];
       final result = await service(
         events: events,
-        gate: () => ++calls == 1 ? ctx() : ctx(isKids: true),
+        gate: () => ++calls == 1 ? ctx() : ctx(incognito: true),
       ).deleteAccount(password: 'pw', typedEmail: 'user@example.com');
       expect(result.deleted, isFalse);
       expect(result.failure, AccountDeletionFailure.identityChanged);

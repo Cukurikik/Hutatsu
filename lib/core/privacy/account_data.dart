@@ -8,8 +8,8 @@ import '../hive/safe_box.dart';
 /// In-app account deletion, full data export, and the local
 /// tombstone that keeps a deleted account from resurrecting.
 ///
-/// Everything here is fail-closed: a Kids profile, incognito
-/// mode, an identity that has not loaded for the signed-in
+/// Everything here is fail-closed: incognito mode, an
+/// identity that has not loaded for the signed-in
 /// account, a session that still owes a reconnect or an MFA
 /// challenge — none of them can export or delete. Deletion
 /// additionally needs a fresh re-authentication (password, plus
@@ -21,7 +21,6 @@ import '../hive/safe_box.dart';
 enum AccountDataBlock {
   signedOut,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   needsReconnect,
   mfaChallengePending,
@@ -34,7 +33,6 @@ class AccountDataGateContext {
   const AccountDataGateContext({
     required this.signedIn,
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
     required this.needsReconnect,
     required this.mfaChallengePending,
@@ -44,7 +42,6 @@ class AccountDataGateContext {
 
   final bool signedIn;
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
   final bool needsReconnect;
   final bool mfaChallengePending;
@@ -63,7 +60,6 @@ AccountDataBlock? evaluateAccountDataGate(AccountDataGateContext ctx) {
     return AccountDataBlock.missingIdentity;
   }
   if (!ctx.identityLoaded) return AccountDataBlock.identityNotLoaded;
-  if (ctx.isKids) return AccountDataBlock.kidsProfile;
   if (ctx.incognito) return AccountDataBlock.incognito;
   if (ctx.needsReconnect) return AccountDataBlock.needsReconnect;
   if (ctx.mfaChallengePending) {
@@ -543,7 +539,7 @@ class AccountDataService {
     );
 
     // Re-read the gate after re-auth: a profile/identity flip
-    // (Kids switch, incognito on, another account adopted)
+    // (incognito on, another account adopted)
     // stops deletion before anything reaches the server.
     final after = _gateContext();
     if (after.accountId != ctx.accountId ||

@@ -42,7 +42,6 @@ AccountDataGateContext accountDataGateContext() {
   return AccountDataGateContext(
     signedIn: auth.isLoggedIn,
     identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
-    isKids: profiles?.activeProfile.isKids ?? true,
     incognito: IncognitoMode.on,
     needsReconnect: auth.needsReconnect,
     mfaChallengePending: auth.mfaChallengeRequired,
