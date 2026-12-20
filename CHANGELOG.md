@@ -1493,6 +1493,15 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Boot tidak lagi berhenti di layar error sesudah memilih Lanjutkan
+  pada tahap non-kritis yang gagal (mis. Firebase tidak tersedia):
+  registrasi ganda penyimpanan preferensi judul yang membuat
+  inisialisasi dependensi selalu gagal dihapus, inisialisasi kini
+  aman dipanggil ulang sesudah kegagalan parsial (percobaan ulang
+  mulai dari wadah kosong, bukan menabrak registrasi sisa), dan
+  percobaan ulang Firebase memakai aplikasi yang sudah terinisialisasi
+  alih-alih menginisialisasi ulang. Aplikasi lanjut ke beranda dalam
+  mode degradasi dengan fitur Firebase mati sampai tahap itu berhasil.
 - Deklarasi ganda penerusan tombol native TV di Android
   dihapus; satu set tombol dan satu kanal yang tersisa.
 - Baris transfer kini memakai tipe peta `Object?` pada jalur

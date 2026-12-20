@@ -57,7 +57,12 @@ int _imageCacheBudgetMb() {
 /// analytics just stays off. Returns false when init failed, so the boot
 /// splash can offer a retry instead of silently proceeding.
 Future<bool> _initFirebase() async {
-  final init = Firebase.initializeApp();
+  // A Retry after a timed-out first attempt whose native init landed
+  // late must not call initializeApp again (duplicate-app): reuse the
+  // app that is already up and just re-apply the ready gates below.
+  final init = Firebase.apps.isNotEmpty
+      ? Future<FirebaseApp>.value(Firebase.app())
+      : Firebase.initializeApp();
   try {
     await init.timeout(const Duration(seconds: 8));
   } catch (e, st) {

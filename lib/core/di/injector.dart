@@ -27,7 +27,7 @@ import 'package:hutatsu/core/lnreader/novel_cloudflare.dart';
 import 'package:dio/dio.dart';
 import 'package:hutatsu/core/network/network_client.dart';
 import 'package:hutatsu/core/network/public_http_cache.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
 import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding;
@@ -588,7 +588,65 @@ String? managedExtensionProfileKey() {
   return profileStore.torrentIdentity;
 }
 
-Future<void> initDependencies({bool Function()? isOffline}) async {
+bool _dependenciesReady = false;
+Future<void>? _dependenciesInitInFlight;
+
+/// Runs the dependency graph construction at most once per container.
+///
+/// Boot can reach [initDependencies] again after a failure (the splash
+/// Retry/Continue gate, then the boot error screen's Try again). A bare
+/// second run over a partly built GetIt container throws "already
+/// registered" for the first type the failed run managed to register,
+/// masking the real failure and trapping boot. So: a completed run is
+/// a no-op while its container is still registered, concurrent callers
+/// share the in-flight run, and a failed run clears its partial
+/// registrations before rethrowing, so the next attempt starts from an
+/// empty container exactly like the first.
+@visibleForTesting
+Future<void> runDependencyInitOnce(Future<void> Function() body) async {
+  if (_dependenciesReady && sl.isRegistered<AppMode>()) return;
+  final inFlight = _dependenciesInitInFlight;
+  if (inFlight != null) return inFlight;
+  _dependenciesReady = false;
+  final run = () async {
+    try {
+      await body();
+      if (!sl.isRegistered<AppMode>()) {
+        // The container was reset under this run (boot watchdog
+        // timeout, then Try again): the graph is incomplete even
+        // though body returned, so fail and let the retry rebuild.
+        throw StateError('dependency container reset during init');
+      }
+      _dependenciesReady = true;
+    } catch (_) {
+      // Drop the partial graph; the original error is the one boot
+      // must surface, so a reset failure never replaces it.
+      try {
+        await sl.reset();
+      } catch (_) {}
+      rethrow;
+    }
+  }();
+  _dependenciesInitInFlight = run;
+  try {
+    await run;
+  } finally {
+    if (identical(_dependenciesInitInFlight, run)) {
+      _dependenciesInitInFlight = null;
+    }
+  }
+}
+
+@visibleForTesting
+void resetDependencyInitGuardForTest() {
+  _dependenciesReady = false;
+  _dependenciesInitInFlight = null;
+}
+
+Future<void> initDependencies({bool Function()? isOffline}) =>
+    runDependencyInitOnce(() => _initDependenciesOnce(isOffline: isOffline));
+
+Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // Detect device class first so every subsequent registration can gate on it.
   // Wrapped in try/catch: no native handler (tests, iOS, web) → phone behavior.
   // tvOS has no Android `isTv` channel; [isAppleTv] covers Apple TV.
@@ -1100,9 +1158,6 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     BackupCloud(remote: BackupRemote(engine: syncEngine)),
   );
   await TitlePrefsStore.init();
-  sl.registerSingleton<TitlePrefsStore>(
-    TitlePrefsStore(currentProfileId: currentProfileId),
-  );
   await DetailRestorationStore.init();
   // UX15: per-series audio/subtitle memory is per profile and
   // fail-closed — no read/write while identity is not loaded or

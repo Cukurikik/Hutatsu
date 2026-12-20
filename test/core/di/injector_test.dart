@@ -15,6 +15,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 
+import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/metadata/streaming_providers.dart';
 import 'package:hutatsu/core/playback/source_health_store.dart';
@@ -171,13 +172,29 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 166, reason: '164 + 2 box3 (AlgoliaCatalogSearch, SessionSnapshotStore)');
-      expect(counts.eager, 151);
+      expect(counts.total, 165, reason: '166 - 1 duplicate TitlePrefsStore registration that trapped boot');
+      expect(counts.eager, 150);
       expect(counts.lazy, 15);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this
       // expectation must be updated together with a lifetime test for it.
       expect(counts.factory, 0);
+    });
+
+    test('no type is registered more than once in the di module', () {
+      // Regression: TitlePrefsStore was registered twice in
+      // initDependencies, so every boot threw "already registered"
+      // partway through and the shell never mounted.
+      final seen = <String, int>{};
+      for (final match in _registerPattern.allMatches(readDiModule())) {
+        final type = match.group(2)!.trim();
+        seen[type] = (seen[type] ?? 0) + 1;
+      }
+      final duplicates = [
+        for (final entry in seen.entries)
+          if (entry.value > 1) '${entry.key} x${entry.value}',
+      ];
+      expect(duplicates, isEmpty, reason: 'duplicate registrations: $duplicates');
     });
 
     test('lazy registrations are exactly the fifteen deferred services', () {
@@ -335,6 +352,90 @@ void main() {
       expect(sl<MatchStore>(), same(fake));
       // The reset cleared the rest of the graph; the override is selective.
       expect(sl.isRegistered<MetadataRepository>(), isFalse);
+    });
+  });
+
+  group('runDependencyInitOnce (boot retry idempotency)', () {
+    setUp(() async {
+      resetDependencyInitGuardForTest();
+      await sl.reset();
+    });
+
+    tearDown(() async {
+      resetDependencyInitGuardForTest();
+      await sl.reset();
+    });
+
+    test('retry after a partial failure does not hit duplicate registration',
+        () async {
+      var attempts = 0;
+      Future<void> body() async {
+        attempts++;
+        sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+        sl.registerSingleton<MatchStore>(_FakeMatchStore());
+        if (attempts == 1) {
+          throw StateError('partial boot failure');
+        }
+      }
+
+      await expectLater(
+        runDependencyInitOnce(body),
+        throwsA(isA<StateError>()),
+      );
+      // The partial graph was cleared, so the retry registers cleanly
+      // instead of throwing "already registered".
+      expect(sl.isRegistered<AppMode>(), isFalse);
+      expect(sl.isRegistered<MatchStore>(), isFalse);
+
+      await runDependencyInitOnce(body);
+      expect(attempts, 2);
+      expect(sl.isRegistered<AppMode>(), isTrue);
+      expect(sl.isRegistered<MatchStore>(), isTrue);
+    });
+
+    test('a container reset mid-run fails instead of marking ready',
+        () async {
+      var attempts = 0;
+      Future<void> body() async {
+        attempts++;
+        sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+        if (attempts == 1) await sl.reset();
+      }
+
+      await expectLater(
+        runDependencyInitOnce(body),
+        throwsA(isA<StateError>()),
+      );
+      await runDependencyInitOnce(body);
+      expect(attempts, 2);
+      expect(sl.isRegistered<AppMode>(), isTrue);
+    });
+
+    test('a second call after success is a no-op', () async {
+      var runs = 0;
+      Future<void> body() async {
+        runs++;
+        sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+      }
+
+      await runDependencyInitOnce(body);
+      await runDependencyInitOnce(body);
+      expect(runs, 1);
+    });
+
+    test('concurrent callers share one run', () async {
+      var runs = 0;
+      Future<void> body() async {
+        runs++;
+        await Future<void>.delayed(Duration.zero);
+        sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+      }
+
+      await Future.wait([
+        runDependencyInitOnce(body),
+        runDependencyInitOnce(body),
+      ]);
+      expect(runs, 1);
     });
   });
 
