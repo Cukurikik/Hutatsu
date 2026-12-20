@@ -238,9 +238,23 @@ class BackupService {
     final failures = <String>[];
     final restored = <BackupBundle>{};
     SmartImportReport? smartReport;
+    if (bundles.isEmpty) {
+      failures.add('No backup sections were selected — nothing was restored.');
+    }
     for (final b in bundles) {
       final d = data[b];
-      if (d == null) continue;
+      if (d == null) {
+        // Selected but absent from the file: say so instead of a
+        // silent skip that reads as "restored".
+        if (b != BackupBundle.notifications || _notifications != null) {
+          failures.add('${b.name}: not present in this backup file.');
+        }
+        continue;
+      }
+      // One bundle failing must not abort the rest, and must not let
+      // the caller claim the whole restore failed when earlier
+      // bundles already landed (or vice versa).
+      try {
       switch (b) {
         case BackupBundle.sources:
           failures.addAll(await _sources.merge(d));
@@ -272,6 +286,9 @@ class BackupService {
           if (n == null) continue;
           failures.addAll(await n.merge(d));
           restored.add(b);
+      }
+      } catch (e) {
+        failures.add('${b.name}: could not be restored ($e).');
       }
     }
     // A restore rewrites sources, library and settings at once. Unlogged, the

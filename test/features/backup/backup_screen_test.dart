@@ -139,6 +139,14 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('golden: backup & restore settings screen', (tester) async {
+    await pumpBackup(tester);
+    await expectLater(
+      find.byType(BackupScreen),
+      matchesGoldenFile('../../goldens/backup_restore_settings.png'),
+    );
+  });
+
   testWidgets('TV: backup rows are wrapped in TvFocusable', (tester) async {
     sl.unregister<AppMode>();
     sl.registerSingleton<AppMode>(const AppMode(isTv: true));

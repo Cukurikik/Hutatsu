@@ -476,7 +476,15 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
     try {
       bytes = await BackupFile().importRaw();
     } catch (_) {
+      // A picker/read failure is not a cancel: say so, instead of
+      // silently doing nothing (which reads as "restore is broken").
       bytes = null;
+      if (!_isTv && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.couldnTReadThatBackupFile)),
+        );
+        return;
+      }
     }
     if (_isTv && bytes == null) {
       final file = await _pickLocalBackupTv();
@@ -924,12 +932,15 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
     final l10n = context.l10n;
     AppDialog.alert(
       context,
-      title: l10n.restoreComplete,
+      // Nothing restored is not "complete", however the file looked.
+      title: r.restored.isEmpty
+          ? l10n.thatFileIsnTAValidBackup
+          : l10n.restoreComplete,
       body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.restoredColon(names)),
+          if (r.restored.isNotEmpty) Text(l10n.restoredColon(names)),
           if (r.hasFailures) ...[
             const SizedBox(height: 8),
             Text(l10n.couldnTReinstall(r.failures.join('\n'))),

@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../app_config.dart';
+import '../download/offline_file_store.dart';
 import '../platform/apple_tv.dart';
 import '../platform/app_paths.dart';
 
@@ -109,9 +110,18 @@ class BackupFile {
     List<int> bytes, {
     bool keepLocalCopy = false,
   }) async {
+    if (bytes.isEmpty) {
+      throw const OfflineStorageException(
+        OfflineStorageFailure.other,
+        'Backup is empty — nothing was saved',
+      );
+    }
     final tmpDir  = await getTemporaryDirectory();
     final file    = File('${tmpDir.path}/$name');
-    await file.writeAsBytes(bytes, flush: true);
+    // Verified write (.part -> flush -> rename -> read-back length):
+    // a truncated or refused backup must fail here, honestly, not
+    // surface months later as an unrestorable file in Downloads.
+    await writeOfflineFileVerified(file, bytes);
 
     // TV boxes usually have no document-picker UI, so restore-from-file can't
     // browse public Downloads. Keep an app-private, always-readable copy (no
@@ -121,7 +131,11 @@ class BackupFile {
     if (keepLocalCopy) {
       try {
         final dir = await _localBackupDir();
-        if (dir != null) localCopyPath = (await file.copy('${dir.path}/$name')).path;
+        if (dir != null) {
+          final copy = File('${dir.path}/$name');
+          await writeOfflineFileVerified(copy, bytes);
+          localCopyPath = copy.path;
+        }
       } catch (_) {/* best-effort — never block the primary export */}
     }
 
@@ -137,7 +151,21 @@ class BackupFile {
         SharedStorage.downloads,
         directory: kDownloadsFolder,
       );
-      if (shared != null && shared.isNotEmpty) return shared;
+      if (shared != null && shared.isNotEmpty) {
+        // A plain path can be read back: only claim success when the
+        // file in shared storage really holds every byte. A content://
+        // result cannot be stat'ed from Dart and is taken as-is.
+        if (!shared.contains('://')) {
+          final onDisk = await offlineFileBytes(File(shared));
+          if (onDisk != bytes.length) {
+            throw OfflineStorageException(
+              OfflineStorageFailure.other,
+              'Backup file is incomplete ($onDisk of ${bytes.length} bytes)',
+            );
+          }
+        }
+        return shared;
+      }
     } catch (_) {/* shared storage unavailable (common on TV) */}
     return localCopyPath;
   }
