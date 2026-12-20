@@ -20,6 +20,17 @@ yang kompatibel, tanpa perubahan yang memutus kompatibilitas).
 Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
+### Security
+- Backend yang tampak ganda ditegaskan satu jalur resmi: pairing TV
+  resmi adalah Edge Function Supabase `pair-tv` yang dipanggil langsung
+  aplikasi; paket web Vercel adalah front-end belum terintegrasi yang
+  hanya meneruskan ke fungsi itu, bukan implementasi pairing kedua.
+  Login BetaSeries kini terikat nonce `state` acak per connect —
+  callback yang state-nya hilang atau tidak cocok ditolak — dan empat
+  titik CORS wildcard (pair-tv, betaseries-oauth, r2-assets, log-intake)
+  dibuktikan aman tertulis tanpa kredensial cookie, dikunci gate baru
+  supaya wildcard berikutnya tidak muncul diam-diam.
+
 ### Changed
 - Dokumentasi publik disinkronkan dengan keadaan nyata: angka test
   README diperbarui ke hitungan suite penuh terakhir (14.646 lulus)

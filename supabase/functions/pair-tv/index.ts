@@ -1,3 +1,10 @@
+// OFFICIAL pairing backend — the single source of truth for TV pairing.
+// The app invokes this Edge Function directly (tv_pairing_service.dart);
+// the vercel/pair-tv package is only an unintegrated web front-end that
+// forwards info/approve here with the user's JWT. It is NOT a second
+// pairing implementation and must never read/write tv_pairings itself.
+// See docs/BACKEND-DOBEL-HARDENING.md.
+//
 // TV<->phone device pairing. RLS lets clients insert ONLY a pending
 // tv_pairings row (the TV does that directly, with its own tv_secret) — every
 // read/update of that row goes through here via the service-role client.
@@ -12,7 +19,12 @@ const admin = createClient(
 
 // The web tracker-login page (hutatsu.vercel.app/tv-connect) calls `drop` /
 // `exchange` from a browser, so those need CORS. No cookies/credentials are
-// used (only the public anon key header), so `*` is safe.
+// used (only the public anon key header), so `*` is safe. CORS-JUSTIFIED:
+// wildcard origin, never Allow-Credentials; approve still requires a real
+// user JWT verified in-function, poll still requires tv_secret, and drop
+// only stores ciphertext gated by the TV nonce. Narrowing the origin would
+// break the browser page without adding protection (non-browser callers
+// ignore CORS entirely).
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, apikey, content-type",
