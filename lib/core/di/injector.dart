@@ -1842,12 +1842,22 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // and is seeded here on every boot (a user's enabled toggle survives
   // the re-seed). Other sources still come from repos the user adds.
   // Drop legacy `bundled://` entries from older installs, keeping ours.
-  await registry.purgeBundled(keep: {'mangadex'});
+  await registry.purgeBundled(keep: {'mangadex', 'mangakatana'});
   final mangadexJs = await rootBundle.loadString('providers/mangadex.js');
   await registry.installFromBundled(
     name: 'mangadex',
     jsSource: mangadexJs,
     displayName: 'MangaDex',
+  );
+  // Second built-in manga source (P0 RB3): MangaKatana, studied live
+  // 2026-12-21 — plain HTML catalog/detail/chapter pages, so manga mode
+  // still has content if one source is down.
+  final mangakatanaJs =
+      await rootBundle.loadString('providers/mangakatana.js');
+  await registry.installFromBundled(
+    name: 'mangakatana',
+    jsSource: mangakatanaJs,
+    displayName: 'MangaKatana',
   );
   // Push every saved per-provider settings row into the runtime so the
   // first provider call sees the user's choices. Strip the repoUrl prefix

@@ -43,7 +43,9 @@ bool sourceIdMatchesContentMode(SourceId sourceId, ContentMode mode) {
   // The bundled MangaDex source (seeded every boot, see injector) has a
   // bare ID with no ecosystem prefix; without this it fell into Streaming
   // and Manga mode showed the install guide on a fresh install.
-  if (sourceId == 'mangadex') return mode == ContentMode.manga;
+  if (sourceId == 'mangadex' || sourceId == 'mangakatana') {
+    return mode == ContentMode.manga;
+  }
   return switch (mode) {
     ContentMode.anime =>
       !sourceId.startsWith('mihon:') &&

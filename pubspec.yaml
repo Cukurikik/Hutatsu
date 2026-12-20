@@ -400,6 +400,7 @@ flutter:
     # input. Other sources are installed from repositories the user adds.
     # Extractors stay bundled (shared video-host helpers, not providers).
     - providers/mangadex.js
+    - providers/mangakatana.js
     - extractors/example_embed.js
     - extractors/okru.js
     - extractors/mp4upload.js

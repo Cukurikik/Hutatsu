@@ -36,7 +36,10 @@ const RepoUrl kBundledRepoUrl = RepoUrl('bundled://');
 /// have no repo manifest, and [ProviderRegistry.typeOf] otherwise reads
 /// types only from manifests — without this a bundled manga source
 /// resolves as anime and never appears in the manga bucket (P0 RB3).
-const Map<String, String> kBundledProviderTypes = {'mangadex': 'manga'};
+const Map<String, String> kBundledProviderTypes = {
+  'mangadex': 'manga',
+  'mangakatana': 'manga',
+};
 
 /// True if [candidate] is a newer version than [current] (numeric, dot-split
 /// semver; non-numeric segments count as 0). Used to flag source updates when
