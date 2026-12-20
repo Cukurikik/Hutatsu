@@ -34,6 +34,7 @@ import '../home/cubit/home_cubit.dart';
 import '../music/music_dashboard_screen.dart';
 import '../schedule/schedule_screen.dart';
 import 'root_shell.dart';
+import 'mode_indicator.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
@@ -986,6 +987,17 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
                         ),
                       ),
                     ),
+                  ),
+                ),
+                // UX19: persistent Kids/incognito/offline pills, top
+                // corner. Home (index 0) suppresses incognito — its
+                // header chip already shows it.
+                PositionedDirectional(
+                  // Below the page header row, clear of corner actions.
+                  top: 76,
+                  end: 24,
+                  child: PersistentModeIndicator(
+                    suppressIncognito: _index == 0,
                   ),
                 ),
               ],

@@ -377,7 +377,10 @@ class _PosterCardState extends State<PosterCard> {
       wide: wide,
       item: widget.wideOverride == null ? null : widget.logoItem,
     );
-    final titleBoxHeight = _posterTitleHeight(MediaQuery.textScalerOf(context));
+    final titleBoxHeight = _posterTitleHeight(
+      MediaQuery.textScalerOf(context),
+      Localizations.maybeLocaleOf(context),
+    );
     final stremio = widget.logoItem?.sourceId == 'stremio';
     final originalArtUrl = stremio
         ? stremioPosterImage(widget.logoItem!, landscape: landscapeMode)
@@ -904,8 +907,9 @@ class _PosterCardTitleState extends State<PosterCardTitle> {
     overflow: TextOverflow.ellipsis,
     style:
         widget.textStyle ??
-        AppText.caption.copyWith(
-          color: AppColors.textPrimary,
+        // UR11 one truncation contract: locale line height (Japanese
+        // two-line titles reserve the same box as Indonesian ones).
+        AppText.cardTitleFor(Localizations.maybeLocaleOf(context)).copyWith(
           fontWeight: widget.inside ? FontWeight.w700 : null,
         ),
   );
@@ -914,10 +918,8 @@ class _PosterCardTitleState extends State<PosterCardTitle> {
 /// Height of exactly two lines of the poster title, derived from the style so a
 /// change to the type scale carries here instead of silently clipping.
 /// Round each line up because paragraph layout rounds fractional line heights.
-double _posterTitleHeight(TextScaler textScaler) =>
-    (textScaler.scale(AppText.caption.fontSize!) * AppText.caption.height!)
-        .ceilToDouble() *
-    2;
+double _posterTitleHeight(TextScaler textScaler, [Locale? locale]) =>
+    AppText.cardTitleHeight(locale, textScaler: textScaler);
 
 /// Gap between the poster art and its title.
 const double _kTitleGap = 8;
@@ -935,6 +937,7 @@ double posterCellHeight(
   bool wide = false,
   bool titleInside = false,
   double? artAspectRatio,
+  Locale? locale,
 }) {
   final artHeight = artAspectRatio != null
       ? cellWidth / artAspectRatio
@@ -943,7 +946,7 @@ double posterCellHeight(
       : cellWidth * 1.5;
   final titleHeight = titleInside
       ? 0.0
-      : _kTitleGap + _posterTitleHeight(textScaler);
+      : _kTitleGap + _posterTitleHeight(textScaler, locale);
   final height = artHeight + titleHeight;
   return titleHeight == 0 ? height : height.ceilToDouble();
 }
@@ -953,6 +956,7 @@ double posterCellAspect(
   TextScaler textScaler = TextScaler.noScaling,
   bool wide = false,
   bool titleInside = false,
+  Locale? locale,
 }) =>
     cellWidth /
     posterCellHeight(
@@ -960,6 +964,7 @@ double posterCellAspect(
       textScaler: textScaler,
       wide: wide,
       titleInside: titleInside,
+      locale: locale,
     );
 
 /// [posterCellAspect] for the app's standard poster grid: three columns, 16px
@@ -973,6 +978,7 @@ double posterGridAspect(BuildContext context) => posterCellAspect(
     context,
     wide: posterLayout(context) == PosterCardLayout.wide,
   ),
+  locale: Localizations.maybeLocaleOf(context),
 );
 
 /// Label for the episode pill drawn at the bottom inside the poster art,

@@ -1731,7 +1731,8 @@ class _DetailViewState extends State<_DetailView>
     final tintPoster = (detail.cover ?? item.cover)?.trim();
     final tintBackdrop = banner?.trim();
     final tintArt = adaptiveArtUrl(ImageUrl.fromNullable(tintPoster), ImageUrl.fromNullable(tintBackdrop));
-    if (ThemeController.adaptiveColour &&
+    if ((ThemeController.adaptiveColour ||
+            (ThemeController.posterAccent && !sl<AppMode>().isTv)) &&
         tintArt != null &&
         _tintUrl != tintArt) {
       _tintUrl = ImageUrl(tintArt);
@@ -1745,9 +1746,10 @@ class _DetailViewState extends State<_DetailView>
       unawaited(
         extractAdaptiveColor(ImageUrl(sampleArt), coverHeaders).then((c) {
           if (!mounted || _tintUrl != tintArt) return;
-          _tint.value = c == null
+          _tint.value = !ThemeController.adaptiveColour || c == null
               ? null
               : tintFromDominant(c, blend: adaptiveColourBlend);
+          ThemeController.applyPosterArtwork(c, isTv: sl<AppMode>().isTv);
         }),
       );
     }

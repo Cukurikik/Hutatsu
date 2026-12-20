@@ -10615,4 +10615,247 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get modeIndicatorOffline => 'オフライン';
+
+  @override
+  String get themeAndColour => 'テーマと色';
+
+  @override
+  String get backgroundColour => '背景色';
+
+  @override
+  String get backgroundColourSubtitle =>
+      'すべての画面の背後に表示されます。オンの間、ホームと詳細では適応ティントを使います。文字が読めるよう暗く保たれます';
+
+  @override
+  String get adaptiveColour => '適応カラー';
+
+  @override
+  String get adaptiveColourSubtitle => 'ポスターの色でホームと詳細の背景を染めます';
+
+  @override
+  String get posterAccent => 'ポスターアクセント';
+
+  @override
+  String get posterAccentSubtitle =>
+      'アクセントカラーがホームと詳細のポスターに追従します。オフでは選択した色のままです。TV、キッズプロフィール、シークレットモードでは使いません。';
+
+  @override
+  String get titleArtwork => 'タイトルアート';
+
+  @override
+  String get titleArtworkSubtitle => '詳細で通常テキストの代わりに公式タイトルロゴを表示';
+
+  @override
+  String get appFont => 'アプリフォント';
+
+  @override
+  String get appFontSubtitle => 'アプリ内のすべてがこのフォントで描画されます';
+
+  @override
+  String get behaviour => '動作';
+
+  @override
+  String get reverseEpisodeListAlwaysOn => 'エピソード一覧を常に逆順にする';
+
+  @override
+  String get reverseEpisodeListSubtitle =>
+      'すべての詳細画面が新しい順で開きます。一覧ボタンでその表示だけ反転できます';
+
+  @override
+  String get hapticFeedback => '触覚フィードバック';
+
+  @override
+  String get hapticFeedbackSubtitle =>
+      'タップやジェスチャーで小さく振動します。キッズプロフィールやシークレットでは決して振動しません';
+
+  @override
+  String get turnOffPureBlackBackgroundFirst => '先に純黒の背景をオフにしてください';
+
+  @override
+  String backgroundColourPreview(String hueName) {
+    return '$hueName · プレビュー';
+  }
+
+  @override
+  String get colourOrange => 'オレンジ';
+
+  @override
+  String get colourLime => 'ライム';
+
+  @override
+  String get colourTeal => '青緑';
+
+  @override
+  String get colourCyan => 'シアン';
+
+  @override
+  String get colourAzure => '空色';
+
+  @override
+  String get colourBlue => '青';
+
+  @override
+  String get colourIndigo => '藍';
+
+  @override
+  String get colourViolet => '紫';
+
+  @override
+  String get colourMagenta => 'マゼンタ';
+
+  @override
+  String get colourMuted => 'くすんだ';
+
+  @override
+  String get colourSoft => '柔らかい';
+
+  @override
+  String get colourRich => '鮮やか';
+
+  @override
+  String get colourFull => 'フル';
+
+  @override
+  String get colourDim => '暗い';
+
+  @override
+  String get colourDeep => '深い';
+
+  @override
+  String get colourMax => '最大';
+
+  @override
+  String get systemDefaultFontSubtitle => 'スマートフォンのデフォルトフォント';
+
+  @override
+  String get fontPreviewSubtitle => 'アニメ、映画、シリーズを視聴';
+
+  @override
+  String get downloadsOnFirstUse => '初回使用時にダウンロード';
+
+  @override
+  String get fontDownloadFailed => 'フォントをダウンロードできませんでした。オンラインですか？';
+
+  @override
+  String get posterCardsTitle => 'ポスターカード';
+
+  @override
+  String get posterCardsSubtitle => 'タイトルカードの形状とラベル';
+
+  @override
+  String get posterCardShape => '形状';
+
+  @override
+  String get posterCardPortrait => '縦向き';
+
+  @override
+  String get posterCardLandscape => '横向き';
+
+  @override
+  String get posterCardLandscapeNote =>
+      '横向きでは利用可能な場合に背景画像を使います。ない場合はポスター全体を切り取らずに表示します。';
+
+  @override
+  String get posterCardSizeSection => 'サイズ';
+
+  @override
+  String get posterPortraitCardSize => '縦向きカードのサイズ';
+
+  @override
+  String get posterLandscapeCardSize => '横向きカードのサイズ';
+
+  @override
+  String get posterCardSizeNote => 'カードサイズはアプリ全体のポスター行とグリッドに適用されます。';
+
+  @override
+  String get posterCardTitleSection => 'タイトル';
+
+  @override
+  String get posterTitlePlacement => 'タイトルの配置';
+
+  @override
+  String get posterTitlePlacementAutomatic => '自動';
+
+  @override
+  String get posterTitlePlacementInside => '画像内';
+
+  @override
+  String get posterTitlePlacementBelow => '画像の下';
+
+  @override
+  String get posterCardTitleArtwork => 'タイトルアート';
+
+  @override
+  String get posterCardTitleArtworkSubtitle => '利用可能な場合は本物のロゴを使い、なければテキストを表示';
+
+  @override
+  String get posterCardLabels => 'ラベル';
+
+  @override
+  String get posterSourceReportedSubtitle => 'ソースが報告した場合に表示';
+
+  @override
+  String get posterSubDubBadge => '字幕 / 吹替';
+
+  @override
+  String get posterScoreBadgeSubtitle => '利用可能な場合のカタログ評価';
+
+  @override
+  String get posterGenreBadgeSubtitle => '利用可能な最初のジャンル';
+
+  @override
+  String get posterGenreLandscapeOnlySubtitle => '横向きカードでのみ利用可能';
+
+  @override
+  String get posterAdultBadge => '18+評価';
+
+  @override
+  String get posterAdultBadgeSubtitle => '成人向けと明示されたタイトルのみ';
+
+  @override
+  String get posterWatchProgressBadge => '視聴進捗';
+
+  @override
+  String get posterWatchProgressBadgeSubtitle => 'トラッカーが視聴数を提供する場合のみ';
+
+  @override
+  String get posterCardSizeSmall => '小';
+
+  @override
+  String get posterCardSizeLarge => '大';
+
+  @override
+  String get modeKids => 'キッズ';
+
+  @override
+  String get modeKidsActive => 'キッズモードがオンです';
+
+  @override
+  String get modeOffline => 'オフライン';
+
+  @override
+  String get modeOfflineActive => 'オフライン、インターネット接続がありません';
+
+  @override
+  String get coachMarkGotIt => '了解';
+
+  @override
+  String get coachMarksSetting => '機能ヒント';
+
+  @override
+  String get coachMarksSettingSubtitle => '機能が初めて表示されたときに一度だけヒントを表示';
+
+  @override
+  String get coachMarkSettingsSearchTitle => '設定をすばやく見つける';
+
+  @override
+  String get coachMarkSettingsSearchBody =>
+      '上の検索ボックスに入力すると、すべてのセクションを開かずに設定へ直接移動できます。';
+
+  @override
+  String get coachMarkDownloadsTitle => 'ダウンロードはここにあります';
+
+  @override
+  String get coachMarkDownloadsBody =>
+      'ダウンロードしたエピソードやチャプターがここに表示され、オフラインで再生できます。タイトルを開くとエピソードを管理できます。';
 }

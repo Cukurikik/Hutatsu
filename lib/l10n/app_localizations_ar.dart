@@ -10938,4 +10938,255 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get modeIndicatorOffline => 'غير متصل';
+
+  @override
+  String get themeAndColour => 'المظهر واللون';
+
+  @override
+  String get backgroundColour => 'لون الخلفية';
+
+  @override
+  String get backgroundColourSubtitle =>
+      'خلف كل شاشة؛ تستخدم الرئيسية والتفاصيل الصبغة التكيفية عند تفعيلها. يبقى داكنًا لنص مقروء';
+
+  @override
+  String get adaptiveColour => 'اللون التكيفي';
+
+  @override
+  String get adaptiveColourSubtitle =>
+      'يصبغ خلفية الرئيسية والتفاصيل من لون الملصق';
+
+  @override
+  String get posterAccent => 'لون الملصق المميز';
+
+  @override
+  String get posterAccentSubtitle =>
+      'يتبع لون التمييز الملصق في الرئيسية والتفاصيل. الإيقاف يُبقي لونك المختار. لا يُستخدم على التلفاز أو ملفات الأطفال أو وضع التخفي.';
+
+  @override
+  String get titleArtwork => 'عمل العنوان الفني';
+
+  @override
+  String get titleArtworkSubtitle =>
+      'إظهار شعار العنوان الرسمي بدل النص العادي في التفاصيل';
+
+  @override
+  String get appFont => 'خط التطبيق';
+
+  @override
+  String get appFontSubtitle => 'يُرسم كل شيء في التطبيق بهذا الخط';
+
+  @override
+  String get behaviour => 'السلوك';
+
+  @override
+  String get reverseEpisodeListAlwaysOn => 'عكس قائمة الحلقات دائمًا';
+
+  @override
+  String get reverseEpisodeListSubtitle =>
+      'تفتح كل شاشة تفاصيل بالأحدث أولًا؛ ما زال زر القائمة يعكسها لتلك الزيارة';
+
+  @override
+  String get hapticFeedback => 'الاهتزاز اللمسي';
+
+  @override
+  String get hapticFeedbackSubtitle =>
+      'اهتزازات صغيرة عند النقر والإيماءات؛ لا يحدث أبدًا في ملف طفل أو وضع التخفي';
+
+  @override
+  String get turnOffPureBlackBackgroundFirst =>
+      'أوقف الخلفية السوداء تمامًا أولًا';
+
+  @override
+  String backgroundColourPreview(String hueName) {
+    return '$hueName · معاينة';
+  }
+
+  @override
+  String get colourOrange => 'برتقالي';
+
+  @override
+  String get colourLime => 'ليموني';
+
+  @override
+  String get colourTeal => 'أخضر مزرق';
+
+  @override
+  String get colourCyan => 'سماوي';
+
+  @override
+  String get colourAzure => 'أزرق سماوي';
+
+  @override
+  String get colourBlue => 'أزرق';
+
+  @override
+  String get colourIndigo => 'نيلي';
+
+  @override
+  String get colourViolet => 'بنفسجي';
+
+  @override
+  String get colourMagenta => 'أرجواني';
+
+  @override
+  String get colourMuted => 'باهت';
+
+  @override
+  String get colourSoft => 'ناعم';
+
+  @override
+  String get colourRich => 'غني';
+
+  @override
+  String get colourFull => 'كامل';
+
+  @override
+  String get colourDim => 'خافت';
+
+  @override
+  String get colourDeep => 'عميق';
+
+  @override
+  String get colourMax => 'أقصى';
+
+  @override
+  String get systemDefaultFontSubtitle => 'خط هاتفك الافتراضي';
+
+  @override
+  String get fontPreviewSubtitle => 'شاهد الأنمي والأفلام والمسلسلات';
+
+  @override
+  String get downloadsOnFirstUse => 'يُنزَّل عند أول استخدام';
+
+  @override
+  String get fontDownloadFailed => 'تعذر تنزيل هذا الخط — هل ما زلت متصلًا؟';
+
+  @override
+  String get posterCardsTitle => 'بطاقات الملصقات';
+
+  @override
+  String get posterCardsSubtitle => 'شكل بطاقات العناوين وملصقاتها';
+
+  @override
+  String get posterCardShape => 'الشكل';
+
+  @override
+  String get posterCardPortrait => 'عمودي';
+
+  @override
+  String get posterCardLandscape => 'أفقي';
+
+  @override
+  String get posterCardLandscapeNote =>
+      'يستخدم الوضع الأفقي صورة خلفية عند توفرها. وإلا يظهر الملصق كاملاً دون قص.';
+
+  @override
+  String get posterCardSizeSection => 'الحجم';
+
+  @override
+  String get posterPortraitCardSize => 'حجم البطاقة العمودية';
+
+  @override
+  String get posterLandscapeCardSize => 'حجم البطاقة الأفقية';
+
+  @override
+  String get posterCardSizeNote =>
+      'ينطبق حجم البطاقة على صفوف الملصقات وشبكاتها في التطبيق كله.';
+
+  @override
+  String get posterCardTitleSection => 'العنوان';
+
+  @override
+  String get posterTitlePlacement => 'موضع العنوان';
+
+  @override
+  String get posterTitlePlacementAutomatic => 'تلقائي';
+
+  @override
+  String get posterTitlePlacementInside => 'داخل الصورة';
+
+  @override
+  String get posterTitlePlacementBelow => 'أسفل الصورة';
+
+  @override
+  String get posterCardTitleArtwork => 'رسم العنوان';
+
+  @override
+  String get posterCardTitleArtworkSubtitle =>
+      'استخدم الشعار الحقيقي عند توفره؛ وإلا اعرض نصاً';
+
+  @override
+  String get posterCardLabels => 'الملصقات';
+
+  @override
+  String get posterSourceReportedSubtitle => 'يظهر عندما يبلغ المصدر عنه';
+
+  @override
+  String get posterSubDubBadge => 'ترجمة / دبلجة';
+
+  @override
+  String get posterScoreBadgeSubtitle => 'تقييم الكتالوج عند توفره';
+
+  @override
+  String get posterGenreBadgeSubtitle => 'أول نوع متاح';
+
+  @override
+  String get posterGenreLandscapeOnlySubtitle =>
+      'متاح فقط على البطاقات الأفقية';
+
+  @override
+  String get posterAdultBadge => 'تصنيف 18+';
+
+  @override
+  String get posterAdultBadgeSubtitle => 'فقط للعناوين المحددة صراحةً للبالغين';
+
+  @override
+  String get posterWatchProgressBadge => 'تقدم المشاهدة';
+
+  @override
+  String get posterWatchProgressBadgeSubtitle =>
+      'فقط عندما يوفر المتعقب عدد ما تمت مشاهدته';
+
+  @override
+  String get posterCardSizeSmall => 'صغير';
+
+  @override
+  String get posterCardSizeLarge => 'كبير';
+
+  @override
+  String get modeKids => 'أطفال';
+
+  @override
+  String get modeKidsActive => 'وضع الأطفال مفعّل';
+
+  @override
+  String get modeOffline => 'دون اتصال';
+
+  @override
+  String get modeOfflineActive => 'دون اتصال، لا يوجد اتصال بالإنترنت';
+
+  @override
+  String get coachMarkGotIt => 'فهمت';
+
+  @override
+  String get coachMarksSetting => 'تلميحات الميزات';
+
+  @override
+  String get coachMarksSettingSubtitle =>
+      'إظهار تلميحات لمرة واحدة عند ظهور ميزة لأول مرة';
+
+  @override
+  String get coachMarkSettingsSearchTitle => 'اعثر على أي إعداد بسرعة';
+
+  @override
+  String get coachMarkSettingsSearchBody =>
+      'اكتب في مربع البحث أعلاه للانتقال مباشرة إلى إعداد دون تصفح كل الأقسام.';
+
+  @override
+  String get coachMarkDownloadsTitle => 'تنزيلاتك هنا';
+
+  @override
+  String get coachMarkDownloadsBody =>
+      'تظهر الحلقات والفصول التي تنزّلها هنا وتعمل دون اتصال. افتح عنوانًا لإدارة حلقاته.';
 }

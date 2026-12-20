@@ -13,6 +13,7 @@ import '../detail/open_related.dart';
 import '../../core/models/person.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/ui/skeleton.dart';
 import '../../core/ui/states.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
@@ -130,9 +131,9 @@ class _PersonPageState extends State<PersonPage> {
         future: _future,
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) {
-            return Center(
-              child: CircularProgressIndicator(color: AppColors.accent),
-            );
+            // T5: list-shaped skeleton instead of a bare spinner, so the
+            // profile eases in at the same layout it will occupy.
+            return const SkeletonList();
           }
           final p = snap.data;
           if (p == null) {

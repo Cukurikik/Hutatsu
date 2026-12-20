@@ -4,8 +4,10 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hive/hive.dart';
 
 import '../platform/platform_info.dart';
+import '../privacy/incognito_mode.dart';
 import 'app_colors.dart';
 import 'contrast.dart';
+import 'poster_accent.dart';
 
 /// Applies device appearance defaults and the active profile's optional
 /// overrides, then bumps [revision] so the app rebuilds. Untouched profiles
@@ -18,6 +20,7 @@ class ThemeController {
   static const String _amoledKey = 'amoled';
   static const String _materialYouKey = 'materialYou';
   static const String _adaptiveKey = 'adaptiveColour';
+  static const String _posterAccentKey = 'posterAccent';
   static const String _titleLogoKey = 'titleLogo';
   static const String _bgKey = 'backgroundColour';
 
@@ -62,6 +65,19 @@ class ThemeController {
   static bool? _profileMaterialYou;
   static bool? _profileAmoled;
 
+  /// Accent derived from the current Home/Detail artwork, or null while
+  /// the chosen accent is in force. Only ever set through
+  /// [applyPosterArtwork], which enforces the opt-in / TV / Kids /
+  /// incognito gate; cleared the moment any of those closes.
+  static Color? _posterAccent;
+
+  /// Whether the active profile is a Kids profile, as last reported by
+  /// [applyProfileTheme]. Starts true (fail-closed): until a profile
+  /// has actually been applied, no artwork-derived accent is allowed.
+  static bool _profileIsKids = true;
+
+  static bool _incognitoListenerArmed = false;
+
   /// Null until probed. False on iOS, Android < 12, or if the read fails —
   /// used to hide the setting rather than show a switch that does nothing.
   static bool? _supported;
@@ -89,6 +105,9 @@ class ThemeController {
 
   /// Persist + apply the device-wide Material You fallback.
   static Future<void> setMaterialYou(bool on) async {
+    // Background may change under an active poster accent; its
+    // contrast was proven against the old background only.
+    _posterAccent = null;
     await _box.put(_materialYouKey, on);
     await _loadPalette();
     _applyColors();
@@ -144,6 +163,12 @@ class ThemeController {
   static void _applyColors() {
     final d = materialYou ? _dynamic : null;
 
+    // An explicitly opted-in poster accent wins over wallpaper/profile/
+    // device accents while it is active; clearing it (opt-out, Kids,
+    // incognito, manual pick, profile switch) falls back in that order.
+    AppColors.accent =
+        _posterAccent ?? d?.accent ?? _profileAccent ?? accent;
+
     if (amoled) {
       AppColors.bg = amoledBg;
       AppColors.surface = amoledSurface;
@@ -166,6 +191,7 @@ class ThemeController {
     // a near-black custom pick is lightened with its hue kept
     // instead of vanishing into the dark. The stored pick is not
     // rewritten — only the applied colour is floored.
+    if (_posterAccent != null) return; // already contrast-proven
     final rawAccent = d?.accent ?? _profileAccent ?? accent;
     // Two passes: with a light custom background the surface pass can
     // move the accent back toward the background's luminance.
@@ -195,6 +221,7 @@ class ThemeController {
   /// keep the adaptive poster tint when that is on; every other screen uses
   /// this colour.
   static Future<void> setBackgroundColour(Color? colour) async {
+    _posterAccent = null; // contrast was proven against the old bg
     if (colour == null) {
       await _box.delete(_bgKey);
     } else {
@@ -217,6 +244,15 @@ class ThemeController {
   /// during bootstrap, BEFORE the first frame, so the first paint uses them.
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
+    if (!_incognitoListenerArmed) {
+      _incognitoListenerArmed = true;
+      // Turning incognito on must drop any artwork-derived accent at
+      // once, not at the next poster change: the theme must not keep
+      // showing a colour taken from what was viewed before.
+      IncognitoMode.notifier.addListener(() {
+        if (IncognitoMode.on) clearPosterAccent();
+      });
+    }
     await _loadPalette();
     _applyColors();
   }
@@ -227,6 +263,7 @@ class ThemeController {
 
   /// Persist + apply the device-wide AMOLED fallback.
   static Future<void> setAmoled(bool on) async {
+    _posterAccent = null; // contrast was proven against the old bg
     await _box.put(_amoledKey, on);
     _applyColors();
     revision.value++;
@@ -244,6 +281,66 @@ class ThemeController {
   /// Persist the poster-tint toggle and rebuild listeners.
   static Future<void> setAdaptiveColour(bool on) async {
     await _box.put(_adaptiveKey, on);
+    revision.value++;
+  }
+
+  /// Whether the accent colour follows the Home/Detail poster. Off by
+  /// default and separate from [adaptiveColour]: tinting a background
+  /// is not consent to recolour every accent in the app. Device-wide.
+  static bool get posterAccent {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    return _box.get(_posterAccentKey, defaultValue: false) as bool;
+  }
+
+  /// Persist the poster-accent opt-in. Turning it off restores the
+  /// chosen accent immediately.
+  static Future<void> setPosterAccent(bool on) async {
+    await _box.put(_posterAccentKey, on);
+    if (!on) _posterAccent = null;
+    _applyColors();
+    revision.value++;
+  }
+
+  /// The artwork-derived accent currently in force, or null.
+  static Color? get activePosterAccent => _posterAccent;
+
+  /// Feeds the dominant colour of the artwork now on Home/Detail.
+  /// [dominant] null (unreadable or neutral artwork) restores the
+  /// chosen accent. [isTv] is the weak-TV fallback: televisions always
+  /// keep the chosen accent. Kids profiles and incognito likewise
+  /// clear and refuse. A colour that cannot reach the contrast bar
+  /// (see [posterAccentFromDominant]) also falls back.
+  static void applyPosterArtwork(Color? dominant, {required bool isTv}) {
+    final allowed = posterAccentAllowed(
+      optIn: posterAccent,
+      isTv: isTv,
+      isKids: _profileIsKids,
+      incognito: IncognitoMode.on,
+    );
+    final next = allowed && dominant != null
+        ? posterAccentFromDominant(dominant, background: AppColors.bg)
+        : null;
+    if (next?.toARGB32() == _posterAccent?.toARGB32()) return;
+    // Hysteresis: hero rotation through similar artwork must not
+    // rebuild the whole app for a barely-visible hue move.
+    final current = _posterAccent;
+    if (next != null && current != null) {
+      var hueDelta =
+          (HSLColor.fromColor(next).hue - HSLColor.fromColor(current).hue)
+              .abs();
+      if (hueDelta > 180) hueDelta = 360 - hueDelta;
+      if (hueDelta <= 6) return;
+    }
+    _posterAccent = next;
+    _applyColors();
+    revision.value++;
+  }
+
+  /// Drops any artwork-derived accent and restores the chosen one.
+  static void clearPosterAccent() {
+    if (_posterAccent == null) return;
+    _posterAccent = null;
+    _applyColors();
     revision.value++;
   }
 
@@ -274,6 +371,7 @@ class ThemeController {
   /// the saved accent is still coral, and showing "Default" next to a blue dot
   /// read as a bug.
   static String get accentLabel {
+    if (_posterAccent != null) return 'Poster';
     if (materialYou && _dynamic != null) return 'Wallpaper';
     final cur = accent.toARGB32();
     if (cur == AppColors.defaultAccent.toARGB32()) return 'Default';
@@ -289,6 +387,9 @@ class ThemeController {
 
   /// Persist + apply a new device-wide accent fallback.
   static Future<void> setAccent(Color color) async {
+    // A manual pick takes effect now; a stale poster accent must not
+    // keep overriding the colour the user just chose.
+    _posterAccent = null;
     await _box.put(_key, color.toARGB32());
     _applyColors();
     revision.value++;
@@ -300,7 +401,14 @@ class ThemeController {
     required int? accentColor,
     required bool? materialYou,
     required bool? amoled,
+    // Fail-closed default: a caller that does not report the profile
+    // kind gets no artwork-derived accent for that profile.
+    bool isKids = true,
   }) async {
+    // A profile switch never inherits the previous profile's poster
+    // accent, and a Kids profile never gets one at all.
+    _profileIsKids = isKids;
+    _posterAccent = null;
     if (!Hive.isBoxOpen(boxName)) await init();
     final wasMaterialYou = ThemeController.materialYou;
     _profileAccent =

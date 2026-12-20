@@ -10881,4 +10881,257 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modeIndicatorOffline => 'Offline';
+
+  @override
+  String get themeAndColour => 'Theme & colour';
+
+  @override
+  String get backgroundColour => 'Background colour';
+
+  @override
+  String get backgroundColourSubtitle =>
+      'Behind every screen; Home and Detail use the adaptive tint while it is on. Kept dark for readable text';
+
+  @override
+  String get adaptiveColour => 'Adaptive colour';
+
+  @override
+  String get adaptiveColourSubtitle =>
+      'Tints the background of Home and Detail from the poster colour';
+
+  @override
+  String get posterAccent => 'Poster accent';
+
+  @override
+  String get posterAccentSubtitle =>
+      'Accent colour follows the poster on Home and Detail. Off keeps your chosen accent. Not used on TV, Kids profiles, or in incognito.';
+
+  @override
+  String get titleArtwork => 'Title artwork';
+
+  @override
+  String get titleArtworkSubtitle =>
+      'Show the official title logo instead of plain text on Detail';
+
+  @override
+  String get appFont => 'App font';
+
+  @override
+  String get appFontSubtitle => 'Everything in the app is drawn in this';
+
+  @override
+  String get behaviour => 'Behaviour';
+
+  @override
+  String get reverseEpisodeListAlwaysOn => 'Reverse episode list always on';
+
+  @override
+  String get reverseEpisodeListSubtitle =>
+      'Every detail screen opens newest-first; the list button still flips it for that visit';
+
+  @override
+  String get hapticFeedback => 'Haptic feedback';
+
+  @override
+  String get hapticFeedbackSubtitle =>
+      'Small vibrations on taps and gestures; never on a Kids profile or in incognito';
+
+  @override
+  String get turnOffPureBlackBackgroundFirst =>
+      'Turn off Pure black background first';
+
+  @override
+  String backgroundColourPreview(String hueName) {
+    return '$hueName · preview';
+  }
+
+  @override
+  String get colourOrange => 'Orange';
+
+  @override
+  String get colourLime => 'Lime';
+
+  @override
+  String get colourTeal => 'Teal';
+
+  @override
+  String get colourCyan => 'Cyan';
+
+  @override
+  String get colourAzure => 'Azure';
+
+  @override
+  String get colourBlue => 'Blue';
+
+  @override
+  String get colourIndigo => 'Indigo';
+
+  @override
+  String get colourViolet => 'Violet';
+
+  @override
+  String get colourMagenta => 'Magenta';
+
+  @override
+  String get colourMuted => 'Muted';
+
+  @override
+  String get colourSoft => 'Soft';
+
+  @override
+  String get colourRich => 'Rich';
+
+  @override
+  String get colourFull => 'Full';
+
+  @override
+  String get colourDim => 'Dim';
+
+  @override
+  String get colourDeep => 'Deep';
+
+  @override
+  String get colourMax => 'Max';
+
+  @override
+  String get systemDefaultFontSubtitle => 'Your phone\'s default font';
+
+  @override
+  String get fontPreviewSubtitle => 'Watch anime, movies and series';
+
+  @override
+  String get downloadsOnFirstUse => 'Downloads on first use';
+
+  @override
+  String get fontDownloadFailed =>
+      'Couldn\'t download that font — still online?';
+
+  @override
+  String get posterCardsTitle => 'Poster cards';
+
+  @override
+  String get posterCardsSubtitle => 'Shape and labels for title cards';
+
+  @override
+  String get posterCardShape => 'Shape';
+
+  @override
+  String get posterCardPortrait => 'Portrait';
+
+  @override
+  String get posterCardLandscape => 'Landscape';
+
+  @override
+  String get posterCardLandscapeNote =>
+      'Landscape uses a backdrop when available. Otherwise the full poster fits without cropping.';
+
+  @override
+  String get posterCardSizeSection => 'Size';
+
+  @override
+  String get posterPortraitCardSize => 'Portrait card size';
+
+  @override
+  String get posterLandscapeCardSize => 'Landscape card size';
+
+  @override
+  String get posterCardSizeNote =>
+      'Card size applies to poster rows and grids throughout the app.';
+
+  @override
+  String get posterCardTitleSection => 'Title';
+
+  @override
+  String get posterTitlePlacement => 'Title placement';
+
+  @override
+  String get posterTitlePlacementAutomatic => 'Automatic';
+
+  @override
+  String get posterTitlePlacementInside => 'Inside image';
+
+  @override
+  String get posterTitlePlacementBelow => 'Below image';
+
+  @override
+  String get posterCardTitleArtwork => 'Title artwork';
+
+  @override
+  String get posterCardTitleArtworkSubtitle =>
+      'Use the real logo when available; otherwise show text';
+
+  @override
+  String get posterCardLabels => 'Labels';
+
+  @override
+  String get posterSourceReportedSubtitle => 'Shown when the source reports it';
+
+  @override
+  String get posterSubDubBadge => 'Sub / dub';
+
+  @override
+  String get posterScoreBadgeSubtitle => 'Catalogue rating when available';
+
+  @override
+  String get posterGenreBadgeSubtitle => 'First available genre';
+
+  @override
+  String get posterGenreLandscapeOnlySubtitle =>
+      'Only available on landscape cards';
+
+  @override
+  String get posterAdultBadge => '18+ rating';
+
+  @override
+  String get posterAdultBadgeSubtitle =>
+      'Only for titles explicitly marked adult';
+
+  @override
+  String get posterWatchProgressBadge => 'Watch progress';
+
+  @override
+  String get posterWatchProgressBadgeSubtitle =>
+      'Only where your tracker supplies a watched count';
+
+  @override
+  String get posterCardSizeSmall => 'Small';
+
+  @override
+  String get posterCardSizeLarge => 'Large';
+
+  @override
+  String get modeKids => 'Kids';
+
+  @override
+  String get modeKidsActive => 'Kids mode is on';
+
+  @override
+  String get modeOffline => 'Offline';
+
+  @override
+  String get modeOfflineActive => 'Offline, no internet connection';
+
+  @override
+  String get coachMarkGotIt => 'Got it';
+
+  @override
+  String get coachMarksSetting => 'Feature hints';
+
+  @override
+  String get coachMarksSettingSubtitle =>
+      'Show one-time hints when a feature first appears';
+
+  @override
+  String get coachMarkSettingsSearchTitle => 'Find any setting fast';
+
+  @override
+  String get coachMarkSettingsSearchBody =>
+      'Type in the search box above to jump straight to a setting instead of browsing every section.';
+
+  @override
+  String get coachMarkDownloadsTitle => 'Your downloads live here';
+
+  @override
+  String get coachMarkDownloadsBody =>
+      'Episodes and chapters you download appear here and play offline. Open a title to manage its episodes.';
 }

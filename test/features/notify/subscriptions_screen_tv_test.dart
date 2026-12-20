@@ -118,6 +118,11 @@ void main() {
       expect(find.byType(TvFocusable), findsOneWidget);
       // The EmptyState icon is present.
       expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
+      // UR14: a clear next action instead of a dead end.
+      expect(
+        find.widgetWithText(FilledButton, 'Find something'),
+        findsOneWidget,
+      );
     },
   );
 

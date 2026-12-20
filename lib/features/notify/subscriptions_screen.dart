@@ -275,6 +275,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
               message: personalVisible
                   ? context.l10n.noNotificationsYet
                   : context.l10n.inboxPrivateHidden,
+              actionLabel: context.l10n.findSomething,
+              onAction: () =>
+                  Navigator.of(context).pushSearch<void>(SearchRouteArgs()),
             )
           : ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),

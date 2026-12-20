@@ -540,6 +540,11 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
             return EmptyState(
               icon: Icons.bookmark_outline,
               message: context.l10n.titlesYouAddAppearHere,
+              actionLabel: context.l10n.findSomething,
+              autofocus: true,
+              onAction: () => Navigator.of(
+                context,
+              ).pushSearch<void>(SearchRouteArgs()),
             );
           }
           return _filteredGrid(
@@ -605,6 +610,9 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
           EmptyState(
             icon: Icons.cloud_off_rounded,
             message: context.l10n.couldnTLoadTryAgainFromSettings,
+            actionLabel: context.l10n.tryAgain,
+            autofocus: true,
+            onAction: () => context.read<TrackerListCubit>().refresh(),
           ),
         );
       case TrackerListMyList():
@@ -613,6 +621,11 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
           EmptyState(
             icon: Icons.bookmark_outline,
             message: context.l10n.noTitlesInThisList,
+            actionLabel: context.l10n.findSomething,
+            autofocus: true,
+            onAction: () => Navigator.of(
+              context,
+            ).pushSearch<void>(SearchRouteArgs()),
           ),
         );
       case TrackerListReady(:final customListNames):
@@ -622,6 +635,11 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
             EmptyState(
               icon: Icons.bookmark_outline,
               message: context.l10n.noTitlesInThisList,
+              actionLabel: context.l10n.findSomething,
+              autofocus: true,
+              onAction: () => Navigator.of(
+                context,
+              ).pushSearch<void>(SearchRouteArgs()),
             ),
           );
         }
@@ -832,6 +850,14 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
                       : smartEvaluation.unknownCount > 0
                       ? context.l10n.smartPreviewAllUnknown
                       : context.l10n.smartPreviewEmpty,
+                  actionLabel: smartEvaluation == null
+                      ? context.l10n.findSomething
+                      : null,
+                  onAction: smartEvaluation == null
+                      ? () => Navigator.of(
+                          context,
+                        ).pushSearch<void>(SearchRouteArgs())
+                      : null,
                 )
               : _posterGrid(
                   entries: shown,

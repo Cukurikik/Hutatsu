@@ -127,6 +127,7 @@ import '../search/title_suggestion_service.dart';
 import '../ui/animation_prefs.dart';
 import '../ui/haptics.dart';
 import '../accessibility/accessibility_prefs.dart';
+import '../ui/coach_marks.dart';
 import '../ui/detail_prefs.dart';
 import '../playback/parental_guide_service.dart';
 import '../playback/skip_service.dart';
@@ -1263,6 +1264,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   await StreakPrefs.init(); // D8 streak opt-out (per identity)
   await AccessibilityPrefs.init(); // UX18 font scale + high contrast
   await DetailPrefs.init(); // episode lists open reversed when enabled
+  await CoachMarks.init(); // one-time contextual hints, per profile
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
   // Remote Config device-wide opt-out must be loaded before the
   // service below can sync, or a first sync could fetch for a

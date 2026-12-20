@@ -10987,4 +10987,263 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get modeIndicatorOffline => 'Sin conexión';
+
+  @override
+  String get themeAndColour => 'Tema y color';
+
+  @override
+  String get backgroundColour => 'Color de fondo';
+
+  @override
+  String get backgroundColourSubtitle =>
+      'Detrás de cada pantalla; Inicio y Detalle usan el tinte adaptativo cuando está activado. Se mantiene oscuro para que el texto se lea';
+
+  @override
+  String get adaptiveColour => 'Color adaptativo';
+
+  @override
+  String get adaptiveColourSubtitle =>
+      'Tiñe el fondo de Inicio y Detalle con el color del póster';
+
+  @override
+  String get posterAccent => 'Acento del póster';
+
+  @override
+  String get posterAccentSubtitle =>
+      'El color de acento sigue al póster en Inicio y Detalle. Desactivado mantiene tu color elegido. No se usa en TV, perfiles infantiles ni en incógnito.';
+
+  @override
+  String get titleArtwork => 'Arte del título';
+
+  @override
+  String get titleArtworkSubtitle =>
+      'Muestra el logotipo oficial del título en lugar de texto simple en Detalle';
+
+  @override
+  String get appFont => 'Fuente de la app';
+
+  @override
+  String get appFontSubtitle => 'Todo en la app se dibuja con esta fuente';
+
+  @override
+  String get behaviour => 'Comportamiento';
+
+  @override
+  String get reverseEpisodeListAlwaysOn =>
+      'Invertir siempre la lista de episodios';
+
+  @override
+  String get reverseEpisodeListSubtitle =>
+      'Cada pantalla de detalle se abre con lo más reciente primero; el botón de lista aún la invierte en esa visita';
+
+  @override
+  String get hapticFeedback => 'Respuesta háptica';
+
+  @override
+  String get hapticFeedbackSubtitle =>
+      'Pequeñas vibraciones al tocar y gesticular; nunca en un perfil infantil ni en incógnito';
+
+  @override
+  String get turnOffPureBlackBackgroundFirst =>
+      'Desactiva primero el fondo negro puro';
+
+  @override
+  String backgroundColourPreview(String hueName) {
+    return '$hueName · vista previa';
+  }
+
+  @override
+  String get colourOrange => 'Naranja';
+
+  @override
+  String get colourLime => 'Lima';
+
+  @override
+  String get colourTeal => 'Verde azulado';
+
+  @override
+  String get colourCyan => 'Cian';
+
+  @override
+  String get colourAzure => 'Azul celeste';
+
+  @override
+  String get colourBlue => 'Azul';
+
+  @override
+  String get colourIndigo => 'Índigo';
+
+  @override
+  String get colourViolet => 'Violeta';
+
+  @override
+  String get colourMagenta => 'Magenta';
+
+  @override
+  String get colourMuted => 'Apagado';
+
+  @override
+  String get colourSoft => 'Suave';
+
+  @override
+  String get colourRich => 'Intenso';
+
+  @override
+  String get colourFull => 'Completo';
+
+  @override
+  String get colourDim => 'Tenue';
+
+  @override
+  String get colourDeep => 'Profundo';
+
+  @override
+  String get colourMax => 'Máx.';
+
+  @override
+  String get systemDefaultFontSubtitle =>
+      'Fuente predeterminada de tu teléfono';
+
+  @override
+  String get fontPreviewSubtitle => 'Mira anime, películas y series';
+
+  @override
+  String get downloadsOnFirstUse => 'Se descarga al primer uso';
+
+  @override
+  String get fontDownloadFailed =>
+      'No se pudo descargar la fuente. ¿Sigues en línea?';
+
+  @override
+  String get posterCardsTitle => 'Tarjetas de póster';
+
+  @override
+  String get posterCardsSubtitle =>
+      'Forma y etiquetas de las tarjetas de títulos';
+
+  @override
+  String get posterCardShape => 'Forma';
+
+  @override
+  String get posterCardPortrait => 'Vertical';
+
+  @override
+  String get posterCardLandscape => 'Horizontal';
+
+  @override
+  String get posterCardLandscapeNote =>
+      'El formato horizontal usa una imagen de fondo cuando está disponible. Si no, el póster completo se muestra sin recortar.';
+
+  @override
+  String get posterCardSizeSection => 'Tamaño';
+
+  @override
+  String get posterPortraitCardSize => 'Tamaño de tarjeta vertical';
+
+  @override
+  String get posterLandscapeCardSize => 'Tamaño de tarjeta horizontal';
+
+  @override
+  String get posterCardSizeNote =>
+      'El tamaño se aplica a las filas y cuadrículas de pósters de toda la app.';
+
+  @override
+  String get posterCardTitleSection => 'Título';
+
+  @override
+  String get posterTitlePlacement => 'Posición del título';
+
+  @override
+  String get posterTitlePlacementAutomatic => 'Automática';
+
+  @override
+  String get posterTitlePlacementInside => 'Dentro de la imagen';
+
+  @override
+  String get posterTitlePlacementBelow => 'Debajo de la imagen';
+
+  @override
+  String get posterCardTitleArtwork => 'Arte del título';
+
+  @override
+  String get posterCardTitleArtworkSubtitle =>
+      'Usa el logotipo real cuando esté disponible; si no, muestra texto';
+
+  @override
+  String get posterCardLabels => 'Etiquetas';
+
+  @override
+  String get posterSourceReportedSubtitle =>
+      'Se muestra cuando la fuente lo informa';
+
+  @override
+  String get posterSubDubBadge => 'Subtítulos / doblaje';
+
+  @override
+  String get posterScoreBadgeSubtitle =>
+      'Puntuación del catálogo cuando esté disponible';
+
+  @override
+  String get posterGenreBadgeSubtitle => 'Primer género disponible';
+
+  @override
+  String get posterGenreLandscapeOnlySubtitle =>
+      'Solo disponible en tarjetas horizontales';
+
+  @override
+  String get posterAdultBadge => 'Clasificación 18+';
+
+  @override
+  String get posterAdultBadgeSubtitle =>
+      'Solo para títulos marcados explícitamente como adultos';
+
+  @override
+  String get posterWatchProgressBadge => 'Progreso de visualización';
+
+  @override
+  String get posterWatchProgressBadgeSubtitle =>
+      'Solo cuando tu rastreador proporciona la cantidad vista';
+
+  @override
+  String get posterCardSizeSmall => 'Pequeño';
+
+  @override
+  String get posterCardSizeLarge => 'Grande';
+
+  @override
+  String get modeKids => 'Niños';
+
+  @override
+  String get modeKidsActive => 'El modo niños está activado';
+
+  @override
+  String get modeOffline => 'Sin conexión';
+
+  @override
+  String get modeOfflineActive => 'Sin conexión a internet';
+
+  @override
+  String get coachMarkGotIt => 'Entendido';
+
+  @override
+  String get coachMarksSetting => 'Consejos de funciones';
+
+  @override
+  String get coachMarksSettingSubtitle =>
+      'Mostrar consejos únicos cuando una función aparece por primera vez';
+
+  @override
+  String get coachMarkSettingsSearchTitle =>
+      'Encuentra cualquier ajuste rápido';
+
+  @override
+  String get coachMarkSettingsSearchBody =>
+      'Escribe en el buscador de arriba para ir directo a un ajuste sin recorrer todas las secciones.';
+
+  @override
+  String get coachMarkDownloadsTitle => 'Tus descargas están aquí';
+
+  @override
+  String get coachMarkDownloadsBody =>
+      'Los episodios y capítulos que descargues aparecen aquí y se reproducen sin conexión. Abre un título para gestionar sus episodios.';
 }

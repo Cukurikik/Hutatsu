@@ -76,8 +76,13 @@ class _PersonPageTv extends StatelessWidget {
         future: future,
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) {
-            return Center(
-              child: CircularProgressIndicator(color: AppColors.accent),
+            // T5: same shared skeleton as phone, TV-sized bones. Not
+            // focusable, so D-pad focus stays on the back button.
+            return const SkeletonList(
+              rows: 5,
+              thumbWidth: 84,
+              thumbHeight: 120,
+              padding: EdgeInsets.fromLTRB(48, 32, 48, 32),
             );
           }
           final p = snap.data;

@@ -150,6 +150,11 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
                       message: personalVisible
                           ? l10n.noNotificationsYet
                           : l10n.inboxPrivateHidden,
+                      actionLabel: context.l10n.findSomething,
+                      autofocus: true,
+                      onAction: () => Navigator.of(
+                        context,
+                      ).pushSearch<void>(SearchRouteArgs()),
                     )
                   : ListView(
                       clipBehavior: Clip.none,

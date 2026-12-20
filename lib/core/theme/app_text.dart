@@ -172,4 +172,63 @@ abstract final class AppText {
     letterSpacing: 0.8,
     color: AppColors.textSecondary,
   );
+
+  // ── UR11 typography hierarchy ──────────────────────────────────────
+  // One scale, locale-aware line height. Indonesian/English (Latin,
+  // long words, ascenders/descenders) read best at the tuned heights
+  // above; Japanese/Chinese/Korean glyphs are full-height squares with
+  // no descender air, so the same numeric height clips visually and
+  // multi-line titles look cramped — CJK gets taller lines and zero
+  // negative tracking (tight tracking on kana/kanji merges strokes).
+
+  /// True for scripts whose glyphs need the taller CJK line height.
+  static bool isCjkLocale(Locale? locale) =>
+      locale != null &&
+      const {'ja', 'zh', 'ko'}.contains(locale.languageCode);
+
+  /// Body line height for [locale]: 1.35 Latin, 1.5 CJK.
+  static double bodyLineHeight(Locale? locale) =>
+      isCjkLocale(locale) ? 1.5 : 1.35;
+
+  /// Title line height for [locale]: 1.15 Latin, 1.3 CJK.
+  static double titleLineHeight(Locale? locale) =>
+      isCjkLocale(locale) ? 1.3 : 1.15;
+
+  /// Section header for [locale] — same size/weight everywhere, only
+  /// line height and tracking adapt, so hierarchy never shifts.
+  static TextStyle sectionTitleFor(Locale? locale) => sectionTitle.copyWith(
+    height: isCjkLocale(locale) ? 1.3 : 1.2,
+    letterSpacing: isCjkLocale(locale) ? 0 : -0.2,
+  );
+
+  /// Body text for [locale] with the locale line height.
+  static TextStyle bodyFor(Locale? locale) =>
+      body.copyWith(height: bodyLineHeight(locale));
+
+  /// Caption text for [locale] with the locale line height.
+  static TextStyle captionFor(Locale? locale) =>
+      caption.copyWith(height: isCjkLocale(locale) ? 1.45 : 1.3);
+
+  /// Card/poster title: the ONE truncation contract (UR11). Every card
+  /// title is at most [maxLines] lines, ellipsis, never soft-wrap off,
+  /// with locale line height so a two-line Japanese title reserves the
+  /// same box a two-line Indonesian title does. Callers that reserve
+  /// height must use [cardTitleHeight] with the same arguments.
+  static TextStyle cardTitleFor(Locale? locale) => caption.copyWith(
+    color: AppColors.textPrimary,
+    height: isCjkLocale(locale) ? 1.4 : 1.3,
+  );
+
+  /// Reserved height for a card title of [maxLines] lines at
+  /// [textScaler], matching [cardTitleFor] exactly (ceil per line,
+  /// paragraph layout rounds fractional line heights up).
+  static double cardTitleHeight(
+    Locale? locale, {
+    int maxLines = 2,
+    TextScaler textScaler = TextScaler.noScaling,
+  }) =>
+      (textScaler.scale(cardTitleFor(locale).fontSize!) *
+              cardTitleFor(locale).height!)
+          .ceilToDouble() *
+      maxLines;
 }

@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_text.dart';
 
-ThemeData buildAppTheme() {
-  // UR12: every role Material widgets actually read is pinned to a
-  // tested token instead of ColorScheme.dark's stock purples/greys,
-  // which never matched the app palette (error, outline, containers
-  // and onSecondary silently used Material defaults).
+/// UR12: every role Material widgets actually read is pinned to a
+/// tested token instead of ColorScheme.dark's stock purples/greys.
+/// [locale] only adapts line heights/tracking (UR11); null keeps the
+/// Latin defaults every existing caller and test already sees.
+ThemeData buildAppTheme({Locale? locale}) {
   final scheme = ColorScheme.dark(
     surface: AppColors.bg,
     onSurface: AppColors.textPrimary,
@@ -33,6 +33,28 @@ ThemeData buildAppTheme() {
     fontFamily: AppText.fontFamily,
     fontFamilyFallback: AppText.fontFamilyFallback,
     colorScheme: scheme,
+    // UR11: Material widgets (dialogs, sheets, menus, snackbars) used
+    // to fall back to the default Material type scale, a second
+    // hierarchy next to AppText. Map the scale onto AppText so section
+    // headers, body and captions agree everywhere, with locale line
+    // heights for Indonesian vs Japanese copy.
+    textTheme: TextTheme(
+      displayLarge: AppText.largeTitle.copyWith(
+        height: AppText.titleLineHeight(locale),
+        letterSpacing: AppText.isCjkLocale(locale) ? 0 : -0.5,
+      ),
+      headlineMedium: AppText.title.copyWith(
+        height: AppText.titleLineHeight(locale),
+        letterSpacing: AppText.isCjkLocale(locale) ? 0 : -0.3,
+      ),
+      titleLarge: AppText.sectionTitleFor(locale),
+      titleMedium: AppText.headline,
+      bodyLarge: AppText.bodyFor(locale).copyWith(fontSize: 16),
+      bodyMedium: AppText.bodyFor(locale),
+      bodySmall: AppText.captionFor(locale),
+      labelLarge: AppText.button,
+      labelSmall: AppText.overline,
+    ),
     scaffoldBackgroundColor: AppColors.bg,
     // Material focus (keyboard/D-pad fallback) uses the same floored
     // accent ring as the TV row halo, never a translucent default.

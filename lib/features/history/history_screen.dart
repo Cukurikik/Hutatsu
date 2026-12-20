@@ -25,6 +25,7 @@ import '../../core/ui/app_dialog.dart';
 import '../../core/ui/ios_context_menu.dart';
 import '../../core/ui/list_status_sheet.dart';
 import '../../core/ui/media_info_sheet.dart';
+import '../../core/ui/states.dart';
 import '../home/home_screen.dart' show readerFor;
 import '../player/player_screen.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
@@ -410,10 +411,13 @@ class _HistoryScreenState extends State<HistoryScreen>
               onLongPress: () => _showInfo(e),
               onRemove: () => _remove(e),
             ),
-            empty: _EmptyState(
+            empty: EmptyState(
               icon: Icons.history_rounded,
               title: context.l10n.nothingWatchedYet,
-              subtitle: context.l10n.showsYouWatchWillAppearHere,
+              message: context.l10n.showsYouWatchWillAppearHere,
+              actionLabel: context.l10n.findSomething,
+              onAction: () =>
+                  Navigator.of(context).pushSearch<void>(SearchRouteArgs()),
             ),
           ),
           _list<ReadEntry>(
@@ -428,10 +432,13 @@ class _HistoryScreenState extends State<HistoryScreen>
               onLongPress: () => _showReadInfo(e),
               onRemove: () => _removeRead(e),
             ),
-            empty: _EmptyState(
+            empty: EmptyState(
               icon: Icons.auto_stories_outlined,
               title: context.l10n.nothingReadYet,
-              subtitle: context.l10n.mangaYouReadWillAppearHere,
+              message: context.l10n.mangaYouReadWillAppearHere,
+              actionLabel: context.l10n.findSomething,
+              onAction: () =>
+                  Navigator.of(context).pushSearch<void>(SearchRouteArgs()),
             ),
           ),
           _list<ReadEntry>(
@@ -446,10 +453,13 @@ class _HistoryScreenState extends State<HistoryScreen>
               onLongPress: () => _showReadInfo(e),
               onRemove: () => _removeRead(e),
             ),
-            empty: _EmptyState(
+            empty: EmptyState(
               icon: Icons.menu_book_outlined,
               title: context.l10n.nothingReadYet,
-              subtitle: context.l10n.novelsYouReadWillAppearHere,
+              message: context.l10n.novelsYouReadWillAppearHere,
+              actionLabel: context.l10n.findSomething,
+              onAction: () =>
+                  Navigator.of(context).pushSearch<void>(SearchRouteArgs()),
             ),
           ),
         ],
@@ -852,41 +862,3 @@ class _HistoryLoadMore extends StatelessWidget {
   );
 }
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 56,
-              color: AppColors.textTertiary.withValues(alpha: 0.6),
-            ),
-            const SizedBox(height: 16),
-            Text(title, style: AppText.headline.copyWith(fontSize: 16)),
-            const SizedBox(height: 6),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: AppText.caption.copyWith(color: AppColors.textSecondary),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

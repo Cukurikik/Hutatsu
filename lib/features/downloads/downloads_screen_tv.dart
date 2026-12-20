@@ -21,6 +21,8 @@ import '../settings/download_location_screen.dart' show folderLabelFromUri;
 import 'downloads_screen.dart';
 import 'downloaded_episode_playback.dart';
 import 'smart_download_settings.dart';
+import 'package:hutatsu/core/routing/app_navigator.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 
@@ -75,6 +77,10 @@ class DownloadsScreenTv extends StatelessWidget {
                     return EmptyState(
                       icon: Icons.download_outlined,
                       message: context.l10n.episodesYouDownloadAppearHere,
+                      actionLabel: context.l10n.findEpisode,
+                      onAction: () => Navigator.of(
+                        context,
+                      ).pushSearch<void>(SearchRouteArgs()),
                     );
                   }
                   final showIds = groups.keys.toList();

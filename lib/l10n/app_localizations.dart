@@ -18800,6 +18800,474 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline'**
   String get modeIndicatorOffline;
+
+  /// No description provided for @themeAndColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme & colour'**
+  String get themeAndColour;
+
+  /// No description provided for @backgroundColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Background colour'**
+  String get backgroundColour;
+
+  /// No description provided for @backgroundColourSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Behind every screen; Home and Detail use the adaptive tint while it is on. Kept dark for readable text'**
+  String get backgroundColourSubtitle;
+
+  /// No description provided for @adaptiveColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Adaptive colour'**
+  String get adaptiveColour;
+
+  /// No description provided for @adaptiveColourSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tints the background of Home and Detail from the poster colour'**
+  String get adaptiveColourSubtitle;
+
+  /// No description provided for @posterAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster accent'**
+  String get posterAccent;
+
+  /// No description provided for @posterAccentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent colour follows the poster on Home and Detail. Off keeps your chosen accent. Not used on TV, Kids profiles, or in incognito.'**
+  String get posterAccentSubtitle;
+
+  /// No description provided for @titleArtwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Title artwork'**
+  String get titleArtwork;
+
+  /// No description provided for @titleArtworkSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the official title logo instead of plain text on Detail'**
+  String get titleArtworkSubtitle;
+
+  /// No description provided for @appFont.
+  ///
+  /// In en, this message translates to:
+  /// **'App font'**
+  String get appFont;
+
+  /// No description provided for @appFontSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in the app is drawn in this'**
+  String get appFontSubtitle;
+
+  /// No description provided for @behaviour.
+  ///
+  /// In en, this message translates to:
+  /// **'Behaviour'**
+  String get behaviour;
+
+  /// No description provided for @reverseEpisodeListAlwaysOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse episode list always on'**
+  String get reverseEpisodeListAlwaysOn;
+
+  /// No description provided for @reverseEpisodeListSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every detail screen opens newest-first; the list button still flips it for that visit'**
+  String get reverseEpisodeListSubtitle;
+
+  /// No description provided for @hapticFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptic feedback'**
+  String get hapticFeedback;
+
+  /// No description provided for @hapticFeedbackSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Small vibrations on taps and gestures; never on a Kids profile or in incognito'**
+  String get hapticFeedbackSubtitle;
+
+  /// No description provided for @turnOffPureBlackBackgroundFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off Pure black background first'**
+  String get turnOffPureBlackBackgroundFirst;
+
+  /// No description provided for @backgroundColourPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'{hueName} · preview'**
+  String backgroundColourPreview(String hueName);
+
+  /// No description provided for @colourOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get colourOrange;
+
+  /// No description provided for @colourLime.
+  ///
+  /// In en, this message translates to:
+  /// **'Lime'**
+  String get colourLime;
+
+  /// No description provided for @colourTeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Teal'**
+  String get colourTeal;
+
+  /// No description provided for @colourCyan.
+  ///
+  /// In en, this message translates to:
+  /// **'Cyan'**
+  String get colourCyan;
+
+  /// No description provided for @colourAzure.
+  ///
+  /// In en, this message translates to:
+  /// **'Azure'**
+  String get colourAzure;
+
+  /// No description provided for @colourBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get colourBlue;
+
+  /// No description provided for @colourIndigo.
+  ///
+  /// In en, this message translates to:
+  /// **'Indigo'**
+  String get colourIndigo;
+
+  /// No description provided for @colourViolet.
+  ///
+  /// In en, this message translates to:
+  /// **'Violet'**
+  String get colourViolet;
+
+  /// No description provided for @colourMagenta.
+  ///
+  /// In en, this message translates to:
+  /// **'Magenta'**
+  String get colourMagenta;
+
+  /// No description provided for @colourMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get colourMuted;
+
+  /// No description provided for @colourSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft'**
+  String get colourSoft;
+
+  /// No description provided for @colourRich.
+  ///
+  /// In en, this message translates to:
+  /// **'Rich'**
+  String get colourRich;
+
+  /// No description provided for @colourFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get colourFull;
+
+  /// No description provided for @colourDim.
+  ///
+  /// In en, this message translates to:
+  /// **'Dim'**
+  String get colourDim;
+
+  /// No description provided for @colourDeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep'**
+  String get colourDeep;
+
+  /// No description provided for @colourMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get colourMax;
+
+  /// No description provided for @systemDefaultFontSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone\'s default font'**
+  String get systemDefaultFontSubtitle;
+
+  /// No description provided for @fontPreviewSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch anime, movies and series'**
+  String get fontPreviewSubtitle;
+
+  /// No description provided for @downloadsOnFirstUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads on first use'**
+  String get downloadsOnFirstUse;
+
+  /// No description provided for @fontDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download that font — still online?'**
+  String get fontDownloadFailed;
+
+  /// No description provided for @posterCardsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster cards'**
+  String get posterCardsTitle;
+
+  /// No description provided for @posterCardsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape and labels for title cards'**
+  String get posterCardsSubtitle;
+
+  /// No description provided for @posterCardShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get posterCardShape;
+
+  /// No description provided for @posterCardPortrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait'**
+  String get posterCardPortrait;
+
+  /// No description provided for @posterCardLandscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get posterCardLandscape;
+
+  /// No description provided for @posterCardLandscapeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape uses a backdrop when available. Otherwise the full poster fits without cropping.'**
+  String get posterCardLandscapeNote;
+
+  /// No description provided for @posterCardSizeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get posterCardSizeSection;
+
+  /// No description provided for @posterPortraitCardSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait card size'**
+  String get posterPortraitCardSize;
+
+  /// No description provided for @posterLandscapeCardSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape card size'**
+  String get posterLandscapeCardSize;
+
+  /// No description provided for @posterCardSizeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Card size applies to poster rows and grids throughout the app.'**
+  String get posterCardSizeNote;
+
+  /// No description provided for @posterCardTitleSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get posterCardTitleSection;
+
+  /// No description provided for @posterTitlePlacement.
+  ///
+  /// In en, this message translates to:
+  /// **'Title placement'**
+  String get posterTitlePlacement;
+
+  /// No description provided for @posterTitlePlacementAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get posterTitlePlacementAutomatic;
+
+  /// No description provided for @posterTitlePlacementInside.
+  ///
+  /// In en, this message translates to:
+  /// **'Inside image'**
+  String get posterTitlePlacementInside;
+
+  /// No description provided for @posterTitlePlacementBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Below image'**
+  String get posterTitlePlacementBelow;
+
+  /// No description provided for @posterCardTitleArtwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Title artwork'**
+  String get posterCardTitleArtwork;
+
+  /// No description provided for @posterCardTitleArtworkSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the real logo when available; otherwise show text'**
+  String get posterCardTitleArtworkSubtitle;
+
+  /// No description provided for @posterCardLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Labels'**
+  String get posterCardLabels;
+
+  /// No description provided for @posterSourceReportedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown when the source reports it'**
+  String get posterSourceReportedSubtitle;
+
+  /// No description provided for @posterSubDubBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub / dub'**
+  String get posterSubDubBadge;
+
+  /// No description provided for @posterScoreBadgeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue rating when available'**
+  String get posterScoreBadgeSubtitle;
+
+  /// No description provided for @posterGenreBadgeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First available genre'**
+  String get posterGenreBadgeSubtitle;
+
+  /// No description provided for @posterGenreLandscapeOnlySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only available on landscape cards'**
+  String get posterGenreLandscapeOnlySubtitle;
+
+  /// No description provided for @posterAdultBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'18+ rating'**
+  String get posterAdultBadge;
+
+  /// No description provided for @posterAdultBadgeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for titles explicitly marked adult'**
+  String get posterAdultBadgeSubtitle;
+
+  /// No description provided for @posterWatchProgressBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch progress'**
+  String get posterWatchProgressBadge;
+
+  /// No description provided for @posterWatchProgressBadgeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only where your tracker supplies a watched count'**
+  String get posterWatchProgressBadgeSubtitle;
+
+  /// No description provided for @posterCardSizeSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get posterCardSizeSmall;
+
+  /// No description provided for @posterCardSizeLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get posterCardSizeLarge;
+
+  /// No description provided for @modeKids.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids'**
+  String get modeKids;
+
+  /// No description provided for @modeKidsActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids mode is on'**
+  String get modeKidsActive;
+
+  /// No description provided for @modeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get modeOffline;
+
+  /// No description provided for @modeOfflineActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline, no internet connection'**
+  String get modeOfflineActive;
+
+  /// No description provided for @coachMarkGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get coachMarkGotIt;
+
+  /// No description provided for @coachMarksSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Feature hints'**
+  String get coachMarksSetting;
+
+  /// No description provided for @coachMarksSettingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show one-time hints when a feature first appears'**
+  String get coachMarksSettingSubtitle;
+
+  /// No description provided for @coachMarkSettingsSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find any setting fast'**
+  String get coachMarkSettingsSearchTitle;
+
+  /// No description provided for @coachMarkSettingsSearchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Type in the search box above to jump straight to a setting instead of browsing every section.'**
+  String get coachMarkSettingsSearchBody;
+
+  /// No description provided for @coachMarkDownloadsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your downloads live here'**
+  String get coachMarkDownloadsTitle;
+
+  /// No description provided for @coachMarkDownloadsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes and chapters you download appear here and play offline. Open a title to manage its episodes.'**
+  String get coachMarkDownloadsBody;
 }
 
 class _AppLocalizationsDelegate

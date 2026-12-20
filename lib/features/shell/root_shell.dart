@@ -47,6 +47,7 @@ import '../settings/settings_route.dart';
 import '../settings/settings_screen.dart';
 import 'dock_icons.dart';
 import 'mode_bar.dart';
+import 'mode_indicator.dart';
 import '../../core/ui/dock_visibility.dart';
 import 'root_shell_tv.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
@@ -512,17 +513,49 @@ class _RootShellState extends State<RootShell>
                         _selectedTab,
                         ThemeController.revision,
                       ]),
-                      builder: (context, _) => IndexedStack(
-                        // indexOf can be -1 for one frame if the mode flipped before
-                        // the listener ran; clamp rather than throw.
-                        index: math.max(0, visible.indexOf(_tab)),
-                        children: _pagesFor(
-                          visible,
-                          ProfileId(sl.isRegistered<ViewerProfileStore>()
-                              ? sl<ViewerProfileStore>().dataProfileId
-                              : 'default'),
-                          deferInactiveTabs: deferInactiveTabs,
-                        ),
+                      builder: (context, _) => Stack(
+                        children: [
+                          IndexedStack(
+                            // indexOf can be -1 for one frame if the mode
+                            // flipped before the listener ran; clamp
+                            // rather than throw.
+                            index: math.max(0, visible.indexOf(_tab)),
+                            children: _pagesFor(
+                              visible,
+                              ProfileId(
+                                sl.isRegistered<ViewerProfileStore>()
+                                    ? sl<ViewerProfileStore>().dataProfileId
+                                    : 'default',
+                              ),
+                              deferInactiveTabs: deferInactiveTabs,
+                            ),
+                          ),
+                          // UX19: persistent Kids/incognito/offline
+                          // pills, top corner of every main tab. Home
+                          // suppresses incognito (its header chip is
+                          // already there and tappable).
+                          PositionedDirectional(
+                            top: 0,
+                            end: 0,
+                            child: SafeArea(
+                              bottom: false,
+                              child: Padding(
+                                padding:
+                                    // Below the header row: the pills
+                                    // must not hide the corner actions.
+                                    const EdgeInsetsDirectional.fromSTEB(
+                                      16,
+                                      52,
+                                      12,
+                                      0,
+                                    ),
+                                child: PersistentModeIndicator(
+                                  suppressIncognito: _tab == DockTab.home,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

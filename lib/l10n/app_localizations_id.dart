@@ -10928,4 +10928,257 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get modeIndicatorOffline => 'Luring';
+
+  @override
+  String get themeAndColour => 'Tema & warna';
+
+  @override
+  String get backgroundColour => 'Warna latar';
+
+  @override
+  String get backgroundColourSubtitle =>
+      'Di belakang setiap layar; Beranda dan Detail memakai rona adaptif saat aktif. Tetap gelap agar teks terbaca';
+
+  @override
+  String get adaptiveColour => 'Warna adaptif';
+
+  @override
+  String get adaptiveColourSubtitle =>
+      'Memberi rona latar Beranda dan Detail dari warna poster';
+
+  @override
+  String get posterAccent => 'Aksen poster';
+
+  @override
+  String get posterAccentSubtitle =>
+      'Warna aksen mengikuti poster di Beranda dan Detail. Mati berarti aksen pilihanmu tetap dipakai. Tidak dipakai di TV, profil Anak, atau mode incognito.';
+
+  @override
+  String get titleArtwork => 'Karya judul';
+
+  @override
+  String get titleArtworkSubtitle =>
+      'Tampilkan logo judul resmi, bukan teks biasa, di Detail';
+
+  @override
+  String get appFont => 'Font aplikasi';
+
+  @override
+  String get appFontSubtitle => 'Semua isi aplikasi digambar dengan font ini';
+
+  @override
+  String get behaviour => 'Perilaku';
+
+  @override
+  String get reverseEpisodeListAlwaysOn => 'Selalu balik daftar episode';
+
+  @override
+  String get reverseEpisodeListSubtitle =>
+      'Setiap layar detail terbuka dari yang terbaru; tombol daftar tetap membaliknya untuk kunjungan itu';
+
+  @override
+  String get hapticFeedback => 'Umpan balik haptik';
+
+  @override
+  String get hapticFeedbackSubtitle =>
+      'Getaran kecil saat ketukan dan gestur; tidak pernah di profil Anak atau incognito';
+
+  @override
+  String get turnOffPureBlackBackgroundFirst =>
+      'Matikan Latar hitam pekat dulu';
+
+  @override
+  String backgroundColourPreview(String hueName) {
+    return '$hueName · pratinjau';
+  }
+
+  @override
+  String get colourOrange => 'Oranye';
+
+  @override
+  String get colourLime => 'Limau';
+
+  @override
+  String get colourTeal => 'Toska';
+
+  @override
+  String get colourCyan => 'Sian';
+
+  @override
+  String get colourAzure => 'Biru langit';
+
+  @override
+  String get colourBlue => 'Biru';
+
+  @override
+  String get colourIndigo => 'Nila';
+
+  @override
+  String get colourViolet => 'Ungu';
+
+  @override
+  String get colourMagenta => 'Magenta';
+
+  @override
+  String get colourMuted => 'Redup';
+
+  @override
+  String get colourSoft => 'Lembut';
+
+  @override
+  String get colourRich => 'Kaya';
+
+  @override
+  String get colourFull => 'Penuh';
+
+  @override
+  String get colourDim => 'Gelap lembut';
+
+  @override
+  String get colourDeep => 'Dalam';
+
+  @override
+  String get colourMax => 'Maks';
+
+  @override
+  String get systemDefaultFontSubtitle => 'Font bawaan ponselmu';
+
+  @override
+  String get fontPreviewSubtitle => 'Tonton anime, film, dan serial';
+
+  @override
+  String get downloadsOnFirstUse => 'Diunduh saat pertama dipakai';
+
+  @override
+  String get fontDownloadFailed => 'Font tidak bisa diunduh — masih online?';
+
+  @override
+  String get posterCardsTitle => 'Kartu poster';
+
+  @override
+  String get posterCardsSubtitle => 'Bentuk dan label kartu judul';
+
+  @override
+  String get posterCardShape => 'Bentuk';
+
+  @override
+  String get posterCardPortrait => 'Potret';
+
+  @override
+  String get posterCardLandscape => 'Lanskap';
+
+  @override
+  String get posterCardLandscapeNote =>
+      'Lanskap memakai backdrop bila tersedia. Jika tidak, poster penuh ditampilkan tanpa dipotong.';
+
+  @override
+  String get posterCardSizeSection => 'Ukuran';
+
+  @override
+  String get posterPortraitCardSize => 'Ukuran kartu potret';
+
+  @override
+  String get posterLandscapeCardSize => 'Ukuran kartu lanskap';
+
+  @override
+  String get posterCardSizeNote =>
+      'Ukuran kartu berlaku untuk baris dan kisi poster di seluruh aplikasi.';
+
+  @override
+  String get posterCardTitleSection => 'Judul';
+
+  @override
+  String get posterTitlePlacement => 'Posisi judul';
+
+  @override
+  String get posterTitlePlacementAutomatic => 'Otomatis';
+
+  @override
+  String get posterTitlePlacementInside => 'Di dalam gambar';
+
+  @override
+  String get posterTitlePlacementBelow => 'Di bawah gambar';
+
+  @override
+  String get posterCardTitleArtwork => 'Karya seni judul';
+
+  @override
+  String get posterCardTitleArtworkSubtitle =>
+      'Pakai logo asli bila tersedia; jika tidak, tampilkan teks';
+
+  @override
+  String get posterCardLabels => 'Label';
+
+  @override
+  String get posterSourceReportedSubtitle =>
+      'Ditampilkan bila sumber melaporkannya';
+
+  @override
+  String get posterSubDubBadge => 'Sub / dub';
+
+  @override
+  String get posterScoreBadgeSubtitle => 'Nilai katalog bila tersedia';
+
+  @override
+  String get posterGenreBadgeSubtitle => 'Genre pertama yang tersedia';
+
+  @override
+  String get posterGenreLandscapeOnlySubtitle =>
+      'Hanya tersedia pada kartu lanskap';
+
+  @override
+  String get posterAdultBadge => 'Rating 18+';
+
+  @override
+  String get posterAdultBadgeSubtitle =>
+      'Hanya untuk judul yang secara eksplisit ditandai dewasa';
+
+  @override
+  String get posterWatchProgressBadge => 'Progres tontonan';
+
+  @override
+  String get posterWatchProgressBadgeSubtitle =>
+      'Hanya bila tracker menyediakan jumlah yang sudah ditonton';
+
+  @override
+  String get posterCardSizeSmall => 'Kecil';
+
+  @override
+  String get posterCardSizeLarge => 'Besar';
+
+  @override
+  String get modeKids => 'Anak';
+
+  @override
+  String get modeKidsActive => 'Mode anak aktif';
+
+  @override
+  String get modeOffline => 'Luring';
+
+  @override
+  String get modeOfflineActive => 'Luring, tidak ada koneksi internet';
+
+  @override
+  String get coachMarkGotIt => 'Mengerti';
+
+  @override
+  String get coachMarksSetting => 'Petunjuk fitur';
+
+  @override
+  String get coachMarksSettingSubtitle =>
+      'Tampilkan petunjuk sekali muncul saat fitur pertama kali tampil';
+
+  @override
+  String get coachMarkSettingsSearchTitle => 'Temukan pengaturan dengan cepat';
+
+  @override
+  String get coachMarkSettingsSearchBody =>
+      'Ketik di kotak pencarian di atas untuk langsung menuju pengaturan tanpa membuka semua bagian.';
+
+  @override
+  String get coachMarkDownloadsTitle => 'Unduhanmu ada di sini';
+
+  @override
+  String get coachMarkDownloadsBody =>
+      'Episode dan bab yang kamu unduh tampil di sini dan bisa diputar offline. Buka judul untuk mengelola episodenya.';
 }

@@ -1,4 +1,6 @@
 import 'buffer_cache_screen.dart';
+import '../../core/ui/coach_mark_banner.dart';
+import '../../core/ui/coach_marks.dart';
 import 'dart:async';
 import '../../core/theme/theme_controller.dart';
 import 'dart:io';
@@ -1056,6 +1058,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (!_isTv) children.add(_searchField(query));
           if (query.isEmpty) children.add(const ModePresetHeader());
           if (query.isEmpty) {
+            children.add(
+              CoachMarkBanner(
+                def: CoachMarkRegistry.settingsSearch,
+                title: context.l10n.coachMarkSettingsSearchTitle,
+                body: context.l10n.coachMarkSettingsSearchBody,
+                padding: EdgeInsets.fromLTRB(
+                  _isTv ? 56 : 20,
+                  0,
+                  _isTv ? 48 : 20,
+                  12,
+                ),
+              ),
+            );
             // Browse view: identity rows followed by the settings categories.
             children
               ..add(_accountCard(context, entries))
