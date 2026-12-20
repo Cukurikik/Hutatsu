@@ -16,6 +16,7 @@ import 'anilist_custom_lists_sheet.dart';
 import '../tracker/tracker.dart';
 import '../tracker/tracker_hub.dart';
 import 'global_messenger.dart';
+import '../logging/error_reporting.dart';
 import '../tracker/tracker_item_url.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -225,7 +226,7 @@ class _TrackerEntrySheetState extends State<_TrackerEntrySheet> {
           kind: _kind,
         );
         if (result.failed) {
-          showGlobalSnack('Could not remove from ${result.trackerName}');
+          ErrorReporting.showError('Could not remove from ${result.trackerName}');
           return;
         }
         if (result.queued) {

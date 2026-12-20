@@ -296,7 +296,10 @@ void main() {
       // context: 'analytics', no title/user data), so 397.
       // W12 fix audit: +1 situs debug migrasi sah dari stack merge
       // gelombang 12 (tanpa payload pengguna), jadi 399.
-      expect(debug, 399, reason: 'debugPrint sites migrated (wave12 helium +1, W12 fix +1)');
+      // Audit R28: +2 situs debug kegagalan adapter berkode di
+      // source_repository (kode wire + nama ekosistem, context:
+      // 'source-repo'), jadi 401.
+      expect(debug, 401, reason: 'debugPrint sites migrated (audit R28 +2)');
       // Firebase F5: +1 info site (App Check monitor status line,
       // context: 'app-check', no token or user data), so 48.
       // Firebase F6: +1 info site (Performance monitor status line,
@@ -304,7 +307,10 @@ void main() {
       // Cloudflare C5: +3 info sites (sync run/conflict lines,
       // context: 'sync', collection + error code only), so 52.
       expect(info, 52, reason: 'info sites');
-      expect(warning, 39, reason: 'warning sites (wave12 lemon catch logging +31)');
+      // Audit R29: +113 situs warning 'swallowed <runtimeType> in <op>'
+      // (tipe error saja, tanpa pesan/payload, context: statis) dari
+      // catch yang sebelumnya kosong, jadi 152.
+      expect(warning, 152, reason: 'warning sites (audit R29 catch logging +113)');
       // Release-year backfill: +1 error site (cloud year-fill push
       // failure line, no title/user data), so 15.
       // W12 fix audit: +1 error site sah dari stack merge gelombang
@@ -318,9 +324,13 @@ void main() {
       // Firebase F4 fix: +1 logError site in push_service (the
       // message-handler failure line, context: 'push', no
       // message body or token), so logError 30 -> 31.
-      expect(logError, 33, reason: 'log-only error sites');
+      // Audit R1: +10 situs logError watchdog boot (app_boot/
+      // hutatsu_app), jadi 43.
+      expect(logError, 43, reason: 'log-only error sites (audit R1 +10)');
       expect(reportError, 3, reason: 'zone-handler pairs');
-      expect(showError, 24, reason: 'error toast sites (HEAD 20 + wave10 box7 B1 +2 Android share-target generic discard + saved-link toasts, no title/URL payload)');
+      // Fix39: +2 toast error 'Could not remove from <tracker>' (R11)
+      // dialihkan dari showGlobalSnack ke showError, jadi 26.
+      expect(showError, 26, reason: 'error toast sites (fix39 tracker remove +2)');
     });
 
     test('showGlobalSnack keeps only success/info toasts', () {
@@ -330,6 +340,9 @@ void main() {
         'lib/core/aniyomi/aniyomi_extension_service.dart',
         'lib/core/provider/provider_manager.dart',
         'lib/core/ui/tracker_list_sheet.dart',
+        // Audit R11: only the queued-for-retry info toast stays here;
+        // the could-not-remove error toast goes through showError.
+        'lib/core/ui/tracker_entry_sheet.dart',
         'lib/core/ui/anilist_custom_lists_sheet.dart',
         'lib/core/ui/tracker_sync_sheet.dart',
         'lib/features/sources/mihon_sources_screen.dart',
@@ -367,7 +380,10 @@ void main() {
       // Ronde 54 ireader twins: +5 toast sites, so 24.
       // Ronde 57 kotatsu twins: +8 toast sites, so 32; the R57
       // review fix adds the locked-profile enable snack, so 33.
-      expect(sites, 33, reason: 'success/info toast sites');
+      // Audit R11: +2 queued-for-retry info toasts (tracker entry/list
+      // sheets); its 2 could-not-remove error toasts are showError
+      // sites (fix39), not counted here, so 35.
+      expect(sites, 35, reason: 'success/info toast sites (audit R11 queued +2)');
     });
 
     test('showError is used by exactly the error-toast files', () {
@@ -381,6 +397,9 @@ void main() {
         'lib/features/home/home_screen.dart',
         'lib/features/sources/bloc/sources_bloc.dart',
         'lib/features/sources/lnreader_sources_screen.dart',
+        // Fix39: R11 could-not-remove error toasts rerouted here.
+        'lib/core/ui/tracker_entry_sheet.dart',
+        'lib/core/ui/tracker_list_sheet.dart',
       };
       final found = <String>{};
       for (final f in libFiles) {

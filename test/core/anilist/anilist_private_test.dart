@@ -79,15 +79,33 @@ void main() {
     );
     test('failed or disconnected privacy writes report failure', () async {
       adapter.failSave = true;
+      // Audit R11: write failures are typed TrackerWriteException with
+      // a transient flag for the retry queue, not a bare StateError.
       await expectLater(
         service.updateEntry(pinnedId: EntityId('7'), isPrivate: true),
-        throwsStateError,
+        throwsA(
+          isA<TrackerWriteException>()
+              .having((e) => e.transient, 'transient', isTrue)
+              .having(
+                (e) => e.message,
+                'message',
+                'AniList rejected the entry update',
+              ),
+        ),
       );
       await service.store.clearSession();
       final count = adapter.requests.length;
       await expectLater(
         service.updateEntry(pinnedId: EntityId('7'), isPrivate: true),
-        throwsStateError,
+        throwsA(
+          isA<TrackerWriteException>()
+              .having((e) => e.transient, 'transient', isTrue)
+              .having(
+                (e) => e.message,
+                'message',
+                'AniList is disconnected',
+              ),
+        ),
       );
       expect(adapter.requests, hasLength(count));
     });

@@ -22,6 +22,8 @@ import 'package:hutatsu/core/models/video_source.dart';
 import 'package:hutatsu/core/playback/resume_store.dart';
 import 'package:hutatsu/core/playback/series_groups.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/share/local_video_link.dart';
+import 'package:hutatsu/features/player/local_video_route.dart';
 import 'package:hutatsu/features/player/episode_player_route.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -53,6 +55,16 @@ MediaItem _item(EntityId id, String title) => MediaItem(
 );
 
 void main() {
+  // Boot wiring normally registers this in core/di (audit R19 split
+  // core/share from features/player); without it the localVideo case
+  // below throws instead of resolving to its stamped static name.
+  setUpAll(() {
+    LocalVideoLink.routeBuilder = localVideoRoute;
+  });
+  tearDownAll(() {
+    LocalVideoLink.routeBuilder = null;
+  });
+
   group('table factories pushed as objects carry their static name', () {
     test('profile picker / screensaver / settings leaf / settings', () {
       final picker = AppRoutes.profilePickerRoute(
