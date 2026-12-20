@@ -137,6 +137,17 @@ class HutatsuAppLifecycleController with WidgetsBindingObserver {
         discord?.onPaused();
       } else if (state == AppLifecycleState.detached) {
         discord?.onDetached();
+        // S6: detached is the final teardown (engine/view going
+        // away), so the app-lifetime DownloadManager finally gets
+        // its dispose() called — cancelling every subscription
+        // setup() opened. Deliberately NOT on paused/hidden:
+        // background downloads must keep running there. The DI
+        // registration also carries a dispose callback, so a
+        // boot-retry sl.reset() disposes it too; dispose() itself
+        // is idempotent, so both paths firing is safe.
+        if (sl.isRegistered<DownloadManager>()) {
+          sl<DownloadManager>().dispose();
+        }
       }
     }
   }
