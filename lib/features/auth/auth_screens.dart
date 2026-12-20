@@ -144,19 +144,27 @@ class _ForgotPasswordDialog extends StatefulWidget {
 }
 
 class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initialEmail);
+  // Owned by this dialog and disposed in State.dispose(), after the
+  // exit animation; nullable so it can be created in initState from
+  // widget.initialEmail without a deferred field.
+  TextEditingController? _controller;
   String? _captchaToken;
 
   @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
   void _submit([String? value]) {
     Navigator.of(context)
-        .pop(((value ?? _controller.text).trim(), _captchaToken));
+        .pop(((value ?? _controller?.text ?? "").trim(), _captchaToken));
   }
 
   @override
@@ -214,12 +222,20 @@ class _EditNameDialog extends StatefulWidget {
 }
 
 class _EditNameDialogState extends State<_EditNameDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initialName);
+  // Owned by this dialog and disposed in State.dispose(), after the
+  // exit animation; nullable so it can be created in initState from
+  // widget.initialName without a deferred field.
+  TextEditingController? _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+  }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -242,7 +258,7 @@ class _EditNameDialogState extends State<_EditNameDialog> {
           child: Text(context.l10n.cancel),
         ),
         TextButton(
-          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          onPressed: () => Navigator.pop(context, (_controller?.text ?? "").trim()),
           child: Text(context.l10n.save),
         ),
       ],

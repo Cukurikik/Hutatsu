@@ -1458,6 +1458,10 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Gabungan enam klaster fix39: tiga `late` baru dari dialog auth dan
+  overlay koneksi dihilangkan di akar (controller dibuat di initState, listenable overlay jadi getter) supaya
+  hitungan `late` global kembali ke baseline ratchet 503 tanpa
+  menaikkan baseline.
 - Dialog lompat-ke-episode di halaman tonton tidak lagi merusak
   tampilan sesudah ditutup: controller teksnya kini dimiliki dialog
   itu sendiri dan dibuang sesudah animasi keluar selesai, bukan

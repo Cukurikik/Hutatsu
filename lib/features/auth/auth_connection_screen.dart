@@ -135,7 +135,7 @@ class _AuthConnectionOverlayState extends State<AuthConnectionOverlay>
 
   Timer? _escapeTimer;
   final ValueNotifier<bool> _escapeVisible = ValueNotifier<bool>(false);
-  late final Listenable _overlayListenable =
+  Listenable get _overlayListenable =>
       Listenable.merge([widget.phase, _escapeVisible]);
 
   @override
