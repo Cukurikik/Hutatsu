@@ -1596,6 +1596,18 @@ build internal; nomor final rilis mengikuti urutan merge).
   dan atas kembali ke pill section yang sedang terpilih.
 
 ### Security
+- Pengerasan native: service latar unduhan dan receiver watchdog
+  plugin tidak lagi diekspor ke aplikasi lain (semua start-nya
+  intent eksplisit se-aplikasi), receiver Watch Next hanya
+  menanggapi broadcast sistem yang sah, WebView Turnstile hanya
+  boleh menavigasi ke origin tantangan Cloudflare via HTTPS
+  (skema `data:`/HTTP/host lain ditolak sebelum menyentuh bridge),
+  channel native mati tanpa pemanggil Dart dihapus, listener
+  Bluetooth receiver gagal dengan status izin bernama saat
+  Nearby devices belum diizinkan, dan penolakan akses galeri
+  untuk screenshot berhenti eksplisit. Gerbang test baru memin
+  daftar izin runtime + titik request-nya, komponen exported,
+  dan kontrak nama channel Dart↔native.
 
 - Seluruh GitHub Actions workflow kini pin SHA commit penuh:
   24 titik `uses:` di 7 workflow (checkout, setup-java,

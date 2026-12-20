@@ -50,17 +50,10 @@ class TurnstileWidgetState extends State<TurnstileWidget> {
       )
       ..setNavigationDelegate(
         NavigationDelegate(
-          onNavigationRequest: (request) {
-            final uri = Uri.tryParse(request.url);
-            final allowed =
-                uri == null ||
-                uri.scheme == 'about' ||
-                uri.scheme == 'data' ||
-                uri.host == 'challenges.cloudflare.com';
-            return allowed
-                ? NavigationDecision.navigate
-                : NavigationDecision.prevent;
-          },
+          onNavigationRequest: (request) =>
+              turnstileNavigationAllowed(request.url)
+                  ? NavigationDecision.navigate
+                  : NavigationDecision.prevent,
         ),
       )
       ..loadHtmlString(

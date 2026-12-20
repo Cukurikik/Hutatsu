@@ -1,11 +1,14 @@
 package com.hutatsu.app
 
+import android.Manifest
 import android.app.Activity
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothServerSocket
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -179,6 +182,17 @@ object CompanionReceiver {
      */
     fun startBluetooth(context: Context) {
         if (bluetooth != null) return
+        // Android 12+: listening needs BLUETOOTH_CONNECT. Callers that
+        // start the receiver without going through the pairing UI
+        // (receiverStart, Bluetooth-on watcher) must fail with a
+        // named permission state, not a swallowed SecurityException.
+        if (Build.VERSION.SDK_INT >= 31 &&
+            context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) !=
+                PackageManager.PERMISSION_GRANTED
+        ) {
+            bluetoothStatus = "Bluetooth permission needed · allow Nearby devices"
+            throw IllegalStateException("Allow Nearby devices to use Bluetooth remote")
+        }
         // Registered first so a TV that starts with Bluetooth off still picks it up later.
         if (hosting) watchBluetooth(context.applicationContext)
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
