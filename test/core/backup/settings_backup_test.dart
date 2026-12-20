@@ -106,6 +106,9 @@ void _driftGuard() {
     /// Boxes deliberately left out, each with the reason it must stay out.
     /// Adding one here is a decision; leaving a box in neither list is a bug.
     const excluded = <String, String>{
+      // Sync cursors/meta are device-local progress markers;
+      // restoring stale cursors could skip or replay mutations.
+      'library_sync_meta': 'device-local sync cursors and meta',
       // The pattern usually carries a private API key, so a backup file must
       // not copy it around.
       // Entri impor backup aplikasi lain menunggu pencocokan katalog:
@@ -295,6 +298,11 @@ void _driftGuard() {
       // scoped keys could import another account/profile's notes.
       'personal_annotation_sync_v1':
           'account+profile-scoped personal annotations, opt-in sync only, never restored raw',
+      // EA2: music favourites/history/playlists are per-profile user
+      // data, not settings; carrying the whole box would restore
+      // every profile at once. Library-backup support is a
+      // follow-up, so for now it is never settings-restored.
+      'music_library': 'per-profile music user data, not settings',
     };
 
     test('every settings box is either backed up or explicitly excluded', () {

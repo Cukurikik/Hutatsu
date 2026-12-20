@@ -17894,6 +17894,750 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete this smart list? Your titles stay on your list.'**
   String get deleteSmartListConfirm;
+
+  /// No description provided for @music.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get music;
+
+  /// No description provided for @musicContinueListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue listening'**
+  String get musicContinueListening;
+
+  /// No description provided for @musicFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get musicFavorites;
+
+  /// No description provided for @musicPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'Your playlists'**
+  String get musicPlaylists;
+
+  /// No description provided for @musicCreatePlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Create playlist'**
+  String get musicCreatePlaylist;
+
+  /// No description provided for @musicPlaylistName.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist name'**
+  String get musicPlaylistName;
+
+  /// No description provided for @musicAddToPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to playlist'**
+  String get musicAddToPlaylist;
+
+  /// No description provided for @musicNoSource.
+  ///
+  /// In en, this message translates to:
+  /// **'No music source is on yet. Add an Echo index and turn on a music extension to fill this dashboard.'**
+  String get musicNoSource;
+
+  /// No description provided for @musicManageSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage sources'**
+  String get musicManageSources;
+
+  /// No description provided for @musicSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Song, album, artist or playlist'**
+  String get musicSearchHint;
+
+  /// No description provided for @musicAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get musicAll;
+
+  /// No description provided for @musicSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs'**
+  String get musicSongs;
+
+  /// No description provided for @musicEmptyFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorites yet. Tap the heart on a song to keep it here.'**
+  String get musicEmptyFavorites;
+
+  /// No description provided for @musicEmptyHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing played yet. Songs you play will show up here.'**
+  String get musicEmptyHistory;
+
+  /// No description provided for @musicEmptyPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'No playlists yet. Create one and add songs from search.'**
+  String get musicEmptyPlaylists;
+
+  /// No description provided for @musicDownloadsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline music downloads are not active yet. Downloaded songs will live here once they are.'**
+  String get musicDownloadsNote;
+
+  /// No description provided for @musicDownloadUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Download (not active yet)'**
+  String get musicDownloadUnavailable;
+
+  /// No description provided for @musicClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get musicClearHistory;
+
+  /// No description provided for @parentalControlsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Parental controls'**
+  String get parentalControlsTitle;
+
+  /// No description provided for @parentalControlsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local limits per profile, off until a parent turns them on'**
+  String get parentalControlsSubtitle;
+
+  /// No description provided for @parentalControlsBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored only on this device and off until a parent turns them on for a profile. Downloads and extension installs are enforced now; watch-time enforcement in the player and reader is not wired yet.'**
+  String get parentalControlsBlurb;
+
+  /// No description provided for @parentalAdminBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a loaded adult profile can change parental controls. Kids profiles, incognito, the guest bucket, and a profile that has not loaded yet are blocked.'**
+  String get parentalAdminBlocked;
+
+  /// No description provided for @parentalKidsProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids profile'**
+  String get parentalKidsProfile;
+
+  /// No description provided for @parentalNoPinWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'No parent PIN is set for this profile yet. Anyone on an adult profile could change these settings.'**
+  String get parentalNoPinWarning;
+
+  /// No description provided for @parentalDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily limit'**
+  String get parentalDailyLimit;
+
+  /// No description provided for @parentalDailyLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes per day. Zero is a real cap: nothing today. Removing the limit means no cap.'**
+  String get parentalDailyLimitHint;
+
+  /// No description provided for @parentalMinutesPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'minutes per day'**
+  String get parentalMinutesPerDay;
+
+  /// No description provided for @parentalNoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get parentalNoLimit;
+
+  /// No description provided for @parentalRemoveLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove limit'**
+  String get parentalRemoveLimit;
+
+  /// No description provided for @parentalWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed hours'**
+  String get parentalWindow;
+
+  /// No description provided for @parentalWindowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start and end as HH:MM. A window may wrap past midnight. Start and end cannot be the same.'**
+  String get parentalWindowHint;
+
+  /// No description provided for @parentalWindowStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get parentalWindowStart;
+
+  /// No description provided for @parentalWindowEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get parentalWindowEnd;
+
+  /// No description provided for @parentalWindowAnyTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time'**
+  String get parentalWindowAnyTime;
+
+  /// No description provided for @parentalRemoveWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove window'**
+  String get parentalRemoveWindow;
+
+  /// No description provided for @parentalWhitelist.
+  ///
+  /// In en, this message translates to:
+  /// **'Whitelist only'**
+  String get parentalWhitelist;
+
+  /// No description provided for @parentalWhitelistSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only whitelisted titles may be watched or downloaded. An empty whitelist blocks everything.'**
+  String get parentalWhitelistSubtitle;
+
+  /// No description provided for @parentalWhitelistTitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles'**
+  String get parentalWhitelistTitles;
+
+  /// No description provided for @parentalWhitelistSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get parentalWhitelistSources;
+
+  /// No description provided for @parentalAgeGate.
+  ///
+  /// In en, this message translates to:
+  /// **'Age gate'**
+  String get parentalAgeGate;
+
+  /// No description provided for @parentalNoAgeGate.
+  ///
+  /// In en, this message translates to:
+  /// **'No age gate'**
+  String get parentalNoAgeGate;
+
+  /// No description provided for @parentalAgeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All ages only'**
+  String get parentalAgeAll;
+
+  /// No description provided for @parentalAgeUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to age'**
+  String get parentalAgeUpTo;
+
+  /// No description provided for @parentalBlockDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Block downloads'**
+  String get parentalBlockDownloads;
+
+  /// No description provided for @parentalBlockExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Block extension installs'**
+  String get parentalBlockExtensions;
+
+  /// No description provided for @parentalReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Local activity report'**
+  String get parentalReport;
+
+  /// No description provided for @parentalReportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts only, stored on this device. No titles, nothing sent anywhere.'**
+  String get parentalReportSubtitle;
+
+  /// No description provided for @parentalReportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No report days yet.'**
+  String get parentalReportEmpty;
+
+  /// No description provided for @parentalReportSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'sessions'**
+  String get parentalReportSessions;
+
+  /// No description provided for @parentalReportBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'blocked'**
+  String get parentalReportBlocked;
+
+  /// No description provided for @parentalPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent PIN'**
+  String get parentalPin;
+
+  /// No description provided for @parentalPinSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set parent PIN'**
+  String get parentalPinSet;
+
+  /// No description provided for @parentalPinChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change parent PIN'**
+  String get parentalPinChange;
+
+  /// No description provided for @parentalPinEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter parent PIN'**
+  String get parentalPinEnter;
+
+  /// No description provided for @parentalPinUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get parentalPinUnlock;
+
+  /// No description provided for @parentalPinRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A parent PIN protects this profile\'s settings. Enter it to view or change them.'**
+  String get parentalPinRequired;
+
+  /// No description provided for @parentalPinFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a 4- or 6-digit PIN.'**
+  String get parentalPinFormat;
+
+  /// No description provided for @parentalPinLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The parent PIN is locked or unreadable. These settings stay locked.'**
+  String get parentalPinLocked;
+
+  /// No description provided for @parentalInvalidValue.
+  ///
+  /// In en, this message translates to:
+  /// **'That value is not valid. Nothing was changed.'**
+  String get parentalInvalidValue;
+
+  /// No description provided for @parentalReasonIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'profile not loaded'**
+  String get parentalReasonIdentity;
+
+  /// No description provided for @parentalReasonWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'outside allowed hours'**
+  String get parentalReasonWindow;
+
+  /// No description provided for @parentalReasonDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'daily limit reached'**
+  String get parentalReasonDailyLimit;
+
+  /// No description provided for @parentalReasonAgeGate.
+  ///
+  /// In en, this message translates to:
+  /// **'age gate'**
+  String get parentalReasonAgeGate;
+
+  /// No description provided for @parentalReasonWhitelist.
+  ///
+  /// In en, this message translates to:
+  /// **'not whitelisted'**
+  String get parentalReasonWhitelist;
+
+  /// No description provided for @parentalReasonDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'downloads blocked'**
+  String get parentalReasonDownloads;
+
+  /// No description provided for @parentalReasonExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'extensions blocked'**
+  String get parentalReasonExtensions;
+
+  /// No description provided for @notificationsUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications, {count} unread'**
+  String notificationsUnread(int count);
+
+  /// No description provided for @markRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark read'**
+  String get markRead;
+
+  /// No description provided for @inboxDownloadDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Download finished'**
+  String get inboxDownloadDone;
+
+  /// No description provided for @inboxDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed'**
+  String get inboxDownloadFailed;
+
+  /// No description provided for @inboxExtensionsUpdatedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{updated} updated · {deferred} need confirmation in Sources'**
+  String inboxExtensionsUpdatedBody(int updated, int deferred);
+
+  /// No description provided for @inboxPrivateHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are hidden in this mode.'**
+  String get inboxPrivateHidden;
+
+  /// No description provided for @syncCenterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get syncCenterTitle;
+
+  /// No description provided for @syncCenterTileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync status and conflicts'**
+  String get syncCenterTileHint;
+
+  /// No description provided for @syncCenterThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get syncCenterThisDevice;
+
+  /// No description provided for @syncCenterOtherDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Other devices'**
+  String get syncCenterOtherDevices;
+
+  /// No description provided for @syncCenterOtherDevicesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Other devices are not registered in this app, so they cannot be listed here. Changes from another device appear below as conflicts, or hold a profile lease while that device is syncing.'**
+  String get syncCenterOtherDevicesBody;
+
+  /// No description provided for @syncCenterLastSyncNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet on this device'**
+  String get syncCenterLastSyncNever;
+
+  /// No description provided for @syncCenterLastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {time}'**
+  String syncCenterLastSync(String time);
+
+  /// No description provided for @syncCenterPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting to sync'**
+  String syncCenterPending(int count);
+
+  /// No description provided for @syncCenterConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicts ({count})'**
+  String syncCenterConflicts(int count);
+
+  /// No description provided for @syncCenterUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is synced'**
+  String get syncCenterUpToDate;
+
+  /// No description provided for @syncCenterSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncCenterSyncNow;
+
+  /// No description provided for @syncCenterSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get syncCenterSyncing;
+
+  /// No description provided for @syncCenterPausedKids.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is paused for Kids profiles.'**
+  String get syncCenterPausedKids;
+
+  /// No description provided for @syncCenterPausedIncognito.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is off while incognito is on. Nothing syncs in incognito.'**
+  String get syncCenterPausedIncognito;
+
+  /// No description provided for @syncCenterPausedGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is paused for guest use. Sign in to sync.'**
+  String get syncCenterPausedGuest;
+
+  /// No description provided for @syncCenterPausedIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is paused until your profile finishes loading.'**
+  String get syncCenterPausedIdentity;
+
+  /// No description provided for @syncCenterPausedSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to sync across devices.'**
+  String get syncCenterPausedSignIn;
+
+  /// No description provided for @syncCenterUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is unavailable right now.'**
+  String get syncCenterUnavailable;
+
+  /// No description provided for @syncCenterNoConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'No conflicts. Changes from another device that clash with this one will appear here for you to choose.'**
+  String get syncCenterNoConflicts;
+
+  /// No description provided for @syncCenterConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve conflict'**
+  String get syncCenterConflictTitle;
+
+  /// No description provided for @syncCenterConflictBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This item changed on this device and on another device. Neither version was overwritten.'**
+  String get syncCenterConflictBody;
+
+  /// No description provided for @syncCenterKeepThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this device\'s version'**
+  String get syncCenterKeepThisDevice;
+
+  /// No description provided for @syncCenterKeepOtherDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the other device\'s version'**
+  String get syncCenterKeepOtherDevice;
+
+  /// No description provided for @syncCenterConfirmKeepThis.
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s version will replace the other device\'s version when it syncs.'**
+  String get syncCenterConfirmKeepThis;
+
+  /// No description provided for @syncCenterConfirmKeepOther.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device\'s version stays and this device\'s change is dropped.'**
+  String get syncCenterConfirmKeepOther;
+
+  /// No description provided for @syncCenterDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'deleted'**
+  String get syncCenterDeleted;
+
+  /// No description provided for @syncCenterEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'edited'**
+  String get syncCenterEdited;
+
+  /// No description provided for @syncCenterServerVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'version {version}'**
+  String syncCenterServerVersion(int version);
+
+  /// No description provided for @syncCenterDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'detected {time}'**
+  String syncCenterDetected(String time);
+
+  /// No description provided for @syncCenterLeaseHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'A profile is in use on another device; some changes are waiting for it.'**
+  String get syncCenterLeaseHeld;
+
+  /// No description provided for @syncCenterErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The last sync did not finish. Changes stay queued on this device.'**
+  String get syncCenterErrorGeneric;
+
+  /// No description provided for @accessibilityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility'**
+  String get accessibilityTitle;
+
+  /// No description provided for @accessibilitySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size, contrast, motion and subtitles'**
+  String get accessibilitySubtitle;
+
+  /// No description provided for @accessibilityBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Try each change in the preview first. Nothing changes until you tap Apply and confirm; Cancel discards the draft.'**
+  String get accessibilityBlurb;
+
+  /// No description provided for @accessibilityPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get accessibilityPreview;
+
+  /// No description provided for @accessibilityPreviewSample.
+  ///
+  /// In en, this message translates to:
+  /// **'The quick brown fox jumps over the lazy dog'**
+  String get accessibilityPreviewSample;
+
+  /// No description provided for @accessibilityFontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size'**
+  String get accessibilityFontSize;
+
+  /// No description provided for @accessibilityFontSizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'App text size, on top of your system text size'**
+  String get accessibilityFontSizeHint;
+
+  /// No description provided for @accessibilityHighContrast.
+  ///
+  /// In en, this message translates to:
+  /// **'High contrast'**
+  String get accessibilityHighContrast;
+
+  /// No description provided for @accessibilityHighContrastHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stronger secondary text and dividers'**
+  String get accessibilityHighContrastHint;
+
+  /// No description provided for @accessibilityReduceMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce motion'**
+  String get accessibilityReduceMotion;
+
+  /// No description provided for @accessibilityReduceMotionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off list animations and other movement'**
+  String get accessibilityReduceMotionHint;
+
+  /// No description provided for @accessibilitySubtitleSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle size'**
+  String get accessibilitySubtitleSize;
+
+  /// No description provided for @accessibilitySubtitleSizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle text size in the player; full style stays in the player'**
+  String get accessibilitySubtitleSizeHint;
+
+  /// No description provided for @accessibilityConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply these changes?'**
+  String get accessibilityConfirmTitle;
+
+  /// No description provided for @accessibilityConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'These accessibility settings will be saved on this device.'**
+  String get accessibilityConfirmBody;
+
+  /// No description provided for @accessibilityConfirmSessionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Incognito is on, so these settings apply for this session only and are not saved.'**
+  String get accessibilityConfirmSessionBody;
+
+  /// No description provided for @accessibilityBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a loaded adult profile can change accessibility settings. Kids profiles and a profile that has not loaded yet are blocked.'**
+  String get accessibilityBlocked;
+
+  /// No description provided for @accessibilitySessionOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Incognito is on: changes apply for this session only and are not saved.'**
+  String get accessibilitySessionOnly;
+
+  /// No description provided for @accessibilitySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility settings saved'**
+  String get accessibilitySaved;
+
+  /// No description provided for @accessibilitySessionApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied for this session only'**
+  String get accessibilitySessionApplied;
+
+  /// No description provided for @accessibilityUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes — preview only until you apply'**
+  String get accessibilityUnsaved;
 }
 
 class _AppLocalizationsDelegate

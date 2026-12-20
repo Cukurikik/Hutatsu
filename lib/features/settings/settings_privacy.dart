@@ -564,6 +564,25 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
               style: AppText.caption,
             ),
           ),
+          // Parental controls (B18 UI): local per-profile limits,
+          // default off. The screen itself fail-closes for
+          // Kids/incognito/unloaded identity; the tile stays
+          // visible so the locked state is honest, not hidden.
+          SettingsCard(
+            children: [
+              SettingsTile(
+                icon: Icons.family_restroom_outlined,
+                title: context.l10n.parentalControlsTitle,
+                subtitle: context.l10n.parentalControlsSubtitle,
+                subtitleMaxLines: null,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ParentalControlsScreen(),
+                  ),
+                ),
+              ),
+            ],
+          ),
           SettingsCard(
             children: [
               SettingsTile(

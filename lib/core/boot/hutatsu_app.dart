@@ -21,6 +21,7 @@ import 'package:hutatsu/core/download/download_manager.dart';
 import 'package:hutatsu/core/background/ios_background_tasks.dart';
 import 'package:hutatsu/core/download/chapter_downloader.dart';
 import 'package:hutatsu/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/accessibility/accessibility_prefs.dart';
 import 'package:hutatsu/features/auth/auth_connection_screen.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
 import 'package:hutatsu/core/notify/notification_service.dart';
@@ -573,7 +574,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
         home: _buildHome(),
         onGenerateRoute: AppRoutes.onGenerateRoute,
         onUnknownRoute: AppRoutes.onUnknownRoute,
-        builder: (_, child) {
+        builder: (builderContext, child) {
           final content = shellFeatures
               ? Stack(
                   children: [
@@ -644,7 +645,23 @@ class _HutatsuAppState extends State<HutatsuApp> {
                 )
               : (child ?? const SizedBox.shrink());
           final isTv = sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
-          return PosterCardScope(
+          // UX18 accessibility: the confirmed font scale multiplies
+          // the system scaler (total clamped so 200% system text
+          // stays usable), high contrast and reduced motion OR with
+          // the system flags — the app never weakens a system
+          // accessibility setting, it only adds to it.
+          final mq = MediaQuery.of(builderContext);
+          return MediaQuery(
+            data: mq.copyWith(
+              textScaler: TextScaler.linear(
+                (mq.textScaler.scale(1) * AccessibilityPrefs.fontScale)
+                    .clamp(0.8, 2.0),
+              ),
+              highContrast: AccessibilityPrefs.highContrast || mq.highContrast,
+              disableAnimations:
+                  AccessibilityPrefs.reduceMotion || mq.disableAnimations,
+            ),
+            child: PosterCardScope(
             child: AuthConnectionOverlay(
               phase: authConnectionPhase,
               child: isTv
@@ -655,6 +672,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
                       child: NativePlayerFreeze(child: content),
                     )
                   : content,
+            ),
             ),
           );
         },

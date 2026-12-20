@@ -16,6 +16,7 @@ import '../history/history_screen.dart';
 import '../statistics/statistics_screen.dart';
 import 'app_face_screen.dart';
 import 'appearance_screen.dart';
+import 'accessibility_screen.dart';
 import 'poster_card_settings_screen.dart';
 import 'home_rows_screen.dart';
 import 'nav_tabs_screen.dart';
@@ -41,6 +42,9 @@ import '../sources/sources_screen.dart';
 import 'source_priority_screen.dart';
 import 'connected_services_screen.dart';
 import 'settings_search_index.dart';
+import '../../core/settings/settings_section_groups.dart';
+import '../../core/profiles/viewer_profile.dart';
+import '../../core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A plain grey value shown at the row's trailing edge (before the chevron).
@@ -495,6 +499,21 @@ class SettingsEntriesBuilder {
         originRect: originFor(rowContext),
       ),
     ),
+    SettingsEntry(
+      section: SettingsSection.interface,
+      id: EntityId(LeafParent.accessibility),
+      group: 'Look',
+      icon: Icons.accessibility_new_outlined,
+      title: l10n.accessibilityTitle,
+      subtitle: l10n.accessibilitySubtitle,
+      keywords:
+          'accessibility a11y font size text bigger contrast motion '
+          'reduce animation subtitle size captions vision',
+      onTapContext: (rowContext) => push(
+        const AccessibilityScreen(),
+        originRect: originFor(rowContext),
+      ),
+    ),
     if (!isTv)
       SettingsEntry(
         section: SettingsSection.interface,
@@ -764,6 +783,56 @@ class SettingsEntriesBuilder {
         originRect: originFor(rowContext),
       ),
     ),
+    // UR8: per-section reset rows (whitelist-only, fail-closed).
+    for (final group in settingsSectionGroups)
+      if (group.resettable) _resetEntry(group),
   ];
+
+  SettingsEntry _resetEntry(SettingsSectionGroup group) => SettingsEntry(
+        section: group.section,
+        icon: group.icon,
+        title: 'Reset this section',
+        subtitle: group.description,
+        keywords: 'reset default restore section group',
+        onTapContext: (rowContext) async {
+          final profiles = sl<ViewerProfileStore>();
+          final confirmed = await showDialog<bool>(
+            context: rowContext,
+            builder: (ctx) => AlertDialog(
+              backgroundColor: AppColors.surface,
+              title: const Text('Reset this section?'),
+              content: Text(group.description),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Cancel'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Reset'),
+                ),
+              ],
+            ),
+          );
+          if (confirmed != true || !rowContext.mounted) return;
+          final block = await resetSettingsSection(
+            group.section,
+            identityLoaded: profiles.isLoadedForCurrentUser,
+            actorIsKids: profiles.activeProfile.isKids,
+            incognito: IncognitoMode.on,
+          );
+          if (!rowContext.mounted) return;
+          ScaffoldMessenger.of(rowContext).showSnackBar(
+            SnackBar(
+              content: Text(
+                block == null
+                    ? 'Section reset to defaults'
+                    : 'Reset is locked for this profile',
+              ),
+            ),
+          );
+          if (block == null) onRefresh();
+        },
+      );
 
 }

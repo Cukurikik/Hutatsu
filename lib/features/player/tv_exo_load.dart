@@ -14,6 +14,7 @@ import '../../core/models/video_source.dart';
 import '../../core/playback/filler_service.dart';
 import '../../core/playback/hls.dart';
 import '../../core/playback/playback_prefs.dart';
+import '../../core/power/wakelock_coordinator.dart';
 import '../../core/playback/skip_service.dart';
 import '../../core/playback/source_selection.dart';
 import '../../core/playback/title_prefs.dart';
@@ -64,6 +65,8 @@ extension TvExoPlayerScreenStateLoad on TvExoPlayerScreenState {
     c.position.addListener(scrobbleTick);
     c.position.addListener(maybeAutoSkip);
     c.playing.addListener(onPlayingChanged);
+    // identical() guard: a recreated platform view must not let the
+    // stale controller keep feeding the overlay.
     c.position.addListener(() {
       if (identical(teC, c) && !danmakuPosition.isClosed) {
         danmakuPosition.add(Duration(milliseconds: c.position.value));
@@ -74,6 +77,8 @@ extension TvExoPlayerScreenStateLoad on TvExoPlayerScreenState {
         danmakuPlaying.add(c.playing.value);
       }
     });
+    c.buffering.addListener(syncTvWakelock);
+    syncTvWakelock();
     c.duration.addListener(pushDiscordWatchingIfDurationKnown);
     c.position.addListener(maybeDiscordSeek);
     bumpControls();
@@ -139,7 +144,18 @@ extension TvExoPlayerScreenStateLoad on TvExoPlayerScreenState {
       bumpControls();
     }
   }
+  /// Keep-awake only while playing/buffering under the pref (P6);
+  /// a paused TV player no longer pins the panel awake all evening.
+  void syncTvWakelock() {
+    final c = teC;
+    final want =
+        sl<PlaybackPrefs>().keepScreenOn &&
+        c != null &&
+        (c.playing.value || c.buffering.value);
+    WakelockCoordinator.instance.setHeld(wakelockOwner, want);
+  }
   void onPlayingChanged() {
+    syncTvWakelock();
     if (!mounted) return;
     if (teC?.playing.value == true) {
       discordPaused = false;

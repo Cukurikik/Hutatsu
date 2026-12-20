@@ -5,6 +5,7 @@ import '../error/network_failure.dart';
 import 'schedule_models.dart';
 import '../zmode/simkl_catalogue.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../time/calendar_day.dart';
 import '../time/clock.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 import 'package:hutatsu/core/collections/dedupe.dart';
@@ -79,9 +80,11 @@ List<ComingSoonEntry> parseSimklCalendar(List<dynamic> rows,
     final title = (raw['title'] as String? ?? '').trim();
     if (title.isEmpty) continue;
 
-    // Dates carry an offset ("...T00:00:00-04:00"); local is what the day
-    // grouping and the week strip work in.
-    final date = DateTime.tryParse('${raw['date'] ?? ''}')?.toLocal();
+    // Dates carry an offset ("...T00:00:00-04:00", "-05:00" after US
+    // DST ends) but name a calendar day, not an instant: converting
+    // that midnight moved the release to the previous day west of the
+    // feed's zone. Keep the written date; see parseReleaseCalendarDate.
+    final date = parseReleaseCalendarDate('${raw['date'] ?? ''}');
     if (date == null) continue;
 
     String? epLabel;
@@ -139,9 +142,11 @@ List<ComingSoonEntry> mergeSortByDate(
 /// — decades old for long-runners like The Daily Show. Without this filter
 /// those float to the top of a "Coming Soon" list sorted ascending.
 List<ComingSoonEntry> onlyUpcoming(List<ComingSoonEntry> all, DateTime now) {
-  final cutoff = DateTime(now.year, now.month, now.day);
+  final cutoff = localDayOf(now);
   return all
-      .where((e) => e.releaseDate == null || !e.releaseDate!.isBefore(cutoff))
+      .where((e) =>
+          e.releaseDate == null ||
+          !localDayOf(e.releaseDate!).isBefore(cutoff))
       .toList();
 }
 
@@ -154,7 +159,7 @@ Map<DateTime, List<ComingSoonEntry>> groupSoonByLocalDay(
   for (final e in entries) {
     final d = e.releaseDate;
     if (d == null) continue;
-    final day = DateTime(d.year, d.month, d.day);
+    final day = localDayOf(d);
     (map[day] ??= []).add(e);
   }
   for (final entry in map.entries) {
@@ -255,7 +260,7 @@ class ComingSoonService {
     // so onlyUpcoming dropped nearly all of them and the movies side came back
     // empty. Discover returns titles that actually release in the window;
     // popularity.desc leads with the notable ones, not obscure same-day filler.
-    final to = _tmdbDate(today.add(const Duration(days: 42)));
+    final to = _tmdbDate(addCalendarDays(today, 42));
     try {
       final movieRes = await _dio.get<dynamic>(
         '${Tmdb.base}/discover/movie',

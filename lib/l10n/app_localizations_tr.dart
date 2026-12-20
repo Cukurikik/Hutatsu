@@ -10398,4 +10398,430 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get deleteSmartListConfirm =>
       'Bu akıllı liste silinsin mi? Başlıklarınız listenizde kalır.';
+
+  @override
+  String get music => 'Müzik';
+
+  @override
+  String get musicContinueListening => 'Dinlemeye devam et';
+
+  @override
+  String get musicFavorites => 'Favoriler';
+
+  @override
+  String get musicPlaylists => 'Çalma listelerin';
+
+  @override
+  String get musicCreatePlaylist => 'Çalma listesi oluştur';
+
+  @override
+  String get musicPlaylistName => 'Çalma listesi adı';
+
+  @override
+  String get musicAddToPlaylist => 'Çalma listesine ekle';
+
+  @override
+  String get musicNoSource =>
+      'Henüz açık bir müzik kaynağı yok. Bu panoyu doldurmak için bir Echo dizini ekleyin ve bir müzik uzantısını açın.';
+
+  @override
+  String get musicManageSources => 'Kaynakları yönet';
+
+  @override
+  String get musicSearchHint => 'Şarkı, albüm, sanatçı veya çalma listesi';
+
+  @override
+  String get musicAll => 'Tümü';
+
+  @override
+  String get musicSongs => 'Şarkılar';
+
+  @override
+  String get musicEmptyFavorites =>
+      'Henüz favori yok. Burada tutmak için bir şarkıdaki kalbe dokunun.';
+
+  @override
+  String get musicEmptyHistory =>
+      'Henüz hiçbir şey çalınmadı. Çaldığınız şarkılar burada görünecek.';
+
+  @override
+  String get musicEmptyPlaylists =>
+      'Henüz çalma listesi yok. Bir tane oluşturun ve aramadan şarkı ekleyin.';
+
+  @override
+  String get musicDownloadsNote =>
+      'Çevrimdışı müzik indirmeleri henüz etkin değil. İndirilen şarkılar etkin olduğunda burada yaşayacak.';
+
+  @override
+  String get musicDownloadUnavailable => 'İndir (henüz etkin değil)';
+
+  @override
+  String get musicClearHistory => 'Temizle';
+
+  @override
+  String get parentalControlsTitle => 'Parental controls';
+
+  @override
+  String get parentalControlsSubtitle =>
+      'Local limits per profile, off until a parent turns them on';
+
+  @override
+  String get parentalControlsBlurb =>
+      'Stored only on this device and off until a parent turns them on for a profile. Downloads and extension installs are enforced now; watch-time enforcement in the player and reader is not wired yet.';
+
+  @override
+  String get parentalAdminBlocked =>
+      'Only a loaded adult profile can change parental controls. Kids profiles, incognito, the guest bucket, and a profile that has not loaded yet are blocked.';
+
+  @override
+  String get parentalKidsProfile => 'Kids profile';
+
+  @override
+  String get parentalNoPinWarning =>
+      'No parent PIN is set for this profile yet. Anyone on an adult profile could change these settings.';
+
+  @override
+  String get parentalDailyLimit => 'Daily limit';
+
+  @override
+  String get parentalDailyLimitHint =>
+      'Minutes per day. Zero is a real cap: nothing today. Removing the limit means no cap.';
+
+  @override
+  String get parentalMinutesPerDay => 'minutes per day';
+
+  @override
+  String get parentalNoLimit => 'No limit';
+
+  @override
+  String get parentalRemoveLimit => 'Remove limit';
+
+  @override
+  String get parentalWindow => 'Allowed hours';
+
+  @override
+  String get parentalWindowHint =>
+      'Start and end as HH:MM. A window may wrap past midnight. Start and end cannot be the same.';
+
+  @override
+  String get parentalWindowStart => 'Start';
+
+  @override
+  String get parentalWindowEnd => 'End';
+
+  @override
+  String get parentalWindowAnyTime => 'Any time';
+
+  @override
+  String get parentalRemoveWindow => 'Remove window';
+
+  @override
+  String get parentalWhitelist => 'Whitelist only';
+
+  @override
+  String get parentalWhitelistSubtitle =>
+      'Only whitelisted titles may be watched or downloaded. An empty whitelist blocks everything.';
+
+  @override
+  String get parentalWhitelistTitles => 'Titles';
+
+  @override
+  String get parentalWhitelistSources => 'Sources';
+
+  @override
+  String get parentalAgeGate => 'Age gate';
+
+  @override
+  String get parentalNoAgeGate => 'No age gate';
+
+  @override
+  String get parentalAgeAll => 'All ages only';
+
+  @override
+  String get parentalAgeUpTo => 'Up to age';
+
+  @override
+  String get parentalBlockDownloads => 'Block downloads';
+
+  @override
+  String get parentalBlockExtensions => 'Block extension installs';
+
+  @override
+  String get parentalReport => 'Local activity report';
+
+  @override
+  String get parentalReportSubtitle =>
+      'Counts only, stored on this device. No titles, nothing sent anywhere.';
+
+  @override
+  String get parentalReportEmpty => 'No report days yet.';
+
+  @override
+  String get parentalReportSessions => 'sessions';
+
+  @override
+  String get parentalReportBlocked => 'blocked';
+
+  @override
+  String get parentalPin => 'Parent PIN';
+
+  @override
+  String get parentalPinSet => 'Set parent PIN';
+
+  @override
+  String get parentalPinChange => 'Change parent PIN';
+
+  @override
+  String get parentalPinEnter => 'Enter parent PIN';
+
+  @override
+  String get parentalPinUnlock => 'Unlock';
+
+  @override
+  String get parentalPinRequired =>
+      'A parent PIN protects this profile\'s settings. Enter it to view or change them.';
+
+  @override
+  String get parentalPinFormat => 'Use a 4- or 6-digit PIN.';
+
+  @override
+  String get parentalPinLocked =>
+      'The parent PIN is locked or unreadable. These settings stay locked.';
+
+  @override
+  String get parentalInvalidValue =>
+      'That value is not valid. Nothing was changed.';
+
+  @override
+  String get parentalReasonIdentity => 'profile not loaded';
+
+  @override
+  String get parentalReasonWindow => 'outside allowed hours';
+
+  @override
+  String get parentalReasonDailyLimit => 'daily limit reached';
+
+  @override
+  String get parentalReasonAgeGate => 'age gate';
+
+  @override
+  String get parentalReasonWhitelist => 'not whitelisted';
+
+  @override
+  String get parentalReasonDownloads => 'downloads blocked';
+
+  @override
+  String get parentalReasonExtensions => 'extensions blocked';
+
+  @override
+  String notificationsUnread(int count) {
+    return 'Bildirimler, $count okunmamış';
+  }
+
+  @override
+  String get markRead => 'Okundu işaretle';
+
+  @override
+  String get inboxDownloadDone => 'İndirme tamamlandı';
+
+  @override
+  String get inboxDownloadFailed => 'İndirme başarısız';
+
+  @override
+  String inboxExtensionsUpdatedBody(int updated, int deferred) {
+    return '$updated güncellendi · $deferred Kaynaklar\'da onay bekliyor';
+  }
+
+  @override
+  String get inboxPrivateHidden => 'Bildirimler bu modda gizli.';
+
+  @override
+  String get syncCenterTitle => 'Senkronizasyon';
+
+  @override
+  String get syncCenterTileHint => 'Senkronizasyon durumu ve çakışmalar';
+
+  @override
+  String get syncCenterThisDevice => 'Bu cihaz';
+
+  @override
+  String get syncCenterOtherDevices => 'Diğer cihazlar';
+
+  @override
+  String get syncCenterOtherDevicesBody =>
+      'Diğer cihazlar bu uygulamada kayıtlı olmadığı için burada listelenemez. Başka bir cihazın değişiklikleri aşağıda çakışma olarak görünür veya o cihaz senkronize olurken profil kilidini tutar.';
+
+  @override
+  String get syncCenterLastSyncNever => 'Bu cihazda henüz senkronize edilmedi';
+
+  @override
+  String syncCenterLastSync(String time) {
+    return 'Son senkronizasyon $time';
+  }
+
+  @override
+  String syncCenterPending(int count) {
+    return '$count senkronizasyon bekliyor';
+  }
+
+  @override
+  String syncCenterConflicts(int count) {
+    return 'Çakışmalar ($count)';
+  }
+
+  @override
+  String get syncCenterUpToDate => 'Her şey senkronize';
+
+  @override
+  String get syncCenterSyncNow => 'Şimdi senkronize et';
+
+  @override
+  String get syncCenterSyncing => 'Senkronize ediliyor…';
+
+  @override
+  String get syncCenterPausedKids =>
+      'Çocuk profilleri için senkronizasyon duraklatıldı.';
+
+  @override
+  String get syncCenterPausedIncognito =>
+      'Gizli mod açıkken senkronizasyon kapalıdır. Gizli modda hiçbir şey senkronize edilmez.';
+
+  @override
+  String get syncCenterPausedGuest =>
+      'Misafir kullanımı için senkronizasyon duraklatıldı. Senkronize etmek için giriş yapın.';
+
+  @override
+  String get syncCenterPausedIdentity =>
+      'Profiliniz yüklenene kadar senkronizasyon duraklatıldı.';
+
+  @override
+  String get syncCenterPausedSignIn =>
+      'Cihazlar arasında senkronize etmek için giriş yapın.';
+
+  @override
+  String get syncCenterUnavailable => 'Senkronizasyon şu anda kullanılamıyor.';
+
+  @override
+  String get syncCenterNoConflicts =>
+      'Çakışma yok. Bu cihazla çakışan başka cihaz değişiklikleri seçmeniz için burada görünür.';
+
+  @override
+  String get syncCenterConflictTitle => 'Çakışmayı çöz';
+
+  @override
+  String get syncCenterConflictBody =>
+      'Bu öğe hem bu cihazda hem başka bir cihazda değişti. Hiçbir sürümün üzerine yazılmadı.';
+
+  @override
+  String get syncCenterKeepThisDevice => 'Bu cihazın sürümünü koru';
+
+  @override
+  String get syncCenterKeepOtherDevice => 'Diğer cihazın sürümünü koru';
+
+  @override
+  String get syncCenterConfirmKeepThis =>
+      'Bu cihazın sürümü, senkronizasyonda diğer cihazın sürümünün yerini alacak.';
+
+  @override
+  String get syncCenterConfirmKeepOther =>
+      'Diğer cihazın sürümü kalır, bu cihazın değişikliği atılır.';
+
+  @override
+  String get syncCenterDeleted => 'silindi';
+
+  @override
+  String get syncCenterEdited => 'düzenlendi';
+
+  @override
+  String syncCenterServerVersion(int version) {
+    return 'sürüm $version';
+  }
+
+  @override
+  String syncCenterDetected(String time) {
+    return 'tespit $time';
+  }
+
+  @override
+  String get syncCenterLeaseHeld =>
+      'Bir profil başka cihazda kullanılıyor; bazı değişiklikler bekliyor.';
+
+  @override
+  String get syncCenterErrorGeneric =>
+      'Son senkronizasyon tamamlanmadı. Değişiklikler bu cihazda kuyrukta kalır.';
+
+  @override
+  String get accessibilityTitle => 'Erişilebilirlik';
+
+  @override
+  String get accessibilitySubtitle =>
+      'Yazı boyutu, kontrast, hareket ve altyazı';
+
+  @override
+  String get accessibilityBlurb =>
+      'Her değişikliği önce önizlemede deneyin. Uygula’ya dokunup onaylayana kadar hiçbir şey değişmez; İptal taslağı atar.';
+
+  @override
+  String get accessibilityPreview => 'Önizleme';
+
+  @override
+  String get accessibilityPreviewSample =>
+      'Hızlı kahverengi tilki tembel köpeğin üzerinden atlar';
+
+  @override
+  String get accessibilityFontSize => 'Yazı boyutu';
+
+  @override
+  String get accessibilityFontSizeHint =>
+      'Sistem yazı boyutuna ek uygulama yazı boyutu';
+
+  @override
+  String get accessibilityHighContrast => 'Yüksek kontrast';
+
+  @override
+  String get accessibilityHighContrastHint =>
+      'Daha güçlü ikincil metin ve ayırıcılar';
+
+  @override
+  String get accessibilityReduceMotion => 'Hareketi azalt';
+
+  @override
+  String get accessibilityReduceMotionHint =>
+      'Liste animasyonlarını ve diğer hareketi kapat';
+
+  @override
+  String get accessibilitySubtitleSize => 'Altyazı boyutu';
+
+  @override
+  String get accessibilitySubtitleSizeHint =>
+      'Oynatıcıda altyazı metin boyutu; tam stil oynatıcıda kalır';
+
+  @override
+  String get accessibilityConfirmTitle => 'Bu değişiklikler uygulansın mı?';
+
+  @override
+  String get accessibilityConfirmBody =>
+      'Bu erişilebilirlik ayarları bu cihazda saklanacak.';
+
+  @override
+  String get accessibilityConfirmSessionBody =>
+      'Gizli mod açık, bu yüzden bu ayarlar yalnızca bu oturum için geçerli ve saklanmaz.';
+
+  @override
+  String get accessibilityBlocked =>
+      'Erişilebilirlik ayarlarını yalnızca yüklenmiş bir yetişkin profili değiştirebilir. Çocuk profilleri ve henüz yüklenmemiş profil engellidir.';
+
+  @override
+  String get accessibilitySessionOnly =>
+      'Gizli mod açık: değişiklikler yalnızca bu oturum için, saklanmaz.';
+
+  @override
+  String get accessibilitySaved => 'Erişilebilirlik ayarları saklandı';
+
+  @override
+  String get accessibilitySessionApplied => 'Yalnızca bu oturum için uygulandı';
+
+  @override
+  String get accessibilityUnsaved =>
+      'Kaydedilmemiş değişiklikler — uygulayana kadar yalnızca önizleme';
 }

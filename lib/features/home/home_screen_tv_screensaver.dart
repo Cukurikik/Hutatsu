@@ -8,25 +8,74 @@ part of 'home_screen_tv.dart';
 /// screensaver starts (a typical TV screensaver delay).
 const Duration kTvScreensaverAfter = Duration(minutes: 5);
 
-/// How long each title stays on screen, fades included.
-const Duration _kSlide = Duration(seconds: 10);
+/// Night schedule (T10): 22:00-07:00 local. At night the ambient
+/// screen starts sooner, holds each slide longer, dims the artwork
+/// and shows a clock, so a TV left on overnight is a dim clock with
+/// art behind it instead of a bright billboard.
+const int kTvScreensaverNightStartHour = 22;
+const int kTvScreensaverNightEndHour = 7;
+const Duration kTvScreensaverNightAfter = Duration(minutes: 2);
+const Duration kTvScreensaverSlide = Duration(seconds: 10);
+const Duration kTvScreensaverNightSlide = Duration(seconds: 20);
+const double kTvScreensaverNightDimAlpha = 0.45;
+
+/// Whether [now] falls in the night window (wraps midnight).
+bool tvScreensaverIsNight(DateTime now) =>
+    now.hour >= kTvScreensaverNightStartHour ||
+    now.hour < kTvScreensaverNightEndHour;
+
+/// Idle delay before the screensaver opens at [now].
+Duration tvScreensaverIdleAfter(DateTime now) =>
+    tvScreensaverIsNight(now) ? kTvScreensaverNightAfter : kTvScreensaverAfter;
+
+/// How long each title stays on screen at [now], fades included.
+Duration tvScreensaverSlideFor(DateTime now) =>
+    tvScreensaverIsNight(now) ? kTvScreensaverNightSlide : kTvScreensaverSlide;
+
+/// Black overlay alpha over the artwork at [now].
+double tvScreensaverDimAlpha(DateTime now) =>
+    tvScreensaverIsNight(now) ? kTvScreensaverNightDimAlpha : 0.0;
+
+/// 24-hour HH:mm clock text for the ambient screen (digits only, so
+/// no locale string is needed).
+String tvScreensaverClockText(DateTime now) =>
+    '${now.hour.toString().padLeft(2, '0')}:'
+    '${now.minute.toString().padLeft(2, '0')}';
 
 /// The screensaver pool from catalogue [sections] alone: each title
-/// once, adult titles dropped unless [adultAllowed]. The synthetic
-/// "Because You…" rail is not a catalogue section and must never be
-/// passed in — personal picks do not belong in the screensaver, and
-/// an adult title the row filtered out must not reappear here.
+/// once, and only artwork that is safe for whoever is in the room
+/// (T10). The synthetic "Because You…" rail is not a catalogue
+/// section and must never be passed in — personal picks do not
+/// belong in the screensaver.
+///
+/// Safety reuses the Spotlight rule ([spotlightItemAllowed], ronde
+/// 73) so the two room-/outside-visible surfaces cannot drift:
+/// adult-flagged titles, adult genre or title markers, and NSFW
+/// sources are always out — the adult-metadata toggle does not
+/// admit them here — and a Kids profile only gets proven-safe
+/// titles (genre data present and clean, no Ecchi). The incognito /
+/// identity gate itself is checked by the caller before the pool is
+/// read, hence the open gate values below.
 List<MediaItem> tvScreensaverPoolFor(
   List<HomeSection> sections, {
-  required bool adultAllowed,
-}) => dedupeBy(
-  [
-    for (final section in sections)
-      for (final item in section.items)
-        if (adultAllowed || !item.isAdult) item,
-  ],
-  (item) => item.identityKey,
-);
+  bool isKids = false,
+  Set<SourceId> nsfwSourceIds = const {},
+}) {
+  final gate = SpotlightGate(
+    supported: true,
+    identityLoaded: true,
+    isKids: isKids,
+    nsfwSourceIds: nsfwSourceIds,
+  );
+  return dedupeBy(
+    [
+      for (final section in sections)
+        for (final item in section.items)
+          if (spotlightItemAllowed(item, gate)) item,
+    ],
+    (item) => item.identityKey,
+  );
+}
 
 /// Fade in from dark / out to dark between titles.
 const Duration _kSlideFade = Duration(milliseconds: 900);
@@ -39,6 +88,8 @@ class _TvScreensaverController {
     required this.canStart,
     required this.pool,
     required this.metaOf,
+    required this.gateOpen,
+    required this.closeSignals,
   });
 
   /// True when the screensaver may open now: Home is the visible tab, no
@@ -50,6 +101,19 @@ class _TvScreensaverController {
 
   /// Genres for a title, when its row item carries none.
   final Future<TvBackdropMeta?> Function(MediaItem) metaOf;
+
+  /// Incognito / identity gate (T10), re-read before opening and
+  /// before any slide metadata fetch.
+  final bool Function() gateOpen;
+
+  /// Signals that end an open screensaver immediately: incognito
+  /// turning on, a profile switch, an account transition. The pool
+  /// was picked under the previous identity, so it never outlives
+  /// the signal — a fresh idle period under the new identity is
+  /// required before ambient artwork returns.
+  final List<Listenable> Function() closeSignals;
+
+  List<Listenable> _signals = const [];
 
   BuildContext? _context;
   Timer? _idle;
@@ -82,6 +146,10 @@ class _TvScreensaverController {
     _focusHandler = events.keyMessageHandler;
     events.keyMessageHandler = _focusGate;
     _lifecycle = AppLifecycleListener(onResume: _restartIdle);
+    _signals = closeSignals();
+    for (final signal in _signals) {
+      signal.addListener(_onCloseSignal);
+    }
     _restartIdle();
   }
 
@@ -96,12 +164,23 @@ class _TvScreensaverController {
     _eatMessage = false;
     _lifecycle?.dispose();
     _lifecycle = null;
+    for (final signal in _signals) {
+      signal.removeListener(_onCloseSignal);
+    }
+    _signals = const [];
     _idle?.cancel();
     _context = null; // before _close, so it can't start a new countdown
     _close();
   }
 
   bool get _open => _route != null;
+
+  /// Identity changed under an open screensaver: take it away now.
+  /// _close restarts the idle countdown, so the next opening is a
+  /// full idle period under the new identity (and still gated).
+  void _onCloseSignal() {
+    if (_open) _close();
+  }
 
   /// Passes key messages on to the focus tree unless [_onKey] just swallowed
   /// them, so the press that wakes the screensaver (down, repeats and up)
@@ -146,7 +225,7 @@ class _TvScreensaverController {
   void _restartIdle() {
     _idle?.cancel();
     if (_context == null) return; // detached: no more countdowns
-    _idle = Timer(kTvScreensaverAfter, _maybeOpen);
+    _idle = Timer(tvScreensaverIdleAfter(DateTime.now()), _maybeOpen);
   }
 
   /// Opens the screensaver when Home is showing and has titles; otherwise
@@ -158,14 +237,19 @@ class _TvScreensaverController {
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       return;
     }
-    final items = canStart() ? pool() : const <MediaItem>[];
+    final items = canStart() && gateOpen() ? pool() : const <MediaItem>[];
     if (items.isEmpty) {
       _restartIdle();
       return;
     }
     final route = AppRoutes.tvScreensaverRoute(
       pageBuilder: (_, _, _) =>
-          _TvScreensaver(items: items..shuffle(), metaOf: metaOf),
+          _TvScreensaver(
+            items: items..shuffle(),
+            metaOf: metaOf,
+            gateOpen: gateOpen,
+            now: DateTime.now,
+          ),
       transitionDuration: _kSlideFade,
       reverseTransitionDuration: const Duration(milliseconds: 300),
     );
@@ -192,13 +276,25 @@ class _TvScreensaverController {
 /// to dark before the next. Titles without wide art are skipped; the next
 /// picture is loaded before it is shown, so nothing pops in.
 class _TvScreensaver extends StatefulWidget {
-  const _TvScreensaver({required this.items, required this.metaOf});
+  const _TvScreensaver({
+    required this.items,
+    required this.metaOf,
+    required this.gateOpen,
+    required this.now,
+  });
 
   /// Titles to show, in order.
   final List<MediaItem> items;
 
   /// Genres for a title whose row item carries none.
   final Future<TvBackdropMeta?> Function(MediaItem) metaOf;
+
+  /// Incognito / identity gate, re-read before slide fetches so a
+  /// gate that closed mid-load stops the metadata requests too.
+  final bool Function() gateOpen;
+
+  /// Clock seam for the night schedule.
+  final DateTime Function() now;
 
   @override
   State<_TvScreensaver> createState() => _TvScreensaverState();
@@ -235,7 +331,7 @@ class _TvScreensaverState extends State<_TvScreensaver> {
         _slide = slide;
         _visible = true;
       });
-      _timer = Timer(_kSlide - _kSlideFade, () {
+      _timer = Timer(tvScreensaverSlideFor(widget.now()) - _kSlideFade, () {
         if (!mounted) return;
         setState(() => _visible = false);
         _timer = Timer(_kSlideFade, _advance);
@@ -250,12 +346,15 @@ class _TvScreensaverState extends State<_TvScreensaver> {
     final logos = sl.isRegistered<TitleLogoService>()
         ? sl<TitleLogoService>()
         : null;
+    if (!widget.gateOpen()) return null;
     String? art;
     try {
       art = await logos?.bannerFor(item);
     } catch (_) {}
     art ??= item.banner ?? item.landscapePoster;
-    if (art == null || art.isEmpty || !mounted) return null;
+    // Ambient art is fetched unattended: web URLs only, never a
+    // local/data scheme a catalogue row smuggled in.
+    if (art == null || !_isWebArtUrl(art) || !mounted) return null;
     final mq = MediaQuery.of(context);
     final provider = ResizeImage(
       // Screen-sized from TMDB, not the 4K original.
@@ -269,21 +368,43 @@ class _TvScreensaverState extends State<_TvScreensaver> {
     await precacheImage(provider, context, onError: (_, _) => ok = false);
     if (!ok) return null;
     ImageUrl? logo;
-    try {
-      logo = ImageUrl.fromNullable(logos?.cachedLogoFor(item) ?? await logos?.logoFor(item));
-    } catch (_) {}
     var genres = item.genres;
-    if (genres.isEmpty) {
+    if (widget.gateOpen()) {
       try {
-        genres = (await widget.metaOf(item))?.genres ?? const [];
+        logo = ImageUrl.fromNullable(
+          logos?.cachedLogoFor(item) ?? await logos?.logoFor(item),
+        );
       } catch (_) {}
+      if (genres.isEmpty) {
+        try {
+          genres = (await widget.metaOf(item))?.genres ?? const [];
+        } catch (_) {}
+      }
     }
+    if (logo != null && !_isWebArtUrl(logo)) logo = null;
+    // The caption is room-visible too: a genre the metadata fetch
+    // returned must not print an adult marker under safe art.
+    genres = [
+      for (final genre in genres)
+        if (!isAdultGenreName(genre)) genre,
+    ];
     return _Slide(item: item, image: provider, logo: logo, genres: genres);
   }
 
   @override
   Widget build(BuildContext context) {
     final slide = _slide;
+    final now = widget.now();
+    final night = tvScreensaverIsNight(now);
+    // Burn-in shift: the clock walks a small cycle per slide so no
+    // pixel holds the same digits all night.
+    const clockOffsets = [
+      Offset(56, 40),
+      Offset(72, 56),
+      Offset(44, 68),
+      Offset(64, 34),
+    ];
+    final clockOffset = clockOffsets[_next % clockOffsets.length];
     // A pushed page with no Material above it: give the text the app's own
     // style instead of Flutter's unstyled fallback.
     return Material(
@@ -326,10 +447,34 @@ class _TvScreensaverState extends State<_TvScreensaver> {
                       ),
                     ),
                   ),
+                  if (night)
+                    ColoredBox(
+                      color: Colors.black.withValues(
+                        alpha: tvScreensaverDimAlpha(now),
+                      ),
+                    ),
                   Positioned(
                     left: 56,
                     bottom: 48,
-                    child: _SlideCaption(slide: slide, visible: _visible),
+                    child: Opacity(
+                      opacity: night ? 0.75 : 1,
+                      child: _SlideCaption(slide: slide, visible: _visible),
+                    ),
+                  ),
+                  Positioned(
+                    right: clockOffset.dx,
+                    top: clockOffset.dy,
+                    child: Text(
+                      tvScreensaverClockText(now),
+                      style: TextStyle(
+                        color: Colors.white.withValues(
+                          alpha: night ? 0.8 : 0.9,
+                        ),
+                        fontSize: night ? 44 : 36,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -416,4 +561,13 @@ class _SlideCaption extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// Whether [url] is a plain web URL ambient art may be fetched from.
+bool _isWebArtUrl(String url) {
+  final uri = Uri.tryParse(url);
+  return uri != null &&
+      (uri.scheme == 'https' || uri.scheme == 'http') &&
+      uri.host.isNotEmpty;
 }

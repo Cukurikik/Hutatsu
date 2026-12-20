@@ -1,12 +1,11 @@
 import 'dart:async';
 import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/material.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
-import '../../core/di/injector.dart';
+
 import '../../core/models/episode.dart';
 import '../../core/models/video_source.dart';
 import '../../core/playback/hls.dart';
-import '../../core/playback/playback_prefs.dart';
+
 import '../../core/playback/resume_store.dart';
 import '../../core/playback/skip_service.dart';
 import '../../core/playback/subtitle_search_service.dart';
@@ -98,6 +97,7 @@ class TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
   void setState(void Function() fn) => super.setState(fn);
 
   TvExoController? teC;
+  final Object wakelockOwner = Object();
   // Mutable so a Sub/Dub switch can swap in the other category's episode list
   // (providers that ship separate lists per language). Seeded from the widget.
   late List<Episode> teEpisodes;
@@ -222,10 +222,9 @@ class TvExoPlayerScreenState extends State<TvExoPlayerScreen> {
       tmdbIsTv: widget.tmdbIsTv,
       imdbId: widget.imdbId,
     );
-    // Keep the screen awake during playback (mirrors the phone player) so TV
-    // devices don't drop into a screensaver/daydream mid-episode. Gated by the
-    // same user pref; released in dispose().
-    if (sl<PlaybackPrefs>().keepScreenOn) WakelockPlus.enable();
+    // Wake-lock is state-driven from onViewCreated (P6): held only
+    // while playing/buffering under the keepScreenOn pref, released on
+    // a long pause instead of for the whole life of the screen.
     ensureFiller();
   }
   bool loadErrorDialogOpen = false;

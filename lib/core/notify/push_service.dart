@@ -15,6 +15,7 @@ import '../platform/platform_info.dart';
 import '../profiles/profile_scope.dart';
 import 'notification_router.dart';
 import 'push_background_inbox.dart';
+import '../time/calendar_day.dart';
 import 'notification_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -1545,10 +1546,8 @@ class PushService {
     } catch (_) {}
   }
 
-  static String _today(DateTime? t) {
-    final d = t ?? DateTime.now();
-    final mm = d.month.toString().padLeft(2, '0');
-    final dd = d.day.toString().padLeft(2, '0');
-    return '${d.year}-$mm-$dd';
-  }
+  // FCM sentTime is a UTC instant: its raw y/m/d is the UTC date,
+  // which is still yesterday in JST/WIB for the first hours of the
+  // local day. Stamp the local calendar day instead.
+  static String _today(DateTime? t) => localDateString(t ?? DateTime.now());
 }

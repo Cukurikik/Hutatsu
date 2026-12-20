@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:hutatsu/core/announce/announcement.dart';
 import 'package:hutatsu/core/notify/subscription_store.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/features/notify/subscriptions_screen_tv.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -30,7 +32,26 @@ class _FakeSubscriptionStore extends SubscriptionStore {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+
+/// UX4: a loaded adult profile, so the inbox gate lets rows show.
+class _LoadedProfiles extends ViewerProfileStore {
+  @override
+  bool get isLoadedForCurrentUser => true;
+  @override
+  ViewerProfile get activeProfile =>
+      const ViewerProfile(id: EntityId('adult-1'), name: 'P');
+  @override
+  ProfileId get dataProfileId => const ProfileId('adult-1');
+}
+
+class _EmptyFeed extends AnnouncementStore {
+  @override
+  List<Announcement> all() => const [];
+}
+
 void _registerStubs(List<Subscription> subs) {
+  GetIt.instance.registerSingleton<AnnouncementStore>(_EmptyFeed());
+  GetIt.instance.registerSingleton<ViewerProfileStore>(_LoadedProfiles());
   GetIt.instance.registerSingleton<SubscriptionStore>(
     _FakeSubscriptionStore(subs),
   );

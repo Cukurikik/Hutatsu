@@ -64,12 +64,12 @@ void main() {
     // default now; Sources moved to the secondary (hamburger) menu, where
     // it stays reachable in every mode; Schedule lives on the Home card
     // row. The mode switcher is not a DockTab.
-    test('the default dock is Home, My List, Search, Downloads, Profile', () {
+    test('the default dock is Home, My List, Music, Search, Profile', () {
       expect(NavPrefs.defaultTabs, [
         DockTab.home,
         DockTab.myList,
+        DockTab.music,
         DockTab.search,
-        DockTab.downloads,
         DockTab.profile,
       ]);
     });
@@ -135,6 +135,31 @@ void main() {
         expect(out, NavPrefs.defaultTabs);
       },
     );
+
+    test('a stored pre-EA2 default dock upgrades to include Music',
+        () async {
+      await Hive.box(NavPrefs.boxName).put('tabs', [
+        'home',
+        'myList',
+        'search',
+        'downloads',
+        'profile',
+      ]);
+      expect(NavPrefs().tabs, NavPrefs.defaultTabs);
+      expect(NavPrefs().tabs, contains(DockTab.music));
+    });
+
+    test('a stored custom dock without Music is left alone', () async {
+      await Hive.box(NavPrefs.boxName).put('tabs', [
+        'home',
+        'downloads',
+        'search',
+        'myList',
+        'profile',
+      ]);
+      expect(NavPrefs().tabs, isNot(contains(DockTab.music)));
+      expect(NavPrefs().tabs, contains(DockTab.downloads));
+    });
 
     test('Search is savable as a tab and ships in the default dock', () async {
       await NavPrefs().setTabs([DockTab.home, DockTab.search, DockTab.profile]);

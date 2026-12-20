@@ -5,6 +5,9 @@ import 'package:hutatsu/core/network/catalog_http_cache.dart';
 import 'package:hutatsu/core/notify/cs_notify.dart';
 import 'package:hutatsu/core/backup/notifications_backup.dart';
 import 'package:hutatsu/core/notify/episode_alert_log.dart';
+import 'package:hutatsu/core/notify/inbox_context.dart';
+import 'package:hutatsu/core/notify/inbox_download_observer.dart';
+import 'package:hutatsu/core/notify/inbox_log.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -119,6 +122,7 @@ import '../profiles/profile_avatar_uploader.dart';
 import '../search/title_suggestion_service.dart';
 import '../ui/animation_prefs.dart';
 import '../ui/haptics.dart';
+import '../accessibility/accessibility_prefs.dart';
 import '../ui/detail_prefs.dart';
 import '../ui/spoiler_shield.dart';
 import '../playback/parental_guide_service.dart';
@@ -132,6 +136,7 @@ import '../playback/title_prefs.dart';
 import '../../features/detail/detail_restoration.dart';
 import '../playback/watch_history.dart';
 import '../stats/activity_ledger.dart';
+import '../stats/streak_prefs.dart';
 import '../provider/cf_clearance_store.dart';
 import '../provider/cloudstream_provider.dart';
 import '../provider/provider_downloader.dart';
@@ -155,6 +160,7 @@ import '../echo/echo_gapless.dart';
 import '../echo/echo_replay_gain.dart';
 import '../echo/echo_eq_preset.dart';
 import '../echo/echo_rate_store.dart';
+import '../echo/music_library_store.dart';
 import '../torrent/torrent_privacy.dart';
 import '../anilist/anilist_api.dart';
 import '../stremio/stremio_manager.dart';
@@ -782,6 +788,12 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         if (sl.isRegistered<PersonalAnnotationStore>()) {
           await sl<PersonalAnnotationStore>().purgeProfile(owner, id.value);
         }
+        // UX4: the deleted profile's inbox rows die with it, so a
+        // recycled profile id cannot resurrect its titles.
+        if (sl.isRegistered<AnnouncementStore>() &&
+            Hive.isBoxOpen(AnnouncementStore.boxName)) {
+          await sl<AnnouncementStore>().purgeProfile(id.value);
+        }
       },
       deleteAvatar: (url) async {
         final token =
@@ -1233,6 +1245,8 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
         sl<ViewerProfileStore>().isLoadedForCurrentUser,
     isKids: () => sl<ViewerProfileStore>().activeProfile.isKids,
   );
+  await StreakPrefs.init(); // D8 streak opt-out (per identity)
+  await AccessibilityPrefs.init(); // UX18 font scale + high contrast
   await DetailPrefs.init(); // episode lists open reversed when enabled
   await SpoilerShieldPrefs.init(); // UX10 blur unwatched synopsis/stills
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
@@ -2623,6 +2637,12 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
       },
     ),
   );
+  // EA2 music dashboard library (favourites/history/playlists/
+  // downloads): metadata only, per profile, local box only.
+  await MusicLibraryStore.init();
+  sl.registerSingleton<MusicLibraryStore>(
+    MusicLibraryStore(profileId: () => echoManager.currentProfileId),
+  );
   // Stop means stop (R59 review HIGH-1/HIGH-2): switching
   // profile or turning the 18+ toggle off stops Echo music
   // started under the old context, like torrent downloads
@@ -2783,6 +2803,19 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // messages as a bottom sheet + a Notifications-screen history entry.
   await AnnouncementStore.init();
   sl.registerSingleton<AnnouncementStore>(AnnouncementStore());
+  // UX4 inbox writer for download/extension outcomes. The
+  // download observer that feeds it starts below, once both
+  // download engines exist.
+  sl.registerSingleton<InboxLog>(
+    InboxLog(
+      sl<AnnouncementStore>(),
+      context: () => inboxContextOf(
+        sl.isRegistered<ViewerProfileStore>()
+            ? sl<ViewerProfileStore>()
+            : null,
+      ),
+    ),
+  );
   // Subscribed shows and the Notifications list follow the account, so they come
   // back after a reinstall. Needs both stores above.
   sl.registerSingleton<NotifySync>(
@@ -3434,6 +3467,18 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
             DownloadStartVerdict.allow;
       },
     ),
+  );
+  // UX4: terminal download transitions land in the notification
+  // inbox. Baseline-first, so finished history does not flood
+  // the inbox at boot; gated at record time by InboxLog.
+  sl.registerSingleton<InboxDownloadObserver>(
+    InboxDownloadObserver(
+      log: sl<InboxLog>(),
+      videoChanges: sl<DownloadManager>(),
+      videoRecords: () => sl<DownloadManager>().all,
+      chapterChanges: sl<ChapterDownloadStore>().listenable(),
+      chapterRecords: () => sl<ChapterDownloadStore>().all(),
+    )..start(),
   );
   // iOS: a BGTask cold launch must not resume manual chapters
   // before identity/gates exist (fix2 F2/F3). Foreground iOS

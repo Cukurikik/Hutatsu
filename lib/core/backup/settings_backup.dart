@@ -50,6 +50,7 @@ class SettingsBackup {
     'viewer_profiles', // per-account profile names and Kids-mode preference
     'remote_prefs', // phone remote: show button names or icons only
     'saved_searches', // audit B9: profile-scoped saved searches (user data)
+    'accessibility_prefs', // UX18 font scale + high contrast
   ];
 
   /// Returns a map of `{boxName: {key: value, ...}}` for every open box.

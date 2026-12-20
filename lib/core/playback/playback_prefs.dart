@@ -1370,11 +1370,22 @@ class PlaybackPrefs {
   Future<void> setStyledSubtitles(bool value) =>
       _box.put('styledSubtitles', value);
 
-  /// Subtitle size multiplier: 0.8 (small) / 1.0 / 1.3 (large).
+  /// Incognito session override from the accessibility centre
+  /// (UX18): memory only, never persisted. Null means no override.
+  static double? sessionSubtitleScale;
+
+  /// Subtitle size multiplier: 0.8 (small) / 1.0 / 1.3 (large),
+  /// adjustable to 1.6 from the accessibility centre.
   double get subtitleScale =>
-      (_box.get('subtitleScale', defaultValue: 1.0) as num).toDouble();
-  Future<void> setSubtitleScale(double value) =>
-      _box.put('subtitleScale', value);
+      (sessionSubtitleScale ??
+              (_box.get('subtitleScale', defaultValue: 1.0) as num)
+                  .toDouble())
+          .clamp(0.8, 1.6);
+  Future<void> setSubtitleScale(double value) {
+    // An explicit persisted choice replaces any session override.
+    sessionSubtitleScale = null;
+    return _box.put('subtitleScale', value.clamp(0.8, 1.6));
+  }
 
   /// Sideloaded subtitle delay in seconds (Apple TV AVKit overlay). Positive =
   /// show captions later. Used when provider VTTs are ahead of the stream.

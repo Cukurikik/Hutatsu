@@ -128,16 +128,19 @@ void main() {
       ),
       HomeSection(title: 'Popular', items: [_item('Safe'), _item('Other')]),
     ];
-    final kidsPool = tvScreensaverPoolFor(sections, adultAllowed: false);
+    final kidsPool = tvScreensaverPoolFor(sections, isKids: true);
     expect(
       [for (final item in kidsPool) item.title],
       ['Safe', 'Other'],
       reason: 'adult title the row filtered must not reach screensaver',
     );
-    final adultPool = tvScreensaverPoolFor(sections, adultAllowed: true);
+    // T10: ambient artwork is only ever safe artwork — an adult
+    // profile (and the adult-metadata toggle) no longer admits an
+    // adult title into the room-visible screensaver.
+    final adultPool = tvScreensaverPoolFor(sections);
     expect(
       [for (final item in adultPool) item.title],
-      ['Safe', 'AdultPick', 'Other'],
+      ['Safe', 'Other'],
     );
   });
 

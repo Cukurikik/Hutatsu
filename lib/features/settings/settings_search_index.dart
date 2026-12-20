@@ -128,6 +128,7 @@ abstract final class LeafParent {
   static const storage = 'storage';
   static const downloads = 'downloads';
   static const plugins = 'plugins';
+  static const accessibility = 'accessibility';
 }
 
 class SettingsLeaf {
@@ -792,5 +793,26 @@ final settingsLeaves = <SettingsLeaf>[
     EntityId(LeafParent.plugins),
     (l) => l.pluginSideload,
     keywords: 'plugin manual sideload manifest hash install',
+  ),
+  // Accessibility → AccessibilityScreen (UX18)
+  SettingsLeaf(
+    EntityId(LeafParent.accessibility),
+    (l) => l.accessibilityFontSize,
+    keywords: 'accessibility a11y text bigger smaller scale vision',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.accessibility),
+    (l) => l.accessibilityHighContrast,
+    keywords: 'accessibility a11y contrast vision readable',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.accessibility),
+    (l) => l.accessibilityReduceMotion,
+    keywords: 'accessibility a11y motion animation reduce vestibular',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.accessibility),
+    (l) => l.accessibilitySubtitleSize,
+    keywords: 'accessibility a11y subtitle captions size bigger',
   ),
 ];

@@ -669,7 +669,7 @@ void main() {
   // Downloads, Profil. Schedule left the dock for the card row on Home,
   // and Sources left it for the hamburger menu — the dock itself holds
   // neither anymore.
-  testWidgets('the phone dock is Home, My List, Explore, Downloads, Profile', (
+  testWidgets('the phone dock is Home, My List, Music, Explore, Profile', (
     tester,
   ) async {
     sl.registerSingleton<AppMode>(const AppMode(isTv: false));
@@ -682,7 +682,7 @@ void main() {
       'Home',
       'My List',
       'Explore',
-      'Downloads',
+      'Music',
       'Profile',
     ]) {
       expect(dockLabel(name), findsOneWidget);
@@ -850,7 +850,7 @@ void main() {
       'Home',
       'My List',
       'Explore',
-      'Downloads',
+      'Music',
       'Profile',
     ]) {
       expect(

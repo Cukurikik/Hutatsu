@@ -147,7 +147,7 @@ abstract final class AppText {
     fontSize: 15,
     height: 1.35,
     fontWeight: FontWeight.w400,
-    color: AppColors.textSecondary,
+    color: AppColors.textSecondaryEffective,
   );
   static TextStyle get caption => TextStyle(
     fontFamily: _f,
@@ -155,7 +155,7 @@ abstract final class AppText {
     fontSize: 13,
     height: 1.3,
     fontWeight: FontWeight.w500,
-    color: AppColors.textTertiary,
+    color: AppColors.textTertiaryEffective,
   );
   static TextStyle get button => TextStyle(
     fontFamily: _f,

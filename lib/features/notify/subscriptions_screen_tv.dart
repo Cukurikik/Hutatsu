@@ -1,7 +1,14 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/announce/announcement.dart';
 import '../../core/di/injector.dart';
+import '../../core/notify/inbox_context.dart';
+import '../../core/notify/inbox_gate.dart';
+import '../../core/notify/inbox_log.dart';
+import '../../core/notify/notification_router.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/provider_info.dart';
@@ -16,8 +23,10 @@ import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-/// TV Notifications / Subscriptions list — D-pad focusable vertical list of
-/// subscribed shows. Reuses the existing subscription row widget (ListTile +
+/// TV notification inbox (UX4) + subscriptions — D-pad focusable
+/// vertical list. Inbox rows come first (OK marks read and opens
+/// the row's destination), then subscribed shows. Both sections
+/// obey the same live gate as the phone inbox and bell badge. Reuses the existing subscription row widget (ListTile +
 /// cover) and [_openDetail] logic from the phone screen unchanged; only the
 /// interaction model shifts from tap to D-pad + OK via [TvFocusable].
 ///
@@ -33,6 +42,60 @@ class SubscriptionsScreenTv extends StatefulWidget {
 
 class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
   SubscriptionStore get _store => sl<SubscriptionStore>();
+  AnnouncementStore get _announcements => sl<AnnouncementStore>();
+
+  InboxContext get _ctx => inboxContextOf(
+    sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null,
+  );
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    IncognitoMode.notifier.addListener(_refresh);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().contextRevision.addListener(_refresh);
+      sl<ViewerProfileStore>().identityRevision.addListener(_refresh);
+    }
+  }
+
+  @override
+  void dispose() {
+    IncognitoMode.notifier.removeListener(_refresh);
+    if (sl.isRegistered<ViewerProfileStore>()) {
+      sl<ViewerProfileStore>().contextRevision.removeListener(_refresh);
+      sl<ViewerProfileStore>().identityRevision.removeListener(_refresh);
+    }
+    super.dispose();
+  }
+
+  Future<void> _openAnnouncement(Announcement a) async {
+    if (!inboxVisible(a, _ctx)) return;
+    await _announcements.markSeen(a.id);
+    _refresh();
+    if (!mounted) return;
+    if (a.isEpisodeAlert) {
+      await openShowFromNotification('${a.sourceId}|${a.showUrl}');
+    } else if (a.type == 'download') {
+      await Navigator.of(context).pushDownloads<void>();
+    } else if (a.type == 'extension') {
+      await Navigator.of(context).pushProvidersHub<void>();
+    }
+    _refresh();
+  }
+
+  Future<void> _markAllRead(List<Announcement> visible) async {
+    await _announcements.markSeenIds([
+      for (final a in visible)
+        if (!a.seen) a.id,
+    ]);
+    _refresh();
+  }
 
   Future<void> _openDetail(Subscription s) async {
     await Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: MediaItem(
@@ -53,92 +116,168 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
 
   @override
   Widget build(BuildContext context) {
-    final subs = _store.all();
+    final l10n = context.l10n;
+    final ctx = _ctx;
+    final personalVisible =
+        ctx.identityLoaded && !ctx.isKids && !ctx.incognito;
+    final subs = personalVisible ? _store.all() : const <Subscription>[];
+    final announcements = inboxVisibleItems(_announcements.all(), ctx);
+    final unread = announcements.where((a) => !a.seen).length;
+    final empty = subs.isEmpty && announcements.isEmpty;
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TvBackHeader(title: context.l10n.notifications),
-            // ── Subscription list ─────────────────────────────────────────
+            TvBackHeader(title: l10n.notifications),
+            if (unread > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 4, 24, 4),
+                child: TvListFocusable(
+                  semanticLabel: l10n.markAllRead,
+                  onTap: () => _markAllRead(announcements),
+                  child: ListTile(
+                    leading: const Icon(Icons.done_all_rounded),
+                    title: Text(l10n.markAllRead),
+                  ),
+                ),
+              ),
             Expanded(
-              child: subs.isEmpty
-                  ? const EmptyState(
+              child: empty
+                  ? EmptyState(
                       icon: Icons.notifications_none_rounded,
-                      message:
-                          'No notifications yet.\nTap the bell on a show to get alerted '
-                          'when a new episode is out.',
+                      message: personalVisible
+                          ? l10n.noNotificationsYet
+                          : l10n.inboxPrivateHidden,
                     )
-                  : ListView.separated(
+                  : ListView(
                       clipBehavior: Clip.none,
                       padding: const EdgeInsets.symmetric(vertical: 8),
-                      itemCount: subs.length,
-                      separatorBuilder: (_, _) =>
-                          const Divider(height: 1, color: AppColors.hairline),
-                      itemBuilder: (context, i) {
-                        final s = subs[i];
-                        return TvListFocusable(
-                          autofocus: i == 0,
-                          semanticLabel: s.title,
-                          onTap: () => _openDetail(s),
-                          child: ListTile(
-                            leading: ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: SizedBox(
-                                width: 44,
-                                height: 62,
-                                child: (s.cover != null && s.cover!.isNotEmpty)
-                                    ? CachedNetworkImage(
-                                        imageUrl: s.cover!,
-                                        httpHeaders: s.coverHeaders,
-                                        fit: BoxFit.cover,
-                                        // 44x62 thumb: decode small, not full poster.
-                                        memCacheWidth: 132,
-                                        errorWidget: (_, _, _) => ColoredBox(
-                                          color: AppColors.surface2,
-                                        ),
-                                      )
-                                    : ColoredBox(color: AppColors.surface2),
-                              ),
-                            ),
-                            title: Text(
-                              s.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.body.copyWith(
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(_sourceLabel(s), style: AppText.caption),
-                                // The source isn't installed here, so alerts
-                                // can't run until it is.
-                                if (sl.isRegistered<CatalogueRepository>() &&
-                                    !sl<CatalogueRepository>().hasSource(
-                                      s.sourceId,
-                                    ))
-                                  Text(
-                                    s.sourceName != null
-                                        ? context.l10n.installSourceForAlerts(
-                                            s.sourceName!,
-                                          )
-                                        : context
-                                              .l10n
-                                              .installShowSourceForAlerts,
-                                    style: AppText.caption.copyWith(
-                                      color: AppColors.accent,
-                                    ),
-                                  ),
-                              ],
-                            ),
+                      children: [
+                        for (var i = 0; i < announcements.length; i++)
+                          _announcementRow(announcements[i], autofocus: i == 0),
+                        for (var i = 0; i < subs.length; i++)
+                          _subscriptionRow(
+                            subs[i],
+                            autofocus: announcements.isEmpty && i == 0,
                           ),
-                        );
-                      },
+                      ],
                     ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _announcementRow(Announcement a, {required bool autofocus}) {
+    final l10n = context.l10n;
+    final download = a.type == 'download' ? parseDownloadBody(a.body) : null;
+    final extension = a.type == 'extension'
+        ? parseExtensionBody(a.body)
+        : null;
+    final title = extension != null ? l10n.extensionsUpdated : a.title;
+    final body = download != null
+        ? '${download.done ? l10n.inboxDownloadDone : l10n.inboxDownloadFailed}'
+              '${download.itemTitle.isEmpty ? '' : ' · ${download.itemTitle}'}'
+        : extension != null
+        ? l10n.inboxExtensionsUpdatedBody(
+            extension.updated,
+            extension.deferred,
+          )
+        : a.body;
+    final icon = switch (a.type) {
+      'episode' => Icons.play_circle_outline_rounded,
+      'download' => download?.done == false
+          ? Icons.error_outline_rounded
+          : Icons.download_done_rounded,
+      'extension' => Icons.extension_rounded,
+      'warning' => Icons.warning_amber_rounded,
+      'update' => Icons.system_update_rounded,
+      _ => Icons.campaign_rounded,
+    };
+    return TvListFocusable(
+      autofocus: autofocus,
+      semanticLabel: a.seen ? title : '${l10n.markRead}: $title',
+      onTap: () => _openAnnouncement(a),
+      child: ListTile(
+        leading: CircleAvatar(
+          radius: 20,
+          backgroundColor: AppColors.accent.withValues(alpha: 0.14),
+          child: Icon(icon, color: AppColors.accent, size: 20),
+        ),
+        title: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppText.body.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: a.seen ? FontWeight.w400 : FontWeight.w700,
+          ),
+        ),
+        subtitle: body.isEmpty
+            ? null
+            : Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
+        trailing: a.seen
+            ? null
+            : Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.accent,
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _subscriptionRow(Subscription s, {required bool autofocus}) {
+    final missing = sl.isRegistered<CatalogueRepository>() &&
+        !sl<CatalogueRepository>().hasSource(s.sourceId);
+    return TvListFocusable(
+      autofocus: autofocus,
+      semanticLabel: s.title,
+      onTap: () => _openDetail(s),
+      child: ListTile(
+        leading: ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: SizedBox(
+            width: 44,
+            height: 62,
+            child: (s.cover != null && s.cover!.isNotEmpty)
+                ? CachedNetworkImage(
+                    imageUrl: s.cover!,
+                    httpHeaders: s.coverHeaders,
+                    fit: BoxFit.cover,
+                    memCacheWidth: 132,
+                    errorWidget: (_, _, _) =>
+                        ColoredBox(color: AppColors.surface2),
+                  )
+                : ColoredBox(color: AppColors.surface2),
+          ),
+        ),
+        title: Text(
+          s.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: AppText.body.copyWith(color: AppColors.textPrimary),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_sourceLabel(s), style: AppText.caption),
+            if (missing)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  s.sourceName != null
+                      ? context.l10n.installSourceForAlerts(s.sourceName!)
+                      : context.l10n.installShowSourceForAlerts,
+                  style: AppText.caption.copyWith(color: AppColors.accent),
+                ),
+              ),
           ],
         ),
       ),

@@ -51,19 +51,25 @@ IconData iconForMode(ContentMode mode, StreamKind kind) => modeChoices
     .icon;
 
 /// The floating bar above the dock. Hidden (and untappable) when [open] is
-/// false; slides up when true.
+/// false; slides up when true. Musik (EA2) sits beside Anime / Movie-TV /
+/// Manga / Novel here; it is a dashboard destination, not a [ContentMode],
+/// so it reports through [onMusic] instead of [onPicked].
 class ModeBar extends StatelessWidget {
   const ModeBar({
     super.key,
     required this.open,
     required this.current,
     required this.onPicked,
+    this.onMusic,
+    this.musicSelected = false,
   });
 
   final bool open;
   final (ContentMode, StreamKind) current;
+  final bool musicSelected;
 
   final void Function(ContentMode mode, StreamKind kind) onPicked;
+  final VoidCallback? onMusic;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +108,15 @@ class ModeBar extends StatelessWidget {
                               (c.mode != ContentMode.anime ||
                                   c.kind == current.$2),
                           onTap: () => onPicked(c.mode, c.kind),
+                        ),
+                      ),
+                    if (onMusic != null)
+                      Expanded(
+                        child: _Choice(
+                          label: context.l10n.music,
+                          icon: Icons.library_music_outlined,
+                          selected: musicSelected,
+                          onTap: onMusic!,
                         ),
                       ),
                   ],

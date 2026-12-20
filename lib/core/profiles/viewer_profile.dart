@@ -966,6 +966,9 @@ class ViewerProfileStore {
       // Profile-scoped saved searches (audit B9): the queries are
       // the profile's own words and die with it.
       'saved_searches',
+      // Per-profile streak opt-out keys (D8); the unscoped UI
+      // prefs in this box are untouched by the prefix sweep.
+      'ui_prefs',
     ]) {
       if (!Hive.isBoxOpen(name)) continue;
       // Boxes open with different value types (watch/read history and the

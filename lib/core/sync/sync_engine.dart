@@ -137,6 +137,13 @@ class SyncEngine {
 
   final ValueNotifier<SyncStatus> status = ValueNotifier(const SyncStatus());
 
+  /// Why sync may not run right now, re-read fresh from the gate on
+  /// every call (null = allowed). The sync center checks this before
+  /// showing any count, timestamp, or conflict, so a Kids/incognito/
+  /// guest/unloaded-identity session never sees another mode's sync
+  /// state — [status] alone may still hold the previous mode's counts.
+  SyncGateBlock? get gateBlock => _gate().block;
+
   SyncPersistedState? _state;
   String? _loadedUserId;
   Future<void> _tail = Future.value();
@@ -332,15 +339,20 @@ class SyncEngine {
 
   void _publish({String? errorCode, SyncGateBlock? block, bool? running}) {
     final state = _state;
-    status.value = status.value.copyWith(
+    final prev = status.value;
+    status.value = SyncStatus(
       pending: state?.queue.length ?? 0,
       conflicts: state?.conflicts.length ?? 0,
       cursor: state?.cursor ?? 0,
-      running: running,
-      lastErrorCode: errorCode,
-      clearError: errorCode == null && block == null,
+      running: running ?? prev.running,
+      lastErrorCode: errorCode ?? (block == null ? null : prev.lastErrorCode),
       block: block,
-      clearBlock: block == null,
+      // A gate-block publish happens before state is (re)loaded and
+      // must not erase the known last-sync time; a publish with no
+      // state and no block is the logout wipe and must clear it so
+      // the next account never inherits it.
+      lastSyncAtMs: state?.lastSyncAtMs ??
+          (block != null ? prev.lastSyncAtMs : null),
     );
   }
 
@@ -599,6 +611,10 @@ class SyncEngine {
   Future<List<SyncConflict>> conflicts() {
     return _serialized(() async {
       final gate = _gate();
+      // Fail-closed like every other read: a Kids, incognito, guest,
+      // or not-yet-loaded identity must not learn that conflicts (or
+      // their payloads) exist at all.
+      if (gate.block != null) return const [];
       final userId = gate.userId;
       if (userId == null) return const [];
       final state = await _ensureState(userId);
@@ -830,9 +846,7 @@ class SyncEngine {
       _requireGate();
       pulled = await _pullAll(state);
       if (pushError != null) throw pushError;
-      status.value = status.value.copyWith(
-        lastSyncAtMs: _now().millisecondsSinceEpoch,
-      );
+      state.lastSyncAtMs = _now().millisecondsSinceEpoch;
       if (leaseHeld) {
         // Exclusive mutations remain queued behind another
         // device's lease; everything else synced. Report it

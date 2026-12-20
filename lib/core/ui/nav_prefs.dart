@@ -18,6 +18,7 @@ enum DockTab {
   history('History'),
   sources('Sources'),
   search('Search'),
+  music('Music'),
   profile('Profile');
 
   const DockTab(this.label);
@@ -64,15 +65,29 @@ class NavPrefs extends ChangeNotifier {
   /// What the dock shipped with, and what a corrupt or empty value falls back
   /// to. Explore is the Search tab under its browsing name: it opens the
   /// existing SearchScreen. Sources is not here — it moved to the secondary
-  /// (hamburger) menu, where it stays reachable in every mode; Downloads is
-  /// a dock tab because the reference dock shows it. Schedule lives on the
-  /// Home card row, and the mode switcher is not a [DockTab].
+  /// (hamburger) menu, where it stays reachable in every mode. Music is a
+  /// main-navigation tab beside the content modes (EA2): the Audio/Musik
+  /// dashboard is a top-level destination, not hidden inside Echo sources.
+  /// Downloads gave up its default slot for Music and stays reachable from
+  /// the hamburger menu, the Home header and this tab picker. Schedule
+  /// lives on the Home card row, and the mode switcher is not a [DockTab].
   static const List<DockTab> defaultTabs = [
     DockTab.home,
     DockTab.myList,
+    DockTab.music,
     DockTab.search,
-    DockTab.downloads,
     DockTab.profile,
+  ];
+
+  /// The pre-EA2 default dock. A stored list exactly equal to it was
+  /// never a user choice, so it upgrades to [defaultTabs] instead of
+  /// stranding Music off the dock forever.
+  static const List<String> _preMusicDefaultNames = [
+    'home',
+    'myList',
+    'search',
+    'downloads',
+    'profile',
   ];
 
   /// Opens the box. Call once during app bootstrap before constructing.
@@ -93,6 +108,11 @@ class NavPrefs extends ChangeNotifier {
   List<DockTab> get tabs {
     final raw = _box?.get(_tabsKey);
     if (raw is! List || raw.isEmpty) return defaultTabs;
+    final rawNames = raw.whereType<String>().toList();
+    if (rawNames.length == _preMusicDefaultNames.length &&
+        rawNames.join(',') == _preMusicDefaultNames.join(',')) {
+      return defaultTabs;
+    }
     // Subset surface: stored names in stored order, stale names
     // dropped, duplicates first-wins, and a tab the user never
     // named does NOT auto-join the dock (omit). Pinned/cap/minimum

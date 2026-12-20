@@ -53,6 +53,7 @@ import '../../core/aniyomi/aniyomi_provider.dart';
 import '../../core/provider/cs_dns.dart';
 import '../../core/provider/provider_manager.dart';
 import 'appearance_screen.dart';
+import 'accessibility_screen.dart';
 import 'reader_settings_screen.dart';
 import '../../core/provider/provider_downloader.dart';
 import '../../core/provider/provider_registry.dart';
@@ -69,6 +70,7 @@ import '../../core/ui/app_dialog.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../core/ui/settings_search_target.dart';
 import 'download_location_screen.dart';
+import 'parental_controls_screen.dart';
 import '../../core/tv/tv_list_focusable.dart';
 
 import '../../core/ui/dock_visibility.dart';
@@ -1275,6 +1277,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       LeafParent.playback => const PlaybackSettingsScreen(),
       LeafParent.reader => const ReaderSettingsScreen(),
       LeafParent.appearance => const AppearanceScreen(),
+      LeafParent.accessibility => const AccessibilityScreen(),
       LeafParent.privacy => const PrivacySettingsScreen(),
       LeafParent.plugins => const PluginSettingsScreen(),
       LeafParent.storage => const StorageSettingsScreen(),

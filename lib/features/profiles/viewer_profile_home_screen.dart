@@ -15,6 +15,7 @@ import '../auth/auth_cubit.dart';
 import '../auth/auth_screens.dart' show ProfileAccountSection;
 import '../../l10n/l10n.dart';
 import '../settings/settings_route.dart';
+import 'sync_center_screen.dart';
 import 'viewer_profile_editor_screen.dart';
 import 'viewer_profiles_screen.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
@@ -453,31 +454,49 @@ class ViewerProfileHomeScreen extends StatelessWidget {
   /// a back button, so it polls the TV only while it is on screen.
   void _openRemote(BuildContext context) => Navigator.of(context).pushCompanion<void>(CompanionRouteArgs(showBack: true));
 
-  /// The profile's feature tiles, in grid order. Add a feature by adding an
-  /// entry here; the grid lays it out.
-  List<_ProfileFeature> _features(BuildContext context) => [
-    _ProfileFeature(
-      key: const ValueKey('profile-remote-entry'),
-      icon: Icons.settings_remote_rounded,
-      label: context.l10n.profileRemote,
-      hint: context.l10n.profileRemoteHint,
-      onTap: () => _openRemote(context),
-    ),
-    _ProfileFeature(
-      key: const ValueKey('profile-mylist-entry'),
-      icon: Icons.bookmark_rounded,
-      label: context.l10n.myList,
-      hint: context.l10n.profileMyListHint,
-      onTap: () => Navigator.of(context).pushMyList<void>(const MyListRouteArgs()),
-    ),
-    _ProfileFeature(
-      key: const ValueKey('profile-history-entry'),
-      icon: Icons.history_rounded,
-      label: context.l10n.history,
-      hint: context.l10n.profileHistoryHint,
-      onTap: () => Navigator.of(context).pushHistory<void>(),
-    ),
-  ];
+  List<_ProfileFeature> _features(BuildContext context) {
+    // Nullable lookup: some hosts (tests) pump this screen without
+    // localization delegates; the tile falls back to English there.
+    final l10n = Localizations.of<AppLocalizations>(
+      context,
+      AppLocalizations,
+    );
+    return [
+      _ProfileFeature(
+        key: const ValueKey('profile-remote-entry'),
+        icon: Icons.settings_remote_rounded,
+        label: 'Remote',
+        hint: 'Control your TV with this phone',
+        onTap: () => _openRemote(context),
+      ),
+      _ProfileFeature(
+        key: const ValueKey('profile-mylist-entry'),
+        icon: Icons.bookmark_rounded,
+        label: l10n?.myList ?? 'My List',
+        hint: l10n?.profileMyListHint ?? 'Your saved titles',
+        onTap: () =>
+            Navigator.of(context).pushMyList<void>(const MyListRouteArgs()),
+      ),
+      _ProfileFeature(
+        key: const ValueKey('profile-history-entry'),
+        icon: Icons.history_rounded,
+        label: l10n?.history ?? 'History',
+        hint: l10n?.profileHistoryHint ?? 'Recently watched and read',
+        onTap: () => Navigator.of(context).pushHistory<void>(),
+      ),
+      _ProfileFeature(
+        key: const ValueKey('profile-sync-entry'),
+        icon: Icons.sync_rounded,
+        label: l10n?.syncCenterTitle ?? 'Sync',
+        hint: l10n?.syncCenterTileHint ?? 'Sync status and conflicts',
+        onTap: () => Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => const SyncCenterScreen(),
+          ),
+        ),
+      ),
+    ];
+  }
 
   /// Spacing between feature tiles, both across and between rows.
   static const double _featureGap = 12;

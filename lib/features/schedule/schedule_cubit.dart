@@ -9,6 +9,7 @@ import '../../core/playback/my_list.dart';
 import '../../core/schedule/airing_service.dart';
 import '../../core/schedule/coming_soon_service.dart';
 import '../../core/schedule/schedule_models.dart';
+import '../../core/time/calendar_day.dart';
 import '../../core/tracker/tracker.dart';
 import '../../core/tracker/tracker_hub.dart';
 
@@ -204,7 +205,7 @@ class ScheduleCubit extends Cubit<ScheduleState> {
 
   bool _inFlight = false;
 
-  static DateTime _dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
+  static DateTime _dayOf(DateTime d) => localDayOf(d);
 
   Future<void> load() async {
     if (_inFlight) return; // don't stack retry loops (e.g. refresh mid-retry)

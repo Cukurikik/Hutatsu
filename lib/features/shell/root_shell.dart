@@ -41,6 +41,7 @@ import '../auth/auth_cubit.dart';
 import '../home/cubit/home_cubit.dart';
 import '../home/home_screen.dart';
 import '../home/my_list_screen.dart';
+import '../music/music_dashboard_screen.dart';
 import '../home/search_screen.dart';
 import '../settings/settings_route.dart';
 import '../settings/settings_screen.dart';
@@ -370,6 +371,23 @@ class _RootShellState extends State<RootShell>
     );
   }
 
+  /// Musik from the mode picker / hamburger: switch to the Music dock
+  /// tab when it is on the dock, otherwise push the dashboard so a
+  /// hidden tab never strands the destination.
+  void _openMusic() {
+    if (_visibleTabs().contains(DockTab.music)) {
+      _onTabSelected(DockTab.music);
+    } else {
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const MusicDashboardScreen(),
+          ),
+        ),
+      );
+    }
+  }
+
   /// One page per visible tab, in the same order the dock draws them, so the
   /// [IndexedStack] index is just the tab's position in that list.
   ///
@@ -423,6 +441,7 @@ class _RootShellState extends State<RootShell>
                     onBrowseSelected: () => _onTabSelected(DockTab.search),
                   ),
                   DockTab.history => const HistoryScreen(showBack: false),
+                  DockTab.music => const MusicDashboardScreen(),
                   DockTab.sources => const BrowseSourcesScreen(),
                 },
         ),
@@ -535,6 +554,11 @@ class _RootShellState extends State<RootShell>
                         bloc: sl<ContentModeCubit>(),
                         builder: (_, mode) => ModeBar(
                           open: _modeBarOpen,
+                          musicSelected: _tab == DockTab.music,
+                          onMusic: () {
+                            setState(() => _modeBarOpen = false);
+                            _openMusic();
+                          },
                           current: (mode, ZModePrefs.streamKind),
                           onPicked: (m, k) async {
                             setState(() => _modeBarOpen = false);
@@ -607,6 +631,7 @@ class _RootShellState extends State<RootShell>
                                 glassQuality: _navPrefs.glassQuality,
                                 glassBlurEnabled: _navPrefs.glassBlurEnabled,
                                 onSelected: _onTabSelected,
+                                onMusicSelected: _openMusic,
                                 onModeSelected: (mode, kind) async {
                                   await ZModePrefs.setStreamKind(kind);
                                   await sl<ContentModeCubit>().setMode(mode);
@@ -671,6 +696,7 @@ class _LiquidNavDock extends StatelessWidget {
     required this.glassBlurEnabled,
     required this.onSelected,
     required this.onModeSelected,
+    required this.onMusicSelected,
   });
 
   final List<DockTab> tabs;
@@ -682,6 +708,7 @@ class _LiquidNavDock extends StatelessWidget {
   final bool glassBlurEnabled;
   final void Function(DockTab, [BuildContext? originContext]) onSelected;
   final void Function(ContentMode, StreamKind) onModeSelected;
+  final VoidCallback onMusicSelected;
 
   Widget _icon(DockTab tab, {bool selected = false}) {
     final color = selected ? AppColors.accent : AppColors.textPrimary;
@@ -871,8 +898,29 @@ class _LiquidNavDock extends StatelessWidget {
                             onTap: () =>
                                 onModeSelected(choice.mode, choice.kind),
                           ),
+                      // Musik sits beside Anime / Movie-TV / Manga /
+                      // Novel in this picker (EA2) and opens the
+                      // Audio/Musik dashboard destination.
+                      GlassMenuItem(
+                        title: context.l10n.music,
+                        icon: const Icon(Icons.library_music_outlined),
+                        trailing: active == DockTab.music
+                            ? Icon(
+                                Icons.check_rounded,
+                                color: AppColors.accent,
+                              )
+                            : null,
+                        isSelected: active == DockTab.music,
+                        iconColor: AppColors.textPrimary,
+                        titleStyle: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        height: 48,
+                        onTap: onMusicSelected,
+                      ),
                       // Sources lives here now that the five dock slots are
-                      // Beranda / My List / Explore / Downloads / Profil.
+                      // Beranda / My List / Musik / Explore / Profil.
                       // Same destination the old dock tab opened.
                       GlassMenuItem(
                         title: context.l10n.sources,
@@ -884,6 +932,20 @@ class _LiquidNavDock extends StatelessWidget {
                         ),
                         height: 48,
                         onTap: () => Navigator.of(context).pushBrowseSources<void>(),
+                      ),
+                      // Downloads gave its default dock slot to Musik
+                      // (EA2); it stays reachable here in every mode.
+                      GlassMenuItem(
+                        title: context.l10n.downloads,
+                        icon: const Icon(Icons.download_outlined),
+                        iconColor: AppColors.textPrimary,
+                        titleStyle: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        height: 48,
+                        onTap: () =>
+                            Navigator.of(context).pushDownloads<void>(),
                       ),
                     ],
                   ),
@@ -1187,6 +1249,7 @@ class _FloatingDock extends StatelessWidget {
   DockTab.downloads => (Icons.download_outlined, Icons.download_rounded),
   DockTab.history => (Icons.history_outlined, Icons.history_rounded),
   DockTab.sources => (Icons.extension_outlined, Icons.extension_rounded),
+  DockTab.music => (Icons.library_music_outlined, Icons.library_music_rounded),
   _ => null,
 };
 

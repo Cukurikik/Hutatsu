@@ -31,6 +31,7 @@ import '../auth/reconnect.dart';
 import '../downloads/downloads_screen.dart';
 import '../../l10n/l10n.dart';
 import '../home/cubit/home_cubit.dart';
+import '../music/music_dashboard_screen.dart';
 import '../schedule/schedule_screen.dart';
 import 'root_shell.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
@@ -69,16 +70,21 @@ class RootShellTv extends StatefulWidget {
 
 /// One entry in the TV nav.
 class _RailItem {
-  const _RailItem({required this.label, required this.iconAsset});
+  const _RailItem({required this.label, this.iconAsset, this.icon});
   final String label;
-  final String iconAsset;
+
+  /// Lucide asset name, or null when [icon] carries the glyph
+  /// (Musik has no lucide asset in the bundle).
+  final String? iconAsset;
+  final IconData? icon;
 }
 
 enum _AvatarAction { changeProfile, logOut }
 
-const int _kRailItemCount = 6;
+const int _kRailItemCount = 7;
 const int _kMyListRailItem = 2;
-const int _kSettingsRailItem = 5;
+const int _kMusicRailItem = 3;
+const int _kSettingsRailItem = 6;
 
 List<_RailItem> _railItems(BuildContext context) {
   final l = context.l10n;
@@ -86,6 +92,7 @@ List<_RailItem> _railItems(BuildContext context) {
     _RailItem(label: l.home, iconAsset: 'house'),
     _RailItem(label: l.search, iconAsset: 'search'),
     _RailItem(label: l.myList, iconAsset: 'bookmark'),
+    _RailItem(label: l.music, icon: Icons.library_music_outlined),
     _RailItem(label: l.downloads, iconAsset: 'download'),
     _RailItem(label: l.schedule, iconAsset: 'calendar-days'),
     _RailItem(label: l.settingsTitle, iconAsset: 'settings'),
@@ -548,6 +555,9 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
     );
     final pages = <Widget>[
       ...shared.sublist(0, 3), // Home, Search, My List
+      // Musik dashboard (EA2), a rail destination beside the rest;
+      // its home feed loads only once the rail lands on it.
+      MusicDashboardScreen(isActive: _index == _kMusicRailItem),
       const DownloadsScreen(),
       const ScheduleScreen(),
       shared[3], // Settings; the phone Profile tab uses the same destination.
@@ -610,14 +620,24 @@ class _RootShellTvState extends State<RootShellTv> with WidgetsBindingObserver {
             children: [
               SizedBox(
                 width: _kNavCollapsed - 8,
-                child: Image.asset(
-                  'assets/icons/lucide/${item.iconAsset}.png',
-                  excludeFromSemantics: true,
-                  color: focused || selected ? Colors.white : Colors.white54,
-                  width: 21,
-                  height: 21,
-                  filterQuality: FilterQuality.high,
-                ),
+                child: item.icon != null
+                    ? Icon(
+                        item.icon,
+                        color: focused || selected
+                            ? Colors.white
+                            : Colors.white54,
+                        size: 21,
+                      )
+                    : Image.asset(
+                        'assets/icons/lucide/${item.iconAsset}.png',
+                        excludeFromSemantics: true,
+                        color: focused || selected
+                            ? Colors.white
+                            : Colors.white54,
+                        width: 21,
+                        height: 21,
+                        filterQuality: FilterQuality.high,
+                      ),
               ),
               Expanded(
                 child: _dockLabel(

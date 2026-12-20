@@ -10412,4 +10412,428 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get deleteSmartListConfirm =>
       'Hapus daftar pintar ini? Judul Anda tetap di daftar.';
+
+  @override
+  String get music => 'Musik';
+
+  @override
+  String get musicContinueListening => 'Lanjut dengar';
+
+  @override
+  String get musicFavorites => 'Favorit';
+
+  @override
+  String get musicPlaylists => 'Playlist kamu';
+
+  @override
+  String get musicCreatePlaylist => 'Buat playlist';
+
+  @override
+  String get musicPlaylistName => 'Nama playlist';
+
+  @override
+  String get musicAddToPlaylist => 'Tambah ke playlist';
+
+  @override
+  String get musicNoSource =>
+      'Belum ada sumber musik yang menyala. Tambahkan indeks Echo dan nyalakan ekstensi musik untuk mengisi dashboard ini.';
+
+  @override
+  String get musicManageSources => 'Kelola sumber';
+
+  @override
+  String get musicSearchHint => 'Lagu, album, artis, atau playlist';
+
+  @override
+  String get musicAll => 'Semua';
+
+  @override
+  String get musicSongs => 'Lagu';
+
+  @override
+  String get musicEmptyFavorites =>
+      'Belum ada favorit. Ketuk hati pada lagu untuk menyimpannya di sini.';
+
+  @override
+  String get musicEmptyHistory =>
+      'Belum ada yang diputar. Lagu yang kamu putar akan muncul di sini.';
+
+  @override
+  String get musicEmptyPlaylists =>
+      'Belum ada playlist. Buat satu lalu tambahkan lagu dari pencarian.';
+
+  @override
+  String get musicDownloadsNote =>
+      'Unduhan musik offline belum aktif. Lagu yang diunduh akan tinggal di sini setelah aktif.';
+
+  @override
+  String get musicDownloadUnavailable => 'Unduh (belum aktif)';
+
+  @override
+  String get musicClearHistory => 'Hapus';
+
+  @override
+  String get parentalControlsTitle => 'Kontrol orang tua';
+
+  @override
+  String get parentalControlsSubtitle =>
+      'Batas lokal per profil, mati sampai orang tua menyalakannya';
+
+  @override
+  String get parentalControlsBlurb =>
+      'Disimpan hanya di perangkat ini dan mati sampai orang tua menyalakannya untuk sebuah profil. Unduhan dan pemasangan ekstensi ditegakkan sekarang; penegakan waktu tonton di player dan reader belum terpasang.';
+
+  @override
+  String get parentalAdminBlocked =>
+      'Hanya profil dewasa yang sudah termuat yang bisa mengubah kontrol orang tua. Profil Kids, incognito, bucket tamu, dan profil yang belum termuat diblokir.';
+
+  @override
+  String get parentalKidsProfile => 'Profil Kids';
+
+  @override
+  String get parentalNoPinWarning =>
+      'PIN orang tua belum terpasang untuk profil ini. Siapa pun di profil dewasa bisa mengubah pengaturan ini.';
+
+  @override
+  String get parentalDailyLimit => 'Batas harian';
+
+  @override
+  String get parentalDailyLimitHint =>
+      'Menit per hari. Nol adalah batas nyata: tidak ada apa pun hari ini. Menghapus batas berarti tanpa batas.';
+
+  @override
+  String get parentalMinutesPerDay => 'menit per hari';
+
+  @override
+  String get parentalNoLimit => 'Tanpa batas';
+
+  @override
+  String get parentalRemoveLimit => 'Hapus batas';
+
+  @override
+  String get parentalWindow => 'Jam yang diizinkan';
+
+  @override
+  String get parentalWindowHint =>
+      'Mulai dan selesai sebagai HH:MM. Jendela boleh melewati tengah malam. Mulai dan selesai tidak boleh sama.';
+
+  @override
+  String get parentalWindowStart => 'Mulai';
+
+  @override
+  String get parentalWindowEnd => 'Selesai';
+
+  @override
+  String get parentalWindowAnyTime => 'Kapan saja';
+
+  @override
+  String get parentalRemoveWindow => 'Hapus jendela';
+
+  @override
+  String get parentalWhitelist => 'Hanya whitelist';
+
+  @override
+  String get parentalWhitelistSubtitle =>
+      'Hanya judul di whitelist yang boleh ditonton atau diunduh. Whitelist kosong memblokir semuanya.';
+
+  @override
+  String get parentalWhitelistTitles => 'Judul';
+
+  @override
+  String get parentalWhitelistSources => 'Sumber';
+
+  @override
+  String get parentalAgeGate => 'Batas umur';
+
+  @override
+  String get parentalNoAgeGate => 'Tanpa batas umur';
+
+  @override
+  String get parentalAgeAll => 'Hanya semua umur';
+
+  @override
+  String get parentalAgeUpTo => 'Sampai umur';
+
+  @override
+  String get parentalBlockDownloads => 'Blokir unduhan';
+
+  @override
+  String get parentalBlockExtensions => 'Blokir pemasangan ekstensi';
+
+  @override
+  String get parentalReport => 'Laporan aktivitas lokal';
+
+  @override
+  String get parentalReportSubtitle =>
+      'Hanya hitungan, disimpan di perangkat ini. Tanpa judul, tidak dikirim ke mana pun.';
+
+  @override
+  String get parentalReportEmpty => 'Belum ada hari laporan.';
+
+  @override
+  String get parentalReportSessions => 'sesi';
+
+  @override
+  String get parentalReportBlocked => 'terblokir';
+
+  @override
+  String get parentalPin => 'PIN orang tua';
+
+  @override
+  String get parentalPinSet => 'Pasang PIN orang tua';
+
+  @override
+  String get parentalPinChange => 'Ubah PIN orang tua';
+
+  @override
+  String get parentalPinEnter => 'Masukkan PIN orang tua';
+
+  @override
+  String get parentalPinUnlock => 'Buka kunci';
+
+  @override
+  String get parentalPinRequired =>
+      'PIN orang tua melindungi pengaturan profil ini. Masukkan untuk melihat atau mengubahnya.';
+
+  @override
+  String get parentalPinFormat => 'Pakai PIN 4 atau 6 digit.';
+
+  @override
+  String get parentalPinLocked =>
+      'PIN orang tua terkunci atau tidak terbaca. Pengaturan ini tetap terkunci.';
+
+  @override
+  String get parentalInvalidValue =>
+      'Nilai itu tidak valid. Tidak ada yang diubah.';
+
+  @override
+  String get parentalReasonIdentity => 'profil belum termuat';
+
+  @override
+  String get parentalReasonWindow => 'di luar jam yang diizinkan';
+
+  @override
+  String get parentalReasonDailyLimit => 'batas harian tercapai';
+
+  @override
+  String get parentalReasonAgeGate => 'batas umur';
+
+  @override
+  String get parentalReasonWhitelist => 'tidak di whitelist';
+
+  @override
+  String get parentalReasonDownloads => 'unduhan diblokir';
+
+  @override
+  String get parentalReasonExtensions => 'ekstensi diblokir';
+
+  @override
+  String notificationsUnread(int count) {
+    return 'Notifikasi, $count belum dibaca';
+  }
+
+  @override
+  String get markRead => 'Tandai dibaca';
+
+  @override
+  String get inboxDownloadDone => 'Unduhan selesai';
+
+  @override
+  String get inboxDownloadFailed => 'Unduhan gagal';
+
+  @override
+  String inboxExtensionsUpdatedBody(int updated, int deferred) {
+    return '$updated diperbarui · $deferred perlu konfirmasi di Sumber';
+  }
+
+  @override
+  String get inboxPrivateHidden => 'Notifikasi disembunyikan dalam mode ini.';
+
+  @override
+  String get syncCenterTitle => 'Sinkronisasi';
+
+  @override
+  String get syncCenterTileHint => 'Status dan konflik sinkronisasi';
+
+  @override
+  String get syncCenterThisDevice => 'Perangkat ini';
+
+  @override
+  String get syncCenterOtherDevices => 'Perangkat lain';
+
+  @override
+  String get syncCenterOtherDevicesBody =>
+      'Perangkat lain tidak terdaftar di aplikasi ini, jadi tidak bisa didaftar di sini. Perubahan dari perangkat lain muncul di bawah sebagai konflik, atau menahan lease profil selama perangkat itu menyinkronkan.';
+
+  @override
+  String get syncCenterLastSyncNever => 'Belum pernah sinkron di perangkat ini';
+
+  @override
+  String syncCenterLastSync(String time) {
+    return 'Terakhir sinkron $time';
+  }
+
+  @override
+  String syncCenterPending(int count) {
+    return '$count menunggu sinkron';
+  }
+
+  @override
+  String syncCenterConflicts(int count) {
+    return 'Konflik ($count)';
+  }
+
+  @override
+  String get syncCenterUpToDate => 'Semua sudah sinkron';
+
+  @override
+  String get syncCenterSyncNow => 'Sinkronkan sekarang';
+
+  @override
+  String get syncCenterSyncing => 'Menyinkronkan…';
+
+  @override
+  String get syncCenterPausedKids => 'Sinkronisasi dijeda untuk profil Anak.';
+
+  @override
+  String get syncCenterPausedIncognito =>
+      'Sinkronisasi mati selama incognito menyala. Tidak ada yang sinkron saat incognito.';
+
+  @override
+  String get syncCenterPausedGuest =>
+      'Sinkronisasi dijeda untuk penggunaan tamu. Masuk untuk menyinkronkan.';
+
+  @override
+  String get syncCenterPausedIdentity =>
+      'Sinkronisasi dijeda sampai profil selesai dimuat.';
+
+  @override
+  String get syncCenterPausedSignIn => 'Masuk untuk sinkron antar perangkat.';
+
+  @override
+  String get syncCenterUnavailable => 'Sinkronisasi tidak tersedia saat ini.';
+
+  @override
+  String get syncCenterNoConflicts =>
+      'Tidak ada konflik. Perubahan dari perangkat lain yang bentrok dengan perangkat ini akan muncul di sini untuk kamu pilih.';
+
+  @override
+  String get syncCenterConflictTitle => 'Selesaikan konflik';
+
+  @override
+  String get syncCenterConflictBody =>
+      'Item ini berubah di perangkat ini dan di perangkat lain. Tidak ada versi yang ditimpa.';
+
+  @override
+  String get syncCenterKeepThisDevice => 'Pakai versi perangkat ini';
+
+  @override
+  String get syncCenterKeepOtherDevice => 'Pakai versi perangkat lain';
+
+  @override
+  String get syncCenterConfirmKeepThis =>
+      'Versi perangkat ini akan menggantikan versi perangkat lain saat sinkron.';
+
+  @override
+  String get syncCenterConfirmKeepOther =>
+      'Versi perangkat lain tetap dipakai dan perubahan perangkat ini dibuang.';
+
+  @override
+  String get syncCenterDeleted => 'dihapus';
+
+  @override
+  String get syncCenterEdited => 'diubah';
+
+  @override
+  String syncCenterServerVersion(int version) {
+    return 'versi $version';
+  }
+
+  @override
+  String syncCenterDetected(String time) {
+    return 'terdeteksi $time';
+  }
+
+  @override
+  String get syncCenterLeaseHeld =>
+      'Sebuah profil sedang dipakai di perangkat lain; sebagian perubahan menunggu.';
+
+  @override
+  String get syncCenterErrorGeneric =>
+      'Sinkron terakhir tidak selesai. Perubahan tetap antre di perangkat ini.';
+
+  @override
+  String get accessibilityTitle => 'Aksesibilitas';
+
+  @override
+  String get accessibilitySubtitle =>
+      'Ukuran font, kontras, gerak, dan subtitle';
+
+  @override
+  String get accessibilityBlurb =>
+      'Coba tiap perubahan di pratinjau dulu. Tidak ada yang berubah sampai kamu ketuk Terapkan dan konfirmasi; Batal membuang draf.';
+
+  @override
+  String get accessibilityPreview => 'Pratinjau';
+
+  @override
+  String get accessibilityPreviewSample =>
+      'Rubah cokelat cepat melompati anjing malas';
+
+  @override
+  String get accessibilityFontSize => 'Ukuran font';
+
+  @override
+  String get accessibilityFontSizeHint =>
+      'Ukuran teks aplikasi, di atas ukuran teks sistem';
+
+  @override
+  String get accessibilityHighContrast => 'Kontras tinggi';
+
+  @override
+  String get accessibilityHighContrastHint =>
+      'Teks sekunder dan pembatas lebih kuat';
+
+  @override
+  String get accessibilityReduceMotion => 'Kurangi gerak';
+
+  @override
+  String get accessibilityReduceMotionHint =>
+      'Matikan animasi daftar dan gerakan lain';
+
+  @override
+  String get accessibilitySubtitleSize => 'Ukuran subtitle';
+
+  @override
+  String get accessibilitySubtitleSizeHint =>
+      'Ukuran teks subtitle di pemutar; gaya lengkap tetap di pemutar';
+
+  @override
+  String get accessibilityConfirmTitle => 'Terapkan perubahan ini?';
+
+  @override
+  String get accessibilityConfirmBody =>
+      'Pengaturan aksesibilitas ini akan disimpan di perangkat ini.';
+
+  @override
+  String get accessibilityConfirmSessionBody =>
+      'Incognito aktif, jadi pengaturan ini hanya berlaku sesi ini dan tidak disimpan.';
+
+  @override
+  String get accessibilityBlocked =>
+      'Hanya profil dewasa yang sudah termuat yang bisa mengubah pengaturan aksesibilitas. Profil Kids dan profil yang belum termuat diblokir.';
+
+  @override
+  String get accessibilitySessionOnly =>
+      'Incognito aktif: perubahan hanya berlaku sesi ini dan tidak disimpan.';
+
+  @override
+  String get accessibilitySaved => 'Pengaturan aksesibilitas disimpan';
+
+  @override
+  String get accessibilitySessionApplied => 'Diterapkan hanya untuk sesi ini';
+
+  @override
+  String get accessibilityUnsaved =>
+      'Perubahan belum disimpan — hanya pratinjau sampai diterapkan';
 }

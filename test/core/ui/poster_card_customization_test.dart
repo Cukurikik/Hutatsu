@@ -10,6 +10,7 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/ui/poster_card.dart';
+import 'package:hutatsu/core/public_assets/public_asset_image.dart';
 import 'package:hutatsu/core/tv/tv_poster_tile.dart';
 import 'package:hutatsu/core/ui/settings_widgets.dart';
 import 'package:hutatsu/features/home/home_screen_tv.dart';
@@ -271,7 +272,13 @@ void main() {
       image.imageUrl,
       Exception('404'),
     );
-    expect(fallback, isA<ColoredBox>());
+    // CF5: exhausted artwork lands on the generic R2 placeholder
+    // cover (which itself falls back to the plain surface box).
+    expect(fallback, isA<PublicAssetImage>());
+    expect(
+      (fallback as PublicAssetImage).assetKey,
+      PublicAssetImage.placeholderCoverKey,
+    );
   });
 
   testWidgets('poster titles fit two scaled lines without shrinking artwork', (

@@ -6,7 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
+import '../../core/power/wakelock_coordinator.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/episode_title.dart';
 import '../../core/playback/filler_service.dart';
@@ -63,7 +63,7 @@ extension TvExoPlayerScreenStateBuild on TvExoPlayerScreenState {
     unawaited(danmakuPosition.close());
     unawaited(danmakuPlaying.close());
     dio.close();
-    WakelockPlus.disable(); // release the keep-awake lock on exit
+    WakelockCoordinator.instance.release(wakelockOwner);
     rootFocus.dispose();
     upNextFocus.dispose();
     for (final n in rowFocusNodes) {

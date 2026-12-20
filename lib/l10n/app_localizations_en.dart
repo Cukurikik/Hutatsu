@@ -10365,4 +10365,428 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteSmartListConfirm =>
       'Delete this smart list? Your titles stay on your list.';
+
+  @override
+  String get music => 'Music';
+
+  @override
+  String get musicContinueListening => 'Continue listening';
+
+  @override
+  String get musicFavorites => 'Favorites';
+
+  @override
+  String get musicPlaylists => 'Your playlists';
+
+  @override
+  String get musicCreatePlaylist => 'Create playlist';
+
+  @override
+  String get musicPlaylistName => 'Playlist name';
+
+  @override
+  String get musicAddToPlaylist => 'Add to playlist';
+
+  @override
+  String get musicNoSource =>
+      'No music source is on yet. Add an Echo index and turn on a music extension to fill this dashboard.';
+
+  @override
+  String get musicManageSources => 'Manage sources';
+
+  @override
+  String get musicSearchHint => 'Song, album, artist or playlist';
+
+  @override
+  String get musicAll => 'All';
+
+  @override
+  String get musicSongs => 'Songs';
+
+  @override
+  String get musicEmptyFavorites =>
+      'No favorites yet. Tap the heart on a song to keep it here.';
+
+  @override
+  String get musicEmptyHistory =>
+      'Nothing played yet. Songs you play will show up here.';
+
+  @override
+  String get musicEmptyPlaylists =>
+      'No playlists yet. Create one and add songs from search.';
+
+  @override
+  String get musicDownloadsNote =>
+      'Offline music downloads are not active yet. Downloaded songs will live here once they are.';
+
+  @override
+  String get musicDownloadUnavailable => 'Download (not active yet)';
+
+  @override
+  String get musicClearHistory => 'Clear';
+
+  @override
+  String get parentalControlsTitle => 'Parental controls';
+
+  @override
+  String get parentalControlsSubtitle =>
+      'Local limits per profile, off until a parent turns them on';
+
+  @override
+  String get parentalControlsBlurb =>
+      'Stored only on this device and off until a parent turns them on for a profile. Downloads and extension installs are enforced now; watch-time enforcement in the player and reader is not wired yet.';
+
+  @override
+  String get parentalAdminBlocked =>
+      'Only a loaded adult profile can change parental controls. Kids profiles, incognito, the guest bucket, and a profile that has not loaded yet are blocked.';
+
+  @override
+  String get parentalKidsProfile => 'Kids profile';
+
+  @override
+  String get parentalNoPinWarning =>
+      'No parent PIN is set for this profile yet. Anyone on an adult profile could change these settings.';
+
+  @override
+  String get parentalDailyLimit => 'Daily limit';
+
+  @override
+  String get parentalDailyLimitHint =>
+      'Minutes per day. Zero is a real cap: nothing today. Removing the limit means no cap.';
+
+  @override
+  String get parentalMinutesPerDay => 'minutes per day';
+
+  @override
+  String get parentalNoLimit => 'No limit';
+
+  @override
+  String get parentalRemoveLimit => 'Remove limit';
+
+  @override
+  String get parentalWindow => 'Allowed hours';
+
+  @override
+  String get parentalWindowHint =>
+      'Start and end as HH:MM. A window may wrap past midnight. Start and end cannot be the same.';
+
+  @override
+  String get parentalWindowStart => 'Start';
+
+  @override
+  String get parentalWindowEnd => 'End';
+
+  @override
+  String get parentalWindowAnyTime => 'Any time';
+
+  @override
+  String get parentalRemoveWindow => 'Remove window';
+
+  @override
+  String get parentalWhitelist => 'Whitelist only';
+
+  @override
+  String get parentalWhitelistSubtitle =>
+      'Only whitelisted titles may be watched or downloaded. An empty whitelist blocks everything.';
+
+  @override
+  String get parentalWhitelistTitles => 'Titles';
+
+  @override
+  String get parentalWhitelistSources => 'Sources';
+
+  @override
+  String get parentalAgeGate => 'Age gate';
+
+  @override
+  String get parentalNoAgeGate => 'No age gate';
+
+  @override
+  String get parentalAgeAll => 'All ages only';
+
+  @override
+  String get parentalAgeUpTo => 'Up to age';
+
+  @override
+  String get parentalBlockDownloads => 'Block downloads';
+
+  @override
+  String get parentalBlockExtensions => 'Block extension installs';
+
+  @override
+  String get parentalReport => 'Local activity report';
+
+  @override
+  String get parentalReportSubtitle =>
+      'Counts only, stored on this device. No titles, nothing sent anywhere.';
+
+  @override
+  String get parentalReportEmpty => 'No report days yet.';
+
+  @override
+  String get parentalReportSessions => 'sessions';
+
+  @override
+  String get parentalReportBlocked => 'blocked';
+
+  @override
+  String get parentalPin => 'Parent PIN';
+
+  @override
+  String get parentalPinSet => 'Set parent PIN';
+
+  @override
+  String get parentalPinChange => 'Change parent PIN';
+
+  @override
+  String get parentalPinEnter => 'Enter parent PIN';
+
+  @override
+  String get parentalPinUnlock => 'Unlock';
+
+  @override
+  String get parentalPinRequired =>
+      'A parent PIN protects this profile\'s settings. Enter it to view or change them.';
+
+  @override
+  String get parentalPinFormat => 'Use a 4- or 6-digit PIN.';
+
+  @override
+  String get parentalPinLocked =>
+      'The parent PIN is locked or unreadable. These settings stay locked.';
+
+  @override
+  String get parentalInvalidValue =>
+      'That value is not valid. Nothing was changed.';
+
+  @override
+  String get parentalReasonIdentity => 'profile not loaded';
+
+  @override
+  String get parentalReasonWindow => 'outside allowed hours';
+
+  @override
+  String get parentalReasonDailyLimit => 'daily limit reached';
+
+  @override
+  String get parentalReasonAgeGate => 'age gate';
+
+  @override
+  String get parentalReasonWhitelist => 'not whitelisted';
+
+  @override
+  String get parentalReasonDownloads => 'downloads blocked';
+
+  @override
+  String get parentalReasonExtensions => 'extensions blocked';
+
+  @override
+  String notificationsUnread(int count) {
+    return 'Notifications, $count unread';
+  }
+
+  @override
+  String get markRead => 'Mark read';
+
+  @override
+  String get inboxDownloadDone => 'Download finished';
+
+  @override
+  String get inboxDownloadFailed => 'Download failed';
+
+  @override
+  String inboxExtensionsUpdatedBody(int updated, int deferred) {
+    return '$updated updated · $deferred need confirmation in Sources';
+  }
+
+  @override
+  String get inboxPrivateHidden => 'Notifications are hidden in this mode.';
+
+  @override
+  String get syncCenterTitle => 'Sync';
+
+  @override
+  String get syncCenterTileHint => 'Sync status and conflicts';
+
+  @override
+  String get syncCenterThisDevice => 'This device';
+
+  @override
+  String get syncCenterOtherDevices => 'Other devices';
+
+  @override
+  String get syncCenterOtherDevicesBody =>
+      'Other devices are not registered in this app, so they cannot be listed here. Changes from another device appear below as conflicts, or hold a profile lease while that device is syncing.';
+
+  @override
+  String get syncCenterLastSyncNever => 'Not synced yet on this device';
+
+  @override
+  String syncCenterLastSync(String time) {
+    return 'Last synced $time';
+  }
+
+  @override
+  String syncCenterPending(int count) {
+    return '$count waiting to sync';
+  }
+
+  @override
+  String syncCenterConflicts(int count) {
+    return 'Conflicts ($count)';
+  }
+
+  @override
+  String get syncCenterUpToDate => 'Everything is synced';
+
+  @override
+  String get syncCenterSyncNow => 'Sync now';
+
+  @override
+  String get syncCenterSyncing => 'Syncing…';
+
+  @override
+  String get syncCenterPausedKids => 'Sync is paused for Kids profiles.';
+
+  @override
+  String get syncCenterPausedIncognito =>
+      'Sync is off while incognito is on. Nothing syncs in incognito.';
+
+  @override
+  String get syncCenterPausedGuest =>
+      'Sync is paused for guest use. Sign in to sync.';
+
+  @override
+  String get syncCenterPausedIdentity =>
+      'Sync is paused until your profile finishes loading.';
+
+  @override
+  String get syncCenterPausedSignIn => 'Sign in to sync across devices.';
+
+  @override
+  String get syncCenterUnavailable => 'Sync is unavailable right now.';
+
+  @override
+  String get syncCenterNoConflicts =>
+      'No conflicts. Changes from another device that clash with this one will appear here for you to choose.';
+
+  @override
+  String get syncCenterConflictTitle => 'Resolve conflict';
+
+  @override
+  String get syncCenterConflictBody =>
+      'This item changed on this device and on another device. Neither version was overwritten.';
+
+  @override
+  String get syncCenterKeepThisDevice => 'Keep this device\'s version';
+
+  @override
+  String get syncCenterKeepOtherDevice => 'Keep the other device\'s version';
+
+  @override
+  String get syncCenterConfirmKeepThis =>
+      'This device\'s version will replace the other device\'s version when it syncs.';
+
+  @override
+  String get syncCenterConfirmKeepOther =>
+      'The other device\'s version stays and this device\'s change is dropped.';
+
+  @override
+  String get syncCenterDeleted => 'deleted';
+
+  @override
+  String get syncCenterEdited => 'edited';
+
+  @override
+  String syncCenterServerVersion(int version) {
+    return 'version $version';
+  }
+
+  @override
+  String syncCenterDetected(String time) {
+    return 'detected $time';
+  }
+
+  @override
+  String get syncCenterLeaseHeld =>
+      'A profile is in use on another device; some changes are waiting for it.';
+
+  @override
+  String get syncCenterErrorGeneric =>
+      'The last sync did not finish. Changes stay queued on this device.';
+
+  @override
+  String get accessibilityTitle => 'Accessibility';
+
+  @override
+  String get accessibilitySubtitle =>
+      'Font size, contrast, motion and subtitles';
+
+  @override
+  String get accessibilityBlurb =>
+      'Try each change in the preview first. Nothing changes until you tap Apply and confirm; Cancel discards the draft.';
+
+  @override
+  String get accessibilityPreview => 'Preview';
+
+  @override
+  String get accessibilityPreviewSample =>
+      'The quick brown fox jumps over the lazy dog';
+
+  @override
+  String get accessibilityFontSize => 'Font size';
+
+  @override
+  String get accessibilityFontSizeHint =>
+      'App text size, on top of your system text size';
+
+  @override
+  String get accessibilityHighContrast => 'High contrast';
+
+  @override
+  String get accessibilityHighContrastHint =>
+      'Stronger secondary text and dividers';
+
+  @override
+  String get accessibilityReduceMotion => 'Reduce motion';
+
+  @override
+  String get accessibilityReduceMotionHint =>
+      'Turn off list animations and other movement';
+
+  @override
+  String get accessibilitySubtitleSize => 'Subtitle size';
+
+  @override
+  String get accessibilitySubtitleSizeHint =>
+      'Subtitle text size in the player; full style stays in the player';
+
+  @override
+  String get accessibilityConfirmTitle => 'Apply these changes?';
+
+  @override
+  String get accessibilityConfirmBody =>
+      'These accessibility settings will be saved on this device.';
+
+  @override
+  String get accessibilityConfirmSessionBody =>
+      'Incognito is on, so these settings apply for this session only and are not saved.';
+
+  @override
+  String get accessibilityBlocked =>
+      'Only a loaded adult profile can change accessibility settings. Kids profiles and a profile that has not loaded yet are blocked.';
+
+  @override
+  String get accessibilitySessionOnly =>
+      'Incognito is on: changes apply for this session only and are not saved.';
+
+  @override
+  String get accessibilitySaved => 'Accessibility settings saved';
+
+  @override
+  String get accessibilitySessionApplied => 'Applied for this session only';
+
+  @override
+  String get accessibilityUnsaved =>
+      'Unsaved changes — preview only until you apply';
 }
