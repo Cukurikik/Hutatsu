@@ -123,8 +123,8 @@ void main() {
       expect(exported, isNull, reason: gate);
       expect(
         find.text(
-          'Calendar export is unavailable for Kids profiles, in '
-          'incognito mode, or before your profile has loaded.',
+          'Calendar export is unavailable right now to protect this '
+          "profile's privacy.",
         ),
         findsOneWidget,
         reason: gate,

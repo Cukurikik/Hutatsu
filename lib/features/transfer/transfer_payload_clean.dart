@@ -13,6 +13,7 @@ class _Spec {
     this.max,
     this.maxLength = 2048,
     this.dropBelowMin = false,
+    this.dropOutOfRange = false,
     this.httpsOnly = false,
   });
   final _FieldKind kind;
@@ -29,6 +30,9 @@ class _Spec {
   /// Tracker ids below 1 are not ids at all and drop; ordinary
   /// numeric settings/rows clamp up to their minimum instead.
   final bool dropBelowMin;
+
+  /// Release year: wrong type or outside 1900..2100 drops, never clamps.
+  final bool dropOutOfRange;
 }
 
 const _idStr = _Spec(_FieldKind.string, maxLength: 1024);
@@ -88,6 +92,7 @@ const Map<String, Map<String, _Spec>> _rowSpecs = {
     'genres': _Spec(_FieldKind.stringList, maxLength: 64),
     'status': _shortStr,
     'score': _Spec(_FieldKind.integer, min: 0, max: 100),
+    'releaseYear': _Spec(_FieldKind.integer, min: 1900, max: 2100, dropOutOfRange: true),
     'isAdult': _bool,
   },
   'history': {
@@ -437,6 +442,15 @@ Object? _cleanValue(_Spec spec, Object? value, int nowMs) {
     case _FieldKind.boolean:
       return value is bool ? value : null;
     case _FieldKind.integer:
+      if (spec.dropOutOfRange) {
+        return value is num &&
+                value.isFinite &&
+                value == value.truncate() &&
+                value >= spec.min! &&
+                value <= spec.max!
+            ? value.toInt()
+            : null;
+      }
       if (value is! num || !value.isFinite) return null;
       var v = value.toInt();
       if (spec.min != null && v < spec.min!) {

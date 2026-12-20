@@ -163,6 +163,7 @@ bool _validLibraryWrite(
   Object? value, {
   required bool existed,
   required List<Map<String, dynamic>> knownProfiles,
+  bool journal = false,
 }) {
   final bucket = _libraryKeyBucket(collection, key, knownProfiles);
   if (bucket == null) return false;
@@ -187,7 +188,16 @@ bool _validLibraryWrite(
     return false;
   }
   if (scanForbiddenTransferKeys(value).isNotEmpty) return false;
-  final row = Map<String, dynamic>.from(value);
+  final rawRow = Map<String, dynamic>.from(value);
+  // Journal restore may snapshot a production Hive row verbatim,
+  // null-valued keys included; plan writes may not carry nulls.
+  // Non-null extra fields still refuse either way.
+  final row = journal
+      ? <String, dynamic>{
+          for (final e in rawRow.entries)
+            if (e.value != null) e.key: e.value,
+        }
+      : rawRow;
   final nowMs = DateTime.now().millisecondsSinceEpoch;
   if (collection == 'readPositions') {
     final cleaned = _cleanRow(
@@ -290,6 +300,7 @@ bool isValidJournalRestore(
       value,
       existed: existed,
       knownProfiles: knownProfiles ?? existingProfiles,
+      journal: true,
     );
   }
   if (box == 'viewer_profiles') {
