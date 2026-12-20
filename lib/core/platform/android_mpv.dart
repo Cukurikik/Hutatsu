@@ -7,7 +7,11 @@ import 'package:flutter/services.dart';
 /// the actual missing dependency rather than reporting that libmpv is absent.
 Future<String> resolveAndroidMpvLibrary() async {
   const device = MethodChannel('com.hutatsu.app/device');
-  final path = await device.invokeMethod<String>('mpvLibraryPath');
+  // B1: a hung native channel must fail the media_kit stage (gate offers
+  // Retry / Continue), not hang the splash forever.
+  final path = await device
+      .invokeMethod<String>('mpvLibraryPath')
+      .timeout(const Duration(seconds: 5));
   if (path == null || !path.startsWith('/') || !path.endsWith('/libmpv.so')) {
     throw StateError('Android returned an invalid libmpv library path: $path');
   }

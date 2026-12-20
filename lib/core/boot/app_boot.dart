@@ -165,8 +165,15 @@ Future<bool> _initMediaKit(Future<bool> appleTvFuture) async {
 /// because a splash preference is never worth delaying or failing boot over —
 /// SplashStyle falls back to the default if this didn't land.
 /// initDependencies re-opens it, which Hive serves from cache.
-Future<bool> _openSplashBox() async {
+Future<bool> _openSplashBox(Future<bool> appleTvFuture) async {
   try {
+    // B4: chain off the detection answer (bounded by the stage
+    // watchdog); guessing here sent tvOS Hive into unwritable Documents
+    // and produced a false failed gate. A detection error still opens
+    // the box on the guess, like the media_kit fallback.
+    try {
+      await appleTvFuture;
+    } catch (_) {}
     await initHiveForApp();
     await openBoxSafely(
       SplashStyle.boxName,
@@ -195,7 +202,8 @@ Future<StoredAuthSession> readStoredAuthSession({
   Future<SharedPreferences> Function()? getPreferences,
 }) async {
   try {
-    final prefs = await (getPreferences ?? SharedPreferences.getInstance)();
+    final prefs = await (getPreferences ?? SharedPreferences.getInstance)()
+        .timeout(const Duration(seconds: 3));
     final storedSession = prefs.getString(
       Environment.supabaseSessionStorageKey,
     );
@@ -227,8 +235,19 @@ void bootHutatsu() {
       // Ronde 24: the one bloc observer (type names only, no contents).
       Bloc.observer = AppBlocObserver();
       final bootStart = DateTime.now();
-      unawaited(LiquidGlassWidgets.initialize(enablePerformanceMonitor: false));
-      await ErrorReporting.init();
+      unawaited(
+        LiquidGlassWidgets.initialize(enablePerformanceMonitor: false)
+            .catchError((Object e, StackTrace st) {
+          ErrorReporting.logError(e, st);
+        }),
+      );
+      // B1: pra-splash work is bounded too -- a hung log file read must
+      // not leave a blank native screen before the splash even rises.
+      try {
+        await ErrorReporting.init().timeout(const Duration(seconds: 5));
+      } catch (e, st) {
+        ErrorReporting.logError(e, st);
+      }
       // Mirror debugPrint into the log (still prints to the console too).
       final origDebugPrint = debugPrint;
       debugPrint = (String? message, {int? wrapWidth}) {
@@ -251,7 +270,9 @@ void bootHutatsu() {
       // create HTTPS clients. A broken asset falls back to platform validation.
       if (Platform.isAndroid) {
         try {
-          await installSupplementalTrustRoots();
+          await installSupplementalTrustRoots().timeout(
+            const Duration(seconds: 5),
+          );
           ErrorReporting.info('[tls] Supplemental public CA roots loaded');
         } catch (e, st) {
           ErrorReporting.logError(e, st);
@@ -280,7 +301,16 @@ void bootHutatsu() {
       }
 
       showBootSplash();
-      final authRouteFuture = selectLaunchAuthRoute();
+      // B2: the auth route is awaited before gate 1, so a throw or hang
+      // here used to kill boot on the splash with the gate unreachable.
+      // Fall back to the owner's cloud route (the resolver's own answer
+      // for a corrupted legacy cache) and log loudly.
+      final authRouteFuture = guardBootValue<AuthRouteDecision>(
+        selectLaunchAuthRoute,
+        timeout: const Duration(seconds: 5),
+        fallback: const AuthRouteDecision(AuthRoute.cloud, changed: false),
+        onError: ErrorReporting.logError,
+      );
       // Cap the in-memory image cache so a heavy source's posters + heroes can't
       // pile up and OOM-crash (default is 100 MB; libmpv adds a big native
       // baseline). On-screen images stay full quality; far-off-screen ones reload
@@ -340,13 +370,32 @@ void bootHutatsu() {
         }
       }
 
+      // B1: per-stage watchdog. The timeout only marks the stage
+      // failed so the gate can offer Retry / Continue -- it never
+      // continues boot on its own (owner decision: tap to continue).
+      const stageTimeouts = <BootStage, Duration>{
+        // 8s init + three bounded 3s gate marks, with margin.
+        BootStage.firebase: Duration(seconds: 25),
+        BootStage.appleTv: Duration(seconds: 5),
+        BootStage.offlineProbe: Duration(seconds: 5),
+        BootStage.mediaKit: Duration(seconds: 10),
+        BootStage.hiveSplashBox: Duration(seconds: 10),
+        BootStage.supabase: Duration(seconds: 15),
+      };
+
       Future<bool> runStage(
         BootStage stage,
         Future<bool> Function() work,
       ) async {
         bootProgress.markRunning(stage);
         Observability.bootStage(stage.name, 'running');
-        final ok = await work();
+        // B3: a throw escaping a stage function is a failed stage,
+        // enforced here instead of relying on each stage's discipline.
+        final ok = await guardBootStage(
+          work,
+          timeout: stageTimeouts[stage] ?? const Duration(seconds: 15),
+          onError: ErrorReporting.logError,
+        );
         if (ok) {
           bootProgress.markCompleted(stage);
           Observability.bootStage(stage.name, 'completed');
@@ -380,7 +429,8 @@ void bootHutatsu() {
         // runStage call below), so it can never fail and never be retried
         // -- the gate only retries failed stages (ronde 17).
         BootStage.mediaKit: () => _initMediaKit(Future.value(appleTv)),
-        BootStage.hiveSplashBox: _openSplashBox,
+        BootStage.hiveSplashBox: () =>
+            _openSplashBox(Future.value(appleTv)),
       };
       await Future.wait<dynamic>([
         runStage(BootStage.firebase, retryStage[BootStage.firebase]!),
@@ -390,7 +440,10 @@ void bootHutatsu() {
           return true;
         }),
         runStage(BootStage.mediaKit, () => _initMediaKit(appleTvFuture)),
-        runStage(BootStage.hiveSplashBox, retryStage[BootStage.hiveSplashBox]!),
+        runStage(
+          BootStage.hiveSplashBox,
+          () => _openSplashBox(appleTvFuture),
+        ),
       ]);
       final parallelElapsed = DateTime.now().difference(parallelStart);
       final bootOffline = await bootOfflineFuture;
@@ -424,6 +477,7 @@ void bootHutatsu() {
         bootProgress,
         retryStage,
         dismissed: dismissedStages,
+        onRetryError: ErrorReporting.logError,
       );
       // Bounded + guarded like Firebase/MediaKit: on a dead/slow network the
       // session-restore inside initialize can HANG (a hang never throws, so a
@@ -480,6 +534,7 @@ void bootHutatsu() {
         retryStage,
         dismissed: dismissedStages,
         onlyStages: const {BootStage.supabase},
+        onRetryError: ErrorReporting.logError,
       );
       supabaseOk = bootProgress.value.completed.contains(BootStage.supabase);
       if (authDecision.changed) {

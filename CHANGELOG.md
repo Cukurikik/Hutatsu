@@ -21,6 +21,11 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Fixed
+- Boot tidak lagi bisa berhenti di splash mati: tahap boot yang macet
+  atau melempar error kini ditandai gagal dan menawarkan
+  Retry/Lanjutkan (tanpa lanjut otomatis), rute login yang rusak
+  jatuh ke rute cloud, kotak splash menunggu deteksi Apple TV, dan
+  Try again tidak lagi balapan dengan boot lama.
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.

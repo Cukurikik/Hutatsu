@@ -43,6 +43,7 @@ Future<bool> resolveAppleTv({
   PlatformInfo? platform,
   String? operatingSystem,
   String? operatingSystemVersion,
+  @visibleForTesting Duration timeout = const Duration(seconds: 3),
 }) async {
   if (_appleTv != null) return _appleTv!;
   if (!(isIos ?? (platform ?? PlatformInfo.system()).isIos)) {
@@ -50,9 +51,13 @@ Future<bool> resolveAppleTv({
     return false;
   }
   try {
+    // B1: a hung native channel is not a definitive answer -- bound it
+    // and fall through to the uncached guess like a missing handler.
     final v = probe != null
-        ? await probe()
-        : await (channel ?? _deviceChannel).invokeMethod<bool>('isTv');
+        ? await probe().timeout(timeout)
+        : await (channel ?? _deviceChannel)
+            .invokeMethod<bool>('isTv')
+            .timeout(timeout);
     if (v != null) {
       _appleTv = v;
       return v;
