@@ -181,23 +181,9 @@ import '../locale/locale_controller.dart';
 import '../zmode/genre_catalog.dart';
 import '../zmode/metadata_repository.dart';
 import '../zmode/source_score_store.dart';
-import '../zmode/zmode_module.dart';
 import '../zmode/zmode_ids.dart';
 import '../zmode/zmode_prefs.dart';
-import '../zmode/match_store.dart';
-import '../zmode/zmode_source_prefs.dart';
-import '../zmode/source_order_prefs.dart';
-import '../zmode/source_matcher.dart';
-import '../zmode/metadata_provider_prefs.dart';
 import '../zmode/tmdb_catalogue.dart';
-import '../zmode/anilist_catalogue.dart';
-import '../zmode/mal_catalogue.dart';
-import '../zmode/simkl_catalogue.dart';
-import '../zmode/playback_resolver.dart';
-import '../metadata/streaming_providers.dart';
-import '../repository/catalogue_router.dart';
-import '../ui/app_toast.dart';
-import '../ui/global_messenger.dart';
 import '../theme/app_font_prefs.dart';
 import '../theme/theme_controller.dart';
 import '../metadata/episode_metadata_service.dart';
@@ -287,6 +273,11 @@ import '../supabase/supabase_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'managed_extensions_production_di.dart';
+import 'injector_zmode.dart';
+import 'injector_network.dart';
+
+export 'injector_network.dart' show applySimklConventions;
+export 'injector_zmode.dart' show registerHutatsuMode;
 
 final GetIt sl = GetIt.instance;
 
@@ -412,121 +403,6 @@ const MethodChannel _novelHttp = MethodChannel('hutatsu/novel_http');
 /// the provider registry (built-in providers seeded from assets + any
 /// repo-installed providers), and the bundled extractors.
 const _deviceChannel = MethodChannel('com.hutatsu.app/device');
-
-/// Simkl requires these on every request — the API and the static data files
-/// alike. Without them our traffic doesn't appear in their debug log at all,
-/// so when something breaks on their side they have nothing to look at. The
-/// `simkl-api-key` header is separate and stays at the call sites.
-/// See https://api.simkl.org/conventions/headers.
-void applySimklConventions(RequestOptions options) {
-  final host = options.uri.host;
-  if (host != Environment.simklApiHost && host != Environment.simklDataHost) {
-    return;
-  }
-  options.queryParameters = {
-    ...options.queryParameters,
-    'client_id': Environment.simklClientId,
-    'app-name': Environment.simklAppName,
-    'app-version': kAppVersion,
-  };
-  options.headers['User-Agent'] = '$kAppName/$kAppVersion';
-}
-
-/// Everything Z Mode needs, registered in one place.
-///
-/// Registered even when the toggle is off: the router reads the pref per call,
-/// so flipping the toggle never re-registers anything. Call once from
-/// `initDependencies`, after `SourceRepository` and `ContentModeCubit`.
-Future<void> registerHutatsuMode(GetIt sl) async {
-  final matchStore = await MatchStore.open();
-  sl.registerSingleton<MatchStore>(matchStore);
-
-  final sourcePrefs = await ZSourcePrefs.open();
-  sl.registerSingleton<ZSourcePrefs>(sourcePrefs);
-
-  final sourceOrderPrefs = await SourceOrderPrefs.open();
-  sl.registerSingleton<SourceOrderPrefs>(sourceOrderPrefs);
-
-  sl.registerSingleton<SourceMatcher>(
-    SourceMatcher(
-      sources: sl<SourceRepository>(),
-      store: matchStore,
-      prefs: sourcePrefs,
-      candidates: orderedCandidates,
-      sweepCandidates: sweepList,
-    ),
-  );
-
-  final providerPrefs = await MetadataProviderPrefs.open();
-  sl.registerSingleton<MetadataProviderPrefs>(providerPrefs);
-
-  // Shares the catalogue's transport: the API key is attached by the Dio
-  // interceptor, so neither of them ever passes `api_key` by hand.
-  sl.registerLazySingleton<StreamingProvidersService>(
-    () => StreamingProvidersService(TmdbCatalogue.dioGet(sl<Dio>())),
-  );
-
-  sl.registerSingleton<MetadataRepository>(
-    MetadataRepository(
-      anilist: AniListCatalogue(
-        AniListCatalogue.dioGql(sl<Dio>()),
-        adultAllowed: () =>
-            sl<PlaybackPrefs>().adultMetadata &&
-            sl<ViewerProfileStore>().adultMetadataAllowed,
-      ),
-      tmdb: TmdbCatalogue(TmdbCatalogue.dioGet(sl<Dio>())),
-      searchCandidates: sweepCandidates,
-      mal: MalCatalogue(sl<Dio>()),
-      simkl: SimklCatalogue(sl<Dio>()),
-      providerPrefs: providerPrefs,
-      // Say it out loud when the chosen provider was unreachable — silently
-      // serving different data is how "why do my rows look wrong" starts.
-      onProviderFallback: (name) {
-        // A toast, not a SnackBar: the app uses toasts everywhere else, and a
-        // SnackBar shoves the layout up and sits under the floating dock.
-        //
-        // Straight into the overlay, because there is no screen context here:
-        // `showAppToast` resolves one with `Overlay.of`, and every context a
-        // navigator key can hand back is either above the overlay or is the
-        // overlay itself. Both threw "Overlay is null", so the warning never
-        // actually reached anyone.
-        final overlay = rootNavigatorKey.currentState?.overlay;
-        if (overlay != null) {
-          showAppToastIn(overlay, 'Showing results from $name');
-        }
-      },
-      sources: sl<SourceRepository>(),
-      matcher: sl<SourceMatcher>(),
-      matchStore: matchStore,
-      sourcePrefs: sourcePrefs,
-      health: sl<SourceHealthStore>(),
-      candidates: orderedCandidates,
-      browseKind: () =>
-          browseKindFor(sl<ContentModeCubit>().state, ZModePrefs.streamKind),
-    ),
-  );
-
-  // Changing a title's source has to drop the resolver's cached winners for
-  // it, or playback keeps serving the source that played last. Bound here
-  // rather than injected because the resolver is built FROM the matcher.
-  sl<SourceMatcher>().bindSourceChanged(
-    sl<MetadataRepository>().playbackResolver.invalidateShow,
-  );
-
-  sl.registerSingleton<CatalogueRepository>(
-    CatalogueRouter(
-      source: sl<SourceRepository>(),
-      metadata: sl<MetadataRepository>(),
-      enabled: () => ZModePrefs.enabled,
-    ),
-  );
-
-  // Expose PlaybackResolver directly so TvNativePlayer can invalidate the
-  // winner cache when the native player reports a playback error.
-  sl.registerSingleton<PlaybackResolver>(
-    sl<MetadataRepository>().playbackResolver,
-  );
-}
 
 /// Fresh Managed Extensions gate context from real app
 /// state: identity loaded + Kids from

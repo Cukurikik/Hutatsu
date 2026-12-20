@@ -20,6 +20,13 @@ yang kompatibel, tanpa perubahan yang memutus kompatibilitas).
 Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
+### Changed
+- Registrasi Z Mode dan konvensi header Simkl dipindah
+  dari file injector utama ke file pendamping di modul
+  yang sama, tanpa perubahan perilaku, urutan registrasi,
+  atau lifetime layanan; baseline ratchet god-file untuk
+  injector diturunkan mengikuti ukuran barunya.
+
 ### Fixed
 - Catch kosong kini jujur di download manager, echo player,
   backup sumber, Kotatsu, cast, media cache, provider,

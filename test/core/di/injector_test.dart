@@ -5,7 +5,9 @@
 //
 // The one registration site that used to live outside the injector module
 // was `registerHutatsuMode` in lib/core/zmode/zmode_module.dart (9 Z Mode
-// services). It now lives in lib/core/di/injector.dart, called from
+// services). It now lives in lib/core/di/injector_zmode.dart (split out of
+// injector.dart by the god-file ratchet, re-exported from injector.dart),
+// called from
 // `initDependencies` at exactly the same point in the boot order, so the
 // init order and lifetimes are unchanged.
 
@@ -222,11 +224,26 @@ void main() {
       'registerHutatsuMode is defined in the injector module and runs once',
       () {
         final injector = File('lib/core/di/injector.dart').readAsStringSync();
+        final zmodeDi = File(
+          'lib/core/di/injector_zmode.dart',
+        ).readAsStringSync();
+        expect(
+          'Future<void> registerHutatsuMode(GetIt sl) async {'
+              .allMatches(zmodeDi)
+              .length,
+          1,
+        );
         expect(
           'Future<void> registerHutatsuMode(GetIt sl) async {'
               .allMatches(injector)
               .length,
-          1,
+          0,
+        );
+        expect(
+          injector.contains(
+            "export 'injector_zmode.dart' show registerHutatsuMode;",
+          ),
+          isTrue,
         );
         expect('await registerHutatsuMode(sl);'.allMatches(injector).length, 1);
         // No registration call of any kind is left in zmode_module.dart.

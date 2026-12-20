@@ -31,7 +31,7 @@ import 'package:flutter_test/flutter_test.dart';
 const int _threshold = 1500;
 
 const Map<String, int> _baseline = <String, int>{
-  'lib/core/di/injector.dart': 4109,
+  'lib/core/di/injector.dart': 4039,
   'lib/core/download/download_manager.dart': 2882,
   'lib/core/download/smart_download_service.dart': 1641,
   'lib/core/echo/echo_library.dart': 3094,
@@ -136,7 +136,7 @@ void main() {
     );
     expect(
       _baseline.values.fold<int>(0, (sum, lines) => sum + lines),
-      89884,
+      89814,
     );
   });
 
