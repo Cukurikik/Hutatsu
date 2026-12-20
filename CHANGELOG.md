@@ -22,6 +22,9 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Matriks episode × sumber di Detail kini bisa diketuk pada sel
+  episode tercek (ponsel) untuk membuka episode itu lewat jalur
+  buka existing; TV tetap informasional tanpa fokus D-pad.
 - Pusat Unduhan kini berbahasa penuh 12 bahasa (judul antrean, seret
   prioritas, perkiraan ruang, alasan gagal, pesan blokir) dan tidak
   lagi diblokir gate umur; gate identitas/incognito tetap fail-closed.

@@ -358,5 +358,50 @@ void main() {
       );
       expect(find.textContaining('2 sumber lain'), findsOneWidget);
     });
+
+    testWidgets('phone episode cell tap opens that episode; TV has none', (
+      tester,
+    ) async {
+      final matrix = _matrix(
+        known: {
+          'e2': detailEpisodeSourceRefsOfSources([_source()]),
+        },
+      );
+      int? tapped;
+      await tester.pumpWidget(
+        _app(
+          DetailEpisodeSourceSection(
+            matrix: matrix,
+            episodes: [_ep(1), _ep(2), _ep(3)],
+            onEpisodeTap: (i) => tapped = i,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('detail-episode-source-episode-1')),
+      );
+      expect(tapped, 1);
+      // Unchecked episodes have no tappable row.
+      expect(
+        find.byKey(const ValueKey('detail-episode-source-episode-0')),
+        findsNothing,
+      );
+      await tester.pumpWidget(
+        _app(
+          DetailEpisodeSourceSection(
+            matrix: matrix,
+            episodes: [_ep(1), _ep(2), _ep(3)],
+            isTv: true,
+            onEpisodeTap: (i) => tapped = i,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('detail-episode-source-episode-1')),
+        findsNothing,
+      );
+    });
   });
 }

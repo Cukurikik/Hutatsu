@@ -784,6 +784,19 @@ class _EpisodesTabState extends State<_EpisodesTab> {
             child: DetailEpisodeSourceSection(
               matrix: subtitleData!.sourceMatrix!,
               episodes: widget.seasonEps,
+              onEpisodeTap: (seasonIndex) {
+                if (seasonIndex < 0 ||
+                    seasonIndex >= widget.seasonEps.length) {
+                  return;
+                }
+                widget.onOpen(
+                  episodeIndexOf(
+                    fullIndexes,
+                    widget.eps,
+                    widget.seasonEps[seasonIndex],
+                  ),
+                );
+              },
             ),
           ),
         // Only when the tracker says the show is still airing. Sits under the

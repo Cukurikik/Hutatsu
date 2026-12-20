@@ -1,7 +1,9 @@
 // Detail episode x source availability section (phone + TV): the
-// table behind detail_episode_source_matrix.dart. Informational only
-// -- nothing here starts a fetch, a probe or playback, and on TV it
-// takes no D-pad focus, so it can never trap the remote. The caller
+// table behind detail_episode_source_matrix.dart. Nothing here
+// starts a fetch or a probe; on phone, tapping a checked episode
+// cell opens that episode through the caller's existing open path,
+// and on TV it takes no D-pad focus, so it can never trap the
+// remote. The caller
 // only builds it while the subtitle gate is open (Kids / incognito /
 // identity / NSFW / reading fail closed there), so this widget reads
 // no profile, download or preference state itself.
@@ -28,6 +30,7 @@ class DetailEpisodeSourceSection extends StatelessWidget {
     required this.matrix,
     required this.episodes,
     this.isTv = false,
+    this.onEpisodeTap,
   });
 
   final DetailEpisodeSourceMatrix matrix;
@@ -36,6 +39,11 @@ class DetailEpisodeSourceSection extends StatelessWidget {
   /// used only for row labels.
   final List<Episode> episodes;
   final bool isTv;
+
+  /// Phone only: opens the checked episode at this index into
+  /// [episodes]. Null (and always on TV) keeps the table purely
+  /// informational with no focus stop.
+  final void Function(int episodeIndex)? onEpisodeTap;
 
   /// TV has no horizontal scroll without focus, so it shows fewer
   /// columns and counts the rest instead of clipping them silently.
@@ -223,7 +231,8 @@ class DetailEpisodeSourceSection extends StatelessWidget {
     ),
   );
 
-  Widget _episodeCell(BuildContext context, int index) => Padding(
+  Widget _episodeCell(BuildContext context, int index) {
+    final label = Padding(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
     child: Text(
       _episodeLabel(context, index),
@@ -240,7 +249,19 @@ class DetailEpisodeSourceSection extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
     ),
-  );
+    );
+    final onTap = isTv ? null : onEpisodeTap;
+    if (onTap == null) return label;
+    return Semantics(
+      button: true,
+      label: _episodeLabel(context, index),
+      child: InkWell(
+        key: ValueKey('detail-episode-source-episode-$index'),
+        onTap: () => onTap(index),
+        child: label,
+      ),
+    );
+  }
 
   String _audioLabel(BuildContext context, DetailEpisodeSourceCell cell) {
     final l10n = context.l10n;
