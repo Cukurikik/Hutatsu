@@ -547,11 +547,18 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         tmdbId: tmdbId,
         imdbId: imdbId,
       );
-      if (id != null) await _post('/movies/movie', {'id': id, 'state': 0});
+      if (id != null &&
+          !await _post('/movies/movie', {'id': id, 'state': 0})) {
+        throw const TrackerWriteException('BetaSeries rejected markWatching',
+            transient: true);
+      }
       return;
     }
     final id = await _resolveShowId(title: title, imdbId: imdbId);
-    if (id != null) await _post('/shows/show', {'id': id});
+    if (id != null && !await _post('/shows/show', {'id': id})) {
+      throw const TrackerWriteException('BetaSeries rejected markWatching',
+          transient: true);
+    }
   }
 
   @override
@@ -569,15 +576,24 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }) async {
     if (!_canAutoWrite || kind == MediaKind.manga) return;
     if (_isMovie(kind)) {
-      await markMovieWatched(title: title, tmdbId: tmdbId, imdbId: imdbId);
+      final ok =
+          await markMovieWatched(title: title, tmdbId: tmdbId, imdbId: imdbId);
+      if (!ok) {
+        throw const TrackerWriteException('BetaSeries rejected the scrobble',
+            transient: true);
+      }
       return;
     }
-    await markEpisodeWatched(
+    final ok = await markEpisodeWatched(
       title: title,
       imdbId: imdbId,
       season: season ?? 1,
       episode: seasonEpisode ?? episode,
     );
+    if (!ok) {
+      throw const TrackerWriteException('BetaSeries rejected the scrobble',
+          transient: true);
+    }
   }
 
   /// Mark one episode watched: resolve the show, find the episode id for
@@ -643,27 +659,40 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         tmdbId: tmdbId,
         imdbId: imdbId,
       );
-      if (id == null) return;
+      if (id == null) {
+        throw const TrackerWriteException('BetaSeries entry not found',
+            transient: false);
+      }
       final state = switch (status) {
         WatchStatus.completed => 1,
         WatchStatus.dropped => 2,
         _ => 0,
       };
-      await _post('/movies/movie', {'id': id, 'state': state});
+      if (!await _post('/movies/movie', {'id': id, 'state': state})) {
+        throw const TrackerWriteException(
+            'BetaSeries rejected the status write',
+            transient: true);
+      }
       return;
     }
     final id = await _resolveShowId(title: title, imdbId: imdbId);
-    if (id == null) return;
-    switch (status) {
-      case WatchStatus.planning:
-      case WatchStatus.watching:
-        await _post('/shows/show', {'id': id});
-      case WatchStatus.completed:
-        // Bulk-watch the whole show.
-        await _post('/shows/watch', {'id': id});
-      case WatchStatus.paused:
-      case WatchStatus.dropped:
-        await _post('/shows/archive', {'id': id});
+    if (id == null) {
+      throw const TrackerWriteException('BetaSeries entry not found',
+          transient: false);
+    }
+    final ok = switch (status) {
+      WatchStatus.planning ||
+      WatchStatus.watching =>
+        await _post('/shows/show', {'id': id}),
+      // Bulk-watch the whole show.
+      WatchStatus.completed => await _post('/shows/watch', {'id': id}),
+      WatchStatus.paused ||
+      WatchStatus.dropped =>
+        await _post('/shows/archive', {'id': id}),
+    };
+    if (!ok) {
+      throw const TrackerWriteException('BetaSeries rejected the status write',
+          transient: true);
     }
   }
 
@@ -682,11 +711,17 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (_isMovie(kind)) {
       final id = pinned ??
           await _resolveMovieId(title: title, tmdbId: tmdbId, imdbId: imdbId);
-      if (id != null) await _delete('/movies/movie', {'id': id});
+      if (id != null && !await _delete('/movies/movie', {'id': id})) {
+        throw const TrackerWriteException('BetaSeries rejected the removal',
+            transient: true);
+      }
       return;
     }
     final id = pinned ?? await _resolveShowId(title: title, imdbId: imdbId);
-    if (id != null) await _delete('/shows/show', {'id': id});
+    if (id != null && !await _delete('/shows/show', {'id': id})) {
+      throw const TrackerWriteException('BetaSeries rejected the removal',
+          transient: true);
+    }
   }
 
   // ── Tracker reads ─────────────────────────────────────────────────────────
@@ -850,12 +885,17 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       );
     }
     if (progress != null && progress > 0 && !_isMovie(kind)) {
-      await markEpisodeWatched(
+      final ok = await markEpisodeWatched(
         title: title,
         imdbId: imdbId,
         season: 1,
         episode: progress,
       );
+      if (!ok) {
+        throw const TrackerWriteException(
+            'BetaSeries rejected the progress write',
+            transient: true);
+      }
     }
     if (score != null && score > 0 && _isMovie(kind)) {
       // Movie rating is 1–5 on BetaSeries; our score is 0–10.
@@ -864,11 +904,17 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         tmdbId: tmdbId,
         imdbId: imdbId,
       );
-      if (id != null) {
-        await _post('/movies/note', {
-          'id': id,
-          'note': (score / 2).round().clamp(1, 5),
-        });
+      if (id == null) {
+        throw const TrackerWriteException('BetaSeries entry not found',
+            transient: false);
+      }
+      if (!await _post('/movies/note', {
+        'id': id,
+        'note': (score / 2).round().clamp(1, 5),
+      })) {
+        throw const TrackerWriteException(
+            'BetaSeries rejected the rating write',
+            transient: true);
       }
     }
   }

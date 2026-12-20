@@ -1495,7 +1495,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     ),
   );
   sl.registerSingleton<TrackerHub>(
-    TrackerHub([
+    await TrackerHub.withPersistentQueue([
       sl<AniListService>(),
       sl<MalService>(),
       sl<SimklService>(),

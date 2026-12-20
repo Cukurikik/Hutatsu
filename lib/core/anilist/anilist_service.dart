@@ -489,8 +489,17 @@ class AniListService extends ChangeNotifier implements Tracker {
         status: 'COMPLETED',
       );
       if (ok) await _store.setScrobbledProgress(MediaId(media.id), media.total!);
+      if (!ok) {
+        throw const TrackerWriteException('AniList rejected the status write',
+            transient: true);
+      }
     } else {
-      await _api.saveStatus(mediaId: MediaId(media.id), status: status.anilist);
+      final ok =
+          await _api.saveStatus(mediaId: MediaId(media.id), status: status.anilist);
+      if (!ok) {
+        throw const TrackerWriteException('AniList rejected the status write',
+            transient: true);
+      }
     }
   }
 
@@ -518,6 +527,10 @@ class AniListService extends ChangeNotifier implements Tracker {
     }
     final ok = await _api.saveStatus(mediaId: MediaId(media.id), status: 'CURRENT');
     ErrorReporting.debug('markWatching (mal=$malId title="$title") -> $ok', context: 'AniList');
+    if (!ok) {
+      throw const TrackerWriteException('AniList rejected markWatching',
+          transient: true);
+    }
   }
 
   // ── Library read-back (for the My List tracker switcher) ────────────────────
@@ -604,7 +617,11 @@ class AniListService extends ChangeNotifier implements Tracker {
     final mediaId = int.tryParse(pinnedId ?? '') ??
         (await _resolveMedia(malId, title, kind))?.id;
     if (mediaId == null) return;
-    await _api.deleteEntry(MediaId(mediaId));
+    final ok = await _api.deleteEntry(MediaId(mediaId));
+    if (!ok) {
+      throw const TrackerWriteException('AniList rejected the removal',
+          transient: true);
+    }
     await _store.setScrobbledProgress(MediaId(mediaId), 0);
   }
 
@@ -739,15 +756,15 @@ class AniListService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!isConnected) {
-      if (isPrivate != null) throw StateError('AniList is disconnected');
-      return;
+      throw const TrackerWriteException('AniList is disconnected',
+          transient: true);
     }
     final mediaId =
         int.tryParse(pinnedId ?? '') ??
         (await _resolveMedia(malId, title, kind))?.id;
     if (mediaId == null) {
-      if (isPrivate != null) throw StateError('AniList entry not found');
-      return;
+      throw const TrackerWriteException('AniList entry not found',
+          transient: false);
     }
     final ok = await _api.saveEntry(
       mediaId: MediaId(mediaId),
@@ -756,8 +773,9 @@ class AniListService extends ChangeNotifier implements Tracker {
       progress: progress,
       scoreRaw: score == null ? null : (score * 10).round().clamp(0, 100),
     );
-    if (!ok && isPrivate != null) {
-      throw StateError('Could not update AniList privacy');
+    if (!ok) {
+      throw const TrackerWriteException('AniList rejected the entry update',
+          transient: true);
     }
     // Keep the scrobbler's high-water mark in step with a manual progress edit,
     // so auto-scrobble won't later "undo" it or re-push an older episode.

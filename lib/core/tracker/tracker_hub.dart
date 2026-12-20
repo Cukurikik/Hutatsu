@@ -1,3 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+
 import '../anilist/anilist_service.dart';
 import '../di/injector.dart';
 import '../mode/content_mode.dart';
@@ -6,18 +11,89 @@ import '../playback/playback_prefs.dart';
 import '../privacy/incognito_mode.dart';
 import 'mangabaka_service.dart';
 import 'tracker.dart';
+import 'tracker_retry_queue.dart';
 import 'simkl_service.dart';
 import 'simkl_playback_session.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+export 'tracker_retry_queue.dart';
+
+/// What actually happened to one tracker's write (audit R11). Before this,
+/// `_fan` swallowed every error and Apply always looked successful.
+enum TrackerWriteOutcome {
+  /// The tracker accepted the write.
+  succeeded,
+
+  /// The write failed and will not be retried automatically (permanent
+  /// rejection, or the retry budget ran out).
+  failed,
+
+  /// The write failed transiently (offline/timeout/429/5xx) and is in the
+  /// persistent retry queue; it replays when connectivity returns.
+  queued,
+
+  /// This tracker cannot take this kind of write at all (e.g. Simkl has no
+  /// manga library) — not a failure, and never queued.
+  skipped,
+}
+
+/// Per-tracker result of a fanned write.
+class TrackerWriteResult {
+  const TrackerWriteResult(this.trackerName, this.outcome, {this.error});
+
+  final String trackerName;
+  final TrackerWriteOutcome outcome;
+  final Object? error;
+
+  bool get ok => outcome == TrackerWriteOutcome.succeeded;
+  bool get queued => outcome == TrackerWriteOutcome.queued;
+  bool get failed => outcome == TrackerWriteOutcome.failed;
+
+  @override
+  String toString() => 'TrackerWriteResult($trackerName, $outcome)';
+}
+
 /// Fans every list/progress write out to all connected trackers at once
 /// (AniList + MyAnimeList + Simkl). Each tracker self-gates (skips when
 /// disconnected / auto-sync off / type not applicable), and a failure in one
-/// never blocks the others.
+/// never blocks the others — but failures are no longer swallowed: every
+/// write returns a [TrackerWriteResult] per tracker, and transient failures
+/// land in a persistent retry queue ([flushRetryQueue] replays them).
 class TrackerHub {
-  TrackerHub(this.trackers);
+  TrackerHub(
+    this.trackers, {
+    TrackerRetryQueue? retryQueue,
+    DateTime Function()? now,
+  })  : _retryQueue =
+            retryQueue ?? TrackerRetryQueue(HiveTrackerRetryStore()),
+        _now = now ?? DateTime.now;
+
+  /// Hub backed by the persistent Hive retry queue, replaying whatever
+  /// was queued before the app last closed (audit R11).
+  static Future<TrackerHub> withPersistentQueue(
+    List<Tracker> trackers,
+  ) async {
+    await HiveTrackerRetryStore.init();
+    final hub = TrackerHub(
+      trackers,
+      retryQueue: TrackerRetryQueue(HiveTrackerRetryStore()),
+    );
+    unawaited(hub.flushRetryQueue());
+    return hub;
+  }
 
   final List<Tracker> trackers;
+  final TrackerRetryQueue _retryQueue;
+  final DateTime Function() _now;
+  bool _flushing = false;
+
+  TrackerRetryQueue get retryQueue => _retryQueue;
+
+  /// Writes still waiting for a successful replay.
+  Future<int> get pendingRetryCount async {
+    await _retryQueue.load();
+    return _retryQueue.length;
+  }
 
   Iterable<Tracker> get connected => trackers.where((t) => t.isConnected);
   bool get anyConnected => connected.isNotEmpty;
@@ -68,7 +144,7 @@ class TrackerHub {
     return null;
   }
 
-  Future<void> markWatching({
+  Future<List<TrackerWriteResult>> markWatching({
     MalId? malId,
     String? title,
     TmdbId? tmdbId,
@@ -78,25 +154,35 @@ class TrackerHub {
     bool simklLive = false,
   }) async {
     // Only ever called on playback start, so there's no manual path to spare.
-    if (!_autoTrackOn) return;
-    if (IncognitoMode.on) return; // incognito: pause auto-tracking
-    await _fan(
+    if (!_autoTrackOn) return const [];
+    if (IncognitoMode.on) return const []; // incognito: pause auto-tracking
+    return _fan(
+      op: 'markWatching',
+      auto: true,
+      args: _args(
+        malId: malId,
+        title: title,
+        tmdbId: tmdbId,
+        tmdbIsTv: tmdbIsTv,
+        imdbId: imdbId,
+        kind: kind,
+      ),
+      kind: kind,
       // [simklLive]: Simkl's own live session already marks it as watching once
       // playback really runs, so a list write at the first frame is skipped.
-      (t) => simklLive && t is SimklService
-          ? Future<void>.value()
-          : t.markWatching(
-              malId: malId,
-              title: title,
-              tmdbId: tmdbId,
-              tmdbIsTv: tmdbIsTv,
-              imdbId: imdbId,
-              kind: kind,
-            ),
+      skip: (t) => simklLive && t is SimklService,
+      run: (t) => t.markWatching(
+        malId: malId,
+        title: title,
+        tmdbId: tmdbId,
+        tmdbIsTv: tmdbIsTv,
+        imdbId: imdbId,
+        kind: kind,
+      ),
     );
   }
 
-  Future<void> scrobble({
+  Future<List<TrackerWriteResult>> scrobble({
     MalId? malId,
     String? title,
     TmdbId? tmdbId,
@@ -112,27 +198,43 @@ class TrackerHub {
   }) async {
     // [auto] false = the user asked for this one by hand ("Mark as watched"),
     // so the auto-track preference doesn't apply. Incognito still does.
-    if (auto && !_autoTrackOn) return;
-    if (IncognitoMode.on) return; // incognito: pause auto-scrobble
-    await _fan(
-      (t) => auto && simklLive && t is SimklService
-          ? Future<void>.value()
-          : t.scrobble(
-              malId: malId,
-              title: title,
-              tmdbId: tmdbId,
-              tmdbIsTv: tmdbIsTv,
-              imdbId: imdbId,
-              episode: episode,
-              season: season,
-              seasonEpisode: seasonEpisode,
-              kind: kind,
-              novel: novel,
-            ),
+    if (auto && !_autoTrackOn) return const [];
+    if (IncognitoMode.on) return const []; // incognito: pause auto-scrobble
+    return _fan(
+      op: 'scrobble',
+      auto: auto,
+      args: _args(
+        malId: malId,
+        title: title,
+        tmdbId: tmdbId,
+        tmdbIsTv: tmdbIsTv,
+        imdbId: imdbId,
+        kind: kind,
+        extra: {
+          'episode': episode,
+          'season': ?season,
+          'seasonEpisode': ?seasonEpisode,
+          if (novel) 'novel': true,
+        },
+      ),
+      kind: kind,
+      skip: (t) => auto && simklLive && t is SimklService,
+      run: (t) => t.scrobble(
+        malId: malId,
+        title: title,
+        tmdbId: tmdbId,
+        tmdbIsTv: tmdbIsTv,
+        imdbId: imdbId,
+        episode: episode,
+        season: season,
+        seasonEpisode: seasonEpisode,
+        kind: kind,
+        novel: novel,
+      ),
     );
   }
 
-  Future<void> setStatus({
+  Future<List<TrackerWriteResult>> setStatus({
     MalId? malId,
     String? title,
     TmdbId? tmdbId,
@@ -140,35 +242,60 @@ class TrackerHub {
     ImdbId? imdbId,
     required WatchStatus status,
     MediaKind kind = MediaKind.anime,
-  }) => _fan(
-    (t) => t.setStatus(
-      malId: malId,
-      title: title,
-      tmdbId: tmdbId,
-      tmdbIsTv: tmdbIsTv,
-      imdbId: imdbId,
-      status: status,
-      kind: kind,
-    ),
-  );
+  }) =>
+      _fan(
+        op: 'setStatus',
+        auto: false,
+        args: _args(
+          malId: malId,
+          title: title,
+          tmdbId: tmdbId,
+          tmdbIsTv: tmdbIsTv,
+          imdbId: imdbId,
+          kind: kind,
+          extra: {'status': status.name},
+        ),
+        kind: kind,
+        run: (t) => t.setStatus(
+          malId: malId,
+          title: title,
+          tmdbId: tmdbId,
+          tmdbIsTv: tmdbIsTv,
+          imdbId: imdbId,
+          status: status,
+          kind: kind,
+        ),
+      );
 
-  Future<void> removeFromList({
+  Future<List<TrackerWriteResult>> removeFromList({
     MalId? malId,
     String? title,
     TmdbId? tmdbId,
     bool tmdbIsTv = false,
     ImdbId? imdbId,
     MediaKind kind = MediaKind.anime,
-  }) => _fan(
-    (t) => t.removeFromList(
-      malId: malId,
-      title: title,
-      tmdbId: tmdbId,
-      tmdbIsTv: tmdbIsTv,
-      imdbId: imdbId,
-      kind: kind,
-    ),
-  );
+  }) =>
+      _fan(
+        op: 'removeFromList',
+        auto: false,
+        args: _args(
+          malId: malId,
+          title: title,
+          tmdbId: tmdbId,
+          tmdbIsTv: tmdbIsTv,
+          imdbId: imdbId,
+          kind: kind,
+        ),
+        kind: kind,
+        run: (t) => t.removeFromList(
+          malId: malId,
+          title: title,
+          tmdbId: tmdbId,
+          tmdbIsTv: tmdbIsTv,
+          imdbId: imdbId,
+          kind: kind,
+        ),
+      );
 
   /// Read the user's entry for one title. Queries every connected tracker in
   /// parallel and returns the FIRST that has the title on the user's list —
@@ -245,7 +372,11 @@ class TrackerHub {
   /// Write status/score/progress for one title to EVERY connected tracker at
   /// once (the sheet's Apply). Not gated by incognito — this is an explicit,
   /// deliberate edit, not passive auto-tracking.
-  Future<void> updateEntry({
+  ///
+  /// Returns one result per tracker so the sheet can say exactly which
+  /// tracker rejected the write (and whether it was queued for retry)
+  /// instead of always claiming "Synced".
+  Future<List<TrackerWriteResult>> updateEntry({
     MalId? malId,
     String? title,
     TmdbId? tmdbId,
@@ -257,21 +388,36 @@ class TrackerHub {
     int? progress,
     bool? isPrivate,
     MediaKind kind = MediaKind.anime,
-  }) async {
-    if (isPrivate != null) {
-      for (final tracker in connected.whereType<AniListService>()) {
-        await tracker.updateEntry(
-          malId: malId,
-          title: title,
-          pinnedId: pinnedIds?[tracker.displayName],
-          isPrivate: isPrivate,
-          kind: kind,
-        );
-      }
-      if (status == null && score == null && progress == null) return;
-    }
-    await _fan(
-      (t) => t.updateEntry(
+  }) {
+    // A privacy-only edit is AniList-only; fanning an all-null write to the
+    // other trackers would report them "succeeded" for doing nothing.
+    final privacyOnly =
+        isPrivate != null && status == null && score == null && progress == null;
+    return _fan(
+      op: 'updateEntry',
+      auto: false,
+      targets: privacyOnly
+          ? connected.whereType<AniListService>()
+          : connected,
+      argsFor: (t) => _args(
+        malId: malId,
+        title: title,
+        tmdbId: tmdbId,
+        tmdbIsTv: tmdbIsTv,
+        imdbId: imdbId,
+        kind: kind,
+        extra: {
+          if (pinnedIds?[t.displayName] != null)
+            'pinnedId': pinnedIds![t.displayName],
+          'status': ?status?.name,
+          'score': ?score,
+          'progress': ?progress,
+          if (isPrivate != null && t is AniListService)
+            'isPrivate': isPrivate,
+        },
+      ),
+      kind: kind,
+      run: (t) => t.updateEntry(
         malId: malId,
         title: title,
         tmdbId: tmdbId,
@@ -281,9 +427,102 @@ class TrackerHub {
         status: status,
         score: score,
         progress: progress,
+        isPrivate: t is AniListService ? isPrivate : null,
         kind: kind,
       ),
     );
+  }
+
+  /// [updateEntry] against ONE tracker (the per-tracker editor), with the
+  /// same honest result + retry queueing as the fanned write.
+  Future<TrackerWriteResult> updateEntryOn(
+    Tracker tracker, {
+    MalId? malId,
+    String? title,
+    TmdbId? tmdbId,
+    bool tmdbIsTv = false,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
+    WatchStatus? status,
+    double? score,
+    int? progress,
+    bool? isPrivate,
+    MediaKind kind = MediaKind.anime,
+  }) async {
+    final results = await _fan(
+      op: 'updateEntry',
+      auto: false,
+      targets: [tracker],
+      args: _args(
+        malId: malId,
+        title: title,
+        tmdbId: tmdbId,
+        tmdbIsTv: tmdbIsTv,
+        imdbId: imdbId,
+        kind: kind,
+        extra: {
+          'pinnedId': ?pinnedId,
+          'status': ?status?.name,
+          'score': ?score,
+          'progress': ?progress,
+          'isPrivate': ?isPrivate,
+        },
+      ),
+      kind: kind,
+      run: (t) => t.updateEntry(
+        malId: malId,
+        title: title,
+        tmdbId: tmdbId,
+        tmdbIsTv: tmdbIsTv,
+        imdbId: imdbId,
+        pinnedId: pinnedId,
+        status: status,
+        score: score,
+        progress: progress,
+        isPrivate: isPrivate,
+        kind: kind,
+      ),
+    );
+    return results.first;
+  }
+
+  /// [removeFromList] against ONE tracker, with the same honest result +
+  /// retry queueing as the fanned write.
+  Future<TrackerWriteResult> removeFromListOn(
+    Tracker tracker, {
+    MalId? malId,
+    String? title,
+    TmdbId? tmdbId,
+    bool tmdbIsTv = false,
+    ImdbId? imdbId,
+    EntityId? pinnedId,
+    MediaKind kind = MediaKind.anime,
+  }) async {
+    final results = await _fan(
+      op: 'removeFromList',
+      auto: false,
+      targets: [tracker],
+      args: _args(
+        malId: malId,
+        title: title,
+        tmdbId: tmdbId,
+        tmdbIsTv: tmdbIsTv,
+        imdbId: imdbId,
+        kind: kind,
+        extra: {'pinnedId': ?pinnedId},
+      ),
+      kind: kind,
+      run: (t) => t.removeFromList(
+        malId: malId,
+        title: title,
+        tmdbId: tmdbId,
+        tmdbIsTv: tmdbIsTv,
+        imdbId: imdbId,
+        pinnedId: pinnedId,
+        kind: kind,
+      ),
+    );
+    return results.first;
   }
 
   /// Candidate matches from every connected tracker (the match-fixer), in
@@ -304,16 +543,261 @@ class TrackerHub {
     return [for (final l in lists) ...l];
   }
 
-  Future<void> _fan(Future<void> Function(Tracker) op) async {
-    await Future.wait(
-      connected.map((t) async {
+  /// Replay queued transient failures whose backoff has elapsed (or all of
+  /// them with [force], e.g. connectivity just returned). Entries for a
+  /// tracker that is currently disconnected, and auto entries while
+  /// incognito is on, stay queued. An entry that keeps failing backs off
+  /// exponentially and is dropped after [TrackerRetryQueue.maxAttempts].
+  Future<List<TrackerWriteResult>> flushRetryQueue({bool force = false}) async {
+    if (_flushing) return const [];
+    _flushing = true;
+    try {
+      await _retryQueue.load();
+      final nowMs = _now().millisecondsSinceEpoch;
+      final results = <TrackerWriteResult>[];
+      for (final entry in _retryQueue.entries) {
+        if (!force && entry.nextAttemptAtMs > nowMs) continue;
+        if (entry.auto && IncognitoMode.on) continue;
+        Tracker? tracker;
+        for (final t in trackers) {
+          if (t.displayName == entry.trackerName) tracker = t;
+        }
+        if (tracker == null || !tracker.isConnected) continue;
         try {
-          await op(t);
-        } catch (_) {
-          /* one tracker failing must not block the rest */
+          await _replay(tracker, entry);
+          await _retryQueue.remove(entry);
+          results.add(
+            TrackerWriteResult(entry.trackerName, TrackerWriteOutcome.succeeded),
+          );
+        } catch (e) {
+          final attempts = entry.attempts + 1;
+          if (!_isTransient(e) || attempts >= TrackerRetryQueue.maxAttempts) {
+            await _retryQueue.remove(entry);
+            results.add(TrackerWriteResult(
+              entry.trackerName,
+              TrackerWriteOutcome.failed,
+              error: e,
+            ));
+          } else {
+            await _retryQueue.replace(entry.copyWith(
+              attempts: attempts,
+              nextAttemptAtMs: nowMs +
+                  TrackerRetryQueue.backoffFor(attempts).inMilliseconds,
+              lastError: '$e',
+            ));
+            results.add(TrackerWriteResult(
+              entry.trackerName,
+              TrackerWriteOutcome.queued,
+              error: e,
+            ));
+          }
+        }
+      }
+      return results;
+    } catch (_) {
+      // Storage unavailable: entries stay wherever they were persisted;
+      // the next flush (boot / next successful write) tries again.
+      return const [];
+    } finally {
+      _flushing = false;
+    }
+  }
+
+  Future<void> _replay(Tracker t, TrackerQueuedWrite entry) {
+    final a = entry.args;
+    final malId = MalId.fromNullable((a['malId'] as num?)?.toInt());
+    final tmdbId = TmdbId.fromNullable((a['tmdbId'] as num?)?.toInt());
+    final imdbId = ImdbId.fromNullable(a['imdbId'] as String?);
+    final title = a['title'] as String?;
+    final tmdbIsTv = a['tmdbIsTv'] == true;
+    final kind = mediaKindFromName(a['kind'] as String?);
+    return switch (entry.op) {
+      'markWatching' => t.markWatching(
+          malId: malId,
+          title: title,
+          tmdbId: tmdbId,
+          tmdbIsTv: tmdbIsTv,
+          imdbId: imdbId,
+          kind: kind,
+        ),
+      'scrobble' => t.scrobble(
+          malId: malId,
+          title: title,
+          tmdbId: tmdbId,
+          tmdbIsTv: tmdbIsTv,
+          imdbId: imdbId,
+          episode: (a['episode'] as num?)?.toInt() ?? 0,
+          season: (a['season'] as num?)?.toInt(),
+          seasonEpisode: (a['seasonEpisode'] as num?)?.toInt(),
+          kind: kind,
+          novel: a['novel'] == true,
+        ),
+      'setStatus' => t.setStatus(
+          malId: malId,
+          title: title,
+          tmdbId: tmdbId,
+          tmdbIsTv: tmdbIsTv,
+          imdbId: imdbId,
+          status: watchStatusFromName(a['status'] as String?) ??
+              WatchStatus.watching,
+          kind: kind,
+        ),
+      'removeFromList' => t.removeFromList(
+          malId: malId,
+          title: title,
+          tmdbId: tmdbId,
+          tmdbIsTv: tmdbIsTv,
+          imdbId: imdbId,
+          pinnedId: EntityId.fromNullable(a['pinnedId'] as String?),
+          kind: kind,
+        ),
+      'updateEntry' => t.updateEntry(
+          malId: malId,
+          title: title,
+          tmdbId: tmdbId,
+          tmdbIsTv: tmdbIsTv,
+          imdbId: imdbId,
+          pinnedId: EntityId.fromNullable(a['pinnedId'] as String?),
+          status: watchStatusFromName(a['status'] as String?),
+          score: (a['score'] as num?)?.toDouble(),
+          progress: (a['progress'] as num?)?.toInt(),
+          isPrivate: a['isPrivate'] as bool?,
+          kind: kind,
+        ),
+      _ => Future<void>.value(),
+    };
+  }
+
+  Map<String, dynamic> _args({
+    MalId? malId,
+    String? title,
+    TmdbId? tmdbId,
+    bool tmdbIsTv = false,
+    ImdbId? imdbId,
+    required MediaKind kind,
+    Map<String, dynamic> extra = const {},
+  }) =>
+      {
+        'malId': ?malId,
+        'title': ?title,
+        'tmdbId': ?tmdbId,
+        if (tmdbIsTv) 'tmdbIsTv': true,
+        'imdbId': ?imdbId,
+        'kind': kind.name,
+        ...extra,
+      };
+
+  /// Whether [t] has no library for [kind] at all, so the write is a
+  /// self-gated no-op rather than a success or a failure.
+  bool _notApplicable(Tracker t, MediaKind kind) {
+    if (kind == MediaKind.manga) return !t.supportsReading;
+    return !trackerSupportsVideo(t);
+  }
+
+  /// Run [run] against every target in parallel. One tracker failing never
+  /// blocks the rest, but the failure is reported in the result and, when
+  /// transient, queued for replay — never swallowed.
+  Future<List<TrackerWriteResult>> _fan({
+    required String op,
+    required bool auto,
+    required MediaKind kind,
+    required Future<void> Function(Tracker) run,
+    Iterable<Tracker>? targets,
+    Map<String, dynamic>? args,
+    Map<String, dynamic> Function(Tracker)? argsFor,
+    bool Function(Tracker)? skip,
+  }) async {
+    final list = (targets ?? connected).toList();
+    final results = await Future.wait(
+      list.map((t) async {
+        if ((skip?.call(t) ?? false) || _notApplicable(t, kind)) {
+          return TrackerWriteResult(
+            t.displayName,
+            TrackerWriteOutcome.skipped,
+          );
+        }
+        try {
+          await run(t);
+          return TrackerWriteResult(
+            t.displayName,
+            TrackerWriteOutcome.succeeded,
+          );
+        } catch (e) {
+          if (!_isTransient(e)) {
+            return TrackerWriteResult(
+              t.displayName,
+              TrackerWriteOutcome.failed,
+              error: e,
+            );
+          }
+          final nowMs = _now().millisecondsSinceEpoch;
+          try {
+            await _retryQueue.enqueue(TrackerQueuedWrite(
+            trackerName: t.displayName,
+            op: op,
+            args: argsFor?.call(t) ?? args ?? const {},
+            auto: auto,
+            attempts: 0,
+            enqueuedAtMs: nowMs,
+            nextAttemptAtMs:
+                nowMs + TrackerRetryQueue.backoffFor(0).inMilliseconds,
+              lastError: '$e',
+            ));
+          } catch (_) {
+            // The queue itself could not persist (storage unavailable):
+            // report a plain failure instead of claiming a retry is coming.
+            return TrackerWriteResult(
+              t.displayName,
+              TrackerWriteOutcome.failed,
+              error: e,
+            );
+          }
+          return TrackerWriteResult(
+            t.displayName,
+            TrackerWriteOutcome.queued,
+            error: e,
+          );
         }
       }),
     );
+    // A success proves connectivity is back: replay older queued writes
+    // whose backoff has elapsed. Fire-and-forget so Apply never waits on
+    // the backlog; the just-queued entries are not due yet.
+    if (results.any((r) => r.ok)) {
+      unawaited(flushRetryQueue());
+    }
+    return results;
+  }
+
+  /// Transient = worth replaying later: offline, timeout, rate limit, or a
+  /// server-side failure. Everything else (auth rejection, unknown title,
+  /// validation) would fail identically on replay.
+  static bool _isTransient(Object e) {
+    if (e is TrackerWriteException) return e.transient;
+    if (e is SocketException || e is TimeoutException || e is HttpException) {
+      return true;
+    }
+    if (e is DioException) {
+      final status = e.response?.statusCode;
+      if (status != null) return status == 429 || status >= 500;
+      return switch (e.type) {
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.sendTimeout ||
+        DioExceptionType.receiveTimeout ||
+        DioExceptionType.connectionError =>
+          true,
+        _ => false,
+      };
+    }
+    final message = '$e'.toLowerCase();
+    return message.contains('failed host lookup') ||
+        message.contains('connection') ||
+        message.contains('timed out') ||
+        message.contains('timeout') ||
+        message.contains('429') ||
+        message.contains('502') ||
+        message.contains('503') ||
+        message.contains('504');
   }
 }
 

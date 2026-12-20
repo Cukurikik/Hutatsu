@@ -695,12 +695,16 @@ class MalService extends ChangeNotifier implements Tracker {
     if (a.total != null && a.total! > 0 && _scrobbled(a.id, kind) >= a.total!) {
       return;
     }
-    await _patch(a.id, kind, {
+    final ok = await _patch(a.id, kind, {
       'status': malStatusFor(
         WatchStatus.watching,
         reading: kind == MediaKind.manga,
       ),
     });
+    if (!ok) {
+      throw const TrackerWriteException('MyAnimeList rejected markWatching',
+          transient: true);
+    }
   }
 
   @override
@@ -732,6 +736,10 @@ class MalService extends ChangeNotifier implements Tracker {
       malProgressField(kind): ep,
     });
     if (ok) await _setScrobbled(a.id, kind, ep);
+    if (!ok) {
+      throw const TrackerWriteException('MyAnimeList rejected the scrobble',
+          transient: true);
+    }
   }
 
   @override
@@ -754,7 +762,11 @@ class MalService extends ChangeNotifier implements Tracker {
       fields[malProgressField(kind)] = a.total;
       await _setScrobbled(a.id, kind, a.total!);
     }
-    await _patch(a.id, kind, fields);
+    final ok = await _patch(a.id, kind, fields);
+    if (!ok) {
+      throw const TrackerWriteException('MyAnimeList rejected the status write',
+          transient: true);
+    }
   }
 
   @override
@@ -774,17 +786,23 @@ class MalService extends ChangeNotifier implements Tracker {
         (await _resolveFor(kind, malId, title))?.id;
     if (id == null) return;
     final token = await _validToken();
-    if (token == null) return;
-    try {
-      await _dio.delete<dynamic>(
-        '$_api/${malListStatusPath(kind, EntityNumericId(id))}',
-        options: Options(
-          headers: {'Authorization': 'Bearer $token'},
-          validateStatus: (s) => s != null && s < 500,
-        ),
-      );
-      await _setScrobbled(EntityNumericId(id), kind, 0);
-    } catch (_) {}
+    if (token == null) {
+      throw const TrackerWriteException('MyAnimeList session unavailable',
+          transient: true);
+    }
+    final res = await _dio.delete<dynamic>(
+      '$_api/${malListStatusPath(kind, EntityNumericId(id))}',
+      options: Options(
+        headers: {'Authorization': 'Bearer $token'},
+        validateStatus: (s) => s != null && s < 500,
+      ),
+    );
+    if (res.statusCode == null || res.statusCode! >= 300) {
+      throw TrackerWriteException(
+          'MyAnimeList rejected the removal (${res.statusCode})',
+          transient: true);
+    }
+    await _setScrobbled(EntityNumericId(id), kind, 0);
   }
 
   // ── Tracker reads ───────────────────────────────────────────────────────────
@@ -900,10 +918,16 @@ class MalService extends ChangeNotifier implements Tracker {
     bool? isPrivate,
     MediaKind kind = MediaKind.anime,
   }) async {
-    if (!isConnected) return;
+    if (!isConnected) {
+      throw const TrackerWriteException('MyAnimeList is disconnected',
+          transient: true);
+    }
     final pinned = int.tryParse(pinnedId ?? '');
     final id = pinned ?? (await _resolveFor(kind, malId, title))?.id;
-    if (id == null) return;
+    if (id == null) {
+      throw const TrackerWriteException('MyAnimeList entry not found',
+          transient: false);
+    }
     final fields = <String, dynamic>{};
     if (status != null) {
       fields['status'] = malStatusFor(status, reading: kind == MediaKind.manga);
@@ -913,6 +937,10 @@ class MalService extends ChangeNotifier implements Tracker {
     if (fields.isEmpty) return;
     final ok = await _patch(EntityNumericId(id), kind, fields);
     if (ok && progress != null) await _setScrobbled(EntityNumericId(id), kind, progress);
+    if (!ok) {
+      throw const TrackerWriteException('MyAnimeList rejected the entry update',
+          transient: true);
+    }
   }
 
   @override

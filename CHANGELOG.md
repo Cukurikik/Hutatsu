@@ -196,6 +196,10 @@ build internal; nomor final rilis mengikuti urutan merge).
   dan Home memuat ulang untuk profil baru. State awal Home juga
   kini menampilkan skeleton, bukan panel kosong, selagi load
   pertama belum berjalan.
+- Tracker jujur + retry: kegagalan tulis tracker tidak lagi ditelan —
+  Apply menampilkan hasil per-tracker (gagal/antre retry), dan kegagalan
+  transient (offline/timeout/429/5xx) masuk antrean retry persisten yang
+  diputar ulang saat koneksi kembali, bukan hilang diam-diam.
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.

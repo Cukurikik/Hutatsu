@@ -23,6 +23,21 @@ enum MediaKind { anime, manga, movie, tv }
 MediaKind mediaKindFromName(String? name) => MediaKind.values
     .firstWhere((k) => k.name == name, orElse: () => MediaKind.anime);
 
+/// A tracker write was rejected. [transient] failures (offline, timeout,
+/// rate limit, server error) are worth replaying from the retry queue;
+/// permanent ones (unknown title, validation, auth) would fail identically.
+/// Write methods throw this instead of silently returning so callers —
+/// TrackerHub above all — can report the failure honestly (audit R11).
+class TrackerWriteException implements Exception {
+  const TrackerWriteException(this.message, {required this.transient});
+
+  final String message;
+  final bool transient;
+
+  @override
+  String toString() => 'TrackerWriteException: $message';
+}
+
 /// One entry of the user's library read back from a tracker (AniList/MAL/Simkl).
 /// [item] is a METADATA STUB — title/cover/ids only, with `url`/`sourceId` empty
 /// (no provider is attached; a playable source is resolved by title on tap).
