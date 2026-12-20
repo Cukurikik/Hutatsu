@@ -4612,5 +4612,36 @@
 	"passwordStrong": "強い",
 	"passwordVeryStrong": "非常に強い",
 	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
+,
+	"navStyleSection": "ナビゲーションスタイル",
+	"navStyleDock": "ドック",
+	"navStyleLiquidGlass": "リキッドグラス",
+	"navGlassQualitySection": "ガラスの品質",
+	"navGlassQualityPremium": "プレミアム",
+	"navGlassQualityStandard": "標準",
+	"navGlassQualityPremiumSubtitle": "最も細かいガラス効果",
+	"navGlassQualityStandardSubtitle": "スクロールを滑らかにする軽い効果",
+	"navGlassBlurBackground": "背景をぼかす",
+	"navGlassBlurBackgroundSubtitle": "リキッドナビバーの背後のアートワークを柔らかくします",
+	"navLiquidBehavior": "ナビゲーションの動作",
+	"navKeepExpanded": "ナビゲーションを展開したままにする",
+	"navKeepExpandedSubtitle": "スクロール中もタブとラベルを表示したままにする",
+	"navNavbarVisibility": "ナビバーの表示",
+	"navVisibilityOffDefault": "オフ（デフォルト）",
+	"navVisibilityOff": "オフ",
+	"navVisibilitySubtitle": "アイコンを見やすくするためガラス背景全体を暗くします。",
+	"navChangeContentMode": "コンテンツモードを変更",
+	"navGlassTint": "ガラスの色合い",
+	"navGlassTintSubtitle": "タブバーとモードボタンを一緒に調整します。",
+	"navGlassTintWhite": "白",
+	"navGlassTintBlack": "黒",
+	"navGlassTintBlackPercent": "黒の色合い {percent}%",
+	"@navGlassTintBlackPercent": {
+		"placeholders": {
+			"percent": {
+				"type": "int"
+			}
+		}
+	}
 
 }

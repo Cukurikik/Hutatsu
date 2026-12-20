@@ -6,6 +6,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../logging/error_reporting.dart';
+import 'analytics_event.dart';
+
+export 'analytics_event.dart';
 import 'detail_funnel_types.dart';
 import 'push_funnel_types.dart';
 
@@ -121,6 +124,8 @@ abstract interface class AnalyticsBackend {
   /// `implements` test doubles provide their own recording
   /// version, and the production backend overrides it.
   Future<void> logPushFunnel(PushFunnelEvent event) async {}
+
+  Future<void> logEvent(String name, Map<String, Object> parameters) async {}
 }
 
 class FirebaseAnalyticsBackend implements AnalyticsBackend {
@@ -173,6 +178,12 @@ class FirebaseAnalyticsBackend implements AnalyticsBackend {
   /// parameters built by [PushFunnelEvent.parameters]. No
   /// title, body, message id, route value or image URL field
   /// exists to pass.
+  @override
+  Future<void> logEvent(String name, Map<String, Object> parameters) =>
+      _hasApp
+          ? _analytics.logEvent(name: name, parameters: parameters)
+          : Future<void>.value();
+
   @override
   Future<void> logPushFunnel(PushFunnelEvent event) => _hasApp
       ? _analytics.logEvent(
@@ -496,6 +507,27 @@ class Analytics {
       } catch (e) {
         if (kDebugMode) {
           ErrorReporting.debug('push_funnel failed: $e',
+              context: 'analytics');
+        }
+      }
+    });
+    _queue = operation.catchError((Object _) {});
+    unawaited(operation);
+  }
+
+  static void logEvent(AnalyticsEvent event) {
+    if (!enabled) return;
+    final name = event.name;
+    final parameters = event.parameters;
+    if (!isSafeAnalyticsEvent(name, parameters)) return;
+    final generation = _generation;
+    final operation = _queue.then((_) async {
+      if (generation != _generation || !enabled) return;
+      try {
+        await _backend.logEvent(name, parameters);
+      } catch (e) {
+        if (kDebugMode) {
+          ErrorReporting.debug('custom event failed: $e',
               context: 'analytics');
         }
       }

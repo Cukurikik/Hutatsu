@@ -4831,5 +4831,36 @@
 	"passwordStrong": "Güçlü",
 	"passwordVeryStrong": "Çok güçlü",
 	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
+,
+	"navStyleSection": "Gezinme stili",
+	"navStyleDock": "Dock",
+	"navStyleLiquidGlass": "Sıvı cam",
+	"navGlassQualitySection": "Cam kalitesi",
+	"navGlassQualityPremium": "Premium",
+	"navGlassQualityStandard": "Standart",
+	"navGlassQualityPremiumSubtitle": "En ayrıntılı cam efekti",
+	"navGlassQualityStandardSubtitle": "Daha akıcı kaydırma için daha hafif efekt",
+	"navGlassBlurBackground": "Arka planı bulanıklaştır",
+	"navGlassBlurBackgroundSubtitle": "Sıvı gezinme çubuğunun arkasındaki görseli yumuşatır",
+	"navLiquidBehavior": "Gezinme davranışı",
+	"navKeepExpanded": "Gezinmeyi genişletilmiş tut",
+	"navKeepExpandedSubtitle": "Kaydırırken sekmeleri ve etiketleri görünür tut",
+	"navNavbarVisibility": "Gezinme çubuğu görünürlüğü",
+	"navVisibilityOffDefault": "Kapalı (varsayılan)",
+	"navVisibilityOff": "Kapalı",
+	"navVisibilitySubtitle": "Daha net simgeler için tüm cam arka planı karartır.",
+	"navChangeContentMode": "İçerik modunu değiştir",
+	"navGlassTint": "Cam tonu",
+	"navGlassTintSubtitle": "Sekme çubuğunu ve mod düğmesini birlikte ayarla.",
+	"navGlassTintWhite": "Beyaz",
+	"navGlassTintBlack": "Siyah",
+	"navGlassTintBlackPercent": "%{percent} siyah ton",
+	"@navGlassTintBlackPercent": {
+		"placeholders": {
+			"percent": {
+				"type": "int"
+			}
+		}
+	}
 
 }

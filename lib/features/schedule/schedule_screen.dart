@@ -11,6 +11,7 @@ import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/playback/my_list.dart';
 import '../../core/schedule/ics_export.dart';
 import '../../core/schedule/airing_service.dart';
+import '../../core/schedule/calendar_day.dart';
 import '../../core/schedule/coming_soon_service.dart';
 import '../../core/schedule/schedule_models.dart';
 import '../../core/tracker/tracker_hub.dart';
@@ -106,7 +107,7 @@ void openCanonical(
 /// coral-only), scoped to the Schedule screen.
 const Color _live = AppColors.success;
 
-DateTime _dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
+DateTime _dayOf(DateTime d) => localDay(d);
 
 /// First column of the phone week strip. The loaded schedule covers
 /// exactly today..today+6, so the strip must start on today's weekday:
@@ -137,7 +138,7 @@ String _selectedHeader(
   DateTime today,
 ) {
   if (day == today) return l10n.relativeToday;
-  if (day == today.add(const Duration(days: 1))) return l10n.relativeTomorrow;
+  if (day == addCalendarDays(today, 1)) return l10n.relativeTomorrow;
   return DateFormat('EEE, MMM d', locale).format(day);
 }
 

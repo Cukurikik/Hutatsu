@@ -4612,5 +4612,36 @@
 	"passwordStrong": "Forte",
 	"passwordVeryStrong": "Molto forte",
 	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
+,
+	"navStyleSection": "Stile di navigazione",
+	"navStyleDock": "Dock",
+	"navStyleLiquidGlass": "Vetro liquido",
+	"navGlassQualitySection": "Qualità del vetro",
+	"navGlassQualityPremium": "Premium",
+	"navGlassQualityStandard": "Standard",
+	"navGlassQualityPremiumSubtitle": "Effetto vetro più dettagliato",
+	"navGlassQualityStandardSubtitle": "Effetto più leggero per uno scorrimento più fluido",
+	"navGlassBlurBackground": "Sfoca lo sfondo",
+	"navGlassBlurBackgroundSubtitle": "Ammorbidisce l’immagine dietro la barra liquida",
+	"navLiquidBehavior": "Comportamento di navigazione",
+	"navKeepExpanded": "Mantieni la navigazione espansa",
+	"navKeepExpandedSubtitle": "Mantieni schede ed etichette visibili durante lo scorrimento",
+	"navNavbarVisibility": "Visibilità della barra di navigazione",
+	"navVisibilityOffDefault": "Disattivato (predefinito)",
+	"navVisibilityOff": "Disattivato",
+	"navVisibilitySubtitle": "Scurisce l’intero sfondo in vetro per icone più chiare.",
+	"navChangeContentMode": "Cambia modalità contenuto",
+	"navGlassTint": "Tinta del vetro",
+	"navGlassTintSubtitle": "Regola insieme la barra delle schede e il pulsante modalità.",
+	"navGlassTintWhite": "Bianco",
+	"navGlassTintBlack": "Nero",
+	"navGlassTintBlackPercent": "Tinta nera al {percent}%",
+	"@navGlassTintBlackPercent": {
+		"placeholders": {
+			"percent": {
+				"type": "int"
+			}
+		}
+	}
 
 }

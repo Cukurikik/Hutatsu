@@ -11468,4 +11468,81 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get passwordVeryStrong => 'Très fort';
+
+  @override
+  String get navStyleSection => 'Style de navigation';
+
+  @override
+  String get navStyleDock => 'Dock';
+
+  @override
+  String get navStyleLiquidGlass => 'Verre liquide';
+
+  @override
+  String get navGlassQualitySection => 'Qualité du verre';
+
+  @override
+  String get navGlassQualityPremium => 'Premium';
+
+  @override
+  String get navGlassQualityStandard => 'Standard';
+
+  @override
+  String get navGlassQualityPremiumSubtitle =>
+      'Effet de verre le plus détaillé';
+
+  @override
+  String get navGlassQualityStandardSubtitle =>
+      'Effet plus léger pour un défilement plus fluide';
+
+  @override
+  String get navGlassBlurBackground => 'Flouter l’arrière-plan';
+
+  @override
+  String get navGlassBlurBackgroundSubtitle =>
+      'Adoucit l’illustration derrière la barre liquide';
+
+  @override
+  String get navLiquidBehavior => 'Comportement de navigation';
+
+  @override
+  String get navKeepExpanded => 'Garder la navigation déployée';
+
+  @override
+  String get navKeepExpandedSubtitle =>
+      'Garder les onglets et libellés visibles pendant le défilement';
+
+  @override
+  String get navNavbarVisibility => 'Visibilité de la barre de navigation';
+
+  @override
+  String get navVisibilityOffDefault => 'Désactivé (par défaut)';
+
+  @override
+  String get navVisibilityOff => 'Désactivé';
+
+  @override
+  String get navVisibilitySubtitle =>
+      'Assombrit tout l’arrière-plan en verre pour des icônes plus nettes.';
+
+  @override
+  String get navChangeContentMode => 'Changer le mode de contenu';
+
+  @override
+  String get navGlassTint => 'Teinte du verre';
+
+  @override
+  String get navGlassTintSubtitle =>
+      'Réglez la barre d’onglets et le bouton de mode ensemble.';
+
+  @override
+  String get navGlassTintWhite => 'Blanc';
+
+  @override
+  String get navGlassTintBlack => 'Noir';
+
+  @override
+  String navGlassTintBlackPercent(int percent) {
+    return 'Teinte noire à $percent%';
+  }
 }

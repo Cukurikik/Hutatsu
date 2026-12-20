@@ -10931,6 +10931,77 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get passwordVeryStrong => '非常强';
+
+  @override
+  String get navStyleSection => '导航样式';
+
+  @override
+  String get navStyleDock => 'Dock';
+
+  @override
+  String get navStyleLiquidGlass => '液态玻璃';
+
+  @override
+  String get navGlassQualitySection => '玻璃质量';
+
+  @override
+  String get navGlassQualityPremium => '高级';
+
+  @override
+  String get navGlassQualityStandard => '标准';
+
+  @override
+  String get navGlassQualityPremiumSubtitle => '最细致的玻璃效果';
+
+  @override
+  String get navGlassQualityStandardSubtitle => '更轻的效果，滚动更流畅';
+
+  @override
+  String get navGlassBlurBackground => '模糊背景';
+
+  @override
+  String get navGlassBlurBackgroundSubtitle => '柔化液态导航栏后面的图稿';
+
+  @override
+  String get navLiquidBehavior => '导航行为';
+
+  @override
+  String get navKeepExpanded => '保持导航展开';
+
+  @override
+  String get navKeepExpandedSubtitle => '滚动时保持标签页和标签可见';
+
+  @override
+  String get navNavbarVisibility => '导航栏可见性';
+
+  @override
+  String get navVisibilityOffDefault => '关（默认）';
+
+  @override
+  String get navVisibilityOff => '关';
+
+  @override
+  String get navVisibilitySubtitle => '使整个玻璃背景变暗，让图标更清晰。';
+
+  @override
+  String get navChangeContentMode => '更改内容模式';
+
+  @override
+  String get navGlassTint => '玻璃色调';
+
+  @override
+  String get navGlassTintSubtitle => '一起调整标签栏和模式按钮。';
+
+  @override
+  String get navGlassTintWhite => '白色';
+
+  @override
+  String get navGlassTintBlack => '黑色';
+
+  @override
+  String navGlassTintBlackPercent(int percent) {
+    return '$percent% 黑色色调';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -20572,4 +20643,75 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get passwordVeryStrong => '非常強';
+
+  @override
+  String get navStyleSection => '導覽樣式';
+
+  @override
+  String get navStyleDock => 'Dock';
+
+  @override
+  String get navStyleLiquidGlass => '液態玻璃';
+
+  @override
+  String get navGlassQualitySection => '玻璃品質';
+
+  @override
+  String get navGlassQualityPremium => '進階';
+
+  @override
+  String get navGlassQualityStandard => '標準';
+
+  @override
+  String get navGlassQualityPremiumSubtitle => '最細緻的玻璃效果';
+
+  @override
+  String get navGlassQualityStandardSubtitle => '更輕的效果，捲動更流暢';
+
+  @override
+  String get navGlassBlurBackground => '模糊背景';
+
+  @override
+  String get navGlassBlurBackgroundSubtitle => '柔化液態導覽列後面的圖稿';
+
+  @override
+  String get navLiquidBehavior => '導覽行為';
+
+  @override
+  String get navKeepExpanded => '保持導覽展開';
+
+  @override
+  String get navKeepExpandedSubtitle => '捲動時保持分頁和標籤可見';
+
+  @override
+  String get navNavbarVisibility => '導覽列可見性';
+
+  @override
+  String get navVisibilityOffDefault => '關（預設）';
+
+  @override
+  String get navVisibilityOff => '關';
+
+  @override
+  String get navVisibilitySubtitle => '使整個玻璃背景變暗，讓圖示更清晰。';
+
+  @override
+  String get navChangeContentMode => '變更內容模式';
+
+  @override
+  String get navGlassTint => '玻璃色調';
+
+  @override
+  String get navGlassTintSubtitle => '一起調整分頁列和模式按鈕。';
+
+  @override
+  String get navGlassTintWhite => '白色';
+
+  @override
+  String get navGlassTintBlack => '黑色';
+
+  @override
+  String navGlassTintBlackPercent(int percent) {
+    return '$percent% 黑色色調';
+  }
 }

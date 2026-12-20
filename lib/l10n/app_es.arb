@@ -4612,5 +4612,36 @@
 	"passwordStrong": "Fuerte",
 	"passwordVeryStrong": "Muy fuerte",
 	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
+,
+	"navStyleSection": "Estilo de navegación",
+	"navStyleDock": "Dock",
+	"navStyleLiquidGlass": "Cristal líquido",
+	"navGlassQualitySection": "Calidad del cristal",
+	"navGlassQualityPremium": "Premium",
+	"navGlassQualityStandard": "Estándar",
+	"navGlassQualityPremiumSubtitle": "Efecto de cristal más detallado",
+	"navGlassQualityStandardSubtitle": "Efecto más ligero para un desplazamiento más suave",
+	"navGlassBlurBackground": "Difuminar fondo",
+	"navGlassBlurBackgroundSubtitle": "Suaviza el arte detrás de la barra líquida",
+	"navLiquidBehavior": "Comportamiento de navegación",
+	"navKeepExpanded": "Mantener la navegación expandida",
+	"navKeepExpandedSubtitle": "Mantener pestañas y etiquetas visibles al desplazar",
+	"navNavbarVisibility": "Visibilidad de la barra de navegación",
+	"navVisibilityOffDefault": "Desactivado (predeterminado)",
+	"navVisibilityOff": "Desactivado",
+	"navVisibilitySubtitle": "Oscurece todo el fondo de cristal para iconos más claros.",
+	"navChangeContentMode": "Cambiar modo de contenido",
+	"navGlassTint": "Tinte del cristal",
+	"navGlassTintSubtitle": "Ajusta la barra de pestañas y el botón de modo juntos.",
+	"navGlassTintWhite": "Blanco",
+	"navGlassTintBlack": "Negro",
+	"navGlassTintBlackPercent": "Tinte negro al {percent}%",
+	"@navGlassTintBlackPercent": {
+		"placeholders": {
+			"percent": {
+				"type": "int"
+			}
+		}
+	}
 
 }

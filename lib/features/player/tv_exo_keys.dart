@@ -13,6 +13,7 @@ import '../../core/playback/subtitle_search_service.dart';
 import '../../core/playback/title_prefs.dart';
 import '../../core/playback/tv_track_helpers.dart';
 import '../../core/tv/tv_keys.dart';
+import '../../core/tv/tv_remote_keys.dart';
 import '../../core/ui/subtitle_language_picker.dart';
 import '../detail/episode_filter.dart';
 import 'tv_exo_controller.dart';
@@ -180,6 +181,86 @@ extension TvExoPlayerScreenStateKeys on TvExoPlayerScreenState {
       speedMenuOpen = false;
     });
     bumpMenuHide();
+  }
+  /// Open the settings panel straight on [page] (green = subtitles,
+  /// yellow = quality). Replaces any drill-in stack so Back from the
+  /// colour-key page returns to the player, not to a stale submenu.
+  void openMenuAt(TvSettingsPage page) {
+    setState(() {
+      menuOpen = true;
+      menuStack
+        ..clear()
+        ..add(page);
+      speedMenuOpen = false;
+    });
+    bumpMenuHide();
+  }
+  /// Colour/media remote keys. Returns true when the key was consumed.
+  /// Media transport works even with the settings panel open (pause while
+  /// picking subtitles); colour keys switch the open panel page. Other
+  /// overlays (episodes/search/up-next/speed) keep owning the remote.
+  bool handleRemoteAction(KeyEvent e) {
+    final action = tvRemoteActionFor(e.logicalKey);
+    if (action == null) return false;
+    if (!tvRemoteActionAccepts(action, e)) {
+      // Swallow the up of a consumed press so it cannot fall through to
+      // the screen below; repeats of one-shot actions stay ignored.
+      return e is KeyUpEvent;
+    }
+    return performRemoteAction(action);
+  }
+
+  /// Executes a classified colour/media action, from either the Flutter
+  /// logical-key path above or the native keycode bridge
+  /// (tv_native_key_bridge.dart) for presses Flutter never delivers.
+  /// Returns false when an overlay owns the remote; the native bridge
+  /// swallows that press instead of letting it fall through.
+  bool performRemoteAction(TvRemoteAction action) {
+    if (speedMenuOpen ||
+        episodesOpen ||
+        searchResults != null ||
+        upNextCountdown != null) {
+      return false;
+    }
+    // Episode jumps must not fire from under the settings panel; the
+    // panel owns navigation until it closes. Transport/seek stay live.
+    if (menuOpen &&
+        (action == TvRemoteAction.nextEpisode ||
+            action == TvRemoteAction.previousEpisode)) {
+      return false;
+    }
+    bumpControls();
+    switch (action) {
+      case TvRemoteAction.toggleDanmaku:
+        // No danmaku surface in this checkout yet; say so instead of
+        // silently eating the red button. The mapping is ready for the
+        // danmaku round to hook its toggle here.
+        toast('Danmaku is not available yet.');
+      case TvRemoteAction.openSubtitles:
+        openMenuAt(TvSettingsPage.subs);
+      case TvRemoteAction.openQuality:
+        openMenuAt(TvSettingsPage.quality);
+      case TvRemoteAction.openAudio:
+        openMenuAt(TvSettingsPage.audio);
+      case TvRemoteAction.play:
+        teC?.play();
+      case TvRemoteAction.pause:
+        teC?.pause();
+      case TvRemoteAction.playPause:
+        togglePlay();
+      case TvRemoteAction.stop:
+        // Stop = pause and show controls; never exit on a stray press.
+        teC?.pause();
+      case TvRemoteAction.fastForward:
+        seekBy(10000);
+      case TvRemoteAction.rewind:
+        seekBy(-10000);
+      case TvRemoteAction.nextEpisode:
+        teNext();
+      case TvRemoteAction.previousEpisode:
+        prev();
+    }
+    return true;
   }
   /// (Re)start the menu inactivity timer — reset on every menu interaction so
   /// it only auto-closes when the user has stopped navigating it.
@@ -446,6 +527,9 @@ extension TvExoPlayerScreenStateKeys on TvExoPlayerScreenState {
   }
   KeyEventResult onKey(FocusNode _, KeyEvent e) {
     final k = e.logicalKey;
+    if (handleRemoteAction(e)) {
+      return KeyEventResult.handled;
+    }
     // While an overlay (menu / online search / up-next) is up, it owns the
     // D-pad: let its focused widget + traversal handle keys, don't eat them.
     if (menuOpen ||

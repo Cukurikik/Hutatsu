@@ -20,6 +20,7 @@ import '../../core/reading/reader_prefs.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'reader_chrome.dart';
+import 'reader_tap_zone_overlay.dart';
 import 'reader_auto_scroll.dart';
 import 'reader_auto_scroll_ui.dart';
 import '../../l10n/l10n.dart';
@@ -396,6 +397,26 @@ class MangaReaderChrome {
     );
   }
 
+  /// Visible tap zones (UR6): drawn with the chrome so opening the
+  /// controls also shows where prev/menu/next taps land, using the
+  /// user's own layout for the current mode. IgnorePointer inside the
+  /// overlay keeps page taps untouched.
+  Widget buildTapZoneOverlay() {
+    final prefs = sl<ReaderPrefs>();
+    final mode = _effectiveDirection(prefs);
+    // Only in the tree while the chrome is up: hidden zone labels must
+    // not linger for finders/screen readers over the page.
+    if (!_chromeVisible) return const SizedBox.shrink();
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: ReaderTapZoneOverlay(
+          layout: prefs.tapZonesForMode(mode),
+          rtl: mode == 'rtl',
+        ),
+      ),
+    );
+  }
+
   Widget buildTopBar() {
     final pages = _pages;
     // IgnorePointer, not the old `if (_chromeVisible) build it at all` — the
@@ -495,9 +516,8 @@ class MangaReaderChrome {
         child: AnimatedOpacity(
           duration: const Duration(milliseconds: 200),
           opacity: _chromeVisible ? 1 : 0,
-          // One floating pill: prev chapter · page slider · next chapter.
-          // The page counter that used to flank the slider now lives in the
-          // title pill's subtitle, so the numbers aren't lost.
+          // One floating pill: prev chapter · page slider · page counter
+          // · next chapter (UR6 counter back with the toolbar).
           child: SafeArea(
             top: false,
             child: Padding(
@@ -562,6 +582,21 @@ class MangaReaderChrome {
                           )
                         : const SizedBox(height: 40),
                   ),
+                  // Page counter with the toolbar (UR6): the numbers used
+                  // to live only in the top title pill's subtitle.
+                  if (pageCount > 0) ...[
+                    ValueListenableBuilder<int>(
+                      valueListenable: _pageIndexVN,
+                      builder: (context, pageIndex, _) {
+                        final slot = _slotAt(pageIndex);
+                        return ReaderPageCounter(
+                          page: (slot?.pageInChapter ?? pageIndex) + 1,
+                          total: slot?.chapterPages ?? pageCount,
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 4),
+                  ],
                   readerBarButton(
                     Icons.skip_next_rounded,
                     () => _goToChapter(_nextIndex),

@@ -4612,5 +4612,36 @@
 	"passwordStrong": "强",
 	"passwordVeryStrong": "非常强",
 	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
+,
+	"navStyleSection": "导航样式",
+	"navStyleDock": "Dock",
+	"navStyleLiquidGlass": "液态玻璃",
+	"navGlassQualitySection": "玻璃质量",
+	"navGlassQualityPremium": "高级",
+	"navGlassQualityStandard": "标准",
+	"navGlassQualityPremiumSubtitle": "最细致的玻璃效果",
+	"navGlassQualityStandardSubtitle": "更轻的效果，滚动更流畅",
+	"navGlassBlurBackground": "模糊背景",
+	"navGlassBlurBackgroundSubtitle": "柔化液态导航栏后面的图稿",
+	"navLiquidBehavior": "导航行为",
+	"navKeepExpanded": "保持导航展开",
+	"navKeepExpandedSubtitle": "滚动时保持标签页和标签可见",
+	"navNavbarVisibility": "导航栏可见性",
+	"navVisibilityOffDefault": "关（默认）",
+	"navVisibilityOff": "关",
+	"navVisibilitySubtitle": "使整个玻璃背景变暗，让图标更清晰。",
+	"navChangeContentMode": "更改内容模式",
+	"navGlassTint": "玻璃色调",
+	"navGlassTintSubtitle": "一起调整标签栏和模式按钮。",
+	"navGlassTintWhite": "白色",
+	"navGlassTintBlack": "黑色",
+	"navGlassTintBlackPercent": "{percent}% 黑色色调",
+	"@navGlassTintBlackPercent": {
+		"placeholders": {
+			"percent": {
+				"type": "int"
+			}
+		}
+	}
 
 }

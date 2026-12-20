@@ -48,7 +48,13 @@ enum TvRemoteAction {
   colorRed,
   colorGreen,
   colorYellow,
-  colorBlue;
+  colorBlue,
+  toggleDanmaku,
+  openSubtitles,
+  openQuality,
+  openAudio,
+  nextEpisode,
+  previousEpisode;
 
   /// Transport of already-playing content. Always allowed: see the
   /// library doc. Captions/audio-track switch a track of the
@@ -240,3 +246,38 @@ TvRemotePhase tvRemotePhaseOf(KeyEvent event) => switch (event) {
       KeyRepeatEvent() => TvRemotePhase.repeat,
       _ => TvRemotePhase.up,
     };
+
+/// Colour/media key classification (daytona3 surface): red danmaku,
+/// green subtitles, yellow quality, blue unmapped.
+TvRemoteAction? tvRemoteActionFor(LogicalKeyboardKey key) {
+  if (key == LogicalKeyboardKey.colorF0Red) {
+    return TvRemoteAction.toggleDanmaku;
+  }
+  if (key == LogicalKeyboardKey.colorF1Green) {
+    return TvRemoteAction.openSubtitles;
+  }
+  if (key == LogicalKeyboardKey.colorF2Yellow) {
+    return TvRemoteAction.openQuality;
+  }
+  if (key == LogicalKeyboardKey.closedCaptionToggle) {
+    return TvRemoteAction.openSubtitles;
+  }
+  if (key == LogicalKeyboardKey.mediaAudioTrack) {
+    return TvRemoteAction.openAudio;
+  }
+  if (key == LogicalKeyboardKey.mediaTrackNext) {
+    return TvRemoteAction.nextEpisode;
+  }
+  if (key == LogicalKeyboardKey.mediaTrackPrevious) {
+    return TvRemoteAction.previousEpisode;
+  }
+  return TvRemoteAction.fromLogicalKey(key);
+}
+
+bool tvRemoteActionRepeats(TvRemoteAction action) => action.allowsRepeat;
+
+bool tvRemoteActionAccepts(TvRemoteAction action, KeyEvent event) {
+  if (event is KeyDownEvent) return true;
+  if (event is KeyRepeatEvent) return tvRemoteActionRepeats(action);
+  return false;
+}

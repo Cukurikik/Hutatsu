@@ -11451,4 +11451,80 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get passwordVeryStrong => 'Molto forte';
+
+  @override
+  String get navStyleSection => 'Stile di navigazione';
+
+  @override
+  String get navStyleDock => 'Dock';
+
+  @override
+  String get navStyleLiquidGlass => 'Vetro liquido';
+
+  @override
+  String get navGlassQualitySection => 'Qualità del vetro';
+
+  @override
+  String get navGlassQualityPremium => 'Premium';
+
+  @override
+  String get navGlassQualityStandard => 'Standard';
+
+  @override
+  String get navGlassQualityPremiumSubtitle => 'Effetto vetro più dettagliato';
+
+  @override
+  String get navGlassQualityStandardSubtitle =>
+      'Effetto più leggero per uno scorrimento più fluido';
+
+  @override
+  String get navGlassBlurBackground => 'Sfoca lo sfondo';
+
+  @override
+  String get navGlassBlurBackgroundSubtitle =>
+      'Ammorbidisce l’immagine dietro la barra liquida';
+
+  @override
+  String get navLiquidBehavior => 'Comportamento di navigazione';
+
+  @override
+  String get navKeepExpanded => 'Mantieni la navigazione espansa';
+
+  @override
+  String get navKeepExpandedSubtitle =>
+      'Mantieni schede ed etichette visibili durante lo scorrimento';
+
+  @override
+  String get navNavbarVisibility => 'Visibilità della barra di navigazione';
+
+  @override
+  String get navVisibilityOffDefault => 'Disattivato (predefinito)';
+
+  @override
+  String get navVisibilityOff => 'Disattivato';
+
+  @override
+  String get navVisibilitySubtitle =>
+      'Scurisce l’intero sfondo in vetro per icone più chiare.';
+
+  @override
+  String get navChangeContentMode => 'Cambia modalità contenuto';
+
+  @override
+  String get navGlassTint => 'Tinta del vetro';
+
+  @override
+  String get navGlassTintSubtitle =>
+      'Regola insieme la barra delle schede e il pulsante modalità.';
+
+  @override
+  String get navGlassTintWhite => 'Bianco';
+
+  @override
+  String get navGlassTintBlack => 'Nero';
+
+  @override
+  String navGlassTintBlackPercent(int percent) {
+    return 'Tinta nera al $percent%';
+  }
 }

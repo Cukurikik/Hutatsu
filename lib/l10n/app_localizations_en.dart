@@ -11347,4 +11347,80 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordVeryStrong => 'Very strong';
+
+  @override
+  String get navStyleSection => 'Navigation style';
+
+  @override
+  String get navStyleDock => 'Dock';
+
+  @override
+  String get navStyleLiquidGlass => 'Liquid glass';
+
+  @override
+  String get navGlassQualitySection => 'Glass quality';
+
+  @override
+  String get navGlassQualityPremium => 'Premium';
+
+  @override
+  String get navGlassQualityStandard => 'Standard';
+
+  @override
+  String get navGlassQualityPremiumSubtitle => 'Most detailed glass effect';
+
+  @override
+  String get navGlassQualityStandardSubtitle =>
+      'Lighter effect for smoother scrolling';
+
+  @override
+  String get navGlassBlurBackground => 'Blur background';
+
+  @override
+  String get navGlassBlurBackgroundSubtitle =>
+      'Softens artwork behind the liquid navbar';
+
+  @override
+  String get navLiquidBehavior => 'Navigation behaviour';
+
+  @override
+  String get navKeepExpanded => 'Keep navigation expanded';
+
+  @override
+  String get navKeepExpandedSubtitle =>
+      'Keep tabs and labels visible while scrolling';
+
+  @override
+  String get navNavbarVisibility => 'Navbar visibility';
+
+  @override
+  String get navVisibilityOffDefault => 'Off (default)';
+
+  @override
+  String get navVisibilityOff => 'Off';
+
+  @override
+  String get navVisibilitySubtitle =>
+      'Darkens the whole glass background for clearer icons.';
+
+  @override
+  String get navChangeContentMode => 'Change content mode';
+
+  @override
+  String get navGlassTint => 'Glass tint';
+
+  @override
+  String get navGlassTintSubtitle =>
+      'Adjust the tab bar and mode button together.';
+
+  @override
+  String get navGlassTintWhite => 'White';
+
+  @override
+  String get navGlassTintBlack => 'Black';
+
+  @override
+  String navGlassTintBlackPercent(int percent) {
+    return '$percent% black tint';
+  }
 }

@@ -51,7 +51,7 @@ AI models can reproduce memorized snippets from their training data, sometimes v
 - Check for anything that looks like it was lifted from a specific existing project (unusual comments, distinctive variable names matching a known library, license headers, etc.).
 - If AI output includes or closely resembles code from a project under a license incompatible with GPLv3 (or requiring attribution you haven't given), **do not submit it** — rewrite the logic yourself or find a compatible reference implementation.
 - This is the same disclosure obligation already in **Section 5 of the CLA** ("if the Contribution includes third-party code, assets, data, or references, you have clearly identified them...") — AI-generated code is not exempt just because a model produced it instead of a human copy-pasting.
-- If your Contribution is derived from, or closely modeled on, a specific third-party project (the way Hutatsu's existing CloudStream and Aniyomi/Tachiyomi integrations are), that needs its own entry in [`NOTICE.md`](NOTICE.md), same as any other third-party-derived code — regardless of whether a human or an AI wrote the derivation.
+- If your Contribution is derived from, or closely modeled on, a specific third-party project (the way Hutatsu's existing CloudStream and Aniyomi/Tachiyomi integrations are), that needs its own entry in [`NOTICE.md`](../NOTICE.md), same as any other third-party-derived code — regardless of whether a human or an AI wrote the derivation.
 
 ---
 
@@ -102,7 +102,7 @@ Maintainers reserve the right to decline AI-assisted Contributions that don't me
 
 ## 8. Relationship to the CLA and LICENSE
 
-This policy doesn't modify the [CLA](CLA.md) or [LICENSE](LICENSE) — it clarifies how existing obligations (originality, no undisclosed third-party code, indemnification, no warranty) apply specifically to AI-assisted work. Where anything here seems to conflict with the CLA or LICENSE, those documents control.
+This policy doesn't modify the [CLA](CLA.md) or [LICENSE](../LICENSE) — it clarifies how existing obligations (originality, no undisclosed third-party code, indemnification, no warranty) apply specifically to AI-assisted work. Where anything here seems to conflict with the CLA or LICENSE, those documents control.
 
 ---
 

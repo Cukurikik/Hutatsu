@@ -4911,5 +4911,36 @@
 	"passwordStrong": "Kuat",
 	"passwordVeryStrong": "Sangat kuat",
 	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
+,
+	"navStyleSection": "Gaya navigasi",
+	"navStyleDock": "Dock",
+	"navStyleLiquidGlass": "Kaca cair",
+	"navGlassQualitySection": "Kualitas kaca",
+	"navGlassQualityPremium": "Premium",
+	"navGlassQualityStandard": "Standar",
+	"navGlassQualityPremiumSubtitle": "Efek kaca paling detail",
+	"navGlassQualityStandardSubtitle": "Efek lebih ringan agar gulir lebih mulus",
+	"navGlassBlurBackground": "Blur latar belakang",
+	"navGlassBlurBackgroundSubtitle": "Melembutkan artwork di belakang navbar cair",
+	"navLiquidBehavior": "Perilaku navigasi",
+	"navKeepExpanded": "Jaga navigasi tetap terbuka",
+	"navKeepExpandedSubtitle": "Jaga tab dan label tetap terlihat saat menggulir",
+	"navNavbarVisibility": "Visibilitas navbar",
+	"navVisibilityOffDefault": "Mati (bawaan)",
+	"navVisibilityOff": "Mati",
+	"navVisibilitySubtitle": "Menggelapkan seluruh latar kaca agar ikon lebih jelas.",
+	"navChangeContentMode": "Ganti mode konten",
+	"navGlassTint": "Warna kaca",
+	"navGlassTintSubtitle": "Atur tab bar dan tombol mode bersamaan.",
+	"navGlassTintWhite": "Putih",
+	"navGlassTintBlack": "Hitam",
+	"navGlassTintBlackPercent": "{percent}% warna hitam",
+	"@navGlassTintBlackPercent": {
+		"placeholders": {
+			"percent": {
+				"type": "int"
+			}
+		}
+	}
 
 }

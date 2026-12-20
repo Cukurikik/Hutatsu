@@ -8,6 +8,7 @@ import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/models/home_section.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/provider_info.dart';
+import '../../core/schedule/calendar_day.dart';
 import '../../core/schedule/schedule_models.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/time/calendar_day.dart';

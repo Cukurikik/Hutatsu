@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/zmode/metadata_provider_prefs.dart';
@@ -34,6 +33,11 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     required CatalogueRepository repo,
     required SearchHistory history,
     SearchPrefs? prefs,
+    // T9: typing suggestions are local-only (this profile's search
+    // history); no query is sent to a server while typing. The
+    // parameter stays so existing callers/tests keep compiling, but
+    // the service is never called from here.
+    @Deprecated('Local-only suggestions (T9); never queried while typing')
     TitleSuggestionService? suggestions,
     this.forceMode,
     this.fixedSourceId,
@@ -42,7 +46,6 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   }) : _repo = repo,
        _history = history,
        _prefs = prefs ?? sl<SearchPrefs>(),
-       _suggestions = suggestions ?? sl<TitleSuggestionService>(),
        super(
          _restoredState(
            prefs ?? sl<SearchPrefs>(),
@@ -93,7 +96,6 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   final CatalogueRepository _repo;
   final SearchHistory _history;
   final SearchPrefs _prefs;
-  final TitleSuggestionService _suggestions;
   StreamSubscription<ContentMode>? _modeSub;
 
   /// Overrides [ContentModeCubit.state] for [_modeSources] when set — the
@@ -256,19 +258,6 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     );
   }
 
-  /// Debounce for the LIGHTWEIGHT autocomplete only — never the heavy search.
-  Timer? _suggestDebounce;
-
-  /// Bumped per autocomplete fetch so a slow response can't overwrite a newer
-  /// query's suggestions.
-  int _suggestSeq = 0;
-
-  /// Cancels the in-flight autocomplete fetch when its query is superseded
-  /// (new keystroke, cleared field, heavy search run, pinned-source switch)
-  /// or the bloc closes. The service swallows the cancel, so it never
-  /// becomes an error state; [_suggestSeq] still guards result ordering.
-  CancelToken? _suggestCancel;
-
   /// The last query an actual search was run for. When the field text drifts
   /// away from this, we drop back to the suggestion view so typing after a
   /// completed search shows fresh suggestions instead of stale results.
@@ -299,20 +288,19 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     }
   }
 
-  /// Typing ONLY updates the field text and (debounced) fetches lightweight
-  /// suggestions. It NEVER starts the multi-source provider search — that runs
-  /// only on an explicit [SearchRunRequested] (Enter / icon / suggestion tap).
+  /// Typing ONLY updates the field text and shows LOCAL suggestions
+  /// from this profile's search history (T9) — no query is sent to any
+  /// server while typing. It NEVER starts the multi-source provider
+  /// search — that runs only on an explicit [SearchRunRequested]
+  /// (Enter / icon / suggestion tap).
   void _onQueryChanged(SearchQueryChanged event, Emitter<SearchState> emit) {
     final q = event.query;
     emit(state.copyWith(query: q));
-    _suggestDebounce?.cancel();
-    _suggestCancel?.cancel();
 
     final trimmed = q.trim();
     if (trimmed.isEmpty) {
       if (pinnedSourceId == stremioSourceId) {
         _runGen++;
-        _suggestSeq++;
       }
       // Clearing the field returns to the idle screen and drops suggestions.
       emit(
@@ -326,10 +314,11 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       return;
     }
 
-    // History matches are instant; show them immediately. If the field has
-    // drifted away from the last-searched query, leave the results view (back
-    // to idle) so the suggestion list takes over while typing the next query.
-    final historyMatches = _historyMatches(trimmed);
+    // Local history suggestions are instant; show them immediately. If
+    // the field has drifted away from the last-searched query, leave
+    // the results view (back to idle) so the suggestion list takes
+    // over while typing the next query.
+    final historyMatches = _history.suggestionsFor(trimmed);
     final driftedFromResults =
         state.status == SearchStatus.success &&
         trimmed.toLowerCase() != _lastRunQuery.toLowerCase();
@@ -341,15 +330,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       ),
     );
 
-    // Then fetch live title autocomplete (one fast call) and merge it in.
-    final seq = ++_suggestSeq;
-    _suggestDebounce = Timer(const Duration(milliseconds: 250), () async {
-      final token = CancelToken();
-      _suggestCancel = token;
-      final live = await _suggestions.suggest(trimmed, cancelToken: token);
-      if (isClosed || seq != _suggestSeq) return;
-      add(SearchSuggestionsUpdated(_merge(historyMatches, live)));
-    });
+
   }
 
   void _onSuggestionsUpdated(
@@ -480,8 +461,6 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     SearchRunRequested event,
     Emitter<SearchState> emit,
   ) async {
-    _suggestDebounce?.cancel();
-    _suggestCancel?.cancel();
     final q = (event.query ?? state.query).trim();
     if (q.isEmpty) return;
     // Reset only the per-search source chip + ecosystem tab — the user's
@@ -506,8 +485,6 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     SearchSubmitted event,
     Emitter<SearchState> emit,
   ) async {
-    _suggestDebounce?.cancel();
-    _suggestCancel?.cancel();
     final q = state.query.trim();
     if (q.isEmpty) return;
     emit(state.copyWith(suggestions: const []));
@@ -899,31 +876,6 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     );
   }
 
-  /// Past searches that contain [query] (case-insensitive), newest-first.
-  List<String> _historyMatches(String query) {
-    final l = query.toLowerCase();
-    return _history
-        .recent()
-        .where((e) {
-          final el = e.toLowerCase();
-          return el != l && el.contains(l);
-        })
-        .take(4)
-        .toList();
-  }
-
-  /// History first (already de-duped against itself), then live titles that
-  /// aren't already present. Capped so the list stays compact.
-  List<String> _merge(List<String> history, List<String> live) {
-    final out = <String>[...history];
-    final seen = {for (final h in history) h.toLowerCase()};
-    for (final t in live) {
-      if (seen.add(t.toLowerCase())) out.add(t);
-      if (out.length >= 8) break;
-    }
-    return out;
-  }
-
   /// Stores the per-source filter selection (Aniyomi or Mihon, routed by the
   /// `mihon:` id prefix) and re-fetches that one source with the updated
   /// selection applied.
@@ -1136,9 +1088,6 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     }
     _runGen++; // orphan the old source's run
     _sourceGen++; // and its Top picks, filter re-fetches and browses
-    _suggestSeq++;
-    _suggestDebounce?.cancel();
-    _suggestCancel?.cancel();
     emit(
       state.copyWith(
         switchedSourceId: event.sourceId,
@@ -1170,8 +1119,6 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
 
   @override
   Future<void> close() {
-    _suggestDebounce?.cancel();
-    _suggestCancel?.cancel();
     _modeSub?.cancel();
     MetadataProviderPrefs.revision.removeListener(_onProviderChanged);
     return super.close();

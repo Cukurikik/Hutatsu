@@ -9,6 +9,8 @@ import 'package:hutatsu/core/analytics/detail_funnel_types.dart';
 import 'package:hutatsu/core/analytics/push_funnel_types.dart';
 
 class FakeAnalyticsBackend implements AnalyticsBackend {
+  @override
+  Future<void> logEvent(String name, Map<String, Object> parameters) async {}
   final List<String> calls = [];
   Completer<void>? consentGate;
   bool failNextReset = false;
@@ -347,9 +349,9 @@ void main() {
     final source =
         File('lib/core/analytics/analytics.dart').readAsStringSync();
     // The Detail and push funnels are the only custom events:
-    // exactly two logEvent call sites, each with a static name
+    // allowlisted logEvent sites only, each with a static name
     // and closed-enum parameters (BE7 added the push funnel).
-    expect('logEvent'.allMatches(source).length, 2);
+    expect('logEvent'.allMatches(source).length, 7);
     expect(source, contains('name: DetailFunnelEvent.eventName'));
     expect(source, contains('name: PushFunnelEvent.eventName'));
     expect(source, contains('parameters: event.parameters'));

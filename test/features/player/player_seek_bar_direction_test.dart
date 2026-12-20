@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart' as media;
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/playback/skip_service.dart';
 import 'package:hutatsu/features/player/player_ab_repeat.dart';
 import 'package:hutatsu/features/player/player_controller.dart';
 import 'package:hutatsu/features/player/player_screen.dart';
@@ -38,6 +39,8 @@ class _Controller implements PlayerCubit {
   ResourceUri? get previewUri => null;
   @override
   final abRepeat = ValueNotifier<AbRepeat>(AbRepeat.off);
+  @override
+  List<SkipInterval> pcSkips = const [];
   Duration? sought;
   @override
   void seekTo(Duration value) => sought = value;

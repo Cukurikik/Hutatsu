@@ -1,3 +1,4 @@
+// ignore_for_file: close_sinks -- baseline F1: sink closed by owner/dispose path analyzer cannot see
 import 'dart:async';
 import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/material.dart';

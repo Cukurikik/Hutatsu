@@ -530,6 +530,44 @@ class TvPlayerActivity : Activity() {
     }
 
     // ── Key handling ─────────────────────────────────────────────────────────
+    /**
+     * Media transport keys. Returns true when consumed. Toggle/stop fire
+     * once per press (auto-repeat of a held play/pause must not flap
+     * playback); seek keys repeat while held. Stop pauses and shows the
+     * controls, never exits on a stray press.
+     */
+    private fun handleMediaTransport(event: KeyEvent): Boolean {
+        val down = event.action == KeyEvent.ACTION_DOWN
+        val firstDown = down && event.repeatCount == 0
+        return when (event.keyCode) {
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> {
+                if (firstDown) togglePlayPause()
+                true
+            }
+            KeyEvent.KEYCODE_MEDIA_PLAY -> {
+                if (down) { player?.play(); bumpControls() }
+                true
+            }
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                if (down) { player?.pause(); bumpControls() }
+                true
+            }
+            KeyEvent.KEYCODE_MEDIA_STOP -> {
+                if (firstDown) { player?.pause(); showControls() }
+                true
+            }
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
+                if (down) seekBy(SEEK_MS)
+                true
+            }
+            KeyEvent.KEYCODE_MEDIA_REWIND -> {
+                if (down) seekBy(-SEEK_MS)
+                true
+            }
+            else -> false
+        }
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         // Pause sheet up: Back dismisses it; any other key drops it and acts normally.
         if (pauseSheet.visibility == View.VISIBLE) {
@@ -549,6 +587,7 @@ class TvPlayerActivity : Activity() {
                 if (event.action == KeyEvent.ACTION_UP) handleBack()
                 return true
             }
+            if (handleMediaTransport(event)) return true
             return super.dispatchKeyEvent(event)
         }
         // Skip pill focused: OK jumps past the interval; anything else leaves it
@@ -618,12 +657,11 @@ class TvPlayerActivity : Activity() {
                 return true
             }
 
-            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ->
-            { if (down) togglePlayPause(); return true }
-            KeyEvent.KEYCODE_MEDIA_PLAY -> { if (down) { player?.play(); bumpControls() }; return true }
-            KeyEvent.KEYCODE_MEDIA_PAUSE -> { if (down) { player?.pause(); bumpControls() }; return true }
-            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { if (down) seekBy(SEEK_MS); return true }
-            KeyEvent.KEYCODE_MEDIA_REWIND -> { if (down) seekBy(-SEEK_MS); return true }
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK,
+            KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_STOP,
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_REWIND ->
+                if (handleMediaTransport(event)) return true
 
             // Back: handled HERE (the path proven on the tester's TV), consumed so
             // the framework never exits on its own. One press hides the controls —

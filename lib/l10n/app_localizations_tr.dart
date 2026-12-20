@@ -11382,4 +11382,80 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get passwordVeryStrong => 'Çok güçlü';
+
+  @override
+  String get navStyleSection => 'Gezinme stili';
+
+  @override
+  String get navStyleDock => 'Dock';
+
+  @override
+  String get navStyleLiquidGlass => 'Sıvı cam';
+
+  @override
+  String get navGlassQualitySection => 'Cam kalitesi';
+
+  @override
+  String get navGlassQualityPremium => 'Premium';
+
+  @override
+  String get navGlassQualityStandard => 'Standart';
+
+  @override
+  String get navGlassQualityPremiumSubtitle => 'En ayrıntılı cam efekti';
+
+  @override
+  String get navGlassQualityStandardSubtitle =>
+      'Daha akıcı kaydırma için daha hafif efekt';
+
+  @override
+  String get navGlassBlurBackground => 'Arka planı bulanıklaştır';
+
+  @override
+  String get navGlassBlurBackgroundSubtitle =>
+      'Sıvı gezinme çubuğunun arkasındaki görseli yumuşatır';
+
+  @override
+  String get navLiquidBehavior => 'Gezinme davranışı';
+
+  @override
+  String get navKeepExpanded => 'Gezinmeyi genişletilmiş tut';
+
+  @override
+  String get navKeepExpandedSubtitle =>
+      'Kaydırırken sekmeleri ve etiketleri görünür tut';
+
+  @override
+  String get navNavbarVisibility => 'Gezinme çubuğu görünürlüğü';
+
+  @override
+  String get navVisibilityOffDefault => 'Kapalı (varsayılan)';
+
+  @override
+  String get navVisibilityOff => 'Kapalı';
+
+  @override
+  String get navVisibilitySubtitle =>
+      'Daha net simgeler için tüm cam arka planı karartır.';
+
+  @override
+  String get navChangeContentMode => 'İçerik modunu değiştir';
+
+  @override
+  String get navGlassTint => 'Cam tonu';
+
+  @override
+  String get navGlassTintSubtitle =>
+      'Sekme çubuğunu ve mod düğmesini birlikte ayarla.';
+
+  @override
+  String get navGlassTintWhite => 'Beyaz';
+
+  @override
+  String get navGlassTintBlack => 'Siyah';
+
+  @override
+  String navGlassTintBlackPercent(int percent) {
+    return '%$percent siyah ton';
+  }
 }
