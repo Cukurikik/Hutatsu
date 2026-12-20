@@ -35,6 +35,35 @@ class StorageSettingsScreen extends StatelessWidget {
     );
   }
 
+  /// P0 PX4: prove write/read/delete on Hive,
+  /// SharedPreferences, secure storage and the download
+  /// directory, and name the failing surface honestly
+  /// instead of one vague "storage unavailable".
+  Future<void> _checkLocalStorage(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final results = await LocalStorageHealth().run();
+    String label(StorageSurface surface) => switch (surface) {
+      StorageSurface.hive => 'Hive',
+      StorageSurface.sharedPreferences => 'SharedPreferences',
+      StorageSurface.secureStorage => 'Secure storage',
+      StorageSurface.downloadDir => 'Downloads',
+    };
+    final summary = results
+        .map((r) => '${label(r.surface)} ${r.ok ? '✓' : '✗'}')
+        .join(' · ');
+    final failures = results.where((r) => !r.ok).toList();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          failures.isEmpty
+              ? summary
+              : '$summary\n${failures.map((r) => '${label(r.surface)}: ${r.error}').join('\n')}',
+        ),
+        duration: const Duration(seconds: 8),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -51,6 +80,13 @@ class StorageSettingsScreen extends StatelessWidget {
                 icon: Icons.image_outlined,
                 title: context.l10n.clearImageCache,
                 onTap: () => _clearImageCache(context),
+              ),
+              SettingsTile(
+                icon: Icons.health_and_safety_outlined,
+                title: context.l10n.storage,
+                subtitle:
+                    'Hive · SharedPreferences · Secure storage · Downloads',
+                onTap: () => _checkLocalStorage(context),
               ),
               SettingsTile(
                 icon: Icons.cleaning_services_outlined,

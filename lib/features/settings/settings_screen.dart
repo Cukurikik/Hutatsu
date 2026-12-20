@@ -60,6 +60,7 @@ import 'reader_settings_screen.dart';
 import '../../core/provider/provider_downloader.dart';
 import '../../core/provider/provider_registry.dart';
 import '../../core/state/active_source_cubit.dart';
+import '../../core/storage/local_storage_health.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/eq_haptics_labels.dart';
 import '../../l10n/l10n.dart';
