@@ -27,11 +27,10 @@ import 'package:hutatsu/core/lnreader/novel_cloudflare.dart';
 import 'package:dio/dio.dart';
 import 'package:hutatsu/core/network/network_client.dart';
 import 'package:hutatsu/core/network/public_http_cache.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, visibleForTesting;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding;
-import 'package:get_it/get_it.dart';
 import 'init_listener_registry.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
@@ -279,11 +278,12 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import 'managed_extensions_production_di.dart';
 import 'injector_zmode.dart';
 import 'injector_network.dart';
+import 'injector_init_once.dart';
+export 'injector_init_once.dart';
 
 export 'injector_network.dart' show applySimklConventions;
 export 'injector_zmode.dart' show registerHutatsuMode;
 
-final GetIt sl = GetIt.instance;
 
 // Ronde 74 fix H2: sources PROVEN non-NSFW across every
 // ecosystem that carries a per-source flag. Anything not in
@@ -466,60 +466,6 @@ String? managedExtensionProfileKey() {
     return null;
   }
   return profileStore.torrentIdentity;
-}
-
-bool _dependenciesReady = false;
-Future<void>? _dependenciesInitInFlight;
-
-/// Runs the dependency graph construction at most once per container.
-///
-/// Boot can reach [initDependencies] again after a failure (the splash
-/// Retry/Continue gate, then the boot error screen's Try again). A bare
-/// second run over a partly built GetIt container throws "already
-/// registered" for the first type the failed run managed to register,
-/// masking the real failure and trapping boot. So: a completed run is
-/// a no-op while its container is still registered, concurrent callers
-/// share the in-flight run, and a failed run clears its partial
-/// registrations before rethrowing, so the next attempt starts from an
-/// empty container exactly like the first.
-@visibleForTesting
-Future<void> runDependencyInitOnce(Future<void> Function() body) async {
-  if (_dependenciesReady && sl.isRegistered<AppMode>()) return;
-  final inFlight = _dependenciesInitInFlight;
-  if (inFlight != null) return inFlight;
-  _dependenciesReady = false; clearInitListeners(); // lepas listener run lalu
-  final run = () async {
-    try {
-      await body();
-      if (!sl.isRegistered<AppMode>()) {
-        // The container was reset under this run (boot watchdog
-        // timeout, then Try again): the graph is incomplete even
-        // though body returned, so fail and let the retry rebuild.
-        throw StateError('dependency container reset during init');
-      }
-      _dependenciesReady = true;
-    } catch (_) {
-      // Drop the partial graph; the original error is the one boot
-      // must surface, so a reset failure never replaces it.
-      clearInitListeners(); // gagal: jangan tinggalkan listener basi
-      try { await sl.reset(); } catch (_) {}
-      rethrow;
-    }
-  }();
-  _dependenciesInitInFlight = run;
-  try {
-    await run;
-  } finally {
-    if (identical(_dependenciesInitInFlight, run)) {
-      _dependenciesInitInFlight = null;
-    }
-  }
-}
-
-@visibleForTesting
-void resetDependencyInitGuardForTest() { clearInitListeners();
-  _dependenciesReady = false;
-  _dependenciesInitInFlight = null;
 }
 
 Future<void> initDependencies({bool Function()? isOffline}) =>

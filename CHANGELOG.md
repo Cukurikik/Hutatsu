@@ -20,113 +20,6 @@ yang kompatibel, tanpa perubahan yang memutus kompatibilitas).
 Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
-### Security
-- Backend yang tampak ganda ditegaskan satu jalur resmi: pairing TV
-  resmi adalah Edge Function Supabase `pair-tv` yang dipanggil langsung
-  aplikasi; paket web Vercel adalah front-end belum terintegrasi yang
-  hanya meneruskan ke fungsi itu, bukan implementasi pairing kedua.
-  Login BetaSeries kini terikat nonce `state` acak per connect —
-  callback yang state-nya hilang atau tidak cocok ditolak — dan empat
-  titik CORS wildcard (pair-tv, betaseries-oauth, r2-assets, log-intake)
-  dibuktikan aman tertulis tanpa kredensial cookie, dikunci gate baru
-  supaya wildcard berikutnya tidak muncul diam-diam.
-
-### Changed
-- Dokumentasi publik disinkronkan dengan keadaan nyata: angka test
-  README diperbarui ke hitungan suite penuh terakhir (14.646 lulus)
-  dan dipin gate klaim README supaya tidak basi diam-diam, bagian
-  build README kini memuat perintah APK universal beserta peringatan
-  fallback debug signing tanpa keystore rilis, klaim penyaring
-  toggle 18+ dan profil Anak dicabut dari README/PRIVACY (sumber
-  18+ dilabeli, pilihan tetap di pengguna), rujukan Emuly dihapus
-  dari dokumen dukungan, path lama di catatan lisensi adaptive
-  palette diperbarui ke path sekarang, dan description pubspec
-  bukan lagi teks template.
-- Analyzer strict bertahap mulai: sebelas modul kecil terisolasi
-  (announce, app_icon, async, error, power, schedule, shader,
-  store_review, support, time, types) kini menyalakan
-  strict-casts, strict-inference, dan strict-raw-types lewat opsi
-  bersarang per modul dan bersih dari peringatan strict, tanpa
-  mengubah perilaku. Pemakaian `dynamic` global turun 2.270 menjadi
-  2.261 dan dikunci gate ratchet baru bersama baseline late,
-  force-unwrap, dan catch kosong yang hanya boleh turun.
-
-### Fixed
-- Boot tidak lagi bisa berhenti di splash mati: tahap boot yang macet
-  atau melempar error kini ditandai gagal dan menawarkan
-  Retry/Lanjutkan (tanpa lanjut otomatis), rute login yang rusak
-  jatuh ke rute cloud, kotak splash menunggu deteksi Apple TV, dan
-  Try again tidak lagi balapan dengan boot lama.
-- Pilihan font subtitle/UI non-bundled (Poppins, Roboto, Open Sans, Lato,
-  Montserrat, Rubik, Source Sans 3) kini benar-benar bisa diunduh: sumber
-  unduhannya diarahkan ke `assets/fonts/` di repo publik Hutatsu sendiri,
-  bukan lagi host placeholder yang tidak akan pernah ter-resolve. Nunito
-  yang memang ter-bundle di APK juga tidak lagi diperlakukan sebagai
-  unduhan.
-- Semua ekosistem ekstensi kini berbagi satu kontrak kegagalan yang
-  sama: error dari adapter mana pun terklasifikasi ke kode stabil yang
-  sama (tidak termuat, timeout, terblokir Cloudflare, offline, batas
-  laju, jaringan, parse, ditolak gerbang kepercayaan, kegagalan
-  provider), kesehatan sumber mencatat timeout/blokir dari kode itu
-  bukan dari tebakan teks, dan baris Beranda cadangan yang gagal tidak
-  lagi hilang diam-diam melainkan tercatat dengan kodenya. Pemuatan
-  DEX tetap satu pola verifikasi hash/tanda tangan sebelum classloader
-  dibuat, kini digerbang test per adapter.
-- Mode penyamaran kini gagal-tertutup: kotak penyimpanan privasi yang
-  rusak, nilai tersimpan yang tidak valid, atau kegagalan membaca
-  tidak lagi diam-diam melanjutkan perekaman riwayat/pelacakan dan
-  tidak lagi memblokir aplikasi saat dibuka — perekaman dijeda dan
-  aplikasi tetap bisa lanjut secara lokal sampai pengguna mematikan
-  mode penyamaran secara eksplisit. Lapisan pemeriksaan koneksi akun
-  lama juga tidak lagi menahan fokus tanpa batas: sesudah masa tenggang
-  ada tombol Lanjut, dan layar "siap" selalu bisa dilewati.
-- Login provider tidak lagi hilang seumur aplikasi sesudah satu
-  kegagalan jaringan saat memuat pengaturan provider: kegagalan
-  dilaporkan jujur dengan tombol coba lagi dan tidak di-cache,
-  jadi tombol provider pulih tanpa restart begitu jaringan
-  kembali. Retry inisialisasi Supabase sesudah timeout tidak
-  lagi mengaku sukses palsu, identitas tersimpan tetap tampil
-  (dengan tanda sambung ulang) bila Supabase belum terinisialisasi,
-  dan sesi dari tautan callback yang tidak diminta tidak lagi
-  diadopsi saat aplikasi baru diluncurkan oleh tautan itu.
-
-- Siklus modul dua arah diputus sembilan pasangan: tipe/fungsi bersama (filter dan musim episode, jadwal rilis) turun ke core/models, widget TV dan sheet pencarian suara ke core/ui, transisi rute pengaturan ke core/routing, pembaca gambar CBZ ke core/reading, sheet tautan episode dan pemilih sumber TV ke player, layar lokasi unduhan ke downloads, dan dua import tak terpakai dihapus. Pasangan modul bidirectional turun 112 menjadi 103 dan ratchet gate arsitektur diperketat.
-- Kebocoran lapisan core ke features diputus: tipe/fungsi bersama (kunci URL repo saran, entri My List, kunci layout Home, pipeline gambar Detail) pindah ke core, sheet status daftar dan layanan tautan terbuka naik ke features, rute video lokal didaftarkan composition root. Gate arsitektur baru mengunci core hanya boleh mengimpor features dari boot/routing/di, dengan ratchet total dan pasangan modul dua arah yang hanya boleh turun.
-- Retry boot tidak lagi menumpuk listener: semua listener dan
-  subscription yang dipasang saat inisialisasi tercatat dan
-  dilepas sebelum run ulang/saat gagal, jadi satu perubahan
-  memicu tepat satu sinkronisasi sesudah retry berapa kali pun.
-  Inisialisasi preferensi streak yang ganda dihapus, dan
-  pembersihan kunci profil saat profil dihapus kini ter-guard
-  seperti pembersihan lain.
-- Host `.invalid` disapu dari kode produksi: artwork pencarian suara
-  tidak lagi merotasi GIF dari host yang tidak akan pernah ter-resolve,
-  manifest backdrop pemilih profil kosong jujur sampai bucket artwork
-  diterbitkan (tanpa fetch sia-sia tiap picker dibuka), dan default
-  endpoint VPS menunjuk Worker sinkronisasi yang hidup supaya probe
-  konektivitas boot tidak selalu menyimpulkan offline dan melewatkan
-  sinkronisasi cloud — fitur VPS sendiri tetap mati sampai
-  `VPS_SYNC_URL` diatur eksplisit. Gate test baru menolak host
-  `.invalid` baru di `lib/` dan `cloudflare/` di luar allowlist
-  eksplisit beralasan.
-### Changed
-- Registrasi Z Mode dan konvensi header Simkl dipindah
-  dari file injector utama ke file pendamping di modul
-  yang sama, tanpa perubahan perilaku, urutan registrasi,
-  atau lifetime layanan; baseline ratchet god-file untuk
-  injector diturunkan mengikuti ukuran barunya.
-
-### Fixed
-- Catch kosong kini jujur di download manager, echo player,
-  backup sumber, Kotatsu, cast, media cache, provider,
-  remote session, dan push: kegagalan yang dulu ditelan
-  diam-diam kini tercatat sebagai warning diagnosable
-  (jenis error + operasi + konteks, tanpa isi error), catch
-  JS hardening membawa komentar bukti kenapa aman ditelan,
-  dan gate ratchet baru mengunci total catch kosong agar
-  hanya turun. `dispose()` DownloadManager kini terdaftar
-  di injector sehingga reset/dispose GetIt benar-benar
-  membatalkan subscription-nya.
 
 ### Added
 - Aturan state/DI dan inventaris Hive kini tertulis di
@@ -139,80 +32,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   store/repository agar hanya turun, serta menggagalkan box baru
   tanpa inventaris atau deklarasi pemilik. Box `content_mode`
   kini punya konstanta pemilik `ContentModeCubit.boxName`.
-
-### Deprecated
-- Kontrak backend 5 permukaan kini terinventaris jujur di
-  `docs/BACKEND-CONTRACT.md` (Supabase functions/migrations, 7 Worker
-  Cloudflare + pustaka observability, paket Vercel yang belum
-  terintegrasi ke `site/`, server/sync lama, situs) dengan gate test
-  drift: kontrak client tanpa lawanan server atau permukaan baru
-  tanpa inventaris menggagalkan test. `migrate-account` (tanpa
-  pemanggil client) dan paket domain kustom ditandai deprecated;
-  klaim basi "branch situs belum merge" di README paket Vercel
-  dikoreksi.
-
-### Fixed
-- Duplikat intent-filter `hutatsu-remote://remote` di AndroidManifest
-  dihapus (tersisa satu pendaftaran), dan ketiadaan skema URL di
-  tvOS kini terdokumentasi sebagai keputusan disengaja di Info.plist:
-  QR pairing dipindai HP (skema terdaftar di iOS/Android), TV
-  menerima pairing lewat LAN Bonjour, dan app_links belum punya
-  implementasi tvOS sehingga mendaftarkan skema hanya akan membuang
-  tautan sesudah app terbuka.
-- Deep link Android tidak lagi melempar unknown-route: handler
-  deep-link bawaan Flutter dimatikan di AndroidManifest (sejajar
-  iOS) supaya tautan ber-path seperti `hutatsu://room/CODE` dan
-  callback tracker hanya ditangani sekali oleh app_links, dan
-  callback login `hutatsu://auth-callback` tidak lagi memicu
-  toast "blocked" palsu sesudah login provider berhasil.
-- Kebocoran resource ditutup: controller teks dialog (nama akun,
-  daftar AniList, kategori, lompat episode, pref sumber, kode
-  ruang nonton bareng) kini di-dispose sesudah dialog tutup;
-  sheet pilihan mirror dan layar detail musik tidak lagi membuat
-  ValueNotifier baru yang tidak pernah di-dispose pada tiap
-  repaint; widget Turnstile melepas channel JavaScript dan
-  menghentikan halamannya saat dilepas; watch registry provider
-  bisa di-cancel saat shutdown/reset; helper coroutine Kotlin
-  yang meluncur tanpa pemilik (GlobalScope) dihapus, toast
-  peringatan WebView kini diposting ke main looper. Gerbang test
-  menjaga State pemegang resource tetap punya dispose dan
-  GlobalScope tetap nol.
-- Layar pertama tidak lagi campur bahasa Inggris: 12 kunci boot
-  (tahap, gagal, coba lagi, lanjut) plus tab Jelajah/Untukmu, judul
-  luring, dan status akun kini diterjemahkan di seluruh 12 bahasa,
-  termasuk nilai Inggris yang tersisa di bahasa Indonesia. Gerbang
-  test menjaga 16 kunci itu tetap terjemah di semua bahasa dan
-  hitungan kunci belum terjemah tetap persis sama dengan baseline.
-- Tidak ada lagi tombol mati: seluruh handler UI kosong di aplikasi
-  kini nol. Baris Default audio yang sudah aktif, pill pindah di ujung
-  daftar, tombol danmaku/refresh yang nonaktif, dan baris Close menu
-  TV menjadi non-interaktif yang jujur; pull-to-refresh tab repositori
-  ekstensi benar-benar memuat ulang indeks, Enter di kolom pemulihan
-  PIN berpindah ke kolom berikutnya, dan tab pada miniatur navigasi
-  kaca memilih tab awal. Gerbang test menjaga handler kosong tetap
-  nol tanpa daftar pengecualian.
-- Home tidak lagi tertinggal di skeleton selamanya bila profil
-  berganti (purge cache) di tengah load: hasil profil lama dibuang
-  dan Home memuat ulang untuk profil baru. State awal Home juga
-  kini menampilkan skeleton, bukan panel kosong, selagi load
-  pertama belum berjalan.
-- Tracker jujur + retry: kegagalan tulis tracker tidak lagi ditelan —
-  Apply menampilkan hasil per-tracker (gagal/antre retry), dan kegagalan
-  transient (offline/timeout/429/5xx) masuk antrean retry persisten yang
-  diputar ulang saat koneksi kembali, bukan hilang diam-diam.
-- Verdict CI tidak lagi hilang di tengah jalan: run push main antre
-  (cancel-in-progress hanya untuk pull request), semua workflow
-  memakai `flutter pub get --enforce-lockfile` supaya dependensi
-  persis lockfile yang diaudit SBOM, artefak debug CI/nightly
-  dibuktikan memuat ABI armeabi-v7a + arm64-v8a + x86_64 tanpa
-  folder x86, fallback unduhan QuickJS untuk test dipin sha256
-  (bukan hanya cek ukuran), dan blok `abiFilters` ganda di
-  build.gradle.kts dihapus.
-- Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
-  metadata SBOM memakai version name rilis tanpa nomor build, dan
-  lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.
-
-### Added
 - Test karakterisasi wilayah tipis: halaman orang (AniList/TMDB),
   opt-in presence watch-party, registry remote TV companion,
   tokenizer HTML novel untuk TTS, permukaan plugins tanpa
@@ -237,7 +56,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   dashboard Grafana dan runbook aktivasi. Tanpa konfigurasi =
   console-only, penyajian tidak berubah; anti-abuse rate-limit
   yang sudah ada tetap berjalan sebelum pekerjaan R2 apa pun.
-
 - iOS share-target adoption foundation: rules for a possible
   future `receive_sharing_intent` adoption. Nothing is configured
   by default, so the native Share Extension keeps handling shares
@@ -245,7 +63,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   offline resolve, value over the native extension, owner App
   Group, device test, or with both extensions live is refused
   whole, and the extension stays offline with capped payloads.
-
 - Fondasi kebijakan efek shader UI: registry efek tertutup
   (backdrop hero, dissolve transisi, shimmer poster) dengan
   path aset fragment deterministik milik aplikasi, shader
@@ -311,7 +128,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   dan verifikasi sesudah penerapan memutuskan selesai, rollback,
   atau perbaikan maju saja. Belum ada migrasi produksi yang
   diterapkan; penerapan tetap menunggu perintah pemilik.
-
 - Fondasi antrean pekerjaan server (pgmq di Postgres/Supabase):
   kontrak jenis pekerjaan tertutup, amplop berplafon ukuran dengan
   kunci idempotensi berbentuk token buram (data pribadi tidak bisa
@@ -320,7 +136,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   berparameter yang tidak pernah menyisipkan payload ke teks SQL.
   Belum ada migrasi atau pekerja produksi yang diaktifkan; itu
   tetap menunggu gerbang penerapan migrasi dan perintah pemilik.
-
 - Sesi panjang (menonton/membaca/Echo berjam-jam) kini dipantau
   pertumbuhan memorinya secara lokal di perangkat: sampel berkala
   yang sangat terbatas ukurannya menilai apakah memori tumbuh
@@ -328,7 +143,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   angkanya ikut log diagnostik yang dibagikan pengguna sendiri
   saat melapor. Tidak ada judul, tautan, atau data akun yang
   dicatat, dan tidak ada yang dikirim ke server.
-
 - Kanal dukungan dalam aplikasi (Pengaturan > Tentang > Dukungan):
   pilih kategori, tulis catatan, pratinjau konteks versi/perangkat
   yang akan dikirim, dan beri persetujuan eksplisit sebelum log
@@ -337,7 +151,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   juga punya saklar persetujuan di Pengaturan > Privasi yang
   menghentikan pengumpulan seketika dan dihormati saat boot.
   Tersedia dalam 12 bahasa.
-
 - Pencarian semua sumber kini punya grup **Katalog global** di
   atas hasil per sumber, untuk judul yang mungkin terlewat semua
   sumber. Grup ini hanya tampil bila katalog global memang
@@ -346,14 +159,12 @@ build internal; nomor final rilis mengikuti urutan merge).
   seperti sebelumnya. Mode incognito dan identitas yang belum
   termuat juga tidak pernah mengirim kueri ke katalog.
   Tersedia dalam 12 bahasa.
-
 - Bila aplikasi mati di tengah menonton/membaca (mis. sistem
   membunuh proses), peluncuran berikutnya menawarkan melanjutkan
   sesi persis yang terputus: antrean episode/bab yang sama pada
   posisi/halaman yang sama. Menolak tawaran atau keluar sendiri
   dari pemutar/pembaca menghapus snapshot sesi; mode incognito
   tidak pernah menulis atau membacanya.
-
 - Pengaturan Gaya Subtitle (Player > Subtitle > Gaya) kini
   pratinjaunya benar-benar langsung untuk semua kontrol: contoh
   teks bergerak mengikuti slider posisi (atas/tengah/bawah) dengan
@@ -364,7 +175,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   gaya terkunci: pratinjau tetap menunjukkan gaya saat ini, tetapi
   tidak ada perubahan yang disimpan dan font tidak diunduh.
   Tersedia dalam 12 bahasa.
-
 - Statistik kini punya lapisan visual: heatmap aktivitas 26
   minggu terakhir, bar durasi per minggu (12 minggu), dan bar
   genre teratas. Waktu tercatat dan perkiraan tetap terpisah dan
@@ -372,7 +182,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   dari ledger lokal per profil yang sama dengan angka statistik
   lain — tanpa jaringan, tanpa judul apa pun di lapisan visual,
   jadi aman untuk profil Anak dan incognito.
-
 - Tab Episode di Detail kini punya matriks ketersediaan episode ×
   sumber: baris episode yang sudah tercek, kolom sumber stream yang
   diketahui (termasuk kolom Unduhan untuk episode yang sudah
@@ -386,7 +195,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   yang sama dengan matriks subtitle (profil Anak, incognito,
   identitas belum termuat, dan saklar NSFW menutupnya). Berlaku
   di HP dan TV (TV membatasi jumlah kolom dan menghitung sisanya).
-
 - Reader manga kini punya scrubber dengan pratinjau thumbnail
   halaman saat digeser, penanda titik halaman yang ditandai di
   jalur scrubber, serta bookmark dan catatan per halaman dari
@@ -397,7 +205,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   incognito dan buka intip (peek) hanya menyimpan tanda selama
   sesi reader dan tidak pernah menulisnya ke disk. Catatan yang
   tersimpan tidak membawa judul, sampul, atau URL halaman.
-
 - Pusat Unduhan di tab Unduhan: antrean tunggu tampil urut
   prioritas dan bisa diseret untuk mengatur urutan unduhan
   berikutnya (yang sedang berjalan tidak diinterupsi),
@@ -407,7 +214,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   tanpa membuka detail judul. Panel ini fail-closed untuk
   profil Anak, mode incognito, dan identitas belum termuat,
   dan unduhan milik profil lain tidak ditampilkan.
-
 - Permukaan Plugins di Settings menyatukan 16 jenis plugin
   (player, reader, metadata, ekstensi, sync, tracker, lirik,
   rekomendasi, unduhan, cast, tema, aksesibilitas,
@@ -418,8 +224,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   pernah dijalankan dan plugin tidak menerima kredensial;
   profil Anak, mode incognito, dan identitas belum termuat
   tidak melihat daftar plugin (fail-closed).
-
-
 - Danmaku impor lokal kini tersambung ke payload channel player
   native TV (AVPlayer/nativeExo): item dari berkas user yang sama
   dikirim ke renderer native lewat channel perangkat yang sama,
@@ -429,7 +233,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   ganti profil berarti nol komentar di native dan impor dibuang;
   tidak ada jaringan, unggahan, atau log teks, dan registry
   provider danmaku produksi tetap kosong.
-
 - Danmaku impor lokal kini mengikuti sesi Cast: saat cast aktif
   komentar melayang mengikuti posisi receiver TV (interpolasi
   antar-event, beku saat pause/buffering/connecting, anti-burst
@@ -439,7 +242,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   receiver error membuang jam, dan tidak ada teks komentar yang
   dikirim ke receiver. Registry provider danmaku produksi tetap
   kosong; yang disinkronkan hanya berkas impor user sendiri.
-
 - Picker impor danmaku lokal di sheet Audio/Subtitle: user memilih
   berkas `.xml`/`.json` miliknya sendiri sesudah opt-in dan
   pengakuan hak eksplisit; gate profil Anak/incognito/identitas/
@@ -456,14 +258,12 @@ build internal; nomor final rilis mengikuti urutan merge).
   incognito and unloaded identities cannot change factors.
   The feature stays honestly unavailable until TOTP is
   enabled in the Supabase dashboard.
-
 - Auth guards for Supabase sign-in: Cloudflare Turnstile
   captcha wiring that stays off until the owner configures it
   (fail-closed, fresh single-use token per attempt), honest
   rate-limit messaging with a client-side attempt cooldown,
   and account actions to sign out other devices or everywhere.
   See `SUPABASE-S2.md`.
-
 - Provider sign-in through Supabase Auth (Apple, Discord,
   GitHub, Twitch, X), config-driven and fail-closed: buttons
   appear only for providers the owner has enabled in the
@@ -691,7 +491,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   tercatat persis per berkas dan tidak boleh bertambah diam-diam.
   Daftar hanya boleh menyusut; penambahan apa pun menggagalkan
   suite sampai diputuskan secara eksplisit.
-
 - Changelog dan kebijakan privasi kini ada di repo:
   `CHANGELOG.md` mengikuti Keep a Changelog + Semantic
   Versioning dengan bagian Unreleased teratas dan riwayat
@@ -702,7 +501,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   opt-out-nya, data lokal, dan ekstensi pihak ketiga.
   Kontak privasi owner belum diisi dan ditandai jelas di
   dokumennya; aplikasi belum rilis stabil.
-
 - Audit rilis akhir gagal tertutup: satu gerbang validator
   mengagregasi signing owner, APK universal tanpa ABI splits,
   uji perangkat, dan cutover platform menjadi verdict rilis
@@ -715,7 +513,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   belum siap rilis stabil: keystore owner, perangkat teruji,
   dan kanal rilis masih gerbang owner; debug-signed tidak
   pernah disebut rilis.
-
 - Lirik sinkron LRCLIB kini tersambung ke pemutar penuh
   Echo: layar meminta lirik trek yang sedang diputar
   hanya saat gate profil/incognito/18+ terbuka
@@ -726,7 +523,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   cache tidak hidup melewati ganti profil/incognito, dan
   keadaan memuat/tidak ditemukan/rate-limited/tidak
   tersedia ditampilkan apa adanya.
-
 - Persiapan uji perangkat gagal tertutup: gerbang validator
   fakta-saja memastikan artefak yang diuji teridentifikasi persis
   (version code, satu aplikasi, APK universal tanpa ABI splits,
@@ -740,7 +536,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   untuk menyebut perangkat lulus. Runbook urutan uji aman,
   rollback, dan gerbang owner menyertainya. Belum ada perangkat
   yang teruji.
-
 - Panel cast AirPlay/DLNA/Chromecast jalur Dart murni kini
   tersambung ke pemutar (menu Lainnya → "Cast (AirPlay / DLNA /
   Chromecast)"), sebagai jalur tambahan terisolasi di samping
@@ -751,7 +546,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   dimulai dari pilihan perangkat eksplisit, dengan transport
   play/pause/seek ±10 detik dan disconnect. Perangkat fisik
   belum diuji.
-
 - Persiapan cutover platform gagal tertutup: gerbang validator
   tanpa secret (fakta kehadiran saja) menolak cutover selama
   gerbang owner belum beres — login tetap Supabase dan Firebase
@@ -762,7 +556,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   Apple. Runbook urutan cutover aman, rollback per permukaan,
   dan daftar gerbang owner menyertainya. Tidak ada konfigurasi
   live yang diubah dan tidak ada secret yang dipakai.
-
 - Sumber lirik sinkron LRCLIB untuk Echo: klien fetch di
   hilir seam deklaratif yang ada, gate profil/incognito/18+
   fail-closed sebelum cache dan network (termasuk identitas
@@ -773,7 +566,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   timeout dan cap respons, 429 dihormati dengan cooldown
   tanpa retry, cache memori terbatas. Wiring ke pemutar
   belum disambungkan.
-
 - Backup terenkripsi kini terhubung ujung ke ujung: ekspor meminta
   password dan menampilkan sidik jari SHA-256 berkas, restore
   mendekripsi menjadi kandidat belum teraplikasi yang hanya
@@ -784,7 +576,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   belakang gate profil yang sama. Password backup tidak pernah
   disimpan atau dilog, dan field berbentuk kredensial dikeluarkan
   di sumber saat ekspor terenkripsi.
-
 - Widget layar utama: tile tambah widget Continue di Pengaturan
   kini menampilkan status widget terpasang yang jujur (memeriksa,
   tidak diketahui, atau jumlah terpasang — tidak diketahui tidak
@@ -795,7 +586,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   incognito, dan pergantian identitas tetap fail-closed; iOS
   tetap memakai widget yang ada sampai provisioning App Group
   selesai.
-
 - Lirik sinkron Echo tampil di pemutar penuh lewat seam
   `flutter_lyric` yang sudah ada: section hanya muncul
   bila resolusi lirik tervalidasi tersedia dan gate
@@ -804,13 +594,11 @@ build internal; nomor final rilis mengikuti urutan merge).
   lirik section tidak ditampilkan sama sekali. Posisi
   mengikuti pemutar. Sumber lirik produksi belum
   disambungkan.
-
 - Compile Kotlin native god file terbukti: skrip pemeriksaan
   compile mandiri untuk klaster pemutar Phone/TV/Main dan
   hampir seluruh kode native Android, plus perbaikan import
   anotasi media3 yang hilang di dua file induk pemutar.
   Perilaku aplikasi tidak berubah.
-
 - Wiring planner Plugin Cast ke jalur cast Dart murni
   (`dart_cast`): profil target deklaratif (protokol
   Chromecast/AirPlay/DLNA, allowlist kontainer/subtitle, batas
@@ -822,13 +610,11 @@ build internal; nomor final rilis mengikuti urutan merge).
   dan label status melaporkan perangkat tak diketahui apa
   adanya. Cast bawaan tetap jalur default; permukaan UI player
   belum disambungkan dan perangkat fisik belum diuji.
-
 - Persiapan compile Android loader ekstensi: skrip pemeriksaan
   compile Kotlin mandiri untuk gerbang kepercayaan DEX, agar
   loader terbukti tercompile dan ter-dex terhadap Android SDK
   36 bahkan di mesin yang tidak dapat menjalankan build Gradle
   penuh. Perilaku aplikasi tidak berubah.
-
 - Katalog komunitas Mangayomi dan LNReader kini dapat disatukan
   menjadi satu daftar gabungan (Ekstensi Terkelola): entri kedua
   ekosistem terurut dalam satu model dengan jenis manga/anime/
@@ -840,14 +626,12 @@ build internal; nomor final rilis mengikuti urutan merge).
   incognito/identitas belum termuat melihat nol entri. Lapisan
   katalog saja: tidak ada kode ekstensi diunduh atau dijalankan,
   dan permukaan aplikasi belum disambungkan.
-
 - Golden test Alchemist 0.15.0 (MIT, dev-only, dipin exact dan
   terverifikasi resolve): konfigurasi CI saja dengan font Ahem,
   teks ter-obscure, dan bayangan mati agar golden identik di semua
   mesin, plus golden pertama pill Up Next pemutar dalam dua
   keadaan hitung mundur. Tidak masuk aplikasi, perilaku aplikasi
   tidak berubah.
-
 - Plugin TV remote/D-pad deklaratif: dokumen data saja yang
   dapat memetakan tombol remote ekstra (media/channel/warna/guide/
   info/page) ke daftar aksi host tertutup, meminta repeat tombol
@@ -858,7 +642,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   pengguna, dan mode Anak/incognito/identitas belum termuat
   menutupnya sepenuhnya. Seam belum disambungkan ke handler
   tombol aplikasi, jadi perilaku aplikasi belum berubah.
-
 - Uji E2E Patrol 4.11.0 (Apache-2.0, dev-only, dipin exact dan
   terverifikasi resolve) dengan smoke test gerbang boot di
   emulator: progres splash 0%→100% dan stage gagal yang berhenti
@@ -867,7 +650,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   (schedule + manual, tanpa secret) dan runner native Android
   disiapkan; target UI-test iOS masih perlu dibuat sekali di
   Xcode, dan run emulator pertama menunggu merge/push.
-
 - Angka badge ikon aplikasi (launcher) dari paket
   `app_badge_plus` 1.4.0 (MIT) yang dipin exact, di belakang
   seam host fail-closed: angkanya hanya dari total notifikasi
@@ -875,7 +657,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   aplikasi, dibatasi 99. Permukaan aplikasi belum
   disambungkan, jadi perilaku aplikasi belum berubah dan badge
   belum muncul di perangkat.
-
 - Overlay danmaku (komentar melayang) di player kini memakai paket
   `canvas_danmaku` 0.3.4 (MIT) yang dipin exact dan terverifikasi
   resolve, di belakang seam fail-closed: mati secara default dan
@@ -897,7 +678,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   yang sama terpasang di player TV ExoPlayer (jalur platform-view),
   dengan gerbang Anak/incognito/identitas/18+ yang sama; player TV
   native dan Apple TV belum mendapat overlay ini.
-
 - Refresh rate Android kini meminta mode tercepat pada resolusi
   aktif yang sama (`flutter_displaymode` 0.7.0, MIT, dipin exact
   dan terverifikasi resolve) untuk ponsel/tablet non-TV, tanpa
@@ -905,7 +685,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   kegagalan plugin tidak mengganggu boot, dan Android tetap
   bebas menolak preferensi demi baterai/termal. Panel fisik
   90/120/144 Hz dan LTPO belum diuji.
-
 - Shortcut home screen Android/iOS (paket resmi `quick_actions`
   1.1.1, BSD-3-Clause, dipin exact dan terverifikasi resolve):
   Continue Watching dan Search generik dari ikon aplikasi, tanpa
@@ -914,7 +693,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   incognito mati; profil Anak, incognito, dan pergantian akun
   menghapusnya, dan ketukan tetap melewati gerbang yang sama.
   Perangkat fisik belum diuji.
-
 - Lirik sinkron Echo kini dirender memakai paket
   `flutter_lyric` 4.1.0 (MIT) yang dipin exact dan
   terverifikasi resolve, di belakang seam fail-closed yang
@@ -923,24 +701,20 @@ build internal; nomor final rilis mengikuti urutan merge).
   tanpa toggle 18+ tidak pernah ditampilkan, dan menutup gate
   di tengah pemutaran membersihkan lirik dari layar.
   Permukaan pemutar belum disambungkan ke tampilan lirik ini.
-
 - Transisi layar Material (shared-axis/fade-through) dari paket
   `animations` 2.2.0 (BSD-3-Clause, dipin exact) di belakang
   `MotionSwitcher` yang menghormati reduced-motion dan preferensi
   animasi pengguna, dipakai transisi onboarding intro ke akun.
   Tanpa animasi saat pengguna mematikannya.
-
 - Catatan rilis kini dirender sebagai markdown tersanitasi
   (`flutter_markdown_plus` 1.1.0, BSD-3-Clause, dipin exact):
   HTML mentah dan gambar tidak pernah dimuat, hanya tautan https
   yang bisa diketuk, dan gate profil Anak/incognito menutupnya
   fail-closed menggantikan parser tangan sebelumnya.
-
 - Harness aksesibilitas dev-only (`accessibility_tools` 2.8.0,
   MIT, dipin exact) memeriksa label, area ketuk, input, dan
   gambar pada permukaan TV/D-pad di test; tidak masuk aplikasi
   dan tidak pernah diimpor dari kode produksi.
-
 - Anime release filenames from downloads/extensions can now be
   parsed into title, episode (including fractional specials and
   ranges), season, year, resolution, and release group
@@ -948,7 +722,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   fields stay unknown instead of being guessed, and adult-marked
   or Kids/incognito titles are never shown or logged from a
   filename alone.
-
 - Cache HTTP katalog publik jalur Dart murni
   (`dio_cache_interceptor` 4.1.0) di belakang seam host
   fail-closed, terpisah dari klien jaringan bersama yang
@@ -956,7 +729,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   di memori volatil terbatas mengikuti direktif HTTP, dengan
   partisi per profil. Permukaan katalog belum disambungkan,
   jadi perilaku aplikasi belum berubah.
-
 - Katalog anime Kitsu kini memakai paket `kitsumon` 0.3.0 (MIT)
   yang dipin exact dan terverifikasi resolve, lewat seam
   fail-closed: mode Anak/incognito dan identitas yang belum
@@ -968,33 +740,28 @@ build internal; nomor final rilis mengikuti urutan merge).
   paket itu tidak dipakai karena mengulang permintaan tanpa
   batas saat kena rate limit. Keduanya belum dihubungkan ke
   permukaan katalog.
-
 - Parser subtitle SRT/VTT/TTML kini memakai paket `subtitle`
   0.1.4 (MIT) yang dipin exact dan terverifikasi resolve,
   lewat seam fail-closed dengan batas ukuran; format ASS tetap
   memakai jalur libass lama. Paket hash OpenSubtitles ditunda
   jujur karena menuntut versi file picker lama yang bertabrakan
   dengan aplikasi.
-
 - TV "See all" grids now remember D-pad focus: leaving the poster
   grid for the header (back/search/filter) and pressing back down
   returns to the poster that was focused instead of the nearest
   one, with region-based directional traversal inside the grid
   (`dpad` 3.3.0, MIT, adopted region-only so existing TV focus
   visuals, keys and rail/tab focus memory are unchanged).
-
 - Artwork gallery on the detail page: tap the gallery button on the
   hero to enlarge the poster and banner with pinch/double-tap zoom,
   pan, and swipe between images. Adult or unknown-status artwork stays
   behind the existing 18+ toggle, Kids profiles, and incognito.
-
 - Cast AirPlay/DLNA/Chromecast jalur Dart murni (`dart_cast` 0.8.1)
   di belakang seam host fail-closed, sebagai jalur tambahan di
   samping cast bawaan: discovery berbatas yang tidak pernah
   auto-connect dan melaporkan target tak diketahui apa adanya,
   sesi hanya atas pilihan eksplisit pengguna. Permukaan UI player
   belum disambungkan dan perangkat fisik belum diuji.
-
 - Merge gelombang 4 mengintegrasikan tujuh stack yang sudah lolos
   review ke satu build internal: katalog komunitas
   Mangayomi/LNReader ketat, cast AirPlay/DLNA/Chromecast jalur
@@ -1008,7 +775,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   pernah terpasang otomatis; mode Kids/incognito dan konten
   dewasa tanpa toggle 18+ tetap menutup jalur plugin/ekstensi
   (fail-closed).
-
 - Merge gelombang 3 mengintegrasikan tujuh stack yang sudah lolos
   review ke satu build internal: Unduh Pintar v2 dengan budget
   penyimpanan, plugin rekomendasi/lirik Echo/sync/aksesibilitas/
@@ -1023,7 +789,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   Ekstensi Terkelola. Ekstensi komunitas tetap tidak pernah terpasang
   otomatis; mode Kids/incognito dan konten dewasa tanpa toggle 18+
   tetap menutup jalur plugin/ekstensi (fail-closed).
-
 - Perkakas test pub.dev dipin exact di dependensi
   pengembangan saja: `mocktail` 1.0.4 (mock tanpa codegen) dan
   `bloc_test` 10.0.0 (harness Bloc/Cubit; 9.1.7 ditolak karena
@@ -1032,7 +797,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   Keduanya berlisensi MIT dan tidak masuk aplikasi rilis;
   dibuktikan test cubit sumber aktif dengan penyimpanan
   di-mock.
-
 - Dependensi pub.dev dipin exact dan terverifikasi
   resolve di baseline Flutter/Dart aplikasi: Remote Config
   `firebase_remote_config` 6.5.5 (pin F3 yang sama, default
@@ -1041,7 +805,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   (7.3.2 tabrakan `dbus` dengan notifikasi lokal). Keduanya
   berlisensi BSD-3-Clause; connectivity belum dihubungkan ke
   gate unduh, jadi perilaku aplikasi tidak berubah.
-
 - Statistik dan Jadwal dari pub.dev: chart genre `fl_chart`
   1.3.2 (MIT) menampilkan waktu tercatat vs estimasi per genre
   sebagai batang terpisah dari data ledger nyata — tidak dijumlah,
@@ -1052,7 +815,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   penanda jumlah nyata per hari, hanya sejauh data seminggu yang
   termuat. Keduanya dipin exact dan terverifikasi resolve di
   baseline Flutter/Dart aplikasi.
-
 - Self-heal provider Ekstensi Terkelola: provider resmi per-situs
   yang pecah kini terdeteksi jujur (sehat/terdegradasi/pecah/tidak
   diketahui) dari sinyal health dan fixture regresi terstruktur
@@ -1063,7 +825,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   Mode Kids/incognito, identitas belum termuat, dan konten dewasa
   tanpa toggle 18+ menutup penilaian sepenuhnya (fail-closed),
   dan host daftar hitam ditolak.
-
 - Ketahanan offline Ekstensi Terkelola: katalog ekstensi tetap
   tampil dari index terakhir yang terbukti sah saat jaringan
   mati, dengan cermin cadangan dan index bawaan aplikasi sebagai
@@ -1073,7 +834,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   penyimpanan objek kini direncanakan bertahap per batch dengan
   verifikasi hash — paket yang sudah ada dilewati, yang berbeda
   isi tidak pernah ditimpa diam-diam.
-
 - Loader Ekstensi Terkelola: paket ekstensi resmi kini dimuat
   langsung di dalam aplikasi tanpa dipasang ke sistem, sesudah
   ukuran dan hash-nya cocok persis dengan index bertanda
@@ -1084,7 +844,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   karantina, dengan konfirmasi eksplisit pada instal pertama
   dan setiap perubahan isi. Profil Anak, mode incognito, dan
   identitas yang belum termuat memblokir pemuatan sepenuhnya.
-
 - Pipeline publish Ekstensi Terkelola: paket ekstensi resmi kini
   diterbitkan apa adanya dengan index bertanda tangan yang
   diverifikasi aplikasi sebelum dipercaya, index basi ditolak,
@@ -1092,7 +851,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   dipromosikan — pengguna tetap memilih sendiri memasangnya.
   Kredensial server dan kunci penandatangan hanya ada di CI,
   tidak pernah di aplikasi.
-
 - Index resmi plugin v2: manifest kini mengikat dokumen entry dengan
   `entrySha256` (menutup pin TOFU saat install pada index v1), seed +
   generator fail-closed menghitung hash artefak dan entry dari byte
@@ -1100,14 +858,12 @@ build internal; nomor final rilis mengikuti urutan merge).
   `generatedAt` tidak pernah melewati batas 30 hari aplikasi —
   publikasi live v2 menunggu parser v2 ter-merge dan secret R2
   terpasang, dinyatakan apa adanya.
-
 - Pipeline paket Ekstensi Terkelola: index dan paket ekstensi
   resmi kini punya jalur distribusi read-only lewat penyimpanan
   objek privat dengan cache index, unduhan paket dapat dilanjutkan
   (resume), dan aplikasi hanya memegang alamat publik tanpa
   kredensial server apa pun. Ekstensi komunitas tetap hanya
   dipasang bila pengguna memilihnya sendiri dari aplikasi.
-
 - Katalog Ekstensi Terkelola kini punya layar phone + TV di
   Providers: ekstensi resmi per-situs ditandai dikelola otomatis
   tanpa isian pengguna, sedangkan ekstensi komunitas berlabel
@@ -1116,7 +872,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   tersedia dalam 12 bahasa; selama index terkelola belum
   diterbitkan, layar menyatakan status itu apa adanya dan tidak
   memasang apa pun otomatis.
-
 - Plugin Sync deklaratif: plugin terverifikasi dapat menyatakan
   koleksi host mana yang disinkronkan (daftar saya, riwayat
   tonton/baca, kategori, grup seri, langganan), arah, aturan
@@ -1125,7 +880,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   bisa membuang edit lokal butuh persetujuan terpisah, tanpa
   kredensial atau URL, dan kode pihak ketiga tidak pernah
   dijalankan.
-
 - Extension catalog plugins (declarative only): a verified
   extension plugin can declare its catalog categories, sort
   orders, languages, and page size, and the host builds an
@@ -1134,14 +888,12 @@ build internal; nomor final rilis mengikuti urutan merge).
   exact plugin manifest, and blocked for Kids/incognito
   profiles; no plugin code is run and no network request is
   made by the planner.
-
 - Detail kini menampilkan matriks bahasa subtitle per
   episode sebelum play: ringkasan bahasa yang diketahui,
   chip bahasa per episode, dan filter bahasa favorit yang
   diingat per akun dan profil. Episode yang bahasanya belum
   diketahui ditandai apa adanya — tidak ada bahasa tebakan
   dari nama sumber.
-
 - Subtitle plugins (declarative only): verified player plugins
   can offer subtitle presets — text style, timing offset, and
   preferred sources (embedded track, your file, or the app's
@@ -1149,13 +901,11 @@ build internal; nomor final rilis mengikuti urutan merge).
   subtitle plan locally. No plugin code is run and presets
   carry no URLs, file paths, or credentials; online subtitle
   keys stay with you in the app.
-
 - TTS reader plugins: a declarative plugin can now propose
   a voice profile (supported locales, voice gender, speech
   rate and pitch, utterance caps and sentence splitting)
   that the host validates and applies per profile opt-in
   when reading approved chapter text aloud locally.
-
 - Poster/artwork metadata plugin (declarative): verified
   entries declare artwork sources (artwork/media kinds,
   exact image-host allowlist, raster formats, preferred
@@ -1165,7 +915,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   key. The plugin never fetches images or supplies URLs,
   templates, headers, or credentials; third-party code is
   still never run.
-
 - Plugin lirik sinkron deklaratif untuk pemutar musik: plugin
   metadata terverifikasi dapat menawarkan lirik berstempel
   waktu yang divalidasi ketat (stempel monoton, batas ukuran,
@@ -1173,36 +922,30 @@ build internal; nomor final rilis mengikuti urutan merge).
   lirik bawaan bila prioritasnya dinyatakan lebih tinggi.
   Kode plugin tidak pernah dijalankan dan tidak ada jaringan
   yang disentuh lapisan ini.
-
 - Unduh Pintar kini punya budget storage: tetapkan batas total
   unduhan, lihat pemakaian dan sisa, dan unduhan pintar yang
   melewati batas ditahan dengan alasan jelas — unduhan manual
   tidak pernah ditahan atau dihapus oleh budget.
-
 - Plugin Backup/Import deklaratif: dokumen data-saja dapat
   menyatakan ekspor/impor bundle backup dalam format terenkripsi
   tertutup dengan batas ukuran, yang divalidasi ketat dan
   fail-closed — tanpa kredensial, izin per kemampuan, persetujuan
   data per operasi, dan kode pihak ketiga tidak pernah dijalankan.
-
 - Pemutar musik kini punya sleep timer (15/30/45/60 menit
   atau akhir trek) dengan sisa waktu di layar penuh dan
   mini-bar; saat habis pemutaran berhenti bersih dan bisa
   dilanjutkan manual dari posisi yang sama. Kecepatan
   putar kini diingat per akun dan profil, dipulihkan
   dalam keadaan berhenti tanpa memutar sendiri.
-
 - Search plugins (declarative only): verified plugins can offer
   search presets — filter/sort combinations and closed query
   transforms — that the host applies locally. No plugin code is
   run and presets carry no credentials.
-
 - Download policy plugins: a declarative plugin can now
   propose download queue, budget and concurrency policy
   (parallel downloads, connections, per-item and total
   byte budgets, Wi-Fi/charging rules, retries and queue
   order) that the host validates and applies.
-
 - Cast plugin (declarative): verified cast entries declare
   target profiles (protocol, resolution/fps/bitrate caps,
   containers, subtitle formats, HDR), and a session planner
@@ -1210,42 +953,35 @@ build internal; nomor final rilis mengikuti urutan merge).
   cast session request for the built-in cast path. Unknown
   discovery is reported honestly, never claimed available.
   Third-party code is still never run.
-
 - Plugin tema deklaratif: dokumen tema data-saja (aksen, latar,
   permukaan, skala teks, radius sudut) divalidasi ketat dan
   fail-closed — tanpa kredensial, izin per kemampuan, profil
   anak/incognito ditolak, kontras warna dijaga, dan kode pihak
   ketiga tidak pernah dijalankan.
-
 - Plugin aksesibilitas deklaratif: dokumen data-saja dapat meminta
   lantai skala teks, level kontras WCAG AA/AAA, dan perilaku
   semantics (pengumuman rute, label verbose, pengurangan node
   dekoratif) yang divalidasi ketat dan fail-closed — tanpa
   kredensial, izin per kemampuan, dan kode pihak ketiga tidak
   pernah dijalankan.
-
 - Pencarian Pengaturan kini menemukan pengaturan meski urutan
   kata dibalik, memakai tanda diakritik atau huruf fullwidth,
   atau salah ketik satu huruf pada kata yang cukup panjang;
   kata pendek tetap dicocokkan apa adanya agar tidak tertukar
   dengan pengaturan lain.
-
 - Ekstensi per Situs: katalog resmi 28 situs anime, donghua,
   film, dan drakor di Providers (phone + TV) dengan status
   per situs dan alur pasang/aktifkan/nonaktifkan/hapus.
   Index ekstensi resmi belum diterbitkan, jadi pemasangan
   saat ini ditahan dengan pesan jujur.
-
 - Offline plugin sideload: a plugin bundle file picked from
   storage is validated end to end (manifest, artifact and
   entry hashes, declarative entry identity) and prepared
   only after explicit warning, consent and hash confirmation.
-
 - Android TV now remembers where you were on each tab: switching away
   from Home, My List, Downloads, Schedule or Settings and coming back
   (including pressing Back to Home) returns focus to the item you left
   instead of jumping to the first item. Search still opens ready to type.
-
 - Halaman Profil dan editor profil kini tersedia penuh dalam
   12 bahasa, termasuk kunci profil dan penjelasan profil
   anak yang sebelumnya hanya berbahasa Inggris. Angka
@@ -1255,7 +991,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   pintasan Daftar Saya dan Riwayat. Area ketuk bio dan
   label pembaca layar untuk ganti profil, avatar, dan
   statistik diperbaiki.
-
 - Pencarian kini punya filter rating minimum (6.0+/7.0+/8.0+/
   9.0+) dan sortir rating tertinggi berdasarkan skor katalog
   yang sebenarnya; hasil tanpa rating tidak dikarang nilainya
@@ -1268,7 +1003,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   tidak ditampilkan untuk profil anak, mode tamu terisolasi,
   identitas yang belum termuat, mode incognito, maupun
   pencarian mode dewasa. Tersedia dalam 12 bahasa.
-
 - Aturan tahun Koleksi Cerdas kini benar-benar bisa menilai
   judul tersimpan: tahun rilis dicatat saat judul disimpan
   dari katalog atau detail yang memang menerbitkannya, dan
@@ -1279,7 +1013,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   tidak pernah ditebak — dan tahun yang sudah terbukti
   tidak pernah ditimpa data parsial. Penjelasan di editor
   Koleksi Cerdas diperbarui dalam 12 bahasa.
-
 - Continue dari Siri, widget iOS, dan widget Android kini
   langsung membuka pemutar di episode dan posisi
   tersimpan, bukan berhenti di halaman Detail. Bila
@@ -1325,7 +1058,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   dan profil di perangkat ini, bisa dibatalkan, dan judul
   dewasa tidak pernah dinamai di notifikasi. Tersedia dalam
   12 bahasa di ponsel dan TV (di TV tanpa sakelar notifikasi).
-
 - Detail kini bisa dilanjutkan persis di perangkat lain: posisi
   halaman Detail dan episode/chapter terpilih di HP ditawarkan
   di TV (dan sebaliknya) lewat sinkronisasi yang sudah ada,
@@ -1514,7 +1246,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   bernama statis saja (startup dan render layar); statusnya
   terlihat di Pengaturan → Privasi dengan penjelasan 12 bahasa,
   dan sakelar opt-out yang sama dengan Analitik mengontrolnya.
-
 - Konfigurasi jarak jauh (Remote Config): feature flag dan
   kill switch non-personal dari Firebase dengan sakelar opt-out
   di Pengaturan → Privasi, status live, dan penjelasan 12
@@ -1525,7 +1256,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   12 bahasa. Sakelar ini hanya mengatur notifikasi siaran,
   bukan pengingat episode, laporan kerusakan, atau konfigurasi
   jarak jauh.
-
 - Fondasi ekstensi resmi Hutatsu untuk katalog film dan drama
   Korea: katalog sumber tervalidasi, indeks ekstensi dengan
   verifikasi hash SHA-256, dan parser daftar/detail/episode/sumber
@@ -1542,7 +1272,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   hash SHA-256, dan parser daftar/detail/episode/sumber teruji
   fixture. Sumber yang belum terbukti ditahan dan belum ada yang
   aktif untuk pengguna.
-
 - Fondasi sistem plugin: manifest plugin dengan izin per
   kemampuan (ekstensi, pemutar, pembaca, metadata, sinkron),
   indeks plugin resmi/komunitas dengan verifikasi hash SHA-256,
@@ -1554,7 +1283,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   chapter/halaman yang disetujui pengguna, tanpa riwayat,
   profil, atau progres bacaan. Belum aktif untuk pengguna;
   permukaan pemasangan dan pemakaiannya menyusul bertahap.
-
 - Plugin pemutar: kontrak hook subtitle, lewati intro/kredit,
   dan equalizer di atas fondasi plugin, dengan urutan
   prioritas deterministik dan validasi hasil yang ketat.
@@ -1581,7 +1309,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   dideklarasikan manifestnya, tanpa kredensial, riwayat, atau
   profil. Belum aktif untuk pengguna; permukaan pemasangan dan
   penyambungannya menyusul bertahap.
-
 - Situs cermin resmi di Cloudflare Pages sebagai cadangan halaman
   perkenalan: tanpa JavaScript dan tanpa pelacak, semua tautan
   unduhan/privasi/masuk akun diarahkan ke situs utama, dan mesin
@@ -1622,7 +1349,29 @@ build internal; nomor final rilis mengikuti urutan merge).
   aplikasi yang memakainya; fondasinya siap disambungkan.
 
 ### Changed
-
+- Dokumentasi publik disinkronkan dengan keadaan nyata: angka test
+  README diperbarui ke hitungan suite penuh terakhir (14.646 lulus)
+  dan dipin gate klaim README supaya tidak basi diam-diam, bagian
+  build README kini memuat perintah APK universal beserta peringatan
+  fallback debug signing tanpa keystore rilis, klaim penyaring
+  toggle 18+ dan profil Anak dicabut dari README/PRIVACY (sumber
+  18+ dilabeli, pilihan tetap di pengguna), rujukan Emuly dihapus
+  dari dokumen dukungan, path lama di catatan lisensi adaptive
+  palette diperbarui ke path sekarang, dan description pubspec
+  bukan lagi teks template.
+- Analyzer strict bertahap mulai: sebelas modul kecil terisolasi
+  (announce, app_icon, async, error, power, schedule, shader,
+  store_review, support, time, types) kini menyalakan
+  strict-casts, strict-inference, dan strict-raw-types lewat opsi
+  bersarang per modul dan bersih dari peringatan strict, tanpa
+  mengubah perilaku. Pemakaian `dynamic` global turun 2.270 menjadi
+  2.261 dan dikunci gate ratchet baru bersama baseline late,
+  force-unwrap, dan catch kosong yang hanya boleh turun.
+- Registrasi Z Mode dan konvensi header Simkl dipindah
+  dari file injector utama ke file pendamping di modul
+  yang sama, tanpa perubahan perilaku, urutan registrasi,
+  atau lifetime layanan; baseline ratchet god-file untuk
+  injector diturunkan mengikuti ukuran barunya.
 - Seluruh jejak nama proyek lama dihapus dari repo (kode, channel,
   deep link tracker kini skema `hutatsu`, l10n, test), kecuali
   server yang atas keputusan owner tetap memakai nama layanan
@@ -1640,7 +1389,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   `--no-fatal-infos`. Timeout job/step CI dan rilis dinaikkan
   mengikuti suite >13 ribu test, dan workflow republish indeks
   ekstensi yang belum punya timeout kini dibatasi 20 menit.
-
 - Urutan daftar di seluruh aplikasi kini stabil dan deterministik:
   item yang seri tidak lagi bertukar posisi secara acak.
 - Judul duplikat dari sumber berbeda kini digabung dengan kunci
@@ -1682,8 +1430,18 @@ build internal; nomor final rilis mengikuti urutan merge).
   tantangan verifikasi sumber); tampilan dan perilaku tidak
   berubah.
 
-### Removed
+### Deprecated
+- Kontrak backend 5 permukaan kini terinventaris jujur di
+  `docs/BACKEND-CONTRACT.md` (Supabase functions/migrations, 7 Worker
+  Cloudflare + pustaka observability, paket Vercel yang belum
+  terintegrasi ke `site/`, server/sync lama, situs) dengan gate test
+  drift: kontrak client tanpa lawanan server atau permukaan baru
+  tanpa inventaris menggagalkan test. `migrate-account` (tanpa
+  pemanggil client) dan paket domain kustom ditandai deprecated;
+  klaim basi "branch situs belum merge" di README paket Vercel
+  dikoreksi.
 
+### Removed
 - Mode Anak dihapus: Hutatsu adalah aplikasi untuk remaja.
   Profil lama bertipe anak diperlakukan sebagai profil remaja
   biasa dan tidak terkunci. Konten/ekstensi 18+ hanya aktif
@@ -1695,12 +1453,137 @@ build internal; nomor final rilis mengikuti urutan merge).
   sama, sehingga tidak ada lagi nama lama di teks maupun binary
   Android; label aplikasi, applicationId, skema tautan, dan nama
   channel semuanya Hutatsu.
-
 - Tautan komunitas dan donasi lama yang tidak lagi berlaku.
 - API pencatatan analitik bebas (custom event) dihapus; hanya
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Gabungan ronde audit: kategori changelog diurutkan ulang dan file besar yang tumbuh karena ronde lain dipecah (state auth, tag sumber, init DI, tipe playback) supaya ratchet god-file kembali hijau tanpa melonggarkan baseline.
+- Boot tidak lagi bisa berhenti di splash mati: tahap boot yang macet
+  atau melempar error kini ditandai gagal dan menawarkan
+  Retry/Lanjutkan (tanpa lanjut otomatis), rute login yang rusak
+  jatuh ke rute cloud, kotak splash menunggu deteksi Apple TV, dan
+  Try again tidak lagi balapan dengan boot lama.
+- Pilihan font subtitle/UI non-bundled (Poppins, Roboto, Open Sans, Lato,
+  Montserrat, Rubik, Source Sans 3) kini benar-benar bisa diunduh: sumber
+  unduhannya diarahkan ke `assets/fonts/` di repo publik Hutatsu sendiri,
+  bukan lagi host placeholder yang tidak akan pernah ter-resolve. Nunito
+  yang memang ter-bundle di APK juga tidak lagi diperlakukan sebagai
+  unduhan.
+- Semua ekosistem ekstensi kini berbagi satu kontrak kegagalan yang
+  sama: error dari adapter mana pun terklasifikasi ke kode stabil yang
+  sama (tidak termuat, timeout, terblokir Cloudflare, offline, batas
+  laju, jaringan, parse, ditolak gerbang kepercayaan, kegagalan
+  provider), kesehatan sumber mencatat timeout/blokir dari kode itu
+  bukan dari tebakan teks, dan baris Beranda cadangan yang gagal tidak
+  lagi hilang diam-diam melainkan tercatat dengan kodenya. Pemuatan
+  DEX tetap satu pola verifikasi hash/tanda tangan sebelum classloader
+  dibuat, kini digerbang test per adapter.
+- Mode penyamaran kini gagal-tertutup: kotak penyimpanan privasi yang
+  rusak, nilai tersimpan yang tidak valid, atau kegagalan membaca
+  tidak lagi diam-diam melanjutkan perekaman riwayat/pelacakan dan
+  tidak lagi memblokir aplikasi saat dibuka — perekaman dijeda dan
+  aplikasi tetap bisa lanjut secara lokal sampai pengguna mematikan
+  mode penyamaran secara eksplisit. Lapisan pemeriksaan koneksi akun
+  lama juga tidak lagi menahan fokus tanpa batas: sesudah masa tenggang
+  ada tombol Lanjut, dan layar "siap" selalu bisa dilewati.
+- Login provider tidak lagi hilang seumur aplikasi sesudah satu
+  kegagalan jaringan saat memuat pengaturan provider: kegagalan
+  dilaporkan jujur dengan tombol coba lagi dan tidak di-cache,
+  jadi tombol provider pulih tanpa restart begitu jaringan
+  kembali. Retry inisialisasi Supabase sesudah timeout tidak
+  lagi mengaku sukses palsu, identitas tersimpan tetap tampil
+  (dengan tanda sambung ulang) bila Supabase belum terinisialisasi,
+  dan sesi dari tautan callback yang tidak diminta tidak lagi
+  diadopsi saat aplikasi baru diluncurkan oleh tautan itu.
+- Siklus modul dua arah diputus sembilan pasangan: tipe/fungsi bersama (filter dan musim episode, jadwal rilis) turun ke core/models, widget TV dan sheet pencarian suara ke core/ui, transisi rute pengaturan ke core/routing, pembaca gambar CBZ ke core/reading, sheet tautan episode dan pemilih sumber TV ke player, layar lokasi unduhan ke downloads, dan dua import tak terpakai dihapus. Pasangan modul bidirectional turun 112 menjadi 103 dan ratchet gate arsitektur diperketat.
+- Kebocoran lapisan core ke features diputus: tipe/fungsi bersama (kunci URL repo saran, entri My List, kunci layout Home, pipeline gambar Detail) pindah ke core, sheet status daftar dan layanan tautan terbuka naik ke features, rute video lokal didaftarkan composition root. Gate arsitektur baru mengunci core hanya boleh mengimpor features dari boot/routing/di, dengan ratchet total dan pasangan modul dua arah yang hanya boleh turun.
+- Retry boot tidak lagi menumpuk listener: semua listener dan
+  subscription yang dipasang saat inisialisasi tercatat dan
+  dilepas sebelum run ulang/saat gagal, jadi satu perubahan
+  memicu tepat satu sinkronisasi sesudah retry berapa kali pun.
+  Inisialisasi preferensi streak yang ganda dihapus, dan
+  pembersihan kunci profil saat profil dihapus kini ter-guard
+  seperti pembersihan lain.
+- Host `.invalid` disapu dari kode produksi: artwork pencarian suara
+  tidak lagi merotasi GIF dari host yang tidak akan pernah ter-resolve,
+  manifest backdrop pemilih profil kosong jujur sampai bucket artwork
+  diterbitkan (tanpa fetch sia-sia tiap picker dibuka), dan default
+  endpoint VPS menunjuk Worker sinkronisasi yang hidup supaya probe
+  konektivitas boot tidak selalu menyimpulkan offline dan melewatkan
+  sinkronisasi cloud — fitur VPS sendiri tetap mati sampai
+  `VPS_SYNC_URL` diatur eksplisit. Gate test baru menolak host
+  `.invalid` baru di `lib/` dan `cloudflare/` di luar allowlist
+  eksplisit beralasan.
+- Catch kosong kini jujur di download manager, echo player,
+  backup sumber, Kotatsu, cast, media cache, provider,
+  remote session, dan push: kegagalan yang dulu ditelan
+  diam-diam kini tercatat sebagai warning diagnosable
+  (jenis error + operasi + konteks, tanpa isi error), catch
+  JS hardening membawa komentar bukti kenapa aman ditelan,
+  dan gate ratchet baru mengunci total catch kosong agar
+  hanya turun. `dispose()` DownloadManager kini terdaftar
+  di injector sehingga reset/dispose GetIt benar-benar
+  membatalkan subscription-nya.
+- Duplikat intent-filter `hutatsu-remote://remote` di AndroidManifest
+  dihapus (tersisa satu pendaftaran), dan ketiadaan skema URL di
+  tvOS kini terdokumentasi sebagai keputusan disengaja di Info.plist:
+  QR pairing dipindai HP (skema terdaftar di iOS/Android), TV
+  menerima pairing lewat LAN Bonjour, dan app_links belum punya
+  implementasi tvOS sehingga mendaftarkan skema hanya akan membuang
+  tautan sesudah app terbuka.
+- Deep link Android tidak lagi melempar unknown-route: handler
+  deep-link bawaan Flutter dimatikan di AndroidManifest (sejajar
+  iOS) supaya tautan ber-path seperti `hutatsu://room/CODE` dan
+  callback tracker hanya ditangani sekali oleh app_links, dan
+  callback login `hutatsu://auth-callback` tidak lagi memicu
+  toast "blocked" palsu sesudah login provider berhasil.
+- Kebocoran resource ditutup: controller teks dialog (nama akun,
+  daftar AniList, kategori, lompat episode, pref sumber, kode
+  ruang nonton bareng) kini di-dispose sesudah dialog tutup;
+  sheet pilihan mirror dan layar detail musik tidak lagi membuat
+  ValueNotifier baru yang tidak pernah di-dispose pada tiap
+  repaint; widget Turnstile melepas channel JavaScript dan
+  menghentikan halamannya saat dilepas; watch registry provider
+  bisa di-cancel saat shutdown/reset; helper coroutine Kotlin
+  yang meluncur tanpa pemilik (GlobalScope) dihapus, toast
+  peringatan WebView kini diposting ke main looper. Gerbang test
+  menjaga State pemegang resource tetap punya dispose dan
+  GlobalScope tetap nol.
+- Layar pertama tidak lagi campur bahasa Inggris: 12 kunci boot
+  (tahap, gagal, coba lagi, lanjut) plus tab Jelajah/Untukmu, judul
+  luring, dan status akun kini diterjemahkan di seluruh 12 bahasa,
+  termasuk nilai Inggris yang tersisa di bahasa Indonesia. Gerbang
+  test menjaga 16 kunci itu tetap terjemah di semua bahasa dan
+  hitungan kunci belum terjemah tetap persis sama dengan baseline.
+- Tidak ada lagi tombol mati: seluruh handler UI kosong di aplikasi
+  kini nol. Baris Default audio yang sudah aktif, pill pindah di ujung
+  daftar, tombol danmaku/refresh yang nonaktif, dan baris Close menu
+  TV menjadi non-interaktif yang jujur; pull-to-refresh tab repositori
+  ekstensi benar-benar memuat ulang indeks, Enter di kolom pemulihan
+  PIN berpindah ke kolom berikutnya, dan tab pada miniatur navigasi
+  kaca memilih tab awal. Gerbang test menjaga handler kosong tetap
+  nol tanpa daftar pengecualian.
+- Home tidak lagi tertinggal di skeleton selamanya bila profil
+  berganti (purge cache) di tengah load: hasil profil lama dibuang
+  dan Home memuat ulang untuk profil baru. State awal Home juga
+  kini menampilkan skeleton, bukan panel kosong, selagi load
+  pertama belum berjalan.
+- Tracker jujur + retry: kegagalan tulis tracker tidak lagi ditelan —
+  Apply menampilkan hasil per-tracker (gagal/antre retry), dan kegagalan
+  transient (offline/timeout/429/5xx) masuk antrean retry persisten yang
+  diputar ulang saat koneksi kembali, bukan hilang diam-diam.
+- Verdict CI tidak lagi hilang di tengah jalan: run push main antre
+  (cancel-in-progress hanya untuk pull request), semua workflow
+  memakai `flutter pub get --enforce-lockfile` supaya dependensi
+  persis lockfile yang diaudit SBOM, artefak debug CI/nightly
+  dibuktikan memuat ABI armeabi-v7a + arm64-v8a + x86_64 tanpa
+  folder x86, fallback unduhan QuickJS untuk test dipin sha256
+  (bukan hanya cek ukuran), dan blok `abiFilters` ganda di
+  build.gradle.kts dihapus.
+- Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
+  metadata SBOM memakai version name rilis tanpa nomor build, dan
+  lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.
 - Pemicu sync: antrean sinkronisasi kini ter-flush otomatis saat
   konektivitas kembali dan saat aplikasi resume (ter-debounce jadi
   satu flush, tetap menghormati mode incognito, tamu, dan lease
@@ -1715,9 +1598,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   melampirkan SBOM dan `SHA256SUMS.txt` di samping AAB/APK, dan
   catatan rilis diambil dari CHANGELOG, bukan dibuat otomatis.
   Gerbang Paket 5 owner (keystore + secret signing) tidak berubah.
-- Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
-  metadata SBOM memakai version name rilis tanpa nomor build, dan
-  lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.
 - Boot tidak lagi berhenti di layar error sesudah memilih Lanjutkan
   pada tahap non-kritis yang gagal (mis. Firebase tidak tersedia):
   registrasi ganda penyimpanan preferensi judul yang membuat
@@ -1735,7 +1615,6 @@ build internal; nomor final rilis mengikuti urutan merge).
 - Golden boot kini menampilkan logo kanonis bulan sabit + katana
   di semua ukuran layar; golden detail dan pratinjau remote
   diselaraskan dengan tipografi aplikasi saat ini.
-
 - Gerbang dokumen dan hitungan terkunci diselaraskan dengan keadaan
   repo: dokumen kebijakan, cutover, model ancaman, audit danmaku,
   dan rencana merge dibaca dari folder dokumen; konfigurasi paket
@@ -1743,18 +1622,15 @@ build internal; nomor final rilis mengikuti urutan merge).
   terpasang, layanan tetap belum live selama konfirmasi billing
   belum ada); baris audio bawaan tunggal dan tombol pekan jadwal
   TV yang mentok kini tampil nonaktif jujur, bukan tombol kosong.
-
 - Tile Remote di profil kini mengikuti bahasa aplikasi (sebelumnya
   labelnya selalu bahasa Inggris), dan snapshot Detail offline kini
   benar-benar dikecualikan dari Auto Backup serta transfer perangkat
   (sebelumnya domain backup-nya salah dan bagian cloud-backup
   kehilangan pengecualian itu, jadi salinannya bisa ikut pindah
   perangkat).
-
 - Riwayat pencarian tidak lagi melempar error bila penyimpanan lokal
   belum terbuka; pencarian dan saran ketik tetap jalan dengan riwayat
   kosong sampai penyimpanan siap.
-
 - Daftar episode Detail tidak lagi tersendat pada serial panjang
   yang episodenya tanpa nomor: peta posisi episode semusim kini
   dibangun sekali per tampilan, bukan sekali per baris yang
@@ -1763,20 +1639,17 @@ build internal; nomor final rilis mengikuti urutan merge).
   dan gerbang anggaran frame menjaga pola lama tidak kembali;
   baris Home juga dijaga tetap dibangun malas sebatas jendela
   layar ditambah cache gulir terbatas.
-
 - Sleep timer Echo kini menghitung sisa waktu dari jam monotonik,
   bukan jam dinding: perubahan jam perangkat (koreksi NTP, ganti
   jam manual, pindah zona waktu) tidak lagi memperpanjang atau
   memperpendek hitung mundur, dan sisa waktu tidak pernah terbaca
   melebihi durasi yang dipasang.
-
 - APK universal kini benar-benar universal: satu paket tanpa ABI
   splits berisi armeabi-v7a, arm64-v8a, dan x86_64 (sebelumnya
   x86_64 ikut dibuang sehingga build "universal" sebenarnya
   arm-only). Torrent dan mesin suara Piper juga bekerja di x86_64.
   x86 32-bit tetap tidak didukung karena Flutter tidak menyediakan
   engine rilis untuknya.
-
 - Daftar Saya di atas 500 baris tidak lagi menggandakan item dan
   menghilangkan item tertua saat dimuat dari cloud.
 - Rekomendasi, widget, Spotlight, Live Activity, dan lirik tidak
@@ -1795,6 +1668,15 @@ build internal; nomor final rilis mengikuti urutan merge).
   dan atas kembali ke pill section yang sedang terpilih.
 
 ### Security
+- Backend yang tampak ganda ditegaskan satu jalur resmi: pairing TV
+  resmi adalah Edge Function Supabase `pair-tv` yang dipanggil langsung
+  aplikasi; paket web Vercel adalah front-end belum terintegrasi yang
+  hanya meneruskan ke fungsi itu, bukan implementasi pairing kedua.
+  Login BetaSeries kini terikat nonce `state` acak per connect —
+  callback yang state-nya hilang atau tidak cocok ditolak — dan empat
+  titik CORS wildcard (pair-tv, betaseries-oauth, r2-assets, log-intake)
+  dibuktikan aman tertulis tanpa kredensial cookie, dikunci gate baru
+  supaya wildcard berikutnya tidak muncul diam-diam.
 - Pengerasan native: service latar unduhan dan receiver watchdog
   plugin tidak lagi diekspor ke aplikasi lain (semua start-nya
   intent eksplisit se-aplikasi), receiver Watch Next hanya
@@ -1807,7 +1689,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   untuk screenshot berhenti eksplisit. Gerbang test baru memin
   daftar izin runtime + titik request-nya, komponen exported,
   dan kontrak nama channel Dart↔native.
-
 - Seluruh GitHub Actions workflow kini pin SHA commit penuh:
   24 titik `uses:` di 7 workflow (checkout, setup-java,
   flutter-action, upload-artifact, setup-node, action-gh-release,
@@ -1819,7 +1700,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   ulang atau lewat PR Dependabot yang direview manual. Pin ini
   bukan bukti workflow pernah berjalan hijau di GitHub — itu
   tetap menunggu push dan run nyata.
-
 - Panel cast jalur Dart murni tertutup untuk profil Anak, mode
   incognito, identitas yang belum termuat, dan media 18+ tanpa
   toggle dewasa — sebelum discovery, sesi, atau metadata
@@ -1829,7 +1709,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   aplikasi dan tidak pernah diteruskan ke target, URL
   berkredensial ditolak, dan jalur ini menolak berjalan selama
   cast bawaan aktif agar proxy bersama tidak diganggu.
-
 - Persiapan signing rilis (Paket 5) gagal tertutup: build rilis
   yang diwajibkan bertanda tangan kini menolak jalan tanpa
   `key.properties` alih-alih diam-diam memakai kunci debug,
@@ -1841,7 +1720,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   penanda tangan APK adalah kunci owner (bukan kunci debug)
   sesudah build. Keystore owner sendiri belum ada; tidak ada
   secret yang dibuat atau dikarang untuk itu.
-
 - Planner cast tertutup untuk profil Anak, mode incognito,
   identitas yang belum termuat, persetujuan cast yang belum
   diberikan, serta plugin/media 18+ tanpa toggle dewasa —
@@ -1852,7 +1730,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   connect (fakta tak diketahui tidak pernah diklaim cocok), dan
   judul/poster konten dewasa tidak pernah dikirim ke perangkat
   cast atau log.
-
 - Audit adversarial sandbox ekstensi terkelola: URL
   entry/artefak/homepage plugin kini menolak port eksplisit
   non-443 serta karakter bidi/zero-width/surrogate tunggal
@@ -1867,7 +1744,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   downgrade/rebuild versi sama bila versi terpasang
   dinyatakan; pin kepercayaan DEX dan info signer yang
   korup gagal tertutup utuh.
-
 - Badge ikon aplikasi tertutup total untuk identitas yang
   belum termuat, profil Anak, mode incognito, dan notifikasi
   yang mungkin berisi konten dewasa tanpa toggle 18+ — badge
@@ -1877,7 +1753,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   saat ganti profil/akun dan logout, dan melaporkan platform
   tak didukung (termasuk tvOS) apa adanya tanpa mengklaim
   sukses.
-
 - Log redaction now covers `Authorization: Basic/Bearer` credentials,
   whole `Cookie`/`Set-Cookie` headers, `access_token`/`client_secret`
   style keys, URL userinfo and signed-URL query parameters, and
@@ -1888,7 +1763,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   file, share sheet, upload or crash dashboard. (`talker_flutter`
   5.3.0 was audited and not adopted: it duplicates the existing
   logger/crash sinks and stores raw unredacted history.)
-
 - Background refresh Android kini fail-closed: langganan CloudStream
   hanya dimirror ke worker latar untuk profil dewasa yang termuat,
   tidak pernah saat mode Anak/incognito, sumber dewasa hanya di
@@ -1897,7 +1771,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   kegagalan tak terduga dengan backoff eksponensial terbatas.
   (`background_fetch` 2.0.2 diaudit dan tidak dipasang: duplikat
   BGTask iOS + WorkManager Android yang sudah hidup.)
-
 - Cache katalog tertutup untuk identitas yang belum termuat dan
   media 18+ tanpa toggle dewasa, serta di-bypass total untuk
   profil Anak, mode incognito, media dewasa, dan query
@@ -1907,13 +1780,11 @@ build internal; nomor final rilis mengikuti urutan merge).
   disimpan, kunci cache berupa hash tanpa judul atau token,
   dan entri tidak pernah disajikan lintas profil atau melewati
   umur maksimum tujuh hari.
-
 - Manga page translation now fails closed for anything that leaves
   the device: online translation and model downloads are blocked
   under Kids profiles, incognito mode, or before the profile
   identity has loaded. On-device OCR and offline translation keep
   working locally, and page text is never logged.
-
 - Cast jalur baru tertutup untuk profil Anak, mode incognito, dan
   identitas yang belum termuat, serta media 18+ tanpa toggle dewasa
   — sebelum discovery dimulai. Judul, poster, dan label subtitle
@@ -1921,21 +1792,18 @@ build internal; nomor final rilis mengikuti urutan merge).
   URL berkredensial ditolak, header rahasia tidak pernah diteruskan
   ke target (tetap di proxy lokal aplikasi), dan logger paket
   dipaksa diam agar URL tidak bocor ke log.
-
 - Katalog Ekstensi Terkelola fail-closed untuk profil Anak,
   mode samaran, dan identitas yang belum termuat; entri dewasa
   hanya tampil saat toggle sumber 18+ aktif. ID katalog ganda
   dibuang seluruhnya agar entri komunitas tidak dapat menyamar
   sebagai entri resmi, dan aksi pasang komunitas memeriksa ulang
   gate pada saat diketuk.
-
 - Matriks subtitle Detail fail-closed untuk profil anak,
   mode samaran, dan profil yang belum termuat: tidak tampil
   dan tidak membaca data unduhan/favorit saat terblokir,
   bahasa tidak pernah dikarang dari nama sumber, host, atau
   region locale, dan favorit tersimpan terpisah per akun
   dan profil.
-
 - Subtitle presets are strictly validated (closed source,
   format, font, and outline enums, capped style ranges and
   ±60s offset, no credential fields, no duplicate JSON keys),
@@ -1944,7 +1812,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   setting before any plan is made, and adult items only use
   adult presets on NSFW plugins with the 18+ toggle on;
   Kids/incognito/unloaded profiles are blocked first.
-
 - TTS voice profile entries are hash-pinned, strictly
   validated and fail closed for Kids/incognito profiles;
   the declarative path gets no network, storage, download
@@ -1952,7 +1819,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   device through it, adult content needs the 18+ toggle,
   and a profile can only tighten the user's own rate and
   utterance limits. No third-party code is run.
-
 - Poster profiles require the single metadata capability
   with explicit approval, fail-closed for
   Kids/incognito/unloaded profiles. Extra hooks, credential
@@ -1962,23 +1828,19 @@ build internal; nomor final rilis mengikuti urutan merge).
   host 18+ toggle is on, so NSFW posters cannot leak into
   Kids through this path, and profile caps can only tighten
   host decode/cache limits.
-
 - Lirik plugin diblokir total untuk profil anak, mode samaran,
   dan sebelum identitas profil termuat; trek atau lirik
   eksplisit tidak tampil saat pengaturan 18+ mati, dan hasil
   yang diblokir tidak membawa teks lirik maupun metadata trek.
-
 - Plugin Backup/Import tidak dapat meminta format plaintext atau
   asing, bundle di luar deklarasinya, atau nama berkas traversal;
   impor wajib pin sha256 persis yang dikonfirmasi pengguna dan ack
   wajib sama persis hash/ukuran/format/bundle, dengan profil
   anak/incognito/identitas belum termuat ditolak sebelum data
   dibaca dan tanpa jalur network/kredensial untuk plugin.
-
 - Plugin aksesibilitas tidak dapat mengecilkan teks di bawah skala
   sistem, menurunkan kontras di bawah AA, atau mengganti label
   kontrol screen reader; profil anak/incognito ditolak.
-
 - Kecepatan putar musik tidak pernah bocor antar akun atau
   profil, termasuk saat backend gagal atau menggantung:
   pemutaran berhenti jujur dengan posisi tersimpan, bukan
@@ -1986,7 +1848,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   membaca maupun menulis kecepatan tersimpan, dan hanya
   angka kecepatan yang disimpan — tanpa judul, URL, atau
   header.
-
 - The search capability is now sensitive: it requires explicit
   per-capability consent bound to the exact manifest. Presets
   are strictly validated (genre allowlist, closed enums, size
@@ -1995,7 +1856,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   Kids/incognito/unloaded profiles are blocked before the user
   query is touched; queries are never logged by the plugin
   layer.
-
 - Download policy entries are hash-pinned, strictly
   validated and fail closed for Kids/incognito profiles;
   a policy can only tighten the user's own download
@@ -2004,27 +1864,23 @@ build internal; nomor final rilis mengikuti urutan merge).
   is scoped so another profile's downloads are never
   planned or revealed. No third-party code is run and
   the plugin itself cannot write downloads.
-
 - Cast is a sensitive per-capability permission, fail-closed
   for Kids/incognito/unloaded profiles and for 18+ plugins
   or media without the adult toggle. Adult titles and
   posters never reach the cast target or logs, target
   declarations cannot carry addresses or credentials, and
   media URLs must be clean HTTPS or a private-LAN host proxy.
-
 - Menyalakan sumber 18+, katalog dewasa, atau sumber Aniyomi
   18+ di Pengaturan Privasi kini fail-closed: hanya profil
   dewasa yang sudah termuat dan masuk dengan sehat di luar
   mode penyamaran yang bisa menyalakannya, termasuk bila
   keadaan berubah saat dialog konfirmasi terbuka. Mematikan
   ketiganya selalu bisa dilakukan siapa pun.
-
 - Gate ekstensi per-situs fail-closed: profil Anak, mode
   samaran, identitas belum termuat, sumber belum terbukti,
   dan konten belum dinilai/18+ tanpa toggle 18+ profil dewasa
   menolak pemasangan/aktivasi; entri 18+ disembunyikan dari
   profil Anak; hash artefak diverifikasi sebelum tercatat.
-
 - Sideload bundles are size-capped before reading/decoding,
   reject path traversal, duplicate JSON keys, credential
   fields and non-canonical base64, and are blocked before
@@ -2032,7 +1888,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   trust-on-first-use pin records manifest/artifact/entry
   hashes; a changed pin is rejected unless re-pinning is
   explicitly approved. No third-party code is run.
-
 - Pengisian tahun rilis otomatis dari halaman Detail bersifat
   fail-closed saat mode penyamaran menyala (tidak menulis dan
   tidak menyinkronkan apa pun), terikat profil yang sedang
@@ -2086,7 +1941,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   alert terjadwalnya saat profil dihapus. Jadwal judul
   dewasa mengikuti gerbang konten dewasa yang sama dan
   tersembunyi untuk tamu, profil Anak, dan mode penyamaran.
-
 - Handoff Detail lintas perangkat bersifat fail-closed: profil
   anak, mode penyamaran, tamu, dan identitas yang belum termuat
   tidak menulis dan tidak membaca posisi perangkat lain, judul

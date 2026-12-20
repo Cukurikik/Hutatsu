@@ -31,7 +31,7 @@ import 'package:flutter_test/flutter_test.dart';
 const int _threshold = 1500;
 
 const Map<String, int> _baseline = <String, int>{
-  'lib/core/di/injector.dart': 4039,
+  'lib/core/di/injector.dart': 4004,
   'lib/core/download/download_manager.dart': 2882,
   'lib/core/download/smart_download_service.dart': 1641,
   'lib/core/echo/echo_library.dart': 3094,
@@ -44,15 +44,14 @@ const Map<String, int> _baseline = <String, int>{
   'lib/core/hutatsu_plugin/install/hutatsu_plugin_install_manager.dart': 1789,
   'lib/core/notify/push_service.dart': 1553,
   'lib/core/playback/my_list.dart': 2059,
-  'lib/core/playback/playback_prefs.dart': 1621,
   'lib/core/provider/cloudstream_manager.dart': 1506,
   'lib/core/provider/provider_manager.dart': 1942,
-  'lib/core/repository/source_repository.dart': 2083,
+  'lib/core/repository/source_repository.dart': 2055,
   'lib/core/seanime/seanime_manager.dart': 1980,
   'lib/core/shosetsu/shosetsu_runtime.dart': 2760,
   'lib/core/ui/source_switcher.dart': 1817,
   'lib/core/zmode/playback_resolver.dart': 2769,
-  'lib/features/auth/auth_cubit.dart': 1584,
+  'lib/features/auth/auth_cubit.dart': 1559,
   'lib/features/companion/remote_panel.dart': 1645,
   'lib/features/detail/cubit/detail_cubit.dart': 1833,
   'lib/features/detail/detail_offline_cache.dart': 3722,
@@ -128,15 +127,15 @@ void main() {
     expect(problems, isEmpty, reason: problems.join('\\n'));
   });
 
-  test('baseline sehat: 41 entri, semua di atas ambang', () {
-    expect(_baseline.length, 41);
+  test('baseline sehat: 40 entri, semua di atas ambang', () {
+    expect(_baseline.length, 40);
     expect(
       _baseline.values.every((lines) => lines > _threshold),
       isTrue,
     );
     expect(
       _baseline.values.fold<int>(0, (sum, lines) => sum + lines),
-      89814,
+      88105,
     );
   });
 
