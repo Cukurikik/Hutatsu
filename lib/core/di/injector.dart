@@ -1296,9 +1296,10 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     }
   }
 
-  sl<ViewerProfileStore>().revision.addInitListener(syncCatalogScope);
-  sl<ViewerProfileStore>().contextRevision.addInitListener(syncCatalogScope);
-  sl<ViewerProfileStore>().active.addInitListener(syncCatalogScope);
+  final catalogProfiles = sl<ViewerProfileStore>();
+  catalogProfiles.revision.addInitListener(syncCatalogScope);
+  catalogProfiles.contextRevision.addInitListener(syncCatalogScope);
+  catalogProfiles.active.addInitListener(syncCatalogScope);
   IncognitoMode.notifier.addInitListener(syncCatalogScope);
   // AniList gets a longer read than the 8s above and honours 429 — see
   // AniListNetworkPolicy. Registered so the UI can ask how long the wait is.

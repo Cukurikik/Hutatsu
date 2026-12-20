@@ -11,12 +11,12 @@ import '../playback/playback_prefs.dart';
 import '../privacy/incognito_mode.dart';
 import 'mangabaka_service.dart';
 import 'tracker.dart';
-import 'tracker_retry_queue.dart';
+import 'tracker_retry_store.dart';
 import 'simkl_service.dart';
 import 'simkl_playback_session.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-export 'tracker_retry_queue.dart';
+export 'tracker_retry_store.dart';
 
 /// What actually happened to one tracker's write (audit R11). Before this,
 /// `_fan` swallowed every error and Apply always looked successful.

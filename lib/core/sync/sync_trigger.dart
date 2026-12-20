@@ -55,6 +55,12 @@ class SyncTriggerController {
   /// langganan connectivity tidak pernah dobel seumur proses.
   static SyncTriggerController? _active;
 
+  /// Resume lewat pemicu aktif tanpa lookup GetIt di jalur boot:
+  /// instance yang di-start injector adalah satu-satunya pemicu
+  /// hidup (start baru mematikan yang lama), jadi seam statis ini
+  /// menunjuk tepat instance itu. Belum ada pemicu = no-op.
+  static void resumeActive() => _active?.onResume();
+
   StreamSubscription<ConnectivityVerdict>? _subscription;
   Timer? _pending;
   ConnectivityVerdict? _lastVerdict;

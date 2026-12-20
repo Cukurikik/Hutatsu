@@ -134,7 +134,9 @@ class _AuthConnectionOverlayState extends State<AuthConnectionOverlay>
   static const Duration readyFallback = Duration(milliseconds: 2500);
 
   Timer? _escapeTimer;
-  bool _escapeVisible = false;
+  final ValueNotifier<bool> _escapeVisible = ValueNotifier<bool>(false);
+  late final Listenable _overlayListenable =
+      Listenable.merge([widget.phase, _escapeVisible]);
 
   @override
   void initState() {
@@ -166,19 +168,19 @@ class _AuthConnectionOverlayState extends State<AuthConnectionOverlay>
           }
         });
       case AuthConnectionPhase.preparing:
-        if (!_escapeVisible) {
+        if (!_escapeVisible.value) {
           _escapeTimer = Timer(preparingGrace, () {
             if (mounted &&
                 widget.phase.value == AuthConnectionPhase.preparing) {
-              setState(() => _escapeVisible = true);
+              _escapeVisible.value = true;
             }
           });
         }
       case AuthConnectionPhase.idle:
       case AuthConnectionPhase.failed:
-        if (_escapeVisible) {
+        if (_escapeVisible.value) {
           // A later migration check starts with a fresh grace period.
-          _escapeVisible = false;
+          _escapeVisible.value = false;
         }
     }
   }
@@ -186,16 +188,18 @@ class _AuthConnectionOverlayState extends State<AuthConnectionOverlay>
   @override
   void dispose() {
     _escapeTimer?.cancel();
+    _escapeVisible.dispose();
     widget.phase.removeListener(_update);
     _confirmation.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) =>
-      ValueListenableBuilder<AuthConnectionPhase>(
-        valueListenable: widget.phase,
-        builder: (context, phase, _) => Stack(
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _overlayListenable,
+        builder: (context, _) {
+          final phase = widget.phase.value;
+          return Stack(
           children: [
             ExcludeFocus(
               excluding: phase != AuthConnectionPhase.idle,
@@ -208,12 +212,13 @@ class _AuthConnectionOverlayState extends State<AuthConnectionOverlay>
               Positioned.fill(
                 child: AuthConnectionScreen(
                   phase: phase,
-                  showContinue: _escapeVisible,
+                  showContinue: _escapeVisible.value,
                   onContinue: () =>
                       widget.phase.value = AuthConnectionPhase.idle,
                 ),
               ),
           ],
-        ),
+          );
+        },
       );
 }

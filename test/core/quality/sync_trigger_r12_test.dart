@@ -27,7 +27,12 @@ void main() {
 
   test('resume aplikasi memicu flush engine ter-debounce', () {
     final controller = read('lib/core/boot/app_sync_controller.dart');
-    expect(controller, contains('sl<SyncTriggerController>().onResume()'));
+    // Resume lewat callback konstruktor ke pemicu aktif, bukan
+    // lookup GetIt baru di jalur boot (ratchet DI).
+    expect(controller, contains('_onResumeSync();'));
+    expect(controller, contains('SyncTriggerController.resumeActive'));
+    final trigger = read('lib/core/sync/sync_trigger.dart');
+    expect(trigger, contains('static void resumeActive()'));
   });
 
   test('429 menghormati Retry-After, bukan hardcoded 30 detik', () {

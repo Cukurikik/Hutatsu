@@ -193,6 +193,16 @@ void main() {
     expect(otherFlushes, 1);
   });
 
+  test('resumeActive memicu instance aktif, dispose jadi no-op', () async {
+    SyncTriggerController.resumeActive();
+    await settle();
+    expect(flushes, 1);
+    trigger.dispose();
+    SyncTriggerController.resumeActive();
+    await settle();
+    expect(flushes, 1);
+  });
+
   test('start kedua tidak menggandakan langganan', () async {
     trigger.start();
     connectivity

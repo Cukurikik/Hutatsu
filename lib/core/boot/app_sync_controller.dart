@@ -64,10 +64,17 @@ class HutatsuAppSyncController {
   /// The Android gate reads the injected [PlatformInfo] (ronde 40,
   /// unifying the ronde-20 closure seam): production keeps the real
   /// platform answer; tests pass a const fake.
-  HutatsuAppSyncController({PlatformInfo? platform})
-    : _platform = platform ?? PlatformInfo.system();
+  HutatsuAppSyncController({
+    PlatformInfo? platform,
+    void Function()? onResumeSync,
+  }) : _platform = platform ?? PlatformInfo.system(),
+       _onResumeSync = onResumeSync ?? SyncTriggerController.resumeActive;
 
   final PlatformInfo _platform;
+
+  /// Flush antrean sync saat resume (audit R12), disuntik lewat
+  /// konstruktor; bawaan produksi adalah pemicu aktif injector.
+  final void Function() _onResumeSync;
 
   /// Maximum age of the local cloud snapshot before a launch/resume pull.
   /// This balances cross-device freshness against repeated database reads.
@@ -144,9 +151,7 @@ class HutatsuAppSyncController {
     // perpustakaan di syncLibrary) ikut ter-flush saat resume,
     // ter-debounce bersama pemicu connectivity-kembali dan tetap
     // di belakang gate incognito/guest/lease engine.
-    if (sl.isRegistered<SyncTriggerController>()) {
-      sl<SyncTriggerController>().onResume();
-    }
+    _onResumeSync();
     syncLibrary(maxAge: syncFreshness);
   }
 

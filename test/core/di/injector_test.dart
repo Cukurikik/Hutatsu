@@ -177,8 +177,13 @@ void main() {
 
     test('registration totals are pinned', () {
       final counts = countRegistrations(readDiModule());
-      expect(counts.total, 165, reason: '166 - 1 duplicate TitlePrefsStore registration that trapped boot');
-      expect(counts.eager, 150);
+      expect(
+        counts.total,
+        166,
+        reason:
+            '165 + SyncTriggerController (pemicu sync resume/connectivity)',
+      );
+      expect(counts.eager, 151);
       expect(counts.lazy, 15);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this
@@ -553,7 +558,8 @@ void main() {
     test('no GetIt.instance / GetIt.I call site outside the sl definition',
         () {
       // Ronde 10: the last direct uses were unified to `sl`. The only
-      // remaining occurrences are the definition itself in injector.dart
+      // remaining occurrences are the definition itself in
+      // injector_init_once.dart
       // and two /// doc lines describing the fallback in prose.
       final offenders = <String>[];
       final pattern = RegExp(r'GetIt\.(instance|I)\b');
@@ -567,7 +573,7 @@ void main() {
           if (trimmed.startsWith('///') || trimmed.startsWith('//')) {
             continue;
           }
-          if (entity.path.endsWith('lib/core/di/injector.dart') &&
+          if (entity.path.endsWith('lib/core/di/injector_init_once.dart') &&
               line.contains('final GetIt sl = GetIt.instance;')) {
             continue;
           }
