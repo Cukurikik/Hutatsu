@@ -27,6 +27,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 import urllib.error
 import urllib.request
@@ -218,9 +219,20 @@ def find_license(pkg: dict, repo_root: str, pub_cache: str) -> tuple[str, str]:
         candidates.append((os.path.normpath(
             os.path.join(repo_root, pkg.get("path", "."))), repo_root))
     elif pkg["source"] == "sdk":
-        flutter_root = os.environ.get("FLUTTER_ROOT", "")
-        if flutter_root:
-            candidates.append((flutter_root, flutter_root))
+        # FLUTTER_ROOT tidak selalu ter-set (CI flutter-action mengesetnya,
+        # shell lokal sering tidak) — tanpa fallback, 6 paket SDK Flutter
+        # jadi UNKNOWN dan audit gagal palsu. Turunkan root dari biner
+        # flutter di PATH, lalu lokasi konvensional ~/flutter.
+        roots = [os.environ.get("FLUTTER_ROOT", "")]
+        flutter_bin = shutil.which("flutter")
+        if flutter_bin:
+            roots.append(os.path.dirname(os.path.dirname(
+                os.path.realpath(flutter_bin))))
+        roots.append(os.path.expanduser("~/flutter"))
+        for flutter_root in roots:
+            if flutter_root and os.path.isdir(flutter_root):
+                candidates.append((flutter_root, flutter_root))
+                break
     for start, stop in candidates:
         lic = _license_file_upwards(start, stop)
         if lic:
@@ -406,7 +418,12 @@ def _app_version(repo_root: str) -> str:
         for line in fh:
             m = re.match(r"^version:\s*(\S+)", line)
             if m:
-                return m.group(1)
+                # Buang +build (version code): naik tiap ronde internal,
+                # memasukkannya membuat SBOM basi di setiap ronde dan
+                # gerbang kesegaran CI gagal walau lockfile tidak berubah
+                # (run SBOM 50609453406, vc23830). Kesegaran SBOM hanya
+                # soal dependensi + version name rilis.
+                return m.group(1).split("+", 1)[0]
     return "unknown"
 
 

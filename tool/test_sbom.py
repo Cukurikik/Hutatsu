@@ -5,6 +5,7 @@ import datetime
 import json
 import os
 import sys
+from unittest import mock
 import tempfile
 import unittest
 
@@ -184,6 +185,35 @@ class AuditTest(unittest.TestCase):
         alpha = [c for c in a["components"] if c["name"] == "alpha"][0]
         self.assertEqual(alpha["licenses"][0]["license"]["id"], "MIT")
         self.assertEqual(alpha["hashes"][0]["alg"], "SHA-256")
+
+
+class AppVersionTest(unittest.TestCase):
+    def test_build_number_stripped(self):
+        # Regresi CI SBOM vc23830: version code naik tiap ronde tidak
+        # boleh membuat SBOM basi bila lockfile tidak berubah.
+        with tempfile.TemporaryDirectory() as repo:
+            with open(os.path.join(repo, "pubspec.yaml"), "w") as fh:
+                fh.write("name: hutatsu\nversion: 2.3.7+23831\n")
+            self.assertEqual(sbom._app_version(repo), "2.3.7")
+
+    def test_sdk_license_via_flutter_on_path(self):
+        # Regresi: tanpa FLUTTER_ROOT, lisensi paket SDK Flutter harus
+        # tetap ditemukan dari root SDK biner flutter di PATH.
+        with tempfile.TemporaryDirectory() as root:
+            bindir = os.path.join(root, "bin")
+            os.makedirs(bindir)
+            flutter_bin = os.path.join(bindir, "flutter")
+            with open(flutter_bin, "w") as fh:
+                fh.write("#!/bin/sh\n")
+            with open(os.path.join(root, "LICENSE"), "w") as fh:
+                fh.write(BSD3)
+            pkg = {"name": "flutter", "version": "0.0.0", "source": "sdk"}
+            with mock.patch.dict(os.environ, {}, clear=True), \
+                    mock.patch.object(sbom.shutil, "which",
+                                      return_value=flutter_bin):
+                spdx, evidence = sbom.find_license(pkg, root, root)
+            self.assertEqual(spdx, "BSD-3-Clause")
+            self.assertEqual(evidence, "LICENSE")
 
 
 if __name__ == "__main__":

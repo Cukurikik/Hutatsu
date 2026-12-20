@@ -20,6 +20,11 @@ yang kompatibel, tanpa perubahan yang memutus kompatibilitas).
 Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
+### Fixed
+- Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
+  metadata SBOM memakai version name rilis tanpa nomor build, dan
+  lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.
+
 ### Added
 - Observability Worker kini sebagai kode: satu event terstruktur
   per request (kelas rute, status, transform, negara/colo/ASN,
