@@ -9,7 +9,8 @@ import 'app_text.dart';
 ///
 /// Only families that carry REAL weights are offered. A single-weight file
 /// makes Flutter fake the bold by smearing the glyphs, and every heading in
-/// the app is w600 or heavier — Poppins and Lato are both bundled and both
+/// the app is w600 or heavier — Poppins and Lato are both offered as
+/// subtitle fonts and both
 /// look wrong under that, so they are deliberately not here.
 class AppFont {
   const AppFont(this.family, this.label, {this.bundled = false});

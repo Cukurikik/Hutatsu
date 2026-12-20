@@ -11,7 +11,7 @@ import 'tv_track_helpers.dart' show subtitleFontAsset, subtitleFontFileName;
 /// TV players can `Typeface.createFromFile` it.
 ///
 /// Callers must [SubtitleFontService.ensure] download-on-demand families first.
-/// Bundled APK fonts (Inter, Noto Sans) are copied from assets here.
+/// Bundled APK fonts (Inter, Nunito, Noto Sans) are copied from assets here.
 /// Returns null for Default ('') or when the file is missing.
 Future<String?> stageSubtitleFont(String family) async {
   if (family.isEmpty) return null;
