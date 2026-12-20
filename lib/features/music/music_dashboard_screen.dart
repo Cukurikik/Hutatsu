@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/echo/builtin_radio.dart';
 import '../../core/echo/echo_catalog.dart';
 import '../../core/echo/echo_manager.dart';
 import '../../core/echo/echo_player.dart';
@@ -34,7 +35,15 @@ import '../sources/echo_sources_screen.dart';
 /// destination (phone: first tab visit mounts it; TV: [isActive]
 /// flips) — opening the app alone loads no extension code.
 class MusicDashboardScreen extends StatefulWidget {
-  const MusicDashboardScreen({super.key, this.isActive = true});
+  const MusicDashboardScreen({
+    super.key,
+    this.isActive = true,
+    this.radioLoader,
+  });
+
+  /// Built-in radio loader seam (tests/screenshot harness);
+  /// production fetches Radio Browser directly.
+  final Future<List<EchoTrack>> Function()? radioLoader;
 
   /// TV rail visibility; the phone dock mounts the tab on first
   /// visit, so it is active by construction there.
@@ -53,6 +62,9 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
   var _feedLoading = false;
   var _feedFailed = false;
   var _feedUnsupported = false;
+  List<EchoTrack> _radioStations = const [];
+  var _radioLoading = false;
+  var _radioFailed = false;
   List<EchoTrack> _searchResults = const [];
   var _searching = false;
   var _searched = false;
@@ -77,14 +89,20 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     _player?.addListener(_onPlayerChanged);
     _gateSnapshot = _snapshot();
     if (widget.isActive) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _ensureFeed());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _ensureFeed();
+        unawaited(_loadRadio());
+      });
     }
   }
 
   @override
   void didUpdateWidget(MusicDashboardScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isActive && !oldWidget.isActive) _ensureFeed();
+    if (widget.isActive && !oldWidget.isActive) {
+      _ensureFeed();
+      unawaited(_loadRadio());
+    }
   }
 
   @override
@@ -181,6 +199,72 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
         _feedFailed = true;
       });
     }
+  }
+
+  /// Built-in radio (P0): real stations with zero input, so
+  /// a fresh install / guest / no-extension dashboard still
+  /// has playable audio. Failure is honest + retryable.
+  Future<void> _loadRadio({bool force = false}) async {
+    if (_radioLoading) return;
+    if (_radioStations.isNotEmpty && !force) return;
+    setState(() {
+      _radioLoading = true;
+      _radioFailed = false;
+    });
+    try {
+      final stations =
+          await (widget.radioLoader ?? fetchBuiltinRadioStations)();
+      if (!mounted) return;
+      setState(() {
+        _radioStations = stations;
+        _radioLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _radioLoading = false;
+        _radioFailed = true;
+      });
+    }
+  }
+
+  Widget _radioSection(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(context, l10n.echoRadio),
+        const SizedBox(height: 8),
+        if (_radioLoading && _radioStations.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_radioFailed && _radioStations.isEmpty)
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.echoRequestFailed,
+                  style: AppText.caption,
+                ),
+              ),
+              TextButton(
+                onPressed: () => unawaited(_loadRadio(force: true)),
+                child: Text(l10n.retry),
+              ),
+            ],
+          )
+        else
+          for (var i = 0; i < _radioStations.length; i++)
+            _trackRow(
+              context,
+              _radioStations[i],
+              queue: _radioStations,
+              index: i,
+            ),
+      ],
+    );
   }
 
   Future<void> _search() async {
@@ -308,6 +392,8 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
                     ],
                     const SizedBox(height: 22),
                     _continueSection(context),
+                    const SizedBox(height: 22),
+                    _radioSection(context),
                     const SizedBox(height: 22),
                     _sourcesSection(context),
                     const SizedBox(height: 22),

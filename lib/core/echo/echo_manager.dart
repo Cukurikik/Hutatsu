@@ -14,6 +14,7 @@ import '../dexgate/dex_trust.dart';
 import '../network/bounded_stream.dart';
 import '../network/public_https_url.dart';
 import '../profiles/profile_sources.dart';
+import 'builtin_radio.dart';
 import 'echo_catalog.dart';
 import 'echo_extension_service.dart';
 import 'echo_index.dart';
@@ -408,6 +409,12 @@ class EchoManager extends ChangeNotifier {
       return false;
     }
     if (track.fromCatalog && !catalogAvailable) return false;
+    // Built-in radio (P0): no extension to be active; the
+    // explicit/adult checks above already ran. A malformed
+    // or cleartext stream payload is never playable.
+    if (isBuiltinRadioTrack(track)) {
+      return builtinRadioStreamUrl(track) != null;
+    }
     return _currentlyActive(track.extensionKey, profileId) != null;
   }
 
@@ -1746,6 +1753,17 @@ class EchoManager extends ChangeNotifier {
     }
 
     requirePlayable();
+    // Built-in radio resolves to its direct https stream;
+    // no extension code loads for it.
+    if (isBuiltinRadioTrack(track)) {
+      final url = builtinRadioStreamUrl(track);
+      if (url == null) {
+        throw const EchoInstallException(
+          'This station has no playable stream.',
+        );
+      }
+      return [EchoStream(url: url, isLive: true)];
+    }
     final active = _currentlyActive(track.extensionKey, captured);
     if (active == null) {
       throw const EchoInstallException(

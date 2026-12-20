@@ -1,0 +1,130 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'echo_track.dart';
+
+/// Built-in radio catalog (P0 RB5): a fresh install with zero
+/// input must still offer playable audio. The Echo extension
+/// index the owner supplied lists Radio Browser
+/// (radio_browser, https://www.radio-browser.info); its public
+/// API needs no account and returns real stations with direct
+/// stream URLs, verified live 2026-12-21 (topvote list +
+/// audio/mpeg stream bytes). This is the same source the Echo
+/// extension wraps, reached directly so the dashboard is not
+/// empty while no extension repo has been added/enabled yet.
+/// Extension catalogs remain untouched in their own shelves.
+const String builtinRadioExtensionKey = 'builtin@radio_browser';
+
+bool isBuiltinRadioTrack(EchoTrack track) =>
+    track.extensionKey == builtinRadioExtensionKey;
+
+/// Direct stream URL carried by a built-in radio track, or
+/// null when the payload is missing/not https. Playback must
+/// never open a cleartext or malformed URL from a payload.
+String? builtinRadioStreamUrl(EchoTrack track) {
+  final raw = track.trackJson['streamUrl'];
+  if (raw is! String) return null;
+  final uri = Uri.tryParse(raw);
+  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+    return null;
+  }
+  return raw;
+}
+
+const List<String> _adultTags = [
+  'adult',
+  'explicit',
+  '18+',
+  'erotic',
+  'porn',
+];
+
+/// Parses one Radio Browser station list payload into tracks.
+/// Stations are dropped when: name/stream missing, stream not
+/// https, broken flag set, or tags carry an adult marker.
+/// Pure and total: malformed entries never throw.
+List<EchoTrack> parseBuiltinRadioStations(Object? decoded) {
+  if (decoded is! List) return const [];
+  final tracks = <EchoTrack>[];
+  final seen = <String>{};
+  for (final entry in decoded) {
+    if (entry is! Map) continue;
+    final name = entry['name'];
+    final stream = entry['url_resolved'] ?? entry['url'];
+    final uuid = entry['stationuuid'];
+    if (name is! String || name.trim().isEmpty) continue;
+    if (stream is! String) continue;
+    final uri = Uri.tryParse(stream);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      continue;
+    }
+    if (entry['lastcheckok'] == 0) continue;
+    final tags = '${entry['tags'] ?? ''}'.toLowerCase();
+    if (_adultTags.any(tags.contains)) continue;
+    final id = uuid is String && uuid.isNotEmpty ? uuid : stream;
+    if (!seen.add(id)) continue;
+    final country = '${entry['country'] ?? ''}'.trim();
+    final codec = '${entry['codec'] ?? ''}'.trim();
+    final bitrate = entry['bitrate'];
+    final cover = entry['favicon'];
+    tracks.add(
+      EchoTrack(
+        extensionKey: builtinRadioExtensionKey,
+        id: id,
+        title: name.trim(),
+        artists: [
+          if (country.isNotEmpty) country,
+          if (codec.isNotEmpty)
+            bitrate is num && bitrate > 0
+                ? '$codec ${bitrate.toInt()} kbps'
+                : codec,
+        ],
+        album: 'Radio Browser',
+        coverUrl: cover is String && cover.startsWith('https://')
+            ? cover
+            : null,
+        trackJson: {'streamUrl': stream},
+      ),
+    );
+    if (tracks.length >= 30) break;
+  }
+  return tracks;
+}
+
+/// Fetches the current top-voted stations. Throws on network
+/// or HTTP failure so the dashboard can show an honest error
+/// with retry instead of a silent empty shelf.
+Future<List<EchoTrack>> fetchBuiltinRadioStations({
+  HttpClient? client,
+  Duration timeout = const Duration(seconds: 15),
+}) async {
+  final http = client ?? HttpClient();
+  final ownsClient = client == null;
+  try {
+    final request = await http
+        .getUrl(
+          Uri.parse(
+            'https://de1.api.radio-browser.info/json/stations/'
+            'topvote/60?hidebroken=true',
+          ),
+        )
+        .timeout(timeout);
+    request.headers.set(HttpHeaders.userAgentHeader, 'Hutatsu/2.3.7');
+    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    final response = await request.close().timeout(timeout);
+    if (response.statusCode != 200) {
+      throw HttpException('Radio Browser HTTP ${response.statusCode}');
+    }
+    final body = await response
+        .transform(utf8.decoder)
+        .join()
+        .timeout(timeout);
+    final tracks = parseBuiltinRadioStations(jsonDecode(body));
+    if (tracks.isEmpty) {
+      throw const HttpException('Radio Browser returned no stations');
+    }
+    return tracks;
+  } finally {
+    if (ownsClient) http.close(force: true);
+  }
+}
