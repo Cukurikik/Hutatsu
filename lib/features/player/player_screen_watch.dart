@@ -22,7 +22,7 @@ import 'player_screen.dart';
 import 'player_controls_overlay.dart';
 import 'danmaku_player_overlay.dart';
 import 'danmaku_provider.dart';
-import '../detail/cubit/detail_cubit.dart' show seasonOf;
+import '../../core/models/episode_season.dart' show seasonOf;
 import '../../core/live_activity/local_live_activity.dart'
     show provenSafeTitle;
 import 'player_episodes_panel.dart';

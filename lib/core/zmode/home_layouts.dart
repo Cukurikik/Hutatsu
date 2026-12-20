@@ -1,4 +1,4 @@
-import '../../features/home/cubit/home_rows_composer.dart';
+import 'layout_key.dart';
 import 'anilist_catalogue.dart';
 import 'mal_catalogue.dart';
 import 'simkl_catalogue.dart';

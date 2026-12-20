@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/ui/haptics.dart';
 
 import '../../core/models/episode.dart';
-import 'episode_filter.dart';
+import '../../core/models/episode_filter.dart';
 import '../../core/models/video_source.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';

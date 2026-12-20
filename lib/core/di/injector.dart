@@ -32,6 +32,7 @@ import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding;
 import 'package:get_it/get_it.dart';
+import 'init_listener_registry.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 import 'package:hutatsu_source_bridge/hutatsu_source_bridge.dart';
@@ -104,6 +105,7 @@ import '../platform/display_refresh_rate_service.dart';
 import '../app_intents/quick_actions_service.dart';
 import '../app_intents/handoff_activity.dart';
 import '../app_intents/spotlight_index.dart';
+import '../share/local_video_link.dart';
 import '../share/saved_links_store.dart';
 import '../personal/personal_title_store.dart';
 import '../schedule/next_episode_countdown.dart';
@@ -147,7 +149,8 @@ import '../provider/cf_clearance_store.dart';
 import '../provider/cloudstream_provider.dart';
 import '../provider/provider_downloader.dart';
 import '../provider/provider_manager.dart';
-import '../share/open_link_service.dart';
+import '../../features/player/local_video_route.dart';
+import '../../features/share/open_link_service.dart';
 import '../provider/provider_registry.dart';
 import '../provider/provider_repo_registry.dart';
 import '../repository/catalogue_repository.dart';
@@ -242,7 +245,7 @@ import '../torrent/torrent_prefs.dart';
 import '../torrent/torrent_service.dart';
 import '../notify/subscription_store.dart';
 import '../schedule/release_subscription_store.dart';
-import '../schedule/release_schedule.dart';
+import '../models/release_schedule.dart';
 import '../notify/notification_service.dart';
 import '../notify/subscription_checker.dart';
 import '../discord/discord_rpc.dart';
@@ -607,7 +610,7 @@ Future<void> runDependencyInitOnce(Future<void> Function() body) async {
   if (_dependenciesReady && sl.isRegistered<AppMode>()) return;
   final inFlight = _dependenciesInitInFlight;
   if (inFlight != null) return inFlight;
-  _dependenciesReady = false;
+  _dependenciesReady = false; clearInitListeners(); // lepas listener run lalu
   final run = () async {
     try {
       await body();
@@ -621,9 +624,8 @@ Future<void> runDependencyInitOnce(Future<void> Function() body) async {
     } catch (_) {
       // Drop the partial graph; the original error is the one boot
       // must surface, so a reset failure never replaces it.
-      try {
-        await sl.reset();
-      } catch (_) {}
+      clearInitListeners(); // gagal: jangan tinggalkan listener basi
+      try { await sl.reset(); } catch (_) {}
       rethrow;
     }
   }();
@@ -638,7 +640,7 @@ Future<void> runDependencyInitOnce(Future<void> Function() body) async {
 }
 
 @visibleForTesting
-void resetDependencyInitGuardForTest() {
+void resetDependencyInitGuardForTest() { clearInitListeners();
   _dependenciesReady = false;
   _dependenciesInitInFlight = null;
 }
@@ -784,7 +786,9 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       remote: ViewerProfileRemote(engine: syncEngine),
       currentUserId: currentUserId,
       onProfileDataDeleted: (owner, id) async {
-        await sl<ProfileLockStore>().forgetDeletedProfile(owner, id);
+        if (sl.isRegistered<ProfileLockStore>()) {
+          await sl<ProfileLockStore>().forgetDeletedProfile(owner, id);
+        }
         // A deleted profile must stop counting as a source owner.
         if (sl.isRegistered<ProfileSources>()) {
           await sl<ProfileSources>().forgetProfile(id);
@@ -924,9 +928,9 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // stays with the writer APIs.
   sl<ViewerProfileStore>()
       .active
-      .addListener(consentSessionStore.clearAll);
+      .addInitListener(consentSessionStore.clearAll);
   IncognitoMode.notifier
-      .addListener(consentSessionStore.clearAll);
+      .addInitListener(consentSessionStore.clearAll);
   // Install manager: the one install/activate path
   // from a verified index/catalog candidate to the
   // writer above. A sensitive manifest must pass a
@@ -981,7 +985,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   );
   sl.registerSingleton<ProfileSources>(profileSources);
   // Switching profile changes which sources are on, so caches must rebuild.
-  sl<ViewerProfileStore>().contextRevision.addListener(
+  sl<ViewerProfileStore>().contextRevision.addInitListener(
     profileSources.profileChanged,
   );
 
@@ -1325,9 +1329,8 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
         sl<ViewerProfileStore>().isLoadedForCurrentUser,
     isKids: () => sl<ViewerProfileStore>().activeProfile.isKids,
   );
-  await StreakPrefs.init(); // D8 streak opt-out (per identity)
+  await StreakPrefs.init(); // D8 streak opt-out/show-hide (per identity)
   await AccessibilityPrefs.init(); // UX18 font scale + high contrast
-  await StreakPrefs.init(); // streak show/hide toggle (D8)
   await DetailPrefs.init(); // episode lists open reversed when enabled
   await CoachMarks.init(); // one-time contextual hints, per profile
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
@@ -1458,10 +1461,10 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     }
   }
 
-  sl<ViewerProfileStore>().revision.addListener(syncCatalogScope);
-  sl<ViewerProfileStore>().contextRevision.addListener(syncCatalogScope);
-  sl<ViewerProfileStore>().active.addListener(syncCatalogScope);
-  IncognitoMode.notifier.addListener(syncCatalogScope);
+  sl<ViewerProfileStore>().revision.addInitListener(syncCatalogScope);
+  sl<ViewerProfileStore>().contextRevision.addInitListener(syncCatalogScope);
+  sl<ViewerProfileStore>().active.addInitListener(syncCatalogScope);
+  IncognitoMode.notifier.addInitListener(syncCatalogScope);
   // AniList gets a longer read than the 8s above and honours 429 — see
   // AniListNetworkPolicy. Registered so the UI can ask how long the wait is.
   final aniListPolicy = AniListNetworkPolicy();
@@ -1647,6 +1650,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // Share deep links (hutatsu://open?…): opens a shared title's Detail, or
   // reports an uninstalled source. Eager so its AppLinks listener is live from
   // boot; navigation is deferred until the root Navigator exists.
+  LocalVideoLink.routeBuilder = localVideoRoute; // audit R19
   sl.registerSingleton<OpenLinkService>(OpenLinkService());
 
   // Logout wipes linked-account credentials (A2 T-LOGOUT): tracker
@@ -2760,10 +2764,10 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // profile or turning the 18+ toggle off stops Echo music
   // started under the old context, like torrent downloads
   // park on a context change below.
-  sl<ViewerProfileStore>().contextRevision.addListener(
+  sl<ViewerProfileStore>().contextRevision.addInitListener(
     echoManager.handleProfileContextChanged,
   );
-  PlaybackPrefs.nsfwSourcesChanges.addListener(() {
+  PlaybackPrefs.nsfwSourcesChanges.addInitListener(() {
     if (!sl<PlaybackPrefs>().nsfwSources) {
       echoManager.handleNsfwGateClosed();
     } else {
@@ -2773,17 +2777,17 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     // captured under the old gate.
     echoManager.handleGateContextChanged();
   });
-  IncognitoMode.notifier.addListener(echoManager.handleGateContextChanged);
+  IncognitoMode.notifier.addInitListener(echoManager.handleGateContextChanged);
   // First identity load does not bump contextRevision, but
   // it opens the catalog gate: refresh open surfaces.
-  sl<ViewerProfileStore>().identityRevision.addListener(
+  sl<ViewerProfileStore>().identityRevision.addInitListener(
     echoManager.handleGateContextChanged,
   );
   // Incognito turning on cancels an armed Echo sleep timer
   // (armed under the old context); playback itself and the
   // session rate are untouched, and turning it off never
   // re-arms the timer.
-  IncognitoMode.notifier.addListener(() {
+  IncognitoMode.notifier.addInitListener(() {
     if (IncognitoMode.on) echoManager.handleIncognitoGateClosed();
   });
   // DEX trust gate (ronde 52/59): verify installed Echo APKs
@@ -3037,7 +3041,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       ),
     ),
   );
-  sl<DownloadManager>().addListener(() {
+  sl<DownloadManager>().addInitListener(() {
     sl<LocalLiveActivity>().onDownloadsChanged(sl<DownloadManager>().all);
   });
   // Launch reconciliation: end any orphan activity a killed previous
@@ -3057,7 +3061,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
         prefs.adultMetadata ||
         prefs.showNsfwAniyomi;
   };
-  IncognitoMode.notifier.addListener(() {
+  IncognitoMode.notifier.addInitListener(() {
     if (IncognitoMode.on) {
       unawaited(sl<LocalLiveActivity>().endNow());
     } else {
@@ -3100,14 +3104,14 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     ),
   );
   if (sl.isRegistered<MyListStore>()) {
-    sl<MyListStore>().revision.addListener(
+    sl<MyListStore>().revision.addInitListener(
       sl<SpotlightIndexService>().refresh,
     );
   }
-  PlaybackPrefs.nsfwSourcesChanges.addListener(
+  PlaybackPrefs.nsfwSourcesChanges.addInitListener(
     sl<SpotlightIndexService>().refresh,
   );
-  IncognitoMode.notifier.addListener(() {
+  IncognitoMode.notifier.addInitListener(() {
     if (IncognitoMode.on) {
       unawaited(sl<SpotlightIndexService>().clearNow());
     } else {
@@ -3146,12 +3150,12 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       ),
     ),
   );
-  IncognitoMode.notifier.addListener(() {
+  IncognitoMode.notifier.addInitListener(() {
     if (IncognitoMode.on) {
       unawaited(sl<HandoffActivityService>().clearNow());
     }
   });
-  sl<ViewerProfileStore>().contextRevision.addListener(() {
+  sl<ViewerProfileStore>().contextRevision.addInitListener(() {
     unawaited(sl<HandoffActivityService>().clearNow());
   });
 
@@ -3179,13 +3183,13 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // Every input of the gate re-evaluates it: identity load/switch,
   // profile edit, incognito, opt-out, Firebase readiness, and any
   // auth emission (login/logout/reconnect flag).
-  sl<ViewerProfileStore>().contextRevision.addListener(syncRemoteConfig);
-  sl<ViewerProfileStore>().identityRevision.addListener(syncRemoteConfig);
-  sl<ViewerProfileStore>().active.addListener(syncRemoteConfig);
-  IncognitoMode.notifier.addListener(syncRemoteConfig);
-  RemoteConfigOptOut.notifier.addListener(syncRemoteConfig);
-  remoteConfigFirebaseReady.addListener(syncRemoteConfig);
-  sl<AuthCubit>().stream.listen((_) => syncRemoteConfig());
+  sl<ViewerProfileStore>().contextRevision.addInitListener(syncRemoteConfig);
+  sl<ViewerProfileStore>().identityRevision.addInitListener(syncRemoteConfig);
+  sl<ViewerProfileStore>().active.addInitListener(syncRemoteConfig);
+  IncognitoMode.notifier.addInitListener(syncRemoteConfig);
+  RemoteConfigOptOut.notifier.addInitListener(syncRemoteConfig);
+  remoteConfigFirebaseReady.addInitListener(syncRemoteConfig);
+  sl<AuthCubit>().stream.listenInit((_) => syncRemoteConfig());
   syncRemoteConfig();
 
   // Firebase Crashlytics (F1): crash reporting behind the same
@@ -3213,15 +3217,15 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // Every gate input re-evaluates it. A profile/account context
   // change additionally closes + deletes the previous context's
   // unsent reports before re-evaluating.
-  sl<ViewerProfileStore>().contextRevision.addListener(
+  sl<ViewerProfileStore>().contextRevision.addInitListener(
     () => unawaited(crashlyticsService.identityContextChanged()),
   );
-  sl<ViewerProfileStore>().identityRevision.addListener(syncCrashlytics);
-  sl<ViewerProfileStore>().active.addListener(syncCrashlytics);
-  IncognitoMode.notifier.addListener(syncCrashlytics);
-  CrashlyticsOptOut.notifier.addListener(syncCrashlytics);
-  crashlyticsFirebaseReady.addListener(syncCrashlytics);
-  sl<AuthCubit>().stream.listen((_) => syncCrashlytics());
+  sl<ViewerProfileStore>().identityRevision.addInitListener(syncCrashlytics);
+  sl<ViewerProfileStore>().active.addInitListener(syncCrashlytics);
+  IncognitoMode.notifier.addInitListener(syncCrashlytics);
+  CrashlyticsOptOut.notifier.addInitListener(syncCrashlytics);
+  crashlyticsFirebaseReady.addInitListener(syncCrashlytics);
+  sl<AuthCubit>().stream.listenInit((_) => syncCrashlytics());
   syncCrashlytics();
 
   // Firebase Cloud Messaging (F4): broadcast push behind the
@@ -3255,18 +3259,18 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // Every gate input re-evaluates it. A profile/account
   // context change additionally closes the previous context's
   // subscription definitively before re-evaluating.
-  sl<ViewerProfileStore>().contextRevision.addListener(
+  sl<ViewerProfileStore>().contextRevision.addInitListener(
     () => unawaited(pushService.identityContextChanged()),
   );
-  sl<ViewerProfileStore>().identityRevision.addListener(syncPush);
-  sl<ViewerProfileStore>().active.addListener(syncPush);
-  IncognitoMode.notifier.addListener(syncPush);
-  PushOptOut.notifier.addListener(syncPush);
-  pushFirebaseReady.addListener(syncPush);
-  sl<AuthCubit>().stream.listen((_) => syncPush());
+  sl<ViewerProfileStore>().identityRevision.addInitListener(syncPush);
+  sl<ViewerProfileStore>().active.addInitListener(syncPush);
+  IncognitoMode.notifier.addInitListener(syncPush);
+  PushOptOut.notifier.addInitListener(syncPush);
+  pushFirebaseReady.addInitListener(syncPush);
+  sl<AuthCubit>().stream.listenInit((_) => syncPush());
   syncPush();
 
-  sl<ViewerProfileStore>().contextRevision.addListener(() {
+  sl<ViewerProfileStore>().contextRevision.addInitListener(() {
     // Profile switch / logout / account transition: clear the
     // previous identity's index first, then rebuild under the new.
     unawaited(sl<SpotlightIndexService>().clearAndRefresh());
@@ -3288,7 +3292,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       onIntent: sl<OpenLinkService>().handleIntentLink,
     ),
   );
-  IncognitoMode.notifier.addListener(() {
+  IncognitoMode.notifier.addInitListener(() {
     unawaited(sl<QuickActionsService>().sync());
   // Android display refresh rate (flutter_displaymode): request the
   // fastest mode at the active resolution only. Android phone/tablet
@@ -3302,10 +3306,10 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   );
   unawaited(sl<DisplayRefreshRateService>().sync());
   });
-  LocaleController.revision.addListener(() {
+  LocaleController.revision.addInitListener(() {
     unawaited(sl<QuickActionsService>().sync());
   });
-  sl<ViewerProfileStore>().contextRevision.addListener(() {
+  sl<ViewerProfileStore>().contextRevision.addInitListener(() {
     unawaited(sl<QuickActionsService>().clearAndSync());
   });
   unawaited(sl<QuickActionsService>().sync());
@@ -3357,10 +3361,10 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       isTv: () => sl.isRegistered<AppMode>() && sl<AppMode>().isTv,
     ),
   );
-  PlaybackPrefs.nsfwSourcesChanges.addListener(
+  PlaybackPrefs.nsfwSourcesChanges.addInitListener(
     sl<ContinueWidgetService>().refresh,
   );
-  sl<ViewerProfileStore>().contextRevision.addListener(() {
+  sl<ViewerProfileStore>().contextRevision.addInitListener(() {
     // Identity transition: clear totally first, then rebuild
     // under the new identity's gate.
     unawaited(() async {
@@ -3396,10 +3400,10 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       isTv: () => sl.isRegistered<AppMode>() && sl<AppMode>().isTv,
     ),
   );
-  PlaybackPrefs.nsfwSourcesChanges.addListener(
+  PlaybackPrefs.nsfwSourcesChanges.addInitListener(
     sl<NextEpisodeWidgetService>().refresh,
   );
-  sl<ViewerProfileStore>().contextRevision.addListener(() {
+  sl<ViewerProfileStore>().contextRevision.addInitListener(() {
     unawaited(() async {
       await sl<NextEpisodeWidgetService>().clearNow();
       sl<NextEpisodeWidgetService>().refresh();
@@ -3436,19 +3440,19 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       isTv: () => sl.isRegistered<AppMode>() && sl<AppMode>().isTv,
     ),
   );
-  PlaybackPrefs.nsfwSourcesChanges.addListener(
+  PlaybackPrefs.nsfwSourcesChanges.addInitListener(
     sl<WatchNextService>().refresh,
   );
   // History recorded/removed/finished: republish the row.
-  WatchHistory.revision.addListener(sl<WatchNextService>().refresh);
-  IncognitoMode.notifier.addListener(() {
+  WatchHistory.revision.addInitListener(sl<WatchNextService>().refresh);
+  IncognitoMode.notifier.addInitListener(() {
     if (IncognitoMode.on) {
       unawaited(sl<WatchNextService>().purgeNow());
     } else {
       sl<WatchNextService>().refresh();
     }
   });
-  sl<ViewerProfileStore>().contextRevision.addListener(() {
+  sl<ViewerProfileStore>().contextRevision.addInitListener(() {
     // Logout / profile switch / profile delete: purge the
     // previous identity's launcher rows first, then rebuild
     // under the new identity's gate.
@@ -3488,24 +3492,24 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // Any notification arriving, being seen, or being deleted moves
   // the unseen total; the service dedupes unchanged numbers.
   if (Hive.isBoxOpen(AnnouncementStore.boxName)) {
-    Hive.box(AnnouncementStore.boxName).watch().listen((_) {
+    Hive.box(AnnouncementStore.boxName).watch().listenInit((_) {
       unawaited(sl<LauncherBadgeService>().refresh());
     });
   }
-  PlaybackPrefs.nsfwSourcesChanges.addListener(
+  PlaybackPrefs.nsfwSourcesChanges.addInitListener(
     sl<LauncherBadgeService>().refresh,
   );
-  PlaybackPrefs.adultMetadataChanges.addListener(
+  PlaybackPrefs.adultMetadataChanges.addInitListener(
     sl<LauncherBadgeService>().refresh,
   );
-  IncognitoMode.notifier.addListener(() {
+  IncognitoMode.notifier.addInitListener(() {
     if (IncognitoMode.on) {
       unawaited(sl<LauncherBadgeService>().clearNow());
     } else {
       unawaited(sl<LauncherBadgeService>().refresh());
     }
   });
-  sl<ViewerProfileStore>().contextRevision.addListener(() {
+  sl<ViewerProfileStore>().contextRevision.addInitListener(() {
     // Profile switch / logout / account transition: clear the
     // previous identity's number first, then rebuild under the new.
     unawaited(sl<LauncherBadgeService>().clearAndRefresh());
@@ -3515,7 +3519,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // the contextRevision listener rebuilds once identity loads.
   unawaited(sl<LauncherBadgeService>().clearNow());
 
-  sl<ViewerProfileStore>().contextRevision.addListener(() {
+  sl<ViewerProfileStore>().contextRevision.addInitListener(() {
     unawaited(sl<TorrentService>().clearCache());
     unawaited(sl<DownloadManager>().onProfileContextChanged());
     // Profile switch / logout / account transition: end the previous
@@ -3563,10 +3567,10 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     );
   }
 
-  sl<ViewerProfileStore>().contextRevision.addListener(() {
+  sl<ViewerProfileStore>().contextRevision.addInitListener(() {
     purgeProfileCaches(ProfileCachePurgeReason.profileSwitch);
   });
-  IncognitoMode.notifier.addListener(() {
+  IncognitoMode.notifier.addInitListener(() {
     purgeProfileCaches(
       IncognitoMode.on
           ? ProfileCachePurgeReason.kidsOrIncognito
@@ -3577,7 +3581,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // bumps no contextRevision, so purge the previous session's
   // unpartitioned caches once identity first lands gated.
   var firstIdentityChecked = false;
-  sl<ViewerProfileStore>().identityRevision.addListener(() {
+  sl<ViewerProfileStore>().identityRevision.addInitListener(() {
     if (firstIdentityChecked) return;
     final store = sl<ViewerProfileStore>();
     if (!store.isLoadedForCurrentUser) return;
@@ -3680,7 +3684,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   );
   sl.registerSingleton<SmartDownloadService>(smartDownloads);
   sl<SubscriptionChecker>().onEpisodes = smartDownloads.onSubscriptionEpisodes;
-  sl<ViewerProfileStore>().contextRevision.addListener(
+  sl<ViewerProfileStore>().contextRevision.addInitListener(
     smartDownloads.onProfileChanged,
   );
 
@@ -3822,7 +3826,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     unawaited(sl<IosBackgroundTaskService>().onContextChanged());
   }
 
-  sl<ViewerProfileStore>().contextRevision.addListener(bgContextChanged);
+  sl<ViewerProfileStore>().contextRevision.addInitListener(bgContextChanged);
   // Fix2 F1 (HIGH): the FIRST boot load deliberately does not
   // bump contextRevision, so listening only there meant the
   // cold-launch pickup never ran in production order
@@ -3832,8 +3836,8 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // cancel a run in flight. An identity-replacing load bumps
   // BOTH revisions synchronously — onContextChanged coalesces
   // the duplicate instead of disarming/syncing twice (fix3 LOW).
-  sl<ViewerProfileStore>().identityRevision.addListener(bgContextChanged);
-  IncognitoMode.notifier.addListener(() {
+  sl<ViewerProfileStore>().identityRevision.addInitListener(bgContextChanged);
+  IncognitoMode.notifier.addInitListener(() {
     // Incognito on cancels the schedule; off re-syncs it under
     // the profile's opt-in. Wakeups must not keep firing into
     // an incognito session.
@@ -3888,16 +3892,16 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // flips, adult-toggle changes and CS provider loads (the
   // allowlist grows as plugins register) all re-sync. CsNotify
   // dedupes an unchanged mirror, so this stays cheap.
-  sl<ViewerProfileStore>().contextRevision.addListener(
+  sl<ViewerProfileStore>().contextRevision.addInitListener(
     resyncCsBackgroundMirror,
   );
-  sl<ViewerProfileStore>().identityRevision.addListener(
+  sl<ViewerProfileStore>().identityRevision.addInitListener(
     resyncCsBackgroundMirror,
   );
-  IncognitoMode.notifier.addListener(resyncCsBackgroundMirror);
-  PlaybackPrefs.nsfwSourcesChanges.addListener(resyncCsBackgroundMirror);
+  IncognitoMode.notifier.addInitListener(resyncCsBackgroundMirror);
+  PlaybackPrefs.nsfwSourcesChanges.addInitListener(resyncCsBackgroundMirror);
   if (sl.isRegistered<CloudStreamManager>()) {
-    sl<CloudStreamManager>().addListener(resyncCsBackgroundMirror);
+    sl<CloudStreamManager>().addInitListener(resyncCsBackgroundMirror);
   }
   // Reconcile whatever a pre-gate sync (or a previous profile)
   // left mirrored native-side.
@@ -4107,12 +4111,12 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     syncLogPrivacyGate();
   }
 
-  sl<AuthCubit>().stream.listen((_) => syncFirebaseGates());
-  sl<ViewerProfileStore>().contextRevision.addListener(syncFirebaseGates);
-  sl<ViewerProfileStore>().identityRevision.addListener(syncFirebaseGates);
-  IncognitoMode.notifier.addListener(syncFirebaseGates);
+  sl<AuthCubit>().stream.listenInit((_) => syncFirebaseGates());
+  sl<ViewerProfileStore>().contextRevision.addInitListener(syncFirebaseGates);
+  sl<ViewerProfileStore>().identityRevision.addInitListener(syncFirebaseGates);
+  IncognitoMode.notifier.addInitListener(syncFirebaseGates);
   // The opt-out switch controls Analytics and Performance (F6).
-  PlaybackPrefs.analyticsOptOutChanges.addListener(syncFirebaseGates);
+  PlaybackPrefs.analyticsOptOutChanges.addInitListener(syncFirebaseGates);
   // Detail funnel: the Crashlytics opt-out reader is re-read at
   // record time and again inside the queued Analytics operation,
   // and flipping the switch invalidates funnel events still queued,
@@ -4121,7 +4125,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // touch the CrashReports (F1) gate itself. Unwired fails closed.
   DetailFunnel.crashOptedOutReader =
       () => sl<PlaybackPrefs>().crashlyticsOptOut;
-  PlaybackPrefs.crashlyticsOptOutChanges.addListener(
+  PlaybackPrefs.crashlyticsOptOutChanges.addInitListener(
     DetailFunnel.crashOptOutChanged,
   );
   Analytics.onResumeSync = syncFirebaseGates;
@@ -4146,7 +4150,6 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     registerManagedExtensionsProductionFetcher();
   } catch (_) {}
 }
-
 
 /// Download gate sesudah Mode Anak/kontrol ortu dihapus
 /// (owner 20 Des 2026, aplikasi remaja): unduhan hanya tertutup

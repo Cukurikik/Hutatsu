@@ -22,7 +22,7 @@ import '../../core/models/provider_info.dart';
 import '../../core/models/watch_status.dart';
 import '../../core/playback/list_status_store.dart';
 import '../../core/playback/my_list.dart';
-import '../../core/ui/list_status_sheet.dart';
+import '../home/list_status_sheet.dart';
 import '../../core/ui/tracker_list_sheet.dart';
 import '../../core/tracker/tracker.dart';
 import '../../core/tracker/tracker_binding_store.dart';

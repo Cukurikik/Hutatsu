@@ -441,7 +441,7 @@ void main() {
     });
 
     test('fix M7: continue/detail require loaded identity', () {
-      final dart = read('lib/core/share/open_link_service.dart');
+      final dart = read('lib/features/share/open_link_service.dart');
       expect(dart, contains('isLoadedForCurrentUser'));
       expect(dart, contains('_sensitiveSurfaceBlocked'));
       expect(dart, contains('identityRevision.addListener'));

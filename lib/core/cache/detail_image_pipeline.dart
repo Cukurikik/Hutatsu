@@ -4,9 +4,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
-import '../../core/cache/app_image_cache.dart';
-import '../../core/platform/apple_tv.dart';
-import '../../core/types/id_url_types.dart';
+import 'app_image_cache.dart';
+import '../platform/apple_tv.dart';
+import '../types/id_url_types.dart';
 
 /// Detail image pipeline: which pixels a Detail picture is fetched and
 /// decoded at, and which disk cache tier keeps it.

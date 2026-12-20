@@ -9,7 +9,7 @@ import '../tracker/airing_countdown.dart';
 import '../types/id_url_types.dart';
 import '../widget/continue_widget_snapshot.dart'
     show ContinueWidgetGate, continueWidgetTitleCap;
-import 'release_schedule.dart';
+import '../models/release_schedule.dart';
 import 'release_subscription_store.dart';
 import 'schedule_models.dart';
 

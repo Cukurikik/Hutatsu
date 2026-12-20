@@ -1,11 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../features/player/player_screen.dart';
-import '../di/injector.dart';
-import '../models/episode.dart';
-import '../models/video_source.dart';
-import '../playback/resume_store.dart';
-import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A video file handed to the app from outside — a file manager, Downloads, a
 /// share sheet — via `ACTION_VIEW` on a `file://` or `content://` URI.
@@ -55,42 +49,22 @@ class LocalVideoLink {
     return name.isEmpty ? 'Video' : name;
   }
 
-  /// The player, wired to play exactly this one file.
-  ///
-  /// Shaped exactly like `launchDownloadedEpisode`: a ONE-ENTRY episode list
-  /// plus a `resolveSources` that ignores its argument and hands back the local
-  /// URL. The single episode is the part that matters — the player drives
-  /// playback from the episode list and calls `resolveSources` with an episode
-  /// url, so passing none left it with nothing to play and a white screen.
-  ///
-  /// The existing player is otherwise reused untouched; it already plays
-  /// `content://`, which is how SAF downloads play today.
+  /// Builds the player route for [uri]. Registered by the
+  /// composition root (core/di) with the features/player builder;
+  /// core/share itself must not import the player screen (audit
+  /// R19 layer gate). Null until boot wiring runs.
+  static Route<void> Function(Uri uri, {RouteSettings? settings})?
+      routeBuilder;
+
+  /// The player route for exactly this one file, via [routeBuilder].
   static Route<void> route(Uri uri, {RouteSettings? settings}) {
-    final raw = uri.toString();
-    final ep = Episode(id: EntityId(raw), title: titleFor(uri), url: WebUrl(raw));
-    return MaterialPageRoute(
-      settings: settings,
-      builder: (_) => PlayerScreen(
-        // Not a real source id. Prefixed so nothing mistakes it for one: the
-        // repository is never asked to resolve against it.
-        sourceId: SourceId('local:file'),
-        episodes: [ep],
-        startIndex: 0,
-        resume: sl<ResumeStore>(),
-        // The raw uri goes straight through: media_kit's Media.normalizeURI
-        // already turns an Android content:// into an fd:// itself (see
-        // AndroidContentUriProvider). Converting it here first only hid that
-        // from it and handed libmpv a scheme it doesn't parse.
-        resolveSources: (_) async => [
-          VideoSource(
-            url: WebUrl(raw),
-            container: SourceContainer.mp4,
-            quality: 'Local',
-            label: titleFor(uri),
-          ),
-        ],
-        showTitle: titleFor(uri),
-      ),
-    );
+    final builder = routeBuilder;
+    if (builder == null) {
+      throw StateError(
+        'LocalVideoLink.routeBuilder not registered: boot wiring '
+        '(core/di) must register the features/player builder first',
+      );
+    }
+    return builder(uri, settings: settings);
   }
 }

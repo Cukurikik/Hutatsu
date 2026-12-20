@@ -9,7 +9,7 @@ import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import '../../core/theme/app_text.dart';
-import '../detail/episode_filter.dart';
+import '../../core/models/episode_filter.dart';
 import 'episode_player_route.dart';
 import 'in_app_mini_player.dart';
 import 'seek_preview.dart';

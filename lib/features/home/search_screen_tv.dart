@@ -40,7 +40,7 @@ import '../companion/tv_search_source_bridge.dart';
 import '../search/search_target.dart';
 import '../../core/zmode/metadata_provider_prefs.dart';
 import '../detail/detail_screen.dart';
-import 'tv_search/tv_glass_pill.dart';
+import '../../core/ui/tv_glass_pill.dart';
 import 'tv_search/tv_sources_page.dart';
 import 'tv_search_input_screen.dart';
 import '../search/bloc/search_bloc.dart';

@@ -59,6 +59,15 @@ build internal; nomor final rilis mengikuti urutan merge).
   dan sesi dari tautan callback yang tidak diminta tidak lagi
   diadopsi saat aplikasi baru diluncurkan oleh tautan itu.
 
+- Siklus modul dua arah diputus sembilan pasangan: tipe/fungsi bersama (filter dan musim episode, jadwal rilis) turun ke core/models, widget TV dan sheet pencarian suara ke core/ui, transisi rute pengaturan ke core/routing, pembaca gambar CBZ ke core/reading, sheet tautan episode dan pemilih sumber TV ke player, layar lokasi unduhan ke downloads, dan dua import tak terpakai dihapus. Pasangan modul bidirectional turun 112 menjadi 103 dan ratchet gate arsitektur diperketat.
+- Kebocoran lapisan core ke features diputus: tipe/fungsi bersama (kunci URL repo saran, entri My List, kunci layout Home, pipeline gambar Detail) pindah ke core, sheet status daftar dan layanan tautan terbuka naik ke features, rute video lokal didaftarkan composition root. Gate arsitektur baru mengunci core hanya boleh mengimpor features dari boot/routing/di, dengan ratchet total dan pasangan modul dua arah yang hanya boleh turun.
+- Retry boot tidak lagi menumpuk listener: semua listener dan
+  subscription yang dipasang saat inisialisasi tercatat dan
+  dilepas sebelum run ulang/saat gagal, jadi satu perubahan
+  memicu tepat satu sinkronisasi sesudah retry berapa kali pun.
+  Inisialisasi preferensi streak yang ganda dihapus, dan
+  pembersihan kunci profil saat profil dihapus kini ter-guard
+  seperti pembersihan lain.
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.

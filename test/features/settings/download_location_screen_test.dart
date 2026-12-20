@@ -6,7 +6,7 @@ import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/download/download_prefs.dart';
 import 'package:hutatsu/core/download/download_manager.dart';
-import 'package:hutatsu/features/settings/download_location_screen.dart';
+import 'package:hutatsu/features/downloads/download_location_screen.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _DownloadManager extends Fake implements DownloadManager {

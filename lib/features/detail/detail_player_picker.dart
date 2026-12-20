@@ -7,7 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/ui/app_toast.dart';
 import '../../core/zmode/playback_resolver.dart';
-import 'stremio_episode_links_sheet.dart';
+import '../player/stremio_episode_links_sheet.dart';
 import '../../core/analytics/detail_funnel.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/episode.dart';

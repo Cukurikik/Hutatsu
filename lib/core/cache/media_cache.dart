@@ -2,7 +2,7 @@ import 'dart:io';
 
 import '../platform/apple_tv.dart';
 import 'app_image_cache.dart';
-import '../../features/detail/detail_image_pipeline.dart';
+import 'detail_image_pipeline.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path_provider/path_provider.dart';

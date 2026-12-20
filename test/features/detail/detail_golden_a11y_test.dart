@@ -19,7 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/features/detail/detail_episodes_header.dart';
-import 'package:hutatsu/features/detail/episode_filter.dart';
+import 'package:hutatsu/core/models/episode_filter.dart';
 import 'package:hutatsu/features/detail/detail_thumbnail_progress.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 

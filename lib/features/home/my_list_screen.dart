@@ -37,7 +37,7 @@ import '../../core/tracker/tracker_hub.dart';
 import '../../core/tracker/tracker_switch_prefs.dart';
 import 'tracker_switch_popup.dart';
 import '../../core/ui/buttons.dart';
-import '../../core/ui/list_status_sheet.dart';
+import 'list_status_sheet.dart';
 import '../../core/ui/placement_slide.dart';
 import 'animated_library_grid.dart';
 import '../../core/ui/disintegrating_poster.dart';

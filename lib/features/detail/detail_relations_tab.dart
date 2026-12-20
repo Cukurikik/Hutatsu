@@ -12,7 +12,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 
-import 'detail_image_pipeline.dart';
+import '../../core/cache/detail_image_pipeline.dart';
 import 'detail_tab_widgets.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────

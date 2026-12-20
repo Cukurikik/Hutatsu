@@ -11,6 +11,8 @@ import 'package:hutatsu/core/collections/reconcile_order.dart';
 import '../../../core/models/home_section.dart';
 import '../../../core/models/media_item.dart';
 import '../../../core/zmode/zmode_ids.dart';
+
+export '../../../core/zmode/layout_key.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One parsed entry of a saved layout: a row id plus whether the user hid it.
@@ -40,34 +42,6 @@ HomeRowEntry parseRowEntry(String stored) => stored.startsWith('!')
 
 /// Encode one entry back to its stored form.
 String encodeRowEntry(HomeRowEntry e) => e.hidden ? '!${e.id}' : e.id;
-
-/// The storage key for the arrangement of one way Home can be composed.
-///
-/// Z Mode layouts are keyed by provider + browse kind (`'anilist::anime'`,
-/// `'mal::manga'`, `'simkl::movie'`), because that pair decides which rows can
-/// exist at all. Everything else is keyed by source id — the provider decides
-/// its own sections, so one source is one layout.
-///
-/// [browseKind] comes from `browseKindFor`; null (or [zModeOn] false) means a
-/// source-backed home. The provider prefs decide anilist-vs-mal and
-/// tmdb-vs-simkl; a provider *fallback* (outage) answers with the other
-/// catalogue's rows, whose titles won't match the saved section ids — they
-/// sanitize to a fresh default for that one load, never corrupting the saved
-/// arrangement.
-String layoutKeyFor({
-  required SourceId sourceId,
-  required bool zModeOn,
-  ZKind? browseKind,
-  bool malPreferred = false,
-  bool simklPreferred = false,
-}) {
-  if (!zModeOn || browseKind == null) return 'source:$sourceId';
-  final isVideo = browseKind == ZKind.movie || browseKind == ZKind.tv;
-  final provider = isVideo
-      ? (simklPreferred ? 'simkl' : 'tmdb')
-      : (malPreferred ? 'mal' : 'anilist');
-  return '$provider::${browseKind.name}';
-}
 
 /// Whether the streaming-services rail belongs on this layout.
 ///

@@ -7,7 +7,6 @@ import '../../core/mode/content_mode.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
-import '../home/search_screen.dart';
 import '../sources/sources_ui.dart';
 import 'browse_source_screen.dart';
 import 'browse_sources_list.dart';
@@ -23,7 +22,7 @@ import 'package:hutatsu/core/routing/app_routes.dart';
 /// bucket group; the field above them filters by source name within
 /// whichever tab is selected. The search action in the app bar is a
 /// different thing entirely — it's content search fanned out across every
-/// installed source (see [SearchScreen.forceSources]), the replacement for
+/// installed source (see `SearchScreen.forceSources`), the replacement for
 /// the all-sources search that left the main Search screen when Z Mode is on.
 class BrowseSourcesScreen extends StatefulWidget {
   const BrowseSourcesScreen({super.key});
@@ -45,7 +44,7 @@ class _BrowseSourcesScreenState extends State<BrowseSourcesScreen>
       _tabOrNull ??= TabController(length: 3, vsync: this);
 
   /// [SourceListKind] and [ContentMode] both split streaming/manga/novel the
-  /// same way; this just names the mapping for [SearchScreen.forceMode].
+  /// same way; this just names the mapping for `SearchScreen.forceMode`.
   ContentMode _modeOf(SourceListKind kind) => switch (kind) {
     SourceListKind.streaming => ContentMode.anime,
     SourceListKind.manga => ContentMode.manga,
@@ -89,7 +88,7 @@ class _BrowseSourcesScreenState extends State<BrowseSourcesScreen>
             tooltip: context.l10n.search,
             // forceMode: the tab this was opened from, so the search fans out
             // over that tab's sources instead of Home's global content mode —
-            // see [SearchScreen.forceMode].
+            // see `SearchScreen.forceMode`.
             onPressed: () => Navigator.of(context).pushSearch<void>(SearchRouteArgs(forceSources: true, forceMode: _modeOf(SourceListKind.values[_tab.index]))),
           ),
         ],

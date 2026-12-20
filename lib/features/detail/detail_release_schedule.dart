@@ -9,7 +9,7 @@ import '../../core/notify/notification_service.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
-import '../../core/schedule/release_schedule.dart';
+import '../../core/models/release_schedule.dart';
 import '../../core/schedule/release_subscription_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';

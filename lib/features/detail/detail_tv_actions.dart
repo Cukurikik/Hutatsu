@@ -21,7 +21,7 @@ import '../../core/models/media_detail.dart';
 import '../../core/models/media_extras.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/playback/filler_service.dart';
-import '../../core/ui/list_status_sheet.dart';
+import '../home/list_status_sheet.dart';
 import '../../core/ui/tracker_sync_sheet.dart';
 import '../../core/tracker/tracker_binding_store.dart';
 import '../../core/tracker/tracker_hub.dart';

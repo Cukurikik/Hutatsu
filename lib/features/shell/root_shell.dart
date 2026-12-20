@@ -44,7 +44,7 @@ import '../home/home_screen.dart';
 import '../home/my_list_screen.dart';
 import '../music/music_dashboard_screen.dart';
 import '../home/search_screen.dart';
-import '../settings/settings_route.dart';
+import '../../core/routing/settings_route.dart';
 import '../settings/settings_screen.dart';
 import 'dock_icons.dart';
 import 'mode_bar.dart';

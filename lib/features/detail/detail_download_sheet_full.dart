@@ -19,7 +19,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import 'detail_a11y.dart';
 import 'detail_episodes_header.dart';
 import 'detail_source_label.dart';
-import 'episode_filter.dart';
+import '../../core/models/episode_filter.dart';
 
 /// Full presentation of the download sheet, extracted from the sheet's
 /// state as its own builder class (god-file split round 2). Layout, text,

@@ -19,6 +19,8 @@ import 'package:hutatsu/core/playback/series_groups.dart';
 import 'package:hutatsu/core/playback/watch_history.dart';
 import 'package:hutatsu/core/repository/source_repository.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/share/local_video_link.dart';
+import 'package:hutatsu/features/player/local_video_route.dart';
 import 'package:hutatsu/core/supabase/supabase_service.dart';
 import 'package:hutatsu/features/auth/auth_screens.dart';
 import 'package:hutatsu/features/auth/auth_screens_tv.dart';
@@ -50,7 +52,7 @@ import 'package:hutatsu/features/search/browse_source_screen.dart';
 import 'package:hutatsu/features/search/browse_source_screen_tv.dart';
 import 'package:hutatsu/features/search/browse_sources_screen.dart';
 import 'package:hutatsu/features/search/browse_sources_screen_tv.dart';
-import 'package:hutatsu/features/settings/download_location_screen.dart';
+import 'package:hutatsu/features/downloads/download_location_screen.dart';
 import 'package:hutatsu/features/settings/settings_screen.dart';
 import 'package:hutatsu/features/settings/streaming_services_screen.dart';
 import 'package:hutatsu/features/settings/streaming_services_screen_tv.dart';
@@ -118,6 +120,8 @@ void main() {
   // ResumeStore and WatchHistory). Register light stand-ins once; the real
   // services are covered by their own tests.
   setUpAll(() {
+    // Boot wiring normally registers this in core/di (audit R19).
+    LocalVideoLink.routeBuilder = localVideoRoute;
     final sl = GetIt.instance;
     if (!sl.isRegistered<ResumeStore>()) {
       sl.registerSingleton<ResumeStore>(ResumeStore());

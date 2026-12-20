@@ -14,7 +14,7 @@ import '../../core/theme/app_text.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/auth_screens.dart' show ProfileAccountSection;
 import '../../l10n/l10n.dart';
-import '../settings/settings_route.dart';
+import '../../core/routing/settings_route.dart';
 import 'sync_center_screen.dart';
 import 'viewer_profile_editor_screen.dart';
 import 'viewer_profiles_screen.dart';

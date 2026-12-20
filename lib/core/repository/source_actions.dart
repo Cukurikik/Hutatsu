@@ -15,7 +15,6 @@ import '../provider/provider_manager.dart';
 import '../provider/provider_registry.dart';
 import '../zmode/zmode_ids.dart';
 import 'source_repository.dart';
-import '../../features/sources/source_settings_screen.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
@@ -92,7 +91,7 @@ Future<bool> hasSourceSettings(EntityId id) {
 }
 
 /// Opens [id]'s own settings screen. [name] pre-fills the CloudStream path's
-/// AppBar title (matching [SourceSettingsScreen.displayName]).
+/// AppBar title (matching the source settings screen's displayName).
 Future<void> openSourceSettings(
   BuildContext context,
   EntityId id,

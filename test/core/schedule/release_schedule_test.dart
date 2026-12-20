@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:hutatsu/core/schedule/release_schedule.dart';
+import 'package:hutatsu/core/models/release_schedule.dart';
 import 'package:hutatsu/core/schedule/release_subscription_store.dart';
 
 void main() {

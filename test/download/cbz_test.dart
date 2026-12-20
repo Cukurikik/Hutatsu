@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hutatsu/core/download/cbz_image.dart';
+import 'package:hutatsu/core/reading/cbz_image.dart';
 import 'package:hutatsu/core/download/chapter_download_store.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 

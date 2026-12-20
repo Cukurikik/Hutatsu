@@ -12,7 +12,7 @@ import '../models/source_pref.dart';
 import '../profiles/profile_sources.dart';
 import '../provider/cf_solve_needed.dart';
 import '../update/update_service.dart';
-import '../../features/sources/suggested_repos.dart';
+import '../provider/suggested_repo_url.dart';
 import 'mangayomi_provider.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 

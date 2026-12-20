@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
-import 'package:hutatsu/features/detail/detail_image_pipeline.dart';
+import 'package:hutatsu/core/cache/detail_image_pipeline.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -16,7 +16,7 @@ import 'next_up_helpers.dart';
 import 'player_controls_config.dart';
 import 'player_engine_fallback.dart';
 import 'watch_page_info.dart';
-import '../detail/cubit/detail_cubit.dart' show seasonOf;
+import '../../core/models/episode_season.dart' show seasonOf;
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'phone_playback_launch.dart';
 

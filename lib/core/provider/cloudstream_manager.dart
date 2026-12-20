@@ -19,7 +19,7 @@ import '../platform/platform_info.dart';
 import 'base_provider.dart';
 import 'cf_solve_needed.dart';
 import 'cs_repo_url.dart';
-import '../../features/sources/suggested_repos.dart'
+import 'suggested_repo_url.dart'
     show SuggestedRepoFormat, equivalentStoredRepoUrl;
 import '../app_mode.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';

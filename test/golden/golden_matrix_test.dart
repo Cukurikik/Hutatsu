@@ -21,7 +21,7 @@ import 'package:hutatsu/core/boot/boot_progress.dart';
 import 'package:hutatsu/core/boot/boot_splash_screen.dart';
 import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/features/detail/detail_episodes_header.dart';
-import 'package:hutatsu/features/detail/episode_filter.dart';
+import 'package:hutatsu/core/models/episode_filter.dart';
 import 'package:hutatsu/features/detail/detail_thumbnail_progress.dart';
 
 import '../support/golden_matrix_harness.dart';

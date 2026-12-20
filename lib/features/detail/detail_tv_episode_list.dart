@@ -9,7 +9,7 @@ import '../../core/ui/app_toast.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/episode_title.dart';
-import 'episode_filter.dart';
+import '../../core/models/episode_filter.dart';
 import 'detail_bulk_mark.dart';
 import '../../core/playback/filler_service.dart';
 import '../../core/playback/playback_prefs.dart';

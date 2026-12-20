@@ -1,5 +1,28 @@
 // The TV poster rail — one labelled row of D-pad cards.
-part of 'home_screen_tv.dart';
+// Extracted from the TV home library (R25) so search/schedule can
+// use TvRail without importing features/home; home_screen_tv
+// re-exports it for existing callers.
+import 'dart:async';
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
+
+import '../../l10n/l10n.dart';
+import '../cache/app_image_cache.dart';
+import '../di/injector.dart';
+import '../metadata/title_logo_service.dart';
+import '../models/home_section.dart';
+import '../models/media_item.dart';
+import '../playback/playback_prefs.dart';
+import '../poster_source/custom_poster_prefs.dart';
+import '../stremio/stremio_poster_shape.dart';
+import '../theme/app_colors.dart';
+import '../tv/tv_art.dart';
+import '../tv/tv_focusable.dart';
+import '../tv/tv_rail_focus.dart';
+import 'native_cover_provider.dart';
+import 'poster_card.dart';
 
 // ── Poster Rail ───────────────────────────────────────────────────────────────
 

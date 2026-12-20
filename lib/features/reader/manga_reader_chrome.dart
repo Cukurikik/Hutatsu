@@ -10,7 +10,7 @@ import '../../core/models/episode.dart';
 import '../../core/reading/chapter_nav.dart';
 import '../../core/reading/manga_translation/manga_page_translation_models.dart';
 import '../../core/ui/native_page_provider.dart';
-import '../../core/download/cbz_image.dart';
+import '../../core/reading/cbz_image.dart';
 import '../../core/models/page_content.dart';
 import '../../core/repository/source_actions.dart' as source_actions;
 import '../../core/privacy/incognito_mode.dart';
