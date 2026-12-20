@@ -212,9 +212,11 @@ class _ScheduleBodyState extends State<ScheduleBody>
   /// seams must follow the widget if it is rebuilt with new overrides.
   ScheduleIcsExport get _icsExport => ScheduleIcsExport(
         onExportIcs: widget.onExportIcs,
-        identityLoadedOverride: widget.identityLoadedOverride,
-        isKidsOverride: widget.isKidsOverride,
-        incognitoOverride: widget.incognitoOverride,
+        identityLoadedOverride:
+            widget.identityLoadedOverride ?? widget.icsGate?.call().identityLoaded,
+        isKidsOverride: widget.isKidsOverride ?? widget.icsGate?.call().isKids,
+        incognitoOverride:
+            widget.incognitoOverride ?? widget.icsGate?.call().incognito,
         allowAdultOverride: widget.allowAdultOverride,
       );
 

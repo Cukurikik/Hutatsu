@@ -139,6 +139,24 @@ bool _deepEquals(Object? a, Object? b) {
 /// re-running the same transfer is a no-op). Settings writes are
 /// included only when [applySettings] was explicitly chosen.
 /// Identity, dedupe, ordering, and sorting go through the shared
+
+/// Existing my-list row stripped of nulls, or null when cleaning it
+/// would lose/change any non-null field (extra fields, truncation,
+/// clamping): such rows are never rewritten by a year fill.
+Map<String, dynamic>? _losslessCurrentRow(Map<String, dynamic> current) {
+  final stripped = <String, dynamic>{
+    for (final e in current.entries)
+      if (e.value != null) e.key: e.value,
+  };
+  final cleaned = _cleanRow(
+    'myList',
+    stripped,
+    nowMs: DateTime.now().millisecondsSinceEpoch,
+  );
+  if (cleaned == null || !_deepEquals(cleaned, stripped)) return null;
+  return cleaned;
+}
+
 /// collection primitives so preview and commit cannot drift.
 TransferMergePlan computeTransferPlan({
   required ValidatedTransferPayload payload,
@@ -304,6 +322,16 @@ TransferMergePlan computeTransferPlan({
         ).single;
         updatedRows++;
         writes.add(TransferWrite(box, scopedKey, valueOf(winner)));
+      } else if (collection == 'myList' &&
+          row['releaseYear'] is int &&
+          currentRow['releaseYear'] == null &&
+          _losslessCurrentRow(currentRow) != null) {
+        // Fill only the missing year into a lossless existing row;
+        // every other existing field is kept verbatim (nulls drop).
+        final filled = _losslessCurrentRow(currentRow)!
+          ..['releaseYear'] = row['releaseYear'];
+        updatedRows++;
+        writes.add(TransferWrite(box, scopedKey, valueOf(filled)));
       } else {
         existingRows++;
         if (!_deepEquals(valueOf(row), valueOf(currentRow))) conflicts++;
