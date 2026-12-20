@@ -7,6 +7,7 @@ import '../../core/echo/echo_index.dart';
 import '../../core/echo/echo_lyrics.dart';
 import '../../core/echo/echo_manager.dart';
 import '../../core/echo/echo_player.dart';
+import '../../core/echo/echo_radio.dart';
 import '../../core/echo/echo_track.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/echo/echo_library.dart';
@@ -1442,6 +1443,30 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
               if (IncognitoMode.on) ...[
                 Text(l10n.echoLibraryIncognito, style: AppText.caption),
                 const SizedBox(height: 12),
+              ],
+              // T7 personal radio: a local station from this
+              // profile's favorites/history, widened by playlist
+              // tracks. Hidden under incognito — personal
+              // signals never build a station there.
+              if (!IncognitoMode.on &&
+                  (favorites.isNotEmpty || history.isNotEmpty)) ...[
+                FilledButton.icon(
+                  onPressed: () => _playList(
+                    echoPersonalRadioQueue(
+                      personalSignalsAllowed: !IncognitoMode.on,
+                      favorites: favorites,
+                      history: history,
+                      discoveryPool: [
+                        for (final playlist in playlists)
+                          ...playlist.tracks,
+                      ],
+                    ),
+                    0,
+                  ),
+                  icon: const Icon(Icons.radio_rounded),
+                  label: Text(l10n.echoPersonalRadio),
+                ),
+                const SizedBox(height: 16),
               ],
               Row(
                 children: [

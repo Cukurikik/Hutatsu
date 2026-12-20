@@ -4469,5 +4469,25 @@
 	"echoLyricsInvalid": "Não foi possível ler esse ficheiro como letra.",
 	"echoLyricsPlain": "Letra sem sincronização",
 	"echoLyricsBlocked": "A letra não está disponível para esta faixa.",
-	"echoLyricsNotSaved": "Não guardado neste modo: a letra importada fica só em memória."
+	"echoLyricsNotSaved": "Não guardado neste modo: a letra importada fica só em memória.",
+	"spoilerShield": "Escudo antispoiler",
+	"spoilerShieldSubtitle": "Desfocar sinopses e imagens de episódios ainda não vistos; toque para revelar",
+	"spoilerHiddenTapToReveal": "Spoiler oculto — toque para revelar",
+	"echoPersonalRadio": "Rádio pessoal",
+	"portableExportFile": "Exportar formato aberto (JSON + CSV)",
+	"portableExportSubtitle": "Os seus dados como tabelas simples que qualquer app pode ler",
+	"portableExportTitle": "Exportar formato aberto?",
+	"portableExportWarning": "Estes ficheiros NÃO estão encriptados: quem os obtiver pode ler a sua lista, histórico e definições. Palavras-passe e tokens ficam de fora.",
+	"portableExportSaved": "{count, plural, one {{count} ficheiro de exportação guardado em Downloads/Hutatsu.} other {{count} ficheiros de exportação guardados em Downloads/Hutatsu.}}",
+	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"humanErrorOffline": "Sem conexão. Verifique sua internet e tente novamente.",
+	"humanErrorTimeout": "Demorou demais. Verifique sua conexão e tente novamente.",
+	"humanErrorRateLimited": "Muitas solicitações agora. Aguarde um momento e tente novamente.",
+	"humanErrorBlocked": "Esta fonte está bloqueando a solicitação. Abra no navegador ou tente outra fonte.",
+	"humanErrorNotFound": "Não encontrado. Verifique o link ou tente outra fonte.",
+	"humanErrorServer": "O servidor da fonte teve um problema. Aguarde um momento e tente novamente.",
+	"humanErrorInvalid": "Esses dados não puderam ser lidos. Verifique o link ou tente outra fonte.",
+	"humanErrorStorage": "O Hutatsu não conseguiu salvar neste dispositivo. Libere espaço e tente novamente.",
+	"humanErrorUnknown": "Algo deu errado. Tente novamente ou tente outra fonte."
+
 }

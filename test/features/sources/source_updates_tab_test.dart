@@ -55,5 +55,12 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.textContaining('Update failed'), findsOneWidget);
+    // P7: the raw exception never reaches the user; the human
+    // sentence (cause + recovery) does.
+    expect(find.textContaining('boom'), findsNothing);
+    expect(
+      find.textContaining('Something went wrong. Try again'),
+      findsOneWidget,
+    );
   });
 }

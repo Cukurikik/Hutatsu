@@ -21,7 +21,7 @@ class JsResult {
 }
 
 /// Receives what the runtime sends out on [kJsChannels].
-typedef JsChannelSink = void Function(String channel, dynamic payload);
+typedef JsChannelSink = void Function(String channel, Object? payload);
 
 /// The QuickJS/JavaScriptCore runtime that hosts every JS provider. Behind an
 /// interface because it runs in one of two places — see [JsEngine.new].
@@ -107,7 +107,7 @@ JavascriptRuntime _buildRuntime({
   required bool xhr,
   required bool polling,
   required bool registerChannels,
-  required void Function(String channel, dynamic payload) onChannel,
+  required void Function(String channel, Object? payload) onChannel,
 }) {
   final rt = xhr ? getJavascriptRuntime() : getJavascriptRuntime(xhr: false);
   rt.enableHandlePromises();
@@ -234,7 +234,7 @@ void _jsIsolateMain(List<Object?> args) {
       registerChannels: registerChannels,
       onChannel: (channel, raw) {
         // QuickJS hands the payload back already jsonDecode'd; re-encode so
-        // only primitives cross the port. The host's _coerceMap takes either.
+        // only primitives cross the port. The host decoder takes either.
         try {
           toHost.send({
             't': 'ch',
@@ -364,7 +364,7 @@ class _IsolateEngine implements JsEngine {
     }
   }
 
-  void _onMessage(dynamic msg) {
+  void _onMessage(Object? msg) {
     // onExit sends a bare null. Only `call` carries its own deadline, so
     // without this a dead engine would leave every `eval` — a provider load,
     // most of all — waiting on a reply that can no longer come.

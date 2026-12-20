@@ -4,6 +4,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 
 import '../../core/profiles/profile_sources.dart';
 import '../../core/di/injector.dart';
+import '../../core/error/human_error.dart';
 import '../../core/ui/source_icon_tile.dart';
 import '../../core/lnreader/lnreader_extension_service.dart';
 import '../../core/lnreader/lnreader_manager.dart';
@@ -806,7 +807,9 @@ class _LnReaderRepoSectionState extends State<_LnReaderRepoSection> {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Text(
-          context.l10n.failedToLoadError('$error'),
+          context.l10n.failedToLoadError(
+            humanErrorMessage(context.l10n, error),
+          ),
           style: AppText.caption.copyWith(color: AppColors.textSecondary),
         ),
       );
@@ -939,7 +942,7 @@ class _LnReaderSourceRowState extends State<_LnReaderSourceRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(l10n.installFailed('$e'))),
+          SnackBar(content: Text(l10n.installFailed(humanErrorMessage(l10n, e)))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -979,7 +982,7 @@ class _LnReaderSourceRowState extends State<_LnReaderSourceRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(l10n.removeFailed('$e'))),
+          SnackBar(content: Text(l10n.removeFailed(humanErrorMessage(l10n, e)))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);

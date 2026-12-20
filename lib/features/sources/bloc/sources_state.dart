@@ -1,10 +1,27 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../core/error/human_error.dart';
 import '../../../core/provider/provider_registry.dart';
 import '../../../core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 enum SourcesStatus { initial, ready }
+
+/// Which action a structured error notice belongs to, so the UI can
+/// wrap the human sentence in the right localized prefix
+/// ("Install failed: ..."). The bloc has no locale, so it stores
+/// the action + [HumanErrorKind] and never a rendered string —
+/// the raw error text cannot reach the snackbar, and the sentence
+/// renders in the locale current when it is shown.
+/// [profileLocked] carries no kind: it is the specific
+/// main-profile-sources sentence, not a generic failure.
+enum SourcesNoticeErrorAction {
+  install,
+  update,
+  addRepo,
+  refreshRepo,
+  profileLocked,
+}
 
 /// Immutable snapshot for the Sources screen.
 ///
@@ -19,6 +36,8 @@ class SourcesState extends Equatable {
     this.repos = const [],
     this.notice,
     this.noticeSeq = 0,
+    this.noticeErrorKind,
+    this.noticeErrorAction,
   });
 
   final SourcesStatus status;
@@ -31,6 +50,12 @@ class SourcesState extends Equatable {
   /// otherwise be deduped by Equatable.
   final String? notice;
   final int noticeSeq;
+
+  /// Structured error notice (P7): when [noticeErrorAction] is set,
+  /// the UI renders [noticeErrorKind] through human_error instead
+  /// of [notice]. Exactly one of the two notice forms is live.
+  final HumanErrorKind? noticeErrorKind;
+  final SourcesNoticeErrorAction? noticeErrorAction;
 
   // The maps below are worked out once per state and kept here: every row
   // of the Sources lists asks for them, and rebuilding them for each row
@@ -100,12 +125,24 @@ class SourcesState extends Equatable {
     List<ProviderRepo>? repos,
     String? notice,
     int? noticeSeq,
+    HumanErrorKind? noticeErrorKind,
+    SourcesNoticeErrorAction? noticeErrorAction,
+    bool clearNotice = false,
+    bool clearNoticeError = false,
   }) => SourcesState(
     status: status ?? this.status,
     installed: installed ?? this.installed,
     repos: repos ?? this.repos,
-    notice: notice ?? this.notice,
+    notice: clearNotice ? null : notice ?? this.notice,
     noticeSeq: noticeSeq ?? this.noticeSeq,
+    noticeErrorKind: clearNoticeError
+        ? null
+        : noticeErrorKind ?? this.noticeErrorKind,
+    // An explicitly supplied action wins over the clear flag, so a
+    // locked notice can drop a stale kind while keeping its action.
+    noticeErrorAction:
+        noticeErrorAction ??
+        (clearNoticeError ? null : this.noticeErrorAction),
   );
 
   @override
@@ -117,5 +154,7 @@ class SourcesState extends Equatable {
     repos.map((r) => r.toJson()).toList(),
     notice,
     noticeSeq,
+    noticeErrorKind,
+    noticeErrorAction,
   ];
 }

@@ -82,6 +82,7 @@ import '../account/sync_account_sink.dart';
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_sync_lease_remote.dart';
 import '../sync/personal_annotation_sync.dart';
+import '../sync/sync_collection_prefs.dart';
 import '../sync/sync_engine.dart';
 import '../sync/sync_lease.dart';
 import '../sync/sync_store.dart';
@@ -117,6 +118,7 @@ import '../search/title_suggestion_service.dart';
 import '../ui/animation_prefs.dart';
 import '../ui/haptics.dart';
 import '../ui/detail_prefs.dart';
+import '../ui/spoiler_shield.dart';
 import '../playback/parental_guide_service.dart';
 import '../playback/skip_service.dart';
 import '../playback/resume_store.dart';
@@ -671,7 +673,14 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   );
   PersonalAnnotationStore.shared = personalAnnotations;
   sl.registerSingleton<PersonalAnnotationStore>(personalAnnotations);
+  // B3 per-collection opt-out flags live in the existing sync-meta
+  // box; open it before the engine so its callback can read
+  // synchronously at enqueue time.
+  await openBoxSafely(SyncCollectionPrefs.boxName);
+  final syncCollectionPrefs = SyncCollectionPrefs.hive();
   final syncEngine = SyncEngine(
+    collectionEnabled: (collection) =>
+        syncCollectionPrefs.isEnabled(currentUserId(), collection),
     transport: HttpSyncTransport(
       baseUrl: Uri.parse(Environment.syncWorkerUrl),
       accessToken: cloudAccessToken,
@@ -1221,6 +1230,7 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
     isKids: () => sl<ViewerProfileStore>().activeProfile.isKids,
   );
   await DetailPrefs.init(); // episode lists open reversed when enabled
+  await SpoilerShieldPrefs.init(); // UX10 blur unwatched synopsis/stills
   await IncognitoMode.init(); // privacy: pause history/tracking/RPC when on
   // Remote Config device-wide opt-out must be loaded before the
   // service below can sync, or a first sync could fetch for a

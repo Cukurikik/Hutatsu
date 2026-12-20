@@ -33,6 +33,7 @@ import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../../core/dexgate/dex_trust.dart';
+import '../../core/error/human_error.dart';
 import 'dex_trust_dialog.dart';
 
 part 'cloudstream_sources_screen_phone.dart';

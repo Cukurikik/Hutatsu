@@ -15,8 +15,10 @@ import '../../core/backup/backup_file.dart';
 import '../../core/backup/backup_payload.dart';
 import '../../core/backup/backup_service.dart';
 import '../../core/backup/encrypted_backup.dart';
+import '../../core/backup/portable_export.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/error/human_error.dart';
 import '../../core/profiles/profile_lock_store.dart';
 import '../../core/profiles/profile_lock_remote.dart';
 import '../../core/profiles/viewer_profile.dart';
@@ -70,7 +72,7 @@ class _BackupScreenState extends State<BackupScreen> {
             content: Text(
               error is ProfileLockException
                   ? error.message
-                  : context.l10n.somethingWentWrong,
+                  : humanErrorMessage(context.l10n, error),
             ),
           ),
         );
@@ -306,6 +308,69 @@ class _BackupScreenState extends State<BackupScreen> {
     }
   }
 
+  /// Open portable export (D5): JSON + CSV tables anyone can read,
+  /// so it needs the same gate and an explicit confirmation as the
+  /// legacy plaintext export. Credential fields are excluded and
+  /// the count is reported, never silently carried.
+  Future<void> _savePortableToFile() async {
+    if (_refuseIfGateClosed()) return;
+    final confirmed = await AppDialog.confirm(
+      context,
+      title: context.l10n.portableExportTitle,
+      message: context.l10n.portableExportWarning,
+      confirmLabel: context.l10n.export,
+    );
+    if (!mounted || !confirmed) return;
+    if (_refuseIfGateClosed()) return;
+    setState(() => _busy = true);
+    try {
+      if (!await _authorizeBackup()) return;
+      final exported = _service.exportPortable(
+        _selected,
+        context: _gateContext(userConfirmed: true),
+      );
+      final saved = await BackupFile().exportPortable(
+        [
+          for (final f in exported.files)
+            (name: f.name, contents: f.contents),
+        ],
+        keepLocalCopy: _isTv,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            saved.isEmpty
+                ? context
+                      .l10n
+                      .couldnTSaveTheBackupFileStoragePermissionMayBeNeeded
+                : context.l10n.portableExportSaved(saved.length),
+          ),
+        ),
+      );
+    } on EncryptedBackupException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_encryptedErrorText(e.reason))),
+        );
+      }
+    } on PortableExportException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.backupCouldNotSaveUnchanged)),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.backupCouldNotSaveUnchanged)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _restoreFromCloud() async {
     if (!requireLogin(context, action: context.l10n.signInToRestoreFromCloud)) {
       return;
@@ -325,12 +390,14 @@ class _BackupScreenState extends State<BackupScreen> {
         return;
       }
       report = await _service.restore(p, _selected);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              context.l10n.restoreFailed(context.l10n.somethingWentWrong),
+              context.l10n.restoreFailed(
+                humanErrorMessage(context.l10n, e),
+              ),
             ),
           ),
         );
@@ -399,12 +466,12 @@ class _BackupScreenState extends State<BackupScreen> {
         );
       }
       return;
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(context.l10n.restoreFailed(
-              context.l10n.somethingWentWrong,
+              humanErrorMessage(context.l10n, e),
             )),
           ),
         );
@@ -454,7 +521,7 @@ class _BackupScreenState extends State<BackupScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.restoreFailed('$e'))),
+          SnackBar(content: Text(context.l10n.restoreFailed(humanErrorMessage(context.l10n, e)))),
         );
       }
     } finally {
@@ -515,7 +582,7 @@ class _BackupScreenState extends State<BackupScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.restoreFailed('$e'))),
+        SnackBar(content: Text(context.l10n.restoreFailed(humanErrorMessage(context.l10n, e)))),
       );
     } finally {
       password = null;
@@ -735,6 +802,12 @@ class _BackupScreenState extends State<BackupScreen> {
                     title: context.l10n.saveLegacyPlaintextFile,
                     subtitle: context.l10n.saveLegacyPlaintextSubtitle,
                     onTap: _busy ? null : _saveToFile,
+                  ),
+                  SettingsTile(
+                    icon: Icons.table_chart_outlined,
+                    title: context.l10n.portableExportFile,
+                    subtitle: context.l10n.portableExportSubtitle,
+                    onTap: _busy ? null : _savePortableToFile,
                   ),
                   SettingsTile(
                     icon: Icons.cloud_upload_outlined,

@@ -9,6 +9,7 @@ import 'encrypted_backup.dart';
 import 'sources_backup.dart';
 import 'library_backup.dart';
 import 'notifications_backup.dart';
+import 'portable_export.dart';
 import 'settings_backup.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import '../time/clock.dart';
@@ -153,6 +154,22 @@ class BackupService {
       bytes: bytes,
       sha256Hex: EncryptedBackup.sha256Hex(bytes),
       excludedCredentialFields: excluded,
+    );
+  }
+
+  /// Open portable export (D5): plain JSON + CSV tables of the
+  /// selected bundles, readable without Hutatsu. The same gate as
+  /// the encrypted export runs before any payload is built, and
+  /// credential fields/values are stripped and counted by
+  /// [PortableExporter]. Never includes the addon envelope.
+  PortableExport exportPortable(
+    Set<BackupBundle> bundles, {
+    required EncryptedBackupContext context,
+  }) {
+    _encrypted.ensureGateOpen(context);
+    return const PortableExporter().build(
+      build(bundles),
+      createdAtIso: _clock.now().toUtc().toIso8601String(),
     );
   }
 

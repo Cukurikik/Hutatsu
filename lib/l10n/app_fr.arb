@@ -4250,5 +4250,25 @@
 	"echoLyricsInvalid": "Ce fichier n'a pas pu être lu comme des paroles.",
 	"echoLyricsPlain": "Paroles sans synchronisation",
 	"echoLyricsBlocked": "Les paroles ne sont pas disponibles pour ce titre.",
-	"echoLyricsNotSaved": "Non enregistré dans ce mode : les paroles importées restent en mémoire."
+	"echoLyricsNotSaved": "Non enregistré dans ce mode : les paroles importées restent en mémoire.",
+	"spoilerShield": "Bouclier anti-spoiler",
+	"spoilerShieldSubtitle": "Flouter les synopsis et images d'épisodes pas encore vus ; toucher pour révéler",
+	"spoilerHiddenTapToReveal": "Spoiler masqué — toucher pour révéler",
+	"echoPersonalRadio": "Radio personnelle",
+	"portableExportFile": "Exporter en format ouvert (JSON + CSV)",
+	"portableExportSubtitle": "Vos données en tableaux simples lisibles par toute application",
+	"portableExportTitle": "Exporter en format ouvert ?",
+	"portableExportWarning": "Ces fichiers ne sont PAS chiffrés : toute personne qui les obtient peut lire votre liste, votre historique et vos réglages. Les mots de passe et jetons sont exclus.",
+	"portableExportSaved": "{count, plural, one {{count} fichier d'export enregistré dans Downloads/Hutatsu.} other {{count} fichiers d'export enregistrés dans Downloads/Hutatsu.}}",
+	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"humanErrorOffline": "Pas de connexion. Vérifiez votre internet, puis réessayez.",
+	"humanErrorTimeout": "Cela a pris trop de temps. Vérifiez votre connexion, puis réessayez.",
+	"humanErrorRateLimited": "Trop de requêtes pour le moment. Attendez un instant, puis réessayez.",
+	"humanErrorBlocked": "Cette source bloque la requête. Ouvrez-la dans le navigateur ou essayez une autre source.",
+	"humanErrorNotFound": "Introuvable. Vérifiez le lien ou essayez une autre source.",
+	"humanErrorServer": "Le serveur de la source a eu un problème. Attendez un instant, puis réessayez.",
+	"humanErrorInvalid": "Ces données n'ont pas pu être lues. Vérifiez le lien ou essayez une autre source.",
+	"humanErrorStorage": "Hutatsu n'a pas pu enregistrer sur cet appareil. Libérez de l'espace, puis réessayez.",
+	"humanErrorUnknown": "Quelque chose s'est mal passé. Réessayez ou essayez une autre source."
+
 }

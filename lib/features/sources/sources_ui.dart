@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/error/human_error.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/l10n.dart';
 import 'dex_trust_dialog.dart';
@@ -167,14 +168,14 @@ class _UpdateRowState extends State<_UpdateRow> {
       await widget.item.apply();
       messenger
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text('Updated $name')));
+        ..showSnackBar(SnackBar(content: Text(l10n.updatedName(name))));
     } catch (e) {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
             content: Text(
-              dexTrustFailureMessage(l10n, e, l10n.updateFailed('$e')),
+              dexTrustFailureMessage(l10n, e, l10n.updateFailed(humanErrorMessage(l10n, e))),
             ),
           ),
         );

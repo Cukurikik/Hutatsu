@@ -46,6 +46,11 @@ class DetailFunnel {
     }
   }
 
+  /// The shared Crashlytics opt-out truth for every funnel
+  /// (Detail and push): one injector wiring point, fail-closed
+  /// until wired or if the reader throws.
+  static bool get crashOptedOut => _crashOptedOut;
+
   /// Pure gate decision, split out so the truth table is unit-testable
   /// without Firebase. The Analytics event needs the first three
   /// inputs; the breadcrumb needs all four.

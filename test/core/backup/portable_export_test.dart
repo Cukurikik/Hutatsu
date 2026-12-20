@@ -1,0 +1,199 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/backup/backup_payload.dart';
+import 'package:hutatsu/core/backup/backup_service.dart';
+import 'package:hutatsu/core/backup/encrypted_backup.dart';
+import 'package:hutatsu/core/backup/library_backup.dart';
+import 'package:hutatsu/core/backup/portable_export.dart';
+import 'package:hutatsu/core/backup/settings_backup.dart';
+import 'package:hutatsu/core/backup/sources_backup.dart';
+import 'package:hutatsu/core/collections/smart_collection_store.dart';
+
+Map<String, dynamic> _payload() => wrapPayload(
+  {
+    BackupBundle.library: {
+      'myList': [
+        {
+          'id': 'a1',
+          'title': 'Judul, "Kutip"\nBaris',
+          'status': 'watching',
+          'score': -5,
+          'api_key': 'RAHASIA-KEY',
+          'poster': 'https://user:pass@cdn.example/p.jpg?token=RAHASIA-TOKEN&w=200',
+        },
+        {'id': 'b2', 'title': '=SUM(A1:A9)', 'extra': {'nested': true}},
+      ],
+      'listStatus': {'a1': 'watching', 'b2': 'planned'},
+      'readPositions': {
+        'c3': {'pos': 12, 'total': 40},
+      },
+    },
+    BackupBundle.settings: {
+      'theme': 'dark',
+      'password': 'RAHASIA-PASS',
+    },
+  },
+  createdAtIso: '2026-12-20T00:00:00Z',
+);
+
+void main() {
+  group('PortableExporter', () {
+    test('JSON manifest + CSV tables, credentials never carried', () {
+      final out = const PortableExporter().build(
+        _payload(),
+        createdAtIso: '2026-12-20T01:00:00Z',
+      );
+      expect(out.files.first.name, 'hutatsu-export.json');
+      final names = out.files.map((f) => f.name).toList();
+      expect(names, contains('library_myList.csv'));
+      expect(names, contains('library_listStatus.csv'));
+      expect(names, contains('library_readPositions.csv'));
+      expect(out.tableRows['library_myList'], 2);
+      expect(out.excludedCredentialFields, greaterThanOrEqualTo(3));
+      final all = out.files.map((f) => f.contents).join('\n');
+      expect(all, isNot(contains('RAHASIA')));
+      expect(all, isNot(contains('user:pass')));
+      final manifest =
+          jsonDecode(out.files.first.contents) as Map<String, dynamic>;
+      expect(manifest['format'], PortableExporter.format);
+      expect(manifest['bundles'], ['library', 'settings']);
+    });
+
+    test('CSV quoting, formula guard, numbers stay numbers', () {
+      final out = const PortableExporter().build(
+        _payload(),
+        createdAtIso: '2026-12-20T01:00:00Z',
+      );
+      final csv = out.files
+          .firstWhere((f) => f.name == 'library_myList.csv')
+          .contents;
+      expect(csv, contains('"Judul, ""Kutip""\nBaris"'));
+      expect(csv, contains("'=SUM(A1:A9)"));
+      expect(csv, contains(',-5'));
+      expect(csv, isNot(contains("'-5")));
+      // Nested values are JSON in the cell, quoted.
+      expect(csv, contains('"{""nested"":true}"'));
+      final status = out.files
+          .firstWhere((f) => f.name == 'library_listStatus.csv')
+          .contents;
+      expect(status, startsWith('_key,value\n'));
+      expect(status, contains('a1,watching'));
+    });
+
+    test('malformed payload and oversized tables fail closed', () {
+      expect(
+        () => const PortableExporter()
+            .build({'nope': 1}, createdAtIso: 'x'),
+        throwsA(isA<PortableExportException>()),
+      );
+      final huge = wrapPayload(
+        {
+          BackupBundle.library: {
+            'myList': [
+              for (var i = 0; i <= PortableExporter.maxRows; i++) {'id': '$i'},
+            ],
+          },
+        },
+        createdAtIso: 'x',
+      );
+      expect(
+        () => const PortableExporter().build(huge, createdAtIso: 'x'),
+        throwsA(
+          isA<PortableExportException>().having(
+            (e) => e.code,
+            'code',
+            PortableExportException.tooLarge,
+          ),
+        ),
+      );
+    });
+
+    test('empty bundles export a manifest only', () {
+      final out = const PortableExporter().build(
+        wrapPayload({BackupBundle.library: {'myList': []}},
+            createdAtIso: 'x'),
+        createdAtIso: 'x',
+      );
+      expect(out.files, hasLength(1));
+      expect(out.tableRows, isEmpty);
+    });
+  });
+
+  group('BackupService.exportPortable', () {
+    BackupService service() => BackupService(
+      _FakeSources(),
+      _FakeLibrary(),
+      _FakeSettings(),
+      authorize: () async {},
+    );
+
+    test('closed gate touches no payload', () async {
+      final s = service();
+      await s.authorize();
+      expect(
+        () => s.exportPortable(
+          {BackupBundle.library},
+          context: const EncryptedBackupContext(
+            identityLoaded: true,
+            isKidsProfile: false,
+            incognito: true,
+            userConfirmed: true,
+          ),
+        ),
+        throwsA(isA<EncryptedBackupException>()),
+      );
+    });
+
+    test('open gate exports cleaned tables', () async {
+      final s = service();
+      await s.authorize();
+      final out = s.exportPortable(
+        {BackupBundle.library},
+        context: const EncryptedBackupContext(
+          identityLoaded: true,
+          isKidsProfile: false,
+          incognito: false,
+          userConfirmed: true,
+        ),
+      );
+      expect(out.files.map((f) => f.name), contains('library_myList.csv'));
+      expect(
+        out.files.map((f) => f.contents).join(),
+        isNot(contains('RAHASIA')),
+      );
+    });
+  });
+}
+
+class _FakeSources implements SourcesBackup {
+  @override
+  Map<String, dynamic> build() => {};
+  @override
+  Future<List<String>> merge(Map<String, dynamic> data) async => [];
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _FakeLibrary implements LibraryBackup {
+  @override
+  Map<String, dynamic> build() => {
+    'myList': [
+      {'id': 'a1', 'title': 'X', 'token': 'RAHASIA'},
+    ],
+  };
+  @override
+  Future<SmartImportReport> merge(Map<String, dynamic> data) async =>
+      const SmartImportReport();
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _FakeSettings implements SettingsBackup {
+  @override
+  Map<String, dynamic> build() => {};
+  @override
+  Future<void> merge(Map<String, dynamic> data) async {}
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}

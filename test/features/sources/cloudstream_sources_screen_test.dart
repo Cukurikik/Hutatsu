@@ -119,7 +119,8 @@ void main() {
     await tester.tap(find.text('Uninstall'));
     await tester.pumpAndSettle();
     expect(find.text('Source first'), findsOneWidget);
-    expect(find.textContaining('test failure'), findsOneWidget);
+    expect(find.textContaining('Uninstall failed'), findsOneWidget);
+    expect(find.textContaining('test failure'), findsNothing);
   });
 
   testWidgets('installed controls fit a narrow phone', (tester) async {

@@ -8,6 +8,7 @@ import '../../core/aniyomi/aniyomi_provider.dart';
 import '../../core/aniyomi/aniyomi_update.dart';
 import '../../core/provider/base_provider.dart';
 import '../../core/di/injector.dart';
+import '../../core/error/human_error.dart';
 import '../../core/provider/provider_manager.dart';
 import '../../core/state/active_source_cubit.dart';
 import '../../core/theme/app_colors.dart';
@@ -265,7 +266,7 @@ class _AniSourceRowState extends State<_AniSourceRow> {
     }
       messenger
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.updateFailed('$e')))));
+        ..showSnackBar(SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.updateFailed(humanErrorMessage(l10n, e))))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

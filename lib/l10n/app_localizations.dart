@@ -17666,6 +17666,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'BetaSeries is not configured in this build yet'**
   String get betaSeriesNotConfigured;
+
+  /// No description provided for @spoilerShield.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoiler shield'**
+  String get spoilerShield;
+
+  /// No description provided for @spoilerShieldSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blur synopses and episode stills you have not watched yet; tap to reveal'**
+  String get spoilerShieldSubtitle;
+
+  /// No description provided for @spoilerHiddenTapToReveal.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoiler hidden — tap to reveal'**
+  String get spoilerHiddenTapToReveal;
+
+  /// No description provided for @echoPersonalRadio.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal radio'**
+  String get echoPersonalRadio;
+
+  /// No description provided for @portableExportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Export open format (JSON + CSV)'**
+  String get portableExportFile;
+
+  /// No description provided for @portableExportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data as plain tables any app can read'**
+  String get portableExportSubtitle;
+
+  /// No description provided for @portableExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export open format?'**
+  String get portableExportTitle;
+
+  /// No description provided for @portableExportWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'These files are NOT encrypted: anyone who gets them can read your list, history and settings. Passwords and tokens are left out.'**
+  String get portableExportWarning;
+
+  /// No description provided for @portableExportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {{count} export file saved to Downloads/Hutatsu.} other {{count} export files saved to Downloads/Hutatsu.}}'**
+  String portableExportSaved(int count);
+
+  /// No description provided for @humanErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet, then try again.'**
+  String get humanErrorOffline;
+
+  /// No description provided for @humanErrorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'That took too long. Check your connection, then try again.'**
+  String get humanErrorTimeout;
+
+  /// No description provided for @humanErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests right now. Wait a moment, then try again.'**
+  String get humanErrorRateLimited;
+
+  /// No description provided for @humanErrorBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This source is blocking the request. Open it in the browser or try another source.'**
+  String get humanErrorBlocked;
+
+  /// No description provided for @humanErrorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'That was not found. Check the link, or try another source.'**
+  String get humanErrorNotFound;
+
+  /// No description provided for @humanErrorServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The source server had a problem. Wait a moment, then try again.'**
+  String get humanErrorServer;
+
+  /// No description provided for @humanErrorInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That data could not be read. Check the link, or try another source.'**
+  String get humanErrorInvalid;
+
+  /// No description provided for @humanErrorStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Hutatsu could not save to this device. Free up space, then try again.'**
+  String get humanErrorStorage;
+
+  /// No description provided for @humanErrorUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again, or try another source.'**
+  String get humanErrorUnknown;
 }
 
 class _AppLocalizationsDelegate

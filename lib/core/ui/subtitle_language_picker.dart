@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../tv/tv_focus_restore.dart';
 
 import '../playback/subtitle_language.dart';
 import '../theme/app_colors.dart';
@@ -22,7 +23,7 @@ Future<String?> showSubtitleLanguagePicker(
         ? Icon(Icons.check, color: AppColors.accent)
         : null,
   );
-  return showModalBottomSheet<String>(
+  return showTvModalBottomSheet<String>(
     context: context,
     backgroundColor: AppColors.surface,
     isScrollControlled: true,

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/analytics/analytics.dart';
 import 'package:hutatsu/core/analytics/detail_funnel.dart';
+import 'package:hutatsu/core/analytics/push_funnel_types.dart';
 import 'package:hutatsu/core/logging/observability.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
@@ -37,6 +38,11 @@ class _FakeBackend implements AnalyticsBackend {
     final gate = funnelGate;
     if (gate != null) await gate.future;
     calls.add('funnel:${event.breadcrumb}');
+  }
+
+  @override
+  Future<void> logPushFunnel(PushFunnelEvent event) async {
+    calls.add('push:${event.breadcrumb}');
   }
 
   List<String> get funnelCalls =>

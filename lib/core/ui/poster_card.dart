@@ -14,6 +14,7 @@ import '../playback/playback_prefs.dart';
 
 import 'adaptive_layout.dart';
 import 'image_fade.dart';
+import 'motion_system.dart';
 import '../aniyomi/aniyomi_image_provider.dart';
 import '../kotatsu/kotatsu_image_provider.dart';
 import '../mihon/mihon_image_provider.dart';
@@ -485,6 +486,15 @@ class _PosterCardState extends State<PosterCard> {
           _PosterTag(widget.progressBadge!, maxWidth: widget.cellWidth - 22),
       ],
     );
+    // Resolved once here, not inside networkArtwork: its error callback
+    // re-enters networkArtwork outside a live build, where reading
+    // MediaQuery through the captured context is not safe.
+    final artFadeDuration = hutatsuMotionReducedFor(
+      context,
+      isTv: sl.isRegistered<AppMode>() && sl<AppMode>().isTv,
+    )
+        ? MotionDurations.instant
+        : MotionDurations.standard;
     Widget networkArtwork(WebUrl url, [Set<WebUrl> failedUrls = const {}]) {
       // A custom URL gets exactly one silent retry with the real poster. The
       // retry runs inside the same CachedNetworkImage error callback, so the
@@ -501,12 +511,13 @@ class _PosterCardState extends State<PosterCard> {
         httpHeaders: url == WebUrl.fromNullable(widget.imageUrl) ? widget.headers : null,
         memCacheWidth: memW,
         fit: artFit,
-        fadeInDuration: sl.isRegistered<AppMode>() && sl<AppMode>().isTv
-            ? Duration.zero
-            // Match [imageFadeIn]'s 250ms so cached-network and native-image
-            // cards settle at the same speed while scrolling a row.
-            : const Duration(milliseconds: 250),
-        fadeInCurve: Curves.easeOut,
+        // The motion system's rule, whole: TV, platform reduced motion,
+        // or the Appearance toggle off all land the art instantly.
+        // Otherwise [MotionDurations.standard] matches [imageFadeIn] so
+        // cached-network and native-image cards settle at the same
+        // speed while scrolling a row.
+        fadeInDuration: artFadeDuration,
+        fadeInCurve: MotionCurves.enter,
         placeholder: (_, _) => ColoredBox(color: AppColors.surface2),
         errorWidget: (_, _, _) {
           final failed = {...failedUrls, url};
@@ -543,8 +554,8 @@ class _PosterCardState extends State<PosterCard> {
         onTapCancel: interactive ? _handleTapCancel : null,
         child: AnimatedScale(
           scale: _pressed ? 0.97 : 1.0,
-          duration: const Duration(milliseconds: 120),
-          curve: Curves.easeOut,
+          duration: MotionDurations.micro,
+          curve: MotionCurves.enter,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

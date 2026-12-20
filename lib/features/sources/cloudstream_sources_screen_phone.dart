@@ -252,7 +252,7 @@ Future<void> _showAddCsRepoDialog(BuildContext context) async {
   } on CsRepoShortcodeException catch (e) {
     messenger
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text('$e')));
+      ..showSnackBar(SnackBar(content: Text(humanErrorMessage(l10n, e))));
   } catch (e) {
   // Re-read after the await: the locale may have changed meanwhile.
   if (context.mounted) {
@@ -261,7 +261,7 @@ Future<void> _showAddCsRepoDialog(BuildContext context) async {
     messenger
       ..clearSnackBars()
       ..showSnackBar(
-        SnackBar(content: Text(l10n.failedToAddRepo('$e'))),
+        SnackBar(content: Text(l10n.failedToAddRepo(humanErrorMessage(l10n, e)))),
       );
   }
 }
@@ -529,7 +529,7 @@ Future<void> _uninstallCsPlugin(
   l10n = context.l10n;
     messenger
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(l10n.uninstallFailed('$e'))));
+      ..showSnackBar(SnackBar(content: Text(l10n.uninstallFailed(humanErrorMessage(l10n, e)))));
   }
 }
 
@@ -603,7 +603,7 @@ Future<void> _checkCsUpdates(BuildContext context, CsRepoGroup group) async {
   }
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.checkFailed('$e'))));
+      ..showSnackBar(SnackBar(content: Text(l10n.checkFailed(humanErrorMessage(l10n, e)))));
   }
 }
 
@@ -643,7 +643,7 @@ Future<void> _applyCsRepoUpdates(
   }
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.updateFailed('$e')))));
+      ..showSnackBar(SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.updateFailed(humanErrorMessage(l10n, e))))));
   }
 }
 
@@ -1034,7 +1034,7 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.installFailed('$e')))),
+          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.installFailed(humanErrorMessage(l10n, e))))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -1071,7 +1071,7 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.updateFailed('$e')))),
+          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.updateFailed(humanErrorMessage(l10n, e))))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);

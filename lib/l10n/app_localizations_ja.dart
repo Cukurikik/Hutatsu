@@ -9989,4 +9989,68 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get betaSeriesNotConfigured =>
       'BetaSeries is not configured in this build yet';
+
+  @override
+  String get spoilerShield => 'ネタバレ防止';
+
+  @override
+  String get spoilerShieldSubtitle => '未視聴のあらすじとエピソード画像をぼかします。タップで表示';
+
+  @override
+  String get spoilerHiddenTapToReveal => 'ネタバレを非表示中 — タップで表示';
+
+  @override
+  String get echoPersonalRadio => 'パーソナルラジオ';
+
+  @override
+  String get portableExportFile => 'オープンフォーマットで書き出す (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle => 'どのアプリでも読める表形式のデータ';
+
+  @override
+  String get portableExportTitle => 'オープンフォーマットで書き出しますか？';
+
+  @override
+  String get portableExportWarning =>
+      'これらのファイルは暗号化されていません。入手した人はリスト、履歴、設定を読めます。パスワードとトークンは含まれません。';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count個の書き出しファイルを Downloads/Hutatsu に保存しました。',
+      one: '$count個の書き出しファイルを Downloads/Hutatsu に保存しました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get humanErrorOffline => '接続がありません。インターネットを確認して、もう一度お試しください。';
+
+  @override
+  String get humanErrorTimeout => '時間がかかりすぎました。接続を確認して、もう一度お試しください。';
+
+  @override
+  String get humanErrorRateLimited => '現在リクエストが多すぎます。少し待ってから、もう一度お試しください。';
+
+  @override
+  String get humanErrorBlocked =>
+      'このソースがリクエストをブロックしています。ブラウザで開くか、別のソースをお試しください。';
+
+  @override
+  String get humanErrorNotFound => '見つかりませんでした。リンクを確認するか、別のソースをお試しください。';
+
+  @override
+  String get humanErrorServer => 'ソースのサーバーで問題が発生しました。少し待ってから、もう一度お試しください。';
+
+  @override
+  String get humanErrorInvalid => 'そのデータを読み取れませんでした。リンクを確認するか、別のソースをお試しください。';
+
+  @override
+  String get humanErrorStorage => 'このデバイスに保存できませんでした。空き容量を確保して、もう一度お試しください。';
+
+  @override
+  String get humanErrorUnknown => '問題が発生しました。もう一度お試しいただくか、別のソースをお試しください。';
 }

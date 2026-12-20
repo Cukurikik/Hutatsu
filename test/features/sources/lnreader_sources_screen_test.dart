@@ -348,6 +348,13 @@ void main() {
       // The repo header's caption also reads "Failed to load" (no colon) —
       // match the colon-suffixed detail line so this stays unambiguous.
       expect(find.textContaining('Failed to load:'), findsOneWidget);
+      // P7: the raw error text never reaches the user; the human
+      // sentence (unknown kind for this StateError) shows instead.
+      expect(find.textContaining('repo unreachable'), findsNothing);
+      expect(
+        find.textContaining('Something went wrong'),
+        findsOneWidget,
+      );
     });
   });
 

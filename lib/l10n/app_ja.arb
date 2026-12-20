@@ -4250,5 +4250,25 @@
 	"echoLyricsInvalid": "そのファイルを歌詞として読めませんでした。",
 	"echoLyricsPlain": "歌詞（タイミングなし）",
 	"echoLyricsBlocked": "この曲の歌詞は利用できません。",
-	"echoLyricsNotSaved": "このモードでは保存されません。取り込んだ歌詞はメモリ内のみです。"
+	"echoLyricsNotSaved": "このモードでは保存されません。取り込んだ歌詞はメモリ内のみです。",
+	"spoilerShield": "ネタバレ防止",
+	"spoilerShieldSubtitle": "未視聴のあらすじとエピソード画像をぼかします。タップで表示",
+	"spoilerHiddenTapToReveal": "ネタバレを非表示中 — タップで表示",
+	"echoPersonalRadio": "パーソナルラジオ",
+	"portableExportFile": "オープンフォーマットで書き出す (JSON + CSV)",
+	"portableExportSubtitle": "どのアプリでも読める表形式のデータ",
+	"portableExportTitle": "オープンフォーマットで書き出しますか？",
+	"portableExportWarning": "これらのファイルは暗号化されていません。入手した人はリスト、履歴、設定を読めます。パスワードとトークンは含まれません。",
+	"portableExportSaved": "{count, plural, one {{count}個の書き出しファイルを Downloads/Hutatsu に保存しました。} other {{count}個の書き出しファイルを Downloads/Hutatsu に保存しました。}}",
+	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"humanErrorOffline": "接続がありません。インターネットを確認して、もう一度お試しください。",
+	"humanErrorTimeout": "時間がかかりすぎました。接続を確認して、もう一度お試しください。",
+	"humanErrorRateLimited": "現在リクエストが多すぎます。少し待ってから、もう一度お試しください。",
+	"humanErrorBlocked": "このソースがリクエストをブロックしています。ブラウザで開くか、別のソースをお試しください。",
+	"humanErrorNotFound": "見つかりませんでした。リンクを確認するか、別のソースをお試しください。",
+	"humanErrorServer": "ソースのサーバーで問題が発生しました。少し待ってから、もう一度お試しください。",
+	"humanErrorInvalid": "そのデータを読み取れませんでした。リンクを確認するか、別のソースをお試しください。",
+	"humanErrorStorage": "このデバイスに保存できませんでした。空き容量を確保して、もう一度お試しください。",
+	"humanErrorUnknown": "問題が発生しました。もう一度お試しいただくか、別のソースをお試しください。"
+
 }

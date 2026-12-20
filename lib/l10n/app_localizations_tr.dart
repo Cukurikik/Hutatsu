@@ -10250,4 +10250,80 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get betaSeriesNotConfigured =>
       'BetaSeries is not configured in this build yet';
+
+  @override
+  String get spoilerShield => 'Spoiler kalkanı';
+
+  @override
+  String get spoilerShieldSubtitle =>
+      'Henüz izlemediğin özetleri ve bölüm görsellerini bulanıklaştır; göstermek için dokun';
+
+  @override
+  String get spoilerHiddenTapToReveal => 'Spoiler gizli — göstermek için dokun';
+
+  @override
+  String get echoPersonalRadio => 'Kişisel radyo';
+
+  @override
+  String get portableExportFile => 'Açık biçimde dışa aktar (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle =>
+      'Verileriniz her uygulamanın okuyabileceği düz tablolar olarak';
+
+  @override
+  String get portableExportTitle => 'Açık biçimde dışa aktarılsın mı?';
+
+  @override
+  String get portableExportWarning =>
+      'Bu dosyalar şifreli DEĞİLDİR: ele geçiren kişi listenizi, geçmişinizi ve ayarlarınızı okuyabilir. Parolalar ve belirteçler dahil edilmez.';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count dışa aktarma dosyası Downloads/Hutatsu klasörüne kaydedildi.',
+      one:
+          '$count dışa aktarma dosyası Downloads/Hutatsu klasörüne kaydedildi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get humanErrorOffline =>
+      'Bağlantı yok. İnternetinizi kontrol edip tekrar deneyin.';
+
+  @override
+  String get humanErrorTimeout =>
+      'Çok uzun sürdü. Bağlantınızı kontrol edip tekrar deneyin.';
+
+  @override
+  String get humanErrorRateLimited =>
+      'Şu anda çok fazla istek var. Bir süre bekleyip tekrar deneyin.';
+
+  @override
+  String get humanErrorBlocked =>
+      'Bu kaynak isteği engelliyor. Tarayıcıda açın veya başka bir kaynak deneyin.';
+
+  @override
+  String get humanErrorNotFound =>
+      'Bulunamadı. Bağlantıyı kontrol edin veya başka bir kaynak deneyin.';
+
+  @override
+  String get humanErrorServer =>
+      'Kaynak sunucusunda bir sorun oluştu. Bir süre bekleyip tekrar deneyin.';
+
+  @override
+  String get humanErrorInvalid =>
+      'Bu veriler okunamadı. Bağlantıyı kontrol edin veya başka bir kaynak deneyin.';
+
+  @override
+  String get humanErrorStorage =>
+      'Hutatsu bu cihaza kaydedemedi. Alan açıp tekrar deneyin.';
+
+  @override
+  String get humanErrorUnknown =>
+      'Bir şeyler ters gitti. Tekrar deneyin veya başka bir kaynak deneyin.';
 }

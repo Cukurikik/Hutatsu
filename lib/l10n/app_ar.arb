@@ -4469,5 +4469,25 @@
 	"echoLyricsInvalid": "تعذّرت قراءة هذا الملف ككلمات.",
 	"echoLyricsPlain": "كلمات بدون توقيت",
 	"echoLyricsBlocked": "الكلمات غير متاحة لهذا المسار.",
-	"echoLyricsNotSaved": "لا يُحفظ في هذا الوضع: تبقى الكلمات المستوردة في الذاكرة فقط."
+	"echoLyricsNotSaved": "لا يُحفظ في هذا الوضع: تبقى الكلمات المستوردة في الذاكرة فقط.",
+	"spoilerShield": "درع الحرق",
+	"spoilerShieldSubtitle": "تمويه الملخصات وصور الحلقات التي لم تشاهدها بعد؛ اضغط للإظهار",
+	"spoilerHiddenTapToReveal": "حرق مخفي — اضغط للإظهار",
+	"echoPersonalRadio": "راديو شخصي",
+	"portableExportFile": "تصدير بصيغة مفتوحة (JSON + CSV)",
+	"portableExportSubtitle": "بياناتك كجداول بسيطة يمكن لأي تطبيق قراءتها",
+	"portableExportTitle": "التصدير بصيغة مفتوحة؟",
+	"portableExportWarning": "هذه الملفات غير مشفرة: يمكن لأي شخص يحصل عليها قراءة قائمتك وسجلّك وإعداداتك. كلمات المرور والرموز مستبعدة.",
+	"portableExportSaved": "{count, plural, zero{تم حفظ {count} ملف تصدير في Downloads/Hutatsu.} one{تم حفظ ملف تصدير واحد في Downloads/Hutatsu.} two{تم حفظ ملفا تصدير في Downloads/Hutatsu.} few{تم حفظ {count} ملفات تصدير في Downloads/Hutatsu.} many{تم حفظ {count} ملف تصدير في Downloads/Hutatsu.} other{تم حفظ {count} ملف تصدير في Downloads/Hutatsu.}}",
+	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"humanErrorOffline": "لا يوجد اتصال. تحقق من الإنترنت ثم حاول مرة أخرى.",
+	"humanErrorTimeout": "استغرق ذلك وقتًا طويلاً. تحقق من اتصالك ثم حاول مرة أخرى.",
+	"humanErrorRateLimited": "طلبات كثيرة جدًا الآن. انتظر قليلاً ثم حاول مرة أخرى.",
+	"humanErrorBlocked": "هذا المصدر يحظر الطلب. افتحه في المتصفح أو جرّب مصدرًا آخر.",
+	"humanErrorNotFound": "غير موجود. تحقق من الرابط أو جرّب مصدرًا آخر.",
+	"humanErrorServer": "حدثت مشكلة في خادم المصدر. انتظر قليلاً ثم حاول مرة أخرى.",
+	"humanErrorInvalid": "تعذّرت قراءة تلك البيانات. تحقق من الرابط أو جرّب مصدرًا آخر.",
+	"humanErrorStorage": "تعذّر على Hutatsu الحفظ على هذا الجهاز. حرّر مساحة ثم حاول مرة أخرى.",
+	"humanErrorUnknown": "حدث خطأ ما. حاول مرة أخرى أو جرّب مصدرًا آخر."
+
 }

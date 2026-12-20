@@ -5763,5 +5763,25 @@
 	"echoLyricsPlain": "Plain lyrics (no timing)",
 	"echoLyricsBlocked": "Lyrics are not available for this track.",
 	"echoLyricsNotSaved": "Not saved in this mode: imported lyrics stay in memory only.",
-	"betaSeriesNotConfigured": "BetaSeries is not configured in this build yet"
+	"betaSeriesNotConfigured": "BetaSeries is not configured in this build yet",
+	"spoilerShield": "Spoiler shield",
+	"spoilerShieldSubtitle": "Blur synopses and episode stills you have not watched yet; tap to reveal",
+	"spoilerHiddenTapToReveal": "Spoiler hidden — tap to reveal",
+	"echoPersonalRadio": "Personal radio",
+	"portableExportFile": "Export open format (JSON + CSV)",
+	"portableExportSubtitle": "Your data as plain tables any app can read",
+	"portableExportTitle": "Export open format?",
+	"portableExportWarning": "These files are NOT encrypted: anyone who gets them can read your list, history and settings. Passwords and tokens are left out.",
+	"portableExportSaved": "{count, plural, one {{count} export file saved to Downloads/Hutatsu.} other {{count} export files saved to Downloads/Hutatsu.}}",
+	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"humanErrorOffline": "No connection. Check your internet, then try again.",
+	"humanErrorTimeout": "That took too long. Check your connection, then try again.",
+	"humanErrorRateLimited": "Too many requests right now. Wait a moment, then try again.",
+	"humanErrorBlocked": "This source is blocking the request. Open it in the browser or try another source.",
+	"humanErrorNotFound": "That was not found. Check the link, or try another source.",
+	"humanErrorServer": "The source server had a problem. Wait a moment, then try again.",
+	"humanErrorInvalid": "That data could not be read. Check the link, or try another source.",
+	"humanErrorStorage": "Hutatsu could not save to this device. Free up space, then try again.",
+	"humanErrorUnknown": "Something went wrong. Try again, or try another source."
+
 }

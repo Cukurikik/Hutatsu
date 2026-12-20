@@ -6,6 +6,7 @@ import 'package:visibility_detector/visibility_detector.dart';
 import '../app_mode.dart';
 import '../di/injector.dart';
 import 'animation_prefs.dart';
+import 'motion_system.dart';
 
 /// Entrance animation for a list/grid item: a fade with a slide-up and a small
 /// scale, fired the first time the card is actually ON SCREEN.
@@ -16,8 +17,9 @@ import 'animation_prefs.dart';
 /// practice. `visibility_detector` was already a dependency (main.dart even
 /// tunes its interval for "the list-reveal animations") but nothing used it.
 ///
-/// Self-gating: on TV, or with [AnimationPrefs.listAnimations] off, the child
-/// is returned untouched with no detector and no controller.
+/// Self-gating: on TV, with [AnimationPrefs.listAnimations] off, or under
+/// platform reduced motion, the child is returned untouched — the motion
+/// system's one rule (UR13), not a local re-derivation.
 class RevealItem extends StatefulWidget {
   const RevealItem({super.key, required this.index, required this.child});
 
@@ -61,7 +63,7 @@ class _RevealItemState extends State<RevealItem>
     if (!AnimationPrefs.listAnimations || sl<AppMode>().isTv) return;
     _c = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 380),
+      duration: MotionDurations.reveal,
     );
   }
 
@@ -79,7 +81,7 @@ class _RevealItemState extends State<RevealItem>
     // every fourth card, so items 4, 8, 12… all started together and there was
     // no wave. Modulo 8 with a longer step reads as one continuous run, and
     // stays capped so a long list never accumulates a visible lag.
-    final delay = Duration(milliseconds: 45 * (widget.index % 8));
+    final delay = MotionDurations.staggerStep * (widget.index % 8);
     _starter = Timer(delay, () {
       if (mounted) _c?.forward();
     });
@@ -88,7 +90,12 @@ class _RevealItemState extends State<RevealItem>
   @override
   Widget build(BuildContext context) {
     final c = _c;
-    if (c == null) return widget.child;
+    // Platform reduced motion is read here, in build, because initState
+    // has no MediaQuery yet: the controller may exist but the detector
+    // never mounts, so the card simply appears.
+    if (c == null || MediaQuery.disableAnimationsOf(context)) {
+      return widget.child;
+    }
     return VisibilityDetector(
       key: _visKey,
       onVisibilityChanged: _onVisible,
@@ -96,10 +103,11 @@ class _RevealItemState extends State<RevealItem>
         animation: c,
         child: widget.child,
         builder: (context, child) {
-          final t = Curves.easeOutCubic.transform(c.value);
+          final t = MotionCurves.standard.transform(c.value);
           // Full opacity arrives a little before the movement settles, so the
           // card is readable while it's still easing into place.
-          final fade = Curves.easeOut.transform((c.value * 1.4).clamp(0.0, 1.0));
+          final fade =
+              MotionCurves.enter.transform((c.value * 1.4).clamp(0.0, 1.0));
           return switch (_style) {
             ListAnimStyle.fade => Opacity(opacity: fade, child: child),
             ListAnimStyle.zoom => Opacity(

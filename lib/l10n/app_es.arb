@@ -4250,5 +4250,25 @@
 	"echoLyricsInvalid": "Ese archivo no se pudo leer como letra.",
 	"echoLyricsPlain": "Letra sin sincronizar",
 	"echoLyricsBlocked": "La letra no está disponible para esta pista.",
-	"echoLyricsNotSaved": "No se guarda en este modo: la letra importada queda solo en memoria."
+	"echoLyricsNotSaved": "No se guarda en este modo: la letra importada queda solo en memoria.",
+	"spoilerShield": "Escudo antispoiler",
+	"spoilerShieldSubtitle": "Difumina sinopsis e imágenes de episodios que aún no has visto; toca para revelar",
+	"spoilerHiddenTapToReveal": "Spoiler oculto — toca para revelar",
+	"echoPersonalRadio": "Radio personal",
+	"portableExportFile": "Exportar formato abierto (JSON + CSV)",
+	"portableExportSubtitle": "Tus datos como tablas simples que cualquier app puede leer",
+	"portableExportTitle": "¿Exportar formato abierto?",
+	"portableExportWarning": "Estos archivos NO están cifrados: quien los obtenga podrá leer tu lista, historial y ajustes. Las contraseñas y tokens se omiten.",
+	"portableExportSaved": "{count, plural, one {{count} archivo de exportación guardado en Downloads/Hutatsu.} other {{count} archivos de exportación guardados en Downloads/Hutatsu.}}",
+	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"humanErrorOffline": "Sin conexión. Revisa tu internet e inténtalo de nuevo.",
+	"humanErrorTimeout": "Tardó demasiado. Revisa tu conexión e inténtalo de nuevo.",
+	"humanErrorRateLimited": "Demasiadas solicitudes ahora. Espera un momento e inténtalo de nuevo.",
+	"humanErrorBlocked": "Esta fuente está bloqueando la solicitud. Ábrela en el navegador o prueba otra fuente.",
+	"humanErrorNotFound": "No se encontró. Revisa el enlace o prueba otra fuente.",
+	"humanErrorServer": "El servidor de la fuente tuvo un problema. Espera un momento e inténtalo de nuevo.",
+	"humanErrorInvalid": "Esos datos no se pudieron leer. Revisa el enlace o prueba otra fuente.",
+	"humanErrorStorage": "Hutatsu no pudo guardar en este dispositivo. Libera espacio e inténtalo de nuevo.",
+	"humanErrorUnknown": "Algo salió mal. Inténtalo de nuevo o prueba otra fuente."
+
 }

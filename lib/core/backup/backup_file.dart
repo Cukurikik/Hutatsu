@@ -24,6 +24,18 @@ String backupFileName(DateTime now, {bool encrypted = false}) {
   return 'hutatsu-backup-$y$mo$d-$h$mi${encrypted ? '-encrypted' : ''}.json';
 }
 
+/// File name for one portable-export file, e.g.
+/// `hutatsu-export-20260702-0905-library_myList.csv`. The exporter's
+/// bare [name] is kept as the suffix so tables stay recognisable.
+String portableExportFileName(DateTime now, String name) {
+  final y  = now.year.toString().padLeft(4, '0');
+  final mo = now.month.toString().padLeft(2, '0');
+  final d  = now.day.toString().padLeft(2, '0');
+  final h  = now.hour.toString().padLeft(2, '0');
+  final mi = now.minute.toString().padLeft(2, '0');
+  return 'hutatsu-export-$y$mo$d-$h$mi-$name';
+}
+
 /// Decodes [raw] as JSON and asserts it is a JSON object.
 /// Throws [FormatException] if the string is not valid JSON or not an object.
 Map<String, dynamic> parseBackupJson(String raw) {
@@ -71,6 +83,26 @@ class BackupFile {
         bytes,
         keepLocalCopy: keepLocalCopy,
       );
+
+  /// Saves every portable-export file into Downloads/Hutatsu.
+  /// Returns the saved paths; a file that cannot be saved is
+  /// skipped, so the caller can report how many landed.
+  Future<List<String>> exportPortable(
+    List<({String name, String contents})> files, {
+    bool keepLocalCopy = false,
+  }) async {
+    final now = DateTime.now();
+    final saved = <String>[];
+    for (final f in files) {
+      final path = await _saveBytes(
+        portableExportFileName(now, f.name),
+        utf8.encode(f.contents),
+        keepLocalCopy: keepLocalCopy,
+      );
+      if (path != null) saved.add(path);
+    }
+    return saved;
+  }
 
   Future<String?> _saveBytes(
     String name,

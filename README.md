@@ -73,7 +73,7 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 
 | 🧪 Automated tests passing | 🌍 Interface languages | 💡 One-tap source suggestions | 🗂️ Stremio add-ons directory |
 | :------------------------: | :--------------------: | :---------------------------: | :--------------------------: |
-|          **6,385**         |         **12**         |            **79**             |           **557**            |
+|          **6,385**         |         **12**         |            **88**             |           **557**            |
 
 </div>
 
@@ -126,7 +126,7 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 
 ## 🧩 Extension Ecosystems
 
-Hutatsu does not lock you into a single source. It speaks the language of the extension ecosystems you already know — bring your favorite repositories, or start from **79 curated one-tap suggestions** that are never enabled without your say-so.
+Hutatsu does not lock you into a single source. It speaks the language of the extension ecosystems you already know — bring your favorite repositories, or start from **88 curated one-tap suggestions** that are never enabled without your say-so.
 
 <div align="center">
 
@@ -141,6 +141,10 @@ Hutatsu does not lock you into a single source. It speaks the language of the ex
 | 📖 **Tsundoku** | Light novels | Novel extensions with sanitized, size-capped content |
 | 📕 **IReader** | Light novels | Novel extensions with explicit trust confirmation |
 | 🟣 **Mangayomi / LNReader** | Manga & novels | Familiar source formats, right inside Hutatsu |
+| **Kotatsu** | Manga | Classic plugin JAR, installed only through the trust gate |
+| **Shosetsu** | Light novels | Adding a repo downloads no Lua; extensions stay off until you enable them |
+| **Hayase** | Anime | Sub/dub/multi indexes, nothing executed on add |
+| **Echo** | Music | Music extensions only, installed through the trust gate |
 
 </div>
 

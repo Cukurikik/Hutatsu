@@ -10280,4 +10280,82 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get betaSeriesNotConfigured =>
       'BetaSeries is not configured in this build yet';
+
+  @override
+  String get spoilerShield => 'درع الحرق';
+
+  @override
+  String get spoilerShieldSubtitle =>
+      'تمويه الملخصات وصور الحلقات التي لم تشاهدها بعد؛ اضغط للإظهار';
+
+  @override
+  String get spoilerHiddenTapToReveal => 'حرق مخفي — اضغط للإظهار';
+
+  @override
+  String get echoPersonalRadio => 'راديو شخصي';
+
+  @override
+  String get portableExportFile => 'تصدير بصيغة مفتوحة (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle =>
+      'بياناتك كجداول بسيطة يمكن لأي تطبيق قراءتها';
+
+  @override
+  String get portableExportTitle => 'التصدير بصيغة مفتوحة؟';
+
+  @override
+  String get portableExportWarning =>
+      'هذه الملفات غير مشفرة: يمكن لأي شخص يحصل عليها قراءة قائمتك وسجلّك وإعداداتك. كلمات المرور والرموز مستبعدة.';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم حفظ $count ملف تصدير في Downloads/Hutatsu.',
+      many: 'تم حفظ $count ملف تصدير في Downloads/Hutatsu.',
+      few: 'تم حفظ $count ملفات تصدير في Downloads/Hutatsu.',
+      two: 'تم حفظ ملفا تصدير في Downloads/Hutatsu.',
+      one: 'تم حفظ ملف تصدير واحد في Downloads/Hutatsu.',
+      zero: 'تم حفظ $count ملف تصدير في Downloads/Hutatsu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get humanErrorOffline =>
+      'لا يوجد اتصال. تحقق من الإنترنت ثم حاول مرة أخرى.';
+
+  @override
+  String get humanErrorTimeout =>
+      'استغرق ذلك وقتًا طويلاً. تحقق من اتصالك ثم حاول مرة أخرى.';
+
+  @override
+  String get humanErrorRateLimited =>
+      'طلبات كثيرة جدًا الآن. انتظر قليلاً ثم حاول مرة أخرى.';
+
+  @override
+  String get humanErrorBlocked =>
+      'هذا المصدر يحظر الطلب. افتحه في المتصفح أو جرّب مصدرًا آخر.';
+
+  @override
+  String get humanErrorNotFound =>
+      'غير موجود. تحقق من الرابط أو جرّب مصدرًا آخر.';
+
+  @override
+  String get humanErrorServer =>
+      'حدثت مشكلة في خادم المصدر. انتظر قليلاً ثم حاول مرة أخرى.';
+
+  @override
+  String get humanErrorInvalid =>
+      'تعذّرت قراءة تلك البيانات. تحقق من الرابط أو جرّب مصدرًا آخر.';
+
+  @override
+  String get humanErrorStorage =>
+      'تعذّر على Hutatsu الحفظ على هذا الجهاز. حرّر مساحة ثم حاول مرة أخرى.';
+
+  @override
+  String get humanErrorUnknown =>
+      'حدث خطأ ما. حاول مرة أخرى أو جرّب مصدرًا آخر.';
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/di/injector.dart';
+import '../../core/error/human_error.dart';
 import '../../core/kotatsu/kotatsu_extension_service.dart';
 import '../../core/kotatsu/kotatsu_manager.dart';
 import '../../core/kotatsu/kotatsu_repo.dart';
@@ -263,7 +264,11 @@ class _KotatsuRepoSectionState extends State<_KotatsuRepoSection> {
                 style: AppText.caption,
               )
             else if (_error != null)
-              Text(context.l10n.kotatsuRepoLoadFailed, style: AppText.caption)
+              Text(
+                '${context.l10n.kotatsuRepoLoadFailed} '
+                '${humanErrorMessage(context.l10n, _error)}',
+                style: AppText.caption,
+              )
             else if (_entries == null)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),

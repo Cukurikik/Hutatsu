@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/di/injector.dart';
+import '../../../core/error/human_error.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/auth_cubit.dart';
 import '../model/room_state.dart';
@@ -60,6 +61,7 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
     }
 
     final nav = Navigator.of(context);
+    final l10n = context.l10n;
     setState(() => _busy = true);
     try {
       await controller.host(const RoomState(
@@ -93,7 +95,11 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
       if (controller.room == null) {
         if (mounted) setState(() => _busy = false);
         messenger.showSnackBar(
-          SnackBar(content: Text("Couldn't create party: $e")),
+          SnackBar(
+            content: Text(
+              l10n.couldnTCreateParty(humanErrorMessage(l10n, e)),
+            ),
+          ),
         );
         return;
       }

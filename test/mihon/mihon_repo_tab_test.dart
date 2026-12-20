@@ -169,7 +169,9 @@ void main() {
       await tester.pump(); // setState rebuilds with the error
 
       expect(find.text('Failed to load'), findsOneWidget);
-      expect(find.textContaining('network unreachable'), findsOneWidget);
+      // P7: raw error text never reaches the user; human sentence shows.
+      expect(find.textContaining('network unreachable'), findsNothing);
+      expect(find.textContaining('Something went wrong'), findsOneWidget);
       // No install/uninstall row should render for a repo that never loaded.
       expect(find.text('Install'), findsNothing);
     });

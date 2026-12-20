@@ -4549,5 +4549,25 @@
 	"echoLyricsPlain": "Lirik polos (tanpa waktu)",
 	"echoLyricsBlocked": "Lirik tidak tersedia untuk lagu ini.",
 	"echoLyricsNotSaved": "Tidak disimpan dalam mode ini: lirik impor hanya di memori.",
-	"betaSeriesNotConfigured": "BetaSeries belum terkonfigurasi di build ini"
+	"betaSeriesNotConfigured": "BetaSeries belum terkonfigurasi di build ini",
+	"spoilerShield": "Perisai spoiler",
+	"spoilerShieldSubtitle": "Buramkan sinopsis dan gambar episode yang belum ditonton; ketuk untuk membuka",
+	"spoilerHiddenTapToReveal": "Spoiler tersembunyi — ketuk untuk membuka",
+	"echoPersonalRadio": "Radio personal",
+	"portableExportFile": "Ekspor format terbuka (JSON + CSV)",
+	"portableExportSubtitle": "Data kamu sebagai tabel polos yang bisa dibaca aplikasi apa pun",
+	"portableExportTitle": "Ekspor format terbuka?",
+	"portableExportWarning": "Berkas ini TIDAK terenkripsi: siapa pun yang mendapatkannya bisa membaca daftar, riwayat, dan pengaturan kamu. Kata sandi dan token tidak disertakan.",
+	"portableExportSaved": "{count, plural, one {{count} berkas ekspor tersimpan di Downloads/Hutatsu.} other {{count} berkas ekspor tersimpan di Downloads/Hutatsu.}}",
+	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"humanErrorOffline": "Tidak ada koneksi. Periksa internetmu, lalu coba lagi.",
+	"humanErrorTimeout": "Terlalu lama. Periksa koneksimu, lalu coba lagi.",
+	"humanErrorRateLimited": "Terlalu banyak permintaan saat ini. Tunggu sebentar, lalu coba lagi.",
+	"humanErrorBlocked": "Sumber ini memblokir permintaan. Buka di browser atau coba sumber lain.",
+	"humanErrorNotFound": "Tidak ditemukan. Periksa tautannya, atau coba sumber lain.",
+	"humanErrorServer": "Server sumber bermasalah. Tunggu sebentar, lalu coba lagi.",
+	"humanErrorInvalid": "Data itu tidak bisa dibaca. Periksa tautannya, atau coba sumber lain.",
+	"humanErrorStorage": "Hutatsu tidak bisa menyimpan ke perangkat ini. Bebaskan ruang, lalu coba lagi.",
+	"humanErrorUnknown": "Terjadi kesalahan. Coba lagi, atau coba sumber lain."
+
 }

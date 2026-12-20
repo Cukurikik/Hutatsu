@@ -4250,5 +4250,25 @@
 	"echoLyricsInvalid": "Impossibile leggere quel file come testo.",
 	"echoLyricsPlain": "Testo senza sincronizzazione",
 	"echoLyricsBlocked": "Il testo non è disponibile per questo brano.",
-	"echoLyricsNotSaved": "Non salvato in questa modalità: il testo importato resta solo in memoria."
+	"echoLyricsNotSaved": "Non salvato in questa modalità: il testo importato resta solo in memoria.",
+	"spoilerShield": "Scudo antispoiler",
+	"spoilerShieldSubtitle": "Sfoca sinossi e immagini degli episodi non ancora visti; tocca per rivelare",
+	"spoilerHiddenTapToReveal": "Spoiler nascosto — tocca per rivelare",
+	"echoPersonalRadio": "Radio personale",
+	"portableExportFile": "Esporta formato aperto (JSON + CSV)",
+	"portableExportSubtitle": "I tuoi dati come tabelle semplici leggibili da qualsiasi app",
+	"portableExportTitle": "Esportare in formato aperto?",
+	"portableExportWarning": "Questi file NON sono crittografati: chi li ottiene può leggere la tua lista, cronologia e impostazioni. Password e token sono esclusi.",
+	"portableExportSaved": "{count, plural, one {{count} file di esportazione salvato in Downloads/Hutatsu.} other {{count} file di esportazione salvati in Downloads/Hutatsu.}}",
+	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"humanErrorOffline": "Nessuna connessione. Controlla internet e riprova.",
+	"humanErrorTimeout": "Ci ha messo troppo tempo. Controlla la connessione e riprova.",
+	"humanErrorRateLimited": "Troppe richieste in questo momento. Aspetta un attimo e riprova.",
+	"humanErrorBlocked": "Questa fonte sta bloccando la richiesta. Aprila nel browser o prova un'altra fonte.",
+	"humanErrorNotFound": "Non trovato. Controlla il link o prova un'altra fonte.",
+	"humanErrorServer": "Il server della fonte ha avuto un problema. Aspetta un attimo e riprova.",
+	"humanErrorInvalid": "Quei dati non possono essere letti. Controlla il link o prova un'altra fonte.",
+	"humanErrorStorage": "Hutatsu non è riuscito a salvare su questo dispositivo. Libera spazio e riprova.",
+	"humanErrorUnknown": "Qualcosa è andato storto. Riprova o prova un'altra fonte."
+
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/di/injector.dart';
+import '../../core/error/human_error.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/subtitle_language.dart';
 import '../../core/playback/subtitle_search_service.dart';
@@ -69,9 +70,14 @@ class OnlineSubtitleSheetState extends State<OnlineSubtitleSheet> {
       if (!mounted) return;
       setState(() {
         searching = false;
+        // SubtitleSearchException messages are specific and human
+        // (missing key, quota, rejected key) and stay; anything else
+        // is raw system/network text and goes through human_error.
         psError = e is SubtitleSearchException
             ? e.message
-            : context.l10n.searchFailedWithError('$e');
+            : context.l10n.searchFailedWithError(
+                humanErrorMessage(context.l10n, e),
+              );
       });
     }
   }
@@ -93,7 +99,9 @@ class OnlineSubtitleSheetState extends State<OnlineSubtitleSheet> {
         downloading = false;
         psError = e is SubtitleSearchException
             ? e.message
-            : context.l10n.downloadFailedWithError('$e');
+            : context.l10n.downloadFailedWithError(
+                humanErrorMessage(context.l10n, e),
+              );
       });
     }
   }

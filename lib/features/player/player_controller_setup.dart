@@ -62,23 +62,17 @@ extension PlayerCubitSetup on PlayerCubit {
       final want = (url != null && url.isNotEmpty)
           ? sl<TitlePrefsStore>().audioTrack(sourceId, url)?.toLowerCase()
           : null;
-      HlsAudioRendition? pick;
-      if (want != null && want.isNotEmpty) {
-        final w = PlayerCubit.wantedAudio(want);
-        for (final byName in [true, false]) {
-          for (final a in auds) {
-            final hit = byName
-                ? w.title.isNotEmpty && a.name.toLowerCase() == w.title
-                : w.lang.isNotEmpty && a.lang.toLowerCase() == w.lang;
-            if (hit) {
-              pick = a;
-              break;
-            }
-          }
-          if (pick != null) break;
-        }
-      }
-      pick ??= auds.firstWhere((a) => a.isDefault, orElse: () => auds.first);
+      // Kind-aware (D4): the language fallback must not hand a main-track
+      // viewer the audio-description rendition of the same language, and
+      // the default open is never AD while a main track exists.
+      final w = (want != null && want.isNotEmpty)
+          ? PlayerCubit.wantedAudio(want)
+          : (lang: '', title: '');
+      final pick = pickHlsAudioRendition(
+        auds,
+        wantLang: w.lang,
+        wantTitle: w.title,
+      );
       final text = buildTrimmedMaster(body, MediaUrl(s.url), pick.uri);
       if (text == null) return null;
       keptAudioUri = pick.uri;

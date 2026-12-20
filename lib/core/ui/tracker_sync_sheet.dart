@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import '../tv/tv_focus_restore.dart';
 import 'package:flutter/material.dart';
 
 import '../app_mode.dart';
@@ -42,7 +43,7 @@ Future<int?> showTrackerSyncSheet(
   String? bindingKey,
   Tracker? tracker,
 }) {
-  return showModalBottomSheet<int?>(
+  return showTvModalBottomSheet<int?>(
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.surface,
@@ -738,7 +739,7 @@ Future<TrackerSearchResult?> showTrackerMatchPicker(
   Tracker? tracker,
   MediaKind kind = MediaKind.anime,
 }) {
-  return showModalBottomSheet<TrackerSearchResult>(
+  return showTvModalBottomSheet<TrackerSearchResult>(
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.surface,

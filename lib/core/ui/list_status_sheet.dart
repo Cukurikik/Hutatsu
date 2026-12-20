@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../tv/tv_focus_restore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/tv/tv_list_focusable.dart';
 
@@ -88,7 +89,7 @@ Future<void> showListStatusSheet(
   final reading =
       item.type == ProviderType.manga || item.type == ProviderType.novel;
 
-  final picked = await showModalBottomSheet<Object?>(
+  final picked = await showTvModalBottomSheet<Object?>(
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.surface,

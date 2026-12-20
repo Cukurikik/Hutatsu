@@ -4250,5 +4250,25 @@
 	"echoLyricsInvalid": "Diese Datei konnte nicht als Songtext gelesen werden.",
 	"echoLyricsPlain": "Songtext ohne Timing",
 	"echoLyricsBlocked": "Für diesen Titel ist kein Songtext verfügbar.",
-	"echoLyricsNotSaved": "In diesem Modus nicht gespeichert: importierter Songtext bleibt nur im Speicher."
+	"echoLyricsNotSaved": "In diesem Modus nicht gespeichert: importierter Songtext bleibt nur im Speicher.",
+	"spoilerShield": "Spoiler-Schutz",
+	"spoilerShieldSubtitle": "Inhaltsangaben und Episodenbilder, die du noch nicht gesehen hast, verwischen; zum Aufdecken tippen",
+	"spoilerHiddenTapToReveal": "Spoiler verborgen — zum Aufdecken tippen",
+	"echoPersonalRadio": "Persönliches Radio",
+	"portableExportFile": "Offenes Format exportieren (JSON + CSV)",
+	"portableExportSubtitle": "Deine Daten als einfache Tabellen, die jede App lesen kann",
+	"portableExportTitle": "Offenes Format exportieren?",
+	"portableExportWarning": "Diese Dateien sind NICHT verschlüsselt: Wer sie bekommt, kann deine Liste, deinen Verlauf und deine Einstellungen lesen. Passwörter und Token bleiben außen vor.",
+	"portableExportSaved": "{count, plural, one {{count} Exportdatei in Downloads/Hutatsu gespeichert.} other {{count} Exportdateien in Downloads/Hutatsu gespeichert.}}",
+	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"humanErrorOffline": "Keine Verbindung. Prüfe dein Internet und versuche es erneut.",
+	"humanErrorTimeout": "Das hat zu lange gedauert. Prüfe deine Verbindung und versuche es erneut.",
+	"humanErrorRateLimited": "Gerade zu viele Anfragen. Warte einen Moment und versuche es erneut.",
+	"humanErrorBlocked": "Diese Quelle blockiert die Anfrage. Öffne sie im Browser oder versuche eine andere Quelle.",
+	"humanErrorNotFound": "Nicht gefunden. Prüfe den Link oder versuche eine andere Quelle.",
+	"humanErrorServer": "Der Server der Quelle hatte ein Problem. Warte einen Moment und versuche es erneut.",
+	"humanErrorInvalid": "Diese Daten konnten nicht gelesen werden. Prüfe den Link oder versuche eine andere Quelle.",
+	"humanErrorStorage": "Hutatsu konnte nicht auf diesem Gerät speichern. Schaffe Platz und versuche es erneut.",
+	"humanErrorUnknown": "Etwas ist schiefgelaufen. Versuche es erneut oder eine andere Quelle."
+
 }

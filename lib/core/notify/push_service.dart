@@ -4,6 +4,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
+import '../analytics/push_funnel.dart';
 import '../announce/announcement.dart';
 import '../di/injector.dart';
 import '../hive/safe_box.dart';
@@ -13,6 +14,7 @@ import '../platform/apple_tv.dart';
 import '../platform/platform_info.dart';
 import '../profiles/profile_scope.dart';
 import 'notification_router.dart';
+import 'push_background_inbox.dart';
 import 'notification_service.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -304,16 +306,34 @@ String _fnv1a(String seed) {
 /// Fail-closed by construction: a background isolate has no
 /// loaded identity, profile, or incognito state to evaluate,
 /// and writing the Hive notifications box from here would race
-/// the main isolate that holds it open. So nothing is recorded,
-/// displayed, or stored — not even a generic placeholder, and
-/// never the payload's title, body, URL, or data. A notification
-/// payload is drawn by the system tray before Dart runs (that
-/// part is outside Dart's control, which is why the gate
-/// unsubscribes closed states); a data-only message is simply
-/// dropped here.
+/// the main isolate that holds it open. So the payload is
+/// never recorded, displayed, or stored — not even a generic
+/// placeholder, and never the payload's title, body, URL, or
+/// data. A notification payload is drawn by the system tray
+/// before Dart runs (that part is outside Dart's control, which
+/// is why the gate unsubscribes closed states); recording to
+/// the notifications list still happens only on tap/open under
+/// a proven-open gate.
+///
+/// The one thing stored (BE7) is a content-free receipt
+/// marker for a payload that passes the same allowlist
+/// validation as foreground messages: an empty file named by
+/// a hash of the message id (see [PushBackgroundInbox]). The
+/// main isolate drains markers on the next sync and reports
+/// only a bucketed count to the push funnel under an open
+/// gate, or discards them silently under a definitively
+/// closed one. Invalid/data-only payloads leave no marker.
 @pragma('vm:entry-point')
 Future<void> hutatsuPushBackgroundHandler(RemoteMessage message) async {
-  // Deliberately empty: see the doc comment above.
+  try {
+    final validated = validatePushMessage(message);
+    if (validated == null) return;
+    final inbox = await defaultPushBackgroundInbox();
+    await inbox.mark(_fnv1a(validated.id));
+  } catch (_) {
+    // A lost receipt marker must never crash the background
+    // isolate; delivery itself is unaffected.
+  }
 }
 
 /// The SDK seam. Only the production implementation below
@@ -563,6 +583,8 @@ class PushService {
     PushBackend? backend,
     PushMessageHandler? recorder,
     PushMessageHandler? foregroundShower,
+    Future<PushBackgroundInbox> Function()? backgroundInboxResolver,
+    void Function(PushFunnelEvent)? pushFunnelRecorder,
     void Function(String route)? routeOpener,
     DateTime Function()? now,
     Duration closeRetryDelay = const Duration(seconds: 30),
@@ -574,6 +596,8 @@ class PushService {
        _backend = backend ?? FirebasePushBackend(),
        _recorder = recorder,
        _foregroundShower = foregroundShower,
+       _backgroundInboxResolver = backgroundInboxResolver,
+       _pushFunnelRecorder = pushFunnelRecorder,
        _routeOpener = routeOpener ?? openPushRoute,
        _now = now ?? DateTime.now,
        _closeRetryDelay = closeRetryDelay,
@@ -617,6 +641,8 @@ class PushService {
   final PushBackend _backend;
   final PushMessageHandler? _recorder;
   final PushMessageHandler? _foregroundShower;
+  final Future<PushBackgroundInbox> Function()? _backgroundInboxResolver;
+  final void Function(PushFunnelEvent)? _pushFunnelRecorder;
   final void Function(String route) _routeOpener;
   final DateTime Function() _now;
   final Duration _closeRetryDelay;
@@ -828,6 +854,9 @@ class PushService {
         }
         status.value = PushStatus.unsupported;
       }
+      // No push surface here: background receipts from another
+      // flavor/build are discarded, never counted.
+      await _drainBackgroundInbox(log: false);
       return;
     }
     _unsupportedCloseAttempted = false;
@@ -881,6 +910,9 @@ class PushService {
     status.value = PushStatus.closed;
     if (_definitivelyClosed(gate)) {
       _unknownClosed = false;
+      // Definitively closed: background receipts are discarded
+      // silently, never counted under this identity.
+      await _drainBackgroundInbox(log: false);
       if (!_closedClean) await _closeProtective(definitive: true);
     } else if (!_unknownClosed) {
       // Identity still loading: counter a subscription a
@@ -920,6 +952,7 @@ class PushService {
       }
       _cancelCloseRetry();
       status.value = PushStatus.active;
+      await _drainBackgroundInbox(log: true);
       return;
     }
     if (_permissionDenied && !recheckPermission) {
@@ -1004,6 +1037,9 @@ class PushService {
           }
         } catch (_) {}
       }
+      // Gate proven open and subscribed: report any background
+      // receipts that arrived while away (bucketed count only).
+      await _drainBackgroundInbox(log: true);
     } catch (e, st) {
       // A gate closure that throws mid-open is not an open
       // failure: let the queue's catch run the full
@@ -1361,10 +1397,51 @@ class PushService {
     return run;
   }
 
+  /// Push funnel send, best-effort: metrics must never break
+  /// message handling. The recorder itself is fail-closed
+  /// behind both Firebase gates (see PushFunnel).
+  void _recordPushFunnel(PushFunnelEvent event) {
+    try {
+      (_pushFunnelRecorder ?? PushFunnel.record)(event);
+    } catch (_) {}
+  }
+
+  /// Drain background receipt markers (BE7). With [log] the
+  /// bucketed count goes to the push funnel, but only while
+  /// the gate is still proven open at drain time; without it
+  /// the markers are discarded silently (definitively closed
+  /// or unsupported stretch). While identity is still loading
+  /// neither happens: markers survive until the gate can
+  /// prove who is signed in, mirroring the tap-to-launch rule.
+  Future<void> _drainBackgroundInbox({required bool log}) async {
+    try {
+      final inbox =
+          await (_backgroundInboxResolver ?? defaultPushBackgroundInbox)();
+      final count = await inbox.drain(now: _now());
+      if (log && count > 0 && _mayHandle()) {
+        _recordPushFunnel(
+          PushFunnelEvent(
+            stage: PushFunnelStage.background,
+            outcome: PushFunnelOutcome.received,
+            countBucket: PushFunnelCountBucket.fromCount(count),
+          ),
+        );
+      }
+    } catch (_) {}
+  }
+
   Future<void> _handleForeground(RemoteMessage message) async {
     if (!_mayHandle()) return;
     final validated = validatePushMessage(message);
-    if (validated == null) return;
+    if (validated == null) {
+      _recordPushFunnel(
+        const PushFunnelEvent(
+          stage: PushFunnelStage.foreground,
+          outcome: PushFunnelOutcome.invalid,
+        ),
+      );
+      return;
+    }
     // Record first (a quick store write that re-checks the
     // live gate before and after writing), then redraw —
     // FCM stays silent in the foreground on Android; iOS
@@ -1378,13 +1455,29 @@ class PushService {
       _mayHandle,
     );
     if (!_mayHandle()) return;
+    _recordPushFunnel(
+      PushFunnelEvent(
+        stage: PushFunnelStage.foreground,
+        outcome: PushFunnelOutcome.recorded,
+        hasRoute: validated.route != null,
+        hasImage: validated.imageUrl != null,
+      ),
+    );
     await (_foregroundShower ?? _showForeground)(validated, _mayHandle);
   }
 
   Future<void> _handleOpened(RemoteMessage message) async {
     if (!_mayHandle()) return;
     final validated = validatePushMessage(message);
-    if (validated == null) return;
+    if (validated == null) {
+      _recordPushFunnel(
+        const PushFunnelEvent(
+          stage: PushFunnelStage.opened,
+          outcome: PushFunnelOutcome.invalid,
+        ),
+      );
+      return;
+    }
     await (_recorder ?? _recordToAnnouncementStore)(
       validated,
       _mayHandle,
@@ -1392,6 +1485,14 @@ class PushService {
     // A profile switch during the record must not let the tap
     // open its route under the new profile either.
     if (!_mayHandle()) return;
+    _recordPushFunnel(
+      PushFunnelEvent(
+        stage: PushFunnelStage.opened,
+        outcome: PushFunnelOutcome.recorded,
+        hasRoute: validated.route != null,
+        hasImage: validated.imageUrl != null,
+      ),
+    );
     final route = validated.route;
     if (route != null) _routeOpener(route);
   }

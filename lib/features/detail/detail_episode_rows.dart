@@ -18,6 +18,7 @@ import 'chapter_meta.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/badge.dart';
+import '../../core/ui/spoiler_shield.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'detail_a11y.dart';
@@ -534,6 +535,30 @@ class EpisodeRow extends StatelessWidget {
   final DetailSubtitleEpisodeRow? subtitleRow;
   final String? subtitleFavouriteCode;
 
+  /// Episode description under the row. With the spoiler shield on and
+  /// the episode untouched it is blurred behind a tap-to-reveal cover
+  /// (phone only: on TV the row's OK plays, so a cover there could never
+  /// be opened and the text would be lost).
+  Widget _episodeDesc(BuildContext context, String desc) {
+    final text = Text(
+      desc,
+      style: AppText.caption.copyWith(
+        color: AppColors.textSecondary,
+        fontStyle: FontStyle.italic,
+        height: 1.4,
+      ),
+      maxLines: 3,
+      overflow: TextOverflow.ellipsis,
+    );
+    if (sl<AppMode>().isTv) return text;
+    return SpoilerShield(
+      itemKey: ep.id,
+      started: isWatched || isInProgress,
+      compact: true,
+      child: text,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Listed by the catalogue, absent from every matched source. Kept in the
@@ -642,7 +667,9 @@ class EpisodeRow extends StatelessWidget {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          thumbUrl.isNotEmpty
+                          SpoilerShieldedArt(
+                            started: isWatched || isInProgress,
+                            child: thumbUrl.isNotEmpty
                               ? CachedNetworkImage(
                                   imageUrl: thumbUrl,
                                   cacheManager:
@@ -656,6 +683,7 @@ class EpisodeRow extends StatelessWidget {
                                       ColoredBox(color: AppColors.surface2),
                                 )
                               : ColoredBox(color: AppColors.surface2),
+                          ),
                           if (isWatched)
                             const DecoratedBox(
                               decoration: BoxDecoration(
@@ -821,16 +849,7 @@ class EpisodeRow extends StatelessWidget {
             // Full-width synopsis under the whole row (under the image too).
             if (desc != null) ...[
               const SizedBox(height: 8),
-              Text(
-                desc,
-                style: AppText.caption.copyWith(
-                  color: AppColors.textSecondary,
-                  fontStyle: FontStyle.italic,
-                  height: 1.4,
-                ),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
+              _episodeDesc(context, desc),
             ],
               ],
             ),

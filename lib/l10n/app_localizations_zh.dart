@@ -9878,6 +9878,69 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get betaSeriesNotConfigured =>
       'BetaSeries is not configured in this build yet';
+
+  @override
+  String get spoilerShield => '剧透防护';
+
+  @override
+  String get spoilerShieldSubtitle => '模糊尚未观看的简介和剧集图片；点按显示';
+
+  @override
+  String get spoilerHiddenTapToReveal => '剧透已隐藏 — 点按显示';
+
+  @override
+  String get echoPersonalRadio => '个人电台';
+
+  @override
+  String get portableExportFile => '导出开放格式 (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle => '你的数据以任何应用都能读取的纯表格形式导出';
+
+  @override
+  String get portableExportTitle => '导出开放格式？';
+
+  @override
+  String get portableExportWarning =>
+      '这些文件未加密：任何获得它们的人都能读取你的列表、历史记录和设置。密码和令牌不会包含在内。';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已将 $count 个导出文件保存到 Downloads/Hutatsu。',
+      one: '已将 $count 个导出文件保存到 Downloads/Hutatsu。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get humanErrorOffline => '没有连接。请检查网络后重试。';
+
+  @override
+  String get humanErrorTimeout => '耗时太长。请检查连接后重试。';
+
+  @override
+  String get humanErrorRateLimited => '当前请求过多。请稍等片刻后重试。';
+
+  @override
+  String get humanErrorBlocked => '此来源正在阻止请求。请在浏览器中打开，或尝试其他来源。';
+
+  @override
+  String get humanErrorNotFound => '未找到。请检查链接，或尝试其他来源。';
+
+  @override
+  String get humanErrorServer => '来源服务器出现问题。请稍等片刻后重试。';
+
+  @override
+  String get humanErrorInvalid => '无法读取该数据。请检查链接，或尝试其他来源。';
+
+  @override
+  String get humanErrorStorage => 'Hutatsu 无法保存到此设备。请释放空间后重试。';
+
+  @override
+  String get humanErrorUnknown => '出现问题。请重试，或尝试其他来源。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -18465,4 +18528,67 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoLyricsNotSaved => '此模式下不儲存：匯入的歌詞僅保留在記憶體中。';
+
+  @override
+  String get spoilerShield => '劇透防護';
+
+  @override
+  String get spoilerShieldSubtitle => '模糊尚未觀看的簡介和劇集圖片；點按顯示';
+
+  @override
+  String get spoilerHiddenTapToReveal => '劇透已隱藏 — 點按顯示';
+
+  @override
+  String get echoPersonalRadio => '個人電台';
+
+  @override
+  String get portableExportFile => '匯出開放格式 (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle => '你的資料以任何應用程式都能讀取的純表格形式匯出';
+
+  @override
+  String get portableExportTitle => '匯出開放格式？';
+
+  @override
+  String get portableExportWarning =>
+      '這些檔案未加密：任何取得它們的人都能讀取你的清單、歷史記錄和設定。密碼和權杖不會包含在內。';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已將 $count 個匯出檔案儲存到 Downloads/Hutatsu。',
+      one: '已將 $count 個匯出檔案儲存到 Downloads/Hutatsu。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get humanErrorOffline => '沒有連線。請檢查網路後重試。';
+
+  @override
+  String get humanErrorTimeout => '耗時太長。請檢查連線後重試。';
+
+  @override
+  String get humanErrorRateLimited => '目前請求過多。請稍等片刻後重試。';
+
+  @override
+  String get humanErrorBlocked => '此來源正在阻擋請求。請在瀏覽器中開啟，或嘗試其他來源。';
+
+  @override
+  String get humanErrorNotFound => '未找到。請檢查連結，或嘗試其他來源。';
+
+  @override
+  String get humanErrorServer => '來源伺服器出現問題。請稍等片刻後重試。';
+
+  @override
+  String get humanErrorInvalid => '無法讀取該資料。請檢查連結，或嘗試其他來源。';
+
+  @override
+  String get humanErrorStorage => 'Hutatsu 無法儲存到此裝置。請釋放空間後重試。';
+
+  @override
+  String get humanErrorUnknown => '出現問題。請重試，或嘗試其他來源。';
 }

@@ -10323,4 +10323,78 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get betaSeriesNotConfigured =>
       'BetaSeries is not configured in this build yet';
+
+  @override
+  String get spoilerShield => 'Escudo antispoiler';
+
+  @override
+  String get spoilerShieldSubtitle =>
+      'Desfocar sinopses e imagens de episódios ainda não vistos; toque para revelar';
+
+  @override
+  String get spoilerHiddenTapToReveal => 'Spoiler oculto — toque para revelar';
+
+  @override
+  String get echoPersonalRadio => 'Rádio pessoal';
+
+  @override
+  String get portableExportFile => 'Exportar formato aberto (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle =>
+      'Os seus dados como tabelas simples que qualquer app pode ler';
+
+  @override
+  String get portableExportTitle => 'Exportar formato aberto?';
+
+  @override
+  String get portableExportWarning =>
+      'Estes ficheiros NÃO estão encriptados: quem os obtiver pode ler a sua lista, histórico e definições. Palavras-passe e tokens ficam de fora.';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ficheiros de exportação guardados em Downloads/Hutatsu.',
+      one: '$count ficheiro de exportação guardado em Downloads/Hutatsu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get humanErrorOffline =>
+      'Sem conexão. Verifique sua internet e tente novamente.';
+
+  @override
+  String get humanErrorTimeout =>
+      'Demorou demais. Verifique sua conexão e tente novamente.';
+
+  @override
+  String get humanErrorRateLimited =>
+      'Muitas solicitações agora. Aguarde um momento e tente novamente.';
+
+  @override
+  String get humanErrorBlocked =>
+      'Esta fonte está bloqueando a solicitação. Abra no navegador ou tente outra fonte.';
+
+  @override
+  String get humanErrorNotFound =>
+      'Não encontrado. Verifique o link ou tente outra fonte.';
+
+  @override
+  String get humanErrorServer =>
+      'O servidor da fonte teve um problema. Aguarde um momento e tente novamente.';
+
+  @override
+  String get humanErrorInvalid =>
+      'Esses dados não puderam ser lidos. Verifique o link ou tente outra fonte.';
+
+  @override
+  String get humanErrorStorage =>
+      'O Hutatsu não conseguiu salvar neste dispositivo. Libere espaço e tente novamente.';
+
+  @override
+  String get humanErrorUnknown =>
+      'Algo deu errado. Tente novamente ou tente outra fonte.';
 }

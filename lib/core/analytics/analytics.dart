@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../logging/error_reporting.dart';
 import 'detail_funnel_types.dart';
+import 'push_funnel_types.dart';
 
 /// Firebase F2: Analytics is fail-closed.
 ///
@@ -14,8 +15,9 @@ import 'detail_funnel_types.dart';
 /// gate only for a loaded, signed-in, non-Kids profile while incognito is off
 /// and the device-wide opt-out is off. Guests and unknown identity stay off:
 /// a local profile without an account is not proof that the viewer is an
-/// adult. The only events Hutatsu itself logs are a static route name and
-/// the closed-enum Detail funnel (see detail_funnel_types.dart); there is
+/// adult. The only events Hutatsu itself logs are a static route name,
+/// the closed-enum Detail funnel (see detail_funnel_types.dart) and the
+/// closed-enum push funnel (see push_funnel_types.dart); there is
 /// deliberately no general-purpose custom-event API for titles, searches,
 /// URLs, account ids, profile ids, or other user data to leak through.
 enum AnalyticsGateReason {
@@ -114,6 +116,11 @@ abstract interface class AnalyticsBackend {
   Future<void> resetData();
   Future<void> logScreenView(String screenName);
   Future<void> logDetailFunnel(DetailFunnelEvent event);
+
+  /// Push funnel send. Concrete no-op default for subclasses;
+  /// `implements` test doubles provide their own recording
+  /// version, and the production backend overrides it.
+  Future<void> logPushFunnel(PushFunnelEvent event) async {}
 }
 
 class FirebaseAnalyticsBackend implements AnalyticsBackend {
@@ -158,6 +165,18 @@ class FirebaseAnalyticsBackend implements AnalyticsBackend {
   Future<void> logDetailFunnel(DetailFunnelEvent event) => _hasApp
       ? _analytics.logEvent(
           name: DetailFunnelEvent.eventName,
+          parameters: event.parameters,
+        )
+      : Future<void>.value();
+
+  /// The second custom event: a static name plus closed-enum
+  /// parameters built by [PushFunnelEvent.parameters]. No
+  /// title, body, message id, route value or image URL field
+  /// exists to pass.
+  @override
+  Future<void> logPushFunnel(PushFunnelEvent event) => _hasApp
+      ? _analytics.logEvent(
+          name: PushFunnelEvent.eventName,
           parameters: event.parameters,
         )
       : Future<void>.value();
@@ -445,6 +464,38 @@ class Analytics {
       } catch (e) {
         if (kDebugMode) {
           ErrorReporting.debug('detail_funnel failed: $e',
+              context: 'analytics');
+        }
+      }
+    });
+    _queue = operation.catchError((Object _) {});
+    unawaited(operation);
+  }
+
+  /// Log one push funnel stage. Same serialization contract
+  /// as [logDetailFunnel], including the shared funnel
+  /// generation: a Crashlytics opt-out flip invalidates
+  /// queued push events exactly like Detail events.
+  static void logPushFunnel(
+    PushFunnelEvent event, {
+    bool Function()? stillAllowed,
+  }) {
+    if (!enabled) return;
+    if (stillAllowed != null && !stillAllowed()) return;
+    final generation = _generation;
+    final funnelGeneration = _funnelGeneration;
+    final operation = _queue.then((_) async {
+      if (generation != _generation ||
+          funnelGeneration != _funnelGeneration ||
+          !enabled) {
+        return;
+      }
+      if (stillAllowed != null && !stillAllowed()) return;
+      try {
+        await _backend.logPushFunnel(event);
+      } catch (e) {
+        if (kDebugMode) {
+          ErrorReporting.debug('push_funnel failed: $e',
               context: 'analytics');
         }
       }

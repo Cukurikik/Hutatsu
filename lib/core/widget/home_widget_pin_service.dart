@@ -8,7 +8,8 @@ import '../platform/platform_info.dart';
 /// widget can be pinned through this seam.
 enum HomeWidgetPinTarget {
   wide('com.hutatsu.app.ContinueWidgetWide'),
-  small('com.hutatsu.app.ContinueWidgetSmall');
+  small('com.hutatsu.app.ContinueWidgetSmall'),
+  nextEpisode('com.hutatsu.app.NextEpisodeWidgetWide');
 
   const HomeWidgetPinTarget(this.qualifiedAndroidName);
 
@@ -173,9 +174,10 @@ class HomeWidgetPinService {
       var count = 0;
       for (final widget in widgets) {
         final androidName = widget.androidClassName;
-        if (HomeWidgetPinTarget.values.any(
-          (t) => t.matchesAndroidClassName(androidName),
-        )) {
+        // Continue only: the next-episode widget is a different
+        // surface and must not inflate this count.
+        if (HomeWidgetPinTarget.wide.matchesAndroidClassName(androidName) ||
+            HomeWidgetPinTarget.small.matchesAndroidClassName(androidName)) {
           count++;
         } else if (widget.iOSKind == iosContinueKind) {
           count++;

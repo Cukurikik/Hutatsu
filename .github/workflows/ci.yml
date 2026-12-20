@@ -23,12 +23,15 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # 90 (was 60): suite is >13k tests and growing; Analyze+Test+Build
+    # run sequentially in this one job, so the job guard must leave
+    # headroom above the sum of healthy step times, not squeeze them.
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Set up Java
-        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: "17"
@@ -44,12 +47,33 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        # --no-fatal-infos: `flutter analyze` exits 1 on info-level findings
-        # in this toolchain (run #4: 251 issues, 0 error, 0 warning, yet
-        # exit 1). Info findings (251 pre-existing, mostly curly_braces /
-        # use_build_context_synchronously / deprecated_member_use) are
-        # reported but must not block CI; warnings and errors still fail.
-        run: flutter analyze --no-fatal-infos
+        # Info ratchet: --no-fatal-infos alone let info findings grow
+        # without bound (251 at run #4). Baseline measured on this
+        # checkout (vc23784, Flutter 3.44.7): "No issues found!", so the
+        # baseline is 0 and any new info fails CI. The baseline may only
+        # ever be lowered in a reviewed change; raising it to make CI
+        # pass defeats the ratchet. Warnings/errors fail via exit code.
+        timeout-minutes: 15
+        env:
+          INFO_RATCHET_BASELINE: "0"
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos > analyze-output.txt 2>&1
+          code=$?
+          cat analyze-output.txt
+          if [ "$code" -ne 0 ]; then
+            echo "::error::flutter analyze failed (exit $code): warnings/errors are fatal"
+            exit "$code"
+          fi
+          infos=$(grep -c 'info •' analyze-output.txt || true)
+          echo "Info findings: $infos (ratchet baseline: $INFO_RATCHET_BASELINE)"
+          if [ "$infos" -gt "$INFO_RATCHET_BASELINE" ]; then
+            echo "::error::info findings grew $INFO_RATCHET_BASELINE -> $infos; fix the new infos, do not raise the baseline"
+            exit 1
+          fi
+          if [ "$infos" -lt "$INFO_RATCHET_BASELINE" ]; then
+            echo "::notice::info findings below baseline ($infos < $INFO_RATCHET_BASELINE); lower INFO_RATCHET_BASELINE to lock in the gain"
+          fi
 
       - name: Provide QuickJS native library for tests
         # `flutter test` runs the Dart VM on the host, where no plugin native
@@ -170,13 +194,13 @@ jobs:
         # build at the same time blows CPU and RAM (Gradle alone OOM-killed
         # once on the box when gradle.properties asked for -Xmx8G). The APK
         # waits for Test on purpose — stability first, speed second.
-        timeout-minutes: 30
+        timeout-minutes: 40
         env:
           HUTATSU_NO_DISCORD: "1"
         run: flutter build apk --debug
 
       - name: Upload APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: hutatsu-ci-debug
           path: build/app/outputs/flutter-apk/app-debug.apk

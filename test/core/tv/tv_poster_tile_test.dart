@@ -32,6 +32,9 @@ void main() {
           isButton: true,
           isFocusable: true,
           hasTapAction: true,
+          // UX23: held OK opens the remote context menu, so the tile
+          // now also carries a long-press action.
+          hasLongPressAction: true,
           // Framework-supplied for anything focusable; matchesSemantics fails
           // on any action it wasn't told to expect.
           hasFocusAction: true,

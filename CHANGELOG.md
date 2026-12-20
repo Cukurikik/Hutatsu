@@ -29,15 +29,6 @@ build internal; nomor final rilis mengikuti urutan merge).
   Group, device test, or with both extensions live is refused
   whole, and the extension stays offline with capped payloads.
 
-- Observability Worker kini sebagai kode: satu event terstruktur
-  per request (kelas rute, status, transform, negara/colo/ASN,
-  sidik jari IP ber-salt opsional; tanpa IP mentah, header, query
-  string, atau path tak tervalidasi) ke Workers Logs dan, bila
-  dikonfigurasi, dataset Axiom, lengkap dengan query/monitor
-  dashboard Grafana dan runbook aktivasi. Tanpa konfigurasi =
-  console-only, penyajian tidak berubah; anti-abuse rate-limit
-  yang sudah ada tetap berjalan sebelum pekerjaan R2 apa pun.
-
 - Danmaku impor lokal kini tersambung ke payload channel player
   native TV (AVPlayer/nativeExo): item dari berkas user yang sama
   dikirim ke renderer native lewat channel perangkat yang sama,
@@ -88,6 +79,227 @@ build internal; nomor final rilis mengikuti urutan merge).
   Supabase dashboard, returning through
   `hutatsu://auth-callback`. Email/password sign-in and TV
   pairing are unchanged. See `LOGIN-PROVIDER.md`.
+- Android share-target adoption foundation: rules for a possible
+  by default, so the native Android share target keeps handling
+  shares unchanged; an open gate without the exact pin, verified
+  licence, offline resolve, value over the native target, device
+  test, or with both handlers live is refused whole, and payloads
+  stay text/URL-only, capped, and never logged.
+- Public-asset UI seam foundation: rules for a future wiring of
+  placeholder covers, extension icons, and OG/share images to the
+  public-assets Worker. Nothing is configured by default, so UI
+  surfaces keep using bundled assets unchanged; an open gate with
+  a bad origin (workers.dev only, no custom domain), a surface/key
+  mismatch, or a bad cache window is refused whole, incognito
+  never fetches remotely, and failure fallbacks are fixed.
+- Managed-extension index publish foundation: rules for a future
+  R2/KV index publish. Nothing is configured by default, so no
+  publish is attempted and the bundled catalogue is unchanged
+  until the owner provisions the server secrets and signing key;
+  a half-finished activation is refused instead of publishing
+  partially, secrets are referenced by name only, the origin is
+  workers.dev only, an empty public-key pin registry refuses an
+  open gate, community packages stay quarantined and unverified,
+  publish is monotonic with rollback only to the exact previous
+  manifest, and republish falls due before the signed index
+  expires.
+- Turnstile activation foundation: rules for a future Cloudflare
+  Turnstile challenge on sign-in, sign-up, password reset and
+  email resend. Nothing is configured by default, so no challenge
+  is required and login is unchanged until the owner provisions
+  the widget and server secret; a half-finished activation is
+  refused instead of silently dropping the challenge, the secret
+  is referenced by name only and never reaches the client, test
+  keys and wildcard or IP hostnames are refused in production,
+  tokens are single-use and short-lived with replay detected
+  from hashes only, and a verification answer for another
+  hostname or action is refused even when it says success.
+- Transactional email foundation: rules for a future custom SMTP
+  setup for verification and password-reset mail. No provider is
+  approved by default, so nothing can send until the owner picks
+  one; Resend and Google mail hosts are refused, sending must use
+  a provider subdomain with SPF/DKIM/DMARC and TLS, credentials
+  are referenced by secret name only, requests never reveal
+  whether an account exists, action tokens are single-use and
+  stored only as hashes, links keep tokens out of query strings,
+  and templates cannot carry tracking pixels or leak account
+  data.
+- Semantic recommendation foundation: rules for a future
+  vector-based recommendation rail. No embedding model is
+  approved by default, so nothing can run until the owner picks
+  one; only catalog metadata may ever be embedded (never history,
+  reviews or queries), personal seeds need explicit opt-in and a
+  signed-in non-incognito session, incognito blocks it entirely,
+  vectors are validated and never returned to the client, ranking
+  is deterministic with a per-franchise cap, and any block falls
+  back to the existing non-semantic rails. No index, model, screen
+  or production change yet.
+- Postgres full-text catalog search foundation: query rules for a
+  future catalog index. Raw user text is tokenized and rebuilt into
+  a validated tsquery (typed operators are punctuation, never
+  syntax), empty queries are blocked instead of falling back to a
+  wildcard scan, field weights rank title above synopsis, ordering
+  is deterministic with keyset pagination, and the raw query is
+  never logged (nothing at all in incognito). No migration, screen
+  or production change yet.
+- On-device subtitle translation foundation: routing rules for
+  translating subtitle cues locally once a language model is on
+  the device. Cue text may leave the device only on the explicit
+  online-fallback route (its own opt-in, never in incognito);
+  model downloads need consent, are blocked in incognito, and
+  defer on metered connections while data saver is on; a ready
+  model works in every mode. No engine, dependency or screen
+  uses it yet; activation waits for the owner ABI decision.
+- Guest mode foundation: a signed-out guest session is local-only
+  by construction (no sync, backup, social or account surfaces),
+  upgrading into a real account never overwrites account data
+  (colliding keys keep the account value and are reported), and
+  abandoned guest buckets get a conservative orphan-cleanup plan
+  that never deletes on doubt. No screen or sign-in flow uses it
+  yet; activation waits for the owner decision.
+- Personal API token foundation (read-only): tokens for reading
+  your own library, history, favorites, collections and stats
+  can be issued, verified, revoked and purged with the secret
+  shown once and only its SHA-256 hash stored, a mandatory
+  expiry of at most one year, and no write scope in existence.
+  No server or screen uses them yet; that wiring waits for the
+  owner security decision.
+- Echo personal radio: one tap in the music library builds a
+  local station from your favorites and listening history,
+  widened with tracks already in your playlists. It is
+  assembled on-device with no network and no randomness,
+  keeps artists from repeating back to back, and never
+  builds under incognito or without a favorite/history seed.
+- Flake determinism gate for the test suite: CI can no longer
+  mask flakes with retry, exclude or continue-on-error, unseeded
+  Random stays at zero, and wall-clock dependence (DateTime.now,
+  Stopwatch, real delays) is inventoried per file as an exact
+  ratchet. Proven flakes stay running in a registry instead of
+  being quarantined with skip.
+- Incident runbook in the repository (docs/RUNBOOK-INSIDEN.md):
+  severity levels, detection, per-component triage for Supabase
+  Auth, the sync and keep-alive Workers, the extension index,
+  the website and its landing mirror, plus communication,
+  recovery and postmortem rules tied to the public status page
+  and its seven monitors. A gate test keeps the status URL in
+  step with site/README, the monitor list complete, and secret
+  patterns and forbidden providers out of the runbook.
+- Public documentation now matches the app it describes: the
+  README one-tap source suggestion count is corrected from 79
+  to the 88 curated suggestions actually bundled, and the
+  extension ecosystem table now also lists Kotatsu, Shosetsu,
+  Hayase and Echo. A new documentation-claims gate test keeps
+  the README numbers (suggestions, interface languages, Stremio
+  directory size), ecosystem names, Dart SDK claim, brand
+  assets, project tree and license claim in step with the code,
+  so the public page cannot silently drift again.
+- Internal quality gate for oversized source files: the 35
+  hand-written Dart files over 1,500 lines are now inventoried
+  with a ratchet test, so none of them can grow further and no
+  new oversized file can appear without an explicit decision.
+  Generated localization and code-generation output are excluded;
+  the already-queued splits of the largest files are unaffected.
+- Open-format export in Backup & Restore: your selected data as a
+  plain JSON file plus one CSV table per collection (My List,
+  history, reading progress, list status), saved to
+  Downloads/Hutatsu and readable by any spreadsheet or script
+  without Hutatsu. Passwords, tokens and other credential fields
+  are left out and counted, and spreadsheet formulas hidden in
+  titles are neutralised so an exported file cannot run anything.
+- Home rails are personal per profile: dragging or hiding a Home
+  row now saves to the active profile's own arrangement for that
+  layout, so one profile's Home no longer rearranges another's.
+  The default profile keeps its existing arrangement untouched;
+  other profiles start from the shipped arrangement and keep
+  their own choices from there, and deleting a profile removes
+  its arrangements with the rest of its data.
+- Next-episode countdown widget: a home-screen widget answers
+  "what airs next, and in how long" from the same gated
+  snapshot rules as Continue Watching (title only on opt-in
+  with a proven-safe source, never Kids, cleared on
+  incognito or identity change; release subscriptions stay
+  generic because they store no title). The countdown is
+  recomputed natively from the stored release instant, so it
+  stays honest while the app is closed.
+- Apple native surfaces (iOS/tvOS) shed their remaining internal
+  legacy naming: the tvOS asset-loader URL scheme prefix, the Up Next
+  placeholder URL, subtitle-timing log tag, manga-translation OCR
+  queue label and stale comments now say Hutatsu, and the companion
+  QR scanner also accepts the current `hutatsu-remote` scheme.
+  Channel, Bonjour and legacy deep-link names that Dart/Android
+  still speak are unchanged until their paired rename lands.
+- Push funnel + background receipt markers: broadcast push
+  deliveries (foreground, tapped open, background/terminated)
+  are now counted as one closed-enum Analytics event behind
+  the same fail-closed gates as the Detail funnel — stage,
+  outcome, route/image presence and a bucketed background
+  count only, never title, body, message id or URLs. The
+  background handler still stores no payload; it leaves a
+  content-free receipt marker that the next gate-open sync
+  counts or a definitively closed gate discards silently.
+- One motion system (UR13): transition durations and curves now come
+  from shared tokens, and one reduced-motion rule — platform reduced
+  motion, the Appearance animation toggle, or TV — governs every
+  animated surface. The home hero carousel no longer auto-advances,
+  parallaxes, or depth-scales under reduced motion (manual swiping
+  still works, artwork sits still), card entrances and poster/image
+  fades honour platform reduced motion they previously ignored, and
+  poster shared-element flights mount no Hero at all when motion is
+  reduced.
+- Spoiler shield (Settings > Appearance > Display, off by default): synopses of titles not started yet and stills/descriptions of unwatched episodes are blurred until tapped open, one item at a time; watched or in-progress items are never covered.
+- Pratinjau fokus TV (UX23): membiarkan fokus D-pad beristirahat di
+  kartu poster (Pencarian, Lihat Semua, Jelajahi Sumber, halaman
+  orang, Daftar Saya) kini menampilkan pratinjau info senyap di atas
+  poster — judul, tahun, skor, kualitas, dub, progres, dan genre yang
+  sudah dibawa baris katalognya, tanpa suara, tanpa memuat trailer,
+  dan tanpa mengambil detail dari sumber. Menahan OK pada kartu yang
+  belum punya menu sendiri membuka menu konteks remote (Lihat Detail,
+  Info untuk mematok pratinjau seketika, Tutup); menu bawaan layar
+  seperti Daftar Saya tetap seperti sebelumnya, dan menutup menu
+  mengembalikan fokus ke kartu yang membukanya.
+- Ingatan fokus D-pad (UR15): menutup dialog dan lembar bawah inti
+  (status daftar, info media, pelacak, kategori, bahasa, sumber,
+  pemutar episode) serta kembali dari layar Detail kini mendarat
+  tepat di kartu/ubin yang membukanya, bukan di elemen pertama di
+  bawahnya. Hanya TV; posisi basi/tersembunyi/tertutup popup lain
+  tidak pernah dipulihkan, dan telepon tidak berubah.
+- Pesan kesalahan berbahasa manusia kini juga menutupi lobi
+  Watch Party, lembar subtitle daring di pemutar, dan pemberitahuan
+  layar sumber Hutatsu (pasang/perbarui/tambah/segarkan repositori,
+  telepon + TV): kegagalan tidak lagi menampilkan teks mentah
+  sistem/jaringan, melainkan kalimat terlokalisasi yang sama beserta
+  tindakan pemulihannya. Pesan khusus subtitle (kunci API, kuota)
+  dan profil utama tetap spesifik.
+- Pesan kesalahan berbahasa manusia kini juga menutupi layar
+  sumber (tab pembaruan), cadangan, dan daftar saya: kegagalan
+  memperbarui sumber, memulihkan cadangan (awan, terenkripsi,
+  dan berkas lama), otorisasi cadangan, dan menghapus dari
+  daftar tidak lagi menampilkan teks mentah sistem/jaringan,
+  melainkan kalimat terlokalisasi yang sama beserta tindakan
+  pemulihannya. Pesan khusus kunci profil dan penolakan
+  kepercayaan ekstensi tetap spesifik.
+- Pesan kesalahan berbahasa manusia kini juga menutupi tab
+  repositori Aniyomi/iReader/Mihon/Tsundoku/Kotatsu, layar
+  sumber LNReader, dan Mangayomi (telepon + TV): kegagalan
+  memuat repositori, memasang, dan menghapus tidak lagi
+  menampilkan teks mentah sistem/jaringan atau kalimat
+  Inggris tetap, melainkan kalimat terlokalisasi yang sama
+  seperti CloudStream beserta tindakan pemulihannya.
+- Pesan kesalahan kini berbahasa manusia: permukaan sumber
+  CloudStream (telepon) tidak lagi menampilkan teks kesalahan mentah
+  dari sistem/jaringan kepada pengguna. Kesalahan dipetakan ke
+  kalimat terlokalisasi (12 bahasa) yang menyebut penyebab umum —
+  luring, waktu habis, terlalu banyak permintaan, diblokir, tidak
+  ditemukan, server bermasalah, data tak terbaca, penyimpanan, atau
+  umum — beserta tindakan pemulihannya; teks mentah (yang bisa
+  memuat URL/token) hanya tinggal di log.
+- Inventaris kualitas kini dijaga gerbang ratchet: tiga test yang
+  di-skip permanen (semuanya beralasan penanganan Cloudflare yang
+  dimatikan owner), direktif penekan peringatan analyzer di kode
+  aplikasi dan test, serta penanda TODO/FIXME yang saat ini nol,
+  tercatat persis per berkas dan tidak boleh bertambah diam-diam.
+  Daftar hanya boleh menyusut; penambahan apa pun menggagalkan
+  suite sampai diputuskan secara eksplisit.
 
 - Changelog dan kebijakan privasi kini ada di repo:
   `CHANGELOG.md` mengikuti Keep a Changelog + Semantic
@@ -1028,6 +1240,15 @@ build internal; nomor final rilis mengikuti urutan merge).
   dimatikan jujur (`.invalid`) sampai host Hutatsu diprovisikan
   — basis situs kini `hutatsu.vercel.app`. Deteksi aplikasi lama
   dinonaktifkan. Atribusi GPL/Apache terpisah tetap.
+- CI diperkeras: action GitHub v4 yang deprecated (Node 20) naik ke
+  checkout v5.1.0, setup-java v5.7.0, setup-node v5.0.0,
+  upload-artifact v6.0.0 (v5 masih Node 20) dan
+  action-gh-release v3.0.6, semuanya tetap dipin SHA penuh.
+  Temuan info analyzer kini dijaga ratchet baseline 0 (terukur
+  "No issues found!"), tidak lagi bebas bertambah lewat
+  `--no-fatal-infos`. Timeout job/step CI dan rilis dinaikkan
+  mengikuti suite >13 ribu test, dan workflow republish indeks
+  ekstensi yang belum punya timeout kini dibatasi 20 menit.
 
 - Urutan daftar di seluruh aplikasi kini stabil dan deterministik:
   item yang seri tidak lagi bertukar posisi secara acak.
@@ -1083,6 +1304,15 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+
+- Daftar episode Detail tidak lagi tersendat pada serial panjang
+  yang episodenya tanpa nomor: peta posisi episode semusim kini
+  dibangun sekali per tampilan, bukan sekali per baris yang
+  terlihat. Pada musim 1.100 episode, biaya resolusi nomor untuk
+  50 baris turun dari terukur 3,2 ms menjadi 0,07 ms per frame,
+  dan gerbang anggaran frame menjaga pola lama tidak kembali;
+  baris Home juga dijaga tetap dibangun malas sebatas jendela
+  layar ditambah cache gulir terbatas.
 
 - Sleep timer Echo kini menghitung sisa waktu dari jam monotonik,
   bukan jam dinding: perubahan jam perangkat (koreksi NTP, ganti

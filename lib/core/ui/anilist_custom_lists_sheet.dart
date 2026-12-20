@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../tv/tv_focus_restore.dart';
 
 import '../anilist/anilist_service.dart';
 import '../models/media_item.dart';
@@ -90,7 +91,7 @@ Future<void> showAniListCustomListsSheet(
   final selected = current.toSet();
   final before = current.toSet();
 
-  await showModalBottomSheet<void>(
+  await showTvModalBottomSheet<void>(
     context: context,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(

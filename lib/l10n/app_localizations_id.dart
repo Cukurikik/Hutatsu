@@ -10266,4 +10266,79 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get betaSeriesNotConfigured =>
       'BetaSeries belum terkonfigurasi di build ini';
+
+  @override
+  String get spoilerShield => 'Perisai spoiler';
+
+  @override
+  String get spoilerShieldSubtitle =>
+      'Buramkan sinopsis dan gambar episode yang belum ditonton; ketuk untuk membuka';
+
+  @override
+  String get spoilerHiddenTapToReveal =>
+      'Spoiler tersembunyi — ketuk untuk membuka';
+
+  @override
+  String get echoPersonalRadio => 'Radio personal';
+
+  @override
+  String get portableExportFile => 'Ekspor format terbuka (JSON + CSV)';
+
+  @override
+  String get portableExportSubtitle =>
+      'Data kamu sebagai tabel polos yang bisa dibaca aplikasi apa pun';
+
+  @override
+  String get portableExportTitle => 'Ekspor format terbuka?';
+
+  @override
+  String get portableExportWarning =>
+      'Berkas ini TIDAK terenkripsi: siapa pun yang mendapatkannya bisa membaca daftar, riwayat, dan pengaturan kamu. Kata sandi dan token tidak disertakan.';
+
+  @override
+  String portableExportSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count berkas ekspor tersimpan di Downloads/Hutatsu.',
+      one: '$count berkas ekspor tersimpan di Downloads/Hutatsu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get humanErrorOffline =>
+      'Tidak ada koneksi. Periksa internetmu, lalu coba lagi.';
+
+  @override
+  String get humanErrorTimeout =>
+      'Terlalu lama. Periksa koneksimu, lalu coba lagi.';
+
+  @override
+  String get humanErrorRateLimited =>
+      'Terlalu banyak permintaan saat ini. Tunggu sebentar, lalu coba lagi.';
+
+  @override
+  String get humanErrorBlocked =>
+      'Sumber ini memblokir permintaan. Buka di browser atau coba sumber lain.';
+
+  @override
+  String get humanErrorNotFound =>
+      'Tidak ditemukan. Periksa tautannya, atau coba sumber lain.';
+
+  @override
+  String get humanErrorServer =>
+      'Server sumber bermasalah. Tunggu sebentar, lalu coba lagi.';
+
+  @override
+  String get humanErrorInvalid =>
+      'Data itu tidak bisa dibaca. Periksa tautannya, atau coba sumber lain.';
+
+  @override
+  String get humanErrorStorage =>
+      'Hutatsu tidak bisa menyimpan ke perangkat ini. Bebaskan ruang, lalu coba lagi.';
+
+  @override
+  String get humanErrorUnknown =>
+      'Terjadi kesalahan. Coba lagi, atau coba sumber lain.';
 }

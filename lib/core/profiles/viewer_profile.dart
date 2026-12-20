@@ -959,9 +959,9 @@ class ViewerProfileStore {
       'list_categories',
       'library_sync_meta',
       'activity_ledger',
-      // Per-profile "Because You" opt-out keys (ronde 71); the
-      // layout arrangements in this box are unscoped and untouched
-      // by the prefix sweep.
+      // Per-profile "Because You" opt-out keys and the profile's
+      // own home-row arrangements (p:<id>::<layout>); the default
+      // profile's legacy layout keys carry no prefix and survive.
       'home_rows_prefs',
       // Profile-scoped saved searches (audit B9): the queries are
       // the profile's own words and die with it.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../tv/tv_focus_restore.dart';
 
 import '../di/injector.dart';
 import '../models/media_item.dart';
@@ -24,7 +25,7 @@ Future<void> showCategoryPicker(BuildContext context, MediaItem item) async {
     if (made == null || !context.mounted) return;
   }
 
-  await showModalBottomSheet<void>(
+  await showTvModalBottomSheet<void>(
     context: context,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(

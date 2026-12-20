@@ -8,6 +8,7 @@ import '../../core/aniyomi/aniyomi_provider.dart';
 import '../../core/aniyomi/aniyomi_repo.dart';
 import '../../core/aniyomi/aniyomi_update.dart';
 import '../../core/di/injector.dart';
+import '../../core/error/human_error.dart';
 import '../../core/i18n/source_languages.dart';
 import '../../core/prefs/source_lang_prefs.dart';
 import '../../core/playback/playback_prefs.dart';
@@ -222,7 +223,7 @@ class _AniyomiRepoSection extends StatefulWidget {
 class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
   List<AniyomiRepoEntry>? _entries;
   bool _fetching = true;
-  String? _fetchError;
+  HumanErrorKind? _fetchErrorKind;
   bool _expanded = true;
   bool _checking = false;
   bool _updating = false;
@@ -302,7 +303,7 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _fetchError = e.toString();
+          _fetchErrorKind = classifyHumanError(e);
           _fetching = false;
         });
       }
@@ -443,7 +444,7 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
     // entirely (matching the CloudStream screen's behavior).
     if (searching &&
         !_fetching &&
-        _fetchError == null &&
+        _fetchErrorKind == null &&
         _filteredEntries.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -492,12 +493,12 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
                               Text(
                                 _fetching
                                     ? context.l10n.loading
-                                    : _fetchError != null
+                                    : _fetchErrorKind != null
                                     ? context.l10n.failedToLoad
                                     : '${_entries?.length ?? 0} extension'
                                           '${(_entries?.length ?? 0) == 1 ? '' : 's'}',
                                 style: AppText.caption.copyWith(
-                                  color: _fetchError != null
+                                  color: _fetchErrorKind != null
                                       ? AppColors.accent
                                       : AppColors.textTertiary,
                                 ),
@@ -664,11 +665,13 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
         ),
       );
     }
-    if (_fetchError != null) {
+    if (_fetchErrorKind != null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Text(
-          context.l10n.failedToLoadError(_fetchError!),
+          context.l10n.failedToLoadError(
+            humanErrorMessageForKind(context.l10n, _fetchErrorKind!),
+          ),
           textAlign: TextAlign.center,
           style: AppText.caption.copyWith(color: AppColors.textSecondary),
         ),
@@ -827,7 +830,7 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              dexTrustFailureMessage(l10n, e, l10n.installFailed('$e')),
+              dexTrustFailureMessage(l10n, e, l10n.installFailed(humanErrorMessage(l10n, e))),
             ),
           ),
         );
@@ -874,7 +877,7 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(l10n.uninstallFailed('$e'))),
+          SnackBar(content: Text(l10n.uninstallFailed(humanErrorMessage(l10n, e)))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);

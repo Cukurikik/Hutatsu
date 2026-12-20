@@ -10,6 +10,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
 import 'account_data_actions.dart';
+import '../settings/sync_collections_screen.dart';
 import 'auth_cubit.dart';
 import 'mfa_screen.dart';
 import 'reconnect.dart';
@@ -69,6 +70,18 @@ class AccountScreen extends StatelessWidget {
               autofocus: _isTv,
               trailing: const SizedBox.shrink(),
               onTap: () => syncLibraryNow(context),
+            ),
+          if (signedIn)
+            SettingsTile(
+              icon: Icons.tune_rounded,
+              title: SyncCollectionsScreen.title,
+              subtitle: 'Choose what syncs, or delete it from the server',
+              subtitleMaxLines: 2,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const SyncCollectionsScreen(),
+                ),
+              ),
             ),
           SettingsTile(
             icon: Icons.cloud_sync_outlined,

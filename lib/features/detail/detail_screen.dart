@@ -1926,6 +1926,7 @@ class _DetailViewState extends State<_DetailView>
                 if (_sensitiveMediaAllowed(detail)) _openRelation(r);
               },
               synopsis: gatedDetailSynopsis(item, detail),
+              synopsisStarted: hasAnyMark,
               genres: detail.genres,
               year: detail.year,
               runtimeMins: detail.durationMins,

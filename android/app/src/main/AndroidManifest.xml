@@ -290,6 +290,18 @@
                 android:resource="@xml/widget_continue_small_info" />
         </receiver>
 
+        <!-- Next-episode countdown widget (4x1). Dart writes the gated
+             snapshot through home_widget storage; the provider recomputes
+             the countdown from the stored instant on its periodic update. -->
+        <receiver android:name=".NextEpisodeWidgetWide" android:exported="false"
+            android:label="Next Episode">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_episode_wide_info" />
+        </receiver>
+
         <!-- Home-screen icon choices. Each alias is the same MainActivity behind a
              different icon; exactly ONE is ever enabled, and AppIconService flips
              them via PackageManager.setComponentEnabledSetting.

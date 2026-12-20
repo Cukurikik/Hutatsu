@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive/hive.dart';
 
 import '../../../core/di/injector.dart';
+import '../../../core/error/human_error.dart';
 import '../../../core/profiles/profile_sources.dart';
 import '../../../core/provider/provider_registry.dart';
 import '../../../core/provider/provider_repo_registry.dart';
@@ -67,7 +68,7 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
   /// True (and tells the user) when the change isn't theirs to make.
   bool _blocked(Emitter<SourcesState> emit) {
     if (!_locked) return false;
-    _emitNotice(emit, "This profile uses the main profile's sources.");
+    _emitErrorNotice(emit, SourcesNoticeErrorAction.profileLocked, null);
     return true;
   }
 
@@ -82,12 +83,23 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
     return super.close();
   }
 
-  SourcesState _snapshot({String? notice, int? noticeSeq}) => state.copyWith(
+  SourcesState _snapshot({
+    String? notice,
+    int? noticeSeq,
+    HumanErrorKind? noticeErrorKind,
+    SourcesNoticeErrorAction? noticeErrorAction,
+    bool clearNotice = false,
+    bool clearNoticeError = false,
+  }) => state.copyWith(
     status: SourcesStatus.ready,
     installed: _registry.getAll(),
     repos: _repos.getAll(),
     notice: notice,
     noticeSeq: noticeSeq,
+    noticeErrorKind: noticeErrorKind,
+    noticeErrorAction: noticeErrorAction,
+    clearNotice: clearNotice,
+    clearNoticeError: clearNoticeError,
   );
 
   void _onStarted(SourcesStarted event, Emitter<SourcesState> emit) {
@@ -120,7 +132,7 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
       );
       _emitNotice(emit, 'Installed ${source.name}');
     } catch (e) {
-      _emitNotice(emit, "Couldn't install ${source.name}: $e");
+      _emitErrorNotice(emit, SourcesNoticeErrorAction.install, e);
     }
   }
 
@@ -142,7 +154,12 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
       }
     }
     if (repo == null || source == null) {
-      _emitNotice(emit, "Couldn't find this source's repo to update");
+      _emitErrorNotice(
+        emit,
+        SourcesNoticeErrorAction.update,
+        null,
+        kind: HumanErrorKind.notFound,
+      );
       return;
     }
     try {
@@ -158,7 +175,7 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
       );
       _emitNotice(emit, 'Updated ${source.name} to v${source.version}');
     } catch (e) {
-      _emitNotice(emit, "Couldn't update ${source.name}: $e");
+      _emitErrorNotice(emit, SourcesNoticeErrorAction.update, e);
     }
   }
 
@@ -228,10 +245,8 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
         customName: event.customName,
       );
       _emitNotice(emit, 'Added ${repo.displayName}');
-    } on ProviderRepoException catch (e) {
-      _emitNotice(emit, e.message);
     } catch (e) {
-      _emitNotice(emit, e.toString());
+      _emitErrorNotice(emit, SourcesNoticeErrorAction.addRepo, e);
     }
   }
 
@@ -266,10 +281,8 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
             ? '$updates update${updates == 1 ? '' : 's'} available in ${repo.displayName}'
             : '${repo.displayName} is up to date',
       );
-    } on ProviderRepoException catch (e) {
-      _emitNotice(emit, e.message);
     } catch (e) {
-      _emitNotice(emit, e.toString());
+      _emitErrorNotice(emit, SourcesNoticeErrorAction.refreshRepo, e);
     }
   }
 
@@ -312,24 +325,63 @@ class SourcesBloc extends Bloc<SourcesEvent, SourcesState> {
   }
 
   void _emitNotice(Emitter<SourcesState> emit, String message) {
-    emit(_snapshot(notice: message, noticeSeq: state.noticeSeq + 1));
+    emit(
+      _snapshot(
+        notice: message,
+        noticeSeq: state.noticeSeq + 1,
+        clearNoticeError: true,
+      ),
+    );
+  }
+
+  /// Structured error notice (P7): stores only the action and the
+  /// classified kind — never the raw error, which can carry URLs,
+  /// tokens and stack fragments. The UI renders the localized
+  /// human sentence. A locked profile keeps its specific sentence
+  /// ([SourcesNoticeErrorAction.profileLocked], no kind).
+  void _emitErrorNotice(
+    Emitter<SourcesState> emit,
+    SourcesNoticeErrorAction action,
+    Object? error, {
+    HumanErrorKind? kind,
+  }) {
+    final locked =
+        error is SourcesLockedException ||
+        action == SourcesNoticeErrorAction.profileLocked;
+    emit(
+      _snapshot(
+        noticeSeq: state.noticeSeq + 1,
+        clearNotice: true,
+        noticeErrorAction: locked
+            ? SourcesNoticeErrorAction.profileLocked
+            : action,
+        noticeErrorKind: locked ? null : kind ?? classifyHumanError(error),
+        // copyWith keeps the old kind when the new one is null;
+        // a locked notice must not inherit a stale kind.
+        clearNoticeError: locked,
+      ),
+    );
   }
 
   /// Imperative add-repo used by the add-repo dialog, which needs the
   /// outcome inline (it shows the error in the dialog and keeps it open on
   /// failure). Returns null on success (and queues an "Added …" notice via
-  /// [SourcesNoticeRequested]), or the error message on failure (no notice
-  /// — the dialog renders it inline).
-  Future<String?> addRepo(WebUrl url, {String? customName}) async {
-    if (_locked) return "This profile uses the main profile's sources.";
+  /// [SourcesNoticeRequested]). On failure returns the classified kind
+  /// (or `locked: true` for the main-profile sentence) — never the raw
+  /// error text; the dialog renders the localized human sentence and
+  /// keeps itself open.
+  Future<({HumanErrorKind? kind, bool locked})?> addRepo(
+    WebUrl url, {
+    String? customName,
+  }) async {
+    if (_locked) return (kind: null, locked: true);
     try {
       final repo = await _repos.fetchAndCache(url, customName: customName);
       if (!isClosed) add(SourcesNoticeRequested('Added ${repo.displayName}'));
       return null;
-    } on ProviderRepoException catch (e) {
-      return e.message;
     } catch (e) {
-      return e.toString();
+      if (e is SourcesLockedException) return (kind: null, locked: true);
+      return (kind: classifyHumanError(e), locked: false);
     }
   }
 }
