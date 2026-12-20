@@ -11,4 +11,10 @@
          their URLs must not ride Auto Backup to another device/account. -->
     <exclude domain="root" path="app_flutter/release_subscriptions.hive"/>
     <exclude domain="root" path="app_flutter/release_subscriptions.lock"/>
+    <!-- Offline Detail snapshots are identity-scoped cache: restoring one
+         onto another device/profile would defeat its gate. Hive boxes live
+         under files/app_flutter (path_provider documents dir). -->
+    <exclude domain="file" path="app_flutter/detail_offline_cache.hive"/>
+    <exclude domain="file" path="app_flutter/detail_offline_cache.lock"/>
+    <exclude domain="file" path="app_flutter/detail_offline_cache.hive.corrupt"/>
 </full-backup-content>

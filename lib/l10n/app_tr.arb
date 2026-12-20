@@ -4498,5 +4498,23 @@
 	"gestureSensitivityNormal": "Normal",
 	"gestureSensitivityHigh": "Yüksek",
 	"modePresetTitle": "Mode preset"
+,
+	"detailOfflineTitle": "Çevrimdışı — kayıtlı ayrıntılar",
+	"detailOfflineBody": "Kaydedildi {saved}. Yeniden bağlanana kadar bölümler, kısımlar ve ilerleme güncel olmayabilir.",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "az önce",
+	"detailOfflineMinutesAgo": "{minutes} dk önce",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "{hours} sa önce",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "{days} g önce",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"bulkSelect": "Çoklu seçim",
+	"newSmartList": "Yeni akıllı liste",
+	"smartListName": "Akıllı liste adı",
+	"addToCategory": "Kategoriye ekle",
+	"bulkRemoveConfirm": "{count} başlık listenizden kaldırılsın mı?",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"deleteSmartListConfirm": "Bu akıllı liste silinsin mi? Başlıklarınız listenizde kalır."
 
 }

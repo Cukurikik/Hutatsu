@@ -5792,5 +5792,23 @@
 	"gestureSensitivityNormal": "Normal",
 	"gestureSensitivityHigh": "High",
 	"modePresetTitle": "Mode preset"
+,
+	"detailOfflineTitle": "Offline — showing saved details",
+	"detailOfflineBody": "Saved {saved}. Episodes, chapters and progress may be out of date until you reconnect.",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "just now",
+	"detailOfflineMinutesAgo": "{minutes} min ago",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "{hours} h ago",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "{days} d ago",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"bulkSelect": "Select multiple",
+	"newSmartList": "New smart list",
+	"smartListName": "Smart list name",
+	"addToCategory": "Add to category",
+	"bulkRemoveConfirm": "Remove {count} titles from your list?",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"deleteSmartListConfirm": "Delete this smart list? Your titles stay on your list."
 
 }

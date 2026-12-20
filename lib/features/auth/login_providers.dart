@@ -18,6 +18,9 @@ enum LoginProvider {
   apple('apple', 'Apple', OAuthProvider.apple),
   discord('discord', 'Discord', OAuthProvider.discord),
   github('github', 'GitHub', OAuthProvider.github),
+  gitlab('gitlab', 'GitLab', OAuthProvider.gitlab),
+  kakao('kakao', 'Kakao', OAuthProvider.kakao),
+  spotify('spotify', 'Spotify', OAuthProvider.spotify),
   twitch('twitch', 'Twitch', OAuthProvider.twitch),
 
   /// X through its OAuth 2.0 provider (`x`), not the legacy
@@ -34,7 +37,13 @@ enum LoginProvider {
   final String displayName;
 
   final OAuthProvider oauthProvider;
+
+  String get label => displayName;
+  OAuthProvider get oauth => oauthProvider;
 }
+
+const List<LoginProvider> loginProviderRegistry = LoginProvider.values;
+const String loginProviderRedirect = loginProviderRedirectTo;
 
 /// Where Supabase sends the browser after a provider sign-in. Fixed
 /// in code, never derived from input. The owner must allowlist this
@@ -92,5 +101,76 @@ Future<List<LoginProvider>> fetchEnabledLoginProviders({
     return const [];
   } finally {
     if (ownClient) effectiveClient.close();
+  }
+}
+
+/// Outcome of asking the project which providers are enabled (plantain
+/// section UI): failure is distinct from "none enabled" so the UI can
+/// offer a retry instead of silently hiding every button.
+class LoginProvidersResult {
+  const LoginProvidersResult({required this.providers, this.failure});
+  final List<LoginProvider> providers;
+  final Object? failure;
+  bool get failed => failure != null;
+}
+
+typedef LoginProvidersFetch = Future<LoginProvidersResult> Function();
+
+Future<LoginProvidersResult> fetchLoginProviders({
+  required Uri base,
+  required String anonKey,
+  http.Client? client,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final owned = client == null;
+  final httpClient = client ?? http.Client();
+  try {
+    final response = await httpClient
+        .get(base.resolve('/auth/v1/settings'), headers: {'apikey': anonKey})
+        .timeout(timeout);
+    if (response.statusCode != 200) {
+      return LoginProvidersResult(
+        providers: const [],
+        failure: 'Auth settings answered ${response.statusCode}',
+      );
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map || decoded['external'] is! Map) {
+      return const LoginProvidersResult(
+        providers: [],
+        failure: FormatException('Auth settings has no external map'),
+      );
+    }
+    return LoginProvidersResult(
+      providers: parseEnabledLoginProviders(decoded),
+    );
+  } catch (e) {
+    return LoginProvidersResult(providers: const [], failure: e);
+  } finally {
+    if (owned) httpClient.close();
+  }
+}
+
+/// Loads enabled providers once per launch, caching only success so a
+/// retry really refetches.
+class LoginProvidersLoader {
+  LoginProvidersLoader(this._fetch);
+  final LoginProvidersFetch _fetch;
+  LoginProvidersResult? _cachedSuccess;
+  Future<LoginProvidersResult>? _inFlight;
+
+  Future<LoginProvidersResult> load({bool force = false}) {
+    if (!force && _cachedSuccess != null) {
+      return Future.value(_cachedSuccess);
+    }
+    return _inFlight ??= () async {
+      try {
+        final result = await _fetch();
+        if (!result.failed) _cachedSuccess = result;
+        return result;
+      } finally {
+        _inFlight = null;
+      }
+    }();
   }
 }

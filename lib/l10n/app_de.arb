@@ -4279,5 +4279,23 @@
 	"gestureSensitivityNormal": "Normal",
 	"gestureSensitivityHigh": "Hoch",
 	"modePresetTitle": "Mode preset"
+,
+	"detailOfflineTitle": "Offline — gespeicherte Details",
+	"detailOfflineBody": "Gespeichert {saved}. Episoden, Kapitel und Fortschritt können veraltet sein, bis du wieder online bist.",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "gerade eben",
+	"detailOfflineMinutesAgo": "vor {minutes} Min.",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "vor {hours} Std.",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "vor {days} Tg.",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"bulkSelect": "Mehrfachauswahl",
+	"newSmartList": "Neue intelligente Liste",
+	"smartListName": "Name der intelligenten Liste",
+	"addToCategory": "Zu Kategorie hinzufügen",
+	"bulkRemoveConfirm": "{count} Titel aus deiner Liste entfernen?",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"deleteSmartListConfirm": "Diese intelligente Liste löschen? Deine Titel bleiben in deiner Liste."
 
 }

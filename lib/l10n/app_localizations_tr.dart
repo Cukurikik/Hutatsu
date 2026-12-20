@@ -10351,4 +10351,51 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get modePresetTitle => 'Mode preset';
+
+  @override
+  String get detailOfflineTitle => 'Çevrimdışı — kayıtlı ayrıntılar';
+
+  @override
+  String detailOfflineBody(String saved) {
+    return 'Kaydedildi $saved. Yeniden bağlanana kadar bölümler, kısımlar ve ilerleme güncel olmayabilir.';
+  }
+
+  @override
+  String get detailOfflineJustNow => 'az önce';
+
+  @override
+  String detailOfflineMinutesAgo(int minutes) {
+    return '$minutes dk önce';
+  }
+
+  @override
+  String detailOfflineHoursAgo(int hours) {
+    return '$hours sa önce';
+  }
+
+  @override
+  String detailOfflineDaysAgo(int days) {
+    return '$days g önce';
+  }
+
+  @override
+  String get bulkSelect => 'Çoklu seçim';
+
+  @override
+  String get newSmartList => 'Yeni akıllı liste';
+
+  @override
+  String get smartListName => 'Akıllı liste adı';
+
+  @override
+  String get addToCategory => 'Kategoriye ekle';
+
+  @override
+  String bulkRemoveConfirm(int count) {
+    return '$count başlık listenizden kaldırılsın mı?';
+  }
+
+  @override
+  String get deleteSmartListConfirm =>
+      'Bu akıllı liste silinsin mi? Başlıklarınız listenizde kalır.';
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/di/injector.dart';
+import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/models/home_row.dart';
 import '../../core/models/watch_status.dart';
@@ -44,7 +45,9 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// arrangement belongs to the active profile: editing it here never
 /// rearranges another profile's Home.
 class HomeRowsScreen extends StatefulWidget {
-  const HomeRowsScreen({super.key});
+  const HomeRowsScreen({super.key, this.homeRowsIdentity});
+
+  final HomeRowsIdentity Function()? homeRowsIdentity;
 
   @override
   State<HomeRowsScreen> createState() => _HomeRowsScreenState();
@@ -180,7 +183,7 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
       ];
     }
     final stored =
-        HomeRowsPrefs.savedFor(_layoutKey, profileId: _profileId) ??
+        HomeRowsPrefs.savedFor(_layoutKey, identity: _identity) ??
         defaultLayout(
           sectionIds,
           withTrackerRows: _withTrackerRows,
@@ -287,14 +290,26 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
   /// exactly like the rows do on Home.
   bool get _reading => _kind == ZKind.manga || _kind == ZKind.novel;
 
-  ProfileId get _profileId => sl.isRegistered<ViewerProfileStore>()
-      ? sl<ViewerProfileStore>().dataProfileId
-      : kDefaultProfileId;
+  ProfileId get _profileId => _identity.profileId;
+
+  HomeRowsIdentity get _identity {
+    final injected = widget.homeRowsIdentity;
+    if (injected != null) return injected();
+    if (!sl.isRegistered<ViewerProfileStore>()) {
+      return const HomeRowsIdentity.blocked();
+    }
+    final profiles = sl<ViewerProfileStore>();
+    return HomeRowsIdentity(
+      profileId: profiles.dataProfileId,
+      identityLoaded: profiles.isLoadedForCurrentUser,
+      incognito: IncognitoMode.on,
+    );
+  }
 
   Future<void> _save() => HomeRowsPrefs.save(
     _layoutKey,
     [for (final e in _layout) encodeRowEntry(e)],
-    profileId: _profileId,
+    identity: _identity,
   );
 
   void _toggle(HomeRowEntry entry, bool shown) {
@@ -308,7 +323,7 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
   }
 
   Future<void> _reset() async {
-    await HomeRowsPrefs.resetFor(_layoutKey, profileId: _profileId);
+    await HomeRowsPrefs.resetFor(_layoutKey, identity: _identity);
     if (!mounted) return;
     setState(() => _reload());
   }
@@ -348,7 +363,7 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
     final l10n = context.l10n;
     final arrangement = _arrangement();
     final canReset =
-        HomeRowsPrefs.savedFor(_layoutKey, profileId: _profileId) != null;
+        HomeRowsPrefs.savedFor(_layoutKey, identity: _identity) != null;
     final info = _layoutInfo;
     return Scaffold(
       backgroundColor: AppColors.bg,

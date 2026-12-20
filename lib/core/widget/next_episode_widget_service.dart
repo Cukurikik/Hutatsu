@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import '../privacy/incognito_mode.dart';
 import '../platform/platform_info.dart';
 import '../schedule/next_episode_countdown.dart';
 import '../time/clock.dart';
@@ -57,6 +58,7 @@ class NextEpisodeWidgetService {
   bool get _supported => _platform.isAndroid && !_isTv();
 
   Timer? _debounce;
+  bool _initialized = false;
   int _generation = 0;
   String? _lastSignature;
 
@@ -68,6 +70,19 @@ class NextEpisodeWidgetService {
     final run = _queue.then((_) => task());
     _queue = run.then((_) {}, onError: (_) {});
     return run;
+  }
+
+  Future<void> init() async {
+    if (!_supported || _initialized) return;
+    _initialized = true;
+    IncognitoMode.notifier.addListener(() {
+      if (IncognitoMode.on) {
+        unawaited(clearNow());
+      } else {
+        refresh();
+      }
+    });
+    refresh();
   }
 
   /// Debounced rebuild (subscriptions/profile/prefs changed).

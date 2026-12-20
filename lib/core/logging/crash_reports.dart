@@ -761,4 +761,16 @@ class CrashReports {
 
   static void setKey(String key, Object value) =>
       _service?.setKey(key, value);
+  /// Support-page consent (D12): explicit opt-in only. Maps onto
+  /// the device-wide opt-out so profile switches cannot walk
+  /// around it; collection still needs the service gate open.
+  static bool get consented => !CrashlyticsOptOut.optedOut;
+
+  static Future<void> applyConsent(bool consented) async {
+    await CrashlyticsOptOut.set(!consented);
+    await _service?.sync();
+  }
+
+  static Future<void> disable() => applyConsent(false);
 }
+

@@ -34,12 +34,26 @@ class LogReportService {
   /// behaviour, so a build without the Worker deployed still works.
   bool get configured => kLogIntakeUrl.isNotEmpty;
 
-  /// Uploads the current log. Returns the short reference to show the user, or
-  /// null if it couldn't be sent.
-  Future<String?> send({String note = ''}) async {
+  /// Sends one support report (D12). Returns the short reference to
+  /// show the user, or null if it couldn't be sent.
+  ///
+  /// Fail-closed defaults: [includeContext] (version/device/form/
+  /// mode/source counts) and [includeLog] (the diagnostic log) are
+  /// both off unless the user explicitly switched them on for this
+  /// report on the support page. The note is the user's own words,
+  /// re-redacted and capped here as well as on the page.
+  Future<String?> send({
+    String note = '',
+    bool includeContext = false,
+    bool includeLog = false,
+  }) async {
     if (!configured) return null;
-    final text = AppLogger.instance.contents;
-    if (text.trim().isEmpty) return null;
+    final rawLog = includeLog ? AppLogger.instance.contents : '';
+    final text = rawLog.trim().isEmpty
+        ? 'Hutatsu support report (diagnostic log not included).\n'
+        : AppLogger.redact(rawLog);
+    var cleanNote = AppLogger.redact(note.trim());
+    if (cleanNote.length > 200) cleanNote = cleanNote.substring(0, 200);
 
     try {
       // Logs are highly repetitive text — this is roughly a tenfold saving,
@@ -52,17 +66,19 @@ class LogReportService {
         queryParameters: {
           // A query parameter, not a header: people write these in their own
           // language and HTTP headers are ASCII.
-          if (note.trim().isNotEmpty) 'note': note.trim(),
+          if (cleanNote.isNotEmpty) 'note': cleanNote,
         },
         options: Options(
           headers: {
             Headers.contentTypeHeader: 'application/gzip',
             Headers.contentLengthHeader: body.length,
-            'X-App-Version':
-                kAppBuild.isEmpty ? kAppVersion : '$kAppVersion+$kAppBuild',
+            // Version/device context only after explicit opt-in (D12).
+            if (includeContext)
+              'X-App-Version':
+                  kAppBuild.isEmpty ? kAppVersion : '$kAppVersion+$kAppBuild',
             // Every one of these is best-effort. Describing the device must
             // never be the reason a report doesn't arrive.
-            ...await _context(),
+            if (includeContext) ...await _context(),
           },
           sendTimeout: const Duration(seconds: 30),
           receiveTimeout: const Duration(seconds: 30),
@@ -180,7 +196,6 @@ class LogReportService {
   ///
   /// `Platform.operatingSystemVersion` alone said "android 15", which is no
   /// help at all when half the open bugs are specific to one TV.
-  @visibleForTesting
   static Future<String> deviceLabel({PlatformInfo? platform}) async {
     try {
       final info = DeviceInfoPlugin();

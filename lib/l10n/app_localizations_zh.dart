@@ -9965,6 +9965,52 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get modePresetTitle => 'Mode preset';
+
+  @override
+  String get detailOfflineTitle => '离线 — 正在显示已保存的详情';
+
+  @override
+  String detailOfflineBody(String saved) {
+    return '保存于 $saved。重新连接前，剧集、章节和进度可能不是最新的。';
+  }
+
+  @override
+  String get detailOfflineJustNow => '刚刚';
+
+  @override
+  String detailOfflineMinutesAgo(int minutes) {
+    return '$minutes 分钟前';
+  }
+
+  @override
+  String detailOfflineHoursAgo(int hours) {
+    return '$hours 小时前';
+  }
+
+  @override
+  String detailOfflineDaysAgo(int days) {
+    return '$days 天前';
+  }
+
+  @override
+  String get bulkSelect => '多选';
+
+  @override
+  String get newSmartList => '新建智能列表';
+
+  @override
+  String get smartListName => '智能列表名称';
+
+  @override
+  String get addToCategory => '添加到分类';
+
+  @override
+  String bulkRemoveConfirm(int count) {
+    return '从列表中移除 $count 个标题？';
+  }
+
+  @override
+  String get deleteSmartListConfirm => '删除此智能列表？标题仍保留在列表中。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -18639,4 +18685,50 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get modePresetTitle => 'Mode preset';
+
+  @override
+  String get detailOfflineTitle => '離線 — 正在顯示已儲存的詳情';
+
+  @override
+  String detailOfflineBody(String saved) {
+    return '儲存於 $saved。重新連線前，集數、章節和進度可能不是最新的。';
+  }
+
+  @override
+  String get detailOfflineJustNow => '剛剛';
+
+  @override
+  String detailOfflineMinutesAgo(int minutes) {
+    return '$minutes 分鐘前';
+  }
+
+  @override
+  String detailOfflineHoursAgo(int hours) {
+    return '$hours 小時前';
+  }
+
+  @override
+  String detailOfflineDaysAgo(int days) {
+    return '$days 天前';
+  }
+
+  @override
+  String get bulkSelect => '多選';
+
+  @override
+  String get newSmartList => '新增智慧清單';
+
+  @override
+  String get smartListName => '智慧清單名稱';
+
+  @override
+  String get addToCategory => '加入分類';
+
+  @override
+  String bulkRemoveConfirm(int count) {
+    return '從清單中移除 $count 個標題？';
+  }
+
+  @override
+  String get deleteSmartListConfirm => '刪除此智慧清單？標題仍保留在清單中。';
 }

@@ -17822,6 +17822,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mode preset'**
   String get modePresetTitle;
+
+  /// No description provided for @detailOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — showing saved details'**
+  String get detailOfflineTitle;
+
+  /// No description provided for @detailOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {saved}. Episodes, chapters and progress may be out of date until you reconnect.'**
+  String detailOfflineBody(String saved);
+
+  /// No description provided for @detailOfflineJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get detailOfflineJustNow;
+
+  /// No description provided for @detailOfflineMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min ago'**
+  String detailOfflineMinutesAgo(int minutes);
+
+  /// No description provided for @detailOfflineHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h ago'**
+  String detailOfflineHoursAgo(int hours);
+
+  /// No description provided for @detailOfflineDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} d ago'**
+  String detailOfflineDaysAgo(int days);
+
+  /// No description provided for @bulkSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select multiple'**
+  String get bulkSelect;
+
+  /// No description provided for @newSmartList.
+  ///
+  /// In en, this message translates to:
+  /// **'New smart list'**
+  String get newSmartList;
+
+  /// No description provided for @smartListName.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart list name'**
+  String get smartListName;
+
+  /// No description provided for @addToCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to category'**
+  String get addToCategory;
+
+  /// No description provided for @bulkRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {count} titles from your list?'**
+  String bulkRemoveConfirm(int count);
+
+  /// No description provided for @deleteSmartListConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this smart list? Your titles stay on your list.'**
+  String get deleteSmartListConfirm;
 }
 
 class _AppLocalizationsDelegate

@@ -234,6 +234,7 @@ class AuthCubit extends Cubit<AuthState> {
     } catch (_) {}
   }
   List<LoginProvider>? _enabledProviders;
+  Object? _providersFailure;
   Future<List<LoginProvider>>? _enabledProvidersInFlight;
 
   /// Adopts a session that arrives outside [login] — a provider
@@ -319,13 +320,25 @@ class AuthCubit extends Cubit<AuthState> {
                 );
         final providers = await loader();
         _enabledProviders = providers;
+        _providersFailure = null;
         return providers;
-      } catch (_) {
+      } catch (e) {
+        _providersFailure = e;
         return const <LoginProvider>[];
       } finally {
         _enabledProvidersInFlight = null;
       }
     }();
+  }
+
+  /// Enabled providers with load failure kept distinct from
+  /// none-enabled, for the provider section's retry state.
+  Future<LoginProvidersResult> loginProvidersResult() async {
+    final providers = await enabledLoginProviders();
+    return LoginProvidersResult(
+      providers: providers,
+      failure: _providersFailure,
+    );
   }
 
   /// Starts a provider sign-in in the external browser. Returns

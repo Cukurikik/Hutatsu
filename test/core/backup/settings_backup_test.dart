@@ -141,6 +141,10 @@ void _driftGuard() {
       'download_prefs': 'device-specific download location',
       // Reference source ids the restoring device may not have installed.
       'pinned_sources': 'source ids',
+      // Smart-list rules are keyed by a hash of owner:profile; a restore
+      // under another identity could never read them, and copying the
+      // names across accounts would leak one profile's lists to another.
+      'library_smart_lists': 'identity-bound smart-list rules (UX20)',
       // Carried by the Notifications bundle instead (NotificationsBackup).
       'subscriptions': 'notifications bundle',
       // Per account+profile release opt-ins with scheduled local alerts;
@@ -204,6 +208,9 @@ void _driftGuard() {
       'list_status': 'library backup',
       'list_categories': 'library backup',
       'tracker_bindings': 'library backup',
+      // Offline Detail snapshots: identity-scoped cache, re-fetched online;
+      // restoring one onto another device/profile would defeat its gate.
+      'detail_offline_cache': 'identity-scoped offline cache, never restored',
       'my_list_series_groups': 'library backup',
       // C5 sync state (queue/mirror/conflicts/cursor + device id):
       // account- and device-scoped engine state, rebuilt by sync;

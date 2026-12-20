@@ -10382,4 +10382,51 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get modePresetTitle => 'Mode preset';
+
+  @override
+  String get detailOfflineTitle => 'غير متصل — عرض التفاصيل المحفوظة';
+
+  @override
+  String detailOfflineBody(String saved) {
+    return 'حُفظ $saved. قد تكون الحلقات والفصول والتقدم غير محدثة حتى تعود للاتصال.';
+  }
+
+  @override
+  String get detailOfflineJustNow => 'الآن';
+
+  @override
+  String detailOfflineMinutesAgo(int minutes) {
+    return 'قبل $minutes دقيقة';
+  }
+
+  @override
+  String detailOfflineHoursAgo(int hours) {
+    return 'قبل $hours ساعة';
+  }
+
+  @override
+  String detailOfflineDaysAgo(int days) {
+    return 'قبل $days يوم';
+  }
+
+  @override
+  String get bulkSelect => 'تحديد متعدد';
+
+  @override
+  String get newSmartList => 'قائمة ذكية جديدة';
+
+  @override
+  String get smartListName => 'اسم القائمة الذكية';
+
+  @override
+  String get addToCategory => 'إضافة إلى فئة';
+
+  @override
+  String bulkRemoveConfirm(int count) {
+    return 'إزالة $count عنوان من قائمتك؟';
+  }
+
+  @override
+  String get deleteSmartListConfirm =>
+      'حذف هذه القائمة الذكية؟ ستبقى عناوينك في قائمتك.';
 }

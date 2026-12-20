@@ -4578,5 +4578,23 @@
 	"gestureSensitivityNormal": "Normal",
 	"gestureSensitivityHigh": "Tinggi",
 	"modePresetTitle": "Mode preset"
+,
+	"detailOfflineTitle": "Luring — menampilkan detail tersimpan",
+	"detailOfflineBody": "Tersimpan {saved}. Episode, chapter, dan progres mungkin belum terbaru sampai kamu terhubung lagi.",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "baru saja",
+	"detailOfflineMinutesAgo": "{minutes} mnt lalu",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "{hours} jam lalu",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "{days} hari lalu",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"bulkSelect": "Pilih massal",
+	"newSmartList": "Daftar pintar baru",
+	"smartListName": "Nama daftar pintar",
+	"addToCategory": "Tambah ke kategori",
+	"bulkRemoveConfirm": "Hapus {count} judul dari daftar Anda?",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"deleteSmartListConfirm": "Hapus daftar pintar ini? Judul Anda tetap di daftar."
 
 }

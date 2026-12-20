@@ -10421,4 +10421,51 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get modePresetTitle => 'Mode preset';
+
+  @override
+  String get detailOfflineTitle => 'Offline — detalhes salvos';
+
+  @override
+  String detailOfflineBody(String saved) {
+    return 'Salvo em $saved. Episódios, capítulos e progresso podem estar desatualizados até você se reconectar.';
+  }
+
+  @override
+  String get detailOfflineJustNow => 'agora mesmo';
+
+  @override
+  String detailOfflineMinutesAgo(int minutes) {
+    return 'há $minutes min';
+  }
+
+  @override
+  String detailOfflineHoursAgo(int hours) {
+    return 'há $hours h';
+  }
+
+  @override
+  String detailOfflineDaysAgo(int days) {
+    return 'há $days d';
+  }
+
+  @override
+  String get bulkSelect => 'Seleção múltipla';
+
+  @override
+  String get newSmartList => 'Nova lista inteligente';
+
+  @override
+  String get smartListName => 'Nome da lista inteligente';
+
+  @override
+  String get addToCategory => 'Adicionar à categoria';
+
+  @override
+  String bulkRemoveConfirm(int count) {
+    return 'Remover $count títulos da sua lista?';
+  }
+
+  @override
+  String get deleteSmartListConfirm =>
+      'Excluir esta lista inteligente? Seus títulos permanecem na lista.';
 }

@@ -63,6 +63,7 @@ import 'package:hutatsu/features/companion/remote_session.dart';
 import 'package:hutatsu/features/transfer/transfer_store.dart';
 import 'package:hutatsu/features/watch_together/watch_together_controller.dart';
 import 'package:hutatsu/core/widget/continue_widget_service.dart';
+import 'package:hutatsu/core/widget/next_episode_widget_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/logging/observability.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -442,6 +443,9 @@ class _HutatsuAppState extends State<HutatsuApp> {
     // Nothing starts here, so launch is never delayed by push.
     if (sl.isRegistered<ContinueWidgetService>()) {
       unawaited(sl<ContinueWidgetService>().init());
+    }
+    if (sl.isRegistered<NextEpisodeWidgetService>()) {
+      unawaited(sl<NextEpisodeWidgetService>().init());
     }
     final elapsed = DateTime.now().difference(start);
     // The intro animation is 1600ms, so anything past that is just dead

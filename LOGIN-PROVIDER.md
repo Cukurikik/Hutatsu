@@ -16,6 +16,9 @@ Verified against the official Supabase Auth documentation
 | Apple | `apple` | Needs an Apple Developer account (below). |
 | Discord | `discord` | Fits the existing Discord community surface. |
 | GitHub | `github` | |
+| GitLab | `gitlab` | |
+| Kakao | `kakao` | |
+| Spotify | `spotify` | |
 | Twitch | `twitch` | Anime/streaming audience. |
 | X | `x` | OAuth 2.0 provider, not the legacy OAuth 1.0a `twitter` provider. |
 
@@ -108,3 +111,10 @@ Per provider:
   enabled provider should be smoke-tested on a device:
   button appears, browser flow completes, app returns signed
   in, and cancelling in the browser leaves the form usable.
+
+Probed 2026-12-20 against the app project: GitHub, GitLab,
+Kakao and Spotify were enabled; Apple, Discord, Twitch and X
+were not yet enabled. Buttons mirror the project settings, so
+enabling a provider in the dashboard shows its button without
+an app update. A failed settings load is shown with a retry
+instead of looking like no providers.

@@ -185,6 +185,18 @@ final class BecauseYouHomeRow extends HomeRow {
   EntityId get id => EntityId(becauseYouRowId);
 }
 
+/// The personal genre rail (D3): catalogue items matching the genres
+/// picked in onboarding, composed from sections already loaded.
+final class PersonalGenreHomeRow extends HomeRow {
+  const PersonalGenreHomeRow({required this.genres, required this.items});
+
+  final List<String> genres;
+  final List<MediaItem> items;
+
+  @override
+  EntityId get id => EntityId(personalGenreRowId);
+}
+
 /// The streaming-service rail: a horizontal strip of service logos (Netflix,
 /// Prime Video, Crunchyroll …) for the user's country, each opening that
 /// service's catalogue.
@@ -210,6 +222,7 @@ const RowId newEpisodesRowId = RowId('tracker:new-episodes');
 /// Video layouts only — `with_watch_providers` is a TMDB parameter, so the
 /// rail has nothing to show on an anime/manga layout.
 const RowId streamingServicesRowId = RowId('local:streaming-services');
+const RowId personalGenreRowId = RowId('local:personal-genres');
 
 /// Statuses that get a row, in default order. Completed is deliberately not
 /// one of them: it's the whole backlog, unbounded and rarely browsed from a

@@ -4279,5 +4279,23 @@
 	"gestureSensitivityNormal": "Normale",
 	"gestureSensitivityHigh": "Élevée",
 	"modePresetTitle": "Mode preset"
+,
+	"detailOfflineTitle": "Hors ligne — détails enregistrés",
+	"detailOfflineBody": "Enregistré {saved}. Les épisodes, chapitres et la progression peuvent être obsolètes jusqu'à la reconnexion.",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "à l'instant",
+	"detailOfflineMinutesAgo": "il y a {minutes} min",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "il y a {hours} h",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "il y a {days} j",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"bulkSelect": "Sélection multiple",
+	"newSmartList": "Nouvelle liste intelligente",
+	"smartListName": "Nom de la liste intelligente",
+	"addToCategory": "Ajouter à une catégorie",
+	"bulkRemoveConfirm": "Retirer {count} titres de votre liste ?",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"deleteSmartListConfirm": "Supprimer cette liste intelligente ? Vos titres restent dans votre liste."
 
 }

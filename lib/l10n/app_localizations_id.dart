@@ -10365,4 +10365,51 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get modePresetTitle => 'Mode preset';
+
+  @override
+  String get detailOfflineTitle => 'Luring — menampilkan detail tersimpan';
+
+  @override
+  String detailOfflineBody(String saved) {
+    return 'Tersimpan $saved. Episode, chapter, dan progres mungkin belum terbaru sampai kamu terhubung lagi.';
+  }
+
+  @override
+  String get detailOfflineJustNow => 'baru saja';
+
+  @override
+  String detailOfflineMinutesAgo(int minutes) {
+    return '$minutes mnt lalu';
+  }
+
+  @override
+  String detailOfflineHoursAgo(int hours) {
+    return '$hours jam lalu';
+  }
+
+  @override
+  String detailOfflineDaysAgo(int days) {
+    return '$days hari lalu';
+  }
+
+  @override
+  String get bulkSelect => 'Pilih massal';
+
+  @override
+  String get newSmartList => 'Daftar pintar baru';
+
+  @override
+  String get smartListName => 'Nama daftar pintar';
+
+  @override
+  String get addToCategory => 'Tambah ke kategori';
+
+  @override
+  String bulkRemoveConfirm(int count) {
+    return 'Hapus $count judul dari daftar Anda?';
+  }
+
+  @override
+  String get deleteSmartListConfirm =>
+      'Hapus daftar pintar ini? Judul Anda tetap di daftar.';
 }

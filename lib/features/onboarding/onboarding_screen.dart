@@ -14,6 +14,7 @@ import '../../core/state/active_source_cubit.dart';
 import '../../core/theme/app_colors.dart';
 import '../auth/auth_cubit.dart';
 import 'onboarding_pages.dart';
+import 'personal_setup_page.dart';
 import 'onboarding_screen_tv.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 
@@ -183,8 +184,11 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
+enum _OnbStep { intro, account, personal }
+
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  bool _introDone = false;
+  _OnbStep _step = _OnbStep.intro;
+  bool get _introDone => _step != _OnbStep.intro;
   bool _finished = false;
   Timer? _introTimer;
   List<String> _posters = const [];
@@ -194,6 +198,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool get _needsAccount =>
       sl.isRegistered<AuthCubit>() &&
       (widget.replay || !sl<AuthCubit>().state.isLoggedIn);
+
+  /// D3 personal setup (genres + tracker import) runs whenever the
+  /// real auth stack exists — signed in, guest, or replaying from
+  /// Settings. Without an AuthCubit there is no identity to save
+  /// personal data under, so the flow hands off exactly as before.
+  bool get _needsPersonal => sl.isRegistered<AuthCubit>();
 
   @override
   void initState() {
@@ -208,7 +218,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _introTimer = Timer(const Duration(milliseconds: 1500), () {
       if (!mounted) return;
       if (_needsAccount) {
-        setState(() => _introDone = true);
+        setState(() => _step = _OnbStep.account);
+      } else if (_needsPersonal) {
+        setState(() => _step = _OnbStep.personal);
       } else {
         _complete();
       }
@@ -299,15 +311,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               duration: const Duration(milliseconds: 450),
               // Fill the screen: the default layout sizes the stack to its
               // child, which pinned the intro to a narrow strip on the left.
-              layoutBuilder: (entries) =>
-                  Stack(fit: StackFit.expand, children: entries),
-              child: _introDone
-                  ? OnbAccountPage(
-                      key: const ValueKey('account'),
-                      active: true,
-                      onNext: _complete,
-                    )
-                  : const OnbBrandPage(key: ValueKey('intro'), active: true),
+              layoutBuilder: (entries) => Stack(
+                fit: StackFit.expand,
+                children: entries,
+              ),
+              child: switch (_step) {
+                _OnbStep.intro =>
+                  const OnbBrandPage(key: ValueKey('intro'), active: true),
+                _OnbStep.account => OnbAccountPage(
+                  key: const ValueKey('account'),
+                  active: true,
+                  onNext: () {
+                    if (_step == _OnbStep.account) {
+                      setState(() => _step = _OnbStep.personal);
+                    }
+                  },
+                ),
+                _OnbStep.personal => PersonalSetupPage(
+                  key: const ValueKey('personal'),
+                  active: true,
+                  onNext: _complete,
+                ),
+              },
             ),
           ),
         ],

@@ -119,8 +119,10 @@ List<RowId> availableRowIds(
   ZKind? kind,
   bool withStreamingRail = false,
   bool withBecauseYou = false,
+  bool withPersonalRail = false,
 }) => [
   localContinueRowId,
+  if (withPersonalRail) personalGenreRowId,
   // Taste picks sit directly under Continue: personal, but never
   // above the row the user came back for.
   if (withBecauseYou) becauseYouRowId,
@@ -139,8 +141,10 @@ List<String> defaultLayout(
   ZKind? kind,
   bool withStreamingRail = false,
   bool withBecauseYou = false,
+  bool withPersonalRail = false,
 }) => [
   localContinueRowId,
+  if (withPersonalRail) personalGenreRowId,
   // Shipped ON: it self-hides until the profile has genre-bearing
   // seeds and enough candidates, so a cold profile never sees it.
   if (withBecauseYou) becauseYouRowId,
@@ -213,6 +217,7 @@ List<HomeRow> mergeHomeRows({
   required List<HomeSection> rowSections,
   required List<HomeRow> trackerRows,
   BecauseYouHomeRow? becauseYouRow,
+  PersonalGenreHomeRow? personalRow,
 }) {
   final sectionsById = {for (final s in rowSections) 'section:${s.title}': s};
   final trackersById = {for (final r in trackerRows) r.id: r};
@@ -226,6 +231,10 @@ List<HomeRow> mergeHomeRows({
       // absent entirely, header and all, like an empty tracker row.
       if (becauseYouRow != null && becauseYouRow.picks.isNotEmpty) {
         out.add(becauseYouRow);
+      }
+    } else if (e.id == EntityId(personalGenreRowId)) {
+      if (personalRow != null && personalRow.items.isNotEmpty) {
+        out.add(personalRow);
       }
     } else if (e.id == EntityId(streamingServicesRowId)) {
       out.add(const StreamingServicesHomeRow());

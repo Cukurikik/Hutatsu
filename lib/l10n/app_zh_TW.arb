@@ -4279,5 +4279,23 @@
 	"gestureSensitivityNormal": "正常",
 	"gestureSensitivityHigh": "高",
 	"modePresetTitle": "Mode preset"
+,
+	"detailOfflineTitle": "離線 — 正在顯示已儲存的詳情",
+	"detailOfflineBody": "儲存於 {saved}。重新連線前，集數、章節和進度可能不是最新的。",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "剛剛",
+	"detailOfflineMinutesAgo": "{minutes} 分鐘前",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "{hours} 小時前",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "{days} 天前",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"bulkSelect": "多選",
+	"newSmartList": "新增智慧清單",
+	"smartListName": "智慧清單名稱",
+	"addToCategory": "加入分類",
+	"bulkRemoveConfirm": "從清單中移除 {count} 個標題？",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"deleteSmartListConfirm": "刪除此智慧清單？標題仍保留在清單中。"
 
 }

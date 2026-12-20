@@ -71,9 +71,9 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 
 <br/>
 
-| 🧪 Automated tests passing | 🌍 Interface languages | 💡 One-tap source suggestions | 🗂️ Stremio add-ons directory |
+| 🧪 Automated test suite | 🌍 Interface languages | 💡 One-tap source suggestions | 🗂️ Stremio add-ons directory |
 | :------------------------: | :--------------------: | :---------------------------: | :--------------------------: |
-|          **6,385**         |         **12**         |            **88**             |           **557**            |
+|          **6,385**         |         **12**         |            **87**             |           **557**            |
 
 </div>
 
@@ -98,7 +98,8 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 ### 📈 Track & discover
 
 - **Rich discovery** — home, genres, release schedule, people pages, and search across every source you enable.
-- **Your library, organized** — my-list, custom lists, series grouping, and full watch/read history.
+- **Your library, organized** — my-list, custom lists, bulk selection, rule-based smart lists, series grouping, and full watch/read history.
+- **Personal home rails** — reorder or hide home rows per viewer profile.
 - **Tracker sync** — AniList, MyAnimeList, Simkl and MangaBaka keep your progress up to date everywhere.
 - **New-episode notifications** so you never miss a release.
 
@@ -114,7 +115,7 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 - **Watch Together** — create a room and watch in sync with friends.
 - **Phone as remote** — control your TV from your phone, with a remote keyboard and picker for painless searching.
 - **Discord Rich Presence** — show what you are watching or reading, if you want to.
-- **Continue-watching widget** and an **incognito mode** for private sessions.
+- **Continue-watching and next-episode countdown widgets**, plus an **incognito mode** for private sessions.
 
 ### 🎨 Make it yours
 
@@ -126,7 +127,7 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 
 ## 🧩 Extension Ecosystems
 
-Hutatsu does not lock you into a single source. It speaks the language of the extension ecosystems you already know — bring your favorite repositories, or start from **88 curated one-tap suggestions** that are never enabled without your say-so.
+Hutatsu does not lock you into a single source. It speaks the language of the extension ecosystems you already know — bring your favorite repositories, or start from **87 curated one-tap suggestions** that are never enabled without your say-so.
 
 <div align="center">
 
@@ -256,7 +257,7 @@ Hutatsu/
 | 🎬 Playback | mpv-based player with subtitle, casting and offline support |
 | ☁️ Cloud | Supabase accounts and sync, Firebase analytics, crash reporting and messaging |
 | 🧩 Extensions | JavaScript engine plus verified Android extension loading |
-| 🧪 Quality | **6,385 automated tests** passing, static analysis clean |
+| 🧪 Quality | Automated test suite with a README-claims gate, static analysis gate |
 
 </div>
 

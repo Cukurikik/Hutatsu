@@ -42,14 +42,14 @@ User _user(Map<String, dynamic>? metadata, {String? email}) => User(
 
 void main() {
   group('registry', () {
-    test('offers exactly the five verified providers, in order', () {
+    test('offers exactly the eight verified providers, in order', () {
       expect(
         LoginProvider.values.map((p) => p.id).toList(),
-        ['apple', 'discord', 'github', 'twitch', 'x'],
+        ['apple', 'discord', 'github', 'gitlab', 'kakao', 'spotify', 'twitch', 'x'],
       );
       expect(
         LoginProvider.values.map((p) => p.oauthProvider.name).toList(),
-        ['apple', 'discord', 'github', 'twitch', 'x'],
+        ['apple', 'discord', 'github', 'gitlab', 'kakao', 'spotify', 'twitch', 'x'],
       );
     });
 

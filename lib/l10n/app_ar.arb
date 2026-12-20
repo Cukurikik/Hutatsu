@@ -4498,5 +4498,23 @@
 	"gestureSensitivityNormal": "عادية",
 	"gestureSensitivityHigh": "عالية",
 	"modePresetTitle": "Mode preset"
+,
+	"detailOfflineTitle": "غير متصل — عرض التفاصيل المحفوظة",
+	"detailOfflineBody": "حُفظ {saved}. قد تكون الحلقات والفصول والتقدم غير محدثة حتى تعود للاتصال.",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "الآن",
+	"detailOfflineMinutesAgo": "قبل {minutes} دقيقة",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "قبل {hours} ساعة",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "قبل {days} يوم",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"bulkSelect": "تحديد متعدد",
+	"newSmartList": "قائمة ذكية جديدة",
+	"smartListName": "اسم القائمة الذكية",
+	"addToCategory": "إضافة إلى فئة",
+	"bulkRemoveConfirm": "إزالة {count} عنوان من قائمتك؟",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"deleteSmartListConfirm": "حذف هذه القائمة الذكية؟ ستبقى عناوينك في قائمتك."
 
 }

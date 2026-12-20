@@ -4279,5 +4279,23 @@
 	"gestureSensitivityNormal": "正常",
 	"gestureSensitivityHigh": "高",
 	"modePresetTitle": "Mode preset"
+,
+	"detailOfflineTitle": "离线 — 正在显示已保存的详情",
+	"detailOfflineBody": "保存于 {saved}。重新连接前，剧集、章节和进度可能不是最新的。",
+	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"detailOfflineJustNow": "刚刚",
+	"detailOfflineMinutesAgo": "{minutes} 分钟前",
+	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"detailOfflineHoursAgo": "{hours} 小时前",
+	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"detailOfflineDaysAgo": "{days} 天前",
+	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"bulkSelect": "多选",
+	"newSmartList": "新建智能列表",
+	"smartListName": "智能列表名称",
+	"addToCategory": "添加到分类",
+	"bulkRemoveConfirm": "从列表中移除 {count} 个标题？",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"deleteSmartListConfirm": "删除此智能列表？标题仍保留在列表中。"
 
 }

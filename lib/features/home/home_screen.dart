@@ -997,6 +997,9 @@ class _HomeViewState extends State<_HomeView> {
       onSeeAll: () => Navigator.of(context).pushStreamingServices<void>(),
     ),
     ProviderHomeRow(:final section) => _sectionRowWidget(section),
+    PersonalGenreHomeRow(:final genres, :final items) => _sectionRowWidget(
+      HomeSection(title: genres.join(' - '), items: items),
+    ),
     BecauseYouHomeRow(:final picks) => BecauseYouRow(
       picks: picks,
       onTap: _openDetail,

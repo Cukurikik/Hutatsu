@@ -98,7 +98,10 @@ import '../app_intents/quick_actions_service.dart';
 import '../app_intents/spotlight_index.dart';
 import '../share/saved_links_store.dart';
 import '../personal/personal_title_store.dart';
+import '../schedule/next_episode_countdown.dart';
 import '../widget/continue_widget_service.dart';
+import '../widget/next_episode_widget_service.dart';
+import '../widget/next_episode_widget_transport.dart';
 import '../widget/continue_widget_snapshot.dart';
 import '../background/background_refresh_gate.dart';
 import '../widget/home_widget_transport.dart';
@@ -108,7 +111,6 @@ import '../background/ios_background_tasks.dart';
 import '../live_activity/local_live_activity.dart';
 import '../notify/launcher_badge.dart';
 import '../../features/companion/apple_companion.dart';
-import '../profiles/profile_scope.dart';
 import '../profiles/viewer_profile.dart';
 import '../profiles/profile_lock_store.dart';
 import '../profiles/profile_lock_remote.dart';
@@ -3187,6 +3189,40 @@ Future<void> initDependencies({bool Function()? isOffline}) async {
   // gate clears any snapshot a previous account/profile left;
   // the contextRevision listener rebuilds once identity loads.
   unawaited(sl<ContinueWidgetService>().clearNow());
+  sl.registerSingleton<NextEpisodeWidgetService>(
+    NextEpisodeWidgetService(
+      gate: () => ContinueWidgetGate(
+        incognito: IncognitoMode.on,
+        identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        showTitlesOptIn: sl<PlaybackPrefs>().widgetShowTitles,
+        provenSafeSourceIds: iosKnownSafeSourceIds(),
+        nsfwSourceIds: allEcosystemNsfwSourceIds(),
+      ),
+      candidates: () => sl.isRegistered<ReleaseSubscriptionStore>()
+          ? [
+              for (final sub in sl<ReleaseSubscriptionStore>().allFor(
+                sl<ViewerProfileStore>().ownerKey,
+                '${sl<ViewerProfileStore>().dataProfileId}',
+              ))
+                NextReleaseCandidate.fromSubscription(sub),
+            ]
+          : const [],
+      labels: NextEpisodeWidgetLabels.current,
+      sender: const NextEpisodeWidgetTransport().send,
+      isTv: () => sl.isRegistered<AppMode>() && sl<AppMode>().isTv,
+    ),
+  );
+  PlaybackPrefs.nsfwSourcesChanges.addListener(
+    sl<NextEpisodeWidgetService>().refresh,
+  );
+  sl<ViewerProfileStore>().contextRevision.addListener(() {
+    unawaited(() async {
+      await sl<NextEpisodeWidgetService>().clearNow();
+      sl<NextEpisodeWidgetService>().refresh();
+    }());
+  });
+  unawaited(sl<NextEpisodeWidgetService>().clearNow());
 
   // Audit Skills C8: Android TV Watch Next + Leanback preview
   // channel from Continue Watching. TV only; same fail-closed

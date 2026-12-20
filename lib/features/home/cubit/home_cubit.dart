@@ -18,7 +18,9 @@ import '../../../core/models/media_item.dart';
 import '../../../core/mode/content_mode.dart';
 import '../../../core/mode/content_mode_cubit.dart';
 import '../../../core/network/connectivity_gate.dart';
+import '../../../core/personal/personal_setup.dart';
 import '../../../core/platform/apple_tv.dart';
+import '../../../core/privacy/incognito_mode.dart';
 import '../../../core/profiles/viewer_profile.dart';
 import '../../../core/repository/catalogue_repository.dart';
 import '../../../core/tracker/tracker.dart';
@@ -180,12 +182,29 @@ class HomeCubit extends Cubit<HomeState> {
     this._repo, {
     TrackerHub? trackerHub,
     ConnectivityGate? connectivityGate,
+    HomeRowsIdentity Function()? homeRowsIdentity,
   }) : _hub = trackerHub,
        _connectivityGate = connectivityGate,
+       _homeRowsIdentity = homeRowsIdentity,
        super(const HomeInitial());
 
   final CatalogueRepository _repo;
   final TrackerHub? _hub;
+  final HomeRowsIdentity Function()? _homeRowsIdentity;
+
+  HomeRowsIdentity get _rowsIdentity {
+    final injected = _homeRowsIdentity;
+    if (injected != null) return injected();
+    if (!_sl.isRegistered<ViewerProfileStore>()) {
+      return const HomeRowsIdentity.blocked();
+    }
+    final profiles = _sl<ViewerProfileStore>();
+    return HomeRowsIdentity(
+      profileId: profiles.dataProfileId,
+      identityLoaded: profiles.isLoadedForCurrentUser,
+      incognito: IncognitoMode.on,
+    );
+  }
 
   /// Optional fail-safe gate (audit-skills B2): when the platform
   /// positively reports no network transport, [load] keeps the held /
@@ -562,6 +581,17 @@ class HomeCubit extends Cubit<HomeState> {
     final withTrackerRows = kind != null;
     final layoutKey = _layoutKey;
     final withRail = streamingRailForLayout(layoutKey);
+    final personalGenres = PersonalSetupStore(
+      productionPersonalContext(
+        profiles: _sl.isRegistered<ViewerProfileStore>()
+            ? _sl<ViewerProfileStore>()
+            : null,
+      ),
+    ).genres;
+    final personalItems = personalRailItems(rowSections, personalGenres);
+    final personalRow = personalItems.isEmpty
+        ? null
+        : PersonalGenreHomeRow(genres: personalGenres, items: personalItems);
     final available = availableRowIds(
       rowSections,
       withTrackerRows: withTrackerRows,
@@ -570,15 +600,13 @@ class HomeCubit extends Cubit<HomeState> {
       // Taste picks need a metadata catalogue pool; a source-backed
       // home does not offer the row at all.
       withBecauseYou: kind != null,
+      withPersonalRail: personalRow != null,
     );
     // The arrangement is this profile's own: another profile's
     // drag/hide choices must not rearrange this Home. No store
     // registered (tests, early boot) reads the default profile's
     // legacy bucket, the same fallback the editor uses.
-    final profileId = _sl.isRegistered<ViewerProfileStore>()
-        ? _sl<ViewerProfileStore>().dataProfileId
-        : kDefaultProfileId;
-    final saved = HomeRowsPrefs.savedFor(layoutKey, profileId: profileId);
+    final saved = HomeRowsPrefs.savedFor(layoutKey, identity: _rowsIdentity);
     final layout = sanitizeLayout(
       saved ??
           defaultLayout(
@@ -587,6 +615,7 @@ class HomeCubit extends Cubit<HomeState> {
             kind: kind,
             withStreamingRail: withRail,
             withBecauseYou: kind != null,
+            withPersonalRail: personalRow != null,
           ),
       available,
     );
@@ -616,6 +645,7 @@ class HomeCubit extends Cubit<HomeState> {
       layout: layout,
       rowSections: rowSections,
       becauseYouRow: picks.isEmpty ? null : BecauseYouHomeRow(picks),
+      personalRow: personalRow,
       trackerRows: library != null && tracker != null
           ? buildTrackerHomeRows(
               trackerName: tracker.displayName,
