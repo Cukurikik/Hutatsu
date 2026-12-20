@@ -1493,6 +1493,8 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Deklarasi ganda penerusan tombol native TV di Android
+  dihapus; satu set tombol dan satu kanal yang tersisa.
 - Baris transfer kini memakai tipe peta `Object?` pada jalur
   pengisian tahun rilis dan pemulihan jurnal, sehingga ratchet
   `dynamic` tetap pada baseline tanpa mengubah perilaku.

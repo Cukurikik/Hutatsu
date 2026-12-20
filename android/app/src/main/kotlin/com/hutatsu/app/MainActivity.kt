@@ -250,31 +250,6 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     // wide, with no clue why) is far worse than the feature is valuable.
     internal var volumeKeyPaging = false
 
-    // Native TV colour/media key forwarding (hutatsu/tv_native_keys).
-    // OFF unless Dart enables it while a handler (TV player) is
-    // registered; keep the set in sync with tvNativeForwardedKeyCodes
-    // in lib/core/tv/tv_native_key_bridge.dart (contract test pins both).
-    private var tvNativeKeysEnabled = false
-    private var tvNativeKeyChannel: MethodChannel? = null
-    private val tvNativeKeyCodes = setOf(
-        android.view.KeyEvent.KEYCODE_HEADSETHOOK,
-        android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
-        android.view.KeyEvent.KEYCODE_MEDIA_STOP,
-        android.view.KeyEvent.KEYCODE_MEDIA_NEXT,
-        android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS,
-        android.view.KeyEvent.KEYCODE_MEDIA_REWIND,
-        android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
-        android.view.KeyEvent.KEYCODE_MEDIA_PLAY,
-        android.view.KeyEvent.KEYCODE_MEDIA_PAUSE,
-        android.view.KeyEvent.KEYCODE_CAPTIONS,
-        android.view.KeyEvent.KEYCODE_PROG_RED,
-        android.view.KeyEvent.KEYCODE_PROG_GREEN,
-        android.view.KeyEvent.KEYCODE_PROG_YELLOW,
-        android.view.KeyEvent.KEYCODE_PROG_BLUE,
-        android.view.KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK,
-    )
-
-
     internal var volumeKeyChannel: MethodChannel? = null
 
     // TV remote colour keys (KEYCODE_PROG_RED..BLUE, 183-186) have no
