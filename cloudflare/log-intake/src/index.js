@@ -43,6 +43,13 @@ let CACHED_JWKS = null;
  *  short enough that nothing accumulates. KV expires these itself. */
 const KEEP_SECONDS = 60 * 60 * 24 * 30;
 
+// CORS-JUSTIFIED: wildcard origin, never Allow-Credentials, no cookies.
+// /v1/logs is an unauthenticated diagnostic drop by design (response is
+// only a reference code; abuse is bounded by the 1 MB cap, and CORS would
+// not stop non-browser spam anyway). /v1/avatar-slot still requires a
+// verified Supabase user JWT in the Authorization header — a token the
+// caller must already possess, so wildcard origin leaks nothing. Narrowing
+// would break the web build's report/avatar calls for no gain.
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, DELETE, OPTIONS',

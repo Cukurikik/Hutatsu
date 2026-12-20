@@ -6,12 +6,27 @@
 // (BETASERIES_API_KEY / BETASERIES_CLIENT_SECRET) and the access token is
 // returned to the caller. Nothing is stored, and the code, token and
 // secret are never logged.
+//
+// Caller verification, honestly: this function does not require a Hutatsu
+// user JWT (tracker connect also works signed-out/guest, so requiring one
+// would break that flow). The authorization code itself is the credential
+// being exchanged — it is single-use, short-lived, useless without the
+// server-side secret, and decide.ts pins the redirect URI exactly, so this
+// cannot be turned into an open exchange oracle for other callbacks. The
+// client additionally binds the callback to the connect it started with a
+// random OAuth `state` nonce (betaseries_service.dart). No PKCE: this is a
+// confidential-client exchange; the secret never ships in the client.
+// See docs/BACKEND-DOBEL-HARDENING.md.
 import {
   BETASERIES_REDIRECT_URI,
   credentialsConfigured,
   decideExchange,
 } from "./decide.ts";
 
+// CORS-JUSTIFIED: wildcard origin, never Allow-Credentials, no cookies.
+// The native app does not need CORS at all; the header only keeps a future
+// web build able to call this. It grants nothing: a browser caller still
+// needs a real single-use code, and non-browser callers ignore CORS.
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, apikey, content-type",

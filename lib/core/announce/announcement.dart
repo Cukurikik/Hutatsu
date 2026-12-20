@@ -194,7 +194,7 @@ class Announcement {
   /// Parse one entry from the fetched JSON. Returns null when it's missing the
   /// required id/title, or when the action is malformed (so bad data is skipped
   /// rather than crashing the fetch).
-  static Announcement? fromJson(Map<dynamic, dynamic> m) {
+  static Announcement? fromJson(Map<Object?, Object?> m) {
     // Never throws: one malformed entry must not lose the whole feed.
     final id = (m['id'] ?? '').toString().trim();
     final title = (m['title'] ?? '').toString().trim();
@@ -256,7 +256,7 @@ class Announcement {
     'seen': seen,
   };
 
-  static Announcement fromMap(Map m) {
+  static Announcement fromMap(Map<Object?, Object?> m) {
     // Type-safe and capped: a hand-edited box/backup row must not throw
     // here and take the whole notifications list down with it.
     final date = _stringOrNull(m['date']);
@@ -304,10 +304,10 @@ class AnnouncementStore {
   static const String boxName = 'announcements';
 
   static Future<void> init() async {
-    if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
+    if (!Hive.isBoxOpen(boxName)) await openBoxSafely<dynamic>(boxName);
   }
 
-  Box get _box => Hive.box(boxName);
+  Box<dynamic> get _box => Hive.box(boxName);
 
   /// Deleted ids are kept as `[id, timestamp]` under `deleted:<id>`. A List, not
   /// a Map, so the list, the unseen count and every `whereType<Map>` here ignore
@@ -370,12 +370,12 @@ class AnnouncementStore {
   /// are tombstoned like deletions so a re-fetch cannot resurrect
   /// them into a prune/re-add loop.
   Future<void> _pruneToCap() async {
-    final rows = _box.values.whereType<Map>().toList();
+    final rows = _box.values.whereType<Map<Object?, Object?>>().toList();
     var excess = rows.length - AnnouncementCaps.maxStoredItems;
     if (excess <= 0) return;
     final sorted = stableSorted(
       rows,
-      ((a, b) => ((a['receivedAt'] as num?) ?? 0).compareTo(
+      ((Map<Object?, Object?> a, Map<Object?, Object?> b) => ((a['receivedAt'] as num?) ?? 0).compareTo(
         (b['receivedAt'] as num?) ?? 0,
       )).thenBy((r) => '${r['id'] ?? ''}'),
     );
@@ -405,7 +405,7 @@ class AnnouncementStore {
 
   /// Deletes one notification for good (it stays deleted — see [isDeleted]).
   /// Returns what was stored so the caller can offer Undo via [putBack].
-  Future<Map?> remove(EntityId id) async {
+  Future<Map<Object?, Object?>?> remove(EntityId id) async {
     final raw = _box.get(_key(id));
     await _box.delete(_key(id));
     await _bury(id);
@@ -413,8 +413,8 @@ class AnnouncementStore {
   }
 
   /// Deletes every notification. Returns them for Undo.
-  Future<List<Map>> clearAll() async {
-    final removed = <Map>[];
+  Future<List<Map<Object?, Object?>>> clearAll() async {
+    final removed = <Map<Object?, Object?>>[];
     for (final k in _box.keys.toList()) {
       final raw = _box.get(k);
       if (raw is! Map) continue;
@@ -428,7 +428,7 @@ class AnnouncementStore {
 
   /// Undo: puts [raw] (what [remove] / [clearAll] returned) back and forgets the
   /// deletion.
-  Future<void> putBack(Map raw) async {
+  Future<void> putBack(Map<Object?, Object?> raw) async {
     final id = (raw['id'] ?? '').toString();
     if (id.isEmpty) return;
     await _box.delete(_tombstone(EntityId(id)));
@@ -463,8 +463,8 @@ class AnnouncementStore {
   /// Received announcements, newest first (by [receivedAt]).
   List<Announcement> all() {
     final rows = stableSorted(
-      _box.values.whereType<Map>().toList(),
-      ((a, b) => ((b['receivedAt'] as num?) ?? 0).compareTo(
+      _box.values.whereType<Map<Object?, Object?>>().toList(),
+      ((Map<Object?, Object?> a, Map<Object?, Object?> b) => ((b['receivedAt'] as num?) ?? 0).compareTo(
         (a['receivedAt'] as num?) ?? 0,
       )).thenBy((r) => '${r['id'] ?? ''}'),
     );
@@ -478,7 +478,7 @@ class AnnouncementStore {
   }
 
   int unseenCount() =>
-      _box.values.whereType<Map>().where((m) => m['seen'] != true).length;
+      _box.values.whereType<Map<Object?, Object?>>().where((m) => m['seen'] != true).length;
 
   /// Unseen total plus whether any unseen row is a content alert of
   /// unknown adult status, for the launcher badge. Only developer
@@ -491,7 +491,7 @@ class AnnouncementStore {
   ({int unseenTotal, bool hasUnseenContentAlert}) unseenSummary() {
     var total = 0;
     var hasContentAlert = false;
-    for (final m in _box.values.whereType<Map>()) {
+    for (final m in _box.values.whereType<Map<Object?, Object?>>()) {
       if (m['seen'] == true) continue;
       total++;
       final type = (m['type'] ?? 'info').toString();
@@ -512,7 +512,7 @@ class AnnouncementStore {
   /// Every stored notification as saved (including `seen` and `receivedAt`), in
   /// no particular order.
   List<Map<String, dynamic>> rows() => [
-    for (final raw in _box.values.whereType<Map>())
+    for (final raw in _box.values.whereType<Map<Object?, Object?>>())
       Map<String, dynamic>.from(raw),
   ];
 
@@ -525,7 +525,7 @@ class AnnouncementStore {
 
   /// A row from a backup or the cloud, reduced to the fields we know and the
   /// right types, so a hand-edited or newer file can't put junk into the list.
-  static Map<String, dynamic> cleanRow(Map raw) {
+  static Map<String, dynamic> cleanRow(Map<Object?, Object?> raw) {
     String? str(String k) {
       final v = raw[k];
       return v is String && v.isNotEmpty ? v : null;
@@ -574,7 +574,7 @@ class AnnouncementStore {
   /// Adds [row] (a map from [rows], a backup or the cloud) unless that id is
   /// stored or was deleted. Keeps `seen` and `receivedAt` as they were. Returns
   /// whether it was added.
-  Future<bool> restoreRow(Map row) async {
+  Future<bool> restoreRow(Map<Object?, Object?> row) async {
     final clean = cleanRow(row);
     final id = clean['id'] as String;
     if (id.isEmpty || (clean['title'] as String).isEmpty || has(EntityId(id))) {

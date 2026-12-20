@@ -24,7 +24,7 @@ const ApiUrl _kAniListEndpoint = AniListGraphql.endpoint;
 }
 
 /// Maps `data['Page']['airingSchedules']` → entries (SFW, valid media only).
-List<AiringEntry> parseAiringSchedules(Map<String, dynamic> data) {
+List<AiringEntry> parseAiringSchedules(Map<Object?, Object?> data) {
   final page = data['Page'];
   final list = (page is Map) ? page['airingSchedules'] : null;
   if (list is! List) return const [];
@@ -229,7 +229,7 @@ query ($start: Int, $end: Int, $page: Int) {
     int endSec,
     int page,
   ) async {
-    final res = await _dio.post<dynamic>(
+    final res = await _dio.post<Object?>(
       _kAniListEndpoint,
       data: {
         'query': _query,
@@ -241,9 +241,10 @@ query ($start: Int, $end: Int, $page: Int) {
       ),
     );
     final data = res.data;
-    final root = (data is Map && data['data'] is Map)
-        ? Map<String, dynamic>.from(data['data'] as Map)
-        : const <String, dynamic>{};
+    final root = (data is Map<Object?, Object?> &&
+            data['data'] is Map<Object?, Object?>)
+        ? data['data'] as Map<Object?, Object?>
+        : const <Object?, Object?>{};
     final page0 = root['Page'];
     final hasNext = (page0 is Map && page0['pageInfo'] is Map)
         ? page0['pageInfo']['hasNextPage'] == true

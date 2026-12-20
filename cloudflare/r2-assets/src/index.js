@@ -437,6 +437,10 @@ async function serveAsset(request, env, url) {
       'Cache-Control': kind === 'fallback'
         ? FALLBACK_CACHE_CONTROL
         : cacheControlFor(key, ext),
+      // CORS-JUSTIFIED: public, unauthenticated, GET/HEAD-only assets
+      // behind a prefix allowlist + per-IP rate limiter; no cookies, no
+      // credentials, nothing user-bound is served here. Wildcard is the
+      // point of a public asset door (site/app/web all read it).
       'Access-Control-Allow-Origin': '*',
       'X-Content-Type-Options': 'nosniff',
       'X-Hutatsu-Transform': kind === 'variant'

@@ -1,8 +1,17 @@
 # Pairing TV Web Hutatsu (Vercel V3)
 
-Paket **merge-aman**: kode situs V1 masih di branch situs yang belum merge,
-jadi paket ini tinggal di `vercel/pair-tv/` dan tidak membuat/mengubah file
-root situs. Nol dependensi (HTML/CSS/JS vanilla + Vercel Function Node
+Paket **merge-aman**: paket ini tinggal di `vercel/pair-tv/` dan tidak
+membuat/mengubah file root situs. Situs (`site/`) hari ini **belum**
+menyajikan rute `/pair` — paket ini belum terintegrasi dan belum deploy.
+
+**Jalur resmi pairing TV adalah Edge Function Supabase `pair-tv`**
+(`supabase/functions/pair-tv/`), yang dipanggil langsung oleh aplikasi.
+Paket Vercel ini **bukan implementasi pairing kedua**: ia hanya front-end
+web yang meneruskan `info`/`approve` ke Edge Function itu dengan JWT user
+(lihat `api/pair/_lib.js`), tidak pernah membaca/menulis tabel
+`tv_pairings` sendiri, dan tidak memegang secret pairing apa pun. Jangan
+menambah logika pairing di sini; perubahan perilaku pairing milik Edge
+Function. Rincian: `docs/BACKEND-DOBEL-HARDENING.md`. Nol dependensi (HTML/CSS/JS vanilla + Vercel Function Node
 stdlib), nol skrip pihak ketiga dan nol analytics di rute pair.
 
 Isi:

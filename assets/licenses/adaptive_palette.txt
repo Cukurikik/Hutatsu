@@ -211,7 +211,7 @@ This file is included because Hutatsu incorporates and distributes certain
 third-party code licensed under the Apache License, Version 2.0, including
 code derived from Aniyomi/Tachiyomi located under:
 
-    android/app/src/main/kotlin/com/spyou/watch_app/aniyomi/
+    android/app/src/main/kotlin/com/hutatsu/app/aniyomi/
 
 The applicable original copyright, attribution, and license notices for
 third-party code are retained in the relevant source files and/or documented

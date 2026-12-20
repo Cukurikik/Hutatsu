@@ -183,7 +183,7 @@ const Map<String, int> _expectedDateTimeNow = <String, int>{
   'test/core/stremio/stremio_subtitles_test.dart': 2,
   'test/core/sync/personal_annotation_sync_test.dart': 3,
   'test/core/time/clock_test.dart': 7,
-  'test/core/tracker/betaseries_service_test.dart': 2,
+  'test/core/tracker/betaseries_service_test.dart': 1,
   'test/core/ui/source_picker_icons_test.dart': 1,
   'test/core/ui/source_picker_test.dart': 2,
   'test/core/ui/source_switcher_lnreader_test.dart': 1,

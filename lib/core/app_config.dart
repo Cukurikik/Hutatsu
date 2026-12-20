@@ -42,10 +42,14 @@ const int kManifestSchemaVersion = 2;
 /// can be read straight back out of it.
 const ApiUrl kLogIntakeUrl = ApiUrl('https://hutatsu-logs.log-intake.workers.dev');
 
-/// Public R2 manifest for the rotating profile-picker backdrops. The manifest
-/// contains up to three image filenames stored beside it in this bucket.
-const WebUrl kProfilePickerArtworkManifestUrl =
-    WebUrl('https://hutatsu-avatars.invalid/profile-picker/manifest.json');
+/// Manifest for the rotating profile-picker backdrops (up to three
+/// image filenames stored beside it). No Hutatsu artwork bucket is
+/// published yet and the hutatsu-assets Worker allowlist has no
+/// profile-picker/ prefix, so this stays empty: the picker shows no
+/// rotating backdrop instead of fetching a host that can never
+/// resolve. Point this at the real manifest URL when one is
+/// published; ProfilePickerArtwork treats empty as honestly off.
+const WebUrl kProfilePickerArtworkManifestUrl = WebUrl('');
 
 /// Developer announcements feed (a plain JSON file in the public app repo).
 /// The app READS this on launch to show in-app announcements — never writes.

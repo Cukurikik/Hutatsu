@@ -24,7 +24,7 @@ dan kata sandi akunmu (kata sandi dikelola Supabase, tidak disimpan
 apa adanya oleh aplikasi) serta data yang kamu sinkronkan
 antarperangkat, seperti daftar saya, riwayat tonton/baca, profil,
 kategori, grup seri, langganan, notifikasi, dan cadangan. Mode
-tamu, profil Anak, dan mode incognito tidak menyinkronkan data
+tamu dan mode incognito tidak menyinkronkan data
 tersebut.
 
 ## Data di perangkatmu
@@ -46,7 +46,7 @@ dalam aplikasi:
 - **Analytics** — nama layar statis (misalnya `/settings`) plus
   data aplikasi/perangkat/sesi otomatis dari Firebase. Judul,
   pencarian, nama/ID akun, dan ID profil tidak dikirim. Ada
-  sakelar opt-out di Pengaturan → Privasi; tamu, profil Anak, dan
+  sakelar opt-out di Pengaturan → Privasi; tamu dan
   incognito selalu mati.
 - **Crashlytics** — laporan kerusakan dengan sakelar opt-out
   terpisah di Pengaturan → Privasi. Hanya jenis error dan jejak
@@ -92,7 +92,7 @@ privasi peer-to-peer dulu sebelum mengaktifkannya.
 - Tidak ada SDK iklan di aplikasi.
 - Analitik dan laporan kerusakan tidak menerima judul, pencarian,
   atau identitas akun/profil, seperti dijelaskan di atas.
-- Profil Anak, mode incognito, dan tamu menutup jalur analitik,
+- Mode incognito dan tamu menutup jalur analitik,
   sinkronisasi, dan plugin/ekstensi secara fail-closed.
 
 ## Pilihan dan hakmu

@@ -57,11 +57,21 @@ class Environment {
   // and its PostgREST never trusted the owner project's tokens (R61).
   // The profile PIN lock / KLIPY proxy endpoint therefore stays
   // honestly unavailable unless explicitly configured via
-  // --dart-define=VPS_SYNC_URL=... pointing at a Hutatsu deployment.
+  // --dart-define=VPS_SYNC_URL=... pointing at a Hutatsu deployment
+  // (see vpsSyncConfigured, which gates every actual VPS call).
   // Local data is unaffected.
+  //
+  // The default value is the live hutatsu-sync Worker, NOT a
+  // placeholder host: boot probes this host to decide offline vs
+  // online and the injector validates it as an HTTPS endpoint, so a
+  // host that can never resolve made every default build boot as
+  // "offline" and skip cloud sync. Pointing the probe at the real
+  // sync Worker fixes that without enabling any VPS feature: the
+  // profile-lock RPC and KLIPY proxy stay gated by
+  // vpsSyncConfigured=false until VPS_SYNC_URL is set explicitly.
   static const ApiUrl vpsSyncUrl = ApiUrl(String.fromEnvironment(
     'VPS_SYNC_URL',
-    defaultValue: 'https://hutatsu-sync.invalid',
+    defaultValue: 'https://hutatsu-sync.njirlah.workers.dev',
   ));
   static const bool vpsSyncConfigured = bool.hasEnvironment('VPS_SYNC_URL');
 

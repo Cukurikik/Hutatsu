@@ -134,6 +134,10 @@ void main() {
         'hutatsu://auth/betaseries',
       );
       expect(Environment.betaSeriesRedirectUri, 'hutatsu://auth/betaseries');
+      // The per-connect CSRF nonce rides along when connect() supplies it.
+      final withState =
+          BetaSeriesService.authorizeUrl('KEY123', state: 'nonce-1');
+      expect(withState.queryParameters['state'], 'nonce-1');
     });
 
     test('callback parsing accepts only hutatsu://auth/betaseries?code=', () {
@@ -166,6 +170,16 @@ void main() {
   });
 
   group('connect exchange (mock server seam)', () {
+    /// Plant the marker + state nonce the way connect() does.
+    Future<void> plantConnectMarker(
+        Box box, String prefix, String state) async {
+      await box.put(
+        '$prefix:connectStartedAt',
+        DateTime.now().millisecondsSinceEpoch,
+      );
+      await box.put('$prefix:connectState', state);
+    }
+
     test('callback exchanges the code once and stores the token', () async {
       var exchanges = 0;
       final svc = make(exchange: (code) async {
@@ -186,14 +200,11 @@ void main() {
       final prefix = await scopePrefixOf(svc);
       await svc.disconnect();
       final box = Hive.box(BetaSeriesService.boxName);
-      await box.put(
-        '$prefix:connectStartedAt',
-        DateTime.now().millisecondsSinceEpoch,
-      );
+      await plantConnectMarker(box, prefix, 'nonce-1');
 
       expect(
         await svc.handleCallback(
-          Uri.parse('hutatsu://auth/betaseries?code=code-1'),
+          Uri.parse('hutatsu://auth/betaseries?code=code-1&state=nonce-1'),
         ),
         isTrue,
       );
@@ -203,7 +214,7 @@ void main() {
       // Replay of the same callback link is refused (marker consumed).
       expect(
         await svc.handleCallback(
-          Uri.parse('hutatsu://auth/betaseries?code=code-1'),
+          Uri.parse('hutatsu://auth/betaseries?code=code-1&state=nonce-1'),
         ),
         isFalse,
       );
@@ -215,16 +226,53 @@ void main() {
       final prefix = await scopePrefixOf(svc);
       await svc.disconnect();
       final box = Hive.box(BetaSeriesService.boxName);
-      await box.put(
-        '$prefix:connectStartedAt',
-        DateTime.now().millisecondsSinceEpoch,
-      );
+      await plantConnectMarker(box, prefix, 'nonce-2');
       expect(
         await svc.handleCallback(
-          Uri.parse('hutatsu://auth/betaseries?code=x'),
+          Uri.parse('hutatsu://auth/betaseries?code=x&state=nonce-2'),
         ),
         isFalse,
       );
+      expect(svc.isConnected, isFalse);
+    });
+
+    test('missing or mismatched state fails closed and consumes marker',
+        () async {
+      var exchanges = 0;
+      final svc = make(exchange: (code) async {
+        exchanges++;
+        return 'live-token';
+      });
+      final prefix = await scopePrefixOf(svc);
+      await svc.disconnect();
+      final box = Hive.box(BetaSeriesService.boxName);
+      Future<void> plant() => plantConnectMarker(box, prefix, 'nonce-3');
+
+      await plant();
+      expect(
+        await svc.handleCallback(
+          Uri.parse('hutatsu://auth/betaseries?code=c&state=wrong'),
+        ),
+        isFalse,
+      );
+      expect(exchanges, 0);
+      // Marker consumed by the refusal: even the right state now fails.
+      expect(
+        await svc.handleCallback(
+          Uri.parse('hutatsu://auth/betaseries?code=c&state=nonce-3'),
+        ),
+        isFalse,
+      );
+      expect(exchanges, 0);
+
+      await plant();
+      expect(
+        await svc.handleCallback(
+          Uri.parse('hutatsu://auth/betaseries?code=c'),
+        ),
+        isFalse,
+      );
+      expect(exchanges, 0);
       expect(svc.isConnected, isFalse);
     });
   });

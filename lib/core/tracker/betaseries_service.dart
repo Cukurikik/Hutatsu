@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:app_links/app_links.dart';
 import 'package:crypto/crypto.dart';
@@ -94,6 +95,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   String? _sessionViewerAvatar;
   String? _sessionScope;
   int? _sessionConnectStartedAt;
+  String? _sessionConnectState;
 
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
@@ -158,11 +160,28 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   // ── OAuth ─────────────────────────────────────────────────────────────────
 
   /// The authorize URL the browser opens. Pure + exposed for tests.
-  static Uri authorizeUrl(String apiKey) => Uri.https(
+  ///
+  /// [state] is the per-connect CSRF nonce (see [connect]): BetaSeries
+  /// echoes it on the redirect and [handleCallback] refuses any callback
+  /// whose state does not match the one this connect started with, so a
+  /// stray or injected `hutatsu://auth/betaseries?code=...` link cannot
+  /// complete a login the user did not start in this window.
+  static Uri authorizeUrl(String apiKey, {String? state}) => Uri.https(
         'www.betaseries.com',
         '/authorize',
-        {'client_id': apiKey, 'redirect_uri': redirectUri},
+        {
+          'client_id': apiKey,
+          'redirect_uri': redirectUri,
+          if (state != null && state.isNotEmpty) 'state': state,
+        },
       );
+
+  static String _randomState() {
+    const chars =
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+    final r = Random.secure();
+    return List.generate(32, (_) => chars[r.nextInt(chars.length)]).join();
+  }
 
   /// The `code` from a `hutatsu://auth/betaseries?code=...` callback, or
   /// null when [uri] is not that callback or carries no code. Pure.
@@ -180,25 +199,30 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   Future<bool> connect() async {
     if (!isConfigured || !_gateOpen || _exchangeCode == null) return false;
     final now = DateTime.now().millisecondsSinceEpoch;
+    final state = _randomState();
     if (_incognito()) {
       _sessionConnectStartedAt = now;
+      _sessionConnectState = state;
       _sessionScope = _scopePrefix;
     } else {
       await _box.put(_key('connectStartedAt'), now);
+      await _box.put(_key('connectState'), state);
     }
     _pending = Completer<bool>();
     final ok = await launchUrl(
-      authorizeUrl(_apiKey),
+      authorizeUrl(_apiKey, state: state),
       mode: LaunchMode.externalApplication,
     );
     if (!ok) {
       _pending = null;
+      await _clearConnectMarker();
       return false;
     }
     try {
       return await _pending!.future.timeout(const Duration(minutes: 3));
     } catch (_) {
       _pending = null;
+      await _clearConnectMarker();
       return false;
     }
   }
@@ -217,9 +241,23 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     return age >= 0 && age <= _connectWindow.inMilliseconds;
   }
 
+  /// One-shot connect marker + state nonce: cleared on accept, refusal,
+  /// launch failure, timeout and disconnect (disconnect purges every
+  /// scoped key, which includes the persisted pair).
+  Future<void> _clearConnectMarker() async {
+    if (_incognito()) {
+      _sessionConnectStartedAt = null;
+      _sessionConnectState = null;
+    } else {
+      await _box.delete(_key('connectStartedAt'));
+      await _box.delete(_key('connectState'));
+    }
+  }
+
   /// Complete a connect from the OAuth callback. Ignored (false) when no
-  /// connect was started inside the window, when the gate is closed, or
-  /// when the exchange fails. Never logs the code or the token.
+  /// connect was started inside the window, when the gate is closed, when
+  /// the echoed `state` does not match this connect's nonce, or when the
+  /// exchange fails. Never logs the code or the token.
   Future<bool> handleCallback(Uri uri) async {
     final code = callbackCode(uri);
     if (code == null || !isConfigured || !_gateOpen) {
@@ -230,12 +268,25 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       _resolvePending(false);
       return false;
     }
+    // CSRF nonce: only the callback BetaSeries produced for THIS connect
+    // carries the matching state. Missing/mismatched state fails closed
+    // and still consumes the marker, so probing cannot retry against the
+    // same window. (No PKCE here: this is a confidential-client exchange
+    // whose secret lives only in the betaseries-oauth Edge Function; the
+    // code alone is useless without that secret, and the redirect URI is
+    // pinned server-side.)
+    final expectedState = _incognito()
+        ? _sessionConnectState
+        : _box.get(_key('connectState')) as String?;
+    final stateOk = expectedState != null &&
+        expectedState.isNotEmpty &&
+        uri.queryParameters['state'] == expectedState;
     // One shot: the started-connect marker is consumed either way, so the
     // same callback link can never be replayed.
-    if (_incognito()) {
-      _sessionConnectStartedAt = null;
-    } else {
-      await _box.delete(_key('connectStartedAt'));
+    await _clearConnectMarker();
+    if (!stateOk) {
+      _resolvePending(false);
+      return false;
     }
     try {
       final token = await _exchangeCode(code);
@@ -277,6 +328,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     _sessionViewerAvatar = null;
     _sessionScope = null;
     _sessionConnectStartedAt = null;
+    _sessionConnectState = null;
     // Purge this scope's persisted session (and its title-resolution
     // cache) — other profiles' logins are untouched.
     final prefix = _scopePrefix;

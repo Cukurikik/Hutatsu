@@ -11,7 +11,7 @@ import 'package:hutatsu/core/collections/stable_sort.dart';
 import 'package:hutatsu/core/collections/dedupe.dart';
 
 /// Maps a TMDB results array to entries; drops title-less or poster-and-date-less rows.
-List<ComingSoonEntry> parseTmdbResults(List<dynamic> results,
+List<ComingSoonEntry> parseTmdbResults(List<Object?> results,
     {required bool isTv}) {
   final out = <ComingSoonEntry>[];
   for (final raw in results) {
@@ -60,7 +60,7 @@ List<ComingSoonEntry> parseTmdbResults(List<dynamic> results,
 /// Rows without a TMDB id are dropped. Detail is keyed by tmdbId
 /// (`zm://movie/tmdb:<n>`), so a row without one would render as a tappable
 /// calendar entry that opens nothing.
-List<ComingSoonEntry> parseSimklCalendar(List<dynamic> rows,
+List<ComingSoonEntry> parseSimklCalendar(List<Object?> rows,
     {required bool isTv}) {
   final out = <ComingSoonEntry>[];
   for (final raw in rows) {
@@ -235,8 +235,8 @@ class ComingSoonService {
   Future<List<ComingSoonEntry>> _fromSimkl() async {
     try {
       final res = await Future.wait([
-        _dio.get<dynamic>(_simklTv),
-        _dio.get<dynamic>(_simklMovies),
+        _dio.get<Object?>(_simklTv),
+        _dio.get<Object?>(_simklMovies),
       ]);
       final tv = res[0].data, movies = res[1].data;
       final merged = mergeSortByDate(
@@ -262,7 +262,7 @@ class ComingSoonService {
     // popularity.desc leads with the notable ones, not obscure same-day filler.
     final to = _tmdbDate(addCalendarDays(today, 42));
     try {
-      final movieRes = await _dio.get<dynamic>(
+      final movieRes = await _dio.get<Object?>(
         '${Tmdb.base}/discover/movie',
         queryParameters: {
           'primary_release_date.gte': from,
@@ -271,7 +271,7 @@ class ComingSoonService {
           'with_release_type': '2|3', // theatrical + digital; skips festival/TV-movie noise
         },
       );
-      final tvRes = await _dio.get<dynamic>(
+      final tvRes = await _dio.get<Object?>(
         '${Tmdb.base}/discover/tv',
         queryParameters: {
           'first_air_date.gte': from,
@@ -296,6 +296,8 @@ class ComingSoonService {
       '${d.month.toString().padLeft(2, '0')}-'
       '${d.day.toString().padLeft(2, '0')}';
 
-  List<dynamic> _results(dynamic data) =>
-      (data is Map && data['results'] is List) ? data['results'] as List : const [];
+  List<Object?> _results(Object? data) => (data is Map<Object?, Object?> &&
+          data['results'] is List<Object?>)
+      ? data['results'] as List<Object?>
+      : const [];
 }

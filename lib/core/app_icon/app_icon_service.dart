@@ -72,7 +72,7 @@ class AppIconService {
 
   bool get supported => isSupported();
 
-  Box get _box => Hive.box(boxName);
+  Box<dynamic> get _box => Hive.box(boxName);
 
   /// The selected icon id. Falls back to [defaultId] for anything unknown, so a
   /// build that drops an option can't leave the UI with no selection.

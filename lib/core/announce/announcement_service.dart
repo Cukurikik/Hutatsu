@@ -65,27 +65,27 @@ class AnnouncementService {
     }
   }
 
-  List _extractList(String? body) {
+  List<Object?> _extractList(String? body) {
     if (body == null || body.trim().isEmpty) return const [];
     // Checked before decoding: an unbounded feed body is dropped whole,
     // fail-closed, instead of being parsed on every launch.
     if (body.length > AnnouncementCaps.maxFeedBytes) return const [];
-    dynamic data;
+    Object? data;
     try {
       data = jsonDecode(body);
     } catch (_) {
       return const [];
     }
-    if (data is Map && data['announcements'] is List) {
-      return data['announcements'] as List;
+    if (data is Map<Object?, Object?> && data['announcements'] is List<Object?>) {
+      return data['announcements'] as List<Object?>;
     }
-    if (data is List) return data;
+    if (data is List<Object?>) return data;
     return const [];
   }
 
   /// A version-targeted announcement shows only when the running version is
   /// within [minVersion, maxVersion] (either bound optional).
-  bool _targetsVersion(Map raw, String current) {
+  bool _targetsVersion(Map<Object?, Object?> raw, String current) {
     final min = _normalize((raw['minVersion'] ?? '').toString());
     final max = _normalize((raw['maxVersion'] ?? '').toString());
     if (min.isNotEmpty && _cmp(current, min) < 0) return false;

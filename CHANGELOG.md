@@ -20,6 +20,37 @@ yang kompatibel, tanpa perubahan yang memutus kompatibilitas).
 Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
+### Security
+- Backend yang tampak ganda ditegaskan satu jalur resmi: pairing TV
+  resmi adalah Edge Function Supabase `pair-tv` yang dipanggil langsung
+  aplikasi; paket web Vercel adalah front-end belum terintegrasi yang
+  hanya meneruskan ke fungsi itu, bukan implementasi pairing kedua.
+  Login BetaSeries kini terikat nonce `state` acak per connect —
+  callback yang state-nya hilang atau tidak cocok ditolak — dan empat
+  titik CORS wildcard (pair-tv, betaseries-oauth, r2-assets, log-intake)
+  dibuktikan aman tertulis tanpa kredensial cookie, dikunci gate baru
+  supaya wildcard berikutnya tidak muncul diam-diam.
+
+### Changed
+- Dokumentasi publik disinkronkan dengan keadaan nyata: angka test
+  README diperbarui ke hitungan suite penuh terakhir (14.646 lulus)
+  dan dipin gate klaim README supaya tidak basi diam-diam, bagian
+  build README kini memuat perintah APK universal beserta peringatan
+  fallback debug signing tanpa keystore rilis, klaim penyaring
+  toggle 18+ dan profil Anak dicabut dari README/PRIVACY (sumber
+  18+ dilabeli, pilihan tetap di pengguna), rujukan Emuly dihapus
+  dari dokumen dukungan, path lama di catatan lisensi adaptive
+  palette diperbarui ke path sekarang, dan description pubspec
+  bukan lagi teks template.
+- Analyzer strict bertahap mulai: sebelas modul kecil terisolasi
+  (announce, app_icon, async, error, power, schedule, shader,
+  store_review, support, time, types) kini menyalakan
+  strict-casts, strict-inference, dan strict-raw-types lewat opsi
+  bersarang per modul dan bersih dari peringatan strict, tanpa
+  mengubah perilaku. Pemakaian `dynamic` global turun 2.270 menjadi
+  2.261 dan dikunci gate ratchet baru bersama baseline late,
+  force-unwrap, dan catch kosong yang hanya boleh turun.
+
 ### Fixed
 - Boot tidak lagi bisa berhenti di splash mati: tahap boot yang macet
   atau melempar error kini ditandai gagal dan menawarkan
@@ -68,6 +99,16 @@ build internal; nomor final rilis mengikuti urutan merge).
   Inisialisasi preferensi streak yang ganda dihapus, dan
   pembersihan kunci profil saat profil dihapus kini ter-guard
   seperti pembersihan lain.
+- Host `.invalid` disapu dari kode produksi: artwork pencarian suara
+  tidak lagi merotasi GIF dari host yang tidak akan pernah ter-resolve,
+  manifest backdrop pemilih profil kosong jujur sampai bucket artwork
+  diterbitkan (tanpa fetch sia-sia tiap picker dibuka), dan default
+  endpoint VPS menunjuk Worker sinkronisasi yang hidup supaya probe
+  konektivitas boot tidak selalu menyimpulkan offline dan melewatkan
+  sinkronisasi cloud — fitur VPS sendiri tetap mati sampai
+  `VPS_SYNC_URL` diatur eksplisit. Gate test baru menolak host
+  `.invalid` baru di `lib/` dan `cloudflare/` di luar allowlist
+  eksplisit beralasan.
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.

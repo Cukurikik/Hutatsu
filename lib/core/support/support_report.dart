@@ -99,7 +99,8 @@ class SupportStore {
   /// re-apply crash collection immediately.
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  Box? get _box => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  Box<dynamic>? get _box =>
+      Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
 
   String _key(SupportIdentity id, String leaf) => hiveKey(
     profileScopedKey(id.profileId, 'support:${id.ownerKey}:$leaf'),
