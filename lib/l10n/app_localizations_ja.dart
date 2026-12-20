@@ -64,41 +64,41 @@ class AppLocalizationsJa extends AppLocalizations {
   String get bootStageAppleTv => 'Apple TV';
 
   @override
-  String get bootStageOfflineProbe => 'Connection check';
+  String get bootStageOfflineProbe => '接続確認';
 
   @override
-  String get bootStageMediaKit => 'Media player';
+  String get bootStageMediaKit => 'メディアプレーヤー';
 
   @override
-  String get bootStageHive => 'Local storage';
+  String get bootStageHive => 'ローカルストレージ';
 
   @override
-  String get bootStageSupabase => 'Cloud sync';
+  String get bootStageSupabase => 'クラウド同期';
 
   @override
-  String get bootStageStarting => 'Starting…';
+  String get bootStageStarting => '起動中…';
 
   @override
   String bootStageFailed(String stage) {
-    return 'Couldn\'t start $stage';
+    return '$stage を開始できませんでした';
   }
 
   @override
-  String get bootContinue => 'Continue';
+  String get bootContinue => '続ける';
 
   @override
   String bootRetryWithCount(int count) {
-    return 'Retry ($count left)';
+    return '再試行（残り $count 回）';
   }
 
   @override
   String bootFallbackNote(String stage) {
-    return 'Continuing without $stage — it will retry in the background.';
+    return '$stage なしで続行します — バックグラウンドで再試行します。';
   }
 
   @override
   String bootFallbackNoteGeneric(String stage) {
-    return 'Continuing without $stage.';
+    return '$stage なしで続行します。';
   }
 
   @override
@@ -824,10 +824,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get myList => 'マイリスト';
 
   @override
-  String get forYou => 'FOR YOU';
+  String get forYou => 'あなた向け';
 
   @override
-  String get browseTab => 'BROWSE';
+  String get browseTab => 'ブラウズ';
 
   @override
   String get explore => 'Explore';
@@ -2286,7 +2286,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get failedToLoadThisTitle => 'この作品を読み込めませんでした';
 
   @override
-  String get offlineTitle => 'You\'re offline';
+  String get offlineTitle => 'オフラインです';
 
   @override
   String get offlineBody => 'Check your connection and try again.';
@@ -2460,7 +2460,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get notSignedIn => '未サインイン';
 
   @override
-  String get noAccountConnected => 'No account connected';
+  String get noAccountConnected => '接続中のアカウントはありません';
 
   @override
   String get haveTheApp => 'アプリをお持ちですか？';

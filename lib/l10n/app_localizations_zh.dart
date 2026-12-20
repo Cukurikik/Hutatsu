@@ -64,41 +64,41 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bootStageAppleTv => 'Apple TV';
 
   @override
-  String get bootStageOfflineProbe => 'Connection check';
+  String get bootStageOfflineProbe => '连接检查';
 
   @override
-  String get bootStageMediaKit => 'Media player';
+  String get bootStageMediaKit => '媒体播放器';
 
   @override
-  String get bootStageHive => 'Local storage';
+  String get bootStageHive => '本地存储';
 
   @override
-  String get bootStageSupabase => 'Cloud sync';
+  String get bootStageSupabase => '云同步';
 
   @override
-  String get bootStageStarting => 'Starting…';
+  String get bootStageStarting => '正在启动…';
 
   @override
   String bootStageFailed(String stage) {
-    return 'Couldn\'t start $stage';
+    return '无法启动$stage';
   }
 
   @override
-  String get bootContinue => 'Continue';
+  String get bootContinue => '继续';
 
   @override
   String bootRetryWithCount(int count) {
-    return 'Retry ($count left)';
+    return '重试（还剩 $count 次）';
   }
 
   @override
   String bootFallbackNote(String stage) {
-    return 'Continuing without $stage — it will retry in the background.';
+    return '将在没有$stage的情况下继续 — 会在后台重试。';
   }
 
   @override
   String bootFallbackNoteGeneric(String stage) {
-    return 'Continuing without $stage.';
+    return '将在没有$stage的情况下继续。';
   }
 
   @override
@@ -821,10 +821,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get myList => '我的列表';
 
   @override
-  String get forYou => 'FOR YOU';
+  String get forYou => '为你';
 
   @override
-  String get browseTab => 'BROWSE';
+  String get browseTab => '浏览';
 
   @override
   String get explore => 'Explore';
@@ -2272,7 +2272,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get failedToLoadThisTitle => '无法加载这部作品';
 
   @override
-  String get offlineTitle => 'You\'re offline';
+  String get offlineTitle => '你已离线';
 
   @override
   String get offlineBody => 'Check your connection and try again.';
@@ -2446,7 +2446,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notSignedIn => '未登录';
 
   @override
-  String get noAccountConnected => 'No account connected';
+  String get noAccountConnected => '未连接任何账户';
 
   @override
   String get haveTheApp => '已有应用？';
@@ -11058,6 +11058,50 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get back => '返回';
 
   @override
+  String get bootStageFirebase => 'Firebase';
+
+  @override
+  String get bootStageAppleTv => 'Apple TV';
+
+  @override
+  String get bootStageOfflineProbe => '連線檢查';
+
+  @override
+  String get bootStageMediaKit => '媒體播放器';
+
+  @override
+  String get bootStageHive => '本機儲存';
+
+  @override
+  String get bootStageSupabase => '雲端同步';
+
+  @override
+  String get bootStageStarting => '正在啟動…';
+
+  @override
+  String bootStageFailed(String stage) {
+    return '無法啟動$stage';
+  }
+
+  @override
+  String get bootContinue => '繼續';
+
+  @override
+  String bootRetryWithCount(int count) {
+    return '重試（還剩 $count 次）';
+  }
+
+  @override
+  String bootFallbackNote(String stage) {
+    return '將在沒有$stage的情況下繼續 — 會在背景重試。';
+  }
+
+  @override
+  String bootFallbackNoteGeneric(String stage) {
+    return '將在沒有$stage的情況下繼續。';
+  }
+
+  @override
   String get edit => '編輯';
 
   @override
@@ -11608,6 +11652,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get myList => '我的清單';
+
+  @override
+  String get forYou => '為你';
+
+  @override
+  String get browseTab => '瀏覽';
 
   @override
   String get schedule => '日程';
@@ -12913,6 +12963,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get failedToLoadThisTitle => '無法載入這部作品';
 
   @override
+  String get offlineTitle => '你已離線';
+
+  @override
   String get changeStatus => '變更狀態';
 
   @override
@@ -13064,6 +13117,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get notSignedIn => '尚未登入';
+
+  @override
+  String get noAccountConnected => '未連接任何帳戶';
 
   @override
   String get haveTheApp => '已有 App？';

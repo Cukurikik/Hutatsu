@@ -64,41 +64,41 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bootStageAppleTv => 'Apple TV';
 
   @override
-  String get bootStageOfflineProbe => 'Connection check';
+  String get bootStageOfflineProbe => 'فحص الاتصال';
 
   @override
-  String get bootStageMediaKit => 'Media player';
+  String get bootStageMediaKit => 'مشغّل الوسائط';
 
   @override
-  String get bootStageHive => 'Local storage';
+  String get bootStageHive => 'التخزين المحلي';
 
   @override
-  String get bootStageSupabase => 'Cloud sync';
+  String get bootStageSupabase => 'المزامنة السحابية';
 
   @override
-  String get bootStageStarting => 'Starting…';
+  String get bootStageStarting => 'جارٍ البدء…';
 
   @override
   String bootStageFailed(String stage) {
-    return 'Couldn\'t start $stage';
+    return 'تعذّر بدء $stage';
   }
 
   @override
-  String get bootContinue => 'Continue';
+  String get bootContinue => 'متابعة';
 
   @override
   String bootRetryWithCount(int count) {
-    return 'Retry ($count left)';
+    return 'إعادة المحاولة (تبقّى $count)';
   }
 
   @override
   String bootFallbackNote(String stage) {
-    return 'Continuing without $stage — it will retry in the background.';
+    return 'المتابعة بدون $stage — ستتم إعادة المحاولة في الخلفية.';
   }
 
   @override
   String bootFallbackNoteGeneric(String stage) {
-    return 'Continuing without $stage.';
+    return 'المتابعة بدون $stage.';
   }
 
   @override
@@ -835,10 +835,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get myList => 'My List';
 
   @override
-  String get forYou => 'FOR YOU';
+  String get forYou => 'من أجلك';
 
   @override
-  String get browseTab => 'BROWSE';
+  String get browseTab => 'تصفّح';
 
   @override
   String get explore => 'Explore';
@@ -2521,7 +2521,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notSignedIn => 'غير مسجّل الدخول';
 
   @override
-  String get noAccountConnected => 'No account connected';
+  String get noAccountConnected => 'لا يوجد حساب متصل';
 
   @override
   String get haveTheApp => 'لديك التطبيق؟';

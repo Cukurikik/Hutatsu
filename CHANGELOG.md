@@ -21,6 +21,12 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Fixed
+- Layar pertama tidak lagi campur bahasa Inggris: 12 kunci boot
+  (tahap, gagal, coba lagi, lanjut) plus tab Jelajah/Untukmu, judul
+  luring, dan status akun kini diterjemahkan di seluruh 12 bahasa,
+  termasuk nilai Inggris yang tersisa di bahasa Indonesia. Gerbang
+  test menjaga 16 kunci itu tetap terjemah di semua bahasa dan
+  hitungan kunci belum terjemah tetap persis sama dengan baseline.
 - Tidak ada lagi tombol mati: seluruh handler UI kosong di aplikasi
   kini nol. Baris Default audio yang sudah aktif, pill pindah di ujung
   daftar, tombol danmaku/refresh yang nonaktif, dan baris Close menu

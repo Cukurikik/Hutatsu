@@ -840,10 +840,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get myList => 'My List';
 
   @override
-  String get forYou => 'FOR YOU';
+  String get forYou => 'UNTUKMU';
 
   @override
-  String get browseTab => 'BROWSE';
+  String get browseTab => 'JELAJAH';
 
   @override
   String get explore => 'Explore';

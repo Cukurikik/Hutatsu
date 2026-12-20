@@ -64,41 +64,41 @@ class AppLocalizationsPt extends AppLocalizations {
   String get bootStageAppleTv => 'Apple TV';
 
   @override
-  String get bootStageOfflineProbe => 'Connection check';
+  String get bootStageOfflineProbe => 'Verificação de conexão';
 
   @override
-  String get bootStageMediaKit => 'Media player';
+  String get bootStageMediaKit => 'Reprodutor de mídia';
 
   @override
-  String get bootStageHive => 'Local storage';
+  String get bootStageHive => 'Armazenamento local';
 
   @override
-  String get bootStageSupabase => 'Cloud sync';
+  String get bootStageSupabase => 'Sincronização na nuvem';
 
   @override
-  String get bootStageStarting => 'Starting…';
+  String get bootStageStarting => 'Iniciando…';
 
   @override
   String bootStageFailed(String stage) {
-    return 'Couldn\'t start $stage';
+    return 'Não foi possível iniciar $stage';
   }
 
   @override
-  String get bootContinue => 'Continue';
+  String get bootContinue => 'Continuar';
 
   @override
   String bootRetryWithCount(int count) {
-    return 'Retry ($count left)';
+    return 'Tentar novamente ($count restantes)';
   }
 
   @override
   String bootFallbackNote(String stage) {
-    return 'Continuing without $stage — it will retry in the background.';
+    return 'Continuando sem $stage — tentará de novo em segundo plano.';
   }
 
   @override
   String bootFallbackNoteGeneric(String stage) {
-    return 'Continuing without $stage.';
+    return 'Continuando sem $stage.';
   }
 
   @override
@@ -847,10 +847,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get myList => 'Minha lista';
 
   @override
-  String get forYou => 'FOR YOU';
+  String get forYou => 'PARA VOCÊ';
 
   @override
-  String get browseTab => 'BROWSE';
+  String get browseTab => 'EXPLORAR';
 
   @override
   String get explore => 'Explore';
@@ -2539,7 +2539,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get notSignedIn => 'Não conectado';
 
   @override
-  String get noAccountConnected => 'No account connected';
+  String get noAccountConnected => 'Nenhuma conta conectada';
 
   @override
   String get haveTheApp => 'Tem o app?';
