@@ -260,7 +260,6 @@ class ChapterDownloader extends ChangeNotifier {
     DownloadOrigin origin = DownloadOrigin.manual,
     ProfileId? profileId,
     bool allowMeteredOverride = false,
-    bool isAdultContent = false,
     int? estimatedBytesPerChapter,
   }) => enqueueMany(
     chapters: [chapter],
@@ -272,7 +271,6 @@ class ChapterDownloader extends ChangeNotifier {
     origin: origin,
     profileId: profileId,
     allowMeteredOverride: allowMeteredOverride,
-    isAdultContent: isAdultContent,
     estimatedBytesPerChapter: estimatedBytesPerChapter,
   );
 
@@ -291,7 +289,6 @@ class ChapterDownloader extends ChangeNotifier {
     DownloadOrigin origin = DownloadOrigin.manual,
     ProfileId? profileId,
     bool allowMeteredOverride = false,
-    bool isAdultContent = false,
     int? estimatedBytesPerChapter,
   }) async {
     if (_parentalBlocksDownload) return;
@@ -302,7 +299,6 @@ class ChapterDownloader extends ChangeNotifier {
             ? null
             : estimatedBytesPerChapter * chapters.length,
         explicitOverride: allowMeteredOverride,
-        isAdultContent: isAdultContent,
       );
       if (meteredDecision.blocked) return;
     }

@@ -699,10 +699,10 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     final profileStore = sl.isRegistered<ViewerProfileStore>()
         ? sl<ViewerProfileStore>()
         : null;
+    // Gate umur/Kids dihapus total (owner 20 Des 2026): hanya
+    // identitas yang belum termuat yang menahan laporan offline.
     final gateBlocked =
-        profileStore == null ||
-        !profileStore.isLoadedForCurrentUser ||
-        profileStore.activeProfile.isKids;
+        profileStore == null || !profileStore.isLoadedForCurrentUser;
     Future<OfflineProfileReport> probe() async {
       final reports = <OfflineItemReport>[];
       for (final rec in manager.all) {

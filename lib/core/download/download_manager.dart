@@ -946,7 +946,6 @@ class DownloadManager extends ChangeNotifier {
     DownloadOrigin origin = DownloadOrigin.manual,
     ProfileId? profileId,
     bool allowMeteredOverride = false,
-    bool isAdultContent = false,
     int? estimatedBytesPerEpisode,
   }) async {
     if (_parentalBlocksDownload) return;
@@ -959,7 +958,6 @@ class DownloadManager extends ChangeNotifier {
             ? null
             : estimatedBytesPerEpisode * episodes.length,
         explicitOverride: allowMeteredOverride,
-        isAdultContent: isAdultContent,
       );
       if (meteredDecision.blocked) return;
     }
@@ -1107,7 +1105,6 @@ class DownloadManager extends ChangeNotifier {
     MalId? malId,
     List<VideoSource> fallbacks = const [],
     bool allowMeteredOverride = false,
-    bool isAdultContent = false,
     int? estimatedBytes,
   }) async {
     if (_parentalBlocksDownload) return;
@@ -1116,7 +1113,6 @@ class DownloadManager extends ChangeNotifier {
       meteredDecision = await _meteredGuard.decide(
         estimatedBytes: estimatedBytes,
         explicitOverride: allowMeteredOverride,
-        isAdultContent: isAdultContent,
       );
       if (meteredDecision.blocked) return;
     }

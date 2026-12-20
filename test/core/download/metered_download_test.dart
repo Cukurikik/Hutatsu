@@ -41,7 +41,6 @@ void main() {
       int? estimatedBytes,
       int used = 0,
       bool override = false,
-      bool adult = false,
     }) => MeteredDownloadPolicy.decide(
       scope: s ?? scope(),
       network: network,
@@ -49,7 +48,6 @@ void main() {
       estimatedBytes: estimatedBytes,
       meteredBytesUsedThisConnection: used,
       explicitOverride: override,
-      isAdultContent: adult,
     );
 
     test('wifi allows, metered defers by default, override allows', () {
@@ -132,22 +130,20 @@ void main() {
       );
     });
 
-    test('kids: adult blocked, override denied', () {
+    test('no age gate: kids scope downloads and overrides freely', () {
+      // Gate umur dihapus total (owner 20 Des 2026): scope Kids
+      // tidak lagi memblokir unduhan apa pun dan override
+      // metered berlaku seperti profil lain.
       expect(
-        decide(s: scope(kids: true), adult: true).blocked,
+        decide(s: scope(kids: true), network: NetworkGateState.wifi)
+            .allowed,
         isTrue,
       );
       expect(
         decide(s: scope(kids: true), override: true).reason,
-        MeteredDecisionReason.deferredKidsOverrideDenied,
+        MeteredDecisionReason.allowedExplicitOverride,
       );
-      expect(
-        decide(
-          s: scope(kids: true),
-          network: NetworkGateState.wifi,
-        ).allowed,
-        isTrue,
-      );
+      expect(decide(s: scope(kids: true)).blocked, isFalse);
     });
   });
 
@@ -339,7 +335,7 @@ void main() {
       );
     });
 
-    test('identity unknown leaks no counts; kids excludes adult', () {
+    test('identity unknown leaks no counts; no age gate in report', () {
       final unknown = buildOfflineReadinessReport(
         scope: scope(known: false),
         items: const [
@@ -368,7 +364,7 @@ void main() {
           ),
         ],
       );
-      expect(kids.readyCount, 1);
+      expect(kids.readyCount, 2);
     });
 
     test('adapters: done without file is missing, deferred flagged',

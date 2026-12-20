@@ -107,8 +107,6 @@ enum MeteredDecisionReason {
   deferredNoNetwork,
   deferredUnknownNetwork,
   deferredIdentityUnknown,
-  blockedKidsAdult,
-  deferredKidsOverrideDenied,
 }
 
 class MeteredDecision {
@@ -125,10 +123,12 @@ class MeteredDecision {
     _ => false,
   };
 
-  /// Ditolak permanen untuk scope ini (bukan ditunda): jangan antre.
-  bool get blocked => reason == MeteredDecisionReason.blockedKidsAdult;
+  /// Tidak ada lagi penolakan permanen berbasis gate umur
+  /// (dihapus total owner 20 Des 2026): keputusan yang tidak
+  /// diizinkan selalu penundaan jaringan/identitas.
+  bool get blocked => false;
 
-  bool get deferred => !allowed && !blocked;
+  bool get deferred => !allowed;
 }
 
 /// Keputusan murni: nilai masuk, keputusan keluar, tanpa IO.
@@ -140,19 +140,15 @@ abstract final class MeteredDownloadPolicy {
     int? estimatedBytes,
     int meteredBytesUsedThisConnection = 0,
     bool explicitOverride = false,
-    bool isAdultContent = false,
   }) {
-    if (scope.isKids && isAdultContent) {
-      return const MeteredDecision(MeteredDecisionReason.blockedKidsAdult);
-    }
     if (!scope.gateOpen) {
       return const MeteredDecision(
         MeteredDecisionReason.deferredIdentityUnknown,
       );
     }
-    // Override adalah keputusan orang dewasa untuk unduhan ini saja;
-    // di scope Kids override tidak berlaku sama sekali.
-    final override = explicitOverride && !scope.isKids;
+    // Override adalah keputusan pengguna untuk unduhan ini saja;
+    // gate umur dihapus total, jadi berlaku di profil apa pun.
+    final override = explicitOverride;
     switch (network) {
       case NetworkGateState.wifi:
         return const MeteredDecision(
@@ -178,11 +174,6 @@ abstract final class MeteredDownloadPolicy {
         if (override) {
           return const MeteredDecision(
             MeteredDecisionReason.allowedExplicitOverride,
-          );
-        }
-        if (explicitOverride && scope.isKids) {
-          return const MeteredDecision(
-            MeteredDecisionReason.deferredKidsOverrideDenied,
           );
         }
         switch (prefs.mode) {
@@ -329,7 +320,6 @@ class MeteredDownloadGuard {
   Future<MeteredDecision> decide({
     int? estimatedBytes,
     bool explicitOverride = false,
-    bool isAdultContent = false,
   }) async {
     final network = await _networkGate.state();
     _observeNetwork(network);
@@ -340,7 +330,6 @@ class MeteredDownloadGuard {
       estimatedBytes: estimatedBytes,
       meteredBytesUsedThisConnection: meteredBytesUsedThisConnection,
       explicitOverride: explicitOverride,
-      isAdultContent: isAdultContent,
     );
     if (decision.allowed &&
         network == NetworkGateState.metered &&
@@ -611,7 +600,6 @@ enum OfflineReadinessNote {
   missingFiles,
   deferredWaiting,
   staleCacheOnly,
-  adultUnknownInKidsScope,
   sessionOnlyIncognito,
 }
 
@@ -675,15 +663,12 @@ OfflineReadinessReport buildOfflineReadinessReport({
   var deferred = 0;
   var failed = 0;
   var stale = 0;
-  var adultUnknownInKids = false;
   final byKind = <OfflineReadyKind, int>{};
   for (final item in items) {
     // Item smart milik profil lain tidak masuk laporan profil ini.
     if (item.profileId != null && item.profileId != scope.profileId) {
       continue;
     }
-    if (scope.isKids && item.isAdult == true) continue;
-    if (scope.isKids && item.isAdult == null) adultUnknownInKids = true;
     switch (item.status) {
       case OfflineReadyStatus.ready:
         ready++;
@@ -712,8 +697,6 @@ OfflineReadinessReport buildOfflineReadinessReport({
     if (missing > 0) OfflineReadinessNote.missingFiles,
     if (deferred > 0) OfflineReadinessNote.deferredWaiting,
     if (stale > 0 && ready == 0) OfflineReadinessNote.staleCacheOnly,
-    if (adultUnknownInKids)
-      OfflineReadinessNote.adultUnknownInKidsScope,
     if (scope.incognito) OfflineReadinessNote.sessionOnlyIncognito,
   ];
   return OfflineReadinessReport(
