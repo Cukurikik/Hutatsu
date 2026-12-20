@@ -113,12 +113,55 @@ Future<void> showForgotPasswordDialog(
   BuildContext context, {
   String email = '',
 }) async {
-  final controller = TextEditingController(text: email);
-  String? captchaToken;
   final auth = sl<AuthCubit>();
-  final target = await showDialog<String>(
+  // The dialog owns its TextEditingController and disposes it in
+  // State.dispose(): disposing right after `await showDialog` is too
+  // early, because the exit animation still rebuilds the TextField
+  // with the disposed controller.
+  final result = await showDialog<(String, String?)>(
     context: context,
-    builder: (dctx) => AlertDialog(
+    builder: (_) => _ForgotPasswordDialog(initialEmail: email, auth: auth),
+  );
+  if (result == null || result.$1.isEmpty || !context.mounted) return;
+  final err = await auth.sendRecovery(result.$1, captchaToken: result.$2);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(err ?? context.l10n.resetLinkSent)));
+}
+
+class _ForgotPasswordDialog extends StatefulWidget {
+  const _ForgotPasswordDialog({
+    required this.initialEmail,
+    required this.auth,
+  });
+
+  final String initialEmail;
+  final AuthCubit auth;
+
+  @override
+  State<_ForgotPasswordDialog> createState() => _ForgotPasswordDialogState();
+}
+
+class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialEmail);
+  String? _captchaToken;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit([String? value]) {
+    Navigator.of(context)
+        .pop(((value ?? _controller.text).trim(), _captchaToken));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
       title: Text(context.l10n.resetPassword),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -129,43 +172,82 @@ Future<void> showForgotPasswordDialog(
           ),
           const SizedBox(height: 16),
           TextField(
-            controller: controller,
+            controller: _controller,
             autofocus: true,
             keyboardType: TextInputType.emailAddress,
             decoration: InputDecoration(
               labelText: context.l10n.email,
               hintText: context.l10n.youExampleCom,
             ),
-            onSubmitted: (v) => Navigator.of(dctx).pop(v.trim()),
+            onSubmitted: _submit,
           ),
-          if (auth.captchaConfigured) ...[
+          if (widget.auth.captchaConfigured) ...[
             const SizedBox(height: 12),
             TurnstileWidget(
-              config: auth.turnstileConfig,
-              onTokenChanged: (token) => captchaToken = token,
+              config: widget.auth.turnstileConfig,
+              onTokenChanged: (token) => _captchaToken = token,
             ),
           ],
         ],
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(dctx).pop(),
+          onPressed: () => Navigator.of(context).pop(),
           child: Text(context.l10n.cancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(dctx).pop(controller.text.trim()),
+          onPressed: _submit,
           child: Text(context.l10n.sendLink),
         ),
       ],
-    ),
-  );
-  controller.dispose();
-  if (target == null || target.isEmpty || !context.mounted) return;
-  final err = await auth.sendRecovery(target, captchaToken: captchaToken);
-  if (!context.mounted) return;
-  ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(err ?? context.l10n.resetLinkSent)));
+    );
+  }
+}
+
+class _EditNameDialog extends StatefulWidget {
+  const _EditNameDialog({required this.initialName});
+
+  final String initialName;
+
+  @override
+  State<_EditNameDialog> createState() => _EditNameDialogState();
+}
+
+class _EditNameDialogState extends State<_EditNameDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialName);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(context.l10n.editName),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.done,
+        maxLength: 40,
+        decoration: InputDecoration(hintText: context.l10n.yourName),
+        onSubmitted: (v) => Navigator.pop(context, v.trim()),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.l10n.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: Text(context.l10n.save),
+        ),
+      ],
+    );
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -586,33 +668,14 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
 
   /// Keep the sign-in account name and default viewer-profile name in sync.
   Future<void> _editName(BuildContext context, String current) async {
-    final ctrl = TextEditingController(text: current);
+    // The dialog owns its TextEditingController and disposes it in
+    // State.dispose(): disposing right after `await showDialog` is too
+    // early, because the exit animation still rebuilds the TextField
+    // with the disposed controller.
     final name = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(context.l10n.editName),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.done,
-          maxLength: 40,
-          decoration: InputDecoration(hintText: context.l10n.yourName),
-          onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(context.l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: Text(context.l10n.save),
-          ),
-        ],
-      ),
+      builder: (_) => _EditNameDialog(initialName: current),
     );
-    ctrl.dispose();
     if (name == null || name.isEmpty || !context.mounted) {
       return;
     }
