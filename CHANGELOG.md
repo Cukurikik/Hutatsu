@@ -200,6 +200,14 @@ build internal; nomor final rilis mengikuti urutan merge).
   Apply menampilkan hasil per-tracker (gagal/antre retry), dan kegagalan
   transient (offline/timeout/429/5xx) masuk antrean retry persisten yang
   diputar ulang saat koneksi kembali, bukan hilang diam-diam.
+- Verdict CI tidak lagi hilang di tengah jalan: run push main antre
+  (cancel-in-progress hanya untuk pull request), semua workflow
+  memakai `flutter pub get --enforce-lockfile` supaya dependensi
+  persis lockfile yang diaudit SBOM, artefak debug CI/nightly
+  dibuktikan memuat ABI armeabi-v7a + arm64-v8a + x86_64 tanpa
+  folder x86, fallback unduhan QuickJS untuk test dipin sha256
+  (bukan hanya cek ukuran), dan blok `abiFilters` ganda di
+  build.gradle.kts dihapus.
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.

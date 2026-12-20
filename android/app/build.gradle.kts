@@ -169,9 +169,6 @@ android {
         }
         resValue("string", "app_name", if (isNightly) "Hutatsu Nightly" else "Hutatsu")
         manifestPlaceholders["discordApplicationId"] = discordApplicationId
-        ndk {
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
-        }
         if (noDiscord) {
             externalNativeBuild {
                 cmake {

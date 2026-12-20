@@ -75,4 +75,82 @@ void main() {
     expect(ci, contains('timeout-minutes: 40')); // test + build step
     expect(ci, isNot(contains('timeout-minutes: 25')));
   });
+
+  test('semua flutter pub get workflow enforce-lockfile', () {
+    var seen = 0;
+    for (final f in files) {
+      for (final line in f.readAsLinesSync()) {
+        if (!line.contains('run: flutter pub get')) continue;
+        seen++;
+        expect(line, contains('--enforce-lockfile'),
+            reason: '${f.path}: pub get tanpa --enforce-lockfile');
+      }
+    }
+    expect(seen, greaterThanOrEqualTo(9),
+        reason: 'workflow pub get menyusut tanpa alasan');
+  });
+
+  test('cancel-in-progress hanya pull_request di workflow push', () {
+    // Workflow jadwal (nightly/patrol) boleh membatalkan run lama:
+    // tidak ada verdict head di sana. Workflow yang terpicu push
+    // tidak boleh: push berikutnya akan membatalkan verdict head
+    // sebelumnya sebelum selesai.
+    for (final f in files) {
+      final text = f.readAsStringSync();
+      if (!text.contains(RegExp(r'\n  push:'))) continue;
+      expect(text, isNot(contains('cancel-in-progress: true')),
+          reason: '${f.path}: push bisa membatalkan verdict head');
+      final cancel = text
+          .split('\n')
+          .firstWhere((l) => l.trim().startsWith('cancel-in-progress:'),
+              orElse: () => '');
+      expect(cancel, contains('pull_request'),
+          reason: '${f.path}: cancel harus khusus pull_request');
+    }
+  });
+
+  test('artefak debug CI/nightly diverifikasi ABI-nya', () {
+    for (final path in [
+      '.github/workflows/ci.yml',
+      '.github/workflows/nightly.yml',
+    ]) {
+      final text = File(path).readAsStringSync();
+      expect(text, contains('Verify debug APK ABI'), reason: path);
+      expect(text, contains(r'lib/$abi/libflutter.so'), reason: path);
+      expect(text, contains('for abi in armeabi-v7a arm64-v8a x86_64'),
+          reason: path);
+      expect(text, contains('lib/x86/'), reason: path);
+      // Urutan: build -> verifikasi -> upload.
+      expect(text.indexOf('Build debug APK'),
+          lessThan(text.indexOf('Verify debug APK ABI')),
+          reason: path);
+      expect(text.indexOf('Verify debug APK ABI'),
+          lessThan(text.indexOf('Upload APK')),
+          reason: path);
+    }
+  });
+
+  test('fallback QuickJS dipin sha256, bukan hanya ukuran', () {
+    const sha =
+        '38e8e9fd71bb040ef3bfb26b32b8866687be20492c1f03ed0c31578abeecf9da';
+    final ci = File('.github/workflows/ci.yml').readAsStringSync();
+    expect(ci, contains('echo "$sha  \$SO" | sha256sum -c -'));
+    expect(ci, isNot(contains('stat -c%s')));
+    // Mirror lokal ci-server.sh memakai pin yang sama.
+    final server = File('scripts/ci-server.sh').readAsStringSync();
+    expect(server, contains('echo "$sha  \$SO" | sha256sum -c -'));
+    expect(server, isNot(contains('stat -c%s')));
+  });
+
+  test('abiFilters hanya satu blok di build.gradle.kts', () {
+    final gradle =
+        File('android/app/build.gradle.kts').readAsStringSync();
+    expect(RegExp(r"^\s+abiFilters", multiLine: true).allMatches(gradle).length, 1,
+        reason: 'blok abiFilters ganda kembali');
+    expect(
+      gradle,
+      contains(
+          'abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))'),
+    );
+  });
 }

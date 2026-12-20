@@ -39,7 +39,7 @@ jobs:
           channel: stable
 
       - name: Pub get
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Generate empty-honest catalogs (dry-run)
         env:

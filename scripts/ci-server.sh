@@ -143,10 +143,7 @@ if [ -z "$SO" ]; then
   TMP_QJS="$(mktemp -d)"
   SO="$TMP_QJS/libquickjs_c_bridge_plugin.so"
   curl -fsSL -o "$SO" "https://raw.githubusercontent.com/abner/flutter_js/c3d4bba92278577c6cc73e7b10a69b358f23768b/linux/shared/libquickjs_c_bridge_plugin.so"
-  if [ "$(stat -c%s "$SO")" -ne 962688 ]; then
-    echo "downloaded libquickjs_c_bridge_plugin.so has unexpected size" >&2
-    exit 1
-  fi
+  echo "38e8e9fd71bb040ef3bfb26b32b8866687be20492c1f03ed0c31578abeecf9da  $SO" | sha256sum -c -
 fi
 if [ ! -f "$SO" ]; then
   echo "libquickjs_c_bridge_plugin.so not found (pub cache or upstream fallback)" >&2

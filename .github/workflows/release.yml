@@ -87,7 +87,7 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Provide google-services.json (required for release)
         # Same decode as ci.yml, but fail-hard: ci.yml may build without

@@ -31,8 +31,10 @@ on:
   workflow_dispatch:
 
 concurrency:
+  # Verdict head push main tidak boleh dibatalkan push berikutnya:
+  # cancel hanya untuk pull_request, push main antre di grup ini.
   group: sbom-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -52,7 +54,7 @@ jobs:
           cache: true
 
       - name: Install dependencies (LICENSE ke pub-cache)
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Test tool SBOM
         run: python3 -m unittest tool.test_sbom -v
