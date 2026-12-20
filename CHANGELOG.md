@@ -1493,6 +1493,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Golden boot kini menampilkan logo kanonis bulan sabit + katana
+  di semua ukuran layar; golden detail dan pratinjau remote
+  diselaraskan dengan tipografi aplikasi saat ini.
 
 - Daftar episode Detail tidak lagi tersendat pada serial panjang
   yang episodenya tanpa nomor: peta posisi episode semusim kini
