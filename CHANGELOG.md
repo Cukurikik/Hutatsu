@@ -32,6 +32,33 @@ build internal; nomor final rilis mengikuti urutan merge).
   bukan lagi host placeholder yang tidak akan pernah ter-resolve. Nunito
   yang memang ter-bundle di APK juga tidak lagi diperlakukan sebagai
   unduhan.
+- Semua ekosistem ekstensi kini berbagi satu kontrak kegagalan yang
+  sama: error dari adapter mana pun terklasifikasi ke kode stabil yang
+  sama (tidak termuat, timeout, terblokir Cloudflare, offline, batas
+  laju, jaringan, parse, ditolak gerbang kepercayaan, kegagalan
+  provider), kesehatan sumber mencatat timeout/blokir dari kode itu
+  bukan dari tebakan teks, dan baris Beranda cadangan yang gagal tidak
+  lagi hilang diam-diam melainkan tercatat dengan kodenya. Pemuatan
+  DEX tetap satu pola verifikasi hash/tanda tangan sebelum classloader
+  dibuat, kini digerbang test per adapter.
+- Mode penyamaran kini gagal-tertutup: kotak penyimpanan privasi yang
+  rusak, nilai tersimpan yang tidak valid, atau kegagalan membaca
+  tidak lagi diam-diam melanjutkan perekaman riwayat/pelacakan dan
+  tidak lagi memblokir aplikasi saat dibuka — perekaman dijeda dan
+  aplikasi tetap bisa lanjut secara lokal sampai pengguna mematikan
+  mode penyamaran secara eksplisit. Lapisan pemeriksaan koneksi akun
+  lama juga tidak lagi menahan fokus tanpa batas: sesudah masa tenggang
+  ada tombol Lanjut, dan layar "siap" selalu bisa dilewati.
+- Login provider tidak lagi hilang seumur aplikasi sesudah satu
+  kegagalan jaringan saat memuat pengaturan provider: kegagalan
+  dilaporkan jujur dengan tombol coba lagi dan tidak di-cache,
+  jadi tombol provider pulih tanpa restart begitu jaringan
+  kembali. Retry inisialisasi Supabase sesudah timeout tidak
+  lagi mengaku sukses palsu, identitas tersimpan tetap tampil
+  (dengan tanda sambung ulang) bila Supabase belum terinisialisasi,
+  dan sesi dari tautan callback yang tidak diminta tidak lagi
+  diadopsi saat aplikasi baru diluncurkan oleh tautan itu.
+
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.

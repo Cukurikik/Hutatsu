@@ -125,6 +125,7 @@ class AuthCubit extends Cubit<AuthState> {
   AuthCubit(
     this._sb, {
     EnabledLoginProvidersLoader? providerLoader,
+    LoginProvidersFetch? providerResultLoader,
     TurnstileConfig turnstileConfig = TurnstileConfig.fromEnvironment,
     AuthAttemptLimiter? attemptLimiter,
     MfaGateContext Function()? mfaGateContext,
@@ -132,6 +133,7 @@ class AuthCubit extends Cubit<AuthState> {
     bool Function(String accountId)? isAccountTombstoned,
     SessionWipe? sessionWipe,
   }) : _providerLoader = providerLoader,
+       _providerResultLoader = providerResultLoader,
        _sessionWipe = sessionWipe,
        _isAccountTombstoned = isAccountTombstoned,
        _turnstileConfig = turnstileConfig,
@@ -144,6 +146,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   final SupabaseService _sb;
   final EnabledLoginProvidersLoader? _providerLoader;
+  final LoginProvidersFetch? _providerResultLoader;
 
   /// S2 abuse guards. Captcha is inert until the owner supplies
   /// the Turnstile defines at build time and enables captcha in
@@ -309,22 +312,26 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   /// Providers the Supabase project reports enabled, registry
-  /// order. Cached for the launch; fail-closed to empty on any
-  /// loader failure so buttons simply stay hidden.
+  /// order. Only a successful settings load is cached for the
+  /// launch: a failed load stays retryable, so one transient
+  /// network failure cannot hide every provider button (and make
+  /// [loginWithProvider] refuse) until the app restarts. The
+  /// production loader is the honest-failure fetch, never the
+  /// fail-closed-to-empty one whose empty list used to be cached
+  /// as a successful "no providers".
   Future<List<LoginProvider>> enabledLoginProviders() {
     final cached = _enabledProviders;
     if (cached != null) return Future.value(cached);
     return _enabledProvidersInFlight ??= () async {
       try {
-        final loader = _providerLoader ??
-            () => fetchEnabledLoginProviders(
-                  authBaseUrl: AuthRoute.active.url,
-                  publishableKey: AuthRoute.active.anonKey,
-                );
-        final providers = await loader();
-        _enabledProviders = providers;
+        final result = await _fetchLoginProviders();
+        if (result.failed) {
+          _providersFailure = result.failure;
+          return const <LoginProvider>[];
+        }
+        _enabledProviders = result.providers;
         _providersFailure = null;
-        return providers;
+        return result.providers;
       } catch (e) {
         _providersFailure = e;
         return const <LoginProvider>[];
@@ -340,7 +347,21 @@ class AuthCubit extends Cubit<AuthState> {
     final providers = await enabledLoginProviders();
     return LoginProvidersResult(
       providers: providers,
-      failure: _providersFailure,
+      failure: _enabledProviders != null ? null : _providersFailure,
+    );
+  }
+
+  Future<LoginProvidersResult> _fetchLoginProviders() async {
+    final resultLoader = _providerResultLoader;
+    if (resultLoader != null) return resultLoader();
+    final loader = _providerLoader;
+    if (loader != null) {
+      return LoginProvidersResult(providers: await loader());
+    }
+    return fetchLoginProviders(
+      base: Uri.parse('${AuthRoute.active.url}'),
+      anonKey: AuthRoute.active.anonKey,
+      timeout: const Duration(seconds: 5),
     );
   }
 
@@ -353,12 +374,15 @@ class AuthCubit extends Cubit<AuthState> {
   Future<bool> loginWithProvider(LoginProvider provider) async {
     if (state.busy) return false;
     _listenForProviderSignIn();
-    final enabled = await enabledLoginProviders();
-    if (!enabled.contains(provider)) {
+    final providersResult = await loginProvidersResult();
+    if (!providersResult.providers.contains(provider)) {
       emit(
         state.copyWith(
           busy: false,
-          error: () => 'Provider sign-in is not available',
+          error: () => providersResult.failed
+              ? 'Could not load sign-in options. '
+                    'Check your connection and try again.'
+              : 'Provider sign-in is not available',
         ),
       );
       return false;
@@ -415,8 +439,15 @@ class AuthCubit extends Cubit<AuthState> {
   /// [AuthState.isLoggedIn] can be true (from cache) while this is false — the
   /// "reconnect" state. Check this before a cloud sync.
   bool get hasLiveSession {
-    final s = _sb.client.auth.currentSession;
-    return s != null && !s.isExpired;
+    try {
+      final s = _sb.client.auth.currentSession;
+      return s != null && !s.isExpired;
+    } catch (_) {
+      // Supabase init failed/timed out at boot and the user
+      // continued local-only: no client means no live session,
+      // never a throw into sync/UI callers.
+      return false;
+    }
   }
 
   /// Force a fresh, SERVER-VERIFIED session token. This is the only RELIABLE
@@ -428,8 +459,8 @@ class AuthCubit extends Cubit<AuthState> {
   /// - network error → keep whatever we have ([hasLiveSession]) so being offline
   ///   doesn't nag for a password.
   Future<bool> ensureFreshSession() async {
-    if (_sb.client.auth.currentSession == null) {
-      return false; // nothing to refresh
+    if (!_sb.isClientReady || _sb.client.auth.currentSession == null) {
+      return false; // not initialized yet, or nothing to refresh
     }
     try {
       final res = await _sb.client.auth.refreshSession();
@@ -542,7 +573,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   String? _avatarFromUser(AuthUser u) {
     final path = u.avatarPath;
-    if (path == null || path.isEmpty) return null;
+    if (path == null || path.isEmpty || !_sb.isClientReady) return null;
     final url = _sb.avatarUrl(path);
     if (_deadAvatars.contains(url)) return null;
     unawaited(_verifyAvatar(WebUrl(url)));
@@ -616,8 +647,15 @@ class AuthCubit extends Cubit<AuthState> {
       // identity visible so the local library is untouched,
       // but flag reconnect + the pending challenge. The
       // background validate re-checks against fresh factors.
+      // Supabase may not be initialized yet (boot init timed out
+      // and the user continued local-only): the cached identity
+      // still shows, flagged for reconnect, and the background
+      // init retry re-runs restore() once the client exists.
+      // Dereferencing the client here used to throw, which the
+      // boot caller swallowed — the user looked logged out.
+      final clientReady = _sb.isClientReady;
       final pendingFactor =
-          _sb.client.auth.currentUser?.id == cached.id.value
+          clientReady && _sb.client.auth.currentUser?.id == cached.id.value
           ? _pendingTotpFactorId()
           : null;
       emit(
@@ -625,11 +663,18 @@ class AuthCubit extends Cubit<AuthState> {
           status: AuthStatus.authenticated,
           user: () => cached,
           avatarUrl: () => _avatarFromUser(cached),
-          needsReconnect: pendingFactor != null,
+          needsReconnect: pendingFactor != null || !clientReady,
           mfaPendingFactorId: () => pendingFactor,
         ),
       );
       unawaited(_validate(hadCache: true)); // refresh, don't block boot
+      return;
+    }
+    if (!_sb.isClientReady) {
+      // No cache and no client yet: stay unknown rather than
+      // emitting unauthenticated (which fires the logout wipe)
+      // for what may just be a slow/failed boot init. The
+      // background retry re-runs restore() when init lands.
       return;
     }
     await _validate(hadCache: false);
@@ -644,6 +689,32 @@ class AuthCubit extends Cubit<AuthState> {
       // (sync just works); a dead token drops through to the reconnect flag.
       if (await ensureFreshSession()) {
         final authUser = _sb.client.auth.currentUser!;
+        if (state.user?.id != authUser.id && !_signInExpected) {
+          // Cold-start adoption guard: a live session for an
+          // identity other than the cached one, with no sign-in
+          // this app asked for
+          // (a provider launch persists its expectation, so the
+          // legitimate callback still passes) arrived through an
+          // unsolicited auth-callback link that launched the app
+          // before the warm signedIn listener existed. Purge it
+          // locally like the warm path instead of adopting an
+          // attacker's account.
+          await _purgeUnsolicitedSession();
+          if (!hadCache) {
+            _clearCachedUser();
+            emit(
+              state.copyWith(
+                status: AuthStatus.unauthenticated,
+                user: () => null,
+              ),
+            );
+          }
+          // With a cached identity the purge already flagged
+          // needsReconnect and the cached user + local library
+          // stay untouched.
+          return;
+        }
+        _clearSignInExpectation();
         if (await _refuseTombstoned(authUser.id)) return;
         final profile = await _loadProfile(authUser.id);
         final u = AuthUser.fromSupabase(authUser, profile);

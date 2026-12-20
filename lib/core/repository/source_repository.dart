@@ -34,6 +34,7 @@ import '../playback/playback_prefs.dart';
 import '../privacy/incognito_mode.dart';
 import '../playback/source_selection.dart' show awaitOrEmpty;
 import '../playback/source_health_store.dart';
+import '../provider/adapter_contract.dart';
 import '../provider/base_provider.dart';
 import '../i18n/source_languages.dart';
 import '../prefs/source_lang_prefs.dart';
@@ -904,7 +905,14 @@ class SourceRepository implements CatalogueRepository {
       p = _manager.get(EntityId(resolved));
     }
     if (p == null) {
-      throw StateError('Provider not loaded: $resolved');
+      // Coded contract error (R28); AdapterException extends StateError
+      // with the same message, so existing handling is unchanged.
+      throw AdapterException(
+        kind: AdapterKind.ofSourceId(resolved),
+        code: AdapterErrorCode.notLoaded,
+        operation: 'resolve',
+        message: 'Provider not loaded: $resolved',
+      );
     }
     return p;
   }
@@ -929,9 +937,18 @@ class SourceRepository implements CatalogueRepository {
     int dateRange = 7,
     int page = 1,
     SourceId? sourceId,
-  }) async => (await _providerReady(
-    EntityId.fromNullable(sourceId),
-  )).popular(category: category, dateRange: dateRange, page: page);
+  }) async {
+    final provider = await _providerReady(EntityId.fromNullable(sourceId));
+    return guardAdapterCall(
+      kind: AdapterKind.ofSourceId(provider.sourceId),
+      operation: 'popular',
+      call: () => provider.popular(
+        category: category,
+        dateRange: dateRange,
+        page: page,
+      ),
+    );
+  }
 
   /// CloudStream-style Home: the active provider's own named rows. When the
   /// provider defines `getHome` we render exactly what it returns (empty rows
@@ -950,18 +967,21 @@ class SourceRepository implements CatalogueRepository {
       return sections.where((s) => s.items.isNotEmpty).toList();
     }
 
-    // Fallback for providers without getHome.
-    final results = await Future.wait([
-      provider
-          .popular(category: category, dateRange: 1)
-          .catchError((_) => <MediaItem>[]),
-      provider
-          .popular(category: category, dateRange: 30)
-          .catchError((_) => <MediaItem>[]),
-      provider
-          .popular(category: category, dateRange: 0)
-          .catchError((_) => <MediaItem>[]),
-    ]);
+    // Fallback for providers without getHome. A broken row degrades to
+    // empty, but never silently: the coded adapter error is logged the
+    // same way for every ecosystem (R28).
+    Future<List<MediaItem>> row(int days) => provider
+        .popular(category: category, dateRange: days)
+        .catchError((Object e) {
+          ErrorReporting.debug(
+            'home fallback row ${days}d failed '
+            '[${classifyAdapterError(e).wire}] '
+            '${AdapterKind.ofSourceId(provider.sourceId).name}: $e',
+            context: 'source-repo',
+          );
+          return <MediaItem>[];
+        });
+    final results = await Future.wait([row(1), row(30), row(0)]);
     final fallback = <HomeSection>[
       HomeSection(title: 'Trending Now', items: results[0]),
       HomeSection(title: 'Popular This Month', items: results[1]),
@@ -1028,7 +1048,15 @@ class SourceRepository implements CatalogueRepository {
               : const [],
         _ => const [],
       };
-    } catch (_) {
+    } catch (e) {
+      // Never-throws contract kept; the failure is coded + logged
+      // uniformly instead of swallowed (R28).
+      ErrorReporting.debug(
+        'browseMore ${more.kind} failed '
+        '[${classifyAdapterError(e).wire}] '
+        '${AdapterKind.ofSourceId(more.sourceId).name}: $e',
+        context: 'source-repo',
+      );
       return const [];
     }
   }
@@ -1038,8 +1066,14 @@ class SourceRepository implements CatalogueRepository {
     String query, {
     String category = 'sub',
     SourceId? sourceId,
-  }) async =>
-      (await _providerReady(EntityId.fromNullable(sourceId))).search(query, 1, category: category);
+  }) async {
+    final provider = await _providerReady(EntityId.fromNullable(sourceId));
+    return guardAdapterCall(
+      kind: AdapterKind.ofSourceId(provider.sourceId),
+      operation: 'search',
+      call: () => provider.search(query, 1, category: category),
+    );
+  }
 
   /// Status-reporting search for the source-health feature (search ordering +
   /// the "Test sources" screen). Unlike [search] it surfaces whether a source
@@ -1180,7 +1214,7 @@ class SourceRepository implements CatalogueRepository {
         outcome: items.isEmpty ? SourceOutcome.empty : SourceOutcome.ok,
       );
     } catch (e) {
-      return (items: const <MediaItem>[], outcome: _outcomeFromError('$e'));
+      return (items: const <MediaItem>[], outcome: _outcomeFromError(e));
     }
   }
 
@@ -1221,26 +1255,17 @@ class SourceRepository implements CatalogueRepository {
     return const [];
   }
 
-  /// Classifies a failure message into a [SourceOutcome]. Timeouts and CF/WAF
-  /// blocks get their own reason; everything else is a generic error.
-  static SourceOutcome _outcomeFromError(String message) {
-    final m = message.toLowerCase();
-    if (m.contains('timed out') ||
-        m.contains('timeout') ||
-        m.contains('deadline')) {
-      return SourceOutcome.timeout;
-    }
-    if (m.contains('cloudflare') ||
-        m.contains('cf_clearance') ||
-        m.contains('challenge') ||
-        m.contains('403') ||
-        m.contains('forbidden') ||
-        m.contains('blocked') ||
-        m.contains('captcha')) {
-      return SourceOutcome.blocked;
-    }
-    return SourceOutcome.error;
-  }
+  /// Health outcome for an adapter failure, via the uniform coded
+  /// contract (R28): typed errors classify by type, native error
+  /// strings (CloudStream) by the same message fallback. Timeout and
+  /// Cloudflare-block keep their distinct health marks; everything else
+  /// is a plain error, exactly as the old string match behaved.
+  static SourceOutcome _outcomeFromError(Object error) =>
+      switch (classifyAdapterError(error)) {
+        AdapterErrorCode.timeout => SourceOutcome.timeout,
+        AdapterErrorCode.cloudflareBlocked => SourceOutcome.blocked,
+        _ => SourceOutcome.error,
+      };
 
   @override
   Future<MediaDetail> detail(

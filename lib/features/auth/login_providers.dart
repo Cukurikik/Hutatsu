@@ -128,7 +128,7 @@ Future<LoginProvidersResult> fetchLoginProviders({
     final response = await httpClient
         .get(base.resolve('/auth/v1/settings'), headers: {'apikey': anonKey})
         .timeout(timeout);
-    if (response.statusCode != 200) {
+    if (response.statusCode != 200 || response.body.length > 65536) {
       return LoginProvidersResult(
         providers: const [],
         failure: 'Auth settings answered ${response.statusCode}',
