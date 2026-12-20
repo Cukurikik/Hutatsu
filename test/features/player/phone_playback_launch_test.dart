@@ -23,7 +23,7 @@ class _RecordingTrackerHub extends TrackerHub {
   int? seasonEpisode;
 
   @override
-  Future<void> scrobble({
+  Future<List<TrackerWriteResult>> scrobble({
     MalId? malId,
     String? title,
     TmdbId? tmdbId,
@@ -46,6 +46,7 @@ class _RecordingTrackerHub extends TrackerHub {
     this.episode = episode;
     this.season = season;
     this.seasonEpisode = seasonEpisode;
+    return const [];
   }
 }
 

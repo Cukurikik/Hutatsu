@@ -691,8 +691,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// `{"entries": [...]}` answers `400 expected array, received object`,
   /// the array answers 200. It creates and patches in the one request, so
   /// there is no second PATCH after it.
-  Future<void> _patch(SeriesId seriesId, Map<String, dynamic> body) async {
-    if (body.isEmpty || !isConnected) return;
+  Future<bool> _patch(SeriesId seriesId, Map<String, dynamic> body) async {
+    if (body.isEmpty) return true;
+    if (!isConnected) return false;
     try {
       final r = await _dio.patch<dynamic>(
         '${Environment.mangabakaApi}/v1/my/library/$seriesId',
@@ -703,7 +704,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         ),
       );
       if (r.statusCode == 401) await _onUnauthorized();
-      if (r.statusCode != 404) return;
+      if (r.statusCode != 404) {
+        return r.statusCode != null && r.statusCode! < 300;
+      }
       final add = await _dio.post<dynamic>(
         '${Environment.mangabakaApi}/v1/my/library/batch',
         data: [
@@ -715,8 +718,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         ),
       );
       ErrorReporting.debug('add $seriesId -> ${add.statusCode}', context: 'mb');
+      return add.statusCode != null && add.statusCode! < 300;
     } catch (_) {
-      // Best-effort, like every other tracker write.
+      return false;
     }
   }
 
@@ -739,7 +743,12 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     if (!_canWrite(kind)) return;
     final id = await _seriesIdFor(malId: malId, title: title);
     if (id == null) return;
-    await _patch(SeriesId(id), {'state': statusOut[WatchStatus.watching]!});
+    final ok =
+        await _patch(SeriesId(id), {'state': statusOut[WatchStatus.watching]!});
+    if (!ok) {
+      throw const TrackerWriteException('MangaBaka rejected markWatching',
+          transient: true);
+    }
   }
 
   @override
@@ -759,10 +768,14 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     final id = await _seriesIdFor(malId: malId, title: title, novel: novel);
     if (id == null) return;
     // `episode` is the chapter number for a reading kind — see the interface.
-    await _patch(SeriesId(id), {
+    final ok = await _patch(SeriesId(id), {
       'progress_chapter': episode,
       'state': statusOut[WatchStatus.watching]!,
     });
+    if (!ok) {
+      throw const TrackerWriteException('MangaBaka rejected the scrobble',
+          transient: true);
+    }
   }
 
   @override
@@ -778,7 +791,11 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     if (!_canWrite(kind)) return;
     final id = await _seriesIdFor(malId: malId, title: title);
     if (id == null) return;
-    await _patch(SeriesId(id), {'state': statusOut[status]!});
+    final ok = await _patch(SeriesId(id), {'state': statusOut[status]!});
+    if (!ok) {
+      throw const TrackerWriteException('MangaBaka rejected the status write',
+          transient: true);
+    }
   }
 
   @override
@@ -797,14 +814,21 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   }) async {
     if (!_canWrite(kind)) return;
     final id = await _seriesIdFor(malId: malId, title: title, pinnedId: pinnedId);
-    if (id == null) return;
+    if (id == null) {
+      throw const TrackerWriteException('MangaBaka entry not found',
+          transient: false);
+    }
     // A null field is left unchanged (the interface says so), so only send
     // what actually changed.
-    await _patch(SeriesId(id), {
+    final ok = await _patch(SeriesId(id), {
       if (status != null) 'state': statusOut[status]!,
       'progress_chapter': ?progress,
       if (score != null) 'rating': ratingOut(score),
     });
+    if (!ok) {
+      throw const TrackerWriteException('MangaBaka rejected the entry update',
+          transient: true);
+    }
   }
 
   @override
@@ -820,15 +844,18 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     if (!_canWrite(kind)) return;
     final id = await _seriesIdFor(malId: malId, title: title, pinnedId: pinnedId);
     if (id == null) return;
-    try {
-      await _dio.delete<dynamic>(
-        '${Environment.mangabakaApi}/v1/my/library/$id',
-        options: Options(
-          headers: _headers,
-          validateStatus: (s) => s != null && s < 500,
-        ),
-      );
-    } catch (_) {}
+    final res = await _dio.delete<dynamic>(
+      '${Environment.mangabakaApi}/v1/my/library/$id',
+      options: Options(
+        headers: _headers,
+        validateStatus: (s) => s != null && s < 500,
+      ),
+    );
+    if (res.statusCode == null || res.statusCode! >= 300) {
+      throw TrackerWriteException(
+          'MangaBaka rejected the removal (${res.statusCode})',
+          transient: true);
+    }
   }
 
   @override

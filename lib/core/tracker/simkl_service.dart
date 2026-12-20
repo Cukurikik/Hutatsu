@@ -340,12 +340,12 @@ class SimklService extends ChangeNotifier implements Tracker {
     'shows': t.bucket == 'shows' ? [obj] : [],
   };
 
-  Future<void> _addToList(
+  Future<bool> _addToList(
     ({String bucket, Map<String, dynamic> ids})? t,
     String simklStatus,
   ) async {
-    if (t == null) return;
-    await _post(
+    if (t == null) return false;
+    return _post(
       '/sync/add-to-list',
       _body(t, {'ids': t.ids, 'to': simklStatus}),
     );
@@ -446,7 +446,12 @@ class SimklService extends ChangeNotifier implements Tracker {
     // Movies are watched-once; "watching" is meaningless — wait for completion.
     final hasMovieId = tmdbId != null || (imdbId != null && imdbId.isNotEmpty);
     if (malId == null && !tmdbIsTv && hasMovieId) return;
-    await _addToList(_target(malId, tmdbId, tmdbIsTv, imdbId), 'watching');
+    final ok =
+        await _addToList(_target(malId, tmdbId, tmdbIsTv, imdbId), 'watching');
+    if (!ok) {
+      throw const TrackerWriteException('Simkl rejected markWatching',
+          transient: true);
+    }
   }
 
   @override
@@ -491,6 +496,10 @@ class SimklService extends ChangeNotifier implements Tracker {
       '${obj.containsKey('seasons') && seasonEpisode != episode ? ', source e$episode)' : ')'} '
       '→ ${ok ? 'ok' : 'rejected'}',
     );
+    if (!ok) {
+      throw const TrackerWriteException('Simkl rejected the scrobble',
+          transient: true);
+    }
   }
 
   /// The watched-episode half of a `/sync/history` show entry.
@@ -567,7 +576,12 @@ class SimklService extends ChangeNotifier implements Tracker {
     invalidateListCache();
     if (kind == MediaKind.manga) return; // Simkl has no manga/novel API
     if (!isConnected) return;
-    await _addToList(_target(malId, tmdbId, tmdbIsTv, imdbId), status.simkl);
+    final ok =
+        await _addToList(_target(malId, tmdbId, tmdbIsTv, imdbId), status.simkl);
+    if (!ok) {
+      throw const TrackerWriteException('Simkl rejected the status write',
+          transient: true);
+    }
   }
 
   @override
@@ -592,7 +606,11 @@ class SimklService extends ChangeNotifier implements Tracker {
         ? (bucket: 'shows', ids: <String, dynamic>{'simkl': '$pinned'})
         : _target(malId, tmdbId, tmdbIsTv, imdbId);
     if (t == null) return;
-    await _post('/sync/history/remove', _body(t, {'ids': t.ids}));
+    final ok = await _post('/sync/history/remove', _body(t, {'ids': t.ids}));
+    if (!ok) {
+      throw const TrackerWriteException('Simkl rejected the removal',
+          transient: true);
+    }
   }
 
   // ── Library read-back (for the My List tracker switcher) ────────────────────
@@ -869,20 +887,36 @@ class SimklService extends ChangeNotifier implements Tracker {
     final ({String bucket, Map<String, dynamic> ids})? target = pinned != null
         ? (bucket: 'shows', ids: <String, dynamic>{'simkl': '$pinned'})
         : _target(malId, tmdbId, tmdbIsTv, imdbId);
-    if (target == null) return;
+    if (target == null) {
+      throw const TrackerWriteException('Simkl entry not found',
+          transient: false);
+    }
     if (status != null) {
-      await _addToList(target, status.simkl);
+      final ok = await _addToList(target, status.simkl);
+      if (!ok) {
+        throw const TrackerWriteException('Simkl rejected the status write',
+            transient: true);
+      }
     }
     if (score != null) {
-      await _post(
+      final ok = await _post(
         '/sync/ratings',
         _body(target, {'ids': target.ids, 'rating': score.round().clamp(1, 10)}),
       );
+      if (!ok) {
+        throw const TrackerWriteException('Simkl rejected the rating write',
+            transient: true);
+      }
     }
     if (progress != null && progress > 0) {
       // Simkl counts distinct watched episodes, so mark 1..N to set progress N.
       final eps = [for (var n = 1; n <= progress; n++) <String, dynamic>{'number': n}];
-      await _post('/sync/history', _body(target, {'ids': target.ids, 'episodes': eps}));
+      final ok = await _post(
+          '/sync/history', _body(target, {'ids': target.ids, 'episodes': eps}));
+      if (!ok) {
+        throw const TrackerWriteException('Simkl rejected the progress write',
+            transient: true);
+      }
     }
   }
 

@@ -255,36 +255,42 @@ class _TrackerSyncSheetState extends State<TrackerSyncSheet> {
     }
     setState(() => _saving = true);
     final one = widget.tracker;
+    // Per-tracker results (audit R11): Apply used to claim "Synced" even
+    // when every tracker rejected the write, because the hub swallowed
+    // errors. Now a rejection is shown by name, and transient failures
+    // say they are queued for retry.
+    final List<TrackerWriteResult> results;
     try {
-      if (one != null) {
-        await one.updateEntry(
-          malId: widget.malId,
-          title: (widget.isAnime || widget.reading) ? widget.title : null,
-          tmdbId: widget.tmdbId,
-          tmdbIsTv: widget.tmdbIsTv,
-          imdbId: widget.imdbId,
-          pinnedId: EntityId.fromNullable(_pinnedIds[one.displayName]),
-          status: statusChanged ? _status : null,
-          score: scoreChanged ? _score.toDouble() : null,
-          progress: progressChanged ? _progress : null,
-          isPrivate: privacyChanged ? _private : null,
-          kind: _kind,
-        );
-      } else {
-        await _hub.updateEntry(
-          malId: widget.malId,
-          title: (widget.isAnime || widget.reading) ? widget.title : null,
-          tmdbId: widget.tmdbId,
-          tmdbIsTv: widget.tmdbIsTv,
-          imdbId: widget.imdbId,
-          pinnedIds: _pinnedIds.map((k, v) => MapEntry(k, EntityId(v))),
-          status: statusChanged ? _status : null,
-          score: scoreChanged ? _score.toDouble() : null,
-          progress: progressChanged ? _progress : null,
-          isPrivate: privacyChanged ? _private : null,
-          kind: _kind,
-        );
-      }
+      results = one != null
+          ? [
+              await _hub.updateEntryOn(
+                one,
+                malId: widget.malId,
+                title: (widget.isAnime || widget.reading) ? widget.title : null,
+                tmdbId: widget.tmdbId,
+                tmdbIsTv: widget.tmdbIsTv,
+                imdbId: widget.imdbId,
+                pinnedId: EntityId.fromNullable(_pinnedIds[one.displayName]),
+                status: statusChanged ? _status : null,
+                score: scoreChanged ? _score.toDouble() : null,
+                progress: progressChanged ? _progress : null,
+                isPrivate: privacyChanged ? _private : null,
+                kind: _kind,
+              ),
+            ]
+          : await _hub.updateEntry(
+              malId: widget.malId,
+              title: (widget.isAnime || widget.reading) ? widget.title : null,
+              tmdbId: widget.tmdbId,
+              tmdbIsTv: widget.tmdbIsTv,
+              imdbId: widget.imdbId,
+              pinnedIds: _pinnedIds.map((k, v) => MapEntry(k, EntityId(v))),
+              status: statusChanged ? _status : null,
+              score: scoreChanged ? _score.toDouble() : null,
+              progress: progressChanged ? _progress : null,
+              isPrivate: privacyChanged ? _private : null,
+              kind: _kind,
+            );
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -296,9 +302,26 @@ class _TrackerSyncSheetState extends State<TrackerSyncSheet> {
       return;
     }
     if (!mounted) return;
-    final names =
-        one?.displayName ?? _hub.connected.map((t) => t.displayName).join(', ');
-    showGlobalSnack('Synced to $names');
+    final failed = results.where((r) => r.failed).toList();
+    final queued = results.where((r) => r.queued).toList();
+    if (failed.isNotEmpty || queued.isNotEmpty) {
+      setState(() => _saving = false);
+      final parts = [
+        if (failed.isNotEmpty)
+          'Failed: ${failed.map((r) => r.trackerName).join(', ')}',
+        if (queued.isNotEmpty)
+          'Queued for retry: ${queued.map((r) => r.trackerName).join(', ')}',
+      ];
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(parts.join(' · '))),
+      );
+      return;
+    }
+    final names = results
+        .where((r) => r.ok)
+        .map((r) => r.trackerName)
+        .join(', ');
+    showGlobalSnack(names.isEmpty ? 'No tracker connected' : 'Synced to $names');
     Navigator.pop(context, progressChanged ? _progress : null);
   }
 

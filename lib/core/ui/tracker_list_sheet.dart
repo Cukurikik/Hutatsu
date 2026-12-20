@@ -226,7 +226,10 @@ class _TrackerListSheetState extends State<TrackerListSheet> {
     );
     if (confirmed != true || !mounted) return;
     setState(() => _loading = true);
-    await r.tracker.removeFromList(
+    // Through the hub (R11): a rejected removal is reported by name and a
+    // transient failure is queued for retry instead of looking removed.
+    final result = await _hub.removeFromListOn(
+      r.tracker,
       malId: widget.malId,
       title: widget.title,
       tmdbId: widget.tmdbId,
@@ -237,6 +240,15 @@ class _TrackerListSheetState extends State<TrackerListSheet> {
       pinnedId: EntityId.fromNullable(_pinnedIds[name]),
       kind: _kind,
     );
+    if (result.failed) {
+      showGlobalSnack('Could not remove from $name');
+      if (!mounted) return;
+      await _load();
+      return;
+    }
+    if (result.queued) {
+      showGlobalSnack('Removal from $name queued for retry');
+    }
     // Drop the pin too — keeping it would re-bind the next read to an entry
     // that no longer exists.
     final key = widget.bindingKey;

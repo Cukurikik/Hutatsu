@@ -240,10 +240,9 @@ void main() {
     await tester.ensureVisible(apply);
     await tester.tap(apply);
     await tester.pumpAndSettle();
-    expect(
-      find.text('Could not save changes. Please try again.'),
-      findsOneWidget,
-    );
+    // R11: the failure is named per-tracker instead of a generic message,
+    // and Apply does not claim "Synced".
+    expect(find.text('Failed: AniList'), findsOneWidget);
     expect(find.byType(SwitchListTile), findsOneWidget);
   });
 

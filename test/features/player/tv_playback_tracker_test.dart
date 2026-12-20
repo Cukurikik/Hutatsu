@@ -151,7 +151,7 @@ class _LiveHub extends TrackerHub {
   }) => SimklPlaybackSession((a, p) => live.add((a, p)));
 
   @override
-  Future<void> scrobble({
+  Future<List<TrackerWriteResult>> scrobble({
     MalId? malId,
     String? title,
     TmdbId? tmdbId,

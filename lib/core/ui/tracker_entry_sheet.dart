@@ -14,6 +14,8 @@ import '../tv/tv_focusable.dart';
 import '../tv/tv_list_focusable.dart';
 import 'anilist_custom_lists_sheet.dart';
 import '../tracker/tracker.dart';
+import '../tracker/tracker_hub.dart';
+import 'global_messenger.dart';
 import '../tracker/tracker_item_url.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -140,7 +142,40 @@ class _TrackerEntrySheetState extends State<_TrackerEntrySheet> {
     }
     setState(() => _busy = true);
     try {
-      await widget.tracker.updateEntry(
+      // Through the hub (R11) so a transient rejection is queued for
+      // retry and reported, not silently dropped.
+      final hub = sl.isRegistered<TrackerHub>() ? sl<TrackerHub>() : null;
+      if (hub != null) {
+        final result = await hub.updateEntryOn(
+          widget.tracker,
+          malId: widget.item.malId,
+          tmdbId: widget.item.tmdbId,
+          imdbId: widget.item.imdbId,
+          title: widget.item.title,
+          pinnedId: EntityId.fromNullable(widget.tracker is AniListService
+              ? widget.item.anilistId?.toString()
+              : null),
+          tmdbIsTv: widget.tmdbIsTv,
+          status: statusChanged ? _status : null,
+          score: scoreChanged ? _score.toDouble() : null,
+          progress: progressChanged ? _progress : null,
+          kind: _kind,
+          isPrivate: privacyChanged ? _private : null,
+        );
+        if (result.failed || result.queued) {
+          if (!mounted) return;
+          setState(() => _busy = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result.queued
+                  ? 'Queued for retry: ${result.trackerName}'
+                  : 'Failed: ${result.trackerName}'),
+            ),
+          );
+          return;
+        }
+      } else {
+        await widget.tracker.updateEntry(
         malId: widget.item.malId,
         tmdbId: widget.item.tmdbId,
         imdbId: widget.item.imdbId,
@@ -152,9 +187,10 @@ class _TrackerEntrySheetState extends State<_TrackerEntrySheet> {
         status: statusChanged ? _status : null,
         score: scoreChanged ? _score.toDouble() : null,
         progress: progressChanged ? _progress : null,
-        kind: _kind,
-        isPrivate: privacyChanged ? _private : null,
-      );
+          kind: _kind,
+          isPrivate: privacyChanged ? _private : null,
+        );
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -174,6 +210,31 @@ class _TrackerEntrySheetState extends State<_TrackerEntrySheet> {
     setState(() => _busy = true);
     Future<void> commit() async {
       final ids = trackerIdsFromItem(widget.item);
+      final hub = sl.isRegistered<TrackerHub>() ? sl<TrackerHub>() : null;
+      if (hub != null) {
+        final result = await hub.removeFromListOn(
+          widget.tracker,
+          malId: ids.malId,
+          tmdbId: ids.tmdbId,
+          imdbId: widget.item.imdbId,
+          title: widget.item.title,
+          pinnedId: EntityId.fromNullable(widget.tracker is AniListService
+              ? widget.item.anilistId?.toString()
+              : null),
+          tmdbIsTv: ids.tmdbIsTv || widget.tmdbIsTv,
+          kind: _kind,
+        );
+        if (result.failed) {
+          showGlobalSnack('Could not remove from ${result.trackerName}');
+          return;
+        }
+        if (result.queued) {
+          showGlobalSnack(
+              'Removal from ${result.trackerName} queued for retry');
+        }
+        widget.onChanged?.call();
+        return;
+      }
       await widget.tracker.removeFromList(
         malId: ids.malId,
         tmdbId: ids.tmdbId,
