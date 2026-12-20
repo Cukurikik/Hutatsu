@@ -20,9 +20,12 @@ name: Apple build (iOS no-codesign)
 # sinyal jujur, bukan flake — jangan jadikan gerbang nightly sebelum
 # toolchain-nya ada, dan jangan klaim tvOS terverifikasi CI.
 #
-# Signing: --no-codesign murni bukti compile+link. Ini BUKAN bukti
+# Signing: --no-codesign murni bukti compile+link. Artefak IPA
+# unsigned di-upload (PL1) HANYA sebagai bukti build yang bisa
+# diperiksa (isi bundle, ikon, ukuran) — IPA tanpa tanda tangan
+# TIDAK BISA DIINSTALL di iPhone/iPad mana pun. Ini BUKAN bukti
 # rilis: provisioning, entitlements, dan App Store tetap gerbang
-# Paket 5 owner (Apple team). GoogleService-Info.plist juga tidak ada
+# Paket 5 owner (Apple team). Jangan klaim bisa install. GoogleService-Info.plist juga tidak ada
 # di CI (gitignored, ios/.gitignore) — Firebase iOS runtime tidak
 # terverifikasi oleh workflow ini.
 on:
@@ -82,9 +85,46 @@ jobs:
             exit 1
           fi
           ls -lh "$APP/Runner"
-          # Artefak sengaja TIDAK di-upload: workflow ini bukti
-          # compile nightly, bukan jalur distribusi. Upload .app
-          # tak bertanda tangan hanya mengundang salah pasang.
+
+      - name: Package unsigned IPA (bukti build, TIDAK bisa diinstall)
+        env:
+          # Lewat env, bukan interpolasi ${{ }} di run: (hardening).
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -e
+          rm -rf build/ios-unsigned
+          mkdir -p build/ios-unsigned/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios-unsigned/Payload/
+          cat > build/ios-unsigned/UNSIGNED-README.txt <<'EOF'
+          Hutatsu iOS — IPA UNSIGNED (tanpa tanda tangan Apple)
+
+          IPA ini hasil flutter build ios --release --no-codesign.
+          TIDAK BISA DIINSTALL di iPhone/iPad: iOS menolak aplikasi
+          tanpa code signing + provisioning profile yang sah.
+          Signing adalah gerbang owner (Apple Developer team,
+          sertifikat, provisioning, App Store) dan belum dilakukan.
+
+          Kegunaan artefak ini hanya bukti build: memeriksa isi
+          bundle, ikon torii, Info.plist, dan ukuran binary dari
+          commit yang sama dengan nama artefak.
+          EOF
+          cd build/ios-unsigned
+          zip -qry hutatsu-ios-unsigned.ipa Payload
+          shasum -a 256 hutatsu-ios-unsigned.ipa > hutatsu-ios-unsigned.ipa.sha256
+          echo "commit $COMMIT_SHA" >> UNSIGNED-README.txt
+          ls -lh hutatsu-ios-unsigned.ipa
+          unzip -l hutatsu-ios-unsigned.ipa | head -n 20
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: hutatsu-ios-unsigned-${{ github.sha }}
+          path: |
+            build/ios-unsigned/hutatsu-ios-unsigned.ipa
+            build/ios-unsigned/hutatsu-ios-unsigned.ipa.sha256
+            build/ios-unsigned/UNSIGNED-README.txt
+          if-no-files-found: error
+          retention-days: 14
 
   tvos-probe:
     name: tvOS probe (manual, toolchain flutter-tvos belum dipin)

@@ -81,6 +81,22 @@ void main() {
       );
     });
 
+    test('upload IPA unsigned jujur: artefak ada, klaim install tidak', () {
+      // PL1: artefak IPA unsigned di-upload sebagai bukti build,
+      // dengan label jujur di nama artefak + README di dalamnya.
+      expect(apple, contains('hutatsu-ios-unsigned.ipa'));
+      expect(apple, contains('UNSIGNED-README.txt'));
+      expect(apple, contains('TIDAK BISA DIINSTALL'));
+      expect(apple, contains('actions/upload-artifact@'));
+      expect(apple, contains('if-no-files-found: error'));
+      // Tidak ada jalur signing diam-diam: build ipa (export
+      // bertanda tangan) dan secret Apple tidak boleh muncul
+      // sebelum gerbang Apple team owner dibuka.
+      expect(apple, isNot(contains('flutter build ipa')));
+      expect(apple, isNot(contains('secrets.')));
+      expect(apple, contains('permissions:\n  contents: read'));
+    });
+
     test('probe tvOS manual saja, tidak mengklaim gerbang', () {
       expect(apple, contains('build_tvos'));
       expect(apple, contains('tvos/Runner.xcworkspace'));

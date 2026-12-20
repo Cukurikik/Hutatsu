@@ -152,6 +152,31 @@ class Canvas:
         open(path, "wb").write(png)
         print("wrote", rel, f"{self.w}x{self.h}")
 
+    def save_opaque_rgb(self, rel):
+        # iOS app icons must not carry an alpha channel (App Store
+        # marketing icon rejects transparency). The cream ground is
+        # fully opaque, so assert that and write truecolor (type 2)
+        # instead of RGBA (type 6) with a useless alpha plane.
+        assert all(self.px[i + 3] == 255 for i in range(0, len(self.px), 4)), rel
+        path = os.path.join(ROOT, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        rows = []
+        for y in range(self.h):
+            row = bytearray()
+            base = y * self.w * 4
+            for x in range(self.w):
+                o = base + x * 4
+                row += self.px[o:o + 3]
+            rows.append(b"\x00" + bytes(row))
+        def chunk(t, d):
+            return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+        png = (b"\x89PNG\r\n\x1a\n"
+               + chunk(b"IHDR", struct.pack(">IIBBBBB", self.w, self.h, 8, 2, 0, 0, 0))
+               + chunk(b"IDAT", zlib.compress(b"".join(rows), 9))
+               + chunk(b"IEND", b""))
+        open(path, "wb").write(png)
+        print("wrote", rel, f"{self.w}x{self.h} opaque-rgb")
+
 def read_png(rel):
     b = open(os.path.join(ROOT, rel), "rb").read()
     pos, idat = 8, b""
@@ -246,8 +271,8 @@ def main():
                      ("72x72@1x", 72), ("72x72@2x", 144), ("76x76@1x", 76),
                      ("76x76@2x", 152), ("83.5x83.5@2x", 167), ("1024x1024@1x", 1024)]:
         img = render(px, px, CREAM, 0.08)
-        img.save(f"ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-{name}.png")
-        img.save(f"assets/brand/icons/ios/AppIcon.appiconset/Icon-App-{name}.png")
+        img.save_opaque_rgb(f"ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-{name}.png")
+        img.save_opaque_rgb(f"assets/brand/icons/ios/AppIcon.appiconset/Icon-App-{name}.png")
     # iOS launch image: transparent mark (storyboard centres it on dark).
     for suffix, w, h in [("", 168, 185), ("@2x", 336, 370), ("@3x", 504, 555)]:
         render(w, h, T, 0.04).save(

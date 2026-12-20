@@ -110,17 +110,28 @@ void main() {
   test('every square surface is the same torii render', () {
     // Brand icon and iOS 1024 are byte-identical renders of the master;
     // the picker preview matches the xxxhdpi launcher icon.
-    final appIcon = _hash('assets/brand/hutatsu-app-icon.png');
-    expect(
-      _hash('ios/Runner/Assets.xcassets/AppIcon.appiconset/'
-          'Icon-App-1024x1024@1x.png'),
-      appIcon,
-    );
+    // iOS icons are the same torii render but written opaque RGB
+    // (PNG color type 2, no alpha plane — App Store marketing icon
+    // rejects transparency), so they are byte-identical to the
+    // brand mirror, not to the RGBA brand app icon.
+    final ios1024 = _hash('ios/Runner/Assets.xcassets/AppIcon.appiconset/'
+        'Icon-App-1024x1024@1x.png');
     expect(
       _hash('assets/brand/icons/ios/AppIcon.appiconset/'
           'Icon-App-1024x1024@1x.png'),
-      appIcon,
+      ios1024,
     );
+    for (final dir in [
+      'ios/Runner/Assets.xcassets/AppIcon.appiconset',
+      'assets/brand/icons/ios/AppIcon.appiconset',
+    ]) {
+      for (final e in Directory(dir).listSync()) {
+        if (e is! File || !e.path.endsWith('.png')) continue;
+        final head = e.readAsBytesSync().sublist(0, 26);
+        // IHDR color type at byte 25: 2 = truecolor, no alpha.
+        expect(head[25], 2, reason: '${e.path} must be opaque RGB');
+      }
+    }
     expect(
       _hash('assets/icon/preview_torii.png'),
       _hash('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_crescent.png'),
