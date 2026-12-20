@@ -1,7 +1,8 @@
 # Pairing TV Web Hutatsu (Vercel V3)
 
-Paket **merge-aman**: kode situs V1 masih di branch situs yang belum merge,
-jadi paket ini tinggal di `vercel/pair-tv/` dan tidak membuat/mengubah file
+Paket **belum terintegrasi**: situs `site/` sudah ada di branch utama,
+tetapi paket ini belum tersalin ke root situs (rute-nya belum disajikan
+`site/`; inventaris: `docs/BACKEND-CONTRACT.md` §3). Paket ini tinggal di `vercel/pair-tv/` dan tidak membuat/mengubah file
 root situs. Nol dependensi (HTML/CSS/JS vanilla + Vercel Function Node
 stdlib), nol skrip pihak ketiga dan nol analytics di rute pair.
 

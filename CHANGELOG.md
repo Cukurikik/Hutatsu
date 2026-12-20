@@ -20,6 +20,17 @@ yang kompatibel, tanpa perubahan yang memutus kompatibilitas).
 Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
+### Deprecated
+- Kontrak backend 5 permukaan kini terinventaris jujur di
+  `docs/BACKEND-CONTRACT.md` (Supabase functions/migrations, 7 Worker
+  Cloudflare + pustaka observability, paket Vercel yang belum
+  terintegrasi ke `site/`, server/sync lama, situs) dengan gate test
+  drift: kontrak client tanpa lawanan server atau permukaan baru
+  tanpa inventaris menggagalkan test. `migrate-account` (tanpa
+  pemanggil client) dan paket domain kustom ditandai deprecated;
+  klaim basi "branch situs belum merge" di README paket Vercel
+  dikoreksi.
+
 ### Fixed
 - Duplikat intent-filter `hutatsu-remote://remote` di AndroidManifest
   dihapus (tersisa satu pendaftaran), dan ketiadaan skema URL di

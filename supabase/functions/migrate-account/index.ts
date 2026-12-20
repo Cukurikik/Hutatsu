@@ -1,3 +1,7 @@
+// DEPRECATED (kontrak backend, docs/BACKEND-CONTRACT.md): tidak ada
+// pemanggil client; akun backend lama tidak dimigrasi (daftar ulang
+// di proyek Supabase owner). Jangan tambah pemanggil baru; penghapusan
+// fungsi ter-deploy adalah gerbang owner.
 // Invisible account migration: verifies a user against the legacy Appwrite
 // backend, then creates/heals/links their Supabase account and claims their
 // legacy-uid-keyed rows. Called pre-auth (no Supabase JWT yet), so this
