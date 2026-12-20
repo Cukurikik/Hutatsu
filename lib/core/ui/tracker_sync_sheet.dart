@@ -110,6 +110,10 @@ class _TrackerSyncSheetState extends State<TrackerSyncSheet> {
   bool _loading = true;
   bool _saving = false;
 
+  void _clearSaving() {
+    if (mounted) setState(() => _saving = false);
+  }
+
   // Manual match corrections: {trackerName: native id}. Loaded from the binding
   // store, updated by "Change match". Empty = automatic malId/title resolution.
   Map<String, String> _pinnedIds = const {};
@@ -293,7 +297,7 @@ class _TrackerSyncSheetState extends State<TrackerSyncSheet> {
             );
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
+      _clearSaving();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not save changes. Please try again.'),
@@ -305,7 +309,7 @@ class _TrackerSyncSheetState extends State<TrackerSyncSheet> {
     final failed = results.where((r) => r.failed).toList();
     final queued = results.where((r) => r.queued).toList();
     if (failed.isNotEmpty || queued.isNotEmpty) {
-      setState(() => _saving = false);
+      _clearSaving();
       final parts = [
         if (failed.isNotEmpty)
           'Failed: ${failed.map((r) => r.trackerName).join(', ')}',

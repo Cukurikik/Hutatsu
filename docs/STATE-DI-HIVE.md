@@ -10,13 +10,14 @@ Baseline antrean audit pada vc23832 (hitungan kasar): GetIt
 2.810/360 berkas, `setState` 1.766/291, `Hive.box` langsung
 347/158. Baseline gate terukur ulang pada head vc23835 dengan
 metode gate (komentar dan literal string dibuang, berkas
-generated dilewati, 1.415 berkas `lib/**/*.dart`):
+generated dilewati); tabel di bawah hitungan gate terkini
+vc23863 (1.431 berkas `lib/**/*.dart`):
 
-| Pola | Hitungan gate vc23835 | Berkas |
+| Pola | Hitungan gate vc23863 | Berkas |
 | --- | ---: | ---: |
-| Lookup GetIt (`sl<`, `getIt<`, `GetIt.instance`) | 2.709 | 345 |
+| Lookup GetIt (`sl<`, `getIt<`, `GetIt.instance`) | 2.708 | 347 |
 | `setState(` | 1.764 | 291 |
-| `Hive.box` semua | 337 | 157 |
+| `Hive.box` semua | 338 | 158 |
 | `Hive.box` di luar store/repository | 308 | 135 |
 
 Ronde yang menurunkan hitungan wajib menurunkan baseline gate ke
@@ -54,9 +55,10 @@ Aturan turunannya:
 ## GetIt: composition root dan batas modul
 
 `sl` adalah `GetIt.instance` yang dideklarasikan satu kali di
-`lib/core/di/injector.dart`. Composition root resmi hanya:
+`lib/core/di/injector_init_once.dart`. Composition root resmi hanya:
 
-- `lib/core/di/injector.dart` (registrasi utama), dan
+- `lib/core/di/injector.dart` (registrasi utama),
+- `lib/core/di/injector_init_once.dart` (definisi `sl` + init-once), dan
 - `lib/core/di/managed_extensions_*_di.dart` (registrasi ekstensi
   terkelola).
 
@@ -78,7 +80,7 @@ Aturan untuk kode baru:
 4. **Test memakai konstruktor dan fake**, bukan mengisi ulang
    `sl`, kecuali test injector itu sendiri dan test yang memang
    menguji wiring boot.
-5. Ratchet lookup GetIt (2.709) hanya turun. Fitur baru yang
+5. Ratchet lookup GetIt (2.708) hanya turun. Fitur baru yang
    butuh layanan baru menambah registrasi di injector dan
    menerima layanan itu lewat konstruktor, bukan menambah
    panggilan `sl<` di tengah logika.
@@ -115,12 +117,12 @@ Aturan:
    `sync_collection_prefs.dart`; titik baru wajib
    `openBoxSafely`.
 
-## Inventaris box (120 nama)
+## Inventaris box (121 nama)
 
 Kolom pemilik adalah berkas yang mendeklarasikan nama box;
 kolom literal adalah berkas yang masih menulis nama box sebagai
 literal di titik pakai (utang kecil yang boleh menyusut).
-Inventaris dihasilkan dari kode pada vc23835 dan dijaga gate:
+Inventaris dihasilkan dari kode dan dijaga gate:
 box baru tanpa baris di tabel ini menggagalkan test, begitu juga
 baris basi untuk box yang sudah hilang.
 
@@ -232,6 +234,7 @@ baris basi untuk box yang sudah hilang.
 | `torrent_prefs` | lib/core/backup/settings_backup.dart (boxNames); lib/core/torrent/torrent_prefs.dart (boxName) | - |
 | `torrent_privacy` | lib/core/torrent/torrent_privacy.dart (boxName) | - |
 | `tracker_bindings` | lib/core/tracker/tracker_binding_store.dart (boxName) | - |
+| `tracker_retry_queue` | lib/core/tracker/tracker_retry_store.dart (boxName) | - |
 | `tracker_switch_prefs` | lib/core/backup/settings_backup.dart (boxNames); lib/core/tracker/tracker_switch_prefs.dart (boxName) | - |
 | `transfer_journal` | lib/features/transfer/transfer_store.dart (journalBoxName) | - |
 | `tsundoku_installed` | lib/core/tsundoku/tsundoku_extension_service.dart (installedBoxName) | - |

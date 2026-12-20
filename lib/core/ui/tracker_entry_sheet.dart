@@ -45,6 +45,7 @@ Future<void> showTrackerEntrySheet(
   bool isPrivate = false,
   Future<void> Function(MediaItem item, Future<void> Function() commit)?
   onRemove,
+  TrackerHub? hub,
 }) async {
   await showTvModalBottomSheet<void>(
     context: context,
@@ -54,6 +55,9 @@ Future<void> showTrackerEntrySheet(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (_) => _TrackerEntrySheet(
+      hub:
+          hub ??
+          (sl.isRegistered<TrackerHub>() ? sl<TrackerHub>() : null),
       tracker: tracker,
       customLists: customLists,
       isPrivate: isPrivate,
@@ -71,6 +75,7 @@ Future<void> showTrackerEntrySheet(
 
 class _TrackerEntrySheet extends StatefulWidget {
   const _TrackerEntrySheet({
+    required this.hub,
     required this.tracker,
     required this.customLists,
     required this.isPrivate,
@@ -84,6 +89,9 @@ class _TrackerEntrySheet extends StatefulWidget {
     this.onRemove,
   });
 
+  /// Hub terselesaikan sekali di batas sheet; null = tulis langsung
+  /// ke tracker (test tanpa DI / hub belum terdaftar).
+  final TrackerHub? hub;
   final Tracker tracker;
 
   /// Which of the tracker's own custom lists this entry is in. AniList only —
@@ -124,6 +132,10 @@ class _TrackerEntrySheetState extends State<_TrackerEntrySheet> {
   late bool _private = widget.isPrivate;
   bool _busy = false;
 
+  void _clearBusy() {
+    if (mounted) setState(() => _busy = false);
+  }
+
   Future<void> _apply() async {
     if (_busy) return;
     // Only push the fields the user actually changed — leaving the rest null so
@@ -145,7 +157,7 @@ class _TrackerEntrySheetState extends State<_TrackerEntrySheet> {
     try {
       // Through the hub (R11) so a transient rejection is queued for
       // retry and reported, not silently dropped.
-      final hub = sl.isRegistered<TrackerHub>() ? sl<TrackerHub>() : null;
+      final hub = widget.hub;
       if (hub != null) {
         final result = await hub.updateEntryOn(
           widget.tracker,
@@ -165,7 +177,7 @@ class _TrackerEntrySheetState extends State<_TrackerEntrySheet> {
         );
         if (result.failed || result.queued) {
           if (!mounted) return;
-          setState(() => _busy = false);
+          _clearBusy();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(result.queued
@@ -194,7 +206,7 @@ class _TrackerEntrySheetState extends State<_TrackerEntrySheet> {
       }
     } catch (_) {
       if (!mounted) return;
-      setState(() => _busy = false);
+      _clearBusy();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not save changes. Please try again.'),
@@ -211,7 +223,7 @@ class _TrackerEntrySheetState extends State<_TrackerEntrySheet> {
     setState(() => _busy = true);
     Future<void> commit() async {
       final ids = trackerIdsFromItem(widget.item);
-      final hub = sl.isRegistered<TrackerHub>() ? sl<TrackerHub>() : null;
+      final hub = widget.hub;
       if (hub != null) {
         final result = await hub.removeFromListOn(
           widget.tracker,

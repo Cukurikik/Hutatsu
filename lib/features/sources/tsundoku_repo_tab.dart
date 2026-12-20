@@ -272,7 +272,7 @@ class _TsundokuRepoSection extends StatefulWidget {
 
 class _TsundokuRepoSectionState extends State<_TsundokuRepoSection> {
   List<AniyomiRepoEntry>? _entries;
-  bool _fetching = true;
+  final ValueNotifier<bool> _fetching = ValueNotifier<bool>(true);
   HumanErrorKind? _fetchErrorKind;
   bool _expanded = true;
   bool _checking = false;
@@ -305,6 +305,7 @@ class _TsundokuRepoSectionState extends State<_TsundokuRepoSection> {
   @override
   void dispose() {
     _langPrefs?.removeListener(_onLangsChanged);
+    _fetching.dispose();
     super.dispose();
   }
 
@@ -343,7 +344,7 @@ class _TsundokuRepoSectionState extends State<_TsundokuRepoSection> {
 
   /// Pull-to-refresh entry (R30): refetch this repo index.
   Future<void> refreshCatalog() {
-    if (mounted) setState(() => _fetching = true);
+    if (mounted) _fetching.value = true;
     return _fetchCatalog();
   }
 
@@ -352,17 +353,13 @@ class _TsundokuRepoSectionState extends State<_TsundokuRepoSection> {
       final fn = widget.fetchIndexFn ?? TsundokuRepo.fetchIndex;
       final entries = await fn(RepoUrl(widget.url));
       if (mounted) {
-        setState(() {
-          _entries = entries;
-          _fetching = false;
-        });
+        setState(() => _entries = entries);
+        _fetching.value = false;
       }
     } catch (e) {
       if (mounted) {
-        setState(() {
-          _fetchErrorKind = classifyHumanError(e);
-          _fetching = false;
-        });
+        setState(() => _fetchErrorKind = classifyHumanError(e));
+        _fetching.value = false;
       }
     }
   }
@@ -495,12 +492,17 @@ class _TsundokuRepoSectionState extends State<_TsundokuRepoSection> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: _fetching,
+    builder: (context, fetching, _) => _buildSection(context, fetching),
+  );
+
+  Widget _buildSection(BuildContext context, bool fetching) {
     final searching = widget.query.trim().isNotEmpty;
     // While searching, a fully-loaded section with zero matches disappears
     // entirely (matching the CloudStream screen's behavior).
     if (searching &&
-        !_fetching &&
+        !fetching &&
         _fetchErrorKind == null &&
         _filteredEntries.isEmpty) {
       return const SizedBox.shrink();
@@ -548,7 +550,7 @@ class _TsundokuRepoSectionState extends State<_TsundokuRepoSection> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                _fetching
+                                fetching
                                     ? context.l10n.loading
                                     : _fetchErrorKind != null
                                     ? context.l10n.failedToLoad
@@ -680,7 +682,7 @@ class _TsundokuRepoSectionState extends State<_TsundokuRepoSection> {
             alignment: Alignment.topCenter,
             child: !(_expanded || searching)
                 ? const SizedBox(width: double.infinity)
-                : _buildBody(),
+                : _buildBody(fetching),
           ),
         ],
       ),
@@ -708,8 +710,8 @@ class _TsundokuRepoSectionState extends State<_TsundokuRepoSection> {
     ];
   }
 
-  Widget _buildBody() {
-    if (_fetching) {
+  Widget _buildBody(bool fetching) {
+    if (fetching) {
       return Padding(
         padding: EdgeInsets.symmetric(vertical: 20),
         child: Center(

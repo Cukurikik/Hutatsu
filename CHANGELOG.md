@@ -26,7 +26,7 @@ build internal; nomor final rilis mengikuti urutan merge).
   `docs/STATE-DI-HIVE.md`: pola mana untuk apa (Cubit/Bloc vs
   `ChangeNotifier` vs `ValueNotifier` vs `setState`), GetIt hanya
   composition root/batas modul dengan constructor injection
-  sebagai bawaan, dan inventaris 120 box Hive beserta pemilik
+  sebagai bawaan, dan inventaris 121 box Hive beserta pemilik
   deklaratifnya. Gate ratchet baru mengunci lookup GetIt,
   `setState`, dan akses `Hive.box` langsung di luar
   store/repository agar hanya turun, serta menggagalkan box baru
@@ -1489,6 +1489,16 @@ build internal; nomor final rilis mengikuti urutan merge).
   yang sudah mati dibuang, fixture auth memakai tenggat tetap
   alih-alih jam dinding, dan hitungan dynamic/late/force-unwrap
   diturunkan lagi ke baseline ratchet.
+- Gate state/DI/Hive hijau lagi tanpa menaikkan baseline:
+  lookup GetIt turun ke 2.708 (pemicu sync resume lewat callback
+  konstruktor, hub tracker terselesaikan sekali di batas sheet,
+  lookup profil injector dikonsolidasi), `setState` kembali ke
+  baseline (status fetching repo dan tombol lanjut overlay auth
+  jadi `ValueNotifier`, reset busy/saving tracker didedupe), dan
+  box antrean retry tracker kini dimiliki
+  `tracker_retry_store.dart` serta masuk inventaris Hive.
+  Pin registrasi DI mengakui `SyncTriggerController` dan definisi
+  `sl` di `injector_init_once.dart`.
 - Gabungan ronde audit: kategori changelog diurutkan ulang dan file besar yang tumbuh karena ronde lain dipecah (state auth, tag sumber, init DI, tipe playback) supaya ratchet god-file kembali hijau tanpa melonggarkan baseline.
 - Boot tidak lagi bisa berhenti di splash mati: tahap boot yang macet
   atau melempar error kini ditandai gagal dan menawarkan
