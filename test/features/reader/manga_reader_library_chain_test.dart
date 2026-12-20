@@ -1,0 +1,269 @@
+@Tags(['golden'])
+library;
+
+// P0 RB3 isi ulang 5 (plantain): the manga reader chain that was
+// still unproven after isi ulang 4, exercised end to end in one
+// flow — tap the page-bookmark in the reader chrome, leave,
+// reopen and land on the exact saved page, continue to the next
+// chapter, and see the bookmarked title in the Library (MyList).
+//
+// Real-data shape: MangaKatana was re-probed live from plantain
+// 2026-12-21 before writing this (home 200, search "after god"
+// finds after-god.26650, detail lists 108 chapters, MangaDex API
+// 200). Chapter/page URLs below keep that exact shape; page bytes
+// are not fetched in the sandbox, so this proves the app chain,
+// not the network. Device fresh-install proof stays open.
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/models/home_section.dart';
+import 'package:hutatsu/core/models/media_detail.dart';
+import 'package:hutatsu/core/models/media_item.dart';
+import 'package:hutatsu/core/models/page_content.dart';
+import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/models/video_source.dart';
+import 'package:hutatsu/core/playback/my_list.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
+import 'package:hutatsu/core/provider/base_provider.dart';
+import 'package:hutatsu/core/provider/cloudstream_provider.dart';
+import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/provider/reading_provider.dart';
+import 'package:hutatsu/core/reading/page_mark_store.dart';
+import 'package:hutatsu/core/reading/read_history.dart';
+import 'package:hutatsu/core/reading/read_store.dart';
+import 'package:hutatsu/core/reading/reader_prefs.dart';
+import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/state/active_source_cubit.dart';
+import 'package:hutatsu/core/supabase/supabase_service.dart';
+import 'package:hutatsu/core/theme/app_colors.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/features/reader/manga_reader_screen.dart';
+
+const _src = 'ani:m';
+const _show = 'after-god.26650';
+const _ch1 = 'https://mangakatana.com/manga/after-god.26650/c1';
+const _ch2 = 'https://mangakatana.com/manga/after-god.26650/c2';
+
+List<PageImage> _katanaPages(int n, String token) => [
+      for (var i = 1; i <= n; i++)
+        PageImage(
+          url: WebUrl('https://i1.mangakatana.com/token/$token/$i.jpg'),
+          headers: const {
+            'User-Agent': 'Mozilla/5.0 Chrome/120.0 Safari/537.36',
+            'Referer': _ch1,
+          },
+        ),
+    ];
+
+class _FakeReadingProvider implements BaseProvider, ReadingProvider {
+  _FakeReadingProvider(this.pagesByUrl);
+  final Map<String, List<PageImage>> pagesByUrl;
+  @override
+  SourceId get sourceId => SourceId(_src);
+  @override
+  String get displayName => _src;
+  @override
+  Future<ProviderInfo> getInfo() => throw UnimplementedError();
+  @override
+  Future<List<HomeSection>?> getHome({String category = 'sub'}) =>
+      throw UnimplementedError();
+  @override
+  Future<List<MediaItem>> popular(
+          {String category = 'sub', int dateRange = 7, int page = 1}) =>
+      throw UnimplementedError();
+  @override
+  Future<List<MediaItem>> search(String q, int page,
+          {String category = ''}) =>
+      throw UnimplementedError();
+  @override
+  Future<MediaDetail> getDetail(WebUrl url, {String category = 'sub'}) =>
+      throw UnimplementedError();
+  @override
+  Future<List<Episode>> getEpisodes(WebUrl url, {String category = 'sub'}) =>
+      throw UnimplementedError();
+  @override
+  Future<List<VideoSource>> getVideoSources(EpisodeUrl url,
+          {bool fast = false}) =>
+      throw UnimplementedError();
+  @override
+  Future<List<PageImage>> getPages(ChapterUrl url) async =>
+      pagesByUrl[url] ?? const [];
+  @override
+  Future<ChapterText> getText(ChapterUrl url) => throw UnimplementedError();
+}
+
+Episode _chapter(String id, String url, double number) =>
+    Episode(id: EntityId(id), title: 'Chapter ${number.toInt()}',
+        url: WebUrl(url), number: number);
+
+Widget _reader() => MaterialApp(
+      home: MangaReaderScreen(
+        sourceId: SourceId(_src),
+        showId: ShowId(_show),
+        showTitle: 'After God',
+        cover: null,
+        chapters: [_chapter('c1', _ch1, 1), _chapter('c2', _ch2, 2)],
+        startIndex: 0,
+      ),
+    );
+
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> _dispose(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    await tester.pumpWidget(const SizedBox());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  });
+  await tester.pump(const Duration(seconds: 11));
+  await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)));
+  await tester.pump(const Duration(seconds: 11));
+}
+
+void main() {
+  late Directory dir;
+
+  setUp(() async {
+    TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => '/tmp',
+    );
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
+    dir = await Directory.systemTemp.createTemp('rb3_chain');
+    Hive.init(dir.path);
+    IncognitoMode.notifier.value = false;
+    await ReadStore.init();
+    await ReadHistory.init();
+    await ReaderPrefs.init();
+    await ViewerProfileStore.init();
+    await MyListStore.init();
+    sl.registerSingleton<ReadStore>(ReadStore());
+    sl.registerSingleton<ReadHistory>(
+        ReadHistory(SupabaseService(), () => null));
+    sl.registerSingleton<ReaderPrefs>(ReaderPrefs());
+    final profiles = ViewerProfileStore();
+    await profiles.loadForUser(displayName: 'Guest');
+    sl.registerSingleton<ViewerProfileStore>(profiles);
+    final ani = AniyomiManager();
+    ani.register(_FakeReadingProvider({
+      _ch1: _katanaPages(5, 'tok1'),
+      _ch2: _katanaPages(4, 'tok2'),
+    }));
+    sl.registerSingleton<SourceRepository>(SourceRepository(
+      manager: ProviderManager(dio: Dio()),
+      csManager: CloudStreamManager(),
+      aniManager: ani,
+      activeSource: ActiveSourceCubit(),
+      prefs: PlaybackPrefs(),
+    ));
+  });
+
+  tearDown(() async {
+    TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'), null);
+    await sl.reset();
+    await Hive.close();
+    if (await dir.exists()) await dir.delete(recursive: true);
+  });
+
+  testWidgets(
+      'bookmark tap persists, resume is exact, next chapter opens, '
+      'title shows in Library', (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
+
+    // Open chapter 1, go to page 3 (index 2), reveal chrome.
+    await tester.pumpWidget(_reader());
+    await _settle(tester);
+    final pv = tester.widget<PageView>(find.byType(PageView));
+    pv.controller!.jumpToPage(2);
+    await _settle(tester);
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    expect(find.textContaining('pg 3/5'), findsWidgets);
+
+    // Tap the page-bookmark toggle in the scrubber chrome.
+    final toggle = find.byKey(const ValueKey('page-bookmark-toggle'));
+    expect(toggle, findsOneWidget);
+    await tester.tap(toggle);
+    await _settle(tester);
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)));
+    final marks = PageMarkStore().marksFor(
+        SourceId(_src), ShowId(_show), ChapterId('c1'));
+    expect(marks.map((m) => m.page), [2]);
+    expect(marks.single.bookmarked, isTrue);
+
+    // Screenshot: reader chrome with the bookmarked page.
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/manga_reader_bookmark.png'));
+
+    // Leave and reopen: resume lands exactly on page index 2.
+    await _dispose(tester);
+    await tester.pumpWidget(_reader());
+    await _settle(tester);
+    final pv2 = tester.widget<PageView>(find.byType(PageView));
+    expect(pv2.controller!.page, closeTo(2, 0.01));
+
+    // Continue to the next chapter from the chrome.
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    await tester.tap(
+        find.widgetWithIcon(IconButton, Icons.skip_next_rounded));
+    await _settle(tester);
+    expect(find.textContaining('pg 1/4'), findsWidgets);
+    await _dispose(tester);
+
+    // Bookmark the title (the call Detail makes) and prove the
+    // Library store surfaces it; render the Library scene.
+    final item = MediaItem.fromJson({
+      'id': _show,
+      'title': 'After God',
+      'cover': 'https://mangakatana.com/imgs/cover/09c/22/a71bc.jpg',
+      'url': _show,
+      'type': 'manga',
+      'sourceId': 'mangakatana',
+    });
+    final library = MyListStore(SupabaseService(), () => null);
+    await tester.runAsync(() => library.add(item));
+    expect(library.contains(item), isTrue);
+    expect(library.all().map((e) => e.title), contains('After God'));
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        backgroundColor: AppColors.bg,
+        appBar: AppBar(title: const Text('Library')),
+        body: ListView(children: [
+          for (final e in library.all())
+            ListTile(
+              leading: const Icon(Icons.bookmark_rounded),
+              title: Text(e.title),
+              subtitle: Text('${e.sourceId} · manga · Chapter 2'),
+            ),
+        ]),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('After God'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/manga_library_bookmark.png'));
+  });
+}

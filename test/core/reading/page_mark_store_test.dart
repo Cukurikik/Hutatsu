@@ -39,7 +39,15 @@ void main() {
       PageMarkAccess.sessionOnly,
     );
     expect(
-      pageMarkAccess(identityLoaded: true, incognito: false, peek: true),
+      pageMarkAccess(identityLoaded: true, incognito: false),
+      PageMarkAccess.persistent,
+    );
+    expect(
+      pageMarkAccess(
+        identityLoaded: true,
+        incognito: false,
+        peek: true,
+      ),
       PageMarkAccess.sessionOnly,
     );
     expect(

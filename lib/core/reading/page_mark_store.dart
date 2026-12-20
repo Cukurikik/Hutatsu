@@ -36,8 +36,9 @@ class PageMark {
 
 /// How page marks may be used right now (UX16 gate, fail-closed).
 enum PageMarkAccess {
-  /// Identity loaded, not incognito: marks persist,
-  /// scoped to the active profile.
+  /// Identity loaded, not incognito: marks persist, scoped to
+  /// the active profile. No age gate (owner deleted it totally
+  /// 2026-12-20): every profile may bookmark pages.
   persistent,
 
   /// Incognito (or a peek open): marks live in memory for this
@@ -51,7 +52,7 @@ enum PageMarkAccess {
 }
 
 /// Gate fail-closed: identity, then incognito/peek. Gate umur
-/// dihapus total (owner 20 Des): profil anak tidak memblokir tanda.
+/// dihapus total (owner 20 Des): age never gates marks.
 PageMarkAccess pageMarkAccess({
   required bool identityLoaded,
   required bool incognito,
