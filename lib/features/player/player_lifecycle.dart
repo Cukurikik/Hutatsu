@@ -101,10 +101,27 @@ class PlayerLifecycleGate {
     return completed && canContinue(token);
   }
 
+  /// Default budget for [close]: long enough for a healthy native
+  /// stop/open/dispose, short enough that a wedged platform player
+  /// cannot hold the route teardown barrier (and with it the next
+  /// player's creation) hostage forever.
+  static const defaultCloseTimeout = Duration(seconds: 5);
+
   /// Stops the native player, waits for any open to settle, then disposes it.
+  ///
+  /// Bounded by [timeout] as a TOTAL budget across the open-wait and
+  /// the dispose: a native open or dispose that never settles used to
+  /// hang this future forever, which kept the teardown lease unreleased
+  /// and blocked every later player behind `waitUntilIdle`. On timeout
+  /// the remaining step is abandoned (its future keeps running in the
+  /// background, errors swallowed) and close returns normally — the
+  /// route is already gone, so unblocking the next player beats waiting
+  /// on a dead one. Never throws for a timeout; a dispose that throws
+  /// quickly still propagates as before.
   Future<void> close({
     required Future<void> Function() stop,
     required Future<void> Function() dispose,
+    Duration timeout = defaultCloseTimeout,
   }) async {
     if (_closing) return;
     _closing = true;
@@ -113,16 +130,31 @@ class PlayerLifecycleGate {
     // disposal depend on that platform future: a stuck stop is exactly what
     // leaves the old surface alive after the route has gone.
     unawaited(stop().catchError((_) {}));
+    final deadline = DateTime.now().add(timeout);
+    Duration remaining() {
+      final left = deadline.difference(DateTime.now());
+      return left.isNegative ? Duration.zero : left;
+    }
+
     final opens = List<Future<void>>.of(_opens);
     if (opens.isNotEmpty) {
       try {
-        await Future.wait(opens).timeout(openSettleTimeout);
+        await Future.wait(opens).timeout(remaining());
       } on TimeoutException {
-        // The native open never settled after stop. Disposing anyway is
-        // the same trade-off as the unawaited stop above: a possibly
-        // stale surface beats a teardown that never finishes.
+        // Abandon the stuck open; dispose below gets whatever budget
+        // is left (possibly none, in which case it is still started
+        // but not awaited past the deadline).
       }
     }
-    await dispose();
+    final left = remaining();
+    if (left == Duration.zero) {
+      unawaited(dispose().catchError((_) {}));
+      return;
+    }
+    try {
+      await dispose().timeout(left);
+    } on TimeoutException {
+      // Wedged dispose: return so the teardown lease releases.
+    }
   }
 }

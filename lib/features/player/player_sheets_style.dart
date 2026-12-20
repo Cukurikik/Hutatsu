@@ -9,6 +9,8 @@ import 'subtitle_font_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/app_mode.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/tv/tv_focusable.dart';
 import 'player_controller.dart';
 import '../../l10n/l10n.dart';
@@ -20,6 +22,20 @@ import 'player_sheets_delay.dart';
 
 class SubtitleStyleSheetState extends State<SubtitleStyleSheet> {
   PlaybackPrefs get psPrefs => sl<PlaybackPrefs>();
+
+  /// Fresh fail-closed write gate (UX13): identity must be loaded for the
+  /// current user, the active profile must not be Kids, and incognito must
+  /// be off. Anything unknown reads as blocked, never as allowed.
+  bool get styleWriteAllowed {
+    final profiles = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    return subtitleStyleWriteAllowed(
+      identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
+      isKidsProfile: profiles?.activeProfile.isKids ?? true,
+      incognito: IncognitoMode.on,
+    );
+  }
 
   /// Which fonts are usable now (Default/bundled/downloaded). A font that isn't
   /// downloaded yet is fetched on tap. Populated in [initState].
@@ -50,6 +66,7 @@ class SubtitleStyleSheetState extends State<SubtitleStyleSheet> {
   /// Pick a .ttf/.otf and add it. The family is read out of the file, so the
   /// name shown here is the one libass will match on.
   Future<void> addCustomFont() async {
+    if (!styleWriteAllowed) return;
     try {
       final picked = await FilePicker.pickFile(
         type: FileType.custom,
@@ -81,6 +98,7 @@ class SubtitleStyleSheetState extends State<SubtitleStyleSheet> {
   /// the selection when the removed font was the active one, so the sheet just
   /// has to re-read and re-apply.
   Future<void> removeCustomFont(String family) async {
+    if (!styleWriteAllowed) return;
     await SubtitleFontService.instance.removeCustomFont(family);
     if (!mounted) return;
     await psApply(() async {});
@@ -89,6 +107,7 @@ class SubtitleStyleSheetState extends State<SubtitleStyleSheet> {
   /// Apply a font — downloading it first (with a spinner on its row) if it
   /// isn't cached yet.
   Future<void> pickFont(String f) async {
+    if (!styleWriteAllowed) return;
     if (f.isNotEmpty && !(fontAvailable[f] ?? true)) {
       if (downloading.contains(f)) return; // already fetching
       setState(() => downloading.add(f));
@@ -118,6 +137,10 @@ class SubtitleStyleSheetState extends State<SubtitleStyleSheet> {
     '#000000FF',
   ];
   Future<void> psApply(Future<void> Function() mutate) async {
+    // Re-checked fresh on every change: profile/incognito can flip while
+    // the sheet is open, and a blocked change must not write, re-apply to
+    // the player, or notify listeners.
+    if (!styleWriteAllowed) return;
     await mutate();
     await widget.controller?.applySubtitleStyle();
     await widget.onStyleChanged?.call();
@@ -163,31 +186,47 @@ class SubtitleStyleSheetState extends State<SubtitleStyleSheet> {
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
             child: Text(context.l10n.subtitleStyle, style: AppText.headline),
           ),
-          // Live WYSIWYG preview — built with the SAME buildSubtitleTextStyle as
-          // the real overlay, so what you see here is what renders on the video.
-          Container(
-            margin: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-            height: 92,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF33405E), Color(0xFF0E121B)],
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                context.l10n.theQuickBrownFox,
-                textAlign: TextAlign.center,
-                style: buildSubtitleTextStyle(psPrefs, fontSize: 22.0 * size),
-              ),
+          // Live WYSIWYG preview — pinned above the scrolling controls and
+          // built with the SAME style builder + position mapping as the
+          // real overlay (UX13), so size/colour/background/position all
+          // move truthfully while a slider below is dragged.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+            child: SubtitleStylePreview(
+              prefs: psPrefs,
+              sampleText: context.l10n.theQuickBrownFox,
             ),
           ),
+          if (!styleWriteAllowed)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.lock_outline_rounded,
+                    size: 16,
+                    color: AppColors.textTertiary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      context.l10n.subtitleStyleLocked,
+                      style: AppText.caption.copyWith(
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Flexible(
-            child: ListView(
+            child: ExcludeFocus(
+              excluding: !styleWriteAllowed,
+              child: IgnorePointer(
+                ignoring: !styleWriteAllowed,
+                child: Opacity(
+                  opacity: styleWriteAllowed ? 1 : 0.45,
+                  child: ListView(
               shrinkWrap: true,
               children: [
                 SheetSectionHeader(context.l10n.font),
@@ -351,7 +390,10 @@ class SubtitleStyleSheetState extends State<SubtitleStyleSheet> {
                     ),
                   ),
                 ),
-              ],
+                  ],
+                  ),
+                ),
+              ),
             ),
           ),
         ],

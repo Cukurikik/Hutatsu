@@ -29,6 +29,180 @@ build internal; nomor final rilis mengikuti urutan merge).
   Group, device test, or with both extensions live is refused
   whole, and the extension stays offline with capped payloads.
 
+- Fondasi kebijakan efek shader UI: registry efek tertutup
+  (backdrop hero, dissolve transisi, shimmer poster) dengan
+  path aset fragment deterministik milik aplikasi, shader
+  pengguna/ekstensi/server dan aset video existing ditolak,
+  fallback statis wajib saat muat/kompilasi gagal atau
+  perangkat lemah, reduced motion menurunkan efek beranimasi,
+  konten sensitif yang diburamkan tidak disampling aslinya,
+  loop ambient hanya saat terlihat/foreground dan berhenti
+  saat hemat baterai, anggaran durasi dan skala resolusi
+  sampler terbatas, uniform allowlist tanpa judul/URL/token/
+  identitas, dan gerbang adopsi plugin shader tertutup sampai
+  pin exact terbukti resolve, lisensi terverifikasi,
+  pendaftaran aset ditinjau, fallback/reduced motion/golden
+  teruji, serta uji perangkat kelas bawah/TV lolos.
+- Fondasi kebijakan tugas latar terjadwal iOS: registry tugas
+  tertutup yang sama dengan Android dengan identifier BGTask
+  deterministik yang tidak menabrak identifier existing, tipe
+  refresh hanya untuk fetch kecil dan processing wajib jaringan
+  untuk update ekstensi, batas paling awal 15 menit–7 hari tanpa
+  klaim jadwal tepat karena OS yang memutuskan, anggaran kerja
+  per tipe dengan expiration handler wajib menyelesaikan tugas,
+  input tugas allowlist tanpa URL/judul/token/identitas profil,
+  gate identitas/incognito/opt-in menahan atau membatalkan
+  jadwal, dan gerbang adopsi plugin penjadwal tertutup sampai
+  pin exact yang sama dengan Android terbukti resolve, lisensi
+  terverifikasi, identifier plist dan registrasi AppDelegate
+  ditinjau, migrasi identifier existing dan callback headless
+  ditinjau, serta uji perangkat iOS lolos.
+- Fondasi kebijakan tugas latar terjadwal Android: registry tugas
+  tertutup (cek episode, cek update ekstensi, sync cloud) dengan
+  nama unik deterministik yang tidak menabrak worker native
+  existing, periodik minimal 15 menit, update ekstensi periodik
+  wajib jaringan unmetered, backoff dan percobaan ulang terbatas
+  hanya kegagalan transien, input tugas allowlist tanpa
+  URL/judul/token/identitas profil, gate identitas/incognito/
+  opt-in menahan atau membatalkan jadwal, dan gerbang adopsi
+  plugin penjadwal tertutup sampai pin exact terbukti resolve,
+  lisensi terverifikasi, migrasi worker native dan callback
+  headless ditinjau, serta APK universal utuh.
+- Fondasi kontrak channel Cast/PiP: metode dan kontrol tertutup
+  persis yang ada di tiga channel dua arah, handshake versi
+  protokol menolak peer lebih tua/lebih baru, argumen muat media
+  tervalidasi (URL tanpa kredensial tertanam, MIME dan format
+  segmen tertutup, header tanpa CR/LF, subtitle hanya VTT, posisi
+  dalam batas), judul/poster hanya menyeberang saat gate
+  presentasi terbuka, event dan kontrol balik tervalidasi
+  bentuknya, pesan error tanpa URL/nilai sensitif, dan gerbang
+  adopsi generator kontrak bertipe tertutup sampai pin exact tiga
+  sisi sama, resolve terbukti, dan hasil generate ditinjau.
+- Fondasi kontrak channel loader ekstensi: metode dan kode error
+  tertutup persis yang ada, handshake versi protokol menolak peer
+  lebih tua/lebih baru, argumen tervalidasi (identity, path di
+  bawah root internal tanpa kabur, nama kelas sah), pesan error
+  tanpa path/hash/identity, dan gerbang adopsi generator kontrak
+  bertipe tertutup sampai pin exact dua sisi sama, resolve
+  terbukti, dan hasil generate ditinjau.
+- Fondasi gerbang penerapan migrasi server produksi: rencana
+  migrasi hanya boleh jalan dengan persetujuan pemilik yang terikat
+  sidik jari rencana persis, backup segar yang restore-nya sudah
+  diuji, dan dry-run lulus untuk rencana yang sama; versi ganda,
+  urutan versi salah, dan checksum yang berubah dari yang sudah
+  terpasang memblokir, migrasi destruktif butuh pengakuan eksplisit,
+  dan verifikasi sesudah penerapan memutuskan selesai, rollback,
+  atau perbaikan maju saja. Belum ada migrasi produksi yang
+  diterapkan; penerapan tetap menunggu perintah pemilik.
+
+- Fondasi antrean pekerjaan server (pgmq di Postgres/Supabase):
+  kontrak jenis pekerjaan tertutup, amplop berplafon ukuran dengan
+  kunci idempotensi berbentuk token buram (data pribadi tidak bisa
+  menjadi kunci antrean), percobaan ulang ber-backoff deterministik,
+  dead-letter sesudah anggaran percobaan habis, dan pernyataan SQL
+  berparameter yang tidak pernah menyisipkan payload ke teks SQL.
+  Belum ada migrasi atau pekerja produksi yang diaktifkan; itu
+  tetap menunggu gerbang penerapan migrasi dan perintah pemilik.
+
+- Sesi panjang (menonton/membaca/Echo berjam-jam) kini dipantau
+  pertumbuhan memorinya secara lokal di perangkat: sampel berkala
+  yang sangat terbatas ukurannya menilai apakah memori tumbuh
+  terus-menerus seperti kebocoran atau tetap stabil, dan ringkasan
+  angkanya ikut log diagnostik yang dibagikan pengguna sendiri
+  saat melapor. Tidak ada judul, tautan, atau data akun yang
+  dicatat, dan tidak ada yang dikirim ke server.
+
+- Kanal dukungan dalam aplikasi (Pengaturan > Tentang > Dukungan):
+  pilih kategori, tulis catatan, pratinjau konteks versi/perangkat
+  yang akan dikirim, dan beri persetujuan eksplisit sebelum log
+  diagnostik meninggalkan perangkat; tanpa persetujuan laporan hanya
+  dibagikan sebagai teks oleh pengguna sendiri. Laporan crash kini
+  juga punya saklar persetujuan di Pengaturan > Privasi yang
+  menghentikan pengumpulan seketika dan dihormati saat boot.
+  Tersedia dalam 12 bahasa.
+
+- Pencarian semua sumber kini punya grup **Katalog global** di
+  atas hasil per sumber, untuk judul yang mungkin terlewat semua
+  sumber. Grup ini hanya tampil bila katalog global memang
+  terkonfigurasi pada build; tanpa konfigurasi itu tidak ada
+  grup, tidak ada panggilan jaringan, dan layar pencarian persis
+  seperti sebelumnya. Mode incognito dan identitas yang belum
+  termuat juga tidak pernah mengirim kueri ke katalog.
+  Tersedia dalam 12 bahasa.
+
+- Bila aplikasi mati di tengah menonton/membaca (mis. sistem
+  membunuh proses), peluncuran berikutnya menawarkan melanjutkan
+  sesi persis yang terputus: antrean episode/bab yang sama pada
+  posisi/halaman yang sama. Menolak tawaran atau keluar sendiri
+  dari pemutar/pembaca menghapus snapshot sesi; mode incognito
+  tidak pernah menulis atau membacanya.
+
+- Pengaturan Gaya Subtitle (Player > Subtitle > Gaya) kini
+  pratinjaunya benar-benar langsung untuk semua kontrol: contoh
+  teks bergerak mengikuti slider posisi (atas/tengah/bawah) dengan
+  pemetaan yang sama persis seperti subtitle di video, selain
+  ukuran, warna, dan latar yang sudah tampil apa adanya, dan
+  pratinjau tetap terlihat saat daftar kontrol digulir. Untuk
+  profil Anak, mode incognito, atau identitas yang belum termuat,
+  gaya terkunci: pratinjau tetap menunjukkan gaya saat ini, tetapi
+  tidak ada perubahan yang disimpan dan font tidak diunduh.
+  Tersedia dalam 12 bahasa.
+
+- Statistik kini punya lapisan visual: heatmap aktivitas 26
+  minggu terakhir, bar durasi per minggu (12 minggu), dan bar
+  genre teratas. Waktu tercatat dan perkiraan tetap terpisah dan
+  berlabel di setiap angka (bar bertumpuk solid/pudar), datanya
+  dari ledger lokal per profil yang sama dengan angka statistik
+  lain — tanpa jaringan, tanpa judul apa pun di lapisan visual,
+  jadi aman untuk profil Anak dan incognito.
+
+- Tab Episode di Detail kini punya matriks ketersediaan episode ×
+  sumber: baris episode yang sudah tercek, kolom sumber stream yang
+  diketahui (termasuk kolom Unduhan untuk episode yang sudah
+  terunduh), dan tiap sel menunjukkan tersedia atau tidak ada di
+  hasil resolve beserta bahasa subtitle dan audio (jenis +
+  bahasa) yang benar-benar dikirim sumber itu. Datanya hanya dari
+  resolve prefetch dan unduhan selesai yang sudah ada — tanpa
+  fetch/probe baru; episode yang belum dicek ditandai belum
+  diketahui (bukan tidak tersedia), metadata yang tidak dikirim
+  sumber tampil belum diketahui, dan matriks mengikuti gerbang
+  yang sama dengan matriks subtitle (profil Anak, incognito,
+  identitas belum termuat, dan saklar NSFW menutupnya). Berlaku
+  di HP dan TV (TV membatasi jumlah kolom dan menghitung sisanya).
+
+- Reader manga kini punya scrubber dengan pratinjau thumbnail
+  halaman saat digeser, penanda titik halaman yang ditandai di
+  jalur scrubber, serta bookmark dan catatan per halaman dari
+  bilah bawah (daftar tanda bisa diketuk untuk melompat, catatan
+  bisa diubah/dihapus). Bookmark dan catatan tersimpan per
+  profil; profil Anak dan identitas yang belum termuat tidak
+  bisa membaca atau menulis tanda (fail-closed), sedangkan mode
+  incognito dan buka intip (peek) hanya menyimpan tanda selama
+  sesi reader dan tidak pernah menulisnya ke disk. Catatan yang
+  tersimpan tidak membawa judul, sampul, atau URL halaman.
+
+- Pusat Unduhan di tab Unduhan: antrean tunggu tampil urut
+  prioritas dan bisa diseret untuk mengatur urutan unduhan
+  berikutnya (yang sedang berjalan tidak diinterupsi),
+  perkiraan ruang yang masih dibutuhkan antrean dengan ukuran
+  tak diketahui dinyatakan terpisah, grup judul yang belum
+  selesai, serta alasan gagal dan tombol coba lagi per item
+  tanpa membuka detail judul. Panel ini fail-closed untuk
+  profil Anak, mode incognito, dan identitas belum termuat,
+  dan unduhan milik profil lain tidak ditampilkan.
+
+- Permukaan Plugins di Settings menyatukan 16 jenis plugin
+  (player, reader, metadata, ekstensi, sync, tracker, lirik,
+  rekomendasi, unduhan, cast, tema, aksesibilitas,
+  backup/impor, notifikasi, pencarian, keamanan profil) dalam
+  satu daftar deklaratif dengan status jujur per jenis: hanya
+  inti deklaratif plugin ekstensi yang siap di build ini,
+  jenis lain dinyatakan belum tersedia. Kode plugin tidak
+  pernah dijalankan dan plugin tidak menerima kredensial;
+  profil Anak, mode incognito, dan identitas belum termuat
+  tidak melihat daftar plugin (fail-closed).
+
+
 - Danmaku impor lokal kini tersambung ke payload channel player
   native TV (AVPlayer/nativeExo): item dari berkas user yang sama
   dikirim ke renderer native lewat channel perangkat yang sama,
@@ -1298,6 +1472,12 @@ build internal; nomor final rilis mengikuti urutan merge).
   biasa dan tidak terkunci. Konten/ekstensi 18+ hanya aktif
   bila pengguna menyalakan toggle 18+ (default mati); sumber
   yang belum dinilai tidak terkunci permanen.
+- Jejak nama lama terakhir di wilayah Android dibersihkan: path
+  builder lama yang tertanam sebagai string debug di pustaka native
+  thumbnail seek (4 ABI) diganti nama builder Hutatsu dengan panjang
+  sama, sehingga tidak ada lagi nama lama di teks maupun binary
+  Android; label aplikasi, applicationId, skema tautan, dan nama
+  channel semuanya Hutatsu.
 
 - Tautan komunitas dan donasi lama yang tidak lagi berlaku.
 - API pencatatan analitik bebas (custom event) dihapus; hanya

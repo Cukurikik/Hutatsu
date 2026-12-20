@@ -10858,4 +10858,146 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get coachMarkDownloadsBody =>
       'ダウンロードしたエピソードやチャプターがここに表示され、オフラインで再生できます。タイトルを開くとエピソードを管理できます。';
+
+  @override
+  String get globalCatalog => 'グローバルカタログ';
+
+  @override
+  String get globalCatalogUnavailable => 'グローバルカタログに接続できませんでした。';
+
+  @override
+  String get detailEpisodeSourceMatrixTitle => 'エピソード × ソースの可用性';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      'ソースは、エピソードが解決またはダウンロードされた後に表示されます。未確認のエピソードは不明であり、利用不可ではありません。解決済みリストにないソースがそのエピソードを持っていない証拠にはなりません。';
+
+  @override
+  String get detailEpisodeSourceAvailable => '利用可能';
+
+  @override
+  String get detailEpisodeSourceNotInResolve => '解決済みリストにありません';
+
+  @override
+  String get detailEpisodeSourceUnknown => '不明';
+
+  @override
+  String get detailEpisodeSourceSubtitle => '字幕';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => '不明';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => 'このソースにはありません';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => '不明';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count エピソードが未確認です';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '他に $count 件の既知のソースは表示されていません';
+  }
+
+  @override
+  String get localLibraryTitle => 'ローカルライブラリ';
+
+  @override
+  String get localLibrarySubtitle => 'この端末のEPUB・CBZ・PDFファイル';
+
+  @override
+  String get localLibraryImport => '本をインポート';
+
+  @override
+  String get localLibraryEmpty =>
+      'ローカルの本はまだありません。EPUB・CBZ・PDFファイルをインポートしてください。';
+
+  @override
+  String get localLibraryGateClosed => 'このプロフィールでは現在ローカルライブラリを利用できません。';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return '$format用のリーダーはまだありません。ファイルはローカルライブラリに残ります。';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => 'この本を削除しますか？';
+
+  @override
+  String get localLibraryDeleteBody => 'インポートしたファイルはこの端末から削除されます。';
+
+  @override
+  String get localLibraryDeleteFailed => 'その本を削除できませんでした。';
+
+  @override
+  String get localLibraryImportFailed => 'そのファイルをインポートできませんでした。';
+
+  @override
+  String get localLibraryImported => '本をインポートしました';
+
+  @override
+  String get localLibraryAlreadyPresent => 'その本はすでにローカルライブラリにあります。';
+
+  @override
+  String get localLibraryOpenFailed => 'その本を開けませんでした。';
+
+  @override
+  String get subtitleStyleLocked =>
+      'キッズプロフィール、シークレットモード、またはプロフィール読み込み中は字幕スタイルを変更できません。';
+
+  @override
+  String get supportSubtitle =>
+      '問題を報告し、送信される内容を正確にプレビューできます。同意なしにこの端末から何も送信されません。';
+
+  @override
+  String get supportCategory => 'カテゴリ';
+
+  @override
+  String get supportCategoryBug => 'バグ';
+
+  @override
+  String get supportCategoryCrash => 'クラッシュ';
+
+  @override
+  String get supportCategoryPlayback => '再生';
+
+  @override
+  String get supportCategoryReader => 'リーダー';
+
+  @override
+  String get supportCategoryOther => 'その他';
+
+  @override
+  String get supportNote => '何が起きましたか？';
+
+  @override
+  String get supportNoteHint => '問題と、本来期待していた動作を説明してください。';
+
+  @override
+  String get supportContextTitle => '送信されるコンテキスト';
+
+  @override
+  String get supportIncludeLogs => '診断ログを含める';
+
+  @override
+  String get supportIncludeLogsBody =>
+      '問題を再現できるよう、アプリ内ログと上記のコンテキストを添付します。秘密情報は送信前にマスクされます。';
+
+  @override
+  String get supportSend => 'レポートを送信';
+
+  @override
+  String get supportShareText => 'テキストとして共有';
+
+  @override
+  String supportCooldown(int seconds) {
+    return '$seconds秒待つ';
+  }
+
+  @override
+  String get crashReportsBody => '匿名のクラッシュレポートを送信';
 }

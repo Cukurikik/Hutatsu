@@ -46,6 +46,7 @@ class _EpisodesTab extends StatefulWidget {
     this.initialHighlightEpisodeNumber,
     this.initialHighlightSeason,
     this.subtitleKnownTracks = const {},
+    this.episodeKnownSources = const {},
     this.subtitleGateInputs,
     this.subtitleCategory = 'sub',
     this.isAdultTitle = false,
@@ -69,6 +70,11 @@ class _EpisodesTab extends StatefulWidget {
   /// Subtitle tracks already known per episode URL (prefetch captures
   /// from the parent screen). Presence of a key means checked.
   final Map<String, List<DetailSubtitleTrackRef>> subtitleKnownTracks;
+
+  /// Resolved stream sources already known per episode URL (prefetch
+  /// captures from the parent screen), for the episode x source
+  /// availability matrix. Presence of a key means checked.
+  final Map<String, List<DetailEpisodeSourceRef>> episodeKnownSources;
 
   /// Gate facts for the subtitle matrix; null hides it (fail-closed).
   final DetailSubtitleGateInputs? subtitleGateInputs;
@@ -398,6 +404,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
       inputs: inputs,
       episodes: widget.seasonEps,
       knownTracksByKey: widget.subtitleKnownTracks,
+      knownSourcesByKey: widget.episodeKnownSources,
       category: widget.subtitleCategory,
       sourceId: widget.sourceId,
       showId: widget.showId,
@@ -770,6 +777,13 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                 _rangeIndex = 0;
                 _highlightEpId = null;
               }),
+            ),
+          ),
+        if (subtitleData?.sourceMatrix != null)
+          SliverToBoxAdapter(
+            child: DetailEpisodeSourceSection(
+              matrix: subtitleData!.sourceMatrix!,
+              episodes: widget.seasonEps,
             ),
           ),
         // Only when the tracker says the show is still airing. Sits under the

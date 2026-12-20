@@ -198,4 +198,80 @@ void main() {
       expect(mb(2.0), greaterThan(50));                     // ~53MB, one fits
     });
   });
+
+  group('doublePageSpreadEligible (T2 tablet spread)', () {
+    test('landscape phone qualifies, as before', () {
+      expect(doublePageSpreadEligible(const Size(800, 360)), isTrue);
+    });
+    test('portrait tablet qualifies', () {
+      expect(doublePageSpreadEligible(const Size(768, 1024)), isTrue);
+      expect(doublePageSpreadEligible(const Size(600, 960)), isTrue);
+    });
+    test('portrait phone does not', () {
+      expect(doublePageSpreadEligible(const Size(412, 915)), isFalse);
+      expect(doublePageSpreadEligible(const Size(599, 960)), isFalse);
+    });
+    test('TV landscape qualifies', () {
+      expect(doublePageSpreadEligible(const Size(1920, 1080)), isTrue);
+    });
+  });
+
+  group('wideSpreadPages (T2 wide page stands alone)', () {
+    test('measured wider-than-tall pages are wide, others are not', () {
+      // aspects are height/width: print page ~1.4, spread scan ~0.7,
+      // unmeasured null pairs normally.
+      expect(wideSpreadPages([1.4, 0.7, null, 1.0, 2.5]), {1});
+    });
+    test('pairing with a wide page keeps it full-width, rtl order intact',
+        () {
+      final wide = wideSpreadPages([1.4, 1.4, 0.7, 1.4, 1.4]);
+      expect(pairPages(5, rtl: false, wide: wide), [
+        [0, 1],
+        [2],
+        [3, 4],
+      ]);
+      expect(pairPages(5, rtl: true, wide: wide), [
+        [1, 0],
+        [2],
+        [4, 3],
+      ]);
+    });
+  });
+
+  group('spreadPairingSignature', () {
+    test('same pairing, same signature; re-pairing differs', () {
+      expect(
+        spreadPairingSignature([
+          [0, 1],
+          [2],
+        ]),
+        spreadPairingSignature([
+          [0, 1],
+          [2],
+        ]),
+      );
+      expect(
+        spreadPairingSignature([
+          [0, 1],
+          [2, 3],
+        ]),
+        isNot(spreadPairingSignature([
+          [0],
+          [1, 2],
+          [3],
+        ])),
+      );
+    });
+  });
+
+  group('webtoonStripWidth (T2 strip cap)', () {
+    test('phone width is untouched', () {
+      expect(webtoonStripWidth(412), 412);
+      expect(webtoonStripWidth(720), 720);
+    });
+    test('tablet and TV widths cap at 720', () {
+      expect(webtoonStripWidth(768), 720);
+      expect(webtoonStripWidth(1920), 720);
+    });
+  });
 }

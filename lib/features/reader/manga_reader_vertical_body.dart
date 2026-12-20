@@ -8,6 +8,7 @@ import 'package:visibility_detector/visibility_detector.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/page_content.dart';
 import '../../core/reading/reader_prefs.dart';
+import '../../core/reading/reader_settings.dart';
 import 'manga_reader_models.dart';
 
 
@@ -165,8 +166,15 @@ class MangaReaderVerticalBody {
             // A plain ListView pinned the viewport to a pixel offset computed
             // from placeholder heights, so every real height that arrived
             // moved the content under the reader. That is the scrambling.
-            child: CustomScrollView(
-              key: const ValueKey('manga-listview'),
+            // Cap + centre the strip on tablet/TV widths; on a phone the
+            // cap is the viewport itself, so nothing changes there.
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: webtoonStripWidth(viewport.width),
+                ),
+                child: CustomScrollView(
+                  key: const ValueKey('manga-listview'),
               controller: _verticalController,
               center: _centerKey,
               physics: _wZooming ? const NeverScrollableScrollPhysics() : null,
@@ -210,7 +218,9 @@ class MangaReaderVerticalBody {
                   itemBuilder: (context, i) =>
                       verticalStripItem(context, pages, _anchorIndex + i),
                 ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         );

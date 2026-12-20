@@ -27,12 +27,20 @@ extension PlayerCubitSubtitles on PlayerCubit {
   /// Whether styled (libass) subtitle rendering is on — read fresh from prefs
   /// so the in-player Audio & subs toggle reflects the current value.
   bool get styledSubtitlesOn => sl<PlaybackPrefs>().styledSubtitles;
-  /// Flip styled (libass) subtitles from the in-player sheet. libass is baked
-  /// into the Player at construction, so this applies from the next reopen, not
-  /// live — the toast says so, so it's never a silent no-op.
+  /// Flip styled (libass) subtitles from the in-player sheet.
+  ///
+  /// The libass renderer itself is baked into the Player at
+  /// construction, so a full renderer switch still needs a reopen.
+  /// What CAN apply live does: [applySubtitleStyle] flips mpv's
+  /// `sub-ass-override` immediately (a libass player drops to plain
+  /// styling the moment styled is turned off, and back when turned
+  /// on), and the Flutter overlay keys off [libassRenderingLive], so
+  /// subtitles never double-render or vanish mid-episode. The toast
+  /// stays honest about the reopen for the renderer switch itself.
   Future<void> toggleStyledSubtitles() async {
     final next = !sl<PlaybackPrefs>().styledSubtitles;
     await sl<PlaybackPrefs>().setStyledSubtitles(next);
+    await applySubtitleStyle();
     pcToast(
       next
           ? 'Styled subtitles (libass): On — reopen this episode to apply'

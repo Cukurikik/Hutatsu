@@ -11181,4 +11181,152 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get coachMarkDownloadsBody =>
       'Episode dan bab yang kamu unduh tampil di sini dan bisa diputar offline. Buka judul untuk mengelola episodenya.';
+
+  @override
+  String get globalCatalog => 'Katalog global';
+
+  @override
+  String get globalCatalogUnavailable =>
+      'Katalog global tidak dapat dijangkau.';
+
+  @override
+  String get detailEpisodeSourceMatrixTitle => 'Ketersediaan episode × sumber';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      'Sumber muncul setelah episode ter-resolve atau terunduh. Episode yang belum dicek berarti belum diketahui, bukan tidak tersedia, dan sumber yang tidak ada di daftar hasil resolve bukan bukti sumber itu tidak punya episodenya.';
+
+  @override
+  String get detailEpisodeSourceAvailable => 'Tersedia';
+
+  @override
+  String get detailEpisodeSourceNotInResolve => 'Tidak ada di hasil resolve';
+
+  @override
+  String get detailEpisodeSourceUnknown => 'Belum diketahui';
+
+  @override
+  String get detailEpisodeSourceSubtitle => 'Subtitle';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => 'belum diketahui';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => 'tidak ada di sumber ini';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => 'belum diketahui';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count episode belum dicek';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '$count sumber lain yang diketahui tidak ditampilkan';
+  }
+
+  @override
+  String get localLibraryTitle => 'Perpustakaan lokal';
+
+  @override
+  String get localLibrarySubtitle =>
+      'Berkas EPUB, CBZ, dan PDF di perangkat ini';
+
+  @override
+  String get localLibraryImport => 'Impor buku';
+
+  @override
+  String get localLibraryEmpty =>
+      'Belum ada buku lokal. Impor berkas EPUB, CBZ, atau PDF.';
+
+  @override
+  String get localLibraryGateClosed =>
+      'Perpustakaan lokal tidak tersedia untuk profil ini saat ini.';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return 'Belum ada pembaca untuk $format. Berkas tetap tersimpan di perpustakaan lokalmu.';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => 'Hapus buku ini?';
+
+  @override
+  String get localLibraryDeleteBody =>
+      'Berkas hasil impor akan dihapus dari perangkat ini.';
+
+  @override
+  String get localLibraryDeleteFailed => 'Buku itu tidak bisa dihapus.';
+
+  @override
+  String get localLibraryImportFailed => 'Berkas itu tidak bisa diimpor.';
+
+  @override
+  String get localLibraryImported => 'Buku terimpor';
+
+  @override
+  String get localLibraryAlreadyPresent =>
+      'Buku itu sudah ada di perpustakaan lokalmu.';
+
+  @override
+  String get localLibraryOpenFailed => 'Buku itu tidak bisa dibuka.';
+
+  @override
+  String get subtitleStyleLocked =>
+      'Gaya subtitle terkunci untuk profil Anak, incognito, atau saat profil masih dimuat.';
+
+  @override
+  String get supportSubtitle =>
+      'Laporkan masalah dan pratinjau persis apa yang dikirim. Tidak ada yang meninggalkan perangkat ini tanpa persetujuanmu.';
+
+  @override
+  String get supportCategory => 'Kategori';
+
+  @override
+  String get supportCategoryBug => 'Bug';
+
+  @override
+  String get supportCategoryCrash => 'Crash';
+
+  @override
+  String get supportCategoryPlayback => 'Pemutaran';
+
+  @override
+  String get supportCategoryReader => 'Pembaca';
+
+  @override
+  String get supportCategoryOther => 'Lainnya';
+
+  @override
+  String get supportNote => 'Apa yang terjadi?';
+
+  @override
+  String get supportNoteHint =>
+      'Jelaskan masalahnya, dan apa yang kamu harapkan.';
+
+  @override
+  String get supportContextTitle => 'Konteks yang akan dikirim';
+
+  @override
+  String get supportIncludeLogs => 'Sertakan log diagnostik';
+
+  @override
+  String get supportIncludeLogsBody =>
+      'Lampirkan log dalam aplikasi dan konteks di atas agar masalah bisa direproduksi. Rahasia disamarkan sebelum dikirim.';
+
+  @override
+  String get supportSend => 'Kirim laporan';
+
+  @override
+  String get supportShareText => 'Bagikan sebagai teks';
+
+  @override
+  String supportCooldown(int seconds) {
+    return 'Tunggu $seconds dtk';
+  }
+
+  @override
+  String get crashReportsBody => 'Kirim laporan crash anonim';
 }

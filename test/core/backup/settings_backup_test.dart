@@ -138,6 +138,10 @@ void _driftGuard() {
       // C8: TV playback prefs are owner+profile-scoped device
       // choices; restoring raw keys could import another account's.
       'tv_playback_prefs': 'owner+profile-scoped TV playback prefs',
+      // BE8/P4: process-death session snapshot is ephemeral and
+      // device-local; restoring it elsewhere would offer a stale
+      // session from another device.
+      'session_snapshot': 'ephemeral process-death session',
       'stremio_installations': 'requires device-local secure addon URLs',
       // Device-specific: holds a SAF content:// URI that is meaningless (and
       // unwritable) on another device.

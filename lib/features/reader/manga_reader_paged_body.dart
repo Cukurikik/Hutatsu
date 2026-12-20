@@ -54,6 +54,8 @@ class MangaReaderPagedBody {
     required this.afterStripOf,
     required this.onPageChangedFn,
     required this.activeSpreadsFn,
+    required this.pageIndexOf,
+    required this.spreadOfPageFn,
     required Map<String, Size> decodedSize,
     required Map<String, ({double x, double y, double w, double h})> crop,
     required this.goToChapterFn,
@@ -130,6 +132,14 @@ class MangaReaderPagedBody {
   void _onPageChanged(int index) => onPageChangedFn(index);
   final List<List<int>>? Function() activeSpreadsFn;
   List<List<int>>? _activeSpreads() => activeSpreadsFn();
+  final int Function() pageIndexOf;
+  final int Function(List<List<int>> spreads, int page) spreadOfPageFn;
+
+  /// Signature of the pairing the PageView was last built with. When a wide
+  /// page gets measured (or the window crosses the tablet breakpoint) the
+  /// pairing changes under the same controller, so its index would point at
+  /// a different spread — re-anchor on the page being read instead.
+  String? _lastSpreadSignature;
   final Map<String, Size> _decodedSize;
   final Map<String, ({double x, double y, double w, double h})> _crop;
   final void Function(int? newIndex) goToChapterFn;
@@ -285,7 +295,20 @@ class MangaReaderPagedBody {
         ),
       );
     }
-    // Double-page landscape: each PageView page is a spread. `onPageChanged`
+    final signature = spreadPairingSignature(spreads);
+    if (_lastSpreadSignature != null &&
+        _lastSpreadSignature != signature &&
+        _pageController.hasClients) {
+      final target = spreadOfPageFn(spreads, pageIndexOf());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_pageController.hasClients) return;
+        if (_pageController.page?.round() != target) {
+          _pageController.jumpToPage(target);
+        }
+      });
+    }
+    _lastSpreadSignature = signature;
+    // Double-page spread: each PageView page is a spread. `onPageChanged`
     // still maps the spread index back to a real page (see there).
     return pagedGestureLayer(
       PageView.builder(

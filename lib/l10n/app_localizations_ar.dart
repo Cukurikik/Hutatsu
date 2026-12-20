@@ -11189,4 +11189,149 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get coachMarkDownloadsBody =>
       'تظهر الحلقات والفصول التي تنزّلها هنا وتعمل دون اتصال. افتح عنوانًا لإدارة حلقاته.';
+
+  @override
+  String get globalCatalog => 'الكتالوج العالمي';
+
+  @override
+  String get globalCatalogUnavailable => 'تعذّر الوصول إلى الكتالوج العالمي.';
+
+  @override
+  String get detailEpisodeSourceMatrixTitle => 'توفر الحلقة × المصدر';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      'تظهر المصادر بعد حل الحلقة أو تنزيلها. الحلقات غير المفحوصة غير معروفة وليست غير متوفرة، وغياب مصدر من قائمة الحل ليس دليلاً على أنه لا يملك الحلقة.';
+
+  @override
+  String get detailEpisodeSourceAvailable => 'متوفر';
+
+  @override
+  String get detailEpisodeSourceNotInResolve => 'ليس في قائمة الحل';
+
+  @override
+  String get detailEpisodeSourceUnknown => 'غير معروف';
+
+  @override
+  String get detailEpisodeSourceSubtitle => 'الترجمة';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => 'غير معروفة';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => 'لا توجد في هذا المصدر';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => 'غير معروف';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count حلقة لم يتم فحصها بعد';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '$count مصدر معروف آخر غير معروض';
+  }
+
+  @override
+  String get localLibraryTitle => 'المكتبة المحلية';
+
+  @override
+  String get localLibrarySubtitle => 'ملفات EPUB وCBZ وPDF على هذا الجهاز';
+
+  @override
+  String get localLibraryImport => 'استيراد كتاب';
+
+  @override
+  String get localLibraryEmpty =>
+      'لا توجد كتب محلية بعد. استورد ملف EPUB أو CBZ أو PDF.';
+
+  @override
+  String get localLibraryGateClosed =>
+      'المكتبة المحلية غير متاحة لهذا الملف الشخصي الآن.';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return 'لا يوجد قارئ لملفات $format بعد. يبقى الملف في مكتبتك المحلية.';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => 'حذف هذا الكتاب؟';
+
+  @override
+  String get localLibraryDeleteBody =>
+      'ستتم إزالة الملف المستورد من هذا الجهاز.';
+
+  @override
+  String get localLibraryDeleteFailed => 'تعذر حذف هذا الكتاب.';
+
+  @override
+  String get localLibraryImportFailed => 'تعذر استيراد هذا الملف.';
+
+  @override
+  String get localLibraryImported => 'تم استيراد الكتاب';
+
+  @override
+  String get localLibraryAlreadyPresent =>
+      'هذا الكتاب موجود بالفعل في مكتبتك المحلية.';
+
+  @override
+  String get localLibraryOpenFailed => 'تعذر فتح هذا الكتاب.';
+
+  @override
+  String get subtitleStyleLocked =>
+      'نمط الترجمة مقفل لملفات الأطفال أو التصفح الخفي أو أثناء تحميل ملفك الشخصي.';
+
+  @override
+  String get supportSubtitle =>
+      'أبلغ عن مشكلة وعاين بالضبط ما سيُرسل. لا شيء يغادر هذا الجهاز دون موافقتك.';
+
+  @override
+  String get supportCategory => 'الفئة';
+
+  @override
+  String get supportCategoryBug => 'خلل';
+
+  @override
+  String get supportCategoryCrash => 'تعطل';
+
+  @override
+  String get supportCategoryPlayback => 'التشغيل';
+
+  @override
+  String get supportCategoryReader => 'القارئ';
+
+  @override
+  String get supportCategoryOther => 'أخرى';
+
+  @override
+  String get supportNote => 'ماذا حدث؟';
+
+  @override
+  String get supportNoteHint => 'صف المشكلة وما كنت تتوقعه بدلاً من ذلك.';
+
+  @override
+  String get supportContextTitle => 'السياق الذي سيُرسل';
+
+  @override
+  String get supportIncludeLogs => 'تضمين سجل التشخيص';
+
+  @override
+  String get supportIncludeLogsBody =>
+      'أرفق سجل التطبيق والسياق أعلاه حتى يمكن إعادة إنتاج المشكلة. تُحجب الأسرار قبل الإرسال.';
+
+  @override
+  String get supportSend => 'إرسال التقرير';
+
+  @override
+  String get supportShareText => 'مشاركة كنص';
+
+  @override
+  String supportCooldown(int seconds) {
+    return 'انتظر $seconds ث';
+  }
+
+  @override
+  String get crashReportsBody => 'إرسال تقارير تعطل مجهولة';
 }

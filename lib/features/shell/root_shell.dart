@@ -50,6 +50,7 @@ import 'mode_bar.dart';
 import 'mode_indicator.dart';
 import '../../core/ui/dock_visibility.dart';
 import 'root_shell_tv.dart';
+import 'session_restore_prompt.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -216,6 +217,11 @@ class _RootShellState extends State<RootShell>
       _scope.addListener(store.active, _onProfileChanged);
       _scope.addListener(store.contextRevision, _onProfileContextChanged);
     }
+    // P4: offer process-death session restore once, after first frame
+    // (profile gate already passed for this shell to exist).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) maybeOfferSessionRestore(context);
+    });
     _scope.addDisposable(() => _switchCtrl.dispose());
     _scope.addDisposable(() => _selectedTab.dispose());
   }

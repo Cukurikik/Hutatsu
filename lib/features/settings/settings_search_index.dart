@@ -751,6 +751,11 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),
+    (l) => l.crashReportsTitle,
+    keywords: "crash reports consent opt out privacy bug support",
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.privacy),
     (l) => l.appCheckTitle,
     keywords:
         'app check firebase integrity play integrity app attest monitor privacy',

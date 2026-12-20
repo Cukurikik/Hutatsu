@@ -68,6 +68,8 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 import 'search_filter_sheet.dart';
 import 'search_idle_view.dart';
+import '../../core/search/algolia_catalog_search.dart';
+import 'algolia_catalog_section.dart';
 import 'search_source_section.dart';
 
 export 'search_filter_sheet.dart'
@@ -2044,8 +2046,26 @@ null)).then((_) {
               )
               .toList();
 
+    // BE8 global catalog: only in the all-sources view. A narrowed
+    // chip/ecosystem/current-source view is the user saying "only
+    // this", and the catalog group must not second-guess that. When
+    // unconfigured the section renders nothing, so every branch
+    // below is byte-for-byte the old layout.
+    final catalogVisible =
+        !_stremioSearch &&
+        !state.currentSourceOnly &&
+        state.sourceFilter == kAllSources &&
+        state.ecosystem == SearchEcosystem.all;
+
     if (groups.isEmpty && !stillLoading && failed.isEmpty) {
-      return _noResults(state);
+      if (!catalogVisible) return _noResults(state);
+      // The catalog may still hold the title every source missed.
+      return Column(
+        children: [
+          _algoliaCatalogSection(state),
+          Expanded(child: _noResults(state)),
+        ],
+      );
     }
 
     // A single-source view reads best as the dense flat grid rather than one
@@ -2061,7 +2081,13 @@ null)).then((_) {
     // row is cramped — regardless of the All-view layout setting. 3 columns
     // (grouped-by-source sections below are the denser 4-up grid).
     if (singleSource) {
-      return _resultsGrid(state.visibleResults, cellW);
+      if (!catalogVisible) return _resultsGrid(state.visibleResults, cellW);
+      return Column(
+        children: [
+          _algoliaCatalogSection(state),
+          Expanded(child: _resultsGrid(state.visibleResults, cellW)),
+        ],
+      );
     }
 
     if (_stremioSearch) {
@@ -2114,6 +2140,7 @@ null)).then((_) {
       ),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
+        if (catalogVisible) _algoliaCatalogSection(state),
         // Separator BETWEEN sections, never after the last one — a divider
         // hanging under the final section reads as a section that failed to
         // load rather than as the end of the list.
@@ -2158,6 +2185,16 @@ null)).then((_) {
         metadataStyle: _metadataStyle,
         controller: _controller,
         runQuery: _runQuery,
+      );
+
+  Widget _algoliaCatalogSection(SearchState state) => AlgoliaCatalogSection(
+        query: state.query,
+        search: sl.isRegistered<AlgoliaCatalogSearch>()
+            ? sl<AlgoliaCatalogSearch>()
+            : null,
+        tagsFor: _tagsFor,
+        openDetail: _openDetail,
+        showInfo: _showInfo,
       );
 
   Widget _sourceSectionWidget(SourceResultGroup g, double cellW,

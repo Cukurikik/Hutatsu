@@ -13,6 +13,9 @@ import '../../core/ui/native_page_provider.dart';
 import '../../core/download/cbz_image.dart';
 import '../../core/models/page_content.dart';
 import '../../core/repository/source_actions.dart' as source_actions;
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
+import '../../core/reading/page_mark_store.dart';
 import '../../core/reading/reader_prefs.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -23,6 +26,7 @@ import '../../l10n/l10n.dart';
 import 'manga_translation_floating_control.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'manga_reader_models.dart';
+import 'reader_scrubber_marks.dart';
 
 
 /// Top/bottom bars, error/message views and chapter sheet for the manga reader, extracted from the reader state as its own class
@@ -35,6 +39,8 @@ class MangaReaderChrome {
     required this.mountedOf,
     required this.setState,
     required this.widgetShowTitleOf,
+    required this.widgetShowIdOf,
+    required this.peekOf,
     required this.widgetSourceIdOf,
     required this.autoScrollOf,
     required GlobalKey menuButtonKey,
@@ -84,6 +90,10 @@ class MangaReaderChrome {
   final void Function(void Function()) setState;
   final String Function() widgetShowTitleOf;
   String get widgetShowTitle => widgetShowTitleOf();
+  final ShowId Function() widgetShowIdOf;
+  ShowId get widgetShowId => widgetShowIdOf();
+  final bool Function() peekOf;
+  bool get _peek => peekOf();
   final SourceId Function() widgetSourceIdOf;
   SourceId get widgetSourceId => widgetSourceIdOf();
   final ReaderAutoScroll Function() autoScrollOf;
@@ -158,6 +168,117 @@ class MangaReaderChrome {
   MangaPageSlot? _slotAt(int i) => slotAtFn(i);
   final Future<void> Function() openReaderMenuFn;
   Future<void> _openReaderMenu() => openReaderMenuFn();
+
+  // ── UX16 page marks (bookmark/catatan halaman) ──────────────────
+  // Session marks for incognito/peek, keyed source::show::chapter.
+  // They die with this reader and are never written to disk.
+  final Map<String, List<PageMark>> _sessionMarks = {};
+  final ValueNotifier<int> _marksRevision = ValueNotifier<int>(0);
+
+  PageMarkStore get _markStore => PageMarkStore(
+    currentProfileId: () => sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>().dataProfileId
+        : null,
+  );
+
+  /// Fresh gate read — never cached, so a profile switch or an
+  /// incognito toggle mid-chapter takes effect on the next frame
+  /// and before the next mark action.
+  PageMarkAccess _marksAccess() {
+    if (!sl.isRegistered<ViewerProfileStore>()) {
+      return PageMarkAccess.blocked;
+    }
+    final profiles = sl<ViewerProfileStore>();
+    return pageMarkAccess(
+      identityLoaded: profiles.isLoadedForCurrentUser,
+      isKids: profiles.activeProfile.isKids,
+      incognito: IncognitoMode.on,
+      peek: _peek,
+    );
+  }
+
+  String _sessionKey(Episode chapter) =>
+      '$widgetSourceId::$widgetShowId::${chapter.id}';
+
+  List<PageMark> _marksFor(Episode chapter, PageMarkAccess access) {
+    return switch (access) {
+      PageMarkAccess.blocked => const [],
+      PageMarkAccess.sessionOnly =>
+        _sessionMarks[_sessionKey(chapter)] ?? const [],
+      PageMarkAccess.persistent => _markStore.marksFor(
+        widgetSourceId,
+        widgetShowId,
+        ChapterId(chapter.id),
+      ),
+    };
+  }
+
+  void _applyMark(
+    Episode chapter,
+    List<PageMark> Function(List<PageMark>) update,
+    Future<bool> Function() persist,
+  ) {
+    // Re-check the gate at action time: the sheet/dialog may have
+    // been open across a profile or incognito change.
+    final access = _marksAccess();
+    if (access == PageMarkAccess.blocked) return;
+    if (access == PageMarkAccess.sessionOnly) {
+      final key = _sessionKey(chapter);
+      _sessionMarks[key] = update(_sessionMarks[key] ?? const []);
+      _marksRevision.value++;
+      return;
+    }
+    unawaited(persist().then((_) => _marksRevision.value++));
+  }
+
+  void _togglePageBookmark(Episode chapter, int page) {
+    _applyMark(
+      chapter,
+      (marks) => togglePageMarkInList(
+        marks,
+        page,
+        nowMs: DateTime.now().millisecondsSinceEpoch,
+      ),
+      () => _markStore.toggleBookmark(
+        widgetSourceId,
+        widgetShowId,
+        ChapterId(chapter.id),
+        page,
+      ),
+    );
+  }
+
+  void _setPageNote(Episode chapter, int page, String note) {
+    _applyMark(
+      chapter,
+      (marks) => setPageMarkNoteInList(
+        marks,
+        page,
+        note,
+        nowMs: DateTime.now().millisecondsSinceEpoch,
+      ),
+      () => _markStore.setNote(
+        widgetSourceId,
+        widgetShowId,
+        ChapterId(chapter.id),
+        page,
+        note,
+      ),
+    );
+  }
+
+  void _removePageMark(Episode chapter, int page) {
+    _applyMark(
+      chapter,
+      (marks) => marks.where((m) => m.page != page).toList(),
+      () => _markStore.removeMark(
+        widgetSourceId,
+        widgetShowId,
+        ChapterId(chapter.id),
+        page,
+      ),
+    );
+  }
 
   Widget buildError() {
     final url = _cloudflareUrl;
@@ -345,9 +466,26 @@ class MangaReaderChrome {
   Widget buildBottomBar() {
     final pages = _pages;
     final pageCount = pages?.length ?? 0;
+    // Same IgnorePointer-while-hidden reasoning as buildTopBar.
+    // The listenables keep the UX16 gate live: identity/profile/
+    // incognito changes re-evaluate marks without a page turn.
+    final profiles = sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>()
+        : null;
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        _marksRevision,
+        IncognitoMode.notifier,
+        if (profiles != null) profiles.revision,
+        if (profiles != null) profiles.identityRevision,
+      ]),
+      builder: (context, _) => _buildBottomBarInner(pages, pageCount),
+    );
+  }
+
+  Widget _buildBottomBarInner(List<PageImage>? pages, int pageCount) {
     final hasPrev = _prevIndex != null;
     final hasNext = _nextIndex != null;
-    // Same IgnorePointer-while-hidden reasoning as buildTopBar.
     return Positioned(
       left: 0,
       right: 0,
@@ -390,19 +528,35 @@ class MangaReaderChrome {
                               final count = slot?.chapterPages ?? pageCount;
                               final start = pageIndex - inChapter;
                               if (count < 2) return const SizedBox(height: 40);
-                              return ReaderSlider(
-                                value: inChapter.toDouble().clamp(
-                                  0,
-                                  (count - 1).toDouble(),
-                                ),
-                                min: 0,
-                                max: (count - 1).toDouble(),
-                                divisions: count - 1,
-                                onChangeStart: (_) => _seeking = true,
-                                onChanged: (v) =>
-                                    _seekToPage(start + v.round()),
-                                onChangeEnd: (v) =>
-                                    _commitSeek(start + v.round()),
+                              final chapterIdx = slot?.chapterIdx ?? _index;
+                              final chapter = chapterIdx >= 0 &&
+                                      chapterIdx < _chapters.length
+                                  ? _chapters[chapterIdx]
+                                  : _chapter;
+                              final access = _marksAccess();
+                              return ReaderPageScrubber(
+                                pages: pages!,
+                                start: start,
+                                inChapter: inChapter,
+                                count: count,
+                                marks: _marksFor(chapter, access),
+                                access: access,
+                                thumbnailProvider: (page) =>
+                                    pageProvider(page, 168),
+                                onSeek: (stripPage) {
+                                  _seeking = true;
+                                  _seekToPage(stripPage);
+                                },
+                                onCommit: (stripPage) {
+                                  _seeking = false;
+                                  _commitSeek(stripPage);
+                                },
+                                onToggleBookmark: (page) =>
+                                    _togglePageBookmark(chapter, page),
+                                onSetNote: (page, note) =>
+                                    _setPageNote(chapter, page, note),
+                                onRemoveMark: (page) =>
+                                    _removePageMark(chapter, page),
                               );
                             },
                           )
@@ -496,10 +650,16 @@ class MangaReaderChrome {
       _autoScroll.start(controller: _verticalController);
     } else {
       _autoScroll.start(
-        advancePage: () => _pageController.nextPage(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOut,
-        ),
+        advancePage: () {
+          if (!_pageController.hasClients) return false;
+          final pos = _pageController.position;
+          if (pos.pixels >= pos.maxScrollExtent - 0.5) return false;
+          _pageController.nextPage(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOut,
+          );
+          return true;
+        },
       );
     }
     if (_chromeVisible) setState(() => _chromeVisible = false);

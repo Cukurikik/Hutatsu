@@ -11254,4 +11254,152 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get coachMarkDownloadsBody =>
       'Les épisodes et chapitres téléchargés apparaissent ici et se lisent hors ligne. Ouvre un titre pour gérer ses épisodes.';
+
+  @override
+  String get globalCatalog => 'Catalogue global';
+
+  @override
+  String get globalCatalogUnavailable =>
+      'Le catalogue global n\'a pas pu être joint.';
+
+  @override
+  String get detailEpisodeSourceMatrixTitle => 'Disponibilité épisode × source';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      'Les sources apparaissent une fois un épisode résolu ou téléchargé. Les épisodes non vérifiés sont inconnus, pas indisponibles, et une source absente d\'une liste résolue ne prouve pas qu\'elle n\'a pas l\'épisode.';
+
+  @override
+  String get detailEpisodeSourceAvailable => 'Disponible';
+
+  @override
+  String get detailEpisodeSourceNotInResolve => 'Absent de la liste résolue';
+
+  @override
+  String get detailEpisodeSourceUnknown => 'Inconnu';
+
+  @override
+  String get detailEpisodeSourceSubtitle => 'Sous-titres';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => 'inconnus';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => 'aucun sur cette source';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => 'inconnu';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count épisodes pas encore vérifiés';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '$count autres sources connues non affichées';
+  }
+
+  @override
+  String get localLibraryTitle => 'Bibliothèque locale';
+
+  @override
+  String get localLibrarySubtitle =>
+      'Fichiers EPUB, CBZ et PDF sur cet appareil';
+
+  @override
+  String get localLibraryImport => 'Importer un livre';
+
+  @override
+  String get localLibraryEmpty =>
+      'Aucun livre local pour le moment. Importez un fichier EPUB, CBZ ou PDF.';
+
+  @override
+  String get localLibraryGateClosed =>
+      'La bibliothèque locale n\'est pas disponible pour ce profil pour le moment.';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return 'Pas encore de lecteur pour $format. Le fichier reste dans votre bibliothèque locale.';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => 'Supprimer ce livre ?';
+
+  @override
+  String get localLibraryDeleteBody =>
+      'Le fichier importé sera retiré de cet appareil.';
+
+  @override
+  String get localLibraryDeleteFailed => 'Ce livre n\'a pas pu être supprimé.';
+
+  @override
+  String get localLibraryImportFailed => 'Ce fichier n\'a pas pu être importé.';
+
+  @override
+  String get localLibraryImported => 'Livre importé';
+
+  @override
+  String get localLibraryAlreadyPresent =>
+      'Ce livre est déjà dans votre bibliothèque locale.';
+
+  @override
+  String get localLibraryOpenFailed => 'Ce livre n\'a pas pu être ouvert.';
+
+  @override
+  String get subtitleStyleLocked =>
+      'Le style des sous-titres est verrouillé pour les profils Enfant, la navigation privée ou pendant le chargement de votre profil.';
+
+  @override
+  String get supportSubtitle =>
+      'Signalez un problème et prévisualisez exactement ce qui est envoyé. Rien ne quitte cet appareil sans votre consentement.';
+
+  @override
+  String get supportCategory => 'Catégorie';
+
+  @override
+  String get supportCategoryBug => 'Bug';
+
+  @override
+  String get supportCategoryCrash => 'Plantation';
+
+  @override
+  String get supportCategoryPlayback => 'Lecture';
+
+  @override
+  String get supportCategoryReader => 'Lecteur';
+
+  @override
+  String get supportCategoryOther => 'Autre';
+
+  @override
+  String get supportNote => 'Que s\'est-il passé ?';
+
+  @override
+  String get supportNoteHint =>
+      'Décrivez le problème et ce que vous attendiez à la place.';
+
+  @override
+  String get supportContextTitle => 'Contexte qui serait envoyé';
+
+  @override
+  String get supportIncludeLogs => 'Inclure le journal de diagnostic';
+
+  @override
+  String get supportIncludeLogsBody =>
+      'Joignez le journal de l\'application et le contexte ci-dessus pour reproduire le problème. Les secrets sont masqués avant l\'envoi.';
+
+  @override
+  String get supportSend => 'Envoyer le rapport';
+
+  @override
+  String get supportShareText => 'Partager en texte';
+
+  @override
+  String supportCooldown(int seconds) {
+    return 'Attendre ${seconds}s';
+  }
+
+  @override
+  String get crashReportsBody => 'Envoyer des rapports de plantage anonymes';
 }

@@ -23,6 +23,7 @@ import 'home_rows_screen.dart';
 import 'nav_tabs_screen.dart';
 import 'reader_settings_screen.dart';
 import 'data_saver_settings_screen.dart';
+import '../reader/local_library_screen.dart';
 import 'torrent_settings_screen.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/locale/app_language_picker.dart';
@@ -42,6 +43,7 @@ import '../sources/source_setup_wizard_screen.dart';
 import '../sources/source_health_screen.dart';
 import '../sources/sources_screen.dart';
 import 'source_priority_screen.dart';
+import '../plugins/plugins_screen.dart';
 import 'connected_services_screen.dart';
 import 'settings_search_index.dart';
 import '../../core/settings/settings_section_groups.dart';
@@ -288,6 +290,18 @@ class SettingsEntriesBuilder {
     ),
     SettingsEntry(
       section: SettingsSection.sources,
+      icon: Icons.extension_outlined,
+      title: 'Plugins',
+      subtitle: 'Declarative plugins for player, reader and more',
+      keywords:
+          'plugins plugin extension declarative player reader metadata sync tracker lyrics cast theme accessibility backup notifications search',
+      onTapContext: (rowContext) => push(
+        const PluginsScreen(),
+        originRect: originFor(rowContext),
+      ),
+    ),
+    SettingsEntry(
+      section: SettingsSection.sources,
       icon: Icons.low_priority_rounded,
       title: l10n.settingsSourcePriority,
       subtitle: l10n.settingsSourcePrioritySubtitle,
@@ -406,6 +420,18 @@ class SettingsEntriesBuilder {
             'reader manga novel reading defaults fit direction fontsize theme orientation preload',
         onTapContext: (rowContext) => push(
           const ReaderSettingsScreen(),
+          originRect: originFor(rowContext),
+        ),
+      ),
+    if (!isTv)
+      SettingsEntry(
+        section: SettingsSection.reading,
+        icon: Icons.library_books_outlined,
+        title: l10n.localLibraryTitle,
+        subtitle: l10n.localLibrarySubtitle,
+        keywords: 'local library epub cbz pdf import book offline perpustakaan',
+        onTapContext: (rowContext) => push(
+          const LocalLibraryScreen(),
           originRect: originFor(rowContext),
         ),
       ),

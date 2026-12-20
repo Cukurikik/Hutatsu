@@ -383,9 +383,22 @@ class PlayerCubit extends Cubit<PlayerState> {
   /// episode URL's `/sub/` ↔ `/dub/` segment to this. Persisted per-title.
   String pcActiveCategory;
   // Only unused preparation is shared; every session owns and disposes its core.
-  late final Player player = sl<MpvPlayerPool>().acquire(
-    libass: sl<PlaybackPrefs>().styledSubtitles,
-  );
+  // libass is baked into the Player at creation: capture the value the
+  // player was actually built with, so the overlay visibility and the
+  // styled-subtitles toggle can tell "rendering styled now" apart from
+  // "pref flipped, applies on reopen" instead of guessing from prefs.
+  bool pcLibassAtCreation = false;
+  late final Player player = () {
+    pcLibassAtCreation = sl<PlaybackPrefs>().styledSubtitles;
+    return sl<MpvPlayerPool>().acquire(libass: pcLibassAtCreation);
+  }();
+
+  /// Whether THIS player renders styled (libass) subtitles. Touching
+  /// [player] first forces the lazy creation that captures the flag.
+  bool get libassRenderingLive {
+    player;
+    return pcLibassAtCreation;
+  }
   final PlayerLifecycleGate lifecycle = PlayerLifecycleGate();
   Future<void>? pcNativeTeardown;
   late final VideoController videoController = VideoController(

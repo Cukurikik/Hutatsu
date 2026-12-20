@@ -11169,4 +11169,151 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get coachMarkDownloadsBody =>
       'İndirdiğin bölümler ve kısımlar burada görünür ve çevrimdışı oynatılır. Bölümlerini yönetmek için bir başlık aç.';
+
+  @override
+  String get globalCatalog => 'Küresel katalog';
+
+  @override
+  String get globalCatalogUnavailable => 'Küresel kataloğa ulaşılamadı.';
+
+  @override
+  String get detailEpisodeSourceMatrixTitle =>
+      'Bölüm × kaynak kullanılabilirliği';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      'Kaynaklar, bir bölüm çözüldükten veya indirildikten sonra görünür. Kontrol edilmemiş bölümler bilinmiyor demektir, kullanılamıyor demek değildir; bir kaynağın çözülmüş listede olmaması, bölüme sahip olmadığının kanıtı değildir.';
+
+  @override
+  String get detailEpisodeSourceAvailable => 'Kullanılabilir';
+
+  @override
+  String get detailEpisodeSourceNotInResolve => 'Çözülmüş listede yok';
+
+  @override
+  String get detailEpisodeSourceUnknown => 'Bilinmiyor';
+
+  @override
+  String get detailEpisodeSourceSubtitle => 'Altyazılar';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => 'bilinmiyor';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => 'bu kaynakta yok';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => 'bilinmiyor';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count bölüm henüz kontrol edilmedi';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '$count bilinen kaynak daha gösterilmiyor';
+  }
+
+  @override
+  String get localLibraryTitle => 'Yerel kitaplık';
+
+  @override
+  String get localLibrarySubtitle => 'Bu cihazdaki EPUB, CBZ ve PDF dosyaları';
+
+  @override
+  String get localLibraryImport => 'Kitap içe aktar';
+
+  @override
+  String get localLibraryEmpty =>
+      'Henüz yerel kitap yok. EPUB, CBZ veya PDF dosyası içe aktarın.';
+
+  @override
+  String get localLibraryGateClosed =>
+      'Yerel kitaplık bu profil için şu anda kullanılamıyor.';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return '$format için henüz okuyucu yok. Dosya yerel kitaplığınızda kalır.';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => 'Bu kitap silinsin mi?';
+
+  @override
+  String get localLibraryDeleteBody =>
+      'İçe aktarılan dosya bu cihazdan kaldırılacak.';
+
+  @override
+  String get localLibraryDeleteFailed => 'Bu kitap silinemedi.';
+
+  @override
+  String get localLibraryImportFailed => 'Bu dosya içe aktarılamadı.';
+
+  @override
+  String get localLibraryImported => 'Kitap içe aktarıldı';
+
+  @override
+  String get localLibraryAlreadyPresent =>
+      'Bu kitap zaten yerel kitaplığınızda.';
+
+  @override
+  String get localLibraryOpenFailed => 'Bu kitap açılamadı.';
+
+  @override
+  String get subtitleStyleLocked =>
+      'Altyazı stili; Çocuk profilleri, gizli mod veya profiliniz yüklenirken kilitlidir.';
+
+  @override
+  String get supportSubtitle =>
+      'Bir sorun bildirin ve tam olarak neyin gönderileceğini önizleyin. Onayınız olmadan bu cihazdan hiçbir şey ayrılmaz.';
+
+  @override
+  String get supportCategory => 'Kategori';
+
+  @override
+  String get supportCategoryBug => 'Hata';
+
+  @override
+  String get supportCategoryCrash => 'Çökme';
+
+  @override
+  String get supportCategoryPlayback => 'Oynatma';
+
+  @override
+  String get supportCategoryReader => 'Okuyucu';
+
+  @override
+  String get supportCategoryOther => 'Diğer';
+
+  @override
+  String get supportNote => 'Ne oldu?';
+
+  @override
+  String get supportNoteHint =>
+      'Sorunu ve bunun yerine ne beklediğinizi açıklayın.';
+
+  @override
+  String get supportContextTitle => 'Gönderilecek bağlam';
+
+  @override
+  String get supportIncludeLogs => 'Tanılama günlüğünü ekle';
+
+  @override
+  String get supportIncludeLogsBody =>
+      'Sorunun yeniden üretilebilmesi için uygulama günlüğünü ve yukarıdaki bağlamı ekleyin. Gizli bilgiler gönderilmeden önce gizlenir.';
+
+  @override
+  String get supportSend => 'Raporu gönder';
+
+  @override
+  String get supportShareText => 'Metin olarak paylaş';
+
+  @override
+  String supportCooldown(int seconds) {
+    return '$seconds sn bekleyin';
+  }
+
+  @override
+  String get crashReportsBody => 'Anonim çökme raporları gönder';
 }

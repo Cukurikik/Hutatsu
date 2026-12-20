@@ -336,6 +336,14 @@ extension PlayerCubitPlayback on PlayerCubit {
     userSeekMs = now;
     goodPos = target;
     goodPosMs = now;
+    // P4: a seek while paused produces no playing position ticks, so
+    // the 5s persist throttle never fires and a process death would
+    // restore the pre-seek position. Persist once the seek settles;
+    // a newer seek supersedes this one via userSeekMs.
+    Future.delayed(const Duration(milliseconds: 700), () {
+      if (isClosed || peek || userSeekMs != now) return;
+      unawaited(persist().catchError((_) {}));
+    });
   }
   List<AudioKind> get audioKinds => availableKinds(state.sources);
   AudioKind? get activeKind => state.active?.kind;

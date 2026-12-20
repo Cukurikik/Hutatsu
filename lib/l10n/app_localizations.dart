@@ -19268,6 +19268,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Episodes and chapters you download appear here and play offline. Open a title to manage its episodes.'**
   String get coachMarkDownloadsBody;
+
+  /// No description provided for @globalCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Global catalog'**
+  String get globalCatalog;
+
+  /// No description provided for @globalCatalogUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The global catalog could not be reached.'**
+  String get globalCatalogUnavailable;
+
+  /// No description provided for @detailEpisodeSourceMatrixTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Episode × source availability'**
+  String get detailEpisodeSourceMatrixTitle;
+
+  /// No description provided for @detailEpisodeSourceMatrixNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources appear once an episode has been resolved or downloaded. Unchecked episodes are unknown, not unavailable, and a source missing from a resolved list is not proof it lacks the episode.'**
+  String get detailEpisodeSourceMatrixNote;
+
+  /// No description provided for @detailEpisodeSourceAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get detailEpisodeSourceAvailable;
+
+  /// No description provided for @detailEpisodeSourceNotInResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in resolved list'**
+  String get detailEpisodeSourceNotInResolve;
+
+  /// No description provided for @detailEpisodeSourceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get detailEpisodeSourceUnknown;
+
+  /// No description provided for @detailEpisodeSourceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles'**
+  String get detailEpisodeSourceSubtitle;
+
+  /// No description provided for @detailEpisodeSourceSubtitleUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown'**
+  String get detailEpisodeSourceSubtitleUnknown;
+
+  /// No description provided for @detailEpisodeSourceSubtitleNone.
+  ///
+  /// In en, this message translates to:
+  /// **'none on this source'**
+  String get detailEpisodeSourceSubtitleNone;
+
+  /// No description provided for @detailEpisodeSourceAudioUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown'**
+  String get detailEpisodeSourceAudioUnknown;
+
+  /// No description provided for @detailEpisodeSourceUnknownEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} episodes not checked yet'**
+  String detailEpisodeSourceUnknownEpisodes(int count);
+
+  /// No description provided for @detailEpisodeSourceMoreSources.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more known sources not shown'**
+  String detailEpisodeSourceMoreSources(int count);
+
+  /// No description provided for @localLibraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local library'**
+  String get localLibraryTitle;
+
+  /// No description provided for @localLibrarySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'EPUB, CBZ and PDF files on this device'**
+  String get localLibrarySubtitle;
+
+  /// No description provided for @localLibraryImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import book'**
+  String get localLibraryImport;
+
+  /// No description provided for @localLibraryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No local books yet. Import an EPUB, CBZ or PDF file.'**
+  String get localLibraryEmpty;
+
+  /// No description provided for @localLibraryGateClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Local library is unavailable for this profile right now.'**
+  String get localLibraryGateClosed;
+
+  /// No description provided for @localLibraryNoReader.
+  ///
+  /// In en, this message translates to:
+  /// **'No reader for {format} yet. The file stays in your local library.'**
+  String localLibraryNoReader(String format);
+
+  /// No description provided for @localLibraryDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this book?'**
+  String get localLibraryDeleteTitle;
+
+  /// No description provided for @localLibraryDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The imported file will be removed from this device.'**
+  String get localLibraryDeleteBody;
+
+  /// No description provided for @localLibraryDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That book could not be deleted.'**
+  String get localLibraryDeleteFailed;
+
+  /// No description provided for @localLibraryImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That file could not be imported.'**
+  String get localLibraryImportFailed;
+
+  /// No description provided for @localLibraryImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Book imported'**
+  String get localLibraryImported;
+
+  /// No description provided for @localLibraryAlreadyPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'That book is already in your local library.'**
+  String get localLibraryAlreadyPresent;
+
+  /// No description provided for @localLibraryOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That book could not be opened.'**
+  String get localLibraryOpenFailed;
+
+  /// No description provided for @subtitleStyleLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle style is locked for Kids profiles, incognito, or while your profile is still loading.'**
+  String get subtitleStyleLocked;
+
+  /// No description provided for @supportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem and preview exactly what is sent. Nothing leaves this device without your consent.'**
+  String get supportSubtitle;
+
+  /// No description provided for @supportCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get supportCategory;
+
+  /// No description provided for @supportCategoryBug.
+  ///
+  /// In en, this message translates to:
+  /// **'Bug'**
+  String get supportCategoryBug;
+
+  /// No description provided for @supportCategoryCrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash'**
+  String get supportCategoryCrash;
+
+  /// No description provided for @supportCategoryPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get supportCategoryPlayback;
+
+  /// No description provided for @supportCategoryReader.
+  ///
+  /// In en, this message translates to:
+  /// **'Reader'**
+  String get supportCategoryReader;
+
+  /// No description provided for @supportCategoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get supportCategoryOther;
+
+  /// No description provided for @supportNote.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get supportNote;
+
+  /// No description provided for @supportNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the problem, and what you expected instead.'**
+  String get supportNoteHint;
+
+  /// No description provided for @supportContextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Context that would be sent'**
+  String get supportContextTitle;
+
+  /// No description provided for @supportIncludeLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Include diagnostic log'**
+  String get supportIncludeLogs;
+
+  /// No description provided for @supportIncludeLogsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach the in-app log and the context above so the problem can be reproduced. Secrets are redacted before sending.'**
+  String get supportIncludeLogsBody;
+
+  /// No description provided for @supportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get supportSend;
+
+  /// No description provided for @supportShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as text'**
+  String get supportShareText;
+
+  /// No description provided for @supportCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait {seconds}s'**
+  String supportCooldown(int seconds);
+
+  /// No description provided for @crashReportsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Send anonymous crash reports'**
+  String get crashReportsBody;
 }
 
 class _AppLocalizationsDelegate

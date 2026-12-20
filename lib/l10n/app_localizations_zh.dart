@@ -10730,6 +10730,144 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get coachMarkDownloadsBody => '下载的剧集和章节会显示在这里，可离线播放。打开标题可管理其剧集。';
+
+  @override
+  String get globalCatalog => '全球目录';
+
+  @override
+  String get globalCatalogUnavailable => '无法连接全球目录。';
+
+  @override
+  String get detailEpisodeSourceMatrixTitle => '剧集 × 来源可用性';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      '剧集被解析或下载后，来源才会出现。未检查的剧集是未知，而非不可用；来源未出现在已解析列表中，并不证明它没有该剧集。';
+
+  @override
+  String get detailEpisodeSourceAvailable => '可用';
+
+  @override
+  String get detailEpisodeSourceNotInResolve => '不在已解析列表中';
+
+  @override
+  String get detailEpisodeSourceUnknown => '未知';
+
+  @override
+  String get detailEpisodeSourceSubtitle => '字幕';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => '未知';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => '此来源无字幕';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => '未知';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count 集尚未检查';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '另有 $count 个已知来源未显示';
+  }
+
+  @override
+  String get localLibraryTitle => '本地书库';
+
+  @override
+  String get localLibrarySubtitle => '此设备上的 EPUB、CBZ 和 PDF 文件';
+
+  @override
+  String get localLibraryImport => '导入书籍';
+
+  @override
+  String get localLibraryEmpty => '尚无本地书籍。导入 EPUB、CBZ 或 PDF 文件。';
+
+  @override
+  String get localLibraryGateClosed => '此个人资料目前无法使用本地书库。';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return '尚无 $format 阅读器。文件仍保留在本地书库中。';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => '删除这本书？';
+
+  @override
+  String get localLibraryDeleteBody => '导入的文件将从此设备中删除。';
+
+  @override
+  String get localLibraryDeleteFailed => '无法删除这本书。';
+
+  @override
+  String get localLibraryImportFailed => '无法导入该文件。';
+
+  @override
+  String get localLibraryImported => '书籍已导入';
+
+  @override
+  String get localLibraryAlreadyPresent => '这本书已在本地书库中。';
+
+  @override
+  String get localLibraryOpenFailed => '无法打开这本书。';
+
+  @override
+  String get subtitleStyleLocked => '儿童资料、无痕模式或资料加载期间，字幕样式已锁定。';
+
+  @override
+  String get supportSubtitle => '报告问题并准确预览将发送的内容。未经您的同意，任何内容都不会离开此设备。';
+
+  @override
+  String get supportCategory => '类别';
+
+  @override
+  String get supportCategoryBug => '缺陷';
+
+  @override
+  String get supportCategoryCrash => '崩溃';
+
+  @override
+  String get supportCategoryPlayback => '播放';
+
+  @override
+  String get supportCategoryReader => '阅读器';
+
+  @override
+  String get supportCategoryOther => '其他';
+
+  @override
+  String get supportNote => '发生了什么？';
+
+  @override
+  String get supportNoteHint => '描述问题，以及您原本期望的结果。';
+
+  @override
+  String get supportContextTitle => '将发送的上下文';
+
+  @override
+  String get supportIncludeLogs => '包含诊断日志';
+
+  @override
+  String get supportIncludeLogsBody => '附上应用内日志和上述上下文，以便重现问题。秘密信息会在发送前被隐藏。';
+
+  @override
+  String get supportSend => '发送报告';
+
+  @override
+  String get supportShareText => '以文本分享';
+
+  @override
+  String supportCooldown(int seconds) {
+    return '等待 $seconds 秒';
+  }
+
+  @override
+  String get crashReportsBody => '发送匿名崩溃报告';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -20170,4 +20308,142 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get coachMarkDownloadsBody => '下載的劇集和章節會顯示在這裡，可離線播放。開啟標題可管理其劇集。';
+
+  @override
+  String get globalCatalog => '全球目錄';
+
+  @override
+  String get globalCatalogUnavailable => '無法連線全球目錄。';
+
+  @override
+  String get detailEpisodeSourceMatrixTitle => '集數 × 來源可用性';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      '集數被解析或下載後，來源才會出現。未檢查的集數是未知，而非不可用；來源未出現在已解析清單中，並不證明它沒有該集。';
+
+  @override
+  String get detailEpisodeSourceAvailable => '可用';
+
+  @override
+  String get detailEpisodeSourceNotInResolve => '不在已解析清單中';
+
+  @override
+  String get detailEpisodeSourceUnknown => '未知';
+
+  @override
+  String get detailEpisodeSourceSubtitle => '字幕';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => '未知';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => '此來源無字幕';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => '未知';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count 集尚未檢查';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '另有 $count 個已知來源未顯示';
+  }
+
+  @override
+  String get localLibraryTitle => '本機書庫';
+
+  @override
+  String get localLibrarySubtitle => '此裝置上的 EPUB、CBZ 和 PDF 檔案';
+
+  @override
+  String get localLibraryImport => '匯入書籍';
+
+  @override
+  String get localLibraryEmpty => '尚無本機書籍。匯入 EPUB、CBZ 或 PDF 檔案。';
+
+  @override
+  String get localLibraryGateClosed => '此設定檔目前無法使用本機書庫。';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return '尚無 $format 閱讀器。檔案仍保留在本機書庫中。';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => '刪除這本書？';
+
+  @override
+  String get localLibraryDeleteBody => '匯入的檔案將從此裝置中刪除。';
+
+  @override
+  String get localLibraryDeleteFailed => '無法刪除這本書。';
+
+  @override
+  String get localLibraryImportFailed => '無法匯入該檔案。';
+
+  @override
+  String get localLibraryImported => '書籍已匯入';
+
+  @override
+  String get localLibraryAlreadyPresent => '這本書已在本機書庫中。';
+
+  @override
+  String get localLibraryOpenFailed => '無法開啟這本書。';
+
+  @override
+  String get subtitleStyleLocked => '兒童設定檔、無痕模式或設定檔載入期間，字幕樣式已鎖定。';
+
+  @override
+  String get supportSubtitle => '回報問題並準確預覽將傳送的內容。未經您的同意，任何內容都不會離開此裝置。';
+
+  @override
+  String get supportCategory => '類別';
+
+  @override
+  String get supportCategoryBug => '錯誤';
+
+  @override
+  String get supportCategoryCrash => '當機';
+
+  @override
+  String get supportCategoryPlayback => '播放';
+
+  @override
+  String get supportCategoryReader => '閱讀器';
+
+  @override
+  String get supportCategoryOther => '其他';
+
+  @override
+  String get supportNote => '發生了什麼？';
+
+  @override
+  String get supportNoteHint => '描述問題，以及您原本期望的結果。';
+
+  @override
+  String get supportContextTitle => '將傳送的內容資訊';
+
+  @override
+  String get supportIncludeLogs => '包含診斷記錄';
+
+  @override
+  String get supportIncludeLogsBody => '附上應用程式內記錄和上述內容資訊，以便重現問題。秘密資訊會在傳送前被隱藏。';
+
+  @override
+  String get supportSend => '傳送回報';
+
+  @override
+  String get supportShareText => '以文字分享';
+
+  @override
+  String supportCooldown(int seconds) {
+    return '等待 $seconds 秒';
+  }
+
+  @override
+  String get crashReportsBody => '傳送匿名當機回報';
 }

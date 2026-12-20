@@ -11134,4 +11134,151 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get coachMarkDownloadsBody =>
       'Episodes and chapters you download appear here and play offline. Open a title to manage its episodes.';
+
+  @override
+  String get globalCatalog => 'Global catalog';
+
+  @override
+  String get globalCatalogUnavailable =>
+      'The global catalog could not be reached.';
+
+  @override
+  String get detailEpisodeSourceMatrixTitle => 'Episode × source availability';
+
+  @override
+  String get detailEpisodeSourceMatrixNote =>
+      'Sources appear once an episode has been resolved or downloaded. Unchecked episodes are unknown, not unavailable, and a source missing from a resolved list is not proof it lacks the episode.';
+
+  @override
+  String get detailEpisodeSourceAvailable => 'Available';
+
+  @override
+  String get detailEpisodeSourceNotInResolve => 'Not in resolved list';
+
+  @override
+  String get detailEpisodeSourceUnknown => 'Unknown';
+
+  @override
+  String get detailEpisodeSourceSubtitle => 'Subtitles';
+
+  @override
+  String get detailEpisodeSourceSubtitleUnknown => 'unknown';
+
+  @override
+  String get detailEpisodeSourceSubtitleNone => 'none on this source';
+
+  @override
+  String get detailEpisodeSourceAudioUnknown => 'unknown';
+
+  @override
+  String detailEpisodeSourceUnknownEpisodes(int count) {
+    return '$count episodes not checked yet';
+  }
+
+  @override
+  String detailEpisodeSourceMoreSources(int count) {
+    return '$count more known sources not shown';
+  }
+
+  @override
+  String get localLibraryTitle => 'Local library';
+
+  @override
+  String get localLibrarySubtitle => 'EPUB, CBZ and PDF files on this device';
+
+  @override
+  String get localLibraryImport => 'Import book';
+
+  @override
+  String get localLibraryEmpty =>
+      'No local books yet. Import an EPUB, CBZ or PDF file.';
+
+  @override
+  String get localLibraryGateClosed =>
+      'Local library is unavailable for this profile right now.';
+
+  @override
+  String localLibraryNoReader(String format) {
+    return 'No reader for $format yet. The file stays in your local library.';
+  }
+
+  @override
+  String get localLibraryDeleteTitle => 'Delete this book?';
+
+  @override
+  String get localLibraryDeleteBody =>
+      'The imported file will be removed from this device.';
+
+  @override
+  String get localLibraryDeleteFailed => 'That book could not be deleted.';
+
+  @override
+  String get localLibraryImportFailed => 'That file could not be imported.';
+
+  @override
+  String get localLibraryImported => 'Book imported';
+
+  @override
+  String get localLibraryAlreadyPresent =>
+      'That book is already in your local library.';
+
+  @override
+  String get localLibraryOpenFailed => 'That book could not be opened.';
+
+  @override
+  String get subtitleStyleLocked =>
+      'Subtitle style is locked for Kids profiles, incognito, or while your profile is still loading.';
+
+  @override
+  String get supportSubtitle =>
+      'Report a problem and preview exactly what is sent. Nothing leaves this device without your consent.';
+
+  @override
+  String get supportCategory => 'Category';
+
+  @override
+  String get supportCategoryBug => 'Bug';
+
+  @override
+  String get supportCategoryCrash => 'Crash';
+
+  @override
+  String get supportCategoryPlayback => 'Playback';
+
+  @override
+  String get supportCategoryReader => 'Reader';
+
+  @override
+  String get supportCategoryOther => 'Other';
+
+  @override
+  String get supportNote => 'What happened?';
+
+  @override
+  String get supportNoteHint =>
+      'Describe the problem, and what you expected instead.';
+
+  @override
+  String get supportContextTitle => 'Context that would be sent';
+
+  @override
+  String get supportIncludeLogs => 'Include diagnostic log';
+
+  @override
+  String get supportIncludeLogsBody =>
+      'Attach the in-app log and the context above so the problem can be reproduced. Secrets are redacted before sending.';
+
+  @override
+  String get supportSend => 'Send report';
+
+  @override
+  String get supportShareText => 'Share as text';
+
+  @override
+  String supportCooldown(int seconds) {
+    return 'Wait ${seconds}s';
+  }
+
+  @override
+  String get crashReportsBody => 'Send anonymous crash reports';
 }

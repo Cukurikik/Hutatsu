@@ -119,6 +119,8 @@ import 'detail_status_views.dart';
 
 import 'detail_download_actions.dart';
 import 'detail_prefetch.dart';
+import 'detail_episode_source_matrix.dart';
+import 'detail_episode_source_section.dart';
 import 'detail_subtitle_matrix.dart';
 import 'detail_subtitle_section.dart';
 import 'detail_playback_actions.dart';
@@ -400,6 +402,12 @@ class _DetailViewState extends State<_DetailView>
   /// title/source/category: a scope change or a gate flip clears it,
   /// so stale languages never outlive the source they came from.
   final Map<String, List<DetailSubtitleTrackRef>> _subtitleKnownTracks = {};
+
+  /// Resolved stream sources already known per episode URL, captured
+  /// from the same prefetch resolves (never a new fetch), for the
+  /// episode x source availability matrix. Same scope and gate-flip
+  /// clearing as [_subtitleKnownTracks].
+  final Map<String, List<DetailEpisodeSourceRef>> _episodeKnownSources = {};
   String? _subtitleBasicScope;
   String? _subtitleKnownScope;
   bool _stremioSheetOpen = false;
@@ -653,8 +661,10 @@ class _DetailViewState extends State<_DetailView>
       // The same flip pulls the subtitle matrix: captured languages
       // came from speculative resolves the flip just cancelled, and a
       // new profile must not inherit the previous one's matrix.
-      if (_subtitleKnownTracks.isNotEmpty) {
+      if (_subtitleKnownTracks.isNotEmpty ||
+          _episodeKnownSources.isNotEmpty) {
         _subtitleKnownTracks.clear();
+        _episodeKnownSources.clear();
         if (mounted) setState(() {});
       }
     }
@@ -922,6 +932,7 @@ class _DetailViewState extends State<_DetailView>
       _subtitleBasicScope = subtitleScope;
       _subtitleKnownScope = null;
       _subtitleKnownTracks.clear();
+      _episodeKnownSources.clear();
     }
     if (item.sourceId == stremioSourceId) {
       _prefetchCoordinator.cancel();
@@ -964,6 +975,7 @@ class _DetailViewState extends State<_DetailView>
     if (effectiveScope != _subtitleKnownScope) {
       _subtitleKnownScope = effectiveScope;
       _subtitleKnownTracks.clear();
+      _episodeKnownSources.clear();
     }
     final captureScope = effectiveScope;
     void captureSubtitleTracks(Episode episode, List<VideoSource> sources) {
@@ -975,6 +987,8 @@ class _DetailViewState extends State<_DetailView>
         _subtitleKnownTracks[episode.url] = detailSubtitleTracksOfSources(
           sources,
         );
+        _episodeKnownSources[episode.url] =
+            detailEpisodeSourceRefsOfSources(sources);
       });
     }
 
@@ -1397,6 +1411,7 @@ class _DetailViewState extends State<_DetailView>
         initialEpisodeId: widget.initialEpisodeId,
       initialEpisodeNumber: widget.initialEpisodeNumber,
         subtitleKnownTracks: _subtitleKnownTracks,
+        episodeKnownSources: _episodeKnownSources,
         onDetailPrefetch: Platform.isAndroid
             ? _scheduleDetailPrefetch
             : null,
@@ -2088,6 +2103,7 @@ class _DetailViewState extends State<_DetailView>
           onSwitchSource: ZmodeIds.isZ(item.url) ? _switchSource : null,
           isReading: isReading,
           subtitleKnownTracks: _subtitleKnownTracks,
+          episodeKnownSources: _episodeKnownSources,
           subtitleCategory: category,
           subtitleGateInputs: DetailSubtitleGateInputs(
             itemIsAdult: item.isAdult,

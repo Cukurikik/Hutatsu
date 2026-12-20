@@ -41,6 +41,7 @@ import 'phone_playback_args.dart';
 import 'phone_native_state.dart';
 import 'phone_native_call.dart';
 import 'phone_native_resolve.dart';
+import 'ass_live_apply.dart';
 
 Future<void> phoneNativeDockCommand(String method, int session) async {
   await phoneNativeCh.invokeMethod<bool>(method, {'sessionId': session});
@@ -375,6 +376,38 @@ Future<void> phoneNativePushShowDescription(int session) async {
     // No synopsis is a hidden section, never a failed launch.
   }
 }
+/// Push the saved subtitle style to the live native player. Shared by
+/// the style sheet and ASS live adoption, so both send the identical
+/// payload (including the staged font path — a null fontPath would
+/// reset the native typeface).
+Future<void> phoneNativePushSubtitleStyle(SessionId sessionId) async {
+  if (sessionId != phoneNativeSessionId) return;
+  final prefs = sl<PlaybackPrefs>();
+  final path = await phoneNativePhoneNativeStageSubtitleFont(
+    prefs.subtitleFont,
+  );
+  if (sessionId != phoneNativeSessionId) return;
+  await phoneNativeCh.invokeMethod('updateSubtitleStyle', {
+    'sessionId': sessionId,
+    'scale': prefs.subtitleScale,
+    'position': prefs.subtitlePosition,
+    'foreground': parseSubtitleHex(
+      prefs.subtitleColorHex,
+      opacity: prefs.subtitleTextOpacity,
+    ).toARGB32(),
+    'background': parseSubtitleHex(
+      '#000000',
+      opacity: prefs.subtitleBgOpacity,
+    ).toARGB32(),
+    'outlineType': prefs.subtitleOutlineType,
+    'outlineWidth': prefs.subtitleOutlineWidth,
+    'edgeColor': parseSubtitleHex(
+      prefs.subtitleOutlineColorHex,
+    ).toARGB32(),
+    'fontPath': path,
+  });
+}
+
 Future<void> phoneNativeShowSubtitleStyle(SessionId sessionId) async {
   final navigator = rootNavigatorKey.currentState;
   if (navigator == null || subtitleStyleOpen) return;
@@ -399,27 +432,9 @@ Future<void> phoneNativeShowSubtitleStyle(SessionId sessionId) async {
           stagedFont = family;
           fontPath = phoneNativePhoneNativeStageSubtitleFont(family);
         }
-        final path = await fontPath;
+        await fontPath;
         if (current != revision || sessionId != phoneNativeSessionId) return;
-        await phoneNativeCh.invokeMethod('updateSubtitleStyle', {
-          'sessionId': sessionId,
-          'scale': prefs.subtitleScale,
-          'position': prefs.subtitlePosition,
-          'foreground': parseSubtitleHex(
-            prefs.subtitleColorHex,
-            opacity: prefs.subtitleTextOpacity,
-          ).toARGB32(),
-          'background': parseSubtitleHex(
-            '#000000',
-            opacity: prefs.subtitleBgOpacity,
-          ).toARGB32(),
-          'outlineType': prefs.subtitleOutlineType,
-          'outlineWidth': prefs.subtitleOutlineWidth,
-          'edgeColor': parseSubtitleHex(
-            prefs.subtitleOutlineColorHex,
-          ).toARGB32(),
-          'fontPath': path,
-        });
+        await phoneNativePushSubtitleStyle(sessionId);
       },
     );
     await subtitleStyleRoute?.completed;
@@ -483,6 +498,15 @@ Future<void> phoneNativeSearchSubtitlesOnline(SessionId sessionId) async {
           'path': path,
           'label': dot > 0 ? name.substring(0, dot) : name,
         });
+        // ASS/SSA: adopt the file's own style and push it to the live
+        // native player now (previously the style was never applied
+        // on this path at all). Fail-closed gate inside.
+        await applyAssStyleLive(
+          path: path,
+          prefs: sl<PlaybackPrefs>(),
+          writeAllowed: assStyleWriteAllowedNow,
+          onApplied: () => phoneNativePushSubtitleStyle(sessionId),
+        );
       },
     );
   } finally {

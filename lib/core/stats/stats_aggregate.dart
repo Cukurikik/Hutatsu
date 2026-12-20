@@ -365,7 +365,24 @@ class MonthlyTrendPoint {
       '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}';
 }
 
+class StatsDay {
+  const StatsDay({
+    required this.localDate,
+    required this.recordedMs,
+    required this.estimatedMs,
+    required this.active,
+  });
+
+  final String localDate;
+  final int recordedMs;
+  final int estimatedMs;
+  final bool active;
+
+  int get totalMs => recordedMs + estimatedMs;
+}
+
 class StatsResult {
+
   const StatsResult({
     required this.period,
     required this.recordedMs,
@@ -403,9 +420,11 @@ class StatsResult {
     this.prevDeltaPercent,
     this.monthlyTrend = const [],
     this.excludedKidsEntries = 0,
+    this.daily = const [],
   });
 
   final StatsPeriod period;
+  final List<StatsDay> daily;
 
   /// Measured time only. [estimatedMs] is a separate, labelled bucket and
   /// [unknownUnits] completed units have no duration at all.
@@ -925,6 +944,17 @@ StatsResult aggregateStats(
     longestStreak: longest,
     invalidEntries: invalid,
     entryCount: rows.length,
+    daily: [
+      for (final date in (periodDayMs.keys.toList()..sort()))
+        StatsDay(
+          localDate: date,
+          recordedMs: periodDayRecordedMs[date] ?? 0,
+          estimatedMs: periodDayEstimatedMs[date] ?? 0,
+          active:
+              periodDayMs[date]! >= kStatsActiveDayMs ||
+              periodDayCompleted.contains(date),
+        ),
+    ],
     busiestDay: busiestDay,
     busiestDayMs: busiestDayMs,
     busiestDayRecordedMs: busiestDay == null

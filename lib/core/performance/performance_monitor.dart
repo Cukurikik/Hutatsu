@@ -9,6 +9,8 @@ import '../analytics/analytics.dart';
 import '../logging/error_reporting.dart';
 import '../platform/apple_tv.dart';
 import '../platform/platform_info.dart';
+import 'soak_guard.dart';
+import 'soak_rss.dart';
 
 /// Firebase F6: Performance Monitoring, fail-closed behind the F2 gate.
 ///
@@ -241,6 +243,30 @@ class PerformanceMonitor {
   static final PerformanceRouteObserver _observer =
       PerformanceRouteObserver();
 
+  /// P5 long-session soak guard: local-only, content-free memory
+  /// growth detection for hours-long player/reader/Echo sessions.
+  /// It is deliberately NOT behind the Firebase gate and never
+  /// leaves the device; the summary only reaches the diagnostic
+  /// log a user explicitly shares. Sampling is throttled inside
+  /// the guard, so navigation bursts cost one comparison.
+  static final SoakGuard soakGuard = SoakGuard();
+  static Stopwatch? _soakStopwatch;
+
+  /// Records one throttled soak sample. Called on navigation;
+  /// [rssBytesOverride] is the test seam.
+  static void recordSoakSample({int? rssBytesOverride}) {
+    _soakStopwatch ??= Stopwatch()..start();
+    soakGuard.record(
+      SoakSample(
+        elapsed: _soakStopwatch!.elapsed,
+        rssBytes: rssBytesOverride ?? currentRssBytes(),
+      ),
+    );
+  }
+
+  /// Content-free soak summary for the diagnostic log.
+  static Map<String, Object?> soakSummary() => soakGuard.summary();
+
   static final ValueNotifier<PerformanceStatus> statusNotifier =
       ValueNotifier<PerformanceStatus>(PerformanceStatus.idle);
 
@@ -469,6 +495,7 @@ class PerformanceMonitor {
   /// identity changes before the frame lands, the trace is discarded
   /// (never stopped, so the SDK never sends it).
   static void _traceScreenRender() {
+    recordSoakSample();
     if (!enabled) return;
     final generation = _generation;
     unawaited(() async {
@@ -555,6 +582,8 @@ class PerformanceMonitor {
     _generation = 0;
     _queue = Future<void>.value();
     _processStopwatch = null;
+    soakGuard.reset();
+    _soakStopwatch = null;
     frameWaiterOverride = null;
     _startupElapsedOverride = startupElapsed;
     _setStatus(PerformanceStatus.idle);
