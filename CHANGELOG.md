@@ -20,12 +20,14 @@ yang kompatibel, tanpa perubahan yang memutus kompatibilitas).
 Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
-### Fixed
-- Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
-  metadata SBOM memakai version name rilis tanpa nomor build, dan
-  lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.
-
 ### Added
+- Test karakterisasi wilayah tipis: halaman orang (AniList/TMDB),
+  opt-in presence watch-party, registry remote TV companion,
+  tokenizer HTML novel untuk TTS, permukaan plugins tanpa
+  override, serta ref/sanitizer/mapping/katalog adapter
+  Hayase, IReader, Kotatsu, Nuvio, Seanime, Tsundoku, dan
+  ekstensi klaster A/B — 61 test baru memin perilaku nyata
+  termasuk input rusak dan kegagalan best-effort.
 - CI Apple + native: workflow baru `apple-build.yml` membangun iOS
   release tanpa codesign di runner macos tiap malam + manual (probe
   tvOS manual sampai toolchain flutter-tvos dipin), dan
@@ -1507,6 +1509,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
+  metadata SBOM memakai version name rilis tanpa nomor build, dan
+  lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.
 - Boot tidak lagi berhenti di layar error sesudah memilih Lanjutkan
   pada tahap non-kritis yang gagal (mis. Firebase tidak tersedia):
   registrasi ganda penyimpanan preferensi judul yang membuat
