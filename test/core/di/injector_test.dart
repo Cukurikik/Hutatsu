@@ -9,13 +9,16 @@
 // `initDependencies` at exactly the same point in the boot order, so the
 // init order and lifetimes are unchanged.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 
 import 'package:hutatsu/core/app_mode.dart';
+import 'package:hutatsu/core/di/init_listener_registry.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/metadata/streaming_providers.dart';
 import 'package:hutatsu/core/playback/source_health_store.dart';
@@ -421,6 +424,96 @@ void main() {
       await runDependencyInitOnce(body);
       await runDependencyInitOnce(body);
       expect(runs, 1);
+    });
+
+    test('retry dua kali: nol duplikasi listener/sync', () async {
+      // Notifier statis-like: hidup melewati sl.reset() antar-retry,
+      // persis IncognitoMode.notifier / PlaybackPrefs.*Changes.
+      final notifier = ValueNotifier<int>(0);
+      final controller = StreamController<int>.broadcast();
+      var syncCalls = 0;
+      var streamCalls = 0;
+      var attempts = 0;
+      Future<void> body() async {
+        attempts++;
+        sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+        notifier.addInitListener(() => syncCalls++);
+        controller.stream.listenInit((_) => streamCalls++);
+        if (attempts < 3) throw StateError('partial boot failure');
+      }
+
+      await expectLater(
+        runDependencyInitOnce(body),
+        throwsA(isA<StateError>()),
+      );
+      await expectLater(
+        runDependencyInitOnce(body),
+        throwsA(isA<StateError>()),
+      );
+      await runDependencyInitOnce(body);
+      expect(attempts, 3);
+      // Tepat satu listener + satu subscription yang hidup.
+      expect(initListenerCountForTest, 2);
+
+      notifier.value++;
+      controller.add(1);
+      await Future<void>.delayed(Duration.zero);
+      expect(syncCalls, 1, reason: 'satu perubahan = satu sync');
+      expect(streamCalls, 1, reason: 'satu event = satu handler');
+      await controller.close();
+      notifier.dispose();
+    });
+
+    test('container reset sesudah sukses: run ulang nol duplikasi',
+        () async {
+      final notifier = ValueNotifier<int>(0);
+      var syncCalls = 0;
+      Future<void> body() async {
+        sl.registerSingleton<AppMode>(const AppMode(isTv: false));
+        notifier.addInitListener(() => syncCalls++);
+      }
+
+      await runDependencyInitOnce(body);
+      notifier.value++;
+      expect(syncCalls, 1);
+
+      // Boot watchdog timeout lalu Try again: container di-reset di
+      // luar runDependencyInitOnce, run berikutnya wajib melepas
+      // listener run sukses sebelumnya sebelum memasang yang baru.
+      await sl.reset();
+      await runDependencyInitOnce(body);
+      expect(initListenerCountForTest, 1);
+      notifier.value++;
+      expect(syncCalls, 2, reason: 'tetap satu sync per perubahan');
+      notifier.dispose();
+    });
+
+    test('injector: semua listener tercatat, StreakPrefs sekali, '
+        'ProfileLockStore ter-guard', () {
+      final injector = File(
+        'lib/core/di/injector.dart',
+      ).readAsStringSync();
+      expect(
+        injector.contains('.addListener('),
+        isFalse,
+        reason: 'pakai addInitListener agar retry tidak menumpuk',
+      );
+      expect(
+        injector.contains('.listen('),
+        isFalse,
+        reason: 'pakai listenInit agar retry tidak menumpuk',
+      );
+      expect(
+        'await StreakPrefs.init();'.allMatches(injector).length,
+        1,
+        reason: 'StreakPrefs.init ganda dihapus',
+      );
+      expect(
+        injector.contains('if (sl.isRegistered<ProfileLockStore>())'),
+        isTrue,
+        reason: 'closure onProfileDataDeleted wajib guard seperti '
+            'saudaranya; registrasi ProfileLockStore lebih belakangan',
+      );
     });
 
     test('concurrent callers share one run', () async {

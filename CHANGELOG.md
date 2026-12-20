@@ -21,6 +21,13 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Fixed
+- Retry boot tidak lagi menumpuk listener: semua listener dan
+  subscription yang dipasang saat inisialisasi tercatat dan
+  dilepas sebelum run ulang/saat gagal, jadi satu perubahan
+  memicu tepat satu sinkronisasi sesudah retry berapa kali pun.
+  Inisialisasi preferensi streak yang ganda dihapus, dan
+  pembersihan kunci profil saat profil dihapus kini ter-guard
+  seperti pembersihan lain.
 - Gerbang SBOM CI tidak lagi gagal hanya karena version code naik:
   metadata SBOM memakai version name rilis tanpa nomor build, dan
   lisensi paket SDK Flutter ditemukan juga tanpa `FLUTTER_ROOT`.
