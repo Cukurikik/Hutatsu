@@ -4658,6 +4658,16 @@
 				"type": "int"
 			}
 		}
-	}
-
+	},
+	"downloadQueueTitle": "Cola de descargas",
+	"downloadQueueDragPriority": "Arrastra para fijar la prioridad",
+	"downloadQueueWaitingWifi": "Esperando Wi-Fi (conexión medida)",
+	"downloadQueueQueued": "En cola",
+	"downloadQueueFailedNoReason": "La descarga falló. No se registró el motivo.",
+	"downloadQueueSpaceDownloaded": "Descargado {size}",
+	"downloadQueueSpaceNeedsMore": "la cola necesita unos {size} más",
+	"downloadQueueUnknownSizeQueued": "{count} en cola, tamaño desconocido",
+	"downloadQueueUnknownSizeDownloaded": "{count} descargados, tamaño desconocido",
+	"downloadQueueBlockedIdentity": "La cola de descargas no está disponible hasta que se cargue tu perfil.",
+	"downloadQueueBlockedIncognito": "La cola de descargas no está disponible con el modo incógnito activado."
 }

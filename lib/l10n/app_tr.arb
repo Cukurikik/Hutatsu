@@ -4876,6 +4876,16 @@
 				"type": "int"
 			}
 		}
-	}
-
+	},
+	"downloadQueueTitle": "İndirme kuyruğu",
+	"downloadQueueDragPriority": "Önceliği ayarlamak için sürükleyin",
+	"downloadQueueWaitingWifi": "Wi-Fi bekleniyor (kotalı bağlantı)",
+	"downloadQueueQueued": "Kuyrukta",
+	"downloadQueueFailedNoReason": "İndirme başarısız oldu. Neden kaydedilmedi.",
+	"downloadQueueSpaceDownloaded": "İndirildi {size}",
+	"downloadQueueSpaceNeedsMore": "kuyruk yaklaşık {size} daha istiyor",
+	"downloadQueueUnknownSizeQueued": "{count} kuyrukta, boyut bilinmiyor",
+	"downloadQueueUnknownSizeDownloaded": "{count} indirildi, boyut bilinmiyor",
+	"downloadQueueBlockedIdentity": "Profiliniz yüklenene kadar indirme kuyruğu kullanılamaz.",
+	"downloadQueueBlockedIncognito": "Gizli mod açıkken indirme kuyruğu kullanılamaz."
 }

@@ -11527,4 +11527,49 @@ class AppLocalizationsIt extends AppLocalizations {
   String navGlassTintBlackPercent(int percent) {
     return 'Tinta nera al $percent%';
   }
+
+  @override
+  String get downloadQueueTitle => 'Coda di download';
+
+  @override
+  String get downloadQueueDragPriority => 'Trascina per impostare la priorità';
+
+  @override
+  String get downloadQueueWaitingWifi =>
+      'In attesa del Wi-Fi (connessione a consumo)';
+
+  @override
+  String get downloadQueueQueued => 'In coda';
+
+  @override
+  String get downloadQueueFailedNoReason =>
+      'Download non riuscito. Nessun motivo registrato.';
+
+  @override
+  String downloadQueueSpaceDownloaded(String size) {
+    return 'Scaricato $size';
+  }
+
+  @override
+  String downloadQueueSpaceNeedsMore(String size) {
+    return 'la coda richiede circa $size in più';
+  }
+
+  @override
+  String downloadQueueUnknownSizeQueued(int count) {
+    return '$count in coda, dimensione sconosciuta';
+  }
+
+  @override
+  String downloadQueueUnknownSizeDownloaded(int count) {
+    return '$count scaricati, dimensione sconosciuta';
+  }
+
+  @override
+  String get downloadQueueBlockedIdentity =>
+      'La coda di download non è disponibile finché il profilo non è caricato.';
+
+  @override
+  String get downloadQueueBlockedIncognito =>
+      'La coda di download non è disponibile in modalità incognito.';
 }

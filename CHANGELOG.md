@@ -22,6 +22,9 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Pusat Unduhan kini berbahasa penuh 12 bahasa (judul antrean, seret
+  prioritas, perkiraan ruang, alasan gagal, pesan blokir) dan tidak
+  lagi diblokir gate umur; gate identitas/incognito tetap fail-closed.
 - Aturan state/DI dan inventaris Hive kini tertulis di
   `docs/STATE-DI-HIVE.md`: pola mana untuk apa (Cubit/Bloc vs
   `ChangeNotifier` vs `ValueNotifier` vs `setState`), GetIt hanya

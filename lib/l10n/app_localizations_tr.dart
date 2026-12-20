@@ -11458,4 +11458,48 @@ class AppLocalizationsTr extends AppLocalizations {
   String navGlassTintBlackPercent(int percent) {
     return '%$percent siyah ton';
   }
+
+  @override
+  String get downloadQueueTitle => 'İndirme kuyruğu';
+
+  @override
+  String get downloadQueueDragPriority => 'Önceliği ayarlamak için sürükleyin';
+
+  @override
+  String get downloadQueueWaitingWifi => 'Wi-Fi bekleniyor (kotalı bağlantı)';
+
+  @override
+  String get downloadQueueQueued => 'Kuyrukta';
+
+  @override
+  String get downloadQueueFailedNoReason =>
+      'İndirme başarısız oldu. Neden kaydedilmedi.';
+
+  @override
+  String downloadQueueSpaceDownloaded(String size) {
+    return 'İndirildi $size';
+  }
+
+  @override
+  String downloadQueueSpaceNeedsMore(String size) {
+    return 'kuyruk yaklaşık $size daha istiyor';
+  }
+
+  @override
+  String downloadQueueUnknownSizeQueued(int count) {
+    return '$count kuyrukta, boyut bilinmiyor';
+  }
+
+  @override
+  String downloadQueueUnknownSizeDownloaded(int count) {
+    return '$count indirildi, boyut bilinmiyor';
+  }
+
+  @override
+  String get downloadQueueBlockedIdentity =>
+      'Profiliniz yüklenene kadar indirme kuyruğu kullanılamaz.';
+
+  @override
+  String get downloadQueueBlockedIncognito =>
+      'Gizli mod açıkken indirme kuyruğu kullanılamaz.';
 }

@@ -4658,6 +4658,16 @@
 				"type": "int"
 			}
 		}
-	}
-
+	},
+	"downloadQueueTitle": "Coda di download",
+	"downloadQueueDragPriority": "Trascina per impostare la priorità",
+	"downloadQueueWaitingWifi": "In attesa del Wi-Fi (connessione a consumo)",
+	"downloadQueueQueued": "In coda",
+	"downloadQueueFailedNoReason": "Download non riuscito. Nessun motivo registrato.",
+	"downloadQueueSpaceDownloaded": "Scaricato {size}",
+	"downloadQueueSpaceNeedsMore": "la coda richiede circa {size} in più",
+	"downloadQueueUnknownSizeQueued": "{count} in coda, dimensione sconosciuta",
+	"downloadQueueUnknownSizeDownloaded": "{count} scaricati, dimensione sconosciuta",
+	"downloadQueueBlockedIdentity": "La coda di download non è disponibile finché il profilo non è caricato.",
+	"downloadQueueBlockedIncognito": "La coda di download non è disponibile in modalità incognito."
 }

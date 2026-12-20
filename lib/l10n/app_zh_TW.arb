@@ -4658,6 +4658,16 @@
 				"type": "int"
 			}
 		}
-	}
-
+	},
+	"downloadQueueTitle": "下載佇列",
+	"downloadQueueDragPriority": "拖曳以設定優先順序",
+	"downloadQueueWaitingWifi": "等待 Wi-Fi（計量連線）",
+	"downloadQueueQueued": "排隊中",
+	"downloadQueueFailedNoReason": "下載失敗。未記錄原因。",
+	"downloadQueueSpaceDownloaded": "已下載 {size}",
+	"downloadQueueSpaceNeedsMore": "佇列還需要約 {size}",
+	"downloadQueueUnknownSizeQueued": "{count} 個排隊中，大小未知",
+	"downloadQueueUnknownSizeDownloaded": "{count} 個已下載，大小未知",
+	"downloadQueueBlockedIdentity": "個人資料載入完成前，下載佇列無法使用。",
+	"downloadQueueBlockedIncognito": "無痕模式開啟時，下載佇列無法使用。"
 }

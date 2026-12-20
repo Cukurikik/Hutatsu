@@ -4658,6 +4658,16 @@
 				"type": "int"
 			}
 		}
-	}
-
+	},
+	"downloadQueueTitle": "File de téléchargement",
+	"downloadQueueDragPriority": "Faites glisser pour définir la priorité",
+	"downloadQueueWaitingWifi": "En attente du Wi-Fi (connexion limitée)",
+	"downloadQueueQueued": "En file",
+	"downloadQueueFailedNoReason": "Échec du téléchargement. Aucune raison enregistrée.",
+	"downloadQueueSpaceDownloaded": "Téléchargé {size}",
+	"downloadQueueSpaceNeedsMore": "la file nécessite environ {size} de plus",
+	"downloadQueueUnknownSizeQueued": "{count} en file, taille inconnue",
+	"downloadQueueUnknownSizeDownloaded": "{count} téléchargés, taille inconnue",
+	"downloadQueueBlockedIdentity": "La file de téléchargement est indisponible tant que votre profil n'est pas chargé.",
+	"downloadQueueBlockedIncognito": "La file de téléchargement est indisponible en mode incognito."
 }

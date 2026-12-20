@@ -4876,6 +4876,16 @@
 				"type": "int"
 			}
 		}
-	}
-
+	},
+	"downloadQueueTitle": "قائمة التنزيل",
+	"downloadQueueDragPriority": "اسحب لتعيين الأولوية",
+	"downloadQueueWaitingWifi": "بانتظار Wi-Fi (اتصال محدود)",
+	"downloadQueueQueued": "في الانتظار",
+	"downloadQueueFailedNoReason": "فشل التنزيل. لم يُسجَّل سبب.",
+	"downloadQueueSpaceDownloaded": "تم تنزيل {size}",
+	"downloadQueueSpaceNeedsMore": "تحتاج القائمة إلى نحو {size} إضافية",
+	"downloadQueueUnknownSizeQueued": "{count} في الانتظار، الحجم غير معروف",
+	"downloadQueueUnknownSizeDownloaded": "{count} تم تنزيلها، الحجم غير معروف",
+	"downloadQueueBlockedIdentity": "قائمة التنزيل غير متاحة حتى يتم تحميل ملفك الشخصي.",
+	"downloadQueueBlockedIncognito": "قائمة التنزيل غير متاحة أثناء وضع التصفح المتخفي."
 }

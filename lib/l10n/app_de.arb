@@ -4658,6 +4658,16 @@
 				"type": "int"
 			}
 		}
-	}
-
+	},
+	"downloadQueueTitle": "Download-Warteschlange",
+	"downloadQueueDragPriority": "Ziehen, um die Priorität festzulegen",
+	"downloadQueueWaitingWifi": "Wartet auf WLAN (getaktete Verbindung)",
+	"downloadQueueQueued": "In Warteschlange",
+	"downloadQueueFailedNoReason": "Download fehlgeschlagen. Kein Grund aufgezeichnet.",
+	"downloadQueueSpaceDownloaded": "Heruntergeladen {size}",
+	"downloadQueueSpaceNeedsMore": "Warteschlange braucht etwa {size} mehr",
+	"downloadQueueUnknownSizeQueued": "{count} in Warteschlange, Größe unbekannt",
+	"downloadQueueUnknownSizeDownloaded": "{count} heruntergeladen, Größe unbekannt",
+	"downloadQueueBlockedIdentity": "Die Download-Warteschlange ist erst verfügbar, wenn Ihr Profil geladen ist.",
+	"downloadQueueBlockedIncognito": "Die Download-Warteschlange ist im Inkognito-Modus nicht verfügbar."
 }

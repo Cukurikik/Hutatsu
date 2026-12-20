@@ -4658,6 +4658,16 @@
 				"type": "int"
 			}
 		}
-	}
-
+	},
+	"downloadQueueTitle": "ダウンロードキュー",
+	"downloadQueueDragPriority": "ドラッグして優先順位を設定",
+	"downloadQueueWaitingWifi": "Wi-Fi待ち（従量制接続）",
+	"downloadQueueQueued": "キュー待ち",
+	"downloadQueueFailedNoReason": "ダウンロードに失敗しました。理由は記録されていません。",
+	"downloadQueueSpaceDownloaded": "ダウンロード済み {size}",
+	"downloadQueueSpaceNeedsMore": "キューにはあと約{size}必要です",
+	"downloadQueueUnknownSizeQueued": "{count}件がキュー待ち（サイズ不明）",
+	"downloadQueueUnknownSizeDownloaded": "{count}件がダウンロード済み（サイズ不明）",
+	"downloadQueueBlockedIdentity": "プロフィールが読み込まれるまでダウンロードキューは利用できません。",
+	"downloadQueueBlockedIncognito": "シークレットモード中はダウンロードキューを利用できません。"
 }

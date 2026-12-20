@@ -4876,6 +4876,16 @@
 				"type": "int"
 			}
 		}
-	}
-
+	},
+	"downloadQueueTitle": "Fila de downloads",
+	"downloadQueueDragPriority": "Arraste para definir a prioridade",
+	"downloadQueueWaitingWifi": "Aguardando Wi-Fi (conexão medida)",
+	"downloadQueueQueued": "Na fila",
+	"downloadQueueFailedNoReason": "O download falhou. Nenhum motivo registrado.",
+	"downloadQueueSpaceDownloaded": "Baixado {size}",
+	"downloadQueueSpaceNeedsMore": "a fila precisa de cerca de {size} a mais",
+	"downloadQueueUnknownSizeQueued": "{count} na fila, tamanho desconhecido",
+	"downloadQueueUnknownSizeDownloaded": "{count} baixados, tamanho desconhecido",
+	"downloadQueueBlockedIdentity": "A fila de downloads fica indisponível até seu perfil carregar.",
+	"downloadQueueBlockedIncognito": "A fila de downloads não está disponível no modo anônimo."
 }

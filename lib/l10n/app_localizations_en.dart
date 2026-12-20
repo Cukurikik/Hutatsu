@@ -11423,4 +11423,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String navGlassTintBlackPercent(int percent) {
     return '$percent% black tint';
   }
+
+  @override
+  String get downloadQueueTitle => 'Download queue';
+
+  @override
+  String get downloadQueueDragPriority => 'Drag to set priority';
+
+  @override
+  String get downloadQueueWaitingWifi =>
+      'Waiting for Wi-Fi (metered connection)';
+
+  @override
+  String get downloadQueueQueued => 'Queued';
+
+  @override
+  String get downloadQueueFailedNoReason =>
+      'Download failed. No reason was recorded.';
+
+  @override
+  String downloadQueueSpaceDownloaded(String size) {
+    return 'Downloaded $size';
+  }
+
+  @override
+  String downloadQueueSpaceNeedsMore(String size) {
+    return 'queue needs about $size more';
+  }
+
+  @override
+  String downloadQueueUnknownSizeQueued(int count) {
+    return '$count queued with unknown size';
+  }
+
+  @override
+  String downloadQueueUnknownSizeDownloaded(int count) {
+    return '$count downloaded with unknown size';
+  }
+
+  @override
+  String get downloadQueueBlockedIdentity =>
+      'Download queue is unavailable until your profile has loaded.';
+
+  @override
+  String get downloadQueueBlockedIncognito =>
+      'Download queue is not available while incognito mode is on.';
 }

@@ -6156,6 +6156,20 @@
 				"type": "int"
 			}
 		}
-	}
-
+	},
+	"downloadQueueTitle": "Download queue",
+	"downloadQueueDragPriority": "Drag to set priority",
+	"downloadQueueWaitingWifi": "Waiting for Wi-Fi (metered connection)",
+	"downloadQueueQueued": "Queued",
+	"downloadQueueFailedNoReason": "Download failed. No reason was recorded.",
+	"downloadQueueSpaceDownloaded": "Downloaded {size}",
+	"@downloadQueueSpaceDownloaded": {"placeholders": {"size": {"type": "String"}}},
+	"downloadQueueSpaceNeedsMore": "queue needs about {size} more",
+	"@downloadQueueSpaceNeedsMore": {"placeholders": {"size": {"type": "String"}}},
+	"downloadQueueUnknownSizeQueued": "{count} queued with unknown size",
+	"@downloadQueueUnknownSizeQueued": {"placeholders": {"count": {"type": "int"}}},
+	"downloadQueueUnknownSizeDownloaded": "{count} downloaded with unknown size",
+	"@downloadQueueUnknownSizeDownloaded": {"placeholders": {"count": {"type": "int"}}},
+	"downloadQueueBlockedIdentity": "Download queue is unavailable until your profile has loaded.",
+	"downloadQueueBlockedIncognito": "Download queue is not available while incognito mode is on."
 }

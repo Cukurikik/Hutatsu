@@ -11546,4 +11546,50 @@ class AppLocalizationsDe extends AppLocalizations {
   String navGlassTintBlackPercent(int percent) {
     return '$percent% Schwarztönung';
   }
+
+  @override
+  String get downloadQueueTitle => 'Download-Warteschlange';
+
+  @override
+  String get downloadQueueDragPriority =>
+      'Ziehen, um die Priorität festzulegen';
+
+  @override
+  String get downloadQueueWaitingWifi =>
+      'Wartet auf WLAN (getaktete Verbindung)';
+
+  @override
+  String get downloadQueueQueued => 'In Warteschlange';
+
+  @override
+  String get downloadQueueFailedNoReason =>
+      'Download fehlgeschlagen. Kein Grund aufgezeichnet.';
+
+  @override
+  String downloadQueueSpaceDownloaded(String size) {
+    return 'Heruntergeladen $size';
+  }
+
+  @override
+  String downloadQueueSpaceNeedsMore(String size) {
+    return 'Warteschlange braucht etwa $size mehr';
+  }
+
+  @override
+  String downloadQueueUnknownSizeQueued(int count) {
+    return '$count in Warteschlange, Größe unbekannt';
+  }
+
+  @override
+  String downloadQueueUnknownSizeDownloaded(int count) {
+    return '$count heruntergeladen, Größe unbekannt';
+  }
+
+  @override
+  String get downloadQueueBlockedIdentity =>
+      'Die Download-Warteschlange ist erst verfügbar, wenn Ihr Profil geladen ist.';
+
+  @override
+  String get downloadQueueBlockedIncognito =>
+      'Die Download-Warteschlange ist im Inkognito-Modus nicht verfügbar.';
 }

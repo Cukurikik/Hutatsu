@@ -9,6 +9,7 @@ import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../l10n/l10n.dart';
 import 'chapter_downloads_screen.dart' show fmtDownloadSize;
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -20,7 +21,7 @@ import 'download_center.dart';
 ///
 /// Di atas seam existing: DownloadManager tetap mesinnya (retry
 /// sadar metered B8, reorder hanya item queued), panel ini hanya
-/// permukaan. Gate Kids/incognito/identitas fail-closed dievaluasi
+/// permukaan. Gate incognito/identitas fail-closed dievaluasi
 /// hidup dan dicek ulang segar sebelum aksi retry/reorder, jadi
 /// ganti profil di tengah jalan tidak membocorkan judul profil
 /// lain dan tidak menjalankan aksi untuk scope lama.
@@ -37,7 +38,6 @@ class DownloadCenterPanel extends StatelessWidget {
       // Identitas tidak terbukti termuat = terblokir.
       return const DownloadCenterGateContext(
         identityLoaded: false,
-        isKids: true,
         incognito: true,
         activeProfileId: null,
       );
@@ -45,7 +45,6 @@ class DownloadCenterPanel extends StatelessWidget {
     final profiles = sl<ViewerProfileStore>();
     return DownloadCenterGateContext(
       identityLoaded: profiles.isLoadedForCurrentUser,
-      isKids: profiles.activeProfile.isKids,
       incognito: IncognitoMode.on,
       activeProfileId: profiles.activeId,
     );
@@ -81,7 +80,9 @@ class DownloadCenterPanel extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
         child: Text(
-          downloadCenterBlockMessage(model.block),
+          model.block == DownloadCenterBlock.incognito
+              ? context.l10n.downloadQueueBlockedIncognito
+              : context.l10n.downloadQueueBlockedIdentity,
           style: AppText.caption.copyWith(fontSize: 11),
         ),
       );
@@ -90,14 +91,17 @@ class DownloadCenterPanel extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final space = model.space;
+    final l10n = context.l10n;
     final spaceParts = <String>[
-      'Downloaded ${fmtDownloadSize(space.doneBytesKnown)}',
+      l10n.downloadQueueSpaceDownloaded(fmtDownloadSize(space.doneBytesKnown)),
       if (space.pendingBytesKnown > 0)
-        'queue needs about ${fmtDownloadSize(space.pendingBytesKnown)} more',
+        l10n.downloadQueueSpaceNeedsMore(
+          fmtDownloadSize(space.pendingBytesKnown),
+        ),
       if (space.pendingUnknownSizeCount > 0)
-        '${space.pendingUnknownSizeCount} queued with unknown size',
+        l10n.downloadQueueUnknownSizeQueued(space.pendingUnknownSizeCount),
       if (space.doneUnknownSizeCount > 0)
-        '${space.doneUnknownSizeCount} downloaded with unknown size',
+        l10n.downloadQueueUnknownSizeDownloaded(space.doneUnknownSizeCount),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -121,7 +125,7 @@ class DownloadCenterPanel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Download queue',
+                l10n.downloadQueueTitle,
                 style: AppText.headline.copyWith(fontSize: 14),
               ),
               const SizedBox(height: 2),
@@ -144,7 +148,7 @@ class DownloadCenterPanel extends StatelessWidget {
               if (model.queue.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Drag to set priority',
+                  l10n.downloadQueueDragPriority,
                   style: AppText.caption.copyWith(fontSize: 11),
                 ),
                 ReorderableListView.builder(
@@ -181,8 +185,8 @@ class DownloadCenterPanel extends StatelessWidget {
                       ),
                       subtitle: Text(
                         rec.deferredMetered
-                            ? 'Waiting for Wi-Fi (metered connection)'
-                            : 'Queued',
+                            ? l10n.downloadQueueWaitingWifi
+                            : l10n.downloadQueueQueued,
                         style: AppText.caption.copyWith(fontSize: 11),
                       ),
                       trailing: ReorderableDragStartListener(
@@ -216,7 +220,7 @@ class DownloadCenterPanel extends StatelessWidget {
                     ),
                     subtitle: Text(
                       downloadCenterFailureReason(rec) ??
-                          'Download failed. No reason was recorded.',
+                          l10n.downloadQueueFailedNoReason,
                       style: AppText.caption.copyWith(fontSize: 11),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -230,7 +234,7 @@ class DownloadCenterPanel extends StatelessWidget {
                               }
                               unawaited(manager.retry(rec));
                             },
-                            child: const Text('Retry'),
+                            child: Text(l10n.retry),
                           )
                         : null,
                   ),

@@ -11536,4 +11536,48 @@ class AppLocalizationsPt extends AppLocalizations {
   String navGlassTintBlackPercent(int percent) {
     return 'Tonalidade preta de $percent%';
   }
+
+  @override
+  String get downloadQueueTitle => 'Fila de downloads';
+
+  @override
+  String get downloadQueueDragPriority => 'Arraste para definir a prioridade';
+
+  @override
+  String get downloadQueueWaitingWifi => 'Aguardando Wi-Fi (conexão medida)';
+
+  @override
+  String get downloadQueueQueued => 'Na fila';
+
+  @override
+  String get downloadQueueFailedNoReason =>
+      'O download falhou. Nenhum motivo registrado.';
+
+  @override
+  String downloadQueueSpaceDownloaded(String size) {
+    return 'Baixado $size';
+  }
+
+  @override
+  String downloadQueueSpaceNeedsMore(String size) {
+    return 'a fila precisa de cerca de $size a mais';
+  }
+
+  @override
+  String downloadQueueUnknownSizeQueued(int count) {
+    return '$count na fila, tamanho desconhecido';
+  }
+
+  @override
+  String downloadQueueUnknownSizeDownloaded(int count) {
+    return '$count baixados, tamanho desconhecido';
+  }
+
+  @override
+  String get downloadQueueBlockedIdentity =>
+      'A fila de downloads fica indisponível até seu perfil carregar.';
+
+  @override
+  String get downloadQueueBlockedIncognito =>
+      'A fila de downloads não está disponível no modo anônimo.';
 }

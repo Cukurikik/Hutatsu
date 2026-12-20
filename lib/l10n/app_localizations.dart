@@ -19790,6 +19790,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{percent}% black tint'**
   String navGlassTintBlackPercent(int percent);
+
+  /// No description provided for @downloadQueueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download queue'**
+  String get downloadQueueTitle;
+
+  /// No description provided for @downloadQueueDragPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to set priority'**
+  String get downloadQueueDragPriority;
+
+  /// No description provided for @downloadQueueWaitingWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Wi-Fi (metered connection)'**
+  String get downloadQueueWaitingWifi;
+
+  /// No description provided for @downloadQueueQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get downloadQueueQueued;
+
+  /// No description provided for @downloadQueueFailedNoReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed. No reason was recorded.'**
+  String get downloadQueueFailedNoReason;
+
+  /// No description provided for @downloadQueueSpaceDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded {size}'**
+  String downloadQueueSpaceDownloaded(String size);
+
+  /// No description provided for @downloadQueueSpaceNeedsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'queue needs about {size} more'**
+  String downloadQueueSpaceNeedsMore(String size);
+
+  /// No description provided for @downloadQueueUnknownSizeQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} queued with unknown size'**
+  String downloadQueueUnknownSizeQueued(int count);
+
+  /// No description provided for @downloadQueueUnknownSizeDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} downloaded with unknown size'**
+  String downloadQueueUnknownSizeDownloaded(int count);
+
+  /// No description provided for @downloadQueueBlockedIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Download queue is unavailable until your profile has loaded.'**
+  String get downloadQueueBlockedIdentity;
+
+  /// No description provided for @downloadQueueBlockedIncognito.
+  ///
+  /// In en, this message translates to:
+  /// **'Download queue is not available while incognito mode is on.'**
+  String get downloadQueueBlockedIncognito;
 }
 
 class _AppLocalizationsDelegate

@@ -11135,4 +11135,46 @@ class AppLocalizationsJa extends AppLocalizations {
   String navGlassTintBlackPercent(int percent) {
     return '黒の色合い $percent%';
   }
+
+  @override
+  String get downloadQueueTitle => 'ダウンロードキュー';
+
+  @override
+  String get downloadQueueDragPriority => 'ドラッグして優先順位を設定';
+
+  @override
+  String get downloadQueueWaitingWifi => 'Wi-Fi待ち（従量制接続）';
+
+  @override
+  String get downloadQueueQueued => 'キュー待ち';
+
+  @override
+  String get downloadQueueFailedNoReason => 'ダウンロードに失敗しました。理由は記録されていません。';
+
+  @override
+  String downloadQueueSpaceDownloaded(String size) {
+    return 'ダウンロード済み $size';
+  }
+
+  @override
+  String downloadQueueSpaceNeedsMore(String size) {
+    return 'キューにはあと約$size必要です';
+  }
+
+  @override
+  String downloadQueueUnknownSizeQueued(int count) {
+    return '$count件がキュー待ち（サイズ不明）';
+  }
+
+  @override
+  String downloadQueueUnknownSizeDownloaded(int count) {
+    return '$count件がダウンロード済み（サイズ不明）';
+  }
+
+  @override
+  String get downloadQueueBlockedIdentity =>
+      'プロフィールが読み込まれるまでダウンロードキューは利用できません。';
+
+  @override
+  String get downloadQueueBlockedIncognito => 'シークレットモード中はダウンロードキューを利用できません。';
 }

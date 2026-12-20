@@ -4941,6 +4941,16 @@
 				"type": "int"
 			}
 		}
-	}
-
+	},
+	"downloadQueueTitle": "Antrean unduhan",
+	"downloadQueueDragPriority": "Seret untuk mengatur prioritas",
+	"downloadQueueWaitingWifi": "Menunggu Wi-Fi (koneksi bermeter)",
+	"downloadQueueQueued": "Dalam antrean",
+	"downloadQueueFailedNoReason": "Unduhan gagal. Alasan tidak tercatat.",
+	"downloadQueueSpaceDownloaded": "Terunduh {size}",
+	"downloadQueueSpaceNeedsMore": "antrean butuh sekitar {size} lagi",
+	"downloadQueueUnknownSizeQueued": "{count} dalam antrean, ukuran tidak diketahui",
+	"downloadQueueUnknownSizeDownloaded": "{count} terunduh, ukuran tidak diketahui",
+	"downloadQueueBlockedIdentity": "Antrean unduhan belum tersedia sampai profil Anda termuat.",
+	"downloadQueueBlockedIncognito": "Antrean unduhan tidak tersedia saat mode incognito aktif."
 }

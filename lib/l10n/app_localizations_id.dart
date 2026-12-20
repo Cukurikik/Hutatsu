@@ -11471,4 +11471,48 @@ class AppLocalizationsId extends AppLocalizations {
   String navGlassTintBlackPercent(int percent) {
     return '$percent% warna hitam';
   }
+
+  @override
+  String get downloadQueueTitle => 'Antrean unduhan';
+
+  @override
+  String get downloadQueueDragPriority => 'Seret untuk mengatur prioritas';
+
+  @override
+  String get downloadQueueWaitingWifi => 'Menunggu Wi-Fi (koneksi bermeter)';
+
+  @override
+  String get downloadQueueQueued => 'Dalam antrean';
+
+  @override
+  String get downloadQueueFailedNoReason =>
+      'Unduhan gagal. Alasan tidak tercatat.';
+
+  @override
+  String downloadQueueSpaceDownloaded(String size) {
+    return 'Terunduh $size';
+  }
+
+  @override
+  String downloadQueueSpaceNeedsMore(String size) {
+    return 'antrean butuh sekitar $size lagi';
+  }
+
+  @override
+  String downloadQueueUnknownSizeQueued(int count) {
+    return '$count dalam antrean, ukuran tidak diketahui';
+  }
+
+  @override
+  String downloadQueueUnknownSizeDownloaded(int count) {
+    return '$count terunduh, ukuran tidak diketahui';
+  }
+
+  @override
+  String get downloadQueueBlockedIdentity =>
+      'Antrean unduhan belum tersedia sampai profil Anda termuat.';
+
+  @override
+  String get downloadQueueBlockedIncognito =>
+      'Antrean unduhan tidak tersedia saat mode incognito aktif.';
 }

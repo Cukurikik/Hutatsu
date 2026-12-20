@@ -11545,4 +11545,50 @@ class AppLocalizationsFr extends AppLocalizations {
   String navGlassTintBlackPercent(int percent) {
     return 'Teinte noire à $percent%';
   }
+
+  @override
+  String get downloadQueueTitle => 'File de téléchargement';
+
+  @override
+  String get downloadQueueDragPriority =>
+      'Faites glisser pour définir la priorité';
+
+  @override
+  String get downloadQueueWaitingWifi =>
+      'En attente du Wi-Fi (connexion limitée)';
+
+  @override
+  String get downloadQueueQueued => 'En file';
+
+  @override
+  String get downloadQueueFailedNoReason =>
+      'Échec du téléchargement. Aucune raison enregistrée.';
+
+  @override
+  String downloadQueueSpaceDownloaded(String size) {
+    return 'Téléchargé $size';
+  }
+
+  @override
+  String downloadQueueSpaceNeedsMore(String size) {
+    return 'la file nécessite environ $size de plus';
+  }
+
+  @override
+  String downloadQueueUnknownSizeQueued(int count) {
+    return '$count en file, taille inconnue';
+  }
+
+  @override
+  String downloadQueueUnknownSizeDownloaded(int count) {
+    return '$count téléchargés, taille inconnue';
+  }
+
+  @override
+  String get downloadQueueBlockedIdentity =>
+      'La file de téléchargement est indisponible tant que votre profil n\'est pas chargé.';
+
+  @override
+  String get downloadQueueBlockedIncognito =>
+      'La file de téléchargement est indisponible en mode incognito.';
 }

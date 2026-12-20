@@ -11002,6 +11002,47 @@ class AppLocalizationsZh extends AppLocalizations {
   String navGlassTintBlackPercent(int percent) {
     return '$percent% 黑色色调';
   }
+
+  @override
+  String get downloadQueueTitle => '下载队列';
+
+  @override
+  String get downloadQueueDragPriority => '拖动以设置优先级';
+
+  @override
+  String get downloadQueueWaitingWifi => '等待 Wi-Fi（计量连接）';
+
+  @override
+  String get downloadQueueQueued => '排队中';
+
+  @override
+  String get downloadQueueFailedNoReason => '下载失败。未记录原因。';
+
+  @override
+  String downloadQueueSpaceDownloaded(String size) {
+    return '已下载 $size';
+  }
+
+  @override
+  String downloadQueueSpaceNeedsMore(String size) {
+    return '队列还需要约 $size';
+  }
+
+  @override
+  String downloadQueueUnknownSizeQueued(int count) {
+    return '$count 个排队中，大小未知';
+  }
+
+  @override
+  String downloadQueueUnknownSizeDownloaded(int count) {
+    return '$count 个已下载，大小未知';
+  }
+
+  @override
+  String get downloadQueueBlockedIdentity => '个人资料加载完成前，下载队列不可用。';
+
+  @override
+  String get downloadQueueBlockedIncognito => '无痕模式开启时，下载队列不可用。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -20770,4 +20811,45 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String navGlassTintBlackPercent(int percent) {
     return '$percent% 黑色色調';
   }
+
+  @override
+  String get downloadQueueTitle => '下載佇列';
+
+  @override
+  String get downloadQueueDragPriority => '拖曳以設定優先順序';
+
+  @override
+  String get downloadQueueWaitingWifi => '等待 Wi-Fi（計量連線）';
+
+  @override
+  String get downloadQueueQueued => '排隊中';
+
+  @override
+  String get downloadQueueFailedNoReason => '下載失敗。未記錄原因。';
+
+  @override
+  String downloadQueueSpaceDownloaded(String size) {
+    return '已下載 $size';
+  }
+
+  @override
+  String downloadQueueSpaceNeedsMore(String size) {
+    return '佇列還需要約 $size';
+  }
+
+  @override
+  String downloadQueueUnknownSizeQueued(int count) {
+    return '$count 個排隊中，大小未知';
+  }
+
+  @override
+  String downloadQueueUnknownSizeDownloaded(int count) {
+    return '$count 個已下載，大小未知';
+  }
+
+  @override
+  String get downloadQueueBlockedIdentity => '個人資料載入完成前，下載佇列無法使用。';
+
+  @override
+  String get downloadQueueBlockedIncognito => '無痕模式開啟時，下載佇列無法使用。';
 }

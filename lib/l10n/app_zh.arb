@@ -4658,6 +4658,16 @@
 				"type": "int"
 			}
 		}
-	}
-
+	},
+	"downloadQueueTitle": "下载队列",
+	"downloadQueueDragPriority": "拖动以设置优先级",
+	"downloadQueueWaitingWifi": "等待 Wi-Fi（计量连接）",
+	"downloadQueueQueued": "排队中",
+	"downloadQueueFailedNoReason": "下载失败。未记录原因。",
+	"downloadQueueSpaceDownloaded": "已下载 {size}",
+	"downloadQueueSpaceNeedsMore": "队列还需要约 {size}",
+	"downloadQueueUnknownSizeQueued": "{count} 个排队中，大小未知",
+	"downloadQueueUnknownSizeDownloaded": "{count} 个已下载，大小未知",
+	"downloadQueueBlockedIdentity": "个人资料加载完成前，下载队列不可用。",
+	"downloadQueueBlockedIncognito": "无痕模式开启时，下载队列不可用。"
 }

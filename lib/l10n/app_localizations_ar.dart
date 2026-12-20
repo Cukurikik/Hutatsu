@@ -11473,4 +11473,47 @@ class AppLocalizationsAr extends AppLocalizations {
   String navGlassTintBlackPercent(int percent) {
     return 'صبغة سوداء $percent%';
   }
+
+  @override
+  String get downloadQueueTitle => 'قائمة التنزيل';
+
+  @override
+  String get downloadQueueDragPriority => 'اسحب لتعيين الأولوية';
+
+  @override
+  String get downloadQueueWaitingWifi => 'بانتظار Wi-Fi (اتصال محدود)';
+
+  @override
+  String get downloadQueueQueued => 'في الانتظار';
+
+  @override
+  String get downloadQueueFailedNoReason => 'فشل التنزيل. لم يُسجَّل سبب.';
+
+  @override
+  String downloadQueueSpaceDownloaded(String size) {
+    return 'تم تنزيل $size';
+  }
+
+  @override
+  String downloadQueueSpaceNeedsMore(String size) {
+    return 'تحتاج القائمة إلى نحو $size إضافية';
+  }
+
+  @override
+  String downloadQueueUnknownSizeQueued(int count) {
+    return '$count في الانتظار، الحجم غير معروف';
+  }
+
+  @override
+  String downloadQueueUnknownSizeDownloaded(int count) {
+    return '$count تم تنزيلها، الحجم غير معروف';
+  }
+
+  @override
+  String get downloadQueueBlockedIdentity =>
+      'قائمة التنزيل غير متاحة حتى يتم تحميل ملفك الشخصي.';
+
+  @override
+  String get downloadQueueBlockedIncognito =>
+      'قائمة التنزيل غير متاحة أثناء وضع التصفح المتخفي.';
 }

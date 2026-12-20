@@ -13,8 +13,9 @@
 /// DownloadManager. Mesin tetap pemilik antrean; di sini hanya
 /// urutan tampil, pengelompokan, estimasi, dan gate.
 ///
-/// Gate fail-closed urutan sama dengan permukaan lain: identitas
-/// belum termuat, lalu profil Kids, lalu incognito. Saat terblokir
+/// Gate fail-closed: identitas belum termuat, lalu incognito.
+/// Gate umur dihapus total (keputusan owner 20 Des): profil anak
+/// tidak lagi memblokir pusat unduhan. Saat terblokir
 /// pusat unduhan tidak menampilkan judul apa pun. Record smart
 /// milik profil lain tidak pernah tampil di profil ini; record
 /// manual/legacy tanpa profil adalah tingkat perangkat (pola B8).
@@ -27,13 +28,11 @@ import '../../core/download/download_record.dart';
 class DownloadCenterGateContext {
   const DownloadCenterGateContext({
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
     required this.activeProfileId,
   });
 
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
 
   /// Profil aktif untuk penyaringan record smart milik profil
@@ -42,29 +41,16 @@ class DownloadCenterGateContext {
 }
 
 /// Alasan pusat unduhan terblokir.
-enum DownloadCenterBlock { none, identityNotLoaded, kidsProfile, incognito }
+enum DownloadCenterBlock { none, identityNotLoaded, incognito }
 
-/// Evaluasi gate fail-closed: identitas, lalu Kids, lalu incognito.
+/// Evaluasi gate fail-closed: identitas, lalu incognito.
 DownloadCenterBlock downloadCenterBlock(DownloadCenterGateContext context) {
   if (!context.identityLoaded) {
     return DownloadCenterBlock.identityNotLoaded;
   }
-  if (context.isKids) return DownloadCenterBlock.kidsProfile;
   if (context.incognito) return DownloadCenterBlock.incognito;
   return DownloadCenterBlock.none;
 }
-
-/// Pesan blokir jujur, tanpa menyebut judul/count apa pun.
-String downloadCenterBlockMessage(DownloadCenterBlock block) =>
-    switch (block) {
-      DownloadCenterBlock.none => '',
-      DownloadCenterBlock.identityNotLoaded =>
-        'Download queue is unavailable until your profile has loaded.',
-      DownloadCenterBlock.kidsProfile =>
-        'Download queue is not available on a Kids profile.',
-      DownloadCenterBlock.incognito =>
-        'Download queue is not available while incognito mode is on.',
-    };
 
 /// Record yang boleh tampil di pusat unduhan profil ini.
 /// Terblokir = kosong. Record smart profil lain disaring; record

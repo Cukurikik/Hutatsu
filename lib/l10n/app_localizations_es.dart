@@ -11538,4 +11538,48 @@ class AppLocalizationsEs extends AppLocalizations {
   String navGlassTintBlackPercent(int percent) {
     return 'Tinte negro al $percent%';
   }
+
+  @override
+  String get downloadQueueTitle => 'Cola de descargas';
+
+  @override
+  String get downloadQueueDragPriority => 'Arrastra para fijar la prioridad';
+
+  @override
+  String get downloadQueueWaitingWifi => 'Esperando Wi-Fi (conexión medida)';
+
+  @override
+  String get downloadQueueQueued => 'En cola';
+
+  @override
+  String get downloadQueueFailedNoReason =>
+      'La descarga falló. No se registró el motivo.';
+
+  @override
+  String downloadQueueSpaceDownloaded(String size) {
+    return 'Descargado $size';
+  }
+
+  @override
+  String downloadQueueSpaceNeedsMore(String size) {
+    return 'la cola necesita unos $size más';
+  }
+
+  @override
+  String downloadQueueUnknownSizeQueued(int count) {
+    return '$count en cola, tamaño desconocido';
+  }
+
+  @override
+  String downloadQueueUnknownSizeDownloaded(int count) {
+    return '$count descargados, tamaño desconocido';
+  }
+
+  @override
+  String get downloadQueueBlockedIdentity =>
+      'La cola de descargas no está disponible hasta que se cargue tu perfil.';
+
+  @override
+  String get downloadQueueBlockedIncognito =>
+      'La cola de descargas no está disponible con el modo incógnito activado.';
 }

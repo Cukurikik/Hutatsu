@@ -10,7 +10,6 @@ import 'package:hutatsu/features/downloads/download_center_panel.dart';
 
 const _allowed = DownloadCenterGateContext(
   identityLoaded: true,
-  isKids: false,
   incognito: false,
   activeProfileId: 'profile-a',
 );
@@ -72,13 +71,12 @@ class _Manager extends ChangeNotifier implements DownloadManager {
 
 void main() {
   group('download center gate', () {
-    test('order identity, then Kids, then incognito', () {
+    test('order identity, then incognito (no age gate)', () {
       expect(downloadCenterBlock(_allowed), DownloadCenterBlock.none);
       expect(
         downloadCenterBlock(
           const DownloadCenterGateContext(
             identityLoaded: false,
-            isKids: true,
             incognito: true,
             activeProfileId: null,
           ),
@@ -89,18 +87,6 @@ void main() {
         downloadCenterBlock(
           const DownloadCenterGateContext(
             identityLoaded: true,
-            isKids: true,
-            incognito: true,
-            activeProfileId: 'p',
-          ),
-        ),
-        DownloadCenterBlock.kidsProfile,
-      );
-      expect(
-        downloadCenterBlock(
-          const DownloadCenterGateContext(
-            identityLoaded: true,
-            isKids: false,
             incognito: true,
             activeProfileId: 'p',
           ),
@@ -117,19 +103,11 @@ void main() {
       for (final context in const [
         DownloadCenterGateContext(
           identityLoaded: false,
-          isKids: false,
           incognito: false,
           activeProfileId: null,
         ),
         DownloadCenterGateContext(
           identityLoaded: true,
-          isKids: true,
-          incognito: false,
-          activeProfileId: 'profile-a',
-        ),
-        DownloadCenterGateContext(
-          identityLoaded: true,
-          isKids: false,
           incognito: true,
           activeProfileId: 'profile-a',
         ),
@@ -332,13 +310,12 @@ void main() {
       expect(manager.retried?.id, 'f1');
     });
 
-    testWidgets('kids context shows no titles and no retry', (tester) async {
+    testWidgets('incognito context shows no titles and no retry', (tester) async {
       await pumpPanel(
         tester,
         const DownloadCenterGateContext(
           identityLoaded: true,
-          isKids: true,
-          incognito: false,
+          incognito: true,
           activeProfileId: 'profile-a',
         ),
       );
@@ -346,7 +323,7 @@ void main() {
       expect(find.textContaining('Failed Show'), findsNothing);
       expect(find.text('Retry'), findsNothing);
       expect(
-        find.textContaining('not available on a Kids profile'),
+        find.textContaining('not available while incognito mode is on'),
         findsOneWidget,
       );
     });
