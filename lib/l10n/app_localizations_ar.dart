@@ -11516,4 +11516,43 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get downloadQueueBlockedIncognito =>
       'قائمة التنزيل غير متاحة أثناء وضع التصفح المتخفي.';
+
+  @override
+  String get readerBookmarksNotes => 'العلامات والملاحظات';
+
+  @override
+  String get readerMarksSessionOnly => 'هذه الجلسة فقط — لا يُحفظ شيء.';
+
+  @override
+  String get readerMarksEmpty => 'لا صفحات معلّمة في هذا الفصل بعد.';
+
+  @override
+  String readerMarkPage(int page) {
+    return 'صفحة $page';
+  }
+
+  @override
+  String get readerMarkEditNote => 'تعديل الملاحظة';
+
+  @override
+  String get readerMarkRemove => 'إزالة العلامة';
+
+  @override
+  String readerMarkNoteOnPage(int page) {
+    return 'ملاحظة على صفحة $page';
+  }
+
+  @override
+  String get readerBookmarkPage => 'تعليم الصفحة';
+
+  @override
+  String get readerRemovePageBookmark => 'إزالة علامة الصفحة';
+
+  @override
+  String readerMarkNoteTitle(int page) {
+    return 'ملاحظة · صفحة $page';
+  }
+
+  @override
+  String get readerMarkNoteHint => 'اكتب ملاحظة لهذه الصفحة';
 }

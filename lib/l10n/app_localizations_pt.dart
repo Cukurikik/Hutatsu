@@ -11580,4 +11580,43 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get downloadQueueBlockedIncognito =>
       'A fila de downloads não está disponível no modo anônimo.';
+
+  @override
+  String get readerBookmarksNotes => 'Marcadores e notas';
+
+  @override
+  String get readerMarksSessionOnly => 'Apenas esta sessão — nada é salvo.';
+
+  @override
+  String get readerMarksEmpty => 'Nenhuma página marcada neste capítulo ainda.';
+
+  @override
+  String readerMarkPage(int page) {
+    return 'Página $page';
+  }
+
+  @override
+  String get readerMarkEditNote => 'Editar nota';
+
+  @override
+  String get readerMarkRemove => 'Remover marca';
+
+  @override
+  String readerMarkNoteOnPage(int page) {
+    return 'Nota na página $page';
+  }
+
+  @override
+  String get readerBookmarkPage => 'Marcar página';
+
+  @override
+  String get readerRemovePageBookmark => 'Remover marcador da página';
+
+  @override
+  String readerMarkNoteTitle(int page) {
+    return 'Nota · página $page';
+  }
+
+  @override
+  String get readerMarkNoteHint => 'Escreva uma nota para esta página';
 }

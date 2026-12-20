@@ -11592,4 +11592,45 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get downloadQueueBlockedIncognito =>
       'Die Download-Warteschlange ist im Inkognito-Modus nicht verfügbar.';
+
+  @override
+  String get readerBookmarksNotes => 'Lesezeichen & Notizen';
+
+  @override
+  String get readerMarksSessionOnly =>
+      'Nur diese Sitzung — nichts wird gespeichert.';
+
+  @override
+  String get readerMarksEmpty =>
+      'Noch keine markierten Seiten in diesem Kapitel.';
+
+  @override
+  String readerMarkPage(int page) {
+    return 'Seite $page';
+  }
+
+  @override
+  String get readerMarkEditNote => 'Notiz bearbeiten';
+
+  @override
+  String get readerMarkRemove => 'Markierung entfernen';
+
+  @override
+  String readerMarkNoteOnPage(int page) {
+    return 'Notiz auf Seite $page';
+  }
+
+  @override
+  String get readerBookmarkPage => 'Seite markieren';
+
+  @override
+  String get readerRemovePageBookmark => 'Seitenmarkierung entfernen';
+
+  @override
+  String readerMarkNoteTitle(int page) {
+    return 'Notiz · Seite $page';
+  }
+
+  @override
+  String get readerMarkNoteHint => 'Notiz für diese Seite schreiben';
 }

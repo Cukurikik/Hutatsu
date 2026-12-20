@@ -25,34 +25,25 @@ void main() {
   final show = ShowId('show1');
   final ch = ChapterId('ch1');
 
-  test('gate matrix: identity/Kids blocked, incognito/peek session', () {
+  test('gate matrix: identity blocked, incognito/peek session, no age gate', () {
     expect(
-      pageMarkAccess(identityLoaded: false, isKids: false, incognito: false),
+      pageMarkAccess(identityLoaded: false, incognito: false),
       PageMarkAccess.blocked,
     );
     expect(
-      pageMarkAccess(identityLoaded: true, isKids: true, incognito: false),
+      pageMarkAccess(identityLoaded: false, incognito: true),
       PageMarkAccess.blocked,
     );
     expect(
-      pageMarkAccess(identityLoaded: true, isKids: true, incognito: true),
-      PageMarkAccess.blocked,
-    );
-    expect(
-      pageMarkAccess(identityLoaded: true, isKids: false, incognito: true),
+      pageMarkAccess(identityLoaded: true, incognito: true),
       PageMarkAccess.sessionOnly,
     );
     expect(
-      pageMarkAccess(
-        identityLoaded: true,
-        isKids: false,
-        incognito: false,
-        peek: true,
-      ),
+      pageMarkAccess(identityLoaded: true, incognito: false, peek: true),
       PageMarkAccess.sessionOnly,
     );
     expect(
-      pageMarkAccess(identityLoaded: true, isKids: false, incognito: false),
+      pageMarkAccess(identityLoaded: true, incognito: false),
       PageMarkAccess.persistent,
     );
   });

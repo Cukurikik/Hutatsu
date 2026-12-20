@@ -11582,4 +11582,44 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get downloadQueueBlockedIncognito =>
       'La cola de descargas no está disponible con el modo incógnito activado.';
+
+  @override
+  String get readerBookmarksNotes => 'Marcadores y notas';
+
+  @override
+  String get readerMarksSessionOnly => 'Solo esta sesión: no se guarda nada.';
+
+  @override
+  String get readerMarksEmpty =>
+      'Aún no hay páginas marcadas en este capítulo.';
+
+  @override
+  String readerMarkPage(int page) {
+    return 'Página $page';
+  }
+
+  @override
+  String get readerMarkEditNote => 'Editar nota';
+
+  @override
+  String get readerMarkRemove => 'Quitar marca';
+
+  @override
+  String readerMarkNoteOnPage(int page) {
+    return 'Nota en la página $page';
+  }
+
+  @override
+  String get readerBookmarkPage => 'Marcar página';
+
+  @override
+  String get readerRemovePageBookmark => 'Quitar marcador de página';
+
+  @override
+  String readerMarkNoteTitle(int page) {
+    return 'Nota · página $page';
+  }
+
+  @override
+  String get readerMarkNoteHint => 'Escribe una nota para esta página';
 }

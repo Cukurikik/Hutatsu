@@ -192,7 +192,6 @@ class MangaReaderChrome {
     final profiles = sl<ViewerProfileStore>();
     return pageMarkAccess(
       identityLoaded: profiles.isLoadedForCurrentUser,
-      isKids: profiles.activeProfile.isKids,
       incognito: IncognitoMode.on,
       peek: _peek,
     );

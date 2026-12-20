@@ -4887,5 +4887,16 @@
 	"downloadQueueUnknownSizeQueued": "{count} na fila, tamanho desconhecido",
 	"downloadQueueUnknownSizeDownloaded": "{count} baixados, tamanho desconhecido",
 	"downloadQueueBlockedIdentity": "A fila de downloads fica indisponível até seu perfil carregar.",
-	"downloadQueueBlockedIncognito": "A fila de downloads não está disponível no modo anônimo."
+	"downloadQueueBlockedIncognito": "A fila de downloads não está disponível no modo anônimo.",
+	"readerBookmarksNotes": "Marcadores e notas",
+	"readerMarksSessionOnly": "Apenas esta sessão — nada é salvo.",
+	"readerMarksEmpty": "Nenhuma página marcada neste capítulo ainda.",
+	"readerMarkPage": "Página {page}",
+	"readerMarkEditNote": "Editar nota",
+	"readerMarkRemove": "Remover marca",
+	"readerMarkNoteOnPage": "Nota na página {page}",
+	"readerBookmarkPage": "Marcar página",
+	"readerRemovePageBookmark": "Remover marcador da página",
+	"readerMarkNoteTitle": "Nota · página {page}",
+	"readerMarkNoteHint": "Escreva uma nota para esta página"
 }

@@ -19856,6 +19856,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download queue is not available while incognito mode is on.'**
   String get downloadQueueBlockedIncognito;
+
+  /// No description provided for @readerBookmarksNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks & notes'**
+  String get readerBookmarksNotes;
+
+  /// No description provided for @readerMarksSessionOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This session only — nothing is saved.'**
+  String get readerMarksSessionOnly;
+
+  /// No description provided for @readerMarksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No marked pages in this chapter yet.'**
+  String get readerMarksEmpty;
+
+  /// No description provided for @readerMarkPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String readerMarkPage(int page);
+
+  /// No description provided for @readerMarkEditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note'**
+  String get readerMarkEditNote;
+
+  /// No description provided for @readerMarkRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove mark'**
+  String get readerMarkRemove;
+
+  /// No description provided for @readerMarkNoteOnPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Note on page {page}'**
+  String readerMarkNoteOnPage(int page);
+
+  /// No description provided for @readerBookmarkPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark page'**
+  String get readerBookmarkPage;
+
+  /// No description provided for @readerRemovePageBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove page bookmark'**
+  String get readerRemovePageBookmark;
+
+  /// No description provided for @readerMarkNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Note · page {page}'**
+  String readerMarkNoteTitle(int page);
+
+  /// No description provided for @readerMarkNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a note for this page'**
+  String get readerMarkNoteHint;
 }
 
 class _AppLocalizationsDelegate

@@ -6171,5 +6171,19 @@
 	"downloadQueueUnknownSizeDownloaded": "{count} downloaded with unknown size",
 	"@downloadQueueUnknownSizeDownloaded": {"placeholders": {"count": {"type": "int"}}},
 	"downloadQueueBlockedIdentity": "Download queue is unavailable until your profile has loaded.",
-	"downloadQueueBlockedIncognito": "Download queue is not available while incognito mode is on."
+	"downloadQueueBlockedIncognito": "Download queue is not available while incognito mode is on.",
+	"readerBookmarksNotes": "Bookmarks & notes",
+	"readerMarksSessionOnly": "This session only — nothing is saved.",
+	"readerMarksEmpty": "No marked pages in this chapter yet.",
+	"readerMarkPage": "Page {page}",
+	"@readerMarkPage": {"placeholders": {"page": {"type": "int"}}},
+	"readerMarkEditNote": "Edit note",
+	"readerMarkRemove": "Remove mark",
+	"readerMarkNoteOnPage": "Note on page {page}",
+	"@readerMarkNoteOnPage": {"placeholders": {"page": {"type": "int"}}},
+	"readerBookmarkPage": "Bookmark page",
+	"readerRemovePageBookmark": "Remove page bookmark",
+	"readerMarkNoteTitle": "Note · page {page}",
+	"@readerMarkNoteTitle": {"placeholders": {"page": {"type": "int"}}},
+	"readerMarkNoteHint": "Write a note for this page"
 }

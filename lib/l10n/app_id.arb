@@ -4952,5 +4952,16 @@
 	"downloadQueueUnknownSizeQueued": "{count} dalam antrean, ukuran tidak diketahui",
 	"downloadQueueUnknownSizeDownloaded": "{count} terunduh, ukuran tidak diketahui",
 	"downloadQueueBlockedIdentity": "Antrean unduhan belum tersedia sampai profil Anda termuat.",
-	"downloadQueueBlockedIncognito": "Antrean unduhan tidak tersedia saat mode incognito aktif."
+	"downloadQueueBlockedIncognito": "Antrean unduhan tidak tersedia saat mode incognito aktif.",
+	"readerBookmarksNotes": "Penanda & catatan",
+	"readerMarksSessionOnly": "Hanya sesi ini — tidak ada yang disimpan.",
+	"readerMarksEmpty": "Belum ada halaman bertanda di bab ini.",
+	"readerMarkPage": "Halaman {page}",
+	"readerMarkEditNote": "Ubah catatan",
+	"readerMarkRemove": "Hapus tanda",
+	"readerMarkNoteOnPage": "Catatan di halaman {page}",
+	"readerBookmarkPage": "Tandai halaman",
+	"readerRemovePageBookmark": "Hapus penanda halaman",
+	"readerMarkNoteTitle": "Catatan · halaman {page}",
+	"readerMarkNoteHint": "Tulis catatan untuk halaman ini"
 }

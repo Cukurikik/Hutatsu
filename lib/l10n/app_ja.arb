@@ -4669,5 +4669,16 @@
 	"downloadQueueUnknownSizeQueued": "{count}件がキュー待ち（サイズ不明）",
 	"downloadQueueUnknownSizeDownloaded": "{count}件がダウンロード済み（サイズ不明）",
 	"downloadQueueBlockedIdentity": "プロフィールが読み込まれるまでダウンロードキューは利用できません。",
-	"downloadQueueBlockedIncognito": "シークレットモード中はダウンロードキューを利用できません。"
+	"downloadQueueBlockedIncognito": "シークレットモード中はダウンロードキューを利用できません。",
+	"readerBookmarksNotes": "ブックマークとメモ",
+	"readerMarksSessionOnly": "このセッションのみ — 保存されません。",
+	"readerMarksEmpty": "この章にはまだマークされたページがありません。",
+	"readerMarkPage": "{page}ページ",
+	"readerMarkEditNote": "メモを編集",
+	"readerMarkRemove": "マークを削除",
+	"readerMarkNoteOnPage": "{page}ページにメモ",
+	"readerBookmarkPage": "ページをブックマーク",
+	"readerRemovePageBookmark": "ページブックマークを削除",
+	"readerMarkNoteTitle": "メモ · {page}ページ",
+	"readerMarkNoteHint": "このページのメモを書く"
 }

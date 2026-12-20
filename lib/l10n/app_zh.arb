@@ -4669,5 +4669,16 @@
 	"downloadQueueUnknownSizeQueued": "{count} 个排队中，大小未知",
 	"downloadQueueUnknownSizeDownloaded": "{count} 个已下载，大小未知",
 	"downloadQueueBlockedIdentity": "个人资料加载完成前，下载队列不可用。",
-	"downloadQueueBlockedIncognito": "无痕模式开启时，下载队列不可用。"
+	"downloadQueueBlockedIncognito": "无痕模式开启时，下载队列不可用。",
+	"readerBookmarksNotes": "书签与笔记",
+	"readerMarksSessionOnly": "仅限本次会话 — 不会保存。",
+	"readerMarksEmpty": "本章尚无标记页面。",
+	"readerMarkPage": "第 {page} 页",
+	"readerMarkEditNote": "编辑笔记",
+	"readerMarkRemove": "移除标记",
+	"readerMarkNoteOnPage": "在第 {page} 页添加笔记",
+	"readerBookmarkPage": "标记此页",
+	"readerRemovePageBookmark": "移除页面书签",
+	"readerMarkNoteTitle": "笔记 · 第 {page} 页",
+	"readerMarkNoteHint": "为此页写一条笔记"
 }

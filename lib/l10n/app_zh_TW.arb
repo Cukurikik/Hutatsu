@@ -4669,5 +4669,16 @@
 	"downloadQueueUnknownSizeQueued": "{count} 個排隊中，大小未知",
 	"downloadQueueUnknownSizeDownloaded": "{count} 個已下載，大小未知",
 	"downloadQueueBlockedIdentity": "個人資料載入完成前，下載佇列無法使用。",
-	"downloadQueueBlockedIncognito": "無痕模式開啟時，下載佇列無法使用。"
+	"downloadQueueBlockedIncognito": "無痕模式開啟時，下載佇列無法使用。",
+	"readerBookmarksNotes": "書籤與筆記",
+	"readerMarksSessionOnly": "僅限本次工作階段 — 不會儲存。",
+	"readerMarksEmpty": "本章尚無標記頁面。",
+	"readerMarkPage": "第 {page} 頁",
+	"readerMarkEditNote": "編輯筆記",
+	"readerMarkRemove": "移除標記",
+	"readerMarkNoteOnPage": "在第 {page} 頁新增筆記",
+	"readerBookmarkPage": "標記此頁",
+	"readerRemovePageBookmark": "移除頁面書籤",
+	"readerMarkNoteTitle": "筆記 · 第 {page} 頁",
+	"readerMarkNoteHint": "為此頁寫一則筆記"
 }

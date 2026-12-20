@@ -11177,4 +11177,43 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get downloadQueueBlockedIncognito => 'シークレットモード中はダウンロードキューを利用できません。';
+
+  @override
+  String get readerBookmarksNotes => 'ブックマークとメモ';
+
+  @override
+  String get readerMarksSessionOnly => 'このセッションのみ — 保存されません。';
+
+  @override
+  String get readerMarksEmpty => 'この章にはまだマークされたページがありません。';
+
+  @override
+  String readerMarkPage(int page) {
+    return '$pageページ';
+  }
+
+  @override
+  String get readerMarkEditNote => 'メモを編集';
+
+  @override
+  String get readerMarkRemove => 'マークを削除';
+
+  @override
+  String readerMarkNoteOnPage(int page) {
+    return '$pageページにメモ';
+  }
+
+  @override
+  String get readerBookmarkPage => 'ページをブックマーク';
+
+  @override
+  String get readerRemovePageBookmark => 'ページブックマークを削除';
+
+  @override
+  String readerMarkNoteTitle(int page) {
+    return 'メモ · $pageページ';
+  }
+
+  @override
+  String get readerMarkNoteHint => 'このページのメモを書く';
 }

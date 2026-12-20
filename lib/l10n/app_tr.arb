@@ -4887,5 +4887,16 @@
 	"downloadQueueUnknownSizeQueued": "{count} kuyrukta, boyut bilinmiyor",
 	"downloadQueueUnknownSizeDownloaded": "{count} indirildi, boyut bilinmiyor",
 	"downloadQueueBlockedIdentity": "Profiliniz yüklenene kadar indirme kuyruğu kullanılamaz.",
-	"downloadQueueBlockedIncognito": "Gizli mod açıkken indirme kuyruğu kullanılamaz."
+	"downloadQueueBlockedIncognito": "Gizli mod açıkken indirme kuyruğu kullanılamaz.",
+	"readerBookmarksNotes": "Yer işaretleri ve notlar",
+	"readerMarksSessionOnly": "Yalnızca bu oturum — hiçbir şey kaydedilmez.",
+	"readerMarksEmpty": "Bu bölümde henüz işaretli sayfa yok.",
+	"readerMarkPage": "Sayfa {page}",
+	"readerMarkEditNote": "Notu düzenle",
+	"readerMarkRemove": "İşareti kaldır",
+	"readerMarkNoteOnPage": "Sayfa {page} için not",
+	"readerBookmarkPage": "Sayfayı işaretle",
+	"readerRemovePageBookmark": "Sayfa işaretini kaldır",
+	"readerMarkNoteTitle": "Not · sayfa {page}",
+	"readerMarkNoteHint": "Bu sayfa için bir not yazın"
 }

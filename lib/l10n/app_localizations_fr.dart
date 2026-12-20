@@ -11591,4 +11591,45 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get downloadQueueBlockedIncognito =>
       'La file de téléchargement est indisponible en mode incognito.';
+
+  @override
+  String get readerBookmarksNotes => 'Signets et notes';
+
+  @override
+  String get readerMarksSessionOnly =>
+      'Cette session uniquement — rien n\'est enregistré.';
+
+  @override
+  String get readerMarksEmpty =>
+      'Aucune page marquée dans ce chapitre pour l\'instant.';
+
+  @override
+  String readerMarkPage(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get readerMarkEditNote => 'Modifier la note';
+
+  @override
+  String get readerMarkRemove => 'Retirer la marque';
+
+  @override
+  String readerMarkNoteOnPage(int page) {
+    return 'Note sur la page $page';
+  }
+
+  @override
+  String get readerBookmarkPage => 'Marquer la page';
+
+  @override
+  String get readerRemovePageBookmark => 'Retirer le signet de page';
+
+  @override
+  String readerMarkNoteTitle(int page) {
+    return 'Note · page $page';
+  }
+
+  @override
+  String get readerMarkNoteHint => 'Écrivez une note pour cette page';
 }

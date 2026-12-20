@@ -11515,4 +11515,44 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get downloadQueueBlockedIncognito =>
       'Antrean unduhan tidak tersedia saat mode incognito aktif.';
+
+  @override
+  String get readerBookmarksNotes => 'Penanda & catatan';
+
+  @override
+  String get readerMarksSessionOnly =>
+      'Hanya sesi ini — tidak ada yang disimpan.';
+
+  @override
+  String get readerMarksEmpty => 'Belum ada halaman bertanda di bab ini.';
+
+  @override
+  String readerMarkPage(int page) {
+    return 'Halaman $page';
+  }
+
+  @override
+  String get readerMarkEditNote => 'Ubah catatan';
+
+  @override
+  String get readerMarkRemove => 'Hapus tanda';
+
+  @override
+  String readerMarkNoteOnPage(int page) {
+    return 'Catatan di halaman $page';
+  }
+
+  @override
+  String get readerBookmarkPage => 'Tandai halaman';
+
+  @override
+  String get readerRemovePageBookmark => 'Hapus penanda halaman';
+
+  @override
+  String readerMarkNoteTitle(int page) {
+    return 'Catatan · halaman $page';
+  }
+
+  @override
+  String get readerMarkNoteHint => 'Tulis catatan untuk halaman ini';
 }

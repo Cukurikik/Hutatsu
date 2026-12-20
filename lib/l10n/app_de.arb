@@ -4669,5 +4669,16 @@
 	"downloadQueueUnknownSizeQueued": "{count} in Warteschlange, Größe unbekannt",
 	"downloadQueueUnknownSizeDownloaded": "{count} heruntergeladen, Größe unbekannt",
 	"downloadQueueBlockedIdentity": "Die Download-Warteschlange ist erst verfügbar, wenn Ihr Profil geladen ist.",
-	"downloadQueueBlockedIncognito": "Die Download-Warteschlange ist im Inkognito-Modus nicht verfügbar."
+	"downloadQueueBlockedIncognito": "Die Download-Warteschlange ist im Inkognito-Modus nicht verfügbar.",
+	"readerBookmarksNotes": "Lesezeichen & Notizen",
+	"readerMarksSessionOnly": "Nur diese Sitzung — nichts wird gespeichert.",
+	"readerMarksEmpty": "Noch keine markierten Seiten in diesem Kapitel.",
+	"readerMarkPage": "Seite {page}",
+	"readerMarkEditNote": "Notiz bearbeiten",
+	"readerMarkRemove": "Markierung entfernen",
+	"readerMarkNoteOnPage": "Notiz auf Seite {page}",
+	"readerBookmarkPage": "Seite markieren",
+	"readerRemovePageBookmark": "Seitenmarkierung entfernen",
+	"readerMarkNoteTitle": "Notiz · Seite {page}",
+	"readerMarkNoteHint": "Notiz für diese Seite schreiben"
 }

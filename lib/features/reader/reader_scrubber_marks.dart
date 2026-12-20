@@ -4,7 +4,7 @@
 // The slider itself is the existing ReaderSlider; this widget adds
 // a thumbnail bubble that follows the thumb while scrubbing, tick
 // dots for marked pages, and bookmark/notes buttons. Gate rules
-// (Kids/incognito/identity) are decided by the caller through
+// (incognito/identity) are decided by the caller through
 // PageMarkAccess — blocked hides the mark buttons and ticks, the
 // thumbnail preview stays because it only shows pages of the
 // chapter already on screen.
@@ -14,6 +14,7 @@ import '../../core/models/page_content.dart';
 import '../../core/reading/page_mark_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../l10n/l10n.dart';
 import 'reader_chrome.dart';
 
 class ReaderPageScrubber extends StatefulWidget {
@@ -104,13 +105,13 @@ class _ReaderPageScrubberState extends State<ReaderPageScrubber> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
-                child: Text('Bookmarks & notes', style: AppText.headline),
+                child: Text(ctx.l10n.readerBookmarksNotes, style: AppText.headline),
               ),
               if (widget.access == PageMarkAccess.sessionOnly)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
                   child: Text(
-                    'This session only — nothing is saved.',
+                    ctx.l10n.readerMarksSessionOnly,
                     style: AppText.caption.copyWith(
                       color: AppColors.textSecondary,
                     ),
@@ -125,7 +126,7 @@ class _ReaderPageScrubberState extends State<ReaderPageScrubber> {
                       ? Padding(
                           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                           child: Text(
-                            'No marked pages in this chapter yet.',
+                            ctx.l10n.readerMarksEmpty,
                             style: AppText.body.copyWith(
                               color: AppColors.textSecondary,
                             ),
@@ -146,7 +147,7 @@ class _ReaderPageScrubberState extends State<ReaderPageScrubber> {
                                     : Icons.sticky_note_2_outlined,
                                 color: AppColors.accent,
                               ),
-                              title: Text('Page ${mark.page + 1}'),
+                              title: Text(context.l10n.readerMarkPage(mark.page + 1)),
                               subtitle: mark.note.isEmpty
                                   ? null
                                   : Text(
@@ -158,7 +159,7 @@ class _ReaderPageScrubberState extends State<ReaderPageScrubber> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   IconButton(
-                                    tooltip: 'Edit note',
+                                    tooltip: context.l10n.readerMarkEditNote,
                                     icon: const Icon(
                                       Icons.edit_note_rounded,
                                       size: 20,
@@ -169,7 +170,7 @@ class _ReaderPageScrubberState extends State<ReaderPageScrubber> {
                                     },
                                   ),
                                   IconButton(
-                                    tooltip: 'Remove mark',
+                                    tooltip: context.l10n.readerMarkRemove,
                                     icon: const Icon(
                                       Icons.delete_outline_rounded,
                                       size: 20,
@@ -200,7 +201,7 @@ class _ReaderPageScrubberState extends State<ReaderPageScrubber> {
                     _editNote(widget.inChapter);
                   },
                   icon: const Icon(Icons.note_add_outlined, size: 18),
-                  label: Text('Note on page ${widget.inChapter + 1}'),
+                  label: Text(ctx.l10n.readerMarkNoteOnPage(widget.inChapter + 1)),
                 ),
               ),
             ],
@@ -347,8 +348,8 @@ class _ReaderPageScrubberState extends State<ReaderPageScrubber> {
           IconButton(
             key: const ValueKey('page-bookmark-toggle'),
             tooltip: currentMark?.bookmarked == true
-                ? 'Remove page bookmark'
-                : 'Bookmark page',
+                ? context.l10n.readerRemovePageBookmark
+                : context.l10n.readerBookmarkPage,
             icon: Icon(
               currentMark?.bookmarked == true
                   ? Icons.bookmark_rounded
@@ -362,7 +363,7 @@ class _ReaderPageScrubberState extends State<ReaderPageScrubber> {
           ),
           IconButton(
             key: const ValueKey('page-notes-open'),
-            tooltip: 'Bookmarks & notes',
+            tooltip: context.l10n.readerBookmarksNotes,
             icon: Badge(
               isLabelVisible: widget.marks.isNotEmpty,
               label: Text('${widget.marks.length}'),
@@ -406,26 +407,26 @@ class _PageNoteDialogState extends State<_PageNoteDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('Note \u00b7 page ${widget.page + 1}'),
+      title: Text(context.l10n.readerMarkNoteTitle(widget.page + 1)),
       content: TextField(
         key: const ValueKey('page-note-field'),
         controller: _controller,
         autofocus: true,
         maxLines: 4,
         maxLength: kPageMarkNoteMaxChars,
-        decoration: const InputDecoration(
-          hintText: 'Write a note for this page',
+        decoration: InputDecoration(
+          hintText: context.l10n.readerMarkNoteHint,
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
           key: const ValueKey('page-note-save'),
           onPressed: () => Navigator.pop(context, _controller.text),
-          child: const Text('Save'),
+          child: Text(context.l10n.save),
         ),
       ],
     );

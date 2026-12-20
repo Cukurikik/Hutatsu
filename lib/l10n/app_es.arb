@@ -4669,5 +4669,16 @@
 	"downloadQueueUnknownSizeQueued": "{count} en cola, tamaño desconocido",
 	"downloadQueueUnknownSizeDownloaded": "{count} descargados, tamaño desconocido",
 	"downloadQueueBlockedIdentity": "La cola de descargas no está disponible hasta que se cargue tu perfil.",
-	"downloadQueueBlockedIncognito": "La cola de descargas no está disponible con el modo incógnito activado."
+	"downloadQueueBlockedIncognito": "La cola de descargas no está disponible con el modo incógnito activado.",
+	"readerBookmarksNotes": "Marcadores y notas",
+	"readerMarksSessionOnly": "Solo esta sesión: no se guarda nada.",
+	"readerMarksEmpty": "Aún no hay páginas marcadas en este capítulo.",
+	"readerMarkPage": "Página {page}",
+	"readerMarkEditNote": "Editar nota",
+	"readerMarkRemove": "Quitar marca",
+	"readerMarkNoteOnPage": "Nota en la página {page}",
+	"readerBookmarkPage": "Marcar página",
+	"readerRemovePageBookmark": "Quitar marcador de página",
+	"readerMarkNoteTitle": "Nota · página {page}",
+	"readerMarkNoteHint": "Escribe una nota para esta página"
 }

@@ -11572,4 +11572,45 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get downloadQueueBlockedIncognito =>
       'La coda di download non è disponibile in modalità incognito.';
+
+  @override
+  String get readerBookmarksNotes => 'Segnalibri e note';
+
+  @override
+  String get readerMarksSessionOnly =>
+      'Solo questa sessione: nulla viene salvato.';
+
+  @override
+  String get readerMarksEmpty =>
+      'Nessuna pagina contrassegnata in questo capitolo.';
+
+  @override
+  String readerMarkPage(int page) {
+    return 'Pagina $page';
+  }
+
+  @override
+  String get readerMarkEditNote => 'Modifica nota';
+
+  @override
+  String get readerMarkRemove => 'Rimuovi contrassegno';
+
+  @override
+  String readerMarkNoteOnPage(int page) {
+    return 'Nota a pagina $page';
+  }
+
+  @override
+  String get readerBookmarkPage => 'Contrassegna pagina';
+
+  @override
+  String get readerRemovePageBookmark => 'Rimuovi segnalibro pagina';
+
+  @override
+  String readerMarkNoteTitle(int page) {
+    return 'Nota · pagina $page';
+  }
+
+  @override
+  String get readerMarkNoteHint => 'Scrivi una nota per questa pagina';
 }

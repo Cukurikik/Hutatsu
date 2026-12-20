@@ -11502,4 +11502,44 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get downloadQueueBlockedIncognito =>
       'Gizli mod açıkken indirme kuyruğu kullanılamaz.';
+
+  @override
+  String get readerBookmarksNotes => 'Yer işaretleri ve notlar';
+
+  @override
+  String get readerMarksSessionOnly =>
+      'Yalnızca bu oturum — hiçbir şey kaydedilmez.';
+
+  @override
+  String get readerMarksEmpty => 'Bu bölümde henüz işaretli sayfa yok.';
+
+  @override
+  String readerMarkPage(int page) {
+    return 'Sayfa $page';
+  }
+
+  @override
+  String get readerMarkEditNote => 'Notu düzenle';
+
+  @override
+  String get readerMarkRemove => 'İşareti kaldır';
+
+  @override
+  String readerMarkNoteOnPage(int page) {
+    return 'Sayfa $page için not';
+  }
+
+  @override
+  String get readerBookmarkPage => 'Sayfayı işaretle';
+
+  @override
+  String get readerRemovePageBookmark => 'Sayfa işaretini kaldır';
+
+  @override
+  String readerMarkNoteTitle(int page) {
+    return 'Not · sayfa $page';
+  }
+
+  @override
+  String get readerMarkNoteHint => 'Bu sayfa için bir not yazın';
 }

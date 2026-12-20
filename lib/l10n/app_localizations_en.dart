@@ -11468,4 +11468,43 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get downloadQueueBlockedIncognito =>
       'Download queue is not available while incognito mode is on.';
+
+  @override
+  String get readerBookmarksNotes => 'Bookmarks & notes';
+
+  @override
+  String get readerMarksSessionOnly => 'This session only — nothing is saved.';
+
+  @override
+  String get readerMarksEmpty => 'No marked pages in this chapter yet.';
+
+  @override
+  String readerMarkPage(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get readerMarkEditNote => 'Edit note';
+
+  @override
+  String get readerMarkRemove => 'Remove mark';
+
+  @override
+  String readerMarkNoteOnPage(int page) {
+    return 'Note on page $page';
+  }
+
+  @override
+  String get readerBookmarkPage => 'Bookmark page';
+
+  @override
+  String get readerRemovePageBookmark => 'Remove page bookmark';
+
+  @override
+  String readerMarkNoteTitle(int page) {
+    return 'Note · page $page';
+  }
+
+  @override
+  String get readerMarkNoteHint => 'Write a note for this page';
 }

@@ -4887,5 +4887,16 @@
 	"downloadQueueUnknownSizeQueued": "{count} في الانتظار، الحجم غير معروف",
 	"downloadQueueUnknownSizeDownloaded": "{count} تم تنزيلها، الحجم غير معروف",
 	"downloadQueueBlockedIdentity": "قائمة التنزيل غير متاحة حتى يتم تحميل ملفك الشخصي.",
-	"downloadQueueBlockedIncognito": "قائمة التنزيل غير متاحة أثناء وضع التصفح المتخفي."
+	"downloadQueueBlockedIncognito": "قائمة التنزيل غير متاحة أثناء وضع التصفح المتخفي.",
+	"readerBookmarksNotes": "العلامات والملاحظات",
+	"readerMarksSessionOnly": "هذه الجلسة فقط — لا يُحفظ شيء.",
+	"readerMarksEmpty": "لا صفحات معلّمة في هذا الفصل بعد.",
+	"readerMarkPage": "صفحة {page}",
+	"readerMarkEditNote": "تعديل الملاحظة",
+	"readerMarkRemove": "إزالة العلامة",
+	"readerMarkNoteOnPage": "ملاحظة على صفحة {page}",
+	"readerBookmarkPage": "تعليم الصفحة",
+	"readerRemovePageBookmark": "إزالة علامة الصفحة",
+	"readerMarkNoteTitle": "ملاحظة · صفحة {page}",
+	"readerMarkNoteHint": "اكتب ملاحظة لهذه الصفحة"
 }

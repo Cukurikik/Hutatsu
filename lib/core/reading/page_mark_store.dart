@@ -36,7 +36,7 @@ class PageMark {
 
 /// How page marks may be used right now (UX16 gate, fail-closed).
 enum PageMarkAccess {
-  /// Identity loaded, not Kids, not incognito: marks persist,
+  /// Identity loaded, not incognito: marks persist,
   /// scoped to the active profile.
   persistent,
 
@@ -44,21 +44,20 @@ enum PageMarkAccess {
   /// reader session only and are never written to disk.
   sessionOnly,
 
-  /// Identity not loaded yet or Kids profile: no marks are read,
+  /// Identity not loaded yet: no marks are read,
   /// shown, or written. The scrubber thumbnail still works — it
   /// only previews pages of the chapter already on screen.
   blocked,
 }
 
-/// Gate order matches the other fail-closed surfaces: identity,
-/// then Kids, then incognito/peek.
+/// Gate fail-closed: identity, then incognito/peek. Gate umur
+/// dihapus total (owner 20 Des): profil anak tidak memblokir tanda.
 PageMarkAccess pageMarkAccess({
   required bool identityLoaded,
-  required bool isKids,
   required bool incognito,
   bool peek = false,
 }) {
-  if (!identityLoaded || isKids) return PageMarkAccess.blocked;
+  if (!identityLoaded) return PageMarkAccess.blocked;
   if (incognito || peek) return PageMarkAccess.sessionOnly;
   return PageMarkAccess.persistent;
 }

@@ -22,6 +22,9 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Scrubber Reader + bookmark/catatan halaman kini berbahasa penuh
+  12 bahasa dan tidak lagi diblokir gate umur; gate identitas/
+  incognito (sesi saja) tetap.
 - Matriks episode × sumber di Detail kini bisa diketuk pada sel
   episode tercek (ponsel) untuk membuka episode itu lewat jalur
   buka existing; TV tetap informasional tanpa fokus D-pad.

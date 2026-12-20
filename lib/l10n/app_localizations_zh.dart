@@ -11043,6 +11043,45 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get downloadQueueBlockedIncognito => '无痕模式开启时，下载队列不可用。';
+
+  @override
+  String get readerBookmarksNotes => '书签与笔记';
+
+  @override
+  String get readerMarksSessionOnly => '仅限本次会话 — 不会保存。';
+
+  @override
+  String get readerMarksEmpty => '本章尚无标记页面。';
+
+  @override
+  String readerMarkPage(int page) {
+    return '第 $page 页';
+  }
+
+  @override
+  String get readerMarkEditNote => '编辑笔记';
+
+  @override
+  String get readerMarkRemove => '移除标记';
+
+  @override
+  String readerMarkNoteOnPage(int page) {
+    return '在第 $page 页添加笔记';
+  }
+
+  @override
+  String get readerBookmarkPage => '标记此页';
+
+  @override
+  String get readerRemovePageBookmark => '移除页面书签';
+
+  @override
+  String readerMarkNoteTitle(int page) {
+    return '笔记 · 第 $page 页';
+  }
+
+  @override
+  String get readerMarkNoteHint => '为此页写一条笔记';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -20852,4 +20891,43 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get downloadQueueBlockedIncognito => '無痕模式開啟時，下載佇列無法使用。';
+
+  @override
+  String get readerBookmarksNotes => '書籤與筆記';
+
+  @override
+  String get readerMarksSessionOnly => '僅限本次工作階段 — 不會儲存。';
+
+  @override
+  String get readerMarksEmpty => '本章尚無標記頁面。';
+
+  @override
+  String readerMarkPage(int page) {
+    return '第 $page 頁';
+  }
+
+  @override
+  String get readerMarkEditNote => '編輯筆記';
+
+  @override
+  String get readerMarkRemove => '移除標記';
+
+  @override
+  String readerMarkNoteOnPage(int page) {
+    return '在第 $page 頁新增筆記';
+  }
+
+  @override
+  String get readerBookmarkPage => '標記此頁';
+
+  @override
+  String get readerRemovePageBookmark => '移除頁面書籤';
+
+  @override
+  String readerMarkNoteTitle(int page) {
+    return '筆記 · 第 $page 頁';
+  }
+
+  @override
+  String get readerMarkNoteHint => '為此頁寫一則筆記';
 }

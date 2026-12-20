@@ -4669,5 +4669,16 @@
 	"downloadQueueUnknownSizeQueued": "{count} en file, taille inconnue",
 	"downloadQueueUnknownSizeDownloaded": "{count} téléchargés, taille inconnue",
 	"downloadQueueBlockedIdentity": "La file de téléchargement est indisponible tant que votre profil n'est pas chargé.",
-	"downloadQueueBlockedIncognito": "La file de téléchargement est indisponible en mode incognito."
+	"downloadQueueBlockedIncognito": "La file de téléchargement est indisponible en mode incognito.",
+	"readerBookmarksNotes": "Signets et notes",
+	"readerMarksSessionOnly": "Cette session uniquement — rien n'est enregistré.",
+	"readerMarksEmpty": "Aucune page marquée dans ce chapitre pour l'instant.",
+	"readerMarkPage": "Page {page}",
+	"readerMarkEditNote": "Modifier la note",
+	"readerMarkRemove": "Retirer la marque",
+	"readerMarkNoteOnPage": "Note sur la page {page}",
+	"readerBookmarkPage": "Marquer la page",
+	"readerRemovePageBookmark": "Retirer le signet de page",
+	"readerMarkNoteTitle": "Note · page {page}",
+	"readerMarkNoteHint": "Écrivez une note pour cette page"
 }
