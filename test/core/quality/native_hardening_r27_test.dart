@@ -143,7 +143,7 @@ void main() {
 
     test('each dangerous permission has a just-in-time request site', () {
       // Microphone: phone + TV voice search, denied path present.
-      final phoneVoice = read('lib/features/home/phone_voice_search_sheet.dart');
+      final phoneVoice = read('lib/core/ui/phone_voice_search_sheet.dart');
       expect(phoneVoice, contains('Permission.microphone.request()'));
       expect(phoneVoice, contains('voice_permission'));
       final tvVoice = read('lib/features/home/search_screen_tv.dart');
