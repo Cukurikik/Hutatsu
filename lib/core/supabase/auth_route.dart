@@ -101,7 +101,15 @@ class AuthRouteResolver {
   final SharedPreferences preferences;
 
   Future<AuthRouteDecision> resolve() async {
-    final raw = preferences.getString(cacheKey);
+    // B2: a legacy value stored under the wrong type makes getString
+    // throw a cast error, not a FormatException. That is a corrupted
+    // cache like any other: report the transition and land on cloud.
+    String? raw;
+    try {
+      raw = preferences.getString(cacheKey);
+    } catch (_) {
+      raw = '';
+    }
     if (raw == null) {
       return const AuthRouteDecision(AuthRoute.cloud, changed: false);
     }
@@ -113,7 +121,14 @@ class AuthRouteResolver {
     } on FormatException {
       changed = true;
     }
-    await preferences.remove(cacheKey);
+    // B2: removal is housekeeping; a hung platform channel here must
+    // not trap boot before the gate. The entry is re-read next launch
+    // and removed then.
+    try {
+      await preferences
+          .remove(cacheKey)
+          .timeout(const Duration(seconds: 2));
+    } catch (_) {}
     return AuthRouteDecision(AuthRoute.cloud, changed: changed);
   }
 }

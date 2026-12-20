@@ -112,6 +112,15 @@ class _HutatsuAppState extends State<HutatsuApp> {
   Object? _bootError;
   StackTrace? _bootStack;
 
+  /// R4: bumped on every Try again. A watchdog timeout does not cancel
+  /// the old _run(), so a stale run must not touch state, Home, or the
+  /// shell after a newer run has taken over.
+  int _bootGeneration = 0;
+
+  /// R4: Try again re-entry guard -- double taps must not run two
+  /// resets / two boots concurrently.
+  bool _retryingBoot = false;
+
   /// Cloud sync + subscription work (see `app_sync_controller.dart`).
   late final HutatsuAppSyncController _sync;
 
@@ -121,12 +130,15 @@ class _HutatsuAppState extends State<HutatsuApp> {
   /// Preference / network listeners (see `app_listeners_controller.dart`).
   late final HutatsuAppListenersController _listeners;
 
-  Future<void> _startBoot() => _run().timeout(const Duration(seconds: 45));
+  Future<void> _startBoot() =>
+      _run(_bootGeneration).timeout(const Duration(seconds: 45));
 
   void _watchBoot(Future<void> boot) {
     boot
         .then((_) {
-          if (!mounted) return;
+          // R4: a stale run finishing late must not mark the new boot
+          // ready or push the shell under it.
+          if (!mounted || !identical(boot, _boot)) return;
           setState(() => _bootReady = true);
           if (authConnectionPhase.value == AuthConnectionPhase.preparing) {
             authConnectionPhase.value = authConnectionVerified
@@ -167,7 +179,9 @@ class _HutatsuAppState extends State<HutatsuApp> {
           }
         })
         .catchError((Object e, StackTrace st) {
-          if (!mounted) return;
+          if (!mounted || !identical(boot, _boot)) return;
+          // Logged once here, not on every rebuild of the error screen.
+          ErrorReporting.logError(e, st);
           if (authConnectionPhase.value == AuthConnectionPhase.preparing) {
             authConnectionPhase.value = AuthConnectionPhase.failed;
           }
@@ -200,12 +214,19 @@ class _HutatsuAppState extends State<HutatsuApp> {
   /// registered, so a bare retry over a partly-built container would fail for
   /// a second, misleading reason.
   Future<void> _retryBoot() async {
+    if (_retryingBoot) return;
+    _retryingBoot = true;
+    // Invalidate the previous run before resetting under it.
+    _bootGeneration++;
     try {
       await sl.reset();
     } catch (_) {
       /* nothing registered yet — fine */
     }
-    if (!mounted) return;
+    if (!mounted) {
+      _retryingBoot = false;
+      return;
+    }
     if (!isAppleTv) {
       rootNavigatorKey.currentState?.pushReplacement(
         MaterialPageRoute<void>(builder: (_) => const SplashScreen()),
@@ -223,6 +244,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
     });
     _tvShellGate.value = false;
     _watchBoot(_boot);
+    _retryingBoot = false;
   }
 
   bool? _onboardedOverride; // set true once onboarding finishes this session
@@ -260,7 +282,8 @@ class _HutatsuAppState extends State<HutatsuApp> {
   /// Init deps, then (for returning users) kick off the Home fetch so its rows
   /// stream in WHILE the splash plays — Home appears already populated. Holds
   /// the splash for a minimum so the intro animation reads even on fast boots.
-  Future<void> _run() async {
+  Future<void> _run(int generation) async {
+    bool stale() => generation != _bootGeneration;
     final start = DateTime.now();
     // Boot-gate offline hint expires after a couple of minutes: the launch
     // lock check happens seconds after boot, while later checks (profile
@@ -270,6 +293,9 @@ class _HutatsuAppState extends State<HutatsuApp> {
       isOffline: () =>
           widget.bootOffline && DateTime.now().isBefore(offlineUntil),
     );
+    // R4: Try again superseded this run while deps were building; the
+    // new run owns the container and the UI from here.
+    if (stale()) return;
     // A transfer commit interrupted by a crash leaves a journal
     // entry; roll it back now that Hive is ready, before the shell
     // or profile load reads the half-written state. Bounded and
@@ -288,17 +314,34 @@ class _HutatsuAppState extends State<HutatsuApp> {
     // Phone remote wiring. The TV side answers phone requests and brings back
     // its saved Wi-Fi/Bluetooth receiver; the phone side starts its session
     // poller so the remote reconnects to the last TV on its own.
-    CompanionCatalogue.bind();
-    if (Platform.isAndroid || Platform.isIOS) {
-      if (sl<AppMode>().isTv) {
-        unawaited(
-          CompanionCatalogue.channel.invokeMethod<void>('restoreReceiver'),
-        );
-        // Serves the phone keyboard for TV text boxes (TV builds only).
-        TvKeyboardBridge.instance.start();
-      } else {
-        unawaited(RemoteSession.instance.start());
+    // R3: phone-remote wiring is non-critical -- its failure must not
+    // fail a boot whose shell can already show.
+    try {
+      CompanionCatalogue.bind();
+      if (Platform.isAndroid || Platform.isIOS) {
+        if (sl<AppMode>().isTv) {
+          unawaited(
+            CompanionCatalogue.channel
+                .invokeMethod<void>('restoreReceiver')
+                .catchError((Object e, StackTrace st) {
+              ErrorReporting.logError(e, st);
+            }),
+          );
+          // Serves the phone keyboard for TV text boxes (TV builds only).
+          TvKeyboardBridge.instance.start();
+        } else {
+          unawaited(
+            RemoteSession.instance.start().catchError((
+              Object e,
+              StackTrace st,
+            ) {
+              ErrorReporting.logError(e, st);
+            }),
+          );
+        }
       }
+    } catch (e, st) {
+      ErrorReporting.logError(e, st);
     }
     if (mounted) {
       setState(() => _depsReady = true);
@@ -310,7 +353,9 @@ class _HutatsuAppState extends State<HutatsuApp> {
     }
     // Show the real build version in Settings/About instead of a stale literal.
     try {
-      final info = await PackageInfo.fromPlatform();
+      final info = await PackageInfo.fromPlatform().timeout(
+        const Duration(seconds: 3),
+      );
       kAppVersion = info.version;
       kAppBuild = info.buildNumber;
       ErrorReporting.info(
@@ -322,10 +367,20 @@ class _HutatsuAppState extends State<HutatsuApp> {
     try {
       await sl<AuthCubit>().restore().timeout(const Duration(seconds: 5));
     } catch (_) {}
-    await sl<ViewerProfileStore>().loadForUser(
-      displayName: sl<AuthCubit>().state.displayName,
-      attemptRemote: false,
-    );
+    // R3: profile load falls back internally on throw, but a Hive hang
+    // would eat the whole watchdog. Bound it; the shell can show with
+    // the fallback profile and the identity loads catch up after.
+    try {
+      await sl<ViewerProfileStore>()
+          .loadForUser(
+            displayName: sl<AuthCubit>().state.displayName,
+            attemptRemote: false,
+          )
+          .timeout(const Duration(seconds: 10));
+    } catch (e, st) {
+      ErrorReporting.logError(e, st);
+    }
+    if (stale()) return;
     // Managed-extension index boot fetch init: consumes the production
     // fetch chain handed to the app (if any) into the catalog seam +
     // background scheduler, only now that the profile is loaded, and
@@ -425,7 +480,13 @@ class _HutatsuAppState extends State<HutatsuApp> {
     }
     if (isOnboarded()) {
       // tvOS: Home fetch waits until provider JS is loaded (deferred boot task).
-      if (!isAppleTv) sl<HomeCubit>().load();
+      // R3: a synchronous Home load throw must not fail boot; Home has
+      // its own error/empty states once the shell shows.
+      try {
+        if (!isAppleTv) sl<HomeCubit>().load();
+      } catch (e, st) {
+        ErrorReporting.logError(e, st);
+      }
       // CloudStream-style "new episode" check: once the app is up, re-fetch
       // each subscribed show's episodes (JS or CS) and notify on any increase.
       // Fire-and-forget + delayed so it doesn't compete with the splash/home.
@@ -443,11 +504,31 @@ class _HutatsuAppState extends State<HutatsuApp> {
     // for a loaded, signed-in, non-Kids, non-incognito,
     // non-opted-out profile, re-evaluated on every gate input.
     // Nothing starts here, so launch is never delayed by push.
-    if (sl.isRegistered<ContinueWidgetService>()) {
-      unawaited(sl<ContinueWidgetService>().init());
-    }
-    if (sl.isRegistered<NextEpisodeWidgetService>()) {
-      unawaited(sl<NextEpisodeWidgetService>().init());
+    // R3: home-widget init is non-critical and its async errors must
+    // not surface as fatal zone errors.
+    try {
+      if (sl.isRegistered<ContinueWidgetService>()) {
+        unawaited(
+          sl<ContinueWidgetService>().init().catchError((
+            Object e,
+            StackTrace st,
+          ) {
+            ErrorReporting.logError(e, st);
+          }),
+        );
+      }
+      if (sl.isRegistered<NextEpisodeWidgetService>()) {
+        unawaited(
+          sl<NextEpisodeWidgetService>().init().catchError((
+            Object e,
+            StackTrace st,
+          ) {
+            ErrorReporting.logError(e, st);
+          }),
+        );
+      }
+    } catch (e, st) {
+      ErrorReporting.logError(e, st);
     }
     final elapsed = DateTime.now().difference(start);
     // The intro animation is 1600ms, so anything past that is just dead
@@ -530,7 +611,8 @@ class _HutatsuAppState extends State<HutatsuApp> {
 
   Widget _buildHome() {
     if (_bootFailed) {
-      ErrorReporting.logError(_bootError ?? 'startup failed', _bootStack);
+      // No logging in build: _watchBoot already logged this failure
+      // once; logging here duplicated it on every rebuild.
       return BootErrorScreen(
         details: '$_bootError\n\n${_bootStack ?? ''}'.trim(),
         onRetry: _retryBoot,

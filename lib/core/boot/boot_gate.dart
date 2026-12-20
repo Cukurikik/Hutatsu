@@ -2,6 +2,43 @@ import 'dart:async';
 
 import 'package:hutatsu/core/boot/boot_progress.dart';
 
+/// Watchdog for one boot stage attempt (audit ronde 1, B1/B3).
+///
+/// A stage that hangs or throws must end as a *failed* stage so the splash
+/// gate can offer Retry / Continue -- never as a dead splash with no UI
+/// decision, and never as an auto-Continue: the timeout only marks the
+/// failure, the tap decision stays with the user exactly as before.
+/// Returns the stage outcome; false on throw or timeout.
+Future<bool> guardBootStage(
+  Future<bool> Function() work, {
+  required Duration timeout,
+  void Function(Object error, StackTrace stack)? onError,
+}) async {
+  try {
+    return await work().timeout(timeout);
+  } catch (e, st) {
+    onError?.call(e, st);
+    return false;
+  }
+}
+
+/// Same watchdog for a boot value with a safe fallback (audit ronde 1, B2):
+/// a hang or throw yields [fallback] instead of trapping boot before the
+/// gate is even reached.
+Future<T> guardBootValue<T>(
+  Future<T> Function() work, {
+  required Duration timeout,
+  required T fallback,
+  void Function(Object error, StackTrace stack)? onError,
+}) async {
+  try {
+    return await work().timeout(timeout);
+  } catch (e, st) {
+    onError?.call(e, st);
+    return fallback;
+  }
+}
+
 /// Waits out the boot splash's Retry / Continue gate for the failed stages
 /// in scope.
 ///
@@ -27,6 +64,8 @@ Future<void> awaitBootDecisions(
   Map<BootStage, Future<bool> Function()> retryStage, {
   required Set<BootStage> dismissed,
   Set<BootStage>? onlyStages,
+  Duration retryTimeout = const Duration(seconds: 25),
+  void Function(Object error, StackTrace stack)? onRetryError,
 }) async {
   bool inScope(BootStage stage) =>
       !dismissed.contains(stage) &&
@@ -92,7 +131,14 @@ Future<void> awaitBootDecisions(
       continue;
     }
     progress.markRunning(failed);
-    final ok = await run();
+    // B3: a retry that throws or hangs is a failed stage again, not a
+    // dead splash. The watchdog only marks the failure; the next
+    // Retry / Continue tap is still the user's.
+    final ok = await guardBootStage(
+      run,
+      timeout: retryTimeout,
+      onError: onRetryError,
+    );
     if (ok) {
       progress.markCompleted(failed);
     } else {

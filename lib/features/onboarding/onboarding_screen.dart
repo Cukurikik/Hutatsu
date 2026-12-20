@@ -22,10 +22,12 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 /// [initDependencies]). True once the user has completed onboarding.
 bool isOnboarded() {
   if (!Hive.isBoxOpen(ActiveSourceCubit.boxName)) return false;
-  return Hive.box(
-        ActiveSourceCubit.boxName,
-      ).get('onboarded', defaultValue: false)
-      as bool;
+  // R3: a pref stored under the wrong type is "not onboarded", not a
+  // boot crash from a cast in _run / shell build.
+  final value = Hive.box(
+    ActiveSourceCubit.boxName,
+  ).get('onboarded', defaultValue: false);
+  return value is bool && value;
 }
 
 Future<void> _markOnboarded() =>

@@ -29,15 +29,18 @@ final Set<String> quarantinedBoxes = <String>{};
 /// during boot then crashes. tvOS only permits writes to Library/Caches (and
 /// tmp); see path_provider_tvos PathProviderPlugin.
 Future<void> initHiveForApp() async {
+  // B1: path_provider hangs must fail the stage, not the splash.
+  const bound = Duration(seconds: 3);
   if (isAppleTv) {
-    final cache = await getApplicationCacheDirectory();
+    final cache = await getApplicationCacheDirectory().timeout(bound);
     hiveBoxDir = '${cache.path}/hive';
     Hive.init(hiveBoxDir!);
     return;
   }
-  await Hive.initFlutter();
+  await Hive.initFlutter().timeout(bound);
   // Same directory initFlutter just used; the plugin call is cached.
-  hiveBoxDir = (await getApplicationDocumentsDirectory()).path;
+  hiveBoxDir =
+      (await getApplicationDocumentsDirectory().timeout(bound)).path;
 }
 
 /// Opens a Hive box, self-healing if the on-disk file is unreadable.
