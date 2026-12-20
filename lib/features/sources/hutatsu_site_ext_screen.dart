@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/hutatsu_ext/hutatsu_ext.dart';
 import '../../core/hutatsu_site_ext/hutatsu_site_ext.dart';
 import 'film_catalog_screen.dart';
+import 'novel_catalog_screen.dart';
 import '../../core/hutatsu_site_ext/hutatsu_site_ext_hive.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
@@ -192,6 +193,21 @@ class _HutatsuSiteExtScreenState extends State<HutatsuSiteExtScreen> {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => FilmCatalogScreen(entry: entry),
+                      ),
+                    );
+                  },
+                  child: const Text('Lihat katalog'),
+                ),
+              if (descriptor.cluster == HutatsuSiteExtCluster.novel)
+                FilledButton(
+                  onPressed: () {
+                    final site = hutatsuNovelSites
+                        .where((e) => e.id == descriptor.id)
+                        .firstOrNull;
+                    if (site == null) return;
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => NovelCatalogScreen(site: site),
                       ),
                     );
                   },

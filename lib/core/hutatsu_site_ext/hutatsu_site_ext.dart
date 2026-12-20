@@ -23,7 +23,7 @@ import 'dart:convert';
 import '../hutatsu_ext/hutatsu_ext.dart';
 import '../hutatsu_ext_a/hutatsu_ext_a.dart';
 
-enum HutatsuSiteExtCluster { animeDonghua, filmDrakor }
+enum HutatsuSiteExtCluster { animeDonghua, filmDrakor, novel }
 
 /// Penilaian konten satu situs katalog. [unassessed] BUKAN 18+:
 /// situsnya belum dinilai, jadi gate fail-closed memperlakukannya
@@ -74,7 +74,8 @@ class HutatsuSiteExtDescriptor {
   final String validationLabel;
 }
 
-/// Seluruh katalog per-situs: 20 entri klaster A + 8 klaster C.
+/// Seluruh katalog per-situs: 20 entri klaster A + 8 klaster C
+/// + situs novel bawaan terbukti (NovelBin).
 List<HutatsuSiteExtDescriptor> hutatsuSiteExtCatalog() {
   return List<HutatsuSiteExtDescriptor>.unmodifiable(<HutatsuSiteExtDescriptor>[
     for (final site in hutatsuExtACatalog)
@@ -121,6 +122,22 @@ List<HutatsuSiteExtDescriptor> hutatsuSiteExtCatalog() {
           HutatsuExtValidationStatus.directHlsProven =>
             'HLS langsung terbukti saat inspeksi',
         },
+      ),
+    for (final site in hutatsuNovelSites)
+      HutatsuSiteExtDescriptor(
+        id: site.id,
+        name: site.name,
+        cluster: HutatsuSiteExtCluster.novel,
+        categoryLabel: 'Novel',
+        baseHosts: <String>[site.baseUrl.host],
+        languages: <String>[site.language],
+        // Katalog situs campuran dan belum dinilai per judul:
+        // dinyatakan apa adanya. Tombol katalog bawaan tetap
+        // tampil tanpa install (pola film RB2).
+        rating: HutatsuSiteExtRating.unassessed,
+        held: false,
+        validationLabel:
+            'Katalog/detail/chapter/teks terbukti ke situs asli',
       ),
   ]);
 }
@@ -627,6 +644,7 @@ class HutatsuSiteExtManager {
             ? null
             : hutatsuExtAGateMessage(decision);
       case HutatsuSiteExtCluster.filmDrakor:
+      case HutatsuSiteExtCluster.novel:
         final uri = Uri.tryParse(package.artifactUrl);
         if (uri == null) {
           return 'URL artefak wajib https tanpa user-info, '

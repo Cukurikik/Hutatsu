@@ -89,10 +89,10 @@ void main() {
   final animesub = hutatsuSiteExtById('animesub')!;
   final drakorid = hutatsuSiteExtById('drakorid')!;
 
-  test('katalog menyatukan 20 klaster A + 8 klaster C, id unik', () {
+  test('katalog menyatukan 20 klaster A + 8 klaster C + 1 novel, id unik', () {
     final catalog = hutatsuSiteExtCatalog();
-    expect(catalog.length, 28);
-    expect(catalog.map((d) => d.id).toSet().length, 28);
+    expect(catalog.length, 29);
+    expect(catalog.map((d) => d.id).toSet().length, 29);
     expect(
       catalog.where((d) => d.cluster == HutatsuSiteExtCluster.animeDonghua),
       hasLength(20),
@@ -101,13 +101,19 @@ void main() {
       catalog.where((d) => d.cluster == HutatsuSiteExtCluster.filmDrakor),
       hasLength(8),
     );
+    // Novel bawaan P0 RB2: NovelBin terbukti katalog->teks.
+    expect(
+      catalog.where((d) => d.cluster == HutatsuSiteExtCluster.novel),
+      hasLength(1),
+    );
+    expect(hutatsuSiteExtById('novelbin')!.categoryLabel, 'Novel');
     // Klaster A belum dinilai NSFW: wajib toggle 18+, tetapi
     // rating-nya unassessed, BUKAN assessedNsfw.
     expect(samehadaku.rating, HutatsuSiteExtRating.unassessed);
     expect(samehadaku.needsAdultToggle, isTrue);
     expect(
       catalog.where((d) => d.rating == HutatsuSiteExtRating.unassessed),
-      hasLength(20),
+      hasLength(21),
     );
     expect(
       catalog.where((d) => d.rating == HutatsuSiteExtRating.assessedNsfw),

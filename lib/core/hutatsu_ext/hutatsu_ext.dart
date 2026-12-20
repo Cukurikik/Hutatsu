@@ -12,3 +12,4 @@ export 'hutatsu_ext_client.dart';
 export 'hutatsu_ext_gate.dart';
 export 'hutatsu_ext_html.dart';
 export 'hutatsu_ext_index.dart';
+export 'hutatsu_ext_novel.dart';
