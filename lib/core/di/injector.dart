@@ -245,7 +245,7 @@ import '../torrent/torrent_prefs.dart';
 import '../torrent/torrent_service.dart';
 import '../notify/subscription_store.dart';
 import '../schedule/release_subscription_store.dart';
-import '../schedule/release_schedule.dart';
+import '../models/release_schedule.dart';
 import '../notify/notification_service.dart';
 import '../notify/subscription_checker.dart';
 import '../discord/discord_rpc.dart';

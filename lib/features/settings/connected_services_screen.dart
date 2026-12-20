@@ -16,7 +16,7 @@ import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
 import '../auth/tv_tracker_connect_screen.dart';
 import 'discord_settings_screen.dart';
-import 'settings_route.dart';
+import '../../core/routing/settings_route.dart';
 import 'tracker_settings_screen.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';

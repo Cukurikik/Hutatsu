@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/models/media_detail.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
-import 'package:hutatsu/core/schedule/release_schedule.dart';
+import 'package:hutatsu/core/models/release_schedule.dart';
 import 'package:hutatsu/core/schedule/release_subscription_store.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/detail/detail_release_schedule.dart';

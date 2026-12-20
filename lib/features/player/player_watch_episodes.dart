@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/frosted_surface.dart';
-import '../detail/episode_filter.dart';
+import '../../core/models/episode_filter.dart';
 import '../../l10n/l10n.dart';
 import 'watch_page_info.dart';
 import 'watch_page_motion.dart';

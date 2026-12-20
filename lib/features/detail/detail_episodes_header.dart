@@ -11,7 +11,7 @@ import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import 'detail_a11y.dart';
 import 'detail_scroll_rhythm.dart';
-import 'episode_filter.dart';
+import '../../core/models/episode_filter.dart';
 
 /// Darken [accent] toward black, hue preserved, until white text on it
 /// reaches WCAG AA 4.5:1. The default accent (#FF2D55) gives white only

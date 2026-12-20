@@ -52,7 +52,7 @@ import 'package:hutatsu/features/search/browse_source_screen.dart';
 import 'package:hutatsu/features/search/browse_source_screen_tv.dart';
 import 'package:hutatsu/features/search/browse_sources_screen.dart';
 import 'package:hutatsu/features/search/browse_sources_screen_tv.dart';
-import 'package:hutatsu/features/settings/download_location_screen.dart';
+import 'package:hutatsu/features/downloads/download_location_screen.dart';
 import 'package:hutatsu/features/settings/settings_screen.dart';
 import 'package:hutatsu/features/settings/streaming_services_screen.dart';
 import 'package:hutatsu/features/settings/streaming_services_screen_tv.dart';

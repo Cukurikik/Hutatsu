@@ -12,7 +12,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../l10n/l10n.dart';
-import '../detail/cubit/detail_cubit.dart' show seasonOf;
+import '../../core/models/episode_season.dart' show seasonOf;
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 String _sourceName(AppLocalizations l10n, VideoSource s, int index) {

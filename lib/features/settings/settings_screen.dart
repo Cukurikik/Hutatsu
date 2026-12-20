@@ -72,7 +72,7 @@ import '../update/update_dialog.dart';
 import '../../core/ui/app_dialog.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../core/ui/settings_search_target.dart';
-import 'download_location_screen.dart';
+import '../downloads/download_location_screen.dart';
 import '../../core/tv/tv_list_focusable.dart';
 
 import '../../core/ui/dock_visibility.dart';
@@ -89,7 +89,7 @@ import 'danmaku_toggle_row.dart';
 import '../player/danmaku_overlay.dart' show danmakuOptInCanEnable;
 import 'plugin_settings_screen.dart';
 import 'settings_adult_gate.dart';
-import 'settings_route.dart';
+import '../../core/routing/settings_route.dart';
 import 'settings_search_index.dart';
 import 'cubit/settings_cubit.dart';
 import '../../core/tv/tv_focusable.dart';

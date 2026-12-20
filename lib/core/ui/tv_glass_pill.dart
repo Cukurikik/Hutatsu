@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/tv/tv_focusable.dart';
+import '../theme/app_colors.dart';
+import '../tv/tv_focusable.dart';
 
 /// Compact glass pill used across the TV search pages (search controls,
 /// filter chips, the Sources and Filters & Genres pages).

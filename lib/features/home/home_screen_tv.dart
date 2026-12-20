@@ -3,7 +3,6 @@ import '../../core/zmode/metadata_provider_prefs.dart';
 import '../../core/zmode/tmdb_catalogue.dart';
 import 'cubit/home_rows_composer.dart';
 import 'dart:async';
-import '../../core/stremio/stremio_poster_shape.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
@@ -56,8 +55,6 @@ import '../../core/tv/tv_shell_tab_scope.dart';
 import '../../core/tv/tv_rail_focus.dart';
 import 'list_status_sheet.dart';
 import '../../core/ui/media_info_sheet.dart';
-import '../../core/ui/poster_card.dart';
-import '../../core/poster_source/custom_poster_prefs.dart';
 import '../../core/mode/content_mode.dart';
 import '../../core/mode/content_mode_cubit.dart';
 import '../../core/ui/source_switcher.dart';
@@ -77,7 +74,8 @@ import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-part 'home_screen_tv_rail.dart';
+import '../../core/ui/tv_rail.dart';
+export '../../core/ui/tv_rail.dart' show TvRail, kTvHomeCardScale;
 part 'home_screen_tv_continue.dart';
 part 'home_screen_tv_backdrop.dart';
 part 'home_screen_tv_screensaver.dart';

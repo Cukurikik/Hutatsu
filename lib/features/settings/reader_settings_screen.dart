@@ -15,7 +15,7 @@ import '../../core/ui/settings_widgets.dart';
 import '../../core/ui/settings_search_target.dart';
 import '../reader/manga_page_translation_settings_sheet.dart';
 import '../reader/manga_translation_appearance_sheet.dart';
-import 'settings_route.dart';
+import '../../core/routing/settings_route.dart';
 import 'tap_zones_screen.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 

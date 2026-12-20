@@ -20,7 +20,7 @@ import '../../core/tv/tv_playback_failure.dart';
 import '../../core/zmode/playback_resolver.dart';
 import '../../core/zmode/source_matcher.dart';
 import '../../core/zmode/zmode_ids.dart';
-import '../shell/tv_source_picker.dart';
+import 'tv_source_picker.dart';
 import 'playback_loading_title.dart';
 import 'tv_av_native_player.dart';
 import 'tv_native_player.dart';

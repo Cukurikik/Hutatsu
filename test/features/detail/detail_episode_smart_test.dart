@@ -13,7 +13,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/detail/detail_bulk_mark.dart';
 import 'package:hutatsu/features/detail/detail_episode_rows.dart';
 import 'package:hutatsu/features/detail/detail_episodes_header.dart';
-import 'package:hutatsu/features/detail/episode_filter.dart';
+import 'package:hutatsu/core/models/episode_filter.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
 Episode ep(String id, double? number, {String? unavailable}) => Episode(

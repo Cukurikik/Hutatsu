@@ -6,7 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 
 import '../cache/app_image_cache.dart';
-import '../download/cbz_image.dart';
+import 'cbz_image.dart';
 import '../kotatsu/kotatsu_image_provider.dart';
 import '../platform/app_paths.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';

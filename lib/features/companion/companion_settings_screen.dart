@@ -20,7 +20,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import 'companion_catalogue.dart';
-import '../home/phone_voice_search_sheet.dart';
+import '../../core/ui/phone_voice_search_sheet.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 

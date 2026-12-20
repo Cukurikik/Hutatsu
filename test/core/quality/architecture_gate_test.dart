@@ -19,9 +19,16 @@
 // bidirectional hanya boleh turun. Baseline terukur di branch R19
 // (basis vc23833): core->features 117 -> 104, bidirectional
 // 117 -> 112 (metode audit: modul = lib/<lapisan>/<modul>, l10n
-// satu modul, edge import/export antar-modul). Menaikkan baseline
-// butuh alasan eksplisit di commit yang sama; menurunkan wajib
-// begitu hitungan nyata turun.
+// satu modul, edge import/export antar-modul). R25 (stack dari
+// R19) memutus 9 pasangan lagi -> 103: home<->search,
+// detail<->player, detail<->downloads, companion<->home,
+// downloads<->settings, profiles<->settings, player<->shell,
+// core/download<->core/reading, core/schedule<->core/zmode.
+// core/ui<->home dan core/zmode<->home sudah putus di R19;
+// core/theme<->player tersisa 1 import font (pengecualian di
+// bawah, wilayah R6). Menaikkan baseline butuh alasan eksplisit
+// di commit yang sama; menurunkan wajib begitu hitungan nyata
+// turun.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -45,7 +52,7 @@ const Set<String> _exceptions = <String>{
 const int _coreToFeaturesBaseline = 104;
 
 /// Ratchet pasangan modul bidirectional.
-const int _bidirectionalBaseline = 112;
+const int _bidirectionalBaseline = 103;
 
 final RegExp _uriRe = RegExp(
   r"""(?:import|export)\s+'([^']+)'|if\s*\([^)]*\)\s*'([^']+)'""",

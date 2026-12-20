@@ -22,7 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/collections/stable_sort.dart';
-import '../../core/download/cbz_image.dart';
+import '../../core/reading/cbz_image.dart';
 import '../../core/local_library/local_library_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/l10n.dart';

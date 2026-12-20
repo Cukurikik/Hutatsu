@@ -28,7 +28,7 @@ const _pages = {
       LeafParent.posterCards,
   'lib/features/settings/settings_privacy.dart': LeafParent.privacy,
   'lib/features/settings/settings_storage.dart': LeafParent.storage,
-  'lib/features/settings/download_location_screen.dart': LeafParent.downloads,
+  'lib/features/downloads/download_location_screen.dart': LeafParent.downloads,
   'lib/features/settings/plugin_settings_screen.dart': LeafParent.plugins,
   'lib/features/settings/data_saver_settings_screen.dart':
       LeafParent.dataSaver,

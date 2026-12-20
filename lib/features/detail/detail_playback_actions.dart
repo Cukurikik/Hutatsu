@@ -12,7 +12,7 @@ import '../../core/zmode/playback_resolver.dart';
 import 'episode_sources_sheet.dart';
 import '../downloads/downloads_screen.dart';
 import '../auth/auth_cubit.dart';
-import 'stremio_episode_links_sheet.dart';
+import '../player/stremio_episode_links_sheet.dart';
 import '../../core/ui/jump_prompt.dart';
 import '../../core/analytics/detail_funnel.dart';
 import '../../core/playback/playback_launch_outcome.dart';

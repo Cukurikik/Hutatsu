@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../search/meta_filter_sheet.dart';
-import 'phone_voice_search_sheet.dart';
+import '../../core/ui/phone_voice_search_sheet.dart';
 import 'stremio_discover_sheet.dart';
 import 'voice_search_artwork.dart';
 import '../../core/ui/app_toast.dart';

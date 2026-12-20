@@ -29,7 +29,7 @@ import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/ui/content_row.dart';
-import 'package:hutatsu/features/detail/episode_filter.dart';
+import 'package:hutatsu/core/models/episode_filter.dart';
 
 /// Best per-run milliseconds. [repeats] runs the workload inside one
 /// timed window so sub-0.1 ms paths are not drowned by timer/GC noise

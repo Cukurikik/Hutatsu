@@ -32,7 +32,7 @@ import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/profiles/viewer_profile_home_screen.dart';
 import 'package:hutatsu/features/settings/connected_services_screen.dart';
 import 'package:hutatsu/features/settings/discord_settings_screen.dart';
-import 'package:hutatsu/features/settings/settings_route.dart';
+import 'package:hutatsu/core/routing/settings_route.dart';
 import 'package:hutatsu/features/settings/settings_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';

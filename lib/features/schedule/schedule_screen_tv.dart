@@ -17,7 +17,7 @@ import '../../core/tv/tv_keys.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../home/home_screen_tv.dart'
     show TvBackdropInfo, TvBackdropMeta, TvBackdropStage, TvRail;
-import '../home/tv_search/tv_glass_pill.dart';
+import '../../core/ui/tv_glass_pill.dart';
 import 'schedule_calendar.dart';
 import 'schedule_calendar_gate_live.dart';
 import 'schedule_cubit.dart';

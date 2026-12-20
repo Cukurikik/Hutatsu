@@ -18,7 +18,7 @@ import 'detail_batch_download_plan.dart';
 import '../../core/di/injector.dart';
 import '../../core/download/download_manager.dart';
 import '../../core/models/episode.dart';
-import 'episode_filter.dart';
+import '../../core/models/episode_filter.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 import '../../core/models/video_source.dart';
 import '../../core/theme/app_colors.dart';

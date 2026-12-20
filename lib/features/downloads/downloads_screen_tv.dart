@@ -17,7 +17,7 @@ import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../core/ui/states.dart';
 import '../../l10n/l10n.dart';
-import '../settings/download_location_screen.dart' show folderLabelFromUri;
+import 'download_location_screen.dart' show folderLabelFromUri;
 import 'downloads_screen.dart';
 import 'downloaded_episode_playback.dart';
 import 'smart_download_settings.dart';

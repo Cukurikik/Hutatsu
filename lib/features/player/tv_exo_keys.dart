@@ -15,7 +15,7 @@ import '../../core/playback/tv_track_helpers.dart';
 import '../../core/tv/tv_keys.dart';
 import '../../core/tv/tv_remote_keys.dart';
 import '../../core/ui/subtitle_language_picker.dart';
-import '../detail/episode_filter.dart';
+import '../../core/models/episode_filter.dart';
 import 'tv_exo_controller.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'tv_exo_player_screen.dart';

@@ -7,7 +7,7 @@ import '../../core/models/episode_title.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/badge.dart';
-import '../detail/cubit/detail_cubit.dart' show seasonOf, seasonsOf;
+import '../../core/models/episode_season.dart' show seasonOf, seasonsOf;
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 

@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 import '../models/episode.dart';
 import '../models/home_section.dart';
 import '../models/media_detail.dart';
-import '../schedule/release_schedule.dart';
+import '../models/release_schedule.dart';
 import '../anilist/anilist_network_policy.dart';
 import '../anilist/anilist_title.dart';
 import '../models/media_item.dart';

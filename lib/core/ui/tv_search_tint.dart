@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/di/injector.dart';
-import '../../../core/metadata/title_logo_service.dart';
-import '../../../core/models/media_item.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/tv/tv_art.dart';
-import '../../../core/ui/native_cover_provider.dart';
+import '../di/injector.dart';
+import '../metadata/title_logo_service.dart';
+import '../models/media_item.dart';
+import '../theme/app_colors.dart';
+import '../tv/tv_art.dart';
+import 'native_cover_provider.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Remembers which title's backdrop the TV search pages show, so the Search,

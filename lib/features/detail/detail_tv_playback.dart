@@ -7,7 +7,7 @@ import '../../core/playback/playback_launch_outcome.dart';
 import '../../core/ui/app_toast.dart';
 import '../../core/ui/episode_unavailable_dialog.dart';
 import '../downloads/downloads_screen.dart';
-import 'stremio_episode_links_sheet.dart';
+import '../player/stremio_episode_links_sheet.dart';
 import '../../core/di/injector.dart';
 import '../../core/download/download_manager.dart';
 import '../../core/models/episode.dart';

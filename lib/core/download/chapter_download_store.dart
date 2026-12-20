@@ -13,7 +13,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import '../app_config.dart';
 import '../di/injector.dart';
 import '../mode/content_mode.dart';
-import 'cbz_image.dart';
+import '../reading/cbz_image.dart';
 import 'chapter_download.dart';
 import 'download_prefs.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';

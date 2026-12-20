@@ -41,7 +41,7 @@ import 'smart_collection_editor.dart';
 import 'smart_collection_facts.dart';
 import 'home_screen_tv.dart' show TvBackdropStage;
 import 'my_list_tv_panel.dart';
-import 'tv_search/tv_glass_pill.dart';
+import '../../core/ui/tv_glass_pill.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';

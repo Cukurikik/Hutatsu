@@ -54,7 +54,7 @@ import '../../core/download/chapter_download_store.dart';
 import '../../core/download/chapter_downloader.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/media_detail.dart';
-import 'episode_filter.dart';
+import '../../core/models/episode_filter.dart';
 import 'detail_bulk_mark.dart';
 import '../player/player_lifecycle.dart';
 import 'trailer_route_lifecycle.dart';

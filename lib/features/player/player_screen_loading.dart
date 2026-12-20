@@ -11,7 +11,7 @@ import '../../core/theme/theme_controller.dart';
 import '../../core/models/video_source.dart';
 import '../../core/stremio/stremio_manager.dart';
 import '../../core/stremio/stremio_ref.dart';
-import '../detail/stremio_episode_links_sheet.dart';
+import 'stremio_episode_links_sheet.dart';
 import '../../core/playback/source_selection.dart';
 import 'playback_loading_title.dart';
 import 'player_controller.dart';

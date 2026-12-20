@@ -1,4 +1,4 @@
-import '../../core/models/episode.dart';
+import 'episode.dart';
 
 /// CloudStream-style chunk size for long season navigation (1–50, 51–100, …).
 const kEpisodeRangeChunk = 50;

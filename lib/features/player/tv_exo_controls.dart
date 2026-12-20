@@ -10,7 +10,7 @@ import '../../core/tv/tv_episode_range_chips.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../core/tv/tv_keys.dart';
 import '../../core/ui/badge.dart';
-import '../detail/episode_filter.dart';
+import '../../core/models/episode_filter.dart';
 import 'tv_exo_player_screen.dart';
 
 extension TvExoPlayerScreenStateControls on TvExoPlayerScreenState {

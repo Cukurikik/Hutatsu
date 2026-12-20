@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/features/detail/detail_episodes_header.dart';
 import 'package:hutatsu/features/detail/detail_overview_tab.dart';
 import 'package:hutatsu/features/detail/detail_scroll_rhythm.dart';
-import 'package:hutatsu/features/detail/episode_filter.dart';
+import 'package:hutatsu/core/models/episode_filter.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
 Widget _app(Widget home, {double textScale = 1}) => MaterialApp(

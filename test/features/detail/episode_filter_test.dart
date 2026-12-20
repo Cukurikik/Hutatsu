@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
-import 'package:hutatsu/features/detail/episode_filter.dart';
+import 'package:hutatsu/core/models/episode_filter.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 Episode ep(EntityId id, String title, double? number) =>

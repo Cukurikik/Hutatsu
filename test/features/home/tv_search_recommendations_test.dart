@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
-import 'package:hutatsu/features/home/tv_search/tv_search_tint.dart';
+import 'package:hutatsu/core/ui/tv_search_tint.dart';
 import 'package:hutatsu/features/home/tv_search_input_screen.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
