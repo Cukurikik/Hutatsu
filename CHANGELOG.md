@@ -21,6 +21,14 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 ### Fixed
+- Mode penyamaran kini gagal-tertutup: kotak penyimpanan privasi yang
+  rusak, nilai tersimpan yang tidak valid, atau kegagalan membaca
+  tidak lagi diam-diam melanjutkan perekaman riwayat/pelacakan dan
+  tidak lagi memblokir aplikasi saat dibuka — perekaman dijeda dan
+  aplikasi tetap bisa lanjut secara lokal sampai pengguna mematikan
+  mode penyamaran secara eksplisit. Lapisan pemeriksaan koneksi akun
+  lama juga tidak lagi menahan fokus tanpa batas: sesudah masa tenggang
+  ada tombol Lanjut, dan layar "siap" selalu bisa dilewati.
 - Login provider tidak lagi hilang seumur aplikasi sesudah satu
   kegagalan jaringan saat memuat pengaturan provider: kegagalan
   dilaporkan jujur dengan tombol coba lagi dan tidak di-cache,

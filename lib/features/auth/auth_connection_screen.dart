@@ -1,12 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 /// One-time feedback while a changed auth connection is checked at launch.
 enum AuthConnectionPhase { idle, preparing, ready, failed }
 
 class AuthConnectionScreen extends StatelessWidget {
-  const AuthConnectionScreen({super.key, required this.phase, this.onContinue});
+  const AuthConnectionScreen({
+    super.key,
+    required this.phase,
+    this.onContinue,
+    this.showContinue = false,
+  });
   final AuthConnectionPhase phase;
   final VoidCallback? onContinue;
+
+  /// Forces the Continue escape hatch visible in a phase that normally
+  /// resolves on its own (a `preparing` check that outlived its grace
+  /// period). `ready`/`failed` always offer it.
+  final bool showContinue;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +83,8 @@ class AuthConnectionScreen extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
-                if (failed && onContinue != null) ...[
+                if ((failed || ready || showContinue) &&
+                    onContinue != null) ...[
                   const SizedBox(height: 24),
                   FilledButton(
                     autofocus: true,
@@ -105,6 +118,24 @@ class _AuthConnectionOverlayState extends State<AuthConnectionOverlay>
     with SingleTickerProviderStateMixin {
   late final AnimationController _confirmation;
 
+  /// How long `preparing` may hold the whole app (focus excluded,
+  /// child untappable) before the user gets a Continue escape hatch.
+  /// The connection check itself is bounded well under this; anything
+  /// longer means boot is waiting on something else — possibly a boot
+  /// gate tap that this overlay is covering, which would deadlock:
+  /// `preparing` only resolves when boot completes, and boot cannot
+  /// complete until the covered gate is tapped (audit R8). Continuing
+  /// dismisses only the overlay; boot and the local library proceed.
+  static const Duration preparingGrace = Duration(seconds: 6);
+
+  /// `ready` normally dismisses when the confirmation animation
+  /// completes, but a muted ticker (backgrounded/offstage) can stall
+  /// that forever with no button to escape. This timer is the floor.
+  static const Duration readyFallback = Duration(milliseconds: 2500);
+
+  Timer? _escapeTimer;
+  bool _escapeVisible = false;
+
   @override
   void initState() {
     super.initState();
@@ -123,13 +154,38 @@ class _AuthConnectionOverlayState extends State<AuthConnectionOverlay>
   }
 
   void _update() {
-    if (widget.phase.value == AuthConnectionPhase.ready) {
-      _confirmation.forward(from: 0);
+    _escapeTimer?.cancel();
+    _escapeTimer = null;
+    switch (widget.phase.value) {
+      case AuthConnectionPhase.ready:
+        _confirmation.forward(from: 0);
+        _escapeTimer = Timer(readyFallback, () {
+          if (mounted &&
+              widget.phase.value == AuthConnectionPhase.ready) {
+            widget.phase.value = AuthConnectionPhase.idle;
+          }
+        });
+      case AuthConnectionPhase.preparing:
+        if (!_escapeVisible) {
+          _escapeTimer = Timer(preparingGrace, () {
+            if (mounted &&
+                widget.phase.value == AuthConnectionPhase.preparing) {
+              setState(() => _escapeVisible = true);
+            }
+          });
+        }
+      case AuthConnectionPhase.idle:
+      case AuthConnectionPhase.failed:
+        if (_escapeVisible) {
+          // A later migration check starts with a fresh grace period.
+          _escapeVisible = false;
+        }
     }
   }
 
   @override
   void dispose() {
+    _escapeTimer?.cancel();
     widget.phase.removeListener(_update);
     _confirmation.dispose();
     super.dispose();
@@ -152,6 +208,7 @@ class _AuthConnectionOverlayState extends State<AuthConnectionOverlay>
               Positioned.fill(
                 child: AuthConnectionScreen(
                   phase: phase,
+                  showContinue: _escapeVisible,
                   onContinue: () =>
                       widget.phase.value = AuthConnectionPhase.idle,
                 ),
