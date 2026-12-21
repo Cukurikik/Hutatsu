@@ -109,6 +109,20 @@ void main() {
     expect(manager.loaded, isNot(contains('legacy')));
   });
 
+  test('list parsing is scoped to #book_list, search paginates by path',
+      () {
+    // P0 RB3 isi ulang 8, studied live 2026-12-21: every list page
+    // also carries #hot_update/#hot_book div.item blocks that repeat
+    // verbatim on all pages (search "the": 55 items total, 20 real),
+    // and search page N lives at /page/<n>?search=... while
+    // &page=<n> is ignored by the site and repeats page 1.
+    final js = File('providers/mangakatana.js').readAsStringSync();
+    expect(js, contains('id="book_list"'));
+    expect(js, contains('id="col_right"'));
+    expect(js, contains("'/page/' + p + q"));
+    expect(js, isNot(contains("'&page='")));
+  });
+
   test('bundled mangakatana belongs to manga mode, not streaming', () {
     expect(
         sourceIdMatchesContentMode(

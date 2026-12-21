@@ -3,8 +3,13 @@
 // plain server-rendered HTML, no bot challenge from the fleet.
 // Catalog: GET / (latest updates, 74 items), /latest, /new-manga,
 // pagination /page/<n>; item = div.item > div.wrap_img img cover +
-// h3.title a[href=/manga/<slug>.<id>]. Search:
-// GET /?search=<q>&search_by=book_name (same item markup).
+// h3.title a[href=/manga/<slug>.<id>], scoped to #book_list (the
+// page also carries #hot_update slick + #hot_book sidebar items
+// that repeat on every page — re-studied live 2026-12-21 isi
+// ulang 8: search "the" 55 div.item total, only 20 in #book_list).
+// Search: GET /?search=<q>&search_by=book_name, page N>1 is
+// /page/<n>?search=<q>&search_by=book_name (the site's own
+// pagination links; &page=<n> is ignored and repeats page 1).
 // Detail: GET /manga/<slug>.<id> — h1.heading, og:image cover,
 // div.summary p description, div.value.status, chapter rows
 // div.chapters td div.chapter a[href=.../c<number>] + update_time.
@@ -47,7 +52,13 @@ function _items(html) {
   // the title anchor may carry target="_blank". Parse per item chunk
   // instead of one rigid pattern.
   var out = [], seen = {};
-  var chunks = String(html || '').split('<div class="item"');
+  var scope = String(html || '');
+  var start = scope.indexOf('id="book_list"');
+  if (start >= 0) {
+    var end = scope.indexOf('id="col_right"', start);
+    scope = end > start ? scope.slice(start, end) : scope.slice(start);
+  }
+  var chunks = scope.split('<div class="item"');
   for (var i = 1; i < chunks.length; i++) {
     var chunk = chunks[i];
     var link = chunk.match(
@@ -102,9 +113,9 @@ function getHomePage(rowId, page, opts) {
 
 function search(query, page, opts) {
   var p = page || 1;
-  var path = '/?search=' + encodeURIComponent(String(query || '')) +
+  var q = '?search=' + encodeURIComponent(String(query || '')) +
     '&search_by=book_name';
-  if (p > 1) path += '&page=' + p;
+  var path = p > 1 ? '/page/' + p + q : '/' + q;
   return _get(path).then(_items);
 }
 
