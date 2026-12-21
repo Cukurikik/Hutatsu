@@ -3,7 +3,9 @@
 // Gate statis (nol refactor besar): menjaga docs/STATE-DI-HIVE.md
 // sinkron dengan kode dan mengunci tiga ratchet yang hanya boleh
 // turun dari baseline terukur vc23835:
-//   - lookup GetIt (`sl<`, `getIt<`, `GetIt.instance`): 2707
+//   - lookup GetIt (`sl<`, `getIt<`, `GetIt.instance`): 2706
+//     (vc23875: lookup ReadHistory berulang di app_sync_controller
+//     jadi satu titik injeksi/getter, 2714 -> 2706)
 //   - `setState(`: 1764
 //   - `Hive.box` di luar store/repository: 308
 // Hitungan sesudah komentar dan literal string dibuang, berkas
@@ -20,7 +22,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-const int kGetItLookupBaseline = 2707;
+const int kGetItLookupBaseline = 2706;
 const int kSetStateBaseline = 1764;
 const int kHiveDirectOutsideStoreBaseline = 308;
 

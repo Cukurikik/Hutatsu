@@ -18,8 +18,16 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final epochSecs =
-        DateTime.now().subtract(const Duration(days: 2)).millisecondsSinceEpoch ~/ 1000;
+    // Deterministic label, no wall clock: chapterMetaLine renders a
+    // parseable date relative to the current day, so any fixed epoch
+    // would drift ('2 days ago' -> '3 days ago' -> ...) and break
+    // this golden on a later CI run. An unparseable raw date string
+    // is passed through verbatim by relativeDate (pinned in
+    // chapter_meta_test.dart), so the rendered label is exactly the
+    // one the golden PNG was made with, on any date. Epoch parsing
+    // itself is covered with an injected clock in
+    // chapter_meta_p0_rb2_test.dart.
+    const dateLabel = '2 days ago';
     Episode ep(int n, {String? date, String? scanlator}) => Episode(
           id: EntityId('c$n'),
           title: 'Chapter $n',
@@ -38,7 +46,7 @@ void main() {
           body: ListView(
             children: [
               ChapterRow(
-                ep: ep(3, date: '$epochSecs', scanlator: 'Asura Scans'),
+                ep: ep(3, date: dateLabel, scanlator: 'Asura Scans'),
                 number: 3,
                 displayTitle: 'Chapter 3',
                 coverUrl: ImageUrl(''),
@@ -52,7 +60,7 @@ void main() {
                 downloadSourceId: SourceId('s'),
               ),
               ChapterRow(
-                ep: ep(2, date: '$epochSecs', scanlator: '​'),
+                ep: ep(2, date: dateLabel, scanlator: '​'),
                 number: 2,
                 displayTitle: 'Chapter 2',
                 coverUrl: ImageUrl(''),

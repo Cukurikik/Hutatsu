@@ -37,6 +37,7 @@
 /// aplikasi. Host blacklist tidak pernah diambil.
 library;
 
+import '../logging/error_reporting.dart';
 import 'hutatsu_ext_catalog.dart';
 import 'hutatsu_ext_html.dart';
 
@@ -716,8 +717,12 @@ class HutatsuExtClient {
                 ),
               );
             }
-          } catch (_) {
+          } catch (e) {
             // Satu tab gagal tidak menggugurkan server lain.
+            ErrorReporting.warning(
+              'swallowed ${e.runtimeType} in film server tab fetch',
+              context: 'hutatsu_ext',
+            );
           }
         }
       }

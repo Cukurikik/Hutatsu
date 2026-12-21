@@ -364,7 +364,9 @@ bool hutatsuExtListHasNext(String html, int page) {
     if (n != null && n > page) return true;
     final href = el.attributes['href'] ?? '';
     final m = RegExp(r'/page/(\d+)/').firstMatch(href);
-    final linked = m == null ? null : int.tryParse(m.group(1)!);
+    final linkedGroup = m?.group(1);
+    final linked =
+        linkedGroup == null ? null : int.tryParse(linkedGroup);
     if (linked != null && linked > page) return true;
   }
   // kitanonton2: `#pagination .pagination a` nomor + href
@@ -375,7 +377,9 @@ bool hutatsuExtListHasNext(String html, int page) {
     if (n != null && n > page) return true;
     final href = el.attributes['href'] ?? '';
     final m = RegExp(r'/page/(\d+)/').firstMatch(href);
-    final linked = m == null ? null : int.tryParse(m.group(1)!);
+    final linkedGroup = m?.group(1);
+    final linked =
+        linkedGroup == null ? null : int.tryParse(linkedGroup);
     if (linked != null && linked > page) return true;
   }
   return false;
@@ -427,8 +431,9 @@ HutatsuExtDetail parseHutatsuExtDetailPage(String html, Uri base) {
   ];
   for (final source in yearSources) {
     final match = RegExp(r'\b(19|20)\d{2}\b').firstMatch(source);
-    if (match != null) {
-      year = int.parse(match.group(0)!);
+    final matchedYear = match?.group(0);
+    if (matchedYear != null) {
+      year = int.parse(matchedYear);
       break;
     }
   }
@@ -503,8 +508,11 @@ HutatsuExtDetail parseHutatsuExtDetailPage(String html, Uri base) {
     if (text.length > 220) continue;
     final match = labelPattern.firstMatch(text);
     if (match == null) continue;
-    final label = match.group(1)!.toLowerCase();
-    final value = _collapse(match.group(2)!);
+    final labelGroup = match.group(1);
+    final valueGroup = match.group(2);
+    if (labelGroup == null || valueGroup == null) continue;
+    final label = labelGroup.toLowerCase();
+    final value = _collapse(valueGroup);
     if (value.isEmpty || value.contains('http')) continue;
     if (label == 'director' ||
         label == 'directors' ||

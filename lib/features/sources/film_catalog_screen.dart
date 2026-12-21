@@ -107,9 +107,15 @@ class FilmCatalogScreen extends StatefulWidget {
 }
 
 class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
-  late final HutatsuExtClient _client =
+  HutatsuExtClient? _clientCache;
+
+  // Klien dibuat sekali pada akses pertama lalu disimpan:
+  // injeksi widget yang berubah sesudah itu tidak mengganti
+  // klien yang sedang dipakai layar ini.
+  HutatsuExtClient get _client => _clientCache ??=
       widget.client ?? HutatsuExtClient(fetch: hutatsuExtDioFetch);
   final TextEditingController _search = TextEditingController();
+  final ValueNotifier<int> _revision = ValueNotifier<int>(0);
   HutatsuExtCatalogResult? _result;
   bool _loading = true;
   bool _loadingMore = false;
@@ -128,14 +134,26 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _revision.dispose();
     super.dispose();
   }
 
+  /// Mutasi state layar lewat ValueNotifier: jalankan perubahan
+  /// field biasa, lalu naikkan revisi supaya ValueListenableBuilder
+  /// di build menggambar ulang. Guard mounted sama seperti
+  /// sebelumnya — callback async yang tiba sesudah dispose tidak
+  /// menyentuh notifier yang sudah dibuang.
+  void _update(void Function() fn) {
+    if (!mounted) return;
+    fn();
+    _revision.value++;
+  }
+
   Future<void> _load() async {
-    setState(() => _loading = true);
+    _update(() => _loading = true);
     final result = await _client.catalog(widget.entry);
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
       _query = '';
@@ -154,10 +172,10 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
       await _load();
       return;
     }
-    setState(() => _loading = true);
+    _update(() => _loading = true);
     final result = await _client.genre(widget.entry, slug);
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
       _query = '';
@@ -177,10 +195,10 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
       await _load();
       return;
     }
-    setState(() => _loading = true);
+    _update(() => _loading = true);
     final result = await _client.country(widget.entry, slug);
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
       _query = '';
@@ -200,10 +218,10 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
       await _load();
       return;
     }
-    setState(() => _loading = true);
+    _update(() => _loading = true);
     final result = await _client.year(widget.entry, year);
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
       _query = '';
@@ -222,10 +240,10 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
       await _load();
       return;
     }
-    setState(() => _loading = true);
+    _update(() => _loading = true);
     final result = await _client.search(widget.entry, query);
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
       _query = query;
@@ -251,23 +269,33 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
         _loading) {
       return;
     }
-    setState(() => _loadingMore = true);
-    final next = _year != null
-        ? await _client.year(widget.entry, _year!, page: _page + 1)
-        : _countrySlug != null
-            ? await _client.country(widget.entry, _countrySlug!,
-                page: _page + 1)
-            : _genreSlug != null
-                ? await _client.genre(widget.entry, _genreSlug!,
-                    page: _page + 1)
-                : _query.isNotEmpty
-                    ? await _client.search(widget.entry, _query,
-                        page: _page + 1)
-                    : await _client.catalog(widget.entry,
-                        page: _page + 1);
+    _update(() => _loadingMore = true);
+    final year = _year;
+    final countrySlug = _countrySlug;
+    final genreSlug = _genreSlug;
+    final HutatsuExtCatalogResult next;
+    if (year != null) {
+      next = await _client.year(widget.entry, year, page: _page + 1);
+    } else if (countrySlug != null) {
+      next = await _client.country(
+        widget.entry,
+        countrySlug,
+        page: _page + 1,
+      );
+    } else if (genreSlug != null) {
+      next = await _client.genre(
+        widget.entry,
+        genreSlug,
+        page: _page + 1,
+      );
+    } else if (_query.isNotEmpty) {
+      next = await _client.search(widget.entry, _query, page: _page + 1);
+    } else {
+      next = await _client.catalog(widget.entry, page: _page + 1);
+    }
     if (!mounted) return;
     if (next.items.isEmpty) {
-      setState(() {
+      _update(() {
         _loadingMore = false;
         _result = HutatsuExtCatalogResult(
           entry: current.entry,
@@ -300,7 +328,7 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
         .where((i) => seen.add(i.detailUrl.toString()))
         .toList(growable: false);
     if (fresh.isEmpty) {
-      setState(() {
+      _update(() {
         _loadingMore = false;
         _result = HutatsuExtCatalogResult(
           entry: current.entry,
@@ -319,7 +347,7 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
       );
       return;
     }
-    setState(() {
+    _update(() {
       _loadingMore = false;
       _page = next.page;
       _result = HutatsuExtCatalogResult(
@@ -346,7 +374,12 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: _revision,
+    builder: (context, _, _) => _buildContent(context),
+  );
+
+  Widget _buildContent(BuildContext context) {
     final result = _result;
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -464,23 +497,20 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
-                      onPressed: _year != null
-                          ? () {
-                              final year = _year!;
-                              setState(() => _year = null);
-                              _runYear(year);
-                            }
-                          : _countrySlug != null
-                              ? () {
-                                  final slug = _countrySlug!;
-                                  setState(() => _countrySlug = null);
-                                  _runCountry(slug);
-                                }
-                          : _genreSlug != null
-                              ? () => _runGenre(_genreSlug)
-                              : _query.isEmpty
-                                  ? _load
-                                  : _runSearch,
+                      onPressed: switch ((_year, _countrySlug)) {
+                        (final int year, _) => () {
+                            _update(() => _year = null);
+                            _runYear(year);
+                          },
+                        (_, final String slug) => () {
+                            _update(() => _countrySlug = null);
+                            _runCountry(slug);
+                          },
+                        _ when _genreSlug != null =>
+                          () => _runGenre(_genreSlug),
+                        _ when _query.isEmpty => _load,
+                        _ => _runSearch,
+                      },
                       child: const Text('Coba lagi'),
                     ),
                   ],
@@ -575,11 +605,29 @@ class _FilmWatchScreen extends StatefulWidget {
 class _FilmWatchScreenState extends State<_FilmWatchScreen> {
   HutatsuExtWatchResult? _result;
   bool _loading = true;
+  final ValueNotifier<int> _revision = ValueNotifier<int>(0);
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _revision.dispose();
+    super.dispose();
+  }
+
+  /// Mutasi state layar lewat ValueNotifier: jalankan perubahan
+  /// field biasa, lalu naikkan revisi supaya ValueListenableBuilder
+  /// di build menggambar ulang. Guard mounted sama seperti
+  /// sebelumnya — callback async yang tiba sesudah dispose tidak
+  /// menyentuh notifier yang sudah dibuang.
+  void _update(void Function() fn) {
+    if (!mounted) return;
+    fn();
+    _revision.value++;
   }
 
   Future<void> _load() async {
@@ -588,7 +636,7 @@ class _FilmWatchScreenState extends State<_FilmWatchScreen> {
       widget.item.detailUrl,
     );
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
     });
@@ -662,9 +710,17 @@ class _FilmWatchScreenState extends State<_FilmWatchScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: _revision,
+    builder: (context, _, _) => _buildContent(context),
+  );
+
+  Widget _buildContent(BuildContext context) {
     final result = _result;
     final detail = result?.detail;
+    final synopsis = detail?.synopsis;
+    final sources = result?.sources ?? const <HutatsuExtSource>[];
+    final related = detail?.related ?? const <HutatsuExtListItem>[];
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
@@ -675,8 +731,8 @@ class _FilmWatchScreenState extends State<_FilmWatchScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
               children: [
-                if (detail?.synopsis != null) ...[
-                  Text(detail!.synopsis!, style: AppText.body),
+                if (synopsis != null) ...[
+                  Text(synopsis, style: AppText.body),
                   const SizedBox(height: 16),
                 ],
                 // Metadata yang dinyatakan halaman detail situs
@@ -716,7 +772,7 @@ class _FilmWatchScreenState extends State<_FilmWatchScreen> {
                     result?.error ?? 'Server belum terbaca.',
                     style: AppText.caption,
                   ),
-                for (final source in result?.sources ?? const [])
+                for (final source in sources)
                   ListTile(
                     leading: const Icon(Icons.play_circle_outline),
                     title: Text(source.label, style: AppText.body),
@@ -726,9 +782,9 @@ class _FilmWatchScreenState extends State<_FilmWatchScreen> {
                       style: AppText.caption,
                     ),
                     trailing: const Icon(Icons.play_arrow_rounded),
-                    onTap: () => _openSource(source, result!.sources),
+                    onTap: () => _openSource(source, sources),
                   ),
-                if ((detail?.related ?? const []).isNotEmpty) ...[
+                if (related.isNotEmpty) ...[
                   const SizedBox(height: 24),
                   Text('Film terkait', style: AppText.headline),
                   const SizedBox(height: 8),
@@ -736,11 +792,11 @@ class _FilmWatchScreenState extends State<_FilmWatchScreen> {
                     height: 196,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
-                      itemCount: detail!.related.length,
+                      itemCount: related.length,
                       separatorBuilder: (c, i) =>
                           const SizedBox(width: 12),
                       itemBuilder: (context, i) {
-                        final item = detail.related[i];
+                        final item = related[i];
                         return InkWell(
                           onTap: () => _openRelated(item),
                           child: SizedBox(

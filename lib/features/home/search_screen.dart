@@ -32,11 +32,11 @@ import '../../core/playback/search_source_prefs.dart';
 import '../../core/playback/source_health_store.dart' show SourceOutcome;
 import '../../core/playback/title_prefs.dart';
 import '../../core/playback/watch_history.dart';
+import '../../core/search/local_catalog_fallback.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/repository/source_repository.dart';
 import '../../core/stremio/stremio_provider.dart';
-import '../../core/stremio/stremio_ref.dart';
 import '../../core/state/active_source_cubit.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -70,6 +70,7 @@ import 'search_filter_sheet.dart';
 import 'search_idle_view.dart';
 import '../../core/search/algolia_catalog_search.dart';
 import 'algolia_catalog_section.dart';
+import 'search_card_tags.dart';
 import 'search_source_section.dart';
 
 export 'search_filter_sheet.dart'
@@ -368,7 +369,6 @@ class _SearchView extends StatefulWidget {
   State<_SearchView> createState() => _SearchViewState();
 }
 
-
 /// Plain-English reason a source failed, from the outcome the repository
 /// already classified (see `SourceRepository._outcomeFromError`).
 String outcomeReason(AppLocalizations l10n, SourceOutcome outcome) =>
@@ -584,18 +584,8 @@ class _SearchViewState extends State<_SearchView>
     }
   }
 
-  List<String> _tagsFor(MediaItem m) {
-    // Quality is NOT here — it has its own top-right corner on the card.
-    final t = <String>[];
-    if ((m.dubCount ?? 0) > 0) t.add('DUB');
-    if ((m.subCount ?? 0) > 0 && t.length < 2) t.add('SUB');
-    // Stremio rows skip the MOVIE/SERIES type pills.
-    if (_stremioSearch && m.sourceId == stremioSourceId) return t;
-    if (t.isEmpty && m.type == ProviderType.movie) {
-      t.add('MOVIE');
-    }
-    return t;
-  }
+  List<String> _tagsFor(MediaItem m) =>
+      searchCardTags(m, stremioSearch: _stremioSearch);
 
   void _openDetail(MediaItem item) {
     Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: item)).then((_) {
@@ -2188,29 +2178,16 @@ null)).then((_) {
       );
 
 
-  /// MB2: judul riwayat di perangkat untuk fallback katalog lokal.
-  List<MediaItem> _localFallbackItems() {
-    if (!sl.isRegistered<WatchHistory>()) return const [];
-    return [
-      for (final e in sl<WatchHistory>().all())
-        MediaItem(
-          id: EntityId(e.showId),
-          title: e.showTitle,
-          cover: e.cover,
-          coverHeaders: e.coverHeaders,
-          url: WebUrl(e.showUrl),
-          type: ProviderType.anime,
-          sourceId: e.sourceId,
-        ),
-    ];
-  }
-
   Widget _algoliaCatalogSection(SearchState state) => AlgoliaCatalogSection(
         query: state.query,
         search: sl.isRegistered<AlgoliaCatalogSearch>()
             ? sl<AlgoliaCatalogSearch>()
             : null,
-        fallbackItems: _localFallbackItems(),
+        fallbackItems: localFallbackItemsFromHistory(
+          sl.isRegistered<WatchHistory>()
+              ? sl<WatchHistory>().all()
+              : const [],
+        ),
         tagsFor: _tagsFor,
         openDetail: _openDetail,
         showInfo: _showInfo,

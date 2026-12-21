@@ -61,9 +61,15 @@ class NovelCatalogScreen extends StatefulWidget {
 }
 
 class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
-  late final HutatsuNovelClient _client =
+  HutatsuNovelClient? _clientCache;
+
+  // Klien dibuat sekali pada akses pertama lalu disimpan:
+  // injeksi widget yang berubah sesudah itu tidak mengganti
+  // klien yang sedang dipakai layar ini.
+  HutatsuNovelClient get _client => _clientCache ??=
       widget.client ?? HutatsuNovelClient(fetch: hutatsuExtDioFetch);
   final TextEditingController _search = TextEditingController();
+  final ValueNotifier<int> _revision = ValueNotifier<int>(0);
   HutatsuNovelCatalogResult? _result;
   bool _loading = true;
   bool _loadingMore = false;
@@ -95,7 +101,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
   Future<void> _loadInitialGenre(HutatsuNovelGenre genre) async {
     final result = await _client.genre(widget.site, genre);
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
       _query = '';
@@ -111,7 +117,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
   Future<void> _loadInitialAuthor(String author) async {
     final result = await _client.author(widget.site, author);
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
       _query = '';
@@ -127,14 +133,26 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _revision.dispose();
     super.dispose();
   }
 
+  /// Mutasi state layar lewat ValueNotifier: jalankan perubahan
+  /// field biasa, lalu naikkan revisi supaya ValueListenableBuilder
+  /// di build menggambar ulang. Guard mounted sama seperti
+  /// sebelumnya — callback async yang tiba sesudah dispose tidak
+  /// menyentuh notifier yang sudah dibuang.
+  void _update(void Function() fn) {
+    if (!mounted) return;
+    fn();
+    _revision.value++;
+  }
+
   Future<void> _load() async {
-    setState(() => _loading = true);
+    _update(() => _loading = true);
     final result = await _client.catalog(widget.site);
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
       _query = '';
@@ -153,10 +171,10 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       await _load();
       return;
     }
-    setState(() => _loading = true);
+    _update(() => _loading = true);
     final result = await _client.search(widget.site, query);
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
       _query = query;
@@ -178,10 +196,10 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       await _load();
       return;
     }
-    setState(() => _loading = true);
+    _update(() => _loading = true);
     final result = await _client.genre(widget.site, genre);
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
       _query = '';
@@ -204,10 +222,10 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       await _load();
       return;
     }
-    setState(() => _loading = true);
+    _update(() => _loading = true);
     final result = await _client.sort(widget.site, sort);
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
       _query = '';
@@ -233,24 +251,32 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
         status == _sortStatus) {
       return;
     }
-    setState(() => _loading = true);
-    final result = author != null
-        ? await _client.author(
-            widget.site,
-            author,
-            order: _genreOrder,
-            status: status,
-          )
-        : sort != null
-        ? await _client.sort(widget.site, sort, status: status)
-        : await _client.genre(
-            widget.site,
-            genre!,
-            order: _genreOrder,
-            status: status,
-          );
+    _update(() => _loading = true);
+    final HutatsuNovelCatalogResult result;
+    if (author != null) {
+      result = await _client.author(
+        widget.site,
+        author,
+        order: _genreOrder,
+        status: status,
+      );
+    } else if (sort != null) {
+      result = await _client.sort(widget.site, sort, status: status);
+    } else if (genre != null) {
+      result = await _client.genre(
+        widget.site,
+        genre,
+        order: _genreOrder,
+        status: status,
+      );
+    } else {
+      // Tidak tercapai: guard di atas sudah menolak ketiganya
+      // kosong. Kembalikan loading supaya layar tidak macet.
+      _update(() => _loading = false);
+      return;
+    }
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
       _sortStatus = status;
@@ -270,22 +296,30 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
     if ((genre == null && author == null) || order == _genreOrder) {
       return;
     }
-    setState(() => _loading = true);
-    final result = author != null
-        ? await _client.author(
-            widget.site,
-            author,
-            order: order,
-            status: _sortStatus,
-          )
-        : await _client.genre(
-            widget.site,
-            genre!,
-            order: order,
-            status: _sortStatus,
-          );
+    _update(() => _loading = true);
+    final HutatsuNovelCatalogResult result;
+    if (author != null) {
+      result = await _client.author(
+        widget.site,
+        author,
+        order: order,
+        status: _sortStatus,
+      );
+    } else if (genre != null) {
+      result = await _client.genre(
+        widget.site,
+        genre,
+        order: order,
+        status: _sortStatus,
+      );
+    } else {
+      // Tidak tercapai: guard di atas sudah menolak keduanya
+      // kosong. Kembalikan loading supaya layar tidak macet.
+      _update(() => _loading = false);
+      return;
+    }
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
       _genreOrder = order;
@@ -309,7 +343,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
         _loading) {
       return;
     }
-    setState(() => _loadingMore = true);
+    _update(() => _loadingMore = true);
     final genre = _genre;
     final sort = _sort;
     final author = _author;
@@ -339,7 +373,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
         : await _client.search(widget.site, _query, page: _page + 1);
     if (!mounted) return;
     if (next.items.isEmpty) {
-      setState(() {
+      _update(() {
         _loadingMore = false;
         _result = HutatsuNovelCatalogResult(
           items: current.items,
@@ -359,7 +393,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       return;
     }
     final seen = current.items.map((i) => i.slug).toSet();
-    setState(() {
+    _update(() {
       _loadingMore = false;
       _page = next.page;
       _result = HutatsuNovelCatalogResult(
@@ -388,7 +422,12 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: _revision,
+    builder: (context, _, _) => _buildContent(context),
+  );
+
+  Widget _buildContent(BuildContext context) {
     final result = _result;
     final body = Column(
         children: [
@@ -655,11 +694,24 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
   final TextEditingController _chapterFilter = TextEditingController();
   String _filter = '';
   bool _newestFirst = false;
+  final ValueNotifier<int> _revision = ValueNotifier<int>(0);
 
   @override
   void dispose() {
     _chapterFilter.dispose();
+    _revision.dispose();
     super.dispose();
+  }
+
+  /// Mutasi state layar lewat ValueNotifier: jalankan perubahan
+  /// field biasa, lalu naikkan revisi supaya ValueListenableBuilder
+  /// di build menggambar ulang. Guard mounted sama seperti
+  /// sebelumnya — callback async yang tiba sesudah dispose tidak
+  /// menyentuh notifier yang sudah dibuang.
+  void _update(void Function() fn) {
+    if (!mounted) return;
+    fn();
+    _revision.value++;
   }
 
   Future<void> _toggleDownload(
@@ -668,7 +720,7 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
   ) async {
     final offline = widget.offline;
     if (offline == null || _busy.contains(chapter.url.toString())) return;
-    setState(() => _busy.add(chapter.url.toString()));
+    _update(() => _busy.add(chapter.url.toString()));
     String? error;
     if (offline.isDownloaded(widget.site, chapter)) {
       await offline.delete(widget.site, chapter);
@@ -682,7 +734,7 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
       );
     }
     if (!mounted) return;
-    setState(() => _busy.remove(chapter.url.toString()));
+    _update(() => _busy.remove(chapter.url.toString()));
     if (error != null) {
       ScaffoldMessenger.of(
         context,
@@ -720,13 +772,13 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
   }
 
   Future<void> _load() async {
-    if (mounted && !_loading) setState(() => _loading = true);
+    if (mounted && !_loading) _update(() => _loading = true);
     final result = await widget.client.detail(
       widget.site,
       widget.item.detailUrl,
     );
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _loading = false;
     });
@@ -771,11 +823,13 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
       return buffer.toString();
     }
 
+    final rating = detail.rating;
+    final ratingCount = detail.ratingCount;
     final lines = <String>[
       if (statusLabel != null) 'Status: $statusLabel',
-      if (detail.rating != null)
-        'Rating: ${detail.rating!.toStringAsFixed(1).replaceAll('.', ',')}/10'
-            '${detail.ratingCount == null ? '' : ' dari ${countLabel(detail.ratingCount!)} penilaian'}',
+      if (rating != null)
+        'Rating: ${rating.toStringAsFixed(1).replaceAll('.', ',')}/10'
+            '${ratingCount == null ? '' : ' dari ${countLabel(ratingCount)} penilaian'}',
       if (detail.alternativeNames != null)
         'Nama lain: ${detail.alternativeNames}',
     ];
@@ -839,8 +893,14 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: _revision,
+    builder: (context, _, _) => _buildContent(context),
+  );
+
+  Widget _buildContent(BuildContext context) {
     final detail = _result?.detail;
+    final synopsis = detail?.synopsis;
     final chapters = detail?.chapters ?? const <HutatsuNovelChapter>[];
     // Daftar chapter bisa ribuan (Shadow Slave 3.276 nyata):
     // filter nomor/judul + urutan terbaru + lompat pertama/
@@ -870,8 +930,8 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (detail != null) ..._detailMeta(context, detail),
-                      if (detail?.synopsis != null) ...[
-                        Text(detail!.synopsis!, style: AppText.body),
+                      if (synopsis != null) ...[
+                        Text(synopsis, style: AppText.body),
                         const SizedBox(height: 16),
                       ],
                       Text(
@@ -895,7 +955,7 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
                           controller: _chapterFilter,
                           textInputAction: TextInputAction.search,
                           onChanged: (value) =>
-                              setState(() => _filter = value),
+                              _update(() => _filter = value),
                           decoration: const InputDecoration(
                             hintText: 'Cari nomor atau judul chapter…',
                             prefixIcon: Icon(Icons.search_rounded),
@@ -921,7 +981,7 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
                             ),
                             OutlinedButton(
                               key: const ValueKey('novel-chapter-order'),
-                              onPressed: () => setState(
+                              onPressed: () => _update(
                                 () => _newestFirst = !_newestFirst,
                               ),
                               child: Text(
@@ -1002,11 +1062,18 @@ class _NovelChapterScreen extends StatefulWidget {
 }
 
 class _NovelChapterScreenState extends State<_NovelChapterScreen> {
-  late int _index = widget.index;
+  // Indeks awal dari widget disimpan pada akses pertama;
+  // sesudah itu hanya _go yang mengubahnya.
+  int? _indexCache;
+
+  int get _index => _indexCache ??= widget.index;
+
+  set _index(int value) => _indexCache = value;
   HutatsuNovelTextResult? _result;
   bool _loading = true;
   bool _fromOffline = false;
   bool _busy = false;
+  final ValueNotifier<int> _revision = ValueNotifier<int>(0);
 
   HutatsuNovelChapter get _chapter => widget.chapters[_index];
 
@@ -1016,8 +1083,25 @@ class _NovelChapterScreenState extends State<_NovelChapterScreen> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _revision.dispose();
+    super.dispose();
+  }
+
+  /// Mutasi state layar lewat ValueNotifier: jalankan perubahan
+  /// field biasa, lalu naikkan revisi supaya ValueListenableBuilder
+  /// di build menggambar ulang. Guard mounted sama seperti
+  /// sebelumnya — callback async yang tiba sesudah dispose tidak
+  /// menyentuh notifier yang sudah dibuang.
+  void _update(void Function() fn) {
+    if (!mounted) return;
+    fn();
+    _revision.value++;
+  }
+
   Future<void> _load() async {
-    setState(() => _loading = true);
+    _update(() => _loading = true);
     // Offline dulu: chapter terunduh dibaca dari disk tanpa
     // jaringan; berkas hilang jatuh ke situs seperti biasa.
     final offlineParagraphs = await widget.offline?.offlineParagraphs(
@@ -1028,7 +1112,7 @@ class _NovelChapterScreenState extends State<_NovelChapterScreen> {
         ? HutatsuNovelTextResult(title: _chapter.title, paragraphs: offlineParagraphs, error: null)
         : await widget.client.chapterText(_chapter.url);
     if (!mounted) return;
-    setState(() {
+    _update(() {
       _result = result;
       _fromOffline = offlineParagraphs != null;
       _loading = false;
@@ -1046,7 +1130,7 @@ class _NovelChapterScreenState extends State<_NovelChapterScreen> {
   Future<void> _toggleDownload() async {
     final offline = widget.offline;
     if (offline == null || _busy) return;
-    setState(() => _busy = true);
+    _update(() => _busy = true);
     String? error;
     if (offline.isDownloaded(widget.site, _chapter)) {
       await offline.delete(widget.site, _chapter);
@@ -1060,7 +1144,7 @@ class _NovelChapterScreenState extends State<_NovelChapterScreen> {
       );
     }
     if (!mounted) return;
-    setState(() => _busy = false);
+    _update(() => _busy = false);
     if (error != null) {
       ScaffoldMessenger.of(
         context,
@@ -1070,24 +1154,29 @@ class _NovelChapterScreenState extends State<_NovelChapterScreen> {
 
   void _go(int index) {
     if (index < 0 || index >= widget.chapters.length) return;
-    setState(() => _index = index);
+    _update(() => _index = index);
     _load();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: _revision,
+    builder: (context, _, _) => _buildContent(context),
+  );
+
+  Widget _buildContent(BuildContext context) {
     final result = _result;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         title: Text(_chapter.title, style: AppText.barTitle),
         actions: [
-          if (widget.offline != null) ...[
+          if (widget.offline case final offline?) ...[
             IconButton(
               key: const ValueKey('novel-bookmark'),
               tooltip: 'Bookmark chapter',
               icon: Icon(
-                widget.offline!.isBookmarked(
+                offline.isBookmarked(
                       widget.site,
                       widget.item,
                       _chapter,
@@ -1096,17 +1185,17 @@ class _NovelChapterScreenState extends State<_NovelChapterScreen> {
                     : Icons.bookmark_border_rounded,
               ),
               onPressed: () async {
-                await widget.offline!.toggleBookmark(
+                await offline.toggleBookmark(
                   widget.site,
                   widget.item,
                   _chapter,
                 );
-                if (mounted) setState(() {});
+                if (mounted) _update(() {});
               },
             ),
             IconButton(
               key: const ValueKey('novel-reader-dl'),
-              tooltip: widget.offline!.isDownloaded(widget.site, _chapter)
+              tooltip: offline.isDownloaded(widget.site, _chapter)
                   ? 'Hapus unduhan'
                   : 'Unduh chapter',
               icon: _busy
@@ -1116,7 +1205,7 @@ class _NovelChapterScreenState extends State<_NovelChapterScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : Icon(
-                      widget.offline!.isDownloaded(widget.site, _chapter)
+                      offline.isDownloaded(widget.site, _chapter)
                           ? Icons.download_done_rounded
                           : Icons.download_outlined,
                     ),

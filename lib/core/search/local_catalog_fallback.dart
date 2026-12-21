@@ -1,4 +1,7 @@
 import '../models/media_item.dart';
+import '../models/provider_info.dart';
+import '../playback/watch_history.dart';
+import '../types/id_url_types.dart';
 
 /// MB2 fallback lokal katalog global.
 ///
@@ -64,3 +67,21 @@ String _normalize(String value) => value
     .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
     .trim()
     .replaceAll(RegExp(r'\s+'), ' ');
+
+/// MB2: judul riwayat di perangkat sebagai item fallback katalog
+/// lokal. Dipindah dari search_screen (god file) ke pemilik
+/// fallback-nya; pemetaan persis sama.
+List<MediaItem> localFallbackItemsFromHistory(
+  Iterable<HistoryEntry> entries,
+) => <MediaItem>[
+  for (final e in entries)
+    MediaItem(
+      id: EntityId(e.showId),
+      title: e.showTitle,
+      cover: e.cover,
+      coverHeaders: e.coverHeaders,
+      url: WebUrl(e.showUrl),
+      type: ProviderType.anime,
+      sourceId: e.sourceId,
+    ),
+];

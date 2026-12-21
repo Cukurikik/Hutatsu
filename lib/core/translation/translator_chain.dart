@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 
+import '../logging/error_reporting.dart';
+
 /// BE6: cache translator (memori + Upstash/KV REST) + fallback berurutan
 /// translator milik owner (google-translate-api-x, deep-translator, Lingva)
 /// + rate-limit fail-closed.
@@ -129,10 +131,10 @@ class HttpTranslatorProvider implements TranslatorProvider {
       receiveTimeout: timeout,
       validateStatus: (status) => status != null && status < 500,
     );
-    final Response<dynamic> response;
+    final Response<Object?> response;
     if (kind == TranslatorProviderKind.lingva) {
       final encoded = Uri.encodeComponent(text);
-      response = await _dio.get<dynamic>(
+      response = await _dio.get<Object?>(
         _joinUrl(
           _baseUrl,
           '/api/v1/$sourceLanguage/$targetLanguage/$encoded',
@@ -140,7 +142,7 @@ class HttpTranslatorProvider implements TranslatorProvider {
         options: options,
       );
     } else {
-      response = await _dio.post<dynamic>(
+      response = await _dio.post<Object?>(
         _joinUrl(_baseUrl, '/translate'),
         data: {
           'text': text,
@@ -268,7 +270,7 @@ class UpstashTranslatorCache implements TranslatorCache {
   @override
   Future<TranslatorResult?> get(String key) async {
     try {
-      final response = await _dio.get<dynamic>(
+      final response = await _dio.get<Object?>(
         _joinUrl(_restUrl, '/get/${Uri.encodeComponent(key)}'),
         options: _options,
       );
@@ -295,7 +297,7 @@ class UpstashTranslatorCache implements TranslatorCache {
   @override
   Future<void> put(String key, TranslatorResult result) async {
     try {
-      await _dio.post<dynamic>(
+      await _dio.post<Object?>(
         _joinUrl(_restUrl, '/set/${Uri.encodeComponent(key)}'),
         data: jsonEncode({'text': result.text, 'provider': result.provider}),
         queryParameters: {'EX': ttl.inSeconds},
@@ -303,8 +305,12 @@ class UpstashTranslatorCache implements TranslatorCache {
           contentType: Headers.textPlainContentType,
         ),
       );
-    } catch (_) {
+    } catch (e) {
       // Tulis cache gagal tidak boleh menggagalkan terjemahan.
+      ErrorReporting.warning(
+        'swallowed ${e.runtimeType} in UpstashTranslatorCache.put',
+        context: 'translator',
+      );
     }
   }
 }
@@ -350,7 +356,7 @@ class ProxyTranslatorCache implements TranslatorCache {
   Future<TranslatorResult?> get(String key) async {
     if (!_keyShape.hasMatch(key)) return null;
     try {
-      final response = await _dio.get<dynamic>(
+      final response = await _dio.get<Object?>(
         _joinUrl(_baseUrl, '/cache/${Uri.encodeComponent(key)}'),
         options: _options,
       );
@@ -380,13 +386,17 @@ class ProxyTranslatorCache implements TranslatorCache {
       return;
     }
     try {
-      await _dio.put<dynamic>(
+      await _dio.put<Object?>(
         _joinUrl(_baseUrl, '/cache/${Uri.encodeComponent(key)}'),
         data: {'text': result.text, 'provider': result.provider},
         options: _options,
       );
-    } catch (_) {
+    } catch (e) {
       // Tulis cache gagal tidak boleh menggagalkan terjemahan.
+      ErrorReporting.warning(
+        'swallowed ${e.runtimeType} in ProxyTranslatorCache.put',
+        context: 'translator',
+      );
     }
   }
 }

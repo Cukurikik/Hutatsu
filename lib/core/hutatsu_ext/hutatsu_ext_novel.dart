@@ -105,6 +105,7 @@ library;
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 
+import '../logging/error_reporting.dart';
 import 'hutatsu_ext_catalog.dart';
 import 'hutatsu_ext_client.dart';
 
@@ -625,7 +626,9 @@ bool parseNovelBinHasNext(String html, int currentPage) {
     final href = anchor.attributes['href'] ?? '';
     final match = RegExp(r'[?&]page=(\d+)').firstMatch(href);
     if (match == null) continue;
-    final target = int.tryParse(match.group(1)!);
+    final pageGroup = match.group(1);
+    if (pageGroup == null) continue;
+    final target = int.tryParse(pageGroup);
     if (target != null && target > currentPage) return true;
   }
   return false;
@@ -883,8 +886,12 @@ class HutatsuNovelClient {
             final full = parseNovelBinChapters(ajax.body, ajax.finalUrl);
             if (full.length > chapters.length) chapters = full;
           }
-        } catch (_) {
+        } catch (e) {
           // Ajax gagal: daftar sebagian dari detail tetap dipakai.
+          ErrorReporting.warning(
+            'swallowed ${e.runtimeType} in novel chapter ajax fetch',
+            context: 'hutatsu_ext',
+          );
         }
       }
       return HutatsuNovelDetailResult(

@@ -1496,6 +1496,15 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Gate kualitas CI hijau lagi tanpa menaikkan baseline:
+  layar katalog film/novel/embed memakai ValueNotifier
+  (setState kembali ke baseline), State baru membuang
+  resource-nya, lookup GetIt berulang dikonsolidasi,
+  dynamic/late/force-unwrap dan catch kosong diturunkan
+  di akar, file pencarian menyusut di bawah ratchet,
+  workflow regenerasi golden mencakup semua pemilik
+  golden, dan player embed film terdaftar sebagai
+  pengecualian JS kedua dengan allowlist navigasinya.
 - CI hijau lagi sesudah fitur layar Perpustakaan/Reader/Detail/Pusat
   Unduhan: pilih massal Perpustakaan kini hidup di berkasnya sendiri
   (controller + bilah massal + overlay centang poster), keadaan

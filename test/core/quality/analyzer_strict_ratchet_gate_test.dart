@@ -50,7 +50,10 @@ const Map<String, (int, int, int, int)> kStrictModules =
 /// lagi di akar (tracker args Object?, settings_route
 /// tanpa late/force-unwrap, pola statusCode/badge) sampai
 /// (2261, 503, 2251); baseline late ikut turun 504 -> 503.
-const (int, int, int, int) kGlobalBaseline = (2261, 503, 2251, 296);
+/// Fix CI vc23875: dynamic/late/force-unwrap stack RB2
+/// diturunkan di akar (tipe Object?, getter tanpa late,
+/// promosi lokal/if-case) sampai (2256, 503, 2250).
+const (int, int, int, int) kGlobalBaseline = (2256, 503, 2250, 296);
 
 final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
 final RegExp _lateWord = RegExp(r'\blate\b');

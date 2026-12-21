@@ -215,8 +215,9 @@ String novelParagraphsToHtml(List<String> paragraphs) => paragraphs
 List<String> novelParagraphsFromHtml(String html) {
   final out = <String>[];
   for (final m in RegExp(r'<p[^>]*>(.*?)</p>', dotAll: true).allMatches(html)) {
-    final text = m
-        .group(1)!
+    final inner = m.group(1);
+    if (inner == null) continue;
+    final text = inner
         .replaceAll(RegExp(r'<[^>]+>'), '')
         .replaceAll('&lt;', '<')
         .replaceAll('&gt;', '>')

@@ -67,10 +67,21 @@ class HutatsuAppSyncController {
   HutatsuAppSyncController({
     PlatformInfo? platform,
     void Function()? onResumeSync,
+    ReadHistory? readHistory,
   }) : _platform = platform ?? PlatformInfo.system(),
-       _onResumeSync = onResumeSync ?? SyncTriggerController.resumeActive;
+       _onResumeSync = onResumeSync ?? SyncTriggerController.resumeActive,
+       _readHistoryOverride = readHistory;
 
   final PlatformInfo _platform;
+
+  final ReadHistory? _readHistoryOverride;
+
+  /// Riwayat baca untuk sync: injeksi konstruktor bila ada,
+  /// selain itu lookup sl per akses (semantik lama persis —
+  /// test yang mendaftarkan fake di sl tetap terbaca).
+  /// Satu titik lookup menggantikan sembilan lookup ReadHistory
+  /// berulang di kelas ini (ratchet GetIt vc23875).
+  ReadHistory get _readHistory => _readHistoryOverride ?? sl<ReadHistory>();
 
   /// Flush antrean sync saat resume (audit R12), disuntik lewat
   /// konstruktor; bawaan produksi adalah pemicu aktif injector.
@@ -180,7 +191,7 @@ class HutatsuAppSyncController {
         await Future.wait([
           sl<MyListStore>().pullFromCloudIfStale(maxAge: maxAge),
           sl<WatchHistory>().pullFromCloudIfStale(maxAge: maxAge),
-          sl<ReadHistory>().pullFromCloudIfStale(maxAge: maxAge),
+          _readHistory.pullFromCloudIfStale(maxAge: maxAge),
           // My List categories ride the same trigger -- two small SELECTs,
           // and they have to arrive with the list they label.
           sl<CategoryStore>().pullFromCloudIfStale(maxAge: maxAge),
@@ -201,7 +212,7 @@ class HutatsuAppSyncController {
         await Future.wait([
           sl<MyListStore>().retryPending(),
           sl<WatchHistory>().retryPending(),
-          sl<ReadHistory>().retryPending(),
+          _readHistory.retryPending(),
         ]).timeout(const Duration(seconds: 6));
       } catch (error, stack) {
         ErrorReporting.logError(error, stack);
@@ -265,7 +276,7 @@ class HutatsuAppSyncController {
       await Future.wait([
         sl<MyListStore>().seedCloudIfNeeded(),
         sl<WatchHistory>().seedCloudIfNeeded(),
-        sl<ReadHistory>().seedCloudIfNeeded(),
+        _readHistory.seedCloudIfNeeded(),
         // C5: categories/groups seed absent-only before their
         // replacing pulls, same as the library stores.
         sl<CategoryStore>().seedCloudIfNeeded(),
@@ -277,7 +288,7 @@ class HutatsuAppSyncController {
       await Future.wait([
         sl<MyListStore>().pullFromCloudIfStale(maxAge: syncFreshness),
         sl<WatchHistory>().pullFromCloudIfStale(maxAge: syncFreshness),
-        sl<ReadHistory>().pullFromCloudIfStale(maxAge: syncFreshness),
+        _readHistory.pullFromCloudIfStale(maxAge: syncFreshness),
         sl<CategoryStore>().pullFromCloudIfStale(maxAge: syncFreshness),
         sl<SeriesGroupStore>().pullFromCloudIfStale(maxAge: syncFreshness),
       ]).timeout(const Duration(seconds: 6));
@@ -294,7 +305,7 @@ class HutatsuAppSyncController {
       await Future.wait([
         sl<MyListStore>().retryPending(),
         sl<WatchHistory>().retryPending(),
-        sl<ReadHistory>().retryPending(),
+        _readHistory.retryPending(),
       ]).timeout(const Duration(seconds: 6));
     } catch (error, stack) {
       ErrorReporting.logError(error, stack);
@@ -338,12 +349,12 @@ class HutatsuAppSyncController {
       Future<void> sync() async {
         await sl<MyListStore>().seedCloudIfNeeded();
         await sl<WatchHistory>().seedCloudIfNeeded();
-        await sl<ReadHistory>().seedCloudIfNeeded();
+        await _readHistory.seedCloudIfNeeded();
         await sl<CategoryStore>().seedCloudIfNeeded();
         await sl<SeriesGroupStore>().seedCloudIfNeeded();
         await sl<MyListStore>().pullFromCloud();
         await sl<WatchHistory>().pullFromCloud();
-        await sl<ReadHistory>().pullFromCloud();
+        await _readHistory.pullFromCloud();
         await sl<CategoryStore>().pullFromCloud();
         await sl<SeriesGroupStore>().pullFromCloud();
         unawaited(
@@ -351,7 +362,7 @@ class HutatsuAppSyncController {
             Future.wait([
               sl<MyListStore>().retryPending(),
               sl<WatchHistory>().retryPending(),
-              sl<ReadHistory>().retryPending(),
+              _readHistory.retryPending(),
             ]),
           ),
         );
@@ -424,7 +435,7 @@ class HutatsuAppSyncController {
         WipeStep(
           name: 'read_history',
           category: WipeCategory.accountCache,
-          run: () => sl<ReadHistory>().clearLocal(),
+          run: () => _readHistory.clearLocal(),
         ),
         WipeStep(
           name: 'categories',

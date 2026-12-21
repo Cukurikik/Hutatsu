@@ -10,8 +10,12 @@ import 'package:hutatsu/features/auth/auth_guard.dart';
 ///    with its just-in-time request site and denied path;
 /// 2. exported components (app manifest; plugin components that
 ///    merge in are pinned where the app overrides them);
-/// 3. the Dart<->native channel-name contract, plus the Turnstile
-///    WebView navigation allowlist (the one unrestricted-JS page).
+/// 3. the Dart<->native channel-name contract, plus the two
+///    unrestricted-JS WebViews and their navigation allowlists:
+///    Turnstile (Cloudflare challenge origin only) and the film
+///    embed player (RB2: embed player pages need JS to play; only
+///    http(s) non-blacklisted hosts may navigate, pinned below and
+///    unit-tested in film_player_wiring_p0_rb2_test.dart).
 String read(String path) => File(path).readAsStringSync();
 
 Iterable<File> dartFiles() => Directory('lib')
@@ -275,7 +279,7 @@ void main() {
     });
   });
 
-  group('Turnstile WebView navigation allowlist', () {
+  group('WebView navigation allowlists (Turnstile + film embed)', () {
     test('only blank + Cloudflare challenge origin over HTTPS', () {
       expect(turnstileNavigationAllowed('about:blank'), isTrue);
       expect(
@@ -308,16 +312,25 @@ void main() {
       }
     });
 
-    test('widget uses the allowlist, JS stays the single exception', () {
+    test('widgets use their allowlists, JS stays exactly two files', () {
       final widget = read('lib/features/auth/turnstile_widget.dart');
       expect(widget, contains('turnstileNavigationAllowed(request.url)'));
+      // Film embed pages are third-party player pages: JS is the
+      // playback mechanism, so the navigation allowlist is the
+      // containment (http(s) + non-blacklisted host only).
+      final embed = read('lib/features/sources/film_embed_player_screen.dart');
+      expect(embed, contains('filmEmbedNavigationAllowed(request.url)'));
       final unrestricted = dartFiles()
           .where(
             (f) => f.readAsStringSync().contains('JavaScriptMode.unrestricted'),
           )
           .map((f) => f.path)
-          .toList();
-      expect(unrestricted, ['lib/features/auth/turnstile_widget.dart']);
+          .toList()
+        ..sort();
+      expect(unrestricted, [
+        'lib/features/auth/turnstile_widget.dart',
+        'lib/features/sources/film_embed_player_screen.dart',
+      ]);
     });
   });
 }

@@ -56,6 +56,7 @@ class _FilmEmbedPlayerScreenState extends State<FilmEmbedPlayerScreen> {
   WebViewController? _controller;
   int _progress = 0;
   String? _error;
+  final ValueNotifier<int> _revision = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -68,25 +69,25 @@ class _FilmEmbedPlayerScreenState extends State<FilmEmbedPlayerScreen> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onProgress: (p) {
-            if (mounted) setState(() => _progress = p);
+            if (mounted) _update(() => _progress = p);
           },
           onPageStarted: (_) {
             if (mounted) {
-              setState(() {
+              _update(() {
                 _error = null;
                 _progress = 0;
               });
             }
           },
           onPageFinished: (_) {
-            if (mounted) setState(() => _progress = 100);
+            if (mounted) _update(() => _progress = 100);
           },
           onWebResourceError: (e) {
             // Hanya error main-frame yang menggagalkan layar;
             // subresource iklan/tracker yang gagal itu biasa di
             // halaman embed dan tidak boleh menutup player.
             if (e.isForMainFrame != true || !mounted) return;
-            setState(() {
+            _update(() {
               _error =
                   'Server ${widget.source.label} (${widget.source.url.host}) '
                   'gagal dimuat: ${e.description}. '
@@ -114,12 +115,30 @@ class _FilmEmbedPlayerScreenState extends State<FilmEmbedPlayerScreen> {
     _controller
         ?.loadRequest(Uri.parse('about:blank'))
         .catchError((Object _) {});
+    _revision.dispose();
     super.dispose();
   }
 
+  /// Mutasi state layar lewat ValueNotifier: jalankan perubahan
+  /// field biasa, lalu naikkan revisi supaya ValueListenableBuilder
+  /// di build menggambar ulang. Guard mounted sama seperti
+  /// sebelumnya — callback async yang tiba sesudah dispose tidak
+  /// menyentuh notifier yang sudah dibuang.
+  void _update(void Function() fn) {
+    if (!mounted) return;
+    fn();
+    _revision.value++;
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: _revision,
+    builder: (context, _, _) => _buildContent(context),
+  );
+
+  Widget _buildContent(BuildContext context) {
     final error = _error;
+    final controller = _controller;
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
@@ -146,9 +165,7 @@ class _FilmEmbedPlayerScreenState extends State<FilmEmbedPlayerScreen> {
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
             tooltip: 'Muat ulang server',
-            onPressed: _controller == null
-                ? null
-                : () => _controller!.reload(),
+            onPressed: controller?.reload,
           ),
         ],
       ),
@@ -157,7 +174,9 @@ class _FilmEmbedPlayerScreenState extends State<FilmEmbedPlayerScreen> {
           Positioned.fill(
             child:
                 widget.bodyBuilder?.call(context) ??
-                WebViewWidget(controller: _controller!),
+                (controller == null
+                    ? const SizedBox.shrink()
+                    : WebViewWidget(controller: controller)),
           ),
           if (_progress < 100 && error == null)
             LinearProgressIndicator(value: _progress / 100),
@@ -179,7 +198,7 @@ class _FilmEmbedPlayerScreenState extends State<FilmEmbedPlayerScreen> {
                         const SizedBox(height: 12),
                         FilledButton(
                           onPressed: () {
-                            setState(() => _error = null);
+                            _update(() => _error = null);
                             _controller?.reload();
                           },
                           child: const Text('Coba lagi'),

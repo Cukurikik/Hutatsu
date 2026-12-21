@@ -61,7 +61,7 @@ const Map<String, int> _baseline = <String, int>{
   'lib/features/home/home_screen.dart': 1584,
   'lib/features/home/home_screen_tv.dart': 1545,
   'lib/features/home/my_list_screen.dart': 1923,
-  'lib/features/home/search_screen.dart': 2447,
+  'lib/features/home/search_screen.dart': 2443,
   'lib/features/home/search_screen_tv.dart': 2071,
   'lib/features/home/tv_search_input_screen.dart': 1587,
   'lib/features/profiles/viewer_profiles_screen.dart': 1525,
@@ -135,7 +135,7 @@ void main() {
     );
     expect(
       _baseline.values.fold<int>(0, (sum, lines) => sum + lines),
-      88067,
+      88063,
     );
   });
 
