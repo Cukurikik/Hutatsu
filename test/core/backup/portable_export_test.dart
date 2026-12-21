@@ -95,6 +95,46 @@ void main() {
       expect(out.excludedCredentialFields, greaterThanOrEqualTo(4));
     });
 
+    test('dotted, cookie, form, JSON and sig credentials scrubbed, '
+        'innocent names survive', () {
+      // Review probe 2026-12-21: every RAHASIA below used to
+      // leak (dot in the parameter name, Cookie header, form
+      // body with no separator, JSON inside a string, signed
+      // URL sig), while author=/secretary= were eaten by the
+      // substring match. Repo URLs and provider settings are
+      // real payload strings, so these shapes are in scope.
+      final payload = wrapPayload(
+        {
+          BackupBundle.library: {
+            'myList': [
+              {
+                'id': 'y1',
+                'repo': 'https://repo.example/i.json?access.token=RAHASIA1'
+                    '&author=budi&secretary=ani&design=wide&w=200',
+                'signed': 'https://cdn.example/v.mp4?sig=RAHASIA2&w=200',
+                'note': 'Cookie: session=RAHASIA3; theme=dark',
+                'form': 'access_token=RAHASIA4&grant_type=code',
+                'settings': '{"accessToken": "RAHASIA5", "theme": "dark"}',
+                'auth': 'Authorization: Token RAHASIA6',
+              },
+            ],
+          },
+        },
+        createdAtIso: 'x',
+      );
+      final out = const PortableExporter().build(
+        payload,
+        createdAtIso: '2026-12-21T02:00:00Z',
+      );
+      final all = out.files.map((f) => f.contents).join('\n');
+      expect(all, isNot(contains('RAHASIA')));
+      expect(all, contains('author=budi'));
+      expect(all, contains('secretary=ani'));
+      expect(all, contains('design=wide'));
+      expect(all, contains('w=200'));
+      expect(out.excludedCredentialFields, greaterThanOrEqualTo(6));
+    });
+
     test('CSV quoting, formula guard, numbers stay numbers', () {
       final out = const PortableExporter().build(
         _payload(),

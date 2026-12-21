@@ -74,10 +74,87 @@ class PortableExporter {
   // only its head (`token=`, `api_key=`). The old pattern
   // required `[?&]` plus a head match, so both shapes
   // leaked verbatim into the open export.
-  static final RegExp _secretQuery = RegExp(
-    r'([?&#;][a-z0-9_-]*?(?:password|passwd|secret|token|api[_-]?key|auth|session|cookie|credential|private[_-]?key)[a-z0-9_-]*=)[^&#;]*',
+  // A credential parameter can hide behind any separator -
+  // `?`, `&`, `;`, or the `#` of an OAuth implicit-flow
+  // fragment (`#access_token=...` where the token is the
+  // FIRST parameter and no `?`/`&` precedes it) - and the
+  // credential word can be a suffix of the parameter name
+  // (`access_token`, `refresh_token`, `client_secret`), not
+  // only its head (`token=...`).
+  //
+  // The name is judged by SEGMENT, not substring: segments
+  // split on `_`, `-`, `.` and camelCase humps, so
+  // `access.token` and `accessToken` are caught while the
+  // innocent `author=` / `secretary=` a substring match used
+  // to eat survive. `sig`/`signature` count only as a whole
+  // segment (signed repo/stream URLs are a real payload
+  // class here: user repo URLs and provider settings flow
+  // into this export), so `design=` survives too.
+  static final RegExp _param = RegExp(
+    r'([?&#;])([A-Za-z][A-Za-z0-9_.\-]*)=([^&#;]*)',
+  );
+  // The same pair with no separator at all: a form body or
+  // log fragment starting the string (`access_token=...&x=1`)
+  // or following whitespace/a quote.
+  static final RegExp _bareParam = RegExp(
+    r'''(^|[\s"'(,])([A-Za-z][A-Za-z0-9_.\-]*)=([^\s&#;"']*)''',
+  );
+  // A JSON object carried inside a string value (provider
+  // settings are free-form strings in the payload):
+  // `{"access_token": "..."}` - the map-key stripper never
+  // sees inside the string.
+  static final RegExp _jsonPair = RegExp(
+    r'"([A-Za-z][A-Za-z0-9_.\-]*)"\s*:\s*("(?:[^"\\]|\\.)*"|[0-9]+)',
+  );
+  // Whole credential header lines inside a string: Cookie
+  // and non-Bearer/Basic Authorization schemes (`Token ...`,
+  // `Digest ...`) leaked where Bearer/Basic were scrubbed.
+  static final RegExp _credentialHeader = RegExp(
+    r'\b(Authorization|Set-Cookie|Cookie)\s*:[^\r\n]*',
     caseSensitive: false,
   );
+
+  static const Set<String> _credentialSegments = {
+    'password',
+    'passwd',
+    'secret',
+    'token',
+    'auth',
+    'session',
+    'cookie',
+    'credential',
+    'credentials',
+    'apikey',
+    'privatekey',
+    'sig',
+    'signature',
+  };
+
+  static bool _isCredentialName(String name) {
+    final spaced = name
+        .replaceAllMapped(
+          RegExp(r'([a-z0-9])([A-Z])'),
+          (m) => '${m.group(1)} ${m.group(2)}',
+        )
+        .replaceAllMapped(
+          RegExp(r'([A-Z]+)([A-Z][a-z])'),
+          (m) => '${m.group(1)} ${m.group(2)}',
+        );
+    final segments = spaced
+        .toLowerCase()
+        .split(RegExp(r'[^a-z0-9]+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
+    for (var i = 0; i < segments.length; i++) {
+      if (_credentialSegments.contains(segments[i])) return true;
+      if (i + 1 < segments.length &&
+          ((segments[i] == 'api' && segments[i + 1] == 'key') ||
+              (segments[i] == 'private' && segments[i + 1] == 'key'))) {
+        return true;
+      }
+    }
+    return false;
+  }
   // `Authorization: Bearer <token>` / `Basic <base64>`
   // carried inside a string value (a saved header, a log
   // line in a note) is credential material too.
@@ -122,9 +199,24 @@ class PortableExporter {
           scrubbed++;
           return '${m.group(1)}';
         });
-        out = out.replaceAllMapped(_secretQuery, (m) {
+        out = out.replaceAllMapped(_credentialHeader, (m) {
           scrubbed++;
-          return '${m.group(1)}';
+          return '${m.group(1)}:';
+        });
+        out = out.replaceAllMapped(_param, (m) {
+          if (!_isCredentialName(m.group(2)!)) return m.group(0)!;
+          scrubbed++;
+          return '${m.group(1)}${m.group(2)}=';
+        });
+        out = out.replaceAllMapped(_bareParam, (m) {
+          if (!_isCredentialName(m.group(2)!)) return m.group(0)!;
+          scrubbed++;
+          return '${m.group(1)}${m.group(2)}=';
+        });
+        out = out.replaceAllMapped(_jsonPair, (m) {
+          if (!_isCredentialName(m.group(1)!)) return m.group(0)!;
+          scrubbed++;
+          return '"${m.group(1)}": ""';
         });
         out = out.replaceAllMapped(_authHeader, (m) {
           scrubbed++;
