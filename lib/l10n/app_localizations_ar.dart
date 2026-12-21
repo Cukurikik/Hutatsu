@@ -12033,4 +12033,66 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get accountDeleteSubtitle => 'احذف الحساب وبيانات السحابة نهائيًا';
+
+  @override
+  String get sourcePriorityDeadReason => 'لم يعمل مؤخرًا';
+
+  @override
+  String sourcePriorityPlayedTimes(int count) {
+    return 'تم تشغيله $count مرة';
+  }
+
+  @override
+  String get sourcePrioritySlow => 'بطيء';
+
+  @override
+  String get sourcePriorityMoveFootnote =>
+      'حرّك مصدرًا لإبقائه حيث وضعته. كل ما عداه مرتّب حسب ما نجح معك فعلًا. العنوان المثبّت من شاشة التفاصيل الخاصة به يتجاهل هذه القائمة.';
+
+  @override
+  String get sourcePriorityDragFootnote =>
+      'اسحب مصدرًا لإبقائه حيث وضعته. كل ما عداه مرتّب حسب ما نجح معك فعلًا. العنوان المثبّت من شاشة التفاصيل الخاصة به يتجاهل هذه القائمة.';
+
+  @override
+  String get sourcePriorityTryTopPrefix => 'جرّب أفضل ';
+
+  @override
+  String get sourcePrioritySourceSingular => ' مصدر';
+
+  @override
+  String get sourcePrioritySourcePlural => ' مصادر';
+
+  @override
+  String get sourcePriorityTryFewer => 'جرّب مصادر أقل';
+
+  @override
+  String get sourcePriorityTryMore => 'جرّب مصادر أكثر';
+
+  @override
+  String get sourcePriorityAutoResolveNote =>
+      'يجرّبها Auto Resolve بالترتيب ويتوقف عند أول مصدر لديه العنوان. العدد الأقل يعني أن التشغيل يبدأ أسرع عندما لا يملكه أي مصدر.';
+
+  @override
+  String get sourcePriorityUnpinAll => 'إلغاء تثبيت الكل';
+
+  @override
+  String get sourcePriorityNoSources => 'لا توجد مصادر مثبّتة';
+
+  @override
+  String get sourcePriorityStopsHereMove =>
+      'يتوقف Auto Resolve هنا · حرّك واحدًا لأعلى لاستخدامه';
+
+  @override
+  String get sourcePriorityStopsHereDrag =>
+      'يتوقف Auto Resolve هنا · اسحب واحدًا لأعلى لاستخدامه';
+
+  @override
+  String sourcePriorityMoveUp(String name) {
+    return 'حرّك $name لأعلى';
+  }
+
+  @override
+  String sourcePriorityMoveDown(String name) {
+    return 'حرّك $name لأسفل';
+  }
 }

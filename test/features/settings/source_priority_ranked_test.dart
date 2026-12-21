@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/playback/source_health_store.dart';
 import 'package:hutatsu/features/settings/source_priority_screen.dart';
+import 'package:hutatsu/l10n/app_localizations_en.dart';
 
 void main() {
   // Locks the copy rule the screen's `_reasonFor` delegates to: dead beats a
@@ -9,17 +10,17 @@ void main() {
   // redefined in the test.
   test('a source with plays says so, an unused one says that instead', () {
     expect(
-      reasonForSource(plays: 47, health: SourceHealth.ok),
+      reasonForSource(l10n: AppLocalizationsEn(), plays: 47, health: SourceHealth.ok),
       'played 47 times',
     );
     expect(
-      reasonForSource(plays: 0, health: SourceHealth.ok),
+      reasonForSource(l10n: AppLocalizationsEn(), plays: 0, health: SourceHealth.ok),
       isNull,
       reason: 'a source nobody has played gets no line at all — on a fresh '
           'install that was every row saying the same thing',
     );
     expect(
-      reasonForSource(plays: 99, health: SourceHealth.dead),
+      reasonForSource(l10n: AppLocalizationsEn(), plays: 99, health: SourceHealth.dead),
       "hasn't worked recently",
       reason: 'dead beats a good history — it cannot play right now',
     );

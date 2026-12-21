@@ -12020,4 +12020,66 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get accountDeleteSubtitle =>
       'Hesabı ve bulut verilerini kalıcı olarak sil';
+
+  @override
+  String get sourcePriorityDeadReason => 'son zamanlarda çalışmadı';
+
+  @override
+  String sourcePriorityPlayedTimes(int count) {
+    return '$count kez oynatıldı';
+  }
+
+  @override
+  String get sourcePrioritySlow => 'yavaş';
+
+  @override
+  String get sourcePriorityMoveFootnote =>
+      'Bir kaynağı koyduğun yerde tutmak için taşı. Geri kalan her şey senin için gerçekten işe yarayanlara göre sıralanır. Kendi Ayrıntı ekranından sabitlenen bir başlık bu listeyi yok sayar.';
+
+  @override
+  String get sourcePriorityDragFootnote =>
+      'Bir kaynağı koyduğun yerde tutmak için sürükle. Geri kalan her şey senin için gerçekten işe yarayanlara göre sıralanır. Kendi Ayrıntı ekranından sabitlenen bir başlık bu listeyi yok sayar.';
+
+  @override
+  String get sourcePriorityTryTopPrefix => 'İlk ';
+
+  @override
+  String get sourcePrioritySourceSingular => ' kaynağı dene';
+
+  @override
+  String get sourcePrioritySourcePlural => ' kaynağı dene';
+
+  @override
+  String get sourcePriorityTryFewer => 'Daha az kaynak dene';
+
+  @override
+  String get sourcePriorityTryMore => 'Daha çok kaynak dene';
+
+  @override
+  String get sourcePriorityAutoResolveNote =>
+      'Auto Resolve bunları sırayla dener ve başlığa sahip ilk kaynakta durur. Daha az, hiçbiri sahip olmadığında Oynat\'ın daha erken başlaması demektir.';
+
+  @override
+  String get sourcePriorityUnpinAll => 'Tüm sabitlemeleri kaldır';
+
+  @override
+  String get sourcePriorityNoSources => 'Yüklü kaynak yok';
+
+  @override
+  String get sourcePriorityStopsHereMove =>
+      'Auto Resolve burada durur · kullanmak için birini yukarı taşı';
+
+  @override
+  String get sourcePriorityStopsHereDrag =>
+      'Auto Resolve burada durur · kullanmak için birini yukarı sürükle';
+
+  @override
+  String sourcePriorityMoveUp(String name) {
+    return '$name kaynağını yukarı taşı';
+  }
+
+  @override
+  String sourcePriorityMoveDown(String name) {
+    return '$name kaynağını aşağı taşı';
+  }
 }

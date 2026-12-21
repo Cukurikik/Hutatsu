@@ -12036,4 +12036,66 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get accountDeleteSubtitle =>
       'Hapus akun dan data cloud secara permanen';
+
+  @override
+  String get sourcePriorityDeadReason => 'belum lama ini tidak bekerja';
+
+  @override
+  String sourcePriorityPlayedTimes(int count) {
+    return 'diputar $count kali';
+  }
+
+  @override
+  String get sourcePrioritySlow => 'lambat';
+
+  @override
+  String get sourcePriorityMoveFootnote =>
+      'Pindahkan sumber untuk mempertahankannya di posisi yang kamu letakkan. Sisanya diurutkan menurut yang benar-benar bekerja untukmu. Judul yang disematkan dari layar Detail-nya sendiri mengabaikan daftar ini.';
+
+  @override
+  String get sourcePriorityDragFootnote =>
+      'Seret sumber untuk mempertahankannya di posisi yang kamu letakkan. Sisanya diurutkan menurut yang benar-benar bekerja untukmu. Judul yang disematkan dari layar Detail-nya sendiri mengabaikan daftar ini.';
+
+  @override
+  String get sourcePriorityTryTopPrefix => 'Coba yang teratas: ';
+
+  @override
+  String get sourcePrioritySourceSingular => ' sumber';
+
+  @override
+  String get sourcePrioritySourcePlural => ' sumber';
+
+  @override
+  String get sourcePriorityTryFewer => 'Coba lebih sedikit sumber';
+
+  @override
+  String get sourcePriorityTryMore => 'Coba lebih banyak sumber';
+
+  @override
+  String get sourcePriorityAutoResolveNote =>
+      'Auto Resolve mencobanya berurutan dan berhenti pada yang pertama memiliki judul itu. Lebih sedikit berarti Putar mulai lebih cepat saat tidak ada yang memilikinya.';
+
+  @override
+  String get sourcePriorityUnpinAll => 'Lepas semua sematan';
+
+  @override
+  String get sourcePriorityNoSources => 'Tidak ada sumber terpasang';
+
+  @override
+  String get sourcePriorityStopsHereMove =>
+      'Auto Resolve berhenti di sini · pindahkan satu ke atas untuk memakainya';
+
+  @override
+  String get sourcePriorityStopsHereDrag =>
+      'Auto Resolve berhenti di sini · seret satu ke atas untuk memakainya';
+
+  @override
+  String sourcePriorityMoveUp(String name) {
+    return 'Pindahkan $name ke atas';
+  }
+
+  @override
+  String sourcePriorityMoveDown(String name) {
+    return 'Pindahkan $name ke bawah';
+  }
 }

@@ -21,13 +21,17 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// Dead outranks a good history on purpose: 47 past plays do not help an
 /// episode that will not load today, and a row still reading "played 47 times"
 /// is what would keep a broken source at the top of the sweep.
-String? reasonForSource({required int plays, required SourceHealth health}) {
+String? reasonForSource({
+  required AppLocalizations l10n,
+  required int plays,
+  required SourceHealth health,
+}) {
   // Dead first: naming the actual fault is the one thing worth the line.
-  if (health == SourceHealth.dead) return "hasn't worked recently";
+  if (health == SourceHealth.dead) return l10n.sourcePriorityDeadReason;
   // A source nobody has played yet says NOTHING. On a fresh install that was
   // every row reading the same sentence — a wall of identical text carrying no
   // information, which buries the two or three rows that do state a fact.
-  return plays == 0 ? null : 'played $plays times';
+  return plays == 0 ? null : l10n.sourcePriorityPlayedTimes(plays);
 }
 
 /// Reorder installed sources per content type. Auto Resolve (the default —
@@ -161,6 +165,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
   /// Why this source is where it is. The thing the old screen could not say,
   /// and the reason nobody knew which ten to keep.
   String? _reasonFor(EntityId id) => reasonForSource(
+    l10n: context.l10n,
     plays: sl<SourceScoreStore>().plays(id),
     health: sl<SourceHealthStore>().statusOf(id),
   );
@@ -174,7 +179,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
     if (r == null) return null;
     return switch (sl<SourceHealthStore>().statusOf(id)) {
       SourceHealth.dead => (label: r.reason, color: AppColors.accent),
-      SourceHealth.slow => (label: 'slow', color: AppColors.warning),
+      SourceHealth.slow => (label: context.l10n.sourcePrioritySlow, color: AppColors.warning),
       SourceHealth.ok => null,
     };
   }
@@ -234,9 +239,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
   Widget _footnote() => Padding(
     padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
     child: Text(
-      'Move a source to keep it where you put it. Everything else is '
-      'sorted by what has actually worked for you. A title pinned from '
-      'its own Detail screen ignores this list.',
+      context.l10n.sourcePriorityMoveFootnote,
       style: AppText.caption.copyWith(color: AppColors.textTertiary),
     ),
   );
@@ -298,9 +301,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
             child: Text(
-              'Drag a source to keep it where you put it. Everything else is '
-              'sorted by what has actually worked for you. A title pinned from '
-              'its own Detail screen ignores this list.',
+              context.l10n.sourcePriorityDragFootnote,
               style: AppText.caption.copyWith(color: AppColors.textTertiary),
             ),
           ),
@@ -330,7 +331,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
               child: Text.rich(
                 TextSpan(
                   children: [
-                    const TextSpan(text: 'Try the top '),
+                    TextSpan(text: context.l10n.sourcePriorityTryTopPrefix),
                     TextSpan(
                       text: '$_cap',
                       style: AppText.body.copyWith(
@@ -339,7 +340,11 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
                         fontSize: 16,
                       ),
                     ),
-                    TextSpan(text: _cap == 1 ? ' source' : ' sources'),
+                    TextSpan(
+                      text: _cap == 1
+                          ? context.l10n.sourcePrioritySourceSingular
+                          : context.l10n.sourcePrioritySourcePlural,
+                    ),
                   ],
                 ),
                 style: AppText.body.copyWith(color: AppColors.textPrimary),
@@ -348,12 +353,12 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
             if (_isTv) ...[
               _iconButton(
                 icon: Icons.remove_rounded,
-                semanticLabel: 'Try fewer sources',
+                semanticLabel: context.l10n.sourcePriorityTryFewer,
                 onTap: () => _setCap(kind, _cap - 1),
               ),
               _iconButton(
                 icon: Icons.add_rounded,
-                semanticLabel: 'Try more sources',
+                semanticLabel: context.l10n.sourcePriorityTryMore,
                 onTap: () => _setCap(kind, _cap + 1),
               ),
             ],
@@ -397,8 +402,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
         child: Text(
-          'Auto Resolve tries them in order and stops at the first one that '
-          'has the title. Fewer means Play starts sooner when nothing has it.',
+          context.l10n.sourcePriorityAutoResolveNote,
           style: AppText.caption.copyWith(color: AppColors.textTertiary),
         ),
       ),
@@ -428,12 +432,12 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
     if (_isTv) {
       return TvListFocusable(
         onTap: () => _reset(kind),
-        semanticLabel: 'Unpin all',
+        semanticLabel: context.l10n.sourcePriorityUnpinAll,
         child: ExcludeSemantics(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Text(
-              'Unpin all',
+              context.l10n.sourcePriorityUnpinAll,
               style: AppText.caption.copyWith(color: AppColors.textSecondary),
             ),
           ),
@@ -442,7 +446,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
     }
     return TextButton(
       onPressed: () => _reset(kind),
-      child: const Text('Unpin all'),
+      child: Text(context.l10n.sourcePriorityUnpinAll),
     );
   }
 
@@ -464,7 +468,7 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
             padding: const EdgeInsets.symmetric(vertical: 18),
             child: Center(
               child: Text(
-                'No sources installed',
+                context.l10n.sourcePriorityNoSources,
                 style: AppText.caption.copyWith(color: AppColors.textTertiary),
               ),
             ),
@@ -598,8 +602,8 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
             // so that is the action it names.
             // TV has no dragging: rows move with their arrows.
             _isTv
-                ? 'Auto Resolve stops here · move one up to use it'
-                : 'Auto Resolve stops here · drag one up to use it',
+                ? context.l10n.sourcePriorityStopsHereMove
+                : context.l10n.sourcePriorityStopsHereDrag,
             style: AppText.caption.copyWith(
               color: AppColors.accent.withValues(alpha: 0.9),
               fontSize: 10.5,
@@ -716,14 +720,14 @@ class _SourcePriorityScreenState extends State<SourcePriorityScreen> {
           _tvMoveButton(
             icon: Icons.keyboard_arrow_up_rounded,
             enabled: index > 0,
-            semanticLabel: 'Move ${_labelFor(s)} up',
+            semanticLabel: context.l10n.sourcePriorityMoveUp(_labelFor(s)),
             onTap: () => _move(kind, index, -1),
           ),
           const SizedBox(width: 6),
           _tvMoveButton(
             icon: Icons.keyboard_arrow_down_rounded,
             enabled: index < count - 1,
-            semanticLabel: 'Move ${_labelFor(s)} down',
+            semanticLabel: context.l10n.sourcePriorityMoveDown(_labelFor(s)),
             onTap: () => _move(kind, index, 1),
           ),
         ],

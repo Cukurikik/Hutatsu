@@ -11678,4 +11678,66 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get accountDeleteSubtitle => 'アカウントとクラウドデータを完全に削除';
+
+  @override
+  String get sourcePriorityDeadReason => '最近動作していません';
+
+  @override
+  String sourcePriorityPlayedTimes(int count) {
+    return '$count回再生';
+  }
+
+  @override
+  String get sourcePrioritySlow => '遅い';
+
+  @override
+  String get sourcePriorityMoveFootnote =>
+      'ソースを移動すると、その位置に固定されます。その他は実際にうまくいった順に並びます。詳細画面で固定されたタイトルはこのリストを無視します。';
+
+  @override
+  String get sourcePriorityDragFootnote =>
+      'ソースをドラッグすると、その位置に固定されます。その他は実際にうまくいった順に並びます。詳細画面で固定されたタイトルはこのリストを無視します。';
+
+  @override
+  String get sourcePriorityTryTopPrefix => '上位';
+
+  @override
+  String get sourcePrioritySourceSingular => ' 件のソースを試す';
+
+  @override
+  String get sourcePrioritySourcePlural => ' 件のソースを試す';
+
+  @override
+  String get sourcePriorityTryFewer => '試すソースを減らす';
+
+  @override
+  String get sourcePriorityTryMore => '試すソースを増やす';
+
+  @override
+  String get sourcePriorityAutoResolveNote =>
+      'Auto Resolveは順番に試し、タイトルがある最初のソースで止まります。少ないほど、どこにもない場合に再生が早く始まります。';
+
+  @override
+  String get sourcePriorityUnpinAll => 'すべての固定を解除';
+
+  @override
+  String get sourcePriorityNoSources => 'ソースがインストールされていません';
+
+  @override
+  String get sourcePriorityStopsHereMove =>
+      'Auto Resolveはここで止まります · 使うには1つ上に移動してください';
+
+  @override
+  String get sourcePriorityStopsHereDrag =>
+      'Auto Resolveはここで止まります · 使うには1つ上にドラッグしてください';
+
+  @override
+  String sourcePriorityMoveUp(String name) {
+    return '$nameを上に移動';
+  }
+
+  @override
+  String sourcePriorityMoveDown(String name) {
+    return '$nameを下に移動';
+  }
 }

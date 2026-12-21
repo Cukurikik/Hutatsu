@@ -11985,4 +11985,66 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accountDeleteSubtitle =>
       'Permanently delete account and cloud data';
+
+  @override
+  String get sourcePriorityDeadReason => 'hasn\'t worked recently';
+
+  @override
+  String sourcePriorityPlayedTimes(int count) {
+    return 'played $count times';
+  }
+
+  @override
+  String get sourcePrioritySlow => 'slow';
+
+  @override
+  String get sourcePriorityMoveFootnote =>
+      'Move a source to keep it where you put it. Everything else is sorted by what has actually worked for you. A title pinned from its own Detail screen ignores this list.';
+
+  @override
+  String get sourcePriorityDragFootnote =>
+      'Drag a source to keep it where you put it. Everything else is sorted by what has actually worked for you. A title pinned from its own Detail screen ignores this list.';
+
+  @override
+  String get sourcePriorityTryTopPrefix => 'Try the top ';
+
+  @override
+  String get sourcePrioritySourceSingular => ' source';
+
+  @override
+  String get sourcePrioritySourcePlural => ' sources';
+
+  @override
+  String get sourcePriorityTryFewer => 'Try fewer sources';
+
+  @override
+  String get sourcePriorityTryMore => 'Try more sources';
+
+  @override
+  String get sourcePriorityAutoResolveNote =>
+      'Auto Resolve tries them in order and stops at the first one that has the title. Fewer means Play starts sooner when nothing has it.';
+
+  @override
+  String get sourcePriorityUnpinAll => 'Unpin all';
+
+  @override
+  String get sourcePriorityNoSources => 'No sources installed';
+
+  @override
+  String get sourcePriorityStopsHereMove =>
+      'Auto Resolve stops here · move one up to use it';
+
+  @override
+  String get sourcePriorityStopsHereDrag =>
+      'Auto Resolve stops here · drag one up to use it';
+
+  @override
+  String sourcePriorityMoveUp(String name) {
+    return 'Move $name up';
+  }
+
+  @override
+  String sourcePriorityMoveDown(String name) {
+    return 'Move $name down';
+  }
 }

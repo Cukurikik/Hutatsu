@@ -20720,6 +20720,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Permanently delete account and cloud data'**
   String get accountDeleteSubtitle;
+
+  /// No description provided for @sourcePriorityDeadReason.
+  ///
+  /// In en, this message translates to:
+  /// **'hasn\'t worked recently'**
+  String get sourcePriorityDeadReason;
+
+  /// No description provided for @sourcePriorityPlayedTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'played {count} times'**
+  String sourcePriorityPlayedTimes(int count);
+
+  /// No description provided for @sourcePrioritySlow.
+  ///
+  /// In en, this message translates to:
+  /// **'slow'**
+  String get sourcePrioritySlow;
+
+  /// No description provided for @sourcePriorityMoveFootnote.
+  ///
+  /// In en, this message translates to:
+  /// **'Move a source to keep it where you put it. Everything else is sorted by what has actually worked for you. A title pinned from its own Detail screen ignores this list.'**
+  String get sourcePriorityMoveFootnote;
+
+  /// No description provided for @sourcePriorityDragFootnote.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a source to keep it where you put it. Everything else is sorted by what has actually worked for you. A title pinned from its own Detail screen ignores this list.'**
+  String get sourcePriorityDragFootnote;
+
+  /// No description provided for @sourcePriorityTryTopPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the top '**
+  String get sourcePriorityTryTopPrefix;
+
+  /// No description provided for @sourcePrioritySourceSingular.
+  ///
+  /// In en, this message translates to:
+  /// **' source'**
+  String get sourcePrioritySourceSingular;
+
+  /// No description provided for @sourcePrioritySourcePlural.
+  ///
+  /// In en, this message translates to:
+  /// **' sources'**
+  String get sourcePrioritySourcePlural;
+
+  /// No description provided for @sourcePriorityTryFewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Try fewer sources'**
+  String get sourcePriorityTryFewer;
+
+  /// No description provided for @sourcePriorityTryMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Try more sources'**
+  String get sourcePriorityTryMore;
+
+  /// No description provided for @sourcePriorityAutoResolveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Resolve tries them in order and stops at the first one that has the title. Fewer means Play starts sooner when nothing has it.'**
+  String get sourcePriorityAutoResolveNote;
+
+  /// No description provided for @sourcePriorityUnpinAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin all'**
+  String get sourcePriorityUnpinAll;
+
+  /// No description provided for @sourcePriorityNoSources.
+  ///
+  /// In en, this message translates to:
+  /// **'No sources installed'**
+  String get sourcePriorityNoSources;
+
+  /// No description provided for @sourcePriorityStopsHereMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Resolve stops here · move one up to use it'**
+  String get sourcePriorityStopsHereMove;
+
+  /// No description provided for @sourcePriorityStopsHereDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Resolve stops here · drag one up to use it'**
+  String get sourcePriorityStopsHereDrag;
+
+  /// No description provided for @sourcePriorityMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name} up'**
+  String sourcePriorityMoveUp(String name);
+
+  /// No description provided for @sourcePriorityMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name} down'**
+  String sourcePriorityMoveDown(String name);
 }
 
 class _AppLocalizationsDelegate

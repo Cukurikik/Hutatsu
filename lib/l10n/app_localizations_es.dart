@@ -12110,4 +12110,66 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get accountDeleteSubtitle =>
       'Elimina permanentemente la cuenta y los datos en la nube';
+
+  @override
+  String get sourcePriorityDeadReason => 'no ha funcionado últimamente';
+
+  @override
+  String sourcePriorityPlayedTimes(int count) {
+    return 'reproducido $count veces';
+  }
+
+  @override
+  String get sourcePrioritySlow => 'lento';
+
+  @override
+  String get sourcePriorityMoveFootnote =>
+      'Mueve una fuente para mantenerla donde la pusiste. Todo lo demás se ordena según lo que realmente te ha funcionado. Un título fijado desde su propia pantalla de Detalle ignora esta lista.';
+
+  @override
+  String get sourcePriorityDragFootnote =>
+      'Arrastra una fuente para mantenerla donde la pusiste. Todo lo demás se ordena según lo que realmente te ha funcionado. Un título fijado desde su propia pantalla de Detalle ignora esta lista.';
+
+  @override
+  String get sourcePriorityTryTopPrefix => 'Prueba las ';
+
+  @override
+  String get sourcePrioritySourceSingular => ' fuente principales';
+
+  @override
+  String get sourcePrioritySourcePlural => ' fuentes principales';
+
+  @override
+  String get sourcePriorityTryFewer => 'Probar menos fuentes';
+
+  @override
+  String get sourcePriorityTryMore => 'Probar más fuentes';
+
+  @override
+  String get sourcePriorityAutoResolveNote =>
+      'Auto Resolve las prueba en orden y se detiene en la primera que tiene el título. Menos significa que Reproducir empieza antes cuando ninguna lo tiene.';
+
+  @override
+  String get sourcePriorityUnpinAll => 'Desfijar todo';
+
+  @override
+  String get sourcePriorityNoSources => 'No hay fuentes instaladas';
+
+  @override
+  String get sourcePriorityStopsHereMove =>
+      'Auto Resolve se detiene aquí · mueve una hacia arriba para usarla';
+
+  @override
+  String get sourcePriorityStopsHereDrag =>
+      'Auto Resolve se detiene aquí · arrastra una hacia arriba para usarla';
+
+  @override
+  String sourcePriorityMoveUp(String name) {
+    return 'Mover $name hacia arriba';
+  }
+
+  @override
+  String sourcePriorityMoveDown(String name) {
+    return 'Mover $name hacia abajo';
+  }
 }

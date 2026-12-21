@@ -12118,4 +12118,66 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accountDeleteSubtitle => 'Konto und Cloud-Daten endgültig löschen';
+
+  @override
+  String get sourcePriorityDeadReason => 'hat zuletzt nicht funktioniert';
+
+  @override
+  String sourcePriorityPlayedTimes(int count) {
+    return '$count-mal abgespielt';
+  }
+
+  @override
+  String get sourcePrioritySlow => 'langsam';
+
+  @override
+  String get sourcePriorityMoveFootnote =>
+      'Verschiebe eine Quelle, um sie dort zu behalten, wo du sie hingestellt hast. Alles andere wird nach dem sortiert, was für dich tatsächlich funktioniert hat. Ein Titel, der auf seinem eigenen Detailbildschirm angeheftet wurde, ignoriert diese Liste.';
+
+  @override
+  String get sourcePriorityDragFootnote =>
+      'Ziehe eine Quelle, um sie dort zu behalten, wo du sie hingestellt hast. Alles andere wird nach dem sortiert, was für dich tatsächlich funktioniert hat. Ein Titel, der auf seinem eigenen Detailbildschirm angeheftet wurde, ignoriert diese Liste.';
+
+  @override
+  String get sourcePriorityTryTopPrefix => 'Versuche die ersten ';
+
+  @override
+  String get sourcePrioritySourceSingular => ' Quelle';
+
+  @override
+  String get sourcePrioritySourcePlural => ' Quellen';
+
+  @override
+  String get sourcePriorityTryFewer => 'Weniger Quellen versuchen';
+
+  @override
+  String get sourcePriorityTryMore => 'Mehr Quellen versuchen';
+
+  @override
+  String get sourcePriorityAutoResolveNote =>
+      'Auto Resolve versucht sie der Reihe nach und stoppt bei der ersten, die den Titel hat. Weniger bedeutet, dass die Wiedergabe früher startet, wenn keine ihn hat.';
+
+  @override
+  String get sourcePriorityUnpinAll => 'Alle lösen';
+
+  @override
+  String get sourcePriorityNoSources => 'Keine Quellen installiert';
+
+  @override
+  String get sourcePriorityStopsHereMove =>
+      'Auto Resolve stoppt hier · verschiebe eine nach oben, um sie zu nutzen';
+
+  @override
+  String get sourcePriorityStopsHereDrag =>
+      'Auto Resolve stoppt hier · ziehe eine nach oben, um sie zu nutzen';
+
+  @override
+  String sourcePriorityMoveUp(String name) {
+    return '$name nach oben verschieben';
+  }
+
+  @override
+  String sourcePriorityMoveDown(String name) {
+    return '$name nach unten verschieben';
+  }
 }
