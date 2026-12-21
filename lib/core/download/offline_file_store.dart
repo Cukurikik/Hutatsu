@@ -138,16 +138,32 @@ Future<int> deleteOfflineFileVerified(File file) async {
     freed = await file.exists() ? await file.length() : 0;
     if (freed > 0 || await file.exists()) await file.delete();
     // Staging leftovers beside the file are the same
-    // download's space; deleting the record must return it.
+    // download's space; deleting the record must return
+    // it. Only this file's own staging shapes count: the
+    // legacy bare `<name>.part` and the verified-write
+    // `<name>.<micros>-<counter>.part`. A loose prefix
+    // match also deleted another download's staging
+    // (`ep1.mp4.extra.<micros>-0.part` belongs to
+    // `ep1.mp4.extra`, not `ep1.mp4`), killing its
+    // in-flight write and crediting its bytes here.
     final parent = file.parent;
     if (await parent.exists()) {
-      final prefix = '${file.uri.pathSegments.last}.';
+      final name = file.uri.pathSegments.last;
+      final staging = RegExp(
+        '^${RegExp.escape(name)}(?:\\.\\d+-\\d+)?\\.part\$',
+      );
       await for (final entity in parent.list()) {
         if (entity is File &&
-            entity.uri.pathSegments.last.startsWith(prefix) &&
-            entity.path.endsWith('.part')) {
-          freed += await entity.length();
-          await entity.delete();
+            staging.hasMatch(entity.uri.pathSegments.last)) {
+          try {
+            final stagingBytes = await entity.length();
+            await entity.delete();
+            freed += stagingBytes;
+          } on FileSystemException {
+            // Vanished under us (its writer renamed or
+            // cleaned it): not this delete's failure, and
+            // its bytes were never freed by us.
+          }
         }
       }
     }

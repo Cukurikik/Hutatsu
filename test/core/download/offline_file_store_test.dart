@@ -141,4 +141,27 @@ void main() {
     expect(freed, 1500);
     expect(await offlineDirBytes(dir), 0);
   });
+
+  test('delete never touches another download staging', () async {
+    final file = File('${dir.path}/chapter/ep1.mp4');
+    await writeOfflineFileVerified(file, List<int>.filled(1000, 3));
+    // Own staging: legacy bare + verified-write shape.
+    await File('${file.path}.part')
+        .writeAsBytes(List<int>.filled(100, 4));
+    await File('${file.path}.123456-0.part')
+        .writeAsBytes(List<int>.filled(200, 5));
+    // Another download's staging and unrelated .part files
+    // share the loose prefix but are not this file's space.
+    final other = File('${file.path}.extra.123456-0.part');
+    await other.writeAsBytes(List<int>.filled(400, 6));
+    final unrelated = File('${dir.path}/chapter/ep1.mp4.bak.part');
+    await unrelated.writeAsBytes(List<int>.filled(800, 7));
+    final freed = await deleteOfflineFileVerified(file);
+    expect(freed, 1300);
+    expect(await file.exists(), isFalse);
+    expect(await other.exists(), isTrue);
+    expect(await other.length(), 400);
+    expect(await unrelated.exists(), isTrue);
+    expect(await offlineDirBytes(dir), 1200);
+  });
 }
