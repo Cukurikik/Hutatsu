@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/di/injector.dart';
+import '../../core/profiles/profile_sources.dart';
 import '../../core/app_mode.dart';
 import '../../core/stremio/stremio_addon_url.dart';
 import '../../core/stremio/stremio_manager.dart';
@@ -81,7 +82,10 @@ class _StremioSourcesScreenState extends State<StremioSourcesScreen> {
     }
   }
 
-  static String _message(Object error) {
+  String _message(Object error) {
+    if (error is SourcesLockedException) {
+      return context.l10n.restoreSourcesLockedFailed;
+    }
     if (error is StremioInstallException) return error.message;
     return 'Addon request failed';
   }

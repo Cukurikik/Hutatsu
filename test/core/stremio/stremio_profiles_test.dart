@@ -106,7 +106,7 @@ void main() {
     active = ProfileId('p3'); // uses primary by default
     expect(
       () => manager.install(WebUrl('https://other.example/manifest.json')),
-      throwsA(isA<StremioInstallException>()),
+      throwsA(isA<SourcesLockedException>()),
     );
   });
 

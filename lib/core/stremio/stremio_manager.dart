@@ -313,10 +313,10 @@ class StremioManager extends ChangeNotifier {
 
   /// A profile on the main profile's list can look but not change it.
   void _requireOwnList() {
+    // Same typed refusal as every other manager, so screens render the
+    // localized locked sentence instead of this English message.
     if (profiles?.isLocked ?? false) {
-      throw const StremioInstallException(
-        "This profile uses the main profile's sources.",
-      );
+      throw const SourcesLockedException();
     }
   }
 

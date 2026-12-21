@@ -31,4 +31,20 @@ void main() {
     ).readAsStringSync();
     expect(main, contains("import '../../core/profiles/profile_sources.dart';"));
   });
+
+  test('stremio locked refusal is typed and localized on screen', () {
+    final manager = File(
+      'lib/core/stremio/stremio_manager.dart',
+    ).readAsStringSync();
+    expect(manager, contains('throw const SourcesLockedException();'));
+    expect(
+      manager,
+      isNot(contains("This profile uses the main profile's sources.")),
+    );
+    final screen = File(
+      'lib/features/sources/stremio_sources_screen.dart',
+    ).readAsStringSync();
+    expect(screen, contains('error is SourcesLockedException'));
+    expect(screen, contains('context.l10n.restoreSourcesLockedFailed'));
+  });
 }

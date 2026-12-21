@@ -510,7 +510,7 @@ void main() {
       active = ProfileId('p3'); // uses the primary list: locked
       await expectLater(
         manager.install(WebUrl(byName('Anime Kitsu').url)),
-        throwsA(isA<StremioInstallException>()),
+        throwsA(isA<SourcesLockedException>()),
       );
       expect(server.manifests, 0);
       expect(manager.installations, isEmpty);
