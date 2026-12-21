@@ -232,6 +232,31 @@ enum HutatsuNovelSortStatus {
   final String name;
 }
 
+/// Urutan daftar genre situs (`select` `.list-filter-select`
+/// "Sort novels" di tiap halaman genre NovelBin, probe isi
+/// ulang 16: Popular this week tanpa parameter, Last
+/// updated `?sort=LASTEST` [ejaan situs], Recently added
+/// `?sort=NEW`, Top (most viewed) `?sort=ALL_TIME`, Top
+/// rated `?sort=RATING`, Most chapters `?sort=CHAPTERS`).
+/// Halaman genre juga punya filter status yang sama dengan
+/// daftar urut (`/genre/<slug>/ongoing|completed`).
+enum HutatsuNovelGenreOrder {
+  popularWeek('', 'Populer minggu ini'),
+  lastUpdated('LASTEST', 'Terakhir diperbarui'),
+  recentlyAdded('NEW', 'Baru ditambah'),
+  topViewed('ALL_TIME', 'Paling dilihat'),
+  topRated('RATING', 'Rating tertinggi'),
+  mostChapters('CHAPTERS', 'Chapter terbanyak');
+
+  const HutatsuNovelGenreOrder(this.value, this.name);
+
+  /// Nilai parameter `?sort=` situs; kosong = bawaan situs.
+  final String value;
+
+  /// Label Indonesia untuk chip katalog.
+  final String name;
+}
+
 /// Satu buku di katalog/cari.
 class HutatsuNovelItem {
   const HutatsuNovelItem({
@@ -678,6 +703,9 @@ class HutatsuNovelClient {
   }
 
   /// Jelajahi satu genre situs (`/genre/<slug>` terbukti 200,
+  /// urutan `?sort=` + filter status `/ongoing|completed`
+  /// probe isi ulang 16: Fantasy Rating/Terakhir/Berbaru
+  /// overlap 0/20 dengan bawaan, Tamat saja 5/20,
   /// 20 judul/halaman + pagination, isi ulang 8). Slug di luar
   /// daftar genre situs tidak diambil ke jaringan; halaman di
   /// luar jangkauan (situs 404/kosong) menjawab jujur.
@@ -685,6 +713,8 @@ class HutatsuNovelClient {
     HutatsuNovelSite site,
     HutatsuNovelGenre genre, {
     int page = 1,
+    HutatsuNovelGenreOrder order = HutatsuNovelGenreOrder.popularWeek,
+    HutatsuNovelSortStatus status = HutatsuNovelSortStatus.all,
   }) {
     final pageNo = page < 1 ? 1 : page;
     if (!hutatsuNovelGenres.any((g) => g.slug == genre.slug)) {
@@ -695,15 +725,24 @@ class HutatsuNovelClient {
         ),
       );
     }
+    final query = <String>[
+      if (order.value.isNotEmpty) 'sort=${order.value}',
+      if (pageNo > 1) 'page=$pageNo',
+    ];
+    final label = '${genre.name}'
+        '${order == HutatsuNovelGenreOrder.popularWeek ? '' : ' ${order.name}'}'
+        '${status == HutatsuNovelSortStatus.all ? '' : ' ${status.name}'}';
     return _catalogPage(
       site,
       site.baseUrl.resolve(
-        '/genre/${genre.slug}${pageNo > 1 ? '?page=$pageNo' : ''}',
+        '/genre/${genre.slug}'
+        '${status.slug.isEmpty ? '' : '/${status.slug}'}'
+        '${query.isEmpty ? '' : '?${query.join('&')}'}',
       ),
       emptyError: pageNo > 1
-          ? 'Tidak ada novel lagi di genre ${genre.name} '
+          ? 'Tidak ada novel lagi di genre $label '
               'di ${site.name}.'
-          : 'Tidak ada novel di genre ${genre.name} di ${site.name}.',
+          : 'Tidak ada novel di genre $label di ${site.name}.',
       page: pageNo,
     );
   }

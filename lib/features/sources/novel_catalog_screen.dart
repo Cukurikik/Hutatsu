@@ -71,6 +71,8 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
   HutatsuNovelGenre? _genre;
   HutatsuNovelSort? _sort;
   HutatsuNovelSortStatus _sortStatus = HutatsuNovelSortStatus.all;
+  HutatsuNovelGenreOrder _genreOrder =
+      HutatsuNovelGenreOrder.popularWeek;
   String? _author;
   int _page = 1;
 
@@ -100,6 +102,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _genre = genre;
       _sort = null;
       _sortStatus = HutatsuNovelSortStatus.all;
+      _genreOrder = HutatsuNovelGenreOrder.popularWeek;
       _author = null;
       _page = result.page;
     });
@@ -115,6 +118,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _genre = null;
       _sort = null;
       _sortStatus = HutatsuNovelSortStatus.all;
+      _genreOrder = HutatsuNovelGenreOrder.popularWeek;
       _author = author;
       _page = result.page;
     });
@@ -137,6 +141,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _genre = null;
       _sort = null;
       _sortStatus = HutatsuNovelSortStatus.all;
+      _genreOrder = HutatsuNovelGenreOrder.popularWeek;
       _author = null;
       _page = 1;
     });
@@ -158,6 +163,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _genre = null;
       _sort = null;
       _sortStatus = HutatsuNovelSortStatus.all;
+      _genreOrder = HutatsuNovelGenreOrder.popularWeek;
       _author = null;
       _page = result.page;
     });
@@ -182,6 +188,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _genre = genre;
       _sort = null;
       _sortStatus = HutatsuNovelSortStatus.all;
+      _genreOrder = HutatsuNovelGenreOrder.popularWeek;
       _author = null;
       _page = result.page;
     });
@@ -207,26 +214,60 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _genre = null;
       _sort = sort;
       _sortStatus = HutatsuNovelSortStatus.all;
+      _genreOrder = HutatsuNovelGenreOrder.popularWeek;
       _author = null;
       _page = result.page;
     });
   }
 
-  /// Filter status daftar urut (select "Filter by status"
+  /// Filter status daftar urut/genre (select "Filter by status"
   /// situs: All/Ongoing only/Completed only, probe isi
   /// ulang 15). Hanya berlaku saat daftar urut aktif;
   /// mengganti status memuat ulang halaman pertama daftar
   /// yang sama dengan status baru.
   Future<void> _openSortStatus(HutatsuNovelSortStatus status) async {
     final sort = _sort;
-    if (sort == null || status == _sortStatus) return;
+    final genre = _genre;
+    if ((sort == null && genre == null) || status == _sortStatus) return;
     setState(() => _loading = true);
-    final result = await _client.sort(widget.site, sort, status: status);
+    final result = sort != null
+        ? await _client.sort(widget.site, sort, status: status)
+        : await _client.genre(
+            widget.site,
+            genre!,
+            order: _genreOrder,
+            status: status,
+          );
     if (!mounted) return;
     setState(() {
       _result = result;
       _loading = false;
       _sortStatus = status;
+      _page = result.page;
+    });
+  }
+
+  /// Urutan daftar genre (select "Sort novels" situs:
+  /// Populer minggu ini/Terakhir diperbarui/Baru ditambah/
+  /// Terpopuler/Rating tertinggi/Chapter terbanyak, probe
+  /// isi ulang 16). Hanya berlaku saat genre aktif;
+  /// mengganti urutan memuat ulang halaman pertama genre
+  /// yang sama, filter status yang aktif dipertahankan.
+  Future<void> _openGenreOrder(HutatsuNovelGenreOrder order) async {
+    final genre = _genre;
+    if (genre == null || order == _genreOrder) return;
+    setState(() => _loading = true);
+    final result = await _client.genre(
+      widget.site,
+      genre,
+      order: order,
+      status: _sortStatus,
+    );
+    if (!mounted) return;
+    setState(() {
+      _result = result;
+      _loading = false;
+      _genreOrder = order;
       _page = result.page;
     });
   }
@@ -261,7 +302,13 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
             status: _sortStatus,
           )
         : genre != null
-        ? await _client.genre(widget.site, genre, page: _page + 1)
+        ? await _client.genre(
+            widget.site,
+            genre,
+            page: _page + 1,
+            order: _genreOrder,
+            status: _sortStatus,
+          )
         : await _client.search(widget.site, _query, page: _page + 1);
     if (!mounted) return;
     if (next.items.isEmpty) {
@@ -383,7 +430,30 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
               ),
             ),
           ),
-          if (_sort != null)
+          if (_genre != null)
+            SizedBox(
+              height: 44,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Row(
+                  children: [
+                    for (final order in HutatsuNovelGenreOrder.values) ...[
+                      if (order != HutatsuNovelGenreOrder.popularWeek)
+                        const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text(order.name),
+                        selected: _genreOrder == order,
+                        onSelected: _loading
+                            ? null
+                            : (_) => _openGenreOrder(order),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          if (_sort != null || _genre != null)
             SizedBox(
               height: 44,
               child: SingleChildScrollView(
