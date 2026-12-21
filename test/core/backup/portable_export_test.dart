@@ -392,6 +392,75 @@ void main() {
       expect(out.excludedCredentialFields, greaterThanOrEqualTo(10));
     });
 
+    test('encoded colon prefixes, Bearer prose word, auth '
+        'slug and short auth never carried', () {
+      // Review silang 34 jarum: encoded colon name after
+      // `-`/`=`/`:` or quoted with unquoted value, and
+      // encoded colon itself (`token%3A`), leaked; sisa
+      // penulis: stoplist prosa (`Bearer skills`), slug
+      // auth 8-15, auth <4 char.
+      final payload = wrapPayload(
+        {
+          BackupBundle.library: {
+            'myList': [
+              {
+                'id': 'w1',
+                'dash': '-%74oken: RAHASIA1',
+                'eq': 'x=%74oken: RAHASIA2',
+                'colon': 'x:%74oken: RAHASIA3',
+                'quoted': '"%74oken": RAHASIA4',
+                'quoted2': "'token': RAHASIA5",
+                'encColon': 'token%3A RAHASIA6',
+                'encColon2': 'access_token%253A RAHASIA7',
+                'encNameColon': '%74oken%3A RAHASIA8',
+                'bearerProse': 'Bearer skills',
+                'slug': 'https://x.example/auth/abcdefghijkl/cb',
+                'slugOauth': 'https://x.example/oauth/qwertyuiopas/cb',
+                'short1': 'Bearer a1 dan Basic AbC',
+                'short2': 'Bearer x.y',
+                'prose': 'Bearer token of Basic skills',
+                'prose2': 'Basic scan passed, Basic library, '
+                    'Basic needs',
+                'prose3': 'Bearer of the realm, Basic law',
+                'endpoint': 'https://x.example/auth/oauth2/token',
+                'callback': 'https://x.example/auth/callback',
+                'provider': 'hutatsu://auth/betaseries',
+                'longWord': 'https://x.example/auth/authentication',
+                'innocent': 'genre%3Aaction time%3A12 theme: dark',
+              },
+            ],
+          },
+        },
+        createdAtIso: 'x',
+      );
+      final out = const PortableExporter().build(
+        payload,
+        createdAtIso: '2026-12-21T06:00:00Z',
+      );
+      final all = out.files.map((f) => f.contents).join('\n');
+      expect(all, isNot(contains('RAHASIA')));
+      expect(all, isNot(contains('Bearer skills')));
+      expect(all, isNot(contains('abcdefghijkl')));
+      expect(all, isNot(contains('qwertyuiopas')));
+      expect(all, isNot(contains('a1 dan')));
+      expect(all, isNot(contains('AbC')));
+      expect(all, isNot(contains('x.y')));
+      expect(all, contains('Bearer token of Basic skills'));
+      expect(all, contains('Basic scan passed'));
+      expect(all, contains('Basic library'));
+      expect(all, contains('Basic needs'));
+      expect(all, contains('Bearer of the realm'));
+      expect(all, contains('Basic law'));
+      expect(all, contains('/auth/oauth2/token'));
+      expect(all, contains('/auth/callback'));
+      expect(all, contains('hutatsu://auth/betaseries'));
+      expect(all, contains('/auth/authentication'));
+      expect(all, contains('genre%3Aaction'));
+      expect(all, contains('time%3A12'));
+      expect(all, contains('theme: dark'));
+      expect(out.excludedCredentialFields, greaterThanOrEqualTo(12));
+    });
+
     test('CSV quoting, formula guard, numbers stay numbers', () {
       final out = const PortableExporter().build(
         _payload(),

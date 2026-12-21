@@ -150,23 +150,58 @@ class PortableExporter {
   // boundary inside `74oken` never fires either, so the
   // encoded colon pair leaked (review silang 33). The
   // `=` spelling of the same name was already scrubbed.
+  // Review silang 34: the same encoded name after a
+  // `-`, `=` or `:` prefix (`-%74oken:`, `x=%74oken:`,
+  // `x:%74oken:`) was outside the prefix class and
+  // leaked, as did a quoted name with an unquoted
+  // value (`"%74oken": <value>` - the closing quote
+  // broke the name-colon join; quoted values were
+  // already closed by `_jsonPair`).
   static final RegExp _colonName = RegExp(
-    r'''(^|[\s\"'({,\[/?&#;]|\b)([_%A-Za-z][A-Za-z0-9_.%-]*)\s*:''',
+    r'''(^|[\s\"'({,\[/?&#;=:|-]|\b)([_%A-Za-z][A-Za-z0-9_.%-]*)([\"']?)\s*:''',
+  );
+  // Encoded colon (`token%3A <value>`, double-encoded
+  // `token%253A`): the receiving side decodes %3A to
+  // `:` and reads the same credential pair. The name
+  // is non-greedy so it stops at the FIRST encoded
+  // colon; an innocent encoded pair (`genre%3Aaction`,
+  // `time%3A12`) stands by the same name judging.
+  static final RegExp _colonEncodedName = RegExp(
+    r'''(^|[\s\"'({,\[/?&#;=:|-])([_%A-Za-z][A-Za-z0-9_.%-]*?)(?:%3[Aa]|%253[Aa]|%25253[Aa])([\"']?)''',
   );
 
   static (String, int) _scrubColonPairs(String input) {
+    var (out, count) = _scrubColonMatches(input, _colonName);
+    final (out2, count2) = _scrubColonMatches(out, _colonEncodedName);
+    return (out2, count + count2);
+  }
+
+  static (String, int) _scrubColonMatches(String input, RegExp pattern) {
     final out = StringBuffer();
     var count = 0;
     var pos = 0;
-    for (final m in _colonName.allMatches(input)) {
-      if (m.start < pos) continue;
-      if (!_isCredentialName(m.group(2)!)) continue;
+    // Overlap-aware: an innocent pair must not consume
+    // the prefix of a credential pair right after it
+    // (`x:%74oken:` - the `x:` match ate the `:` the
+    // encoded name needed as its prefix).
+    var search = 0;
+    while (search <= input.length) {
+      final m = pattern.allMatches(input, search).firstOrNull;
+      if (m == null) break;
+      if (m.start < pos || !_isCredentialName(m.group(2)!)) {
+        search = m.start + 1;
+        continue;
+      }
       var end = input.indexOf('\n', m.end);
       if (end < 0) end = input.length;
-      if (input.substring(m.end, end).trim().isEmpty) continue;
+      if (input.substring(m.end, end).trim().isEmpty) {
+        search = m.start + 1;
+        continue;
+      }
       out.write(input.substring(pos, m.start));
-      out.write('${m.group(1)}${m.group(2)}:');
+      out.write('${m.group(1)}${m.group(2)}${m.group(3)}:');
       pos = end;
+      search = end;
       count++;
     }
     out.write(input.substring(pos));
@@ -338,8 +373,12 @@ class PortableExporter {
   // `Bearer of`) stands. No short construction exists in
   // lib/ (every Bearer use carries a long token, audit
   // siklus 33); the payload class is saved strings.
+  // 2-3 char values count only when token-shaped
+  // (digit/symbol/mixed-case, judged below): `Bearer
+  // a1` leaked where `Bearer of` / `Basic law` are
+  // prose (sisa papan siklus 34, auth <4).
   static final RegExp _authHeaderShort = RegExp(
-    r'\b(Bearer|Basic)\s+([A-Za-z0-9._~+/=-]{4,7})(?![A-Za-z0-9._~+/=-])',
+    r'\b(Bearer|Basic)\s+([A-Za-z0-9._~+/=-]{2,7})(?![A-Za-z0-9._~+/=-])',
     caseSensitive: false,
   );
 
@@ -362,7 +401,11 @@ class PortableExporter {
     'harus', 'masuk', 'keluar', 'daftar', 'sandi', 'kunci',
   };
 
-  static bool _isShortAuthValue(String scheme, String value) {
+  static bool _isShortAuthValue(
+    String scheme,
+    String value, {
+    required bool followedByWord,
+  }) {
     final hasDigit = value.contains(RegExp(r'[0-9]'));
     final hasSymbol = value.contains(RegExp(r'[._~+/=-]'));
     if (hasDigit || hasSymbol) return true;
@@ -373,7 +416,22 @@ class PortableExporter {
         value.contains(RegExp(r'[A-Z]'))) {
       return true;
     }
-    return !_authProseWords.contains(value.toLowerCase());
+    // Under 4 letters single-case is prose-shaped
+    // (`Bearer of`, `Basic law`); only the
+    // token-shaped tells above count there.
+    if (value.length < 4) return false;
+    if (!_authProseWords.contains(value.toLowerCase())) {
+      return true;
+    }
+    // Stoplist prosa (sisa papan siklus 34): `Basic
+    // skills` is a noun phrase, but `Bearer skills`
+    // standing alone is a value wearing a prose word.
+    // Bearer keeps a stoplist word only when prose
+    // continues after it (`Bearer token of ...`).
+    if (scheme.toLowerCase() == 'bearer' && !followedByWord) {
+      return true;
+    }
+    return false;
   }
 
   // Credential value as the NEXT path segment with no `=`
@@ -428,7 +486,9 @@ class PortableExporter {
     'settings', 'authorize', 'register', 'password',
     'username', 'security', 'recovery', 'identity',
     'accounts', 'sessions', 'metadata', 'transport',
-    'expired', 'refresh',
+    'expired', 'refresh', 'authentication',
+    'authorization', 'registration', 'verification',
+    'myanimelist', 'reconnect', 'shikimori',
   };
 
   static bool _isPathCredentialValue(String name, String value) {
@@ -444,13 +504,16 @@ class PortableExporter {
     // stands; under the bare `auth`/`oauth` namespace a
     // short slug is an endpoint/provider name
     // (`/auth/callback`, `/auth/betaseries` in this
-    // repo), so only a token-length value counts there.
+    // repo). Sisa papan siklus 34: an unknown slug of
+    // 12+ letters there is token-length, not a provider
+    // name (known long endpoint words above stand), so
+    // the namespace shelter ends at 11.
     if (!RegExp(r'^[A-Za-z]+$').hasMatch(value)) return false;
     if (_pathEndpointWords.contains(value.toLowerCase())) {
       return false;
     }
     final bare = name.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
-    if ((bare == 'auth' || bare == 'oauth') && value.length < 16) {
+    if ((bare == 'auth' || bare == 'oauth') && value.length < 12) {
       return false;
     }
     return true;
@@ -542,7 +605,13 @@ class PortableExporter {
           return m.group(1)!;
         });
         out = out.replaceAllMapped(_authHeaderShort, (m) {
-          if (!_isShortAuthValue(m.group(1)!, m.group(2)!)) {
+          final rest = m.input.substring(m.end);
+          if (!_isShortAuthValue(
+            m.group(1)!,
+            m.group(2)!,
+            followedByWord:
+                RegExp(r'^\s+[A-Za-z]').hasMatch(rest),
+          )) {
             return m.group(0)!;
           }
           scrubbed++;
