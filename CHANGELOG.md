@@ -1518,6 +1518,10 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Boot dan penyimpanan lokal lebih tahan: inisialisasi storage
+  single-flight dengan batas waktu, flag selesai onboarding
+  ditulis durable (flush) tetap berbatas waktu, jadi restart
+  tidak mengembalikan tamu ke login dan Skip tidak menggantung.
 - Ikon peluncur resmi gerbang torii vermilion: alias dan
   resource ikon lama dihapus, favicon landing memakai torii.
 - Instalasi segar nol input langsung ke Home berisi konten:
