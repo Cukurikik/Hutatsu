@@ -13,28 +13,51 @@ import '../platform/app_paths.dart';
 
 // ── Pure helpers (tested) ─────────────────────────────────────────────────────
 
-/// Returns a file name like `hutatsu-backup-20260702-0905.json`, or
-/// `hutatsu-backup-20260702-0905-encrypted.json` for an encrypted
+/// Returns a file name like `hutatsu-backup-20260702-090507.json`, or
+/// `hutatsu-backup-20260702-090507-encrypted.json` for an encrypted
 /// envelope — still `.json` so pickers and the TV local scan list it.
+/// Seconds are part of the name: minute precision made two backups
+/// taken within one minute share one name, so the second silently
+/// overwrote the first in Downloads and in the local backup dir.
 String backupFileName(DateTime now, {bool encrypted = false}) {
   final y  = now.year.toString().padLeft(4, '0');
   final mo = now.month.toString().padLeft(2, '0');
   final d  = now.day.toString().padLeft(2, '0');
   final h  = now.hour.toString().padLeft(2, '0');
   final mi = now.minute.toString().padLeft(2, '0');
-  return 'hutatsu-backup-$y$mo$d-$h$mi${encrypted ? '-encrypted' : ''}.json';
+  final se = now.second.toString().padLeft(2, '0');
+  return 'hutatsu-backup-$y$mo$d-$h$mi$se${encrypted ? '-encrypted' : ''}.json';
+}
+
+/// [name] itself when [exists] says it is free, otherwise the
+/// first `name-2`, `name-3`, ... variant (suffix before the
+/// extension) that is free. Two saves in the same second — a
+/// double tap, a retry, an export loop — must never overwrite
+/// the backup that is already on disk.
+String uniqueBackupFileName(String name, bool Function(String) exists) {
+  if (!exists(name)) return name;
+  final dot = name.lastIndexOf('.');
+  final stem = dot > 0 ? name.substring(0, dot) : name;
+  final ext = dot > 0 ? name.substring(dot) : '';
+  for (var n = 2; ; n++) {
+    final candidate = '$stem-$n$ext';
+    if (!exists(candidate)) return candidate;
+  }
 }
 
 /// File name for one portable-export file, e.g.
-/// `hutatsu-export-20260702-0905-library_myList.csv`. The exporter's
+/// `hutatsu-export-20260702-090507-library_myList.csv`. The exporter's
 /// bare [name] is kept as the suffix so tables stay recognisable.
+/// Seconds included for the same reason as [backupFileName]: two
+/// exports within one minute must not overwrite each other.
 String portableExportFileName(DateTime now, String name) {
   final y  = now.year.toString().padLeft(4, '0');
   final mo = now.month.toString().padLeft(2, '0');
   final d  = now.day.toString().padLeft(2, '0');
   final h  = now.hour.toString().padLeft(2, '0');
   final mi = now.minute.toString().padLeft(2, '0');
-  return 'hutatsu-export-$y$mo$d-$h$mi-$name';
+  final se = now.second.toString().padLeft(2, '0');
+  return 'hutatsu-export-$y$mo$d-$h$mi$se-$name';
 }
 
 /// Decodes [raw] as JSON and asserts it is a JSON object.
@@ -117,7 +140,23 @@ class BackupFile {
       );
     }
     final tmpDir  = await getTemporaryDirectory();
-    final file    = File('${tmpDir.path}/$name');
+    // One name for tmp staging, the local copy and shared
+    // storage, uniquified against everything already on disk
+    // so this save can never overwrite an earlier backup.
+    Directory? localDir;
+    if (keepLocalCopy) {
+      try {
+        localDir = await _localBackupDir();
+      } catch (_) {/* best-effort — never block the primary export */}
+    }
+    final uniqueName = uniqueBackupFileName(
+      name,
+      (candidate) =>
+          File('${tmpDir.path}/$candidate').existsSync() ||
+          (localDir != null &&
+              File('${localDir.path}/$candidate').existsSync()),
+    );
+    final file    = File('${tmpDir.path}/$uniqueName');
     // Verified write (.part -> flush -> rename -> read-back length):
     // a truncated or refused backup must fail here, honestly, not
     // surface months later as an unrestorable file in Downloads.
@@ -128,14 +167,11 @@ class BackupFile {
     // storage permission needed) that [listLocalBackups] can enumerate. Only
     // done when the caller asks (TV) — phone exports are byte-identical.
     String? localCopyPath;
-    if (keepLocalCopy) {
+    if (localDir != null) {
       try {
-        final dir = await _localBackupDir();
-        if (dir != null) {
-          final copy = File('${dir.path}/$name');
-          await writeOfflineFileVerified(copy, bytes);
-          localCopyPath = copy.path;
-        }
+        final copy = File('${localDir.path}/$uniqueName');
+        await writeOfflineFileVerified(copy, bytes);
+        localCopyPath = copy.path;
       } catch (_) {/* best-effort — never block the primary export */}
     }
 
