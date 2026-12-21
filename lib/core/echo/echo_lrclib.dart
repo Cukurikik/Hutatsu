@@ -249,18 +249,95 @@ Set<String> _titleCores(String raw) {
       .replaceAll(RegExp(r'\([^)]*\)'), ' ')
       .replaceAll(RegExp(r'\[[^\]]*\]'), ' ')
       .replaceAll(RegExp(r'\{[^}]*\}'), ' ');
+  final segments = unbracketed.split(RegExp(r'\s[-\u2013\u2014]\s'));
   final cores = <String>{};
-  for (final segment in unbracketed.split(RegExp(r'\s[-\u2013\u2014]\s'))) {
-    final core = _normaliseArtist(segment);
-    if (core.isNotEmpty) cores.add(core);
+  final genericCores = <String>{};
+  for (var i = 0; i < segments.length; i++) {
+    final core = _normaliseArtist(segments[i]);
+    if (core.isEmpty) continue;
+    // A generic descriptor segment (`Live`, `Remastered 2011`,
+    // `Live at Wembley`) is shared by countless different songs,
+    // so it must never be the segment that makes two titles
+    // match: `Stay - Live` vs `Other Song - Live` intersected
+    // on `live` alone (review probe, 2026-12-21). LRCLIB really
+    // spells candidates this way (`Stay - Live`, live-verified
+    // the same day), so the segment is dropped, not the title.
+    if (_isGenericTitleSegment(segments[i], isFirst: i == 0)) {
+      genericCores.add(core);
+    } else {
+      cores.add(core);
+    }
   }
-  if (cores.isEmpty) {
-    // A title that is only a bracket, e.g. "(Intro)":
-    // fall back to the whole spelling rather than nothing.
-    final whole = _normaliseArtist(raw);
-    if (whole.isNotEmpty) cores.add(whole);
+  if (cores.isNotEmpty) return cores;
+  if (genericCores.isNotEmpty) {
+    // The title IS only a descriptor (a song actually called
+    // "Live"): it can still match itself, nothing else.
+    return genericCores;
   }
+  // A title that is only a bracket, e.g. "(Intro)":
+  // fall back to the whole spelling rather than nothing.
+  final whole = _normaliseArtist(raw);
+  if (whole.isNotEmpty) cores.add(whole);
   return cores;
+}
+
+const Set<String> _genericTitleWords = {
+  'live',
+  'remaster',
+  'remastered',
+  'acoustic',
+  'instrumental',
+  'version',
+  'edit',
+  'mix',
+  'remix',
+  'radio',
+  'single',
+  'album',
+  'deluxe',
+  'bonus',
+  'track',
+  'demo',
+  'reprise',
+  'mono',
+  'stereo',
+  'explicit',
+  'clean',
+  'original',
+  'extended',
+  'karaoke',
+  'cover',
+  'tribute',
+  'sped',
+  'up',
+  'slowed',
+  'reverb',
+  'intro',
+  'outro',
+  'interlude',
+  'at',
+  'the',
+  'in',
+  'on',
+  'of',
+  'and',
+};
+
+bool _isGenericTitleSegment(String segment, {required bool isFirst}) {
+  final words = segment
+      .toLowerCase()
+      .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+      .where((w) => w.isNotEmpty)
+      .toList();
+  if (words.isEmpty) return false;
+  bool genericWord(String w) =>
+      _genericTitleWords.contains(w) || int.tryParse(w) != null;
+  if (words.every(genericWord)) return true;
+  // A suffix segment opening with a descriptor describes the
+  // recording, not the song (`Live at Wembley`, `Acoustic
+  // Sessions`); a first segment keeps its words (`Live
+  // Forever` is a title, not a descriptor).
+  return !isFirst && genericWord(words.first);
 }
 
 /// Normalised artist comparison: case/punctuation/feature

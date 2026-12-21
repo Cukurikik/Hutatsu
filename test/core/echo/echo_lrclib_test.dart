@@ -228,6 +228,27 @@ void main() {
       );
       expect(echoLrclibTitleMatches('Halo', 'Beyoncé - Halo'), isTrue);
       expect(echoLrclibTitleMatches('', 'Halo'), isFalse);
+      // Generic descriptor segments are shared by different
+      // songs and must not make titles match on their own.
+      expect(
+        echoLrclibTitleMatches('Stay - Live', 'Other Song - Live'),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches(
+          'Stay - Remastered 2011',
+          'Other - Remastered 2011',
+        ),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Stay - Live at Wembley', 'Other - Live at Wembley'),
+        isFalse,
+      );
+      expect(echoLrclibTitleMatches('Stay - Live', 'Stay'), isTrue);
+      expect(echoLrclibTitleMatches('Live Forever', 'Live Forever'), isTrue);
+      expect(echoLrclibTitleMatches('Live', 'Live'), isTrue);
+      expect(echoLrclibTitleMatches('Live', 'Stay - Live'), isFalse);
       expect(
         parseEchoLrclibCandidate(
           _candidate(title: 'Stay Stay Stay'),
