@@ -20,8 +20,8 @@ import 'echo_track.dart';
 /// given invented timestamps, a candidate whose declared
 /// duration differs from the track by more than 2 s is a
 /// different recording and is rejected, and a search
-/// candidate whose artist does not match is rejected even
-/// when the title matches. Instrumental tracks return
+/// candidate whose artist or title does not match is
+/// rejected. Instrumental tracks return
 /// null rather than someone else's words.
 bool echoLyricsFetchAllowed({
   required bool incognito,
@@ -78,6 +78,7 @@ class EchoLrclibClient {
           ? null
           : parseEchoLrclibCandidate(
               exact,
+              trackTitle: title,
               trackArtist: artist,
               trackDurationSec: durationSec,
             );
@@ -118,6 +119,7 @@ class EchoLrclibClient {
       if (entry is! Map) continue;
       final parsed = parseEchoLrclibCandidate(
         entry.cast<String, dynamic>(),
+        trackTitle: title,
         trackArtist: artist,
         trackDurationSec: durationSec,
       );
@@ -181,10 +183,16 @@ class EchoLrclibClient {
 /// Validates one LRCLIB candidate object and parses its
 /// lyrics through the same sanitising parser as imports.
 /// Returns null for instrumental, duration-mismatched
-/// (>2 s when both sides known), artist-mismatched, or
-/// unparseable candidates.
+/// (>2 s when both sides known), title- or
+/// artist-mismatched, or unparseable candidates. The title
+/// check matters most when the track has no artist: live
+/// 2026-12-21, search `track_name=Stay` returns
+/// `Stay Stay Stay` (Taylor Swift, 205 s, synced) first, so
+/// an artist-less 205 s track called "Stay" was handed a
+/// different song's lyrics on duration alone.
 EchoLyrics? parseEchoLrclibCandidate(
   Map<String, dynamic> candidate, {
+  required String trackTitle,
   required String? trackArtist,
   required int? trackDurationSec,
 }) {
@@ -195,6 +203,11 @@ EchoLyrics? parseEchoLrclibCandidate(
   if (trackArtist == null && duration is! num) return null;
   if (trackDurationSec != null && duration is num) {
     if ((duration.round() - trackDurationSec).abs() > 2) return null;
+  }
+  final trackName = candidate['trackName'];
+  if (trackName is! String ||
+      !echoLrclibTitleMatches(trackTitle, trackName)) {
+    return null;
   }
   if (trackArtist != null) {
     final artistName = candidate['artistName'];
@@ -214,6 +227,40 @@ EchoLyrics? parseEchoLrclibCandidate(
     if (parsed != null && !parsed.isSynced) return parsed;
   }
   return null;
+}
+
+/// Normalised title comparison: bracketed suffixes
+/// (`(Remastered 2011)`, `[Hello, 2015]`, live-verbatim
+/// LRCLIB spellings), ` - ` segments (remaster suffix or an
+/// `Artist - Title` prefix), case, punctuation and Latin
+/// diacritics are ignored, but the remaining core must be
+/// EQUAL - containment would still accept `halo-halo` for
+/// "Halo" and `Stay Stay Stay` for "Stay" (both live
+/// first hits for an artist-less search, 2026-12-21).
+bool echoLrclibTitleMatches(String a, String b) {
+  final coresA = _titleCores(a);
+  final coresB = _titleCores(b);
+  if (coresA.isEmpty || coresB.isEmpty) return false;
+  return coresA.intersection(coresB).isNotEmpty;
+}
+
+Set<String> _titleCores(String raw) {
+  final unbracketed = raw
+      .replaceAll(RegExp(r'\([^)]*\)'), ' ')
+      .replaceAll(RegExp(r'\[[^\]]*\]'), ' ')
+      .replaceAll(RegExp(r'\{[^}]*\}'), ' ');
+  final cores = <String>{};
+  for (final segment in unbracketed.split(RegExp(r'\s[-\u2013\u2014]\s'))) {
+    final core = _normaliseArtist(segment);
+    if (core.isNotEmpty) cores.add(core);
+  }
+  if (cores.isEmpty) {
+    // A title that is only a bracket, e.g. "(Intro)":
+    // fall back to the whole spelling rather than nothing.
+    final whole = _normaliseArtist(raw);
+    if (whole.isNotEmpty) cores.add(whole);
+  }
+  return cores;
 }
 
 /// Normalised artist comparison: case/punctuation/feature

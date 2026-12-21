@@ -27,6 +27,7 @@ EchoTrack _track({
 );
 
 Map<String, dynamic> _candidate({
+  String title = 'Fixture Song',
   String artist = 'Fixture Artist',
   num duration = 200,
   String? synced = '[00:05.00]first line\n[00:10.00]second line\n',
@@ -34,7 +35,7 @@ Map<String, dynamic> _candidate({
   bool instrumental = false,
 }) => {
   'id': 1,
-  'trackName': 'Fixture Song',
+  'trackName': title,
   'artistName': artist,
   'albumName': 'Fixture Album',
   'duration': duration,
@@ -65,6 +66,7 @@ void main() {
     test('synced preferred, plain fallback, never invented stamps', () {
       final synced = parseEchoLrclibCandidate(
         _candidate(),
+        trackTitle: 'Fixture Song',
         trackArtist: 'Fixture Artist',
         trackDurationSec: 200,
       )!;
@@ -73,6 +75,7 @@ void main() {
 
       final plain = parseEchoLrclibCandidate(
         _candidate(synced: null),
+        trackTitle: 'Fixture Song',
         trackArtist: 'Fixture Artist',
         trackDurationSec: 200,
       )!;
@@ -84,7 +87,8 @@ void main() {
       expect(
         parseEchoLrclibCandidate(
           _candidate(duration: 210),
-          trackArtist: 'Fixture Artist',
+          trackTitle: 'Fixture Song',
+        trackArtist: 'Fixture Artist',
           trackDurationSec: 200,
         ),
         isNull,
@@ -92,7 +96,8 @@ void main() {
       expect(
         parseEchoLrclibCandidate(
           _candidate(duration: 202),
-          trackArtist: 'Fixture Artist',
+          trackTitle: 'Fixture Song',
+        trackArtist: 'Fixture Artist',
           trackDurationSec: 200,
         ),
         isNotNull,
@@ -103,7 +108,8 @@ void main() {
       expect(
         parseEchoLrclibCandidate(
           _candidate(artist: 'Someone Else'),
-          trackArtist: 'Fixture Artist',
+          trackTitle: 'Fixture Song',
+        trackArtist: 'Fixture Artist',
           trackDurationSec: 200,
         ),
         isNull,
@@ -129,7 +135,8 @@ void main() {
       expect(
         parseEchoLrclibCandidate(
           _candidate(artist: '米津玄師'),
-          trackArtist: '米津玄師',
+          trackTitle: 'Fixture Song',
+        trackArtist: '米津玄師',
           trackDurationSec: 200,
         ),
         isNotNull,
@@ -137,7 +144,8 @@ void main() {
       expect(
         parseEchoLrclibCandidate(
           _candidate(artist: '宇多田ヒカル'),
-          trackArtist: '米津玄師',
+          trackTitle: 'Fixture Song',
+        trackArtist: '米津玄師',
           trackDurationSec: 200,
         ),
         isNull,
@@ -166,7 +174,8 @@ void main() {
       expect(
         parseEchoLrclibCandidate(
           _candidate(artist: 'Beyoncé'),
-          trackArtist: 'Beyonce',
+          trackTitle: 'Fixture Song',
+        trackArtist: 'Beyonce',
           trackDurationSec: 200,
         ),
         isNotNull,
@@ -174,7 +183,8 @@ void main() {
       expect(
         parseEchoLrclibCandidate(
           _candidate(artist: 'Björk'),
-          trackArtist: 'Beyonce',
+          trackTitle: 'Fixture Song',
+        trackArtist: 'Beyonce',
           trackDurationSec: 200,
         ),
         isNull,
@@ -186,7 +196,8 @@ void main() {
       expect(
         parseEchoLrclibCandidate(
           candidate,
-          trackArtist: null,
+          trackTitle: 'Fixture Song',
+        trackArtist: null,
           trackDurationSec: 200,
         ),
         isNull,
@@ -195,11 +206,55 @@ void main() {
       expect(echoLrclibArtistMatches('A', 'a'), isTrue);
     });
 
+    test('title mismatch rejected, remaster variants accepted', () {
+      // Live 2026-12-21: artist-less search track_name=Stay
+      // returns 'Stay Stay Stay' (205 s, synced) first and
+      // track_name=Halo returns 'halo-halo' (254 s, synced);
+      // duration alone handed over another song's lyrics.
+      expect(echoLrclibTitleMatches('Stay', 'Stay Stay Stay'), isFalse);
+      expect(echoLrclibTitleMatches('Halo', 'halo-halo'), isFalse);
+      expect(echoLrclibTitleMatches('Halo', 'Halo'), isTrue);
+      expect(
+        echoLrclibTitleMatches(
+          'Bohemian Rhapsody (Remastered 2011)',
+          'Bohemian Rhapsody - Remastered 2011',
+        ),
+        isTrue,
+      );
+      expect(echoLrclibTitleMatches('Hello', 'Hello [Hello, 2015]'), isTrue);
+      expect(
+        echoLrclibTitleMatches('Love Me Do', 'Love Me Do-(1962-Love Me Do)'),
+        isTrue,
+      );
+      expect(echoLrclibTitleMatches('Halo', 'Beyoncé - Halo'), isTrue);
+      expect(echoLrclibTitleMatches('', 'Halo'), isFalse);
+      expect(
+        parseEchoLrclibCandidate(
+          _candidate(title: 'Stay Stay Stay'),
+          trackTitle: 'Fixture Song',
+          trackArtist: null,
+          trackDurationSec: 200,
+        ),
+        isNull,
+      );
+      final noTitle = _candidate()..remove('trackName');
+      expect(
+        parseEchoLrclibCandidate(
+          noTitle,
+          trackTitle: 'Fixture Song',
+          trackArtist: 'Fixture Artist',
+          trackDurationSec: 200,
+        ),
+        isNull,
+      );
+    });
+
     test('instrumental returns null, not borrowed words', () {
       expect(
         parseEchoLrclibCandidate(
           _candidate(instrumental: true),
-          trackArtist: 'Fixture Artist',
+          trackTitle: 'Fixture Song',
+        trackArtist: 'Fixture Artist',
           trackDurationSec: 200,
         ),
         isNull,
