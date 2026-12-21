@@ -529,6 +529,118 @@ void main() {
       );
       expect(echoLrclibTitleMatches('Alpha - Opening 1', 'Alpha'),
           isTrue);
+      // Review silang 35 jarum prioritas: the
+      // discriminator KIND differs = different recording,
+      // numbered or not. One-sided kinds still match the
+      // plain title, same kind same number still matches,
+      // OP/ED are Opening/Ending.
+      for (final pair in [
+        ('Alpha - Opening', 'Alpha - Ending'),
+        ('Alpha (Opening)', 'Alpha (Ending)'),
+        ('Alpha - Opening 1', 'Alpha - Ending 1'),
+        ('Alpha - Outtake 1', 'Alpha - Take 1'),
+        ('Alpha - Session 1', 'Alpha - Take 1'),
+        ('Alpha - Version 2', 'Alpha - Take 2'),
+        ('Alpha - OP 1', 'Alpha - ED 1'),
+        ('Alpha - OP', 'Alpha - Ending'),
+        ('Opening - Alpha', 'Ending - Alpha'),
+        ('Alpha - Part 2', 'Alpha - Take 2'),
+        ('Alpha - Theme Song', 'Alpha - Insert Song'),
+        ("Alpha - Taylor's Version", 'Alpha - Take 1'),
+      ]) {
+        expect(
+          echoLrclibTitleMatches(pair.$1, pair.$2),
+          isFalse,
+          reason: '${pair.$1} vs ${pair.$2}',
+        );
+      }
+      expect(echoLrclibTitleMatches('Alpha - OP 1', 'Alpha - Opening 1'),
+          isTrue);
+      expect(echoLrclibTitleMatches('Alpha - Ending', 'Alpha'), isTrue);
+      expect(
+        echoLrclibTitleMatches('Alpha - Part of Your World', 'Alpha'),
+        isTrue,
+      );
+      // Review silang 35 family, probe live LRCLIB
+      // 2026-12-21 first (see echo_lrclib.dart): proven
+      // descriptor suffixes no longer share a core across
+      // songs, still match their own plain title, and
+      // whole titles of the same words match themselves.
+      for (final suffix in [
+        'OP',
+        'ED',
+        'OP Theme',
+        'ED Theme',
+        'Theme Song',
+        'Insert Song',
+        'Main Theme',
+        '432Hz',
+        'Speed Up',
+        'Phonk',
+        'LoFi',
+        'Lo-Fi',
+        'Piano Cover',
+        'Guitar Cover',
+        'Vocal Cover',
+        'String Quartet',
+        'Symphonic',
+        'Acappella',
+        'Off Vocal',
+        'Voice Memo',
+        'Rehearsal',
+        'Tiny Desk',
+        'Daycore',
+        'Anniversary Edition',
+        'Special Edition',
+        'Synthwave',
+        'Earrape',
+        'Muffled',
+        'Inst',
+        'Piano',
+        'Guitar',
+      ]) {
+        expect(
+          echoLrclibTitleMatches('Alpha - $suffix', 'Beta - $suffix'),
+          isFalse,
+          reason: suffix,
+        );
+        expect(
+          echoLrclibTitleMatches('Alpha - $suffix', 'Alpha'),
+          isTrue,
+          reason: suffix,
+        );
+        expect(
+          echoLrclibTitleMatches('Alpha ($suffix)', 'Alpha'),
+          isTrue,
+          reason: suffix,
+        );
+      }
+      for (final whole in [
+        'OP',
+        'Ed',
+        'Theme Song',
+        'Tiny Desk',
+        'Voice Memo',
+        'Speed Up',
+        'String Quartet',
+        'Symphonic',
+        'Acappella',
+        'Rehearsal',
+        'Daycore',
+        'Muffled',
+        'Phonk',
+      ]) {
+        expect(echoLrclibTitleMatches(whole, whole), isTrue,
+            reason: whole);
+      }
+      // Common title words in a segment keep their core:
+      // generic-only words are not markers.
+      expect(
+        echoLrclibTitleMatches('Alpha - Love Song', 'Beta - Love Song'),
+        isTrue,
+      );
+      expect(echoLrclibTitleMatches('Piano Man', 'Piano Man'), isTrue);
+      expect(echoLrclibTitleMatches('Love Song', 'Love Song'), isTrue);
       expect(echoLrclibTitleMatches('Live Forever', 'Live Forever'),
           isTrue);
       // Real LRCLIB spellings (live 2026-12-21): the vault

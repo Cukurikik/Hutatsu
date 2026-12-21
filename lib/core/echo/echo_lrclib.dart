@@ -254,6 +254,23 @@ bool echoLrclibTitleMatches(String a, String b) {
       return false;
     }
   }
+  // The discriminator KIND itself discriminates, numbered
+  // or not (review silang 35): `Alpha - Opening` matched
+  // `Alpha - Ending`, `Opening 1` matched `Ending 1` and
+  // `Outtake 1` matched `Take 1`, because only same-kind
+  // numbers were compared and the shared core `alpha`
+  // carried the match - an opening and an ending of one
+  // work are different songs with different lyrics. Both
+  // sides naming a discriminator kind with no kind in
+  // common is a different recording; one-sided kinds keep
+  // matching the plain title LRCLIB usually stores.
+  final kindsA = _titleDiscriminatorKinds(a, partsA);
+  final kindsB = _titleDiscriminatorKinds(b, partsB);
+  if (kindsA.isNotEmpty &&
+      kindsB.isNotEmpty &&
+      kindsA.intersection(kindsB).isEmpty) {
+    return false;
+  }
   final coresA = _titleCores(a);
   final coresB = _titleCores(b);
   if (coresA.isEmpty || coresB.isEmpty) return false;
@@ -301,6 +318,12 @@ const Map<String, String> _discriminatorKinds = {
   'outtake': 'outtake',
   'opening': 'opening',
   'ending': 'ending',
+  // Anime shorthand for the same two kinds (live LRCLIB
+  // 2026-12-21: `DYNAMITE EXPLOSION [OP Theme]`,
+  // `Parade [ED Theme]`): `OP 1` is `Opening 1`, never
+  // `Ending 1`.
+  'op': 'opening',
+  'ed': 'ending',
 };
 
 const Map<String, int> _wordPartNumbers = {
@@ -350,6 +373,82 @@ Map<String, Set<int>> _titlePartNumbers(String raw) {
     if (n != null) parts.putIfAbsent(kind, () => <int>{}).add(n);
   }
   return parts;
+}
+
+/// Discriminator kinds a title names, numbered (from
+/// [_titlePartNumbers]) or bare: a descriptor segment -
+/// after ` - `, bracketed, or leading before another
+/// segment - made only of generic/number words that
+/// carries a kind word (`Alpha - Opening`, `Alpha
+/// (Ending)`, `Opening - Alpha`, `Alpha - Alternate
+/// Take`). A subtitle merely containing the word (`Alpha
+/// - Part of Your World`) names no kind, and a whole
+/// title that IS the kind (`Opening`) is judged by its
+/// generic core, not here.
+Set<String> _titleDiscriminatorKinds(
+  String raw,
+  Map<String, Set<int>> parts,
+) {
+  final kinds = {...parts.keys};
+  final bracketed = [
+    for (final m in RegExp(r'\(([^)]*)\)|\[([^\]]*)\]|\{([^}]*)\}')
+        .allMatches(raw))
+      m.group(1) ?? m.group(2) ?? m.group(3) ?? '',
+  ];
+  final unbracketed = raw
+      .replaceAll(RegExp(r'\([^)]*\)'), ' ')
+      .replaceAll(RegExp(r'\[[^\]]*\]'), ' ')
+      .replaceAll(RegExp(r'\{[^}]*\}'), ' ');
+  final segments = unbracketed.split(RegExp(r'\s[-\u2013\u2014]\s'));
+  final candidates = <(String, bool)>[
+    for (final segment in bracketed) (segment, false),
+    for (var i = 0; i < segments.length; i++)
+      if (i > 0 || segments.length > 1) (segments[i], i == 0),
+  ];
+  // Anime descriptor phrases name a kind too: a theme
+  // song and an insert song of one work are different
+  // songs (`Alpha - Theme Song` matched `Alpha -
+  // Insert Song` on the shared core, audit siklus 36).
+  const phraseKinds = {
+    'theme song': 'theme',
+    'main theme': 'theme',
+    'insert song': 'insert',
+    'character song': 'character',
+    'opening theme': 'opening',
+    'op theme': 'opening',
+    'ending theme': 'ending',
+    'ed theme': 'ending',
+  };
+  for (final (segment, isFirst) in candidates) {
+    final words = segment
+        .toLowerCase()
+        .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) continue;
+    final phraseKind = phraseKinds[words.join(' ')];
+    if (phraseKind != null) kinds.add(phraseKind);
+    bool genericWord(String w) =>
+        _genericTitleWords.contains(w) || int.tryParse(w) != null;
+    if (words.every(genericWord)) {
+      for (final w in words) {
+        final kind = _discriminatorKinds[w];
+        if (kind != null) kinds.add(kind);
+      }
+      if (words.contains('side')) kinds.add('side');
+      continue;
+    }
+    // A descriptor segment ending in a kind word names
+    // that kind even with a name in front (`Taylor's
+    // Version` vs `Take 1`, audit siklus 36); a
+    // subtitle merely starting with one (`Part of Your
+    // World`) does not.
+    if (!isFirst && _isDescriptorTitleSegment(segment, isFirst: false)) {
+      final kind = _discriminatorKinds[words.last];
+      if (kind != null) kinds.add(kind);
+    }
+  }
+  return kinds;
 }
 
 Set<String> _titleCores(String raw) {
@@ -522,6 +621,67 @@ const Set<String> _genericTitleWords = {
   'tv',
   'opening',
   'ending',
+  // Review silang 35 family, probe live LRCLIB
+  // 2026-12-21 before coding: `Clear Mind (Insert
+  // Song)`, `DYNAMITE EXPLOSION [OP Theme]`, `Parade
+  // [ED Theme]`, `BURNING (432Hz)`, `Daisy (speed up)`,
+  // `(Phonk)`, `295 LoFi - LoFi`, `Despacito (Piano
+  // Cover)`, `Stay (Guitar Cover)`, `Prisoner (Vocal
+  // Cover)`, `Proud (String Quartet)`, `2U - Symphonic`,
+  // `Poppin' - Acappella`, `(Off Vocal)`, `Favorite
+  // Band - voice memo`, `Colocao - Tiny Desk`, `so
+  // bitter - daycore`, `Holes (Anniversary Edition)`,
+  // `Blackbird (Special Edition)`, `Drown (Synthwave)`,
+  // `(Earrape)`, `09 - Muffled`, `HIP (Inst.)`,
+  // Short/common words
+  // (`op`, `ed`, `theme`, `piano`, `guitar`,
+  // `vocal`, `off`, `inst`, `hz`, `lo`, `fi`) are
+  // generic only, never markers, so a segment merely
+  // containing them keeps its core; `OP`/`Ed`/`Theme
+  // Song`/`Piano`-family words are also whole titles
+  // and stay matchable through the generic-core
+  // fallback. `song` is deliberately NOT generic: it
+  // ate the first segment of `Song A - Re-recorded`
+  // vs `Song B - Re-recorded` (existing test) - `Theme
+  // Song`/`Insert Song` drop via their markers.
+  // Multiword phrases whose words are common
+  // title words (`Tiny Desk`, `Voice Memo`, `Speed
+  // Up`, `String Quartet`, `Drama CD`) are matched as
+  // phrases below, not by genericising `tiny`/`voice`/
+  // `speed`/`string`/`drama`. Unproven as suffixes in
+  // the probe and deliberately NOT added: `Character
+  // Song` (0 hits), `Dance Cover`, `Chipmunk`,
+  // `Soundcheck`, `Surround`, `Vaporwave`, `Rain
+  // Sounds`, `Limited/Collector Edition`, instrument
+  // words beyond piano/guitar (`Violin`, `Cello`,
+  // `Flute`... whole titles only), `Underwater`,
+  // `Dirty`, `HQ`/`HD`.
+  'op',
+  'ed',
+  'theme',
+  'insert',
+  'edition',
+  'piano',
+  'guitar',
+  'vocal',
+  'off',
+  'inst',
+  'hz',
+  '432hz',
+  'lo',
+  'fi',
+  'lofi',
+  'symphonic',
+  'acappella',
+  'cappella',
+  'rehearsal',
+  'daycore',
+  'synthwave',
+  'earrape',
+  'muffled',
+  'phonk',
+  'choir',
+  'quartet',
   'intro',
   'outro',
   'interlude',
@@ -615,6 +775,55 @@ const Set<String> _descriptorMarkers = {
   'size',
   'opening',
   'ending',
+  // Review silang 35, same family: `cover` was generic
+  // only, so `Alpha - Piano Cover` kept a shared core
+  // (the siklus 35 comment claiming otherwise was
+  // wrong); `edition`/`theme`/`insert` likewise carry
+  // the descriptor wherever they sit in the segment
+  // (`Anniversary Edition`, `Main Theme`, `Insert
+  // Song`), as do the strong single-word descriptors
+  // probed live above.
+  'cover',
+  'edition',
+  'theme',
+  'insert',
+  '432hz',
+  'lofi',
+  'symphonic',
+  'acappella',
+  'cappella',
+  'rehearsal',
+  'daycore',
+  'synthwave',
+  'earrape',
+  'muffled',
+  'phonk',
+  'choir',
+  'quartet',
+};
+
+/// Descriptor phrases whose words are common title words
+/// on their own: a non-first segment that is the phrase,
+/// or the phrase plus generic/number words (`Tiny Desk
+/// 2`, `Voice Memo Version`), describes the recording.
+/// As a whole title (`Tiny Desk`, `Voice Memo`, `Speed
+/// Up` are real LRCLIB titles) the phrase keeps its
+/// core and matches itself.
+const Set<String> _descriptorPhrases = {
+  'tiny desk',
+  'voice memo',
+  'speed up',
+  'string quartet',
+  'drama cd',
+  'off vocal',
+  'theme song',
+  'insert song',
+  'character song',
+  'opening theme',
+  'ending theme',
+  'main theme',
+  'op theme',
+  'ed theme',
 };
 
 bool _isDescriptorTitleSegment(String segment, {required bool isFirst}) {
@@ -628,6 +837,20 @@ bool _isDescriptorTitleSegment(String segment, {required bool isFirst}) {
       _genericTitleWords.contains(w) || int.tryParse(w) != null;
   if (words.every(genericWord)) return true;
   if (isFirst) return false;
+  // Descriptor phrase (`Tiny Desk`, `Voice Memo`,
+  // `Speed Up`) alone or with generic/number words
+  // after it; a longer title segment starting with the
+  // phrase words (`Tiny Desk Concert` is a segment
+  // title of its own) keeps its core unless a marker
+  // below catches it.
+  for (final phrase in _descriptorPhrases) {
+    final phraseWords = phrase.split(' ');
+    if (words.length >= phraseWords.length &&
+        words.take(phraseWords.length).join(' ') == phrase &&
+        words.skip(phraseWords.length).every(genericWord)) {
+      return true;
+    }
+  }
   // A suffix segment opening with a descriptor describes the
   // recording, not the song (`Live at Wembley`, `Acoustic
   // Sessions`); a first segment keeps its words (`Live
