@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -10,6 +11,7 @@ class _FakeSecureStorage extends FlutterSecureStorage {
   final Map<String, String> values = {};
   bool failWrite = false;
   bool failDelete = false;
+  Future<void> Function()? onWrite;
 
   @override
   Future<void> write({
@@ -22,6 +24,7 @@ class _FakeSecureStorage extends FlutterSecureStorage {
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
   }) async {
+    if (onWrite != null) await onWrite!();
     if (failWrite) throw StateError('secure write exploded');
     if (value == null) {
       values.remove(key);
@@ -188,5 +191,36 @@ void main() {
       bySurface[StorageSurface.downloadDir]!.error,
       contains('FileSystemException'),
     );
+  });
+
+  test('surfaces probe concurrently, order preserved', () async {
+    // Secure write blocks until the download-dir probe has
+    // started. Sequential probing would never reach the
+    // download dir and would burn the 10 s guard timeout;
+    // concurrent probing completes promptly, in order.
+    final downloadStarted = Completer<void>();
+    final secure = _FakeSecureStorage()
+      ..onWrite = () => downloadStarted.future;
+    final health = LocalStorageHealth(
+      secureStorage: secure,
+      downloadDir: () async {
+        if (!downloadStarted.isCompleted) downloadStarted.complete();
+        return Directory('${dir.path}/Hutatsu');
+      },
+      probeValue: () => 'probe-value-parallel',
+    );
+    final results = await health.run().timeout(
+      const Duration(seconds: 3),
+    );
+    expect(results.map((r) => r.surface), [
+      StorageSurface.hive,
+      StorageSurface.sharedPreferences,
+      StorageSurface.secureStorage,
+      StorageSurface.downloadDir,
+    ]);
+    for (final result in results) {
+      expect(result.ok, isTrue, reason: '${result.surface}: ${result.error}');
+    }
+    expect(secure.values, isEmpty);
   });
 }

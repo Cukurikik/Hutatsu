@@ -87,21 +87,26 @@ class LocalStorageHealth {
   Future<List<StorageSurfaceResult>> run() async {
     final value = _probeValue();
     final key = _probeKey(value);
-    return [
-      await _guard(StorageSurface.hive, () => _probeHive(key, value)),
-      await _guard(
+    // Surfaces are independent stores, so probe them
+    // concurrently: sequentially, four hung surfaces took
+    // 4 x 10 s of timeouts before the owner saw any result
+    // (exactly when storage is broken). Future.wait keeps
+    // the declared order; _guard never throws.
+    return Future.wait([
+      _guard(StorageSurface.hive, () => _probeHive(key, value)),
+      _guard(
         StorageSurface.sharedPreferences,
         () => _probePreferences(key, value),
       ),
-      await _guard(
+      _guard(
         StorageSurface.secureStorage,
         () => _probeSecure(key, value),
       ),
-      await _guard(
+      _guard(
         StorageSurface.downloadDir,
         () => _probeDownloadDir(key, value),
       ),
-    ];
+    ]);
   }
 
   Future<StorageSurfaceResult> _guard(
