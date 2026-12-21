@@ -48,6 +48,10 @@ class HutatsuExtDetail {
     required this.episodeUrls,
     required this.episodeNumbers,
     this.related = const <HutatsuExtListItem>[],
+    this.directors = const <String>[],
+    this.cast = const <String>[],
+    this.duration,
+    this.country,
   });
 
   final String? title;
@@ -73,6 +77,28 @@ class HutatsuExtDetail {
   /// Minggu Ini", bukan terkait) dan bioskopkeren detailnya
   /// 403 — ketiganya kosong jujur, bukan diisi sidebar.
   final List<HutatsuExtListItem> related;
+
+  /// Metadata detail yang dinyatakan halaman sendiri (P0 RB2
+  /// isi ulang 22, probe nyata 21 Des 2026 dari lime, katalog
+  /// -> detail 8 situs klaster C): MuviPro lk21/klikxxi.app/
+  /// idlix/klikxxi.cc/indoxxidlix baris `.gmr-moviedata`
+  /// Director/Direksi + Cast/Pemain + Duration/Durasi +
+  /// Country/Negara; kitanonton2 `<p><strong>Actors:/Directors:/
+  /// Duration:</strong>` (Countries-nya sampah "BioskopKeren
+  /// Cinema21", dibuang); drakorid `<p>Director:/Duration:/
+  /// Country:</p>` (pemeran hanya daftar "Daftar Pemeran"
+  /// tanpa label baris, kosong jujur); bioskopkeren `.bk-info`
+  /// Sutradara/Aktor pemeran/Durasi Film/Negara asal (sebagian
+  /// detail 403, kosong jujur). Tautan /director/ global TIDAK
+  /// dipakai: sidebar/terkait mencemarinya (probe klikxxi.app
+  /// 5 director global vs 1 di baris metadata).
+  final List<String> directors;
+  final List<String> cast;
+
+  /// Durasi apa adanya dari situs ("105 Min", "106 menit"),
+  /// hanya bila memuat angka ("Duration: Min" dibuang).
+  final String? duration;
+  final String? country;
 }
 
 /// Jenis sumber yang terlihat di halaman episode/server.
@@ -450,6 +476,62 @@ HutatsuExtDetail parseHutatsuExtDetailPage(String html, Uri base) {
     }
   }
 
+  // Metadata label: nilai hanya dari baris label situs sendiri
+  // (div/p/li/span yang teksnya persis "Label: nilai"), bukan
+  // tautan global/sidebar/menu. Baris pertama per field menang.
+  final directors = <String>[];
+  final cast = <String>[];
+  String? duration;
+  String? country;
+  final labelPattern = RegExp(
+    r'^(Director|Directors|Direksi|Sutradara|Cast|Pemain|Pemeran|'
+    r'Aktor pemeran|Actors|Duration|Durasi Film|Durasi|Country|'
+    r'Countries|Negara asal|Negara)\s*:\s*(.+)$',
+    caseSensitive: false,
+  );
+  List<String> names(String value) => value
+      .split(',')
+      .map(_collapse)
+      .where((n) => n.isNotEmpty && n.length <= 60)
+      .take(12)
+      .toList(growable: false);
+  for (final element in document.querySelectorAll('div, p, li')) {
+    // Hanya baris daun: wadah besar yang memuat banyak baris
+    // label lain bukan satu baris metadata.
+    if (element.querySelectorAll('div, p, li').isNotEmpty) continue;
+    final text = _collapse(element.text);
+    if (text.length > 220) continue;
+    final match = labelPattern.firstMatch(text);
+    if (match == null) continue;
+    final label = match.group(1)!.toLowerCase();
+    final value = _collapse(match.group(2)!);
+    if (value.isEmpty || value.contains('http')) continue;
+    if (label == 'director' ||
+        label == 'directors' ||
+        label == 'direksi' ||
+        label == 'sutradara') {
+      if (directors.isEmpty) directors.addAll(names(value));
+    } else if (label == 'cast' ||
+        label == 'pemain' ||
+        label == 'pemeran' ||
+        label == 'aktor pemeran' ||
+        label == 'actors') {
+      if (cast.isEmpty) cast.addAll(names(value));
+    } else if (label.startsWith('duration') || label.startsWith('durasi')) {
+      if (duration == null && RegExp(r'\d').hasMatch(value)) {
+        duration = value;
+      }
+    } else {
+      // Negara sampah kitanonton2 ("BioskopKeren Cinema21")
+      // bukan negara; kosong jujur.
+      if (country == null &&
+          !value.toLowerCase().contains('bioskopkeren') &&
+          !value.toLowerCase().contains('cinema21')) {
+        country = value;
+      }
+    }
+  }
+
   return HutatsuExtDetail(
     title: title.isEmpty ? null : title,
     coverUrl: coverUrl,
@@ -459,6 +541,10 @@ HutatsuExtDetail parseHutatsuExtDetailPage(String html, Uri base) {
     episodeUrls: List<Uri>.unmodifiable(episodeUrls.values),
     episodeNumbers: List<int>.unmodifiable(episodeNumbers.toList()..sort()),
     related: List<HutatsuExtListItem>.unmodifiable(related),
+    directors: List<String>.unmodifiable(directors),
+    cast: List<String>.unmodifiable(cast),
+    duration: duration,
+    country: country,
   );
 }
 

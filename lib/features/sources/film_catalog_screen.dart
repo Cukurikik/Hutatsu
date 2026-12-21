@@ -679,6 +679,36 @@ class _FilmWatchScreenState extends State<_FilmWatchScreen> {
                   Text(detail!.synopsis!, style: AppText.body),
                   const SizedBox(height: 16),
                 ],
+                // Metadata yang dinyatakan halaman detail situs
+                // sendiri (P0 RB2 isi ulang 22); field kosong
+                // tidak ditampilkan, tidak dikarang.
+                if (detail != null &&
+                    (detail.directors.isNotEmpty ||
+                        detail.cast.isNotEmpty ||
+                        detail.duration != null ||
+                        detail.country != null)) ...[
+                  if (detail.directors.isNotEmpty)
+                    Text(
+                      'Sutradara: ${detail.directors.join(', ')}',
+                      style: AppText.body,
+                    ),
+                  if (detail.cast.isNotEmpty)
+                    Text(
+                      'Pemeran: ${detail.cast.join(', ')}',
+                      style: AppText.body,
+                    ),
+                  if (detail.duration != null || detail.country != null)
+                    Text(
+                      [
+                        if (detail.duration != null)
+                          'Durasi: ${detail.duration}',
+                        if (detail.country != null)
+                          'Negara: ${detail.country}',
+                      ].join(' \u00b7 '),
+                      style: AppText.body,
+                    ),
+                  const SizedBox(height: 16),
+                ],
                 Text('Server putar', style: AppText.headline),
                 const SizedBox(height: 8),
                 if (result == null || result.sources.isEmpty)
