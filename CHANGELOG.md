@@ -1518,6 +1518,8 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Ikon peluncur resmi gerbang torii vermilion: alias dan
+  resource ikon lama dihapus, favicon landing memakai torii.
 - Instalasi segar nol input langsung ke Home berisi konten:
   layar masuk menampilkan penyedia login yang terkonfigurasi,
   lewati onboarding tidak lagi menggantung, dan tamu tidak
