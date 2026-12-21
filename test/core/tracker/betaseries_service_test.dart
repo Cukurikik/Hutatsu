@@ -678,4 +678,37 @@ void main() {
       expect(await svc.searchEntries('Some', kind: MediaKind.manga), isEmpty);
     });
   });
+
+  group('S48 malformed relay import + poisoned box', () {
+    test('non-string token rejected without throwing or storing', () async {
+      final svc = make();
+      await svc.importSession({'accessToken': 123, 'viewerName': 'v'});
+      expect(svc.isConnected, isFalse);
+      expect(svc.viewerName, isNull);
+    });
+
+    test('non-string viewer dropped, valid token kept fail-closed',
+        () async {
+      final svc = make();
+      await svc.importSession({
+        'accessToken': 'tok',
+        'viewerName': 7,
+        'viewerAvatar': true,
+      });
+      expect(svc.viewerName, isNull);
+      expect(svc.isConnected, isFalse);
+    });
+
+    test('poisoned box values fail closed instead of throwing', () async {
+      final svc = make();
+      final prefix = await scopePrefixOf(svc);
+      final box = Hive.box(BetaSeriesService.boxName);
+      await box.put('$prefix:accessToken', 123);
+      await box.put('$prefix:viewerName', 7);
+      await box.put('$prefix:autoSync', 'yes');
+      expect(svc.isConnected, isFalse);
+      expect(svc.viewerName, isNull);
+      expect(svc.autoSync, isTrue);
+    });
+  });
 }

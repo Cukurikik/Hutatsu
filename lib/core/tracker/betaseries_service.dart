@@ -136,9 +136,15 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       _sessionToken != null &&
       _sessionScope == _scopePrefix;
 
-  String? get _token => _sessionActive
-      ? _sessionToken
-      : (_incognito() ? null : _box.get(_key('accessToken')) as String?);
+  // S48: persisted values are read type-safely — a malformed relay
+  // import, downgrade residue or corrupt box must fail closed
+  // (disconnected / defaults), never throw a cast error on read.
+  String? get _token {
+    if (_sessionActive) return _sessionToken;
+    if (_incognito()) return null;
+    final v = _box.get(_key('accessToken'));
+    return v is String ? v : null;
+  }
 
   @override
   String get displayName => 'BetaSeries';
@@ -151,17 +157,28 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       isConfigured && (_token?.isNotEmpty ?? false) && viewerName != null;
 
   @override
-  String? get viewerName => _sessionActive
-      ? _sessionViewerName
-      : (_incognito() ? null : _box.get(_key('viewerName')) as String?);
+  String? get viewerName {
+    if (_sessionActive) return _sessionViewerName;
+    if (_incognito()) return null;
+    final v = _box.get(_key('viewerName'));
+    return v is String ? v : null;
+  }
 
   @override
-  ImageUrl? get viewerAvatar => ImageUrl.fromNullable(_sessionActive
-      ? _sessionViewerAvatar
-      : (_incognito() ? null : _box.get(_key('viewerAvatar')) as String?));
+  ImageUrl? get viewerAvatar {
+    if (_sessionActive) {
+      return ImageUrl.fromNullable(_sessionViewerAvatar);
+    }
+    if (_incognito()) return ImageUrl.fromNullable(null);
+    final v = _box.get(_key('viewerAvatar'));
+    return ImageUrl.fromNullable(v is String ? v : null);
+  }
 
   @override
-  bool get autoSync => (_box.get(_key('autoSync')) as bool?) ?? true;
+  bool get autoSync {
+    final v = _box.get(_key('autoSync'));
+    return v is bool ? v : true;
+  }
 
   @override
   set autoSync(bool value) {
@@ -416,9 +433,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // betaseries-oauth Edge Function; the code alone is useless
     // without that secret, and the redirect URI is pinned
     // server-side.)
-    final expectedState = _incognito()
-        ? _sessionConnectState
-        : _box.get(_key('connectState')) as String?;
+    final rawState = _incognito() ? null : _box.get(_key('connectState'));
+    final expectedState =
+        _incognito() ? _sessionConnectState : (rawState is String ? rawState : null);
     final stateOk = expectedState != null &&
         expectedState.isNotEmpty &&
         uri.queryParameters['state'] == expectedState;
@@ -635,8 +652,8 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     }
     if (title == null || title.trim().isEmpty) return null;
     final cacheKey = _key('show:${_normTitle(title)}');
-    final cached = _box.get(cacheKey) as int?;
-    if (cached != null) return cached;
+    final cached = _box.get(cacheKey);
+    if (cached is int) return cached;
     final results = await _searchShows(title);
     if (results.isEmpty) return null;
     final id = results.first.id;
@@ -664,8 +681,8 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     }
     if (title == null || title.trim().isEmpty) return null;
     final cacheKey = _key('movie:${_normTitle(title)}');
-    final cached = _box.get(cacheKey) as int?;
-    if (cached != null) return cached;
+    final cached = _box.get(cacheKey);
+    if (cached is int) return cached;
     final results = await _searchMovies(title);
     if (results.isEmpty) return null;
     final id = results.first.id;
@@ -1150,8 +1167,16 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   @override
   Future<void> importSession(Map<String, dynamic> s) async {
     if (!isConfigured || !_gateOpen) return;
-    final token = s['accessToken'] as String?;
+    // S48: relay payload is untrusted shape — reject a malformed
+    // token outright and drop non-string viewer fields instead of
+    // throwing a cast or poisoning the box.
+    final rawToken = s['accessToken'];
+    final token = rawToken is String ? rawToken : null;
     if (token == null || token.isEmpty) return;
+    final cleanViewerName =
+        s['viewerName'] is String ? s['viewerName'] as String : null;
+    final cleanViewerAvatar =
+        s['viewerAvatar'] is String ? s['viewerAvatar'] as String : null;
     // S43: import cancels a pending connect; a disconnect
     // during the puts aborts it (no resurrection).
     final generation = ++_loginGeneration;
@@ -1161,13 +1186,15 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (_incognito()) {
       _sessionToken = token;
       _sessionScope = _scopePrefix;
-      _sessionViewerName = s['viewerName'] as String?;
-      _sessionViewerAvatar = s['viewerAvatar'] as String?;
+      _sessionViewerName = cleanViewerName;
+      _sessionViewerAvatar = cleanViewerAvatar;
     } else {
       final written = <String, dynamic>{};
       for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
         if (generation != _loginGeneration) break;
-        final v = k == 'accessToken' ? token : s[k];
+        final v = k == 'accessToken'
+            ? token
+            : (k == 'viewerName' ? cleanViewerName : cleanViewerAvatar);
         await _box.put(_key(k), v);
         written[k] = v;
       }

@@ -93,16 +93,31 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   bool get supportsReading => true;
 
   @override
-  bool get isConnected =>
-      (_box.get('accessToken') as String?)?.isNotEmpty == true;
+  // S48: persisted values are read type-safely — a malformed relay
+  // import, downgrade residue or corrupt box must fail closed
+  // (disconnected / defaults), never throw a cast error on read.
+  bool get isConnected {
+    final token = _box.get('accessToken');
+    return token is String && token.isNotEmpty;
+  }
 
   @override
-  String? get viewerName => _box.get('viewerName') as String?;
-  @override
-  ImageUrl? get viewerAvatar => ImageUrl.fromNullable(_box.get('viewerAvatar') as String?);
+  String? get viewerName {
+    final v = _box.get('viewerName');
+    return v is String ? v : null;
+  }
 
   @override
-  bool get autoSync => (_box.get('autoSync') as bool?) ?? true;
+  ImageUrl? get viewerAvatar {
+    final v = _box.get('viewerAvatar');
+    return ImageUrl.fromNullable(v is String ? v : null);
+  }
+
+  @override
+  bool get autoSync {
+    final v = _box.get('autoSync');
+    return v is bool ? v : true;
+  }
   @override
   set autoSync(bool value) {
     _box.put('autoSync', value);
@@ -508,7 +523,8 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         k: _box.get(k),
     };
     _resolvePendingFor(pending, false);
-    final token = captured['accessToken'] as String?;
+    final rawToken = captured['accessToken'];
+    final token = rawToken is String ? rawToken : null;
     for (final e in captured.entries) {
       if (e.value != null && _box.get(e.key) == e.value) {
         await _box.delete(e.key);
@@ -1083,7 +1099,8 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
 
   @override
   Map<String, dynamic>? exportSession() {
-    final token = _box.get('accessToken') as String?;
+    final rawToken = _box.get('accessToken');
+    final token = rawToken is String ? rawToken : null;
     if (token == null || token.isEmpty) return null;
     return {
       'accessToken': token,
@@ -1096,6 +1113,18 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> importSession(Map<String, dynamic> s) async {
+    // S48: relay payload is untrusted shape — reject a malformed
+    // token outright and drop mistyped fields instead of
+    // poisoning the box (cast crash on every later read).
+    final token = s['accessToken'];
+    if (token is! String || token.isEmpty) return;
+    final clean = <String, dynamic>{
+      'accessToken': token,
+      'refreshToken': s['refreshToken'] is String ? s['refreshToken'] : null,
+      'expiresAt': s['expiresAt'] is num ? (s['expiresAt'] as num).toInt() : null,
+      'viewerName': s['viewerName'] is String ? s['viewerName'] : null,
+      'viewerAvatar': s['viewerAvatar'] is String ? s['viewerAvatar'] : null,
+    };
     // S43: import cancels a pending connect; a disconnect
     // during the puts aborts it (no resurrection).
     final generation = ++_loginGeneration;
@@ -1111,7 +1140,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       'viewerAvatar',
     ]) {
       if (generation != _loginGeneration) break;
-      final v = s[k];
+      final v = clean[k];
       if (v != null) {
         await _box.put(k, v);
         written[k] = v;

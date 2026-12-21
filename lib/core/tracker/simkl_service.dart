@@ -66,17 +66,33 @@ class SimklService extends ChangeNotifier implements Tracker {
   bool get supportsReading => false; // Simkl is video-only — no manga/novel API
 
   @override
-  bool get isConnected =>
-      (_box.get('accessToken') as String?)?.isNotEmpty == true &&
-      _box.get('viewerName') != null;
+  // S48: persisted values are read type-safely — a malformed relay
+  // import, downgrade residue or corrupt box must fail closed
+  // (disconnected / defaults), never throw a cast error on read.
+  bool get isConnected {
+    final token = _box.get('accessToken');
+    return token is String &&
+        token.isNotEmpty &&
+        _box.get('viewerName') is String;
+  }
 
   @override
-  String? get viewerName => _box.get('viewerName') as String?;
-  @override
-  ImageUrl? get viewerAvatar => ImageUrl.fromNullable(_box.get('viewerAvatar') as String?);
+  String? get viewerName {
+    final v = _box.get('viewerName');
+    return v is String ? v : null;
+  }
 
   @override
-  bool get autoSync => (_box.get('autoSync') as bool?) ?? true;
+  ImageUrl? get viewerAvatar {
+    final v = _box.get('viewerAvatar');
+    return ImageUrl.fromNullable(v is String ? v : null);
+  }
+
+  @override
+  bool get autoSync {
+    final v = _box.get('autoSync');
+    return v is bool ? v : true;
+  }
   @override
   set autoSync(bool value) {
     _box.put('autoSync', value);
@@ -213,11 +229,14 @@ class SimklService extends ChangeNotifier implements Tracker {
           (_pending != null || _box.get('loginStartedAt') != null),
       pendingSince: _pendingSince ??
           DateTime.fromMillisecondsSinceEpoch(
-            (_box.get('loginStartedAt') as int?) ?? 0,
+            _box.get('loginStartedAt') is int
+                ? _box.get('loginStartedAt') as int
+                : 0,
           ),
       now: DateTime.now(),
       requireState: true,
-      expectedState: _box.get('state') as String?,
+      expectedState:
+          _box.get('state') is String ? _box.get('state') as String : null,
       consumedCodes: _consumedCodes,
     );
     // S44: bind every resolve below to THIS attempt's pending —
@@ -1122,6 +1141,16 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> importSession(Map<String, dynamic> s) async {
+    // S48: relay payload is untrusted shape — reject a malformed
+    // token outright and drop non-string viewer fields instead of
+    // poisoning the box (cast crash on every later read).
+    final token = s['accessToken'];
+    if (token is! String || token.isEmpty) return;
+    final clean = <String, dynamic>{
+      'accessToken': token,
+      'viewerName': s['viewerName'] is String ? s['viewerName'] : null,
+      'viewerAvatar': s['viewerAvatar'] is String ? s['viewerAvatar'] : null,
+    };
     // S43: import cancels a pending connect; a disconnect
     // during the puts aborts it (no resurrection).
     final generation = ++_loginGeneration;
@@ -1131,8 +1160,8 @@ class SimklService extends ChangeNotifier implements Tracker {
     final written = <String, dynamic>{};
     for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
       if (generation != _loginGeneration) break;
-      await _box.put(k, s[k]);
-      written[k] = s[k];
+      await _box.put(k, clean[k]);
+      written[k] = clean[k];
     }
     if (generation != _loginGeneration) {
       for (final e in written.entries) {

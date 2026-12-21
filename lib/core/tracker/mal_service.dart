@@ -206,17 +206,33 @@ class MalService extends ChangeNotifier implements Tracker {
   bool get supportsReading => true; // MAL has a manga list (incl. light novels)
 
   @override
-  bool get isConnected =>
-      (_box.get('accessToken') as String?)?.isNotEmpty == true &&
-      _box.get('viewerName') != null;
+  // S48: persisted values are read type-safely — a malformed relay
+  // import, downgrade residue or corrupt box must fail closed
+  // (disconnected / defaults), never throw a cast error on read.
+  bool get isConnected {
+    final token = _box.get('accessToken');
+    return token is String &&
+        token.isNotEmpty &&
+        _box.get('viewerName') is String;
+  }
 
   @override
-  String? get viewerName => _box.get('viewerName') as String?;
-  @override
-  ImageUrl? get viewerAvatar => ImageUrl.fromNullable(_box.get('viewerAvatar') as String?);
+  String? get viewerName {
+    final v = _box.get('viewerName');
+    return v is String ? v : null;
+  }
 
   @override
-  bool get autoSync => (_box.get('autoSync') as bool?) ?? true;
+  ImageUrl? get viewerAvatar {
+    final v = _box.get('viewerAvatar');
+    return ImageUrl.fromNullable(v is String ? v : null);
+  }
+
+  @override
+  bool get autoSync {
+    final v = _box.get('autoSync');
+    return v is bool ? v : true;
+  }
   @override
   set autoSync(bool value) {
     _box.put('autoSync', value);
@@ -395,11 +411,14 @@ class MalService extends ChangeNotifier implements Tracker {
           (_pending != null || _box.get('loginStartedAt') != null),
       pendingSince: _pendingSince ??
           DateTime.fromMillisecondsSinceEpoch(
-            (_box.get('loginStartedAt') as int?) ?? 0,
+            _box.get('loginStartedAt') is int
+                ? _box.get('loginStartedAt') as int
+                : 0,
           ),
       now: DateTime.now(),
       requireState: true,
-      expectedState: _box.get('state') as String?,
+      expectedState:
+          _box.get('state') is String ? _box.get('state') as String : null,
       consumedCodes: _consumedCodes,
     );
     // S44: bind every resolve below to THIS attempt's pending.
@@ -415,7 +434,8 @@ class MalService extends ChangeNotifier implements Tracker {
     final code = decision.code!;
     _rememberConsumed(code);
     _exchangingGeneration = generation;
-    final verifier = _box.get('codeVerifier') as String?;
+    final rawVerifier = _box.get('codeVerifier');
+    final verifier = rawVerifier is String ? rawVerifier : null;
     // One-shot: the verifier/state die before the exchange, so a replay
     // of this link (or a second delivery) has nothing left to spend.
     await _clearLoginSecrets(generation);
@@ -519,13 +539,16 @@ class MalService extends ChangeNotifier implements Tracker {
 
   /// A valid access token, refreshing if expired. Null if not connectable.
   Future<String?> _validToken() async {
-    final token = _box.get('accessToken') as String?;
+    final rawToken = _box.get('accessToken');
+    final token = rawToken is String ? rawToken : null;
     if (token == null || token.isEmpty) return null;
-    final expiresAt = (_box.get('expiresAt') as int?) ?? 0;
+    final rawExpiry = _box.get('expiresAt');
+    final expiresAt = rawExpiry is int ? rawExpiry : 0;
     if (DateTime.now().millisecondsSinceEpoch < expiresAt - 60000) return token;
     // Expired — refresh.
     final generation = _loginGeneration;
-    final refresh = _box.get('refreshToken') as String?;
+    final rawRefresh = _box.get('refreshToken');
+    final refresh = rawRefresh is String ? rawRefresh : null;
     if (refresh == null) return token; // try anyway
     try {
       final res = await _dio.post<dynamic>(
@@ -557,14 +580,16 @@ class MalService extends ChangeNotifier implements Tracker {
           }
           return null;
         }
-        return _box.get('accessToken') as String?;
+        final stored = _box.get('accessToken');
+        return stored is String ? stored : null;
       }
     } catch (_) {}
     return null;
   }
 
   Future<void> _fetchViewer([int? generation]) async {
-    final token = _box.get('accessToken') as String?;
+    final rawToken = _box.get('accessToken');
+    final token = rawToken is String ? rawToken : null;
     if (token == null) return;
     try {
       final res = await _dio.get<dynamic>(
@@ -1161,6 +1186,18 @@ class MalService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> importSession(Map<String, dynamic> s) async {
+    // S48: relay payload is untrusted shape — reject a malformed
+    // token outright and drop mistyped fields instead of
+    // poisoning the box (cast crash on every later read).
+    final token = s['accessToken'];
+    if (token is! String || token.isEmpty) return;
+    final clean = <String, dynamic>{
+      'accessToken': token,
+      'refreshToken': s['refreshToken'] is String ? s['refreshToken'] : null,
+      'expiresAt': s['expiresAt'] is num ? (s['expiresAt'] as num).toInt() : null,
+      'viewerName': s['viewerName'] is String ? s['viewerName'] : null,
+      'viewerAvatar': s['viewerAvatar'] is String ? s['viewerAvatar'] : null,
+    };
     // S43: import is the newer action — it cancels a pending
     // connect, and a disconnect during the sequential puts
     // aborts it instead of resurrecting the imported session.
@@ -1177,8 +1214,8 @@ class MalService extends ChangeNotifier implements Tracker {
       'viewerAvatar',
     ]) {
       if (generation != _loginGeneration) break;
-      await _box.put(k, s[k]);
-      written[k] = s[k];
+      await _box.put(k, clean[k]);
+      written[k] = clean[k];
     }
     if (generation != _loginGeneration) {
       for (final e in written.entries) {

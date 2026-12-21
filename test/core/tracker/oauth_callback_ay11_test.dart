@@ -804,4 +804,72 @@ void main() {
     expect(mangabaka.isConnected, isTrue);
   });
 
+  test('S48 Simkl: malformed relay import rejected, box never poisoned',
+      () async {
+    await simkl.importSession({
+      'accessToken': 123,
+      'viewerName': ['x'],
+      'viewerAvatar': true,
+    });
+    expect(simkl.isConnected, isFalse);
+    expect(simkl.viewerName, isNull);
+    expect(Hive.box(SimklService.boxName).get('accessToken'), isNull);
+  });
+
+  test('S48 MAL: malformed relay fields dropped, valid token kept',
+      () async {
+    await mal.importSession({
+      'accessToken': 'tok',
+      'refreshToken': 42,
+      'expiresAt': 'soon',
+      'viewerName': 7,
+      'viewerAvatar': false,
+    });
+    final box = Hive.box(MalService.boxName);
+    expect(box.get('accessToken'), 'tok');
+    expect(box.get('refreshToken'), isNull);
+    expect(box.get('expiresAt'), isNull);
+    expect(mal.viewerName, isNull);
+    expect(mal.isConnected, isFalse);
+  });
+
+  test('S48 MangaBaka: malformed relay fields dropped, valid token kept',
+      () async {
+    await mangabaka.importSession({
+      'accessToken': 'tok',
+      'refreshToken': 42,
+      'expiresAt': 'soon',
+      'viewerName': 7,
+      'viewerAvatar': false,
+    });
+    final box = Hive.box(MangaBakaService.boxName);
+    expect(box.get('accessToken'), 'tok');
+    expect(box.get('refreshToken'), isNull);
+    expect(box.get('expiresAt'), isNull);
+    expect(mangabaka.viewerName, isNull);
+    expect(mangabaka.isConnected, isTrue);
+  });
+
+  test('S48 poisoned box values fail closed instead of throwing', () async {
+    for (final name in [
+      SimklService.boxName,
+      MalService.boxName,
+      MangaBakaService.boxName,
+    ]) {
+      final box = Hive.box(name);
+      await box.put('accessToken', 123);
+      await box.put('viewerName', 7);
+      await box.put('viewerAvatar', true);
+      await box.put('autoSync', 'yes');
+    }
+    expect(simkl.isConnected, isFalse);
+    expect(simkl.viewerName, isNull);
+    expect(simkl.autoSync, isTrue);
+    expect(mal.isConnected, isFalse);
+    expect(mal.viewerName, isNull);
+    expect(mal.autoSync, isTrue);
+    expect(mangabaka.isConnected, isFalse);
+    expect(mangabaka.viewerName, isNull);
+    expect(mangabaka.autoSync, isTrue);
+  });
 }
