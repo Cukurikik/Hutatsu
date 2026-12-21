@@ -887,14 +887,11 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
     return chosen;
   }
 
-  /// Friendly label for a backup file, parsed from its
-  /// `hutatsu-backup-YYYYMMDD-HHMM.json` name (falls back to the raw name).
-  String _backupLabel(File f) {
-    final name = f.uri.pathSegments.last;
-    final m = RegExp(r'(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})').firstMatch(name);
-    if (m == null) return name;
-    return '${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}';
-  }
+  /// Friendly label for a backup file (seconds, unique
+  /// suffix and encrypted marker included, so same-minute
+  /// rows stay distinguishable in the TV restore list).
+  String _backupLabel(File f) =>
+      backupFileLabel(f.uri.pathSegments.last);
 
   /// Show after the busy overlay has rebuilt away — otherwise that setState
   /// can re-seed D-pad focus on a [SettingsTile] and the dialog never gets it.

@@ -73,6 +73,40 @@ void main() {
       [4, 5, 6, 7],
     );
   });
+  test('backup label shows seconds, suffix and encrypted', () async {
+    // Real files on disk, as the TV restore list enumerates
+    // them: same-minute rows must not read identically.
+    final dir = await Directory.systemTemp.createTemp('hutatsu-bk-lbl-');
+    addTearDown(() => dir.delete(recursive: true));
+    final names = [
+      'hutatsu-backup-20260702-090507.json',
+      'hutatsu-backup-20260702-090508.json',
+      'hutatsu-backup-20260702-090508-2.json',
+      'hutatsu-backup-20260702-090508-encrypted.json',
+      'hutatsu-backup-20260702-090508-encrypted-2.json',
+      'hutatsu-backup-20260702-0905.json',
+      'random.json',
+    ];
+    final labels = <String>[];
+    for (final name in names) {
+      final file = File('${dir.path}/$name');
+      await writeOfflineFileVerified(file, [1, 2, 3]);
+      expect(await file.readAsBytes(), [1, 2, 3]);
+      labels.add(backupFileLabel(file.uri.pathSegments.last));
+      await file.delete();
+      expect(await file.exists(), isFalse);
+    }
+    expect(labels, [
+      '2026-07-02 09:05:07',
+      '2026-07-02 09:05:08',
+      '2026-07-02 09:05:08 #2',
+      '2026-07-02 09:05:08 (encrypted)',
+      '2026-07-02 09:05:08 #2 (encrypted)',
+      '2026-07-02 09:05',
+      'random.json',
+    ]);
+    expect(labels.toSet(), hasLength(labels.length));
+  });
   test('parseBackupJson returns the map / throws on non-object', () {
     expect(parseBackupJson('{"app":"hutatsu"}'), {'app': 'hutatsu'});
     expect(() => parseBackupJson('[1,2]'), throwsA(isA<FormatException>()));
