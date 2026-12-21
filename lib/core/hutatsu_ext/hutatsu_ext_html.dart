@@ -292,15 +292,45 @@ List<HutatsuExtListItem> parseHutatsuExtSearchPage(
       .toList(growable: false);
 }
 
-/// True bila pagination hasil cari menyatakan halaman sesudah
+/// Parse halaman genre film (P0 RB2 isi ulang 11, probe nyata
+/// 21 Des 2026 dari lime): MuviPro (lk21/klikxxi/indoxxidlix/
+/// idlix) kartu genre hanya di `.gmr-box-archive` — sidebar
+/// di luar itu bukan isi genre, scope sama seperti cari.
+/// Situs tanpa kartu archive (bioskopkeren `article.bk-kartu`,
+/// kitanonton2) memakai parser daftar generik yang mewajibkan
+/// cover, jadi tautan menu genre tanpa cover tidak ikut.
+List<HutatsuExtListItem> parseHutatsuExtGenrePage(String html, Uri base) {
+  final document = html_parser.parse(html);
+  final archiveCards = document.querySelectorAll('.gmr-box-archive');
+  if (archiveCards.isNotEmpty) {
+    return _parseListAnchors(
+      archiveCards.expand((card) => card.querySelectorAll('a[href]')),
+      base,
+    );
+  }
+  return parseHutatsuExtListPage(html, base);
+}
+
+/// True bila pagination daftar (cari/genre) menyatakan halaman sesudah
 /// [page] (tautan `.page-numbers` MuviPro terbukti nyata:
 /// indoxxidlix `/?s=avengers` memuat nomor 1..2, halaman 2
 /// berisi 5 kartu archive berbeda, halaman 3 = 404).
-bool hutatsuExtSearchHasNext(String html, int page) {
+bool hutatsuExtListHasNext(String html, int page) {
   final document = html_parser.parse(html);
   for (final el in document.querySelectorAll('.page-numbers')) {
     final n = int.tryParse(_collapse(el.text));
     if (n != null && n > page) return true;
+  }
+  // kitanonton2: `#pagination .pagination a` nomor + href
+  // `/page/N/` (genre action terbukti Last=193, p2 beda isi).
+  for (final el
+      in document.querySelectorAll('#pagination .pagination a')) {
+    final n = int.tryParse(_collapse(el.text));
+    if (n != null && n > page) return true;
+    final href = el.attributes['href'] ?? '';
+    final m = RegExp(r'/page/(\d+)/').firstMatch(href);
+    final linked = m == null ? null : int.tryParse(m.group(1)!);
+    if (linked != null && linked > page) return true;
   }
   return false;
 }

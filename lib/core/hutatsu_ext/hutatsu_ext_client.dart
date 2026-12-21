@@ -94,6 +94,95 @@ class HutatsuExtWatchResult {
   final String? error;
 }
 
+/// Satu genre film yang bisa dijelajahi di katalog bawaan.
+class HutatsuFilmGenre {
+  const HutatsuFilmGenre({required this.slug, required this.name});
+
+  /// Slug kanonik Hutatsu (bahasa Inggris, sama di semua situs).
+  final String slug;
+  final String name;
+}
+
+/// Genre film bawaan (P0 RB2 isi ulang 11, probe menu genre
+/// nyata 21 Des 2026 dari lime): sebelumnya katalog film hanya
+/// halaman pertama + cari, genre situs tidak terjangkau.
+/// Skema URL per situs terbukti beda: MuviPro
+/// `/category/<slug>/` (lk21 15 kartu, klikxxi.app 24,
+/// klikxxi.cc 15, indoxxidlix 15; redirect mirror situs
+/// sendiri), idlix `/<slug>/` (30 kartu), kitanonton2
+/// `/genre/<slug>/`, bioskopkeren `/genre/<slug-id>/`
+/// (aksi/fantasi/petualangan/misteri/animasi 200 berisi 40
+/// `article.bk-kartu`; komedi/kengerian/percintaan/
+/// cerita-seru/drama/kejahatan/cerita-fiksi menjawab 403
+/// saat probe — dijawab jujur, bukan dikarang). drakorid
+/// tidak punya halaman genre (404) dan tidak diberi chip.
+const List<HutatsuFilmGenre> hutatsuFilmGenres = <HutatsuFilmGenre>[
+  HutatsuFilmGenre(slug: 'action', name: 'Aksi'),
+  HutatsuFilmGenre(slug: 'adventure', name: 'Petualangan'),
+  HutatsuFilmGenre(slug: 'animation', name: 'Animasi'),
+  HutatsuFilmGenre(slug: 'comedy', name: 'Komedi'),
+  HutatsuFilmGenre(slug: 'crime', name: 'Kejahatan'),
+  HutatsuFilmGenre(slug: 'drama', name: 'Drama'),
+  HutatsuFilmGenre(slug: 'fantasy', name: 'Fantasi'),
+  HutatsuFilmGenre(slug: 'horror', name: 'Horor'),
+  HutatsuFilmGenre(slug: 'mystery', name: 'Misteri'),
+  HutatsuFilmGenre(slug: 'romance', name: 'Romansa'),
+  HutatsuFilmGenre(slug: 'science-fiction', name: 'Fiksi Ilmiah'),
+  HutatsuFilmGenre(slug: 'thriller', name: 'Thriller'),
+];
+
+const Map<String, String> _bioskopKerenGenreSlugs = <String, String>{
+  'action': 'aksi',
+  'adventure': 'petualangan',
+  'animation': 'animasi',
+  'comedy': 'komedi',
+  'crime': 'kejahatan',
+  'drama': 'drama',
+  'fantasy': 'fantasi',
+  'horror': 'kengerian',
+  'mystery': 'misteri',
+  'romance': 'percintaan',
+  'science-fiction': 'cerita-fiksi',
+  'thriller': 'cerita-seru',
+};
+
+/// Path halaman genre [genreSlug] di situs [entry], atau null
+/// bila situs/genre tidak terbukti punya halaman genre
+/// (drakorid, slug di luar daftar) — null tidak pernah
+/// diambil ke jaringan.
+String? hutatsuFilmGenrePath(
+  HutatsuExtCatalogEntry entry,
+  String genreSlug, {
+  int page = 1,
+}) {
+  if (!hutatsuFilmGenres.any((g) => g.slug == genreSlug)) return null;
+  final pageNo = page < 1 ? 1 : page;
+  final suffix = pageNo <= 1 ? '' : 'page/$pageNo/';
+  switch (entry.id) {
+    case 'lk21layarkacafilm':
+    case 'klikxxi-app':
+    case 'klikxxi-cc':
+    case 'indoxxidlix':
+      return '/category/$genreSlug/$suffix';
+    case 'idlix':
+      return '/$genreSlug/$suffix';
+    case 'kitanonton2':
+      return '/genre/$genreSlug/$suffix';
+    case 'bioskopkeren':
+      final local = _bioskopKerenGenreSlugs[genreSlug];
+      return local == null ? null : '/genre/$local/$suffix';
+    default:
+      return null;
+  }
+}
+
+/// Genre yang terbukti bisa dijelajahi di situs [entry]
+/// (kosong untuk drakorid — UI tidak menampilkan chip).
+List<HutatsuFilmGenre> hutatsuFilmGenresFor(HutatsuExtCatalogEntry entry) =>
+    hutatsuFilmGenres
+        .where((g) => hutatsuFilmGenrePath(entry, g.slug) != null)
+        .toList(growable: false);
+
 class HutatsuExtClient {
   HutatsuExtClient({required HutatsuExtFetcher fetch}) : _fetch = fetch;
 
@@ -201,13 +290,84 @@ class HutatsuExtClient {
             : null,
         page: pageNo,
         hasNext: items.isNotEmpty &&
-            hutatsuExtSearchHasNext(res.body, pageNo),
+            hutatsuExtListHasNext(res.body, pageNo),
       );
     } catch (e) {
       return HutatsuExtCatalogResult(
         entry: entry,
         items: const [],
         error: 'Gagal mencari di ${entry.name}: $e',
+        page: pageNo,
+      );
+    }
+  }
+
+/// Jelajah satu genre di situs sumber (isi ulang 11).
+  /// Genre/situs tanpa halaman genre terbukti dijawab jujur
+  /// tanpa fetch; HTTP gagal (403 bioskopkeren sebagian
+  /// genre, 500 klikxxi-cc flaky) pesan jujur; pagination
+  /// `/page/N/` di bawah path genre.
+  Future<HutatsuExtCatalogResult> genre(
+    HutatsuExtCatalogEntry entry,
+    String genreSlug, {
+    int page = 1,
+  }) async {
+    final pageNo = page < 1 ? 1 : page;
+    final name = hutatsuFilmGenres
+        .where((g) => g.slug == genreSlug)
+        .map((g) => g.name)
+        .firstOrNull;
+    final path = hutatsuFilmGenrePath(entry, genreSlug, page: pageNo);
+    if (path == null) {
+      return HutatsuExtCatalogResult(
+        entry: entry,
+        items: const [],
+        error: '${entry.name} tidak menyediakan jelajah genre '
+            '${name ?? genreSlug}.',
+        page: pageNo,
+      );
+    }
+    final base = entry.primaryBaseUrl;
+    if (isHutatsuExtBlacklistedHost(base.host)) {
+      return HutatsuExtCatalogResult(
+        entry: entry,
+        items: const [],
+        error: 'Situs blacklist, tidak diambil.',
+        page: pageNo,
+      );
+    }
+    try {
+      final res = await _fetch(base.resolve(path));
+      if (!res.ok) {
+        return HutatsuExtCatalogResult(
+          entry: entry,
+          items: const [],
+          error: '${entry.name} menjawab HTTP ${res.statusCode} '
+              'untuk genre ${name ?? genreSlug}.',
+          page: pageNo,
+        );
+      }
+      final items = parseHutatsuExtGenrePage(res.body, res.finalUrl);
+      return HutatsuExtCatalogResult(
+        entry: entry,
+        items: items,
+        error: items.isEmpty
+            ? pageNo > 1
+                ? 'Tidak ada judul lagi di genre '
+                    '${name ?? genreSlug} ${entry.name}.'
+                : 'Genre ${name ?? genreSlug} di ${entry.name} '
+                    'tidak memberi judul yang terbaca.'
+            : null,
+        page: pageNo,
+        hasNext: items.isNotEmpty &&
+            hutatsuExtListHasNext(res.body, pageNo),
+      );
+    } catch (e) {
+      return HutatsuExtCatalogResult(
+        entry: entry,
+        items: const [],
+        error: 'Gagal mengambil genre ${name ?? genreSlug} '
+            '${entry.name}: $e',
         page: pageNo,
       );
     }

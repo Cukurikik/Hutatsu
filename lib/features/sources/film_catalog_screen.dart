@@ -114,6 +114,7 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
   bool _loading = true;
   bool _loadingMore = false;
   String _query = '';
+  String? _genreSlug;
   int _page = 1;
 
   @override
@@ -136,7 +137,28 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
       _result = result;
       _loading = false;
       _query = '';
+      _genreSlug = null;
       _page = 1;
+    });
+  }
+
+  /// Jelajah genre situs sumber (isi ulang 11); chip "Semua"
+  /// kembali ke katalog fresh-install. Genre menggantikan
+  /// mode cari dan sebaliknya.
+  Future<void> _runGenre(String? slug) async {
+    if (slug == null) {
+      await _load();
+      return;
+    }
+    setState(() => _loading = true);
+    final result = await _client.genre(widget.entry, slug);
+    if (!mounted) return;
+    setState(() {
+      _result = result;
+      _loading = false;
+      _query = '';
+      _genreSlug = slug;
+      _page = result.page;
     });
   }
 
@@ -155,24 +177,27 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
       _result = result;
       _loading = false;
       _query = query;
+      _genreSlug = null;
       _page = result.page;
     });
   }
 
-  /// Muat halaman hasil cari berikutnya dan gabungkan tanpa
-  /// duplikat URL detail. Gagal/kosong: hasil yang sudah
-  /// tampil tidak hilang, pesan jujur tampil.
+  /// Muat halaman berikutnya (hasil cari atau genre) dan
+  /// gabungkan tanpa duplikat URL detail. Gagal/kosong:
+  /// hasil yang sudah tampil tidak hilang, pesan jujur tampil.
   Future<void> _loadMore() async {
     final current = _result;
     if (current == null ||
-        _query.isEmpty ||
+        (_query.isEmpty && _genreSlug == null) ||
         !current.hasNext ||
         _loadingMore ||
         _loading) {
       return;
     }
     setState(() => _loadingMore = true);
-    final next = await _client.search(widget.entry, _query, page: _page + 1);
+    final next = _genreSlug != null
+        ? await _client.genre(widget.entry, _genreSlug!, page: _page + 1)
+        : await _client.search(widget.entry, _query, page: _page + 1);
     if (!mounted) return;
     if (next.items.isEmpty) {
       setState(() {
@@ -187,7 +212,10 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            next.error ?? 'Tidak ada hasil lagi untuk "$_query".',
+            next.error ??
+                (_genreSlug != null
+                    ? 'Tidak ada judul lagi di genre ini.'
+                    : 'Tidak ada hasil lagi untuk "$_query".'),
           ),
         ),
       );
@@ -255,6 +283,30 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
               ),
             ),
           ),
+          if (hutatsuFilmGenresFor(widget.entry).isNotEmpty)
+            SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                children: [
+                  ChoiceChip(
+                    label: const Text('Semua'),
+                    selected: _genreSlug == null && _query.isEmpty,
+                    onSelected: _loading ? null : (_) => _runGenre(null),
+                  ),
+                  for (final genre in hutatsuFilmGenresFor(widget.entry)) ...[
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text(genre.name),
+                      selected: _genreSlug == genre.slug,
+                      onSelected:
+                          _loading ? null : (_) => _runGenre(genre.slug),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
@@ -272,7 +324,11 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
-                      onPressed: _query.isEmpty ? _load : _runSearch,
+                      onPressed: _genreSlug != null
+                          ? () => _runGenre(_genreSlug)
+                          : _query.isEmpty
+                              ? _load
+                              : _runSearch,
                       child: const Text('Coba lagi'),
                     ),
                   ],
@@ -329,7 +385,8 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
               },
             ),
           ),
-          if (_query.isNotEmpty && (result?.hasNext ?? false))
+          if ((_query.isNotEmpty || _genreSlug != null) &&
+              (result?.hasNext ?? false))
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               child: FilledButton(
