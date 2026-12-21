@@ -10,12 +10,10 @@ const _lrc = '[00:01.00] first line\n[00:05.50] second line\n';
 
 EchoLyricsGateContext _gate({
   bool identityLoaded = true,
-    bool incognito = false,
-  bool adult = false,
+  bool incognito = false,
 }) => EchoLyricsGateContext(
   identityLoaded: identityLoaded,
-    incognito: incognito,
-  adultContentEnabled: adult,
+  incognito: incognito,
 );
 
 EchoLrclibRequest _request({
@@ -71,13 +69,11 @@ class _FakeTransport {
 
 void main() {
   group('gate fail-closed before network and cache', () {
-    test('identity/incognito/explicit/unknown all block (no age gate)', () async {
+    test('identity/incognito block before network (privacy only)', () async {
       final cases = <(EchoLyricsGateContext, EchoLrclibRequest)>[
         (_gate(identityLoaded: false), _request()),
-        (_gate(incognito: true, adult: true), _request()),
-        (_gate(incognito: true, adult: true), _request()),
-        (_gate(), _request(trackExplicit: true)),
-        (_gate(), _request(trackExplicit: null)),
+        (_gate(incognito: true), _request()),
+        (_gate(incognito: true), _request(trackExplicit: true)),
       ];
       for (final (gate, request) in cases) {
         final fake = _FakeTransport((_) async => _json(_record()));
@@ -89,13 +85,13 @@ void main() {
       }
     });
 
-    test('cached lyrics are not served to a Kids profile', () async {
+    test('cached lyrics are not served while incognito', () async {
       final fake = _FakeTransport((_) async => _json(_record()));
       final source = EchoLrclibLyricsSource(transport: fake.call);
       final found = await source.fetch(gate: _gate(), request: _request());
       expect(found.isFound, isTrue);
       final blocked = await source.fetch(
-        gate: _gate(incognito: true, adult: true),
+        gate: _gate(incognito: true),
         request: _request(),
       );
       expect(blocked.status, EchoLrclibStatus.blocked);
@@ -118,24 +114,25 @@ void main() {
       expect(fake.calls, hasLength(3)); // incognito flip: refetch
     });
 
-    test('unknown explicit with 18+ on fetches, candidate stays explicit',
-        () async {
-      final fake = _FakeTransport((_) async => _json(_record()));
-      final source = EchoLrclibLyricsSource(transport: fake.call);
-      final result = await source.fetch(
-        gate: _gate(adult: true),
-        request: _request(trackExplicit: null),
-      );
-      expect(result.isFound, isTrue);
-      expect(result.candidate!.isExplicit, isTrue);
-      // The resolver then refuses it if the gate closes again.
-      final resolution = resolveEchoLyricsCandidates(
-        gate: _gate(),
-        trackExplicit: false,
-        candidates: [result.candidate!],
-      );
-      expect(resolution.candidate, isNull);
-      expect(resolution.rejectedPluginIds, ['lrclib']);
+    test('explicit/unknown fetches, candidate stays explicit, '
+        'resolver accepts: no age gate', () async {
+      for (final explicit in [true, null]) {
+        final fake = _FakeTransport((_) async => _json(_record()));
+        final source = EchoLrclibLyricsSource(transport: fake.call);
+        final result = await source.fetch(
+          gate: _gate(),
+          request: _request(trackExplicit: explicit),
+        );
+        expect(result.isFound, isTrue);
+        expect(result.candidate!.isExplicit, isTrue);
+        final resolution = resolveEchoLyricsCandidates(
+          gate: _gate(),
+          trackExplicit: true,
+          candidates: [result.candidate!],
+        );
+        expect(resolution.candidate, isNotNull);
+        expect(resolution.rejectedPluginIds, isEmpty);
+      }
     });
   });
 

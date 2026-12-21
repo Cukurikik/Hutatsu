@@ -167,7 +167,6 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     _profileScope,
     gate.identityLoaded,
     gate.incognito,
-    gate.adultContentEnabled,
     track.extensionKey,
     track.id,
     track.title,
@@ -177,10 +176,9 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     track.isExplicit,
   ].join('|');
 
+  // Privacy only: explicit tracks show lyrics, no age gate.
   bool _lyricsBlocked(EchoTrack track, EchoLyricsGateContext gate) =>
-      !gate.identityLoaded ||
-      gate.incognito ||
-      (track.isExplicit && !gate.adultContentEnabled);
+      !gate.identityLoaded || gate.incognito;
 
   /// Schedules the fetch sync after this frame when the
   /// current key has not been fetched yet. Called from the
@@ -640,7 +638,6 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     return EchoLyricsGateContext(
       identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
       incognito: IncognitoMode.on,
-      adultContentEnabled: _library.explicitAllowed,
     );
   }
 
@@ -673,7 +670,6 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
       }
       final document = echoLyricDocumentFor(
         gate: gate,
-        trackExplicit: track.isExplicit,
         resolution: fetched,
       );
       // Found upstream but refused by the resolver/gate:
@@ -685,7 +681,6 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     }
     final document = echoLyricDocumentFor(
       gate: gate,
-      trackExplicit: track.isExplicit,
       resolution: injected,
     );
     if (document == null) return null;
@@ -746,7 +741,6 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
           Expanded(
             child: EchoSyncedLyricsView(
               gate: gate,
-              trackExplicit: track.isExplicit,
               resolution: resolution,
               position: _player.position,
               // Off = no preset at all, the pre-karaoke view.

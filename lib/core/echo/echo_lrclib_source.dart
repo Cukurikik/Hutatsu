@@ -213,10 +213,8 @@ class EchoLrclibLyricsSource {
       return EchoLyricsBlockReason.identityNotLoaded;
     }
     if (gate.incognito) return EchoLyricsBlockReason.incognito;
-    // Unknown explicit (null) counts as explicit here.
-    if (request.trackExplicit != false && !gate.adultContentEnabled) {
-      return EchoLyricsBlockReason.explicitTrack;
-    }
+    // Explicit/unknown tracks fetch like any other: no age gate.
+    // trackExplicit stays metadata on the candidate.
     return null;
   }
 

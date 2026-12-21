@@ -58,22 +58,21 @@ class EchoLyricsGateContext {
   const EchoLyricsGateContext({
     required this.identityLoaded,
     required this.incognito,
-    required this.adultContentEnabled,
   });
 
   /// False while the active profile identity has not loaded;
   /// lyrics stay blocked until it has (fail-closed).
   final bool identityLoaded;
-  final bool incognito;
 
-  /// The profile's 18+ toggle.
-  final bool adultContentEnabled;
+  /// Privacy only: incognito never fetches or shows lyrics.
+  /// There is no age gate — explicit tracks and candidates are
+  /// shown like any other (owner removed the age gate totally).
+  final bool incognito;
 }
 
 enum EchoLyricsBlockReason {
   identityNotLoaded,
   incognito,
-  explicitTrack,
 }
 
 class EchoSyncedLyricLine {
@@ -345,9 +344,7 @@ EchoLyricsBlockReason? _gateBlockReason(
     return EchoLyricsBlockReason.identityNotLoaded;
   }
   if (gate.incognito) return EchoLyricsBlockReason.incognito;
-  if (trackExplicit && !gate.adultContentEnabled) {
-    return EchoLyricsBlockReason.explicitTrack;
-  }
+  // trackExplicit is metadata only: no age gate blocks lyrics.
   return null;
 }
 
@@ -374,10 +371,6 @@ class _CandidateCollector {
       return;
     }
     if (!candidate.isBuiltin && !_seenIds.add(candidate.pluginId)) {
-      rejected.add(candidate.pluginId);
-      return;
-    }
-    if (candidate.isExplicit && !gate.adultContentEnabled) {
       rejected.add(candidate.pluginId);
       return;
     }
@@ -422,9 +415,8 @@ class _CandidateCollector {
 ///
 /// The gate runs before any entry is parsed, so an
 /// incognito, or not-yet-loaded profile never causes plugin
-/// data to be interpreted at all. An explicit track under a
-/// closed 18+ gate blocks lyrics entirely; explicit candidates
-/// are filtered while clean alternatives may still win.
+/// data to be interpreted at all. Explicit tracks/candidates
+/// are not filtered: there is no age gate.
 /// Ordering is honest and deterministic: higher priority first,
 /// built-in wins ties at its baseline priority, then plugin id.
 /// A plugin therefore only overrides built-in lyrics when it

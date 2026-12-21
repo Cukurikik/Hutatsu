@@ -6,7 +6,6 @@ import 'package:hutatsu/core/echo/echo_declarative_lyrics.dart';
 const _gate = EchoLyricsGateContext(
   identityLoaded: true,
   incognito: false,
-  adultContentEnabled: false,
 );
 
 const _lrc = '[00:01.00] first line\n'
@@ -174,17 +173,14 @@ void main() {
         const EchoLyricsGateContext(
           identityLoaded: false,
           incognito: false,
-          adultContentEnabled: true,
         ),
         const EchoLyricsGateContext(
           identityLoaded: true,
           incognito: true,
-          adultContentEnabled: true,
         ),
         const EchoLyricsGateContext(
           identityLoaded: true,
           incognito: true,
-          adultContentEnabled: true,
         ),
       ]) {
         final result = resolveEchoLyrics(
@@ -199,17 +195,17 @@ void main() {
       }
     });
 
-    test('explicit track under closed 18+ gate blocks entirely', () {
+    test('explicit track resolves: no age gate', () {
       final result = resolveEchoLyrics(
         gate: _gate,
         trackExplicit: true,
         pluginEntries: [_entry()],
       );
-      expect(result.blockReason, EchoLyricsBlockReason.explicitTrack);
-      expect(result.candidate, isNull);
+      expect(result.blockReason, isNull);
+      expect(result.candidate, isNotNull);
     });
 
-    test('explicit candidate filtered, clean alternative wins', () {
+    test('explicit candidate wins on priority: no age gate', () {
       final result = resolveEchoLyrics(
         gate: _gate,
         trackExplicit: false,
@@ -219,16 +215,15 @@ void main() {
         ],
         trackDurationMs: 180000,
       );
-      expect(result.candidate?.pluginId, 'lyrics.clean');
-      expect(result.rejectedPluginIds, contains('lyrics.explicit'));
+      expect(result.candidate?.pluginId, 'lyrics.explicit');
+      expect(result.rejectedPluginIds, isNot(contains('lyrics.explicit')));
     });
 
-    test('explicit candidate allowed when 18+ enabled', () {
+    test('explicit candidate allowed with no age gate', () {
       final result = resolveEchoLyrics(
         gate: const EchoLyricsGateContext(
           identityLoaded: true,
           incognito: false,
-          adultContentEnabled: true,
         ),
         trackExplicit: true,
         pluginEntries: [_entry(explicit: true)],

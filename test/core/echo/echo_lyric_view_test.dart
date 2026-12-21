@@ -9,7 +9,6 @@ import 'package:hutatsu/core/echo/echo_lyric_view.dart';
 const _openGate = EchoLyricsGateContext(
   identityLoaded: true,
   incognito: false,
-  adultContentEnabled: false,
 );
 
 const _lrc = '[00:01.00] first line\n'
@@ -36,7 +35,6 @@ EchoLyricsResolution _resolved({
 
 Widget _host({
   EchoLyricsGateContext gate = _openGate,
-  bool? trackExplicit = false,
   EchoLyricsResolution? resolution,
   Duration position = Duration.zero,
   ValueNotifier<Duration>? positionListenable,
@@ -48,7 +46,6 @@ Widget _host({
         height: 600,
         child: EchoSyncedLyricsView(
           gate: gate,
-          trackExplicit: trackExplicit,
           resolution: resolution ?? _resolved(),
           position: position,
           positionListenable: positionListenable,
@@ -63,7 +60,6 @@ void main() {
     test('maps validated lines with ends and no metadata tags', () {
       final document = echoLyricDocumentFor(
         gate: _openGate,
-        trackExplicit: false,
         resolution: _resolved(),
       )!;
       expect(document.tags, isEmpty);
@@ -87,23 +83,19 @@ void main() {
         EchoLyricsGateContext(
           identityLoaded: false,
           incognito: false,
-          adultContentEnabled: true,
         ),
         EchoLyricsGateContext(
           identityLoaded: true,
           incognito: true,
-          adultContentEnabled: true,
         ),
         EchoLyricsGateContext(
           identityLoaded: true,
           incognito: true,
-          adultContentEnabled: true,
         ),
       ]) {
         expect(
           echoLyricDocumentFor(
             gate: gate,
-            trackExplicit: false,
             resolution: _resolved(),
           ),
           isNull,
@@ -111,52 +103,24 @@ void main() {
       }
     });
 
-    test('explicit or unknown track needs the 18+ gate open', () {
+    test('explicit track and candidate render: no age gate', () {
       expect(
         echoLyricDocumentFor(
           gate: _openGate,
-          trackExplicit: true,
-          resolution: _resolved(),
-        ),
-        isNull,
-      );
-      // Unknown explicit status is treated as explicit.
-      expect(
-        echoLyricDocumentFor(
-          gate: _openGate,
-          trackExplicit: null,
-          resolution: _resolved(),
-        ),
-        isNull,
-      );
-      const adultGate = EchoLyricsGateContext(
-        identityLoaded: true,
-        incognito: false,
-        adultContentEnabled: true,
-      );
-      expect(
-        echoLyricDocumentFor(
-          gate: adultGate,
-          trackExplicit: null,
-          resolution: _resolved(gate: adultGate),
+          resolution: _resolved(trackExplicit: true, candidateExplicit: true),
         ),
         isNotNull,
       );
-    });
-
-    test('explicit candidate is refused under a closed 18+ gate '
-        'even if the resolution was built elsewhere', () {
-      // Hand-built resolution bypassing resolveEchoLyrics
-      // filtering: the adapter must still refuse.
+      // Hand-built resolution bypassing resolveEchoLyrics:
+      // the adapter renders explicit candidates too.
       final candidate =
           EchoLyricsCandidate.builtin(lrc: _lrc, isExplicit: true)!;
       expect(
         echoLyricDocumentFor(
           gate: _openGate,
-          trackExplicit: false,
           resolution: EchoLyricsResolution(candidate: candidate),
         ),
-        isNull,
+        isNotNull,
       );
     });
 
@@ -164,7 +128,6 @@ void main() {
       expect(
         echoLyricDocumentFor(
           gate: _openGate,
-          trackExplicit: false,
           resolution: const EchoLyricsResolution(
             blockReason: EchoLyricsBlockReason.incognito,
           ),
@@ -174,7 +137,6 @@ void main() {
       expect(
         echoLyricDocumentFor(
           gate: _openGate,
-          trackExplicit: false,
           resolution: const EchoLyricsResolution(),
         ),
         isNull,
@@ -239,7 +201,6 @@ void main() {
           );
       final declared = echoLyricDocumentFor(
         gate: _openGate,
-        trackExplicit: false,
         resolution: withDeclared(20000),
       )!;
       expect(declared.lines.last.end?.inMilliseconds, 20000);
@@ -248,7 +209,6 @@ void main() {
       for (final bad in [12250, 10000, null]) {
         final document = echoLyricDocumentFor(
           gate: _openGate,
-          trackExplicit: false,
           resolution: withDeclared(bad),
         )!;
         expect(document.lines.last.end, isNull, reason: '$bad');
@@ -264,32 +224,34 @@ void main() {
       expect(find.byType(LyricView), findsOneWidget);
     });
 
-    testWidgets('mounts nothing for Kids, incognito or unknown '
-        'explicit status', (tester) async {
+    testWidgets('mounts nothing for incognito or unloaded identity',
+        (tester) async {
       for (final gate in const [
         EchoLyricsGateContext(
           identityLoaded: true,
           incognito: true,
-          adultContentEnabled: true,
         ),
         EchoLyricsGateContext(
           identityLoaded: true,
           incognito: true,
-          adultContentEnabled: true,
         ),
         EchoLyricsGateContext(
           identityLoaded: false,
           incognito: false,
-          adultContentEnabled: true,
         ),
       ]) {
         await tester.pumpWidget(_host(gate: gate));
         await tester.pump();
         expect(find.byType(LyricView), findsNothing);
       }
-      await tester.pumpWidget(_host(trackExplicit: null));
+      // Explicit resolution mounts like any other: no age gate.
+      await tester.pumpWidget(
+        _host(
+          resolution: _resolved(trackExplicit: true, candidateExplicit: true),
+        ),
+      );
       await tester.pump();
-      expect(find.byType(LyricView), findsNothing);
+      expect(find.byType(LyricView), findsOneWidget);
     });
 
     testWidgets('gate closing mid-playback unmounts and purges',
@@ -301,7 +263,6 @@ void main() {
       const incognitoGate = EchoLyricsGateContext(
         identityLoaded: true,
         incognito: true,
-        adultContentEnabled: false,
       );
       await tester.pumpWidget(_host(gate: incognitoGate));
       await tester.pump();
@@ -351,7 +312,6 @@ void main() {
       const incognitoGate = EchoLyricsGateContext(
         identityLoaded: true,
         incognito: true,
-        adultContentEnabled: false,
       );
       await tester.pumpWidget(
         _host(gate: incognitoGate, position: const Duration(seconds: 6)),

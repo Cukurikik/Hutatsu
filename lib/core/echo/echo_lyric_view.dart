@@ -24,29 +24,21 @@ import 'echo_declarative_lyrics.dart';
 /// Builds the renderable document for an already-resolved
 /// [resolution], or null when lyrics must not be shown.
 ///
-/// Fail-closed on every axis, independently of how the
-/// resolution was produced: identity not loaded,
-/// incognito, a blocked resolution, no candidate, an explicit
-/// candidate under a closed 18+ gate, and a track whose explicit
-/// status is explicit *or unknown* ([trackExplicit] null) under
-/// a closed 18+ gate all return null.
+/// Fail-closed on privacy, independently of how the
+/// resolution was produced: identity not loaded, incognito,
+/// a blocked resolution, or no candidate all return null.
+/// Explicit tracks/candidates render like any other — there
+/// is no age gate.
 LyricDocument? echoLyricDocumentFor({
   required EchoLyricsGateContext gate,
-  required bool? trackExplicit,
   required EchoLyricsResolution resolution,
 }) {
   if (!gate.identityLoaded || gate.incognito) {
     return null;
   }
   if (resolution.blockReason != null) return null;
-  if ((trackExplicit ?? true) && !gate.adultContentEnabled) {
-    return null;
-  }
   final candidate = resolution.candidate;
   if (candidate == null) return null;
-  if (candidate.isExplicit && !gate.adultContentEnabled) {
-    return null;
-  }
   if (candidate.lines.isEmpty) return null;
   final declaredMs = candidate.declaredDurationMs;
   final lines = <LyricLine>[
@@ -121,7 +113,6 @@ class EchoSyncedLyricsView extends StatefulWidget {
   const EchoSyncedLyricsView({
     super.key,
     required this.gate,
-    required this.trackExplicit,
     required this.resolution,
     this.position = Duration.zero,
     this.positionListenable,
@@ -129,11 +120,6 @@ class EchoSyncedLyricsView extends StatefulWidget {
   });
 
   final EchoLyricsGateContext gate;
-
-  /// Explicit status of the track; null means unknown and is
-  /// treated as explicit (fail-closed) unless the 18+ gate is
-  /// open.
-  final bool? trackExplicit;
   final EchoLyricsResolution resolution;
   final Duration position;
   final ValueListenable<Duration>? positionListenable;
@@ -164,7 +150,6 @@ class _EchoSyncedLyricsViewState extends State<EchoSyncedLyricsView> {
   void _sync() {
     final document = echoLyricDocumentFor(
       gate: widget.gate,
-      trackExplicit: widget.trackExplicit,
       resolution: widget.resolution,
     );
     if (document == null) {

@@ -320,7 +320,6 @@ void main() {
     const openGate = EchoLyricsGateContext(
       identityLoaded: true,
       incognito: false,
-      adultContentEnabled: false,
     );
     EchoLyricsResolution resolution() => resolveEchoLyrics(
       gate: openGate,
@@ -349,14 +348,13 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('first line')), findsWidgets);
     });
 
-    testWidgets('kids gate leaves no lyrics section or text', (
+    testWidgets('incognito leaves no lyrics section or text', (
       tester,
     ) async {
       lyricsResolution = resolution();
       lyricsGate = const EchoLyricsGateContext(
         identityLoaded: true,
         incognito: true,
-        adultContentEnabled: false,
       );
       addTearDown(() {
         lyricsResolution = null;
@@ -401,14 +399,13 @@ void main() {
       expect(view().preset, isNull);
     });
 
-    testWidgets('kids gate leaves no karaoke toggle either', (
+    testWidgets('incognito leaves no karaoke toggle either', (
       tester,
     ) async {
       lyricsResolution = resolution();
       lyricsGate = const EchoLyricsGateContext(
         identityLoaded: true,
         incognito: true,
-        adultContentEnabled: false,
       );
       addTearDown(() {
         lyricsResolution = null;
@@ -575,7 +572,7 @@ void main() {
       expect(find.byType(EchoSyncedLyricsView), findsNothing);
     });
 
-    testWidgets('kids gate never fetches lrclib and shows no status', (
+    testWidgets('incognito never fetches lrclib and shows no status', (
       tester,
     ) async {
       final calls = <Uri>[];
@@ -583,7 +580,6 @@ void main() {
       lyricsGate = const EchoLyricsGateContext(
         identityLoaded: true,
         incognito: true,
-        adultContentEnabled: false,
       );
       await tester.runAsync(() => player.playQueue([_track('a')], 0));
       await pumpFull(tester);
