@@ -27,29 +27,27 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
   bool get _shareExt => sl<PlaybackPrefs>().shareExtensionEnabled;
   bool get _analyticsOn => !sl<PlaybackPrefs>().analyticsOptOut;
 
-  /// Turning Analytics back ON is an adult-account decision: the
-  /// opt-out is device-wide, so a Kids/guest session must not be
-  /// able to re-enable collection for the adult who turned it off.
-  /// Turning it off is always allowed.
+  /// Turning Analytics back ON undoes a device-wide opt-out, so
+  /// it needs a loaded identity and a healthy signed-in session
+  /// (gate umur dihapus owner 20 Des: profil lama berflag Kids
+  /// tidak mengunci). Turning it off is always allowed.
   bool get _canEnableAnalytics =>
       sl<ViewerProfileStore>().isLoadedForCurrentUser &&
-      !sl<ViewerProfileStore>().activeProfile.isKids &&
       sl<AuthCubit>().state.isLoggedIn &&
       !sl<AuthCubit>().state.needsReconnect;
 
   bool get _remoteConfigOn => !RemoteConfigOptOut.optedOut;
 
   /// Turning Remote Config back on undoes a device-wide opt-out,
-  /// so it needs a loaded, signed-in, non-Kids profile (the F2
-  /// rule): a Kids or guest session must not re-enable downloads
-  /// an adult turned off. Turning it off is always allowed.
+  /// so it needs a loaded identity and a healthy signed-in
+  /// session (gate umur dihapus: flag Kids lama tidak mengunci).
+  /// Turning it off is always allowed.
   bool get _canUndoRemoteConfigOptOut =>
       sl.isRegistered<ViewerProfileStore>() &&
       sl.isRegistered<AuthCubit>() &&
       sl<ViewerProfileStore>().isLoadedForCurrentUser &&
       sl<AuthCubit>().state.isLoggedIn &&
-      !sl<AuthCubit>().state.needsReconnect &&
-      !sl<ViewerProfileStore>().activeProfile.isKids;
+      !sl<AuthCubit>().state.needsReconnect;
 
   Future<void> _onRemoteConfigChanged(bool value) async {
     if (value && !_canUndoRemoteConfigOptOut) {
@@ -66,16 +64,15 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
   bool get _crashReportsOn => !CrashlyticsOptOut.optedOut;
 
   /// Turning crash reports back on undoes a device-wide opt-out,
-  /// so it needs a loaded, signed-in, non-Kids profile (the F2
-  /// rule): a Kids or guest session must not re-enable reporting
-  /// an adult turned off. Turning it off is always allowed.
+  /// so it needs a loaded identity and a healthy signed-in
+  /// session (gate umur dihapus: flag Kids lama tidak mengunci).
+  /// Turning it off is always allowed.
   bool get _canUndoCrashReportsOptOut =>
       sl.isRegistered<ViewerProfileStore>() &&
       sl.isRegistered<AuthCubit>() &&
       sl<ViewerProfileStore>().isLoadedForCurrentUser &&
       sl<AuthCubit>().state.isLoggedIn &&
-      !sl<AuthCubit>().state.needsReconnect &&
-      !sl<ViewerProfileStore>().activeProfile.isKids;
+      !sl<AuthCubit>().state.needsReconnect;
 
   Future<void> _onCrashReportsChanged(bool value) async {
     if (value && !_canUndoCrashReportsOptOut) {
@@ -92,10 +89,9 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
   bool get _pushNotificationsOn => !PushOptOut.optedOut;
 
   /// Turning push notifications back on undoes a device-wide
-  /// opt-out, so it needs a loaded, signed-in, non-Kids
-  /// profile (the F2 rule): a Kids or guest session must not
-  /// re-enable notifications an adult turned off. Turning it
-  /// off is always allowed.
+  /// opt-out, so it needs a loaded identity and a healthy
+  /// signed-in session (gate umur dihapus: flag Kids lama tidak
+  /// mengunci). Turning it off is always allowed.
   bool get _canUndoPushOptOut =>
       sl.isRegistered<ViewerProfileStore>() &&
       sl.isRegistered<AuthCubit>() &&
@@ -106,7 +102,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
         signedInHealthy:
             sl<AuthCubit>().state.isLoggedIn &&
             !sl<AuthCubit>().state.needsReconnect,
-        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        isKids: false, // gate umur dihapus; identity/incognito tetap
         incognito: IncognitoMode.on,
         optedOut: PushOptOut.optedOut,
       ).canUndoOptOut;
@@ -157,19 +153,19 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
       localLiveActivityPlatformSupported ||
       PlatformInfo.system().isAndroid;
 
-  /// Background tasks never run for Kids, so the tiles are not
-  /// offered to a Kids profile at all (nor before identity
-  /// loads, when the opt-in would land on no account).
+  /// Background-task tiles need a loaded identity (before that
+  /// the opt-in would land on no account); gate umur dihapus,
+  /// flag Kids lama tidak menyembunyikan tile.
   bool get _bgTilesVisible =>
       iosBackgroundTasksSupported &&
-      sl<ViewerProfileStore>().isLoadedForCurrentUser &&
-      !sl<ViewerProfileStore>().activeProfile.isKids;
+      sl<ViewerProfileStore>().isLoadedForCurrentUser;
 
-  /// Adult (18+) tiles are fail-closed: enabling needs a loaded
-  /// identity, a healthy signed-in session, a non-Kids profile, and
-  /// incognito off (see [SettingsAdultGate]). Unregistered stores
-  /// read as not-loaded / Kids so a missing identity can never
-  /// enable. Disabling is always allowed.
+  /// Adult (18+) tiles are an explicit user opt-in: enabling
+  /// needs a loaded identity and incognito off (see
+  /// [SettingsAdultGate]); gate umur dihapus owner 20 Des, flag
+  /// Kids lama tidak mengunci. Unregistered stores read as
+  /// not-loaded so a missing identity can never enable.
+  /// Disabling is always allowed.
   SettingsAdultGate get _adultGate => SettingsAdultGate(
     identityLoaded:
         sl.isRegistered<ViewerProfileStore>() &&
@@ -178,9 +174,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
         sl.isRegistered<AuthCubit>() &&
         sl<AuthCubit>().state.isLoggedIn &&
         !sl<AuthCubit>().state.needsReconnect,
-    isKids:
-        !sl.isRegistered<ViewerProfileStore>() ||
-        sl<ViewerProfileStore>().activeProfile.isKids,
+    isKids: false, // gate umur dihapus; identity/incognito tetap
     incognito: IncognitoMode.on,
   );
 
@@ -194,8 +188,8 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
   /// Installed Continue-widget status for the pin tile.
   /// Loading/unknown/installed stay distinct (unknown is
   /// never shown as zero); the loader is the fail-closed pin
-  /// service, so Kids/incognito/unloaded identity/TV answer
-  /// unknown without touching the plugin.
+  /// service, so incognito/unloaded identity/TV answer
+  /// unknown without touching the plugin (gate umur dihapus).
   late final HomeWidgetStatusController _widgetStatus =
       HomeWidgetStatusController(
         load: () => _pinService().installedContinueCount(),
@@ -208,9 +202,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
     identityLoaded: () =>
         sl.isRegistered<ViewerProfileStore>() &&
         sl<ViewerProfileStore>().isLoadedForCurrentUser,
-    isKids: () =>
-        !sl.isRegistered<ViewerProfileStore>() ||
-        sl<ViewerProfileStore>().activeProfile.isKids,
+    isKids: () => false, // gate umur dihapus
     incognito: () => IncognitoMode.on,
     isTv: () => sl.isRegistered<AppMode>() && sl<AppMode>().isTv,
   );
@@ -296,8 +288,8 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
         confirmLabel: context.l10n.enable,
       );
       if (ok != true) return;
-      // The gate may have flipped while the dialog was up (Kids
-      // switch, sign-out, incognito): re-check before enabling.
+      // The gate may have flipped while the dialog was up
+      // (identity switch, sign-out, incognito): re-check before enabling.
       if (!_canEnableAdult) {
         if (mounted) setState(() {});
         return;
@@ -332,7 +324,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
 
   /// Android only: ask the launcher to pin the Continue
   /// widget (home_widget seam). The service re-gates live
-  /// (loaded identity, non-Kids, incognito off, phone), so a
+  /// (loaded identity, incognito off, phone), so a
   /// gated/unsupported launcher is reported honestly instead
   /// of pretending the widget was added.
   Future<void> _onAddWidget() async {
@@ -392,8 +384,8 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
   Future<void> _onAnalyticsChanged(bool value) async {
     // Device-wide opt-out (F2). The prefs notifier makes the
     // injector close/reset the Analytics gate immediately when
-    // this turns off. Turning it on requires a loaded signed-in
-    // non-Kids profile, so Kids/guest cannot undo an adult opt-out.
+    // this turns off. Turning it on requires a loaded identity
+    // and a healthy signed-in session (gate umur dihapus).
     if (value && !_canEnableAnalytics) return;
     try {
       await sl<PlaybackPrefs>().setAnalyticsOptOut(!value);
@@ -442,8 +434,8 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
         confirmLabel: context.l10n.enable,
       );
       if (ok != true) return;
-      // The gate may have flipped while the dialog was up (Kids
-      // switch, sign-out, incognito): re-check before enabling.
+      // The gate may have flipped while the dialog was up
+      // (identity switch, sign-out, incognito): re-check before enabling.
       if (!_canEnableAdult) {
         if (mounted) setState(() {});
         return;
@@ -470,8 +462,8 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
         confirmLabel: context.l10n.enable,
       );
       if (ok != true) return;
-      // The gate may have flipped while the dialog was up (Kids
-      // switch, sign-out, incognito): re-check before enabling.
+      // The gate may have flipped while the dialog was up
+      // (identity switch, sign-out, incognito): re-check before enabling.
       if (!_canEnableAdult) {
         if (mounted) setState(() {});
         return;
