@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/stremio/stremio_backup.dart';
 import 'package:hutatsu/core/stremio/stremio_backup_cipher.dart';
@@ -263,6 +264,28 @@ void main() {
     // in failures, so the screen can localize them (isi ulang 26).
     expect(report.failures, isEmpty);
     expect(report.hasFailures, isTrue);
+    expect(report.failedCount, 4);
+  });
+
+  test('restore log counts refused smart collections as failed', () async {
+    fakeLibrary.report = const SmartImportReport(
+      imported: 1,
+      skippedInvalid: 2,
+      skippedOverCap: 1,
+    );
+    final lines = <String>[];
+    final previousDebugPrint = debugPrint;
+    debugPrint = (message, {wrapWidth}) {
+      if (message != null) lines.add(message);
+    };
+    addTearDown(() => debugPrint = previousDebugPrint);
+    final payload = service.build({BackupBundle.library});
+    final report = await service.restore(payload, {BackupBundle.library});
+    expect(report.failedCount, 3);
+    expect(
+      lines,
+      contains(contains('[backup] restore · library · 3 failed')),
+    );
   });
 
   // 3. restore throws BackupFormatException for wrong app field

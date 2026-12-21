@@ -154,6 +154,21 @@ class RestoreReport {
       notificationFailures > 0 ||
       sourceFailures.isNotEmpty ||
       (smartCollections?.refused ?? 0) > 0;
+
+  /// Total failed items across every structured kind above,
+  /// including refused smart collections. Single source for the
+  /// restore log line so it cannot drift from [hasFailures]: a
+  /// restore whose only failures are refused smart collections
+  /// must not log "0 failed".
+  int get failedCount =>
+      failures.length +
+      sourceFailures.length +
+      subscribedShowFailures +
+      deletedNotificationFailures +
+      notificationFailures +
+      (stremioAddonsFailed ? 1 : 0) +
+      (sourcesLockedFailed ? 1 : 0) +
+      (smartCollections?.refused ?? 0);
 }
 
 /// Result of an encrypted file export: exact envelope [bytes] to
@@ -448,19 +463,7 @@ class BackupService {
     // A restore rewrites sources, library and settings at once. Unlogged, the
     // result looks like the app spontaneously changing state — which is how it
     // read in a shared log until the bundles were named here.
-    final failedCount =
-        failures.length +
-        sourceFailures.length +
-        subscribedShowFailures +
-        deletedNotificationFailures +
-        notificationFailures +
-        (stremioAddonsFailed ? 1 : 0) +
-        (sourcesLockedFailed ? 1 : 0);
-    ErrorReporting.debug(
-      '[backup] restore · ${restored.map((b) => b.name).join(", ")} '
-      '· $failedCount failed',
-    );
-    return RestoreReport(
+    final report = RestoreReport(
       restored: restored,
       failures: failures,
       smartCollections: smartReport,
@@ -471,5 +474,10 @@ class BackupService {
       notificationFailures: notificationFailures,
       sourceFailures: sourceFailures,
     );
+    ErrorReporting.debug(
+      '[backup] restore · ${restored.map((b) => b.name).join(", ")} '
+      '· ${report.failedCount} failed',
+    );
+    return report;
   }
 }
