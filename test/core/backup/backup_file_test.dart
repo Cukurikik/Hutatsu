@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -138,6 +139,44 @@ void main() {
     expect(parseBackupJson('\uFEFF{"app":"hutatsu"}'), {'app': 'hutatsu'});
     expect(
       () => parseBackupJson('\uFEFF[1,2]'),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('UTF-16 backup from a Windows editor still restores',
+      () async {
+    // Real files: Notepad "Unicode" (UTF-16LE + BOM) and
+    // UTF-16BE + BOM re-saves of the same backup. readAsString
+    // / utf8.decode threw on both, so restore reported a good
+    // backup as unreadable. Non-ASCII survives the round trip.
+    final dir = await Directory.systemTemp.createTemp('hutatsu-bk-u16-');
+    addTearDown(() => dir.delete(recursive: true));
+    const json = '{"app":"hutatsu","note":"caf\u00e9 \u65e5\u672c"}';
+    List<int> utf16(bool littleEndian) => [
+          if (littleEndian) ...[0xFF, 0xFE] else ...[0xFE, 0xFF],
+          for (final u in json.codeUnits)
+            if (littleEndian) ...[u & 0xFF, u >> 8] else ...[u >> 8, u & 0xFF],
+        ];
+    for (final (name, bytes) in [
+      ('le.json', utf16(true)),
+      ('be.json', utf16(false)),
+      ('bom.json', [0xEF, 0xBB, 0xBF, ...utf8.encode(json)]),
+    ]) {
+      final f = File('${dir.path}/$name');
+      await f.writeAsBytes(bytes);
+      expect(await BackupFile().readBackup(f), {
+        'app': 'hutatsu',
+        'note': 'caf\u00e9 \u65e5\u672c',
+      }, reason: name);
+    }
+    // Truncated UTF-16 / undecodable bytes: honest FormatException,
+    // never a half-decoded map.
+    expect(
+      () => parseBackupBytes([0xFF, 0xFE, 0x7B]),
+      throwsA(isA<FormatException>()),
+    );
+    expect(
+      () => parseBackupBytes([0x7B, 0xFF, 0x7D]),
       throwsA(isA<FormatException>()),
     );
   });

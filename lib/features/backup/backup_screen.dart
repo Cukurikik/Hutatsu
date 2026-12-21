@@ -595,7 +595,7 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
   Future<void> _restoreLegacyBytes(Uint8List bytes) async {
     final Map<String, dynamic> p;
     try {
-      p = parseBackupJson(utf8.decode(bytes));
+      p = parseBackupBytes(bytes);
     } on FormatException {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
