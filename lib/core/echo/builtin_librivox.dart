@@ -167,13 +167,41 @@ List<EchoTrack> parseBuiltinLibrivoxSections(Object? decoded) {
   return tracks;
 }
 
+/// Books per catalog page. A full page means another page
+/// may exist; a short or empty page is the end of the shelf.
+const int builtinLibrivoxPageSize = 12;
+
 /// Catalog endpoint: newest public-domain audiobooks with
-/// chapters inline (`extended=1`).
-Uri builtinLibrivoxCatalogUri() => Uri.https(
+/// chapters inline (`extended=1`). Paging verified live
+/// from plum 2026-12-21: `limit=3&offset=3` returns the
+/// next three titles (Penguin Island first, no overlap
+/// with page one) and an offset past the end is HTTP 404.
+Uri builtinLibrivoxCatalogUri({int offset = 0}) => Uri.https(
   'librivox.org',
   '/api/feed/audiobooks/',
-  {'format': 'json', 'limit': '12', 'extended': '1'},
+  {
+    'format': 'json',
+    'limit': '$builtinLibrivoxPageSize',
+    'extended': '1',
+    if (offset > 0) 'offset': '$offset',
+  },
 );
+
+/// Appends a fetched catalog page, dropping books already
+/// on the shelf (the catalog shifts as new books land, so
+/// pages can overlap). Order is shelf order, then page
+/// order.
+List<EchoTrack> mergeBuiltinLibrivoxBooks(
+  List<EchoTrack> shelf,
+  List<EchoTrack> page,
+) {
+  final seen = {for (final book in shelf) book.id};
+  return [
+    ...shelf,
+    for (final book in page)
+      if (seen.add(book.id)) book,
+  ];
+}
 
 /// Title search endpoint. LibriVox matches a title prefix
 /// after a literal `^` (verified live: `title/^pride`
@@ -214,13 +242,19 @@ List<EchoTrack> filterBuiltinLibrivoxBooks(
 /// network/HTTP failure so the dashboard shows an honest
 /// error with retry instead of a silent empty shelf.
 Future<List<EchoTrack>> fetchBuiltinLibrivoxBooks({
+  int offset = 0,
   HttpClient? client,
   Duration timeout = const Duration(seconds: 20),
 }) => _fetchBuiltinLibrivox(
-  builtinLibrivoxCatalogUri(),
+  builtinLibrivoxCatalogUri(offset: offset),
   parseBuiltinLibrivoxBooks,
   client: client,
   timeout: timeout,
+  // Past the end the API 404s (verified live); that is an
+  // empty page, not a failure. Page one stays strict so a
+  // broken catalog still shows an honest error + retry.
+  allowEmpty: offset > 0,
+  notFoundIsEmpty: offset > 0,
 );
 
 /// Searches LibriVox by title prefix. A no-match search is

@@ -43,6 +43,7 @@ class MusicDashboardScreen extends StatefulWidget {
     this.radioLoader,
     this.radioSearchLoader,
     this.librivoxLoader,
+    this.librivoxPageLoader,
     this.librivoxSearchLoader,
     this.librivoxSectionsLoader,
     this.audioDownloadStore,
@@ -60,6 +61,11 @@ class MusicDashboardScreen extends StatefulWidget {
   /// Built-in LibriVox loader seams (tests/screenshot
   /// harness); production fetches librivox.org directly.
   final Future<List<EchoTrack>> Function()? librivoxLoader;
+
+  /// Next LibriVox catalog page by offset (tests);
+  /// production fetches the same endpoint with `offset`.
+  final Future<List<EchoTrack>> Function(int offset)?
+  librivoxPageLoader;
   final Future<List<EchoTrack>> Function(String query)?
   librivoxSearchLoader;
   final Future<List<EchoTrack>> Function(String bookId)?
@@ -92,6 +98,9 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
   List<EchoTrack> _librivoxBooks = const [];
   var _librivoxLoading = false;
   var _librivoxFailed = false;
+  var _librivoxHasMore = false;
+  var _librivoxLoadingMore = false;
+  var _librivoxMoreFailed = false;
   List<EchoTrack> _searchResults = const [];
   var _searching = false;
   var _searched = false;
@@ -377,12 +386,49 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       setState(() {
         _librivoxBooks = books;
         _librivoxLoading = false;
+        _librivoxHasMore =
+            books.length >= builtinLibrivoxPageSize;
+        _librivoxMoreFailed = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _librivoxLoading = false;
         _librivoxFailed = true;
+      });
+    }
+  }
+
+  /// Appends the next LibriVox catalog page. The offset is
+  /// the shelf size, overlaps dedupe away, and a short or
+  /// empty page ends the shelf. Failure keeps the loaded
+  /// books and offers retry on the same button.
+  Future<void> _loadMoreLibrivox() async {
+    if (_librivoxLoadingMore || !_librivoxHasMore) return;
+    setState(() {
+      _librivoxLoadingMore = true;
+      _librivoxMoreFailed = false;
+    });
+    try {
+      final page = await (widget.librivoxPageLoader ??
+          (offset) => fetchBuiltinLibrivoxBooks(offset: offset))(
+        _librivoxBooks.length,
+      );
+      if (!mounted) return;
+      setState(() {
+        _librivoxBooks = mergeBuiltinLibrivoxBooks(
+          _librivoxBooks,
+          page,
+        );
+        _librivoxLoadingMore = false;
+        _librivoxHasMore =
+            page.length >= builtinLibrivoxPageSize;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _librivoxLoadingMore = false;
+        _librivoxMoreFailed = true;
       });
     }
   }
@@ -420,9 +466,43 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
           )
         else if (visible.isEmpty)
           Text(l10n.echoNoTracks, style: AppText.caption)
-        else
+        else ...[
           for (var i = 0; i < visible.length; i++)
             _trackRow(context, visible[i], queue: visible, index: i),
+          if (_librivoxHasMore &&
+              _searchController.text.trim().isEmpty)
+            Row(
+              children: [
+                if (_librivoxMoreFailed)
+                  Expanded(
+                    child: Text(
+                      l10n.echoRequestFailed,
+                      style: AppText.caption,
+                    ),
+                  )
+                else
+                  const Spacer(),
+                TextButton(
+                  onPressed: _librivoxLoadingMore
+                      ? null
+                      : () => unawaited(_loadMoreLibrivox()),
+                  child: _librivoxLoadingMore
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : Text(
+                          _librivoxMoreFailed
+                              ? l10n.retry
+                              : l10n.watchSeeMore,
+                        ),
+                ),
+              ],
+            ),
+        ],
       ],
     );
   }

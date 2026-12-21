@@ -60,6 +60,16 @@ EchoTrack _book() => const EchoTrack(
   trackJson: {'bookId': '253', 'streamUrl': 'https://example.com/ch1.mp3'},
 );
 
+EchoTrack _bookN(int n) => EchoTrack(
+  extensionKey: builtinLibrivoxExtensionKey,
+  id: 'book:$n',
+  title: 'Book $n',
+  artists: const ['Author'],
+  album: 'LibriVox',
+  trackJson: {'bookId': '$n', 'streamUrl': 'https://example.com/b$n.mp3'},
+);
+
+
 EchoTrack _chapter(int n) => EchoTrack(
   extensionKey: builtinLibrivoxExtensionKey,
   id: 'section:$n',
@@ -174,6 +184,58 @@ void main() {
 
     unawaited(player.stop());
     await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 600));
+  });
+
+  testWidgets('librivox see more appends next page, then ends', (
+    tester,
+  ) async {
+    final offsets = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MusicDashboardScreen(
+          radioLoader: () async => const [],
+          radioSearchLoader: (query) async => const [],
+          librivoxLoader: () async => [
+            for (var i = 1; i <= builtinLibrivoxPageSize; i++)
+              _bookN(i),
+          ],
+          librivoxPageLoader: (offset) async {
+            offsets.add(offset);
+            // Overlap one book, then a short page ends it.
+            return [_bookN(builtinLibrivoxPageSize), _bookN(99)];
+          },
+          librivoxSearchLoader: (query) async => const [],
+          librivoxSectionsLoader: (bookId) async => const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final seeMore = find.text(
+      lookupAppLocalizations(const Locale('id')).watchSeeMore,
+    );
+    await tester.scrollUntilVisible(
+      seeMore,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(seeMore);
+    await tester.pumpAndSettle();
+    await tester.tap(seeMore);
+    await tester.pumpAndSettle();
+    expect(offsets, [builtinLibrivoxPageSize]);
+    await tester.scrollUntilVisible(
+      find.text('Book 99'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Book 99'), findsWidgets);
+    // Short page: no further see-more button.
+    expect(seeMore, findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 600));
   });

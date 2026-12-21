@@ -128,6 +128,39 @@ void main() {
       expect(uri.queryParameters['format'], 'json');
     });
 
+    test('catalog uri pages by offset, page one has none', () {
+      final first = builtinLibrivoxCatalogUri();
+      expect(first.queryParameters['limit'], '12');
+      expect(first.queryParameters.containsKey('offset'), isFalse);
+      final next = builtinLibrivoxCatalogUri(offset: 12);
+      expect(next.queryParameters['offset'], '12');
+      expect(next.queryParameters['extended'], '1');
+    });
+
+    test('merge appends a page and drops overlap', () {
+      EchoTrack book(String id) => EchoTrack(
+        extensionKey: builtinLibrivoxExtensionKey,
+        id: id,
+        title: id,
+        trackJson: const {},
+      );
+      final merged = mergeBuiltinLibrivoxBooks(
+        [book('book:1'), book('book:2')],
+        [book('book:2'), book('book:3')],
+      );
+      expect(merged.map((t) => t.id), [
+        'book:1',
+        'book:2',
+        'book:3',
+      ]);
+      expect(
+        mergeBuiltinLibrivoxBooks([book('book:1')], const []),
+        hasLength(1),
+      );
+    });
+
+
+
     test('local filter matches title and author', () {
       EchoTrack book(String id, String title, String author) => EchoTrack(
         extensionKey: builtinLibrivoxExtensionKey,
