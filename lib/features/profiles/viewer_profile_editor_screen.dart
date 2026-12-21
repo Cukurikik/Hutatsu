@@ -52,7 +52,6 @@ Future<void> openViewerProfileEditor(
       result.name,
       bio: result.bio,
       avatar: result.avatar,
-      isKids: result.isKids,
       photoUrl: result.photoUrl,
       coverUrl: result.coverUrl,
     );
@@ -117,7 +116,6 @@ Future<void> openViewerProfileEditor(
       ProfileId(profile.id),
       bio: result.bio,
       avatar: result.avatar,
-      isKids: result.isKids,
       // Null here clears the image, matching the editor result.
       photoUrl: result.photoUrl,
       coverUrl: result.coverUrl,
@@ -169,7 +167,6 @@ class ProfileEditorResult {
     required this.name,
     required this.bio,
     required this.avatar,
-    required this.isKids,
     this.usesPrimarySources = true,
     this.photoUrl,
     this.coverUrl,
@@ -180,7 +177,6 @@ class ProfileEditorResult {
   final String name;
   final String bio;
   final int avatar;
-  final bool isKids;
   final ImageUrl? photoUrl;
   final ImageUrl? coverUrl;
 }
@@ -214,7 +210,6 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
     text: widget.profile?.bio ?? '',
   );
   late final int _avatar = widget.profile?.avatar ?? widget.initialAvatar;
-  final bool _isKids = false; // Mode Anak dihapus: selalu remaja.
   late bool _usesPrimary = widget.profile == null
       ? true
       : (!sl.isRegistered<ProfileSources>() ||
@@ -508,7 +503,6 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
         name: name,
         bio: _bio.text.trim(),
         avatar: _avatar,
-        isKids: _isKids,
         usesPrimarySources: _usesPrimary,
         photoUrl: _photoUrl,
         coverUrl: _coverUrl,
@@ -571,7 +565,6 @@ class _ViewerProfileEditorScreenState extends State<ViewerProfileEditorScreen> {
       id: EntityId(profile?.id ?? 'new-profile-preview'),
       name: _name.text,
       avatar: _avatar,
-      isKids: _isKids,
       photoUrl: _photoUrl,
     );
     return Scaffold(

@@ -165,7 +165,6 @@ void main() {
 
     expect(result?.name, 'Evening');
     expect(result?.avatar, 1);
-    expect(result?.isKids, isFalse);
   });
 
   testWidgets('editor saves and clears a viewer bio', (tester) async {
@@ -394,7 +393,7 @@ void main() {
 
       expect(store.renamedTo, 'Evening');
       expect(store.updatedAvatar, 1);
-      expect(store.updatedIsKids, isFalse);
+      expect(store.updatedIsKids, isNull); // editor tidak lagi mengirim flag umur
     },
   );
 
