@@ -55,6 +55,9 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
   final TextEditingController _search = TextEditingController();
   HutatsuNovelCatalogResult? _result;
   bool _loading = true;
+  bool _loadingMore = false;
+  String _query = '';
+  int _page = 1;
 
   @override
   void initState() {
@@ -75,6 +78,8 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
     setState(() {
       _result = result;
       _loading = false;
+      _query = '';
+      _page = 1;
     });
   }
 
@@ -90,6 +95,62 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
     setState(() {
       _result = result;
       _loading = false;
+      _query = query;
+      _page = result.page;
+    });
+  }
+
+  /// Muat halaman hasil cari berikutnya (pagination NovelBin
+  /// terbukti nyata isi ulang 7) dan gabungkan tanpa duplikat
+  /// slug. Gagal/kosong: hasil yang sudah tampil tidak hilang,
+  /// pesan jujur tampil, tombol berhenti ditawarkan.
+  Future<void> _loadMore() async {
+    final current = _result;
+    if (current == null ||
+        _query.isEmpty ||
+        !current.hasNext ||
+        _loadingMore ||
+        _loading) {
+      return;
+    }
+    setState(() => _loadingMore = true);
+    final next = await _client.search(
+      widget.site,
+      _query,
+      page: _page + 1,
+    );
+    if (!mounted) return;
+    if (next.items.isEmpty) {
+      setState(() {
+        _loadingMore = false;
+        _result = HutatsuNovelCatalogResult(
+          items: current.items,
+          error: current.error,
+          page: _page,
+        );
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            next.error ?? 'Tidak ada hasil lagi untuk "$_query".',
+          ),
+        ),
+      );
+      return;
+    }
+    final seen = current.items.map((i) => i.slug).toSet();
+    setState(() {
+      _loadingMore = false;
+      _page = next.page;
+      _result = HutatsuNovelCatalogResult(
+        items: [
+          ...current.items,
+          ...next.items.where((i) => seen.add(i.slug)),
+        ],
+        error: null,
+        page: next.page,
+        hasNext: next.hasNext,
+      );
     });
   }
 
@@ -151,7 +212,10 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                       ),
                     ),
                   )
-                : GridView.builder(
+                : Column(
+                    children: [
+                      Expanded(
+                        child: GridView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -211,6 +275,22 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                         child: tile,
                       );
                     },
+                        ),
+                      ),
+                      if (_query.isNotEmpty && result.hasNext)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                          child: FilledButton(
+                            onPressed: _loadingMore ? null : _loadMore,
+                            child: Text(
+                              _loadingMore
+                                  ? 'Memuat halaman berikutnya…'
+                                  : 'Muat hasil berikutnya '
+                                      '(halaman ${_page + 1})',
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
           ),
         ],

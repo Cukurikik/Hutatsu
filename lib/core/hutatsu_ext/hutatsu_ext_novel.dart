@@ -38,6 +38,17 @@
 /// seolah hasil. Sekarang tautan di dalam `.hot-item` dibuang
 /// dan cari kosong menjawab jujur tidak ada yang cocok.
 /// Katalog `/` tidak punya `.hot-item` (50 buku), tidak berubah.
+///
+/// P0 RB2 isi ulang 7 (21 Des 2026, probe ulang dari lime):
+/// katalog `/` TIDAK berpaginasi (`/?page=2` 200 berisi 50 buku
+/// yang sama persis, nol markup pagination), tetapi cari
+/// `/search?keyword=hogwarts` berpaginasi nyata: halaman 1 =
+/// 20 hasil, `&page=2` = 20 hasil BERBEDA, markup
+/// `.pagination` berisi tautan `page=N`; `&page=99` = nol hasil.
+/// Sebelumnya UI hanya pernah menampilkan halaman 1 hasil cari.
+/// Sekarang `search(page:)` mengambil halaman berikutnya dan
+/// `hasNext` dibaca dari tautan pagination yang lebih besar dari
+/// halaman kini (tautan `li.disabled` diabaikan).
 library;
 
 import 'package:html/dom.dart';
@@ -121,10 +132,22 @@ class HutatsuNovelDetail {
 
 /// Hasil katalog/cari: item atau pesan jujur.
 class HutatsuNovelCatalogResult {
-  const HutatsuNovelCatalogResult({required this.items, required this.error});
+  const HutatsuNovelCatalogResult({
+    required this.items,
+    required this.error,
+    this.page = 1,
+    this.hasNext = false,
+  });
 
   final List<HutatsuNovelItem> items;
   final String? error;
+
+  /// Halaman hasil ini (1-based; katalog selalu 1).
+  final int page;
+
+  /// Situs masih punya halaman hasil sesudah halaman ini
+  /// (tautan `.pagination` NovelBin, isi ulang 7).
+  final bool hasNext;
 }
 
 /// Hasil detail: detail atau pesan jujur.
@@ -279,6 +302,25 @@ List<HutatsuNovelChapter> parseNovelBinChapters(String html, Uri base) {
   return (title: title.isEmpty ? null : title, paragraphs: paragraphs);
 }
 
+/// Apakah halaman cari NovelBin masih punya halaman sesudah
+/// [currentPage]: ada tautan `.pagination` ke `page=N` dengan
+/// N > halaman kini dan `li` induknya tidak `disabled`
+/// (probe isi ulang 7: halaman 1 menautkan page=2…, halaman
+/// terakhir/99 tidak menautkan halaman yang lebih besar).
+bool parseNovelBinHasNext(String html, int currentPage) {
+  final document = html_parser.parse(html);
+  for (final anchor in document.querySelectorAll('.pagination a[href]')) {
+    final li = anchor.parent;
+    if (li != null && li.classes.contains('disabled')) continue;
+    final href = anchor.attributes['href'] ?? '';
+    final match = RegExp(r'[?&]page=(\d+)').firstMatch(href);
+    if (match == null) continue;
+    final target = int.tryParse(match.group(1)!);
+    if (target != null && target > currentPage) return true;
+  }
+  return false;
+}
+
 /// Klien novel bawaan: katalog/cari → detail+chapter → teks,
 /// langsung dari website sumber, nol input pengguna.
 class HutatsuNovelClient {
@@ -290,6 +332,7 @@ class HutatsuNovelClient {
     HutatsuNovelSite site,
     Uri url, {
     required String emptyError,
+    int page = 1,
   }) async {
     if (isHutatsuExtBlacklistedHost(url.host)) {
       return const HutatsuNovelCatalogResult(
@@ -309,6 +352,9 @@ class HutatsuNovelClient {
       return HutatsuNovelCatalogResult(
         items: items,
         error: items.isEmpty ? emptyError : null,
+        page: page,
+        hasNext: items.isNotEmpty &&
+            parseNovelBinHasNext(res.body, page),
       );
     } catch (e) {
       return HutatsuNovelCatalogResult(
@@ -332,9 +378,11 @@ class HutatsuNovelClient {
   /// hasil menjawab jujur (bukan buku sidebar, isi ulang 6).
   Future<HutatsuNovelCatalogResult> search(
     HutatsuNovelSite site,
-    String query,
-  ) {
+    String query, {
+    int page = 1,
+  }) {
     final keyword = query.trim();
+    final pageNo = page < 1 ? 1 : page;
     if (keyword.isEmpty) {
       return Future.value(
         const HutatsuNovelCatalogResult(
@@ -346,11 +394,14 @@ class HutatsuNovelClient {
     return _catalogPage(
       site,
       site.baseUrl.resolve(
-        '/search?keyword=${Uri.encodeQueryComponent(keyword)}',
+        '/search?keyword=${Uri.encodeQueryComponent(keyword)}'
+        '${pageNo > 1 ? '&page=$pageNo' : ''}',
       ),
-      emptyError:
-          'Tidak ada novel yang cocok dengan "$keyword" di '
-          '${site.name}.',
+      emptyError: pageNo > 1
+          ? 'Tidak ada hasil lagi untuk "$keyword" di ${site.name}.'
+          : 'Tidak ada novel yang cocok dengan "$keyword" di '
+              '${site.name}.',
+      page: pageNo,
     );
   }
 
