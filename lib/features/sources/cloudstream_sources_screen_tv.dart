@@ -1,6 +1,15 @@
 // CloudStream sources — TV (D-pad) UI.
 part of 'cloudstream_sources_screen.dart';
 
+/// Failure text for a TV snack: a profile on the main profile's list
+/// gets the localized locked sentence bare (the same key the other
+/// sources screens use), anything else keeps its wrapped prefix with
+/// the human localized error inside — never the raw `'$e'`, which can
+/// carry the English locked message, URLs or paths. Mirrors the phone
+/// twin's `humanErrorMessage` snacks, plus the specific locked text.
+String _csTvFailureMessage(AppLocalizations l10n, Object e, String wrapped) =>
+    e is SourcesLockedException ? l10n.restoreSourcesLockedFailed : wrapped;
+
 // ---------------------------------------------------------------------------
 // TV view
 // ---------------------------------------------------------------------------
@@ -58,7 +67,9 @@ class _CsTvViewState extends State<_CsTvView> {
     } on CsRepoShortcodeException catch (e) {
       messenger
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text('$e')));
+        ..showSnackBar(
+          SnackBar(content: Text(humanErrorMessage(l10n, e))),
+        );
     } catch (e) {
     // Re-read after the await: the locale may have changed meanwhile.
     if (mounted) {
@@ -67,7 +78,15 @@ class _CsTvViewState extends State<_CsTvView> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(l10n.failedToAddRepo('$e'))),
+          SnackBar(
+            content: Text(
+              _csTvFailureMessage(
+                l10n,
+                e,
+                l10n.failedToAddRepo(humanErrorMessage(l10n, e)),
+              ),
+            ),
+          ),
         );
     }
   }
@@ -813,7 +832,19 @@ class _CsScreenTvReposListState extends State<_CsScreenTvReposList> {
       if (!mounted) return;
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(context.l10n.checkFailed('$e'))));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              _csTvFailureMessage(
+                context.l10n,
+                e,
+                context.l10n.checkFailed(
+                  humanErrorMessage(context.l10n, e),
+                ),
+              ),
+            ),
+          ),
+        );
     }
   }
 
@@ -842,7 +873,21 @@ class _CsScreenTvReposListState extends State<_CsScreenTvReposList> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text(dexTrustFailureMessage(context.l10n, e, context.l10n.updateFailed('$e')))),
+          SnackBar(
+            content: Text(
+              dexTrustFailureMessage(
+                context.l10n,
+                e,
+                _csTvFailureMessage(
+                  context.l10n,
+                  e,
+                  context.l10n.updateFailed(
+                    humanErrorMessage(context.l10n, e),
+                  ),
+                ),
+              ),
+            ),
+          ),
         );
     }
   }
@@ -857,7 +902,25 @@ class _CsScreenTvReposListState extends State<_CsScreenTvReposList> {
       confirmLabel: context.l10n.removeDownloadTooltip,
     );
     if (!ok) return;
-    await sl<CloudStreamManager>().deleteRepo(group.url);
+    try {
+      await sl<CloudStreamManager>().deleteRepo(group.url);
+    } catch (e) {
+      if (!mounted) return;
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              _csTvFailureMessage(
+                context.l10n,
+                e,
+                humanErrorMessage(context.l10n, e),
+              ),
+            ),
+          ),
+        );
+      return;
+    }
     if (!mounted) return;
     messenger
       ..clearSnackBars()
@@ -1215,7 +1278,19 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.installFailed('$e')))),
+          SnackBar(
+            content: Text(
+              dexTrustFailureMessage(
+                l10n,
+                e,
+                _csTvFailureMessage(
+                  l10n,
+                  e,
+                  l10n.installFailed(humanErrorMessage(l10n, e)),
+                ),
+              ),
+            ),
+          ),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -1248,7 +1323,19 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.updateFailed('$e')))),
+          SnackBar(
+            content: Text(
+              dexTrustFailureMessage(
+                l10n,
+                e,
+                _csTvFailureMessage(
+                  l10n,
+                  e,
+                  l10n.updateFailed(humanErrorMessage(l10n, e)),
+                ),
+              ),
+            ),
+          ),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -1292,7 +1379,15 @@ class _CsScreenTvPluginRowState extends State<_CsScreenTvPluginRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(l10n.uninstallFailed('$e'))),
+          SnackBar(
+            content: Text(
+              _csTvFailureMessage(
+                l10n,
+                e,
+                l10n.uninstallFailed(humanErrorMessage(l10n, e)),
+              ),
+            ),
+          ),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
