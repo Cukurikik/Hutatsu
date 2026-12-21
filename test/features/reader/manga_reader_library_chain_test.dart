@@ -36,6 +36,18 @@ library;
 // Referer https://mangapill.com/ (bare GET 403, with Referer
 // 200 image/jpeg 229853 bytes), cover
 // cdn.readdetectiveconan.com/file/mangapill/i/1.jpeg.
+// P0 RB3 isi ulang 19 (plantain): same chain for the fifth
+// source, MangaSushi. Re-probed live from plantain 2026-12-21
+// with the production provider before writing: home Recently
+// Updated 20 + genre rows x12, search "game of familia" 1 hit,
+// detail game-of-familia-kazoku-senki ongoing/7 genres/87
+// chapters (ids .../chapter-1, .../chapter-2, last chapter-88),
+// chapter-1 = 60 pages 0-based .jpg under
+// wp-content/uploads/WP-manga/data/manga_61d579c30b602/
+// d2de6c17f60492e42f5414312a3a5b7a/ with Referer
+// https://mangasushi.org/ (bare GET 200 image/jpeg 879956
+// bytes), chapter-2 = 40 pages, cover
+// wp-content/uploads/2022/01/game-obu.jpg.
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -80,6 +92,9 @@ const _gokuCh2 = 'a-match-with-me/chapter-1-1';
 const _pillShow = '1/berserk';
 const _pillCh1 = '1-20001000/berserk-chapter-1';
 const _pillCh2 = '1-20002000/berserk-chapter-2';
+const _sushiShow = 'game-of-familia-kazoku-senki';
+const _sushiCh1 = 'game-of-familia-kazoku-senki/chapter-1';
+const _sushiCh2 = 'game-of-familia-kazoku-senki/chapter-2';
 
 List<PageImage> _katanaPages(int n, String token) => [
       for (var i = 1; i <= n; i++)
@@ -116,6 +131,20 @@ List<PageImage> _pillPages(int n, String chap) => [
                 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
                     '(KHTML, like Gecko) Chrome/131.0 Safari/537.36',
             'Referer': 'https://mangapill.com/',
+          },
+        ),
+    ];
+
+List<PageImage> _sushiPages(int n, String hash) => [
+      for (var i = 0; i < n; i++)
+        PageImage(
+          url: WebUrl(
+              'https://mangasushi.org/wp-content/uploads/WP-manga/data/manga_61d579c30b602/$hash/$i.jpg'),
+          headers: const {
+            'User-Agent':
+                'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
+                    '(KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+            'Referer': 'https://mangasushi.org/',
           },
         ),
     ];
@@ -192,6 +221,20 @@ Widget _readerPill() => MaterialApp(
       ),
     );
 
+Widget _readerSushi() => MaterialApp(
+      home: MangaReaderScreen(
+        sourceId: SourceId(_src),
+        showId: ShowId(_sushiShow),
+        showTitle: 'Game of Familia: Kazoku Senki',
+        cover: null,
+        chapters: [
+          _chapter(_sushiCh1, _sushiCh1, 1),
+          _chapter(_sushiCh2, _sushiCh2, 2),
+        ],
+        startIndex: 0,
+      ),
+    );
+
 Widget _reader() => MaterialApp(
       home: MangaReaderScreen(
         sourceId: SourceId(_src),
@@ -255,6 +298,8 @@ void main() {
       _gokuCh2: _gokuPages(5, '1-1'),
       _pillCh1: _pillPages(6, '20001000'),
       _pillCh2: _pillPages(5, '20002000'),
+      _sushiCh1: _sushiPages(6, 'd2de6c17f60492e42f5414312a3a5b7a'),
+      _sushiCh2: _sushiPages(5, 'e3d6c61feaecbb54578b3d504fc5cf9d'),
     }));
     sl.registerSingleton<SourceRepository>(SourceRepository(
       manager: ProviderManager(dio: Dio()),
@@ -565,5 +610,108 @@ void main() {
             .recent(type: ProviderType.manga)
             .map((e) => e.title),
         isNot(contains('Berserk')));
+  });
+
+  testWidgets(
+      'MangaSushi: bookmark tap persists, history records chapter, '
+      'resume exact, next chapter, Library, then removal cleans up',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
+
+    // Open Game of Familia chapter 1, go to page 4 (index 3), bookmark it.
+    await tester.pumpWidget(_readerSushi());
+    await _settle(tester);
+    final pv = tester.widget<PageView>(find.byType(PageView));
+    pv.controller!.jumpToPage(3);
+    await _settle(tester);
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    expect(find.textContaining('pg 4/6'), findsWidgets);
+    final toggle = find.byKey(const ValueKey('page-bookmark-toggle'));
+    expect(toggle, findsOneWidget);
+    await tester.tap(toggle);
+    await _settle(tester);
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)));
+    final marks = PageMarkStore()
+        .marksFor(SourceId(_src), ShowId(_sushiShow), ChapterId(_sushiCh1));
+    expect(marks.map((m) => m.page), [3]);
+    expect(marks.single.bookmarked, isTrue);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/manga_reader_bookmark_sushi.png'));
+
+    // Leave: history records Game of Familia at chapter 1, page 3 of 6.
+    await _dispose(tester);
+    final history = sl<ReadHistory>().recent(type: ProviderType.manga);
+    expect(history.map((e) => e.title), contains('Game of Familia: Kazoku Senki'));
+    final entry = history.firstWhere((e) => e.title == 'Game of Familia: Kazoku Senki');
+    expect(entry.chapterNumber, 1);
+    expect(entry.pos, 3);
+    expect(entry.total, 6);
+    expect(entry.type, ProviderType.manga);
+
+    // Reopen: resume exact; next chapter (live id shape
+    // game-of-familia-kazoku-senki/chapter-2) opens at its first page.
+    await tester.pumpWidget(_readerSushi());
+    await _settle(tester);
+    final pv2 = tester.widget<PageView>(find.byType(PageView));
+    expect(pv2.controller!.page, closeTo(3, 0.01));
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    await tester.tap(
+        find.widgetWithIcon(IconButton, Icons.skip_next_rounded));
+    await _settle(tester);
+    expect(find.textContaining('pg 1/5'), findsWidgets);
+    await _dispose(tester);
+    final afterNext = sl<ReadHistory>()
+        .recent(type: ProviderType.manga)
+        .firstWhere((e) => e.title == 'Game of Familia: Kazoku Senki');
+    expect(afterNext.chapterNumber, 2);
+
+    // Library add/render, then remove Library + history cleanly.
+    final item = MediaItem.fromJson({
+      'id': _sushiShow,
+      'title': 'Game of Familia: Kazoku Senki',
+      'cover':
+          'https://mangasushi.org/wp-content/uploads/2022/01/game-obu.jpg',
+      'url': _sushiShow,
+      'type': 'manga',
+      'sourceId': 'mangasushi',
+    });
+    final library = MyListStore(SupabaseService(), () => null);
+    await tester.runAsync(() => library.add(item));
+    expect(library.contains(item), isTrue);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        backgroundColor: AppColors.bg,
+        appBar: AppBar(title: const Text('Library')),
+        body: ListView(children: [
+          for (final e in library.all())
+            ListTile(
+              leading: const Icon(Icons.bookmark_rounded),
+              title: Text(e.title),
+              subtitle: Text('${e.sourceId} · manga · Chapter 2'),
+            ),
+        ]),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('Game of Familia: Kazoku Senki'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/manga_library_bookmark_sushi.png'));
+
+    await tester.runAsync(() async {
+      await library.remove(item);
+      await sl<ReadHistory>().remove(SourceId(_src), ShowId(_sushiShow));
+    });
+    expect(library.contains(item), isFalse);
+    expect(
+        sl<ReadHistory>()
+            .recent(type: ProviderType.manga)
+            .map((e) => e.title),
+        isNot(contains('Game of Familia: Kazoku Senki')));
   });
 }

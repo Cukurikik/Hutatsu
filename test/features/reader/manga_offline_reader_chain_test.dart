@@ -40,6 +40,19 @@ library;
 // 200 image/jpeg 229853 bytes ffd8ff, last page 200 58557
 // bytes. Same 403-without-Referer trap as MangaGoku, so the
 // header assertion applies here too.
+//
+// P0 RB3 isi ulang 19 (plantain): fifth bundled source
+// MangaSushi joins the chain. Re-probed live from plantain
+// 2026-12-21 with the production provider before writing:
+// home Recently Updated 20 + Action/Fantasy/Romance/Comedy
+// x12, search "game of familia" 1 hit
+// game-of-familia-kazoku-senki, no-match 0, detail ongoing/
+// 7 genres/87 chapters chapter-1..chapter-88, chapter-1 =
+// 60 pages wp-content/uploads/WP-manga/data/manga_61d579c30b602/
+// d2de6c17f60492e42f5414312a3a5b7a/<0..60>.jpg one fetch,
+// chapter-2 = 40 pages, page 0 bare GET 200 image/jpeg
+// 879956 bytes ffd8ff (Referer https://mangasushi.org/ sent
+// anyway by the provider), last page 200 234752 bytes.
 import 'dart:convert';
 import 'dart:io';
 
@@ -74,6 +87,7 @@ const _katanaChapter = 'https://mangakatana.com/manga/after-god.26650/c1';
 const _dexChapter = 'd9109fa8-8fc7-48ee-b6ca-43f979edd4d1';
 const _gokuChapter = 'a-match-with-me/chapter-1';
 const _pillChapter = '1-20001000/berserk-chapter-1';
+const _sushiChapter = 'game-of-familia-kazoku-senki/chapter-1';
 
 final _png = base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
@@ -134,6 +148,23 @@ class _DownloadPagesRepo implements SourceRepository {
                   'AppleWebKit/537.36 (KHTML, like Gecko) '
                   'Chrome/131.0 Safari/537.36',
               'Referer': 'https://mangapill.com/',
+            },
+          ),
+      ];
+    }
+    if (sourceId == SourceId('mangasushi')) {
+      // Live shape: pages are 0-based .jpg under WP-manga/data
+      // and carry the site Referer (bare GET also 200 live).
+      return [
+        for (var i = 0; i < 6; i++)
+          PageImage(
+            url: WebUrl(
+                'https://mangasushi.org/wp-content/uploads/WP-manga/data/manga_61d579c30b602/d2de6c17f60492e42f5414312a3a5b7a/$i.jpg'),
+            headers: const {
+              'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) '
+                  'AppleWebKit/537.36 (KHTML, like Gecko) '
+                  'Chrome/131.0 Safari/537.36',
+              'Referer': 'https://mangasushi.org/',
             },
           ),
       ];
@@ -425,7 +456,7 @@ void main() {
   }
 
   testWidgets(
-      'download -> offline reader -> delete, all four bundled manga sources',
+      'download -> offline reader -> delete, all five bundled manga sources',
       (tester) async {
     tester.view.physicalSize = const Size(800, 1200);
     tester.view.devicePixelRatio = 1;
@@ -475,6 +506,18 @@ void main() {
       pageCount: 6,
       golden: 'goldens/manga_offline_reader_pill.png',
       expectedReferer: 'https://mangapill.com/',
+      expectedPageExt: '.jpg',
+    );
+    await runChain(
+      tester,
+      sourceId: 'mangasushi',
+      showId: 'game-of-familia-kazoku-senki',
+      showTitle: 'Game of Familia: Kazoku Senki',
+      chapterId: _sushiChapter,
+      chapterUrl: _sushiChapter,
+      pageCount: 6,
+      golden: 'goldens/manga_offline_reader_sushi.png',
+      expectedReferer: 'https://mangasushi.org/',
       expectedPageExt: '.jpg',
     );
   });
