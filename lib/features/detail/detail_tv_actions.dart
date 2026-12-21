@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/analytics/detail_funnel.dart';
-import 'detail_batch_download_plan.dart';
 import 'detail_download_actions.dart'
     show batchEpisodeSets, batchGateForDetail;
 import 'detail_media_gallery.dart';
@@ -249,12 +248,7 @@ extension DetailScreenTvActions on DetailScreenTvState {
     final gateBlock = total > 1 ? batchGateForDetail(detail) : null;
     if (gateBlock != null) {
       attempt.settle(DetailFunnelOutcome.cancelled);
-      snack(
-        gateBlock == BatchDownloadGateBlock.nsfwNotAllowed ||
-                gateBlock == BatchDownloadGateBlock.identityUnloaded
-            ? context.l10n.downloadBlockedAdult
-            : context.l10n.downloadBlockedKids,
-      );
+      snack(context.l10n.downloadBlockedAdult);
       return;
     }
     if (total == 1) {
@@ -430,12 +424,7 @@ extension DetailScreenTvActions on DetailScreenTvState {
     if (episodes.length > 1) {
       final gateBlock = batchGateForDetail(detail);
       if (gateBlock != null) {
-        snack(
-          gateBlock == BatchDownloadGateBlock.nsfwNotAllowed ||
-                  gateBlock == BatchDownloadGateBlock.identityUnloaded
-              ? context.l10n.downloadBlockedAdult
-              : context.l10n.downloadBlockedKids,
-        );
+        snack(context.l10n.downloadBlockedAdult);
         attempt.settle(DetailFunnelOutcome.cancelled);
         return;
       }

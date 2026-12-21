@@ -360,12 +360,7 @@ class DetailDownloadActions {
     }
     final gateBlock = total > 1 ? batchGateForDetail(detail) : null;
     if (gateBlock != null) {
-      snack(
-        gateBlock == BatchDownloadGateBlock.nsfwNotAllowed ||
-            gateBlock == BatchDownloadGateBlock.identityUnloaded
-            ? contextOf().l10n.downloadBlockedAdult
-            : contextOf().l10n.downloadBlockedKids,
-      );
+      snack(contextOf().l10n.downloadBlockedAdult);
       return;
     }
     if (total == 1) {
@@ -494,12 +489,7 @@ class DetailDownloadActions {
   Future<void> downloadChapters(List<Episode> eps, MediaDetail detail) async {
     final gateBlock = eps.length > 1 ? batchGateForDetail(detail) : null;
     if (gateBlock != null) {
-      snack(
-        gateBlock == BatchDownloadGateBlock.nsfwNotAllowed ||
-                gateBlock == BatchDownloadGateBlock.identityUnloaded
-            ? contextOf().l10n.downloadBlockedAdult
-            : contextOf().l10n.downloadBlockedKids,
-      );
+      snack(contextOf().l10n.downloadBlockedAdult);
       return;
     }
     final attempt = _attempt(detail, DetailFunnelOrigin.episode);
@@ -615,12 +605,7 @@ class DetailDownloadActions {
     if (episodes.length > 1) {
       final gateBlock = batchGateForDetail(detail);
       if (gateBlock != null) {
-        snack(
-          gateBlock == BatchDownloadGateBlock.nsfwNotAllowed ||
-                  gateBlock == BatchDownloadGateBlock.identityUnloaded
-              ? contextOf().l10n.downloadBlockedAdult
-              : contextOf().l10n.downloadBlockedKids,
-        );
+        snack(contextOf().l10n.downloadBlockedAdult);
         attempt.settle(DetailFunnelOutcome.cancelled);
         return;
       }
