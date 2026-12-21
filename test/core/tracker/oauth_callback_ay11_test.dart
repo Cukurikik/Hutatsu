@@ -10,6 +10,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/anilist/anilist_service.dart';
 import 'package:hutatsu/core/anilist/anilist_store.dart';
 import 'package:hutatsu/core/tracker/mangabaka_service.dart';
+import 'package:hutatsu/core/tracker/simkl_service.dart';
 
 /// AY11 (siklus40 RB1): PKCE/state proof for the two tracker callbacks
 /// that did not have it. AniList's implicit-grant redirect used to be
@@ -20,6 +21,10 @@ import 'package:hutatsu/core/tracker/mangabaka_service.dart';
 class _Adapter implements HttpClientAdapter {
   final requests = <RequestOptions>[];
   int tokenExchanges = 0;
+  int simklExchanges = 0;
+  int anilistViewerFetches = 0;
+  Completer<void>? holdToken;
+  Completer<void>? holdViewer;
 
   @override
   void close({bool force = false}) {}
@@ -35,6 +40,7 @@ class _Adapter implements HttpClientAdapter {
     final Object body;
     if (path.endsWith('/auth/oauth2/token')) {
       tokenExchanges++;
+      if (holdToken != null) await holdToken!.future;
       body = {
         'access_token': 'mb-access',
         'refresh_token': 'mb-refresh',
@@ -42,7 +48,16 @@ class _Adapter implements HttpClientAdapter {
       };
     } else if (path.endsWith('/auth/oauth2/userinfo')) {
       body = {'sub': 'mb-1', 'name': 'Manga User'};
+    } else if (path.endsWith('/oauth/token')) {
+      simklExchanges++;
+      body = {'access_token': 'simkl-access'};
+    } else if (path.endsWith('/users/settings')) {
+      body = {
+        'user': {'name': 'Simkl User'},
+      };
     } else if (options.uri.host.contains('anilist')) {
+      anilistViewerFetches++;
+      if (holdViewer != null) await holdViewer!.future;
       body = {
         'data': {
           'Viewer': {
@@ -72,6 +87,7 @@ void main() {
   late _Adapter adapter;
   late AniListService anilist;
   late MangaBakaService mangabaka;
+  late SimklService simkl;
   final launched = <Uri>[];
 
   const launcher = MethodChannel('plugins.flutter.io/url_launcher');
@@ -92,11 +108,22 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
   }
 
+  /// Deliver without settling, so two links can race in flight.
+  void emitSync(Uri uri) {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .handlePlatformMessage(
+      events.name,
+      const StandardMethodCodec().encodeSuccessEnvelope(uri.toString()),
+      (_) {},
+    );
+  }
+
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('oauth_ay11');
     Hive.init(dir.path);
     await AniListStore.init();
     await MangaBakaService.init();
+    await SimklService.init();
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(links, (_) async => null);
@@ -111,11 +138,13 @@ void main() {
     final dio = Dio()..httpClientAdapter = adapter;
     anilist = AniListService(dio);
     mangabaka = MangaBakaService(dio);
+    simkl = SimklService(dio);
   });
 
   tearDown(() async {
     anilist.dispose();
     mangabaka.dispose();
+    simkl.dispose();
     launched.clear();
     debugDefaultTargetPlatformOverride = null;
     final messenger =
@@ -216,5 +245,108 @@ void main() {
     await emit(Uri.parse('hutatsu://mangabaka-auth?code=forged&state=x'));
     expect(adapter.tokenExchanges, 0);
     expect(mangabaka.isConnected, isFalse);
+  });
+
+  test('S41 MangaBaka: iss absent is ignored, pending survives '
+      '(RFC 9207: discovery advertises iss support)', () async {
+    final connect = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    await emit(Uri.parse('hutatsu://mangabaka-auth?code=real-code'
+        '&state=$state'));
+    expect(adapter.tokenExchanges, 0,
+        reason: 'no iss from an iss-advertising issuer: reject');
+    expect(mangabaka.isConnected, isFalse);
+    await emit(Uri.parse('hutatsu://mangabaka-auth?code=real-code'
+        '&state=$state&iss=https://mangabaka.org/auth'));
+    expect(await connect, isTrue);
+    expect(adapter.tokenExchanges, 1);
+  });
+
+  test('S41 MangaBaka: duplicate state parameter is ignored', () async {
+    final connect = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    await emit(Uri.parse('hutatsu://mangabaka-auth?code=forged'
+        '&state=$state&state=$state&iss=https://mangabaka.org/auth'));
+    expect(adapter.tokenExchanges, 0);
+    await emit(Uri.parse('hutatsu://mangabaka-auth?code=real-code'
+        '&state=$state&iss=https://mangabaka.org/auth'));
+    expect(await connect, isTrue);
+    expect(adapter.tokenExchanges, 1);
+  });
+
+  test('S41 MangaBaka: disconnect during token exchange does not '
+      'resurrect the session', () async {
+    adapter.holdToken = Completer<void>();
+    final connect = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://mangabaka-auth?code=real-code'
+        '&state=$state&iss=https://mangabaka.org/auth'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(adapter.tokenExchanges, 1, reason: 'exchange in flight');
+    await mangabaka.disconnect();
+    adapter.holdToken!.complete();
+    expect(await connect, isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(mangabaka.isConnected, isFalse,
+        reason: 'disconnect wins over a late exchange');
+    expect(Hive.box(MangaBakaService.boxName).get('accessToken'), isNull);
+    expect(mangabaka.viewerName, isNull);
+  });
+
+  test('S41 AniList: disconnect during viewer fetch leaves no residue',
+      () async {
+    adapter.holdViewer = Completer<void>();
+    final connect = anilist.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    emitSync(anilistLink('real-token'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(adapter.anilistViewerFetches, 1, reason: 'viewer in flight');
+    await anilist.disconnect();
+    adapter.holdViewer!.complete();
+    expect(await connect, isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(anilist.isConnected, isFalse);
+    expect(AniListStore().token, isNull);
+    expect(anilist.viewerName, isNull,
+        reason: 'no viewer residue after disconnect');
+  });
+
+  test('S41 AniList: two token links racing adopt exactly once', () async {
+    await Hive.box(AniListStore.boxName).put(
+      'loginStartedAt',
+      DateTime.now().millisecondsSinceEpoch,
+    );
+    adapter.holdViewer = Completer<void>();
+    emitSync(anilistLink('real-token'));
+    emitSync(anilistLink('attacker-token'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    adapter.holdViewer!.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(AniListStore().token, 'real-token');
+    expect(adapter.anilistViewerFetches, 1,
+        reason: 'second link must not start a second adoption');
+  });
+
+  test('S41 Simkl: authorize carries state; wrong state exchanges '
+      'nothing, right state connects', () async {
+    final connect = simkl.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final url = launched.single;
+    expect(url.host, 'simkl.com');
+    final state = url.queryParameters['state'];
+    expect(state, isNotNull,
+        reason: 'Simkl docs: state is echoed for CSRF protection');
+    expect(state!.length, greaterThanOrEqualTo(16));
+    await emit(Uri.parse('hutatsu://auth/simkl?code=forged&state=wrong'));
+    expect(adapter.simklExchanges, 0);
+    expect(simkl.isConnected, isFalse);
+    await emit(Uri.parse('hutatsu://auth/simkl?code=real-code&state=$state'));
+    expect(await connect, isTrue);
+    expect(adapter.simklExchanges, 1);
+    expect(simkl.isConnected, isTrue);
+    expect(simkl.viewerName, 'Simkl User');
   });
 }

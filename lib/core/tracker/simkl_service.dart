@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
 import 'package:hutatsu/core/hive/safe_box.dart';
 
 import 'package:app_links/app_links.dart';
@@ -86,8 +88,10 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   // ── OAuth (authorization code + secret) ─────────────────────────────────────
 
-  /// Authorization URL for the owner-registered Simkl app. The redirect
-  /// must stay byte-identical to the registered hutatsu://auth/simkl.
+  /// Base authorization URL for the owner-registered Simkl app
+  /// (config shape only; connect() adds the per-attempt state).
+  /// The redirect must stay byte-identical to the registered
+  /// hutatsu://auth/simkl.
   static Uri get authorizeUri => Uri.parse(
         'https://simkl.com/oauth/authorize?response_type=code'
         '&client_id=${Environment.simklClientId}'
@@ -115,19 +119,29 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   Future<bool> _connectOnce() async {
     final generation = ++_loginGeneration;
-    // No state parameter: Simkl's support for echoing one is unverified,
-    // and sending an unrecognised parameter risks breaking login. The
-    // bridge instead only honours a redirect that answers this pending
-    // login inside its window, exactly once (tracker_login_bridge.dart).
+    // S41: Simkl's official API docs (api.simkl.org authorize,
+    // updated 2026-12-21) state the state parameter is echoed
+    // back to redirect_uri for CSRF protection and strongly
+    // recommend it — verified provider behaviour, so it is now
+    // sent and required on the callback. PKCE is documented
+    // too but replaces client_secret; combining both is
+    // unverified, so PKCE is deliberately not sent yet.
+    final rng = Random.secure();
+    final state = base64Url
+        .encode(List<int>.generate(24, (_) => rng.nextInt(256)))
+        .replaceAll('=', '');
     final url = trackerAuthorizeUri('https://simkl.com/oauth/authorize', {
       'response_type': 'code',
       'client_id': '${Environment.simklClientId}',
       'redirect_uri': '${Environment.simklRedirectUri}',
+      'state': state,
     });
     // Pending BEFORE launching, so a redirect can never arrive at a
     // bridge that does not yet know a login is expected.
-    // Persisted mark so a redirect that cold-starts the app can still
-    // complete this login inside its window; cleared on every outcome.
+    // Persisted mark + state so a redirect that cold-starts the
+    // app can still complete this login inside its window (the
+    // MAL pattern); cleared on every outcome.
+    await _box.put('state', state);
     await _box.put('loginStartedAt', DateTime.now().millisecondsSinceEpoch);
     if (generation != _loginGeneration) return false; // disconnected
     final pending = Completer<bool>();
@@ -141,6 +155,7 @@ class SimklService extends ChangeNotifier implements Tracker {
     }
     if (!launched) {
       await _box.delete('loginStartedAt');
+      await _box.delete('state');
       _resolvePending(false);
       return false;
     }
@@ -153,6 +168,7 @@ class SimklService extends ChangeNotifier implements Tracker {
       if (generation == _loginGeneration) {
         _loginGeneration++;
         await _box.delete('loginStartedAt');
+        await _box.delete('state');
       }
       _resolvePending(false);
       return false;
@@ -179,13 +195,14 @@ class SimklService extends ChangeNotifier implements Tracker {
             (_box.get('loginStartedAt') as int?) ?? 0,
           ),
       now: DateTime.now(),
-      requireState: false,
-      expectedState: null,
+      requireState: true,
+      expectedState: _box.get('state') as String?,
       consumedCodes: _consumedCodes,
     );
     if (!decision.accepted) {
       if (decision.failsPendingLogin) {
         await _box.delete('loginStartedAt');
+        await _box.delete('state');
         _resolvePending(false);
       }
       return;
@@ -195,6 +212,7 @@ class SimklService extends ChangeNotifier implements Tracker {
     _rememberConsumed(code);
     _exchanging = true;
     await _box.delete('loginStartedAt'); // one-shot
+    await _box.delete('state');
     try {
       final res = await _dio.post<dynamic>(
         '$_api/oauth/token',
@@ -276,6 +294,7 @@ class SimklService extends ChangeNotifier implements Tracker {
       'viewerName',
       'viewerAvatar',
       'loginStartedAt',
+      'state',
     ]) {
       await _box.delete(k);
     }

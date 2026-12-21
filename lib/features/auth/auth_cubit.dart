@@ -124,6 +124,12 @@ class AuthCubit extends Cubit<AuthState> {
   String? _signInExpectedUserId;
   static const String _pendingProviderKey = 'pending_provider_until';
 
+  /// S41: which provider the pending window was launched for.
+  /// Adoption is bound to it via app_metadata.providers, so a
+  /// forged callback carrying another provider's (or an
+  /// email/password) session is purged instead of adopted.
+  static const String _pendingProviderIdKey = 'pending_provider_id';
+
   /// Marks the next sign-in as expected for [window]. Callers
   /// that establish a session outside this cubit (TV pairing's
   /// verifyOTP) must call this first, or the session is treated
@@ -138,10 +144,15 @@ class AuthCubit extends Cubit<AuthState> {
         until.isAfter(_signInExpectedUntil!)) {
       _signInExpectedUntil = until;
     }
-    // The newest flow owns the window: its identity replaces
-    // any previous binding, never widens it.
-    _signInExpectedEmail = email?.trim().toLowerCase();
-    _signInExpectedUserId = userId;
+    // S41 narrow-only: a bound flow's identity replaces any
+    // previous binding, but an unbound call (TV pairing)
+    // must not erase a live binding and widen the window to
+    // any identity. Unbound only stays unbound when nothing
+    // was bound.
+    if (email != null || userId != null) {
+      _signInExpectedEmail = email?.trim().toLowerCase();
+      _signInExpectedUserId = userId;
+    }
   }
 
   bool get _memorySignInExpected =>
@@ -185,7 +196,22 @@ class AuthCubit extends Cubit<AuthState> {
   void _clearPendingProvider() {
     try {
       _cache?.delete(_pendingProviderKey);
+      _cache?.delete(_pendingProviderIdKey);
     } catch (_) {}
+  }
+
+  /// S41: whether a session arriving inside the pending
+  /// provider window actually came from the launched provider.
+  /// Supabase app_metadata.providers lists every provider the
+  /// account can sign in with (provider = the first), so a
+  /// linked account still matches. A legacy pending window
+  /// with no recorded provider keeps the old behaviour.
+  bool _pendingProviderMatches(Map<String, dynamic> appMetadata) {
+    final expected = _cache?.get(_pendingProviderIdKey);
+    if (expected is! String || expected.isEmpty) return true;
+    if (appMetadata['provider'] == expected) return true;
+    final providers = appMetadata['providers'];
+    return providers is List && providers.contains(expected);
   }
 
   void _clearSignInExpectation() {
@@ -235,6 +261,18 @@ class AuthCubit extends Cubit<AuthState> {
         if (_memorySignInExpected &&
             !_providerSignInExpected &&
             !_expectedIdentityMatches(uid, change.session?.user.email)) {
+          unawaited(_purgeUnsolicitedSession());
+          return;
+        }
+        // S41: inside a provider-pending window (and no memory
+        // window of our own password/TV flow), only the
+        // launched provider's session may be adopted. Purge
+        // anything else and keep the window: the real
+        // callback may still land.
+        if (_providerSignInExpected &&
+            !_memorySignInExpected &&
+            !_pendingProviderMatches(
+                change.session?.user.appMetadata ?? const {})) {
           unawaited(_purgeUnsolicitedSession());
           return;
         }
@@ -361,6 +399,7 @@ class AuthCubit extends Cubit<AuthState> {
             .add(const Duration(minutes: 10))
             .millisecondsSinceEpoch,
       );
+      _cache?.put(_pendingProviderIdKey, provider.id);
     } catch (_) {}
     try {
       final launched = await _sb.client.auth.signInWithOAuth(

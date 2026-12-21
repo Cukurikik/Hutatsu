@@ -208,6 +208,14 @@ class AniListService extends ChangeNotifier implements Tracker {
   static const Duration _connectWindow = Duration(minutes: 3);
   Future<bool>? _connecting;
 
+  /// S41: generation + synchronous claim. The persisted mark
+  /// alone was spent via `await delete`, so two token links
+  /// racing could both pass the expected check before the
+  /// delete landed, and a disconnect/timeout during the
+  /// viewer fetch left viewer residue / false-but-adopted.
+  int _loginGeneration = 0;
+  bool _callbackClaimed = false;
+
   bool get _connectExpected {
     final started = Hive.box(AniListStore.boxName).get(_loginStartedKey);
     if (started is! int) return false;
@@ -241,22 +249,35 @@ class AniListService extends ChangeNotifier implements Tracker {
       // user is completing in the browser (bridge rule); only
       // a provider error fails it promptly.
       final error = params['error'] ?? uri.queryParameters['error'];
-      if (error != null && error.isNotEmpty) {
+      if (error != null && error.isNotEmpty && !_callbackClaimed) {
+        _callbackClaimed = true;
         await _clearConnectMark();
         _resolvePending(false);
       }
       return;
     }
-    // One-shot: spend the mark before any await, so a duplicate
-    // or replayed token link is unsolicited from here on.
+    // One-shot, atomically: claim synchronously before the
+    // first await, so a second racing token link is ignored
+    // even while the mark delete is still in flight.
+    if (_callbackClaimed) return;
+    _callbackClaimed = true;
+    final generation = _loginGeneration;
     await _clearConnectMark();
     final expiresIn = int.tryParse(params['expires_in'] ?? '') ?? 0;
     final expiresAt = expiresIn > 0
         ? DateTime.now().millisecondsSinceEpoch + expiresIn * 1000
         : 0;
     await _store.saveSession(token: token, expiresAt: expiresAt);
+    if (generation != _loginGeneration) {
+      await _rollbackSession(token);
+      return;
+    }
 
     final v = await _api.viewer();
+    if (generation != _loginGeneration) {
+      await _rollbackSession(token);
+      return;
+    }
     if (v == null) {
       await _store.clearSession(); // token didn't actually work
       notifyListeners();
@@ -264,6 +285,10 @@ class AniListService extends ChangeNotifier implements Tracker {
       return;
     }
     await _store.saveViewer(id: v.id, name: v.name, avatar: v.avatar);
+    if (generation != _loginGeneration) {
+      await _rollbackSession(token);
+      return;
+    }
     // Adopt the account's title language on first sign-in. This is the whole
     // point of the setting: someone whose AniList reads romaji shouldn't have
     // to find a switch to stop us showing English. A choice already made here
@@ -281,6 +306,15 @@ class AniListService extends ChangeNotifier implements Tracker {
     final p = _pending;
     _pending = null;
     if (p != null && !p.isCompleted) p.complete(ok);
+  }
+
+  /// S41: undo this attempt's session store after a cancel —
+  /// only if the stored token is still this attempt's, never
+  /// a newer connect's.
+  Future<void> _rollbackSession(String token) async {
+    if (_store.token != token) return;
+    await _store.clearSession();
+    notifyListeners();
   }
 
   /// Open AniList consent in the browser. Resolves true once the redirect comes
@@ -301,6 +335,8 @@ class AniListService extends ChangeNotifier implements Tracker {
   }
 
   Future<bool> _connectOnce() async {
+    final generation = ++_loginGeneration;
+    _callbackClaimed = false;
     final authUrl = Uri.parse(
       'https://anilist.co/api/v2/oauth/authorize'
       '?client_id=${Environment.anilistClientId}&response_type=token',
@@ -312,26 +348,41 @@ class AniListService extends ChangeNotifier implements Tracker {
       _loginStartedKey,
       DateTime.now().millisecondsSinceEpoch,
     );
+    if (generation != _loginGeneration) {
+      // Disconnected while the mark was being written: do not
+      // leave a live mark behind for a forged link.
+      await _clearConnectMark();
+      return false;
+    }
     final launched = await launchUrl(
       authUrl,
       mode: LaunchMode.externalApplication,
     );
     if (!launched) {
       _pending = null;
-      await _clearConnectMark();
+      if (generation == _loginGeneration) await _clearConnectMark();
       return false;
     }
     try {
       return await _pending!.future.timeout(_connectWindow);
     } catch (_) {
+      // Timeout cancels the attempt even mid-viewer-fetch:
+      // the handler rolls its session back instead of
+      // adopting after reporting failure.
       _pending = null;
-      await _clearConnectMark();
+      if (generation == _loginGeneration) {
+        _loginGeneration++;
+        _callbackClaimed = true;
+        await _clearConnectMark();
+      }
       return false;
     }
   }
 
   @override
   Future<void> disconnect() async {
+    _loginGeneration++;
+    _callbackClaimed = true;
     await _clearConnectMark();
     _resolvePending(false);
     await _store.clearSession();

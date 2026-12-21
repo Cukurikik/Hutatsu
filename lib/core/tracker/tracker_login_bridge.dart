@@ -118,10 +118,8 @@ Uri trackerAuthorizeUri(String base, Map<String, String> queryParameters) =>
 /// cannot kill or hijack the real flow), then provider error, then code
 /// presence/size, then one-shot duplicate suppression.
 ///
-/// [expectedState] is required when [requireState] is true (MAL echoes
-/// state). Simkl's state support is unverified, so its login relies on
-/// the pending window + one-shot code instead of sending a parameter the
-/// provider might reject.
+/// [expectedState] is required when [requireState] is true (MAL and,
+/// since S41 per its official docs, Simkl echo state).
 TrackerRedirectDecision evaluateTrackerRedirect({
   required Uri uri,
   required String expectedScheme,

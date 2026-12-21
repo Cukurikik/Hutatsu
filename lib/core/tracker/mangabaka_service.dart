@@ -58,6 +58,12 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   Future<bool>? _connecting;
   DateTime? _pendingSince;
 
+  /// S41: bumped by disconnect/timeout/a newer connect, so an
+  /// exchange or viewer fetch still in flight for a cancelled
+  /// attempt cannot resurrect the session afterwards (the
+  /// Simkl/MAL generation guard; MangaBaka lacked it).
+  int _loginGeneration = 0;
+
   /// The verifier for the consent currently in flight. Held in memory only —
   /// it is single-use and must not outlive the app, let alone reach disk.
   String? _verifier;
@@ -149,6 +155,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   }
 
   Future<bool> _connectOnce() async {
+    final generation = ++_loginGeneration;
     final verifier = newVerifier();
     final state = _newState();
     _verifier = verifier;
@@ -169,13 +176,19 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     _pendingSince = DateTime.now();
     final ok = await launchUrl(url, mode: LaunchMode.externalApplication);
     if (!ok) {
-      _clearConnectAttempt();
+      if (generation == _loginGeneration) _clearConnectAttempt();
       return false;
     }
     try {
       return await _pending!.future.timeout(trackerLoginWindow);
     } catch (_) {
-      _clearConnectAttempt();
+      // Timeout cancels the attempt even if its exchange is
+      // already in flight: reported failure and stored state
+      // must not disagree (false-but-adopted).
+      if (generation == _loginGeneration) {
+        _loginGeneration++;
+        _clearConnectAttempt();
+      }
       return false;
     }
   }
@@ -209,11 +222,20 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       _clearConnectAttempt();
       return;
     }
+    if ((uri.queryParametersAll['state']?.length ?? 0) > 1 ||
+        (uri.queryParametersAll['iss']?.length ?? 0) > 1) {
+      return; // duplicated parameter: malformed probe
+    }
     if (!trackerStateMatches(_state, uri.queryParameters['state'])) {
       return;
     }
-    final iss = uri.queryParameters['iss'];
-    if (iss != null && iss != 'https://mangabaka.org/auth') return;
+    // RFC 9207: discovery advertises
+    // authorization_response_iss_parameter_supported=true, so
+    // the issuer MUST include iss and a response without it
+    // MUST be rejected, not merely checked when present.
+    if (uri.queryParameters['iss'] != 'https://mangabaka.org/auth') {
+      return;
+    }
     final error = uri.queryParameters['error'];
     if (error != null && error.isNotEmpty) {
       _verifier = null;
@@ -235,6 +257,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     _verifier = null;
     _state = null;
     _pendingSince = null;
+    final generation = _loginGeneration;
     try {
       final res = await _dio.post<dynamic>(
         Environment.mangabakaTokenUrl,
@@ -254,14 +277,29 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
+      // Disconnect/timeout/newer connect during the exchange
+      // wins: never store a token for a cancelled attempt.
+      if (generation != _loginGeneration) return;
       final stored = await _storeTokens(res.data);
-      await _nameFromIdToken(res.data);
-      await _fetchUserInfo();
+      if (generation != _loginGeneration) {
+        await _rollbackStoredTokens(res.data);
+        return;
+      }
+      await _nameFromIdToken(res.data, generation);
+      await _fetchUserInfo(generation);
       if (!stored) {
         _resolvePending(false);
         return;
       }
-      await _fetchViewer();
+      if (generation != _loginGeneration) {
+        await _rollbackStoredTokens(res.data);
+        return;
+      }
+      await _fetchViewer(generation);
+      if (generation != _loginGeneration) {
+        await _rollbackStoredTokens(res.data);
+        return;
+      }
       notifyListeners();
       _resolvePending(true);
     } catch (_) {
@@ -298,7 +336,25 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// source. Read locally — no signature check, because this is only a label:
   /// the token was just received over TLS from the token endpoint, and nothing
   /// is authorised on the strength of it.
-  Future<void> _nameFromIdToken(dynamic tokenBody) async {
+  /// S41: undo a token store that landed after its attempt was
+  /// cancelled — but only the exact token this attempt stored,
+  /// never a newer connect's session.
+  Future<void> _rollbackStoredTokens(dynamic data) async {
+    final token = (data is Map) ? data['access_token'] : null;
+    if (token is! String || _box.get('accessToken') != token) return;
+    for (final k in const [
+      'accessToken',
+      'refreshToken',
+      'expiresAt',
+      'viewerName',
+      'viewerAvatar',
+    ]) {
+      await _box.delete(k);
+    }
+    notifyListeners();
+  }
+
+  Future<void> _nameFromIdToken(dynamic tokenBody, int generation) async {
     if (tokenBody is! Map || tokenBody['id_token'] is! String) return;
     try {
       final parts = (tokenBody['id_token'] as String).split('.');
@@ -307,6 +363,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       final claims = jsonDecode(utf8.decode(base64Url.decode(parts[1] + pad)));
       if (claims is! Map) return;
       final name = claims['name'] ?? claims['preferred_username'];
+      if (generation != _loginGeneration) return;
       if (name is String && name.isNotEmpty) {
         await _box.put('viewerName', name);
       }
@@ -328,7 +385,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// `userinfo_endpoint`, but `/v1/my/profile` carries none of them and the
   /// id_token only carried `name`. Checking those two and concluding "this API
   /// has no avatar" was wrong — it was in the standard place all along.
-  Future<void> _fetchUserInfo() async {
+  Future<void> _fetchUserInfo(int generation) async {
     try {
       final res = await _dio.get<dynamic>(
         'https://mangabaka.org/auth/oauth2/userinfo',
@@ -338,7 +395,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         ),
       );
       final d = res.data;
-      if (d is! Map) return;
+      if (d is! Map || generation != _loginGeneration) return;
       final name = d['name'] ?? d['preferred_username'] ?? d['given_name'];
       if (name is String && name.isNotEmpty) {
         await _box.put('viewerName', name);
@@ -352,7 +409,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     }
   }
 
-  Future<void> _fetchViewer() async {
+  Future<void> _fetchViewer(int generation) async {
     try {
       final res = await _dio.get<dynamic>(
         '${Environment.mangabakaApi}/v1/my/profile',
@@ -363,7 +420,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       );
       final d = res.data;
       final user = (d is Map && d['data'] is Map) ? d['data'] as Map : d;
-      if (user is! Map) return;
+      if (user is! Map || generation != _loginGeneration) return;
       // `/v1/my/profile` returns nickname and preferred_username, both null
       // unless the user set one, and NO avatar field at all — MangaBaka simply
       // does not expose one, so the row shows initials. The display name comes
@@ -388,7 +445,8 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   @override
   Future<void> disconnect() async {
     // A connect still in flight dies with the disconnect: its
-    // callback must not log the user back in afterwards.
+    // callback/exchange must not log the user back in afterwards.
+    _loginGeneration++;
     _verifier = null;
     _state = null;
     _pendingSince = null;

@@ -30,7 +30,9 @@ String _jwt(String id) {
       'signature';
 }
 
-Map<String, dynamic> _sessionJson(String id, String email) => {
+Map<String, dynamic> _sessionJson(String id, String email,
+        {List<String> providers = const []}) =>
+    {
   'access_token': _jwt(id),
   'token_type': 'bearer',
   'expires_in': 3600,
@@ -50,7 +52,10 @@ Map<String, dynamic> _sessionJson(String id, String email) => {
         'updated_at': '2026-12-19T00:00:00Z',
       },
     ],
-    'app_metadata': <String, dynamic>{},
+    'app_metadata': <String, dynamic>{
+      if (providers.isNotEmpty) 'provider': providers.first,
+      if (providers.isNotEmpty) 'providers': providers,
+    },
     'user_metadata': {'name': id},
     'created_at': '2026-12-19T00:00:00Z',
   },
@@ -68,6 +73,7 @@ class _Harness {
     this.holdUser,
     this.signupNoSession = false,
     bool provider = false,
+    this.sessionProviders = const [],
   }) {
     client = SupabaseClient(
       'https://auth.test',
@@ -91,7 +97,8 @@ class _Harness {
           final email = body['email'] as String? ?? '';
           if (email.startsWith('attacker')) {
             return http.Response(
-              jsonEncode(_sessionJson('attacker-1', email)),
+              jsonEncode(_sessionJson('attacker-1', email,
+                  providers: sessionProviders)),
               200,
               headers: {'content-type': 'application/json'},
             );
@@ -158,6 +165,7 @@ class _Harness {
     );
   }
 
+  final List<String> sessionProviders;
   bool failUser;
   final Completer<void>? holdUser;
   final bool signupNoSession;
@@ -342,6 +350,56 @@ void main() {
     expect(await h.cubit.login('user@example.com', 'password'), isFalse);
     await h.foreignCallback();
     expect(h.cubit.state.user?.id.value, 'attacker-1');
+    await h.dispose();
+    await Hive.close();
+    await directory.delete(recursive: true);
+  });
+
+  test('S41: unbound expectSignIn does not widen a bound window', () async {
+    final h = _Harness();
+    // A bound password window is live; a later unbound call (TV
+    // pairing shape) must not erase its identity binding.
+    h.cubit.expectSignIn(
+        const Duration(minutes: 2), 'user@example.com', 'user-1');
+    h.cubit.expectSignIn();
+    await h.foreignCallback();
+    h.expectPurged();
+    await h.dispose();
+  });
+
+  test('S41: pending provider window is bound to the launched provider',
+      () async {
+    final directory = await Directory.systemTemp.createTemp('s41_provider');
+    Hive.init(directory.path);
+    final cache = await Hive.openBox(AuthCubit.cacheBoxName);
+    await cache.put('pending_provider_until', 4102444800000);
+    await cache.put('pending_provider_id', 'github');
+    // Session arriving with no github identity (email/password
+    // shape) inside a github-pending window: forged, purge it,
+    // and keep the pending window for the real callback.
+    final h = _Harness();
+    await h.foreignCallback();
+    h.expectPurged();
+    expect(cache.get('pending_provider_id'), 'github',
+        reason: 'real provider callback may still land');
+    await h.dispose();
+    await Hive.close();
+    await directory.delete(recursive: true);
+  });
+
+  test('S41: pending provider window adopts the launched provider',
+      () async {
+    final directory = await Directory.systemTemp.createTemp('s41_provider2');
+    Hive.init(directory.path);
+    final cache = await Hive.openBox(AuthCubit.cacheBoxName);
+    await cache.put('pending_provider_until', 4102444800000);
+    await cache.put('pending_provider_id', 'github');
+    final h = _Harness(sessionProviders: const ['email', 'github']);
+    await h.foreignCallback();
+    expect(h.cubit.state.user?.id.value, 'attacker-1',
+        reason: 'github identity inside github-pending window adopts');
+    expect(cache.get('pending_provider_id'), isNull,
+        reason: 'pending window spent on adoption');
     await h.dispose();
     await Hive.close();
     await directory.delete(recursive: true);
