@@ -35,7 +35,6 @@ DetailMetaGate readDetailMetaGate() {
   if (profiles == null || prefs == null) return DetailMetaGate.restricted;
   return DetailMetaGate(
     identityLoaded: profiles.isLoadedForCurrentUser,
-    isKids: profiles.activeProfile.isKids,
     isGuest: profiles.dataProfileId == kGuestProfileId,
     isIncognito: IncognitoMode.on,
     adultToggle18: prefs.nsfwSources,

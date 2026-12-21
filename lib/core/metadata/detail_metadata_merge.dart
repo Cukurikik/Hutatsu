@@ -36,7 +36,7 @@
 /// synopsis, cast and cover presence (the cover URL itself never
 /// enters a contribution, only whether one exists, so a signed poster
 /// URL cannot leak through provenance). For a restricted viewer
-/// (Kids / guest / incognito / identity not loaded) sensitive fields
+/// (guest / incognito / identity not loaded) sensitive fields
 /// from a weak (extension) source are dropped unless the title is
 /// proven non-adult by a classified source; for an adult title with
 /// the 18+ toggle off, extension contributions are dropped entirely
@@ -78,11 +78,13 @@ enum DetailMetaClassification { adult, knownSafe, unknown }
 
 /// The viewer context a merge is projected for. Mirrors
 /// `SourceTransparencyContext`'s fail-closed reading: an identity
-/// that has not loaded is restricted, never assumed adult.
+/// that has not loaded is restricted, never assumed adult. There
+/// is no age/Kids leg (owner deleted the age gate totally;
+/// ViewerProfile.isKids is constant false): restriction is
+/// identity/guest/incognito only, plus the adult toggle.
 class DetailMetaGate {
   const DetailMetaGate({
     required this.identityLoaded,
-    required this.isKids,
     required this.isGuest,
     required this.isIncognito,
     required this.adultToggle18,
@@ -91,14 +93,12 @@ class DetailMetaGate {
   /// The most restrictive gate: nothing sensitive from a weak source.
   static const DetailMetaGate restricted = DetailMetaGate(
     identityLoaded: false,
-    isKids: false,
     isGuest: false,
     isIncognito: true,
     adultToggle18: false,
   );
 
   final bool identityLoaded;
-  final bool isKids;
   final bool isGuest;
   final bool isIncognito;
 
@@ -106,7 +106,7 @@ class DetailMetaGate {
   final bool adultToggle18;
 
   bool get restrictedViewer =>
-      !identityLoaded || isKids || isGuest || isIncognito;
+      !identityLoaded || isGuest || isIncognito;
 }
 
 /// One source's claim about a title's metadata, before normalization.

@@ -61,22 +61,23 @@ DetailMetaContribution extension({
 
 const adultViewer = DetailMetaGate(
   identityLoaded: true,
-  isKids: false,
   isGuest: false,
   isIncognito: false,
   adultToggle18: false,
 );
 const adultViewerToggleOn = DetailMetaGate(
   identityLoaded: true,
-  isKids: false,
   isGuest: false,
   isIncognito: false,
   adultToggle18: true,
 );
-const kidsViewer = DetailMetaGate(
+// Restricted viewer with the adult toggle ON: restriction must
+// still win. (Was the Kids viewer before the owner deleted the
+// age gate totally; guest is the surviving restricted leg with
+// the same shape.)
+const guestViewer = DetailMetaGate(
   identityLoaded: true,
-  isKids: true,
-  isGuest: false,
+  isGuest: true,
   isIncognito: false,
   adultToggle18: true,
 );
@@ -302,7 +303,7 @@ void main() {
   });
 
   group('privacy gate projection', () {
-    test('kids + unknown title: weak sensitive fields and name dropped', () {
+    test('guest + unknown title: weak sensitive fields and name dropped', () {
       final m = DetailMetadataMerge.merge([
         extension(
           synopsis: 'Weak synopsis.',
@@ -323,7 +324,7 @@ void main() {
         ),
       ]);
       expect(m.classification, DetailMetaClassification.adult);
-      final p = unknown.project(kidsViewer);
+      final p = unknown.project(guestViewer);
       expect(p.synopsis, isNull);
       expect(p.cast, isEmpty);
       expect(p.hasCover, isFalse);
@@ -332,13 +333,13 @@ void main() {
       expect(p.conflicts, isEmpty);
     });
 
-    test('kids + proven-safe title: weak synopsis may show', () {
+    test('guest + proven-safe title: weak synopsis may show', () {
       final m = DetailMetadataMerge.merge([
         catalogue(genres: ['Action']),
         extension(synopsis: 'Weak synopsis.', cast: ['Ada']),
       ]);
       expect(m.classification, DetailMetaClassification.knownSafe);
-      final p = m.project(kidsViewer);
+      final p = m.project(guestViewer);
       expect(p.synopsis, 'Weak synopsis.');
       expect(p.cast, ['Ada']);
     });
@@ -387,14 +388,12 @@ void main() {
       for (final gate in [
         const DetailMetaGate(
           identityLoaded: true,
-          isKids: false,
           isGuest: true,
           isIncognito: false,
           adultToggle18: true,
         ),
         const DetailMetaGate(
           identityLoaded: true,
-          isKids: false,
           isGuest: false,
           isIncognito: true,
           adultToggle18: true,
@@ -462,17 +461,20 @@ void main() {
       expect(m.contributions.first.isAdult, isNull);
       expect(m.classification, DetailMetaClassification.unknown);
       for (final gate in [
-        kidsViewer,
+        const DetailMetaGate(
+          identityLoaded: false,
+          isGuest: false,
+          isIncognito: false,
+          adultToggle18: true,
+        ),
         const DetailMetaGate(
           identityLoaded: true,
-          isKids: false,
           isGuest: true,
           isIncognito: false,
           adultToggle18: true,
         ),
         const DetailMetaGate(
           identityLoaded: true,
-          isKids: false,
           isGuest: false,
           isIncognito: true,
           adultToggle18: true,
@@ -498,7 +500,7 @@ void main() {
         extension(synopsis: 'Weak synopsis.'),
       ]);
       expect(reported.classification, DetailMetaClassification.knownSafe);
-      expect(reported.project(kidsViewer).synopsis, 'Weak synopsis.');
+      expect(reported.project(guestViewer).synopsis, 'Weak synopsis.');
 
       // The same label with the flag missing from the payload is
       // unknown again: the label proves nothing, the flag does.
@@ -511,7 +513,7 @@ void main() {
         extension(synopsis: 'Weak synopsis.'),
       ]);
       expect(unreported.classification, DetailMetaClassification.unknown);
-      expect(unreported.project(kidsViewer).synopsis, isNull);
+      expect(unreported.project(guestViewer).synopsis, isNull);
     });
 
     test('M2: adult evidence dropped by label dedupe still tightens', () {
@@ -530,7 +532,7 @@ void main() {
       ]);
       expect(m.contributions.length, 2);
       expect(m.classification, DetailMetaClassification.adult);
-      final p = m.project(kidsViewer);
+      final p = m.project(guestViewer);
       expect(p.synopsis, isNull);
       expect(p.cast, isEmpty);
       expect(p.hasCover, isFalse);
@@ -552,7 +554,7 @@ void main() {
         DetailMetadataMerge.maxContributions,
       );
       expect(m.classification, DetailMetaClassification.adult);
-      expect(m.project(kidsViewer).synopsis, isNull);
+      expect(m.project(guestViewer).synopsis, isNull);
     });
 
     test('M3: non-Latin cast and genres survive dedupe intact', () {
@@ -616,7 +618,7 @@ void main() {
         ),
       );
       expect(withBadges.classification, DetailMetaClassification.adult);
-      final p = withBadges.project(kidsViewer);
+      final p = withBadges.project(guestViewer);
       expect(p.classification, DetailMetaClassification.adult);
       expect(p.synopsis, isNull);
       expect(p.cast, isEmpty);
@@ -624,7 +626,7 @@ void main() {
       // Even a projected (evidence-stripped) merge stays adult when
       // badges arrive afterwards.
       final projected = m
-          .project(kidsViewer)
+          .project(guestViewer)
           .withContribution(
             DetailMetaContribution.fromBadges(ageRating: 'PG'),
           );
@@ -649,7 +651,7 @@ void main() {
         ),
       );
       expect(withBadges.classification, DetailMetaClassification.adult);
-      expect(withBadges.project(kidsViewer).synopsis, isNull);
+      expect(withBadges.project(guestViewer).synopsis, isNull);
     });
 
     test('adult genre past the genre cap survives badges PG', () {
@@ -673,7 +675,7 @@ void main() {
         ),
       );
       expect(withBadges.classification, DetailMetaClassification.adult);
-      final p = withBadges.project(kidsViewer);
+      final p = withBadges.project(guestViewer);
       expect(p.synopsis, isNull);
       expect(p.cast, isEmpty);
       expect(p.hasCover, isFalse);
@@ -698,7 +700,7 @@ void main() {
       );
       final nrSafe = knownSafe().withContribution(badges('NR'));
       expect(nrSafe.classification, DetailMetaClassification.knownSafe);
-      expect(nrSafe.project(kidsViewer).synopsis, 'Weak synopsis.');
+      expect(nrSafe.project(guestViewer).synopsis, 'Weak synopsis.');
       expect(
         knownSafe().withContribution(badges('TV-MA')).classification,
         DetailMetaClassification.adult,
@@ -715,7 +717,7 @@ void main() {
       );
       final adult = unknown().withContribution(badges('TV-MA'));
       expect(adult.classification, DetailMetaClassification.adult);
-      expect(adult.project(kidsViewer).synopsis, isNull);
+      expect(adult.project(guestViewer).synopsis, isNull);
     });
 
     test('mixed non-Latin+Latin/digit cast names stay distinct', () {
@@ -867,7 +869,7 @@ void main() {
       ]);
       final d = detail(merge, description: 'Weak synopsis.');
       expect(
-        gatedDetailSynopsis(item(), d, gateOverride: kidsViewer),
+        gatedDetailSynopsis(item(), d, gateOverride: guestViewer),
         isEmpty,
       );
       expect(
