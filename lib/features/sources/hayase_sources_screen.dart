@@ -81,11 +81,48 @@ class _HayaseSourcesScreenState extends State<HayaseSourcesScreen> {
   }
 
   String _message(Object error) {
-    if (error is HayaseInstallException) return error.message;
-    if (error is SourcesLockedException) {
-      return context.l10n.restoreSourcesLockedFailed;
+    final l10n = context.l10n;
+    if (error is HayaseInstallException) {
+      return switch (error.kind) {
+        HayaseInstallErrorKind.notIndex => l10n.hayaseInstallNotIndex,
+        HayaseInstallErrorKind.invalidIndexUrl =>
+          l10n.hayaseInstallInvalidUrl,
+        HayaseInstallErrorKind.noSupportedExtensionsFiltered =>
+          l10n.hayaseInstallNoSupportedFiltered(error.count ?? 0),
+        HayaseInstallErrorKind.noSupportedExtensions =>
+          l10n.hayaseInstallNoSupported,
+        HayaseInstallErrorKind.refreshKeptInstalled =>
+          l10n.hayaseInstallRefreshKept,
+        HayaseInstallErrorKind.repositoryRemoved =>
+          l10n.hayaseInstallRepositoryRemoved,
+        HayaseInstallErrorKind.extensionNoLongerInRepository =>
+          l10n.hayaseInstallExtensionGone,
+        HayaseInstallErrorKind.flaggedSourcesToggleOff =>
+          l10n.hayaseInstallFlaggedToggleOff,
+        HayaseInstallErrorKind.codeTooLarge =>
+          l10n.hayaseInstallCodeTooLarge,
+        HayaseInstallErrorKind.noHayaseSourceExport =>
+          l10n.hayaseInstallNoSourceExport,
+        HayaseInstallErrorKind.onlyPublicHttps =>
+          l10n.hayaseInstallOnlyPublicHttps,
+        HayaseInstallErrorKind.rateLimited =>
+          l10n.hayaseInstallRateLimited,
+        HayaseInstallErrorKind.timedOut => l10n.hayaseInstallTimedOut,
+        HayaseInstallErrorKind.fileTooLarge =>
+          l10n.hayaseInstallFileTooLarge,
+        HayaseInstallErrorKind.httpStatus => error.status == null
+            ? l10n.hayaseInstallRequestFailed
+            : l10n.hayaseInstallHttpStatus(error.status!),
+        HayaseInstallErrorKind.requestFailed =>
+          l10n.hayaseInstallRequestFailed,
+        HayaseInstallErrorKind.tooManyRedirects =>
+          l10n.hayaseInstallTooManyRedirects,
+      };
     }
-    return context.l10n.hayaseRequestFailed;
+    if (error is SourcesLockedException) {
+      return l10n.restoreSourcesLockedFailed;
+    }
+    return l10n.hayaseRequestFailed;
   }
 
   Future<void> _add() async {

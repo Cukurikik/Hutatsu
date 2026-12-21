@@ -6699,6 +6699,72 @@ class AppLocalizationsIt extends AppLocalizations {
   String get nuvioInstallTooManyRedirects => 'Troppi reindirizzamenti.';
 
   @override
+  String get hayaseInstallNotIndex =>
+      'Quell\'URL non ha restituito un indice di estensioni Hayase.';
+
+  @override
+  String get hayaseInstallInvalidUrl =>
+      'Inserisci un URL pubblico https di indice Hayase.';
+
+  @override
+  String hayaseInstallNoSupportedFiltered(int count) {
+    return 'Quell\'indice non elenca estensioni supportate ($count filtrate: sono supportate solo le estensioni torrent; NZB, sottotitoli e WebSeed no).';
+  }
+
+  @override
+  String get hayaseInstallNoSupported =>
+      'Quell\'indice non elenca estensioni supportate.';
+
+  @override
+  String get hayaseInstallRefreshKept =>
+      'Quell\'indice non è stato aggiornato; la copia installata è stata mantenuta.';
+
+  @override
+  String get hayaseInstallRepositoryRemoved =>
+      'Questo repository è stato rimosso.';
+
+  @override
+  String get hayaseInstallExtensionGone =>
+      'Questa estensione non è più nel repository.';
+
+  @override
+  String get hayaseInstallFlaggedToggleOff =>
+      'Questa estensione è contrassegnata 18+ e l\'interruttore delle fonti 18+ è spento.';
+
+  @override
+  String get hayaseInstallCodeTooLarge =>
+      'Il codice dell\'estensione è troppo grande.';
+
+  @override
+  String get hayaseInstallNoSourceExport =>
+      'Questa estensione non esporta una sorgente Hayase.';
+
+  @override
+  String get hayaseInstallOnlyPublicHttps =>
+      'È possibile aggiungere solo URL https pubblici.';
+
+  @override
+  String get hayaseInstallRateLimited =>
+      'L\'host sta limitando le richieste. Riprova più tardi.';
+
+  @override
+  String get hayaseInstallTimedOut => 'La richiesta è scaduta.';
+
+  @override
+  String get hayaseInstallFileTooLarge => 'Quel file è troppo grande.';
+
+  @override
+  String hayaseInstallHttpStatus(int status) {
+    return 'L\'host ha risposto HTTP $status.';
+  }
+
+  @override
+  String get hayaseInstallRequestFailed => 'La richiesta non è riuscita.';
+
+  @override
+  String get hayaseInstallTooManyRedirects => 'Troppi reindirizzamenti.';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count scraper';
   }

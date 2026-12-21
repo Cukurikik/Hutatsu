@@ -6680,6 +6680,70 @@ class AppLocalizationsId extends AppLocalizations {
   String get nuvioInstallTooManyRedirects => 'Terlalu banyak pengalihan.';
 
   @override
+  String get hayaseInstallNotIndex =>
+      'URL itu tidak mengembalikan indeks ekstensi Hayase.';
+
+  @override
+  String get hayaseInstallInvalidUrl =>
+      'Masukkan URL indeks Hayase https publik.';
+
+  @override
+  String hayaseInstallNoSupportedFiltered(int count) {
+    return 'Indeks itu tidak mencantumkan ekstensi yang didukung ($count tersaring: hanya ekstensi torrent yang didukung; NZB, subtitle, dan WebSeed tidak).';
+  }
+
+  @override
+  String get hayaseInstallNoSupported =>
+      'Indeks itu tidak mencantumkan ekstensi yang didukung.';
+
+  @override
+  String get hayaseInstallRefreshKept =>
+      'Indeks itu tidak dapat diperbarui; salinan terpasang dipertahankan.';
+
+  @override
+  String get hayaseInstallRepositoryRemoved => 'Repositori ini telah dihapus.';
+
+  @override
+  String get hayaseInstallExtensionGone =>
+      'Ekstensi ini tidak lagi ada di repositori.';
+
+  @override
+  String get hayaseInstallFlaggedToggleOff =>
+      'Ekstensi ini ditandai 18+ dan tombol sumber 18+ mati.';
+
+  @override
+  String get hayaseInstallCodeTooLarge => 'Kode ekstensi terlalu besar.';
+
+  @override
+  String get hayaseInstallNoSourceExport =>
+      'Ekstensi ini tidak mengekspor sumber Hayase.';
+
+  @override
+  String get hayaseInstallOnlyPublicHttps =>
+      'Hanya URL https publik yang dapat ditambahkan.';
+
+  @override
+  String get hayaseInstallRateLimited =>
+      'Host membatasi laju permintaan. Coba lagi nanti.';
+
+  @override
+  String get hayaseInstallTimedOut => 'Permintaan kehabisan waktu.';
+
+  @override
+  String get hayaseInstallFileTooLarge => 'File itu terlalu besar.';
+
+  @override
+  String hayaseInstallHttpStatus(int status) {
+    return 'Host menjawab HTTP $status.';
+  }
+
+  @override
+  String get hayaseInstallRequestFailed => 'Permintaan gagal.';
+
+  @override
+  String get hayaseInstallTooManyRedirects => 'Terlalu banyak pengalihan.';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count scraper';
   }

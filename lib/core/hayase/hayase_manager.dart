@@ -63,9 +63,88 @@ class HayaseRepo {
       userEnabled[extension.id] == true;
 }
 
+/// Why adding, refreshing or enabling a Hayase index failed.
+/// The screen localizes by kind (siklus36: the raw English
+/// [HayaseInstallException.message] no longer reaches the
+/// snack, same pattern as Nuvio siklus35); message keeps the
+/// exact English wording for logs and tests. No kind carries
+/// a URL, token or path.
+enum HayaseInstallErrorKind {
+  notIndex,
+  invalidIndexUrl,
+  noSupportedExtensionsFiltered,
+  noSupportedExtensions,
+  refreshKeptInstalled,
+  repositoryRemoved,
+  extensionNoLongerInRepository,
+  flaggedSourcesToggleOff,
+  codeTooLarge,
+  noHayaseSourceExport,
+  onlyPublicHttps,
+  rateLimited,
+  timedOut,
+  fileTooLarge,
+  httpStatus,
+  requestFailed,
+  tooManyRedirects,
+}
+
 class HayaseInstallException implements Exception {
-  const HayaseInstallException(this.message);
-  final String message;
+  const HayaseInstallException(this.kind, {this.status, this.count})
+    : assert(
+        kind != HayaseInstallErrorKind.httpStatus || status != null,
+        'httpStatus kind must carry a status',
+      ),
+      assert(
+        kind != HayaseInstallErrorKind.noSupportedExtensionsFiltered ||
+            count != null,
+        'noSupportedExtensionsFiltered kind must carry a count',
+      );
+  final HayaseInstallErrorKind kind;
+
+  /// HTTP status for [HayaseInstallErrorKind.httpStatus] only.
+  final int? status;
+
+  /// Filtered-out count for
+  /// [HayaseInstallErrorKind.noSupportedExtensionsFiltered] only.
+  final int? count;
+  String get message => switch (kind) {
+    HayaseInstallErrorKind.notIndex =>
+      'That URL did not return a Hayase extension index.',
+    HayaseInstallErrorKind.invalidIndexUrl =>
+      'Enter a public https Hayase index URL.',
+    HayaseInstallErrorKind.noSupportedExtensionsFiltered =>
+      'That index lists no supported extensions '
+          '($count filtered out: only torrent extensions are '
+          'supported; NZB, subtitle and WebSeed are not).',
+    HayaseInstallErrorKind.noSupportedExtensions =>
+      'That index lists no supported extensions.',
+    HayaseInstallErrorKind.refreshKeptInstalled =>
+      'That index could not be refreshed; '
+          'the installed copy was kept.',
+    HayaseInstallErrorKind.repositoryRemoved =>
+      'This repository was removed.',
+    HayaseInstallErrorKind.extensionNoLongerInRepository =>
+      'This extension is no longer in the repository.',
+    HayaseInstallErrorKind.flaggedSourcesToggleOff =>
+      'This extension is flagged 18+ and the 18+ sources '
+          'toggle is off.',
+    HayaseInstallErrorKind.codeTooLarge =>
+      'The extension code is too large.',
+    HayaseInstallErrorKind.noHayaseSourceExport =>
+      'This extension does not export a Hayase source.',
+    HayaseInstallErrorKind.onlyPublicHttps =>
+      'Only public https URLs can be added.',
+    HayaseInstallErrorKind.rateLimited =>
+      'The host is rate-limiting requests. Try again later.',
+    HayaseInstallErrorKind.timedOut => 'The request timed out.',
+    HayaseInstallErrorKind.fileTooLarge => 'That file is too large.',
+    HayaseInstallErrorKind.httpStatus => status == null
+        ? 'The request failed.'
+        : 'The host answered HTTP $status.',
+    HayaseInstallErrorKind.requestFailed => 'The request failed.',
+    HayaseInstallErrorKind.tooManyRedirects => 'Too many redirects.',
+  };
   @override
   String toString() => message;
 }
@@ -423,14 +502,13 @@ class HayaseManager extends ChangeNotifier {
     try {
       decoded = jsonDecode(text);
     } on FormatException {
-      throw const HayaseInstallException(
-        'That URL did not return a Hayase extension index.',
-      );
+      throw const HayaseInstallException(HayaseInstallErrorKind.notIndex);
     }
     try {
       return parseHayaseIndex(decoded, repoUrl: url);
-    } on HayaseFormatException catch (e) {
-      throw HayaseInstallException(e.message);
+    } on HayaseFormatException {
+      // The parser's only wording is the notIndex sentence.
+      throw const HayaseInstallException(HayaseInstallErrorKind.notIndex);
     }
   }
 
@@ -455,9 +533,7 @@ class HayaseManager extends ChangeNotifier {
     }
     final uri = Uri.tryParse(trimmed);
     if (uri == null || !isPublicHttpsUrl(uri)) {
-      throw const HayaseInstallException(
-        'Enter a public https Hayase index URL.',
-      );
+      throw const HayaseInstallException(HayaseInstallErrorKind.invalidIndexUrl);
     }
     final fetched = await _fetchIndexText(
       trimmed,
@@ -465,10 +541,8 @@ class HayaseManager extends ChangeNotifier {
         final parsed = _parseIndexText(body, trimmed);
         if (parsed.extensions.isEmpty) {
           throw HayaseInstallException(
-            'That index lists no supported extensions '
-            '(${parsed.filteredCounts.values.fold(0, (a, b) => a + b)} '
-            'filtered out: only torrent extensions are supported; '
-            'NZB, subtitle and WebSeed are not).',
+            HayaseInstallErrorKind.noSupportedExtensionsFiltered,
+            count: parsed.filteredCounts.values.fold<int>(0, (a, b) => a + b),
           );
         }
         return true;
@@ -476,9 +550,7 @@ class HayaseManager extends ChangeNotifier {
     );
     final parsed = _parseIndexText(fetched.text, trimmed);
     if (parsed.extensions.isEmpty) {
-      throw const HayaseInstallException(
-        'That index lists no supported extensions.',
-      );
+      throw const HayaseInstallException(HayaseInstallErrorKind.noSupportedExtensions);
     }
     final repo = HayaseRepo(
       key: key,
@@ -511,25 +583,18 @@ class HayaseManager extends ChangeNotifier {
         validate: (body) {
           final parsed = _parseIndexText(body, repo.url);
           if (parsed.extensions.isEmpty) {
-            throw const HayaseInstallException(
-              'That index lists no supported extensions.',
-            );
+            throw const HayaseInstallException(HayaseInstallErrorKind.noSupportedExtensions);
           }
           return true;
         },
       );
       if (fetched.freshness == IndexCacheFreshness.stale) {
         if (background) return 0;
-        throw const HayaseInstallException(
-          'That index could not be refreshed; '
-          'the installed copy was kept.',
-        );
+        throw const HayaseInstallException(HayaseInstallErrorKind.refreshKeptInstalled);
       }
       final parsed = _parseIndexText(fetched.text, repo.url);
       if (parsed.extensions.isEmpty) {
-        throw const HayaseInstallException(
-          'That index lists no supported extensions.',
-        );
+        throw const HayaseInstallException(HayaseInstallErrorKind.noSupportedExtensions);
       }
       var changed = 0;
       final newById = {for (final e in parsed.extensions) e.id: e};
@@ -690,8 +755,8 @@ class HayaseManager extends ChangeNotifier {
       if (enabled) {
         throw HayaseInstallException(
           freshRepo == null
-              ? 'This repository was removed.'
-              : 'This extension is no longer in the repository.',
+              ? HayaseInstallErrorKind.repositoryRemoved
+              : HayaseInstallErrorKind.extensionNoLongerInRepository,
         );
       }
       _unload(repo, ext.id, profileId: profileId);
@@ -699,10 +764,7 @@ class HayaseManager extends ChangeNotifier {
     }
     if (enabled) {
       if (freshExt.isNsfw && !nsfwAllowed) {
-        throw const HayaseInstallException(
-          'This extension is flagged 18+ and the 18+ sources '
-          'toggle is off.',
-        );
+        throw const HayaseInstallException(HayaseInstallErrorKind.flaggedSourcesToggleOff);
       }
       await _ensureCode(freshRepo, freshExt);
     }
@@ -725,7 +787,7 @@ class HayaseManager extends ChangeNotifier {
     });
     if (!written) {
       if (enabled) {
-        throw const HayaseInstallException('This repository was removed.');
+        throw const HayaseInstallException(HayaseInstallErrorKind.repositoryRemoved);
       }
       return;
     }
@@ -798,18 +860,16 @@ class HayaseManager extends ChangeNotifier {
     try {
       final code = await _fetchBoundedText(ext.codeUrl, maxCodeBytes);
       if (utf8.encode(code).length > maxCodeBytes) {
-        throw const HayaseInstallException('The extension code is too large.');
+        throw const HayaseInstallException(HayaseInstallErrorKind.codeTooLarge);
       }
       final js = hayaseTransformCode(code);
       if (js == null) {
-        throw const HayaseInstallException(
-          'This extension does not export a Hayase source.',
-        );
+        throw const HayaseInstallException(HayaseInstallErrorKind.noHayaseSourceExport);
       }
       await _recordQueue.run(() async {
         final current = _storedRepo(repo.key);
         if (current == null) {
-          throw const HayaseInstallException('This repository was removed.');
+          throw const HayaseInstallException(HayaseInstallErrorKind.repositoryRemoved);
         }
         final codeMap = _codeMap(repo.key);
         codeMap[ext.id] = {
@@ -822,9 +882,9 @@ class HayaseManager extends ChangeNotifier {
       return js;
     } catch (e) {
       if (e is HayaseInstallException &&
-          (e.message.contains('does not export') ||
-              e.message.contains('too large') ||
-              e.message.contains('removed'))) {
+          (e.kind == HayaseInstallErrorKind.noHayaseSourceExport ||
+              e.kind == HayaseInstallErrorKind.codeTooLarge ||
+              e.kind == HayaseInstallErrorKind.repositoryRemoved)) {
         rethrow;
       }
       final cached = _codeMap(repo.key)[ext.id];
@@ -966,9 +1026,7 @@ class HayaseManager extends ChangeNotifier {
     }
     final uri = Uri.tryParse(url);
     if (uri == null || !isPublicHttpsUrl(uri)) {
-      throw const HayaseInstallException(
-        'Only public https URLs can be added.',
-      );
+      throw const HayaseInstallException(HayaseInstallErrorKind.onlyPublicHttps);
     }
     try {
       final result = await cache.getOrFetch(
@@ -989,16 +1047,20 @@ class HayaseManager extends ChangeNotifier {
     } on HayaseInstallException {
       rethrow;
     } on IndexCacheException catch (e) {
-      throw HayaseInstallException(switch (e.status) {
-        429 => 'The host is rate-limiting requests. Try again later.',
+      throw switch (e.status) {
+        429 => const HayaseInstallException(HayaseInstallErrorKind.rateLimited),
         null when e.message.contains('timed out') =>
-          'The request timed out.',
-        null when e.message.contains('too large') => 'That file is too large.',
-        final status? => 'The host answered HTTP $status.',
-        _ => 'The request failed.',
-      });
+          const HayaseInstallException(HayaseInstallErrorKind.timedOut),
+        null when e.message.contains('too large') =>
+          const HayaseInstallException(HayaseInstallErrorKind.fileTooLarge),
+        final status? => HayaseInstallException(
+          HayaseInstallErrorKind.httpStatus,
+          status: status,
+        ),
+        _ => const HayaseInstallException(HayaseInstallErrorKind.requestFailed),
+      };
     } catch (_) {
-      throw const HayaseInstallException('The request failed.');
+      throw const HayaseInstallException(HayaseInstallErrorKind.requestFailed);
     }
   }
 
@@ -1007,13 +1069,11 @@ class HayaseManager extends ChangeNotifier {
     var uri = Uri.tryParse(url);
     for (var hop = 0; ; hop++) {
       if (uri == null || !isPublicHttpsUrl(uri)) {
-        throw const HayaseInstallException(
-          'Only public https URLs can be added.',
-        );
+        throw const HayaseInstallException(HayaseInstallErrorKind.onlyPublicHttps);
       }
       final remaining = deadline.difference(DateTime.now());
       if (remaining <= Duration.zero) {
-        throw const HayaseInstallException('The request timed out.');
+        throw const HayaseInstallException(HayaseInstallErrorKind.timedOut);
       }
       final cancel = CancelToken();
       final Response<ResponseBody> response;
@@ -1039,12 +1099,12 @@ class HayaseManager extends ChangeNotifier {
               },
             );
       } on TimeoutException {
-        throw const HayaseInstallException('The request timed out.');
+        throw const HayaseInstallException(HayaseInstallErrorKind.timedOut);
       } catch (e) {
         if (e is DioException && CancelToken.isCancel(e)) {
-          throw const HayaseInstallException('The request timed out.');
+          throw const HayaseInstallException(HayaseInstallErrorKind.timedOut);
         }
-        throw const HayaseInstallException('The request failed.');
+        throw const HayaseInstallException(HayaseInstallErrorKind.requestFailed);
       }
       final status = response.statusCode ?? 0;
       if (status >= 300 && status < 400) {
@@ -1052,7 +1112,7 @@ class HayaseManager extends ChangeNotifier {
         cancel.cancel();
         await cancelStream(response.data?.stream);
         if (location == null || hop >= 3) {
-          throw const HayaseInstallException('Too many redirects.');
+          throw const HayaseInstallException(HayaseInstallErrorKind.tooManyRedirects);
         }
         uri = uri.resolve(location);
         continue;
@@ -1060,14 +1120,15 @@ class HayaseManager extends ChangeNotifier {
       if (status == 429) {
         cancel.cancel();
         await cancelStream(response.data?.stream);
-        throw const HayaseInstallException(
-          'The host is rate-limiting requests. Try again later.',
-        );
+        throw const HayaseInstallException(HayaseInstallErrorKind.rateLimited);
       }
       if (status != 200) {
         cancel.cancel();
         await cancelStream(response.data?.stream);
-        throw HayaseInstallException('The host answered HTTP $status.');
+        // statusCode null collapses to 0 above; never snack HTTP 0.
+        throw status == 0
+            ? const HayaseInstallException(HayaseInstallErrorKind.requestFailed)
+            : HayaseInstallException(HayaseInstallErrorKind.httpStatus, status: status);
       }
       final List<int> bytes;
       try {
@@ -1080,11 +1141,11 @@ class HayaseManager extends ChangeNotifier {
       } on BoundedStreamException catch (e) {
         throw HayaseInstallException(
           e.failure == BoundedStreamFailure.tooLarge
-              ? 'That file is too large.'
-              : 'The request timed out.',
+              ? HayaseInstallErrorKind.fileTooLarge
+              : HayaseInstallErrorKind.timedOut,
         );
       } catch (_) {
-        throw const HayaseInstallException('The request failed.');
+        throw const HayaseInstallException(HayaseInstallErrorKind.requestFailed);
       }
       return utf8.decode(bytes, allowMalformed: true);
     }

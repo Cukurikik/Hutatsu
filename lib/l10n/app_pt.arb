@@ -3240,6 +3240,37 @@
 	},
 	"nuvioInstallRequestFailed": "O pedido falhou.",
 	"nuvioInstallTooManyRedirects": "Redirecionamentos a mais.",
+	"hayaseInstallNotIndex": "Esse URL não devolveu um índice de extensões Hayase.",
+	"hayaseInstallInvalidUrl": "Introduz um URL público https de índice Hayase.",
+	"hayaseInstallNoSupportedFiltered": "Esse índice não lista extensões suportadas ({count} filtradas: só extensões torrent são suportadas; NZB, legendas e WebSeed não).",
+	"@hayaseInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallNoSupported": "Esse índice não lista extensões suportadas.",
+	"hayaseInstallRefreshKept": "Esse índice não pôde ser atualizado; a cópia instalada foi mantida.",
+	"hayaseInstallRepositoryRemoved": "Este repositório foi removido.",
+	"hayaseInstallExtensionGone": "Esta extensão já não está no repositório.",
+	"hayaseInstallFlaggedToggleOff": "Esta extensão está marcada 18+ e o interruptor de fontes 18+ está desligado.",
+	"hayaseInstallCodeTooLarge": "O código da extensão é demasiado grande.",
+	"hayaseInstallNoSourceExport": "Esta extensão não exporta uma fonte Hayase.",
+	"hayaseInstallOnlyPublicHttps": "Só podem ser adicionados URLs https públicos.",
+	"hayaseInstallRateLimited": "O host está a limitar os pedidos. Tente novamente mais tarde.",
+	"hayaseInstallTimedOut": "O pedido expirou.",
+	"hayaseInstallFileTooLarge": "Esse ficheiro é demasiado grande.",
+	"hayaseInstallHttpStatus": "O host respondeu HTTP {status}.",
+	"@hayaseInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallRequestFailed": "O pedido falhou.",
+	"hayaseInstallTooManyRedirects": "Redirecionamentos a mais.",
 	"nuvioScrapersCount": "{count} scrapers",
 	"@nuvioScrapersCount": {
 		"placeholders": {

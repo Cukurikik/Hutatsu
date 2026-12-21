@@ -93,8 +93,9 @@ class _NuvioSourcesScreenState extends State<NuvioSourcesScreen> {
         NuvioInstallErrorKind.rateLimited => l10n.nuvioInstallRateLimited,
         NuvioInstallErrorKind.timedOut => l10n.nuvioInstallTimedOut,
         NuvioInstallErrorKind.fileTooLarge => l10n.nuvioInstallFileTooLarge,
-        NuvioInstallErrorKind.httpStatus =>
-          l10n.nuvioInstallHttpStatus(error.status ?? 0),
+        NuvioInstallErrorKind.httpStatus => error.status == null
+            ? l10n.nuvioInstallRequestFailed
+            : l10n.nuvioInstallHttpStatus(error.status!),
         NuvioInstallErrorKind.requestFailed =>
           l10n.nuvioInstallRequestFailed,
         NuvioInstallErrorKind.tooManyRedirects =>

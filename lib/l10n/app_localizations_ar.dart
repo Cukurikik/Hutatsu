@@ -6735,6 +6735,68 @@ class AppLocalizationsAr extends AppLocalizations {
       'عدد كبير جدًا من عمليات إعادة التوجيه.';
 
   @override
+  String get hayaseInstallNotIndex => 'لم يُرجع ذلك الرابط فهرس إضافات Hayase.';
+
+  @override
+  String get hayaseInstallInvalidUrl =>
+      'أدخل رابط فهرس Hayase عامًا عبر https.';
+
+  @override
+  String hayaseInstallNoSupportedFiltered(int count) {
+    return 'لا يدرج ذلك الفهرس أي إضافات مدعومة ($count تمت تصفيتها: تُدعم إضافات التورنت فقط؛ NZB والترجمة وWebSeed غير مدعومة).';
+  }
+
+  @override
+  String get hayaseInstallNoSupported => 'لا يدرج ذلك الفهرس أي إضافات مدعومة.';
+
+  @override
+  String get hayaseInstallRefreshKept =>
+      'تعذّر تحديث ذلك الفهرس؛ تم الاحتفاظ بالنسخة المثبتة.';
+
+  @override
+  String get hayaseInstallRepositoryRemoved => 'تمت إزالة هذا المستودع.';
+
+  @override
+  String get hayaseInstallExtensionGone => 'لم تعد هذه الإضافة في المستودع.';
+
+  @override
+  String get hayaseInstallFlaggedToggleOff =>
+      'هذه الإضافة موسومة 18+ ومفتاح مصادر 18+ متوقف.';
+
+  @override
+  String get hayaseInstallCodeTooLarge => 'كود الإضافة كبير جدًا.';
+
+  @override
+  String get hayaseInstallNoSourceExport =>
+      'لا تُصدّر هذه الإضافة مصدر Hayase.';
+
+  @override
+  String get hayaseInstallOnlyPublicHttps =>
+      'يمكن إضافة عناوين URL العامة عبر https فقط.';
+
+  @override
+  String get hayaseInstallRateLimited =>
+      'يحدّ المضيف من معدل الطلبات. حاول مرة أخرى لاحقًا.';
+
+  @override
+  String get hayaseInstallTimedOut => 'انتهت مهلة الطلب.';
+
+  @override
+  String get hayaseInstallFileTooLarge => 'هذا الملف كبير جدًا.';
+
+  @override
+  String hayaseInstallHttpStatus(int status) {
+    return 'رد المضيف بـ HTTP $status.';
+  }
+
+  @override
+  String get hayaseInstallRequestFailed => 'فشل الطلب.';
+
+  @override
+  String get hayaseInstallTooManyRedirects =>
+      'عدد كبير جدًا من عمليات إعادة التوجيه.';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count أداة';
   }

@@ -3022,6 +3022,37 @@
 	},
 	"nuvioInstallRequestFailed": "请求失败。",
 	"nuvioInstallTooManyRedirects": "重定向过多。",
+	"hayaseInstallNotIndex": "该URL未返回Hayase扩展索引。",
+	"hayaseInstallInvalidUrl": "请输入公开https的Hayase索引URL。",
+	"hayaseInstallNoSupportedFiltered": "该索引未列出受支持的扩展（已过滤{count}个：仅支持种子扩展；不支持NZB、字幕和WebSeed）。",
+	"@hayaseInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallNoSupported": "该索引未列出受支持的扩展。",
+	"hayaseInstallRefreshKept": "该索引无法刷新；已保留已安装的副本。",
+	"hayaseInstallRepositoryRemoved": "此仓库已被移除。",
+	"hayaseInstallExtensionGone": "此扩展已不在仓库中。",
+	"hayaseInstallFlaggedToggleOff": "此扩展标记为18+，且18+来源开关已关闭。",
+	"hayaseInstallCodeTooLarge": "扩展代码过大。",
+	"hayaseInstallNoSourceExport": "此扩展未导出Hayase来源。",
+	"hayaseInstallOnlyPublicHttps": "只能添加公开的 https URL。",
+	"hayaseInstallRateLimited": "主机正在限制请求速率。请稍后再试。",
+	"hayaseInstallTimedOut": "请求超时。",
+	"hayaseInstallFileTooLarge": "该文件太大。",
+	"hayaseInstallHttpStatus": "主机返回了 HTTP {status}。",
+	"@hayaseInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallRequestFailed": "请求失败。",
+	"hayaseInstallTooManyRedirects": "重定向过多。",
 	"nuvioScrapersCount": "{count} 个抓取器",
 	"@nuvioScrapersCount": {
 		"placeholders": {

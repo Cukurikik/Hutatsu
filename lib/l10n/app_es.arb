@@ -3022,6 +3022,37 @@
 	},
 	"nuvioInstallRequestFailed": "La solicitud falló.",
 	"nuvioInstallTooManyRedirects": "Demasiadas redirecciones.",
+	"hayaseInstallNotIndex": "Esa URL no devolvió un índice de extensiones Hayase.",
+	"hayaseInstallInvalidUrl": "Introduce una URL pública https de índice Hayase.",
+	"hayaseInstallNoSupportedFiltered": "Ese índice no lista extensiones compatibles ({count} filtradas: solo se admiten extensiones torrent; NZB, subtítulos y WebSeed no).",
+	"@hayaseInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallNoSupported": "Ese índice no lista extensiones compatibles.",
+	"hayaseInstallRefreshKept": "Ese índice no se pudo actualizar; se conservó la copia instalada.",
+	"hayaseInstallRepositoryRemoved": "Este repositorio se eliminó.",
+	"hayaseInstallExtensionGone": "Esta extensión ya no está en el repositorio.",
+	"hayaseInstallFlaggedToggleOff": "Esta extensión está marcada 18+ y el interruptor de fuentes 18+ está apagado.",
+	"hayaseInstallCodeTooLarge": "El código de la extensión es demasiado grande.",
+	"hayaseInstallNoSourceExport": "Esta extensión no exporta una fuente Hayase.",
+	"hayaseInstallOnlyPublicHttps": "Solo se pueden añadir URL https públicas.",
+	"hayaseInstallRateLimited": "El host está limitando las solicitudes. Inténtalo más tarde.",
+	"hayaseInstallTimedOut": "La solicitud agotó el tiempo de espera.",
+	"hayaseInstallFileTooLarge": "Ese archivo es demasiado grande.",
+	"hayaseInstallHttpStatus": "El host respondió HTTP {status}.",
+	"@hayaseInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallRequestFailed": "La solicitud falló.",
+	"hayaseInstallTooManyRedirects": "Demasiadas redirecciones.",
 	"nuvioScrapersCount": "{count} scrapers",
 	"@nuvioScrapersCount": {
 		"placeholders": {

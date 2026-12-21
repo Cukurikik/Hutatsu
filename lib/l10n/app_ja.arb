@@ -3022,6 +3022,37 @@
 	},
 	"nuvioInstallRequestFailed": "リクエストに失敗しました。",
 	"nuvioInstallTooManyRedirects": "リダイレクトが多すぎます。",
+	"hayaseInstallNotIndex": "そのURLはHayase拡張機能インデックスを返しませんでした。",
+	"hayaseInstallInvalidUrl": "公開httpsのHayaseインデックスURLを入力してください。",
+	"hayaseInstallNoSupportedFiltered": "そのインデックスには対応する拡張機能がありません（{count}件が除外されました：対応するのはトレント拡張機能のみで、NZB、字幕、WebSeedは対応していません）。",
+	"@hayaseInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallNoSupported": "そのインデックスには対応する拡張機能がありません。",
+	"hayaseInstallRefreshKept": "そのインデックスを更新できませんでした。インストール済みのコピーを保持しました。",
+	"hayaseInstallRepositoryRemoved": "このリポジトリは削除されました。",
+	"hayaseInstallExtensionGone": "この拡張機能はリポジトリにありません。",
+	"hayaseInstallFlaggedToggleOff": "この拡張機能は18+と表示されており、18+ソースのトグルがオフです。",
+	"hayaseInstallCodeTooLarge": "拡張機能のコードが大きすぎます。",
+	"hayaseInstallNoSourceExport": "この拡張機能はHayaseソースをエクスポートしません。",
+	"hayaseInstallOnlyPublicHttps": "追加できるのは公開 https URL のみです。",
+	"hayaseInstallRateLimited": "ホストがリクエストを制限しています。後でもう一度お試しください。",
+	"hayaseInstallTimedOut": "リクエストがタイムアウトしました。",
+	"hayaseInstallFileTooLarge": "そのファイルは大きすぎます。",
+	"hayaseInstallHttpStatus": "ホストは HTTP {status} を返しました。",
+	"@hayaseInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallRequestFailed": "リクエストに失敗しました。",
+	"hayaseInstallTooManyRedirects": "リダイレクトが多すぎます。",
 	"nuvioScrapersCount": "スクレイパー {count} 件",
 	"@nuvioScrapersCount": {
 		"placeholders": {

@@ -6497,6 +6497,61 @@ class AppLocalizationsZh extends AppLocalizations {
   String get nuvioInstallTooManyRedirects => '重定向过多。';
 
   @override
+  String get hayaseInstallNotIndex => '该URL未返回Hayase扩展索引。';
+
+  @override
+  String get hayaseInstallInvalidUrl => '请输入公开https的Hayase索引URL。';
+
+  @override
+  String hayaseInstallNoSupportedFiltered(int count) {
+    return '该索引未列出受支持的扩展（已过滤$count个：仅支持种子扩展；不支持NZB、字幕和WebSeed）。';
+  }
+
+  @override
+  String get hayaseInstallNoSupported => '该索引未列出受支持的扩展。';
+
+  @override
+  String get hayaseInstallRefreshKept => '该索引无法刷新；已保留已安装的副本。';
+
+  @override
+  String get hayaseInstallRepositoryRemoved => '此仓库已被移除。';
+
+  @override
+  String get hayaseInstallExtensionGone => '此扩展已不在仓库中。';
+
+  @override
+  String get hayaseInstallFlaggedToggleOff => '此扩展标记为18+，且18+来源开关已关闭。';
+
+  @override
+  String get hayaseInstallCodeTooLarge => '扩展代码过大。';
+
+  @override
+  String get hayaseInstallNoSourceExport => '此扩展未导出Hayase来源。';
+
+  @override
+  String get hayaseInstallOnlyPublicHttps => '只能添加公开的 https URL。';
+
+  @override
+  String get hayaseInstallRateLimited => '主机正在限制请求速率。请稍后再试。';
+
+  @override
+  String get hayaseInstallTimedOut => '请求超时。';
+
+  @override
+  String get hayaseInstallFileTooLarge => '该文件太大。';
+
+  @override
+  String hayaseInstallHttpStatus(int status) {
+    return '主机返回了 HTTP $status。';
+  }
+
+  @override
+  String get hayaseInstallRequestFailed => '请求失败。';
+
+  @override
+  String get hayaseInstallTooManyRedirects => '重定向过多。';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count 个抓取器';
   }
@@ -16512,6 +16567,61 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get nuvioInstallTooManyRedirects => '重新導向過多。';
+
+  @override
+  String get hayaseInstallNotIndex => '該URL未返回Hayase擴充功能索引。';
+
+  @override
+  String get hayaseInstallInvalidUrl => '請輸入公開https的Hayase索引URL。';
+
+  @override
+  String hayaseInstallNoSupportedFiltered(int count) {
+    return '該索引未列出受支援的擴充功能（已過濾$count個：僅支援種子擴充功能；不支援NZB、字幕和WebSeed）。';
+  }
+
+  @override
+  String get hayaseInstallNoSupported => '該索引未列出受支援的擴充功能。';
+
+  @override
+  String get hayaseInstallRefreshKept => '該索引無法重新整理；已保留已安裝的副本。';
+
+  @override
+  String get hayaseInstallRepositoryRemoved => '此儲存庫已被移除。';
+
+  @override
+  String get hayaseInstallExtensionGone => '此擴充功能已不在儲存庫中。';
+
+  @override
+  String get hayaseInstallFlaggedToggleOff => '此擴充功能標記為18+，且18+來源開關已關閉。';
+
+  @override
+  String get hayaseInstallCodeTooLarge => '擴充功能程式碼過大。';
+
+  @override
+  String get hayaseInstallNoSourceExport => '此擴充功能未匯出Hayase來源。';
+
+  @override
+  String get hayaseInstallOnlyPublicHttps => '只能新增公開的 https URL。';
+
+  @override
+  String get hayaseInstallRateLimited => '主機正在限制請求速率。請稍後再試。';
+
+  @override
+  String get hayaseInstallTimedOut => '請求逾時。';
+
+  @override
+  String get hayaseInstallFileTooLarge => '該檔案太大。';
+
+  @override
+  String hayaseInstallHttpStatus(int status) {
+    return '主機回應了 HTTP $status。';
+  }
+
+  @override
+  String get hayaseInstallRequestFailed => '請求失敗。';
+
+  @override
+  String get hayaseInstallTooManyRedirects => '重新導向過多。';
 
   @override
   String nuvioScrapersCount(int count) {

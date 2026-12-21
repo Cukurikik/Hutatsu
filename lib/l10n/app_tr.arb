@@ -3240,6 +3240,37 @@
 	},
 	"nuvioInstallRequestFailed": "İstek başarısız oldu.",
 	"nuvioInstallTooManyRedirects": "Çok fazla yönlendirme.",
+	"hayaseInstallNotIndex": "Bu URL bir Hayase uzantı dizini döndürmedi.",
+	"hayaseInstallInvalidUrl": "Genel bir https Hayase dizin URL'si girin.",
+	"hayaseInstallNoSupportedFiltered": "Bu dizin desteklenen uzantı listelemiyor ({count} filtrelendi: yalnızca torrent uzantıları desteklenir; NZB, altyazı ve WebSeed desteklenmez).",
+	"@hayaseInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallNoSupported": "Bu dizin desteklenen uzantı listelemiyor.",
+	"hayaseInstallRefreshKept": "Bu dizin yenilenemedi; yüklü kopya korundu.",
+	"hayaseInstallRepositoryRemoved": "Bu depo kaldırıldı.",
+	"hayaseInstallExtensionGone": "Bu uzantı artık depoda değil.",
+	"hayaseInstallFlaggedToggleOff": "Bu uzantı 18+ işaretli ve 18+ kaynak düğmesi kapalı.",
+	"hayaseInstallCodeTooLarge": "Uzantı kodu çok büyük.",
+	"hayaseInstallNoSourceExport": "Bu uzantı bir Hayase kaynağı dışa aktarmıyor.",
+	"hayaseInstallOnlyPublicHttps": "Yalnızca herkese açık https URL'leri eklenebilir.",
+	"hayaseInstallRateLimited": "Sunucu istekleri sınırlıyor. Daha sonra tekrar deneyin.",
+	"hayaseInstallTimedOut": "İstek zaman aşımına uğradı.",
+	"hayaseInstallFileTooLarge": "Bu dosya çok büyük.",
+	"hayaseInstallHttpStatus": "Sunucu HTTP {status} yanıtı verdi.",
+	"@hayaseInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallRequestFailed": "İstek başarısız oldu.",
+	"hayaseInstallTooManyRedirects": "Çok fazla yönlendirme.",
 	"nuvioScrapersCount": "{count} kazıyıcı",
 	"@nuvioScrapersCount": {
 		"placeholders": {

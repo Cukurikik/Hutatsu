@@ -3022,6 +3022,37 @@
 	},
 	"nuvioInstallRequestFailed": "La requête a échoué.",
 	"nuvioInstallTooManyRedirects": "Trop de redirections.",
+	"hayaseInstallNotIndex": "Cette URL n'a pas renvoyé d'index d'extensions Hayase.",
+	"hayaseInstallInvalidUrl": "Saisissez une URL publique https d'index Hayase.",
+	"hayaseInstallNoSupportedFiltered": "Cet index ne liste aucune extension prise en charge ({count} filtrées : seules les extensions torrent sont prises en charge ; NZB, sous-titres et WebSeed ne le sont pas).",
+	"@hayaseInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallNoSupported": "Cet index ne liste aucune extension prise en charge.",
+	"hayaseInstallRefreshKept": "Cet index n'a pas pu être actualisé ; la copie installée a été conservée.",
+	"hayaseInstallRepositoryRemoved": "Ce dépôt a été supprimé.",
+	"hayaseInstallExtensionGone": "Cette extension n'est plus dans le dépôt.",
+	"hayaseInstallFlaggedToggleOff": "Cette extension est marquée 18+ et l'interrupteur des sources 18+ est désactivé.",
+	"hayaseInstallCodeTooLarge": "Le code de l'extension est trop volumineux.",
+	"hayaseInstallNoSourceExport": "Cette extension n'exporte pas de source Hayase.",
+	"hayaseInstallOnlyPublicHttps": "Seules les URL https publiques peuvent être ajoutées.",
+	"hayaseInstallRateLimited": "L'hôte limite le débit des requêtes. Réessayez plus tard.",
+	"hayaseInstallTimedOut": "La requête a expiré.",
+	"hayaseInstallFileTooLarge": "Ce fichier est trop volumineux.",
+	"hayaseInstallHttpStatus": "L'hôte a répondu HTTP {status}.",
+	"@hayaseInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallRequestFailed": "La requête a échoué.",
+	"hayaseInstallTooManyRedirects": "Trop de redirections.",
 	"nuvioScrapersCount": "{count} scrapers",
 	"@nuvioScrapersCount": {
 		"placeholders": {

@@ -6712,6 +6712,71 @@ class AppLocalizationsPt extends AppLocalizations {
   String get nuvioInstallTooManyRedirects => 'Redirecionamentos a mais.';
 
   @override
+  String get hayaseInstallNotIndex =>
+      'Esse URL não devolveu um índice de extensões Hayase.';
+
+  @override
+  String get hayaseInstallInvalidUrl =>
+      'Introduz um URL público https de índice Hayase.';
+
+  @override
+  String hayaseInstallNoSupportedFiltered(int count) {
+    return 'Esse índice não lista extensões suportadas ($count filtradas: só extensões torrent são suportadas; NZB, legendas e WebSeed não).';
+  }
+
+  @override
+  String get hayaseInstallNoSupported =>
+      'Esse índice não lista extensões suportadas.';
+
+  @override
+  String get hayaseInstallRefreshKept =>
+      'Esse índice não pôde ser atualizado; a cópia instalada foi mantida.';
+
+  @override
+  String get hayaseInstallRepositoryRemoved => 'Este repositório foi removido.';
+
+  @override
+  String get hayaseInstallExtensionGone =>
+      'Esta extensão já não está no repositório.';
+
+  @override
+  String get hayaseInstallFlaggedToggleOff =>
+      'Esta extensão está marcada 18+ e o interruptor de fontes 18+ está desligado.';
+
+  @override
+  String get hayaseInstallCodeTooLarge =>
+      'O código da extensão é demasiado grande.';
+
+  @override
+  String get hayaseInstallNoSourceExport =>
+      'Esta extensão não exporta uma fonte Hayase.';
+
+  @override
+  String get hayaseInstallOnlyPublicHttps =>
+      'Só podem ser adicionados URLs https públicos.';
+
+  @override
+  String get hayaseInstallRateLimited =>
+      'O host está a limitar os pedidos. Tente novamente mais tarde.';
+
+  @override
+  String get hayaseInstallTimedOut => 'O pedido expirou.';
+
+  @override
+  String get hayaseInstallFileTooLarge => 'Esse ficheiro é demasiado grande.';
+
+  @override
+  String hayaseInstallHttpStatus(int status) {
+    return 'O host respondeu HTTP $status.';
+  }
+
+  @override
+  String get hayaseInstallRequestFailed => 'O pedido falhou.';
+
+  @override
+  String get hayaseInstallTooManyRedirects => 'Redirecionamentos a mais.';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count scrapers';
   }

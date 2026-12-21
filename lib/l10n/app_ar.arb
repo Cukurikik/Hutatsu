@@ -3240,6 +3240,37 @@
 	},
 	"nuvioInstallRequestFailed": "فشل الطلب.",
 	"nuvioInstallTooManyRedirects": "عدد كبير جدًا من عمليات إعادة التوجيه.",
+	"hayaseInstallNotIndex": "لم يُرجع ذلك الرابط فهرس إضافات Hayase.",
+	"hayaseInstallInvalidUrl": "أدخل رابط فهرس Hayase عامًا عبر https.",
+	"hayaseInstallNoSupportedFiltered": "لا يدرج ذلك الفهرس أي إضافات مدعومة ({count} تمت تصفيتها: تُدعم إضافات التورنت فقط؛ NZB والترجمة وWebSeed غير مدعومة).",
+	"@hayaseInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallNoSupported": "لا يدرج ذلك الفهرس أي إضافات مدعومة.",
+	"hayaseInstallRefreshKept": "تعذّر تحديث ذلك الفهرس؛ تم الاحتفاظ بالنسخة المثبتة.",
+	"hayaseInstallRepositoryRemoved": "تمت إزالة هذا المستودع.",
+	"hayaseInstallExtensionGone": "لم تعد هذه الإضافة في المستودع.",
+	"hayaseInstallFlaggedToggleOff": "هذه الإضافة موسومة 18+ ومفتاح مصادر 18+ متوقف.",
+	"hayaseInstallCodeTooLarge": "كود الإضافة كبير جدًا.",
+	"hayaseInstallNoSourceExport": "لا تُصدّر هذه الإضافة مصدر Hayase.",
+	"hayaseInstallOnlyPublicHttps": "يمكن إضافة عناوين URL العامة عبر https فقط.",
+	"hayaseInstallRateLimited": "يحدّ المضيف من معدل الطلبات. حاول مرة أخرى لاحقًا.",
+	"hayaseInstallTimedOut": "انتهت مهلة الطلب.",
+	"hayaseInstallFileTooLarge": "هذا الملف كبير جدًا.",
+	"hayaseInstallHttpStatus": "رد المضيف بـ HTTP {status}.",
+	"@hayaseInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallRequestFailed": "فشل الطلب.",
+	"hayaseInstallTooManyRedirects": "عدد كبير جدًا من عمليات إعادة التوجيه.",
 	"nuvioScrapersCount": "{count} أداة",
 	"@nuvioScrapersCount": {
 		"placeholders": {

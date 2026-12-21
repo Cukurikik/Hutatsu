@@ -3022,6 +3022,37 @@
 	},
 	"nuvioInstallRequestFailed": "請求失敗。",
 	"nuvioInstallTooManyRedirects": "重新導向過多。",
+	"hayaseInstallNotIndex": "該URL未返回Hayase擴充功能索引。",
+	"hayaseInstallInvalidUrl": "請輸入公開https的Hayase索引URL。",
+	"hayaseInstallNoSupportedFiltered": "該索引未列出受支援的擴充功能（已過濾{count}個：僅支援種子擴充功能；不支援NZB、字幕和WebSeed）。",
+	"@hayaseInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallNoSupported": "該索引未列出受支援的擴充功能。",
+	"hayaseInstallRefreshKept": "該索引無法重新整理；已保留已安裝的副本。",
+	"hayaseInstallRepositoryRemoved": "此儲存庫已被移除。",
+	"hayaseInstallExtensionGone": "此擴充功能已不在儲存庫中。",
+	"hayaseInstallFlaggedToggleOff": "此擴充功能標記為18+，且18+來源開關已關閉。",
+	"hayaseInstallCodeTooLarge": "擴充功能程式碼過大。",
+	"hayaseInstallNoSourceExport": "此擴充功能未匯出Hayase來源。",
+	"hayaseInstallOnlyPublicHttps": "只能新增公開的 https URL。",
+	"hayaseInstallRateLimited": "主機正在限制請求速率。請稍後再試。",
+	"hayaseInstallTimedOut": "請求逾時。",
+	"hayaseInstallFileTooLarge": "該檔案太大。",
+	"hayaseInstallHttpStatus": "主機回應了 HTTP {status}。",
+	"@hayaseInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallRequestFailed": "請求失敗。",
+	"hayaseInstallTooManyRedirects": "重新導向過多。",
 	"nuvioScrapersCount": "{count} 個抓取器",
 	"@nuvioScrapersCount": {
 		"placeholders": {

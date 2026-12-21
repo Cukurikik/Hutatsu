@@ -6675,6 +6675,69 @@ class AppLocalizationsTr extends AppLocalizations {
   String get nuvioInstallTooManyRedirects => 'Çok fazla yönlendirme.';
 
   @override
+  String get hayaseInstallNotIndex =>
+      'Bu URL bir Hayase uzantı dizini döndürmedi.';
+
+  @override
+  String get hayaseInstallInvalidUrl =>
+      'Genel bir https Hayase dizin URL\'si girin.';
+
+  @override
+  String hayaseInstallNoSupportedFiltered(int count) {
+    return 'Bu dizin desteklenen uzantı listelemiyor ($count filtrelendi: yalnızca torrent uzantıları desteklenir; NZB, altyazı ve WebSeed desteklenmez).';
+  }
+
+  @override
+  String get hayaseInstallNoSupported =>
+      'Bu dizin desteklenen uzantı listelemiyor.';
+
+  @override
+  String get hayaseInstallRefreshKept =>
+      'Bu dizin yenilenemedi; yüklü kopya korundu.';
+
+  @override
+  String get hayaseInstallRepositoryRemoved => 'Bu depo kaldırıldı.';
+
+  @override
+  String get hayaseInstallExtensionGone => 'Bu uzantı artık depoda değil.';
+
+  @override
+  String get hayaseInstallFlaggedToggleOff =>
+      'Bu uzantı 18+ işaretli ve 18+ kaynak düğmesi kapalı.';
+
+  @override
+  String get hayaseInstallCodeTooLarge => 'Uzantı kodu çok büyük.';
+
+  @override
+  String get hayaseInstallNoSourceExport =>
+      'Bu uzantı bir Hayase kaynağı dışa aktarmıyor.';
+
+  @override
+  String get hayaseInstallOnlyPublicHttps =>
+      'Yalnızca herkese açık https URL\'leri eklenebilir.';
+
+  @override
+  String get hayaseInstallRateLimited =>
+      'Sunucu istekleri sınırlıyor. Daha sonra tekrar deneyin.';
+
+  @override
+  String get hayaseInstallTimedOut => 'İstek zaman aşımına uğradı.';
+
+  @override
+  String get hayaseInstallFileTooLarge => 'Bu dosya çok büyük.';
+
+  @override
+  String hayaseInstallHttpStatus(int status) {
+    return 'Sunucu HTTP $status yanıtı verdi.';
+  }
+
+  @override
+  String get hayaseInstallRequestFailed => 'İstek başarısız oldu.';
+
+  @override
+  String get hayaseInstallTooManyRedirects => 'Çok fazla yönlendirme.';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count kazıyıcı';
   }

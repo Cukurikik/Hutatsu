@@ -88,7 +88,11 @@ enum NuvioInstallErrorKind {
 }
 
 class NuvioInstallException implements Exception {
-  const NuvioInstallException(this.kind, {this.status});
+  const NuvioInstallException(this.kind, {this.status})
+    : assert(
+        kind != NuvioInstallErrorKind.httpStatus || status != null,
+        'httpStatus kind must carry a status',
+      );
   final NuvioInstallErrorKind kind;
 
   /// HTTP status for [NuvioInstallErrorKind.httpStatus] only.
@@ -113,7 +117,9 @@ class NuvioInstallException implements Exception {
       'The host is rate-limiting requests. Try again later.',
     NuvioInstallErrorKind.timedOut => 'The request timed out.',
     NuvioInstallErrorKind.fileTooLarge => 'That file is too large.',
-    NuvioInstallErrorKind.httpStatus => 'The host answered HTTP $status.',
+    NuvioInstallErrorKind.httpStatus => status == null
+        ? 'The request failed.'
+        : 'The host answered HTTP $status.',
     NuvioInstallErrorKind.requestFailed => 'The request failed.',
     NuvioInstallErrorKind.tooManyRedirects => 'Too many redirects.',
   };
@@ -906,10 +912,15 @@ class NuvioManager extends ChangeNotifier {
       if (status != 200) {
         cancel.cancel();
         await cancelStream(response.data?.stream);
-        throw NuvioInstallException(
-          NuvioInstallErrorKind.httpStatus,
-          status: status,
-        );
+        // statusCode null collapses to 0 above; never snack HTTP 0.
+        throw status == 0
+            ? const NuvioInstallException(
+                NuvioInstallErrorKind.requestFailed,
+              )
+            : NuvioInstallException(
+                NuvioInstallErrorKind.httpStatus,
+                status: status,
+              );
       }
       final List<int> bytes;
       try {

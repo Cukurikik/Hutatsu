@@ -3327,6 +3327,37 @@
 	},
 	"nuvioInstallRequestFailed": "Permintaan gagal.",
 	"nuvioInstallTooManyRedirects": "Terlalu banyak pengalihan.",
+	"hayaseInstallNotIndex": "URL itu tidak mengembalikan indeks ekstensi Hayase.",
+	"hayaseInstallInvalidUrl": "Masukkan URL indeks Hayase https publik.",
+	"hayaseInstallNoSupportedFiltered": "Indeks itu tidak mencantumkan ekstensi yang didukung ({count} tersaring: hanya ekstensi torrent yang didukung; NZB, subtitle, dan WebSeed tidak).",
+	"@hayaseInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallNoSupported": "Indeks itu tidak mencantumkan ekstensi yang didukung.",
+	"hayaseInstallRefreshKept": "Indeks itu tidak dapat diperbarui; salinan terpasang dipertahankan.",
+	"hayaseInstallRepositoryRemoved": "Repositori ini telah dihapus.",
+	"hayaseInstallExtensionGone": "Ekstensi ini tidak lagi ada di repositori.",
+	"hayaseInstallFlaggedToggleOff": "Ekstensi ini ditandai 18+ dan tombol sumber 18+ mati.",
+	"hayaseInstallCodeTooLarge": "Kode ekstensi terlalu besar.",
+	"hayaseInstallNoSourceExport": "Ekstensi ini tidak mengekspor sumber Hayase.",
+	"hayaseInstallOnlyPublicHttps": "Hanya URL https publik yang dapat ditambahkan.",
+	"hayaseInstallRateLimited": "Host membatasi laju permintaan. Coba lagi nanti.",
+	"hayaseInstallTimedOut": "Permintaan kehabisan waktu.",
+	"hayaseInstallFileTooLarge": "File itu terlalu besar.",
+	"hayaseInstallHttpStatus": "Host menjawab HTTP {status}.",
+	"@hayaseInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallRequestFailed": "Permintaan gagal.",
+	"hayaseInstallTooManyRedirects": "Terlalu banyak pengalihan.",
 	"nuvioScrapersCount": "{count} scraper",
 	"@nuvioScrapersCount": {
 		"placeholders": {

@@ -6544,6 +6544,63 @@ class AppLocalizationsJa extends AppLocalizations {
   String get nuvioInstallTooManyRedirects => 'リダイレクトが多すぎます。';
 
   @override
+  String get hayaseInstallNotIndex => 'そのURLはHayase拡張機能インデックスを返しませんでした。';
+
+  @override
+  String get hayaseInstallInvalidUrl => '公開httpsのHayaseインデックスURLを入力してください。';
+
+  @override
+  String hayaseInstallNoSupportedFiltered(int count) {
+    return 'そのインデックスには対応する拡張機能がありません（$count件が除外されました：対応するのはトレント拡張機能のみで、NZB、字幕、WebSeedは対応していません）。';
+  }
+
+  @override
+  String get hayaseInstallNoSupported => 'そのインデックスには対応する拡張機能がありません。';
+
+  @override
+  String get hayaseInstallRefreshKept =>
+      'そのインデックスを更新できませんでした。インストール済みのコピーを保持しました。';
+
+  @override
+  String get hayaseInstallRepositoryRemoved => 'このリポジトリは削除されました。';
+
+  @override
+  String get hayaseInstallExtensionGone => 'この拡張機能はリポジトリにありません。';
+
+  @override
+  String get hayaseInstallFlaggedToggleOff =>
+      'この拡張機能は18+と表示されており、18+ソースのトグルがオフです。';
+
+  @override
+  String get hayaseInstallCodeTooLarge => '拡張機能のコードが大きすぎます。';
+
+  @override
+  String get hayaseInstallNoSourceExport => 'この拡張機能はHayaseソースをエクスポートしません。';
+
+  @override
+  String get hayaseInstallOnlyPublicHttps => '追加できるのは公開 https URL のみです。';
+
+  @override
+  String get hayaseInstallRateLimited => 'ホストがリクエストを制限しています。後でもう一度お試しください。';
+
+  @override
+  String get hayaseInstallTimedOut => 'リクエストがタイムアウトしました。';
+
+  @override
+  String get hayaseInstallFileTooLarge => 'そのファイルは大きすぎます。';
+
+  @override
+  String hayaseInstallHttpStatus(int status) {
+    return 'ホストは HTTP $status を返しました。';
+  }
+
+  @override
+  String get hayaseInstallRequestFailed => 'リクエストに失敗しました。';
+
+  @override
+  String get hayaseInstallTooManyRedirects => 'リダイレクトが多すぎます。';
+
+  @override
   String nuvioScrapersCount(int count) {
     return 'スクレイパー $count 件';
   }

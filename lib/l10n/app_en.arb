@@ -3758,6 +3758,37 @@
 	},
 	"nuvioInstallRequestFailed": "The request failed.",
 	"nuvioInstallTooManyRedirects": "Too many redirects.",
+	"hayaseInstallNotIndex": "That URL did not return a Hayase extension index.",
+	"hayaseInstallInvalidUrl": "Enter a public https Hayase index URL.",
+	"hayaseInstallNoSupportedFiltered": "That index lists no supported extensions ({count} filtered out: only torrent extensions are supported; NZB, subtitle and WebSeed are not).",
+	"@hayaseInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallNoSupported": "That index lists no supported extensions.",
+	"hayaseInstallRefreshKept": "That index could not be refreshed; the installed copy was kept.",
+	"hayaseInstallRepositoryRemoved": "This repository was removed.",
+	"hayaseInstallExtensionGone": "This extension is no longer in the repository.",
+	"hayaseInstallFlaggedToggleOff": "This extension is flagged 18+ and the 18+ sources toggle is off.",
+	"hayaseInstallCodeTooLarge": "The extension code is too large.",
+	"hayaseInstallNoSourceExport": "This extension does not export a Hayase source.",
+	"hayaseInstallOnlyPublicHttps": "Only public https URLs can be added.",
+	"hayaseInstallRateLimited": "The host is rate-limiting requests. Try again later.",
+	"hayaseInstallTimedOut": "The request timed out.",
+	"hayaseInstallFileTooLarge": "That file is too large.",
+	"hayaseInstallHttpStatus": "The host answered HTTP {status}.",
+	"@hayaseInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"hayaseInstallRequestFailed": "The request failed.",
+	"hayaseInstallTooManyRedirects": "Too many redirects.",
 	"nuvioScrapersCount": "{count} scrapers",
 	"@nuvioScrapersCount": {
 		"placeholders": {

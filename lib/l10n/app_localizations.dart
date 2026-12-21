@@ -11596,6 +11596,108 @@ abstract class AppLocalizations {
   /// **'Too many redirects.'**
   String get nuvioInstallTooManyRedirects;
 
+  /// No description provided for @hayaseInstallNotIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'That URL did not return a Hayase extension index.'**
+  String get hayaseInstallNotIndex;
+
+  /// No description provided for @hayaseInstallInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a public https Hayase index URL.'**
+  String get hayaseInstallInvalidUrl;
+
+  /// No description provided for @hayaseInstallNoSupportedFiltered.
+  ///
+  /// In en, this message translates to:
+  /// **'That index lists no supported extensions ({count} filtered out: only torrent extensions are supported; NZB, subtitle and WebSeed are not).'**
+  String hayaseInstallNoSupportedFiltered(int count);
+
+  /// No description provided for @hayaseInstallNoSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'That index lists no supported extensions.'**
+  String get hayaseInstallNoSupported;
+
+  /// No description provided for @hayaseInstallRefreshKept.
+  ///
+  /// In en, this message translates to:
+  /// **'That index could not be refreshed; the installed copy was kept.'**
+  String get hayaseInstallRefreshKept;
+
+  /// No description provided for @hayaseInstallRepositoryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'This repository was removed.'**
+  String get hayaseInstallRepositoryRemoved;
+
+  /// No description provided for @hayaseInstallExtensionGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension is no longer in the repository.'**
+  String get hayaseInstallExtensionGone;
+
+  /// No description provided for @hayaseInstallFlaggedToggleOff.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension is flagged 18+ and the 18+ sources toggle is off.'**
+  String get hayaseInstallFlaggedToggleOff;
+
+  /// No description provided for @hayaseInstallCodeTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension code is too large.'**
+  String get hayaseInstallCodeTooLarge;
+
+  /// No description provided for @hayaseInstallNoSourceExport.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension does not export a Hayase source.'**
+  String get hayaseInstallNoSourceExport;
+
+  /// No description provided for @hayaseInstallOnlyPublicHttps.
+  ///
+  /// In en, this message translates to:
+  /// **'Only public https URLs can be added.'**
+  String get hayaseInstallOnlyPublicHttps;
+
+  /// No description provided for @hayaseInstallRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The host is rate-limiting requests. Try again later.'**
+  String get hayaseInstallRateLimited;
+
+  /// No description provided for @hayaseInstallTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'The request timed out.'**
+  String get hayaseInstallTimedOut;
+
+  /// No description provided for @hayaseInstallFileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is too large.'**
+  String get hayaseInstallFileTooLarge;
+
+  /// No description provided for @hayaseInstallHttpStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'The host answered HTTP {status}.'**
+  String hayaseInstallHttpStatus(int status);
+
+  /// No description provided for @hayaseInstallRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The request failed.'**
+  String get hayaseInstallRequestFailed;
+
+  /// No description provided for @hayaseInstallTooManyRedirects.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many redirects.'**
+  String get hayaseInstallTooManyRedirects;
+
   /// No description provided for @nuvioScrapersCount.
   ///
   /// In en, this message translates to:
