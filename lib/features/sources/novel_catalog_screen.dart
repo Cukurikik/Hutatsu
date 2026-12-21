@@ -57,6 +57,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
   bool _loading = true;
   bool _loadingMore = false;
   String _query = '';
+  HutatsuNovelGenre? _genre;
   int _page = 1;
 
   @override
@@ -79,6 +80,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _result = result;
       _loading = false;
       _query = '';
+      _genre = null;
       _page = 1;
     });
   }
@@ -96,29 +98,50 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _result = result;
       _loading = false;
       _query = query;
+      _genre = null;
       _page = result.page;
     });
   }
 
-  /// Muat halaman hasil cari berikutnya (pagination NovelBin
+  /// Jelajahi genre situs (menu genre NovelBin terbukti nyata
+  /// isi ulang 8); null = kembali ke katalog semua. Memilih
+  /// genre membersihkan mode cari, dan sebaliknya.
+  Future<void> _openGenre(HutatsuNovelGenre? genre) async {
+    if (genre == null) {
+      _search.clear();
+      await _load();
+      return;
+    }
+    setState(() => _loading = true);
+    final result = await _client.genre(widget.site, genre);
+    if (!mounted) return;
+    setState(() {
+      _result = result;
+      _loading = false;
+      _query = '';
+      _genre = genre;
+      _page = result.page;
+    });
+  }
+
+  /// Muat halaman hasil cari/genre berikutnya (pagination NovelBin
   /// terbukti nyata isi ulang 7) dan gabungkan tanpa duplikat
   /// slug. Gagal/kosong: hasil yang sudah tampil tidak hilang,
   /// pesan jujur tampil, tombol berhenti ditawarkan.
   Future<void> _loadMore() async {
     final current = _result;
     if (current == null ||
-        _query.isEmpty ||
+        (_query.isEmpty && _genre == null) ||
         !current.hasNext ||
         _loadingMore ||
         _loading) {
       return;
     }
     setState(() => _loadingMore = true);
-    final next = await _client.search(
-      widget.site,
-      _query,
-      page: _page + 1,
-    );
+    final genre = _genre;
+    final next = genre != null
+        ? await _client.genre(widget.site, genre, page: _page + 1)
+        : await _client.search(widget.site, _query, page: _page + 1);
     if (!mounted) return;
     if (next.items.isEmpty) {
       setState(() {
@@ -132,7 +155,9 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            next.error ?? 'Tidak ada hasil lagi untuk "$_query".',
+            next.error ??
+                'Tidak ada hasil lagi untuk '
+                    '"${_genre?.name ?? _query}".',
           ),
         ),
       );
@@ -185,6 +210,31 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                   icon: const Icon(Icons.arrow_forward_rounded),
                   onPressed: _loading ? null : _runSearch,
                 ),
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 44,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: Row(
+                children: [
+                ChoiceChip(
+                  label: const Text('Semua'),
+                  selected: _genre == null && _query.isEmpty,
+                  onSelected: _loading ? null : (_) => _openGenre(null),
+                ),
+                for (final genre in hutatsuNovelGenres) ...[
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: Text(genre.name),
+                    selected: _genre?.slug == genre.slug,
+                    onSelected:
+                        _loading ? null : (_) => _openGenre(genre),
+                  ),
+                ],
+                ],
               ),
             ),
           ),
@@ -277,7 +327,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                     },
                         ),
                       ),
-                      if (_query.isNotEmpty && result.hasNext)
+                      if ((_query.isNotEmpty || _genre != null) && result.hasNext)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                           child: FilledButton(

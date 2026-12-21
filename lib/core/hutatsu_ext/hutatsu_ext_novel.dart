@@ -49,6 +49,16 @@
 /// Sekarang `search(page:)` mengambil halaman berikutnya dan
 /// `hasNext` dibaca dari tautan pagination yang lebih besar dari
 /// halaman kini (tautan `li.disabled` diabaikan).
+///
+/// P0 RB2 isi ulang 8 (21 Des 2026, probe ulang dari lime):
+/// menu genre situs berisi 50 genre (`/genre/<slug>`); halaman
+/// genre `/genre/fantasy` 200 berisi 20 `.novel-title` + 10
+/// sidebar `.hot-item` + `.pagination` (`?page=2` = 20 judul
+/// BERBEDA, overlap 0; halaman jauh di luar jangkauan = 404;
+/// genre tak dikenal = 404). Sebelumnya genre tidak terjangkau
+/// sama sekali dari aplikasi. Sekarang `genre(page:)` mengambil
+/// halaman genre + pagination-nya, slug di luar daftar situs
+/// dijawab jujur tanpa fetch.
 library;
 
 import 'package:html/dom.dart';
@@ -88,6 +98,70 @@ final List<HutatsuNovelSite> hutatsuNovelSites = <HutatsuNovelSite>[
         'Katalog/detail/ajax chapter/teks terbukti 21 Des 2026 '
         'dari lime. Konten Inggris, katalog campuran situs.',
   ),
+];
+
+/// Satu genre novel di situs sumber.
+class HutatsuNovelGenre {
+  const HutatsuNovelGenre({required this.slug, required this.name});
+
+  /// Segmen URL `/genre/<slug>` di situs.
+  final String slug;
+  final String name;
+}
+
+/// Seluruh genre menu NovelBin (probe isi ulang 8: 50 genre
+/// tertaut dari katalog situs, urutan situs dipertahankan).
+const List<HutatsuNovelGenre> hutatsuNovelGenres = <HutatsuNovelGenre>[
+  HutatsuNovelGenre(slug: 'action', name: 'Action'),
+  HutatsuNovelGenre(slug: 'adventure', name: 'Adventure'),
+  HutatsuNovelGenre(slug: 'comedy', name: 'Comedy'),
+  HutatsuNovelGenre(slug: 'drama', name: 'Drama'),
+  HutatsuNovelGenre(slug: 'eastern', name: 'Eastern'),
+  HutatsuNovelGenre(slug: 'fan-fiction', name: 'Fan-fiction'),
+  HutatsuNovelGenre(slug: 'fantasy', name: 'Fantasy'),
+  HutatsuNovelGenre(slug: 'game', name: 'Game'),
+  HutatsuNovelGenre(slug: 'gender-bender', name: 'Gender bender'),
+  HutatsuNovelGenre(slug: 'general', name: 'General'),
+  HutatsuNovelGenre(slug: 'harem', name: 'Harem'),
+  HutatsuNovelGenre(slug: 'historical', name: 'Historical'),
+  HutatsuNovelGenre(slug: 'horror', name: 'Horror'),
+  HutatsuNovelGenre(slug: 'isekai', name: 'Isekai'),
+  HutatsuNovelGenre(slug: 'josei', name: 'Josei'),
+  HutatsuNovelGenre(slug: 'litrpg', name: 'Litrpg'),
+  HutatsuNovelGenre(slug: 'magic', name: 'Magic'),
+  HutatsuNovelGenre(slug: 'magical-realism', name: 'Magical realism'),
+  HutatsuNovelGenre(slug: 'martial-arts', name: 'Martial arts'),
+  HutatsuNovelGenre(slug: 'mature', name: 'Mature'),
+  HutatsuNovelGenre(slug: 'mecha', name: 'Mecha'),
+  HutatsuNovelGenre(slug: 'military', name: 'Military'),
+  HutatsuNovelGenre(slug: 'movies', name: 'Movies'),
+  HutatsuNovelGenre(slug: 'mystery', name: 'Mystery'),
+  HutatsuNovelGenre(slug: 'psychological', name: 'Psychological'),
+  HutatsuNovelGenre(slug: 'realistic', name: 'Realistic'),
+  HutatsuNovelGenre(slug: 'reincarnation', name: 'Reincarnation'),
+  HutatsuNovelGenre(slug: 'romance', name: 'Romance'),
+  HutatsuNovelGenre(slug: 'school-life', name: 'School life'),
+  HutatsuNovelGenre(slug: 'sci-fi', name: 'Sci-fi'),
+  HutatsuNovelGenre(slug: 'seinen', name: 'Seinen'),
+  HutatsuNovelGenre(slug: 'shoujo', name: 'Shoujo'),
+  HutatsuNovelGenre(slug: 'shoujo-ai', name: 'Shoujo ai'),
+  HutatsuNovelGenre(slug: 'shounen', name: 'Shounen'),
+  HutatsuNovelGenre(slug: 'shounen-ai', name: 'Shounen ai'),
+  HutatsuNovelGenre(slug: 'slice-of-life', name: 'Slice of life'),
+  HutatsuNovelGenre(slug: 'smut', name: 'Smut'),
+  HutatsuNovelGenre(slug: 'sports', name: 'Sports'),
+  HutatsuNovelGenre(slug: 'supernatural', name: 'Supernatural'),
+  HutatsuNovelGenre(slug: 'system', name: 'System'),
+  HutatsuNovelGenre(slug: 'thriller', name: 'Thriller'),
+  HutatsuNovelGenre(slug: 'tragedy', name: 'Tragedy'),
+  HutatsuNovelGenre(slug: 'urban', name: 'Urban'),
+  HutatsuNovelGenre(slug: 'wuxia', name: 'Wuxia'),
+  HutatsuNovelGenre(slug: 'xianxia', name: 'Xianxia'),
+  HutatsuNovelGenre(slug: 'xuanhuan', name: 'Xuanhuan'),
+  HutatsuNovelGenre(slug: 'yaoi', name: 'Yaoi'),
+  HutatsuNovelGenre(slug: 'yuri', name: 'Yuri'),
+  HutatsuNovelGenre(slug: 'adult', name: 'Adult'),
+  HutatsuNovelGenre(slug: 'ecchi', name: 'Ecchi'),
 ];
 
 /// Satu buku di katalog/cari.
@@ -401,6 +475,37 @@ class HutatsuNovelClient {
           ? 'Tidak ada hasil lagi untuk "$keyword" di ${site.name}.'
           : 'Tidak ada novel yang cocok dengan "$keyword" di '
               '${site.name}.',
+      page: pageNo,
+    );
+  }
+
+  /// Jelajahi satu genre situs (`/genre/<slug>` terbukti 200,
+  /// 20 judul/halaman + pagination, isi ulang 8). Slug di luar
+  /// daftar genre situs tidak diambil ke jaringan; halaman di
+  /// luar jangkauan (situs 404/kosong) menjawab jujur.
+  Future<HutatsuNovelCatalogResult> genre(
+    HutatsuNovelSite site,
+    HutatsuNovelGenre genre, {
+    int page = 1,
+  }) {
+    final pageNo = page < 1 ? 1 : page;
+    if (!hutatsuNovelGenres.any((g) => g.slug == genre.slug)) {
+      return Future.value(
+        HutatsuNovelCatalogResult(
+          items: const [],
+          error: 'Genre "${genre.name}" tidak ada di ${site.name}.',
+        ),
+      );
+    }
+    return _catalogPage(
+      site,
+      site.baseUrl.resolve(
+        '/genre/${genre.slug}${pageNo > 1 ? '?page=$pageNo' : ''}',
+      ),
+      emptyError: pageNo > 1
+          ? 'Tidak ada novel lagi di genre ${genre.name} '
+              'di ${site.name}.'
+          : 'Tidak ada novel di genre ${genre.name} di ${site.name}.',
       page: pageNo,
     );
   }
