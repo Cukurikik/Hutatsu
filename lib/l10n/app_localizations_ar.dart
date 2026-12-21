@@ -9778,10 +9778,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get managedExtConfirmInstallTitle => 'تثبيت إضافة غير موثقة؟';
 
   @override
-  String get backupKidsClosed =>
-      'تصدير النسخة الاحتياطية واستعادتها مغلقان في ملف الأطفال.';
-
-  @override
   String get backupIncognitoClosed =>
       'أوقف وضع التصفح الخفي لتصدير نسخة احتياطية أو استعادتها.';
 

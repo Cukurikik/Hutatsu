@@ -9814,10 +9814,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nicht verifizierte Erweiterung installieren?';
 
   @override
-  String get backupKidsClosed =>
-      'Backup-Export und -Wiederherstellung sind in einem Kids-Profil geschlossen.';
-
-  @override
   String get backupIncognitoClosed =>
       'Schalte den Inkognito-Modus aus, um ein Backup zu exportieren oder wiederherzustellen.';
 

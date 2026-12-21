@@ -9768,10 +9768,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Pasang ekstensi belum terverifikasi?';
 
   @override
-  String get backupKidsClosed =>
-      'Ekspor dan pemulihan backup ditutup pada profil Anak.';
-
-  @override
   String get backupIncognitoClosed =>
       'Matikan mode penyamaran untuk mengekspor atau memulihkan backup.';
 

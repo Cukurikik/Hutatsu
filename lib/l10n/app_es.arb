@@ -4091,7 +4091,6 @@
 	"managedExtFailureNoSource": "No hay ninguna fuente de catálogo disponible.",
 	"managedExtPhoneSearchHint": "Buscar fuentes de extensiones",
 	"managedExtConfirmInstallTitle": "¿Instalar extensión no verificada?",
-	"backupKidsClosed": "La exportación y la restauración de copias de seguridad están cerradas en un perfil infantil.",
 	"backupIncognitoClosed": "Desactiva el modo incógnito para exportar o restaurar una copia de seguridad.",
 	"backupProfileStillLoading": "Tu perfil aún se está cargando. Inténtalo de nuevo en un momento.",
 	"backupWrongPasswordOrChanged": "Contraseña incorrecta, o el archivo de copia de seguridad fue modificado. No se restauró nada.",

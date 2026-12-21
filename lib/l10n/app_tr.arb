@@ -4309,7 +4309,6 @@
 	"managedExtFailureNoSource": "Kullanılabilir katalog kaynağı yok.",
 	"managedExtPhoneSearchHint": "Uzantı kaynaklarını ara",
 	"managedExtConfirmInstallTitle": "Doğrulanmamış uzantı kurulsun mu?",
-	"backupKidsClosed": "Yedek dışa aktarma ve geri yükleme, Çocuk profilinde kapalıdır.",
 	"backupIncognitoClosed": "Yedeği dışa aktarmak veya geri yüklemek için gizli modu kapatın.",
 	"backupProfileStillLoading": "Profiliniz hâlâ yükleniyor. Birazdan tekrar deneyin.",
 	"backupWrongPasswordOrChanged": "Parola yanlış veya yedek dosyası değiştirilmiş. Hiçbir şey geri yüklenmedi.",

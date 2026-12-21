@@ -9726,10 +9726,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get managedExtConfirmInstallTitle => 'Install unverified extension?';
 
   @override
-  String get backupKidsClosed =>
-      'Backup export and restore are closed on a Kids profile.';
-
-  @override
   String get backupIncognitoClosed =>
       'Turn off incognito to export or restore a backup.';
 

@@ -9420,9 +9420,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get managedExtConfirmInstallTitle => '安装未经验证的扩展？';
 
   @override
-  String get backupKidsClosed => '儿童资料中无法导出和恢复备份。';
-
-  @override
   String get backupIncognitoClosed => '请关闭无痕模式以导出或恢复备份。';
 
   @override
@@ -19353,9 +19350,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get managedExtConfirmInstallTitle => '安裝未驗證的擴充功能？';
-
-  @override
-  String get backupKidsClosed => '兒童設定檔中無法匯出和還原備份。';
 
   @override
   String get backupIncognitoClosed => '請關閉無痕模式以匯出或還原備份。';

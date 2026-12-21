@@ -4091,7 +4091,6 @@
 	"managedExtFailureNoSource": "Nessuna fonte di catalogo disponibile.",
 	"managedExtPhoneSearchHint": "Cerca fonti di estensioni",
 	"managedExtConfirmInstallTitle": "Installare un'estensione non verificata?",
-	"backupKidsClosed": "Esportazione e ripristino del backup sono chiusi su un profilo Bambini.",
 	"backupIncognitoClosed": "Disattiva la modalità in incognito per esportare o ripristinare un backup.",
 	"backupProfileStillLoading": "Il tuo profilo è ancora in caricamento. Riprova tra un momento.",
 	"backupWrongPasswordOrChanged": "Password errata, oppure il file di backup è stato modificato. Nulla è stato ripristinato.",

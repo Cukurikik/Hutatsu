@@ -4091,7 +4091,6 @@
 	"managedExtFailureNoSource": "沒有可用的目錄來源。",
 	"managedExtPhoneSearchHint": "搜尋擴充功能來源",
 	"managedExtConfirmInstallTitle": "安裝未驗證的擴充功能？",
-	"backupKidsClosed": "兒童設定檔中無法匯出和還原備份。",
 	"backupIncognitoClosed": "請關閉無痕模式以匯出或還原備份。",
 	"backupProfileStillLoading": "你的設定檔仍在載入中。請稍後再試。",
 	"backupWrongPasswordOrChanged": "密碼錯誤，或備份檔案已被變更。未還原任何內容。",

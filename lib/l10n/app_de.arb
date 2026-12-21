@@ -4091,7 +4091,6 @@
 	"managedExtFailureNoSource": "Keine Katalogquelle verfügbar.",
 	"managedExtPhoneSearchHint": "Erweiterungsquellen suchen",
 	"managedExtConfirmInstallTitle": "Nicht verifizierte Erweiterung installieren?",
-	"backupKidsClosed": "Backup-Export und -Wiederherstellung sind in einem Kids-Profil geschlossen.",
 	"backupIncognitoClosed": "Schalte den Inkognito-Modus aus, um ein Backup zu exportieren oder wiederherzustellen.",
 	"backupProfileStillLoading": "Dein Profil wird noch geladen. Versuche es gleich noch einmal.",
 	"backupWrongPasswordOrChanged": "Falsches Passwort, oder die Backup-Datei wurde verändert. Es wurde nichts wiederhergestellt.",

@@ -9804,10 +9804,6 @@ class AppLocalizationsEs extends AppLocalizations {
       '¿Instalar extensión no verificada?';
 
   @override
-  String get backupKidsClosed =>
-      'La exportación y la restauración de copias de seguridad están cerradas en un perfil infantil.';
-
-  @override
   String get backupIncognitoClosed =>
       'Desactiva el modo incógnito para exportar o restaurar una copia de seguridad.';
 

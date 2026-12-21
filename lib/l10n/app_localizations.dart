@@ -16827,12 +16827,6 @@ abstract class AppLocalizations {
   /// **'Install unverified extension?'**
   String get managedExtConfirmInstallTitle;
 
-  /// No description provided for @backupKidsClosed.
-  ///
-  /// In en, this message translates to:
-  /// **'Backup export and restore are closed on a Kids profile.'**
-  String get backupKidsClosed;
-
   /// No description provided for @backupIncognitoClosed.
   ///
   /// In en, this message translates to:

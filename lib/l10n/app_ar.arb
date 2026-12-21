@@ -4309,7 +4309,6 @@
 	"managedExtFailureNoSource": "لا يتوفر مصدر للكتالوج.",
 	"managedExtPhoneSearchHint": "ابحث في مصادر الإضافات",
 	"managedExtConfirmInstallTitle": "تثبيت إضافة غير موثقة؟",
-	"backupKidsClosed": "تصدير النسخة الاحتياطية واستعادتها مغلقان في ملف الأطفال.",
 	"backupIncognitoClosed": "أوقف وضع التصفح الخفي لتصدير نسخة احتياطية أو استعادتها.",
 	"backupProfileStillLoading": "ما زال ملفك الشخصي يُحمَّل. حاول مرة أخرى بعد لحظة.",
 	"backupWrongPasswordOrChanged": "كلمة المرور خاطئة، أو تم تغيير ملف النسخة الاحتياطية. لم يتم استعادة أي شيء.",

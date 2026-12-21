@@ -9520,9 +9520,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get managedExtConfirmInstallTitle => '未検証の拡張機能をインストールしますか？';
 
   @override
-  String get backupKidsClosed => 'Kidsプロフィールではバックアップの書き出しと復元は利用できません。';
-
-  @override
   String get backupIncognitoClosed => 'バックアップを書き出すか復元するにはシークレットモードをオフにしてください。';
 
   @override

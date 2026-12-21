@@ -9749,10 +9749,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Doğrulanmamış uzantı kurulsun mu?';
 
   @override
-  String get backupKidsClosed =>
-      'Yedek dışa aktarma ve geri yükleme, Çocuk profilinde kapalıdır.';
-
-  @override
   String get backupIncognitoClosed =>
       'Yedeği dışa aktarmak veya geri yüklemek için gizli modu kapatın.';
 

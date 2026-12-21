@@ -9801,10 +9801,6 @@ class AppLocalizationsIt extends AppLocalizations {
       'Installare un\'estensione non verificata?';
 
   @override
-  String get backupKidsClosed =>
-      'Esportazione e ripristino del backup sono chiusi su un profilo Bambini.';
-
-  @override
   String get backupIncognitoClosed =>
       'Disattiva la modalità in incognito per esportare o ripristinare un backup.';
 

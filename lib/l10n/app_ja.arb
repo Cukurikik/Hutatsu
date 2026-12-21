@@ -4091,7 +4091,6 @@
 	"managedExtFailureNoSource": "利用できるカタログソースがありません。",
 	"managedExtPhoneSearchHint": "拡張機能ソースを検索",
 	"managedExtConfirmInstallTitle": "未検証の拡張機能をインストールしますか？",
-	"backupKidsClosed": "Kidsプロフィールではバックアップの書き出しと復元は利用できません。",
 	"backupIncognitoClosed": "バックアップを書き出すか復元するにはシークレットモードをオフにしてください。",
 	"backupProfileStillLoading": "プロフィールを読み込み中です。少し待ってからもう一度お試しください。",
 	"backupWrongPasswordOrChanged": "パスワードが間違っているか、バックアップファイルが変更されています。何も復元されていません。",

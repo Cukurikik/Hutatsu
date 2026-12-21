@@ -8,7 +8,6 @@ void main() {
     for (final locale in AppLocalizations.supportedLocales) {
       final l10n = lookupAppLocalizations(locale);
       final strings = <String>[
-        l10n.backupKidsClosed,
         l10n.backupIncognitoClosed,
         l10n.backupProfileStillLoading,
         l10n.backupWrongPasswordOrChanged,

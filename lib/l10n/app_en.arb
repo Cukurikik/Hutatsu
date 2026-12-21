@@ -5595,7 +5595,6 @@
 	"managedExtFailureNoSource": "No catalog source is available.",
 	"managedExtPhoneSearchHint": "Search extension sources",
 	"managedExtConfirmInstallTitle": "Install unverified extension?",
-	"backupKidsClosed": "Backup export and restore are closed on a Kids profile.",
 	"backupIncognitoClosed": "Turn off incognito to export or restore a backup.",
 	"backupProfileStillLoading": "Your profile is still loading. Try again in a moment.",
 	"backupWrongPasswordOrChanged": "Wrong password, or the backup file was changed. Nothing was restored.",

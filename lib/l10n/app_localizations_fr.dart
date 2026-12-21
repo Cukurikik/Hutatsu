@@ -9814,10 +9814,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Installer une extension non vérifiée ?';
 
   @override
-  String get backupKidsClosed =>
-      'L\'exportation et la restauration de sauvegarde sont fermées sur un profil Enfants.';
-
-  @override
   String get backupIncognitoClosed =>
       'Désactivez le mode incognito pour exporter ou restaurer une sauvegarde.';
 

@@ -4402,7 +4402,6 @@
 	"managedExtFailureNoSource": "Tidak ada sumber katalog yang tersedia.",
 	"managedExtPhoneSearchHint": "Cari sumber ekstensi",
 	"managedExtConfirmInstallTitle": "Pasang ekstensi belum terverifikasi?",
-	"backupKidsClosed": "Ekspor dan pemulihan backup ditutup pada profil Anak.",
 	"backupIncognitoClosed": "Matikan mode penyamaran untuk mengekspor atau memulihkan backup.",
 	"backupProfileStillLoading": "Profilmu masih dimuat. Coba lagi sebentar lagi.",
 	"backupWrongPasswordOrChanged": "Kata sandi salah, atau berkas backup telah diubah. Tidak ada yang dipulihkan.",
