@@ -45,6 +45,17 @@ String uniqueBackupFileName(String name, bool Function(String) exists) {
   }
 }
 
+/// Whether [name] already sits in any of [dirs]. The save path
+/// must check every place a previous save can have landed —
+/// tmp staging, the app-private local copy AND public
+/// Downloads — because a successful move to shared storage
+/// empties tmp: checking tmp/local only let a second save in
+/// the same second (double tap, retry, portable-export loop)
+/// reuse the name and overwrite the backup already in
+/// Downloads/Hutatsu.
+bool backupFileExistsInDirs(String name, Iterable<Directory> dirs) =>
+    dirs.any((d) => File('${d.path}/$name').existsSync());
+
 /// Newest-first order for backup file *names* (basenames, never
 /// full paths: the restore list mixes the app-private dir with
 /// public Downloads folders, and comparing full paths sorts by
@@ -203,10 +214,15 @@ class BackupFile {
     }
     final uniqueName = uniqueBackupFileName(
       name,
-      (candidate) =>
-          File('${tmpDir.path}/$candidate').existsSync() ||
-          (localDir != null &&
-              File('${localDir.path}/$candidate').existsSync()),
+      (candidate) => backupFileExistsInDirs(candidate, [
+        tmpDir,
+        ?localDir,
+        // Where moveFileToSharedStorage lands the file; a
+        // previous same-second save is already there even
+        // though tmp was emptied by the move. Best-effort on
+        // scoped storage (existsSync false when unreadable).
+        Directory('/storage/emulated/0/Download/$kDownloadsFolder'),
+      ]),
     );
     final file    = File('${tmpDir.path}/$uniqueName');
     // Verified write (.part -> flush -> rename -> read-back length):

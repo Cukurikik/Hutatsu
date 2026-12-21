@@ -73,6 +73,29 @@ void main() {
       [4, 5, 6, 7],
     );
   });
+  test('same-second save does not overwrite Downloads copy', () async {
+    // First save already moved to public Downloads (tmp staging
+    // emptied by the move, no local copy on a phone): the
+    // second same-second save must still pick a fresh name.
+    final root = await Directory.systemTemp.createTemp('hutatsu-bk-dl-');
+    addTearDown(() => root.delete(recursive: true));
+    final tmpDir = await Directory('${root.path}/tmp').create();
+    final dlDir = await Directory('${root.path}/Download/Hutatsu')
+        .create(recursive: true);
+    final name = backupFileName(DateTime(2026, 7, 2, 9, 5, 7));
+    await writeOfflineFileVerified(File('${dlDir.path}/$name'), [1, 2, 3]);
+    final unique = uniqueBackupFileName(
+      name,
+      (c) => backupFileExistsInDirs(c, [tmpDir, dlDir]),
+    );
+    expect(unique, 'hutatsu-backup-20260702-090507-2.json');
+    await writeOfflineFileVerified(File('${dlDir.path}/$unique'), [4, 5]);
+    expect(await File('${dlDir.path}/$name').readAsBytes(), [1, 2, 3]);
+    expect(await File('${dlDir.path}/$unique').readAsBytes(), [4, 5]);
+    await File('${dlDir.path}/$name').delete();
+    await File('${dlDir.path}/$unique').delete();
+    expect(await dlDir.list().isEmpty, isTrue);
+  });
   test('backup label shows seconds, suffix and encrypted', () async {
     // Real files on disk, as the TV restore list enumerates
     // them: same-minute rows must not read identically.
