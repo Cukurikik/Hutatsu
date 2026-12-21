@@ -73,6 +73,19 @@ library;
 // bytes), chapter 2 = 23 pages, cover
 // images.mangafreak.me/manga_images/one_piece.jpg (200,
 // 26599 bytes).
+// P0 RB3 isi ulang 25 (plantain): same chain for the eighth
+// source, Mgeko. Re-probed live from plantain 2026-12-21
+// with the production provider before writing: home
+// Latest Updates 24 + Popular This Week 24 + genre rows
+// x24, search "astral" 3 hits, detail astral-pet-store
+// ongoing/author Ancient xi/233 chapters (ids
+// astral-pet-store-chapter-0-eng-li, chapter-1, chapter-2,
+// last chapter-232), chapter 1 = 23 pages 0-based .jpg on
+// imgsrv5.com/mg2/cdn_mangaraw/ral-pet-store/chapter-1/
+// with Referer https://www.mgeko.cc/ (bare GET 200
+// image/jpeg 90350 bytes), chapter 2 = 15 pages, cover
+// imgsrv5.com/avatar/288x412/media/manga_covers/
+// astral-pet-store.jpeg (200, 62290 bytes).
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -126,6 +139,9 @@ const _readCh2 = 'one-piece/chapter-2-they-call-him-strawhat-luffy';
 const _freakShow = 'One_Piece';
 const _freakCh1 = 'Read1_One_Piece_1';
 const _freakCh2 = 'Read1_One_Piece_2';
+const _mgekoShow = 'astral-pet-store';
+const _mgekoCh1 = 'astral-pet-store-chapter-1-eng-li';
+const _mgekoCh2 = 'astral-pet-store-chapter-2-eng-li';
 
 List<PageImage> _katanaPages(int n, String token) => [
       for (var i = 1; i <= n; i++)
@@ -204,6 +220,20 @@ List<PageImage> _freakPages(int n, int chapter) => [
                 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
                     '(KHTML, like Gecko) Chrome/131.0 Safari/537.36',
             'Referer': 'https://ww3.mangafreak.me/',
+          },
+        ),
+    ];
+
+List<PageImage> _mgekoPages(int n, int chapter) => [
+      for (var i = 0; i < n; i++)
+        PageImage(
+          url: WebUrl(
+              'https://imgsrv5.com/mg2/cdn_mangaraw/ral-pet-store/chapter-$chapter/$i.jpg'),
+          headers: const {
+            'User-Agent':
+                'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
+                    '(KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+            'Referer': 'https://www.mgeko.cc/',
           },
         ),
     ];
@@ -322,6 +352,20 @@ Widget _readerFreak() => MaterialApp(
       ),
     );
 
+Widget _readerMgeko() => MaterialApp(
+      home: MangaReaderScreen(
+        sourceId: SourceId(_src),
+        showId: ShowId(_mgekoShow),
+        showTitle: 'Astral Pet Store',
+        cover: null,
+        chapters: [
+          _chapter(_mgekoCh1, _mgekoCh1, 1),
+          _chapter(_mgekoCh2, _mgekoCh2, 2),
+        ],
+        startIndex: 0,
+      ),
+    );
+
 Widget _reader() => MaterialApp(
       home: MangaReaderScreen(
         sourceId: SourceId(_src),
@@ -391,6 +435,8 @@ void main() {
       _readCh2: _readPages(5, '37b4701a5318431a539b650ce77217b4', 2),
       _freakCh1: _freakPages(6, 1),
       _freakCh2: _freakPages(5, 2),
+      _mgekoCh1: _mgekoPages(6, 1),
+      _mgekoCh2: _mgekoPages(5, 2),
     }));
     sl.registerSingleton<SourceRepository>(SourceRepository(
       manager: ProviderManager(dio: Dio()),
@@ -1010,5 +1056,109 @@ void main() {
             .recent(type: ProviderType.manga)
             .map((e) => e.title),
         isNot(contains('One Piece')));
+  });
+
+  testWidgets(
+      'Mgeko: bookmark tap persists, history records chapter, '
+      'resume exact, next chapter, Library, then removal cleans up',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
+
+    // Open Astral Pet Store chapter 1 (live chapter-1 id), page 4,
+    // bookmark it.
+    await tester.pumpWidget(_readerMgeko());
+    await _settle(tester);
+    final pv = tester.widget<PageView>(find.byType(PageView));
+    pv.controller!.jumpToPage(3);
+    await _settle(tester);
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    expect(find.textContaining('pg 4/6'), findsWidgets);
+    final toggle = find.byKey(const ValueKey('page-bookmark-toggle'));
+    expect(toggle, findsOneWidget);
+    await tester.tap(toggle);
+    await _settle(tester);
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)));
+    final marks = PageMarkStore()
+        .marksFor(SourceId(_src), ShowId(_mgekoShow), ChapterId(_mgekoCh1));
+    expect(marks.map((m) => m.page), [3]);
+    expect(marks.single.bookmarked, isTrue);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/manga_reader_bookmark_mgeko.png'));
+
+    // Leave: history records Astral Pet Store at chapter 1, page 3 of 6.
+    await _dispose(tester);
+    final history = sl<ReadHistory>().recent(type: ProviderType.manga);
+    expect(history.map((e) => e.title), contains('Astral Pet Store'));
+    final entry = history.firstWhere((e) => e.title == 'Astral Pet Store');
+    expect(entry.chapterNumber, 1);
+    expect(entry.pos, 3);
+    expect(entry.total, 6);
+    expect(entry.type, ProviderType.manga);
+
+    // Reopen: resume exact; next chapter (live id shape
+    // astral-pet-store-chapter-2-eng-li) first page.
+    await tester.pumpWidget(_readerMgeko());
+    await _settle(tester);
+    final pv2 = tester.widget<PageView>(find.byType(PageView));
+    expect(pv2.controller!.page, closeTo(3, 0.01));
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    await tester.tap(
+        find.widgetWithIcon(IconButton, Icons.skip_next_rounded));
+    await _settle(tester);
+    expect(find.textContaining('pg 1/5'), findsWidgets);
+    await _dispose(tester);
+    final afterNext = sl<ReadHistory>()
+        .recent(type: ProviderType.manga)
+        .firstWhere((e) => e.title == 'Astral Pet Store');
+    expect(afterNext.chapterNumber, 2);
+
+    // Library add/render, then remove Library + history cleanly.
+    final item = MediaItem.fromJson({
+      'id': _mgekoShow,
+      'title': 'Astral Pet Store',
+      'cover':
+          'https://imgsrv5.com/avatar/288x412/media/manga_covers/astral-pet-store.jpeg',
+      'url': _mgekoShow,
+      'type': 'manga',
+      'sourceId': 'mgeko',
+    });
+    final library = MyListStore(SupabaseService(), () => null);
+    await tester.runAsync(() => library.add(item));
+    expect(library.contains(item), isTrue);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        backgroundColor: AppColors.bg,
+        appBar: AppBar(title: const Text('Library')),
+        body: ListView(children: [
+          for (final e in library.all())
+            ListTile(
+              leading: const Icon(Icons.bookmark_rounded),
+              title: Text(e.title),
+              subtitle: Text('${e.sourceId} · manga · Chapter 2'),
+            ),
+        ]),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('Astral Pet Store'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/manga_library_bookmark_mgeko.png'));
+
+    await tester.runAsync(() async {
+      await library.remove(item);
+      await sl<ReadHistory>().remove(SourceId(_src), ShowId(_mgekoShow));
+    });
+    expect(library.contains(item), isFalse);
+    expect(
+        sl<ReadHistory>()
+            .recent(type: ProviderType.manga)
+            .map((e) => e.title),
+        isNot(contains('Astral Pet Store')));
   });
 }
