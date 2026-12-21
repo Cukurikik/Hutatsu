@@ -22,6 +22,20 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Echo hidup dari instalasi segar: radio bawaan Radio Browser
+  (katalog, cari, filter, paging, fallback mirror, putar
+  tamu) dan audiobook LibriVox (katalog, cari, paging, bab,
+  unduh offline, putar, hapus) di dashboard, mini-player,
+  dan player penuh; lirik LRCLIB cocok artis non-Latin,
+  beraksen, dan judul bersufiks versi/remixer tanpa salah
+  pasang; gate umur dihapus total dari Echo.
+- Logo torii resmi di ikon aplikasi, iOS/tvOS, dan artefak
+  IPA unsigned; sistem ikon lama dihapus.
+- Penyimpanan lokal terverifikasi tulis/baca/hapus
+  (Hive/prefs/secure/download) dengan tile kesehatan jujur;
+  ekspor-impor backup lokal terverifikasi dan scrub kredensial
+  ekspor diperkeras; unduhan offline terverifikasi
+  tulis/baca/hapus dan pusat unduhan tanpa gate umur.
 - Ekstensi komik bawaan hidup dari instalasi segar: katalog,
   detail, chapter, dan halaman nyata dari MangaDex, MangaKatana,
   MangaGoku, MangaPill, MangaSushi, MangaRead, MangaFreak,
