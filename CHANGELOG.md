@@ -22,6 +22,16 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Ekstensi film bawaan hidup dari instalasi segar: katalog,
+  cari, jelajah genre/negara/tahun, pagination, film terkait,
+  dan metadata detail (sutradara/pemeran/durasi/negara) dari
+  situs sumber nyata; server film tersambung ke player
+  (embed WebView jujur, stream langsung player internal).
+- Ekstensi novel bawaan NovelBin hidup dari instalasi segar:
+  Home Novel langsung katalog, cari + pagination, jelajah
+  genre, daftar urut + filter status, halaman penulis, detail
+  + daftar chapter, baca offline unduh chapter, bookmark dan
+  riwayat; katalog novel TV dengan fokus D-pad.
 - Fitur layar Perpustakaan, Reader, Detail, dan Pusat Unduhan di
   bawah kini masuk build internal terbaru.
 - Pilih massal Perpustakaan (ponsel) hidup lagi: tekan lama poster
