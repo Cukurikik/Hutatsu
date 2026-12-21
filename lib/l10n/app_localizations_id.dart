@@ -11704,4 +11704,86 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get profileRestoreFailed =>
       'Tidak dapat memulihkan profil. Coba lagi nanti.';
+
+  @override
+  String get profileWhoWatching => 'Siapa yang menonton?';
+
+  @override
+  String get profilePickUpLeftOff => 'Lanjutkan dari tempat terakhir.';
+
+  @override
+  String profileReadyNextWatch(String name) {
+    return 'Siap menonton berikutnya, $name?';
+  }
+
+  @override
+  String get profileChooseWhoWatching =>
+      'Pilih siapa yang menonton. Setiap profil punya daftar dan progresnya sendiri.';
+
+  @override
+  String get profileAskWhoOnLaunch =>
+      'Tanya siapa yang menonton saat aplikasi dibuka';
+
+  @override
+  String get profileAskWhoOnLaunchSubtitle =>
+      'Jika mati, aplikasi langsung membuka profil aktif, meskipun punya PIN.';
+
+  @override
+  String get profileAskOnLaunch => 'Tanya saat aplikasi dibuka';
+
+  @override
+  String get profileAskOnLaunchSubtitle =>
+      'Tampilkan pemilih profil saat aplikasi dibuka.';
+
+  @override
+  String get profileCreateAnother => 'Buat profil lain di akun ini';
+
+  @override
+  String profileMaxReachedCount(int max) {
+    return 'Maksimum $max profil tercapai';
+  }
+
+  @override
+  String get profileMaxReached => 'Jumlah profil maksimum tercapai';
+
+  @override
+  String get profileManageProfiles => 'Kelola profil';
+
+  @override
+  String get profileOtherProfiles => 'Profil lain';
+
+  @override
+  String get profileCurrentProfile => 'Profil saat ini';
+
+  @override
+  String get profileSwitchProfileAction => 'Ganti profil';
+
+  @override
+  String profileRecover(String name) {
+    return 'Pulihkan $name';
+  }
+
+  @override
+  String get profileAvailableDeviceOnly => 'Hanya tersedia di perangkat ini';
+
+  @override
+  String get profileLockedProfile => 'Profil terkunci';
+
+  @override
+  String profileSelectProfile(String name) {
+    return 'Pilih profil $name';
+  }
+
+  @override
+  String profileEditNamed(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String profileDeleteNamed(String name) {
+    return 'Hapus $name';
+  }
+
+  @override
+  String get profileDefaultProfile => 'Profil bawaan';
 }

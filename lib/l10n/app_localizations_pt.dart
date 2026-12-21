@@ -11769,4 +11769,87 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get profileRestoreFailed =>
       'Não foi possível restaurar o perfil. Tente novamente mais tarde.';
+
+  @override
+  String get profileWhoWatching => 'Quem está assistindo?';
+
+  @override
+  String get profilePickUpLeftOff => 'Continue de onde parou.';
+
+  @override
+  String profileReadyNextWatch(String name) {
+    return 'Pronto para a próxima sessão, $name?';
+  }
+
+  @override
+  String get profileChooseWhoWatching =>
+      'Escolha quem está assistindo. Cada perfil mantém sua própria lista e progresso.';
+
+  @override
+  String get profileAskWhoOnLaunch =>
+      'Perguntar quem está assistindo ao iniciar';
+
+  @override
+  String get profileAskWhoOnLaunchSubtitle =>
+      'Desativado abre diretamente o perfil ativo, mesmo que tenha PIN.';
+
+  @override
+  String get profileAskOnLaunch => 'Perguntar ao iniciar';
+
+  @override
+  String get profileAskOnLaunchSubtitle =>
+      'Mostrar o seletor de perfil quando o app abrir.';
+
+  @override
+  String get profileCreateAnother => 'Criar outro perfil nesta conta';
+
+  @override
+  String profileMaxReachedCount(int max) {
+    return 'Máximo de $max perfis atingido';
+  }
+
+  @override
+  String get profileMaxReached => 'Máximo de perfis atingido';
+
+  @override
+  String get profileManageProfiles => 'Gerenciar perfis';
+
+  @override
+  String get profileOtherProfiles => 'Outros perfis';
+
+  @override
+  String get profileCurrentProfile => 'Perfil atual';
+
+  @override
+  String get profileSwitchProfileAction => 'Trocar de perfil';
+
+  @override
+  String profileRecover(String name) {
+    return 'Recuperar $name';
+  }
+
+  @override
+  String get profileAvailableDeviceOnly =>
+      'Disponível apenas neste dispositivo';
+
+  @override
+  String get profileLockedProfile => 'Perfil bloqueado';
+
+  @override
+  String profileSelectProfile(String name) {
+    return 'Selecionar perfil $name';
+  }
+
+  @override
+  String profileEditNamed(String name) {
+    return 'Editar $name';
+  }
+
+  @override
+  String profileDeleteNamed(String name) {
+    return 'Excluir $name';
+  }
+
+  @override
+  String get profileDefaultProfile => 'Perfil padrão';
 }

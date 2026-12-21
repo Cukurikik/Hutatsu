@@ -11702,4 +11702,85 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get profileRestoreFailed =>
       'تعذّرت استعادة الملف الشخصي. حاول مرة أخرى لاحقًا.';
+
+  @override
+  String get profileWhoWatching => 'من يشاهد؟';
+
+  @override
+  String get profilePickUpLeftOff => 'تابع من حيث توقفت.';
+
+  @override
+  String profileReadyNextWatch(String name) {
+    return 'هل أنت مستعد للمشاهدة التالية، $name؟';
+  }
+
+  @override
+  String get profileChooseWhoWatching =>
+      'اختر من يشاهد. يحتفظ كل ملف شخصي بقائمته وتقدمه الخاص.';
+
+  @override
+  String get profileAskWhoOnLaunch => 'اسأل من يشاهد عند التشغيل';
+
+  @override
+  String get profileAskWhoOnLaunchSubtitle =>
+      'إيقافه يفتح الملف الشخصي النشط مباشرة، حتى لو كان له رمز PIN.';
+
+  @override
+  String get profileAskOnLaunch => 'اسأل عند التشغيل';
+
+  @override
+  String get profileAskOnLaunchSubtitle =>
+      'إظهار منتقي الملف الشخصي عند فتح التطبيق.';
+
+  @override
+  String get profileCreateAnother => 'إنشاء ملف شخصي آخر على هذا الحساب';
+
+  @override
+  String profileMaxReachedCount(int max) {
+    return 'تم الوصول إلى الحد الأقصى $max ملفات شخصية';
+  }
+
+  @override
+  String get profileMaxReached => 'تم الوصول إلى الحد الأقصى للملفات الشخصية';
+
+  @override
+  String get profileManageProfiles => 'إدارة الملفات الشخصية';
+
+  @override
+  String get profileOtherProfiles => 'ملفات شخصية أخرى';
+
+  @override
+  String get profileCurrentProfile => 'الملف الشخصي الحالي';
+
+  @override
+  String get profileSwitchProfileAction => 'تبديل الملف الشخصي';
+
+  @override
+  String profileRecover(String name) {
+    return 'استعادة $name';
+  }
+
+  @override
+  String get profileAvailableDeviceOnly => 'متاح على هذا الجهاز فقط';
+
+  @override
+  String get profileLockedProfile => 'ملف شخصي مقفل';
+
+  @override
+  String profileSelectProfile(String name) {
+    return 'تحديد الملف الشخصي $name';
+  }
+
+  @override
+  String profileEditNamed(String name) {
+    return 'تعديل $name';
+  }
+
+  @override
+  String profileDeleteNamed(String name) {
+    return 'حذف $name';
+  }
+
+  @override
+  String get profileDefaultProfile => 'الملف الشخصي الافتراضي';
 }

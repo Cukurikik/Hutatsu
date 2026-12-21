@@ -11690,4 +11690,85 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get profileRestoreFailed =>
       'Profil geri yüklenemedi. Daha sonra tekrar dene.';
+
+  @override
+  String get profileWhoWatching => 'Kim izliyor?';
+
+  @override
+  String get profilePickUpLeftOff => 'Kaldığın yerden devam et.';
+
+  @override
+  String profileReadyNextWatch(String name) {
+    return 'Sıradaki izlemeye hazır mısın, $name?';
+  }
+
+  @override
+  String get profileChooseWhoWatching =>
+      'Kimin izlediğini seç. Her profil kendi listesini ve ilerlemesini korur.';
+
+  @override
+  String get profileAskWhoOnLaunch => 'Açılışta kimin izlediğini sor';
+
+  @override
+  String get profileAskWhoOnLaunchSubtitle =>
+      'Kapalıyken, PIN\'i olsa bile doğrudan aktif profili açar.';
+
+  @override
+  String get profileAskOnLaunch => 'Açılışta sor';
+
+  @override
+  String get profileAskOnLaunchSubtitle =>
+      'Uygulama açıldığında profil seçiciyi göster.';
+
+  @override
+  String get profileCreateAnother => 'Bu hesapta başka bir profil oluştur';
+
+  @override
+  String profileMaxReachedCount(int max) {
+    return 'Maksimum $max profile ulaşıldı';
+  }
+
+  @override
+  String get profileMaxReached => 'Maksimum profile ulaşıldı';
+
+  @override
+  String get profileManageProfiles => 'Profilleri yönet';
+
+  @override
+  String get profileOtherProfiles => 'Diğer profiller';
+
+  @override
+  String get profileCurrentProfile => 'Geçerli profil';
+
+  @override
+  String get profileSwitchProfileAction => 'Profil değiştir';
+
+  @override
+  String profileRecover(String name) {
+    return '$name profilini kurtar';
+  }
+
+  @override
+  String get profileAvailableDeviceOnly => 'Yalnızca bu cihazda kullanılabilir';
+
+  @override
+  String get profileLockedProfile => 'Kilitli profil';
+
+  @override
+  String profileSelectProfile(String name) {
+    return '$name profilini seç';
+  }
+
+  @override
+  String profileEditNamed(String name) {
+    return '$name profilini düzenle';
+  }
+
+  @override
+  String profileDeleteNamed(String name) {
+    return '$name profilini sil';
+  }
+
+  @override
+  String get profileDefaultProfile => 'Varsayılan profil';
 }

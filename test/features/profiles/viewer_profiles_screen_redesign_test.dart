@@ -161,4 +161,18 @@ void main() {
     expect(find.byKey(const ValueKey('profile-editor-name')), findsOneWidget);
     expect(find.text('Delete profile'), findsNothing);
   });
+
+  testWidgets('profile manager follows the app locale (id)', (tester) async {
+    await pumpManager(tester, locale: const Locale('id'));
+
+    expect(find.text('Profil'), findsOneWidget);
+    expect(find.text('Profil saat ini'), findsOneWidget);
+    expect(find.text('Ganti profil'), findsOneWidget);
+    expect(find.text('Edit profil'), findsOneWidget);
+    expect(find.text('Tambah profil'), findsOneWidget);
+    expect(find.text('Tanya saat aplikasi dibuka'), findsOneWidget);
+    expect(find.text('KELOLA PROFIL'), findsOneWidget);
+    expect(find.text('Switch profile'), findsNothing);
+    expect(find.text('Ask on launch'), findsNothing);
+  });
 }

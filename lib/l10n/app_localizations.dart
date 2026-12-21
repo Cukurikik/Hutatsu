@@ -20156,6 +20156,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not restore profile. Try again later.'**
   String get profileRestoreFailed;
+
+  /// No description provided for @profileWhoWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Who\'s watching?'**
+  String get profileWhoWatching;
+
+  /// No description provided for @profilePickUpLeftOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up where you left off.'**
+  String get profilePickUpLeftOff;
+
+  /// No description provided for @profileReadyNextWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for the next watch, {name}?'**
+  String profileReadyNextWatch(String name);
+
+  /// No description provided for @profileChooseWhoWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose who is watching. Each profile keeps its own list and progress.'**
+  String get profileChooseWhoWatching;
+
+  /// No description provided for @profileAskWhoOnLaunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask who is watching on launch'**
+  String get profileAskWhoOnLaunch;
+
+  /// No description provided for @profileAskWhoOnLaunchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off opens straight into the active profile, even if it has a PIN.'**
+  String get profileAskWhoOnLaunchSubtitle;
+
+  /// No description provided for @profileAskOnLaunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask on launch'**
+  String get profileAskOnLaunch;
+
+  /// No description provided for @profileAskOnLaunchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the profile picker when the app opens.'**
+  String get profileAskOnLaunchSubtitle;
+
+  /// No description provided for @profileCreateAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Create another profile on this account'**
+  String get profileCreateAnother;
+
+  /// No description provided for @profileMaxReachedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum {max} profiles reached'**
+  String profileMaxReachedCount(int max);
+
+  /// No description provided for @profileMaxReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum profiles reached'**
+  String get profileMaxReached;
+
+  /// No description provided for @profileManageProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage profiles'**
+  String get profileManageProfiles;
+
+  /// No description provided for @profileOtherProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Other profiles'**
+  String get profileOtherProfiles;
+
+  /// No description provided for @profileCurrentProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Current profile'**
+  String get profileCurrentProfile;
+
+  /// No description provided for @profileSwitchProfileAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch profile'**
+  String get profileSwitchProfileAction;
+
+  /// No description provided for @profileRecover.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover {name}'**
+  String profileRecover(String name);
+
+  /// No description provided for @profileAvailableDeviceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Available on this device only'**
+  String get profileAvailableDeviceOnly;
+
+  /// No description provided for @profileLockedProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked profile'**
+  String get profileLockedProfile;
+
+  /// No description provided for @profileSelectProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Select profile {name}'**
+  String profileSelectProfile(String name);
+
+  /// No description provided for @profileEditNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String profileEditNamed(String name);
+
+  /// No description provided for @profileDeleteNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String profileDeleteNamed(String name);
+
+  /// No description provided for @profileDefaultProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Default profile'**
+  String get profileDefaultProfile;
 }
 
 class _AppLocalizationsDelegate

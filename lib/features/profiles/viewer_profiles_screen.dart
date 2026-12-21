@@ -369,10 +369,10 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                 color: AppColors.surface2,
                 border: Border.all(color: AppColors.bg, width: 2),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.lock_rounded,
                 size: 14,
-                semanticLabel: 'Locked profile',
+                semanticLabel: context.l10n.profileLockedProfile,
               ),
             ),
           ),
@@ -690,7 +690,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: settingsAppBar(
-        'Profiles',
+        context.l10n.settingsProfiles,
         onBack: widget.selectionOnly ? _closeProfileManager : null,
       ),
       body: ValueListenableBuilder<int>(
@@ -706,7 +706,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Choose who is watching. Each profile keeps its own list and progress.',
+                      context.l10n.profileChooseWhoWatching,
                       style: AppText.caption,
                     ),
                   ),
@@ -727,9 +727,9 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
               children: [
                 SettingsTile(
                   icon: Icons.login_rounded,
-                  title: 'Ask who is watching on launch',
+                  title: context.l10n.profileAskWhoOnLaunch,
                   subtitle:
-                      'Off opens straight into the active profile, even if it has a PIN.',
+                      context.l10n.profileAskWhoOnLaunchSubtitle,
                   trailing: Switch.adaptive(
                     value: _profiles.askOnLaunch,
                     onChanged: (_) => _toggleAskOnLaunch(),
@@ -743,12 +743,12 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
               children: [
                 SettingsTile(
                   icon: Icons.person_add_alt_1_rounded,
-                  title: 'Add profile',
+                  title: context.l10n.profileAddProfile,
                   subtitle:
                       _profiles.profiles.length >=
                           ViewerProfileStore.maxProfiles
-                      ? 'Maximum ${ViewerProfileStore.maxProfiles} profiles reached'
-                      : 'Create another profile on this account',
+                      ? context.l10n.profileMaxReachedCount(ViewerProfileStore.maxProfiles)
+                      : context.l10n.profileCreateAnother,
                   onTap:
                       _profiles.profiles.length >=
                           ViewerProfileStore.maxProfiles
@@ -768,7 +768,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
 
   Widget _buildSettingsManager(VoidCallback onSwitch) => Scaffold(
     backgroundColor: AppColors.bg,
-    appBar: settingsAppBar('Profiles'),
+    appBar: settingsAppBar(context.l10n.settingsProfiles),
     body: ValueListenableBuilder<int>(
       valueListenable: _profiles.revision,
       builder: (context, _, _) {
@@ -785,12 +785,12 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
             for (final profile in _profiles.recoverableProfiles)
               SettingsTile(
                 icon: Icons.restore,
-                title: 'Recover ${profile.name}',
-                subtitle: 'Available on this device only',
+                title: context.l10n.profileRecover(profile.name),
+                subtitle: context.l10n.profileAvailableDeviceOnly,
                 onTap: () => _promptForRecovery(profile),
               ),
             SettingsSectionLabel(
-              otherProfiles.isEmpty ? 'Manage profiles' : 'Other profiles',
+              otherProfiles.isEmpty ? context.l10n.profileManageProfiles : context.l10n.profileOtherProfiles,
             ),
             SettingsCard(
               radius: 26,
@@ -803,7 +803,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                     subtitle: null,
                     onTap: () => _edit(profile),
                     trailing: Tooltip(
-                      message: 'Edit ${profile.name}',
+                      message: context.l10n.profileEditNamed(profile.name),
                       child: const Icon(
                         Icons.edit_outlined,
                         size: 20,
@@ -813,8 +813,8 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                   ),
                 SettingsTile(
                   icon: Icons.person_add_alt_1_outlined,
-                  title: 'Add profile',
-                  subtitle: canAdd ? null : 'Maximum profiles reached',
+                  title: context.l10n.profileAddProfile,
+                  subtitle: canAdd ? null : context.l10n.profileMaxReached,
                   onTap: canAdd
                       ? () => _edit(null, defaultAvatarForNewProfile(count))
                       : null,
@@ -828,8 +828,8 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
               children: [
                 SettingsTile(
                   icon: Icons.power_settings_new_rounded,
-                  title: 'Ask on launch',
-                  subtitle: 'Show the profile picker when the app opens.',
+                  title: context.l10n.profileAskOnLaunch,
+                  subtitle: context.l10n.profileAskOnLaunchSubtitle,
                   subtitleMaxLines: 2,
                   trailing: Switch.adaptive(
                     value: _profiles.askOnLaunch,
@@ -904,7 +904,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                           const SizedBox(width: 5),
                           Flexible(
                             child: Text(
-                              'Current profile',
+                              context.l10n.profileCurrentProfile,
                               style: AppText.caption.copyWith(
                                 color: AppColors.textSecondary,
                               ),
@@ -942,7 +942,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                     ),
                   ),
                   icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                  label: const Text('Switch profile'),
+                  label: Text(context.l10n.profileSwitchProfileAction),
                 ),
                 FilledButton.icon(
                   onPressed: () => _edit(profile),
@@ -958,7 +958,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                     ),
                   ),
                   icon: const Icon(Icons.edit_outlined, size: 17),
-                  label: const Text('Edit profile'),
+                  label: Text(context.l10n.profileEditProfile),
                 ),
               ],
             ),
@@ -1174,7 +1174,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                             child: Column(
                               children: [
                                 Text(
-                                  "Who's watching?",
+                                  context.l10n.profileWhoWatching,
                                   textAlign: TextAlign.center,
                                   style: AppText.title.copyWith(
                                     fontSize: wide ? 34 : 28,
@@ -1184,8 +1184,8 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
                                 const SizedBox(height: 7),
                                 Text(
                                   lastName == null
-                                      ? 'Pick up where you left off.'
-                                      : 'Ready for the next watch, $lastName?',
+                                      ? context.l10n.profilePickUpLeftOff
+                                      : context.l10n.profileReadyNextWatch(lastName),
                                   textAlign: TextAlign.center,
                                   style: AppText.caption.copyWith(
                                     color: AppColors.textSecondary,
@@ -1280,8 +1280,8 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
               key: const ValueKey('profile-entrance-add'),
               scale: _avatarScale(profiles.length, count, gapScale),
               child: _profilePickerAction(
-                title: 'Add',
-                semanticLabel: 'Add profile',
+                title: context.l10n.add,
+                semanticLabel: context.l10n.profileAddProfile,
                 icon: Icons.add_rounded,
                 diameter: diameter,
                 isTv: isTv,
@@ -1375,7 +1375,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
     if (isTv) {
       return TvListFocusable(
         autofocus: autofocus,
-        semanticLabel: 'Select profile ${profile.name}',
+        semanticLabel: context.l10n.profileSelectProfile(profile.name),
         onTap: () {
           final avatar = avatarKey.currentState;
           if (avatar == null) {
@@ -1491,20 +1491,20 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
         ),
       ),
       title: profile.name,
-      subtitle: profile.isDefault ? 'Default profile' : 'Profile',
+      subtitle: profile.isDefault ? context.l10n.profileDefaultProfile : context.l10n.profile,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (selected)
             Icon(Icons.check_circle_rounded, color: AppColors.accent),
           IconButton(
-            tooltip: 'Edit ${profile.name}',
+            tooltip: context.l10n.profileEditNamed(profile.name),
             onPressed: () => _edit(profile),
             icon: const Icon(Icons.edit_outlined, size: 19),
           ),
           if (!profile.isDefault)
             IconButton(
-              tooltip: 'Delete ${profile.name}',
+              tooltip: context.l10n.profileDeleteNamed(profile.name),
               onPressed: () => _delete(profile),
               icon: const Icon(Icons.delete_outline_rounded, size: 19),
             ),

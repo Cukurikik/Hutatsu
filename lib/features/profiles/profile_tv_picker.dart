@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/profiles/viewer_profile_avatar.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/l10n.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/image_fade.dart';
 import '../../core/tv/tv_focusable.dart';
@@ -160,7 +161,7 @@ class TvProfilePicker extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                "Who's watching?",
+                                context.l10n.profileWhoWatching,
                                 style: AppText.title.copyWith(
                                   fontSize: 34,
                                   fontWeight: FontWeight.w700,
@@ -169,8 +170,8 @@ class TvProfilePicker extends StatelessWidget {
                               const SizedBox(height: 8),
                               Text(
                                 lastName == null
-                                    ? 'Pick up where you left off.'
-                                    : 'Ready for the next watch, $lastName?',
+                                    ? context.l10n.profilePickUpLeftOff
+                                    : context.l10n.profileReadyNextWatch(lastName),
                                 style: AppText.body.copyWith(
                                   color: AppColors.textSecondary,
                                   fontSize: 17,
@@ -183,12 +184,13 @@ class TvProfilePicker extends StatelessWidget {
                                     children: [
                                       for (var i = 0; i < profiles.length; i++)
                                         _tvProfileChoice(
+                                          context,
                                           profiles[i],
                                           autofocus: i == 0,
                                         ),
                                       if (profiles.length <
                                           ViewerProfileStore.maxProfiles)
-                                        _tvAddProfileChoice(),
+                                        _tvAddProfileChoice(context),
                                     ],
                                   ),
                                 ),
@@ -214,7 +216,7 @@ class TvProfilePicker extends StatelessWidget {
     ),
   );
 
-  Widget _tvProfileChoice(ViewerProfile profile, {required bool autofocus}) {
+  Widget _tvProfileChoice(BuildContext context, ViewerProfile profile, {required bool autofocus}) {
     final selected = profileStore.activeId == profile.id;
     final photo = profilePhotoForFace(
       profile: profile,
@@ -225,7 +227,7 @@ class TvProfilePicker extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: TvListFocusable(
         autofocus: autofocus,
-        semanticLabel: 'Select profile ${profile.name}',
+        semanticLabel: context.l10n.profileSelectProfile(profile.name),
         variant: TvFocusVariant.none,
         onTap: () {
           final avatar = avatarKey.currentState;
@@ -308,10 +310,10 @@ class TvProfilePicker extends StatelessWidget {
     );
   }
 
-  Widget _tvAddProfileChoice() => Padding(
+  Widget _tvAddProfileChoice(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: TvListFocusable(
-      semanticLabel: 'Add profile',
+      semanticLabel: context.l10n.profileAddProfile,
       variant: TvFocusVariant.none,
       onTap: () =>
           onEdit(null, defaultAvatarForNewProfile(profileStore.profiles.length)),
@@ -339,7 +341,7 @@ class TvProfilePicker extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Text(
-                'Add profile',
+                context.l10n.profileAddProfile,
                 style: AppText.headline.copyWith(
                   color: focused ? AppColors.bg : AppColors.textSecondary,
                   fontSize: 19,
@@ -367,13 +369,13 @@ class ManageProfilesButton extends StatelessWidget {
   final VoidCallback onOpenProfileManager;
 
   @override
-  Widget build(BuildContext context) => _manageProfilesButton(isTv);
+  Widget build(BuildContext context) => _manageProfilesButton(context, isTv);
 
-  Widget _manageProfilesButton(bool isTv) {
+  Widget _manageProfilesButton(BuildContext context, bool isTv) {
     if (isTv) {
       return TvListFocusable(
         waitForKeyUp: true,
-        semanticLabel: 'Manage profiles',
+        semanticLabel: context.l10n.profileManageProfiles,
         onTap: onOpenProfileManager,
         builder: (focused) => AnimatedContainer(
           duration: const Duration(milliseconds: 150),
@@ -397,7 +399,7 @@ class ManageProfilesButton extends StatelessWidget {
     return TextButton.icon(
       onPressed: onOpenProfileManager,
       icon: const Icon(Icons.edit_rounded, size: 18),
-      label: const Text('Manage profiles'),
+      label: Text(context.l10n.profileManageProfiles),
       style: TextButton.styleFrom(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),

@@ -11655,4 +11655,85 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profileRestoreFailed =>
       'Could not restore profile. Try again later.';
+
+  @override
+  String get profileWhoWatching => 'Who\'s watching?';
+
+  @override
+  String get profilePickUpLeftOff => 'Pick up where you left off.';
+
+  @override
+  String profileReadyNextWatch(String name) {
+    return 'Ready for the next watch, $name?';
+  }
+
+  @override
+  String get profileChooseWhoWatching =>
+      'Choose who is watching. Each profile keeps its own list and progress.';
+
+  @override
+  String get profileAskWhoOnLaunch => 'Ask who is watching on launch';
+
+  @override
+  String get profileAskWhoOnLaunchSubtitle =>
+      'Off opens straight into the active profile, even if it has a PIN.';
+
+  @override
+  String get profileAskOnLaunch => 'Ask on launch';
+
+  @override
+  String get profileAskOnLaunchSubtitle =>
+      'Show the profile picker when the app opens.';
+
+  @override
+  String get profileCreateAnother => 'Create another profile on this account';
+
+  @override
+  String profileMaxReachedCount(int max) {
+    return 'Maximum $max profiles reached';
+  }
+
+  @override
+  String get profileMaxReached => 'Maximum profiles reached';
+
+  @override
+  String get profileManageProfiles => 'Manage profiles';
+
+  @override
+  String get profileOtherProfiles => 'Other profiles';
+
+  @override
+  String get profileCurrentProfile => 'Current profile';
+
+  @override
+  String get profileSwitchProfileAction => 'Switch profile';
+
+  @override
+  String profileRecover(String name) {
+    return 'Recover $name';
+  }
+
+  @override
+  String get profileAvailableDeviceOnly => 'Available on this device only';
+
+  @override
+  String get profileLockedProfile => 'Locked profile';
+
+  @override
+  String profileSelectProfile(String name) {
+    return 'Select profile $name';
+  }
+
+  @override
+  String profileEditNamed(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String profileDeleteNamed(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String get profileDefaultProfile => 'Default profile';
 }

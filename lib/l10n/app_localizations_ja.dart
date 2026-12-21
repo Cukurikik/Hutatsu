@@ -11362,4 +11362,84 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get profileRestoreFailed => 'プロフィールを復元できませんでした。後でもう一度お試しください。';
+
+  @override
+  String get profileWhoWatching => '誰が見ていますか？';
+
+  @override
+  String get profilePickUpLeftOff => '続きから再開しましょう。';
+
+  @override
+  String profileReadyNextWatch(String name) {
+    return '次の視聴の準備はいいですか、$nameさん？';
+  }
+
+  @override
+  String get profileChooseWhoWatching =>
+      '誰が見ているか選んでください。各プロフィールには独自のリストと進捗があります。';
+
+  @override
+  String get profileAskWhoOnLaunch => '起動時に誰が見ているか尋ねる';
+
+  @override
+  String get profileAskWhoOnLaunchSubtitle =>
+      'オフの場合は、PINがあってもアクティブなプロフィールを直接開きます。';
+
+  @override
+  String get profileAskOnLaunch => '起動時に尋ねる';
+
+  @override
+  String get profileAskOnLaunchSubtitle => 'アプリを開いたときにプロフィール選択画面を表示します。';
+
+  @override
+  String get profileCreateAnother => 'このアカウントに別のプロフィールを作成';
+
+  @override
+  String profileMaxReachedCount(int max) {
+    return 'プロフィールの上限 $max 件に達しました';
+  }
+
+  @override
+  String get profileMaxReached => 'プロフィールの上限に達しました';
+
+  @override
+  String get profileManageProfiles => 'プロフィールを管理';
+
+  @override
+  String get profileOtherProfiles => 'その他のプロフィール';
+
+  @override
+  String get profileCurrentProfile => '現在のプロフィール';
+
+  @override
+  String get profileSwitchProfileAction => 'プロフィールを切り替える';
+
+  @override
+  String profileRecover(String name) {
+    return '$nameを復元';
+  }
+
+  @override
+  String get profileAvailableDeviceOnly => 'このデバイスでのみ利用可能';
+
+  @override
+  String get profileLockedProfile => 'ロックされたプロフィール';
+
+  @override
+  String profileSelectProfile(String name) {
+    return 'プロフィール $name を選択';
+  }
+
+  @override
+  String profileEditNamed(String name) {
+    return '$nameを編集';
+  }
+
+  @override
+  String profileDeleteNamed(String name) {
+    return '$nameを削除';
+  }
+
+  @override
+  String get profileDefaultProfile => 'デフォルトのプロフィール';
 }
