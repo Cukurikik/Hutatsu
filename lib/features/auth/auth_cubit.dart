@@ -112,36 +112,85 @@ class AuthCubit extends Cubit<AuthState> {
   /// persisted [_pendingProviderKey] instead, because the
   /// browser round-trip can outlive the process.
   DateTime? _signInExpectedUntil;
+
+  /// Identity the in-memory window was opened for (AY2): a
+  /// password flow knows the email (and, for reconnect /
+  /// disableTotp, the uid) before it starts, so a signedIn
+  /// for anyone else inside the window is a forged callback,
+  /// not this flow landing. Null for TV pairing, whose
+  /// identity is only known once verifyOTP returns; that
+  /// window is cancelled explicitly when pairing fails.
+  String? _signInExpectedEmail;
+  String? _signInExpectedUserId;
   static const String _pendingProviderKey = 'pending_provider_until';
 
   /// Marks the next sign-in as expected for [window]. Callers
   /// that establish a session outside this cubit (TV pairing's
   /// verifyOTP) must call this first, or the session is treated
   /// as unsolicited and purged by [_listenForProviderSignIn].
-  void expectSignIn([Duration window = const Duration(minutes: 2)]) {
+  void expectSignIn([
+    Duration window = const Duration(minutes: 2),
+    String? email,
+    String? userId,
+  ]) {
     final until = DateTime.now().add(window);
     if (_signInExpectedUntil == null ||
         until.isAfter(_signInExpectedUntil!)) {
       _signInExpectedUntil = until;
     }
+    // The newest flow owns the window: its identity replaces
+    // any previous binding, never widens it.
+    _signInExpectedEmail = email?.trim().toLowerCase();
+    _signInExpectedUserId = userId;
   }
 
-  bool get _signInExpected {
-    final now = DateTime.now();
-    if (_signInExpectedUntil != null &&
-        now.isBefore(_signInExpectedUntil!)) {
-      return true;
-    }
+  bool get _memorySignInExpected =>
+      _signInExpectedUntil != null &&
+      DateTime.now().isBefore(_signInExpectedUntil!);
+
+  bool get _providerSignInExpected {
     final pending = _cache?.get(_pendingProviderKey);
     return pending is int &&
-        now.millisecondsSinceEpoch < pending;
+        DateTime.now().millisecondsSinceEpoch < pending;
   }
 
-  void _clearSignInExpectation() {
+  bool get _signInExpected =>
+      _memorySignInExpected || _providerSignInExpected;
+
+  /// Whether a signedIn identity is the one the in-memory
+  /// window was opened for. Unbound (TV pairing) matches any;
+  /// a bound email/uid must match exactly, fail-closed.
+  bool _expectedIdentityMatches(String uid, String? email) {
+    final expectedUserId = _signInExpectedUserId;
+    if (expectedUserId != null && expectedUserId != uid) return false;
+    final expectedEmail = _signInExpectedEmail;
+    if (expectedEmail != null &&
+        expectedEmail != email?.trim().toLowerCase()) {
+      return false;
+    }
+    return true;
+  }
+
+  /// Closes only the in-memory window (AY2): every failed or
+  /// refused flow that opened it must call this, so a forged
+  /// deep-link session afterwards is purged instead of
+  /// adopted. A persisted provider expectation is a different
+  /// flow the user really launched and is left untouched.
+  void cancelSignInExpectation() {
     _signInExpectedUntil = null;
+    _signInExpectedEmail = null;
+    _signInExpectedUserId = null;
+  }
+
+  void _clearPendingProvider() {
     try {
       _cache?.delete(_pendingProviderKey);
     } catch (_) {}
+  }
+
+  void _clearSignInExpectation() {
+    cancelSignInExpectation();
+    _clearPendingProvider();
   }
   List<LoginProvider>? _enabledProviders;
   Object? _providersFailure;
@@ -173,6 +222,19 @@ class AuthCubit extends Cubit<AuthState> {
         // sign-in) or the already-signed-in identity are kept;
         // anything else is purged before it is ever adopted.
         if (!_signInExpected && state.user?.id != uid) {
+          unawaited(_purgeUnsolicitedSession());
+          return;
+        }
+        // AY2: inside a bound password window (and with no
+        // provider launch outstanding) a signedIn for another
+        // identity is a forged callback racing the real flow
+        // — including while that flow is busy, where the old
+        // code cleared the window and kept the session. Purge
+        // it and keep the window: the real flow may still
+        // land, and its failure paths close the window.
+        if (_memorySignInExpected &&
+            !_providerSignInExpected &&
+            !_expectedIdentityMatches(uid, change.session?.user.email)) {
           unawaited(_purgeUnsolicitedSession());
           return;
         }
@@ -309,12 +371,18 @@ class AuthCubit extends Cubit<AuthState> {
       // Launch is not completion: clear busy so cancelling in the
       // browser cannot wedge the form; the signedIn adoption
       // emits authenticated when the callback lands.
+      if (!launched) {
+        // AY2: a launch that never happened must not leave
+        // the 10-minute adoption window open behind it.
+        _clearPendingProvider();
+      }
       emit(state.copyWith(
         busy: false,
         error: launched ? () => null : () => 'Provider sign-in failed',
       ));
       return launched;
     } catch (_) {
+      _clearPendingProvider();
       emit(state.copyWith(
         busy: false,
         error: () => 'Provider sign-in failed',
@@ -673,7 +741,7 @@ class AuthCubit extends Cubit<AuthState> {
     String password, {
     String? captchaToken,
   }) async {
-    expectSignIn();
+    expectSignIn(const Duration(minutes: 2), email);
     emit(state.copyWith(busy: true, error: () => null));
     try {
       final token = _guardPasswordAttempt(captchaToken);
@@ -683,17 +751,24 @@ class AuthCubit extends Cubit<AuthState> {
         captchaToken: token,
       );
       _attemptLimiter.recordSuccess();
-      return await _emitFromCurrentUser();
+      final ok = await _emitFromCurrentUser();
+      // Spent either way (adopted, MFA-pending, tombstoned):
+      // the window must not outlive this flow (AY2).
+      cancelSignInExpectation();
+      return ok;
     } on _AuthGuardRefusal catch (e) {
+      cancelSignInExpectation();
       emit(state.copyWith(busy: false, error: () => e.message));
       return false;
     } on AuthException catch (e) {
+      cancelSignInExpectation();
       _attemptLimiter.recordFailure();
       emit(
         state.copyWith(busy: false, error: () => _loginError(e)),
       );
       return false;
     } catch (_) {
+      cancelSignInExpectation();
       emit(state.copyWith(busy: false, error: () => 'Authentication failed'));
       return false;
     }
@@ -712,7 +787,7 @@ class AuthCubit extends Cubit<AuthState> {
   Future<bool> reconnect(String password, {String? captchaToken}) async {
     final email = state.user?.email;
     if (email == null || email.isEmpty) return false;
-    expectSignIn();
+    expectSignIn(const Duration(minutes: 2), email, state.user?.id.value);
     emit(state.copyWith(busy: true, error: () => null));
     try {
       final token = _guardPasswordAttempt(captchaToken);
@@ -723,16 +798,20 @@ class AuthCubit extends Cubit<AuthState> {
       );
       _attemptLimiter.recordSuccess();
       final ok = await _emitFromCurrentUser();
+      cancelSignInExpectation();
       if (ok) emit(state.copyWith(needsReconnect: false));
       return ok;
     } on _AuthGuardRefusal catch (e) {
+      cancelSignInExpectation();
       emit(state.copyWith(busy: false, error: () => e.message));
       return false;
     } on AuthException catch (e) {
+      cancelSignInExpectation();
       _attemptLimiter.recordFailure();
       emit(state.copyWith(busy: false, error: () => _reconnectError(e)));
       return false;
     } catch (_) {
+      cancelSignInExpectation();
       emit(state.copyWith(busy: false, error: () => 'Could not reconnect'));
       return false;
     }
@@ -803,7 +882,7 @@ class AuthCubit extends Cubit<AuthState> {
     String password, {
     String? captchaToken,
   }) async {
-    expectSignIn();
+    expectSignIn(const Duration(minutes: 2), email);
     emit(state.copyWith(busy: true, error: () => null));
     try {
       final token = _guardPasswordAttempt(captchaToken);
@@ -818,6 +897,9 @@ class AuthCubit extends Cubit<AuthState> {
       if (authUser == null) {
         // Account created but no session: email confirmation is on for
         // this project. That is not a failure — say what to do next.
+        // No session is coming from this flow, so its adoption
+        // window closes here (AY2).
+        cancelSignInExpectation();
         emit(
           state.copyWith(
             busy: false,
@@ -833,6 +915,7 @@ class AuthCubit extends Cubit<AuthState> {
       });
       final u = AuthUser.fromSupabase(authUser, {'display_name': name});
       _writeCachedUser(u);
+      cancelSignInExpectation();
       emit(
         state.copyWith(
           status: AuthStatus.authenticated,
@@ -844,13 +927,16 @@ class AuthCubit extends Cubit<AuthState> {
       );
       return true;
     } on _AuthGuardRefusal catch (e) {
+      cancelSignInExpectation();
       emit(state.copyWith(busy: false, error: () => e.message));
       return false;
     } on AuthException catch (e) {
+      cancelSignInExpectation();
       _attemptLimiter.recordFailure();
       emit(state.copyWith(busy: false, error: () => _signUpError(e)));
       return false;
     } catch (_) {
+      cancelSignInExpectation();
       emit(state.copyWith(busy: false, error: () => 'Something went wrong'));
       return false;
     }
@@ -1256,7 +1342,7 @@ class AuthCubit extends Cubit<AuthState> {
     if (_attemptLimiter.isCoolingDown) {
       return const MfaActionResult.failed(MfaFailure.cooldown);
     }
-    expectSignIn();
+    expectSignIn(const Duration(minutes: 2), email, state.user?.id.value);
     try {
       final token = _guardPasswordAttempt(captchaToken);
       await _sb.client.auth.signInWithPassword(
@@ -1265,14 +1351,20 @@ class AuthCubit extends Cubit<AuthState> {
         captchaToken: token,
       );
       _attemptLimiter.recordSuccess();
+      // Own aal1 session landed; the challenge verify needs
+      // no adoption window (AY2).
+      cancelSignInExpectation();
     } on _AuthGuardRefusal catch (_) {
+      cancelSignInExpectation();
       // Cooldown was checked above, so this refusal is the
       // captcha gate (missing/malformed token or config).
       return const MfaActionResult.failed(MfaFailure.captchaRequired);
     } on AuthException catch (_) {
+      cancelSignInExpectation();
       _attemptLimiter.recordFailure();
       return const MfaActionResult.failed(MfaFailure.wrongPassword);
     } catch (_) {
+      cancelSignInExpectation();
       return const MfaActionResult.failed(MfaFailure.unavailable);
     }
     // Session is aal1 now and owes the challenge; publish

@@ -105,6 +105,12 @@ class _TvPairScreenState extends State<TvPairScreen> {
     // purges it as an unsolicited deep-link session.
     auth.expectSignIn();
     final err = await _svc.completeSignIn(res.appSecret!);
+    if (err != null) {
+      // AY2: pairing failed, so the adoption window it opened
+      // closes now instead of admitting a foreign deep-link
+      // session for the rest of its two minutes.
+      auth.cancelSignInExpectation();
+    }
     if (!mounted) return;
     if (err == null) {
       var adopted = await auth.adoptCurrentSession();
@@ -115,6 +121,7 @@ class _TvPairScreenState extends State<TvPairScreen> {
         adopted = await showMfaChallengeDialog(context);
       }
       if (!adopted) {
+        auth.cancelSignInExpectation();
         if (mounted) {
           setState(() {
             _phase = _Phase.error;
