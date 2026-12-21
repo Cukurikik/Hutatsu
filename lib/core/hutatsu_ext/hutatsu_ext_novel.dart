@@ -27,6 +27,17 @@
 ///
 /// Fetcher diinjeksi (sama dengan klien film): produksi Dio,
 /// test fake. Host blacklist tidak pernah diambil.
+///
+/// P0 RB2 isi ulang 6 (21 Des 2026, probe ulang dari lime):
+/// halaman cari `/search?keyword=hogwarts` 200 berisi 20 hasil
+/// asli (`.novel-title`) PLUS 10 buku sidebar rekomendasi
+/// (`.row.hot-item`); cari tanpa hasil
+/// (`keyword=zzzqqqxxxnothing`) 200 berisi NOL hasil tapi tetap
+/// 10 buku sidebar itu. Parser lama mengambil semua tautan
+/// `/b/<slug>`, jadi cari kosong menampilkan buku acak sidebar
+/// seolah hasil. Sekarang tautan di dalam `.hot-item` dibuang
+/// dan cari kosong menjawab jujur tidak ada yang cocok.
+/// Katalog `/` tidak punya `.hot-item` (50 buku), tidak berubah.
 library;
 
 import 'package:html/dom.dart';
@@ -149,8 +160,9 @@ String? novelBinSlugOf(Uri url) {
 
 /// Parse katalog/cari NovelBin: tautan `/b/<slug>` + judul
 /// (atribut `title`, fallback teks/`alt` cover) + cover `<img>`
-/// di dalam tautan yang sama. Tautan chapter (`/b/<slug>/chapter-…`)
-/// dan duplikat slug dibuang; urutan halaman dipertahankan.
+/// di dalam tautan yang sama. Tautan chapter (`/b/<slug>/chapter-…`),
+/// duplikat slug, dan buku sidebar rekomendasi (`.hot-item`,
+/// bukan hasil cari) dibuang; urutan halaman dipertahankan.
 List<HutatsuNovelItem> parseNovelBinCatalog(String html, Uri base) {
   final document = html_parser.parse(html);
   final seen = <String>{};
@@ -158,6 +170,17 @@ List<HutatsuNovelItem> parseNovelBinCatalog(String html, Uri base) {
   for (final anchor in document.querySelectorAll('a[href]')) {
     final href = anchor.attributes['href']?.trim() ?? '';
     if (href.isEmpty) continue;
+    // Sidebar "hot" bukan katalog/hasil cari (isi ulang 6).
+    Element? ancestor = anchor.parent;
+    var inHotSidebar = false;
+    while (ancestor != null) {
+      if (ancestor.classes.contains('hot-item')) {
+        inHotSidebar = true;
+        break;
+      }
+      ancestor = ancestor.parent;
+    }
+    if (inHotSidebar) continue;
     final url = base.resolve(href);
     final slug = novelBinSlugOf(url);
     if (slug == null || !seen.add(slug)) continue;
@@ -265,8 +288,9 @@ class HutatsuNovelClient {
 
   Future<HutatsuNovelCatalogResult> _catalogPage(
     HutatsuNovelSite site,
-    Uri url,
-  ) async {
+    Uri url, {
+    required String emptyError,
+  }) async {
     if (isHutatsuExtBlacklistedHost(url.host)) {
       return const HutatsuNovelCatalogResult(
         items: [],
@@ -284,9 +308,7 @@ class HutatsuNovelClient {
       final items = parseNovelBinCatalog(res.body, res.finalUrl);
       return HutatsuNovelCatalogResult(
         items: items,
-        error: items.isEmpty
-            ? '${site.name} tidak memberi item katalog yang terbaca.'
-            : null,
+        error: items.isEmpty ? emptyError : null,
       );
     } catch (e) {
       return HutatsuNovelCatalogResult(
@@ -298,18 +320,39 @@ class HutatsuNovelClient {
 
   /// Katalog halaman pertama situs.
   Future<HutatsuNovelCatalogResult> catalog(HutatsuNovelSite site) =>
-      _catalogPage(site, site.baseUrl);
+      _catalogPage(
+        site,
+        site.baseUrl,
+        emptyError:
+            '${site.name} tidak memberi item katalog yang terbaca.',
+      );
 
   /// Cari judul di situs (`/search?keyword=` terbukti 200).
+  /// Kata kunci kosong tidak diambil ke jaringan; cari tanpa
+  /// hasil menjawab jujur (bukan buku sidebar, isi ulang 6).
   Future<HutatsuNovelCatalogResult> search(
     HutatsuNovelSite site,
     String query,
-  ) => _catalogPage(
-    site,
-    site.baseUrl.resolve(
-      '/search?keyword=${Uri.encodeQueryComponent(query.trim())}',
-    ),
-  );
+  ) {
+    final keyword = query.trim();
+    if (keyword.isEmpty) {
+      return Future.value(
+        const HutatsuNovelCatalogResult(
+          items: [],
+          error: 'Kata kunci pencarian kosong.',
+        ),
+      );
+    }
+    return _catalogPage(
+      site,
+      site.baseUrl.resolve(
+        '/search?keyword=${Uri.encodeQueryComponent(keyword)}',
+      ),
+      emptyError:
+          'Tidak ada novel yang cocok dengan "$keyword" di '
+          '${site.name}.',
+    );
+  }
 
   /// Detail buku + daftar chapter penuh dari arsip ajax. Bila ajax
   /// gagal/kosong, chapter yang terlihat di halaman detail dipakai
