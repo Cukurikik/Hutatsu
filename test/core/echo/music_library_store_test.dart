@@ -94,17 +94,17 @@ void main() {
     expect(store.downloads, isEmpty);
   });
 
-  test('gate filtering fails closed for explicit and Kids-unknown', () {
+  test('gate filtering: explicit needs toggle, unknown not age-gated', () {
     final explicit = MusicTrackRef.fromTrack(_track('1', explicit: true));
     final unknown = MusicTrackRef.fromTrack(
       _track('2', explicitUnknown: true),
     );
     final clean = MusicTrackRef.fromTrack(_track('3'));
-    expect(explicit.allowedUnder(nsfwAllowed: false, isKids: false), isFalse);
-    expect(explicit.allowedUnder(nsfwAllowed: true, isKids: false), isTrue);
-    expect(unknown.allowedUnder(nsfwAllowed: true, isKids: true), isFalse);
-    expect(unknown.allowedUnder(nsfwAllowed: false, isKids: false), isTrue);
-    expect(clean.allowedUnder(nsfwAllowed: false, isKids: true), isTrue);
+    expect(explicit.allowedUnder(nsfwAllowed: false), isFalse);
+    expect(explicit.allowedUnder(nsfwAllowed: true), isTrue);
+    expect(unknown.allowedUnder(nsfwAllowed: true), isTrue);
+    expect(unknown.allowedUnder(nsfwAllowed: false), isTrue);
+    expect(clean.allowedUnder(nsfwAllowed: false), isTrue);
   });
 
   test('session track replays instantly, saved ref alone does not', () async {

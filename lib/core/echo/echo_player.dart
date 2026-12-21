@@ -1932,16 +1932,14 @@ class EchoPlayer extends ChangeNotifier {
 
   /// Gated for queue visibility: explicit/adult-signal
   /// while the combined 18+ gate is shut, and
-  /// unknown-explicit for Kids / before identity loads
-  /// (R78: unknown is never assumed clean). Catalog
+  /// unknown-explicit before identity loads. Catalog
   /// tracks are not hidden here — no catalog-reopen event
   /// would restore them — but [_playable] refuses them
   /// while the catalog is unavailable, so they still
   /// never play or publish as resolving.
   bool _gated(EchoTrack track) =>
       ((track.isExplicit || track.hasAdultSignal) && _gateClosed) ||
-      (track.explicitUnknown &&
-          (_manager.isKids || !_manager.identityLoaded));
+      (track.explicitUnknown && !_manager.identityLoaded);
 
   /// Any hidden gated entry at all — at the head of the
   /// queue (anchored before every visible entry), in the

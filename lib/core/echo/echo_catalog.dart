@@ -42,10 +42,10 @@ const int echoMaxCatalogEntities = 200;
 const int echoMaxCatalogTracks = 200;
 
 /// The gate a catalog mapping is filtered by. [nsfwAllowed]
-/// is the manager's combined gate (toggle on, not Kids,
-/// identity loaded); [isKids] additionally closes the
-/// unknown-explicit kinds.
-typedef EchoCatalogGate = ({bool nsfwAllowed, bool isKids});
+/// is the manager's combined gate (toggle on, identity
+/// loaded). No age gate (owner removed it 20 Dec):
+/// unknown-explicit kinds are not closed by profile age.
+typedef EchoCatalogGate = ({bool nsfwAllowed, bool identityLoaded});
 
 class EchoCatalogEntity {
   const EchoCatalogEntity({
@@ -102,7 +102,8 @@ class EchoCatalogEntity {
   bool allowedUnder(EchoCatalogGate gate) {
     if (isExplicit && !gate.nsfwAllowed) return false;
     if (hasAdultSignal && !gate.nsfwAllowed) return false;
-    if (explicitState == EchoExplicitState.unknown && gate.isKids) {
+    if (explicitState == EchoExplicitState.unknown &&
+        !gate.identityLoaded) {
       return false;
     }
     return true;
@@ -365,7 +366,7 @@ EchoCatalogDetail? mapEchoCatalogDetail(
     extensionKey: requested.extensionKey,
     // Map unfiltered first: propagation below decides the
     // final state, then the gate is applied to the result.
-    gate: (nsfwAllowed: true, isKids: false),
+    gate: (nsfwAllowed: true, identityLoaded: true),
   );
   if (header == null) return null;
   if (radioSeed) {
@@ -412,12 +413,12 @@ EchoCatalogDetail? mapEchoCatalogDetail(
 }
 
 /// Whether a mapped track may be shown/played under [gate]:
-/// explicit needs the combined 18+ gate, unknown-explicit
-/// fails closed for Kids.
+/// explicit needs the combined 18+ gate; unknown-explicit
+/// is not age-gated.
 bool echoTrackAllowed(EchoTrack track, EchoCatalogGate gate) {
   if (track.isExplicit && !gate.nsfwAllowed) return false;
   if (track.hasAdultSignal && !gate.nsfwAllowed) return false;
-  if (track.explicitUnknown && gate.isKids) return false;
+  if (track.explicitUnknown && !gate.identityLoaded) return false;
   return true;
 }
 

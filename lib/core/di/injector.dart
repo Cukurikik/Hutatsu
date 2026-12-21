@@ -2428,24 +2428,16 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     profiles: sl.isRegistered<ProfileSources>()
         ? sl<ProfileSources>()
         : null,
-    // Kids closes the adult gate even when the device-wide
-    // 18+ toggle is on (ronde 76): an adult-flagged extension
-    // or explicit track must never be reachable from a Kids
-    // profile. The profile-switch stop above covers the
-    // transition into Kids.
-    nsfwAllowed: () =>
-        sl<PlaybackPrefs>().nsfwSources &&
-        !sl<ViewerProfileStore>().activeProfile.isKids,
-    // Combined gate inputs (ronde 78): adult content needs
-    // toggle + not-Kids + identity loaded, and catalog/radio
-    // fail closed for guest / unloaded identity. Read live
-    // on every check; captured per catalog call.
+    // No age gate (owner removed it 20 Dec): the adult gate
+    // is the device-wide 18+ toggle plus identity loaded
+    // (combined in EchoManager.nsfwAllowed).
+    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+    // Combined gate inputs: catalog/radio fail closed for
+    // guest / unloaded identity. Read live on every check;
+    // captured per catalog call.
     identityLoaded: () =>
         sl.isRegistered<ViewerProfileStore>() &&
         sl<ViewerProfileStore>().isLoadedForCurrentUser,
-    isKids: () =>
-        sl.isRegistered<ViewerProfileStore>() &&
-        sl<ViewerProfileStore>().activeProfile.isKids,
     isGuest: () =>
         sl.isRegistered<ViewerProfileStore>() &&
         sl<ViewerProfileStore>().dataProfileId == kGuestProfileId,
@@ -2464,9 +2456,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     viewerIdentity: () => sl.isRegistered<ViewerProfileStore>()
         ? sl<ViewerProfileStore>().torrentIdentity
         : 'unloaded',
-    lyricsBlocked: () =>
-        IncognitoMode.on ||
-        sl<ViewerProfileStore>().activeProfile.isKids,
+    lyricsBlocked: () => IncognitoMode.on,
   );
   await echoManager.init();
   sl.registerSingleton<EchoManager>(echoManager);
@@ -2475,18 +2465,16 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // Registration only opens its box; nothing is fetched, no
   // stream URL is ever stored, and the box is never backed up
   // (trackJson is extension-opaque). Incognito refuses every
-  // write; Kids/18+-off hides explicit tracks.
+  // write; 18+-off hides explicit tracks.
   await EchoLibraryStore.init();
   final echoLibrary = EchoLibraryStore(
     currentProfileId: currentProfileId,
     // Combined gate like EchoManager: toggle alone never
-    // opens explicit library rows before identity loads;
-    // Kids closes via the isKids callback below.
+    // opens explicit library rows before identity loads.
     nsfwAllowed: () =>
         sl<PlaybackPrefs>().nsfwSources &&
         sl.isRegistered<ViewerProfileStore>() &&
         sl<ViewerProfileStore>().isLoadedForCurrentUser,
-    isKids: () => sl<ViewerProfileStore>().activeProfile.isKids,
     incognito: () => IncognitoMode.on,
   );
   sl.registerSingleton<EchoLibraryStore>(echoLibrary);

@@ -67,11 +67,10 @@ class MusicTrackRef {
 
   /// Whether this entry may be shown under the current gate.
   /// Explicit / adult-signalled entries hide while the 18+ gate is
-  /// shut; unknown-explicit entries additionally hide for Kids —
-  /// the same fail-closed shape as the catalog mapper.
-  bool allowedUnder({required bool nsfwAllowed, required bool isKids}) {
+  /// shut; unknown-explicit entries are not age-gated (owner
+  /// removed the age gate 20 Dec).
+  bool allowedUnder({required bool nsfwAllowed}) {
     if ((isExplicit || hasAdultSignal) && !nsfwAllowed) return false;
-    if (explicitUnknown && isKids) return false;
     return true;
   }
 

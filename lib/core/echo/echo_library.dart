@@ -2107,7 +2107,7 @@ class _LibraryContext {
 ///
 /// Gates, fail-closed:
 ///  * explicit tracks are hidden (not deleted) while the 18+
-///    toggle is off or the active profile is Kids, and cannot
+///    toggle is off, and cannot
 ///    be newly saved then either;
 ///  * incognito refuses every content write here — history is
 ///    never recorded and explicit saves are discarded,
@@ -2123,13 +2123,11 @@ class EchoLibraryStore extends ChangeNotifier {
   EchoLibraryStore({
     ProfileId Function()? currentProfileId,
     bool Function()? nsfwAllowed,
-    bool Function()? isKids,
     bool Function()? incognito,
     int Function()? nowMs,
     String Function()? newId,
   }) : _currentProfileId = currentProfileId,
        _nsfwAllowed = nsfwAllowed,
-       _isKids = isKids,
        _incognito = incognito,
        _nowMs = nowMs,
        _newId = newId;
@@ -2140,7 +2138,6 @@ class EchoLibraryStore extends ChangeNotifier {
 
   final ProfileId Function()? _currentProfileId;
   final bool Function()? _nsfwAllowed;
-  final bool Function()? _isKids;
   final bool Function()? _incognito;
   final int Function()? _nowMs;
   final String Function()? _newId;
@@ -2156,12 +2153,10 @@ class EchoLibraryStore extends ChangeNotifier {
   bool get incognitoOn => _incognito?.call() ?? false;
 
   /// Whether an explicit track may be shown/saved right now.
-  bool get explicitAllowed =>
-      (_nsfwAllowed?.call() ?? false) && !(_isKids?.call() ?? false);
+  bool get explicitAllowed => _nsfwAllowed?.call() ?? false;
 
   bool isVisible(EchoTrack track) =>
-      (!(track.isExplicit || track.hasAdultSignal) || explicitAllowed) &&
-      !(track.explicitUnknown && (_isKids?.call() ?? false));
+      !(track.isExplicit || track.hasAdultSignal) || explicitAllowed;
 
   bool _visibleUnder(EchoTrack track, bool allowed) =>
       !track.isExplicit || allowed;

@@ -123,7 +123,6 @@ class EchoContextSnapshot {
     required this.viewerIdentity,
     required this.sourceProfileId,
     required this.identityLoaded,
-    required this.isKids,
     required this.isGuest,
     required this.incognito,
     required this.nsfwAllowed,
@@ -137,7 +136,6 @@ class EchoContextSnapshot {
   /// never does.
   final String sourceProfileId;
   final bool identityLoaded;
-  final bool isKids;
   final bool isGuest;
   final bool incognito;
 
@@ -148,7 +146,6 @@ class EchoContextSnapshot {
       viewerIdentity == other.viewerIdentity &&
       sourceProfileId == other.sourceProfileId &&
       identityLoaded == other.identityLoaded &&
-      isKids == other.isKids &&
       isGuest == other.isGuest &&
       incognito == other.incognito &&
       nsfwAllowed == other.nsfwAllowed;
@@ -175,20 +172,15 @@ class EchoContextSnapshot {
         incognito != other.incognito) {
       return false;
     }
-    bool effectiveKids(EchoContextSnapshot s) =>
-        s.isKids || !s.identityLoaded;
-    // No closing leg.
+    // No closing leg. No age gate (owner removed it 20 Dec):
+    // identity loading is the opening leg, profile age is not.
     if (identityLoaded && !other.identityLoaded) return false;
     if (!isGuest && other.isGuest) return false;
     if (nsfwAllowed && !other.nsfwAllowed) return false;
-    if (!effectiveKids(this) && effectiveKids(other)) {
-      return false;
-    }
     // At least one opening leg.
     return (!identityLoaded && other.identityLoaded) ||
         (isGuest && !other.isGuest) ||
-        (!nsfwAllowed && other.nsfwAllowed) ||
-        (effectiveKids(this) && !effectiveKids(other));
+        (!nsfwAllowed && other.nsfwAllowed);
   }
 }
 
@@ -213,7 +205,6 @@ class EchoManager extends ChangeNotifier {
     Duration? fetchTimeout,
     bool Function()? nsfwAllowed,
     bool Function()? identityLoaded,
-    bool Function()? isKids,
     bool Function()? isGuest,
     bool Function()? incognito,
     String Function()? viewerIdentity,
@@ -228,7 +219,6 @@ class EchoManager extends ChangeNotifier {
        _fetchTimeout = fetchTimeout ?? defaultFetchTimeout,
        _nsfwAllowed = nsfwAllowed,
        _identityLoaded = identityLoaded,
-       _isKids = isKids,
        _isGuest = isGuest,
        _incognito = incognito,
        _viewerIdentity = viewerIdentity,
@@ -249,7 +239,6 @@ class EchoManager extends ChangeNotifier {
   final Duration _fetchTimeout;
   final bool Function()? _nsfwAllowed;
   final bool Function()? _identityLoaded;
-  final bool Function()? _isKids;
   final bool Function()? _isGuest;
   final bool Function()? _incognito;
 
@@ -403,10 +392,9 @@ class EchoManager extends ChangeNotifier {
     }
     if (track.isExplicit && !nsfwAllowed) return false;
     if (track.hasAdultSignal && !nsfwAllowed) return false;
-    // Unknown explicit fails closed for Kids AND before the
-    // identity has loaded (the profile could still turn out
-    // to be Kids; unknown is never assumed clean).
-    if (track.explicitUnknown && (isKids || !identityLoaded)) {
+    // Unknown explicit fails closed only before the identity
+    // has loaded; no age gate (owner removed it 20 Dec).
+    if (track.explicitUnknown && !identityLoaded) {
       return false;
     }
     if (track.fromCatalog && !catalogAvailable) return false;
@@ -453,10 +441,9 @@ class EchoManager extends ChangeNotifier {
   /// identity close it regardless of the toggle. Absent
   /// callbacks fail closed for identity.
   bool get nsfwAllowed =>
-      (_nsfwAllowed?.call() ?? false) && !isKids && identityLoaded;
+      (_nsfwAllowed?.call() ?? false) && identityLoaded;
 
   bool get identityLoaded => _identityLoaded?.call() ?? false;
-  bool get isKids => _isKids?.call() ?? false;
   bool get isGuest => _isGuest?.call() ?? false;
   bool get incognito => _incognito?.call() ?? false;
 
@@ -464,7 +451,6 @@ class EchoManager extends ChangeNotifier {
     viewerIdentity: _viewerIdentity?.call() ?? _profileId,
     sourceProfileId: _profileId,
     identityLoaded: identityLoaded,
-    isKids: isKids,
     isGuest: isGuest,
     incognito: incognito,
     nsfwAllowed: nsfwAllowed,
@@ -484,10 +470,8 @@ class EchoManager extends ChangeNotifier {
   /// fails closed before identity load, so the mapper's
   /// Kids leg is effective-Kids: Kids, or identity not yet
   /// loaded (it may still resolve to a Kids profile).
-  EchoCatalogGate get catalogGate => (
-    nsfwAllowed: nsfwAllowed,
-    isKids: isKids || !identityLoaded,
-  );
+  EchoCatalogGate get catalogGate =>
+      (nsfwAllowed: nsfwAllowed, identityLoaded: identityLoaded);
 
   /// Gate/context changed under an open catalog surface
   /// (18+ toggle either way, incognito flip): listeners
@@ -1751,9 +1735,9 @@ class EchoManager extends ChangeNotifier {
           'toggle is off.',
         );
       }
-      if (track.explicitUnknown && (isKids || !identityLoaded)) {
+      if (track.explicitUnknown && !identityLoaded) {
         throw const EchoInstallException(
-          'This track is not marked safe for Kids.',
+          'This track cannot play before a profile loads.',
         );
       }
       if (track.fromCatalog && !catalogAvailable) {
@@ -1973,7 +1957,7 @@ class EchoManager extends ChangeNotifier {
   Future<EchoCatalogDetail> radio(EchoCatalogEntity seed) async {
     final captured = captureContext();
     _requireCatalogContext(captured);
-    if (captured.isKids || !seed.allowedUnder(catalogGate)) {
+    if (!seed.allowedUnder(catalogGate)) {
       throw const EchoInstallException(
         'Radio is not available for this profile.',
       );

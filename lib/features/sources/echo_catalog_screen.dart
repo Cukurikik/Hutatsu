@@ -246,8 +246,7 @@ class _EchoCatalogDetailScreenState extends State<EchoCatalogDetailScreen>
   @override
   bool get canReloadAfterClear =>
       manager.catalogAvailable &&
-      widget.entity.allowedUnder(manager.catalogGate) &&
-      (!widget.radioSeed || !manager.isKids);
+      widget.entity.allowedUnder(manager.catalogGate);
 
   @override
   void onContextReopened() {
@@ -300,8 +299,7 @@ class _EchoCatalogDetailScreenState extends State<EchoCatalogDetailScreen>
                 detail.entity.isRadioSupported &&
                 manager.radioSupportedFor(
                   detail.entity.extensionKey,
-                ) &&
-                !manager.isKids));
+                )));
     return Scaffold(
       backgroundColor: AppColors.bg,
       bottomNavigationBar: const EchoMiniBar(),
@@ -340,8 +338,7 @@ class _EchoCatalogDetailScreenState extends State<EchoCatalogDetailScreen>
         !widget.radioSeed &&
         entity.kind != EchoCatalogKind.radio &&
         entity.isRadioSupported &&
-        manager.radioSupportedFor(entity.extensionKey) &&
-        !manager.isKids;
+        manager.radioSupportedFor(entity.extensionKey);
     // Exactly one TV autofocus target: play-all, else
     // radio, else the first shelf tile — a detail with only
     // shelves must not strand D-pad focus.
@@ -556,7 +553,6 @@ final Expando<({EchoCatalogEntity? seed})> _radioSeedMemo =
 Widget? echoRadioButton(BuildContext context, EchoTrack track) {
   final manager = sl<EchoManager>();
   if (!manager.catalogAvailable ||
-      manager.isKids ||
       !manager.radioSupportedFor(track.extensionKey)) {
     return null;
   }

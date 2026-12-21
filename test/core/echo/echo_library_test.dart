@@ -125,7 +125,6 @@ void main() {
   late Directory dir;
   var profile = 'default';
   var nsfw = true;
-  var kids = false;
   var incognito = false;
   var now = 1000;
   late EchoLibraryStore store;
@@ -136,13 +135,11 @@ void main() {
     await Hive.openBox<dynamic>(EchoLibraryStore.boxName);
     profile = 'default';
     nsfw = true;
-    kids = false;
     incognito = false;
     now = 1000;
     store = EchoLibraryStore(
       currentProfileId: () => ProfileId(profile),
       nsfwAllowed: () => nsfw,
-      isKids: () => kids,
       incognito: () => incognito,
       nowMs: () => now,
     );
@@ -180,22 +177,19 @@ void main() {
       expect(store.favorites.map((t) => t.id), ['a']);
     });
 
-    test('explicit hidden under 18+-off and Kids, never deleted', () async {
+    test('explicit hidden under 18+-off only, never deleted', () async {
       await store.toggleFavorite(track('x', explicit: true));
       await store.toggleFavorite(track('y'));
       nsfw = false;
       expect(store.favorites.map((t) => t.id), ['y']);
       nsfw = true;
-      kids = true;
-      expect(store.favorites.map((t) => t.id), ['y']);
-      kids = false;
       expect(store.favorites.map((t) => t.id), contains('x'));
     });
 
     test('explicit cannot be newly saved while gated', () async {
       nsfw = false;
       expect(await store.toggleFavorite(track('x', explicit: true)), isNull);
-      kids = true;
+      incognito = true;
       nsfw = true;
       expect(await store.toggleFavorite(track('x', explicit: true)), isNull);
       expect(store.favorites, isEmpty);
@@ -423,16 +417,13 @@ void main() {
       }
     });
 
-    test('injector closes the Echo adult gate for Kids profiles', () {
+    test('injector Echo gate has no age gate; lyrics incognito only', () {
       final injector = File(
         'lib/core/di/injector.dart',
       ).readAsStringSync();
       expect(
         injector,
-        contains(
-          'sl<PlaybackPrefs>().nsfwSources &&\n'
-          '        !sl<ViewerProfileStore>().activeProfile.isKids',
-        ),
+        contains('lyricsBlocked: () => IncognitoMode.on,'),
       );
       expect(injector, contains('EchoLibraryStore'));
       expect(injector, contains('forgetProfile(id)'));

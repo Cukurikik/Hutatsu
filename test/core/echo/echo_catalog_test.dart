@@ -147,7 +147,7 @@ void main() {
             },
         ],
         extensionKey: 'tag@alpha',
-        gate: (nsfwAllowed: false, isKids: false),
+        gate: (nsfwAllowed: false, identityLoaded: true),
       );
       final total = shelves.fold<int>(0, (n, s) => n + s.entities.length);
       expect(total, echoMaxCatalogEntities);
@@ -190,7 +190,7 @@ void main() {
           },
         ],
         extensionKey: 'tag@alpha',
-        gate: (nsfwAllowed: false, isKids: false),
+        gate: (nsfwAllowed: false, identityLoaded: true),
       );
       expect(one.single.entities.map((e) => e.id), ['keep']);
     });
@@ -224,20 +224,23 @@ void main() {
           for (final e in shelf.entities) e.id,
       ];
       // Adult-off: explicit + adult genre shelf gone, unknown kept.
-      expect(ids((nsfwAllowed: false, isKids: false)), [
+      expect(ids((nsfwAllowed: false, identityLoaded: true)), [
         'clean-album',
         'some-artist',
         'some-playlist',
         'some-radio',
         'clean-track',
       ]);
-      // Kids: unknown kinds fail closed too.
-      expect(ids((nsfwAllowed: false, isKids: true)), [
+      // No age gate: unknown kinds stay visible toggle-off.
+      expect(ids((nsfwAllowed: false, identityLoaded: true)), [
         'clean-album',
+        'some-artist',
+        'some-playlist',
+        'some-radio',
         'clean-track',
       ]);
       // Gate open: everything survives.
-      expect(ids((nsfwAllowed: true, isKids: false)), hasLength(7));
+      expect(ids((nsfwAllowed: true, identityLoaded: true)), hasLength(7));
     });
 
     test('detail tracks cap 200 + explicit propagation', () {
@@ -259,7 +262,7 @@ void main() {
           'shelves': const [],
         },
         requested: requested,
-        gate: (nsfwAllowed: true, isKids: false),
+        gate: (nsfwAllowed: true, identityLoaded: true),
       );
       expect(detail, isNotNull);
       expect(detail!.tracks, hasLength(echoMaxCatalogTracks));
@@ -296,7 +299,7 @@ void main() {
           },
         ],
         extensionKey: 'tag@alpha',
-        gate: (nsfwAllowed: false, isKids: false),
+        gate: (nsfwAllowed: false, identityLoaded: true),
       );
       expect(
         [for (final sh in shelves) ...sh.entities.map((e) => e.id)],
@@ -345,8 +348,8 @@ void main() {
         ))
           for (final e in shelf.entities) e.id,
       ];
-      expect(ids((nsfwAllowed: false, isKids: false)), ['a2']);
-      expect(ids((nsfwAllowed: true, isKids: false)), [
+      expect(ids((nsfwAllowed: false, identityLoaded: true)), ['a2']);
+      expect(ids((nsfwAllowed: true, identityLoaded: true)), [
         'a1',
         'a2',
         't1',
@@ -370,7 +373,7 @@ void main() {
           'shelves': const [],
         },
         requested: requested,
-        gate: (nsfwAllowed: false, isKids: false),
+        gate: (nsfwAllowed: false, identityLoaded: true),
       );
       expect(detail!.tracks.map((t) => t.id), ['x2']);
     });
@@ -406,21 +409,21 @@ void main() {
         mapEchoCatalogDetail(
           detailRaw(),
           requested: album('Adult ASMR Collection'),
-          gate: (nsfwAllowed: false, isKids: false),
+          gate: (nsfwAllowed: false, identityLoaded: true),
         ),
         isNull,
       );
       final open = mapEchoCatalogDetail(
         detailRaw(),
         requested: album('Adult ASMR Collection'),
-        gate: (nsfwAllowed: true, isKids: false),
+        gate: (nsfwAllowed: true, identityLoaded: true),
       );
       expect(open!.tracks.every((t) => t.isExplicit), isTrue);
       // Detail shelves dedupe against header + tracks.
       final clean = mapEchoCatalogDetail(
         detailRaw(),
         requested: album('Clean'),
-        gate: (nsfwAllowed: false, isKids: false),
+        gate: (nsfwAllowed: false, identityLoaded: true),
       );
       expect(
         clean!.shelves.single.entities.map((e) => e.id),
@@ -439,7 +442,7 @@ void main() {
       )!;
       expect(seed.hasAdultSignal, isTrue);
       expect(
-        seed.allowedUnder((nsfwAllowed: false, isKids: false)),
+        seed.allowedUnder((nsfwAllowed: false, identityLoaded: true)),
         isFalse,
       );
       Map<String, dynamic> radioRaw() => {
@@ -451,7 +454,7 @@ void main() {
         mapEchoCatalogDetail(
           radioRaw(),
           requested: seed,
-          gate: (nsfwAllowed: false, isKids: false),
+          gate: (nsfwAllowed: false, identityLoaded: true),
           radioSeed: true,
         ),
         isNull,
@@ -459,7 +462,7 @@ void main() {
       final radio = mapEchoCatalogDetail(
         radioRaw(),
         requested: seed,
-        gate: (nsfwAllowed: true, isKids: false),
+        gate: (nsfwAllowed: true, identityLoaded: true),
         radioSeed: true,
       );
       expect(radio!.tracks.every((t) => t.isExplicit), isTrue);
@@ -470,7 +473,6 @@ void main() {
         String viewer = 'owner:p1',
         String profile = 'p1',
         bool identity = true,
-        bool kids = false,
         bool guest = false,
         bool incognito = false,
         bool nsfw = false,
@@ -478,7 +480,6 @@ void main() {
         viewerIdentity: viewer,
         sourceProfileId: profile,
         identityLoaded: identity,
-        isKids: kids,
         isGuest: guest,
         incognito: incognito,
         nsfwAllowed: nsfw,
@@ -487,11 +488,6 @@ void main() {
       expect(snap(nsfw: false).opensTo(snap(nsfw: true)), isTrue);
       expect(snap(guest: true).opensTo(snap()), isTrue);
       expect(snap(identity: false).opensTo(snap()), isTrue);
-      expect(
-        snap(identity: false).opensTo(snap(kids: true)),
-        isTrue,
-      );
-      expect(snap(kids: true).opensTo(snap()), isTrue);
       // Closing / lateral / other profile: never opening.
       expect(snap(nsfw: true).opensTo(snap()), isFalse);
       expect(snap().opensTo(snap(guest: true)), isFalse);
@@ -526,7 +522,6 @@ void main() {
         snap(
           viewer: 'acct-a:kids',
           profile: 'default',
-          kids: true,
         ).opensTo(snap(viewer: 'acct-a:default', profile: 'default', nsfw: true)),
         isFalse,
       );
@@ -585,7 +580,6 @@ void main() {
     late EchoPlayer player;
     var nsfwToggle = false;
     var identityLoaded = true;
-    var isKids = false;
     var isGuest = false;
     var incognito = false;
     var hasHomeFeed = true;
@@ -729,7 +723,6 @@ void main() {
     setUp(() async {
       nsfwToggle = false;
       identityLoaded = true;
-      isKids = false;
       isGuest = false;
       incognito = false;
       hasHomeFeed = true;
@@ -791,7 +784,6 @@ void main() {
         dio: dio,
         nsfwAllowed: () => nsfwToggle,
         identityLoaded: () => identityLoaded,
-        isKids: () => isKids,
         isGuest: () => isGuest,
         incognito: () => incognito,
         service: service,
@@ -823,7 +815,7 @@ void main() {
     }
 
     test(
-        'alias identity production: usesPrimary/guest/kids/account '
+        'alias identity production: usesPrimary/guest/profile/account '
         'switch clears, never same or opening', () async {
       if (!Hive.isBoxOpen(ProfileSources.boxName)) {
         await Hive.openBox<dynamic>(ProfileSources.boxName);
@@ -843,7 +835,6 @@ void main() {
         viewerIdentity: () => '$owner:$dataId',
         nsfwAllowed: () => nsfwToggle,
         identityLoaded: () => identityLoaded,
-        isKids: () => isKids,
         isGuest: () => isGuest,
         incognito: () => incognito,
         service: manager.service,
@@ -868,12 +859,10 @@ void main() {
       // viewer changed, so no auto-reload.
       active = 'kids';
       dataId = 'kids';
-      isKids = true;
       final kids = alias.captureContext();
       expect(kids.sourceProfileId, 'default');
       active = 'default';
       dataId = 'default';
-      isKids = false;
       final adult = alias.captureContext();
       expect(kids.sameAs(adult), isFalse);
       expect(kids.opensTo(adult), isFalse);
@@ -910,13 +899,13 @@ void main() {
       expect(open.sameAs(alias.captureContext()), isTrue);
     });
 
-    test('combined gate: toggle alone never opens adult', () async {
+    test('combined gate: toggle + identity, no age gate', () async {
       nsfwToggle = true;
       expect(manager.nsfwAllowed, isTrue);
-      isKids = true;
-      expect(manager.nsfwAllowed, isFalse);
-      isKids = false;
       identityLoaded = false;
+      expect(manager.nsfwAllowed, isFalse);
+      identityLoaded = true;
+      nsfwToggle = false;
       expect(manager.nsfwAllowed, isFalse);
     });
 
@@ -959,15 +948,16 @@ void main() {
       expect(channelCalls, isEmpty);
     });
 
-    test('kids: unknown detail/radio refused before extension runs',
+    test('guest: unknown detail/radio refused before extension runs',
         () async {
       final key = await addEnableKey();
-      isKids = true;
       final feed = await manager.homeFeed(key);
       expect(feed!.shelves.single.entities.map((e) => e.id), [
         'clean-album',
+        'some-artist',
         'clean-track',
       ]);
+      isGuest = true;
       channelCalls.clear();
       final artist = EchoCatalogEntity(
         extensionKey: key,
@@ -1083,12 +1073,12 @@ void main() {
       expect(await manager.resolveStreams(searchTrack), hasLength(1));
     });
 
-    test('search unknown-explicit dropped for kids only', () async {
+    test('search unknown-explicit kept: no age gate', () async {
       await addEnableKey();
       searchExplicitUnknown = true;
       expect(await manager.search('x'), hasLength(1));
-      isKids = true;
-      expect(await manager.search('x'), isEmpty);
+      nsfwToggle = true;
+      expect(await manager.search('x'), hasLength(1));
     });
 
     test('live seek is inert', () async {
@@ -1232,7 +1222,6 @@ void main() {
         dio: Dio(),
         nsfwAllowed: () => nsfwToggle,
         identityLoaded: () => identityLoaded,
-        isKids: () => isKids,
         isGuest: () => isGuest,
         incognito: () => incognito,
         service: manager.service,
@@ -1475,7 +1464,6 @@ void main() {
         dio: Dio(),
         nsfwAllowed: () => nsfwToggle,
         identityLoaded: () => identityLoaded,
-        isKids: () => isKids,
         isGuest: () => isGuest,
         incognito: () => incognito,
         service: manager.service,
@@ -1706,7 +1694,6 @@ void main() {
         viewerIdentity: () => 'acct-a:$dataId',
         nsfwAllowed: () => nsfwToggle,
         identityLoaded: () => identityLoaded,
-        isKids: () => isKids,
         isGuest: () => isGuest,
         incognito: () => incognito,
         service: manager.service,

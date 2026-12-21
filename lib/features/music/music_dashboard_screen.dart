@@ -98,7 +98,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
   var _searchFailed = false;
   var _filter = _MusicFilter.all;
   String? _lastRecordedKey;
-  ({bool nsfw, bool kids, bool guest, bool incognito, String profile})?
+  ({bool nsfw, bool guest, bool incognito, String profile})?
   _gateSnapshot;
 
   EchoManager? get _manager =>
@@ -151,13 +151,12 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     super.dispose();
   }
 
-  ({bool nsfw, bool kids, bool guest, bool incognito, String profile})?
+  ({bool nsfw, bool guest, bool incognito, String profile})?
   _snapshot() {
     final manager = _manager;
     if (manager == null) return null;
     return (
       nsfw: manager.nsfwAllowed,
-      kids: manager.isKids,
       guest: manager.isGuest,
       incognito: manager.incognito,
       profile: manager.currentProfileId,
@@ -601,10 +600,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     if (manager == null) return const [];
     return [
       for (final ref in refs)
-        if (ref.allowedUnder(
-          nsfwAllowed: manager.nsfwAllowed,
-          isKids: manager.isKids,
-        ))
+        if (ref.allowedUnder(nsfwAllowed: manager.nsfwAllowed))
           ref,
     ];
   }
