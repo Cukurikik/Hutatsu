@@ -12225,4 +12225,65 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get authAnimatedGifFile => 'ملف GIF متحرك';
+
+  @override
+  String get authAlreadyHaveAccount => 'لديك حساب بالفعل؟';
+
+  @override
+  String get authCouldNotRestoreNames =>
+      'تعذّرت استعادة الاسمين. تحقق من اتصالك.';
+
+  @override
+  String authCouldNotOpenProviderSignIn(String provider) {
+    return 'تعذّر فتح تسجيل الدخول عبر $provider. تحقق من اتصالك وحاول مرة أخرى.';
+  }
+
+  @override
+  String get authCouldNotLoadOtherSignIn =>
+      'تعذّر تحميل خيارات تسجيل الدخول الأخرى.';
+
+  @override
+  String get authOrContinueWith => 'أو تابع باستخدام';
+
+  @override
+  String get authLibraryBackupIncomplete =>
+      'النسخ الاحتياطي للمكتبة غير مكتمل. حاول مرة أخرى.';
+
+  @override
+  String get authLibrarySyncIncomplete =>
+      'مزامنة المكتبة غير مكتملة. حاول مرة أخرى.';
+
+  @override
+  String authSessionExpiredReconnect(String account) {
+    return 'انتهت جلستك. أدخل كلمة المرور لإعادة توصيل $account ومزامنة مكتبتك.';
+  }
+
+  @override
+  String get authConnectionReady => 'الاتصال جاهز';
+
+  @override
+  String get authCheckingConnection => 'جارٍ التحقق من الاتصال';
+
+  @override
+  String get authAllSetWelcomeBack => 'كل شيء جاهز. مرحبًا بعودتك!';
+
+  @override
+  String get authCouldntFinishConnecting => 'تعذّر إكمال الاتصال';
+
+  @override
+  String get authGettingThingsReady => 'جارٍ تجهيز كل شيء…';
+
+  @override
+  String get authSavedDataStillHere =>
+      'بياناتك المحفوظة ما تزال هنا. حاول مرة أخرى عندما تكون متصلًا.';
+
+  @override
+  String get authAccountListsStay => 'يبقى حسابك وقوائمك معك.';
+
+  @override
+  String get authTrackerConnectStartFailed => 'تعذّر البدء. حاول مرة أخرى.';
+
+  @override
+  String get authTrackerConnectReadFailed =>
+      'تعذّرت قراءة المتعقّب. حاول مرة أخرى.';
 }

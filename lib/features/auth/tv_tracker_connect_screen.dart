@@ -58,7 +58,7 @@ class _TvTrackerConnectScreenState extends State<TvTrackerConnectScreen> {
       });
       _poll = Timer.periodic(const Duration(seconds: 2), (_) => _tick());
     } catch (_) {
-      if (mounted) setState(() => _error = "Couldn't start. Try again.");
+      if (mounted) setState(() => _error = context.l10n.authTrackerConnectStartFailed);
     }
   }
 
@@ -77,7 +77,7 @@ class _TvTrackerConnectScreenState extends State<TvTrackerConnectScreen> {
     if (ok) {
       Navigator.of(context).maybePop(true);
     } else {
-      setState(() => _error = "Couldn't read the tracker. Try again.");
+      setState(() => _error = context.l10n.authTrackerConnectReadFailed);
     }
   }
 
@@ -134,7 +134,7 @@ class _TvTrackerConnectScreenState extends State<TvTrackerConnectScreen> {
           children: [
             const TvBackButton(),
             const SizedBox(width: 12),
-            Expanded(child: Text('Connect $_label', style: AppText.headline)),
+            Expanded(child: Text(context.l10n.connectLabel(_label), style: AppText.headline)),
           ],
         ),
       ),

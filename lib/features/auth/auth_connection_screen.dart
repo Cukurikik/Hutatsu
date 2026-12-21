@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 /// One-time feedback while a changed auth connection is checked at launch.
 enum AuthConnectionPhase { idle, preparing, ready, failed }
 
@@ -34,7 +36,9 @@ class AuthConnectionScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Semantics(
-                  label: ready ? 'Connection ready' : 'Checking connection',
+                  label: ready
+                      ? context.l10n.authConnectionReady
+                      : context.l10n.authCheckingConnection,
                   child: SizedBox(
                     width: 80,
                     height: 80,
@@ -65,10 +69,10 @@ class AuthConnectionScreen extends StatelessWidget {
                   liveRegion: true,
                   child: Text(
                     ready
-                        ? 'All set. Welcome back!'
+                        ? context.l10n.authAllSetWelcomeBack
                         : failed
-                        ? 'Couldn’t finish connecting'
-                        : 'Getting things ready…',
+                        ? context.l10n.authCouldntFinishConnecting
+                        : context.l10n.authGettingThingsReady,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
@@ -76,8 +80,8 @@ class AuthConnectionScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   failed
-                      ? 'Your saved data is still here. Try again when you’re online.'
-                      : 'Your account and lists stay with you.',
+                      ? context.l10n.authSavedDataStillHere
+                      : context.l10n.authAccountListsStay,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
@@ -89,7 +93,7 @@ class AuthConnectionScreen extends StatelessWidget {
                   FilledButton(
                     autofocus: true,
                     onPressed: onContinue,
-                    child: const Text('Continue'),
+                    child: Text(context.l10n.continueLabel),
                   ),
                 ],
               ],

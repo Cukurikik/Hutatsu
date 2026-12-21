@@ -537,7 +537,7 @@ class _SignupScreenState extends State<SignupScreen> {
         ),
         const SizedBox(height: 14),
         _SwitchLink(
-          prompt: 'Already have an account?',
+          prompt: context.l10n.authAlreadyHaveAccount,
           action: context.l10n.logIn,
           onTap: () => Navigator.of(context).pushReplacementLogin<void, void>(),
         ),
@@ -733,7 +733,7 @@ class _ProfileAccountSectionState extends State<ProfileAccountSection> {
           content: Text(
             profileRestored && accountRestored
                 ? context.l10n.couldnTUpdateYourName
-                : 'Could not restore both names. Check your connection.',
+                : context.l10n.authCouldNotRestoreNames,
           ),
         ),
       );

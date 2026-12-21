@@ -11862,4 +11862,60 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get authAnimatedGifFile => 'アニメーションGIFファイル';
+
+  @override
+  String get authAlreadyHaveAccount => 'すでにアカウントをお持ちですか？';
+
+  @override
+  String get authCouldNotRestoreNames => '両方の名前を復元できませんでした。接続を確認してください。';
+
+  @override
+  String authCouldNotOpenProviderSignIn(String provider) {
+    return '$provider のサインインを開けませんでした。接続を確認してもう一度お試しください。';
+  }
+
+  @override
+  String get authCouldNotLoadOtherSignIn => '他のサインイン方法を読み込めませんでした。';
+
+  @override
+  String get authOrContinueWith => 'または次で続ける';
+
+  @override
+  String get authLibraryBackupIncomplete => 'ライブラリのバックアップが未完了です。もう一度お試しください。';
+
+  @override
+  String get authLibrarySyncIncomplete => 'ライブラリの同期が未完了です。もう一度お試しください。';
+
+  @override
+  String authSessionExpiredReconnect(String account) {
+    return 'セッションの有効期限が切れました。パスワードを入力して $account に再接続し、ライブラリを同期してください。';
+  }
+
+  @override
+  String get authConnectionReady => '接続の準備ができました';
+
+  @override
+  String get authCheckingConnection => '接続を確認中';
+
+  @override
+  String get authAllSetWelcomeBack => '準備完了。おかえりなさい！';
+
+  @override
+  String get authCouldntFinishConnecting => '接続を完了できませんでした';
+
+  @override
+  String get authGettingThingsReady => '準備中…';
+
+  @override
+  String get authSavedDataStillHere =>
+      '保存済みデータはここに残っています。オンラインになったらもう一度お試しください。';
+
+  @override
+  String get authAccountListsStay => 'アカウントとリストはそのまま残ります。';
+
+  @override
+  String get authTrackerConnectStartFailed => '開始できませんでした。もう一度お試しください。';
+
+  @override
+  String get authTrackerConnectReadFailed => 'トラッカーを読み取れませんでした。もう一度お試しください。';
 }

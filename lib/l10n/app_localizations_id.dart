@@ -12228,4 +12228,65 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get authAnimatedGifFile => 'File GIF animasi';
+
+  @override
+  String get authAlreadyHaveAccount => 'Sudah punya akun?';
+
+  @override
+  String get authCouldNotRestoreNames =>
+      'Tidak bisa memulihkan kedua nama. Periksa koneksimu.';
+
+  @override
+  String authCouldNotOpenProviderSignIn(String provider) {
+    return 'Tidak bisa membuka masuk $provider. Periksa koneksimu lalu coba lagi.';
+  }
+
+  @override
+  String get authCouldNotLoadOtherSignIn =>
+      'Tidak bisa memuat opsi masuk lainnya.';
+
+  @override
+  String get authOrContinueWith => 'atau lanjutkan dengan';
+
+  @override
+  String get authLibraryBackupIncomplete =>
+      'Cadangan perpustakaan belum lengkap. Coba lagi.';
+
+  @override
+  String get authLibrarySyncIncomplete =>
+      'Sinkronisasi perpustakaan belum lengkap. Coba lagi.';
+
+  @override
+  String authSessionExpiredReconnect(String account) {
+    return 'Sesimu kedaluwarsa. Masukkan kata sandimu untuk menyambungkan lagi $account dan menyinkronkan perpustakaanmu.';
+  }
+
+  @override
+  String get authConnectionReady => 'Koneksi siap';
+
+  @override
+  String get authCheckingConnection => 'Memeriksa koneksi';
+
+  @override
+  String get authAllSetWelcomeBack => 'Semua siap. Selamat datang kembali!';
+
+  @override
+  String get authCouldntFinishConnecting => 'Tidak bisa menyelesaikan koneksi';
+
+  @override
+  String get authGettingThingsReady => 'Menyiapkan semuanya…';
+
+  @override
+  String get authSavedDataStillHere =>
+      'Data tersimpanmu masih ada di sini. Coba lagi saat kamu online.';
+
+  @override
+  String get authAccountListsStay => 'Akun dan daftarmu tetap bersamamu.';
+
+  @override
+  String get authTrackerConnectStartFailed => 'Tidak bisa memulai. Coba lagi.';
+
+  @override
+  String get authTrackerConnectReadFailed =>
+      'Tidak bisa membaca tracker. Coba lagi.';
 }

@@ -12313,4 +12313,68 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get authAnimatedGifFile => 'Animierte GIF-Datei';
+
+  @override
+  String get authAlreadyHaveAccount => 'Hast du bereits ein Konto?';
+
+  @override
+  String get authCouldNotRestoreNames =>
+      'Beide Namen konnten nicht wiederhergestellt werden. Prüfe deine Verbindung.';
+
+  @override
+  String authCouldNotOpenProviderSignIn(String provider) {
+    return 'Die $provider-Anmeldung konnte nicht geöffnet werden. Prüfe deine Verbindung und versuche es erneut.';
+  }
+
+  @override
+  String get authCouldNotLoadOtherSignIn =>
+      'Andere Anmeldeoptionen konnten nicht geladen werden.';
+
+  @override
+  String get authOrContinueWith => 'oder weiter mit';
+
+  @override
+  String get authLibraryBackupIncomplete =>
+      'Bibliothekssicherung unvollständig. Bitte versuche es erneut.';
+
+  @override
+  String get authLibrarySyncIncomplete =>
+      'Bibliothekssynchronisierung unvollständig. Bitte versuche es erneut.';
+
+  @override
+  String authSessionExpiredReconnect(String account) {
+    return 'Deine Sitzung ist abgelaufen. Gib dein Passwort ein, um $account erneut zu verbinden und deine Bibliothek zu synchronisieren.';
+  }
+
+  @override
+  String get authConnectionReady => 'Verbindung bereit';
+
+  @override
+  String get authCheckingConnection => 'Verbindung wird geprüft';
+
+  @override
+  String get authAllSetWelcomeBack => 'Alles bereit. Willkommen zurück!';
+
+  @override
+  String get authCouldntFinishConnecting =>
+      'Verbindung konnte nicht abgeschlossen werden';
+
+  @override
+  String get authGettingThingsReady => 'Alles wird vorbereitet…';
+
+  @override
+  String get authSavedDataStillHere =>
+      'Deine gespeicherten Daten sind noch hier. Versuche es erneut, wenn du online bist.';
+
+  @override
+  String get authAccountListsStay =>
+      'Dein Konto und deine Listen bleiben bei dir.';
+
+  @override
+  String get authTrackerConnectStartFailed =>
+      'Start nicht möglich. Versuche es erneut.';
+
+  @override
+  String get authTrackerConnectReadFailed =>
+      'Tracker konnte nicht gelesen werden. Versuche es erneut.';
 }

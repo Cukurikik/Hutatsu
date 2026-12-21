@@ -12178,4 +12178,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authAnimatedGifFile => 'Animated GIF file';
+
+  @override
+  String get authAlreadyHaveAccount => 'Already have an account?';
+
+  @override
+  String get authCouldNotRestoreNames =>
+      'Could not restore both names. Check your connection.';
+
+  @override
+  String authCouldNotOpenProviderSignIn(String provider) {
+    return 'Could not open $provider sign-in. Check your connection and try again.';
+  }
+
+  @override
+  String get authCouldNotLoadOtherSignIn =>
+      'Could not load other sign-in options.';
+
+  @override
+  String get authOrContinueWith => 'or continue with';
+
+  @override
+  String get authLibraryBackupIncomplete =>
+      'Library backup incomplete. Please try again.';
+
+  @override
+  String get authLibrarySyncIncomplete =>
+      'Library sync incomplete. Please try again.';
+
+  @override
+  String authSessionExpiredReconnect(String account) {
+    return 'Your session expired. Enter your password to reconnect $account and sync your library.';
+  }
+
+  @override
+  String get authConnectionReady => 'Connection ready';
+
+  @override
+  String get authCheckingConnection => 'Checking connection';
+
+  @override
+  String get authAllSetWelcomeBack => 'All set. Welcome back!';
+
+  @override
+  String get authCouldntFinishConnecting => 'Couldn’t finish connecting';
+
+  @override
+  String get authGettingThingsReady => 'Getting things ready…';
+
+  @override
+  String get authSavedDataStillHere =>
+      'Your saved data is still here. Try again when you’re online.';
+
+  @override
+  String get authAccountListsStay => 'Your account and lists stay with you.';
+
+  @override
+  String get authTrackerConnectStartFailed => 'Couldn\'t start. Try again.';
+
+  @override
+  String get authTrackerConnectReadFailed =>
+      'Couldn\'t read the tracker. Try again.';
 }

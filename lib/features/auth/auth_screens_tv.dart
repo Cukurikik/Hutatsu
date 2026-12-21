@@ -479,7 +479,7 @@ class _SignupScreenTvState extends State<SignupScreenTv> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text.rich(
                     TextSpan(
-                      text: 'Already have an account?  ',
+                      text: '${context.l10n.authAlreadyHaveAccount}  ',
                       style: AppText.caption,
                       children: [
                         TextSpan(

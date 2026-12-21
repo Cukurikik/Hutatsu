@@ -21056,6 +21056,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Animated GIF file'**
   String get authAnimatedGifFile;
+
+  /// No description provided for @authAlreadyHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get authAlreadyHaveAccount;
+
+  /// No description provided for @authCouldNotRestoreNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore both names. Check your connection.'**
+  String get authCouldNotRestoreNames;
+
+  /// No description provided for @authCouldNotOpenProviderSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open {provider} sign-in. Check your connection and try again.'**
+  String authCouldNotOpenProviderSignIn(String provider);
+
+  /// No description provided for @authCouldNotLoadOtherSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load other sign-in options.'**
+  String get authCouldNotLoadOtherSignIn;
+
+  /// No description provided for @authOrContinueWith.
+  ///
+  /// In en, this message translates to:
+  /// **'or continue with'**
+  String get authOrContinueWith;
+
+  /// No description provided for @authLibraryBackupIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Library backup incomplete. Please try again.'**
+  String get authLibraryBackupIncomplete;
+
+  /// No description provided for @authLibrarySyncIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Library sync incomplete. Please try again.'**
+  String get authLibrarySyncIncomplete;
+
+  /// No description provided for @authSessionExpiredReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session expired. Enter your password to reconnect {account} and sync your library.'**
+  String authSessionExpiredReconnect(String account);
+
+  /// No description provided for @authConnectionReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection ready'**
+  String get authConnectionReady;
+
+  /// No description provided for @authCheckingConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking connection'**
+  String get authCheckingConnection;
+
+  /// No description provided for @authAllSetWelcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'All set. Welcome back!'**
+  String get authAllSetWelcomeBack;
+
+  /// No description provided for @authCouldntFinishConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t finish connecting'**
+  String get authCouldntFinishConnecting;
+
+  /// No description provided for @authGettingThingsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting things ready…'**
+  String get authGettingThingsReady;
+
+  /// No description provided for @authSavedDataStillHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved data is still here. Try again when you’re online.'**
+  String get authSavedDataStillHere;
+
+  /// No description provided for @authAccountListsStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and lists stay with you.'**
+  String get authAccountListsStay;
+
+  /// No description provided for @authTrackerConnectStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start. Try again.'**
+  String get authTrackerConnectStartFailed;
+
+  /// No description provided for @authTrackerConnectReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read the tracker. Try again.'**
+  String get authTrackerConnectReadFailed;
 }
 
 class _AppLocalizationsDelegate

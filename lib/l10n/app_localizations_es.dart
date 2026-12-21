@@ -12304,4 +12304,67 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authAnimatedGifFile => 'Archivo GIF animado';
+
+  @override
+  String get authAlreadyHaveAccount => '¿Ya tienes una cuenta?';
+
+  @override
+  String get authCouldNotRestoreNames =>
+      'No se pudieron restaurar ambos nombres. Revisa tu conexión.';
+
+  @override
+  String authCouldNotOpenProviderSignIn(String provider) {
+    return 'No se pudo abrir el inicio de sesión de $provider. Revisa tu conexión e inténtalo de nuevo.';
+  }
+
+  @override
+  String get authCouldNotLoadOtherSignIn =>
+      'No se pudieron cargar otras opciones de inicio de sesión.';
+
+  @override
+  String get authOrContinueWith => 'o continúa con';
+
+  @override
+  String get authLibraryBackupIncomplete =>
+      'Copia de la biblioteca incompleta. Inténtalo de nuevo.';
+
+  @override
+  String get authLibrarySyncIncomplete =>
+      'Sincronización de la biblioteca incompleta. Inténtalo de nuevo.';
+
+  @override
+  String authSessionExpiredReconnect(String account) {
+    return 'Tu sesión caducó. Ingresa tu contraseña para reconectar $account y sincronizar tu biblioteca.';
+  }
+
+  @override
+  String get authConnectionReady => 'Conexión lista';
+
+  @override
+  String get authCheckingConnection => 'Comprobando la conexión';
+
+  @override
+  String get authAllSetWelcomeBack => 'Todo listo. ¡Bienvenido de nuevo!';
+
+  @override
+  String get authCouldntFinishConnecting => 'No se pudo terminar de conectar';
+
+  @override
+  String get authGettingThingsReady => 'Preparando todo…';
+
+  @override
+  String get authSavedDataStillHere =>
+      'Tus datos guardados siguen aquí. Inténtalo de nuevo cuando estés en línea.';
+
+  @override
+  String get authAccountListsStay =>
+      'Tu cuenta y tus listas permanecen contigo.';
+
+  @override
+  String get authTrackerConnectStartFailed =>
+      'No se pudo iniciar. Inténtalo de nuevo.';
+
+  @override
+  String get authTrackerConnectReadFailed =>
+      'No se pudo leer el rastreador. Inténtalo de nuevo.';
 }

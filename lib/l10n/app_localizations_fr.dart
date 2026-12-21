@@ -12318,4 +12318,68 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get authAnimatedGifFile => 'Fichier GIF animé';
+
+  @override
+  String get authAlreadyHaveAccount => 'Vous avez déjà un compte ?';
+
+  @override
+  String get authCouldNotRestoreNames =>
+      'Impossible de restaurer les deux noms. Vérifiez votre connexion.';
+
+  @override
+  String authCouldNotOpenProviderSignIn(String provider) {
+    return 'Impossible d\'ouvrir la connexion $provider. Vérifiez votre connexion et réessayez.';
+  }
+
+  @override
+  String get authCouldNotLoadOtherSignIn =>
+      'Impossible de charger les autres options de connexion.';
+
+  @override
+  String get authOrContinueWith => 'ou continuer avec';
+
+  @override
+  String get authLibraryBackupIncomplete =>
+      'Sauvegarde de la bibliothèque incomplète. Veuillez réessayer.';
+
+  @override
+  String get authLibrarySyncIncomplete =>
+      'Synchronisation de la bibliothèque incomplète. Veuillez réessayer.';
+
+  @override
+  String authSessionExpiredReconnect(String account) {
+    return 'Votre session a expiré. Saisissez votre mot de passe pour reconnecter $account et synchroniser votre bibliothèque.';
+  }
+
+  @override
+  String get authConnectionReady => 'Connexion prête';
+
+  @override
+  String get authCheckingConnection => 'Vérification de la connexion';
+
+  @override
+  String get authAllSetWelcomeBack => 'Tout est prêt. Bon retour !';
+
+  @override
+  String get authCouldntFinishConnecting =>
+      'Impossible de terminer la connexion';
+
+  @override
+  String get authGettingThingsReady => 'Préparation en cours…';
+
+  @override
+  String get authSavedDataStillHere =>
+      'Vos données enregistrées sont toujours là. Réessayez lorsque vous serez en ligne.';
+
+  @override
+  String get authAccountListsStay =>
+      'Votre compte et vos listes restent avec vous.';
+
+  @override
+  String get authTrackerConnectStartFailed =>
+      'Impossible de démarrer. Réessayez.';
+
+  @override
+  String get authTrackerConnectReadFailed =>
+      'Impossible de lire le tracker. Réessayez.';
 }

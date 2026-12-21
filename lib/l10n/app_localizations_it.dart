@@ -12295,4 +12295,67 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get authAnimatedGifFile => 'File GIF animato';
+
+  @override
+  String get authAlreadyHaveAccount => 'Hai già un account?';
+
+  @override
+  String get authCouldNotRestoreNames =>
+      'Impossibile ripristinare entrambi i nomi. Controlla la connessione.';
+
+  @override
+  String authCouldNotOpenProviderSignIn(String provider) {
+    return 'Impossibile aprire l\'accesso $provider. Controlla la connessione e riprova.';
+  }
+
+  @override
+  String get authCouldNotLoadOtherSignIn =>
+      'Impossibile caricare altre opzioni di accesso.';
+
+  @override
+  String get authOrContinueWith => 'oppure continua con';
+
+  @override
+  String get authLibraryBackupIncomplete =>
+      'Backup della libreria incompleto. Riprova.';
+
+  @override
+  String get authLibrarySyncIncomplete =>
+      'Sincronizzazione della libreria incompleta. Riprova.';
+
+  @override
+  String authSessionExpiredReconnect(String account) {
+    return 'La sessione è scaduta. Inserisci la password per ricollegare $account e sincronizzare la libreria.';
+  }
+
+  @override
+  String get authConnectionReady => 'Connessione pronta';
+
+  @override
+  String get authCheckingConnection => 'Verifica della connessione';
+
+  @override
+  String get authAllSetWelcomeBack => 'Tutto pronto. Bentornato!';
+
+  @override
+  String get authCouldntFinishConnecting =>
+      'Impossibile completare la connessione';
+
+  @override
+  String get authGettingThingsReady => 'Preparazione in corso…';
+
+  @override
+  String get authSavedDataStillHere =>
+      'I tuoi dati salvati sono ancora qui. Riprova quando sei online.';
+
+  @override
+  String get authAccountListsStay =>
+      'Il tuo account e le tue liste restano con te.';
+
+  @override
+  String get authTrackerConnectStartFailed => 'Impossibile avviare. Riprova.';
+
+  @override
+  String get authTrackerConnectReadFailed =>
+      'Impossibile leggere il tracker. Riprova.';
 }

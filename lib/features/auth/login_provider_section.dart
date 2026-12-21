@@ -86,8 +86,7 @@ class _LoginProviderSectionState extends State<LoginProviderSection> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              'Could not open ${provider.label} sign-in. '
-              'Check your connection and try again.',
+              context.l10n.authCouldNotOpenProviderSignIn(provider.label),
             ),
           ),
         );
@@ -133,14 +132,14 @@ class _LoginProviderSectionState extends State<LoginProviderSection> {
         child: Column(
           children: [
             Text(
-              'Could not load other sign-in options.',
+              context.l10n.authCouldNotLoadOtherSignIn,
               textAlign: TextAlign.center,
               style: AppText.body.copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 8),
             TextButton(
               onPressed: _loading ? null : () => _load(force: true),
-              child: const Text('Try again'),
+              child: Text(context.l10n.tryAgain),
             ),
           ],
         ),
@@ -157,7 +156,7 @@ class _LoginProviderSectionState extends State<LoginProviderSection> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
-                  'or continue with',
+                  context.l10n.authOrContinueWith,
                   style: AppText.body.copyWith(
                     color: AppColors.textSecondary,
                   ),

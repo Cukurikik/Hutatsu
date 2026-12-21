@@ -12305,4 +12305,68 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get authAnimatedGifFile => 'Arquivo GIF animado';
+
+  @override
+  String get authAlreadyHaveAccount => 'Já tem uma conta?';
+
+  @override
+  String get authCouldNotRestoreNames =>
+      'Não foi possível restaurar os dois nomes. Verifique sua conexão.';
+
+  @override
+  String authCouldNotOpenProviderSignIn(String provider) {
+    return 'Não foi possível abrir o login do $provider. Verifique sua conexão e tente novamente.';
+  }
+
+  @override
+  String get authCouldNotLoadOtherSignIn =>
+      'Não foi possível carregar outras opções de login.';
+
+  @override
+  String get authOrContinueWith => 'ou continue com';
+
+  @override
+  String get authLibraryBackupIncomplete =>
+      'Backup da biblioteca incompleto. Tente novamente.';
+
+  @override
+  String get authLibrarySyncIncomplete =>
+      'Sincronização da biblioteca incompleta. Tente novamente.';
+
+  @override
+  String authSessionExpiredReconnect(String account) {
+    return 'Sua sessão expirou. Digite sua senha para reconectar $account e sincronizar sua biblioteca.';
+  }
+
+  @override
+  String get authConnectionReady => 'Conexão pronta';
+
+  @override
+  String get authCheckingConnection => 'Verificando a conexão';
+
+  @override
+  String get authAllSetWelcomeBack => 'Tudo pronto. Bem-vindo de volta!';
+
+  @override
+  String get authCouldntFinishConnecting =>
+      'Não foi possível concluir a conexão';
+
+  @override
+  String get authGettingThingsReady => 'Preparando tudo…';
+
+  @override
+  String get authSavedDataStillHere =>
+      'Seus dados salvos ainda estão aqui. Tente novamente quando estiver online.';
+
+  @override
+  String get authAccountListsStay =>
+      'Sua conta e suas listas continuam com você.';
+
+  @override
+  String get authTrackerConnectStartFailed =>
+      'Não foi possível iniciar. Tente novamente.';
+
+  @override
+  String get authTrackerConnectReadFailed =>
+      'Não foi possível ler o rastreador. Tente novamente.';
 }

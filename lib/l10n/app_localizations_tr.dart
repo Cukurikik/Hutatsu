@@ -12212,4 +12212,64 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get authAnimatedGifFile => 'Animasyonlu GIF dosyası';
+
+  @override
+  String get authAlreadyHaveAccount => 'Zaten bir hesabın var mı?';
+
+  @override
+  String get authCouldNotRestoreNames =>
+      'İki ad da geri yüklenemedi. Bağlantını kontrol et.';
+
+  @override
+  String authCouldNotOpenProviderSignIn(String provider) {
+    return '$provider oturum açma ekranı açılamadı. Bağlantını kontrol edip tekrar dene.';
+  }
+
+  @override
+  String get authCouldNotLoadOtherSignIn =>
+      'Diğer oturum açma seçenekleri yüklenemedi.';
+
+  @override
+  String get authOrContinueWith => 'veya şununla devam et';
+
+  @override
+  String get authLibraryBackupIncomplete =>
+      'Kitaplık yedeği eksik. Lütfen tekrar dene.';
+
+  @override
+  String get authLibrarySyncIncomplete =>
+      'Kitaplık eşitlemesi eksik. Lütfen tekrar dene.';
+
+  @override
+  String authSessionExpiredReconnect(String account) {
+    return 'Oturumun sona erdi. $account hesabını yeniden bağlamak ve kitaplığını eşitlemek için parolanı gir.';
+  }
+
+  @override
+  String get authConnectionReady => 'Bağlantı hazır';
+
+  @override
+  String get authCheckingConnection => 'Bağlantı kontrol ediliyor';
+
+  @override
+  String get authAllSetWelcomeBack => 'Her şey hazır. Tekrar hoş geldin!';
+
+  @override
+  String get authCouldntFinishConnecting => 'Bağlantı tamamlanamadı';
+
+  @override
+  String get authGettingThingsReady => 'Her şey hazırlanıyor…';
+
+  @override
+  String get authSavedDataStillHere =>
+      'Kaydedilmiş verilerin hâlâ burada. Çevrimiçi olduğunda tekrar dene.';
+
+  @override
+  String get authAccountListsStay => 'Hesabın ve listelerin seninle kalır.';
+
+  @override
+  String get authTrackerConnectStartFailed => 'Başlatılamadı. Tekrar dene.';
+
+  @override
+  String get authTrackerConnectReadFailed => 'İzleyici okunamadı. Tekrar dene.';
 }

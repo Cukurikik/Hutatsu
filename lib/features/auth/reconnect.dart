@@ -60,8 +60,8 @@ Future<bool> _backupForLogout(BuildContext context, UserId? userId) async {
   if (backup.failed == 0) return true;
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Library backup incomplete. Please try again.'),
+      SnackBar(
+        content: Text(context.l10n.authLibraryBackupIncomplete),
       ),
     );
   }
@@ -211,8 +211,9 @@ class _ReconnectDialogState extends State<_ReconnectDialog> {
             Text(context.l10n.reconnectToSync, style: AppText.title),
             const SizedBox(height: 6),
             Text(
-              'Your session expired. Enter your password to reconnect '
-              '${email.isEmpty ? context.l10n.yourAccount : email} and sync your library.',
+              context.l10n.authSessionExpiredReconnect(
+                email.isEmpty ? context.l10n.yourAccount : email,
+              ),
               style: AppText.caption,
             ),
             const SizedBox(height: 16),
@@ -303,7 +304,7 @@ Future<void> syncLibraryNow(BuildContext context) async {
       SnackBar(
         content: Text(
           result.failed > 0
-              ? 'Library sync incomplete. Please try again.'
+              ? l10n.authLibrarySyncIncomplete
               : result.history == 0 && result.list == 0
               ? l10n.syncLibraryAlreadySynced
               : l10n.syncLibraryPushed(result.history, result.list),
