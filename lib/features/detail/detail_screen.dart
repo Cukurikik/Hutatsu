@@ -1389,16 +1389,6 @@ class _DetailViewState extends State<_DetailView>
   Widget build(BuildContext context) => detailProfileAware(_buildDetail);
 
   Widget _buildDetail(BuildContext context) {
-    if (detailKidsClassification(
-          isKids: detailIsKidsProfile(),
-          itemIsAdult: widget.item.isAdult,
-          detailIsAdult: false,
-          genres: widget.item.genres,
-        ) ==
-        DetailKidsClassification.blocked) {
-      _prefetchCoordinator.cancel();
-      return const DetailKidsBlocked();
-    }
     if (sl<AppMode>().isTv) {
       return DetailScreenTv(
         item: widget.item,
@@ -1412,50 +1402,16 @@ class _DetailViewState extends State<_DetailView>
         onDetailPrefetch: Platform.isAndroid
             ? _scheduleDetailPrefetch
             : null,
-        // TV Kids-blocked (detail/badge evidence) must cancel the
-        // coordinator the parent owns, cache included.
+        // The TV stage can cancel the coordinator the parent owns,
+        // cache included.
         onPrefetchCancel: _prefetchCoordinator.cancel,
       );
     }
     _heroHeight = _heroFor(context);
-    // Kids + no classification evidence yet: a neutral loader, never
-    // the tapped art/title, until the detail proves the title safe.
-    if (detailKidsClassification(
-          isKids: detailIsKidsProfile(),
-          itemIsAdult: widget.item.isAdult,
-          detailIsAdult: false,
-          genres: widget.item.genres,
-        ) ==
-        DetailKidsClassification.unknown) {
-      final pending = context.read<DetailCubit>().state;
-      if (pending is DetailFailureState) {
-        // Error before classification: blocked, never the opening
-        // preview's art/title flash.
-        _prefetchCoordinator.cancel();
-        return const DetailKidsBlocked();
-      }
-      if (pending.detail == null) {
-        return const DetailLoading();
-      }
-    }
     if (!_hasEntered) {
       final opening = context.read<DetailCubit>().state;
       if (opening is DetailLoadingState) {
         return const DetailLoading();
-      }
-      // The preview draws the tapped art and title; an adult detail that
-      // already landed must not flash through it in a Kids profile.
-      final openingDetail = opening.detail;
-      if (openingDetail != null &&
-          detailBlockedForKids(
-            isKids: detailIsKidsProfile(),
-            itemIsAdult: widget.item.isAdult,
-            detailIsAdult: openingDetail.isAdult,
-            genres: [...widget.item.genres, ...openingDetail.genres],
-            ageRating: opening.badges?.ageRating,
-          )) {
-        _prefetchCoordinator.cancel();
-        return const DetailKidsBlocked();
       }
       return _DetailOpeningPreview(item: widget.item, heroHeight: _heroHeight);
     }
@@ -1638,16 +1594,6 @@ class _DetailViewState extends State<_DetailView>
     MediaDetail detail, {
     bool sourceMetadataReady = true,
   }) {
-    if (detailBlockedForKids(
-      isKids: detailIsKidsProfile(),
-      itemIsAdult: widget.item.isAdult,
-      detailIsAdult: detail.isAdult,
-      genres: [...widget.item.genres, ...detail.genres],
-      ageRating: state.badges?.ageRating,
-    )) {
-      _prefetchCoordinator.cancel();
-      return const DetailKidsBlocked();
-    }
     final item = widget.item;
     final logoUrl = _logoUrl;
     final cubit = context.read<DetailCubit>();

@@ -499,30 +499,6 @@ class DetailScreenTvState extends State<DetailScreenTv> {
       child: BlocBuilder<DetailCubit, DetailState>(
       builder: (context, state) {
         lastDetailState = state;
-        final kidsClass = detailKidsClassification(
-          isKids: detailIsKidsProfile(),
-          itemIsAdult: widget.item.isAdult,
-          detailIsAdult: state.detail?.isAdult ?? false,
-          genres: [
-            ...widget.item.genres,
-            ...?state.detail?.genres,
-          ],
-          ageRating: state.badges?.ageRating,
-        );
-        if (kidsClass == DetailKidsClassification.blocked ||
-            (kidsClass == DetailKidsClassification.unknown &&
-                state is DetailFailureState)) {
-          widget.onPrefetchCancel?.call();
-          return const DetailKidsBlocked();
-        }
-        if (kidsClass == DetailKidsClassification.unknown &&
-            state is DetailLoadingState) {
-          // No art, no title until the detail proves the title safe.
-          return Scaffold(
-            backgroundColor: AppColors.bg,
-            body: const Center(child: CircularProgressIndicator()),
-          );
-        }
         if (state is DetailLoadingState) {
           // The title's art, logo and a small spinner while the page loads,
           // instead of a black screen. The backdrop keeps its key, so it

@@ -55,16 +55,6 @@ extension DetailScreenTvStage on DetailScreenTvState {
     DetailState state,
     MediaDetail detail,
   ) {
-    if (detailBlockedForKids(
-      isKids: detailIsKidsProfile(),
-      itemIsAdult: widget.item.isAdult,
-      detailIsAdult: detail.isAdult,
-      genres: [...widget.item.genres, ...detail.genres],
-      ageRating: state.badges?.ageRating,
-    )) {
-      widget.onPrefetchCancel?.call();
-      return const DetailKidsBlocked();
-    }
     final item = widget.item;
     final category = state.category;
     final eps = detail.episodes;
@@ -209,7 +199,6 @@ extension DetailScreenTvStage on DetailScreenTvState {
       state.badges,
       item.quality,
       item.isAdult,
-      detailIsKidsProfile(),
       extrasAllowed,
       synopsis,
       Localizations.localeOf(context),

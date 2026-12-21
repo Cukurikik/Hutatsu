@@ -56,30 +56,6 @@ void main() {
   });
 
   group('age gate deleted (owner order)', () {
-    test('detail never blocked by age classification', () {
-      for (final isKids in [true, false]) {
-        expect(
-          detailBlockedForKids(
-            isKids: isKids,
-            itemIsAdult: true,
-            detailIsAdult: true,
-            genres: ['Hentai', 'Ecchi'],
-            ageRating: 'TV-MA',
-          ),
-          isFalse,
-        );
-        expect(
-          detailKidsClassification(
-            isKids: isKids,
-            itemIsAdult: false,
-            detailIsAdult: false,
-          ),
-          DetailKidsClassification.allowed,
-        );
-      }
-      expect(detailIsKidsProfile(), isFalse);
-    });
-
     test('age rating classifier stays as honest label info', () {
       for (final rating in ['18', 'FSK 18', 'R18+', 'MA15+', 'TV-MA', 'R']) {
         expect(detailAgeRatingIsAdult(rating), isTrue, reason: rating);
@@ -156,17 +132,5 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('9.1'), findsOneWidget);
     expect(find.text('3 musim'), findsOneWidget);
-  });
-
-  testWidgets('Kids blocked page explains itself and offers a way back', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_app(const DetailKidsBlocked()));
-
-    expect(find.byKey(const ValueKey('detail-kids-blocked')), findsOneWidget);
-    expect(find.text('Tidak tersedia untuk profil Anak'), findsOneWidget);
-    final back = find.widgetWithText(OutlinedButton, 'Kembali');
-    expect(back, findsOneWidget);
-    expect(tester.getSize(back).height, greaterThanOrEqualTo(48));
   });
 }

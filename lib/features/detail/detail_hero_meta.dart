@@ -7,15 +7,15 @@ import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import 'detail_tab_widgets.dart';
 
-/// Age gate deleted by owner order: no Kids/teen/18+ lock anywhere.
-/// Detail is never blocked by profile age classification; users freely
-/// choose extensions and titles. Kept as a constant-false seam so the
-/// many Detail call sites stay stable while the gate is gone.
-bool detailIsKidsProfile() => false;
+// Age gate deleted by owner order: no Kids/teen/18+ lock anywhere.
+// Detail is never blocked by profile age classification; users
+// freely choose extensions and titles. The classification seam
+// that used to sit here is gone, not kept as a constant.
 
-/// Rebuilds [builder] when the active profile changes, so switching into a
-/// Kids profile while Detail is open re-evaluates the adult gate at once
-/// instead of leaving the previous profile's hero and actions on screen.
+/// Rebuilds [builder] when the active profile changes, so an identity
+/// or profile switch while Detail is open re-evaluates the privacy
+/// gates at once instead of leaving the previous profile's hero and
+/// actions on screen.
 Widget detailProfileAware(WidgetBuilder builder) {
   if (!sl.isRegistered<ViewerProfileStore>()) {
     return Builder(builder: builder);
@@ -23,7 +23,7 @@ Widget detailProfileAware(WidgetBuilder builder) {
   final store = sl<ViewerProfileStore>();
   // Active profile, identity load and profile-context changes all
   // re-evaluate the gate: an auth-owner switch makes the identity
-  // unloaded (Kids, fail-closed) before any new active profile lands.
+  // unloaded (fail-closed) before any new active profile lands.
   return AnimatedBuilder(
     animation: Listenable.merge([
       store.active,
@@ -57,68 +57,6 @@ bool detailAgeRatingIsAdult(String? ageRating) {
   }
   return false;
 }
-
-/// Whether an age certification is positively known to be safe for a
-/// Kids profile. An unrecognised rating (NR, Unrated, a local scheme
-/// we do not know) is NOT safe evidence: unknown stays unknown.
-bool detailAgeRatingIsKnownSafe(String? ageRating) {
-  final raw = ageRating?.trim().toUpperCase() ?? '';
-  if (raw.isEmpty || detailAgeRatingIsAdult(raw)) return false;
-  final compact = raw.replaceAll(RegExp(r'[^A-Z0-9]'), '');
-  if (const {
-    'G', 'PG', 'PG13', 'TVY', 'TVY7', 'TVG', 'TVPG', 'TV14',
-    'U', 'UA', 'ALL', '0', '6', '7', '12', '12A',
-  }.contains(compact)) {
-    return true;
-  }
-  // Bare/prefixed numeric ages below 15 (FSK 12, 7, 6...).
-  if (compact.length > 8) return false;
-  final numbers = RegExp(r'\d+').allMatches(compact).toList();
-  return numbers.isNotEmpty &&
-      numbers.every((m) {
-        final value = int.tryParse(m.group(0)!);
-        return value != null && value < 15;
-      });
-}
-
-/// Kids classification of a Detail title.
-///
-/// [blocked] is any adult evidence: an explicit flag on the item or the
-/// detail, an adult (or Ecchi) genre from either, or an adult age
-/// rating. [allowed] needs positive safe evidence: at least one genre
-/// and every genre non-adult, or a present non-adult age rating.
-/// Anything else is [unknown] — no classification at all — which the
-/// caller treats as blocked once the detail has loaded, and as a
-/// neutral loading screen (no art, no title) while it is still coming.
-/// Unknown is never silently allowed in a Kids profile.
-enum DetailKidsClassification { allowed, blocked, unknown }
-
-DetailKidsClassification detailKidsClassification({
-  required bool isKids,
-  required bool itemIsAdult,
-  required bool detailIsAdult,
-  Iterable<String> genres = const [],
-  String? ageRating,
-}) =>
-    // Age gate deleted: classification never blocks Detail.
-    DetailKidsClassification.allowed;
-
-/// Convenience for loaded details: unknown blocks, exactly like adult.
-bool detailBlockedForKids({
-  required bool isKids,
-  required bool itemIsAdult,
-  required bool detailIsAdult,
-  Iterable<String> genres = const [],
-  String? ageRating,
-}) =>
-    detailKidsClassification(
-      isKids: isKids,
-      itemIsAdult: itemIsAdult,
-      detailIsAdult: detailIsAdult,
-      genres: genres,
-      ageRating: ageRating,
-    ) !=
-    DetailKidsClassification.allowed;
 
 /// The hero rating on a 0-10 scale, or null when it is honestly unknown.
 ///
@@ -276,68 +214,6 @@ class DetailHeroMeta extends StatelessWidget {
               MetaBadge(cleanQuality.toUpperCase()),
             if (isAdult) const MetaBadge('18+'),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The whole Detail page for an adult title opened in a Kids profile:
-/// no backdrop, title, synopsis or actions, just an honest explanation
-/// and a way back. The back button autofocuses so TV D-pad users land on
-/// the one control that exists.
-class DetailKidsBlocked extends StatelessWidget {
-  const DetailKidsBlocked({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.shield_outlined,
-                    size: 48,
-                    color: AppColors.textTertiary,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.detailKidsBlockedTitle,
-                    key: const ValueKey('detail-kids-blocked'),
-                    textAlign: TextAlign.center,
-                    style: AppText.title,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.detailKidsBlockedBody,
-                    textAlign: TextAlign.center,
-                    style: AppText.body,
-                  ),
-                  const SizedBox(height: 20),
-                  OutlinedButton(
-                    autofocus: true,
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textPrimary,
-                      side: const BorderSide(color: AppColors.hairline),
-                      minimumSize: const Size(120, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text(l10n.back),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ),
       ),
     );
