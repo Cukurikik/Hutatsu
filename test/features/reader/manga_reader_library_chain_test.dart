@@ -13,6 +13,17 @@ library;
 // 200). Chapter/page URLs below keep that exact shape; page bytes
 // are not fetched in the sandbox, so this proves the app chain,
 // not the network. Device fresh-install proof stays open.
+//
+// P0 RB3 isi ulang 15 (plantain): same chain for the third source,
+// MangaGoku, plus the history leg the Katana test never asserted.
+// Re-probed live from plantain 2026-12-21 with the production
+// provider before writing: home rows latest/new/genre:* 24 each,
+// search "a match with me" 1 hit, detail genres Drama/Action/
+// School life/Shounen/Manga score 98, 30 chapters (chapter-1 then
+// chapter-1-1), chapter 1 = 221 webp pages 0-based on
+// img-r1.2xstorage.com with Referer https://www.mangagoku.com/,
+// page 0 = 200 image/webp 68398 bytes RIFF/WEBP. URLs below keep
+// that exact shape.
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -51,6 +62,9 @@ const _src = 'ani:m';
 const _show = 'after-god.26650';
 const _ch1 = 'https://mangakatana.com/manga/after-god.26650/c1';
 const _ch2 = 'https://mangakatana.com/manga/after-god.26650/c2';
+const _gokuShow = 'a-match-with-me';
+const _gokuCh1 = 'a-match-with-me/chapter-1';
+const _gokuCh2 = 'a-match-with-me/chapter-1-1';
 
 List<PageImage> _katanaPages(int n, String token) => [
       for (var i = 1; i <= n; i++)
@@ -59,6 +73,20 @@ List<PageImage> _katanaPages(int n, String token) => [
           headers: const {
             'User-Agent': 'Mozilla/5.0 Chrome/120.0 Safari/537.36',
             'Referer': _ch1,
+          },
+        ),
+    ];
+
+List<PageImage> _gokuPages(int n, String chapter) => [
+      for (var i = 0; i < n; i++)
+        PageImage(
+          url: WebUrl(
+              'https://img-r1.2xstorage.com/a-match-with-me/$chapter/$i.webp'),
+          headers: const {
+            'User-Agent':
+                'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
+                    '(KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+            'Referer': 'https://www.mangagoku.com/',
           },
         ),
     ];
@@ -101,8 +129,25 @@ class _FakeReadingProvider implements BaseProvider, ReadingProvider {
 }
 
 Episode _chapter(String id, String url, double number) =>
-    Episode(id: EntityId(id), title: 'Chapter ${number.toInt()}',
+    Episode(
+        id: EntityId(id),
+        title:
+            'Chapter ${number == number.toInt() ? number.toInt() : number}',
         url: WebUrl(url), number: number);
+
+Widget _readerGoku() => MaterialApp(
+      home: MangaReaderScreen(
+        sourceId: SourceId(_src),
+        showId: ShowId(_gokuShow),
+        showTitle: 'A Match with Me',
+        cover: null,
+        chapters: [
+          _chapter(_gokuCh1, _gokuCh1, 1),
+          _chapter(_gokuCh2, _gokuCh2, 1.1),
+        ],
+        startIndex: 0,
+      ),
+    );
 
 Widget _reader() => MaterialApp(
       home: MangaReaderScreen(
@@ -163,6 +208,8 @@ void main() {
     ani.register(_FakeReadingProvider({
       _ch1: _katanaPages(5, 'tok1'),
       _ch2: _katanaPages(4, 'tok2'),
+      _gokuCh1: _gokuPages(6, '1'),
+      _gokuCh2: _gokuPages(5, '1-1'),
     }));
     sl.registerSingleton<SourceRepository>(SourceRepository(
       manager: ProviderManager(dio: Dio()),
@@ -265,5 +312,110 @@ void main() {
     expect(find.text('After God'), findsOneWidget);
     await expectLater(find.byType(MaterialApp),
         matchesGoldenFile('goldens/manga_library_bookmark.png'));
+  });
+
+  testWidgets(
+      'MangaGoku: bookmark tap persists, history records chapter, '
+      'resume exact, next chapter, Library, then removal cleans up',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
+
+    // Open MangaGoku chapter 1, go to page 4 (index 3), bookmark it.
+    await tester.pumpWidget(_readerGoku());
+    await _settle(tester);
+    final pv = tester.widget<PageView>(find.byType(PageView));
+    pv.controller!.jumpToPage(3);
+    await _settle(tester);
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    expect(find.textContaining('pg 4/6'), findsWidgets);
+    final toggle = find.byKey(const ValueKey('page-bookmark-toggle'));
+    expect(toggle, findsOneWidget);
+    await tester.tap(toggle);
+    await _settle(tester);
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)));
+    final marks = PageMarkStore()
+        .marksFor(SourceId(_src), ShowId(_gokuShow), ChapterId(_gokuCh1));
+    expect(marks.map((m) => m.page), [3]);
+    expect(marks.single.bookmarked, isTrue);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/manga_reader_bookmark_goku.png'));
+
+    // Leave: history (Continue Reading source) records the title at
+    // chapter 1, page index 3 of 6, typed manga.
+    await _dispose(tester);
+    final history = sl<ReadHistory>().recent(type: ProviderType.manga);
+    expect(history.map((e) => e.title), contains('A Match with Me'));
+    final entry =
+        history.firstWhere((e) => e.title == 'A Match with Me');
+    expect(entry.chapterNumber, 1);
+    expect(entry.pos, 3);
+    expect(entry.total, 6);
+    expect(entry.type, ProviderType.manga);
+
+    // Reopen: resume lands exactly on page index 3; next chapter
+    // (live shape chapter-1-1) opens at its first page.
+    await tester.pumpWidget(_readerGoku());
+    await _settle(tester);
+    final pv2 = tester.widget<PageView>(find.byType(PageView));
+    expect(pv2.controller!.page, closeTo(3, 0.01));
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    await tester.tap(
+        find.widgetWithIcon(IconButton, Icons.skip_next_rounded));
+    await _settle(tester);
+    expect(find.textContaining('pg 1/5'), findsWidgets);
+    await _dispose(tester);
+    final afterNext = sl<ReadHistory>()
+        .recent(type: ProviderType.manga)
+        .firstWhere((e) => e.title == 'A Match with Me');
+    expect(afterNext.chapterNumber, 1.1);
+
+    // Bookmark the title into Library, render it, then remove both
+    // Library row and history entry and prove they are gone.
+    final item = MediaItem.fromJson({
+      'id': _gokuShow,
+      'title': 'A Match with Me',
+      'cover': 'https://img-r2.2xstorage.com/thumb/a-match-with-me.webp',
+      'url': _gokuShow,
+      'type': 'manga',
+      'sourceId': 'mangagoku',
+    });
+    final library = MyListStore(SupabaseService(), () => null);
+    await tester.runAsync(() => library.add(item));
+    expect(library.contains(item), isTrue);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        backgroundColor: AppColors.bg,
+        appBar: AppBar(title: const Text('Library')),
+        body: ListView(children: [
+          for (final e in library.all())
+            ListTile(
+              leading: const Icon(Icons.bookmark_rounded),
+              title: Text(e.title),
+              subtitle: Text('${e.sourceId} · manga · Chapter 1.1'),
+            ),
+        ]),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('A Match with Me'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/manga_library_bookmark_goku.png'));
+
+    await tester.runAsync(() async {
+      await library.remove(item);
+      await sl<ReadHistory>().remove(SourceId(_src), ShowId(_gokuShow));
+    });
+    expect(library.contains(item), isFalse);
+    expect(
+        sl<ReadHistory>()
+            .recent(type: ProviderType.manga)
+            .map((e) => e.title),
+        isNot(contains('A Match with Me')));
   });
 }
