@@ -222,6 +222,55 @@ void main() {
       expect(out.excludedCredentialFields, greaterThanOrEqualTo(3));
     });
 
+    test('plural and encoded credential shapes never carried', () {
+      // Review silang 32: plural `tokens=`/`secrets=`/
+      // `passwords=` leaked (the pre-segment substring scrub
+      // caught credential word + `s`), plus same-family
+      // shapes: YAML `_token:`, percent-encoded first letter
+      // `%74oken=`, encoded equals `token%3D`, short names
+      // `pwd`/`jwt`/`otp`. Innocent plurals and encoded pairs
+      // stand.
+      final payload = wrapPayload(
+        {
+          BackupBundle.library: {
+            'myList': [
+              {
+                'id': 'p1',
+                'cb': 'https://x.example/cb?tokens=RAHASIA1'
+                    '&secrets=RAHASIA2&passwords=RAHASIA3'
+                    '&authors=budi&designs=wide&w=200',
+                'fused': 'https://x.example/cb?mytokens=RAHASIA4'
+                    '&sessionids=RAHASIA5',
+                'yaml': '_token: RAHASIA6\n'
+                    '_access_token: RAHASIA7\ntheme: dark',
+                'pct': 'https://x.example/cb?%74oken=RAHASIA8&w=200',
+                'pctPath': 'https://x.example/watch/%74oken=RAHASIA9/ep1',
+                'encEq': 'https://x.example/watch/token%3DRAHASIA10/ep1'
+                    '?genre%3Daction',
+                'encEqQ': 'https://x.example/cb?token%3DRAHASIA11&w=200',
+                'short': 'https://x.example/cb?pwd=RAHASIA12'
+                    '&jwt=RAHASIA13&otp=RAHASIA14',
+              },
+            ],
+          },
+        },
+        createdAtIso: 'x',
+      );
+      final out = const PortableExporter().build(
+        payload,
+        createdAtIso: '2026-12-21T04:00:00Z',
+      );
+      final all = out.files.map((f) => f.contents).join('\n');
+      expect(all, isNot(contains('RAHASIA')));
+      expect(all, contains('authors=budi'));
+      expect(all, contains('designs=wide'));
+      expect(all, contains('genre%3Daction'));
+      expect(all, contains('theme: dark'));
+      expect(all, contains('w=200'));
+      expect(all, contains('/ep1'));
+      expect(out.excludedCredentialFields, greaterThanOrEqualTo(14));
+    });
+
     test('CSV quoting, formula guard, numbers stay numbers', () {
       final out = const PortableExporter().build(
         _payload(),

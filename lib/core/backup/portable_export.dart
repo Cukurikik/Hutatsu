@@ -91,7 +91,7 @@ class PortableExporter {
   // class here: user repo URLs and provider settings flow
   // into this export), so `design=` survives too.
   static final RegExp _param = RegExp(
-    r'([?&#;])([_A-Za-z][A-Za-z0-9_.%-]*)=([^&#;?}\]]*)',
+    r'([?&#;])([_%A-Za-z][A-Za-z0-9_.%-]*)=([^&#;?}\]]*)',
   );
   // The same pair as a path segment (`/watch/token=<value>/ep1`):
   // the offline-cache URL sanitiser already drops such a
@@ -103,20 +103,32 @@ class PortableExporter {
   // survives; innocent segments (`/genre=action`,
   // `/author=budi/`) stand by the same name judging.
   static final RegExp _pathParam = RegExp(
-    r'''/([_A-Za-z][A-Za-z0-9_.%-]*)=([^/&#;?\s"'}\]]*)''',
+    r'''/([_%A-Za-z][A-Za-z0-9_.%-]*)=([^/&#;?\s"'}\]]*)''',
   );
   // The same pair with no separator at all: a form body or
   // log fragment starting the string (`access_token=...&x=1`)
   // or following whitespace/a quote.
   static final RegExp _bareParam = RegExp(
-    r'''(^|[\s"'({,\[])([_A-Za-z][A-Za-z0-9_.%-]*)=([^\s&#;?"'}\]]*)''',
+    r'''(^|[\s"'({,\[])([_%A-Za-z][A-Za-z0-9_.%-]*)=([^\s&#;?"'}\]]*)''',
+  );
+  // Encoded equals (`/watch/token%3D...`, `?token%3D...`):
+  // the receiving side decodes %3D to `=` and reads the same
+  // credential assignment the literal shapes above scrub, so
+  // the encoded form is judged by the same name rules. The
+  // name is non-greedy so it stops at the FIRST %3D; an
+  // innocent encoded pair (`genre%3Daction`) stands.
+  static final RegExp _paramEncodedEq = RegExp(
+    r'([?&#;])([_%A-Za-z][A-Za-z0-9_.%-]*?)%3[Dd]([^&#;?}\]]*)',
+  );
+  static final RegExp _pathParamEncodedEq = RegExp(
+    r'''/([_%A-Za-z][A-Za-z0-9_.%-]*?)%3[Dd]([^/&#;?\s"'}]]*)''',
   );
   // A JSON object carried inside a string value (provider
   // settings are free-form strings in the payload):
   // `{"access_token": "..."}` - the map-key stripper never
   // sees inside the string.
   static final RegExp _jsonPair = RegExp(
-    r'''["']([_A-Za-z][A-Za-z0-9_.%-]*)["']\s*:\s*("(?:[^"\\]|\\.)*"|'[^']*'|[0-9]+)''',
+    r'''["']([_%A-Za-z][A-Za-z0-9_.%-]*)["']\s*:\s*("(?:[^"\\]|\\.)*"|'[^']*'|[0-9]+)''',
   );
   // Whole credential header lines inside a string: Cookie
   // and non-Bearer/Basic Authorization schemes (`Token ...`,
@@ -133,7 +145,7 @@ class PortableExporter {
   // of its line, or a credential pair later on the same line
   // would never be seen.
   static final RegExp _colonName = RegExp(
-    r'\b([A-Za-z][A-Za-z0-9_.%-]*)\s*:',
+    r'\b([_%A-Za-z][A-Za-z0-9_.%-]*)\s*:',
   );
 
   static (String, int) _scrubColonPairs(String input) {
@@ -172,6 +184,9 @@ class PortableExporter {
     'sid',
     'authentication',
     'authorization',
+    'pwd',
+    'jwt',
+    'otp',
   };
 
   // Whole-name session-cookie shapes whose credential word is
@@ -200,6 +215,9 @@ class PortableExporter {
     'credential',
     'credentials',
     'signature',
+    'pwd',
+    'jwt',
+    'otp',
   ];
 
   // Remainders that keep a credential head credential-shaped
@@ -249,6 +267,16 @@ class PortableExporter {
       // `token2` / `auth0`: a trailing counter does not make
       // the name innocent.
       final core = segments[i].replaceAll(RegExp(r'[0-9]+$'), '');
+      // Plural `tokens`/`secrets`/`passwords` (and fused
+      // `mytokens`, `sessionids`): the substring scrubber
+      // before the segment rewrite caught credential word +
+      // `s`; exact judging let the plural leak (review
+      // silang 32). Judge the singular form too - innocent
+      // plurals (`authors`, `designs`) stay innocent.
+      final judged = core.endsWith('s') && core.length > 1
+          ? [core, core.substring(0, core.length - 1)]
+          : [core];
+      for (final core in judged) {
       if (_credentialSegments.contains(core) ||
           _sessionCookieNames.contains(core)) {
         return true;
@@ -263,6 +291,7 @@ class PortableExporter {
           final rest = core.substring(head.length);
           if (_credentialRemainders.contains(rest)) return true;
         }
+      }
       }
       if (i + 1 < segments.length &&
           ((segments[i] == 'api' && segments[i + 1] == 'key') ||
@@ -331,6 +360,18 @@ class PortableExporter {
           return '${m.group(1)}${m.group(2)}=';
         });
         out = out.replaceAllMapped(_pathParam, (m) {
+          if (m.group(2)!.isEmpty) return m.group(0)!;
+          if (!_isCredentialName(m.group(1)!)) return m.group(0)!;
+          scrubbed++;
+          return '/${m.group(1)}=';
+        });
+        out = out.replaceAllMapped(_paramEncodedEq, (m) {
+          if (m.group(3)!.isEmpty) return m.group(0)!;
+          if (!_isCredentialName(m.group(2)!)) return m.group(0)!;
+          scrubbed++;
+          return '${m.group(1)}${m.group(2)}=';
+        });
+        out = out.replaceAllMapped(_pathParamEncodedEq, (m) {
           if (m.group(2)!.isEmpty) return m.group(0)!;
           if (!_isCredentialName(m.group(1)!)) return m.group(0)!;
           scrubbed++;
