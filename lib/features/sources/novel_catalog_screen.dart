@@ -383,6 +383,15 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
   HutatsuNovelDetailResult? _result;
   bool _loading = true;
   final Set<String> _busy = <String>{};
+  final TextEditingController _chapterFilter = TextEditingController();
+  String _filter = '';
+  bool _newestFirst = false;
+
+  @override
+  void dispose() {
+    _chapterFilter.dispose();
+    super.dispose();
+  }
 
   Future<void> _toggleDownload(
     HutatsuNovelChapter chapter,
@@ -442,6 +451,7 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
   }
 
   Future<void> _load() async {
+    if (mounted && !_loading) setState(() => _loading = true);
     final result = await widget.client.detail(
       widget.site,
       widget.item.detailUrl,
@@ -472,6 +482,18 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
   Widget build(BuildContext context) {
     final detail = _result?.detail;
     final chapters = detail?.chapters ?? const <HutatsuNovelChapter>[];
+    // Daftar chapter bisa ribuan (Shadow Slave 3.276 nyata):
+    // filter nomor/judul + urutan terbaru + lompat pertama/
+    // terbaru, indeks asli dipertahankan untuk reader/unduh.
+    final query = _filter.trim().toLowerCase();
+    var visible = <({int index, HutatsuNovelChapter chapter})>[
+      for (var i = 0; i < chapters.length; i++)
+        if (query.isEmpty ||
+            chapters[i].title.toLowerCase().contains(query) ||
+            '${i + 1}' == query)
+          (index: i, chapter: chapters[i]),
+    ];
+    if (_newestFirst) visible = visible.reversed.toList();
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
@@ -481,7 +503,7 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
           ? const Center(child: CircularProgressIndicator())
           : ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
-              itemCount: chapters.length + 1,
+              itemCount: visible.length + 1,
               itemBuilder: (context, i) {
                 if (i == 0) {
                   return Column(
@@ -496,34 +518,97 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
                         style: AppText.headline,
                       ),
                       const SizedBox(height: 8),
-                      if (chapters.isEmpty)
+                      if (chapters.isEmpty) ...[
                         Text(
                           _result?.error ?? 'Chapter belum terbaca.',
                           style: AppText.caption,
                         ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: _load,
+                          child: const Text('Coba lagi'),
+                        ),
+                      ] else ...[
+                        TextField(
+                          key: const ValueKey('novel-chapter-filter'),
+                          controller: _chapterFilter,
+                          textInputAction: TextInputAction.search,
+                          onChanged: (value) =>
+                              setState(() => _filter = value),
+                          decoration: const InputDecoration(
+                            hintText: 'Cari nomor atau judul chapter…',
+                            prefixIcon: Icon(Icons.search_rounded),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            OutlinedButton(
+                              key: const ValueKey('novel-chapter-first'),
+                              onPressed: () => _openChapter(chapters, 0),
+                              child: const Text('Chapter pertama'),
+                            ),
+                            OutlinedButton(
+                              key: const ValueKey('novel-chapter-latest'),
+                              onPressed: () => _openChapter(
+                                chapters,
+                                chapters.length - 1,
+                              ),
+                              child: const Text('Chapter terbaru'),
+                            ),
+                            OutlinedButton(
+                              key: const ValueKey('novel-chapter-order'),
+                              onPressed: () => setState(
+                                () => _newestFirst = !_newestFirst,
+                              ),
+                              child: Text(
+                                _newestFirst
+                                    ? 'Urutan: Terbaru dulu'
+                                    : 'Urutan: Terlama dulu',
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        if (query.isNotEmpty || _newestFirst)
+                          Text(
+                            'Menampilkan ${visible.length} dari '
+                            '${chapters.length} chapter',
+                            style: AppText.caption,
+                          ),
+                        if (visible.isEmpty)
+                          Text(
+                            'Tidak ada chapter yang cocok dengan '
+                            '"${_filter.trim()}".',
+                            style: AppText.caption,
+                          ),
+                      ],
                     ],
                   );
                 }
-                final chapter = chapters[i - 1];
+                final entry = visible[i - 1];
+                final chapter = entry.chapter;
                 if (_novelIsTv) {
                   return TvFocusable(
                     autofocus: i == 1,
                     waitForKeyUp: true,
                     variant: TvFocusVariant.row,
                     semanticLabel: chapter.title,
-                    onTap: () => _openChapter(chapters, i - 1),
+                    onTap: () => _openChapter(chapters, entry.index),
                     child: ListTile(
                       leading: const Icon(Icons.menu_book_outlined),
                       title: Text(chapter.title, style: AppText.body),
-                      trailing: _downloadButton(chapter, i - 1),
+                      trailing: _downloadButton(chapter, entry.index),
                     ),
                   );
                 }
                 return ListTile(
                   leading: const Icon(Icons.menu_book_outlined),
                   title: Text(chapter.title, style: AppText.body),
-                  trailing: _downloadButton(chapter, i - 1),
-                  onTap: () => _openChapter(chapters, i - 1),
+                  trailing: _downloadButton(chapter, entry.index),
+                  onTap: () => _openChapter(chapters, entry.index),
                 );
               },
             ),

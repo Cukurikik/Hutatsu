@@ -330,7 +330,11 @@ parseNovelBinDetailMeta(String html, Uri url) {
 
 /// Parse arsip chapter ajax: tautan `/b/<slug>/chapter-…` urut
 /// naik seperti dikirim situs, label dari teks tautan
-/// (`span.chapter-title`), duplikat URL dibuang.
+/// (`span.chapter-title`), duplikat URL dibuang. Slug typo
+/// situs tetap chapter bila berlabel `Chapter N`
+/// (probe live 21 Des 2026 Shadow Slave 3.276 chapter:
+/// `chatper-276`, `chaoter-2843`, `translate` = Chapter 2244
+/// hilang dari daftar sebelum perbaikan ini).
 List<HutatsuNovelChapter> parseNovelBinChapters(String html, Uri base) {
   final document = html_parser.parse(html);
   final seen = <String>{};
@@ -340,13 +344,13 @@ List<HutatsuNovelChapter> parseNovelBinChapters(String html, Uri base) {
     if (href.isEmpty) continue;
     final url = base.resolve(href);
     final segments = url.pathSegments.where((s) => s.isNotEmpty).toList();
-    if (segments.length != 3 ||
-        segments.first != 'b' ||
-        !segments[2].startsWith('chapter')) {
-      continue;
-    }
-    if (!seen.add(url.toString())) continue;
+    if (segments.length != 3 || segments.first != 'b') continue;
     final label = _collapse(anchor.text);
+    final isChapter = segments[2].startsWith('chapter') ||
+        anchor.querySelector('.chapter-title') != null ||
+        RegExp(r'^chapter\s+\d', caseSensitive: false).hasMatch(label);
+    if (!isChapter) continue;
+    if (!seen.add(url.toString())) continue;
     chapters.add(
       HutatsuNovelChapter(
         title: label.isEmpty ? segments[2] : label,
