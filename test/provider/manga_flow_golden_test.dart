@@ -142,4 +142,33 @@ void main() {
                   trailing: Icon(Icons.delete_outline)),
             ])));
   });
+
+  testWidgets('katana genre rows', (tester) async {
+    // Titles are the live first items of each genre row proven by
+    // the Node harness 2026-12-21 (isi ulang 11).
+    await shot(
+        tester,
+        'manga_katana_genres',
+        _scene(
+            'MangaKatana',
+            ListView(children: [
+              ContentRow(
+                title: 'Action',
+                itemCount: 2,
+                itemBuilder: (_, i) => _card(
+                    ["A Ranker's Guide to The Good Life", 'One Piece'][i]),
+              ),
+              ContentRow(
+                title: 'Romance',
+                itemCount: 1,
+                itemBuilder: (_, i) =>
+                    _card('After School, We Wander in Space'),
+              ),
+              ContentRow(
+                title: 'Comedy',
+                itemCount: 1,
+                itemBuilder: (_, i) => _card('Tokusatsu Gagaga'),
+              ),
+            ])));
+  });
 }

@@ -7,6 +7,13 @@
 // page also carries #hot_update slick + #hot_book sidebar items
 // that repeat on every page — re-studied live 2026-12-21 isi
 // ulang 8: search "the" 55 div.item total, only 20 in #book_list).
+// Genre rows (isi ulang 11, live 2026-12-21): /genre/<slug> serves
+// the same #book_list (20 items; /genre/<slug>/page/2 another 20,
+// overlap 0 for action/fantasy/romance/comedy; unknown slug 404;
+// site menu lists 52 genre slugs). getHome exposes four genre rows
+// through the existing row-id paging contract (getHomePage
+// 'genre:<slug>') — no Dart genre contract needed. A failing genre
+// row is omitted so one flaky genre never blanks the catalogue.
 // Search: GET /?search=<q>&search_by=book_name, page N>1 is
 // /page/<n>?search=<q>&search_by=book_name (the site's own
 // pagination links; &page=<n> is ignored and repeats page 1).
@@ -46,7 +53,7 @@ function _decode(s) {
     .replace(/\s+/g, ' ').trim();
 }
 
-function _items(html) {
+function _items(html, genreLabel) {
   // Item markup varies by page (home grid vs /new-manga vs search):
   // cover may be img src, img lazy-src, or picture source srcset, and
   // the title anchor may carry target="_blank". Parse per item chunk
@@ -77,18 +84,37 @@ function _items(html) {
       type: 'manga',
       sourceId: SOURCE_ID,
       status: 'unknown',
-      genres: []
+      genres: genreLabel ? [genreLabel] : []
     });
   }
   return out;
 }
 
 
-function _catalog(path, page) {
+function _catalog(path, page, genreLabel) {
   var p = page || 1;
   var url = p > 1 ? path + '/page/' + p : path;
   if (path === '/' && p > 1) url = '/page/' + p;
-  return _get(url).then(_items);
+  return _get(url).then(function (html) {
+    return _items(html, genreLabel);
+  });
+}
+
+var GENRE_ROWS = [
+  { slug: 'action', title: 'Action' },
+  { slug: 'fantasy', title: 'Fantasy' },
+  { slug: 'romance', title: 'Romance' },
+  { slug: 'comedy', title: 'Comedy' }
+];
+
+function _genreRow(genre) {
+  return _catalog('/genre/' + genre.slug, 1, genre.title)
+    .then(function (items) {
+      return items.length
+        ? { id: 'genre:' + genre.slug, title: genre.title, items: items }
+        : null;
+    })
+    .catch(function () { return null; });
 }
 
 function popular(opts) {
@@ -97,17 +123,33 @@ function popular(opts) {
 }
 
 function getHome(opts) {
-  return Promise.all([_catalog('/', 1), _catalog('/new-manga', 1)])
-    .then(function (rows) {
-      return [
-        { id: 'latest', title: 'Latest Updates', items: rows[0] },
-        { id: 'new', title: 'New Manga', items: rows[1] }
-      ];
-    });
+  var jobs = [_catalog('/', 1), _catalog('/new-manga', 1)];
+  for (var i = 0; i < GENRE_ROWS.length; i++) {
+    jobs.push(_genreRow(GENRE_ROWS[i]));
+  }
+  return Promise.all(jobs).then(function (rows) {
+    var out = [
+      { id: 'latest', title: 'Latest Updates', items: rows[0] },
+      { id: 'new', title: 'New Manga', items: rows[1] }
+    ];
+    for (var j = 2; j < rows.length; j++) {
+      if (rows[j]) out.push(rows[j]);
+    }
+    return out;
+  });
 }
 
 function getHomePage(rowId, page, opts) {
   if (rowId === 'new') return _catalog('/new-manga', page || 1);
+  if (String(rowId || '').indexOf('genre:') === 0) {
+    var slug = String(rowId).slice(6);
+    if (!/^[a-z0-9-]+$/.test(slug)) {
+      throw new Error('MangaKatana: bad genre slug ' + slug);
+    }
+    var label = slug.replace(/-/g, ' ')
+      .replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+    return _catalog('/genre/' + slug, page || 1, label);
+  }
   return _catalog('/', page || 1);
 }
 

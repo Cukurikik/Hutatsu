@@ -137,4 +137,22 @@ void main() {
             SourceId('mangakatana'), ContentMode.novel),
         isFalse);
   });
+
+  test('genre rows ride the row-id paging contract, no Dart genre API', () {
+    // P0 RB3 isi ulang 11, studied live 2026-12-21: /genre/<slug>
+    // serves the same #book_list (20 items, page 2 another 20 with
+    // zero overlap for action/fantasy/romance/comedy, unknown slug
+    // 404, 52 slugs in the site menu). Rows carry id 'genre:<slug>'
+    // so See All pages through getHomePage; a failing genre row is
+    // omitted instead of blanking the whole catalogue.
+    final js = File('providers/mangakatana.js').readAsStringSync();
+    expect(js, contains('GENRE_ROWS'));
+    expect(js, contains("'genre:' + genre.slug"));
+    expect(js, contains("indexOf('genre:')"));
+    expect(js, contains('/genre/'));
+    expect(js, contains('bad genre slug'));
+    for (final slug in ['action', 'fantasy', 'romance', 'comedy']) {
+      expect(js, contains("slug: '$slug'"), reason: slug);
+    }
+  });
 }
