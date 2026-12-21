@@ -440,9 +440,11 @@ class BackupService {
             sourcesLockedFailed = true;
           }
           // Category labels from SourcesBackup itself ("Aniyomi
-          // repos", "Provider repo: <url>", ...) are structured so
-          // the screen localizes the category word; labels from
-          // sub-manager restores stay as-is.
+          // repos", "Provider repo: <url>", ...) and sub-manager
+          // restore labels ("<Ecosystem> repository/extension:
+          // <id>", unclaimed suffix included) are structured so
+          // the screen localizes the category word; only labels
+          // the parser does not know stay as-is in failures.
           for (final f in rawSourceFailures) {
             final parsed = parseSourceRestoreFailure(f);
             if (parsed != null) {

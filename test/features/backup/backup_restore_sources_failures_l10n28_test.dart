@@ -96,11 +96,30 @@ void main() {
     expect(repo?.detail, 'https://x:8080/a');
     expect(parseSourceRestoreFailure('Mihon extension: pkg')?.name, 'Mihon');
     // Unclaimed detail keeps the extension id, name is carried.
+    // Every producer of the unclaimed suffix is covered
+    // individually: Echo (kind map + en render above), Seanime,
+    // Shosetsu and Hayase here.
     final unclaimed = parseSourceRestoreFailure(
       'Seanime extension: abc (profile has not claimed this repository)',
     );
+    expect(unclaimed?.kind, SourceRestoreFailureKind.extensionUnclaimed);
     expect(unclaimed?.name, 'Seanime');
     expect(unclaimed?.detail, 'abc');
+    final shosetsuUnclaimed = parseSourceRestoreFailure(
+      'Shosetsu extension: sh-1 (profile has not claimed this repository)',
+    );
+    expect(
+      shosetsuUnclaimed?.kind,
+      SourceRestoreFailureKind.extensionUnclaimed,
+    );
+    expect(shosetsuUnclaimed?.name, 'Shosetsu');
+    expect(shosetsuUnclaimed?.detail, 'sh-1');
+    final hayaseUnclaimed = parseSourceRestoreFailure(
+      'Hayase extension: hy-2 (profile has not claimed this repository)',
+    );
+    expect(hayaseUnclaimed?.kind, SourceRestoreFailureKind.extensionUnclaimed);
+    expect(hayaseUnclaimed?.name, 'Hayase');
+    expect(hayaseUnclaimed?.detail, 'hy-2');
     // Unknown labels stay unstructured (shown as-is).
     expect(parseSourceRestoreFailure('Some scraper name'), isNull);
     expect(parseSourceRestoreFailure('Nuvio repo: https://x'), isNull);
