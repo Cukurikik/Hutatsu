@@ -45,7 +45,7 @@ bool sourceIdMatchesContentMode(SourceId sourceId, ContentMode mode) {
   // and Manga mode showed the install guide on a fresh install.
   if (sourceId == 'mangadex' || sourceId == 'mangakatana' ||
       sourceId == 'mangagoku' ||
-      sourceId == 'mangapill') {
+      sourceId == 'mangapill' || sourceId == 'mangasushi') {
     return mode == ContentMode.manga;
   }
   return switch (mode) {

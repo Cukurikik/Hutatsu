@@ -403,6 +403,7 @@ flutter:
     - providers/mangakatana.js
     - providers/mangagoku.js
     - providers/mangapill.js
+    - providers/mangasushi.js
     - extractors/example_embed.js
     - extractors/okru.js
     - extractors/mp4upload.js
