@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/backup/backup_file.dart';
@@ -425,5 +426,46 @@ void main() {
         {'from': 'downloads'});
     await File('${appDir.path}/$name').delete();
     expect(await File('${appDir.path}/$name').exists(), isFalse);
+  });
+
+  test('export over the restore cap is refused before saving', () async {
+    // Boundary: exactly at the cap still exports (it restores).
+    expect(
+      () => ensureBackupExportWithinCap(maxBackupFileBytes),
+      returnsNormally,
+    );
+    expect(
+      () => ensureBackupExportWithinCap(maxBackupFileBytes + 1),
+      throwsA(isA<OfflineStorageException>()),
+    );
+    // Plaintext export: a payload encoding past the cap must
+    // fail here, not land in Downloads as an unrestorable
+    // file the restore list hides and the picker refuses.
+    await expectLater(
+      BackupFile().export({'blob': 'x' * (maxBackupFileBytes + 1)}),
+      throwsA(
+        isA<OfflineStorageException>().having(
+          (e) => e.message,
+          'message',
+          contains('too large to restore'),
+        ),
+      ),
+    );
+    // Encrypted transport is honest on its own too.
+    await expectLater(
+      BackupFile().exportEncrypted(
+        Uint8List(maxBackupFileBytes + 1),
+      ),
+      throwsA(isA<OfflineStorageException>()),
+    );
+    // A normal backup still round-trips through the capped
+    // read path on real disk.
+    final dir = await Directory.systemTemp.createTemp('hutatsu-bk-');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/hutatsu-backup-20260702-090507.json');
+    await file.writeAsString(jsonEncode({'ok': true}));
+    expect(await BackupFile().readBackup(file), {'ok': true});
+    await file.delete();
+    expect(await file.exists(), isFalse);
   });
 }

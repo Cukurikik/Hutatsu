@@ -36,6 +36,26 @@ void ensureBackupWithinCap(int length, {int maxBytes = maxBackupFileBytes}) {
   }
 }
 
+/// Export-side twin of [ensureBackupWithinCap]: a backup
+/// written larger than the restore cap could never be
+/// restored - the TV restore list drops it (isi ulang 25)
+/// and the picker refuses it (isi ulang 24) - yet export
+/// reported success and the user only found out months
+/// later. Refuse before anything is written, honestly.
+/// Portable export is NOT capped here: its CSV/JSON tables
+/// are read by other tools, not by restore.
+void ensureBackupExportWithinCap(
+  int length, {
+  int maxBytes = maxBackupFileBytes,
+}) {
+  if (length > maxBytes) {
+    throw const OfflineStorageException(
+      OfflineStorageFailure.other,
+      'Backup is too large to restore later — nothing was saved',
+    );
+  }
+}
+
 /// Reads [file] only when it fits the restore cap; an
 /// oversized file is refused from its length, never loaded.
 Future<Uint8List> readBackupFileBytes(
@@ -263,24 +283,32 @@ class BackupFile {
     /// Overrides the backup file name (account data export, B16);
     /// the payload is still written as one JSON document.
     String? fileName,
-  }) =>
-      _saveBytes(
-        fileName ?? backupFileName(DateTime.now()),
-        utf8.encode(jsonEncode(payload)),
-        keepLocalCopy: keepLocalCopy,
-      );
+  }) async {
+    final bytes = utf8.encode(jsonEncode(payload));
+    ensureBackupExportWithinCap(bytes.length);
+    return _saveBytes(
+      fileName ?? backupFileName(DateTime.now()),
+      bytes,
+      keepLocalCopy: keepLocalCopy,
+    );
+  }
 
   /// Saves exact encrypted-envelope [bytes] (never re-encoded, so the
   /// SHA-256 pin shown to the user matches the file byte for byte).
   Future<String?> exportEncrypted(
     Uint8List bytes, {
     bool keepLocalCopy = false,
-  }) =>
-      _saveBytes(
-        backupFileName(DateTime.now(), encrypted: true),
-        bytes,
-        keepLocalCopy: keepLocalCopy,
-      );
+  }) async {
+    // The envelope creator already caps at the same ceiling;
+    // this keeps the file transport honest on its own, so no
+    // caller can save an envelope restore will refuse.
+    ensureBackupExportWithinCap(bytes.length);
+    return _saveBytes(
+      backupFileName(DateTime.now(), encrypted: true),
+      bytes,
+      keepLocalCopy: keepLocalCopy,
+    );
+  }
 
   /// Saves every portable-export file into Downloads/Hutatsu.
   /// Returns the saved paths; a file that cannot be saved is
