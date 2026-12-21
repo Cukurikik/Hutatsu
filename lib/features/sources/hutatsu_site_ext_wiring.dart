@@ -76,7 +76,7 @@ String? hutatsuPluginInstallRealProfileKey() {
 /// Mengubah toggle 18+ sumber dari layar ekstensi per-situs,
 /// dengan gate + konfirmasi yang sama persis seperti tile
 /// Privacy (SettingsAdultGate): menyalakan wajib identitas
-/// termuat, sesi sehat, profil bukan Anak, incognito mati,
+/// termuat dan incognito mati (gate umur dihapus owner),
 /// lalu konfirmasi eksplisit; gate dicek ulang sesudah dialog.
 /// Mematikan selalu boleh. Tanpa prefs terdaftar: tidak
 /// mengubah apa pun (fail-closed).
@@ -98,9 +98,6 @@ Future<void> hutatsuSiteExtSetAdultToggle(
         sl.isRegistered<AuthCubit>() &&
         sl<AuthCubit>().state.isLoggedIn &&
         !sl<AuthCubit>().state.needsReconnect,
-    isKids:
-        !sl.isRegistered<ViewerProfileStore>() ||
-        sl<ViewerProfileStore>().activeProfile.isKids,
     incognito: IncognitoMode.on,
   ).canEnable;
   if (!canEnable()) return;

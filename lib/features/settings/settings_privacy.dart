@@ -174,7 +174,6 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
         sl.isRegistered<AuthCubit>() &&
         sl<AuthCubit>().state.isLoggedIn &&
         !sl<AuthCubit>().state.needsReconnect,
-    isKids: false, // gate umur dihapus; identity/incognito tetap
     incognito: IncognitoMode.on,
   );
 

@@ -7,7 +7,6 @@ void main() {
       const gate = SettingsAdultGate(
         identityLoaded: true,
         signedInHealthy: true,
-        isKids: false,
         incognito: false,
       );
       expect(gate.canEnable, isTrue);
@@ -19,17 +18,15 @@ void main() {
       const gate = SettingsAdultGate(
         identityLoaded: true,
         signedInHealthy: false,
-        isKids: false,
         incognito: false,
       );
       expect(gate.canEnable, isTrue);
     });
 
-    test('flag kids lama tidak mengunci toggle 18+', () {
+    test('tanpa flag umur: identitas termuat saja cukup', () {
       const gate = SettingsAdultGate(
         identityLoaded: true,
         signedInHealthy: false,
-        isKids: true,
         incognito: false,
       );
       expect(gate.canEnable, isTrue);
@@ -39,7 +36,6 @@ void main() {
       const gate = SettingsAdultGate(
         identityLoaded: false,
         signedInHealthy: true,
-        isKids: false,
         incognito: false,
       );
       expect(gate.canEnable, isFalse);
@@ -51,7 +47,6 @@ void main() {
       const gate = SettingsAdultGate(
         identityLoaded: true,
         signedInHealthy: true,
-        isKids: false,
         incognito: true,
       );
       expect(gate.canEnable, isFalse);

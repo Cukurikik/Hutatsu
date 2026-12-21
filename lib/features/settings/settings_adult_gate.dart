@@ -11,7 +11,6 @@ class SettingsAdultGate {
   const SettingsAdultGate({
     required this.identityLoaded,
     required this.signedInHealthy,
-    required this.isKids,
     required this.incognito,
   });
 
@@ -21,10 +20,6 @@ class SettingsAdultGate {
   /// Kept for call-site compatibility; a teen self-declaration
   /// does not require a signed-in session.
   final bool signedInHealthy;
-
-  /// Kept for call-site compatibility; Kids mode no longer exists
-  /// and a legacy flag never locks the 18+ toggle.
-  final bool isKids;
 
   /// Incognito mode is on.
   final bool incognito;
