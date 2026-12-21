@@ -594,6 +594,19 @@ class _FilmWatchScreenState extends State<_FilmWatchScreen> {
     });
   }
 
+  void _openRelated(HutatsuExtListItem item) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _FilmWatchScreen(
+          entry: widget.entry,
+          item: item,
+          client: widget.client,
+          onOpenSource: widget.onOpenSource,
+        ),
+      ),
+    );
+  }
+
   void _openSource(
     HutatsuExtSource source,
     List<HutatsuExtSource> allSources,
@@ -685,6 +698,71 @@ class _FilmWatchScreenState extends State<_FilmWatchScreen> {
                     trailing: const Icon(Icons.play_arrow_rounded),
                     onTap: () => _openSource(source, result!.sources),
                   ),
+                if ((detail?.related ?? const []).isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  Text('Film terkait', style: AppText.headline),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 196,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: detail!.related.length,
+                      separatorBuilder: (c, i) =>
+                          const SizedBox(width: 12),
+                      itemBuilder: (context, i) {
+                        final item = detail.related[i];
+                        return InkWell(
+                          onTap: () => _openRelated(item),
+                          child: SizedBox(
+                            width: 104,
+                            child: Column(
+                              crossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                              children: [
+                                ClipRRect(
+                                  borderRadius:
+                                      BorderRadius.circular(12),
+                                  child: item.coverUrl == null
+                                      ? ColoredBox(
+                                          color: AppColors.surface2,
+                                          child: const SizedBox(
+                                            width: 104,
+                                            height: 140,
+                                          ),
+                                        )
+                                      : CachedNetworkImage(
+                                          imageUrl:
+                                              item.coverUrl.toString(),
+                                          cacheManager: AppImageCache
+                                              .cacheManagerOrDefault,
+                                          fit: BoxFit.cover,
+                                          width: 104,
+                                          height: 140,
+                                          placeholder: (c, u) =>
+                                              ColoredBox(
+                                            color: AppColors.surface2,
+                                          ),
+                                          errorWidget: (c, u, e) =>
+                                              ColoredBox(
+                                            color: AppColors.surface2,
+                                          ),
+                                        ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  item.title,
+                                  style: AppText.body,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ],
             ),
     );

@@ -47,6 +47,7 @@ class HutatsuExtDetail {
     required this.genres,
     required this.episodeUrls,
     required this.episodeNumbers,
+    this.related = const <HutatsuExtListItem>[],
   });
 
   final String? title;
@@ -61,6 +62,17 @@ class HutatsuExtDetail {
   /// Nomor episode dari `data-episode` (pemilih episode drakor),
   /// terurut naik dan tanpa duplikat.
   final List<int> episodeNumbers;
+
+  /// Film terkait yang dinyatakan halaman detail sendiri
+  /// (P0 RB2 isi ulang 21, probe nyata 21 Des 2026 dari lime):
+  /// MuviPro lk21/klikxxi.app/idlix/klikxxi.cc/indoxxidlix
+  /// memuat `.gmr-grid > h3.gmr-related-title` ("Related
+  /// Movies"/"Film Terkait") + kartu `.gmr-box-archive`
+  /// (15/5/5/10/15 judul ber-cover). kitanonton2 dan drakorid
+  /// tidak punya bagian terkait (drakorid hanya "Populer
+  /// Minggu Ini", bukan terkait) dan bioskopkeren detailnya
+  /// 403 — ketiganya kosong jujur, bukan diisi sidebar.
+  final List<HutatsuExtListItem> related;
 }
 
 /// Jenis sumber yang terlihat di halaman episode/server.
@@ -420,6 +432,24 @@ HutatsuExtDetail parseHutatsuExtDetailPage(String html, Uri base) {
     if (number != null && number > 0) episodeNumbers.add(number);
   }
 
+  // Film terkait: hanya kartu archive di dalam wadah judul
+  // terkait situs sendiri. Kartu archive/sidebar di luar wadah
+  // itu bukan terkait dan tidak ikut; judul ini sendiri dibuang.
+  var related = const <HutatsuExtListItem>[];
+  final relatedHeading = document.querySelector('.gmr-related-title');
+  final relatedScope = relatedHeading?.parent;
+  if (relatedScope != null) {
+    final cards = relatedScope.querySelectorAll('.gmr-box-archive');
+    if (cards.isNotEmpty) {
+      related = _parseListAnchors(
+        cards.expand((card) => card.querySelectorAll('a[href]')),
+        base,
+      ).where((item) => item.detailUrl.path != base.path).toList(
+            growable: false,
+          );
+    }
+  }
+
   return HutatsuExtDetail(
     title: title.isEmpty ? null : title,
     coverUrl: coverUrl,
@@ -428,6 +458,7 @@ HutatsuExtDetail parseHutatsuExtDetailPage(String html, Uri base) {
     genres: List<String>.unmodifiable(genres),
     episodeUrls: List<Uri>.unmodifiable(episodeUrls.values),
     episodeNumbers: List<int>.unmodifiable(episodeNumbers.toList()..sort()),
+    related: List<HutatsuExtListItem>.unmodifiable(related),
   );
 }
 
