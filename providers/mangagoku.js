@@ -12,10 +12,23 @@
 // GET /api/manga/<slug>/chapters -> {success,data:{chapters:[
 // {chapter_name,chapter_slug,chapter_num,updated_at}]}} (verified:
 // a-match-with-me 30 chapters ch1..28 incl. decimals, unknown slug
-// 404). Chapter: /manga/<slug>/chapter-<n> — page images
+// 404). PAGINATION (isi ulang 13): that API pages at limit=50 by
+// default with data.pagination {total,limit,offset,has_more} —
+// one-piece total 1389 but only the newest 50 came back, so
+// chapters 0..1153 were unreachable. ?limit=500&offset=<n> pages
+// cleanly (offset 1350 -> last 39, has_more false); getChapters
+// follows has_more until total is collected. Chapter: /manga/<slug>/chapter-<n> — page images
 // img-r1.2xstorage.com/<slug>/<n>/<page>.webp (verified 89 pages,
 // 200 image/webp only with Referer https://www.mangagoku.com/;
 // plain request 403, so covers/pages carry coverHeaders/headers).
+// Detail metadata (isi ulang 13, probed live 2026-12-21): the
+// page carries several JSON-LD blocks; only the @type Book block
+// is the title's own (Organization/WebPage author = MangaGoku
+// itself, and the 57 /genre/ links are the site menu, NOT this
+// title's genres). Book gives real genre[] (a-match-with-me:
+// Drama/Action/School life/Shounen/Manga; solo-leveling 19),
+// author[] Person names (MIMIC; Eiichirou Oda), aggregateRating
+// ratingValue/bestRating (4.90/5, 4.80/5) -> score /100.
 // Blocked candidates this round (blacklist, not retried):
 // mangapark.io, manhuafast.com, mangareader.to, komikcast.lol,
 // v8.kiryuu.to (Cloudflare 403); bato.to closed; mangahere.cc
@@ -158,33 +171,99 @@ function _slugOf(url) {
   return s.replace(/^\/+|\/+$/g, '');
 }
 
+function _chapterPage(slug, offset) {
+  return _get('/api/manga/' + slug + '/chapters?limit=500&offset=' + offset)
+    .then(function (body) { return JSON.parse(body); });
+}
+
 function getChapters(url, opts) {
   var slug = _slugOf(url);
-  return _get('/api/manga/' + slug + '/chapters').then(function (body) {
-    var data = JSON.parse(body);
-    var rows = (data && data.data && data.data.chapters) || [];
-    var out = [], seen = {};
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i];
-      if (!r.chapter_slug || seen[r.chapter_slug]) continue;
-      seen[r.chapter_slug] = true;
-      out.push({
-        id: slug + '/' + r.chapter_slug,
-        title: r.chapter_name || ('Chapter ' + r.chapter_num),
-        number: Number(r.chapter_num),
-        url: slug + '/' + r.chapter_slug,
-        date: r.updated_at || null
-      });
+  return _chapterPage(slug, 0).then(function (first) {
+    var data = (first && first.data) || {};
+    var page = data.pagination || {};
+    var total = Number(page.total) || (data.chapters || []).length;
+    var limit = Number(page.limit) || 500;
+    var jobs = [];
+    // Follow has_more/total: a long series must not stop at the
+    // newest page (one-piece: 1389 total, default page = 50).
+    for (var offset = limit; offset < total && jobs.length < 40;
+         offset += limit) {
+      jobs.push(_chapterPage(slug, offset));
     }
-    if (out.length === 0) {
-      throw new Error('MangaGoku: no chapters for ' + slug);
-    }
-    out.sort(function (a, b) { return a.number - b.number; });
-    return out;
+    return Promise.all(jobs).then(function (rest) {
+      var rows = (data.chapters || []).slice();
+      for (var i = 0; i < rest.length; i++) {
+        rows = rows.concat((rest[i].data || {}).chapters || []);
+      }
+      var out = [], seen = {};
+      for (var j = 0; j < rows.length; j++) {
+        var r = rows[j];
+        if (!r.chapter_slug || seen[r.chapter_slug]) continue;
+        seen[r.chapter_slug] = true;
+        out.push({
+          id: slug + '/' + r.chapter_slug,
+          title: r.chapter_name || ('Chapter ' + r.chapter_num),
+          number: Number(r.chapter_num),
+          url: slug + '/' + r.chapter_slug,
+          date: r.updated_at || null
+        });
+      }
+      if (out.length === 0) {
+        throw new Error('MangaGoku: no chapters for ' + slug);
+      }
+      out.sort(function (a, b) { return a.number - b.number; });
+      return out;
+    });
   });
 }
 
 function getEpisodes(url, opts) { return getChapters(url, opts); }
+
+function _bookLd(html) {
+  // Only the Book JSON-LD block describes this title; the
+  // Organization/WebPage blocks name MangaGoku as author and
+  // must never leak into studios/genres.
+  var re = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g, m;
+  while ((m = re.exec(html)) !== null) {
+    try {
+      var d = JSON.parse(m[1]);
+      if (d && d['@type'] === 'Book') return d;
+    } catch (e) { /* malformed block: keep looking */ }
+  }
+  return null;
+}
+
+function _bookGenres(book) {
+  var out = [], rows = (book && book.genre) || [];
+  if (typeof rows === 'string') rows = [rows];
+  for (var i = 0; i < rows.length; i++) {
+    var g = _decode(rows[i]);
+    if (g && out.indexOf(g) < 0) out.push(g);
+  }
+  return out;
+}
+
+function _bookAuthors(book) {
+  var out = [], rows = (book && book.author) || [];
+  if (!Array.isArray(rows)) rows = [rows];
+  for (var i = 0; i < rows.length; i++) {
+    var name = _decode(typeof rows[i] === 'string'
+      ? rows[i] : (rows[i] && rows[i].name));
+    if (name && name !== 'MangaGoku' && out.indexOf(name) < 0) {
+      out.push(name);
+    }
+  }
+  return out;
+}
+
+function _bookScore(book) {
+  var r = book && book.aggregateRating;
+  if (!r) return null;
+  var value = Number(r.ratingValue), best = Number(r.bestRating) || 5;
+  if (!(value > 0) || !(best > 0)) return null;
+  var score = Math.round(value / best * 100);
+  return score > 100 ? 100 : score;
+}
 
 function getDetail(url, opts) {
   var slug = _slugOf(url);
@@ -208,16 +287,18 @@ function getDetail(url, opts) {
           desc = t;
         }
       }
+      var book = _bookLd(html);
       return {
         id: slug,
         title: title ? _decode(title[1].replace(/<[^>]+>/g, '')) : slug,
         cover: cover ? cover[1] : null,
         coverHeaders: _imgHeaders(),
         url: slug,
-        description: desc,
+        description: desc || _decode(book && book.description),
         status: status ? status[1].toLowerCase() : 'unknown',
-        genres: [],
-        studios: [],
+        genres: _bookGenres(book),
+        studios: _bookAuthors(book),
+        score: _bookScore(book),
         year: null,
         type: 'manga',
         sourceId: SOURCE_ID,

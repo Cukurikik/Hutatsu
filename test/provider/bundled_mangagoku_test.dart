@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/models/media_detail.dart';
 import 'package:hutatsu/core/provider/provider_downloader.dart';
 import 'package:hutatsu/core/provider/provider_manager.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
@@ -87,7 +88,7 @@ void main() {
 
   test('chapter list uses the site API, images carry Referer', () {
     final js = File('providers/mangagoku.js').readAsStringSync();
-    expect(js, contains("'/api/manga/' + slug + '/chapters'"));
+    expect(js, contains("'/api/manga/' + slug + '/chapters?limit=500&offset='"));
     expect(js, contains('coverHeaders'));
     expect(js, contains("'Referer': SITE + '/'"));
     expect(js, contains('/manga-list/latest-manga'));
@@ -121,5 +122,50 @@ void main() {
     expect(
         sourceIdMatchesContentMode(SourceId('mangagoku'), ContentMode.novel),
         isFalse);
+  });
+
+  // P0 RB3 isi ulang 13: the chapters API pages at 50 by default
+  // (one-piece total 1389, only newest 50 returned, chapters
+  // 0..1153 unreachable) and the detail page's genre links are the
+  // 57-entry site menu. Live on plantain 2026-12-21: following
+  // limit=500&offset collected all 1389 One Piece chapters
+  // (ch0..1202, ch1 = 54 pages, page 1 HTTP 200 webp 144228 bytes
+  // with Referer) and the JSON-LD Book block gave real metadata
+  // (A Match with Me genres Drama/Action/School life/Shounen/Manga,
+  // author MIMIC, rating 4.90/5 -> score 98; Solo Leveling 260
+  // chapters, 19 genres, 3 authors, score 96).
+  test('chapter list follows API pagination past the newest 50', () {
+    final js = File('providers/mangagoku.js').readAsStringSync();
+    expect(js, contains('data.pagination'));
+    expect(js, contains('offset < total'));
+    expect(js, contains('_chapterPage(slug, offset)'));
+  });
+
+  test('detail metadata comes from JSON-LD Book, never the site menu', () {
+    final js = File('providers/mangagoku.js').readAsStringSync();
+    expect(js, contains("d['@type'] === 'Book'"));
+    expect(js, contains('genres: _bookGenres(book)'));
+    expect(js, contains('studios: _bookAuthors(book)'));
+    expect(js, contains('score: _bookScore(book)'));
+    // Organization/WebPage author is the site itself.
+    expect(js, contains("name !== 'MangaGoku'"));
+  });
+
+  test('MediaDetail parses Goku genres/studios/score contract', () {
+    final detail = MediaDetail.fromJson({
+      'id': 'a-match-with-me',
+      'title': 'A Match with Me',
+      'url': 'a-match-with-me',
+      'status': 'ongoing',
+      'genres': ['Drama', 'Action', 'School life', 'Shounen', 'Manga'],
+      'studios': ['MIMIC'],
+      'score': 98,
+      'type': 'manga',
+      'sourceId': 'mangagoku',
+      'episodes': <dynamic>[],
+    });
+    expect(detail.genres, hasLength(5));
+    expect(detail.studios, ['MIMIC']);
+    expect(detail.score, 98);
   });
 }
