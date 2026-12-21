@@ -468,4 +468,53 @@ void main() {
     await file.delete();
     expect(await file.exists(), isFalse);
   });
+
+  test('portable export skips a failing file, saves the rest', () async {
+    // Before: the first throw aborted the whole loop - files
+    // after it never landed, and the caller reported
+    // "couldn't save" even though earlier files already had.
+    final dir = await Directory.systemTemp.createTemp('hutatsu-bk-');
+    addTearDown(() => dir.delete(recursive: true));
+    Future<String?> save(String name, String contents) async {
+      if (contents.isEmpty) {
+        throw const OfflineStorageException(
+          OfflineStorageFailure.other,
+          'Backup is empty — nothing was saved',
+        );
+      }
+      if (name == 'gone.csv') return null; // shared storage refused
+      final file = File('${dir.path}/$name');
+      await writeOfflineFileVerified(file, utf8.encode(contents));
+      return file.path;
+    }
+
+    final saved = await savePortableExportFiles(
+      [
+        (name: 'manifest.json', contents: '{"ok":true}'),
+        (name: 'empty.csv', contents: ''),
+        (name: 'gone.csv', contents: 'a,b'),
+        (name: 'library.csv', contents: 'title\nHalo'),
+      ],
+      save,
+    );
+    expect(saved, [
+      '${dir.path}/manifest.json',
+      '${dir.path}/library.csv',
+    ]);
+    expect(
+      await File('${dir.path}/manifest.json').readAsString(),
+      '{"ok":true}',
+    );
+    expect(
+      await File('${dir.path}/library.csv').readAsString(),
+      'title\nHalo',
+    );
+    expect(await File('${dir.path}/empty.csv').exists(), isFalse);
+    // Nothing landing is still an honest empty result.
+    final none = await savePortableExportFiles(
+      [(name: 'empty.csv', contents: '')],
+      save,
+    );
+    expect(none, isEmpty);
+  });
 }

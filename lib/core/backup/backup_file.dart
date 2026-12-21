@@ -269,6 +269,32 @@ Map<String, dynamic> parseBackupJson(String raw) {
   return decoded;
 }
 
+/// Saves portable-export [files] one by one through [save],
+/// returning the paths that landed, in order. A file whose
+/// save throws (empty contents, verified-write failure,
+/// incomplete shared-storage copy) or returns null is
+/// skipped and the rest still save: the loop this replaces
+/// let the first throw abort the whole export, so files
+/// after the failure never landed while the caller reported
+/// "couldn't save" even though earlier files already had -
+/// and a retry then duplicated those. An empty result still
+/// means nothing saved, which the caller reports honestly.
+Future<List<String>> savePortableExportFiles(
+  List<({String name, String contents})> files,
+  Future<String?> Function(String name, String contents) save,
+) async {
+  final saved = <String>[];
+  for (final f in files) {
+    try {
+      final path = await save(f.name, f.contents);
+      if (path != null) saved.add(path);
+    } catch (_) {
+      // Skip this file only; see doc above.
+    }
+  }
+  return saved;
+}
+
 // ── Transport class ───────────────────────────────────────────────────────────
 
 class BackupFile {
@@ -316,18 +342,16 @@ class BackupFile {
   Future<List<String>> exportPortable(
     List<({String name, String contents})> files, {
     bool keepLocalCopy = false,
-  }) async {
+  }) {
     final now = DateTime.now();
-    final saved = <String>[];
-    for (final f in files) {
-      final path = await _saveBytes(
-        portableExportFileName(now, f.name),
-        utf8.encode(f.contents),
+    return savePortableExportFiles(
+      files,
+      (name, contents) => _saveBytes(
+        portableExportFileName(now, name),
+        utf8.encode(contents),
         keepLocalCopy: keepLocalCopy,
-      );
-      if (path != null) saved.add(path);
-    }
-    return saved;
+      ),
+    );
   }
 
   Future<String?> _saveBytes(
