@@ -130,7 +130,10 @@ class ForeignImportLibrarySink implements ForeignImportSink {
 
 /// Bangun gate katalog dari keadaan profil saat ini. Semua nilai
 /// yang tidak diketahui jatuh ke tertutup: identitas belum termuat,
-/// tamu, Kids, incognito, dan toggle 18+ mati memblokir sesuai
+/// tamu, incognito, dan toggle 18+ mati memblokir sesuai.
+/// Tanpa gate umur (owner menghapusnya total 20 Des): profil
+/// apa pun yang termuat diperlakukan sama; field isKids pada
+/// CatalogGateContext bersama selalu false dari jalur backup.
 /// [CatalogGateContext]. Tamu diperlakukan sebagai identitas yang
 /// belum termuat (tertutup total): sink memang menolak menulis ke
 /// bucket tamu, jadi pratinjau tidak boleh menjanjikan entri aman
@@ -149,14 +152,13 @@ class ForeignImportLibrarySink implements ForeignImportSink {
 /// diketahui pada penerapan.
 CatalogGateContext catalogGateForProfile({
   required bool identityLoaded,
-  required bool isKids,
   required bool isIncognito,
   bool isGuest = false,
   bool adultCatalogueToggle = false,
   bool nsfwSourcesToggle = false,
 }) => CatalogGateContext(
   identityLoaded: identityLoaded && !isGuest,
-  isKids: isKids,
+  isKids: false,
   isIncognito: isIncognito,
   adultToggle18: adultCatalogueToggle || nsfwSourcesToggle,
 );

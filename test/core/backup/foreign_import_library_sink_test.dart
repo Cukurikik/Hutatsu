@@ -95,7 +95,6 @@ void main() {
       await sink.listForActiveProfile(
         gate: catalogGateForProfile(
           identityLoaded: true,
-          isKids: false,
           isIncognito: true,
           adultCatalogueToggle: true,
           nsfwSourcesToggle: true,
@@ -144,13 +143,11 @@ void main() {
   test('catalogGateForProfile defaults fail closed', () {
     final gate = catalogGateForProfile(
       identityLoaded: false,
-      isKids: true,
       isIncognito: true,
     );
     expect(gate.allows(CatalogAdultStatus.safe), isFalse);
     final open = catalogGateForProfile(
       identityLoaded: true,
-      isKids: false,
       isIncognito: false,
     );
     expect(open.allows(CatalogAdultStatus.safe), isTrue);
@@ -162,13 +159,11 @@ void main() {
     for (final gate in [
       catalogGateForProfile(
         identityLoaded: true,
-        isKids: false,
         isIncognito: false,
         adultCatalogueToggle: true,
       ),
       catalogGateForProfile(
         identityLoaded: true,
-        isKids: false,
         isIncognito: false,
         nsfwSourcesToggle: true,
       ),
@@ -179,29 +174,26 @@ void main() {
     }
   });
 
-  test('toggle on never overrides Kids, incognito, guest, unloaded', () {
-    final kids = catalogGateForProfile(
+  test('no age gate: toggle on opens unknown; incognito/guest/unloaded still block', () {
+    final noAgeGate = catalogGateForProfile(
       identityLoaded: true,
-      isKids: true,
       isIncognito: false,
       adultCatalogueToggle: true,
       nsfwSourcesToggle: true,
     );
-    expect(kids.allows(CatalogAdultStatus.safe), isTrue);
-    expect(kids.allows(CatalogAdultStatus.unknown), isFalse);
-    expect(kids.allows(CatalogAdultStatus.adult), isFalse);
+    expect(noAgeGate.allows(CatalogAdultStatus.safe), isTrue);
+    expect(noAgeGate.allows(CatalogAdultStatus.unknown), isTrue); // no age gate
+    expect(noAgeGate.allows(CatalogAdultStatus.adult), isTrue);
 
     for (final gate in [
       catalogGateForProfile(
         identityLoaded: true,
-        isKids: false,
         isIncognito: true,
         adultCatalogueToggle: true,
         nsfwSourcesToggle: true,
       ),
       catalogGateForProfile(
         identityLoaded: true,
-        isKids: false,
         isIncognito: false,
         isGuest: true,
         adultCatalogueToggle: true,
@@ -209,7 +201,6 @@ void main() {
       ),
       catalogGateForProfile(
         identityLoaded: false,
-        isKids: false,
         isIncognito: false,
         adultCatalogueToggle: true,
         nsfwSourcesToggle: true,
@@ -233,7 +224,6 @@ void main() {
       ];
       final toggleOn = catalogGateForProfile(
         identityLoaded: true,
-        isKids: false,
         isIncognito: false,
         adultCatalogueToggle: true,
       );
@@ -243,7 +233,6 @@ void main() {
 
       final toggleOff = catalogGateForProfile(
         identityLoaded: true,
-        isKids: false,
         isIncognito: false,
       );
       final offPreview = importer.preview(file, gate: toggleOff);
@@ -277,7 +266,6 @@ void main() {
     );
     final guestGate = catalogGateForProfile(
       identityLoaded: true,
-      isKids: false,
       isIncognito: false,
       isGuest: true,
       adultCatalogueToggle: true,

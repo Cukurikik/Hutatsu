@@ -662,15 +662,12 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
         ? sl<ViewerProfileStore>()
         : null;
     var identityLoaded = false;
-    var isKids = true;
     var isGuest = true;
     try {
       identityLoaded = store?.isLoadedForCurrentUser ?? false;
-      isKids = store?.activeProfile.isKids ?? true;
       isGuest = store == null || store.dataProfileId == kGuestProfileId;
     } catch (_) {
       identityLoaded = false;
-      isKids = true;
       isGuest = true;
     }
     var adultCatalogueToggle = false;
@@ -687,7 +684,6 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
     }
     return catalogGateForProfile(
       identityLoaded: identityLoaded,
-      isKids: isKids,
       isIncognito: IncognitoMode.on,
       isGuest: isGuest,
       adultCatalogueToggle: adultCatalogueToggle,
@@ -696,7 +692,7 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
   }
 
   /// Subtitle tile impor yang jujur soal gate saat ini: entri
-  /// dewasa/tidak diketahui hanya bisa masuk untuk profil dewasa
+  /// dewasa/tidak diketahui hanya bisa masuk untuk profil termuat
   /// termuat dengan salah satu toggle 18+ Privacy menyala.
   String _foreignImportSubtitle(CatalogGateContext gate) {
     if (!gate.identityLoaded) {
@@ -705,10 +701,6 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
     }
     if (gate.isIncognito) {
       return 'Unavailable while incognito is on';
-    }
-    if (gate.isKids) {
-      return 'Preview first; adult or unrated entries stay '
-          'blocked on Kids profiles';
     }
     if (!gate.adultToggle18) {
       return 'Preview first; adult or unrated entries stay '
