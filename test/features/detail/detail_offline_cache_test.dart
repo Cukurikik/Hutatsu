@@ -131,17 +131,18 @@ class _PartialWaitRepo extends _Repo {
   }
 }
 
+// No age/Kids leg (age gate deleted by owner order): the closed
+// adult leg in these tests is the viewer's own adult-metadata
+// toggle (adultMeta: false), plus incognito/identity/NSFW legs.
 DetailOfflineGate _gate({
   String identity = 'owner:adult',
   bool loaded = true,
-  bool kids = false,
   bool incognito = false,
   bool adultMeta = true,
   bool nsfw = true,
 }) => DetailOfflineGate(
   identity: identity,
   profileLoaded: loaded,
-  isKids: kids,
   incognito: incognito,
   adultMetadataAllowed: adultMeta,
   nsfwAllowed: nsfw,
@@ -291,7 +292,7 @@ void main() {
   test('adult title needs the whole adult gate, both directions', () async {
     // Write blocked while any leg is closed.
     for (final closed in [
-      _gate(kids: true),
+      _gate(adultMeta: false),
       _gate(incognito: true),
       _gate(adultMeta: false),
       _gate(nsfw: false),
@@ -308,7 +309,8 @@ void main() {
       );
     }
     expect(store.map, isEmpty);
-    // Written with gate open, unreadable once it closes (Kids/incognito).
+    // Written with gate open, unreadable once it closes
+    // (adult toggle/incognito).
     gate = _gate();
     expect(
       await cache.write(
@@ -318,7 +320,7 @@ void main() {
       ),
       isTrue,
     );
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     expect(await read(), isNull);
     gate = _gate(incognito: true);
     expect(await read(), isNull);
@@ -329,7 +331,7 @@ void main() {
   });
 
   test('seed-adult and adult genre classify as adult', () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     expect(
       await cache.write(
         detail: _detail(),
@@ -351,7 +353,7 @@ void main() {
 
   test('identity switch cannot read another profile entry', () async {
     await cache.write(detail: _detail(), category: 'sub', selectedSeason: 1);
-    gate = _gate(identity: 'owner:kids', kids: true);
+    gate = _gate(identity: 'owner:other');
     expect(await read(), isNull);
     gate = _gate(identity: 'other:adult');
     expect(await read(), isNull);
@@ -746,7 +748,7 @@ void main() {
       sourceIsAdult: (id) => id == 'nsfw-src',
     );
     final detail = _detail(sourceId: 'nsfw-src');
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     expect(
       await nsfwCache.write(
         detail: detail,
@@ -781,7 +783,7 @@ void main() {
       selectedSeason: 1,
       keySourceId: '',
     );
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     expect(
       await nsfwCache.read(
         sourceId: '',
@@ -1016,7 +1018,7 @@ void main() {
     expect(snap!.progress, isNull);
     expect(snap.savedAt, now);
 
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       'Pornography',
       'R18',
@@ -1192,7 +1194,7 @@ void main() {
 
   test('adult genres and NSFW source classify adult, fail-closed',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in ['Adult', 'NSFW', '18+', 'Erotica', ' 18 + ']) {
       expect(
         await cache.write(
@@ -1222,7 +1224,7 @@ void main() {
     // Written clean, then the source gets flagged: decode reclassifies.
     gate = _gate();
     await cache.write(detail: _detail(), category: 'sub', selectedSeason: 1);
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     expect(
       await nsfwSource.read(
         sourceId: 'src',
@@ -1294,7 +1296,7 @@ void main() {
     (d['episodes'] as List).first['url'] =
         'https://cdn.example/v.mp4?token=sekret';
     store.map[key] = jsonEncode(m);
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     expect(await read(), isNull);
     gate = _gate();
     final snap = await read();
@@ -1524,7 +1526,7 @@ void main() {
 
   test('MEDIUM3: adult genre punctuation/emoji/fullwidth variants',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       'R.18',
       'Adult (18+)',
@@ -1558,7 +1560,7 @@ void main() {
       isFalse,
     );
     expect(store.map, isEmpty);
-    // Innocent genres still write under Kids.
+    // Innocent genres still write with the adult toggle off.
     expect(
       await cache.write(
         detail: _detail(genres: const ['Action', 'Romance']),
@@ -1613,7 +1615,7 @@ void main() {
   test('MEDIUM1: adult partial hidden on gate flip, landing stays hidden',
       () async {
     final flips = <String, DetailOfflineGate Function()>{
-      'kids': () => _gate(kids: true),
+      'adultToggles': () => _gate(adultMeta: false, nsfw: false),
       'incognito': () => _gate(incognito: true),
       'identity': () => _gate(identity: 'other:adult'),
       'nsfw': () => _gate(nsfw: false),
@@ -1693,7 +1695,7 @@ void main() {
       now: () => now,
       sourceIsAdult: (id) => id == 'nsfw-src',
     );
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     expect(
       await nsfwCache.write(
         detail: _detail(sourceId: ' NSFW-SRC '),
@@ -1775,7 +1777,7 @@ void main() {
     // Load, no snapshot, no partial: identity flip or adult gate
     // open->closed mid-fetch blocks the landing.
     final flips = <String, DetailOfflineGate Function()>{
-      'kids': () => _gate(kids: true),
+      'adultToggles': () => _gate(adultMeta: false, nsfw: false),
       'incognito': () => _gate(incognito: true),
       'identity': () => _gate(identity: 'other:adult'),
       'nsfw': () => _gate(nsfw: false),
@@ -1797,21 +1799,21 @@ void main() {
       expect(c.state.status, DetailStatus.error, reason: entry.key);
       await c.close();
     }
-    // Incognito is not Kids: fetch+land in incognito stands;
-    // incognito -> Kids blocks; already-Kids blocks.
+    // No age/Kids prohibition: fetch+land under a gate closed by
+    // incognito privacy or the viewer's own adult toggles stands;
+    // only open->closed flips (above) and identity flips block.
     final cases = <(DetailOfflineGate, DetailOfflineGate, bool)>[
       (_gate(incognito: true), _gate(incognito: true), true),
-      (_gate(incognito: true), _gate(incognito: true, kids: true), false),
-      (_gate(incognito: true), _gate(kids: true), false),
-      (_gate(kids: true), _gate(kids: true), false),
+      (_gate(incognito: true), _gate(incognito: true, adultMeta: false), true),
+      (_gate(incognito: true), _gate(adultMeta: false), true),
+      (_gate(adultMeta: false), _gate(adultMeta: false), true),
       (_gate(), _gate(), true),
       // Profile resolving mid-fetch (unknown -> known identity) is
-      // not an identity flip; landing under Kids still blocks.
+      // not an identity flip.
       (
         _gate(
           identity: '',
           loaded: false,
-          kids: true,
           incognito: true,
           adultMeta: false,
           nsfw: false,
@@ -1823,13 +1825,12 @@ void main() {
         _gate(
           identity: '',
           loaded: false,
-          kids: true,
           incognito: true,
           adultMeta: false,
           nsfw: false,
         ),
-        _gate(kids: true),
-        false,
+        _gate(adultMeta: false),
+        true,
       ),
     ];
     for (final (start, land, allowed) in cases) {
@@ -1843,7 +1844,8 @@ void main() {
       release.complete(_detail(title: 'FullAdult', adult: true));
       await loading;
       expect(c.state.detail?.title, allowed ? 'FullAdult' : null,
-          reason: 'kids=${land.isKids} incognito=${land.incognito}');
+          reason: 'adultMeta=${land.adultMetadataAllowed} '
+              'incognito=${land.incognito}');
       await c.close();
     }
     // Refresh without partial: same landing wall.
@@ -1863,7 +1865,7 @@ void main() {
     expect(rc.state.detail!.title, 'Before');
     final refreshing = rc.refresh();
     await Future<void>.delayed(const Duration(milliseconds: 30));
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     PlaybackPrefs.nsfwSourcesChanges.value++;
     refreshRelease.complete(_detail(title: 'FullAdult', adult: true));
     await refreshing;
@@ -1893,9 +1895,10 @@ void main() {
     expect(cc.state.detail, isNull);
     expect(cc.state.status, DetailStatus.error);
     await cc.close();
-    // Partial painted in incognito hides on Kids flip, landing too;
-    // staying in incognito keeps it.
-    for (final flipKids in [true, false]) {
+    // Partial painted in incognito stands when the viewer's adult
+    // toggle flips off too (no age/Kids prohibition); staying in
+    // incognito keeps it as well.
+    for (final flipAdultToggle in [true, false]) {
       gate = _gate(incognito: true);
       store.map.clear();
       final release = Completer<MediaDetail>();
@@ -1912,14 +1915,14 @@ void main() {
       final loading = c.load();
       await Future<void>.delayed(const Duration(milliseconds: 30));
       expect(c.state.detail!.title, 'PartialAdult');
-      if (flipKids) {
-        gate = _gate(incognito: true, kids: true);
+      if (flipAdultToggle) {
+        gate = _gate(incognito: true, adultMeta: false);
         PlaybackPrefs.nsfwSourcesChanges.value++;
-        expect(c.state.detail, isNull);
+        expect(c.state.detail!.title, 'PartialAdult');
       }
       release.complete(_detail(title: 'FullAdult', adult: true));
       await loading;
-      expect(c.state.detail?.title, flipKids ? null : 'FullAdult');
+      expect(c.state.detail?.title, 'FullAdult');
       await c.close();
     }
     gate = _gate();
@@ -2057,7 +2060,7 @@ void main() {
       'Ec\u200Bchi',
       'Ec\u0000chi',
     ];
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in adultGenres) {
       store.map.clear();
       expect(
@@ -2204,7 +2207,7 @@ void main() {
       now: () => now,
       sourceIsAdult: (id) => id == 'nsfw-src',
     );
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final variant in ['ｎｓｆｗ－ｓｒｃ', 'nsfw\u200B-src', 'nsfw\u0000-src']) {
       store.map.clear();
       expect(
@@ -2233,7 +2236,7 @@ void main() {
   test('HIGH: setCategory re-gates after the prefs await, before emit',
       () async {
     for (final flip in <DetailOfflineGate Function()>[
-      () => _gate(kids: true),
+      () => _gate(adultMeta: false),
       () => _gate(identity: 'other:adult'),
       () => _gate(nsfw: false),
       () => _gate(incognito: true),
@@ -2400,7 +2403,7 @@ void main() {
     final schemeSnap = await read();
     expect(schemeSnap!.detail.episodes.single.url, '');
     expect(schemeSnap.detail.description, contains('end'));
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     store.map.clear();
     expect(
       await cache.write(
@@ -2516,7 +2519,7 @@ void main() {
       'エロゲ',
       '성인',
     ];
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in adultGenres) {
       store.map.clear();
       expect(
@@ -2675,7 +2678,7 @@ void main() {
   test('HIGH: setCategory snapshot path re-gates after the prefs await',
       () async {
     for (final flip in <DetailOfflineGate Function()>[
-      () => _gate(kids: true),
+      () => _gate(adultMeta: false),
       () => _gate(identity: 'other:adult'),
       () => _gate(nsfw: false),
       () => _gate(incognito: true),
@@ -2742,7 +2745,7 @@ void main() {
 
   test('re-review6: rating-board/age genres classify, innocent write',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       'PEGI18',
       'PEGI 18',
@@ -2973,7 +2976,7 @@ void main() {
 
   test('re-review7: intl age-floor genres classify, innocent write',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       'USK ab 18',
       'FSK ab 18',
@@ -3237,7 +3240,7 @@ void main() {
 
   test('re-review8: under-age genre prohibitions, ab18 innocent compounds',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       '18岁以下禁止',
       '未满18岁禁止',
@@ -3404,7 +3407,7 @@ void main() {
 
   test('re-review9: under-age genre zh/ko prohibitions generalized',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       '19歲以下禁止',
       '18岁以下不得观看',
@@ -3451,7 +3454,7 @@ void main() {
 
   test('re-review16: floor guard same clause only, standalone 청불 등급',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // Explicit 청불 in a separate clause is not excused by a
       // lower floor elsewhere in the string.
@@ -3504,7 +3507,7 @@ void main() {
 
   test('re-review17: clause separators, 아니 stem, whole-before floor',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // Every clause-separator punctuation — the same complete set
       // the subject-ban construction allows — puts explicit 청불
@@ -3589,7 +3592,7 @@ void main() {
   });
 
   test('re-review18: ko double negation, separators, 조차/으로는', () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // Double negation affirms the adult label / minor ban.
       '청불이 아니지 않습니다',
@@ -3654,7 +3657,7 @@ void main() {
 
   test('re-review19: ko free-verb cannot-say, 않는 것은 아닙니다, separators',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // Free bounded verb between 아니라고 and 수(는|도)없 affirms.
       '청불이 아니라고 주장할 수 없습니다',
@@ -3723,7 +3726,7 @@ void main() {
 
   test('re-review20: ko 않았던 것은 아닙니다, 수 없는 것은 아닙니다, separators',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // 하지 않았던 것은 아닙니다 affirms the ban verb, like
       // 하지 않는 것은 아닙니다.
@@ -3792,7 +3795,7 @@ void main() {
 
   test('re-review22: ko intensifier stacked, separators, 인 것은 innocent',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // Each further intensifier between 것은 and 아닙니다 still
       // affirms the negated ban verb / the 아닌 label.
@@ -3879,7 +3882,7 @@ void main() {
 
   test('re-review23: ko 아닌 것 또한/아님 fold, 된/한 것 또한 innocent',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // 아닌 것 double negation affirms through the 또한 particle,
       // the bare 아님 tail, and stacked intensifiers alike.
@@ -3937,7 +3940,7 @@ void main() {
 
   test('re-review24: ko 전혀/절대적으로, 역시, tanda baca slot 것 또한',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // 전혀 / 절대적으로 between 것은 and 아닙니다 affirm the
       // negated label / ban verb like the earlier intensifiers,
@@ -4007,7 +4010,7 @@ void main() {
   test(
       're-review25: ko 조차/마저/까지 slot, 단연코/도무지/추호도/조금도, '
       '것 또한 아니지 않습니다, negated allowing', () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // 조차/마저/까지 (also 조차도/마저도/까지도) carry the 것
       // slot like 또한/역시: the double negation still affirms.
@@ -4122,7 +4125,7 @@ void main() {
   test(
       're-review26: ko partikel bertumpuk 것, cermin 아닌 작품, '
       'slot nominal 작품', () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // 1. 조차/마저/까지/또한/역시 bertumpuk 은/는/도/만 dan 만은
       // membawa slot 것/건: negasi ganda tetap affirm adult.
@@ -4352,7 +4355,7 @@ void main() {
       're-review27: ko allowing kala lain/가능하지 않, label langsung, '
       'ban kala lain/불가능한/이었던, intensifier label, 불가능하지 않',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // 1. Allowing kala lain dinegasikan predikat/cermin adult.
       '청소년 시청을 허용할 작품이 아닙니다',
@@ -4540,7 +4543,7 @@ void main() {
       're-review28: ko 한/하였던/였던 stem, 하진, label 가능, '
       '일 리/이라 할 수 없습니다 양방향',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // 1. Allowing 한/였던 negated (predicate/mirror/particle/
       // intensifier) is a ban.
@@ -4723,7 +4726,7 @@ void main() {
       're-review29: ko stem 금/불가 kala, kontraksi 않진/아니진, '
       '일 리/일 수 partikel 도/는 양방향',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // 1. Stem 금/불가 affirmed kala lain tetap adult, cermin
       // non-ban 금하지 않은 것이 아닌 작품 adult.
@@ -4837,7 +4840,7 @@ void main() {
       're-review30: ko slot 리/수 partikel+intensifier, nominal 영화류, '
       'cannot-prohibit, 않다고 할 수 없습니다 양방향',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // A. 일 리/수 + 조차/마저/까지(+도), intensifier sesudah 리도,
       // koma: negasi allowing adult; guard 불가능하지 않을 adult.
@@ -4976,7 +4979,7 @@ void main() {
       'fixer42: ko punct dalam stackToken + bare stackToken/만은 '
       'label/mirror/nominal/cannot/dblneg/must/guard 양방향, lantai 12',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       '청소년 관람가 결코 역시,도 아닙니다',
       '청소년 시청 허용은 결코 또한,만은 아닙니다',
@@ -5137,7 +5140,7 @@ void main() {
       'fixer41: ko intensifier+역시도/또한도/역시는/역시만은 tumpuk '
       'label/mirror/nominal/cannot/dblneg/must 양방향, lantai 12',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       '청소년 관람가 결코 역시도 아닙니다',
       '청소년 관람가 절대로 또한도 아닙니다',
@@ -5246,7 +5249,7 @@ void main() {
       'fixer40: ko dblneg bare 만/역시, cannotSlot 수/리 또한/역시, '
       'must 또한/역시 ekor+야말로, mirror/label 결코 또한 양방향, lantai 12',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       '청소년 시청이 금지될 수 없지 만은 결코 않습니다',
       '청소년 시청이 금지될 리 없지,만은 결코 않습니다',
@@ -5383,7 +5386,7 @@ void main() {
       'fixer39: ko dblneg punct 없지↔조차/마저/도+만 ekor+또한, '
       'must punct 없으면↔은/는/도+없어서야/없으면야 양방향, lantai 12',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     // Larangan: dblneg/must cermin eksplisit, punct di antara
     // 없지/없으면 dan partikelnya, ekor 만/만은, slot 또한.
     for (final genre in [
@@ -5472,7 +5475,7 @@ void main() {
       'fixer38: ko dblneg 없지+조차/마저/까지+intensifier, must '
       '없으면은/는/도, cermin 리 양방향, lantai 12',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     // Dblneg/must larangan: partikel bertumpuk, intensifier, 리.
     for (final genre in [
       '청소년 시청이 금지될 수 없지조차 않습니다',
@@ -5559,7 +5562,7 @@ void main() {
       'fixer37: ko must/dblneg 허용될·가능할 수 simetris larangan, '
       'slot kondisi intensifier nominal 없지도, lantai 12',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // Cermin larangan must: harus bisa melarang = ban,
       // dilipat eksplisit, bukan kebetulan judge.
@@ -5696,7 +5699,7 @@ void main() {
       'fixer36: ko verba 허용될/가능할 수 cannotSlot simetris '
       '리·수 양방향, guard berbalik, lantai 12',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // Asimetri lama: 허용할+수 dan cermin larangan+수 terlipat,
       // 허용될/가능할+수 belum — slot di antara 수 dan 없
@@ -5820,7 +5823,7 @@ void main() {
       'fixer35: ko punct ekor 만 cannotSlot, intensifier 도통/'
       'must 필히/기어코/기어이/마땅히/응당, verba 할/될 리·될 수 양방향',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // 1. Punct antara ekor 만 dan 은/는/도 di cannotSlot
       // bersama: cannot-allow adult, label/nominal/mirror/않을.
@@ -5956,7 +5959,7 @@ void main() {
       'fixer34: ko punct partikel-ekor 만 cannotSlot, intensifier '
       '아예/하나도, must 반드시/꼭/무조건/기필코 양방향',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // 1. Punct antara partikel 조차/마저/까지/만 dan ekor
       // 만(은|는|도)/은/는/도: cannot-allow adult, semua slot.
@@ -6068,7 +6071,7 @@ void main() {
       'fixer33: ko kurung 수+partikel luar, must intensifier/punct+'
       '없이는/없인, ekor 만 slot 양방향',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // 1. Kurung 수, partikel di luar kurung: cannot-allow adult.
       '청소년 시청을 허용할 (수)조차는 없습니다',
@@ -6212,7 +6215,7 @@ void main() {
       'fixer32: ko cannotSlot partikel bertumpuk+도저히/도대체, '
       'kurung 수, must-be-able 없으면/없어서는 안 양방향',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // 1. Cannot-allow: 은/는 bertumpuk sesudah 조차/마저/까지/만
       // dan intensifier 도저히/도대체 tetap adult.
@@ -6308,7 +6311,7 @@ void main() {
       'fixer31: ko cannot-allow slot 수, ending cannot-prohibit, '
       '않다고 할 수 없는 nominal이 아닌 nominal 양방향',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // 1. Cannot-allow dengan slot 수 (partikel/koma/intensifier)
       // tetap adult; ending polos cannot-allow juga adult.
@@ -6399,7 +6402,7 @@ void main() {
 
   test('re-review21: ko intensifier 것은 아닙니다, adnominal separators',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // Intensifier between 것은 and 아닙니다 in the negated-verb
       // form still affirms the ban verb.
@@ -6470,7 +6473,7 @@ void main() {
   });
 
   test('re-review10: genre zh full-years and ko cannot-watch', () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       '18周岁以下禁止观看',
       '未满18周岁',
@@ -6522,7 +6525,7 @@ void main() {
   });
 
   test('re-review11: genre ko particle 이 불가/금지', () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       '미성년자는 시청이 불가합니다',
       '청소년은 관람이 불가합니다',
@@ -6567,7 +6570,7 @@ void main() {
   });
 
   test('re-review12: genre ko subject/adverb/noun/particle/punct', () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // Subject spellings: 미성년 without 자, 미만자/이하자 after the
       // floor, and the bare floor nouns.
@@ -6649,7 +6652,7 @@ void main() {
 
   test('re-review13: genre ko suffix/ban/adverb/particle/punct/살',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // Subject suffixes 들/분/분들/인자.
       '미성년자들 관람불가',
@@ -6751,7 +6754,7 @@ void main() {
 
   test('re-review14: genre ko structural minor + prohibition window',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // Free filler between subject and ban, however phrased.
       '미성년자 여러분께서는 이 작품을 시청하실 수 없습니다',
@@ -6831,7 +6834,7 @@ void main() {
 
   test('re-review15: genre ko negated 청불/불가/금지, long floor-12 guard',
       () async {
-    gate = _gate(kids: true);
+    gate = _gate(adultMeta: false);
     for (final genre in [
       // Bare 청불 and a real ban still classify.
       '청불 등급',
@@ -7058,9 +7061,9 @@ void main() {
     expect(store.map.containsKey(otherExpired), isTrue);
   });
 
-  test('plum H1: fresh adult page hides on Kids/identity flip', () async {
+  test('plum H1: fresh adult page hides on adult-toggle/identity flip', () async {
     for (final flip in <DetailOfflineGate Function()>[
-      () => _gate(kids: true),
+      () => _gate(adultMeta: false),
       () => _gate(identity: 'other:adult'),
       () => _gate(incognito: true),
       () => _gate(nsfw: false),

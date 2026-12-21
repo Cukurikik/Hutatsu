@@ -21,7 +21,6 @@ import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import 'detail_episode_source_matrix.dart';
-import 'detail_hero_meta.dart';
 import 'detail_prefetch.dart';
 import 'detail_subtitle_matrix.dart';
 import 'detail_tv_backdrop.dart';
@@ -178,7 +177,6 @@ DetailSubtitleGateBlock detailSubtitleGateBlockFor(
   return detailSubtitleGateBlock(
     incognito: IncognitoMode.on,
     profileLoaded: profileLoaded,
-    isKids: detailIsKidsProfile(),
     itemIsAdult: inputs.itemIsAdult,
     detailIsAdult: inputs.detailIsAdult,
     genres: inputs.genres,
@@ -203,8 +201,8 @@ bool detailSubtitleGateStillOpen(DetailSubtitleGateInputs? inputs) =>
     detailSubtitleGateBlockFor(inputs) == DetailSubtitleGateBlock.none &&
     _detailSubtitleIdentity() != null;
 
-/// Evaluates the gate live (incognito, profile identity, Kids
-/// classification, per-ecosystem NSFW switch) and, only when it opens,
+/// Evaluates the gate live (incognito, profile identity, adult
+/// evidence, per-ecosystem NSFW switch) and, only when it opens,
 /// builds the matrix over [episodes] from [knownTracksByKey] (the
 /// parent screen's prefetch captures) merged with finished downloads'
 /// offline subtitle languages for [category]. While blocked this reads

@@ -208,7 +208,7 @@ sealed class DetailState extends Equatable {
   DetailContentData? get snapshot;
 
   /// The detail on screen or retained from the last good load. Readers that
-  /// must classify the title in every phase (Kids gate, download actions)
+  /// must classify the title in every phase (adult gate, download actions)
   /// use this; phase-specific readers switch on the type instead.
   MediaDetail? get detail => snapshot?.detail;
   List<CastMember> get cast => snapshot?.cast ?? const [];
@@ -304,7 +304,7 @@ sealed class DetailState extends Equatable {
 
 /// A load is in flight and nothing new has landed. [retained] is the last
 /// good content when this is a reload (retry after a failure, a re-open):
-/// the screens show the loader, but the Kids gate still classifies from
+/// the screens show the loader, but the adult gate still classifies from
 /// the retained detail and a partial keeps its enrichment.
 final class DetailLoadingState extends DetailState {
   const DetailLoadingState({
@@ -325,7 +325,7 @@ final class DetailLoadingState extends DetailState {
 
 /// The load failed. [reason] says why — exactly one reason, by type.
 /// [retained] keeps the last good content when a partial had already
-/// landed, so the fallback body and Kids gate keep working from it.
+/// landed, so the fallback body and adult gate keep working from it.
 final class DetailFailureState extends DetailState {
   const DetailFailureState({
     super.category = 'sub',
@@ -428,13 +428,13 @@ class DetailCubit extends Cubit<DetailState> {
            selectedSeason: initialSeason < 1 ? 1 : initialSeason,
          ),
        ) {
-    // Live re-gate: a profile switch, Kids toggle or incognito flip while
+    // Live re-gate: a profile switch, adult toggle or incognito flip while
     // a cached page is on screen must not leave another identity's (or an
     // adult) snapshot readable. Fresh pages keep their existing gates.
     IncognitoMode.notifier.addListener(_regateOffline);
     // The NSFW toggle is part of the adult gate too: flipping it off
     // while an adult snapshot is on screen must hide that snapshot live,
-    // exactly like the profile/Kids/incognito flips above.
+    // exactly like the profile/adult-toggle/incognito flips above.
     PlaybackPrefs.nsfwSourcesChanges.addListener(_regateOffline);
     if (sl.isRegistered<ViewerProfileStore>()) {
       final profiles = sl<ViewerProfileStore>();
@@ -485,7 +485,7 @@ class DetailCubit extends Cubit<DetailState> {
   /// Identity/classification of the partial paint on screen. A partial
   /// displaces the snapshot and clears its stale stamp, so without
   /// this the live re-gate would disarm exactly while adult metadata
-  /// is painted: a Kids/incognito/identity/NSFW/adult-metadata flip
+  /// is painted: an incognito/identity/NSFW/adult-metadata flip
   /// must hide a painted partial just like a painted snapshot.
   String? _partialIdentity;
   bool _partialAdult = false;
@@ -503,7 +503,7 @@ class DetailCubit extends Cubit<DetailState> {
   /// True after the live re-gate hid a painted snapshot/partial while
   /// a fetch is still in flight. The landing full detail is then
   /// re-gated too: hiding the partial only for the fetch to repaint
-  /// the same adult page a beat later under Kids would undo the hide.
+  /// the same adult page a beat later under a closed gate would undo the hide.
   /// Cleared when a fetch starts, or when the landing detail passes
   /// the gate again (the flip was undone meanwhile).
   bool _gateHidden = false;
@@ -542,13 +542,12 @@ class DetailCubit extends Cubit<DetailState> {
       // an adult partial it had allowed at paint time. A partial
       // painted with the gate already closed by incognito alone
       // keeps the fresh page's existing gates — incognito is privacy,
-      // not prohibition. Kids is prohibition: a partial painted in
-      // incognito hides the moment Kids turns on, even though the
-      // gate was never open for it.
+      // not prohibition, and there is no age/Kids prohibition leg
+      // (age gate deleted by owner order).
       // A fully landed fresh page re-gates exactly like a partial:
       // an adult page (or another identity's page, episodes and
       // progress included) must not stay readable after a flip to
-      // Kids / another identity / incognito while this screen
+      // another identity / incognito / adult toggles off while this screen
       // lives in the stack. Classification is recomputed live from
       // the detail on screen, so enrichment cannot launder it.
       final freshAdult = !_partialPaint &&
@@ -564,8 +563,7 @@ class DetailCubit extends Cubit<DetailState> {
       );
       final adultGateClosed = (_partialPaint ? _partialAdult : freshAdult) &&
           !gate.allows(adult: true) &&
-          ((_partialPaint ? _partialAdultAllowed : _contentAdultAllowed) ||
-              (gate.profileLoaded && gate.isKids));
+          (_partialPaint ? _partialAdultAllowed : _contentAdultAllowed);
       if (!identityFlipped && !adultGateClosed) return;
     } else {
       return;
@@ -669,10 +667,7 @@ class DetailCubit extends Cubit<DetailState> {
       sourceId: _cacheSourceId,
     );
     if (_identityFlipped(_contentIdentity, gate.identity) ||
-        (adult &&
-            !gate.allows(adult: true) &&
-            (_contentAdultAllowed ||
-                (gate.profileLoaded && gate.isKids)))) {
+        (adult && !gate.allows(adult: true) && _contentAdultAllowed)) {
       _hiddenAdultAllowed = _contentAdultAllowed;
       _gateHidden = true;
       return false;
@@ -706,12 +701,12 @@ class DetailCubit extends Cubit<DetailState> {
   /// open→closed must not repaint the adult page under the new gate
   /// just because there was nothing on screen to hide.
   ///
-  /// Incognito is not Kids: a fetch started in incognito (gate closed
-  /// by privacy alone) may land in incognito, but Kids is prohibition
-  /// — an adult landing under a loaded Kids profile blocks whether
-  /// the fetch started open, in incognito, or already under Kids.
-  /// The closed placeholder gate (profile not loaded yet, isKids
-  /// defaulting true) is unknown, not Kids.
+  /// Incognito is privacy, not prohibition, and there is no age/Kids
+  /// prohibition leg (age gate deleted by owner order): a fetch
+  /// started with the adult gate closed (incognito or the viewer's
+  /// own adult toggles off) may land under that same closed gate;
+  /// only an open->closed flip or an identity flip blocks. The
+  /// closed placeholder gate (profile not loaded yet) is unknown.
   bool _landingBlocked(
     MediaDetail detail, {
     required String? fetchIdentity,
@@ -727,9 +722,7 @@ class DetailCubit extends Cubit<DetailState> {
         _identityFlipped(fetchIdentity, gate.identity) ||
         (adult &&
             !gate.allows(adult: true) &&
-            (fetchAdultAllowed ||
-                _hiddenAdultAllowed ||
-                (gate.profileLoaded && gate.isKids)));
+            (fetchAdultAllowed || _hiddenAdultAllowed));
     if (blocked) {
       _hiddenAdultAllowed = fetchAdultAllowed || _hiddenAdultAllowed;
       _gateHidden = true;

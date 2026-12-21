@@ -16,7 +16,6 @@ Episode _ep(int n, {bool available = true, String? scanlator}) => Episode(
 
 DetailPrefetchBlock _block({
   bool incognito = false,
-  bool isKids = false,
   bool itemIsAdult = false,
   bool detailIsAdult = false,
   Iterable<String> genres = const ['Action'],
@@ -25,7 +24,6 @@ DetailPrefetchBlock _block({
   bool sourceSkippable = false,
 }) => detailPrefetchBlock(
   incognito: incognito,
-  isKids: isKids,
   itemIsAdult: itemIsAdult,
   detailIsAdult: detailIsAdult,
   genres: genres,
@@ -48,19 +46,20 @@ void main() {
       );
     });
 
-    test('Kids: proven-safe allowed, unknown and adult blocked', () {
-      expect(_block(isKids: true), DetailPrefetchBlock.none);
+    test('no age/Kids gate: unknown stands, adult needs NSFW switch', () {
+      expect(_block(), DetailPrefetchBlock.none);
+      expect(_block(genres: const []), DetailPrefetchBlock.none);
       expect(
-        _block(isKids: true, genres: const []),
-        DetailPrefetchBlock.kids,
+        _block(genres: const ['Hentai'], nsfwAllowed: true),
+        DetailPrefetchBlock.none,
       );
       expect(
-        _block(isKids: true, genres: const ['Hentai'], nsfwAllowed: true),
-        DetailPrefetchBlock.kids,
+        _block(detailIsAdult: true, nsfwAllowed: true),
+        DetailPrefetchBlock.none,
       );
       expect(
-        _block(isKids: true, detailIsAdult: true, nsfwAllowed: true),
-        DetailPrefetchBlock.kids,
+        _block(detailIsAdult: true),
+        DetailPrefetchBlock.adultNsfwOff,
       );
     });
 

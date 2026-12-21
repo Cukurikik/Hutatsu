@@ -105,7 +105,6 @@ void main() {
     test('detail prefetch blocked by data saver, allowed otherwise', () {
       DetailPrefetchBlock block({required bool saver}) => detailPrefetchBlock(
             incognito: false,
-            isKids: false,
             itemIsAdult: false,
             detailIsAdult: false,
             nsfwAllowed: true,

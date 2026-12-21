@@ -999,7 +999,6 @@ class _DetailViewState extends State<_DetailView>
           : null;
       return detailPrefetchBlock(
             incognito: IncognitoMode.on,
-            isKids: detailIsKidsProfile(),
             itemIsAdult: item.isAdult,
             detailIsAdult: detail.isAdult,
             genres: [...item.genres, ...detail.genres],

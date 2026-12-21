@@ -1,7 +1,7 @@
 // Predictive Detail prefetch: warm at most the episode Play/Continue will
 // start plus the ONE episode after it (video), or the ONE chapter after the
 // reading resume point (manga) — never a sweep, never a download, and never
-// past the Kids / incognito / NSFW gate. The plan and the gate are pure
+// past the incognito / NSFW gate. The plan and the gate are pure
 // functions so they can be tested without a screen; the coordinator owns
 // the stay-delay debounce and the cancel token for one Detail visit.
 
@@ -39,7 +39,6 @@ class DetailPrefetchRequest {
 enum DetailPrefetchBlock {
   none,
   incognito,
-  kids,
   adultNsfwOff,
   sourceUnhealthy,
 
@@ -51,8 +50,7 @@ bool _isEcchiGenre(String genre) =>
     genre.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '').contains('ecchi');
 
 /// Any adult evidence on the title: an explicit flag, an adult (or Ecchi)
-/// genre, or an adult age certification. Mirrors the evidence the Kids
-/// gate blocks on, so prefetch can never be looser than the page itself.
+/// genre, or an adult age certification.
 bool detailPrefetchAdultEvidence({
   required bool itemIsAdult,
   required bool detailIsAdult,
@@ -99,8 +97,9 @@ bool detailPrefetchNsfwAllowed({
 /// - Incognito blocks everything: a background resolve writes stream/page
 ///   URLs into in-memory caches, which is exactly the trace incognito
 ///   exists to suppress. An explicit Play/Read tap is unaffected.
-/// - Kids needs the same proven-safe classification the page needs;
-///   unknown blocks, exactly like adult.
+/// - No age/Kids leg (age gate deleted by owner order): an unknown
+///   classification stands; only adult evidence plus the viewer's
+///   NSFW switches below can block.
 /// - An adult title additionally needs NSFW allowed; with it off, an
 ///   adult title that reached Detail some other way warms nothing.
 /// - A source inside its fresh search-dead window is never probed
@@ -110,7 +109,6 @@ bool detailPrefetchNsfwAllowed({
 ///   and is NOT skipped by this gate.
 DetailPrefetchBlock detailPrefetchBlock({
   required bool incognito,
-  required bool isKids,
   required bool itemIsAdult,
   required bool detailIsAdult,
   Iterable<String> genres = const [],
@@ -120,16 +118,6 @@ DetailPrefetchBlock detailPrefetchBlock({
   bool dataSaver = false,
 }) {
   if (incognito) return DetailPrefetchBlock.incognito;
-  if (detailKidsClassification(
-        isKids: isKids,
-        itemIsAdult: itemIsAdult,
-        detailIsAdult: detailIsAdult,
-        genres: genres,
-        ageRating: ageRating,
-      ) !=
-      DetailKidsClassification.allowed) {
-    return DetailPrefetchBlock.kids;
-  }
   if (!nsfwAllowed &&
       detailPrefetchAdultEvidence(
         itemIsAdult: itemIsAdult,
@@ -227,7 +215,7 @@ class DetailPrefetchCoordinator {
       _stillAllowed = stillAllowed;
       _onCancel = onCancel;
       // Fresher evidence can also CLOSE the gate on a plan that has
-      // already started (an adult badge landing, a Kids flip): drop it
+      // already started (an adult badge landing, a gate flip): drop it
       // and its cache now instead of at some later target boundary.
       if (!stillAllowed()) cancel();
       return;

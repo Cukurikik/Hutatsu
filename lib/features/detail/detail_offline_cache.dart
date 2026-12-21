@@ -23,8 +23,11 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// - incognito never reads or writes it (no trace, either direction);
 /// - an adult title (flagged, seeded adult by the tapped row, carrying an
 ///   adult genre/tag, or served by an NSFW-flagged source) is only
-///   stored/read while the adult gate is open: profile loaded, not Kids,
-///   adult metadata allowed, NSFW toggle on. The gate is re-read after
+///   stored/read while the adult gate is open: profile loaded,
+///   adult metadata allowed, NSFW toggle on. There is no age/Kids
+///   leg (age gate deleted by owner order; the remaining legs are
+///   identity, incognito privacy and the viewer's own toggles).
+///   The gate is re-read after
 ///   every await on both paths, so a flip mid-write deletes the entry
 ///   rather than leaving it behind;
 /// - nothing that can play or authenticate is stored: cover headers are
@@ -49,7 +52,6 @@ class DetailOfflineGate {
   const DetailOfflineGate({
     required this.identity,
     required this.profileLoaded,
-    required this.isKids,
     required this.incognito,
     required this.adultMetadataAllowed,
     required this.nsfwAllowed,
@@ -59,7 +61,6 @@ class DetailOfflineGate {
   static const DetailOfflineGate closed = DetailOfflineGate(
     identity: '',
     profileLoaded: false,
-    isKids: true,
     incognito: true,
     adultMetadataAllowed: false,
     nsfwAllowed: false,
@@ -68,7 +69,6 @@ class DetailOfflineGate {
   /// Owner+profile the entry belongs to. Empty when unknown.
   final String identity;
   final bool profileLoaded;
-  final bool isKids;
   final bool incognito;
   final bool adultMetadataAllowed;
   final bool nsfwAllowed;
@@ -86,7 +86,7 @@ class DetailOfflineGate {
   }
 
   bool get adultOpen =>
-      _baseOpen && !isKids && adultMetadataAllowed && nsfwAllowed;
+      _baseOpen && adultMetadataAllowed && nsfwAllowed;
 
   /// Whether a title classified [adult] may cross the cache boundary now.
   bool allows({required bool adult}) => adult ? adultOpen : _baseOpen;
@@ -2035,7 +2035,7 @@ class DetailOfflineCache {
   }) async {
     try {
       final g = gate;
-      // Even under incognito/Kids: deleting a legacy entry that carries
+      // Even under incognito: deleting a legacy entry that carries
       // a raw URL is removing a trace, not reading one. Skipped only
       // before a profile loads, when storage may not be ready at all.
       if (g.profileLoaded) await _purgeLegacy();
@@ -2153,7 +2153,7 @@ class DetailOfflineCache {
         if (await _restoreIfSuperseded(key, stampMs, seq)) return false;
         final kept = await _evict(keepKey: key);
         if (!kept) return false;
-        // Re-gate after the awaits: a profile/Kids/incognito/NSFW flip
+        // Re-gate after the awaits: a profile/incognito/NSFW flip
         // mid-write must not leave this entry behind for the next read.
         final g2 = gate;
         if (g2.identity != g.identity || !g2.allows(adult: adult)) {
@@ -2182,7 +2182,7 @@ class DetailOfflineCache {
     final seq = ++_claimSeq;
     try {
       // Identity of origin, captured before the read: the update may sit
-      // in the persist queue while the profile/Kids/incognito/NSFW gate
+      // in the persist queue while the profile/incognito/NSFW gate
       // flips, and writing then would file this identity's snapshot
       // under the new identity's key.
       final originIdentity = gate.identity;
@@ -3692,7 +3692,7 @@ String _sanitizeUrl(Uri uri, {required String original}) {
 }
 
 /// The live gate, read fresh on every cache access so a profile switch,
-/// Kids toggle or incognito flip re-gates immediately. Any unreadable
+/// toggle or incognito flip re-gates immediately. Any unreadable
 /// piece closes the gate rather than guessing.
 DetailOfflineGate currentDetailOfflineGate() {
   try {
@@ -3711,7 +3711,6 @@ DetailOfflineGate currentDetailOfflineGate() {
     return DetailOfflineGate(
       identity: '${profiles.ownerKey}:${profiles.dataProfileId}',
       profileLoaded: profiles.isLoadedForCurrentUser,
-      isKids: profiles.activeProfile.isKids,
       incognito: IncognitoMode.on,
       adultMetadataAllowed: profiles.adultMetadataAllowed,
       nsfwAllowed: nsfw,

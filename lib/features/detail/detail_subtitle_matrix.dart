@@ -14,7 +14,6 @@
 
 import '../../core/models/video_source.dart';
 import '../../core/playback/subtitle_language.dart';
-import 'detail_hero_meta.dart';
 import 'detail_prefetch.dart';
 
 /// One subtitle track as the matrix needs it: the raw language fields a
@@ -3549,7 +3548,6 @@ List<DetailSubtitleLanguage> detailSubtitleFavouriteCandidates(
 enum DetailSubtitleGateBlock {
   none,
   incognito,
-  kids,
   adultNsfwOff,
   profileNotLoaded,
   reading,
@@ -3557,15 +3555,14 @@ enum DetailSubtitleGateBlock {
 
 /// The fail-closed gate, mirroring the hero/prefetch pattern:
 /// incognito hides the matrix and its filter entirely; a profile whose
-/// identity has not loaded is treated as Kids; Kids needs the same
-/// proven-safe classification the page needs (unknown blocks); an adult
+/// identity has not loaded blocks; there is no age/Kids leg (age gate
+/// deleted by owner order, unknown classification stands); an adult
 /// title additionally needs its ecosystem's NSFW switch; reading titles
 /// have no subtitle tracks to matrix. Callers must not read download
 /// records or stored favourites while this blocks.
 DetailSubtitleGateBlock detailSubtitleGateBlock({
   required bool incognito,
   required bool profileLoaded,
-  required bool isKids,
   required bool itemIsAdult,
   required bool detailIsAdult,
   Iterable<String> genres = const [],
@@ -3576,16 +3573,6 @@ DetailSubtitleGateBlock detailSubtitleGateBlock({
   if (isReading) return DetailSubtitleGateBlock.reading;
   if (incognito) return DetailSubtitleGateBlock.incognito;
   if (!profileLoaded) return DetailSubtitleGateBlock.profileNotLoaded;
-  if (detailKidsClassification(
-        isKids: isKids,
-        itemIsAdult: itemIsAdult,
-        detailIsAdult: detailIsAdult,
-        genres: genres,
-        ageRating: ageRating,
-      ) !=
-      DetailKidsClassification.allowed) {
-    return DetailSubtitleGateBlock.kids;
-  }
   if (!nsfwAllowed &&
       detailPrefetchAdultEvidence(
         itemIsAdult: itemIsAdult,

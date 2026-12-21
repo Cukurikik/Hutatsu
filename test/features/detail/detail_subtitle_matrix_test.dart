@@ -339,7 +339,6 @@ void main() {
     DetailSubtitleGateBlock gate({
       bool incognito = false,
       bool profileLoaded = true,
-      bool isKids = false,
       bool itemIsAdult = false,
       bool detailIsAdult = false,
       List<String> genres = const ['Action'],
@@ -349,7 +348,6 @@ void main() {
     }) => detailSubtitleGateBlock(
       incognito: incognito,
       profileLoaded: profileLoaded,
-      isKids: isKids,
       itemIsAdult: itemIsAdult,
       detailIsAdult: detailIsAdult,
       genres: genres,
@@ -370,28 +368,29 @@ void main() {
         DetailSubtitleGateBlock.profileNotLoaded,
       );
       expect(
-        gate(profileLoaded: false, isKids: true),
-        DetailSubtitleGateBlock.profileNotLoaded,
+        gate(profileLoaded: false, incognito: true),
+        DetailSubtitleGateBlock.incognito,
       );
     });
 
-    test('Kids needs proven-safe: adult and unknown both block', () {
-      expect(gate(isKids: true), DetailSubtitleGateBlock.none);
+    test('no age/Kids gate: unknown stands, adult needs NSFW switch', () {
+      expect(gate(), DetailSubtitleGateBlock.none);
       expect(
-        gate(isKids: true, itemIsAdult: true),
-        DetailSubtitleGateBlock.kids,
+        gate(itemIsAdult: true, nsfwAllowed: true),
+        DetailSubtitleGateBlock.none,
       );
       expect(
-        gate(isKids: true, genres: const ['Ecchi']),
-        DetailSubtitleGateBlock.kids,
+        gate(genres: const ['Ecchi'], nsfwAllowed: true),
+        DetailSubtitleGateBlock.none,
+      );
+      expect(gate(genres: const []), DetailSubtitleGateBlock.none);
+      expect(
+        gate(ageRating: 'TV-MA', nsfwAllowed: true),
+        DetailSubtitleGateBlock.none,
       );
       expect(
-        gate(isKids: true, genres: const []),
-        DetailSubtitleGateBlock.kids,
-      );
-      expect(
-        gate(isKids: true, ageRating: 'TV-MA'),
-        DetailSubtitleGateBlock.kids,
+        gate(itemIsAdult: true),
+        DetailSubtitleGateBlock.adultNsfwOff,
       );
     });
 
