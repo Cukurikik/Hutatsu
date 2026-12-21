@@ -274,7 +274,22 @@ bool echoLrclibTitleMatches(String a, String b) {
   final coresA = _titleCores(a);
   final coresB = _titleCores(b);
   if (coresA.isEmpty || coresB.isEmpty) return false;
-  return coresA.intersection(coresB).isNotEmpty;
+  final shared = coresA.intersection(coresB);
+  if (shared.isEmpty) return false;
+  // A shared core that is only a generic word proves
+  // nothing when either title has a real core besides
+  // it: `Alpha - Ed` and `Beta - Ed` share `ed`, and
+  // `Alpha - Ed` is not the whole title `Ed` (review
+  // silang 36, segmen generik-tunggal). Two titles that
+  // are ONLY generic (`Live`/`Live`, `OP`/`OP`) still
+  // match themselves through the generic-core fallback.
+  bool hasRealCore(Set<String> cores) =>
+      cores.any((c) => !_genericTitleWords.contains(c));
+  if (shared.every(_genericTitleWords.contains) &&
+      (hasRealCore(coresA) || hasRealCore(coresB))) {
+    return false;
+  }
+  return true;
 }
 
 const Map<String, int> _romanPartNumbers = {
@@ -410,6 +425,7 @@ Set<String> _titleDiscriminatorKinds(
   // songs (`Alpha - Theme Song` matched `Alpha -
   // Insert Song` on the shared core, audit siklus 36).
   const phraseKinds = {
+    'character theme song': 'character',
     'theme song': 'theme',
     'main theme': 'theme',
     'insert song': 'insert',
@@ -428,6 +444,25 @@ Set<String> _titleDiscriminatorKinds(
     if (words.isEmpty) continue;
     final phraseKind = phraseKinds[words.join(' ')];
     if (phraseKind != null) kinds.add(phraseKind);
+    // A descriptor segment ENDING in a phrase names
+    // that kind too, longest phrase first so
+    // `... Character Theme Song` (live LRCLIB
+    // 2026-12-22: `Wish You - Lucia: Inverse Crown
+    // Character Theme Song`) is character, not theme.
+    // The exact suffix `Character Song` itself was
+    // NOT proven in that probe (no exact segment in
+    // 20 hits); it stays below as a fail-closed
+    // family member, not as a proven spelling.
+    for (final entry in phraseKinds.entries) {
+      final phraseWords = entry.key.split(' ');
+      if (words.length > phraseWords.length &&
+          words.sublist(words.length - phraseWords.length).join(' ') ==
+              entry.key &&
+          _isDescriptorTitleSegment(segment, isFirst: false)) {
+        kinds.add(entry.value);
+        break;
+      }
+    }
     bool genericWord(String w) =>
         _genericTitleWords.contains(w) || int.tryParse(w) != null;
     if (words.every(genericWord)) {
@@ -649,8 +684,8 @@ const Set<String> _genericTitleWords = {
   // Up`, `String Quartet`, `Drama CD`) are matched as
   // phrases below, not by genericising `tiny`/`voice`/
   // `speed`/`string`/`drama`. Unproven as suffixes in
-  // the probe and deliberately NOT added: `Character
-  // Song` (0 hits), `Dance Cover`, `Chipmunk`,
+  // the probe and deliberately NOT added: `Dance
+  // Cover`, `Chipmunk`,
   // `Soundcheck`, `Surround`, `Vaporwave`, `Rain
   // Sounds`, `Limited/Collector Edition`, instrument
   // words beyond piano/guitar (`Violin`, `Cello`,
@@ -809,7 +844,19 @@ const Set<String> _descriptorMarkers = {
 /// As a whole title (`Tiny Desk`, `Voice Memo`, `Speed
 /// Up` are real LRCLIB titles) the phrase keeps its
 /// core and matches itself.
+// `character song` is the one fail-closed exception
+// to proven-only: probe live 2026-12-22 found no
+// exact `Character Song` segment, only the family
+// spelling `... Character Theme Song` (above), so
+// the phrase is kept solely so two different songs
+// cannot share a `charactersong` core and a
+// character song cannot borrow insert/theme
+// lyrics; it still matches its own plain title and
+// itself as a whole title. The siklus 36 comment
+// claiming it was not added was wrong (review
+// silang 36).
 const Set<String> _descriptorPhrases = {
+  'character theme song',
   'tiny desk',
   'voice memo',
   'speed up',
@@ -826,6 +873,34 @@ const Set<String> _descriptorPhrases = {
   'ed theme',
 };
 
+/// Generic words whose SINGLE-word segment was not
+/// proven a descriptor suffix live (probe LRCLIB
+/// 2026-12-22: `OP`/`Ed`/`Piano`/`Guitar`/`Vocal`
+/// appear as whole titles or artist prefixes -
+/// `Ed Sheeran - Perfect` - never as a lone suffix
+/// segment; `Theme` and `Inst` singles ARE proven:
+/// `Knight Rider - Theme`, `HIP (Inst.)`, a title
+/// ending `- Inst.`). A lone segment of one of
+/// these words is therefore a subtitle/name core,
+/// not a dropped descriptor: `Alpha - Ed` keeps
+/// `ed` beside `alpha`, and the shared-generic-core
+/// guard in [echoLrclibTitleMatches] stops
+/// `Alpha - Ed` matching `Beta - Ed` or the whole
+/// title `Ed`. Proven multiword forms still drop
+/// (`OP Theme`, `Piano Cover`, `Off Vocal` via
+/// phrase/marker).
+const Set<String> _unprovenGenericSingles = {
+  'op',
+  'ed',
+  'piano',
+  'guitar',
+  'vocal',
+  'off',
+  'hz',
+  'lo',
+  'fi',
+};
+
 bool _isDescriptorTitleSegment(String segment, {required bool isFirst}) {
   final words = segment
       .toLowerCase()
@@ -835,6 +910,11 @@ bool _isDescriptorTitleSegment(String segment, {required bool isFirst}) {
   if (words.isEmpty) return false;
   bool genericWord(String w) =>
       _genericTitleWords.contains(w) || int.tryParse(w) != null;
+  if (!isFirst &&
+      words.length == 1 &&
+      _unprovenGenericSingles.contains(words.single)) {
+    return false;
+  }
   if (words.every(genericWord)) return true;
   if (isFirst) return false;
   // Descriptor phrase (`Tiny Desk`, `Voice Memo`,

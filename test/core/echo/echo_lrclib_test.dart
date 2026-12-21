@@ -633,6 +633,81 @@ void main() {
         expect(echoLrclibTitleMatches(whole, whole), isTrue,
             reason: whole);
       }
+      // Review silang 36 jarum: Character Song exact
+      // suffix unproven live 2026-12-22 (only the
+      // `... Character Theme Song` family spelling),
+      // kept fail-closed; lone OP/Ed/Piano/Guitar/
+      // Vocal segments unproven as suffixes, so they
+      // keep a core beside the title and never carry
+      // a cross-song match alone. Theme/Inst singles
+      // are proven suffixes and still drop.
+      for (final single in ['OP', 'Ed', 'Piano', 'Guitar', 'Vocal']) {
+        expect(
+          echoLrclibTitleMatches('Alpha - $single', 'Beta - $single'),
+          isFalse,
+          reason: single,
+        );
+        expect(
+          echoLrclibTitleMatches('Alpha - $single', single),
+          isFalse,
+          reason: single,
+        );
+        expect(
+          echoLrclibTitleMatches('Alpha - $single', 'Alpha'),
+          isTrue,
+          reason: single,
+        );
+      }
+      expect(echoLrclibTitleMatches('Alpha - OP', 'Alpha - ED'), isFalse);
+      expect(
+        echoLrclibTitleMatches('Alpha - OP', 'Alpha - Opening'),
+        isTrue,
+      );
+      expect(
+        echoLrclibTitleMatches('Knight Rider - Theme', 'Knight Rider'),
+        isTrue,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Theme', 'Beta - Theme'),
+        isFalse,
+      );
+      expect(echoLrclibTitleMatches('Alpha - Inst', 'Alpha'), isTrue);
+      expect(
+        echoLrclibTitleMatches(
+          'Alpha - Character Song',
+          'Beta - Character Song',
+        ),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Character Song', 'Alpha'),
+        isTrue,
+      );
+      expect(
+        echoLrclibTitleMatches('Character Song', 'Character Song'),
+        isTrue,
+      );
+      expect(
+        echoLrclibTitleMatches(
+          'Alpha - Character Song',
+          'Alpha - Insert Song',
+        ),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches(
+          'Wish You - Lucia Character Theme Song',
+          'Wish You - Theme Song',
+        ),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches(
+          'Wish You - Lucia Character Theme Song',
+          'Wish You',
+        ),
+        isTrue,
+      );
       // Common title words in a segment keep their core:
       // generic-only words are not markers.
       expect(
