@@ -116,6 +116,7 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
   String _query = '';
   String? _genreSlug;
   String? _countrySlug;
+  int? _year;
   int _page = 1;
 
   @override
@@ -140,6 +141,7 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
       _query = '';
       _genreSlug = null;
       _countrySlug = null;
+      _year = null;
       _page = result.page;
     });
   }
@@ -161,6 +163,7 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
       _query = '';
       _genreSlug = slug;
       _countrySlug = null;
+      _year = null;
       _page = result.page;
     });
   }
@@ -183,6 +186,30 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
       _query = '';
       _genreSlug = null;
       _countrySlug = slug;
+      _year = null;
+      _page = result.page;
+    });
+  }
+
+  /// Jelajah tahun rilis situs sumber (isi ulang 20); chip
+  /// tahun yang sedang aktif diketuk lagi kembali ke
+  /// katalog fresh-install. Tahun menggantikan mode
+  /// genre/negara/cari dan sebaliknya.
+  Future<void> _runYear(int year) async {
+    if (_year == year) {
+      await _load();
+      return;
+    }
+    setState(() => _loading = true);
+    final result = await _client.year(widget.entry, year);
+    if (!mounted) return;
+    setState(() {
+      _result = result;
+      _loading = false;
+      _query = '';
+      _genreSlug = null;
+      _countrySlug = null;
+      _year = year;
       _page = result.page;
     });
   }
@@ -204,6 +231,7 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
       _query = query;
       _genreSlug = null;
       _countrySlug = null;
+      _year = null;
       _page = result.page;
     });
   }
@@ -224,16 +252,19 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
       return;
     }
     setState(() => _loadingMore = true);
-    final next = _countrySlug != null
-        ? await _client.country(widget.entry, _countrySlug!,
-            page: _page + 1)
-        : _genreSlug != null
-            ? await _client.genre(widget.entry, _genreSlug!,
+    final next = _year != null
+        ? await _client.year(widget.entry, _year!, page: _page + 1)
+        : _countrySlug != null
+            ? await _client.country(widget.entry, _countrySlug!,
                 page: _page + 1)
-            : _query.isNotEmpty
-                ? await _client.search(widget.entry, _query,
+            : _genreSlug != null
+                ? await _client.genre(widget.entry, _genreSlug!,
                     page: _page + 1)
-                : await _client.catalog(widget.entry, page: _page + 1);
+                : _query.isNotEmpty
+                    ? await _client.search(widget.entry, _query,
+                        page: _page + 1)
+                    : await _client.catalog(widget.entry,
+                        page: _page + 1);
     if (!mounted) return;
     if (next.items.isEmpty) {
       setState(() {
@@ -249,8 +280,10 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
         SnackBar(
           content: Text(
             next.error ??
-                (_countrySlug != null
-                    ? 'Tidak ada judul lagi di negara ini.'
+                (_year != null
+                    ? 'Tidak ada judul lagi di tahun ini.'
+                    : _countrySlug != null
+                        ? 'Tidak ada judul lagi di negara ini.'
                     : _genreSlug != null
                         ? 'Tidak ada judul lagi di genre ini.'
                     : _query.isNotEmpty
@@ -355,6 +388,7 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
                     label: const Text('Semua'),
                     selected: _genreSlug == null &&
                         _countrySlug == null &&
+                        _year == null &&
                         _query.isEmpty,
                     onSelected: _loading ? null : (_) => _runGenre(null),
                   ),
@@ -393,6 +427,26 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
                 ],
               ),
             ),
+          if (hutatsuFilmYearsFor(widget.entry).isNotEmpty)
+            SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                children: [
+                  for (final year in hutatsuFilmYearsFor(widget.entry)) ...[
+                    if (year != hutatsuFilmYearsFor(widget.entry).first)
+                      const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text('$year'),
+                      selected: _year == year,
+                      onSelected:
+                          _loading ? null : (_) => _runYear(year),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
@@ -410,12 +464,18 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
-                      onPressed: _countrySlug != null
+                      onPressed: _year != null
                           ? () {
-                              final slug = _countrySlug!;
-                              setState(() => _countrySlug = null);
-                              _runCountry(slug);
+                              final year = _year!;
+                              setState(() => _year = null);
+                              _runYear(year);
                             }
+                          : _countrySlug != null
+                              ? () {
+                                  final slug = _countrySlug!;
+                                  setState(() => _countrySlug = null);
+                                  _runCountry(slug);
+                                }
                           : _genreSlug != null
                               ? () => _runGenre(_genreSlug)
                               : _query.isEmpty

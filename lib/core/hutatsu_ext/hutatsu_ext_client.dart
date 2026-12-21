@@ -263,6 +263,64 @@ List<HutatsuFilmCountry> hutatsuFilmCountriesFor(
         .where((c) => hutatsuFilmCountryPath(entry, c.slug) != null)
         .toList(growable: false);
 
+
+/// Tahun rilis film bawaan yang bisa dijelajahi di katalog
+/// (P0 RB2 isi ulang 20, probe menu tahun nyata 21 Des 2026
+/// dari lime, UA browser mobile, sebelum kode): lk21 menu
+/// 2017-2025 dan `/year/2026/` 200 15 kartu; klikxxi.app
+/// `/year/<tahun>/` 200 (2026/2025 24 kartu, 2017 1 kartu
+/// nyata, 2010 404); idlix menu `/year/...` 200 30 kartu
+/// untuk 2017-2025 tetapi 2026 kosong `.no-results`
+/// (chip 2026 tidak ditampilkan di idlix, jujur bukan
+/// dikarang); klikxxi.cc menu 2020-2026, `/year/2017/`
+/// 200 15 kartu; indoxxidlix menu 2017-2025 dan 2026 200
+/// 15 kartu; kitanonton2 menu `/release-year/2010-2025/`
+/// dan 2026 200. bioskopkeren menjawab 403 untuk semua
+/// `/year/...` dan drakorid 404 — keduanya tanpa chip
+/// tahun. Pagination `/page/N/` di bawah path tahun
+/// terbukti 2025 p2 200 di keenam situs.
+const List<int> hutatsuFilmYears = <int>[
+  2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017,
+];
+
+/// Path halaman tahun [year] di situs [entry], atau null
+/// bila situs/tahun tidak terbukti punya halaman tahun
+/// (bioskopkeren 403, drakorid 404, 2026 di idlix kosong,
+/// tahun di luar daftar) — null tidak pernah diambil ke
+/// jaringan.
+String? hutatsuFilmYearPath(
+  HutatsuExtCatalogEntry entry,
+  int year, {
+  int page = 1,
+}) {
+  if (!hutatsuFilmYears.contains(year)) return null;
+  final pageNo = page < 1 ? 1 : page;
+  final suffix = pageNo <= 1 ? '' : 'page/$pageNo/';
+  switch (entry.id) {
+    case 'lk21layarkacafilm':
+    case 'klikxxi-app':
+    case 'klikxxi-cc':
+    case 'indoxxidlix':
+      return '/year/$year/$suffix';
+    case 'idlix':
+      // Probe 21 Des 2026: /year/2026/ kosong .no-results
+      // di idlix, 2017-2025 berisi 30 kartu.
+      return year == 2026 ? null : '/year/$year/$suffix';
+    case 'kitanonton2':
+      return '/release-year/$year/$suffix';
+    default:
+      return null;
+  }
+}
+
+/// Tahun yang terbukti bisa dijelajahi di situs [entry]
+/// (kosong untuk bioskopkeren/drakorid — UI tidak
+/// menampilkan chip; idlix tanpa 2026).
+List<int> hutatsuFilmYearsFor(HutatsuExtCatalogEntry entry) =>
+    hutatsuFilmYears
+        .where((y) => hutatsuFilmYearPath(entry, y) != null)
+        .toList(growable: false);
+
 class HutatsuExtClient {
   HutatsuExtClient({required HutatsuExtFetcher fetch}) : _fetch = fetch;
 
@@ -536,6 +594,73 @@ class HutatsuExtClient {
         entry: entry,
         items: const [],
         error: 'Gagal mengambil negara ${name ?? countrySlug} '
+            '${entry.name}: $e',
+        page: pageNo,
+      );
+    }
+  }
+
+  /// Jelajah satu tahun rilis di situs sumber (isi ulang
+  /// 20). Tahun/situs tanpa halaman tahun terbukti dijawab
+  /// jujur tanpa fetch; HTTP gagal pesan jujur; pagination
+  /// `/page/N/` di bawah path tahun. Parser sama dengan
+  /// genre/negara: kartu archive saja, sidebar dibuang.
+  Future<HutatsuExtCatalogResult> year(
+    HutatsuExtCatalogEntry entry,
+    int year, {
+    int page = 1,
+  }) async {
+    final pageNo = page < 1 ? 1 : page;
+    final path = hutatsuFilmYearPath(entry, year, page: pageNo);
+    if (path == null) {
+      return HutatsuExtCatalogResult(
+        entry: entry,
+        items: const [],
+        error: '${entry.name} tidak menyediakan jelajah tahun '
+            '$year.',
+        page: pageNo,
+      );
+    }
+    final base = entry.primaryBaseUrl;
+    if (isHutatsuExtBlacklistedHost(base.host)) {
+      return HutatsuExtCatalogResult(
+        entry: entry,
+        items: const [],
+        error: 'Situs blacklist, tidak diambil.',
+        page: pageNo,
+      );
+    }
+    try {
+      final res = await _fetch(base.resolve(path));
+      if (!res.ok) {
+        return HutatsuExtCatalogResult(
+          entry: entry,
+          items: const [],
+          error: '${entry.name} menjawab HTTP ${res.statusCode} '
+              'untuk tahun $year.',
+          page: pageNo,
+        );
+      }
+      final items = parseHutatsuExtGenrePage(res.body, res.finalUrl);
+      return HutatsuExtCatalogResult(
+        entry: entry,
+        items: items,
+        error: items.isEmpty
+            ? pageNo > 1
+                ? 'Tidak ada judul lagi di tahun '
+                    '$year ${entry.name}.'
+                : 'Tahun $year di ${entry.name} '
+                    'tidak memberi judul yang terbaca.'
+            : null,
+        page: pageNo,
+        hasNext: items.isNotEmpty &&
+            hutatsuExtListHasNext(res.body, pageNo),
+      );
+    } catch (e) {
+      return HutatsuExtCatalogResult(
+        entry: entry,
+        items: const [],
+        error: 'Gagal mengambil tahun $year '
             '${entry.name}: $e',
         page: pageNo,
       );
