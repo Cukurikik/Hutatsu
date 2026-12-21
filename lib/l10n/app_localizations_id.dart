@@ -12371,6 +12371,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Addon Stremio tidak bisa dipulihkan. Addon saat ini dipertahankan.';
 
   @override
+  String get restoreSourcesLockedFailed =>
+      'Profil ini menggunakan sumber profil utama.';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Koleksi pintar: $imported dipulihkan, $refused ditolak (profil lain, rusak, atau melebihi batas).';
   }

@@ -5130,6 +5130,7 @@
 	"importWasNotApplied": "İçe aktarma uygulanmadı.",
 	"foreignImportAddedReport": "Eklenen {added}, zaten var olan {alreadyPresent}, engellenen {blocked}.",
 	"restoreStremioAddonsFailed": "Stremio eklentileri geri yüklenemedi. Mevcut eklentiler korundu.",
+	"restoreSourcesLockedFailed": "Bu profil, ana profilin kaynaklarını kullanıyor.",
 	"restoreSmartCollectionsRefused": "Akıllı koleksiyonlar: {imported} geri yüklendi, {refused} reddedildi (başka profil, bozuk veya sınırın üzerinde).",
 	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

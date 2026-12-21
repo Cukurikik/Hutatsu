@@ -12461,6 +12461,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Stremio-Add-ons konnten nicht wiederhergestellt werden. Die aktuellen Add-ons wurden behalten.';
 
   @override
+  String get restoreSourcesLockedFailed =>
+      'Dieses Profil verwendet die Quellen des Hauptprofils.';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Intelligente Sammlungen: $imported wiederhergestellt, $refused abgelehnt (anderes Profil, beschädigt oder über dem Limit).';
   }

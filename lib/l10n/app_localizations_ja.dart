@@ -11998,6 +11998,9 @@ class AppLocalizationsJa extends AppLocalizations {
       'Stremio アドオンを復元できませんでした。現在のアドオンは保持されました。';
 
   @override
+  String get restoreSourcesLockedFailed => 'このプロフィールはメインプロフィールのソースを使用しています。';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'スマートコレクション: $imported 件を復元、$refused 件を拒否（別プロフィール、破損、または上限超過）。';
   }

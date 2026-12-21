@@ -5216,6 +5216,7 @@
 	"importWasNotApplied": "Impor tidak diterapkan.",
 	"foreignImportAddedReport": "Ditambahkan {added}, sudah ada {alreadyPresent}, diblokir {blocked}.",
 	"restoreStremioAddonsFailed": "Addon Stremio tidak bisa dipulihkan. Addon saat ini dipertahankan.",
+	"restoreSourcesLockedFailed": "Profil ini menggunakan sumber profil utama.",
 	"restoreSmartCollectionsRefused": "Koleksi pintar: {imported} dipulihkan, {refused} ditolak (profil lain, rusak, atau melebihi batas).",
 	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

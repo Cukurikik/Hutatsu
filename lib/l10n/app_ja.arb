@@ -4912,6 +4912,7 @@
 	"importWasNotApplied": "インポートは適用されませんでした。",
 	"foreignImportAddedReport": "追加{added}件、既存{alreadyPresent}件、ブロック{blocked}件。",
 	"restoreStremioAddonsFailed": "Stremio アドオンを復元できませんでした。現在のアドオンは保持されました。",
+	"restoreSourcesLockedFailed": "このプロフィールはメインプロフィールのソースを使用しています。",
 	"restoreSmartCollectionsRefused": "スマートコレクション: {imported} 件を復元、{refused} 件を拒否（別プロフィール、破損、または上限超過）。",
 	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

@@ -12451,6 +12451,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível restaurar os complementos do Stremio. Os complementos atuais foram mantidos.';
 
   @override
+  String get restoreSourcesLockedFailed =>
+      'Este perfil usa as fontes do perfil principal.';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Coleções inteligentes: $imported restauradas, $refused recusadas (outro perfil, corrompidas ou acima do limite).';
   }

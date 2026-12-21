@@ -5130,6 +5130,7 @@
 	"importWasNotApplied": "لم يتم تطبيق الاستيراد.",
 	"foreignImportAddedReport": "تمت إضافة {added}، موجود مسبقًا {alreadyPresent}، محظور {blocked}.",
 	"restoreStremioAddonsFailed": "تعذّرت استعادة إضافات Stremio. تم الاحتفاظ بالإضافات الحالية.",
+	"restoreSourcesLockedFailed": "يستخدم هذا الملف الشخصي مصادر الملف الشخصي الرئيسي.",
 	"restoreSmartCollectionsRefused": "المجموعات الذكية: تمت استعادة {imported}، ورُفض {refused} (ملف تعريف آخر أو تالف أو فوق الحد).",
 	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

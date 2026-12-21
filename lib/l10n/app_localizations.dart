@@ -21286,6 +21286,12 @@ abstract class AppLocalizations {
   /// **'Stremio addons could not be restored. Current addons were kept.'**
   String get restoreStremioAddonsFailed;
 
+  /// No description provided for @restoreSourcesLockedFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile uses the main profile\'s sources.'**
+  String get restoreSourcesLockedFailed;
+
   /// No description provided for @restoreSmartCollectionsRefused.
   ///
   /// In en, this message translates to:

@@ -4912,6 +4912,7 @@
 	"importWasNotApplied": "L'importazione non è stata applicata.",
 	"foreignImportAddedReport": "Aggiunte {added}, già presenti {alreadyPresent}, bloccate {blocked}.",
 	"restoreStremioAddonsFailed": "Impossibile ripristinare i componenti aggiuntivi Stremio. I componenti attuali sono stati mantenuti.",
+	"restoreSourcesLockedFailed": "Questo profilo utilizza le fonti del profilo principale.",
 	"restoreSmartCollectionsRefused": "Raccolte intelligenti: {imported} ripristinate, {refused} rifiutate (altro profilo, danneggiate o oltre il limite).",
 	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

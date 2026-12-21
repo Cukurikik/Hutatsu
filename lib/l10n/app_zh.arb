@@ -4912,6 +4912,7 @@
 	"importWasNotApplied": "导入未应用。",
 	"foreignImportAddedReport": "已添加{added}个，已存在{alreadyPresent}个，已阻止{blocked}个。",
 	"restoreStremioAddonsFailed": "无法恢复 Stremio 插件。已保留当前插件。",
+	"restoreSourcesLockedFailed": "此配置文件使用主配置文件的来源。",
 	"restoreSmartCollectionsRefused": "智能收藏：已恢复 {imported} 个，拒绝 {refused} 个（其他个人资料、损坏或超出上限）。",
 	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

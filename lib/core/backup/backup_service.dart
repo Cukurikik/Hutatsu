@@ -12,6 +12,7 @@ import 'notifications_backup.dart';
 import 'portable_export.dart';
 import 'settings_backup.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
+import '../profiles/profile_sources.dart';
 import '../time/clock.dart';
 
 class RestoreReport {
@@ -20,18 +21,24 @@ class RestoreReport {
     required this.failures,
     this.smartCollections,
     this.stremioAddonsFailed = false,
+    this.sourcesLockedFailed = false,
   });
   final Set<BackupBundle> restored;
 
   /// Item names that could not be reinstalled (proper nouns, shown
   /// as-is). Sentence-shaped failures are NOT stored here: they are
-  /// structured ([stremioAddonsFailed], [smartCollections]) so the
+  /// structured ([stremioAddonsFailed], [sourcesLockedFailed],
+  /// [smartCollections]) so the
   /// screen can localize them instead of showing core English.
   final List<String> failures;
 
   /// The Stremio addon envelope failed to restore; the addons that
   /// were already installed were kept.
   final bool stremioAddonsFailed;
+
+  /// The active profile uses the main profile's source list, so the
+  /// sources bundle could not be restored into it.
+  final bool sourcesLockedFailed;
 
   /// Smart-collection import outcome when the library bundle was
   /// restored: what landed in the active profile and what was
@@ -41,6 +48,7 @@ class RestoreReport {
   bool get hasFailures =>
       failures.isNotEmpty ||
       stremioAddonsFailed ||
+      sourcesLockedFailed ||
       (smartCollections?.refused ?? 0) > 0;
 }
 
@@ -250,6 +258,7 @@ class BackupService {
     }
     final failures = <String>[];
     var stremioAddonsFailed = false;
+    var sourcesLockedFailed = false;
     final restored = <BackupBundle>{};
     SmartImportReport? smartReport;
     if (bundles.isEmpty) {
@@ -271,7 +280,14 @@ class BackupService {
       try {
       switch (b) {
         case BackupBundle.sources:
-          failures.addAll(await _sources.merge(d));
+          final sourceFailures = await _sources.merge(d);
+          // The locked-profile refusal is a sentence, not an item name:
+          // structure it so the screen localizes it instead of showing
+          // the core English message.
+          if (sourceFailures.remove(SourcesLockedException.message)) {
+            sourcesLockedFailed = true;
+          }
+          failures.addAll(sourceFailures);
           if (addonConfiguration != null) {
             try {
               await restoreAddons!(addonConfiguration);
@@ -308,6 +324,7 @@ class BackupService {
       failures: failures,
       smartCollections: smartReport,
       stremioAddonsFailed: stremioAddonsFailed,
+      sourcesLockedFailed: sourcesLockedFailed,
     );
   }
 }

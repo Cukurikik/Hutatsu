@@ -937,6 +937,8 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
                   ...r.failures,
                   if (r.stremioAddonsFailed)
                     l10n.restoreStremioAddonsFailed,
+                  if (r.sourcesLockedFailed)
+                    l10n.restoreSourcesLockedFailed,
                   if ((r.smartCollections?.refused ?? 0) > 0)
                     l10n.restoreSmartCollectionsRefused(
                       r.smartCollections!.imported,

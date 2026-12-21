@@ -12440,6 +12440,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Impossibile ripristinare i componenti aggiuntivi Stremio. I componenti attuali sono stati mantenuti.';
 
   @override
+  String get restoreSourcesLockedFailed =>
+      'Questo profilo utilizza le fonti del profilo principale.';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Raccolte intelligenti: $imported ripristinate, $refused rifiutate (altro profilo, danneggiate o oltre il limite).';
   }

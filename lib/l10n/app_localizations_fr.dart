@@ -12465,6 +12465,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les modules Stremio n\'ont pas pu être restaurés. Les modules actuels ont été conservés.';
 
   @override
+  String get restoreSourcesLockedFailed =>
+      'Ce profil utilise les sources du profil principal.';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Collections intelligentes : $imported restaurées, $refused refusées (autre profil, corrompues ou au-delà de la limite).';
   }

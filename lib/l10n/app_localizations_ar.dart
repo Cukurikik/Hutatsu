@@ -12367,6 +12367,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'تعذّرت استعادة إضافات Stremio. تم الاحتفاظ بالإضافات الحالية.';
 
   @override
+  String get restoreSourcesLockedFailed =>
+      'يستخدم هذا الملف الشخصي مصادر الملف الشخصي الرئيسي.';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'المجموعات الذكية: تمت استعادة $imported، ورُفض $refused (ملف تعريف آخر أو تالف أو فوق الحد).';
   }

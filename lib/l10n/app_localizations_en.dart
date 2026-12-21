@@ -12320,6 +12320,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Stremio addons could not be restored. Current addons were kept.';
 
   @override
+  String get restoreSourcesLockedFailed =>
+      'This profile uses the main profile\'s sources.';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Smart collections: $imported restored, $refused refused (another profile, corrupt, or over the limit).';
   }

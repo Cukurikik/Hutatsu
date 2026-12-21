@@ -4912,6 +4912,7 @@
 	"importWasNotApplied": "La importación no se aplicó.",
 	"foreignImportAddedReport": "Añadidas {added}, ya presentes {alreadyPresent}, bloqueadas {blocked}.",
 	"restoreStremioAddonsFailed": "No se pudieron restaurar los complementos de Stremio. Se conservaron los complementos actuales.",
+	"restoreSourcesLockedFailed": "Este perfil usa las fuentes del perfil principal.",
 	"restoreSmartCollectionsRefused": "Colecciones inteligentes: {imported} restauradas, {refused} rechazadas (otro perfil, dañadas o por encima del límite).",
 	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

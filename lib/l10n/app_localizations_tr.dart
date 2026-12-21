@@ -12355,6 +12355,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Stremio eklentileri geri yüklenemedi. Mevcut eklentiler korundu.';
 
   @override
+  String get restoreSourcesLockedFailed =>
+      'Bu profil, ana profilin kaynaklarını kullanıyor.';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Akıllı koleksiyonlar: $imported geri yüklendi, $refused reddedildi (başka profil, bozuk veya sınırın üzerinde).';
   }
