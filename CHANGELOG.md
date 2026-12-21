@@ -1496,6 +1496,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Peta hitungan situs logging disinkronkan dengan empat
+  situs warning baru dari catch kosong yang kini mencatat
+  kegagalannya, sehingga gate observability kembali hijau.
 - Gate kualitas CI hijau lagi tanpa menaikkan baseline:
   layar katalog film/novel/embed memakai ValueNotifier
   (setState kembali ke baseline), State baru membuang

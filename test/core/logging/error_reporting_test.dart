@@ -310,7 +310,9 @@ void main() {
       // Audit R29: +113 situs warning 'swallowed <runtimeType> in <op>'
       // (tipe error saja, tanpa pesan/payload, context: statis) dari
       // catch yang sebelumnya kosong, jadi 152.
-      expect(warning, 152, reason: 'warning sites (audit R29 catch logging +113)');
+      // Fix CI vc23875: +4 situs warning pola yang sama dari catch
+      // kosong tersisa, jadi 156.
+      expect(warning, 156, reason: 'warning sites (R29 +113, fix CI vc23875 +4)');
       // Release-year backfill: +1 error site (cloud year-fill push
       // failure line, no title/user data), so 15.
       // W12 fix audit: +1 error site sah dari stack merge gelombang
