@@ -255,7 +255,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (!ok) {
       if (generation == _loginGeneration) {
         if (identical(_pending, pending)) _pending = null;
-        await _clearConnectMarker();
+        await _clearConnectMarkerIf(state, now);
       } else {
         await _clearConnectMarkerIf(state, now);
       }
@@ -268,7 +268,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       if (generation == _loginGeneration) {
         _loginGeneration++;
         if (identical(_pending, pending)) _pending = null;
-        await _clearConnectMarker();
+        await _clearConnectMarkerIf(state, now);
       }
       return false;
     }
@@ -286,19 +286,6 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (started == null) return false;
     final age = DateTime.now().millisecondsSinceEpoch - started;
     return age >= 0 && age <= _connectWindow.inMilliseconds;
-  }
-
-  /// One-shot connect marker + state nonce: cleared on accept, refusal,
-  /// launch failure, timeout and disconnect (disconnect purges every
-  /// scoped key, which includes the persisted pair).
-  Future<void> _clearConnectMarker() async {
-    if (_incognito()) {
-      _sessionConnectStartedAt = null;
-      _sessionConnectState = null;
-    } else {
-      await _box.delete(_key('connectStartedAt'));
-      await _box.delete(_key('connectState'));
-    }
   }
 
   /// Clear the marker only if it is still this attempt's (a
@@ -356,36 +343,40 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (_callbackGeneration == _loginGeneration) return false;
     final pending = _pending;
     final code = callbackCode(uri);
-    if (code == null || !isConfigured || !_gateOpen) {
-      _resolvePendingFor(pending, false);
-      return false;
-    }
-    if (!_connectInFlight || _exchangeCode == null) {
-      _resolvePendingFor(pending, false);
-      return false;
-    }
+    // S45: a probe (no code, gate closed, no connect in flight,
+    // wrong/missing state — including a stale callback from a
+    // previous attempt arriving after a reconnect) is ignored
+    // WITHOUT resolving the pending connect or consuming the
+    // marker. This is the bridge rule MAL/Simkl/MangaBaka
+    // already follow (ignoredStateMismatch): the state is a
+    // 32-char random nonce a probe cannot guess, so consuming
+    // the marker on mismatch only let any app/page that can
+    // fire the scheme DoS the legitimate flow.
+    if (code == null || !isConfigured || !_gateOpen) return false;
+    if (!_connectInFlight || _exchangeCode == null) return false;
     // CSRF nonce: only the callback BetaSeries produced for THIS connect
-    // carries the matching state. Missing/mismatched state fails closed
-    // and still consumes the marker, so probing cannot retry against the
-    // same window. (No PKCE here: this is a confidential-client exchange
-    // whose secret lives only in the betaseries-oauth Edge Function; the
-    // code alone is useless without that secret, and the redirect URI is
-    // pinned server-side.)
+    // carries the matching state. (No PKCE here: this is a
+    // confidential-client exchange whose secret lives only in the
+    // betaseries-oauth Edge Function; the code alone is useless
+    // without that secret, and the redirect URI is pinned
+    // server-side.)
     final expectedState = _incognito()
         ? _sessionConnectState
         : _box.get(_key('connectState')) as String?;
     final stateOk = expectedState != null &&
         expectedState.isNotEmpty &&
         uri.queryParameters['state'] == expectedState;
-    // One shot: the started-connect marker is consumed either way, so the
-    // same callback link can never be replayed.
+    if (!stateOk) return false;
+    // One shot: the started-connect marker is consumed on the
+    // accepted callback, so the same link can never be replayed.
+    // Value-matched clear: a disconnect+reconnect during the
+    // delete awaits must not lose its new marker pair.
+    final startedAt = _incognito()
+        ? _sessionConnectStartedAt
+        : _box.get(_key('connectStartedAt')) as int?;
     final generation = _loginGeneration;
     _callbackGeneration = generation;
-    await _clearConnectMarker();
-    if (!stateOk) {
-      _resolvePendingFor(pending, false);
-      return false;
-    }
+    await _clearConnectMarkerIf(expectedState, startedAt ?? 0);
     try {
       final token = await _exchangeCode(code);
       if (token == null || token.isEmpty) {

@@ -223,8 +223,19 @@ class AniListService extends ChangeNotifier implements Tracker {
     return age >= 0 && age <= _connectWindow.inMilliseconds;
   }
 
-  Future<void> _clearConnectMark() =>
-      Hive.box(AniListStore.boxName).delete(_loginStartedKey);
+  /// S45: clear the mark only if it is still [value] — a
+  /// disconnect/import/error cleanup resuming after a reconnect
+  /// must not erase the new attempt's mark (its callback would
+  /// then look unsolicited and be ignored).
+  Future<void> _clearConnectMarkIf(Object? value) async {
+    final box = Hive.box(AniListStore.boxName);
+    if (box.get(_loginStartedKey) == value) {
+      await box.delete(_loginStartedKey);
+    }
+  }
+
+  Object? get _connectMark =>
+      Hive.box(AniListStore.boxName).get(_loginStartedKey);
 
   void _onLink(Uri uri) {
     if (uri.scheme != Environment.anilistRedirectScheme ||
@@ -256,7 +267,7 @@ class AniListService extends ChangeNotifier implements Tracker {
       final error = params['error'] ?? uri.queryParameters['error'];
       if (error != null && error.isNotEmpty && !_callbackClaimed) {
         _callbackClaimed = true;
-        await _clearConnectMark();
+        await _clearConnectMarkIf(_connectMark);
         _resolvePendingFor(pending, false);
       }
       return;
@@ -267,7 +278,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     if (_callbackClaimed) return;
     _callbackClaimed = true;
     final generation = _loginGeneration;
-    await _clearConnectMark();
+    await _clearConnectMarkIf(_connectMark);
     final expiresIn = int.tryParse(params['expires_in'] ?? '') ?? 0;
     final expiresAt = expiresIn > 0
         ? DateTime.now().millisecondsSinceEpoch + expiresIn * 1000
@@ -302,6 +313,14 @@ class AniListService extends ChangeNotifier implements Tracker {
     final lang = v.titleLanguage;
     if (lang != null && sl.isRegistered<MetadataProviderPrefs>()) {
       await sl<MetadataProviderPrefs>().seedTitleLanguage(lang);
+    }
+    // S45: disconnect/reconnect during the seed await wins —
+    // never resolve true or flush the queue for a session that
+    // was cancelled underneath us.
+    if (generation != _loginGeneration) {
+      await _rollbackSession(token,
+          viewerId: v.id, viewerName: v.name, viewerAvatar: v.avatar);
+      return;
     }
     notifyListeners();
     _resolvePendingFor(pending, true);
@@ -395,10 +414,7 @@ class AniListService extends ChangeNotifier implements Tracker {
       // Disconnected while the mark was being written: do not
       // leave a live mark behind for a forged link — but only
       // this attempt's mark (S44: a reconnect's mark survives).
-      if (Hive.box(AniListStore.boxName).get(_loginStartedKey) ==
-          startedAt) {
-        await _clearConnectMark();
-      }
+      await _clearConnectMarkIf(startedAt);
       return false;
     }
     final launched = await launchUrl(
@@ -407,7 +423,9 @@ class AniListService extends ChangeNotifier implements Tracker {
     );
     if (!launched) {
       if (identical(_pending, pending)) _pending = null;
-      if (generation == _loginGeneration) await _clearConnectMark();
+      if (generation == _loginGeneration) {
+        await _clearConnectMarkIf(startedAt);
+      }
       return false;
     }
     try {
@@ -420,7 +438,7 @@ class AniListService extends ChangeNotifier implements Tracker {
       if (generation == _loginGeneration) {
         _loginGeneration++;
         _callbackClaimed = true;
-        await _clearConnectMark();
+        await _clearConnectMarkIf(startedAt);
       }
       return false;
     }
@@ -431,8 +449,15 @@ class AniListService extends ChangeNotifier implements Tracker {
     _loginGeneration++;
     _connecting = null; // S44: reconnect starts fresh, never joins cancelled
     _callbackClaimed = true;
-    await _clearConnectMark();
-    _resolvePending(false);
+    // S45: capture THIS attempt's pending + mark before the
+    // first await. Resolving _pending after the mark delete
+    // resolved a reconnect's completer instead (unawaited
+    // disconnect + immediate reconnect), and the blind mark
+    // delete could erase the reconnect's mark.
+    final pending = _pending;
+    final mark = _connectMark;
+    await _clearConnectMarkIf(mark);
+    _resolvePendingFor(pending, false);
     await _store.clearSession();
     notifyListeners();
   }
@@ -1011,7 +1036,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     _connecting = null;
     _callbackClaimed = true;
     _resolvePending(false);
-    await _clearConnectMark();
+    await _clearConnectMarkIf(_connectMark);
     await _store.importSession(session);
     if (generation != _loginGeneration) {
       final box = Hive.box(AniListStore.boxName);

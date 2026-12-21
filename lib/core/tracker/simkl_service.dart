@@ -227,7 +227,15 @@ class SimklService extends ChangeNotifier implements Tracker {
     final generation = _loginGeneration;
     if (!decision.accepted) {
       if (decision.failsPendingLogin) {
-        await _box.delete('loginStartedAt');
+        // S45: guard EVERY delete by generation (the MAL
+        // _clearLoginSecrets pattern) — the first delete used
+        // to be unguarded, so a handler resuming after a
+        // disconnect+reconnect could erase the new attempt's
+        // mark. A stale callback itself is already a state
+        // mismatch and ignored above (pinned by S45 tests).
+        if (generation == _loginGeneration) {
+          await _box.delete('loginStartedAt');
+        }
         if (generation == _loginGeneration) {
           await _box.delete('state');
         }
@@ -238,7 +246,9 @@ class SimklService extends ChangeNotifier implements Tracker {
     final code = decision.code!;
     _rememberConsumed(code);
     _exchangingGeneration = generation;
-    await _box.delete('loginStartedAt'); // one-shot
+    if (generation == _loginGeneration) {
+      await _box.delete('loginStartedAt'); // one-shot
+    }
     if (generation == _loginGeneration) {
       await _box.delete('state');
     }

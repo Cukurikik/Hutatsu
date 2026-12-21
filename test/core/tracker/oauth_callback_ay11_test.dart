@@ -655,4 +655,70 @@ void main() {
         reason: 'old handler must not kill the reconnect');
     expect(mangabaka.isConnected, isTrue);
   });
+
+  test('S45 Simkl: stale callback after reconnect does not kill it',
+      () async {
+    final first = simkl.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final stateA = launched[0].queryParameters['state'];
+    await simkl.disconnect();
+    expect(await first, isFalse);
+    final second = simkl.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(launched, hasLength(2));
+    final stateB = launched[1].queryParameters['state'];
+    // Attempt A's link (and an error variant) arriving late must be
+    // ignored as a state mismatch, never fail pending B.
+    await emit(Uri.parse('hutatsu://auth/simkl?code=code-a&state=$stateA'));
+    await emit(
+        Uri.parse('hutatsu://auth/simkl?error=access_denied&state=$stateA'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(adapter.simklExchanges, 0);
+    await emit(Uri.parse('hutatsu://auth/simkl?code=code-b&state=$stateB'));
+    expect(await second.timeout(const Duration(seconds: 2)), isTrue,
+        reason: 'stale callback must not kill the reconnect');
+    expect(simkl.isConnected, isTrue);
+  });
+
+  test('S45 MAL: stale callback after reconnect does not kill it',
+      () async {
+    final first = mal.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final stateA = launched[0].queryParameters['state'];
+    await mal.disconnect();
+    expect(await first, isFalse);
+    final second = mal.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(launched, hasLength(2));
+    final stateB = launched[1].queryParameters['state'];
+    await emit(Uri.parse('hutatsu://mal-auth?code=code-a&state=$stateA'));
+    await emit(
+        Uri.parse('hutatsu://mal-auth?error=access_denied&state=$stateA'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(adapter.malExchanges, 0);
+    await emit(Uri.parse('hutatsu://mal-auth?code=code-b&state=$stateB'));
+    expect(await second.timeout(const Duration(seconds: 2)), isTrue,
+        reason: 'stale callback must not kill the reconnect');
+    expect(mal.isConnected, isTrue);
+  });
+
+  test('S45 AniList: unawaited disconnect does not kill the reconnect',
+      () async {
+    final first = anilist.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    // Do not await: the reconnect starts while disconnect's mark
+    // delete is still in flight. Disconnect must resolve only the
+    // pending it captured, and its mark delete must not erase the
+    // reconnect's mark.
+    final dis = anilist.disconnect();
+    final second = anilist.connect();
+    await dis;
+    expect(await first.timeout(const Duration(seconds: 2)), isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    emitSync(anilistLink('token-b'));
+    expect(await second.timeout(const Duration(seconds: 2)), isTrue,
+        reason: 'disconnect must not resolve/erase the reconnect');
+    expect(AniListStore().token, 'token-b');
+    expect(anilist.isConnected, isTrue);
+  });
 }

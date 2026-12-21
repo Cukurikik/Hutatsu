@@ -286,8 +286,8 @@ void main() {
       expect(svc.isConnected, isFalse);
     });
 
-    test('missing or mismatched state fails closed and consumes marker',
-        () async {
+    test('S45 missing or mismatched state is a probe: marker and '
+        'pending survive, legit callback still succeeds', () async {
       var exchanges = 0;
       final svc = make(exchange: (code) async {
         exchanges++;
@@ -296,34 +296,33 @@ void main() {
       final prefix = await scopePrefixOf(svc);
       await svc.disconnect();
       final box = Hive.box(BetaSeriesService.boxName);
-      Future<void> plant() => plantConnectMarker(box, prefix, 'nonce-3');
+      await plantConnectMarker(box, prefix, 'nonce-3');
 
-      await plant();
-      expect(
-        await svc.handleCallback(
-          Uri.parse('hutatsu://auth/betaseries?code=c&state=wrong'),
-        ),
-        isFalse,
-      );
+      // Forged probes (wrong state, missing state, missing code)
+      // exchange nothing and must not consume the marker or kill
+      // the pending connect — the bridge rule MAL/Simkl/MangaBaka
+      // already follow (ignoredStateMismatch). Consuming the
+      // marker here only let any app/page DoS the real flow.
+      for (final probe in [
+        'hutatsu://auth/betaseries?code=c&state=wrong',
+        'hutatsu://auth/betaseries?code=c',
+        'hutatsu://auth/betaseries?state=nonce-3',
+        'hutatsu://auth/betaseries',
+      ]) {
+        expect(await svc.handleCallback(Uri.parse(probe)), isFalse,
+            reason: probe);
+      }
       expect(exchanges, 0);
-      // Marker consumed by the refusal: even the right state now fails.
+      expect(svc.isConnected, isFalse);
+      // The legitimate callback still owns the one-shot marker.
       expect(
         await svc.handleCallback(
           Uri.parse('hutatsu://auth/betaseries?code=c&state=nonce-3'),
         ),
-        isFalse,
+        isTrue,
       );
-      expect(exchanges, 0);
-
-      await plant();
-      expect(
-        await svc.handleCallback(
-          Uri.parse('hutatsu://auth/betaseries?code=c'),
-        ),
-        isFalse,
-      );
-      expect(exchanges, 0);
-      expect(svc.isConnected, isFalse);
+      expect(exchanges, 1);
+      expect(svc.isConnected, isTrue);
     });
 
     // S44: connect() must join an in-flight attempt like the other
@@ -441,6 +440,46 @@ void main() {
       expect(svc.isConnected, isTrue);
     });
 
+    test('S45 probes and stale callback do not kill the reconnect',
+        () async {
+      final launched = await mockLauncher();
+      var exchanges = 0;
+      final svc = make(exchange: (code) async {
+        exchanges++;
+        return 'token-';
+      });
+      final first = svc.connect();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final stateA = launched[0].queryParameters['state'];
+      await svc.disconnect();
+      expect(await first, isFalse);
+      final second = svc.connect();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(launched, hasLength(2), reason: 'reconnect launches fresh');
+      final stateB = launched[1].queryParameters['state'];
+      expect(stateB, isNot(stateA));
+      // Stale callback from attempt A arriving after the reconnect,
+      // plus code-less probes: none may resolve pending B.
+      for (final probe in [
+        'hutatsu://auth/betaseries?code=a&state=$stateA',
+        'hutatsu://auth/betaseries?state=$stateB',
+        'hutatsu://auth/betaseries',
+      ]) {
+        expect(await svc.handleCallback(Uri.parse(probe)), isFalse,
+            reason: probe);
+      }
+      expect(exchanges, 0);
+      expect(
+        await svc.handleCallback(
+          Uri.parse('hutatsu://auth/betaseries?code=b&state=$stateB'),
+        ),
+        isTrue,
+      );
+      expect(await second.timeout(const Duration(seconds: 2)), isTrue,
+          reason: 'stale/probe callbacks must not kill the reconnect');
+      expect(exchanges, 1);
+      expect(svc.isConnected, isTrue);
+    });
   });
 
   group('gate + scoping + purge', () {
