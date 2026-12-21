@@ -11,12 +11,14 @@ import 'package:hutatsu/core/echo/echo_manager.dart';
 import 'package:hutatsu/core/echo/echo_player.dart';
 import 'package:hutatsu/core/echo/echo_track.dart';
 
-EchoTrack _track(String id, {bool explicit = false}) => EchoTrack(
+EchoTrack _track(String id, {bool explicit = false, bool unknown = false})
+    => EchoTrack(
   extensionKey: 'repo@alpha',
   id: id,
   title: 'Song $id',
   artists: const ['Fixture Artist'],
   isExplicit: explicit,
+  explicitUnknown: unknown,
   trackJson: {'id': id},
 );
 
@@ -25,6 +27,7 @@ class _FakeManager extends EchoManager {
 
   bool playable = true;
   bool nsfw = true;
+  bool identity = true;
   var resolveCalls = 0;
   var failResolves = 0;
   List<EchoStream>? streams;
@@ -32,11 +35,13 @@ class _FakeManager extends EchoManager {
   @override
   bool get nsfwAllowed => nsfw;
   @override
+  bool get identityLoaded => identity;
+  @override
   String get currentProfileId => 'default';
   @override
   bool isTrackPlayable(EchoTrack track, String? profileId,
       {String? viewerIdentity}) =>
-      playable && (!track.isExplicit || nsfw);
+      playable && (!track.explicitUnknown || identity);
   @override
   Future<List<EchoStream>> resolveStreams(
     EchoTrack track, {
@@ -371,12 +376,12 @@ void main() {
       expect(backend.stops, stopsBefore);
     });
 
-    test('gate closing during open refuses the play press', () async {
+    test('identity closing during open refuses play press', () async {
       final gate = Completer<void>();
       backend.openGates['https://example.test/x.mp3'] = gate;
-      final playing = player.playQueue([_track('x', explicit: true)], 0);
+      final playing = player.playQueue([_track('x', unknown: true)], 0);
       await untilOpened('https://example.test/x.mp3');
-      manager.nsfw = false;
+      manager.identity = false;
       gate.complete();
       await playing;
       expect(backend.plays, 0);

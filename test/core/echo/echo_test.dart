@@ -854,7 +854,7 @@ void main() {
 
     // ---- R59 review fixes (HIGH/MEDIUM/LOW regression) ----
 
-    test('explicit resolves after 18+ off; queue still gated',
+    test('explicit resolves and plays after 18+ off, no age gate',
         () async {
       explicitFirst = true;
       nsfwAllowed = true;
@@ -862,24 +862,25 @@ void main() {
       final tracks = await manager.search('song');
       expect(tracks.map((t) => t.id), ['t1', 't2']);
       nsfwAllowed = false;
-      // Manager surface ungated (isi ulang 19): search
-      // above and resolve here pass with the toggle off.
+      // No age gate anywhere in Echo playback (isi ulang
+      // 20): search, resolve, playable check and the
+      // player queue all pass explicit with toggle off.
       expect(await manager.resolveStreams(tracks.first), isNotEmpty);
-      // Player-queue surface is the next slice: playable
-      // check and queue still gate explicit entries.
-      // Ungating playable alone left the player stuck
-      // resolving (proven), so they move together.
       expect(
         manager.isTrackPlayable(tracks.first, manager.currentProfileId),
-        isFalse,
+        isTrue,
       );
       await player.playQueue(tracks, 0);
-      expect(player.isPlaying, isFalse);
-      await player.playQueue([tracks[1], tracks[0]], 0);
       expect(player.isPlaying, isTrue);
+      expect(player.current!.id, tracks[0].id);
+      expect(player.hiddenCount, 0);
       await player.next();
-      expect(player.isPlaying, isFalse);
-      expect(backend.opened, ['https://cdn.example.test/t2.mp3']);
+      expect(player.isPlaying, isTrue);
+      expect(player.current!.id, tracks[1].id);
+      expect(backend.opened, [
+        'https://cdn.example.test/t1.mp3',
+        'https://cdn.example.test/t2.mp3',
+      ]);
     });
 
     test('HIGH-1 refresh turning extension adult-flagged stops playback',
@@ -949,8 +950,8 @@ void main() {
       expect(backend2.opened, hasLength(1));
     });
 
-    test('HIGH-1 turning 18+ off stops explicit playback, plain '
-        'playback continues', () async {
+    test('turning 18+ off keeps explicit playback, no age gate',
+        () async {
       explicitFirst = true;
       nsfwAllowed = true;
       await addAndEnable('alpha');
@@ -960,28 +961,18 @@ void main() {
       nsfwAllowed = false;
       manager.handleNsfwGateClosed();
       await Future<void>.delayed(Duration.zero);
-      // Explicit playback stops; the queue lands paused on
-      // the next visible track with the explicit entry
-      // hidden for gate reopen (R76 fix2 MEDIUM-5/LOW).
-      // Player-queue slice still pending.
-      expect(player.state, EchoPlaybackState.paused);
-      expect(player.current!.id, tracks[1].id);
-      expect(player.hiddenCount, 1);
-      // A plain track from a plain extension is not adult
-      // gated: the toggle closing does not stop it.
-      await player.playQueue([tracks[1]], 0);
+      // Explicit playback continues; nothing is hidden.
       expect(player.isPlaying, isTrue);
-      manager.handleNsfwGateClosed();
-      await Future<void>.delayed(Duration.zero);
-      expect(player.isPlaying, isTrue);
-      // Resume after the gate closed under a paused explicit
-      // track stops instead of playing (queue slice).
-      nsfwAllowed = true;
-      await player.playQueue(tracks, 0);
+      expect(player.current!.id, tracks[0].id);
+      expect(player.hiddenCount, 0);
+      expect(player.queue.map((t) => t.id),
+          tracks.map((t) => t.id).toList());
+      // Resume of a paused explicit track also plays with
+      // the toggle off.
       await player.pause();
-      nsfwAllowed = false;
       await player.resume();
-      expect(player.state, EchoPlaybackState.idle);
+      expect(player.isPlaying, isTrue);
+      expect(player.current!.id, tracks[0].id);
     });
 
     test('wiring: profile/toggle listeners and injective prefs name',

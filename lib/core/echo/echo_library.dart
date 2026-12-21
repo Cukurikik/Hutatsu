@@ -1981,6 +1981,7 @@ Map<String, dynamic>? echoTrackToStored(EchoTrack track) {
     if (coverUrl != null && _isSafeCoverUrl(coverUrl))
       'coverUrl': coverUrl,
     'isExplicit': track.isExplicit,
+    if (track.explicitUnknown) 'explicitUnknown': true,
     if (echoSanitizeReplayGainDb(track.replayGainDb) != null)
       'replayGainDb': echoSanitizeReplayGainDb(track.replayGainDb),
     if (echoSanitizeIntegratedLufs(track.integratedLufs) != null)
@@ -2032,9 +2033,12 @@ EchoTrack? echoTrackFromStored(Object? raw) {
         ? duration.toInt()
         : null,
     coverUrl: _isSafeCoverUrl(coverRaw) ? coverRaw : null,
-    // Fail closed: anything but an explicit false keeps the
-    // adult gate on a restored track.
+    // Legacy entries without a flag read explicit and
+    // unknown: hidden only until the identity loads
+    // (privacy), never age-gated.
     isExplicit: raw['isExplicit'] != false,
+    explicitUnknown:
+        raw['explicitUnknown'] == true || raw['isExplicit'] is! bool,
     replayGainDb: echoSanitizeReplayGainDb(raw['replayGainDb']),
     integratedLufs: echoSanitizeIntegratedLufs(raw['integratedLufs']),
     truePeakDbtp: echoSanitizeTruePeakDbtp(raw['truePeakDbtp']),

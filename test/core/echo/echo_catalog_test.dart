@@ -1097,20 +1097,21 @@ void main() {
       expect(backend.seeks, 0);
     });
 
-    test('gate closing during resolve never opens the track', () async {
+    test('identity closing during resolve never opens unknown',
+        () async {
       final key = await addEnableKey();
-      nsfwToggle = true;
+      identityLoaded = true;
       resolveDelay = const Duration(milliseconds: 60);
       final track = EchoTrack(
         extensionKey: key,
         id: 'exp1',
-        title: 'Explicit',
-        isExplicit: true,
-        trackJson: const {'id': 'exp1', 'isExplicit': true},
+        title: 'Unknown',
+        explicitUnknown: true,
+        trackJson: const {'id': 'exp1'},
       );
       final pending = player.playQueue([track], 0);
       await Future<void>.delayed(const Duration(milliseconds: 10));
-      nsfwToggle = false;
+      identityLoaded = false;
       manager.handleNsfwGateClosed();
       await pending;
       expect(backend.opened, isEmpty);
@@ -1491,7 +1492,8 @@ void main() {
       expect(relearned['hasHomeFeed'], isTrue);
     });
 
-    test('gated track never publishes to notification', () async {
+    test('unknown gated track never publishes to notification',
+        () async {
       final key = await addEnableKey();
       final published = <String?>[];
       final watchedBackend = _FakeBackend();
@@ -1501,32 +1503,33 @@ void main() {
         onPublish: (track, _) => published.add(track?.id),
       );
       addTearDown(watched.dispose);
-      EchoTrack track(String id, {bool explicit = false}) =>
+      EchoTrack track(String id, {bool unknown = false}) =>
           EchoTrack(
             extensionKey: key,
             id: id,
             title: 'Song $id',
-            isExplicit: explicit,
+            explicitUnknown: unknown,
             fromCatalog: true,
-            trackJson: {'id': id, 'isExplicit': explicit},
+            trackJson: {'id': id},
           );
-      // Explicit while the gate is shut: error with no track
-      // ever published, nothing opened.
-      await watched.playQueue([track('exp', explicit: true)], 0);
+      // Unknown-explicit before identity loads: error with
+      // no track ever published, nothing opened.
+      identityLoaded = false;
+      await watched.playQueue([track('exp', unknown: true)], 0);
       expect(published.whereType<String>(), isEmpty);
       expect(watched.state, EchoPlaybackState.error);
       expect(watched.current, isNull);
       expect(watchedBackend.opened, isEmpty);
-      // Next into a gated track after the gate closes: the
+      // Next into a gated track after identity closes: the
       // gated title is never published either.
-      nsfwToggle = true;
+      identityLoaded = true;
       await watched.playQueue(
-        [track('clean'), track('exp', explicit: true)],
+        [track('clean'), track('exp', unknown: true)],
         0,
       );
       expect(watched.isPlaying, isTrue);
       published.clear();
-      nsfwToggle = false;
+      identityLoaded = false;
       await watched.next();
       expect(published.whereType<String>(), isEmpty);
       expect(watched.current, isNull);

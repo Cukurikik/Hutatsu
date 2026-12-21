@@ -19,6 +19,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 EchoTrack track(
   String id, {
   bool explicit = false,
+  bool unknown = false,
   Map<String, dynamic>? trackJson,
   String extensionKey = 'repo@alpha',
 }) => EchoTrack(
@@ -30,6 +31,7 @@ EchoTrack track(
   durationMs: 180000,
   coverUrl: 'https://cdn.example.test/$id.png',
   isExplicit: explicit,
+  explicitUnknown: unknown,
   trackJson: trackJson ?? {'id': id, 'extras': {'seed': id}},
 );
 
@@ -39,10 +41,14 @@ class _FakeManager extends EchoManager {
   final Map<String, int> resolves = {};
   bool playable = true;
   bool nsfw = true;
+  bool identity = true;
   String profile = 'default';
 
   @override
   bool get nsfwAllowed => nsfw;
+
+  @override
+  bool get identityLoaded => identity;
 
   @override
   String get currentProfileId => profile;
@@ -50,7 +56,7 @@ class _FakeManager extends EchoManager {
   @override
   bool isTrackPlayable(EchoTrack track, String? profileId,
       {String? viewerIdentity}) =>
-      playable && (!track.isExplicit || nsfw);
+      playable && (!track.explicitUnknown || identity);
 
   @override
   Future<List<EchoStream>> resolveStreams(
@@ -863,34 +869,34 @@ void main() {
       expect(player.queue, hasLength(echoMaxQueueTracks));
     });
 
-    test('MEDIUM-5: explicit gated at play/play-next/add/upcoming', () async {
-      manager.nsfw = false;
-      await player.playQueue([track('a'), track('x', explicit: true), track('b')], 0);
+    test('MEDIUM-5: unknown gated at play/play-next/add/upcoming', () async {
+      manager.identity = false;
+      await player.playQueue([track('a'), track('x', unknown: true), track('b')], 0);
       expect(player.queue.map((t) => t.id), ['a', 'b']);
-      await player.playNext(track('x', explicit: true));
-      await player.addToQueue(track('x', explicit: true));
+      await player.playNext(track('x', unknown: true));
+      await player.addToQueue(track('x', unknown: true));
       expect(player.queue.map((t) => t.id), ['a', 'b']);
       // A gated chosen track refuses without disturbing playback.
-      await player.playQueue([track('x', explicit: true)], 0);
+      await player.playQueue([track('x', unknown: true)], 0);
       expect(player.current!.id, 'a');
       expect(player.state, EchoPlaybackState.playing);
     });
 
-    test('MEDIUM-5: gate closing purges upcoming explicit, keeps saved',
+    test('MEDIUM-5: identity closing purges upcoming unknown, keeps saved',
         () async {
       await player.playQueue(
-        [track('a'), track('x', explicit: true), track('b')],
+        [track('a'), track('x', unknown: true), track('b')],
         0,
       );
       final eventsBefore = queueEvents.length;
-      manager.nsfw = false;
+      manager.identity = false;
       manager.handleNsfwGateClosed();
       await settle();
       expect(player.queue.map((t) => t.id), ['a', 'b']);
       expect(player.current!.id, 'a');
       expect(player.state, EchoPlaybackState.playing);
       // The merged queue is published with the hidden
-      // explicit track included, so the persisted queue
+      // unknown track included, so the persisted queue
       // keeps it for when the gate reopens (fix2 MEDIUM-5).
       expect(queueEvents.length, greaterThan(eventsBefore));
       expect(queueEvents.last, 3);
@@ -1162,12 +1168,12 @@ void main() {
       final player = wiredPlayer(manager, backend);
       addTearDown(player.dispose);
       await player.playQueue(
-        [track('a'), track('x', explicit: true), track('b')],
+        [track('a'), track('x', unknown: true), track('b')],
         0,
       );
       await settle();
       expect(store.savedQueue!.tracks.map((t) => t.id), ['a', 'x', 'b']);
-      manager.nsfw = false;
+      manager.identity = false;
       manager.handleNsfwGateClosed();
       await settle();
       expect(player.queue.map((t) => t.id), ['a', 'b']);
@@ -1190,7 +1196,7 @@ void main() {
       expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
       expect(store.savedQueue!.hiddenTracks, isEmpty);
       // Gate reopen restores x at its anchor (after a).
-      manager.nsfw = true;
+      manager.identity = true;
       manager.handleNsfwGateReopened();
       await settle();
       expect(player.queue.map((t) => t.id), ['b', 'a', 'x', 'y']);
@@ -1201,7 +1207,7 @@ void main() {
     test('MEDIUM-5: filtered restore then mutation preserves hidden',
         () async {
       await store.saveQueue(
-        [track('a'), track('x', explicit: true), track('b')],
+        [track('a'), track('x', unknown: true), track('b')],
         0,
         shuffle: true,
         repeat: EchoRepeatMode.off,
@@ -1213,7 +1219,7 @@ void main() {
       expect(saved.tracks.map((t) => t.id), ['a', 'x', 'b']);
       expect(saved.hiddenTracks, isEmpty);
       expect(saved.sourceOrder, [2, 0, 1]);
-      final manager = _FakeManager()..nsfw = false;
+      final manager = _FakeManager()..identity = false;
       final backend = _FakeBackend();
       final player = wiredPlayer(manager, backend);
       addTearDown(player.dispose);
@@ -1224,7 +1230,7 @@ void main() {
       await settle();
       expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
       expect(store.savedQueue!.hiddenTracks, isEmpty);
-      manager.nsfw = true;
+      manager.identity = true;
       manager.handleNsfwGateReopened();
       await settle();
       expect(player.queue.map((t) => t.id), ['a', 'x', 'b', 'y']);
@@ -1319,10 +1325,10 @@ void main() {
       await player.playQueue([track('a')], 0);
       await settle();
       manager.profile = 'other-1';
-      manager.nsfw = false;
+      manager.identity = false;
       player.restoreQueue(
         EchoQueueSnapshot(
-          tracks: [track('x', explicit: true)],
+          tracks: [track('x', unknown: true)],
           index: 0,
           shuffle: false,
           repeat: EchoRepeatMode.off,
@@ -1332,7 +1338,7 @@ void main() {
       expect(player.queue, isEmpty);
       expect(player.hiddenCount, 1);
       expect(player.state, EchoPlaybackState.idle);
-      manager.nsfw = true;
+      manager.identity = true;
       manager.handleNsfwGateReopened();
       await settle();
       expect(player.queue.map((t) => t.id), ['x']);
@@ -1383,11 +1389,11 @@ void main() {
       final player = wiredPlayer(manager, backend);
       addTearDown(player.dispose);
       await player.playQueue(
-        [track('a'), track('x', explicit: true), track('b')],
+        [track('a'), track('x', unknown: true), track('b')],
         1,
       );
       await settle();
-      manager.nsfw = false;
+      manager.identity = false;
       manager.handleNsfwGateClosed();
       await settle();
       expect(player.queue.map((t) => t.id), ['a', 'b']);
@@ -1399,7 +1405,7 @@ void main() {
       expect(player.queue.map((t) => t.id), ['b']);
       expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
       expect(store.savedQueue!.hiddenTracks, isEmpty);
-      manager.nsfw = true;
+      manager.identity = true;
       manager.handleNsfwGateReopened();
       await settle();
       expect(player.queue.map((t) => t.id), ['x', 'b']);
@@ -1532,12 +1538,12 @@ void main() {
     test('fix3 MEDIUM-5: playNext on all-gated queue keeps hidden',
         () async {
       await store.saveQueue(
-        [track('x', explicit: true)],
+        [track('x', unknown: true)],
         0,
         shuffle: false,
         repeat: EchoRepeatMode.off,
       );
-      final manager = _FakeManager()..nsfw = false;
+      final manager = _FakeManager()..identity = false;
       final backend = _FakeBackend();
       final player = wiredPlayer(manager, backend);
       addTearDown(player.dispose);
@@ -1553,7 +1559,7 @@ void main() {
       expect(store.savedQueue!.tracks.map((t) => t.id), ['x', 'y']);
       expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
       expect(store.savedQueue!.hiddenTracks, isEmpty);
-      manager.nsfw = true;
+      manager.identity = true;
       manager.handleNsfwGateReopened();
       await settle();
       expect(player.queue.map((t) => t.id), ['x', 'y']);
@@ -1564,12 +1570,12 @@ void main() {
     test('fix3 MEDIUM-5: addToQueue on all-gated queue keeps hidden',
         () async {
       await store.saveQueue(
-        [track('x', explicit: true)],
+        [track('x', unknown: true)],
         0,
         shuffle: false,
         repeat: EchoRepeatMode.off,
       );
-      final manager = _FakeManager()..nsfw = false;
+      final manager = _FakeManager()..identity = false;
       final backend = _FakeBackend();
       final player = wiredPlayer(manager, backend);
       addTearDown(player.dispose);
@@ -1581,7 +1587,7 @@ void main() {
       expect(player.hiddenCount, 1);
       expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
       expect(store.savedQueue!.hiddenTracks, isEmpty);
-      manager.nsfw = true;
+      manager.identity = true;
       manager.handleNsfwGateReopened();
       await settle();
       expect(player.queue.map((t) => t.id), ['x', 'y']);
@@ -1595,11 +1601,11 @@ void main() {
       final player = wiredPlayer(manager, backend);
       addTearDown(player.dispose);
       await player.playQueue(
-        [track('a'), track('x', explicit: true)],
+        [track('a'), track('x', unknown: true)],
         0,
       );
       await settle();
-      manager.nsfw = false;
+      manager.identity = false;
       manager.handleNsfwGateClosed();
       await settle();
       expect(player.queue.map((t) => t.id), ['a']);
@@ -1614,7 +1620,7 @@ void main() {
       expect(store.savedQueue!.tracks.map((t) => t.id), ['a', 'x']);
       expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
       expect(store.savedQueue!.hiddenTracks, isEmpty);
-      manager.nsfw = true;
+      manager.identity = true;
       manager.handleNsfwGateReopened();
       await settle();
       expect(player.queue.map((t) => t.id), ['a', 'x']);
@@ -1628,11 +1634,11 @@ void main() {
       final player = wiredPlayer(manager, backend);
       addTearDown(player.dispose);
       await player.playQueue(
-        [track('a'), track('x', explicit: true)],
+        [track('a'), track('x', unknown: true)],
         0,
       );
       await settle();
-      manager.nsfw = false;
+      manager.identity = false;
       manager.handleNsfwGateClosed();
       await settle();
       expect(player.state, EchoPlaybackState.playing);
@@ -1644,7 +1650,7 @@ void main() {
       expect(player.hiddenCount, 1);
       expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
       expect(store.savedQueue!.hiddenTracks, isEmpty);
-      manager.nsfw = true;
+      manager.identity = true;
       manager.handleNsfwGateReopened();
       await settle();
       expect(player.queue.map((t) => t.id), ['a', 'x']);
@@ -1666,12 +1672,12 @@ void main() {
           addTearDown(player.dispose);
           await player.playQueue(
             head
-                ? [track('x', explicit: true), track('a'), track('b')]
-                : [track('a'), track('x', explicit: true), track('b')],
+                ? [track('x', unknown: true), track('a'), track('b')]
+                : [track('a'), track('x', unknown: true), track('b')],
             head ? 1 : 0,
           );
           await settle();
-          manager.nsfw = false;
+          manager.identity = false;
           manager.handleNsfwGateClosed();
           await settle();
           expect(player.queue.map((t) => t.id), ['a', 'b'],
@@ -1701,7 +1707,7 @@ void main() {
           expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
       expect(store.savedQueue!.hiddenTracks, isEmpty);
           // Reopening restores x at its exact place.
-          manager.nsfw = true;
+          manager.identity = true;
           manager.handleNsfwGateReopened();
           await settle();
           expect(

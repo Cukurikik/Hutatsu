@@ -16,12 +16,14 @@ import 'package:hutatsu/core/echo/echo_manager.dart';
 import 'package:hutatsu/core/echo/echo_player.dart';
 import 'package:hutatsu/core/echo/echo_track.dart';
 
-EchoTrack _track(String id, {bool explicit = false}) => EchoTrack(
+EchoTrack _track(String id, {bool explicit = false, bool unknown = false})
+    => EchoTrack(
   extensionKey: 'repo@alpha',
   id: id,
   title: 'Song $id',
   artists: const ['Fixture Artist'],
   isExplicit: explicit,
+  explicitUnknown: unknown,
   trackJson: {'id': id},
 );
 
@@ -30,17 +32,20 @@ class _FakeManager extends EchoManager {
 
   bool playable = true;
   bool nsfw = true;
+  bool identity = true;
   var resolveCalls = 0;
   final Set<String> failResolveOnceIds = {};
 
   @override
   bool get nsfwAllowed => nsfw;
   @override
+  bool get identityLoaded => identity;
+  @override
   String get currentProfileId => 'default';
   @override
   bool isTrackPlayable(EchoTrack track, String? profileId,
       {String? viewerIdentity}) =>
-      playable && (!track.isExplicit || nsfw);
+      playable && (!track.explicitUnknown || identity);
   @override
   Future<List<EchoStream>> resolveStreams(
     EchoTrack track, {
@@ -403,14 +408,14 @@ void main() {
       );
     });
 
-    test('gate close aborts the overlap', () async {
+    test('identity gate close aborts the overlap', () async {
       await player.setCrossfadeSeconds(3);
       await playIntoWindow();
       await _waitFor(
         () => primary.volumes.isNotEmpty,
         'ramp start',
       );
-      manager.nsfw = false;
+      manager.identity = false;
       manager.handleNsfwGateClosed();
       await _settle(100);
       expect(player.index, 0);

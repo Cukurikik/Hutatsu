@@ -354,32 +354,36 @@ class EchoManager extends ChangeNotifier {
     _changed();
   }
 
-  /// 18+ toggle turned off (R59 review HIGH-1): explicit
-  /// tracks and adult-flagged extensions stop now, not at the
-  /// next resolve.
+  /// 18+ toggle turned off: no age gate (owner removed it
+  /// 20 Dec), so explicit/adult-signal playback continues.
+  /// The only queue entries ever hidden are unknown-explicit
+  /// ones before the identity loads (privacy fail-closed),
+  /// so this notifies the player only in that window.
   void handleNsfwGateClosed() {
-    if (nsfwAllowed) return;
+    if (identityLoaded) {
+      _changed();
+      return;
+    }
     _notifyAdultGateClosed();
     _changed();
   }
 
-  /// 18+ toggle turned back on: hidden gated queue entries
-  /// restore in place; nothing autoplays.
+  /// Hidden unknown-explicit queue entries restore in place
+  /// once the identity has loaded, whatever the 18+ toggle
+  /// says; nothing autoplays.
   void handleNsfwGateReopened() {
-    if (!nsfwAllowed) return;
+    if (!identityLoaded) return;
     onAdultGateReopened?.call();
     _changed();
   }
 
   /// Whether [track] may play/resume right now for the
   /// profile that started playback: same profile still
-  /// active and its extension still active. Search,
-  /// resolve and lyrics no longer age-gate explicit tracks
-  /// (isi ulang 19); this playable check still does,
-  /// because the player queue that consumes it hides
-  /// gated entries — ungating one without the other left
-  /// the player stuck resolving (proven by test). Both
-  /// move together in the player-queue slice.
+  /// active and its extension still active. No age gate
+  /// (owner removed it 20 Dec): explicit and adult-signal
+  /// tracks play with the 18+ toggle off, together with
+  /// the player queue that hides only unknown-explicit
+  /// entries before the identity loads (isi ulang 20).
   /// [viewerIdentity] is the ACTUAL viewer captured when
   /// playback started: the bucket alone aliases uses-primary,
   /// guest and another account's default onto `default`, so
@@ -396,8 +400,6 @@ class EchoManager extends ChangeNotifier {
         viewerIdentity != captureContext().viewerIdentity) {
       return false;
     }
-    if (track.isExplicit && !nsfwAllowed) return false;
-    if (track.hasAdultSignal && !nsfwAllowed) return false;
     // Unknown explicit fails closed only before the identity
     // has loaded; no age gate (owner removed it 20 Dec).
     if (track.explicitUnknown && !identityLoaded) {
@@ -483,7 +485,13 @@ class EchoManager extends ChangeNotifier {
   /// (18+ toggle either way, incognito flip): listeners
   /// clear their state; playback stop is handled by
   /// [handleNsfwGateClosed] / profile context separately.
-  void handleGateContextChanged() => _changed();
+  void handleGateContextChanged() {
+    // Identity loading restores unknown-explicit entries the
+    // queue hid while it was pending; idempotent when the
+    // hidden list is already empty.
+    if (identityLoaded) onAdultGateReopened?.call();
+    _changed();
+  }
 
   /// Kids/incognito: lyrics never leave the device (R77 fix).
   bool get lyricsBlocked => _lyricsBlocked?.call() ?? false;

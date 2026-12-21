@@ -17,6 +17,7 @@ import 'package:hutatsu/core/echo/echo_track.dart';
 EchoTrack _track(
   String id, {
   bool explicit = false,
+  bool unknown = false,
   String extensionKey = 'repo@alpha',
 }) => EchoTrack(
   extensionKey: extensionKey,
@@ -24,6 +25,7 @@ EchoTrack _track(
   title: 'Song $id',
   artists: const ['Fixture Artist'],
   isExplicit: explicit,
+  explicitUnknown: unknown,
   trackJson: {'id': id},
 );
 
@@ -32,6 +34,7 @@ class _FakeManager extends EchoManager {
 
   bool playable = true;
   bool nsfw = true;
+  bool identity = true;
   var resolveCalls = 0;
   var failResolves = 0;
   Completer<void>? resolveGate;
@@ -39,11 +42,13 @@ class _FakeManager extends EchoManager {
   @override
   bool get nsfwAllowed => nsfw;
   @override
+  bool get identityLoaded => identity;
+  @override
   String get currentProfileId => 'default';
   @override
   bool isTrackPlayable(EchoTrack track, String? profileId,
           {String? viewerIdentity}) =>
-      playable && (!track.isExplicit || nsfw);
+      playable && (!track.explicitUnknown || identity);
   @override
   Future<List<EchoStream>> resolveStreams(
     EchoTrack track, {
@@ -370,21 +375,21 @@ void main() {
       expect(player.state, EchoPlaybackState.idle);
     });
 
-    test('gate close disarms, playback of clean track kept',
+    test('identity gate close disarms, clean playback kept',
         () async {
       await player.playQueue([_track('a')], 0);
       player.setSleepTimer(const Duration(minutes: 15));
-      manager.nsfw = false;
+      manager.identity = false;
       manager.handleNsfwGateClosed();
       expect(player.sleepTimerActive, isFalse);
       expect(player.state, EchoPlaybackState.playing);
     });
 
-    test('gate close on explicit current disarms and hides',
+    test('identity gate close on unknown current disarms, hides',
         () async {
-      await player.playQueue([_track('x', explicit: true), _track('a')], 0);
+      await player.playQueue([_track('x', unknown: true), _track('a')], 0);
       player.setSleepTimer(const Duration(minutes: 15));
-      manager.nsfw = false;
+      manager.identity = false;
       manager.handleNsfwGateClosed();
       expect(player.sleepTimerActive, isFalse);
       expect(player.state, EchoPlaybackState.paused);

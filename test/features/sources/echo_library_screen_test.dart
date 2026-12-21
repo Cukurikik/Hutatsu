@@ -20,12 +20,14 @@ import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/features/sources/echo_sources_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
-EchoTrack _track(String id, {bool explicit = false}) => EchoTrack(
+EchoTrack _track(String id,
+    {bool explicit = false, bool unknown = false}) => EchoTrack(
   extensionKey: 'repo@alpha',
   id: id,
   title: 'Song $id',
   artists: const ['Fixture Artist'],
   isExplicit: explicit,
+  explicitUnknown: unknown,
   trackJson: {'id': id},
 );
 
@@ -35,9 +37,12 @@ class _FakeManager extends EchoManager {
 
   String profile = 'default';
   bool nsfw = true;
+  bool identity = true;
 
   @override
   bool get nsfwAllowed => nsfw;
+  @override
+  bool get identityLoaded => identity;
   @override
   String get currentProfileId => profile;
   @override
@@ -328,11 +333,11 @@ void main() {
     expect(identical(favoritesBefore, library.favorites), isTrue);
   });
 
-  testWidgets('fix2 LOW: gate reopen restores all-gated queue',
+  testWidgets('fix2 LOW: identity reopen restores all-gated queue',
       (tester) async {
     await tester.runAsync(
       () => library.saveQueue(
-        [_track('x', explicit: true)],
+        [_track('x', unknown: true)],
         0,
         shuffle: false,
         repeat: EchoRepeatMode.off,
@@ -341,14 +346,14 @@ void main() {
     await pumpScreen(tester);
     expect(player.current!.id, 'x');
     expect(player.state, EchoPlaybackState.paused);
-    manager.nsfw = false;
+    manager.identity = false;
     manager.handleNsfwGateClosed();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(player.current, isNull);
     expect(player.hiddenCount, 1);
     expect(find.text('Song x'), findsNothing);
-    manager.nsfw = true;
+    manager.identity = true;
     manager.handleNsfwGateReopened();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));

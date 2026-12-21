@@ -1928,18 +1928,18 @@ class EchoPlayer extends ChangeNotifier {
       (_index + 1 < _entries.length || _repeat == EchoRepeatMode.all);
   bool get hasPrevious => _entries.isNotEmpty && _index > 0;
 
-  bool get _gateClosed => !_manager.nsfwAllowed;
+  bool get _gateClosed => !_manager.identityLoaded;
 
-  /// Gated for queue visibility: explicit/adult-signal
-  /// while the combined 18+ gate is shut, and
-  /// unknown-explicit before identity loads. Catalog
+  /// Gated for queue visibility: unknown-explicit before
+  /// identity loads only (privacy fail-closed). Explicit
+  /// and adult-signal tracks are never hidden — no age
+  /// gate (owner removed it 20 Dec). Catalog
   /// tracks are not hidden here — no catalog-reopen event
   /// would restore them — but [_playable] refuses them
   /// while the catalog is unavailable, so they still
   /// never play or publish as resolving.
   bool _gated(EchoTrack track) =>
-      ((track.isExplicit || track.hasAdultSignal) && _gateClosed) ||
-      (track.explicitUnknown && !_manager.identityLoaded);
+      track.explicitUnknown && _gateClosed;
 
   /// Any hidden gated entry at all — at the head of the
   /// queue (anchored before every visible entry), in the
