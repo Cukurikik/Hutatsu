@@ -147,11 +147,31 @@ Uri builtinRadioSearchUri(
   String query, {
   int offset = 0,
   String host = 'de1.api.radio-browser.info',
+}) => _builtinRadioSearchUri(query, offset: offset, host: host, field: 'name');
+
+/// Tag search endpoint for [query]. Most stations are found
+/// by what they play, not by their name: verified live
+/// 2026-12-21, name=lofi yielded 22 https stations while
+/// tag=lofi yielded 61 (49 of them tag-only, first stream
+/// 200 audio/mpeg), and name=anime 25 vs tag=anime 49
+/// (39 tag-only). Searching by name alone hid most of the
+/// catalog behind a query the user naturally types.
+Uri builtinRadioTagSearchUri(
+  String query, {
+  int offset = 0,
+  String host = 'de1.api.radio-browser.info',
+}) => _builtinRadioSearchUri(query, offset: offset, host: host, field: 'tag');
+
+Uri _builtinRadioSearchUri(
+  String query, {
+  required int offset,
+  required String host,
+  required String field,
 }) => Uri.https(
   host,
   '/json/stations/search',
   {
-    'name': query.trim(),
+    field: query.trim(),
     'hidebroken': 'true',
     'order': 'votes',
     'reverse': 'true',
@@ -198,11 +218,16 @@ Future<List<EchoTrack>> fetchBuiltinRadioStations({
   allowEmpty: offset > 0,
 );
 
-/// Searches Radio Browser by station name. An empty query
-/// returns no stations without touching the network; a
-/// network/HTTP failure throws so the dashboard can say so
-/// honestly instead of pretending nothing matched. Pages
-/// advance by the raw page size like the top-voted shelf:
+/// Searches Radio Browser by station name AND tag, merged
+/// name-first with duplicate station ids dropped (live
+/// 2026-12-21: tag-only https stations were 49 of 61 for
+/// lofi and 39 of 49 for anime, so name-only search hid
+/// most matches). An empty query returns no stations
+/// without touching the network. One side failing never
+/// hides the other side's real results; both failing
+/// throws so the dashboard can say so honestly instead of
+/// pretending nothing matched. Pages advance by the raw
+/// page size on both endpoints like the top-voted shelf:
 /// live 2026-12-21 name=jazz offset 0/100/200 yielded
 /// 30/50/58 https stations with zero overlap, so a single
 /// page silently hid most matches and the 30 cap would
@@ -215,14 +240,54 @@ Future<List<EchoTrack>> searchBuiltinRadioStations(
   List<String> hosts = builtinRadioHosts,
 }) {
   if (query.trim().isEmpty) return Future.value(const []);
-  return _fetchBuiltinRadio(
-    (host) => builtinRadioSearchUri(query, offset: offset, host: host),
+  Future<List<EchoTrack>> page(
+    Uri Function(String host) uriForHost,
+  ) => _fetchBuiltinRadio(
+    uriForHost,
     client: client,
     timeout: timeout,
     hosts: hosts,
     allowEmpty: true,
     parseLimit: builtinRadioRawPageSize,
   );
+  return resolveBuiltinRadioSearchPages(
+    page((host) => builtinRadioSearchUri(query, offset: offset, host: host)),
+    page(
+      (host) => builtinRadioTagSearchUri(query, offset: offset, host: host),
+    ),
+  );
+}
+
+/// Merges the name and tag pages of one radio search.
+/// Name matches keep their order first, tag-only stations
+/// follow, duplicate ids are dropped. A failed page never
+/// hides the other page's real stations; only when both
+/// pages fail is the last failure rethrown, so the
+/// dashboard shows an honest error with retry instead of
+/// a silent empty result.
+Future<List<EchoTrack>> resolveBuiltinRadioSearchPages(
+  Future<List<EchoTrack>> namePage,
+  Future<List<EchoTrack>> tagPage,
+) async {
+  Future<({List<EchoTrack>? page, Object? error, StackTrace? trace})>
+  settle(Future<List<EchoTrack>> future) async {
+    try {
+      return (page: await future, error: null, trace: null);
+    } catch (e, st) {
+      return (page: null, error: e, trace: st);
+    }
+  }
+
+  final results = await Future.wait([settle(namePage), settle(tagPage)]);
+  final name = results[0];
+  final tag = results[1];
+  if (name.page == null && tag.page == null) {
+    Error.throwWithStackTrace(
+      tag.error ?? name.error!,
+      tag.trace ?? name.trace ?? StackTrace.current,
+    );
+  }
+  return mergeBuiltinRadioStations(name.page ?? const [], tag.page ?? const []);
 }
 
 /// One mirror attempt: fetch and parse [uri], throwing on

@@ -321,4 +321,71 @@ void main() {
       );
     });
   });
+
+  group('radio tag search (P0 RB5 isi ulang 26)', () {
+    // Live 2026-12-21 from plum: name=lofi 22 https vs
+    // tag=lofi 61 https (49 tag-only, first tag-only stream
+    // 200 audio/mpeg 8192 bytes); name=anime 25 vs tag=anime
+    // 49 (39 tag-only). Name-only search hid most matches.
+    List<EchoTrack> page(List<String> ids) => parseBuiltinRadioStations([
+      for (final id in ids)
+        {
+          'name': 'Station $id',
+          'stationuuid': id,
+          'url_resolved': 'https://example.com/$id',
+          'lastcheckok': 1,
+        },
+    ]);
+
+    test('tag search URI carries tag, paging and mirror host', () {
+      final uri = builtinRadioTagSearchUri('lofi', offset: 100);
+      expect(uri.path, '/json/stations/search');
+      expect(uri.queryParameters['tag'], 'lofi');
+      expect(uri.queryParameters.containsKey('name'), isFalse);
+      expect(uri.queryParameters['hidebroken'], 'true');
+      expect(uri.queryParameters['limit'], '$builtinRadioRawPageSize');
+      expect(uri.queryParameters['offset'], '100');
+      expect(
+        builtinRadioTagSearchUri('lofi', host: builtinRadioHosts[1]).host,
+        'fi1.api.radio-browser.info',
+      );
+    });
+
+    test('name and tag pages merge name-first, deduped', () async {
+      final merged = await resolveBuiltinRadioSearchPages(
+        Future.value(page(['n1', 'both'])),
+        Future.value(page(['both', 't1', 't2'])),
+      );
+      expect(merged.map((t) => t.id), ['n1', 'both', 't1', 't2']);
+    });
+
+    test('one failed page never hides the other page', () async {
+      final tagOnly = await resolveBuiltinRadioSearchPages(
+        Future.error(const HttpException('name down')),
+        Future.value(page(['t1'])),
+      );
+      expect(tagOnly.map((t) => t.id), ['t1']);
+      final nameOnly = await resolveBuiltinRadioSearchPages(
+        Future.value(page(['n1'])),
+        Future.error(const HttpException('tag down')),
+      );
+      expect(nameOnly.map((t) => t.id), ['n1']);
+    });
+
+    test('both pages failing rethrows honestly', () async {
+      await expectLater(
+        resolveBuiltinRadioSearchPages(
+          Future.error(const HttpException('name down')),
+          Future.error(const HttpException('tag down')),
+        ),
+        throwsA(
+          isA<HttpException>().having(
+            (e) => e.message,
+            'message',
+            contains('tag down'),
+          ),
+        ),
+      );
+    });
+  });
 }
