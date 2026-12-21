@@ -957,6 +957,13 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
                         l10n.restoreNovelSourceFailed(f.detail),
                       SourceRestoreFailureKind.provider =>
                         l10n.restoreProviderFailed(f.detail),
+                      SourceRestoreFailureKind.scraper =>
+                        l10n.restoreSourceScraperFailed(f.name, f.detail),
+                      SourceRestoreFailureKind.extensionUnclaimed =>
+                        l10n.restoreSourceExtensionUnclaimedFailed(
+                          f.name,
+                          f.detail,
+                        ),
                     },
                   if (r.stremioAddonsFailed)
                     l10n.restoreStremioAddonsFailed,

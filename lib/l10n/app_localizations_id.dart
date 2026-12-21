@@ -12412,6 +12412,16 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String restoreSourceScraperFailed(String name, String detail) {
+    return 'Scraper $name: $detail';
+  }
+
+  @override
+  String restoreSourceExtensionUnclaimedFailed(String name, String detail) {
+    return 'Ekstensi $name: $detail (profil belum mengklaim repositori ini)';
+  }
+
+  @override
   String restoreSourcePluginFailed(String name, String detail) {
     return 'Plugin $name: $detail';
   }

@@ -12503,6 +12503,16 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String restoreSourceScraperFailed(String name, String detail) {
+    return '$name-Scraper: $detail';
+  }
+
+  @override
+  String restoreSourceExtensionUnclaimedFailed(String name, String detail) {
+    return '$name-Erweiterung: $detail (Profil hat dieses Repository nicht beansprucht)';
+  }
+
+  @override
   String restoreSourcePluginFailed(String name, String detail) {
     return '$name-Plugin: $detail';
   }

@@ -31,6 +31,8 @@ enum SourceRestoreFailureKind {
   sourceItem,
   novelSource,
   provider,
+  scraper,
+  extensionUnclaimed,
 }
 
 class SourceRestoreFailure {
@@ -45,9 +47,9 @@ class SourceRestoreFailure {
   final String detail;
 }
 
-/// Lifts one English label produced by `SourcesBackup.merge` itself
-/// into a structured failure, or returns null for labels from
-/// elsewhere (sub-manager restores), which stay in
+/// Lifts one English label produced by `SourcesBackup.merge` or a
+/// sub-manager `restoreBackupEntries` into a structured failure, or
+/// returns null for unknown labels, which stay in
 /// [RestoreReport.failures] as-is.
 SourceRestoreFailure? parseSourceRestoreFailure(String label) {
   if (label == 'Profile source lists') {
@@ -62,6 +64,19 @@ SourceRestoreFailure? parseSourceRestoreFailure(String label) {
     return SourceRestoreFailure(
       SourceRestoreFailureKind.repos,
       name: repos.group(1)!,
+    );
+  }
+  // Sub-manager unclaimed-repository label carries an English
+  // sentence suffix; lift it before the plain extension prefixes.
+  final unclaimed = RegExp(
+    r'^(Seanime|Shosetsu|Hayase|Echo) extension: (.+) '
+    r'\(profile has not claimed this repository\)$',
+  ).firstMatch(label);
+  if (unclaimed != null) {
+    return SourceRestoreFailure(
+      SourceRestoreFailureKind.extensionUnclaimed,
+      name: unclaimed.group(1)!,
+      detail: unclaimed.group(2)!,
     );
   }
   const prefixes = <(String, SourceRestoreFailureKind, String)>[
@@ -80,6 +95,20 @@ SourceRestoreFailure? parseSourceRestoreFailure(String label) {
     ('Tsundoku extension: ', SourceRestoreFailureKind.extension, 'Tsundoku'),
     ('IReader extension: ', SourceRestoreFailureKind.extension, 'IReader'),
     ('Kotatsu extension: ', SourceRestoreFailureKind.extension, 'Kotatsu'),
+    ('Nuvio repository: ', SourceRestoreFailureKind.repository, 'Nuvio'),
+    ('Seanime repository: ', SourceRestoreFailureKind.repository, 'Seanime'),
+    (
+      'Shosetsu repository: ',
+      SourceRestoreFailureKind.repository,
+      'Shosetsu',
+    ),
+    ('Hayase repository: ', SourceRestoreFailureKind.repository, 'Hayase'),
+    ('Echo repository: ', SourceRestoreFailureKind.repository, 'Echo'),
+    ('Seanime extension: ', SourceRestoreFailureKind.extension, 'Seanime'),
+    ('Shosetsu extension: ', SourceRestoreFailureKind.extension, 'Shosetsu'),
+    ('Hayase extension: ', SourceRestoreFailureKind.extension, 'Hayase'),
+    ('Echo extension: ', SourceRestoreFailureKind.extension, 'Echo'),
+    ('Nuvio scraper: ', SourceRestoreFailureKind.scraper, 'Nuvio'),
     ('Provider: ', SourceRestoreFailureKind.provider, ''),
   ];
   for (final (prefix, kind, name) in prefixes) {

@@ -12396,6 +12396,16 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String restoreSourceScraperFailed(String name, String detail) {
+    return '$name kazıyıcısı: $detail';
+  }
+
+  @override
+  String restoreSourceExtensionUnclaimedFailed(String name, String detail) {
+    return '$name uzantısı: $detail (profil bu depoyu sahiplenmedi)';
+  }
+
+  @override
   String restoreSourcePluginFailed(String name, String detail) {
     return '$name eklentisi: $detail';
   }

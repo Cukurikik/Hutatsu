@@ -21346,6 +21346,18 @@ abstract class AppLocalizations {
   /// **'{name} extension: {detail}'**
   String restoreSourceExtensionFailed(String name, String detail);
 
+  /// No description provided for @restoreSourceScraperFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} scraper: {detail}'**
+  String restoreSourceScraperFailed(String name, String detail);
+
+  /// No description provided for @restoreSourceExtensionUnclaimedFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} extension: {detail} (profile has not claimed this repository)'**
+  String restoreSourceExtensionUnclaimedFailed(String name, String detail);
+
   /// No description provided for @restoreSourcePluginFailed.
   ///
   /// In en, this message translates to:

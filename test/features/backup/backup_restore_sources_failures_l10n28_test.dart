@@ -18,6 +18,8 @@ void main() {
         l10n.restoreSourceItemFailed('Mangayomi', 'key'),
         l10n.restoreNovelSourceFailed('id'),
         l10n.restoreProviderFailed('name'),
+        l10n.restoreSourceScraperFailed('Nuvio', 'id'),
+        l10n.restoreSourceExtensionUnclaimedFailed('Echo', 'id'),
       ];
       for (final line in lines) {
         expect(line.trim(), isNotEmpty, reason: '$locale: $line');
@@ -48,6 +50,12 @@ void main() {
         'Mangayomi source: key');
     expect(en.restoreNovelSourceFailed('id'), 'Novel source: id');
     expect(en.restoreProviderFailed('name'), 'Provider: name');
+    expect(en.restoreSourceScraperFailed('Nuvio', 'id'),
+        'Nuvio scraper: id');
+    expect(
+      en.restoreSourceExtensionUnclaimedFailed('Echo', 'id'),
+      'Echo extension: id (profile has not claimed this repository)',
+    );
     expect(id.restoreSourceReposFailed('Aniyomi'), 'Repo Aniyomi');
     expect(id.restoreProviderFailed('name'), 'Penyedia: name');
   });
@@ -67,6 +75,18 @@ void main() {
       'Aniyomi extension: pkg': SourceRestoreFailureKind.extension,
       'Kotatsu extension: art': SourceRestoreFailureKind.extension,
       'Provider: name': SourceRestoreFailureKind.provider,
+      'Nuvio repository: https://x': SourceRestoreFailureKind.repository,
+      'Seanime repository: https://x': SourceRestoreFailureKind.repository,
+      'Shosetsu repository: https://x': SourceRestoreFailureKind.repository,
+      'Hayase repository: https://x': SourceRestoreFailureKind.repository,
+      'Echo repository: https://x': SourceRestoreFailureKind.repository,
+      'Seanime extension: id': SourceRestoreFailureKind.extension,
+      'Shosetsu extension: id': SourceRestoreFailureKind.extension,
+      'Hayase extension: id': SourceRestoreFailureKind.extension,
+      'Echo extension: id': SourceRestoreFailureKind.extension,
+      'Nuvio scraper: id': SourceRestoreFailureKind.scraper,
+      'Echo extension: id (profile has not claimed this repository)':
+          SourceRestoreFailureKind.extensionUnclaimed,
     };
     cases.forEach((label, kind) {
       expect(parseSourceRestoreFailure(label)?.kind, kind, reason: label);
@@ -75,7 +95,13 @@ void main() {
     final repo = parseSourceRestoreFailure('Provider repo: https://x:8080/a');
     expect(repo?.detail, 'https://x:8080/a');
     expect(parseSourceRestoreFailure('Mihon extension: pkg')?.name, 'Mihon');
-    // Sub-manager / unknown labels stay unstructured (shown as-is).
+    // Unclaimed detail keeps the extension id, name is carried.
+    final unclaimed = parseSourceRestoreFailure(
+      'Seanime extension: abc (profile has not claimed this repository)',
+    );
+    expect(unclaimed?.name, 'Seanime');
+    expect(unclaimed?.detail, 'abc');
+    // Unknown labels stay unstructured (shown as-is).
     expect(parseSourceRestoreFailure('Some scraper name'), isNull);
     expect(parseSourceRestoreFailure('Nuvio repo: https://x'), isNull);
   });

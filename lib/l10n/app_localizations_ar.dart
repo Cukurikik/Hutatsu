@@ -12408,6 +12408,16 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String restoreSourceScraperFailed(String name, String detail) {
+    return 'كاشط $name: $detail';
+  }
+
+  @override
+  String restoreSourceExtensionUnclaimedFailed(String name, String detail) {
+    return 'إضافة $name: $detail (لم يطالب هذا الملف الشخصي بهذا المستودع)';
+  }
+
+  @override
   String restoreSourcePluginFailed(String name, String detail) {
     return 'مكون $name الإضافي: $detail';
   }

@@ -12038,6 +12038,16 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String restoreSourceScraperFailed(String name, String detail) {
+    return '$name スクレイパー: $detail';
+  }
+
+  @override
+  String restoreSourceExtensionUnclaimedFailed(String name, String detail) {
+    return '$name 拡張機能: $detail（プロフィールがこのリポジトリを要求していません）';
+  }
+
+  @override
   String restoreSourcePluginFailed(String name, String detail) {
     return '$name プラグイン: $detail';
   }

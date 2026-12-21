@@ -12361,6 +12361,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String restoreSourceScraperFailed(String name, String detail) {
+    return '$name scraper: $detail';
+  }
+
+  @override
+  String restoreSourceExtensionUnclaimedFailed(String name, String detail) {
+    return '$name extension: $detail (profile has not claimed this repository)';
+  }
+
+  @override
   String restoreSourcePluginFailed(String name, String detail) {
     return '$name plugin: $detail';
   }

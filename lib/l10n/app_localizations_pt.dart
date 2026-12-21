@@ -12492,6 +12492,16 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String restoreSourceScraperFailed(String name, String detail) {
+    return 'Scraper $name: $detail';
+  }
+
+  @override
+  String restoreSourceExtensionUnclaimedFailed(String name, String detail) {
+    return 'Extensão $name: $detail (o perfil não reivindicou este repositório)';
+  }
+
+  @override
   String restoreSourcePluginFailed(String name, String detail) {
     return 'Plugin $name: $detail';
   }
