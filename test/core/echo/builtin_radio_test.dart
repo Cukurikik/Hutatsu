@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/echo/builtin_radio.dart';
 import 'package:dio/dio.dart';
@@ -242,6 +244,81 @@ void main() {
       ]);
       final merged = mergeBuiltinRadioStations(page([1, 2]), page([2, 3]));
       expect(merged.map((t) => t.id), ['u1', 'u2', 'u3']);
+    });
+  });
+
+  group('radio mirror fallback (P0 RB5 isi ulang 23)', () {
+    // Live 2026-12-21: /json/servers lists de1 + fi1 only;
+    // nl1 DNS is gone, at1 is stale. Both listed mirrors
+    // answered search and fi1 stream bytes were audio.
+    test('official mirrors in order, URI builders honor host', () {
+      expect(builtinRadioHosts, [
+        'de1.api.radio-browser.info',
+        'fi1.api.radio-browser.info',
+      ]);
+      expect(builtinRadioTopUri(0).host, builtinRadioHosts.first);
+      expect(
+        builtinRadioTopUri(100, host: builtinRadioHosts[1]).host,
+        'fi1.api.radio-browser.info',
+      );
+      expect(
+        builtinRadioSearchUri('jazz', host: builtinRadioHosts[1]).host,
+        'fi1.api.radio-browser.info',
+      );
+    });
+
+    test('first mirror failure falls through to the second', () async {
+      final tried = <String>[];
+      final tracks = await fetchBuiltinRadioAcrossHosts(
+        uriForHost: (host) => builtinRadioTopUri(0, host: host),
+        attempt: (uri) async {
+          tried.add(uri.host);
+          if (uri.host.startsWith('de1')) {
+            throw const HttpException('Radio Browser HTTP 503');
+          }
+          return parseBuiltinRadioStations([
+            {
+              'name': 'FI Mirror FM',
+              'stationuuid': 'fi-1',
+              'url_resolved': 'https://example.com/fi',
+              'lastcheckok': 1,
+            },
+          ]);
+        },
+      );
+      expect(tried, builtinRadioHosts);
+      expect(tracks.single.title, 'FI Mirror FM');
+    });
+
+    test('genuine empty page is not retried on a lagging mirror',
+        () async {
+      var attempts = 0;
+      final tracks = await fetchBuiltinRadioAcrossHosts(
+        uriForHost: (host) => builtinRadioSearchUri('zzz', host: host),
+        attempt: (uri) async {
+          attempts++;
+          return const [];
+        },
+      );
+      expect(tracks, isEmpty);
+      expect(attempts, 1);
+    });
+
+    test('all mirrors failing rethrows the last failure', () async {
+      await expectLater(
+        fetchBuiltinRadioAcrossHosts(
+          uriForHost: (host) => builtinRadioTopUri(0, host: host),
+          attempt: (uri) async =>
+              throw HttpException('down ${uri.host}'),
+        ),
+        throwsA(
+          isA<HttpException>().having(
+            (e) => e.message,
+            'message',
+            contains('fi1'),
+          ),
+        ),
+      );
     });
   });
 }

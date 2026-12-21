@@ -15,6 +15,20 @@ import 'echo_track.dart';
 /// Extension catalogs remain untouched in their own shelves.
 const String builtinRadioExtensionKey = 'builtin@radio_browser';
 
+/// Official Radio Browser API mirrors, in try order. Live
+/// 2026-12-21: `all.api.radio-browser.info/json/servers`
+/// lists exactly de1 + fi1; both answered the jazz search
+/// (100 raw, 30/58 https-ok) and fi1's first https stream
+/// returned 200 audio/aacp bytes. Legacy nl1 no longer
+/// resolves in DNS and at1 serves a stale database, so
+/// neither is a fallback. A single hardcoded host meant one
+/// mirror outage emptied the fresh-install Echo shelf even
+/// though the source itself was up.
+const List<String> builtinRadioHosts = [
+  'de1.api.radio-browser.info',
+  'fi1.api.radio-browser.info',
+];
+
 bool isBuiltinRadioTrack(EchoTrack track) =>
     track.extensionKey == builtinRadioExtensionKey;
 
@@ -112,17 +126,16 @@ List<EchoTrack> mergeBuiltinRadioStations(
 /// that supports `offset`; `topvote/60` had no paging and
 /// yielded only 18 https stations live, so the shelf ended
 /// there however many stations exist.
-Uri builtinRadioTopUri(int offset) => Uri.https(
-  'de1.api.radio-browser.info',
-  '/json/stations/search',
-  {
-    'hidebroken': 'true',
-    'order': 'votes',
-    'reverse': 'true',
-    'limit': '$builtinRadioRawPageSize',
-    'offset': '${offset < 0 ? 0 : offset}',
-  },
-);
+Uri builtinRadioTopUri(
+  int offset, {
+  String host = 'de1.api.radio-browser.info',
+}) => Uri.https(host, '/json/stations/search', {
+  'hidebroken': 'true',
+  'order': 'votes',
+  'reverse': 'true',
+  'limit': '$builtinRadioRawPageSize',
+  'offset': '${offset < 0 ? 0 : offset}',
+});
 
 /// Search endpoint for [query]. Radio Browser has no
 /// https-only filter and its top-voted matches are often
@@ -130,8 +143,12 @@ Uri builtinRadioTopUri(int offset) => Uri.https(
 /// limit=5 yielded 0 https stations, limit=100 yielded 30),
 /// so search must over-fetch and let the parser drop every
 /// non-https stream instead of showing an empty result.
-Uri builtinRadioSearchUri(String query, {int offset = 0}) => Uri.https(
-  'de1.api.radio-browser.info',
+Uri builtinRadioSearchUri(
+  String query, {
+  int offset = 0,
+  String host = 'de1.api.radio-browser.info',
+}) => Uri.https(
+  host,
   '/json/stations/search',
   {
     'name': query.trim(),
@@ -169,10 +186,12 @@ Future<List<EchoTrack>> fetchBuiltinRadioStations({
   int offset = 0,
   HttpClient? client,
   Duration timeout = const Duration(seconds: 15),
+  List<String> hosts = builtinRadioHosts,
 }) => _fetchBuiltinRadio(
-  builtinRadioTopUri(offset),
+  (host) => builtinRadioTopUri(offset, host: host),
   client: client,
   timeout: timeout,
+  hosts: hosts,
   // A raw page of 100 can hold more https stations than the
   // search cap; paging must not silently drop the tail.
   parseLimit: builtinRadioRawPageSize,
@@ -193,18 +212,72 @@ Future<List<EchoTrack>> searchBuiltinRadioStations(
   int offset = 0,
   HttpClient? client,
   Duration timeout = const Duration(seconds: 15),
+  List<String> hosts = builtinRadioHosts,
 }) {
   if (query.trim().isEmpty) return Future.value(const []);
   return _fetchBuiltinRadio(
-    builtinRadioSearchUri(query, offset: offset),
+    (host) => builtinRadioSearchUri(query, offset: offset, host: host),
     client: client,
     timeout: timeout,
+    hosts: hosts,
     allowEmpty: true,
     parseLimit: builtinRadioRawPageSize,
   );
 }
 
+/// One mirror attempt: fetch and parse [uri], throwing on
+/// network/HTTP failure or (when [allowEmpty] is false) an
+/// empty shelf, so the caller can try the next mirror.
+typedef BuiltinRadioAttempt = Future<List<EchoTrack>> Function(Uri uri);
+
+/// Tries each official mirror in order until one answers.
+/// A genuine empty page (search with no match, paging past
+/// the end) is returned by the attempt itself and never
+/// retried on another mirror, whose database may lag and
+/// would resurrect stations the first mirror dropped.
+/// When every mirror fails, the last failure is rethrown so
+/// the dashboard shows an honest error with retry.
+Future<List<EchoTrack>> fetchBuiltinRadioAcrossHosts({
+  required Uri Function(String host) uriForHost,
+  required BuiltinRadioAttempt attempt,
+  List<String> hosts = builtinRadioHosts,
+}) async {
+  Object? lastError;
+  StackTrace? lastTrace;
+  for (final host in hosts) {
+    try {
+      return await attempt(uriForHost(host));
+    } catch (e, st) {
+      lastError = e;
+      lastTrace = st;
+    }
+  }
+  if (lastError != null) {
+    Error.throwWithStackTrace(lastError, lastTrace ?? StackTrace.current);
+  }
+  throw const HttpException('Radio Browser: no mirror configured');
+}
+
 Future<List<EchoTrack>> _fetchBuiltinRadio(
+  Uri Function(String host) uriForHost, {
+  HttpClient? client,
+  Duration timeout = const Duration(seconds: 15),
+  bool allowEmpty = false,
+  int parseLimit = 30,
+  List<String> hosts = builtinRadioHosts,
+}) => fetchBuiltinRadioAcrossHosts(
+  uriForHost: uriForHost,
+  hosts: hosts,
+  attempt: (uri) => _fetchBuiltinRadioOnce(
+    uri,
+    client: client,
+    timeout: timeout,
+    allowEmpty: allowEmpty,
+    parseLimit: parseLimit,
+  ),
+);
+
+Future<List<EchoTrack>> _fetchBuiltinRadioOnce(
   Uri uri, {
   HttpClient? client,
   Duration timeout = const Duration(seconds: 15),
