@@ -271,6 +271,58 @@ void main() {
       expect(out.excludedCredentialFields, greaterThanOrEqualTo(14));
     });
 
+    test('path value and short Bearer/Basic shapes never carried', () {
+      // Sisa papan siklus 32: `/token/<nilai>/` with no `=`
+      // and Bearer/Basic values under 8 chars outside a
+      // whole header line leaked. Narrow rules: value
+      // segment must look like a value, short auth value
+      // must be token-shaped; endpoint URLs and prose stand.
+      final payload = wrapPayload(
+        {
+          BackupBundle.library: {
+            'myList': [
+              {
+                'id': 'v1',
+                'watch': 'https://x.example/watch/token/RAHASIA12345/ep1',
+                'tail': 'https://x.example/access_token/AbCdEfGhIj',
+                'sess': 'https://x.example/session/rah-Asia_99x/home',
+                'nested': 'https://x.example/cb?next=/watch/api_key/'
+                    'RAHASIA67890/ep2',
+                'note': 'Bearer abc123 dan Bearer 123456',
+                'basic': 'Basic dTpw dan Basic YTpi',
+                'endpoint': 'https://x.example/auth/oauth2/token',
+                'callback': 'https://x.example/auth/callback',
+                'expired': 'https://x.example/session/expired',
+                'genre': 'https://x.example/genre/action/author/budi/',
+                'prose': 'Bearer token of Basic skills',
+              },
+            ],
+          },
+        },
+        createdAtIso: 'x',
+      );
+      final out = const PortableExporter().build(
+        payload,
+        createdAtIso: '2026-12-21T05:00:00Z',
+      );
+      final all = out.files.map((f) => f.contents).join('\n');
+      expect(all, isNot(contains('RAHASIA')));
+      expect(all, isNot(contains('AbCdEfGhIj')));
+      expect(all, isNot(contains('rah-Asia_99x')));
+      expect(all, isNot(contains('abc123')));
+      expect(all, isNot(contains('123456')));
+      expect(all, isNot(contains('dTpw')));
+      expect(all, isNot(contains('YTpi')));
+      expect(all, contains('/ep1'));
+      expect(all, contains('/home'));
+      expect(all, contains('/auth/oauth2/token'));
+      expect(all, contains('/auth/callback'));
+      expect(all, contains('/session/expired'));
+      expect(all, contains('/genre/action/author/budi/'));
+      expect(all, contains('Bearer token of Basic skills'));
+      expect(out.excludedCredentialFields, greaterThanOrEqualTo(8));
+    });
+
     test('CSV quoting, formula guard, numbers stay numbers', () {
       final out = const PortableExporter().build(
         _payload(),

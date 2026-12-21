@@ -309,6 +309,82 @@ class PortableExporter {
     r'\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}',
     caseSensitive: false,
   );
+
+  // Short Bearer/Basic values outside a whole header line
+  // (`Bearer abc123`, `Basic dTpw` in a saved note/log
+  // fragment): the {8,} floor above let them leak (sisa
+  // papan siklus 32). Narrow on purpose - a 4-7 char value
+  // counts only when token-shaped (digit or symbol, or
+  // mixed-case base64 for Basic), so prose (`Bearer token`,
+  // `Basic training` is already eaten by {8,} above,
+  // `Bearer of`) stands. No short construction exists in
+  // lib/ (every Bearer use carries a long token, audit
+  // siklus 33); the payload class is saved strings.
+  static final RegExp _authHeaderShort = RegExp(
+    r'\b(Bearer|Basic)\s+([A-Za-z0-9._~+/=-]{4,7})(?![A-Za-z0-9._~+/=-])',
+    caseSensitive: false,
+  );
+
+  static bool _isShortAuthValue(String scheme, String value) {
+    final hasDigit = value.contains(RegExp(r'[0-9]'));
+    final hasSymbol = value.contains(RegExp(r'[._~+/=-]'));
+    if (hasDigit || hasSymbol) return true;
+    // Basic credentials are base64: mixed case is the tell
+    // prose words do not have (`dTpw` vs `token`).
+    return scheme.toLowerCase() == 'basic' &&
+        value.contains(RegExp(r'[a-z]')) &&
+        value.contains(RegExp(r'[A-Z]'));
+  }
+
+  // Credential value as the NEXT path segment with no `=`
+  // (`/watch/token/<nilai>/ep1`): user repo/provider URLs
+  // flow into this export and the plugin URL guard already
+  // treats `/token/...` as a credential segment, but the
+  // assignment shapes above never see it (sisa papan
+  // siklus 32). Narrow: the name segment must judge
+  // credential AND the value segment must look like a
+  // value (>=8 chars with a digit, symbol or mixed case),
+  // so endpoint URLs stand - `/auth/oauth2/token` (name
+  // last, no value), `/auth/callback`, `/session/expired`,
+  // `/genre/action`, `/author/budi/`.
+  // Hand-scanned, not replaceAllMapped: an innocent pair
+  // (`/watch/token/...`) must not consume the credential
+  // name segment, or the value after it is never judged.
+  static (String, int) _scrubPathValues(String input) {
+    final out = StringBuffer();
+    var count = 0;
+    var pos = 0;
+    var i = input.indexOf('/');
+    while (i >= 0) {
+      final j = input.indexOf('/', i + 1);
+      if (j < 0) break;
+      final name = input.substring(i + 1, j);
+      var end = j + 1;
+      while (end < input.length &&
+          !'/ \t\r\n"&#;?}]'.contains(input[end])) {
+        end++;
+      }
+      final value = input.substring(j + 1, end);
+      if (_isCredentialName(name) && _isPathCredentialValue(value)) {
+        out.write(input.substring(pos, j + 1));
+        pos = end;
+        count++;
+        i = input.indexOf('/', pos);
+      } else {
+        i = j;
+      }
+    }
+    out.write(input.substring(pos));
+    return (out.toString(), count);
+  }
+
+  static bool _isPathCredentialValue(String value) {
+    if (value.length < 8) return false;
+    if (value.contains(RegExp(r'[0-9]'))) return true;
+    if (value.contains(RegExp(r'[._~+=-]'))) return true;
+    return value.contains(RegExp(r'[a-z]')) &&
+        value.contains(RegExp(r'[A-Z]'));
+  }
   static final RegExp _urlUserinfo =
       RegExp(r'([a-zA-Z][a-zA-Z0-9+.-]*://)[^/@\s]+@');
 
@@ -395,6 +471,16 @@ class PortableExporter {
           scrubbed++;
           return m.group(1)!;
         });
+        out = out.replaceAllMapped(_authHeaderShort, (m) {
+          if (!_isShortAuthValue(m.group(1)!, m.group(2)!)) {
+            return m.group(0)!;
+          }
+          scrubbed++;
+          return m.group(1)!;
+        });
+        final (pathScrubbed, pathCount) = _scrubPathValues(out);
+        out = pathScrubbed;
+        scrubbed += pathCount;
         return out;
       }
       return node;
