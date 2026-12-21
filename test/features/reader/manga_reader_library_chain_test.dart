@@ -24,6 +24,18 @@ library;
 // img-r1.2xstorage.com with Referer https://www.mangagoku.com/,
 // page 0 = 200 image/webp 68398 bytes RIFF/WEBP. URLs below keep
 // that exact shape.
+//
+// P0 RB3 isi ulang 17 (plantain): same chain for the fourth
+// source, MangaPill. Re-probed live from plantain 2026-12-21
+// with the production provider before writing: home 5 rows
+// x50, search "berserk" 4 hits, detail 1/berserk ongoing/
+// 1989/10 genres/405 chapters, chapter ids
+// 1-20001000/berserk-chapter-1 (37 pages) then
+// 1-20002000/berserk-chapter-2, pages 1-based .jpg on
+// cdn.readdetectiveconan.com/file/mangap/1/20001000/ with
+// Referer https://mangapill.com/ (bare GET 403, with Referer
+// 200 image/jpeg 229853 bytes), cover
+// cdn.readdetectiveconan.com/file/mangapill/i/1.jpeg.
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -65,6 +77,9 @@ const _ch2 = 'https://mangakatana.com/manga/after-god.26650/c2';
 const _gokuShow = 'a-match-with-me';
 const _gokuCh1 = 'a-match-with-me/chapter-1';
 const _gokuCh2 = 'a-match-with-me/chapter-1-1';
+const _pillShow = '1/berserk';
+const _pillCh1 = '1-20001000/berserk-chapter-1';
+const _pillCh2 = '1-20002000/berserk-chapter-2';
 
 List<PageImage> _katanaPages(int n, String token) => [
       for (var i = 1; i <= n; i++)
@@ -87,6 +102,20 @@ List<PageImage> _gokuPages(int n, String chapter) => [
                 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
                     '(KHTML, like Gecko) Chrome/131.0 Safari/537.36',
             'Referer': 'https://www.mangagoku.com/',
+          },
+        ),
+    ];
+
+List<PageImage> _pillPages(int n, String chap) => [
+      for (var i = 1; i <= n; i++)
+        PageImage(
+          url: WebUrl(
+              'https://cdn.readdetectiveconan.com/file/mangap/1/$chap/$i.jpg'),
+          headers: const {
+            'User-Agent':
+                'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
+                    '(KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+            'Referer': 'https://mangapill.com/',
           },
         ),
     ];
@@ -144,6 +173,20 @@ Widget _readerGoku() => MaterialApp(
         chapters: [
           _chapter(_gokuCh1, _gokuCh1, 1),
           _chapter(_gokuCh2, _gokuCh2, 1.1),
+        ],
+        startIndex: 0,
+      ),
+    );
+
+Widget _readerPill() => MaterialApp(
+      home: MangaReaderScreen(
+        sourceId: SourceId(_src),
+        showId: ShowId(_pillShow),
+        showTitle: 'Berserk',
+        cover: null,
+        chapters: [
+          _chapter(_pillCh1, _pillCh1, 1),
+          _chapter(_pillCh2, _pillCh2, 2),
         ],
         startIndex: 0,
       ),
@@ -210,6 +253,8 @@ void main() {
       _ch2: _katanaPages(4, 'tok2'),
       _gokuCh1: _gokuPages(6, '1'),
       _gokuCh2: _gokuPages(5, '1-1'),
+      _pillCh1: _pillPages(6, '20001000'),
+      _pillCh2: _pillPages(5, '20002000'),
     }));
     sl.registerSingleton<SourceRepository>(SourceRepository(
       manager: ProviderManager(dio: Dio()),
@@ -417,5 +462,108 @@ void main() {
             .recent(type: ProviderType.manga)
             .map((e) => e.title),
         isNot(contains('A Match with Me')));
+  });
+
+  testWidgets(
+      'MangaPill: bookmark tap persists, history records chapter, '
+      'resume exact, next chapter, Library, then removal cleans up',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
+
+    // Open Berserk chapter 1, go to page 4 (index 3), bookmark it.
+    await tester.pumpWidget(_readerPill());
+    await _settle(tester);
+    final pv = tester.widget<PageView>(find.byType(PageView));
+    pv.controller!.jumpToPage(3);
+    await _settle(tester);
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    expect(find.textContaining('pg 4/6'), findsWidgets);
+    final toggle = find.byKey(const ValueKey('page-bookmark-toggle'));
+    expect(toggle, findsOneWidget);
+    await tester.tap(toggle);
+    await _settle(tester);
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)));
+    final marks = PageMarkStore()
+        .marksFor(SourceId(_src), ShowId(_pillShow), ChapterId(_pillCh1));
+    expect(marks.map((m) => m.page), [3]);
+    expect(marks.single.bookmarked, isTrue);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/manga_reader_bookmark_pill.png'));
+
+    // Leave: history records Berserk at chapter 1, page 3 of 6.
+    await _dispose(tester);
+    final history = sl<ReadHistory>().recent(type: ProviderType.manga);
+    expect(history.map((e) => e.title), contains('Berserk'));
+    final entry = history.firstWhere((e) => e.title == 'Berserk');
+    expect(entry.chapterNumber, 1);
+    expect(entry.pos, 3);
+    expect(entry.total, 6);
+    expect(entry.type, ProviderType.manga);
+
+    // Reopen: resume exact; next chapter (live id shape
+    // 1-20002000/berserk-chapter-2) opens at its first page.
+    await tester.pumpWidget(_readerPill());
+    await _settle(tester);
+    final pv2 = tester.widget<PageView>(find.byType(PageView));
+    expect(pv2.controller!.page, closeTo(3, 0.01));
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    await tester.tap(
+        find.widgetWithIcon(IconButton, Icons.skip_next_rounded));
+    await _settle(tester);
+    expect(find.textContaining('pg 1/5'), findsWidgets);
+    await _dispose(tester);
+    final afterNext = sl<ReadHistory>()
+        .recent(type: ProviderType.manga)
+        .firstWhere((e) => e.title == 'Berserk');
+    expect(afterNext.chapterNumber, 2);
+
+    // Library add/render, then remove Library + history cleanly.
+    final item = MediaItem.fromJson({
+      'id': _pillShow,
+      'title': 'Berserk',
+      'cover':
+          'https://cdn.readdetectiveconan.com/file/mangapill/i/1.jpeg',
+      'url': _pillShow,
+      'type': 'manga',
+      'sourceId': 'mangapill',
+    });
+    final library = MyListStore(SupabaseService(), () => null);
+    await tester.runAsync(() => library.add(item));
+    expect(library.contains(item), isTrue);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        backgroundColor: AppColors.bg,
+        appBar: AppBar(title: const Text('Library')),
+        body: ListView(children: [
+          for (final e in library.all())
+            ListTile(
+              leading: const Icon(Icons.bookmark_rounded),
+              title: Text(e.title),
+              subtitle: Text('${e.sourceId} · manga · Chapter 2'),
+            ),
+        ]),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('Berserk'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/manga_library_bookmark_pill.png'));
+
+    await tester.runAsync(() async {
+      await library.remove(item);
+      await sl<ReadHistory>().remove(SourceId(_src), ShowId(_pillShow));
+    });
+    expect(library.contains(item), isFalse);
+    expect(
+        sl<ReadHistory>()
+            .recent(type: ProviderType.manga)
+            .map((e) => e.title),
+        isNot(contains('Berserk')));
   });
 }

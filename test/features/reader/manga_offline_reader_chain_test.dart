@@ -28,6 +28,18 @@ library;
 // 220 = 200 webp 217818 bytes. Without the Referer the
 // downloader would save 403 bodies, so this chain also
 // records and asserts the headers the adapter receives.
+//
+// P0 RB3 isi ulang 17 (plantain): fourth bundled source
+// MangaPill joins the chain. Re-probed live from plantain
+// 2026-12-21 with the production provider before writing:
+// home 5 rows x50, search "berserk" 4 hits first 1/berserk,
+// detail ongoing/1989/10 genres/405 chapters, chapter
+// 1-20001000/berserk-chapter-1 = 37 pages
+// cdn.readdetectiveconan.com/file/mangap/1/20001000/<1..37>.jpg,
+// page 1 bare GET 403, with Referer https://mangapill.com/
+// 200 image/jpeg 229853 bytes ffd8ff, last page 200 58557
+// bytes. Same 403-without-Referer trap as MangaGoku, so the
+// header assertion applies here too.
 import 'dart:convert';
 import 'dart:io';
 
@@ -61,6 +73,7 @@ import 'package:hutatsu/features/reader/manga_reader_screen.dart';
 const _katanaChapter = 'https://mangakatana.com/manga/after-god.26650/c1';
 const _dexChapter = 'd9109fa8-8fc7-48ee-b6ca-43f979edd4d1';
 const _gokuChapter = 'a-match-with-me/chapter-1';
+const _pillChapter = '1-20001000/berserk-chapter-1';
 
 final _png = base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
@@ -104,6 +117,23 @@ class _DownloadPagesRepo implements SourceRepository {
                   'AppleWebKit/537.36 (KHTML, like Gecko) '
                   'Chrome/131.0 Safari/537.36',
               'Referer': 'https://www.mangagoku.com/',
+            },
+          ),
+      ];
+    }
+    if (sourceId == SourceId('mangapill')) {
+      // Live shape: pages are 1-based .jpg on the CDN and 403
+      // without the site Referer.
+      return [
+        for (var i = 1; i <= 6; i++)
+          PageImage(
+            url: WebUrl(
+                'https://cdn.readdetectiveconan.com/file/mangap/1/20001000/$i.jpg'),
+            headers: const {
+              'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) '
+                  'AppleWebKit/537.36 (KHTML, like Gecko) '
+                  'Chrome/131.0 Safari/537.36',
+              'Referer': 'https://mangapill.com/',
             },
           ),
       ];
@@ -395,7 +425,7 @@ void main() {
   }
 
   testWidgets(
-      'download -> offline reader -> delete, all three bundled manga sources',
+      'download -> offline reader -> delete, all four bundled manga sources',
       (tester) async {
     tester.view.physicalSize = const Size(800, 1200);
     tester.view.devicePixelRatio = 1;
@@ -434,6 +464,18 @@ void main() {
       golden: 'goldens/manga_offline_reader_goku.png',
       expectedReferer: 'https://www.mangagoku.com/',
       expectedPageExt: '.webp',
+    );
+    await runChain(
+      tester,
+      sourceId: 'mangapill',
+      showId: '1/berserk',
+      showTitle: 'Berserk',
+      chapterId: _pillChapter,
+      chapterUrl: _pillChapter,
+      pageCount: 6,
+      golden: 'goldens/manga_offline_reader_pill.png',
+      expectedReferer: 'https://mangapill.com/',
+      expectedPageExt: '.jpg',
     );
   });
 }
