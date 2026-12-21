@@ -867,6 +867,11 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.storage),
+    (l) => l.storage,
+    keywords: 'local storage health check hive secure downloads probe',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.storage),
     (l) => l.clearProviderCache,
     keywords: 'free space js sources',
   ),

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'builtin_librivox.dart';
 import 'echo_track.dart';
+import '../logging/error_reporting.dart';
 
 /// Echo offline audio downloads (P0 RB5 isi ulang 5).
 ///
@@ -238,9 +239,8 @@ class EchoAudioDownloadStore extends ChangeNotifier {
       if (entry is File && entry.path.endsWith('.mp3.part')) {
         try {
           entry.deleteSync();
-        } catch (_) {
-          // A part file that cannot be removed now is retried on
-          // the next load; it is never listed as playable.
+        } catch (e) {
+          ErrorReporting.warning('swallowed ${e.runtimeType}', context: 'echo');
         }
       }
     }
@@ -282,9 +282,11 @@ class EchoAudioDownloadStore extends ChangeNotifier {
       var bytes = 0;
       final head = <int>[];
       try {
-        final stream = await _fetch(
-          Uri.parse(builtinLibrivoxStreamUrl(track)!),
-        );
+        final streamUrl = builtinLibrivoxStreamUrl(track);
+        if (streamUrl == null) {
+          throw const HttpException('Chapter has no stream URL.');
+        }
+        final stream = await _fetch(Uri.parse(streamUrl));
         final sink = part.openSync(mode: FileMode.write);
         try {
           await for (final chunk in stream) {

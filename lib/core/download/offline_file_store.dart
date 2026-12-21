@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../logging/error_reporting.dart';
 
 /// Verified offline-file primitives (P0 RB5 download/storage).
 ///
@@ -94,9 +95,8 @@ Future<int> writeOfflineFileVerified(File file, List<int> bytes) async {
   } catch (e) {
     try {
       if (await part.exists()) await part.delete();
-    } catch (_) {
-      // Cleanup is best-effort; the storage error below is
-      // the one the user must see.
+    } catch (e) {
+      ErrorReporting.warning('swallowed ${e.runtimeType}', context: 'download');
     }
     throw classifyStorageError(e);
   }
@@ -188,8 +188,8 @@ Future<int> offlineDirBytes(Directory dir) async {
       if (entity is File) {
         try {
           total += await entity.length();
-        } catch (_) {
-          // One unreadable file must not lose the rest.
+        } catch (e) {
+          ErrorReporting.warning('swallowed ${e.runtimeType}', context: 'download');
         }
       }
     }
@@ -208,5 +208,20 @@ void ensureOfflineSpace({int? freeBytes, required int neededBytes}) {
       OfflineStorageFailure.full,
       'Storage full — free up space and retry',
     );
+  }
+}
+
+/// Plain-path file still on disk after a delete attempt, or
+/// null when gone / not a plain path (SAF content:// existence
+/// is the native side's word, not guessed here).
+Future<File?> survivingPlainFile(String? fp) async {
+  if (fp == null || fp.isEmpty || fp.startsWith('content://')) {
+    return null;
+  }
+  try {
+    final f = File(fp);
+    return await f.exists() ? f : null;
+  } catch (_) {
+    return null;
   }
 }

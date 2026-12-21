@@ -113,6 +113,8 @@ const _lazyTypes = {
   // storage opens before profile identity is known.
   'OfflineCatalogCache',
   'OfflineActionQueue',
+  // P0 RB5: unduhan audio Echo offline, lazy sampai dashboard dibuka.
+  'EchoAudioDownloadStore',
 };
 
 ({int total, int eager, int lazy, int factory, Set<String> lazyTypes})
@@ -179,12 +181,11 @@ void main() {
       final counts = countRegistrations(readDiModule());
       expect(
         counts.total,
-        166,
-        reason:
-            '165 + SyncTriggerController (pemicu sync resume/connectivity)',
+        167,
+        reason: '166 + EchoAudioDownloadStore (unduhan audio Echo offline)',
       );
       expect(counts.eager, 151);
-      expect(counts.lazy, 15);
+      expect(counts.lazy, 16);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this
       // expectation must be updated together with a lifetime test for it.
@@ -207,7 +208,7 @@ void main() {
       expect(duplicates, isEmpty, reason: 'duplicate registrations: $duplicates');
     });
 
-    test('lazy registrations are exactly the fifteen deferred services', () {
+    test('lazy registrations are exactly the sixteen deferred services', () {
       final counts = countRegistrations(readDiModule());
       expect(counts.lazyTypes, _lazyTypes);
     });

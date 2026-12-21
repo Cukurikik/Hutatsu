@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:1d6e10a6-4527-582e-a676-fab1df89b5ed",
+  "serialNumber": "urn:uuid:3b581503-fc3f-5cc7-a66d-3e642b2e386f",
   "version": 1,
   "metadata": {
     "component": {
@@ -1274,40 +1274,6 @@
         {
           "alg": "SHA-256",
           "content": "ac20a183a07002b700f0c25e61b7ee46b23c309d76ab7b7640a028f18e4d99ec"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:pub/cli_util@0.4.2",
-      "name": "cli_util",
-      "version": "0.4.2",
-      "purl": "pkg:pub/cli_util@0.4.2",
-      "licenses": [
-        {
-          "license": {
-            "id": "BSD-3-Clause"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "hutatsu:dependency",
-          "value": "transitive"
-        },
-        {
-          "name": "hutatsu:source",
-          "value": "hosted"
-        },
-        {
-          "name": "hutatsu:license-evidence",
-          "value": "LICENSE"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "ff6785f7e9e3c38ac98b2fb035701789de90154024a75b6cb926445e83197d1c"
         }
       ]
     },

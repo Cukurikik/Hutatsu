@@ -4,7 +4,6 @@ import '../../core/ui/coach_marks.dart';
 import 'dart:async';
 import '../../core/theme/theme_controller.dart';
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

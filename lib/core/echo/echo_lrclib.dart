@@ -250,7 +250,7 @@ bool echoLrclibTitleMatches(String a, String b) {
   final partsB = _titlePartNumbers(b);
   for (final kind in partsA.keys) {
     final other = partsB[kind];
-    if (other != null && partsA[kind]!.intersection(other).isEmpty) {
+    if (other != null && (partsA[kind] ?? const <String>{}).intersection(other).isEmpty) {
       return false;
     }
   }

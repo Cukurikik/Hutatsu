@@ -11,6 +11,7 @@ import '../download/offline_file_store.dart';
 import '../platform/apple_tv.dart';
 import '../platform/app_paths.dart';
 import 'backup_payload.dart';
+import '../logging/error_reporting.dart';
 
 export 'backup_payload.dart' show decodeBackupBytes;
 
@@ -123,9 +124,8 @@ bool backupFileExistsInDirs(String name, Iterable<Directory> dirs) {
           return true;
         }
       }
-    } catch (_) {
-      // Unreadable dir (scoped storage): the exact check
-      // above already ran; never block a save on listing.
+    } catch (e) {
+      ErrorReporting.warning('swallowed ${e.runtimeType}', context: 'backup');
     }
   }
   return false;
@@ -192,7 +192,9 @@ List<File> mergeLocalBackupFiles(
       try {
         final length = e.lengthSync();
         if (length == 0 || length > maxBackupFileBytes) continue;
-      } catch (_) {/* unstatable: keep, see doc above */}
+      } catch (e) {
+        ErrorReporting.warning('swallowed ${e.runtimeType}', context: 'backup');
+      }
       found[e.uri.pathSegments.last.toLowerCase()] = e;
     }
   }
@@ -251,7 +253,7 @@ String portableExportFileName(DateTime now, String name) {
 /// Throws [FormatException] if the string is not valid JSON or not an object.
 /// [parseBackupJson] over raw file bytes (see
 /// [decodeBackupBytes] for the encodings accepted).
-Map<String, dynamic> parseBackupBytes(List<int> bytes) {
+Map<String, Object?> parseBackupBytes(List<int> bytes) {
   ensureBackupWithinCap(bytes.length);
   return parseBackupJson(decodeBackupBytes(bytes));
 }
@@ -288,8 +290,8 @@ Future<List<String>> savePortableExportFiles(
     try {
       final path = await save(f.name, f.contents);
       if (path != null) saved.add(path);
-    } catch (_) {
-      // Skip this file only; see doc above.
+    } catch (e) {
+      ErrorReporting.warning('swallowed ${e.runtimeType}', context: 'backup');
     }
   }
   return saved;
@@ -373,7 +375,9 @@ class BackupFile {
     if (keepLocalCopy) {
       try {
         localDir = await _localBackupDir();
-      } catch (_) {/* best-effort — never block the primary export */}
+      } catch (e) {
+        ErrorReporting.warning('swallowed ${e.runtimeType}', context: 'backup');
+      }
     }
     final uniqueName = uniqueBackupFileName(
       name,
@@ -403,7 +407,9 @@ class BackupFile {
         final copy = File('${localDir.path}/$uniqueName');
         await writeOfflineFileVerified(copy, bytes);
         localCopyPath = copy.path;
-      } catch (_) {/* best-effort — never block the primary export */}
+      } catch (e) {
+        ErrorReporting.warning('swallowed ${e.runtimeType}', context: 'backup');
+      }
     }
 
     // Move into public Downloads/Hutatsu for the user's file manager. On TV
@@ -433,7 +439,9 @@ class BackupFile {
         }
         return shared;
       }
-    } catch (_) {/* shared storage unavailable (common on TV) */}
+    } catch (e) {
+      ErrorReporting.warning('swallowed ${e.runtimeType}', context: 'backup');
+    }
     return localCopyPath;
   }
 
@@ -475,7 +483,7 @@ class BackupFile {
 
   /// Reads and parses a backup [file] chosen from [listLocalBackups].
   Future<Map<String, dynamic>> readBackup(File file) async =>
-      parseBackupBytes(await readBackupFileBytes(file));
+      {...parseBackupBytes(await readBackupFileBytes(file))};
 
   /// Exact bytes of a backup [file] (encrypted envelope or legacy).
   Future<Uint8List> readBackupBytes(File file) => readBackupFileBytes(file);
@@ -495,7 +503,7 @@ class BackupFile {
     final bytes = picked.path != null
         ? await readBackupFileBytes(File(picked.path!))
         : await _pickedBytesCapped(picked);
-    return parseBackupBytes(bytes);
+    return {...parseBackupBytes(bytes)};
   }
 
   /// Like [import] but returns the exact picked bytes, so the caller

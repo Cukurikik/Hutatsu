@@ -920,8 +920,10 @@ void main() {
     test('backup writes Hutatsu and scans legacy before Hutatsu', () {
       final s = _read('lib/core/backup/backup_file.dart');
       expect(s, contains('directory: kDownloadsFolder'));
-      final legacy = s.indexOf('Download/\$kLegacyDownloadsFolder');
-      final current = s.indexOf('Download/\$kDownloadsFolder');
+      final legacy = s.indexOf(
+          'scan(Directory(\'/storage/emulated/0/Download/\$kLegacyDownloadsFolder\'))');
+      final current = s.indexOf(
+          'scan(Directory(\'/storage/emulated/0/Download/\$kDownloadsFolder\'))');
       expect(legacy, greaterThan(-1));
       expect(current, greaterThan(legacy),
           reason: 'Hutatsu scanned last so it wins name dedupe');

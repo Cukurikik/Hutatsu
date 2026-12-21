@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../hive/safe_box.dart';
+import '../logging/error_reporting.dart';
 
 /// Local-storage health probe (P0 PX4): the owner reported
 /// "penyimpanan lokal tidak tersedia" with no way to tell
@@ -41,14 +42,14 @@ class StorageSurfaceResult {
 
 class LocalStorageHealth {
   LocalStorageHealth({
-    Future<Box<dynamic>> Function()? openHiveBox,
+    Future<Box<Object?>> Function()? openHiveBox,
     Future<SharedPreferences> Function()? preferences,
     FlutterSecureStorage? secureStorage,
     Future<Directory> Function()? downloadDir,
     String Function()? probeValue,
   }) : _openHiveBox =
            openHiveBox ??
-           (() => openBoxSafely<dynamic>('storage_health_probe')),
+           (() => openBoxSafely<Object?>('storage_health_probe')),
        _preferences = preferences ?? SharedPreferences.getInstance,
        _secureStorage = secureStorage ?? const FlutterSecureStorage(),
        _downloadDir =
@@ -62,7 +63,7 @@ class LocalStorageHealth {
            (() =>
                'probe-${DateTime.now().microsecondsSinceEpoch}');
 
-  final Future<Box<dynamic>> Function() _openHiveBox;
+  final Future<Box<Object?>> Function() _openHiveBox;
   final Future<SharedPreferences> Function() _preferences;
   final FlutterSecureStorage _secureStorage;
   final Future<Directory> Function() _downloadDir;
@@ -148,8 +149,8 @@ class LocalStorageHealth {
     } catch (_) {
       try {
         await cleanup();
-      } catch (_) {
-        // Best-effort: do not mask the primary failure.
+      } catch (e) {
+        ErrorReporting.warning('swallowed ${e.runtimeType}', context: 'storage');
       }
       rethrow;
     }

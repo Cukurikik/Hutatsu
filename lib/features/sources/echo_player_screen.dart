@@ -128,15 +128,11 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
   EchoLibraryStore get _library =>
       widget.library ?? sl<EchoLibraryStore>();
 
-  /// Player metadata: explicit and adult-signal tracks
-  /// show like any other — no age gate (owner 2026-12-20).
-  /// Only unknown-explicit waits for identity to load
-  /// (privacy fail-closed; unregistered manager counts as
-  /// identity pending for those rows only).
+  /// Explicit/adult tracks show — no age gate (owner 2026-12-20);
+  /// only unknown-explicit waits for identity (privacy fail-closed).
   bool _trackVisible(EchoTrack track) =>
       !track.explicitUnknown ||
-      (sl.isRegistered<EchoManager>() &&
-          sl<EchoManager>().identityLoaded);
+      (sl.isRegistered<EchoManager>() && sl<EchoManager>().identityLoaded);
   bool get _isTv =>
       sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
 

@@ -1518,6 +1518,12 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Gate CI/SBOM hijau lagi sesudah stack Echo: SBOM diregenerasi
+  sesudah dependensi ikon lama dicabut, golden boot torii
+  diregenerasi, pemilik golden backup masuk workflow regen,
+  inventaris registrasi DI + indeks pencarian pengaturan
+  disinkronkan, dan ratchet dynamic/catch kosong/god file/
+  setState diturunkan dari akar (controller rak musik).
 - Gate CI hijau lagi sesudah stack komik bawaan: seeding
   sembilan sumber manga pindah ke berkasnya sendiri,
   workflow regenerasi golden mencakup pemilik golden

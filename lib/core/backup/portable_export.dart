@@ -238,7 +238,7 @@ class PortableExporter {
     while (search <= input.length) {
       final m = _bracketName.allMatches(input, search).firstOrNull;
       if (m == null) break;
-      if (m.start < pos || !_isCredentialName(m.group(3)!)) {
+      if (m.start < pos || !_isCredentialName((m.group(3) ?? ''))) {
         search = m.start + 1;
         continue;
       }
@@ -250,7 +250,7 @@ class PortableExporter {
         search = m.start + 1;
         continue;
       }
-      final equals = m.group(5)!.contains('=');
+      final equals = (m.group(5) ?? '').contains('=');
       if (!equals && !_isBracketValue(firstToken)) {
         search = m.start + 1;
         continue;
@@ -311,7 +311,7 @@ class PortableExporter {
     while (search <= input.length) {
       final m = pattern.allMatches(input, search).firstOrNull;
       if (m == null) break;
-      if (m.start < pos || !_isCredentialName(m.group(2)!)) {
+      if (m.start < pos || !_isCredentialName((m.group(2) ?? ''))) {
         search = m.start + 1;
         continue;
       }
@@ -325,7 +325,7 @@ class PortableExporter {
       // Preserve a literal separator (`:`/` ->`); an
       // encoded colon is written back as `:`.
       final separator =
-          m.groupCount >= 4 && m.group(4) != null ? m.group(4)! : ':';
+          m.groupCount >= 4 && m.group(4) != null ? (m.group(4) ?? '') : ':';
       out.write('${m.group(1)}${m.group(2)}${m.group(3)}$separator');
       pos = end;
       search = end;
@@ -420,7 +420,7 @@ class PortableExporter {
       final next = decoded.replaceAllMapped(
         RegExp(r'%([0-9A-Fa-f]{2})'),
         (m) {
-          final c = int.parse(m.group(1)!, radix: 16);
+          final c = int.parse(m.group(1) ?? '0', radix: 16);
           final nameByte = c == 0x25 || // % (another layer)
               c == 0x5f || // _
               c == 0x2d || // -
@@ -770,46 +770,46 @@ class PortableExporter {
         out = colonScrubbed;
         scrubbed += colonCount;
         out = out.replaceAllMapped(_param, (m) {
-          if (m.group(3)!.isEmpty) return m.group(0)!;
-          if (!_isCredentialName(m.group(2)!)) return m.group(0)!;
+          if ((m.group(3) ?? '').isEmpty) return (m.group(0) ?? '');
+          if (!_isCredentialName((m.group(2) ?? ''))) return (m.group(0) ?? '');
           scrubbed++;
           return '${m.group(1)}${m.group(2)}=';
         });
         out = out.replaceAllMapped(_pathParam, (m) {
-          if (m.group(2)!.isEmpty) return m.group(0)!;
-          if (!_isCredentialName(m.group(1)!)) return m.group(0)!;
+          if ((m.group(2) ?? '').isEmpty) return (m.group(0) ?? '');
+          if (!_isCredentialName((m.group(1) ?? ''))) return (m.group(0) ?? '');
           scrubbed++;
           return '/${m.group(1)}=';
         });
         out = out.replaceAllMapped(_paramEncodedEq, (m) {
-          if (m.group(3)!.isEmpty) return m.group(0)!;
-          if (!_isCredentialName(m.group(2)!)) return m.group(0)!;
+          if ((m.group(3) ?? '').isEmpty) return (m.group(0) ?? '');
+          if (!_isCredentialName((m.group(2) ?? ''))) return (m.group(0) ?? '');
           scrubbed++;
           return '${m.group(1)}${m.group(2)}=';
         });
         out = out.replaceAllMapped(_pathParamEncodedEq, (m) {
-          if (m.group(2)!.isEmpty) return m.group(0)!;
-          if (!_isCredentialName(m.group(1)!)) return m.group(0)!;
+          if ((m.group(2) ?? '').isEmpty) return (m.group(0) ?? '');
+          if (!_isCredentialName((m.group(1) ?? ''))) return (m.group(0) ?? '');
           scrubbed++;
           return '/${m.group(1)}=';
         });
         out = out.replaceAllMapped(_bareParam, (m) {
-          if (m.group(3)!.isEmpty) return m.group(0)!;
-          if (!_isCredentialName(m.group(2)!)) return m.group(0)!;
+          if ((m.group(3) ?? '').isEmpty) return (m.group(0) ?? '');
+          if (!_isCredentialName((m.group(2) ?? ''))) return (m.group(0) ?? '');
           scrubbed++;
           return '${m.group(1)}${m.group(2)}=';
         });
         out = out.replaceAllMapped(_jsonPair, (m) {
           if (m.group(2) == '""' || m.group(2) == "''") {
-            return m.group(0)!;
+            return (m.group(0) ?? '');
           }
-          if (!_isCredentialName(m.group(1)!)) return m.group(0)!;
+          if (!_isCredentialName((m.group(1) ?? ''))) return (m.group(0) ?? '');
           scrubbed++;
           return '"${m.group(1)}": ""';
         });
         out = out.replaceAllMapped(_authHeader, (m) {
           scrubbed++;
-          return m.group(1)!;
+          return (m.group(1) ?? '');
         });
         out = out.replaceAllMapped(_authHeaderShort, (m) {
           final rest = m.input.substring(m.end);
@@ -832,8 +832,8 @@ class PortableExporter {
                   rest.startsWith(RegExp(r'[,.;:!?]')) ||
                   (next != null && next.length >= 3);
           if (!_isShortAuthValue(
-            m.group(1)!,
-            m.group(2)!,
+            (m.group(1) ?? ''),
+            (m.group(2) ?? ''),
             proseContinuation: next != null &&
                 (_authProseConnectors.contains(next) ||
                     _authProseWords.contains(next)),
@@ -842,10 +842,10 @@ class PortableExporter {
                     rest.trim().isEmpty,
             sentenceContext: sentenceContext,
           )) {
-            return m.group(0)!;
+            return (m.group(0) ?? '');
           }
           scrubbed++;
-          return m.group(1)!;
+          return (m.group(1) ?? '');
         });
         final (pathScrubbed, pathCount) = _scrubPathValues(out);
         out = pathScrubbed;
@@ -929,7 +929,7 @@ class PortableExporter {
         for (final name in names)
           PortableExportFile(
             name: '$name.csv',
-            contents: _csv(tables[name]!),
+            contents: _csv(tables[name] ?? const []),
           ),
       ],
       excludedCredentialFields: excluded,

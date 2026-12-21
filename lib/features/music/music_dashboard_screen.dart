@@ -12,6 +12,7 @@ import '../../core/echo/echo_manager.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
 import '../../core/echo/music_library_store.dart';
+import '../../core/logging/error_reporting.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
@@ -20,6 +21,10 @@ import '../../l10n/l10n.dart';
 import '../sources/echo_catalog_screen.dart';
 import '../sources/echo_mini_bar.dart';
 import '../sources/echo_sources_screen.dart';
+import 'music_detail_screens.dart';
+import 'music_shelf_controller.dart';
+
+export 'music_detail_screens.dart';
 
 /// EA2 dashboard Audio/Musik: a main-navigation destination beside
 /// Anime / Movie-TV / Manga / Novel, not hidden inside Echo sources.
@@ -62,8 +67,7 @@ class MusicDashboardScreen extends StatefulWidget {
 
   /// Built-in radio search seam (tests); production searches
   /// Radio Browser by name.
-  final Future<List<EchoTrack>> Function(String query)?
-  radioSearchLoader;
+  final Future<List<EchoTrack>> Function(String query)? radioSearchLoader;
 
   /// Next radio search page by raw offset (tests); production
   /// searches Radio Browser with `offset`.
@@ -76,17 +80,14 @@ class MusicDashboardScreen extends StatefulWidget {
 
   /// Next LibriVox catalog page by offset (tests);
   /// production fetches the same endpoint with `offset`.
-  final Future<List<EchoTrack>> Function(int offset)?
-  librivoxPageLoader;
-  final Future<List<EchoTrack>> Function(String query)?
-  librivoxSearchLoader;
+  final Future<List<EchoTrack>> Function(int offset)? librivoxPageLoader;
+  final Future<List<EchoTrack>> Function(String query)? librivoxSearchLoader;
 
   /// Next LibriVox search page by offset (tests); production
   /// searches librivox.org with `offset`.
   final Future<List<EchoTrack>> Function(String query, int offset)?
   librivoxSearchPageLoader;
-  final Future<List<EchoTrack>> Function(String bookId)?
-  librivoxSectionsLoader;
+  final Future<List<EchoTrack>> Function(String bookId)? librivoxSectionsLoader;
 
   /// Offline audio download store seam (tests); production reads
   /// the registered singleton.
@@ -109,32 +110,8 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
   var _feedLoading = false;
   var _feedFailed = false;
   var _feedUnsupported = false;
-  List<EchoTrack> _radioStations = const [];
-  var _radioLoading = false;
-  var _radioFailed = false;
-  var _radioHasMore = false;
-  var _radioLoadingMore = false;
-  var _radioMoreFailed = false;
-  var _radioOffset = 0;
-  List<EchoTrack> _librivoxBooks = const [];
-  var _librivoxLoading = false;
-  var _librivoxFailed = false;
-  var _librivoxHasMore = false;
-  var _librivoxLoadingMore = false;
-  var _librivoxMoreFailed = false;
-  List<EchoTrack> _searchResults = const [];
-  var _searching = false;
-  var _searched = false;
-  var _searchFailed = false;
-  var _searchedQuery = '';
-  var _searchRadioOffset = 0;
-  var _searchRadioHasMore = false;
-  var _searchRadioLoadingMore = false;
-  var _searchRadioMoreFailed = false;
-  var _searchLibrivoxOffset = 0;
-  var _searchLibrivoxHasMore = false;
-  var _searchLibrivoxLoadingMore = false;
-  var _searchLibrivoxMoreFailed = false;
+  MusicShelfController? _shelfOrNull;
+  MusicShelfController get _shelf => _shelfOrNull!;
   var _filter = _MusicFilter.all;
   String? _lastRecordedKey;
   // No 18+ toggle leg: the age gate is deleted (owner
@@ -153,12 +130,23 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       (sl.isRegistered<EchoAudioDownloadStore>()
           ? sl<EchoAudioDownloadStore>()
           : null);
-  bool get _isTv =>
-      sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
+  bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
 
   @override
   void initState() {
     super.initState();
+    _shelfOrNull = MusicShelfController(
+      radioLoader: () => widget.radioLoader,
+      radioPageLoader: () => widget.radioPageLoader,
+      radioSearchLoader: () => widget.radioSearchLoader,
+      radioSearchPageLoader: () => widget.radioSearchPageLoader,
+      librivoxLoader: () => widget.librivoxLoader,
+      librivoxPageLoader: () => widget.librivoxPageLoader,
+      librivoxSearchLoader: () => widget.librivoxSearchLoader,
+      librivoxSearchPageLoader: () => widget.librivoxSearchPageLoader,
+      manager: () => _manager,
+      store: () => _store,
+    );
     _manager?.addListener(_onManagerChanged);
     _player?.addListener(_onPlayerChanged);
     _downloads?.addListener(_onDownloadsChanged);
@@ -167,8 +155,8 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     if (widget.isActive) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _ensureFeed();
-        unawaited(_loadRadio());
-        unawaited(_loadLibrivox());
+        unawaited(_shelf.loadRadio());
+        unawaited(_shelf.loadLibrivox());
       });
     }
   }
@@ -178,8 +166,8 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     super.didUpdateWidget(oldWidget);
     if (widget.isActive && !oldWidget.isActive) {
       _ensureFeed();
-      unawaited(_loadRadio());
-      unawaited(_loadLibrivox());
+      unawaited(_shelf.loadRadio());
+      unawaited(_shelf.loadLibrivox());
     }
   }
 
@@ -188,6 +176,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     _manager?.removeListener(_onManagerChanged);
     _player?.removeListener(_onPlayerChanged);
     _downloads?.removeListener(_onDownloadsChanged);
+    _shelf.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -214,15 +203,9 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       _feed = null;
       _feedFailed = false;
       _feedUnsupported = false;
-      _searchResults = const [];
-      _searched = false;
-      _searchedQuery = '';
-      _searchRadioHasMore = false;
-      _searchRadioMoreFailed = false;
-      _searchLibrivoxHasMore = false;
-      _searchLibrivoxMoreFailed = false;
       _selectedSourceKey = null;
     });
+    _shelf.clearSearch();
     if (widget.isActive) _ensureFeed();
   }
 
@@ -250,16 +233,16 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
         if (sections.isNotEmpty) chapters = sections;
       } catch (_) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.echoRequestFailed)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.echoRequestFailed)));
         return;
       }
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${l10n.download}: ${track.title}')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('${l10n.download}: ${track.title}')));
     var done = 0;
     var failed = false;
     for (final chapter in chapters) {
@@ -302,9 +285,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     final selected = _selectedSourceKey;
     final key =
         selected != null &&
-            sources.any(
-              (s) => s.repo.artifactKey(s.extension) == selected,
-            )
+            sources.any((s) => s.repo.artifactKey(s.extension) == selected)
         ? selected
         : sources.first.repo.artifactKey(sources.first.extension);
     if (_feed?.extensionKey == key || _feedLoading) return;
@@ -337,75 +318,10 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     }
   }
 
-  /// Built-in radio (P0): real stations with zero input, so
-  /// a fresh install / guest / no-extension dashboard still
-  /// has playable audio. Failure is honest + retryable.
-  Future<void> _loadRadio({bool force = false}) async {
-    if (_radioLoading) return;
-    if (_radioStations.isNotEmpty && !force) return;
-    setState(() {
-      _radioLoading = true;
-      _radioFailed = false;
-    });
-    try {
-      final stations =
-          await (widget.radioLoader ?? fetchBuiltinRadioStations)();
-      if (!mounted) return;
-      setState(() {
-        _radioStations = stations;
-        _radioLoading = false;
-        _radioOffset = builtinRadioRawPageSize;
-        _radioHasMore = stations.isNotEmpty;
-        _radioMoreFailed = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _radioLoading = false;
-        _radioFailed = true;
-      });
-    }
-  }
-
-  /// Appends the next top-voted radio page. The offset
-  /// advances by the raw page size (most stations are
-  /// cleartext and dropped), overlaps dedupe away, and an
-  /// empty page ends the shelf. Failure keeps the loaded
-  /// stations and offers retry on the same button.
-  Future<void> _loadMoreRadio() async {
-    if (_radioLoadingMore || !_radioHasMore) return;
-    setState(() {
-      _radioLoadingMore = true;
-      _radioMoreFailed = false;
-    });
-    try {
-      final page = await (widget.radioPageLoader ??
-          (offset) => fetchBuiltinRadioStations(offset: offset))(
-        _radioOffset,
-      );
-      if (!mounted) return;
-      setState(() {
-        _radioStations = mergeBuiltinRadioStations(
-          _radioStations,
-          page,
-        );
-        _radioOffset += builtinRadioRawPageSize;
-        _radioLoadingMore = false;
-        _radioHasMore = page.isNotEmpty;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _radioLoadingMore = false;
-        _radioMoreFailed = true;
-      });
-    }
-  }
-
   Widget _radioSection(BuildContext context) {
     final l10n = context.l10n;
     final visible = filterBuiltinRadioStations(
-      _radioStations,
+      _shelf.radioStations,
       _searchController.text,
     );
     return Column(
@@ -413,22 +329,19 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       children: [
         _sectionTitle(context, l10n.echoRadio),
         const SizedBox(height: 8),
-        if (_radioLoading && _radioStations.isEmpty)
+        if (_shelf.radioLoading && _shelf.radioStations.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: Center(child: CircularProgressIndicator()),
           )
-        else if (_radioFailed && _radioStations.isEmpty)
+        else if (_shelf.radioFailed && _shelf.radioStations.isEmpty)
           Row(
             children: [
               Expanded(
-                child: Text(
-                  l10n.echoRequestFailed,
-                  style: AppText.caption,
-                ),
+                child: Text(l10n.echoRequestFailed, style: AppText.caption),
               ),
               TextButton(
-                onPressed: () => unawaited(_loadRadio(force: true)),
+                onPressed: () => unawaited(_shelf.loadRadio(force: true)),
                 child: Text(l10n.retry),
               ),
             ],
@@ -438,32 +351,27 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
         else ...[
           for (var i = 0; i < visible.length; i++)
             _trackRow(context, visible[i], queue: visible, index: i),
-          if (_radioHasMore && _searchController.text.trim().isEmpty)
+          if (_shelf.radioHasMore && _searchController.text.trim().isEmpty)
             Row(
               children: [
-                if (_radioMoreFailed)
+                if (_shelf.radioMoreFailed)
                   Expanded(
-                    child: Text(
-                      l10n.echoRequestFailed,
-                      style: AppText.caption,
-                    ),
+                    child: Text(l10n.echoRequestFailed, style: AppText.caption),
                   )
                 else
                   const Spacer(),
                 TextButton(
-                  onPressed: _radioLoadingMore
+                  onPressed: _shelf.radioLoadingMore
                       ? null
-                      : () => unawaited(_loadMoreRadio()),
-                  child: _radioLoadingMore
+                      : () => unawaited(_shelf.loadMoreRadio()),
+                  child: _shelf.radioLoadingMore
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : Text(
-                          _radioMoreFailed
+                          _shelf.radioMoreFailed
                               ? l10n.retry
                               : l10n.watchSeeMore,
                         ),
@@ -475,74 +383,10 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     );
   }
 
-  /// Built-in LibriVox (P0): real audiobooks with zero
-  /// input beside the radio shelf. Failure is honest +
-  /// retryable, never a silent empty shelf.
-  Future<void> _loadLibrivox({bool force = false}) async {
-    if (_librivoxLoading) return;
-    if (_librivoxBooks.isNotEmpty && !force) return;
-    setState(() {
-      _librivoxLoading = true;
-      _librivoxFailed = false;
-    });
-    try {
-      final books =
-          await (widget.librivoxLoader ?? fetchBuiltinLibrivoxBooks)();
-      if (!mounted) return;
-      setState(() {
-        _librivoxBooks = books;
-        _librivoxLoading = false;
-        _librivoxHasMore =
-            books.length >= builtinLibrivoxPageSize;
-        _librivoxMoreFailed = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _librivoxLoading = false;
-        _librivoxFailed = true;
-      });
-    }
-  }
-
-  /// Appends the next LibriVox catalog page. The offset is
-  /// the shelf size, overlaps dedupe away, and a short or
-  /// empty page ends the shelf. Failure keeps the loaded
-  /// books and offers retry on the same button.
-  Future<void> _loadMoreLibrivox() async {
-    if (_librivoxLoadingMore || !_librivoxHasMore) return;
-    setState(() {
-      _librivoxLoadingMore = true;
-      _librivoxMoreFailed = false;
-    });
-    try {
-      final page = await (widget.librivoxPageLoader ??
-          (offset) => fetchBuiltinLibrivoxBooks(offset: offset))(
-        _librivoxBooks.length,
-      );
-      if (!mounted) return;
-      setState(() {
-        _librivoxBooks = mergeBuiltinLibrivoxBooks(
-          _librivoxBooks,
-          page,
-        );
-        _librivoxLoadingMore = false;
-        _librivoxHasMore =
-            page.length >= builtinLibrivoxPageSize;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _librivoxLoadingMore = false;
-        _librivoxMoreFailed = true;
-      });
-    }
-  }
-
   Widget _librivoxSection(BuildContext context) {
     final l10n = context.l10n;
     final visible = filterBuiltinLibrivoxBooks(
-      _librivoxBooks,
+      _shelf.librivoxBooks,
       _searchController.text,
     );
     return Column(
@@ -550,22 +394,19 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       children: [
         _sectionTitle(context, 'LibriVox'),
         const SizedBox(height: 8),
-        if (_librivoxLoading && _librivoxBooks.isEmpty)
+        if (_shelf.librivoxLoading && _shelf.librivoxBooks.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: Center(child: CircularProgressIndicator()),
           )
-        else if (_librivoxFailed && _librivoxBooks.isEmpty)
+        else if (_shelf.librivoxFailed && _shelf.librivoxBooks.isEmpty)
           Row(
             children: [
               Expanded(
-                child: Text(
-                  l10n.echoRequestFailed,
-                  style: AppText.caption,
-                ),
+                child: Text(l10n.echoRequestFailed, style: AppText.caption),
               ),
               TextButton(
-                onPressed: () => unawaited(_loadLibrivox(force: true)),
+                onPressed: () => unawaited(_shelf.loadLibrivox(force: true)),
                 child: Text(l10n.retry),
               ),
             ],
@@ -575,33 +416,27 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
         else ...[
           for (var i = 0; i < visible.length; i++)
             _trackRow(context, visible[i], queue: visible, index: i),
-          if (_librivoxHasMore &&
-              _searchController.text.trim().isEmpty)
+          if (_shelf.librivoxHasMore && _searchController.text.trim().isEmpty)
             Row(
               children: [
-                if (_librivoxMoreFailed)
+                if (_shelf.librivoxMoreFailed)
                   Expanded(
-                    child: Text(
-                      l10n.echoRequestFailed,
-                      style: AppText.caption,
-                    ),
+                    child: Text(l10n.echoRequestFailed, style: AppText.caption),
                   )
                 else
                   const Spacer(),
                 TextButton(
-                  onPressed: _librivoxLoadingMore
+                  onPressed: _shelf.librivoxLoadingMore
                       ? null
-                      : () => unawaited(_loadMoreLibrivox()),
-                  child: _librivoxLoadingMore
+                      : () => unawaited(_shelf.loadMoreLibrivox()),
+                  child: _shelf.librivoxLoadingMore
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : Text(
-                          _librivoxMoreFailed
+                          _shelf.librivoxMoreFailed
                               ? l10n.retry
                               : l10n.watchSeeMore,
                         ),
@@ -611,208 +446,6 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
         ],
       ],
     );
-  }
-
-  Future<void> _search() async {
-    final query = _searchController.text.trim();
-    if (_searching) return;
-    if (query.isEmpty) {
-      setState(() {
-        _searchResults = const [];
-        _searched = false;
-        _searchFailed = false;
-        _searchedQuery = '';
-        _searchRadioHasMore = false;
-        _searchRadioMoreFailed = false;
-        _searchLibrivoxHasMore = false;
-        _searchLibrivoxMoreFailed = false;
-      });
-      return;
-    }
-    setState(() {
-      _searching = true;
-      _searchFailed = false;
-    });
-    // Extension search and built-in radio search run side by
-    // side: a fresh install / guest with no extension enabled
-    // must still find playable stations from the visible
-    // search box instead of a dead control. One side failing
-    // never hides the other side's real results; both failing
-    // is reported honestly, not as "no tracks".
-    var failed = false;
-    final merged = <EchoTrack>[];
-    final seen = <String>{};
-    void addAll(List<EchoTrack> tracks) {
-      for (final track in tracks) {
-        if (seen.add('${track.extensionKey}:${track.id}')) {
-          merged.add(track);
-        }
-      }
-    }
-
-    final manager = _manager;
-    if (manager != null) {
-      try {
-        addAll(await manager.search(query));
-      } catch (_) {
-        failed = true;
-      }
-    }
-    var radioSearchCount = 0;
-    try {
-      final radioResults =
-          await (widget.radioSearchLoader ?? searchBuiltinRadioStations)(
-            query,
-          );
-      radioSearchCount = radioResults.length;
-      addAll(radioResults);
-    } catch (_) {
-      // Local shelf matches still count as a result; only a
-      // total miss with a failure is an error state.
-      addAll(filterBuiltinRadioStations(_radioStations, query));
-      if (merged.isEmpty) failed = true;
-    }
-    var librivoxSearchCount = 0;
-    try {
-      final librivoxResults =
-          await (widget.librivoxSearchLoader ??
-              searchBuiltinLibrivoxBooks)(query);
-      librivoxSearchCount = librivoxResults.length;
-      addAll(librivoxResults);
-      if (merged.isNotEmpty) failed = false;
-    } catch (_) {
-      addAll(filterBuiltinLibrivoxBooks(_librivoxBooks, query));
-      if (merged.isEmpty) failed = true;
-    }
-    if (!mounted) return;
-    setState(() {
-      _searchResults = merged;
-      _searched = true;
-      _searching = false;
-      _searchFailed = failed && merged.isEmpty;
-      _searchedQuery = query;
-      _searchRadioOffset = builtinRadioRawPageSize;
-      // A non-empty first raw page can hide later matches
-      // (most matches are cleartext and dropped); an empty
-      // next page ends the list honestly.
-      _searchRadioHasMore = radioSearchCount > 0;
-      _searchRadioMoreFailed = false;
-      _searchLibrivoxOffset = builtinLibrivoxSearchPageSize;
-      // A full first page can hide later title matches
-      // (verified live: ^the/^adventures page past 60 books);
-      // a short next page ends the list honestly.
-      _searchLibrivoxHasMore =
-          librivoxSearchCount >= builtinLibrivoxSearchPageSize;
-      _searchLibrivoxMoreFailed = false;
-    });
-    final store = _store;
-    if (store != null) {
-      for (final track in merged) {
-        store.rememberSessionTrack(track);
-      }
-    }
-  }
-
-  /// Appends the next radio search page for the searched
-  /// query. Offset advances by the raw page size, duplicates
-  /// already in the results are dropped, and a failure keeps
-  /// the current results with Retry on the same button.
-  Future<void> _loadMoreSearchRadio() async {
-    if (_searchRadioLoadingMore || !_searchRadioHasMore) return;
-    final query = _searchedQuery;
-    if (query.isEmpty) return;
-    setState(() {
-      _searchRadioLoadingMore = true;
-      _searchRadioMoreFailed = false;
-    });
-    try {
-      final page =
-          await (widget.radioSearchPageLoader ??
-              (q, offset) =>
-                  searchBuiltinRadioStations(q, offset: offset))(
-            query,
-            _searchRadioOffset,
-          );
-      if (!mounted || query != _searchedQuery) return;
-      final seen = {
-        for (final t in _searchResults) '${t.extensionKey}:${t.id}',
-      };
-      setState(() {
-        _searchResults = [
-          ..._searchResults,
-          for (final t in page)
-            if (seen.add('${t.extensionKey}:${t.id}')) t,
-        ];
-        _searchRadioOffset += builtinRadioRawPageSize;
-        _searchRadioLoadingMore = false;
-        _searchRadioHasMore = page.isNotEmpty;
-      });
-      final store = _store;
-      if (store != null) {
-        for (final track in page) {
-          store.rememberSessionTrack(track);
-        }
-      }
-    } catch (_) {
-      if (!mounted || query != _searchedQuery) return;
-      setState(() {
-        _searchRadioLoadingMore = false;
-        _searchRadioMoreFailed = true;
-      });
-    }
-  }
-
-  /// Appends the next LibriVox search page for the searched
-  /// query. Offset advances by the search page size,
-  /// duplicates already in the results are dropped, and a
-  /// failure keeps the current results with Retry on the
-  /// same button.
-  Future<void> _loadMoreSearchLibrivox() async {
-    if (_searchLibrivoxLoadingMore || !_searchLibrivoxHasMore) {
-      return;
-    }
-    final query = _searchedQuery;
-    if (query.isEmpty) return;
-    setState(() {
-      _searchLibrivoxLoadingMore = true;
-      _searchLibrivoxMoreFailed = false;
-    });
-    try {
-      final page =
-          await (widget.librivoxSearchPageLoader ??
-              (q, offset) =>
-                  searchBuiltinLibrivoxBooks(q, offset: offset))(
-            query,
-            _searchLibrivoxOffset,
-          );
-      if (!mounted || query != _searchedQuery) return;
-      final seen = {
-        for (final t in _searchResults) '${t.extensionKey}:${t.id}',
-      };
-      setState(() {
-        _searchResults = [
-          ..._searchResults,
-          for (final t in page)
-            if (seen.add('${t.extensionKey}:${t.id}')) t,
-        ];
-        _searchLibrivoxOffset += builtinLibrivoxSearchPageSize;
-        _searchLibrivoxLoadingMore = false;
-        _searchLibrivoxHasMore =
-            page.length >= builtinLibrivoxSearchPageSize;
-      });
-      final store = _store;
-      if (store != null) {
-        for (final track in page) {
-          store.rememberSessionTrack(track);
-        }
-      }
-    } catch (_) {
-      if (!mounted || query != _searchedQuery) return;
-      setState(() {
-        _searchLibrivoxLoadingMore = false;
-        _searchLibrivoxMoreFailed = true;
-      });
-    }
   }
 
   Future<void> _play(List<EchoTrack> tracks, int index) async {
@@ -835,8 +468,11 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
             tracks = sections;
             index = 0;
           }
-        } catch (_) {
-          // Fall through with the book track as-is.
+        } catch (e) {
+          ErrorReporting.warning(
+            'swallowed ${e.runtimeType}',
+            context: 'music',
+          );
         }
       }
     }
@@ -849,12 +485,12 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     if (index >= 0 &&
         index < tracks.length &&
         isBuiltinRadioTrack(tracks[index]) &&
-        _radioStations.length > tracks.length) {
-      final at = _radioStations.indexWhere(
+        _shelf.radioStations.length > tracks.length) {
+      final at = _shelf.radioStations.indexWhere(
         (s) => s.id == tracks[index].id,
       );
       if (at >= 0) {
-        tracks = _radioStations;
+        tracks = _shelf.radioStations;
         index = at;
       }
     }
@@ -898,9 +534,9 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     final track = await _resolveRef(ref);
     if (!mounted) return;
     if (track == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.echoRequestFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.echoRequestFailed)));
       return;
     }
     await _play([track], 0);
@@ -919,7 +555,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     final manager = _manager;
     final store = _store;
     final player = _player;
-    final listenables = <Listenable>[?manager, ?store, ?player];
+    final listenables = <Listenable>[_shelf, ?manager, ?store, ?player];
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
@@ -941,7 +577,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
                     _searchBar(context),
                     const SizedBox(height: 12),
                     _filterChips(context),
-                    if (_searched || _searching) ...[
+                    if (_shelf.searched || _shelf.searching) ...[
                       const SizedBox(height: 18),
                       _searchSection(context),
                     ],
@@ -989,7 +625,8 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
             controller: _searchController,
             textInputAction: TextInputAction.search,
             onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => unawaited(_search()),
+            onSubmitted: (_) =>
+                unawaited(_shelf.search(_searchController.text)),
             decoration: InputDecoration(
               hintText: l10n.musicSearchHint,
               prefixIcon: const Icon(Icons.search_rounded),
@@ -1004,8 +641,10 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
         ),
         const SizedBox(width: 10),
         FilledButton(
-          onPressed: _searching ? null : () => unawaited(_search()),
-          child: Text(_searching ? '…' : l10n.search),
+          onPressed: _shelf.searching
+              ? null
+              : () => unawaited(_shelf.search(_searchController.text)),
+          child: Text(_shelf.searching ? '…' : l10n.search),
         ),
       ],
     );
@@ -1038,11 +677,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     );
   }
 
-  Widget _sectionTitle(
-    BuildContext context,
-    String title, {
-    Widget? trailing,
-  }) {
+  Widget _sectionTitle(BuildContext context, String title, {Widget? trailing}) {
     return Row(
       children: [
         Expanded(child: Text(title, style: AppText.headline)),
@@ -1053,13 +688,13 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
 
   Widget _searchSection(BuildContext context) {
     final l10n = context.l10n;
-    if (_searching) {
+    if (_shelf.searching) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 24),
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    final results = _searchResults;
+    final results = _shelf.searchResults;
     final query = _searchController.text.trim().toLowerCase();
     final albums = <String, List<EchoTrack>>{};
     final artists = <String, List<EchoTrack>>{};
@@ -1081,8 +716,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       for (final shelf in _feed?.shelves ?? const <EchoCatalogShelf>[])
         for (final entity in shelf.entities)
           if (entity.kind == EchoCatalogKind.playlist &&
-              (query.isEmpty ||
-                  entity.title.toLowerCase().contains(query)))
+              (query.isEmpty || entity.title.toLowerCase().contains(query)))
             entity,
     ];
     final showSongs =
@@ -1107,70 +741,60 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
         const SizedBox(height: 8),
         if (empty)
           Text(
-            _searchFailed ? l10n.echoRequestFailed : l10n.echoNoTracks,
+            _shelf.searchFailed ? l10n.echoRequestFailed : l10n.echoNoTracks,
             style: AppText.caption,
           ),
         if (showSongs)
           for (var i = 0; i < results.length; i++)
             _trackRow(context, results[i], queue: results, index: i),
-        if (showSongs && _searchRadioHasMore)
+        if (showSongs && _shelf.searchRadioHasMore)
           Row(
             children: [
-              if (_searchRadioMoreFailed)
+              if (_shelf.searchRadioMoreFailed)
                 Expanded(
-                  child: Text(
-                    l10n.echoRequestFailed,
-                    style: AppText.caption,
-                  ),
+                  child: Text(l10n.echoRequestFailed, style: AppText.caption),
                 )
               else
                 const Spacer(),
               TextButton(
-                onPressed: _searchRadioLoadingMore
+                onPressed: _shelf.searchRadioLoadingMore
                     ? null
-                    : () => unawaited(_loadMoreSearchRadio()),
-                child: _searchRadioLoadingMore
+                    : () => unawaited(_shelf.loadMoreSearchRadio()),
+                child: _shelf.searchRadioLoadingMore
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : Text(
-                        _searchRadioMoreFailed
+                        _shelf.searchRadioMoreFailed
                             ? l10n.retry
                             : l10n.watchSeeMore,
                       ),
               ),
             ],
           ),
-        if (showSongs && _searchLibrivoxHasMore)
+        if (showSongs && _shelf.searchLibrivoxHasMore)
           Row(
             children: [
-              if (_searchLibrivoxMoreFailed)
+              if (_shelf.searchLibrivoxMoreFailed)
                 Expanded(
-                  child: Text(
-                    l10n.echoRequestFailed,
-                    style: AppText.caption,
-                  ),
+                  child: Text(l10n.echoRequestFailed, style: AppText.caption),
                 )
               else
                 const Spacer(),
               TextButton(
-                onPressed: _searchLibrivoxLoadingMore
+                onPressed: _shelf.searchLibrivoxLoadingMore
                     ? null
-                    : () => unawaited(_loadMoreSearchLibrivox()),
-                child: _searchLibrivoxLoadingMore
+                    : () => unawaited(_shelf.loadMoreSearchLibrivox()),
+                child: _shelf.searchLibrivoxLoadingMore
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : Text(
-                        _searchLibrivoxMoreFailed
+                        _shelf.searchLibrivoxMoreFailed
                             ? 'LibriVox · ${l10n.retry}'
                             : 'LibriVox · ${l10n.watchSeeMore}',
                       ),
@@ -1204,8 +828,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
               context,
               icon: Icons.queue_music_rounded,
               title: playlist.name,
-              subtitle:
-                  '${l10n.echoKindPlaylist} · ${playlist.tracks.length}',
+              subtitle: '${l10n.echoKindPlaylist} · ${playlist.tracks.length}',
               coverUrl: playlist.tracks.firstOrNull?.coverUrl,
               onTap: () => _openPlaylist(playlist),
             ),
@@ -1303,9 +926,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
                         _selectedSourceKey ==
                         source.repo.artifactKey(source.extension),
                     onSelected: (_) => unawaited(
-                      _loadFeed(
-                        source.repo.artifactKey(source.extension),
-                      ),
+                      _loadFeed(source.repo.artifactKey(source.extension)),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1327,7 +948,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
             for (final shelf in _feed!.shelves) ...[
               Text(shelf.title, style: AppText.sectionTitle),
               if (shelf.subtitle != null)
-                Text(shelf.subtitle!, style: AppText.caption),
+                Text(shelf.subtitle ?? '', style: AppText.caption),
               const SizedBox(height: 10),
               SizedBox(
                 height: 176,
@@ -1458,8 +1079,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
               ),
               subtitle: Text(
                 [
-                  if (records[i].artistLine.isNotEmpty)
-                    records[i].artistLine,
+                  if (records[i].artistLine.isNotEmpty) records[i].artistLine,
                   if (records[i].album != null) records[i].album!,
                   '${(records[i].bytes / 1048576).toStringAsFixed(1)} MB',
                 ].join(' · '),
@@ -1472,10 +1092,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
                 onPressed: () => unawaited(store!.delete(records[i])),
               ),
               onTap: () => unawaited(
-                _play(
-                  [for (final r in records) r.toTrack(dirPath)],
-                  i,
-                ),
+                _play([for (final r in records) r.toTrack(dirPath)], i),
               ),
             ),
       ],
@@ -1501,8 +1118,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
             child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
           ),
           FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text),
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
             child: Text(l10n.musicCreatePlaylist),
           ),
         ],
@@ -1569,9 +1185,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       coverUrl: entity.coverUrl,
       onTap: () {
         if (entity.kind == EchoCatalogKind.track && entity.track != null) {
-          final index = shelfTracks.indexWhere(
-            (t) => t.id == entity.track!.id,
-          );
+          final index = shelfTracks.indexWhere((t) => t.id == entity.track!.id);
           unawaited(
             _play(
               shelfTracks.isEmpty ? [entity.track!] : shelfTracks,
@@ -1677,11 +1291,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: _cover(track.coverUrl, 48),
-      title: Text(
-        track.title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         [
           if (track.artistLine.isNotEmpty) track.artistLine,
@@ -1769,11 +1379,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
               child: Icon(icon, color: AppColors.textPrimary),
             ),
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        subtitle,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: onTap,
     );
@@ -1784,17 +1390,16 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     // Only LibriVox chapters are plain MP3 files that can be
     // downloaded for offline listening; live radio and extension
     // streams stay honestly unavailable.
-    final downloadable =
-        isBuiltinLibrivoxTrack(track) && _downloads != null;
+    final downloadable = isBuiltinLibrivoxTrack(track) && _downloads != null;
     return PopupMenuButton<String>(
       onSelected: (value) async {
         if (value == 'download') {
           if (downloadable) {
             await _downloadTrack(track);
           } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(l10n.musicDownloadsNote)),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(l10n.musicDownloadsNote)));
           }
           return;
         }
@@ -1827,235 +1432,5 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       EchoCatalogKind.playlist => l10n.echoKindPlaylist,
       EchoCatalogKind.radio => l10n.echoRadio,
     };
-  }
-}
-
-/// Album/artist detail from search results: the tracks the source
-/// actually returned for that album/artist, play-all + per-track.
-class MusicGroupDetailScreen extends StatelessWidget {
-  // App-lifetime, never notified: exists only so ListenableBuilder has
-  // a listenable when no MusicLibraryStore is registered. Static, so
-  // build does not mint an undisposed ValueNotifier per repaint.
-  static final _neverChanges = ValueNotifier<int>(0);
-
-  const MusicGroupDetailScreen({
-    super.key,
-    required this.title,
-    required this.tracks,
-    required this.onPlay,
-  });
-
-  final String title;
-  final List<EchoTrack> tracks;
-  final Future<void> Function(List<EchoTrack> tracks, int index) onPlay;
-
-  @override
-  Widget build(BuildContext context) {
-    final store = sl.isRegistered<MusicLibraryStore>()
-        ? sl<MusicLibraryStore>()
-        : null;
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      bottomNavigationBar: const EchoMiniBar(),
-      appBar: AppBar(
-        backgroundColor: AppColors.bg,
-        title: Text(title, style: AppText.barTitle),
-      ),
-      body: ListenableBuilder(
-        listenable: store ?? _neverChanges,
-        builder: (context, _) => ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
-          children: [
-            if (tracks.isNotEmpty)
-              FilledButton.icon(
-                onPressed: () => unawaited(onPlay(tracks, 0)),
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: Text(context.l10n.echoPlayAll),
-              ),
-            const SizedBox(height: 12),
-            for (var i = 0; i < tracks.length; i++)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  tracks[i].title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  tracks[i].artistLine,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: IconButton(
-                  tooltip: context.l10n.musicFavorites,
-                  icon: Icon(
-                    store != null && store.isFavorite(tracks[i])
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                  ),
-                  onPressed: store == null
-                      ? null
-                      : () => unawaited(store.toggleFavorite(tracks[i])),
-                ),
-                onTap: () => unawaited(onPlay(tracks, i)),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// User playlist detail: ordered saved refs, tap to play (re-resolve
-/// through the owning extension), play-all resolves up to 20 refs
-/// sequentially on the explicit tap, remove per track, delete list.
-class MusicPlaylistDetailScreen extends StatefulWidget {
-  const MusicPlaylistDetailScreen({
-    super.key,
-    required this.playlistId,
-    required this.resolveRef,
-    required this.onPlay,
-  });
-
-  final String playlistId;
-  final Future<EchoTrack?> Function(MusicTrackRef ref) resolveRef;
-  final Future<void> Function(List<EchoTrack> tracks, int index) onPlay;
-
-  @override
-  State<MusicPlaylistDetailScreen> createState() =>
-      _MusicPlaylistDetailScreenState();
-}
-
-class _MusicPlaylistDetailScreenState
-    extends State<MusicPlaylistDetailScreen> {
-  // See MusicGroupDetailScreen._neverChanges.
-  static final _neverChanges = ValueNotifier<int>(0);
-
-  var _resolvingAll = false;
-
-  MusicLibraryStore? get _store =>
-      sl.isRegistered<MusicLibraryStore>() ? sl<MusicLibraryStore>() : null;
-
-  Future<void> _playAll(MusicPlaylist playlist) async {
-    if (_resolvingAll) return;
-    setState(() => _resolvingAll = true);
-    final tracks = <EchoTrack>[];
-    for (final ref in playlist.tracks.take(20)) {
-      final track = await widget.resolveRef(ref);
-      if (track != null) tracks.add(track);
-    }
-    if (!mounted) return;
-    setState(() => _resolvingAll = false);
-    if (tracks.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.echoRequestFailed)),
-      );
-      return;
-    }
-    await widget.onPlay(tracks, 0);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final store = _store;
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      bottomNavigationBar: const EchoMiniBar(),
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: store ?? _neverChanges,
-          builder: (context, _) {
-            final playlist = store?.playlists
-                .where((p) => p.id == widget.playlistId)
-                .firstOrNull;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppBar(
-                  backgroundColor: AppColors.bg,
-                  title: Text(
-                    playlist?.name ?? context.l10n.echoKindPlaylist,
-                    style: AppText.barTitle,
-                  ),
-                  actions: [
-                    if (playlist != null)
-                      IconButton(
-                        tooltip: MaterialLocalizations.of(
-                          context,
-                        ).deleteButtonTooltip,
-                        icon: const Icon(Icons.delete_outline_rounded),
-                        onPressed: () async {
-                          await store?.deletePlaylist(playlist.id);
-                          if (context.mounted) {
-                            Navigator.of(context).pop();
-                          }
-                        },
-                      ),
-                  ],
-                ),
-                Expanded(
-                  child: playlist == null || playlist.tracks.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Text(
-                            context.l10n.echoCatalogEmpty,
-                            style: AppText.caption,
-                          ),
-                        )
-                      : ListView(
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
-                          children: [
-                            FilledButton.icon(
-                              onPressed: _resolvingAll
-                                  ? null
-                                  : () => unawaited(_playAll(playlist)),
-                              icon: const Icon(Icons.play_arrow_rounded),
-                              label: Text(
-                                _resolvingAll
-                                    ? '…'
-                                    : context.l10n.echoPlayAll,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            for (final ref in playlist.tracks)
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(
-                                  ref.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                subtitle: Text(
-                                  ref.artistLine,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                trailing: IconButton(
-                                  icon: const Icon(Icons.close_rounded),
-                                  onPressed: () => unawaited(
-                                    store?.removeFromPlaylist(
-                                      playlist.id,
-                                      ref,
-                                    ),
-                                  ),
-                                ),
-                                onTap: () async {
-                                  final track = await widget.resolveRef(
-                                    ref,
-                                  );
-                                  if (track != null) {
-                                    await widget.onPlay([track], 0);
-                                  }
-                                },
-                              ),
-                          ],
-                        ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
   }
 }

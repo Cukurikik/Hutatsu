@@ -35,7 +35,7 @@ const Map<String, int> _baseline = <String, int>{
   'lib/core/download/download_manager.dart': 2882,
   'lib/core/download/smart_download_service.dart': 1641,
   'lib/core/echo/echo_library.dart': 3094,
-  'lib/core/echo/echo_manager.dart': 2237,
+  'lib/core/echo/echo_manager.dart': 2232,
   'lib/core/echo/echo_player.dart': 5088,
   'lib/core/hutatsu_ext_b/hutatsu_ext_b_html.dart': 3330,
   'lib/core/hutatsu_plugin/hutatsu_plugin_reader.dart': 2007,
@@ -69,7 +69,7 @@ const Map<String, int> _baseline = <String, int>{
   'lib/features/settings/settings_screen.dart': 1530,
   'lib/features/shell/root_shell.dart': 1863,
   'lib/features/sources/cloudstream_sources_screen_tv.dart': 1510,
-  'lib/features/sources/echo_player_screen.dart': 1559,
+  'lib/features/sources/echo_player_screen.dart': 1557,
   'lib/features/sources/echo_sources_screen.dart': 1781,
 };
 
@@ -135,7 +135,7 @@ void main() {
     );
     expect(
       _baseline.values.fold<int>(0, (sum, lines) => sum + lines),
-      88063,
+      88056,
     );
   });
 

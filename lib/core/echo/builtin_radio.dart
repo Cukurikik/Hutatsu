@@ -283,7 +283,7 @@ Future<List<EchoTrack>> resolveBuiltinRadioSearchPages(
   final tag = results[1];
   if (name.page == null && tag.page == null) {
     Error.throwWithStackTrace(
-      tag.error ?? name.error!,
+      tag.error ?? name.error ?? 'radio',
       tag.trace ?? name.trace ?? StackTrace.current,
     );
   }

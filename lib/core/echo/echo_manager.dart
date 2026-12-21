@@ -167,13 +167,10 @@ class EchoContextSnapshot {
         incognito != other.incognito) {
       return false;
     }
-    // No closing leg. No age gate (owner removed it 20 Dec):
-    // identity loading is the opening leg, profile age is not.
+    // No closing leg, no age gate (owner 20 Dec).
     if (identityLoaded && !other.identityLoaded) return false;
     if (!isGuest && other.isGuest) return false;
-    // At least one opening leg. No 18+ toggle leg: the age
-    // gate is deleted (owner 2026-12-20), so flipping that
-    // toggle neither opens nor closes an Echo context.
+    // At least one opening leg; 18+ toggle is not one.
     return (!identityLoaded && other.identityLoaded) ||
         (isGuest && !other.isGuest);
   }
@@ -346,11 +343,8 @@ class EchoManager extends ChangeNotifier {
     _changed();
   }
 
-  /// 18+ toggle turned off: no age gate (owner removed it
-  /// 20 Dec), so explicit/adult-signal playback continues.
-  /// The only queue entries ever hidden are unknown-explicit
-  /// ones before the identity loads (privacy fail-closed),
-  /// so this notifies the player only in that window.
+  /// 18+ toggle off: no age gate (owner 20 Dec); only
+  /// unknown-explicit hides pre-identity (privacy fail-closed).
   void handleNsfwGateClosed() {
     if (identityLoaded) {
       _changed();
@@ -360,28 +354,17 @@ class EchoManager extends ChangeNotifier {
     _changed();
   }
 
-  /// Hidden unknown-explicit queue entries restore in place
-  /// once the identity has loaded, whatever the 18+ toggle
-  /// says; nothing autoplays.
+  /// Hidden unknown-explicit entries restore once identity loads.
   void handleNsfwGateReopened() {
     if (!identityLoaded) return;
     onAdultGateReopened?.call();
     _changed();
   }
 
-  /// Whether [track] may play/resume right now for the
-  /// profile that started playback: same profile still
-  /// active and its extension still active. No age gate
-  /// (owner removed it 20 Dec): explicit and adult-signal
-  /// tracks play with the 18+ toggle off, together with
-  /// the player queue that hides only unknown-explicit
-  /// entries before the identity loads (isi ulang 20).
-  /// [viewerIdentity] is the ACTUAL viewer captured when
-  /// playback started: the bucket alone aliases uses-primary,
-  /// guest and another account's default onto `default`, so
-  /// in the switch window (active profile already flipped,
-  /// context bump not yet landed) a bucket-only check still
-  /// passed for the previous viewer (R78 review LOW).
+  /// Whether [track] may play/resume for the starting profile:
+  /// same profile + extension active, no age gate (owner 20 Dec).
+  /// [viewerIdentity] is the ACTUAL viewer at playback start —
+  /// the bucket aliases uses-primary/guest/default (R78 LOW).
   bool isTrackPlayable(
     EchoTrack track,
     String? profileId, {
@@ -392,22 +375,16 @@ class EchoManager extends ChangeNotifier {
         viewerIdentity != captureContext().viewerIdentity) {
       return false;
     }
-    // Unknown explicit fails closed only before the identity
-    // has loaded; no age gate (owner removed it 20 Dec).
+    // Unknown explicit fails closed only pre-identity.
     if (track.explicitUnknown && !identityLoaded) {
       return false;
     }
     if (track.fromCatalog && !catalogAvailable) return false;
-    // Built-in radio (P0): no extension to be active; the
-    // explicit/adult checks above already ran. A malformed
-    // or cleartext stream payload is never playable.
+    // Built-in radio: malformed/cleartext payload never playable.
     if (isBuiltinRadioTrack(track)) {
       return builtinRadioStreamUrl(track) != null;
     }
-    // Built-in LibriVox (P0): a book track is playable with
-    // its first-chapter MP3 inline, or with only a book id
-    // whose chapters resolve at play time. A downloaded
-    // chapter is playable offline while its file exists.
+    // Built-in LibriVox: inline MP3, book id, or offline file.
     if (isBuiltinLibrivoxTrack(track)) {
       final offline = builtinLibrivoxOfflineFile(track);
       if (offline != null) return File(offline).existsSync();
