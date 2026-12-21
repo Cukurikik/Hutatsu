@@ -33,14 +33,12 @@ EchoTrack _track(String id,
 
 class _FakeManager extends EchoManager {
   _FakeManager()
-    : super(dio: Dio(), androidSupported: false, nsfwAllowed: () => true);
+    : super(dio: Dio(), androidSupported: false);
 
   String profile = 'default';
   bool nsfw = true;
   bool identity = true;
 
-  @override
-  bool get nsfwAllowed => nsfw;
   @override
   bool get identityLoaded => identity;
   @override

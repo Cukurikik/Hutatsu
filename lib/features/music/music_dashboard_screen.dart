@@ -137,8 +137,10 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
   var _searchLibrivoxMoreFailed = false;
   var _filter = _MusicFilter.all;
   String? _lastRecordedKey;
-  ({bool nsfw, bool guest, bool incognito, String profile})?
-  _gateSnapshot;
+  // No 18+ toggle leg: the age gate is deleted (owner
+  // 2026-12-20), so flipping it must not clear shelves or
+  // search results captured under the same viewer.
+  ({bool guest, bool incognito, String profile})? _gateSnapshot;
 
   EchoManager? get _manager =>
       sl.isRegistered<EchoManager>() ? sl<EchoManager>() : null;
@@ -190,12 +192,10 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     super.dispose();
   }
 
-  ({bool nsfw, bool guest, bool incognito, String profile})?
-  _snapshot() {
+  ({bool guest, bool incognito, String profile})? _snapshot() {
     final manager = _manager;
     if (manager == null) return null;
     return (
-      nsfw: manager.nsfwAllowed,
       guest: manager.isGuest,
       incognito: manager.incognito,
       profile: manager.currentProfileId,

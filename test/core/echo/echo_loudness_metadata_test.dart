@@ -40,12 +40,10 @@ EchoTrack _track(
 
 class _FakeManager extends EchoManager {
   _FakeManager()
-    : super(dio: Dio(), androidSupported: false, nsfwAllowed: () => true);
+    : super(dio: Dio(), androidSupported: false);
 
   bool nsfw = true;
 
-  @override
-  bool get nsfwAllowed => nsfw;
   @override
   String get currentProfileId => 'default';
   @override

@@ -341,7 +341,6 @@ void main() {
     late EchoManager manager;
     late _FakeBackend backend;
     late EchoPlayer player;
-    var nsfwAllowed = false;
     var indexOverride = _indexJson();
     var apkBytes = <int>[0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4];
     var releaseDigest = '';
@@ -456,7 +455,6 @@ void main() {
     });
 
     setUp(() async {
-      nsfwAllowed = false;
       indexOverride = _indexJson();
       apkBytes = [0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4];
       releaseDigest = '';
@@ -508,7 +506,6 @@ void main() {
       );
       manager = EchoManager(
         dio: dio,
-        nsfwAllowed: () => nsfwAllowed,
         identityLoaded: () => true,
         service: service,
         androidSupported: true,
@@ -669,9 +666,7 @@ void main() {
         confirm: (challenge) async => true,
       );
       expect(manager.activeExtensions, hasLength(1));
-      nsfwAllowed = true;
       expect(manager.activeExtensions, hasLength(1));
-      nsfwAllowed = false;
       expect(manager.activeExtensions, hasLength(1));
     });
 
@@ -767,7 +762,6 @@ void main() {
       // Toggle off (default): explicit search results show.
       var tracks = await manager.search('song');
       expect(tracks.map((t) => t.id), ['t1', 't2']);
-      nsfwAllowed = true;
       tracks = await manager.search('song');
       expect(tracks.map((t) => t.id), ['t1', 't2']);
     });
@@ -853,11 +847,9 @@ void main() {
     test('explicit resolves and plays after 18+ off, no age gate',
         () async {
       explicitFirst = true;
-      nsfwAllowed = true;
       await addAndEnable('alpha');
       final tracks = await manager.search('song');
       expect(tracks.map((t) => t.id), ['t1', 't2']);
-      nsfwAllowed = false;
       // No age gate anywhere in Echo playback (isi ulang
       // 20): search, resolve, playable check and the
       // player queue all pass explicit with toggle off.
@@ -912,7 +904,6 @@ void main() {
       final other = EchoManager(
         dio: dio,
         profiles: profiles,
-        nsfwAllowed: () => nsfwAllowed,
         identityLoaded: () => true,
         service: manager.service,
         androidSupported: true,
@@ -952,12 +943,10 @@ void main() {
     test('turning 18+ off keeps explicit playback, no age gate',
         () async {
       explicitFirst = true;
-      nsfwAllowed = true;
       await addAndEnable('alpha');
       final tracks = await manager.search('song');
       await player.playQueue(tracks, 0);
       expect(player.isPlaying, isTrue);
-      nsfwAllowed = false;
       manager.handleNsfwGateClosed();
       await Future<void>.delayed(Duration.zero);
       // Explicit playback continues; nothing is hidden.
@@ -1016,7 +1005,6 @@ void main() {
       final other = EchoManager(
         dio: dio,
         profiles: profiles,
-        nsfwAllowed: () => nsfwAllowed,
         identityLoaded: () => true,
         service: manager.service,
         androidSupported: true,
@@ -1230,7 +1218,6 @@ void main() {
       );
       final fresh = EchoManager(
         dio: dio,
-        nsfwAllowed: () => nsfwAllowed,
         identityLoaded: () => true,
         service: freshService,
         androidSupported: true,
@@ -1363,7 +1350,6 @@ void main() {
       final other = EchoManager(
         dio: dio,
         profiles: profiles,
-        nsfwAllowed: () => nsfwAllowed,
         identityLoaded: () => true,
         service: manager.service,
         androidSupported: true,

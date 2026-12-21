@@ -37,8 +37,6 @@ class _FakeManager extends EchoManager {
   final Set<String> failResolveOnceIds = {};
 
   @override
-  bool get nsfwAllowed => nsfw;
-  @override
   bool get identityLoaded => identity;
   @override
   String get currentProfileId => 'default';

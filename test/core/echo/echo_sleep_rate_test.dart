@@ -40,8 +40,6 @@ class _FakeManager extends EchoManager {
   Completer<void>? resolveGate;
 
   @override
-  bool get nsfwAllowed => nsfw;
-  @override
   bool get identityLoaded => identity;
   @override
   String get currentProfileId => 'default';

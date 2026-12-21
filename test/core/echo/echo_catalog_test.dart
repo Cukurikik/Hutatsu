@@ -147,7 +147,7 @@ void main() {
             },
         ],
         extensionKey: 'tag@alpha',
-        gate: (nsfwAllowed: false, identityLoaded: true),
+        gate: (identityLoaded: true),
       );
       final total = shelves.fold<int>(0, (n, s) => n + s.entities.length);
       expect(total, echoMaxCatalogEntities);
@@ -191,7 +191,7 @@ void main() {
           },
         ],
         extensionKey: 'tag@alpha',
-        gate: (nsfwAllowed: false, identityLoaded: true),
+        gate: (identityLoaded: true),
       );
       expect(one.single.entities.map((e) => e.id), ['keep', 'sneaky']);
       expect(one.single.entities.last.isExplicit, isTrue);
@@ -227,7 +227,7 @@ void main() {
       ];
       // Age gate deleted: explicit + adult genre shelf +
       // unknown all stay visible toggle-off.
-      expect(ids((nsfwAllowed: false, identityLoaded: true)), [
+      expect(ids((identityLoaded: true)), [
         'genre-clean',
         'clean-album',
         'explicit-album',
@@ -237,7 +237,7 @@ void main() {
         'clean-track',
       ]);
       // Gate open: everything survives.
-      expect(ids((nsfwAllowed: true, identityLoaded: true)), hasLength(7));
+      expect(ids((identityLoaded: true)), hasLength(7));
     });
 
     test('detail tracks cap 200 + explicit propagation', () {
@@ -259,7 +259,7 @@ void main() {
           'shelves': const [],
         },
         requested: requested,
-        gate: (nsfwAllowed: true, identityLoaded: true),
+        gate: (identityLoaded: true),
       );
       expect(detail, isNotNull);
       expect(detail!.tracks, hasLength(echoMaxCatalogTracks));
@@ -296,7 +296,7 @@ void main() {
           },
         ],
         extensionKey: 'tag@alpha',
-        gate: (nsfwAllowed: false, identityLoaded: true),
+        gate: (identityLoaded: true),
       );
       expect(
         [for (final sh in shelves) ...sh.entities.map((e) => e.id)],
@@ -345,12 +345,12 @@ void main() {
         ))
           for (final e in shelf.entities) e.id,
       ];
-      expect(ids((nsfwAllowed: false, identityLoaded: true)), [
+      expect(ids((identityLoaded: true)), [
         'a1',
         'a2',
         't1',
       ]);
-      expect(ids((nsfwAllowed: true, identityLoaded: true)), [
+      expect(ids((identityLoaded: true)), [
         'a1',
         'a2',
         't1',
@@ -374,7 +374,7 @@ void main() {
           'shelves': const [],
         },
         requested: requested,
-        gate: (nsfwAllowed: false, identityLoaded: true),
+        gate: (identityLoaded: true),
       );
       expect(detail!.tracks.map((t) => t.id), ['x1', 'x2']);
     });
@@ -409,21 +409,21 @@ void main() {
       final shut = mapEchoCatalogDetail(
         detailRaw(),
         requested: album('Adult ASMR Collection'),
-        gate: (nsfwAllowed: false, identityLoaded: true),
+        gate: (identityLoaded: true),
       );
       expect(shut, isNotNull);
       expect(shut!.tracks.every((t) => t.isExplicit), isTrue);
       final open = mapEchoCatalogDetail(
         detailRaw(),
         requested: album('Adult ASMR Collection'),
-        gate: (nsfwAllowed: true, identityLoaded: true),
+        gate: (identityLoaded: true),
       );
       expect(open!.tracks.every((t) => t.isExplicit), isTrue);
       // Detail shelves dedupe against header + tracks.
       final clean = mapEchoCatalogDetail(
         detailRaw(),
         requested: album('Clean'),
-        gate: (nsfwAllowed: false, identityLoaded: true),
+        gate: (identityLoaded: true),
       );
       expect(
         clean!.shelves.single.entities.map((e) => e.id),
@@ -442,7 +442,7 @@ void main() {
       )!;
       expect(seed.hasAdultSignal, isTrue);
       expect(
-        seed.allowedUnder((nsfwAllowed: false, identityLoaded: true)),
+        seed.allowedUnder((identityLoaded: true)),
         isTrue,
       );
       Map<String, dynamic> radioRaw() => {
@@ -453,7 +453,7 @@ void main() {
       final radioShut = mapEchoCatalogDetail(
         radioRaw(),
         requested: seed,
-        gate: (nsfwAllowed: false, identityLoaded: true),
+        gate: (identityLoaded: true),
         radioSeed: true,
       );
       expect(radioShut, isNotNull);
@@ -461,7 +461,7 @@ void main() {
       final radio = mapEchoCatalogDetail(
         radioRaw(),
         requested: seed,
-        gate: (nsfwAllowed: true, identityLoaded: true),
+        gate: (identityLoaded: true),
         radioSeed: true,
       );
       expect(radio!.tracks.every((t) => t.isExplicit), isTrue);
@@ -474,38 +474,29 @@ void main() {
         bool identity = true,
         bool guest = false,
         bool incognito = false,
-        bool nsfw = false,
       }) => EchoContextSnapshot(
         viewerIdentity: viewer,
         sourceProfileId: profile,
         identityLoaded: identity,
         isGuest: guest,
         incognito: incognito,
-        nsfwAllowed: nsfw,
       );
       // Opening legs, same profile.
-      expect(snap(nsfw: false).opensTo(snap(nsfw: true)), isTrue);
       expect(snap(guest: true).opensTo(snap()), isTrue);
       expect(snap(identity: false).opensTo(snap()), isTrue);
       // Closing / lateral / other profile: never opening.
-      expect(snap(nsfw: true).opensTo(snap()), isFalse);
       expect(snap().opensTo(snap(guest: true)), isFalse);
       expect(snap().opensTo(snap(incognito: true)), isFalse);
       expect(
         snap(incognito: true).opensTo(snap()),
         isFalse,
       );
-      expect(
-        snap(nsfw: false).opensTo(
-          snap(profile: 'p2', nsfw: true),
-        ),
-        isFalse,
-      );
+      expect(snap().opensTo(snap(profile: 'p2')), isFalse);
       expect(snap().opensTo(snap(profile: 'p2')), isFalse);
       expect(snap().opensTo(snap()), isFalse);
       // Mixed open + close is not opening.
       expect(
-        snap(guest: true, nsfw: true).opensTo(snap()),
+        snap(guest: true).opensTo(snap(identity: false)),
         isFalse,
       );
       // Alias identity: same effective bucket (`default`)
@@ -521,7 +512,7 @@ void main() {
         snap(
           viewer: 'acct-a:kids',
           profile: 'default',
-        ).opensTo(snap(viewer: 'acct-a:default', profile: 'default', nsfw: true)),
+        ).opensTo(snap(viewer: 'acct-a:default', profile: 'default')),
         isFalse,
       );
       expect(
@@ -537,16 +528,14 @@ void main() {
         isFalse,
       );
       expect(
-        snap(viewer: 'acct-b:default', profile: 'default', nsfw: false)
-            .opensTo(snap(viewer: 'acct-a:default', profile: 'default', nsfw: true)),
+        snap(viewer: 'acct-b:default', profile: 'default')
+            .opensTo(snap(viewer: 'acct-a:default', profile: 'default')),
         isFalse,
       );
       // Same viewer, bucket flip (uses-primary toggled):
       // clears, never opening.
       expect(
-        usesPrimary.opensTo(
-          snap(viewer: 'acct-a:p2', profile: 'p2', nsfw: true),
-        ),
+        usesPrimary.opensTo(snap(viewer: 'acct-a:p2', profile: 'p2')),
         isFalse,
       );
     });
@@ -577,7 +566,6 @@ void main() {
     late EchoManager manager;
     late _FakeBackend backend;
     late EchoPlayer player;
-    var nsfwToggle = false;
     var identityLoaded = true;
     var isGuest = false;
     var incognito = false;
@@ -720,7 +708,6 @@ void main() {
     });
 
     setUp(() async {
-      nsfwToggle = false;
       identityLoaded = true;
       isGuest = false;
       incognito = false;
@@ -781,7 +768,6 @@ void main() {
       );
       manager = EchoManager(
         dio: dio,
-        nsfwAllowed: () => nsfwToggle,
         identityLoaded: () => identityLoaded,
         isGuest: () => isGuest,
         incognito: () => incognito,
@@ -827,12 +813,10 @@ void main() {
       // default, guest reads the primary bucket — all alias
       // onto effective `default`.
       final profiles = ProfileSources(activeProfileId: () => active);
-      nsfwToggle = true;
       final alias = EchoManager(
         dio: Dio(),
         profiles: profiles,
         viewerIdentity: () => '$owner:$dataId',
-        nsfwAllowed: () => nsfwToggle,
         identityLoaded: () => identityLoaded,
         isGuest: () => isGuest,
         incognito: () => incognito,
@@ -889,23 +873,19 @@ void main() {
       expect(signedIn.opensTo(otherAccount), isFalse);
       expect(alias.contextStillValid(signedIn), isFalse);
 
-      // Control: same viewer, 18+ gate opening still opens.
-      nsfwToggle = false;
-      final shut = alias.captureContext();
-      nsfwToggle = true;
-      final open = alias.captureContext();
-      expect(shut.opensTo(open), isTrue);
-      expect(open.sameAs(alias.captureContext()), isTrue);
+      // Control: same viewer recapture is the same context
+      // (no 18+ toggle leg can invalidate it).
+      final recapture = alias.captureContext();
+      expect(recapture.sameAs(alias.captureContext()), isTrue);
+      expect(alias.contextStillValid(recapture), isTrue);
     });
 
-    test('combined gate: toggle + identity, no age gate', () async {
-      nsfwToggle = true;
-      expect(manager.nsfwAllowed, isTrue);
+    test('catalog gate: identity only, no age gate', () async {
+      expect(manager.catalogGate.identityLoaded, isTrue);
       identityLoaded = false;
-      expect(manager.nsfwAllowed, isFalse);
+      expect(manager.catalogGate.identityLoaded, isFalse);
       identityLoaded = true;
-      nsfwToggle = false;
-      expect(manager.nsfwAllowed, isFalse);
+      expect(manager.catalogGate.identityLoaded, isTrue);
     });
 
     test('home feed only on tap; capability recorded', () async {
@@ -997,7 +977,6 @@ void main() {
       );
       final detail = await manager.catalogDetail(album);
       expect(detail.tracks.map((t) => t.id), ['d1', 'd2']);
-      nsfwToggle = true;
       final open = await manager.catalogDetail(album);
       expect(open.tracks.map((t) => t.id), ['d1', 'd2']);
     });
@@ -1017,7 +996,6 @@ void main() {
       final clean = await manager.radio(seed(false));
       expect(clean.entity.explicitState, EchoExplicitState.unknown);
       expect(clean.tracks.map((t) => t.id), ['r1', 'r2']);
-      nsfwToggle = true;
       final explicit = await manager.radio(seed(true));
       expect(explicit.entity.isExplicit, isTrue);
       expect(explicit.tracks.every((t) => t.isExplicit), isTrue);
@@ -1076,7 +1054,6 @@ void main() {
       await addEnableKey();
       searchExplicitUnknown = true;
       expect(await manager.search('x'), hasLength(1));
-      nsfwToggle = true;
       expect(await manager.search('x'), hasLength(1));
     });
 
@@ -1220,7 +1197,6 @@ void main() {
       mutateRecordOnInstall = true;
       final fresh = EchoManager(
         dio: Dio(),
-        nsfwAllowed: () => nsfwToggle,
         identityLoaded: () => identityLoaded,
         isGuest: () => isGuest,
         incognito: () => incognito,
@@ -1261,10 +1237,9 @@ void main() {
     });
 
     testWidgets(
-        'detail title hidden when cleared; reloads when gate opens',
+        'detail title hidden when cleared; reloads when guest leaves',
         (t) async {
       final key = await t.runAsync(addEnableKey);
-      nsfwToggle = true;
       await sl.reset();
       sl.registerSingleton<AppMode>(const AppMode(isTv: false));
       sl.registerSingleton<EchoManager>(manager);
@@ -1290,14 +1265,15 @@ void main() {
       );
       await t.pump();
       expect(find.text('secret-album'), findsWidgets);
-      // Gate closes: state clears and the title goes with it.
-      nsfwToggle = false;
+      // Guest context: state clears and the title goes with
+      // it (explicit itself never gates; no age gate).
+      isGuest = true;
       manager.handleGateContextChanged();
       await t.pump();
       expect(find.text('secret-album'), findsNothing);
       expect(find.text('Secret Album'), findsNothing);
-      // Gate reopens: the cleared detail reloads itself.
-      nsfwToggle = true;
+      // Guest leaves (opening, same viewer): detail reloads.
+      isGuest = false;
       manager.handleGateContextChanged();
       await t.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
@@ -1462,7 +1438,6 @@ void main() {
       mutateVersionOnInstall = true;
       final fresh = EchoManager(
         dio: Dio(),
-        nsfwAllowed: () => nsfwToggle,
         identityLoaded: () => identityLoaded,
         isGuest: () => isGuest,
         incognito: () => incognito,
@@ -1647,8 +1622,10 @@ void main() {
       sl.registerSingleton<EchoManager>(manager);
       sl.registerSingleton<EchoPlayer>(player);
       addTearDown(() async => sl.reset());
-      // Explicit detail while the gate is shut: load fails,
-      // no content target exists, Back must take focus.
+      // Detail while guest (catalog unavailable): load
+      // fails, no content target exists, Back takes focus.
+      // Explicit itself never gates (no age gate).
+      isGuest = true;
       final entity = EchoCatalogEntity(
         extensionKey: key!,
         kind: EchoCatalogKind.album,
@@ -1694,7 +1671,6 @@ void main() {
         dio: Dio(),
         profiles: profiles,
         viewerIdentity: () => 'acct-a:$dataId',
-        nsfwAllowed: () => nsfwToggle,
         identityLoaded: () => identityLoaded,
         isGuest: () => isGuest,
         incognito: () => incognito,

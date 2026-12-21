@@ -23,8 +23,6 @@ EchoTrack _track(String id, {String artist = 'A', String? album}) =>
 class _FakeManager extends EchoManager {
   _FakeManager() : super(dio: Dio(), androidSupported: false);
   @override
-  bool get nsfwAllowed => true;
-  @override
   String get currentProfileId => 'default';
   @override
   bool isTrackPlayable(EchoTrack track, String? profileId,

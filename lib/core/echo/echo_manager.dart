@@ -125,7 +125,6 @@ class EchoContextSnapshot {
     required this.identityLoaded,
     required this.isGuest,
     required this.incognito,
-    required this.nsfwAllowed,
   });
 
   /// Actual viewer: `<owner>:<dataProfileId>`.
@@ -139,16 +138,12 @@ class EchoContextSnapshot {
   final bool isGuest;
   final bool incognito;
 
-  /// Combined 18+ gate at capture time.
-  final bool nsfwAllowed;
-
   bool sameAs(EchoContextSnapshot other) =>
       viewerIdentity == other.viewerIdentity &&
       sourceProfileId == other.sourceProfileId &&
       identityLoaded == other.identityLoaded &&
       isGuest == other.isGuest &&
-      incognito == other.incognito &&
-      nsfwAllowed == other.nsfwAllowed;
+      incognito == other.incognito;
 
   /// Whether moving from this snapshot to [other] is an
   /// OPENING transition for the SAME viewer on the SAME
@@ -176,11 +171,11 @@ class EchoContextSnapshot {
     // identity loading is the opening leg, profile age is not.
     if (identityLoaded && !other.identityLoaded) return false;
     if (!isGuest && other.isGuest) return false;
-    if (nsfwAllowed && !other.nsfwAllowed) return false;
-    // At least one opening leg.
+    // At least one opening leg. No 18+ toggle leg: the age
+    // gate is deleted (owner 2026-12-20), so flipping that
+    // toggle neither opens nor closes an Echo context.
     return (!identityLoaded && other.identityLoaded) ||
-        (isGuest && !other.isGuest) ||
-        (!nsfwAllowed && other.nsfwAllowed);
+        (isGuest && !other.isGuest);
   }
 }
 
@@ -203,7 +198,6 @@ class EchoManager extends ChangeNotifier {
     required Dio dio,
     this.profiles,
     Duration? fetchTimeout,
-    bool Function()? nsfwAllowed,
     bool Function()? identityLoaded,
     bool Function()? isGuest,
     bool Function()? incognito,
@@ -217,7 +211,6 @@ class EchoManager extends ChangeNotifier {
        _indexCache = indexCache,
        _indexFetcher = indexFetcher,
        _fetchTimeout = fetchTimeout ?? defaultFetchTimeout,
-       _nsfwAllowed = nsfwAllowed,
        _identityLoaded = identityLoaded,
        _isGuest = isGuest,
        _incognito = incognito,
@@ -237,7 +230,6 @@ class EchoManager extends ChangeNotifier {
   final IndexFetcher? _indexFetcher;
   final ProfileSources? profiles;
   final Duration _fetchTimeout;
-  final bool Function()? _nsfwAllowed;
   final bool Function()? _identityLoaded;
   final bool Function()? _isGuest;
   final bool Function()? _incognito;
@@ -444,13 +436,6 @@ class EchoManager extends ChangeNotifier {
 
   String get _profileId => profiles?.effective() ?? 'default';
 
-  /// Combined 18+ gate (ronde 78 audit): the toggle alone
-  /// never opens adult content — Kids and an unloaded
-  /// identity close it regardless of the toggle. Absent
-  /// callbacks fail closed for identity.
-  bool get nsfwAllowed =>
-      (_nsfwAllowed?.call() ?? false) && identityLoaded;
-
   bool get identityLoaded => _identityLoaded?.call() ?? false;
   bool get isGuest => _isGuest?.call() ?? false;
   bool get incognito => _incognito?.call() ?? false;
@@ -461,7 +446,6 @@ class EchoManager extends ChangeNotifier {
     identityLoaded: identityLoaded,
     isGuest: isGuest,
     incognito: incognito,
-    nsfwAllowed: nsfwAllowed,
   );
 
   bool contextStillValid(EchoContextSnapshot captured) =>
@@ -478,8 +462,7 @@ class EchoManager extends ChangeNotifier {
   /// fails closed before identity load, so the mapper's
   /// Kids leg is effective-Kids: Kids, or identity not yet
   /// loaded (it may still resolve to a Kids profile).
-  EchoCatalogGate get catalogGate =>
-      (nsfwAllowed: nsfwAllowed, identityLoaded: identityLoaded);
+  EchoCatalogGate get catalogGate => (identityLoaded: identityLoaded);
 
   /// Gate/context changed under an open catalog surface
   /// (18+ toggle either way, incognito flip): listeners

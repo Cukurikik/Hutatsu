@@ -44,8 +44,6 @@ class _FakeManager extends EchoManager {
   bool identity = true;
   String profile = 'default';
 
-  @override
-  bool get nsfwAllowed => nsfw;
 
   @override
   bool get identityLoaded => identity;

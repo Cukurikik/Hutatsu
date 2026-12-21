@@ -2428,10 +2428,9 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     profiles: sl.isRegistered<ProfileSources>()
         ? sl<ProfileSources>()
         : null,
-    // No age gate (owner removed it 20 Dec): the adult gate
-    // is the device-wide 18+ toggle plus identity loaded
-    // (combined in EchoManager.nsfwAllowed).
-    nsfwAllowed: () => sl<PlaybackPrefs>().nsfwSources,
+    // No age gate (owner removed it 20 Dec): Echo takes no
+    // 18+ toggle input at all; only identity/guest/incognito
+    // context legs remain below.
     // Combined gate inputs: catalog/radio fail closed for
     // guest / unloaded identity. Read live on every check;
     // captured per catalog call.

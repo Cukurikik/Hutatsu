@@ -35,8 +35,6 @@ class _FakeManager extends EchoManager {
   final Set<String> failResolveOnceIds = {};
 
   @override
-  bool get nsfwAllowed => nsfw;
-  @override
   String get currentProfileId => 'default';
   @override
   bool isTrackPlayable(EchoTrack track, String? profileId,

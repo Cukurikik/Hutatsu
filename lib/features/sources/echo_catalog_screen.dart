@@ -8,7 +8,6 @@ import '../../core/echo/echo_catalog.dart';
 import '../../core/echo/echo_manager.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_track.dart';
-import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
@@ -742,10 +741,11 @@ class _EchoCover extends StatelessWidget {
   }
 }
 
-/// Clears catalog state when the identity/gate context it
-/// was captured under changes: profile/context revision,
-/// 18+ toggle either way, incognito flip, or any manager
-/// change that alters the snapshot. In-flight loads are
+/// Clears catalog state when the identity context it was
+/// captured under changes: profile/context revision,
+/// incognito flip, or any manager change that alters the
+/// snapshot. No 18+ toggle leg (age gate deleted, owner
+/// 2026-12-20): flipping it clears nothing. In-flight loads are
 /// generation-discarded; the manager re-checks its own
 /// capture after every await as the second line.
 mixin _EchoContextGuard<T extends StatefulWidget> on State<T> {
@@ -784,7 +784,6 @@ mixin _EchoContextGuard<T extends StatefulWidget> on State<T> {
     _captured = manager.captureContext();
     manager.addListener(_checkContext);
     IncognitoMode.notifier.addListener(_checkContext);
-    PlaybackPrefs.nsfwSourcesChanges.addListener(_checkContext);
     if (sl.isRegistered<ViewerProfileStore>()) {
       sl<ViewerProfileStore>().contextRevision.addListener(_checkContext);
     }
@@ -814,7 +813,6 @@ mixin _EchoContextGuard<T extends StatefulWidget> on State<T> {
   void dispose() {
     manager.removeListener(_checkContext);
     IncognitoMode.notifier.removeListener(_checkContext);
-    PlaybackPrefs.nsfwSourcesChanges.removeListener(_checkContext);
     if (sl.isRegistered<ViewerProfileStore>()) {
       sl<ViewerProfileStore>().contextRevision.removeListener(_checkContext);
     }

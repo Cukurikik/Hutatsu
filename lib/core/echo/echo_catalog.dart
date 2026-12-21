@@ -40,12 +40,11 @@ const int echoMaxCatalogPerShelf = 50;
 const int echoMaxCatalogEntities = 200;
 const int echoMaxCatalogTracks = 200;
 
-/// The gate a catalog mapping is filtered by. [nsfwAllowed]
-/// is carried for call-site compatibility with the manager
-/// but no longer filters the catalog (age gate deleted,
-/// owner 2026-12-20); only [identityLoaded] still closes
-/// unknown-explicit kinds until identity is known.
-typedef EchoCatalogGate = ({bool nsfwAllowed, bool identityLoaded});
+/// The gate a catalog mapping is filtered by. The age gate
+/// is deleted (owner 2026-12-20): no 18+ toggle leg exists;
+/// only [identityLoaded] still closes unknown-explicit
+/// kinds until identity is known (privacy, not age).
+typedef EchoCatalogGate = ({bool identityLoaded});
 
 class EchoCatalogEntity {
   const EchoCatalogEntity({
@@ -360,7 +359,7 @@ EchoCatalogDetail? mapEchoCatalogDetail(
     extensionKey: requested.extensionKey,
     // Map unfiltered first: propagation below decides the
     // final state, then the gate is applied to the result.
-    gate: (nsfwAllowed: true, identityLoaded: true),
+    gate: (identityLoaded: true),
   );
   if (header == null) return null;
   if (radioSeed) {

@@ -33,8 +33,6 @@ class _FakeManager extends EchoManager {
   List<EchoStream>? streams;
 
   @override
-  bool get nsfwAllowed => nsfw;
-  @override
   bool get identityLoaded => identity;
   @override
   String get currentProfileId => 'default';
