@@ -24,6 +24,23 @@
 	"close": "Close",
 	"retry": "Retry",
 	"search": "Search",
+	"gifPickerTitle": "Choose a GIF",
+	"gifPickerSearchHint": "Search KLIPY",
+	"gifPickerUnavailable": "GIF search is unavailable right now.",
+	"gifPickerSignIn": "Sign in to search for GIFs.",
+	"gifPickerLoadFailed": "Could not load GIFs. Check your connection.",
+	"gifPickerSearchPrompt": "Search for a GIF",
+	"gifPickerNoResults": "No GIFs found",
+	"gifPickerSelect": "Select GIF",
+	"gifPickerSelectTitle": "Select {title}",
+	"@gifPickerSelectTitle": {
+		"placeholders": {
+			"title": {
+				"type": "String"
+			}
+		}
+	},
+	"gifPickerPoweredBy": "Powered by KLIPY",
 	"off": "Off",
 	"on": "On",
 	"done": "Done",

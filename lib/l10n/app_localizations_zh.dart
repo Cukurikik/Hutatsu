@@ -43,6 +43,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get search => '搜索';
 
   @override
+  String get gifPickerTitle => '选择 GIF';
+
+  @override
+  String get gifPickerSearchHint => '搜索 KLIPY';
+
+  @override
+  String get gifPickerUnavailable => 'GIF 搜索暂时不可用。';
+
+  @override
+  String get gifPickerSignIn => '登录后搜索 GIF。';
+
+  @override
+  String get gifPickerLoadFailed => '无法加载 GIF，请检查网络连接。';
+
+  @override
+  String get gifPickerSearchPrompt => '搜索 GIF';
+
+  @override
+  String get gifPickerNoResults => '未找到 GIF';
+
+  @override
+  String get gifPickerSelect => '选择 GIF';
+
+  @override
+  String gifPickerSelectTitle(String title) {
+    return '选择 $title';
+  }
+
+  @override
+  String get gifPickerPoweredBy => 'Powered by KLIPY';
+
+  @override
   String get off => '关';
 
   @override
@@ -11202,6 +11234,38 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get search => '搜尋';
+
+  @override
+  String get gifPickerTitle => '選擇 GIF';
+
+  @override
+  String get gifPickerSearchHint => '搜尋 KLIPY';
+
+  @override
+  String get gifPickerUnavailable => 'GIF 搜尋暫時無法使用。';
+
+  @override
+  String get gifPickerSignIn => '登入後搜尋 GIF。';
+
+  @override
+  String get gifPickerLoadFailed => '無法載入 GIF，請檢查網路連線。';
+
+  @override
+  String get gifPickerSearchPrompt => '搜尋 GIF';
+
+  @override
+  String get gifPickerNoResults => '找不到 GIF';
+
+  @override
+  String get gifPickerSelect => '選擇 GIF';
+
+  @override
+  String gifPickerSelectTitle(String title) {
+    return '選擇 $title';
+  }
+
+  @override
+  String get gifPickerPoweredBy => 'Powered by KLIPY';
 
   @override
   String get off => '關';

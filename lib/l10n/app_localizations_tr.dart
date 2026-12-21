@@ -43,6 +43,39 @@ class AppLocalizationsTr extends AppLocalizations {
   String get search => 'Ara';
 
   @override
+  String get gifPickerTitle => 'GIF seç';
+
+  @override
+  String get gifPickerSearchHint => 'KLIPY\'de ara';
+
+  @override
+  String get gifPickerUnavailable => 'GIF arama şu anda kullanılamıyor.';
+
+  @override
+  String get gifPickerSignIn => 'GIF aramak için giriş yap.';
+
+  @override
+  String get gifPickerLoadFailed =>
+      'GIF\'ler yüklenemedi. Bağlantını kontrol et.';
+
+  @override
+  String get gifPickerSearchPrompt => 'GIF ara';
+
+  @override
+  String get gifPickerNoResults => 'GIF bulunamadı';
+
+  @override
+  String get gifPickerSelect => 'GIF seç';
+
+  @override
+  String gifPickerSelectTitle(String title) {
+    return '$title seç';
+  }
+
+  @override
+  String get gifPickerPoweredBy => 'Powered by KLIPY';
+
+  @override
   String get off => 'Kapalı';
 
   @override

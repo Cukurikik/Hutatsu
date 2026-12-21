@@ -177,6 +177,66 @@ abstract class AppLocalizations {
   /// **'Search'**
   String get search;
 
+  /// No description provided for @gifPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a GIF'**
+  String get gifPickerTitle;
+
+  /// No description provided for @gifPickerSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search KLIPY'**
+  String get gifPickerSearchHint;
+
+  /// No description provided for @gifPickerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'GIF search is unavailable right now.'**
+  String get gifPickerUnavailable;
+
+  /// No description provided for @gifPickerSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to search for GIFs.'**
+  String get gifPickerSignIn;
+
+  /// No description provided for @gifPickerLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load GIFs. Check your connection.'**
+  String get gifPickerLoadFailed;
+
+  /// No description provided for @gifPickerSearchPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Search for a GIF'**
+  String get gifPickerSearchPrompt;
+
+  /// No description provided for @gifPickerNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No GIFs found'**
+  String get gifPickerNoResults;
+
+  /// No description provided for @gifPickerSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select GIF'**
+  String get gifPickerSelect;
+
+  /// No description provided for @gifPickerSelectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select {title}'**
+  String gifPickerSelectTitle(String title);
+
+  /// No description provided for @gifPickerPoweredBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Powered by KLIPY'**
+  String get gifPickerPoweredBy;
+
   /// No description provided for @off.
   ///
   /// In en, this message translates to:

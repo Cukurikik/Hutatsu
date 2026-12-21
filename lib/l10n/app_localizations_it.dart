@@ -43,6 +43,40 @@ class AppLocalizationsIt extends AppLocalizations {
   String get search => 'Cerca';
 
   @override
+  String get gifPickerTitle => 'Scegli una GIF';
+
+  @override
+  String get gifPickerSearchHint => 'Cerca su KLIPY';
+
+  @override
+  String get gifPickerUnavailable =>
+      'La ricerca GIF non è disponibile al momento.';
+
+  @override
+  String get gifPickerSignIn => 'Accedi per cercare GIF.';
+
+  @override
+  String get gifPickerLoadFailed =>
+      'Impossibile caricare le GIF. Controlla la connessione.';
+
+  @override
+  String get gifPickerSearchPrompt => 'Cerca una GIF';
+
+  @override
+  String get gifPickerNoResults => 'Nessuna GIF trovata';
+
+  @override
+  String get gifPickerSelect => 'Seleziona GIF';
+
+  @override
+  String gifPickerSelectTitle(String title) {
+    return 'Seleziona $title';
+  }
+
+  @override
+  String get gifPickerPoweredBy => 'Powered by KLIPY';
+
+  @override
   String get off => 'Spento';
 
   @override

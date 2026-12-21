@@ -24,6 +24,23 @@
 	"close": "關閉",
 	"retry": "重試",
 	"search": "搜尋",
+	"gifPickerTitle": "選擇 GIF",
+	"gifPickerSearchHint": "搜尋 KLIPY",
+	"gifPickerUnavailable": "GIF 搜尋暫時無法使用。",
+	"gifPickerSignIn": "登入後搜尋 GIF。",
+	"gifPickerLoadFailed": "無法載入 GIF，請檢查網路連線。",
+	"gifPickerSearchPrompt": "搜尋 GIF",
+	"gifPickerNoResults": "找不到 GIF",
+	"gifPickerSelect": "選擇 GIF",
+	"gifPickerSelectTitle": "選擇 {title}",
+	"@gifPickerSelectTitle": {
+		"placeholders": {
+			"title": {
+				"type": "String"
+			}
+		}
+	},
+	"gifPickerPoweredBy": "Powered by KLIPY",
 	"off": "關",
 	"on": "開",
 	"done": "完成",

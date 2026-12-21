@@ -24,6 +24,23 @@
 	"close": "关闭",
 	"retry": "重试",
 	"search": "搜索",
+	"gifPickerTitle": "选择 GIF",
+	"gifPickerSearchHint": "搜索 KLIPY",
+	"gifPickerUnavailable": "GIF 搜索暂时不可用。",
+	"gifPickerSignIn": "登录后搜索 GIF。",
+	"gifPickerLoadFailed": "无法加载 GIF，请检查网络连接。",
+	"gifPickerSearchPrompt": "搜索 GIF",
+	"gifPickerNoResults": "未找到 GIF",
+	"gifPickerSelect": "选择 GIF",
+	"gifPickerSelectTitle": "选择 {title}",
+	"@gifPickerSelectTitle": {
+		"placeholders": {
+			"title": {
+				"type": "String"
+			}
+		}
+	},
+	"gifPickerPoweredBy": "Powered by KLIPY",
 	"off": "关",
 	"on": "开",
 	"done": "完成",

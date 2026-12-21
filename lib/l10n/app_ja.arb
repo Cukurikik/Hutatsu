@@ -24,6 +24,23 @@
 	"close": "閉じる",
 	"retry": "再試行",
 	"search": "検索",
+	"gifPickerTitle": "GIFを選択",
+	"gifPickerSearchHint": "KLIPYで検索",
+	"gifPickerUnavailable": "現在GIF検索は利用できません。",
+	"gifPickerSignIn": "GIFを検索するにはログインしてください。",
+	"gifPickerLoadFailed": "GIFを読み込めませんでした。接続を確認してください。",
+	"gifPickerSearchPrompt": "GIFを検索",
+	"gifPickerNoResults": "GIFが見つかりません",
+	"gifPickerSelect": "GIFを選択",
+	"gifPickerSelectTitle": "{title}を選択",
+	"@gifPickerSelectTitle": {
+		"placeholders": {
+			"title": {
+				"type": "String"
+			}
+		}
+	},
+	"gifPickerPoweredBy": "Powered by KLIPY",
 	"off": "オフ",
 	"on": "オン",
 	"done": "完了",

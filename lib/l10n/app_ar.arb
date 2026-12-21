@@ -24,6 +24,23 @@
 	"close": "إغلاق",
 	"retry": "إعادة المحاولة",
 	"search": "بحث",
+	"gifPickerTitle": "اختر صورة GIF",
+	"gifPickerSearchHint": "ابحث في KLIPY",
+	"gifPickerUnavailable": "بحث GIF غير متاح حاليًا.",
+	"gifPickerSignIn": "سجّل الدخول للبحث عن صور GIF.",
+	"gifPickerLoadFailed": "تعذّر تحميل صور GIF. تحقق من اتصالك.",
+	"gifPickerSearchPrompt": "ابحث عن صورة GIF",
+	"gifPickerNoResults": "لم يتم العثور على صور GIF",
+	"gifPickerSelect": "اختر صورة GIF",
+	"gifPickerSelectTitle": "اختر {title}",
+	"@gifPickerSelectTitle": {
+		"placeholders": {
+			"title": {
+				"type": "String"
+			}
+		}
+	},
+	"gifPickerPoweredBy": "Powered by KLIPY",
 	"off": "معطّل",
 	"on": "مفعّل",
 	"done": "تم",

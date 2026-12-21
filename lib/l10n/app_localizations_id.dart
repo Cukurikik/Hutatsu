@@ -43,6 +43,39 @@ class AppLocalizationsId extends AppLocalizations {
   String get search => 'Cari';
 
   @override
+  String get gifPickerTitle => 'Pilih GIF';
+
+  @override
+  String get gifPickerSearchHint => 'Cari di KLIPY';
+
+  @override
+  String get gifPickerUnavailable => 'Pencarian GIF tidak tersedia saat ini.';
+
+  @override
+  String get gifPickerSignIn => 'Masuk untuk mencari GIF.';
+
+  @override
+  String get gifPickerLoadFailed =>
+      'Tidak dapat memuat GIF. Periksa koneksimu.';
+
+  @override
+  String get gifPickerSearchPrompt => 'Cari GIF';
+
+  @override
+  String get gifPickerNoResults => 'Tidak ada GIF ditemukan';
+
+  @override
+  String get gifPickerSelect => 'Pilih GIF';
+
+  @override
+  String gifPickerSelectTitle(String title) {
+    return 'Pilih $title';
+  }
+
+  @override
+  String get gifPickerPoweredBy => 'Powered by KLIPY';
+
+  @override
   String get off => 'Tidak aktif';
 
   @override

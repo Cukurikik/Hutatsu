@@ -107,12 +107,12 @@ class _KlipyGifPickerState extends State<_KlipyGifPicker> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Choose a GIF',
+                        context.l10n.gifPickerTitle,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Close',
+                      tooltip: context.l10n.close,
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.close_rounded),
                     ),
@@ -128,7 +128,7 @@ class _KlipyGifPickerState extends State<_KlipyGifPicker> {
                   onChanged: _search,
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: 'Search KLIPY',
+                    hintText: context.l10n.gifPickerSearchHint,
                     prefixIcon: const Icon(Icons.search_rounded),
                     filled: true,
                     fillColor: AppColors.settingsCard,
@@ -141,28 +141,28 @@ class _KlipyGifPickerState extends State<_KlipyGifPicker> {
                 const SizedBox(height: 12),
                 Expanded(
                   child: !widget.service.isConfigured
-                      ? const Center(
+                      ? Center(
                           child: Text(
-                            'GIF search is unavailable right now.',
+                            context.l10n.gifPickerUnavailable,
                             textAlign: TextAlign.center,
                           ),
                         )
                       : !widget.service.isSignedIn
-                      ? const Center(
+                      ? Center(
                           child: Text(
-                            'Sign in to search for GIFs.',
+                            context.l10n.gifPickerSignIn,
                             textAlign: TextAlign.center,
                           ),
                         )
                       : _loading
-                      ? const Center(child: CircularProgressIndicator())
+                      ? Center(child: CircularProgressIndicator())
                       : _failed
                       ? Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Text(
-                                'Could not load GIFs. Check your connection.',
+                              Text(
+                                context.l10n.gifPickerLoadFailed,
                                 textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 12),
@@ -179,8 +179,8 @@ class _KlipyGifPickerState extends State<_KlipyGifPicker> {
                       ? Center(
                           child: Text(
                             _query.text.trim().isEmpty
-                                ? 'Search for a GIF'
-                                : 'No GIFs found',
+                                ? context.l10n.gifPickerSearchPrompt
+                                : context.l10n.gifPickerNoResults,
                             style: Theme.of(context).textTheme.bodyLarge,
                           ),
                         )
@@ -198,8 +198,8 @@ class _KlipyGifPickerState extends State<_KlipyGifPicker> {
                             return Semantics(
                               button: true,
                               label: gif.title.isEmpty
-                                  ? 'Select GIF'
-                                  : 'Select ${gif.title}',
+                                  ? context.l10n.gifPickerSelect
+                                  : context.l10n.gifPickerSelectTitle(gif.title),
                               child: InkWell(
                                 key: ValueKey('profile-gif-option-${gif.slug}'),
                                 onTap: () => _select(gif),
@@ -226,7 +226,7 @@ class _KlipyGifPickerState extends State<_KlipyGifPicker> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Powered by KLIPY',
+                  context.l10n.gifPickerPoweredBy,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: AppColors.textSecondary,
                   ),

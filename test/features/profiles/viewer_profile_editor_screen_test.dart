@@ -11,6 +11,7 @@ import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/profiles/viewer_profile_editor_screen.dart';
+import 'package:hutatsu/l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 Widget _profileEditorHost(
@@ -18,9 +19,14 @@ Widget _profileEditorHost(
   ViewerProfile editingProfile = profile,
   KlipyGifService? klipyGifService,
   bool signedIn = true,
+  Locale? locale,
 }) => BlocProvider<AuthCubit>(
   create: (_) => _RecordingAuthCubit(signedIn: signedIn),
-  child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute,
+  child: MaterialApp(
+    onGenerateRoute: AppRoutes.onGenerateRoute,
+    locale: locale,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: Builder(
       builder: (context) => Scaffold(
         body: TextButton(
@@ -384,6 +390,27 @@ void main() {
       find.byKey(const ValueKey('profile-gif-option-zoro-wave')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('GIF picker strings follow the app locale (id)', (tester) async {
+    final gifService = _FakeKlipyGifService();
+    await tester.pumpWidget(
+      _profileEditorHost(
+        (_) {},
+        klipyGifService: gifService,
+        locale: const Locale('id'),
+      ),
+    );
+    await tester.tap(find.text('Open editor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pilih avatar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cari GIF'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pilih GIF'), findsOneWidget);
+    expect(find.text('Cari GIF'), findsAtLeastNWidgets(1));
+    expect(find.text('Choose a GIF'), findsNothing);
   });
 
   testWidgets('cover picker requests a bounded wide source', (tester) async {

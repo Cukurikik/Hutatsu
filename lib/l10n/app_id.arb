@@ -24,6 +24,23 @@
 	"close": "Tutup",
 	"retry": "Coba lagi",
 	"search": "Cari",
+	"gifPickerTitle": "Pilih GIF",
+	"gifPickerSearchHint": "Cari di KLIPY",
+	"gifPickerUnavailable": "Pencarian GIF tidak tersedia saat ini.",
+	"gifPickerSignIn": "Masuk untuk mencari GIF.",
+	"gifPickerLoadFailed": "Tidak dapat memuat GIF. Periksa koneksimu.",
+	"gifPickerSearchPrompt": "Cari GIF",
+	"gifPickerNoResults": "Tidak ada GIF ditemukan",
+	"gifPickerSelect": "Pilih GIF",
+	"gifPickerSelectTitle": "Pilih {title}",
+	"@gifPickerSelectTitle": {
+		"placeholders": {
+			"title": {
+				"type": "String"
+			}
+		}
+	},
+	"gifPickerPoweredBy": "Powered by KLIPY",
 	"off": "Tidak aktif",
 	"on": "Aktif",
 	"done": "Selesai",

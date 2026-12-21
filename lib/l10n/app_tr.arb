@@ -24,6 +24,23 @@
 	"close": "Kapat",
 	"retry": "Yeniden dene",
 	"search": "Ara",
+	"gifPickerTitle": "GIF seç",
+	"gifPickerSearchHint": "KLIPY'de ara",
+	"gifPickerUnavailable": "GIF arama şu anda kullanılamıyor.",
+	"gifPickerSignIn": "GIF aramak için giriş yap.",
+	"gifPickerLoadFailed": "GIF'ler yüklenemedi. Bağlantını kontrol et.",
+	"gifPickerSearchPrompt": "GIF ara",
+	"gifPickerNoResults": "GIF bulunamadı",
+	"gifPickerSelect": "GIF seç",
+	"gifPickerSelectTitle": "{title} seç",
+	"@gifPickerSelectTitle": {
+		"placeholders": {
+			"title": {
+				"type": "String"
+			}
+		}
+	},
+	"gifPickerPoweredBy": "Powered by KLIPY",
 	"off": "Kapalı",
 	"on": "Açık",
 	"done": "Bitti",
