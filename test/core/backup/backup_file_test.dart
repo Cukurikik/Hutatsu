@@ -381,4 +381,49 @@ void main() {
       isFalse,
     );
   });
+
+  test('merge drops over-cap backups, good same-name copy survives',
+      () async {
+    // Real sparse files past the restore cap: an oversized
+    // newest backup in Downloads and an oversized same-name
+    // copy in the app-private dir. Neither can ever restore
+    // (readBackupFileBytes refuses over-cap), so neither may
+    // enter the list, autofocus, or shadow the good copy.
+    final root = await Directory.systemTemp.createTemp('hutatsu-bk-big-');
+    addTearDown(() => root.delete(recursive: true));
+    Future<Directory> mk(String rel) =>
+        Directory('${root.path}/$rel').create(recursive: true);
+    final dlDir = await mk('Download/Hutatsu');
+    final appDir = await mk('app/backups');
+    const name = 'hutatsu-backup-20260702-090507.json';
+    await File('${dlDir.path}/$name').writeAsString('{"from":"downloads"}');
+    Future<void> sparse(File f, int length) async {
+      final raf = await f.open(mode: FileMode.write);
+      await raf.truncate(length);
+      await raf.close();
+    }
+
+    await sparse(File('${appDir.path}/$name'), maxBackupFileBytes + 1);
+    await sparse(
+      File('${dlDir.path}/hutatsu-backup-20260702-090508.json'),
+      maxBackupFileBytes + 1,
+    );
+    // Boundary: exactly at the cap still lists (it restores).
+    await sparse(
+      File('${appDir.path}/hutatsu-backup-20260702-090506.json'),
+      maxBackupFileBytes,
+    );
+    List<File> scan(Directory d) =>
+        [for (final e in d.listSync()) if (e is File) e];
+    final merged = mergeLocalBackupFiles([scan(dlDir), scan(appDir)]);
+    expect(
+      merged.map((f) => f.uri.pathSegments.last).toList(),
+      [name, 'hutatsu-backup-20260702-090506.json'],
+    );
+    expect(merged.first.path, '${dlDir.path}/$name');
+    expect(await BackupFile().readBackup(merged.first),
+        {'from': 'downloads'});
+    await File('${appDir.path}/$name').delete();
+    expect(await File('${appDir.path}/$name').exists(), isFalse);
+  });
 }

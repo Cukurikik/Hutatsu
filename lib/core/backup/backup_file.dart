@@ -141,13 +141,18 @@ int compareBackupFileNamesNewestFirst(String a, String b) {
 }
 
 /// Merges backup files found in several directories into the
-/// restore list: `.json` only, non-empty only, de-duped by file
+/// restore list: `.json` only, non-empty and within the
+/// restore cap only, de-duped by file
 /// name case-insensitively (a `.JSON`/all-caps copy of the same
 /// backup is the same row, not a second identical-looking
 /// restore entry), newest first. A zero-byte file (interrupted copy/move)
 /// must never enter the list: as the newest entry it would take
 /// TV autofocus and fail restore, and as a same-name copy in a
 /// higher-priority dir it would shadow a good copy below it.
+/// An over-cap file is the same trap since the size cap: it
+/// can never restore ([readBackupFileBytes] refuses it), so
+/// listing it only autofocuses a guaranteed failure and lets
+/// an oversized same-name copy shadow a restorable one.
 /// A file whose size cannot be stat'ed (scoped storage) is kept:
 /// listing it is no worse than before, dropping it could hide
 /// the only copy. [dirsLowToHighPriority] is ordered so a later
@@ -165,7 +170,8 @@ List<File> mergeLocalBackupFiles(
     for (final e in files) {
       if (!e.path.toLowerCase().endsWith('.json')) continue;
       try {
-        if (e.lengthSync() == 0) continue;
+        final length = e.lengthSync();
+        if (length == 0 || length > maxBackupFileBytes) continue;
       } catch (_) {/* unstatable: keep, see doc above */}
       found[e.uri.pathSegments.last.toLowerCase()] = e;
     }
