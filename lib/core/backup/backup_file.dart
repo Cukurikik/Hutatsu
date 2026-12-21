@@ -16,6 +16,38 @@ export 'backup_payload.dart' show decodeBackupBytes;
 
 // ── Pure helpers (tested) ─────────────────────────────────────────────────────
 
+/// Largest backup file restore will read into memory. The
+/// picker deliberately accepts ANY file (see [BackupFile.import]),
+/// and the encrypted-envelope cap (48 MiB) only ran AFTER the
+/// whole file was already read - so picking a multi-GB video
+/// by mistake OOM-killed the app instead of showing "couldn't
+/// read that backup". Same 48 MiB ceiling as the envelope, so
+/// a UTF-16 re-save (double bytes) of a max-size plaintext
+/// backup still fits.
+const int maxBackupFileBytes = 48 * 1024 * 1024;
+
+/// Throws an honest [FormatException] when [length] exceeds
+/// the restore cap. Checked from the file length BEFORE
+/// reading, and again on the bytes actually read (a file can
+/// grow between stat and read).
+void ensureBackupWithinCap(int length, {int maxBytes = maxBackupFileBytes}) {
+  if (length > maxBytes) {
+    throw const FormatException('Backup file is too large to restore');
+  }
+}
+
+/// Reads [file] only when it fits the restore cap; an
+/// oversized file is refused from its length, never loaded.
+Future<Uint8List> readBackupFileBytes(
+  File file, {
+  int maxBytes = maxBackupFileBytes,
+}) async {
+  ensureBackupWithinCap(await file.length(), maxBytes: maxBytes);
+  final bytes = await file.readAsBytes();
+  ensureBackupWithinCap(bytes.length, maxBytes: maxBytes);
+  return bytes;
+}
+
 /// Returns a file name like `hutatsu-backup-20260702-090507.json`, or
 /// `hutatsu-backup-20260702-090507-encrypted.json` for an encrypted
 /// envelope — still `.json` so pickers and the TV local scan list it.
@@ -193,8 +225,10 @@ String portableExportFileName(DateTime now, String name) {
 /// Throws [FormatException] if the string is not valid JSON or not an object.
 /// [parseBackupJson] over raw file bytes (see
 /// [decodeBackupBytes] for the encodings accepted).
-Map<String, dynamic> parseBackupBytes(List<int> bytes) =>
-    parseBackupJson(decodeBackupBytes(bytes));
+Map<String, dynamic> parseBackupBytes(List<int> bytes) {
+  ensureBackupWithinCap(bytes.length);
+  return parseBackupJson(decodeBackupBytes(bytes));
+}
 
 Map<String, dynamic> parseBackupJson(String raw) {
   final dynamic decoded;
@@ -383,10 +417,10 @@ class BackupFile {
 
   /// Reads and parses a backup [file] chosen from [listLocalBackups].
   Future<Map<String, dynamic>> readBackup(File file) async =>
-      parseBackupBytes(await file.readAsBytes());
+      parseBackupBytes(await readBackupFileBytes(file));
 
   /// Exact bytes of a backup [file] (encrypted envelope or legacy).
-  Future<Uint8List> readBackupBytes(File file) => file.readAsBytes();
+  Future<Uint8List> readBackupBytes(File file) => readBackupFileBytes(file);
 
   /// Opens the system file picker (JSON filter), reads the chosen file, and
   /// returns the parsed map. Returns `null` if the user cancels.
@@ -401,8 +435,8 @@ class BackupFile {
     if (picked == null) return null;
 
     final bytes = picked.path != null
-        ? await File(picked.path!).readAsBytes()
-        : await picked.readAsBytes();
+        ? await readBackupFileBytes(File(picked.path!))
+        : await _pickedBytesCapped(picked);
     return parseBackupBytes(bytes);
   }
 
@@ -413,7 +447,20 @@ class BackupFile {
   Future<Uint8List?> importRaw() async {
     final picked = await FilePicker.pickFile();
     if (picked == null) return null;
-    if (picked.path != null) return File(picked.path!).readAsBytes();
-    return picked.readAsBytes();
+    if (picked.path != null) {
+      return readBackupFileBytes(File(picked.path!));
+    }
+    return _pickedBytesCapped(picked);
+  }
+
+  /// Picker bytes with no file path (web/content-uri): the
+  /// declared size is checked before loading, and the loaded
+  /// length again after, so an oversized pick is refused
+  /// instead of OOM-killing restore.
+  Future<Uint8List> _pickedBytesCapped(PlatformFile picked) async {
+    ensureBackupWithinCap(await picked.length());
+    final bytes = await picked.readAsBytes();
+    ensureBackupWithinCap(bytes.length);
+    return bytes;
   }
 }

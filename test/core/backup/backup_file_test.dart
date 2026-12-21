@@ -181,6 +181,48 @@ void main() {
     );
   });
 
+  test('oversized backup is refused from length, never loaded', () async {
+    // The picker accepts ANY file and the envelope cap only
+    // ran after the whole file was in memory: picking a
+    // multi-GB video OOM-killed restore instead of showing
+    // an honest error. Real sparse file past the cap.
+    final dir = await Directory.systemTemp.createTemp('hutatsu-bk-cap-');
+    addTearDown(() => dir.delete(recursive: true));
+    final big = File('${dir.path}/huge.json');
+    final raf = await big.open(mode: FileMode.write);
+    await raf.truncate(maxBackupFileBytes + 1);
+    await raf.close();
+    expect(await big.length(), maxBackupFileBytes + 1);
+    await expectLater(
+      BackupFile().readBackupBytes(big),
+      throwsA(isA<FormatException>()),
+    );
+    await expectLater(
+      BackupFile().readBackup(big),
+      throwsA(isA<FormatException>()),
+    );
+    // Boundary: exactly at a (test) cap reads, one byte over refuses.
+    final small = File('${dir.path}/small.json');
+    await small.writeAsBytes(utf8.encode('{"app":"hutatsu"}'));
+    expect(
+      await readBackupFileBytes(small, maxBytes: await small.length()),
+      hasLength(await small.length()),
+    );
+    await expectLater(
+      readBackupFileBytes(small, maxBytes: (await small.length()) - 1),
+      throwsA(isA<FormatException>()),
+    );
+    expect(() => ensureBackupWithinCap(maxBackupFileBytes), returnsNormally);
+    expect(
+      () => ensureBackupWithinCap(maxBackupFileBytes + 1),
+      throwsA(isA<FormatException>()),
+    );
+    // A normal backup still restores through the capped path.
+    expect(await BackupFile().readBackup(small), {'app': 'hutatsu'});
+    await big.delete();
+    expect(await big.exists(), isFalse);
+  });
+
   test('backup list order is newest first across dirs and suffixes',
       () async {
     // Real files in two dirs, as listLocalBackups mixes app-private
