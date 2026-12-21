@@ -106,7 +106,7 @@ class NotificationService {
       _inited = true;
       return;
     }
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher_crescent');
+    const android = AndroidInitializationSettings('@mipmap/ic_launcher_torii');
     // PushService owns the runtime permission request, so local notifications
     // do not request the same Android permission a second time.
     const darwin = DarwinInitializationSettings(

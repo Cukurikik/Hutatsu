@@ -81,7 +81,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     /// Keys are persisted in prefs and the alias names appear on users' home
     /// screens, so neither side may be renamed once shipped.
     internal val ICON_ALIASES = linkedMapOf(
-        "crescent" to "com.hutatsu.app.MainActivityCrescent",
+        "torii" to "com.hutatsu.app.MainActivityTorii",
         "default" to "com.hutatsu.app.MainActivityDefault",
         "classic" to "com.hutatsu.app.MainActivityClassic",
     )
@@ -89,7 +89,7 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
     /// The one alias carrying android:enabled="true". Named because two places
     /// below have to reason about "enabled because the manifest says so"
     /// separately from "enabled because the user chose it".
-    internal val MANIFEST_ICON = "crescent"
+    internal val MANIFEST_ICON = "torii"
 
     /// The activity itself, which also carries a MAIN + LAUNCHER filter in the
     /// main manifest (kept so `flutter run` can find a launch activity in the

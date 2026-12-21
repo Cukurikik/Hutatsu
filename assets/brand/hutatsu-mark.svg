@@ -2,8 +2,8 @@
   <title>Hutatsu mark</title>
   <!-- Owner-chosen logo 21 Dec 2026 (torii variant 5): vermilion torii
        gate forming the H, white play hanging in the opening, on cream
-       for icon surfaces. The crescent + katana mark is retired; do not
-       regenerate anything from it. Single master: every logo surface
+       for icon surfaces. The retired pre-torii mark must not be
+       regenerated from anything. Single master: every logo surface
        is rendered from this file by tool/generate_brand_assets.py. -->
   <path id="torii" fill="#CD3A26" d="M52,92 C150,132 362,132 460,92 C462,140 430,172 384,184 L384,428 L328,428 L328,198 C290,206 222,206 184,198 L184,428 L128,428 L128,184 C82,172 50,140 52,92 Z"/>
   <path id="play" fill="#FFFFFF" d="M252,194 L260,194 L260,242 L294,260 L232,294 L232,228 L252,238 Z"/>

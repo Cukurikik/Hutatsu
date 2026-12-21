@@ -10,9 +10,9 @@ import android.util.Log
 // Extracted from MainActivity (god file ronde 5): extension functions
 // on MainActivity, same package. Pure mechanical move, no behavior change.
 
-/// The enabled alias, or "crescent" when nothing has been set. A component
+/// The enabled alias, or "torii" when nothing has been set. A component
 /// left at COMPONENT_ENABLED_STATE_DEFAULT takes the manifest's
-/// android:enabled, which is true only for the Crescent alias — so that is
+/// android:enabled, which is true only for the Torii alias — so that is
 /// what an untouched install is really showing. Must match
 /// `AppIconService.defaultId` and the manifest.
 internal fun MainActivity.currentIconAlias(): String {
@@ -21,7 +21,7 @@ internal fun MainActivity.currentIconAlias(): String {
         val state = pm.getComponentEnabledSetting(ComponentName(this, cls))
         if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return id
     }
-    return "crescent"
+    return "torii"
 }
 
 /// Enables [id]'s alias and disables the others.
@@ -61,7 +61,7 @@ internal fun MainActivity.applyIconAlias(id: String) {
 /// works at all. A newly shipped alias, though, arrives untouched, so it
 /// takes the manifest's android:enabled, which is true for [MANIFEST_ICON].
 /// Both carry a LAUNCHER intent-filter, so on the update that introduced
-/// the crescent, everyone who had ever picked an icon got TWO Hutatsu
+/// the torii alias, everyone who had ever picked an icon got TWO Hutatsu
 /// entries on their home screen. (Verified on device: component overrides
 /// survive an upgrade, and an untouched alias is live from the manifest.)
 ///

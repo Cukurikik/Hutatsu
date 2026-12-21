@@ -108,55 +108,64 @@ void main() {
       'a stale pref is corrected to the alias Android has enabled',
       () async {
         // The exact reported bug: an update changed which alias ships enabled,
-        // so the pref still said 'classic' while the crescent was on screen.
+        // so the pref still said 'classic' while the torii was on screen.
         // 'classic' is no longer offered, so the stale pref is written
         // directly into the box (select() would refuse an unknown id).
         await Hive.box(
           AppIconService.boxName,
         ).put('appIconId', 'classic');
-        nativeSays('crescent');
-        expect(await icons.reconciledId(), 'crescent');
+        nativeSays('torii');
+        expect(await icons.reconciledId(), 'torii');
         expect(
           icons.selectedId,
-          'crescent',
+          'torii',
           reason: 'the pref is rewritten too',
         );
       },
     );
 
     test('an agreeing pref is left alone', () async {
-      await icons.select(EntityId('crescent'));
-      nativeSays('crescent');
-      expect(await icons.reconciledId(), 'crescent');
-      expect(icons.selectedId, 'crescent');
+      await icons.select(EntityId('torii'));
+      nativeSays('torii');
+      expect(await icons.reconciledId(), 'torii');
+      expect(icons.selectedId, 'torii');
     });
 
     test('an unreadable native side never clobbers a good pref', () async {
-      await icons.select(EntityId('crescent'));
+      await icons.select(EntityId('torii'));
       nativeSays(null);
-      expect(await icons.reconciledId(), 'crescent');
-      expect(icons.selectedId, 'crescent');
+      expect(await icons.reconciledId(), 'torii');
+      expect(icons.selectedId, 'torii');
     });
 
-    test('a live legacy alias is migrated to the crescent (R-B1)', () async {
+    test('a live legacy alias is migrated to the torii', () async {
       // Update from a build where the user had picked Classic: the alias
       // is still enabled and the pref still names it. Reconciling must
-      // rewrite the pref AND ask native to enable the crescent, not just
+      // rewrite the pref AND ask native to enable the torii, not just
       // read back as the default while Classic stays on the home screen.
       await Hive.box(AppIconService.boxName).put('appIconId', 'classic');
       nativeSays('classic');
-      expect(await icons.reconciledId(), 'crescent');
-      expect(Hive.box(AppIconService.boxName).get('appIconId'), 'crescent');
-      expect(setCalls, ['crescent']);
+      expect(await icons.reconciledId(), 'torii');
+      expect(Hive.box(AppIconService.boxName).get('appIconId'), 'torii');
+      expect(setCalls, ['torii']);
     });
 
     test('a legacy pref migrates even when native already moved (R-B1)',
         () async {
       await Hive.box(AppIconService.boxName).put('appIconId', 'default');
-      nativeSays('crescent');
-      expect(await icons.reconciledId(), 'crescent');
-      expect(Hive.box(AppIconService.boxName).get('appIconId'), 'crescent');
-      expect(setCalls, ['crescent']);
+      nativeSays('torii');
+      expect(await icons.reconciledId(), 'torii');
+      expect(Hive.box(AppIconService.boxName).get('appIconId'), 'torii');
+      expect(setCalls, ['torii']);
+    });
+
+    test('a crescent pref from the pre-torii build migrates to torii',
+        () async {
+      await Hive.box(AppIconService.boxName).put('appIconId', 'crescent');
+      nativeSays('torii');
+      expect(await icons.reconciledId(), 'torii');
+      expect(Hive.box(AppIconService.boxName).get('appIconId'), 'torii');
+      expect(setCalls, ['torii']);
     });
 
     test('an alias this build does not ship is ignored', () async {
@@ -167,8 +176,8 @@ void main() {
         AppIconService.boxName,
       ).put('appIconId', 'classic');
       nativeSays('some-removed-icon');
-      expect(await icons.reconciledId(), 'crescent');
-      expect(icons.selectedId, 'crescent');
+      expect(await icons.reconciledId(), 'torii');
+      expect(icons.selectedId, 'torii');
     });
   });
 }

@@ -183,7 +183,7 @@ class _ProfileCard extends StatelessWidget {
     return Column(
       children: [
         const SizedBox(height: 6),
-        // Large display: the master crescent + katana mark itself (the
+        // Large display: the master torii mark itself (the
         // small-size render in logo_mark.png is for the 18-40px chips).
         Image.asset('assets/brand/hutatsu-mark.png', height: 96),
         const SizedBox(height: 16),

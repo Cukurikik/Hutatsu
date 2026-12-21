@@ -5,8 +5,7 @@ Master: assets/brand/hutatsu-mark.svg (owner-chosen torii variant 5,
 21 Dec 2026: vermilion torii gate + white play hanging in the opening,
 cream ground on icon surfaces, 512x512 viewBox). Every PNG below is
 derived from that geometry so Home, launcher, TV banner, picker, splash,
-iOS/tvOS and web cannot drift into different logos again. The crescent +
-katana mark is retired. Pure stdlib: no PIL on the build boxes. Re-run
+iOS/tvOS and web cannot drift into different logos again. The pre-torii mark is retired. Pure stdlib: no PIL on the build boxes. Re-run
 after editing the master; the gate test
 test/core/branding/logo_gate_test.dart forbids the retired hashes and
 the old flutter_launcher_icons / app_icon.png system.
@@ -249,15 +248,15 @@ def main():
     # carries the same torii artwork (aliases stay for anti-orphan).
     for dens, legacy, fg in [("mdpi", 48, 108), ("hdpi", 72, 162), ("xhdpi", 96, 216),
                              ("xxhdpi", 144, 324), ("xxxhdpi", 192, 432)]:
-        for name in ("ic_launcher", "ic_launcher_crescent", "ic_launcher_classic"):
+        for name in ("ic_launcher", "ic_launcher_torii", "ic_launcher_classic"):
             render(legacy, legacy, CREAM, 0.08).save(
                 f"android/app/src/main/res/mipmap-{dens}/{name}.png")
-        for name in ("ic_launcher_fg", "ic_launcher_crescent_fg", "ic_launcher_classic_fg"):
+        for name in ("ic_launcher_fg", "ic_launcher_torii_fg", "ic_launcher_classic_fg"):
             render(fg, fg, T, 0.14).save(f"android/app/src/main/res/mipmap-{dens}/{name}.png")
         render(legacy, legacy, CREAM, 0.08).save(
-            f"assets/brand/icons/android/mipmap-{dens}/ic_launcher_crescent.png")
+            f"assets/brand/icons/android/mipmap-{dens}/ic_launcher_torii.png")
         render(fg, fg, T, 0.14).save(
-            f"assets/brand/icons/android/mipmap-{dens}/ic_launcher_crescent_fg.png")
+            f"assets/brand/icons/android/mipmap-{dens}/ic_launcher_torii_fg.png")
     # TV banner (Android leanback) + web OG + tvOS top shelf: mark + wordmark.
     render(320, 180, BLACK, 0, wordmark=True).save(
         "android/app/src/main/res/drawable-xhdpi/tv_banner.png")
@@ -298,7 +297,8 @@ def main():
     # Web favicon + brand app-icon SVG: master paths on the cream ground.
     svg = open(os.path.join(ROOT, "assets/brand/hutatsu-mark.svg")).read()
     inner = "".join(re.findall(r'<path id="(?:torii|play)"[^>]*/>', svg))
-    for rel, rx in [("site/icon.svg", 96), ("assets/brand/hutatsu-app-icon.svg", 0)]:
+    for rel, rx in [("site/icon.svg", 96), ("cloudflare/pages-landing/public/favicon.svg", 96),
+                    ("assets/brand/hutatsu-app-icon.svg", 0)]:
         open(os.path.join(ROOT, rel), "w").write(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
             f'<rect width="512" height="512" rx="{rx}" fill="#F3EAD8"/>{inner}</svg>\n')

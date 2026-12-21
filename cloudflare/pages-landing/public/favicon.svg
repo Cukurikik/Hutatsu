@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Hutatsu">
-  <rect width="64" height="64" rx="14" fill="#10131f"/>
-  <path fill="#ff4d57" d="M42 10a24 24 0 1 0 12 36A27 27 0 0 1 42 10z"/>
-  <path stroke="#f2f3f7" stroke-width="4" stroke-linecap="round" d="M18 50 L46 16"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#F3EAD8"/><path id="torii" fill="#CD3A26" d="M52,92 C150,132 362,132 460,92 C462,140 430,172 384,184 L384,428 L328,428 L328,198 C290,206 222,206 184,198 L184,428 L128,428 L128,184 C82,172 50,140 52,92 Z"/><path id="play" fill="#FFFFFF" d="M252,194 L260,194 L260,242 L294,260 L232,294 L232,228 L252,238 Z"/></svg>

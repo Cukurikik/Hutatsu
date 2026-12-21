@@ -201,7 +201,7 @@ void main() {
       }
       expect(exported, {
         '.MainActivity',
-        '.MainActivityCrescent',
+        '.MainActivityTorii',
         '.MainActivityDefault',
         '.MainActivityClassic',
         '.WatchNextInitReceiver',

@@ -47,13 +47,13 @@ class AppIconService {
   /// three identical choices under different labels. Anyone who had picked
   /// one keeps the same artwork — [selectedId] falls back to [defaultId]
   /// for an id this build no longer ships.
-  static const EntityId defaultId = EntityId('crescent');
+  static const EntityId defaultId = EntityId('torii');
 
   /// The one mark Hutatsu ships. [defaultId] first — the picker leads with
   /// what a fresh install is actually wearing.
   static const List<AppIconOption> options = [
     AppIconOption(
-      id: EntityId('crescent'),
+      id: EntityId('torii'),
       label: 'Hutatsu',
       asset: 'assets/icon/preview_torii.png',
     ),
@@ -113,7 +113,7 @@ class AppIconService {
   /// migrated to [defaultId] by [reconciledId] and by the native
   /// reconcile at startup (ronde R-B1). Removed with the aliases one
   /// release later.
-  static const Set<String> legacyIds = {'default', 'classic'};
+  static const Set<String> legacyIds = {'crescent', 'default', 'classic'};
 
   /// [selectedId], corrected against what PackageManager actually has enabled,
   /// and the stored pref rewritten to match.
@@ -134,7 +134,7 @@ class AppIconService {
   Future<String> reconciledId() async {
     final actual = await nativeCurrent();
     // Migration (R-B1): a live legacy alias, or a pref still naming one,
-    // is moved to the crescent — pref rewritten and native alias set —
+    // is moved to the torii — pref rewritten and native alias set —
     // instead of merely reading back as the default while the old alias
     // stays enabled on the home screen.
     if (legacyIds.contains(actual) || legacyIds.contains(_box.get(_key))) {
@@ -143,7 +143,7 @@ class AppIconService {
         try {
           await _ch.invokeMethod<bool>('set', {'id': defaultId});
         } catch (_) {
-          // Native reconcile at next startup still forces the crescent;
+          // Native reconcile at next startup still forces the torii;
           // the pref already names it, so Settings stays truthful.
         }
       }

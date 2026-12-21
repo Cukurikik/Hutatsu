@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Drop the Flutter-tool MAIN+LAUNCHER filter from MainActivity, mirroring
          src/release/AndroidManifest.xml. A debug APK must show exactly one
-         home-screen icon (the Crescent alias) from a fresh install, with no
+         home-screen icon (the Torii alias) from a fresh install, with no
          tap-on-a-specific-icon step: the runtime fix in reconcileIconAliases()
          (MainActivity.kt) only fires when the app is launched from an alias,
          so it cannot fix a fresh install launched from the MainActivity icon.
@@ -16,12 +16,12 @@
          source manifest (android/app/src/main/AndroidManifest.xml), not this
          debug overlay, and MainActivity there still declares MAIN+LAUNCHER,
          so the tool resolves .MainActivity before a build; once an APK is
-         built, the APK path resolves the Crescent alias instead. The strip
+         built, the APK path resolves the Torii alias instead. The strip
          here only affects the built APK, never the tool lookup. As
          alternatives, not requirements, a debug build can also be launched
          with `flutter run` plus the use-application-binary option pointing
          at the APK, or directly with
-         `adb shell am start -n com.hutatsu.app/.MainActivityCrescent`.
+         `adb shell am start -n com.hutatsu.app/.MainActivityTorii`.
          reconcileIconAliases() stays as a runtime safety net. -->
     <application>
         <activity android:name=".MainActivity">

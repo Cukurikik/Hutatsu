@@ -66,6 +66,7 @@ const _brandRoots = [
   'ios/Runner/Assets.xcassets',
   'tvos/Runner/Assets.xcassets',
   'site',
+  'cloudflare/pages-landing/public',
 ];
 
 void main() {
@@ -134,55 +135,55 @@ void main() {
     }
     expect(
       _hash('assets/icon/preview_torii.png'),
-      _hash('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_crescent.png'),
+      _hash('android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_torii.png'),
     );
     // Every Android alias name carries identical artwork per density.
     // (Alias resource ids are persisted and keep their names; the
     // artwork under them is the torii.)
     for (final dens in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
       final base = 'android/app/src/main/res/mipmap-$dens';
-      expect(_hash('$base/ic_launcher.png'), _hash('$base/ic_launcher_crescent.png'));
+      expect(_hash('$base/ic_launcher.png'), _hash('$base/ic_launcher_torii.png'));
       expect(
-          _hash('$base/ic_launcher_classic.png'), _hash('$base/ic_launcher_crescent.png'));
+          _hash('$base/ic_launcher_classic.png'), _hash('$base/ic_launcher_torii.png'));
       expect(_hash('$base/ic_launcher_fg.png'),
-          _hash('$base/ic_launcher_crescent_fg.png'));
+          _hash('$base/ic_launcher_torii_fg.png'));
       expect(_hash('$base/ic_launcher_classic_fg.png'),
-          _hash('$base/ic_launcher_crescent_fg.png'));
+          _hash('$base/ic_launcher_torii_fg.png'));
     }
   });
 
   test('manifest: torii application icon, banner, aliases anti-orphan', () {
     final manifest =
         File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-    expect(manifest, contains('android:icon="@mipmap/ic_launcher_crescent"'));
+    expect(manifest, contains('android:icon="@mipmap/ic_launcher_torii"'));
     expect(manifest, contains('android:banner="@drawable/tv_banner"'));
     expect(manifest, isNot(contains('@mipmap/ic_launcher"')));
     expect(manifest, isNot(contains('@mipmap/ic_launcher_classic"')));
     // Default alias ships enabled; legacy aliases ship disabled (kept so
     // home-screen shortcuts are not orphaned), same torii icon.
     final alias = RegExp(
-      r'android:name="\.MainActivity(Crescent|Default|Classic)"[^>]*?'
+      r'android:name="\.MainActivity(Torii|Default|Classic)"[^>]*?'
       r'android:enabled="(true|false)"[^>]*?'
-      r'android:icon="@mipmap/ic_launcher_crescent"',
+      r'android:icon="@mipmap/ic_launcher_torii"',
       dotAll: true,
     );
     final found = {
       for (final m in alias.allMatches(manifest)) m.group(1): m.group(2),
     };
-    expect(found, {'Crescent': 'true', 'Default': 'false', 'Classic': 'false'});
+    expect(found, {'Torii': 'true', 'Default': 'false', 'Classic': 'false'});
     // Notification small icon is the same launcher resource.
     final notify =
         File('lib/core/notify/notification_service.dart').readAsStringSync();
-    expect(notify, contains("'@mipmap/ic_launcher_crescent'"));
+    expect(notify, contains("'@mipmap/ic_launcher_torii'"));
     // Adaptive icons: vector torii foreground + monochrome, all names,
     // on the cream ground of the owner-chosen logo.
-    for (final name in ['ic_launcher', 'ic_launcher_crescent', 'ic_launcher_classic']) {
+    for (final name in ['ic_launcher', 'ic_launcher_torii', 'ic_launcher_classic']) {
       final xml = File('android/app/src/main/res/mipmap-anydpi-v26/$name.xml')
           .readAsStringSync();
-      expect(xml, contains('@drawable/ic_launcher_crescent_fg'), reason: name);
-      expect(xml, contains('@drawable/ic_launcher_crescent_mono'), reason: name);
+      expect(xml, contains('@drawable/ic_launcher_torii_fg'), reason: name);
+      expect(xml, contains('@drawable/ic_launcher_torii_mono'), reason: name);
     }
-    final fg = File('android/app/src/main/res/drawable/ic_launcher_crescent_fg.xml')
+    final fg = File('android/app/src/main/res/drawable/ic_launcher_torii_fg.xml')
         .readAsStringSync();
     expect(fg, contains('#CD3A26'));
     final colors =
@@ -191,7 +192,7 @@ void main() {
   });
 
   test('picker and splash offer only the torii (plus wordmark splash)', () {
-    expect(AppIconService.options.map((o) => o.id), ['crescent']);
+    expect(AppIconService.options.map((o) => o.id), ['torii']);
     expect(AppIconService.options.single.asset,
         'assets/icon/preview_torii.png');
     expect(SplashStyle.options.map((o) => o.id), ['hutatsu', 'wordmark']);
@@ -211,6 +212,11 @@ void main() {
     expect(icon, contains('#F3EAD8')); // cream ground
     expect(icon, contains('id="torii"'));
     expect(icon, isNot(contains('#F80C19'))); // retired katana slash
+    final favicon =
+        File('cloudflare/pages-landing/public/favicon.svg').readAsStringSync();
+    expect(favicon, contains('#CD3A26')); // vermilion torii of the master
+    expect(favicon, contains('#F3EAD8')); // cream ground
+    expect(favicon, contains('id="torii"'));
     final reset = File('web_reset/index.html').readAsStringSync();
     expect(reset, contains('HUTA'));
     expect(reset.toLowerCase(), isNot(contains('zange')));

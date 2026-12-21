@@ -285,7 +285,7 @@ class _OnbBrandPageState extends State<OnbBrandPage>
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   // Black tile behind the transparent master mark
-                  // (crescent + katana), same as the launcher ground.
+                  // (torii on cream), same as the launcher ground.
                   color: Colors.black,
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
