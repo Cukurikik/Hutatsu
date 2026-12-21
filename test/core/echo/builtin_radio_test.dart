@@ -2,8 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/echo/builtin_radio.dart';
 import 'package:dio/dio.dart';
 import 'package:hutatsu/core/echo/echo_manager.dart';
-import 'package:dio/dio.dart';
-import 'package:hutatsu/core/echo/echo_manager.dart';
 import 'package:hutatsu/core/echo/echo_track.dart';
 
 void main() {
@@ -174,6 +172,50 @@ void main() {
         'MANGORADIO',
       );
       expect(filterBuiltinRadioStations(stations, 'zzz'), isEmpty);
+    });
+  });
+
+  group('radio top-voted paging (P0 RB5 isi ulang 10)', () {
+    test('top URI pages by raw offset, votes order', () {
+      final uri = builtinRadioTopUri(100);
+      expect(uri.path, '/json/stations/search');
+      expect(uri.queryParameters['order'], 'votes');
+      expect(uri.queryParameters['reverse'], 'true');
+      expect(uri.queryParameters['hidebroken'], 'true');
+      expect(uri.queryParameters['limit'], '$builtinRadioRawPageSize');
+      expect(uri.queryParameters['offset'], '100');
+      expect(builtinRadioTopUri(-5).queryParameters['offset'], '0');
+    });
+
+    test('page parse keeps https tail past the search cap', () {
+      final raw = [
+        for (var i = 0; i < 40; i++)
+          {
+            'name': 'Station $i',
+            'stationuuid': 'u$i',
+            'url_resolved': 'https://example.com/$i',
+            'lastcheckok': 1,
+          },
+      ];
+      expect(parseBuiltinRadioStations(raw), hasLength(30));
+      expect(
+        parseBuiltinRadioStations(raw, limit: builtinRadioRawPageSize),
+        hasLength(40),
+      );
+    });
+
+    test('merge drops overlapping station ids', () {
+      List<EchoTrack> page(List<int> ids) => parseBuiltinRadioStations([
+        for (final i in ids)
+          {
+            'name': 'Station $i',
+            'stationuuid': 'u$i',
+            'url_resolved': 'https://example.com/$i',
+            'lastcheckok': 1,
+          },
+      ]);
+      final merged = mergeBuiltinRadioStations(page([1, 2]), page([2, 3]));
+      expect(merged.map((t) => t.id), ['u1', 'u2', 'u3']);
     });
   });
 }

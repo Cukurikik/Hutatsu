@@ -211,4 +211,53 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
     },
   );
+
+  testWidgets('radio see more appends raw-offset page, empty ends', (
+    tester,
+  ) async {
+    final offsets = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MusicDashboardScreen(
+          radioLoader: () async => [_station('a', 'Station A')],
+          radioPageLoader: (offset) async {
+            offsets.add(offset);
+            if (offset == builtinRadioRawPageSize) {
+              return [_station('a', 'Station A'), _station('b', 'Station B')];
+            }
+            return const [];
+          },
+          radioSearchLoader: (query) async => const [],
+          librivoxLoader: () async => const [],
+          librivoxSearchLoader: (query) async => const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final seeMore = find.text(
+      lookupAppLocalizations(const Locale('id')).watchSeeMore,
+    );
+    await tester.scrollUntilVisible(
+      seeMore.first,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(seeMore.first);
+    await tester.pumpAndSettle();
+    await tester.tap(seeMore.first);
+    await tester.pumpAndSettle();
+    expect(offsets, [builtinRadioRawPageSize]);
+    await tester.scrollUntilVisible(
+      find.text('Station B'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Station B'), findsWidgets);
+    expect(find.text('Station A'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 600));
+  });
 }

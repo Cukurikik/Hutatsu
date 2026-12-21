@@ -43,7 +43,16 @@ const List<String> _adultTags = [
 /// Stations are dropped when: name/stream missing, stream not
 /// https, broken flag set, or tags carry an adult marker.
 /// Pure and total: malformed entries never throw.
-List<EchoTrack> parseBuiltinRadioStations(Object? decoded) {
+/// Raw stations requested per top-voted page. Most top-voted
+/// stations are cleartext-only (live 2026-12-21: offset 0/100/200
+/// of 100 raw yielded 27/22/40 https-ok, overlap 0), so paging
+/// must advance by this raw size, never by the https shelf size.
+const int builtinRadioRawPageSize = 100;
+
+List<EchoTrack> parseBuiltinRadioStations(
+  Object? decoded, {
+  int limit = 30,
+}) {
   if (decoded is! List) return const [];
   final tracks = <EchoTrack>[];
   final seen = <String>{};
@@ -86,10 +95,40 @@ List<EchoTrack> parseBuiltinRadioStations(Object? decoded) {
         trackJson: {'streamUrl': stream},
       ),
     );
-    if (tracks.length >= 30) break;
+    if (tracks.length >= limit) break;
   }
   return tracks;
 }
+
+/// Appends a radio page, dropping station ids already on the
+/// shelf (votes can shift between pages).
+List<EchoTrack> mergeBuiltinRadioStations(
+  List<EchoTrack> existing,
+  List<EchoTrack> page,
+) {
+  final seen = {for (final t in existing) t.id};
+  return [
+    ...existing,
+    for (final t in page)
+      if (seen.add(t.id)) t,
+  ];
+}
+
+/// Top-voted page endpoint. The search endpoint is the one
+/// that supports `offset`; `topvote/60` had no paging and
+/// yielded only 18 https stations live, so the shelf ended
+/// there however many stations exist.
+Uri builtinRadioTopUri(int offset) => Uri.https(
+  'de1.api.radio-browser.info',
+  '/json/stations/search',
+  {
+    'hidebroken': 'true',
+    'order': 'votes',
+    'reverse': 'true',
+    'limit': '$builtinRadioRawPageSize',
+    'offset': '${offset < 0 ? 0 : offset}',
+  },
+);
 
 /// Search endpoint for [query]. Radio Browser has no
 /// https-only filter and its top-voted matches are often
@@ -132,15 +171,17 @@ List<EchoTrack> filterBuiltinRadioStations(
 /// or HTTP failure so the dashboard can show an honest error
 /// with retry instead of a silent empty shelf.
 Future<List<EchoTrack>> fetchBuiltinRadioStations({
+  int offset = 0,
   HttpClient? client,
   Duration timeout = const Duration(seconds: 15),
 }) => _fetchBuiltinRadio(
-  Uri.parse(
-    'https://de1.api.radio-browser.info/json/stations/'
-    'topvote/60?hidebroken=true',
-  ),
+  builtinRadioTopUri(offset),
   client: client,
   timeout: timeout,
+  // A raw page of 100 can hold more https stations than the
+  // search cap; paging must not silently drop the tail.
+  parseLimit: builtinRadioRawPageSize,
+  allowEmpty: offset > 0,
 );
 
 /// Searches Radio Browser by station name. An empty query
@@ -166,6 +207,7 @@ Future<List<EchoTrack>> _fetchBuiltinRadio(
   HttpClient? client,
   Duration timeout = const Duration(seconds: 15),
   bool allowEmpty = false,
+  int parseLimit = 30,
 }) async {
   final http = client ?? HttpClient();
   final ownsClient = client == null;
@@ -181,7 +223,10 @@ Future<List<EchoTrack>> _fetchBuiltinRadio(
         .transform(utf8.decoder)
         .join()
         .timeout(timeout);
-    final tracks = parseBuiltinRadioStations(jsonDecode(body));
+    final tracks = parseBuiltinRadioStations(
+      jsonDecode(body),
+      limit: parseLimit,
+    );
     if (tracks.isEmpty && !allowEmpty) {
       throw const HttpException('Radio Browser returned no stations');
     }

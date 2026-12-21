@@ -41,6 +41,7 @@ class MusicDashboardScreen extends StatefulWidget {
     super.key,
     this.isActive = true,
     this.radioLoader,
+    this.radioPageLoader,
     this.radioSearchLoader,
     this.librivoxLoader,
     this.librivoxPageLoader,
@@ -52,6 +53,10 @@ class MusicDashboardScreen extends StatefulWidget {
   /// Built-in radio loader seam (tests/screenshot harness);
   /// production fetches Radio Browser directly.
   final Future<List<EchoTrack>> Function()? radioLoader;
+
+  /// Next top-voted radio page by raw offset (tests);
+  /// production fetches Radio Browser with `offset`.
+  final Future<List<EchoTrack>> Function(int offset)? radioPageLoader;
 
   /// Built-in radio search seam (tests); production searches
   /// Radio Browser by name.
@@ -95,6 +100,10 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
   List<EchoTrack> _radioStations = const [];
   var _radioLoading = false;
   var _radioFailed = false;
+  var _radioHasMore = false;
+  var _radioLoadingMore = false;
+  var _radioMoreFailed = false;
+  var _radioOffset = 0;
   List<EchoTrack> _librivoxBooks = const [];
   var _librivoxLoading = false;
   var _librivoxFailed = false;
@@ -319,12 +328,50 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       setState(() {
         _radioStations = stations;
         _radioLoading = false;
+        _radioOffset = builtinRadioRawPageSize;
+        _radioHasMore = stations.isNotEmpty;
+        _radioMoreFailed = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _radioLoading = false;
         _radioFailed = true;
+      });
+    }
+  }
+
+  /// Appends the next top-voted radio page. The offset
+  /// advances by the raw page size (most stations are
+  /// cleartext and dropped), overlaps dedupe away, and an
+  /// empty page ends the shelf. Failure keeps the loaded
+  /// stations and offers retry on the same button.
+  Future<void> _loadMoreRadio() async {
+    if (_radioLoadingMore || !_radioHasMore) return;
+    setState(() {
+      _radioLoadingMore = true;
+      _radioMoreFailed = false;
+    });
+    try {
+      final page = await (widget.radioPageLoader ??
+          (offset) => fetchBuiltinRadioStations(offset: offset))(
+        _radioOffset,
+      );
+      if (!mounted) return;
+      setState(() {
+        _radioStations = mergeBuiltinRadioStations(
+          _radioStations,
+          page,
+        );
+        _radioOffset += builtinRadioRawPageSize;
+        _radioLoadingMore = false;
+        _radioHasMore = page.isNotEmpty;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _radioLoadingMore = false;
+        _radioMoreFailed = true;
       });
     }
   }
@@ -362,9 +409,42 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
           )
         else if (visible.isEmpty)
           Text(l10n.echoNoTracks, style: AppText.caption)
-        else
+        else ...[
           for (var i = 0; i < visible.length; i++)
             _trackRow(context, visible[i], queue: visible, index: i),
+          if (_radioHasMore && _searchController.text.trim().isEmpty)
+            Row(
+              children: [
+                if (_radioMoreFailed)
+                  Expanded(
+                    child: Text(
+                      l10n.echoRequestFailed,
+                      style: AppText.caption,
+                    ),
+                  )
+                else
+                  const Spacer(),
+                TextButton(
+                  onPressed: _radioLoadingMore
+                      ? null
+                      : () => unawaited(_loadMoreRadio()),
+                  child: _radioLoadingMore
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : Text(
+                          _radioMoreFailed
+                              ? l10n.retry
+                              : l10n.watchSeeMore,
+                        ),
+                ),
+              ],
+            ),
+        ],
       ],
     );
   }
