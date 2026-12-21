@@ -59,6 +59,18 @@
 /// sama sekali dari aplikasi. Sekarang `genre(page:)` mengambil
 /// halaman genre + pagination-nya, slug di luar daftar situs
 /// dijawab jujur tanpa fetch.
+///
+/// P0 RB2 isi ulang 13 (21 Des 2026, probe ulang dari lime):
+/// halaman penulis `/a/<nama>` 200 — Guiltythree 2 buku asli
+/// (Shadow Slave + Free Fall), Gu Zhen Ren 3 buku asli, plus
+/// 10 sidebar `.hot-item`; penulis tak dikenal juga 200 tetapi
+/// NOL buku asli (hanya sidebar), `?page=2` di luar jangkauan
+/// nol buku asli. Baris buku penulis/cari/genre menaruh cover
+/// `img.cover` di kolom sebelah judul (bukan di dalam tautan),
+/// jadi cover hasil cari/genre selama ini kosong. Sekarang
+/// `author(page:)` mengambil buku penulis itu saja (sidebar
+/// dibuang, kosong dijawab jujur) dan parser mengambil cover
+/// dari baris yang sama bila tautan judul tidak memuat gambar.
 library;
 
 import 'package:html/dom.dart';
@@ -311,7 +323,26 @@ List<HutatsuNovelItem> parseNovelBinCatalog(String html, Uri base) {
     final url = base.resolve(href);
     final slug = novelBinSlugOf(url);
     if (slug == null || !seen.add(slug)) continue;
-    final img = anchor.querySelector('img');
+    var img = anchor.querySelector('img');
+    if (img == null) {
+      // Baris cari/genre/penulis: cover di kolom sebelah judul,
+      // satu `.row` satu buku (probe isi ulang 13). Baris yang
+      // memuat >1 buku tidak dipakai supaya cover tidak tertukar.
+      Element? row = anchor.parent;
+      while (row != null && !row.classes.contains('row')) {
+        row = row.parent;
+      }
+      if (row != null) {
+        final rowSlugs = <String>{};
+        for (final a in row.querySelectorAll('a[href]')) {
+          final s = novelBinSlugOf(base.resolve(a.attributes['href'] ?? ''));
+          if (s != null) rowSlugs.add(s);
+        }
+        if (rowSlugs.length == 1) {
+          img = row.querySelector('img.cover') ?? row.querySelector('img');
+        }
+      }
+    }
     var title = _collapse(anchor.attributes['title'] ?? '');
     if (title.isEmpty) title = _collapse(img?.attributes['alt'] ?? '');
     if (title.isEmpty) title = _collapse(anchor.text);
@@ -617,6 +648,39 @@ class HutatsuNovelClient {
           ? 'Tidak ada novel lagi di genre ${genre.name} '
               'di ${site.name}.'
           : 'Tidak ada novel di genre ${genre.name} di ${site.name}.',
+      page: pageNo,
+    );
+  }
+
+  /// Buku-buku satu penulis (`/a/<nama>` terbukti 200, isi
+  /// ulang 13). Nama kosong tidak diambil ke jaringan; penulis
+  /// tak dikenal dijawab situs 200 tanpa buku asli (hanya
+  /// sidebar hot) dan itu dijawab jujur kosong, bukan sidebar.
+  Future<HutatsuNovelCatalogResult> author(
+    HutatsuNovelSite site,
+    String name, {
+    int page = 1,
+  }) {
+    final authorName = name.trim();
+    final pageNo = page < 1 ? 1 : page;
+    if (authorName.isEmpty) {
+      return Future.value(
+        const HutatsuNovelCatalogResult(
+          items: [],
+          error: 'Nama penulis kosong.',
+        ),
+      );
+    }
+    return _catalogPage(
+      site,
+      site.baseUrl.resolve(
+        '/a/${Uri.encodeComponent(authorName)}'
+        '${pageNo > 1 ? '?page=$pageNo' : ''}',
+      ),
+      emptyError: pageNo > 1
+          ? 'Tidak ada buku lagi oleh "$authorName" di ${site.name}.'
+          : 'Tidak ada buku oleh "$authorName" yang terbaca '
+              'di ${site.name}.',
       page: pageNo,
     );
   }

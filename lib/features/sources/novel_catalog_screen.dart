@@ -31,12 +31,17 @@ class NovelCatalogScreen extends StatefulWidget {
     this.embedded = false,
     this.offline,
     this.initialGenre,
+    this.initialAuthor,
   });
 
   /// Genre awal (dari chip genre di detail buku, isi ulang
   /// 12): katalog langsung membuka jelajah genre itu, bukan
   /// katalog semua. Null = katalog biasa fresh install.
   final HutatsuNovelGenre? initialGenre;
+
+  /// Penulis awal (dari chip penulis di detail buku, isi ulang
+  /// 13): katalog langsung membuka buku-buku penulis itu.
+  final String? initialAuthor;
 
   final HutatsuNovelSite site;
 
@@ -64,13 +69,18 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
   bool _loadingMore = false;
   String _query = '';
   HutatsuNovelGenre? _genre;
+  String? _author;
   int _page = 1;
 
   @override
   void initState() {
     super.initState();
     final genre = widget.initialGenre;
-    if (genre == null) {
+    final author = widget.initialAuthor?.trim();
+    if (author != null && author.isNotEmpty) {
+      _author = author;
+      _loadInitialAuthor(author);
+    } else if (genre == null) {
       _load();
     } else {
       _genre = genre;
@@ -90,6 +100,19 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
     });
   }
 
+  Future<void> _loadInitialAuthor(String author) async {
+    final result = await _client.author(widget.site, author);
+    if (!mounted) return;
+    setState(() {
+      _result = result;
+      _loading = false;
+      _query = '';
+      _genre = null;
+      _author = author;
+      _page = result.page;
+    });
+  }
+
   @override
   void dispose() {
     _search.dispose();
@@ -105,6 +128,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _loading = false;
       _query = '';
       _genre = null;
+      _author = null;
       _page = 1;
     });
   }
@@ -123,6 +147,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _loading = false;
       _query = query;
       _genre = null;
+      _author = null;
       _page = result.page;
     });
   }
@@ -144,6 +169,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _loading = false;
       _query = '';
       _genre = genre;
+      _author = null;
       _page = result.page;
     });
   }
@@ -155,7 +181,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
   Future<void> _loadMore() async {
     final current = _result;
     if (current == null ||
-        (_query.isEmpty && _genre == null) ||
+        (_query.isEmpty && _genre == null && _author == null) ||
         !current.hasNext ||
         _loadingMore ||
         _loading) {
@@ -163,7 +189,10 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
     }
     setState(() => _loadingMore = true);
     final genre = _genre;
-    final next = genre != null
+    final author = _author;
+    final next = author != null
+        ? await _client.author(widget.site, author, page: _page + 1)
+        : genre != null
         ? await _client.genre(widget.site, genre, page: _page + 1)
         : await _client.search(widget.site, _query, page: _page + 1);
     if (!mounted) return;
@@ -181,7 +210,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
           content: Text(
             next.error ??
                 'Tidak ada hasil lagi untuk '
-                    '"${_genre?.name ?? _query}".',
+                    '"${_author ?? _genre?.name ?? _query}".',
           ),
         ),
       );
@@ -237,6 +266,17 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
               ),
             ),
           ),
+          if (_author != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Buku oleh $_author',
+                  style: AppText.headline,
+                ),
+              ),
+            ),
           SizedBox(
             height: 44,
             child: SingleChildScrollView(
@@ -246,7 +286,8 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                 children: [
                 ChoiceChip(
                   label: const Text('Semua'),
-                  selected: _genre == null && _query.isEmpty,
+                  selected:
+                      _genre == null && _query.isEmpty && _author == null,
                   onSelected: _loading ? null : (_) => _openGenre(null),
                 ),
                 for (final genre in hutatsuNovelGenres) ...[
@@ -351,7 +392,10 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                     },
                         ),
                       ),
-                      if ((_query.isNotEmpty || _genre != null) && result.hasNext)
+                      if ((_query.isNotEmpty ||
+                              _genre != null ||
+                              _author != null) &&
+                          result.hasNext)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                           child: FilledButton(
@@ -527,7 +571,6 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
     }
 
     final lines = <String>[
-      if (detail.author != null) 'Penulis: ${detail.author}',
       if (statusLabel != null) 'Status: $statusLabel',
       if (detail.rating != null)
         'Rating: ${detail.rating!.toStringAsFixed(1).replaceAll('.', ',')}/10'
@@ -535,8 +578,32 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
       if (detail.alternativeNames != null)
         'Nama lain: ${detail.alternativeNames}',
     ];
-    if (lines.isEmpty && detail.genres.isEmpty) return const [];
+    if (lines.isEmpty &&
+        detail.genres.isEmpty &&
+        detail.author == null) {
+      return const [];
+    }
     return [
+      if (detail.author != null) ...[
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ActionChip(
+            key: const ValueKey('novel-detail-author'),
+            label: Text('Penulis: ${detail.author}'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => NovelCatalogScreen(
+                  site: widget.site,
+                  client: widget.client,
+                  offline: widget.offline,
+                  initialAuthor: detail.author,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
       for (final line in lines) ...[
         Text(line, style: AppText.body),
         const SizedBox(height: 4),
