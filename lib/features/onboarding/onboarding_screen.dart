@@ -30,8 +30,19 @@ bool isOnboarded() {
   return value is bool && value;
 }
 
-Future<void> _markOnboarded() =>
-    Hive.box(ActiveSourceCubit.boxName).put('onboarded', true);
+/// Bound on the background done-flag write. Emuly 21 Dec: with
+/// local storage broken, the unbounded Hive put behind Skip never
+/// completed and the app never reached Home.
+/// The write may still land after the timeout; worst case the flag
+/// is missing next launch and fresh-install auto-complete runs
+/// again, which is harmless now that it asks nothing.
+const Duration kOnboardingPersistTimeout = Duration(seconds: 2);
+
+Future<void> _markOnboarded() async {
+  await Hive.box(
+    ActiveSourceCubit.boxName,
+  ).put('onboarded', true).timeout(kOnboardingPersistTimeout);
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Splash — shown while initDependencies() runs.
@@ -163,9 +174,11 @@ class _SplashScreenState extends State<SplashScreen>
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Onboarding — first launch. A short logo moment, then the account screen
-// (sign in, sign up, or continue without an account), then the profile
-// picker and the app via [onDone]. Nothing here downloads or installs anything.
+// Onboarding — first launch asks nothing: a fresh install hands off
+// straight to the app as a guest (zero input, content first; login is
+// optional later from Home/Settings). The full account + personal
+// setup flow below only runs on replay from Settings -> How it works.
+// Nothing here downloads or installs anything.
 // ─────────────────────────────────────────────────────────────────────────────
 
 class OnboardingScreen extends StatefulWidget {
@@ -179,7 +192,10 @@ class OnboardingScreen extends StatefulWidget {
   /// picker and the app.
   final VoidCallback onDone;
 
-  /// Opened from Settings → How it works: runs the same screens again.
+  /// Opened from Settings → How it works: runs the account + personal
+  /// setup screens. False (fresh install) never shows them: the screen
+  /// marks onboarding done and hands off immediately, so first launch
+  /// lands on Home content with no login wall and no input.
   final bool replay;
 
   @override
@@ -210,6 +226,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void initState() {
     super.initState();
+    if (!widget.replay) {
+      // Fresh install: guest straight to Home. No account page, no
+      // personal setup, no input — login stays optional afterwards.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _complete();
+      });
+      return;
+    }
     unawaited(
       fetchOnboardingPosters().then((p) {
         if (mounted && p.isNotEmpty) setState(() => _posters = p);
@@ -236,22 +260,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   /// Marks onboarding done and hands over. Runs once, however it's reached
-  /// (guest button, sign-in or sign-up).
-  Future<void> _complete() async {
+  /// (fresh-install auto-complete, guest button, sign-in or sign-up).
+  /// The flag write runs in the background and never gates the
+  /// hand-off: Emuly 21 Dec, awaiting a Hive write with local storage
+  /// broken kept Home from ever appearing. Worst case the flag is
+  /// missing next launch and fresh-install auto-complete runs again.
+  void _complete() {
     if (_finished) return;
     _finished = true;
-    // A failed write must never trap someone here: worst case they see
-    // onboarding once more on the next launch.
-    try {
-      await _markOnboarded();
-    } catch (e) {
-      ErrorReporting.debug('could not save the done flag: $e', context: 'onboarding');
-    }
+    unawaited(
+      _markOnboarded().catchError((Object e) {
+        ErrorReporting.debug(
+          'could not save the done flag: $e',
+          context: 'onboarding',
+        );
+      }),
+    );
     if (mounted) widget.onDone();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.replay) {
+      // One brand frame while _complete hands off; never the account
+      // page and never the TV add-sources page on a fresh install.
+      return Scaffold(
+        backgroundColor: AppColors.bg,
+        body: const OnbBrandPage(active: true),
+      );
+    }
     if (sl<AppMode>().isTv) return OnboardingScreenTv(onDone: widget.onDone);
     return Scaffold(
       backgroundColor: AppColors.bg,

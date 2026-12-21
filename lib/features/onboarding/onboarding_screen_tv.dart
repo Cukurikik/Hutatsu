@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
 
@@ -9,8 +11,13 @@ import '../../core/tv/tv_focusable.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 
-Future<void> _markOnboarded() =>
-    Hive.box(ActiveSourceCubit.boxName).put('onboarded', true);
+/// Bounded like the phone screen: a broken local-storage write must
+/// never trap the user on this page (Emuly 21 Dec Skip hang).
+Future<void> _markOnboarded() async {
+  await Hive.box(
+    ActiveSourceCubit.boxName,
+  ).put('onboarded', true).timeout(const Duration(seconds: 2));
+}
 
 /// TV-adapted first-run onboarding. Same no-install, "add your own sources"
 /// copy as the phone [OnboardingScreen] — only the interaction model changes:
@@ -26,21 +33,33 @@ class OnboardingScreenTv extends StatefulWidget {
 }
 
 class _OnboardingScreenTvState extends State<OnboardingScreenTv> {
+  bool _finishing = false;
+
   /// Marks onboarding done, hands off to the app, then opens Providers so the
   /// user lands right where they add a repository. No network call, no
-  /// install — the app just navigates.
-  Future<void> _addSourcesNow() async {
-    await _markOnboarded();
-    if (!mounted) return;
+  /// install — the app just navigates. A failed or hung flag write
+  /// never traps the user here.
+  void _persistInBackground() {
+    // Never gates leaving: a hung/failed flag write only means
+    // onboarding replays once next launch.
+    unawaited(_markOnboarded().catchError((Object _) {}));
+  }
+
+  void _addSourcesNow() {
+    if (_finishing) return;
+    _finishing = true;
+    _persistInBackground();
     widget.onDone();
     Navigator.of(
       context,
     ).pushProvidersHub<void>();
   }
 
-  Future<void> _later() async {
-    await _markOnboarded();
-    if (mounted) widget.onDone();
+  void _later() {
+    if (_finishing) return;
+    _finishing = true;
+    _persistInBackground();
+    widget.onDone();
   }
 
   Widget _bullet(IconData icon, String label) => Padding(

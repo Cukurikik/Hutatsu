@@ -15,7 +15,13 @@ import 'login_providers.dart';
 /// never render as dead buttons. A failed settings load is shown
 /// honestly with a retry — it must not look like "no providers".
 class LoginProviderSection extends StatefulWidget {
-  const LoginProviderSection({super.key, this.loader, this.onProvider, this.onLaunched});
+  const LoginProviderSection({
+    super.key,
+    this.loader,
+    this.onProvider,
+    this.onLaunched,
+    this.popOnSignIn = true,
+  });
 
   /// Injectable for tests; defaults to the active auth route.
   final LoginProvidersLoader? loader;
@@ -26,6 +32,12 @@ class LoginProviderSection extends StatefulWidget {
   /// Called when a provider launch starts, so the host screen can
   /// pop itself on the returning session (MFA included).
   final VoidCallback? onLaunched;
+
+  /// Pop the host route when sign-in lands. True for the standalone
+  /// login/signup screens; false inside onboarding, whose own auth
+  /// listener advances the flow — popping there would remove the
+  /// shell route itself.
+  final bool popOnSignIn;
 
   @override
   State<LoginProviderSection> createState() => _LoginProviderSectionState();
@@ -92,7 +104,9 @@ class _LoginProviderSectionState extends State<LoginProviderSection> {
       listenWhen: (previous, current) =>
           !previous.isLoggedIn && current.isLoggedIn,
       listener: (context, state) {
-        if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+        if (widget.popOnSignIn && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
       },
       child: _body(),
     );

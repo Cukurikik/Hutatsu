@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/di/injector.dart';
@@ -152,23 +154,25 @@ class _PersonalSetupPageState extends State<PersonalSetupPage> {
     });
   }
 
-  Future<void> _continue({required bool save}) async {
+  void _continue({required bool save}) {
     if (_saving) return;
     setState(() => _saving = true);
-    try {
-      if (save && _selected.isNotEmpty) {
+    // Persistence runs in the background and never gates leaving:
+    // Emuly 21 Dec, Skip awaited a Hive write that never completed
+    // with local storage broken, so Home never appeared and both
+    // buttons stayed disabled. The write is still bounded, and
+    // Hive updates its in-memory box at put() time, so Home reads
+    // the picks immediately. Worst case they are asked on replay.
+    const persistTimeout = Duration(seconds: 2);
+    final write = (save && _selected.isNotEmpty)
         // Order follows the catalogue list, not tap order.
-        await _store.saveGenres([
-          for (final g in _genres)
-            if (_selected.contains(g)) g,
-        ]);
-      } else {
-        await _store.markSkipped();
-      }
-    } catch (_) {
-      // Never trap: worst case the picks are asked again on replay.
-    }
-    if (mounted) widget.onNext();
+        ? _store.saveGenres([
+            for (final g in _genres)
+              if (_selected.contains(g)) g,
+          ])
+        : _store.markSkipped();
+    unawaited(write.timeout(persistTimeout).catchError((Object _) => false));
+    widget.onNext();
   }
 
   String _blockText(AppLocalizations l10n, PersonalSetupBlock block) =>

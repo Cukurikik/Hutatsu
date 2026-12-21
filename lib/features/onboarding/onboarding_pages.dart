@@ -12,6 +12,8 @@ import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
 import '../auth/auth_cubit.dart';
 import '../auth/auth_screens.dart' show showForgotPasswordDialog;
+import '../auth/login_provider_section.dart';
+import '../auth/mfa_screen.dart' show showMfaChallengeDialog;
 import 'package:hutatsu/core/routing/app_navigator.dart';
 
 /// Fades + lifts its child in once when [active] is true, staggered by
@@ -367,14 +369,23 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   StreamSubscription<AuthState>? _auth;
+  bool _mfaShown = false;
 
   @override
   void initState() {
     super.initState();
     // Sign-in and sign-up (a separate screen) both end here: once someone is
-    // signed in, move on exactly once.
+    // signed in, move on exactly once. A provider session that still
+    // owes a TOTP code gets the same MFA challenge as the standalone
+    // login screen instead of stalling here.
     _auth = sl<AuthCubit>().stream.listen((st) {
-      if (st.isLoggedIn && mounted) widget.onNext();
+      if (!mounted) return;
+      if (st.mfaChallengeRequired && !_mfaShown) {
+        _mfaShown = true;
+        unawaited(showMfaChallengeDialog(context));
+      } else if (st.isLoggedIn) {
+        widget.onNext();
+      }
     });
   }
 
@@ -550,6 +561,12 @@ class _OnbAccountPageState extends State<OnbAccountPage> {
             },
           ),
         ),
+        // Configured Supabase providers, same honest section as the
+        // standalone login screen. Emuly 21 Dec: this page — the
+        // first screen a fresh install saw — never rendered it, so
+        // configured providers were invisible. popOnSignIn is off:
+        // the auth listener above advances onboarding instead.
+        const LoginProviderSection(popOnSignIn: false),
         const SizedBox(height: 14),
         OnbReveal(
           active: a,

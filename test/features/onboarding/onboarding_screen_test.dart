@@ -4,11 +4,11 @@ import 'package:get_it/get_it.dart';
 import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/features/onboarding/onboarding_screen.dart';
 
-// First run: a short logo moment, then the account screen (sign in or
-// continue without an account), then hand-off to the profile picker. Here no
-// AuthCubit is registered, so there is nothing to ask and the screen hands
-// off by itself after the intro. The account screen itself needs a real
-// AuthCubit (Supabase) and is covered by on-device checks.
+// First run asks nothing (Emuly 21 Dec): a fresh install hands off
+// straight to the app as a guest, no login wall, no onboarding input.
+// The account + personal setup flow only runs on replay from Settings.
+// Here no Hive box is open, so saving the done flag throws — that must
+// never trap the user either.
 
 void main() {
   setUp(() {
@@ -27,10 +27,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: OnboardingScreen(onDone: () => done = true)),
     );
-    expect(done, isFalse);
-
-    await tester.pump(const Duration(milliseconds: 1600));
+    // Zero input: hand-off happens by itself on the first frames.
+    await tester.pump();
     await tester.pump();
     expect(done, isTrue);
+    expect(find.byType(TextField), findsNothing);
   });
 }
