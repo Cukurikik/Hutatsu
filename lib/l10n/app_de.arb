@@ -4808,5 +4808,10 @@
 	"settingsSourceSetupWizardSubtitle": "Erweiterungen installieren, Zustand prüfen, Fallback-Reihenfolge",
 	"settingsSourceHealthDashboard": "Dashboard zum Quellenstatus",
 	"settingsSourceHealthDashboardSubtitle": "Status, Latenz und letzte Funktionszeit jeder Quelle",
-	"settingsSourceCatalogue": "Quellenkatalog"
+	"settingsSourceCatalogue": "Quellenkatalog",
+	"hutatsuAccount": "Hutatsu-Konto",
+	"accountSyncCollectionsSubtitle": "Wähle, was synchronisiert wird, oder lösche es vom Server",
+	"accountPairTvSubtitle": "Melde einen Fernseher mit einem Code bei diesem Konto an",
+	"accountExportSubtitle": "JSON-Kopie deiner Kontodaten, keine Geheimnisse",
+	"accountDeleteSubtitle": "Konto und Cloud-Daten endgültig löschen"
 }

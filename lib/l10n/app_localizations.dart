@@ -20690,6 +20690,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Source Catalogue'**
   String get settingsSourceCatalogue;
+
+  /// No description provided for @hutatsuAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Hutatsu account'**
+  String get hutatsuAccount;
+
+  /// No description provided for @accountSyncCollectionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what syncs, or delete it from the server'**
+  String get accountSyncCollectionsSubtitle;
+
+  /// No description provided for @accountPairTvSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign a TV into this account with a code'**
+  String get accountPairTvSubtitle;
+
+  /// No description provided for @accountExportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'JSON copy of your account data, no secrets'**
+  String get accountExportSubtitle;
+
+  /// No description provided for @accountDeleteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently delete account and cloud data'**
+  String get accountDeleteSubtitle;
 }
 
 class _AppLocalizationsDelegate

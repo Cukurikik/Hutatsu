@@ -6341,5 +6341,10 @@
 	"settingsSourceSetupWizardSubtitle": "Install extensions, check health, fallback order",
 	"settingsSourceHealthDashboard": "Source health dashboard",
 	"settingsSourceHealthDashboardSubtitle": "Status, latency and last time each source worked",
-	"settingsSourceCatalogue": "Source Catalogue"
+	"settingsSourceCatalogue": "Source Catalogue",
+	"hutatsuAccount": "Hutatsu account",
+	"accountSyncCollectionsSubtitle": "Choose what syncs, or delete it from the server",
+	"accountPairTvSubtitle": "Sign a TV into this account with a code",
+	"accountExportSubtitle": "JSON copy of your account data, no secrets",
+	"accountDeleteSubtitle": "Permanently delete account and cloud data"
 }

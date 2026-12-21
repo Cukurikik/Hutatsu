@@ -12091,4 +12091,23 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsSourceCatalogue => 'Catálogo de fontes';
+
+  @override
+  String get hutatsuAccount => 'Conta Hutatsu';
+
+  @override
+  String get accountSyncCollectionsSubtitle =>
+      'Escolha o que sincroniza ou exclua do servidor';
+
+  @override
+  String get accountPairTvSubtitle =>
+      'Entre em uma TV nesta conta com um código';
+
+  @override
+  String get accountExportSubtitle =>
+      'Cópia JSON dos dados da sua conta, sem segredos';
+
+  @override
+  String get accountDeleteSubtitle =>
+      'Exclua permanentemente a conta e os dados na nuvem';
 }

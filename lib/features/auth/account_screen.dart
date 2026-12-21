@@ -21,10 +21,10 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
 
-  static const title = 'Hutatsu account';
-
   static String statusLabel(BuildContext context, AuthState auth) =>
-      auth.needsReconnect ? context.l10n.reconnectToSyncLibrary : 'Signed in';
+      auth.needsReconnect
+          ? context.l10n.reconnectToSyncLibrary
+          : context.l10n.signedIn;
 
   static bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
 
@@ -32,7 +32,7 @@ class AccountScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: settingsAppBar(title),
+      appBar: settingsAppBar(context.l10n.hutatsuAccount),
       body: BlocBuilder<AuthCubit, AuthState>(
         bloc: sl<AuthCubit>(),
         builder: (context, auth) => ListView(
@@ -75,7 +75,7 @@ class AccountScreen extends StatelessWidget {
             SettingsTile(
               icon: Icons.tune_rounded,
               title: SyncCollectionsScreen.title,
-              subtitle: 'Choose what syncs, or delete it from the server',
+              subtitle: context.l10n.accountSyncCollectionsSubtitle,
               subtitleMaxLines: 2,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -94,15 +94,15 @@ class AccountScreen extends StatelessWidget {
             SettingsTile(
               icon: Icons.tv_rounded,
               title: context.l10n.pairATV,
-              subtitle: 'Sign a TV into this account with a code',
+              subtitle: context.l10n.accountPairTvSubtitle,
               onTap: () => Navigator.of(context).pushPairTv<void>(),
             ),
           if (signedIn) const _MfaTile(),
           if (signedIn && accountDataGateOpen)
             SettingsTile(
               icon: Icons.download_outlined,
-              title: 'Export my data',
-              subtitle: 'JSON copy of your account data, no secrets',
+              title: context.l10n.accountExportTitle,
+              subtitle: context.l10n.accountExportSubtitle,
               subtitleMaxLines: 2,
               trailing: const SizedBox.shrink(),
               onTap: () => runAccountExport(context),
@@ -110,8 +110,8 @@ class AccountScreen extends StatelessWidget {
           if (signedIn && accountDataGateOpen)
             SettingsTile(
               icon: Icons.delete_forever_outlined,
-              title: 'Delete account',
-              subtitle: 'Permanently delete account and cloud data',
+              title: context.l10n.accountDeleteTitle,
+              subtitle: context.l10n.accountDeleteSubtitle,
               subtitleMaxLines: 2,
               destructive: true,
               trailing: const SizedBox.shrink(),

@@ -4808,5 +4808,10 @@
 	"settingsSourceSetupWizardSubtitle": "Instalar extensiones, comprobar estado, orden de reserva",
 	"settingsSourceHealthDashboard": "Panel de estado de fuentes",
 	"settingsSourceHealthDashboardSubtitle": "Estado, latencia y última vez que funcionó cada fuente",
-	"settingsSourceCatalogue": "Catálogo de fuentes"
+	"settingsSourceCatalogue": "Catálogo de fuentes",
+	"hutatsuAccount": "Cuenta de Hutatsu",
+	"accountSyncCollectionsSubtitle": "Elige qué se sincroniza o elimínalo del servidor",
+	"accountPairTvSubtitle": "Inicia sesión en un televisor con esta cuenta mediante un código",
+	"accountExportSubtitle": "Copia JSON de los datos de tu cuenta, sin secretos",
+	"accountDeleteSubtitle": "Elimina permanentemente la cuenta y los datos en la nube"
 }

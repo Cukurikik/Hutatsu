@@ -5112,5 +5112,10 @@
 	"settingsSourceSetupWizardSubtitle": "Pasang ekstensi, periksa kesehatan, urutan cadangan",
 	"settingsSourceHealthDashboard": "Dasbor kesehatan sumber",
 	"settingsSourceHealthDashboardSubtitle": "Status, latensi, dan terakhir kali tiap sumber bekerja",
-	"settingsSourceCatalogue": "Katalog Sumber"
+	"settingsSourceCatalogue": "Katalog Sumber",
+	"hutatsuAccount": "Akun Hutatsu",
+	"accountSyncCollectionsSubtitle": "Pilih yang disinkronkan, atau hapus dari server",
+	"accountPairTvSubtitle": "Masukkan TV ke akun ini dengan kode",
+	"accountExportSubtitle": "Salinan JSON data akun Anda, tanpa rahasia",
+	"accountDeleteSubtitle": "Hapus akun dan data cloud secara permanen"
 }

@@ -848,7 +848,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _accountTile(AuthState auth) => Builder(
     builder: (rowContext) => SettingsTile(
       icon: Icons.manage_accounts_outlined,
-      title: AccountScreen.title,
+      title: context.l10n.hutatsuAccount,
       subtitle: auth.isLoggedIn
           ? AccountScreen.statusLabel(context, auth)
           : context.l10n.settingsSignInToSync,
@@ -1236,7 +1236,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     }
     if ([
-      AccountScreen.title,
+      l10n.hutatsuAccount,
       l10n.syncLibraryToCloud,
       l10n.backupAndRestore,
       l10n.pairATV,

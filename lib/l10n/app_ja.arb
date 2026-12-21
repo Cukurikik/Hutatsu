@@ -4808,5 +4808,10 @@
 	"settingsSourceSetupWizardSubtitle": "拡張機能のインストール・状態確認・フォールバック順",
 	"settingsSourceHealthDashboard": "ソース状態ダッシュボード",
 	"settingsSourceHealthDashboardSubtitle": "各ソースの状態・遅延・最後に動作した時刻",
-	"settingsSourceCatalogue": "ソースカタログ"
+	"settingsSourceCatalogue": "ソースカタログ",
+	"hutatsuAccount": "Hutatsuアカウント",
+	"accountSyncCollectionsSubtitle": "同期するものを選ぶか、サーバーから削除します",
+	"accountPairTvSubtitle": "コードでテレビをこのアカウントにログインします",
+	"accountExportSubtitle": "アカウントデータのJSONコピー、秘密情報なし",
+	"accountDeleteSubtitle": "アカウントとクラウドデータを完全に削除"
 }

@@ -12017,4 +12017,20 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsSourceCatalogue => 'كتالوج المصادر';
+
+  @override
+  String get hutatsuAccount => 'حساب Hutatsu';
+
+  @override
+  String get accountSyncCollectionsSubtitle =>
+      'اختر ما تتم مزامنته، أو احذفه من الخادم';
+
+  @override
+  String get accountPairTvSubtitle => 'سجّل دخول تلفاز إلى هذا الحساب برمز';
+
+  @override
+  String get accountExportSubtitle => 'نسخة JSON من بيانات حسابك، دون أسرار';
+
+  @override
+  String get accountDeleteSubtitle => 'احذف الحساب وبيانات السحابة نهائيًا';
 }

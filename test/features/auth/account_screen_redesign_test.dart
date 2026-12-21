@@ -85,7 +85,7 @@ void main() {
       (tester) async {
     await pumpAccount(tester);
 
-    expect(find.text('Hutatsu account'), findsOneWidget);
+    expect(find.text('Akun Hutatsu'), findsOneWidget);
     expect(find.text('Belum masuk'), findsOneWidget);
     expect(find.text('Belum ada akun terhubung'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);

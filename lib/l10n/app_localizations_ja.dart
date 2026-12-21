@@ -11663,4 +11663,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsSourceCatalogue => 'ソースカタログ';
+
+  @override
+  String get hutatsuAccount => 'Hutatsuアカウント';
+
+  @override
+  String get accountSyncCollectionsSubtitle => '同期するものを選ぶか、サーバーから削除します';
+
+  @override
+  String get accountPairTvSubtitle => 'コードでテレビをこのアカウントにログインします';
+
+  @override
+  String get accountExportSubtitle => 'アカウントデータのJSONコピー、秘密情報なし';
+
+  @override
+  String get accountDeleteSubtitle => 'アカウントとクラウドデータを完全に削除';
 }

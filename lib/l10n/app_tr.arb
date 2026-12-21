@@ -5026,5 +5026,10 @@
 	"settingsSourceSetupWizardSubtitle": "Uzantıları kur, durumu kontrol et, yedek sırası",
 	"settingsSourceHealthDashboard": "Kaynak durumu paneli",
 	"settingsSourceHealthDashboardSubtitle": "Her kaynağın durumu, gecikmesi ve son çalışma zamanı",
-	"settingsSourceCatalogue": "Kaynak Kataloğu"
+	"settingsSourceCatalogue": "Kaynak Kataloğu",
+	"hutatsuAccount": "Hutatsu hesabı",
+	"accountSyncCollectionsSubtitle": "Neyin senkronize edileceğini seç veya sunucudan sil",
+	"accountPairTvSubtitle": "Bir TV'yi kodla bu hesaba giriş yap",
+	"accountExportSubtitle": "Hesap verilerinin JSON kopyası, gizli bilgi yok",
+	"accountDeleteSubtitle": "Hesabı ve bulut verilerini kalıcı olarak sil"
 }

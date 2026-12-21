@@ -12002,4 +12002,22 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsSourceCatalogue => 'Kaynak Kataloğu';
+
+  @override
+  String get hutatsuAccount => 'Hutatsu hesabı';
+
+  @override
+  String get accountSyncCollectionsSubtitle =>
+      'Neyin senkronize edileceğini seç veya sunucudan sil';
+
+  @override
+  String get accountPairTvSubtitle => 'Bir TV\'yi kodla bu hesaba giriş yap';
+
+  @override
+  String get accountExportSubtitle =>
+      'Hesap verilerinin JSON kopyası, gizli bilgi yok';
+
+  @override
+  String get accountDeleteSubtitle =>
+      'Hesabı ve bulut verilerini kalıcı olarak sil';
 }

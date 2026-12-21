@@ -4808,5 +4808,10 @@
 	"settingsSourceSetupWizardSubtitle": "Installer les extensions, vérifier l'état, ordre de repli",
 	"settingsSourceHealthDashboard": "Tableau de santé des sources",
 	"settingsSourceHealthDashboardSubtitle": "État, latence et dernière réussite de chaque source",
-	"settingsSourceCatalogue": "Catalogue de sources"
+	"settingsSourceCatalogue": "Catalogue de sources",
+	"hutatsuAccount": "Compte Hutatsu",
+	"accountSyncCollectionsSubtitle": "Choisissez ce qui se synchronise ou supprimez-le du serveur",
+	"accountPairTvSubtitle": "Connectez un téléviseur à ce compte avec un code",
+	"accountExportSubtitle": "Copie JSON des données de votre compte, sans secrets",
+	"accountDeleteSubtitle": "Supprimez définitivement le compte et les données cloud"
 }

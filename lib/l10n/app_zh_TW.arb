@@ -4808,5 +4808,10 @@
 	"settingsSourceSetupWizardSubtitle": "安裝擴充功能、檢查狀態、備援順序",
 	"settingsSourceHealthDashboard": "來源狀態面板",
 	"settingsSourceHealthDashboardSubtitle": "每個來源的狀態、延遲和上次可用時間",
-	"settingsSourceCatalogue": "來源目錄"
+	"settingsSourceCatalogue": "來源目錄",
+	"hutatsuAccount": "Hutatsu 帳戶",
+	"accountSyncCollectionsSubtitle": "選擇要同步的內容，或從伺服器刪除",
+	"accountPairTvSubtitle": "使用代碼將電視登入此帳戶",
+	"accountExportSubtitle": "帳戶資料的 JSON 副本，不含秘密",
+	"accountDeleteSubtitle": "永久刪除帳戶和雲端資料"
 }

@@ -5026,5 +5026,10 @@
 	"settingsSourceSetupWizardSubtitle": "تثبيت الإضافات وفحص الحالة وترتيب الاحتياطي",
 	"settingsSourceHealthDashboard": "لوحة حالة المصادر",
 	"settingsSourceHealthDashboardSubtitle": "الحالة وزمن الاستجابة وآخر مرة عمل فيها كل مصدر",
-	"settingsSourceCatalogue": "كتالوج المصادر"
+	"settingsSourceCatalogue": "كتالوج المصادر",
+	"hutatsuAccount": "حساب Hutatsu",
+	"accountSyncCollectionsSubtitle": "اختر ما تتم مزامنته، أو احذفه من الخادم",
+	"accountPairTvSubtitle": "سجّل دخول تلفاز إلى هذا الحساب برمز",
+	"accountExportSubtitle": "نسخة JSON من بيانات حسابك، دون أسرار",
+	"accountDeleteSubtitle": "احذف الحساب وبيانات السحابة نهائيًا"
 }

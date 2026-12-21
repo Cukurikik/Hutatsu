@@ -12104,4 +12104,23 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsSourceCatalogue => 'Catalogue de sources';
+
+  @override
+  String get hutatsuAccount => 'Compte Hutatsu';
+
+  @override
+  String get accountSyncCollectionsSubtitle =>
+      'Choisissez ce qui se synchronise ou supprimez-le du serveur';
+
+  @override
+  String get accountPairTvSubtitle =>
+      'Connectez un téléviseur à ce compte avec un code';
+
+  @override
+  String get accountExportSubtitle =>
+      'Copie JSON des données de votre compte, sans secrets';
+
+  @override
+  String get accountDeleteSubtitle =>
+      'Supprimez définitivement le compte et les données cloud';
 }

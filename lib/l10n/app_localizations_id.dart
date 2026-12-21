@@ -12018,4 +12018,22 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsSourceCatalogue => 'Katalog Sumber';
+
+  @override
+  String get hutatsuAccount => 'Akun Hutatsu';
+
+  @override
+  String get accountSyncCollectionsSubtitle =>
+      'Pilih yang disinkronkan, atau hapus dari server';
+
+  @override
+  String get accountPairTvSubtitle => 'Masukkan TV ke akun ini dengan kode';
+
+  @override
+  String get accountExportSubtitle =>
+      'Salinan JSON data akun Anda, tanpa rahasia';
+
+  @override
+  String get accountDeleteSubtitle =>
+      'Hapus akun dan data cloud secara permanen';
 }

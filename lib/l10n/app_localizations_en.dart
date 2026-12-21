@@ -11967,4 +11967,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSourceCatalogue => 'Source Catalogue';
+
+  @override
+  String get hutatsuAccount => 'Hutatsu account';
+
+  @override
+  String get accountSyncCollectionsSubtitle =>
+      'Choose what syncs, or delete it from the server';
+
+  @override
+  String get accountPairTvSubtitle => 'Sign a TV into this account with a code';
+
+  @override
+  String get accountExportSubtitle =>
+      'JSON copy of your account data, no secrets';
+
+  @override
+  String get accountDeleteSubtitle =>
+      'Permanently delete account and cloud data';
 }
