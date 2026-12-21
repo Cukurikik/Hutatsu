@@ -109,13 +109,23 @@ class FilmCatalogScreen extends StatefulWidget {
 class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
   late final HutatsuExtClient _client =
       widget.client ?? HutatsuExtClient(fetch: hutatsuExtDioFetch);
+  final TextEditingController _search = TextEditingController();
   HutatsuExtCatalogResult? _result;
   bool _loading = true;
+  bool _loadingMore = false;
+  String _query = '';
+  int _page = 1;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -125,6 +135,78 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
     setState(() {
       _result = result;
       _loading = false;
+      _query = '';
+      _page = 1;
+    });
+  }
+
+  /// Cari judul di situs sumber (isi ulang 10); kata kosong
+  /// kembali ke katalog fresh-install.
+  Future<void> _runSearch() async {
+    final query = _search.text.trim();
+    if (query.isEmpty) {
+      await _load();
+      return;
+    }
+    setState(() => _loading = true);
+    final result = await _client.search(widget.entry, query);
+    if (!mounted) return;
+    setState(() {
+      _result = result;
+      _loading = false;
+      _query = query;
+      _page = result.page;
+    });
+  }
+
+  /// Muat halaman hasil cari berikutnya dan gabungkan tanpa
+  /// duplikat URL detail. Gagal/kosong: hasil yang sudah
+  /// tampil tidak hilang, pesan jujur tampil.
+  Future<void> _loadMore() async {
+    final current = _result;
+    if (current == null ||
+        _query.isEmpty ||
+        !current.hasNext ||
+        _loadingMore ||
+        _loading) {
+      return;
+    }
+    setState(() => _loadingMore = true);
+    final next = await _client.search(widget.entry, _query, page: _page + 1);
+    if (!mounted) return;
+    if (next.items.isEmpty) {
+      setState(() {
+        _loadingMore = false;
+        _result = HutatsuExtCatalogResult(
+          entry: current.entry,
+          items: current.items,
+          error: current.error,
+          page: _page,
+        );
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            next.error ?? 'Tidak ada hasil lagi untuk "$_query".',
+          ),
+        ),
+      );
+      return;
+    }
+    final seen = current.items.map((i) => i.detailUrl.toString()).toSet();
+    setState(() {
+      _loadingMore = false;
+      _page = next.page;
+      _result = HutatsuExtCatalogResult(
+        entry: current.entry,
+        items: [
+          ...current.items,
+          ...next.items.where((i) => seen.add(i.detailUrl.toString())),
+        ],
+        error: null,
+        page: next.page,
+        hasNext: next.hasNext,
+      );
     });
   }
 
@@ -155,9 +237,28 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
           ),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : result == null || result.items.isEmpty
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: TextField(
+              controller: _search,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _runSearch(),
+              decoration: InputDecoration(
+                hintText: 'Cari judul film…',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.arrow_forward_rounded),
+                  onPressed: _loading ? null : _runSearch,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : result == null || result.items.isEmpty
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -171,7 +272,7 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
-                      onPressed: _load,
+                      onPressed: _query.isEmpty ? _load : _runSearch,
                       child: const Text('Coba lagi'),
                     ),
                   ],
@@ -227,6 +328,21 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
                 );
               },
             ),
+          ),
+          if (_query.isNotEmpty && (result?.hasNext ?? false))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: FilledButton(
+                onPressed: _loadingMore ? null : _loadMore,
+                child: Text(
+                  _loadingMore
+                      ? 'Memuat…'
+                      : 'Muat hasil berikutnya (halaman ${_page + 1})',
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

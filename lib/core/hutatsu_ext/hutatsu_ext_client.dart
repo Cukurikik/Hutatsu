@@ -18,6 +18,21 @@
 /// * drakorid.to: katalog `/nonton/SLUG-TAHUN/`, detail memuat
 ///   nomor episode 1..N; HLS per episode diambil segar.
 ///
+/// P0 RB2 isi ulang 10 (21 Des 2026, probe ulang dari lime):
+/// sebelumnya katalog film hanya halaman pertama, judul di
+/// luar itu tidak terjangkau. Cari WordPress `/?s=<kata>`
+/// terbukti nyata: lk21 15 hasil avengers, klikxxi.app 8,
+/// kitanonton2 14, idlix 9, indoxxidlix 27 (15 kartu archive
+/// + sidebar), klikxxi-cc 30; kata kosong: `.no-results`
+/// (lk21/idlix/indoxxidlix) atau nol generik
+/// (klikxxi.app/kitanonton2), tetapi sidebar bocor di
+/// klikxxi-cc (28) dan indoxxidlix (12) — parser cari
+/// men-scope ke `.gmr-box-archive`. drakorid mengabaikan
+/// query (katalog 5 item apa pun katanya) dan bioskopkeren
+/// menjawab 403 untuk cari: keduanya dijawab jujur, bukan
+/// dikarang. Pagination cari `/page/N/?s=<kata>` terbukti
+/// indoxxidlix halaman 2 = 5 kartu, halaman 3 = 404.
+///
 /// Fetcher diinjeksi supaya test memakai fake; produksi memakai Dio
 /// aplikasi. Host blacklist tidak pernah diambil.
 library;
@@ -51,12 +66,20 @@ class HutatsuExtCatalogResult {
     required this.entry,
     required this.items,
     required this.error,
+    this.page = 1,
+    this.hasNext = false,
   });
   final HutatsuExtCatalogEntry entry;
   final List<HutatsuExtListItem> items;
 
   /// Pesan jujur bila gagal/kosong; null bila ada item.
   final String? error;
+
+  /// Halaman hasil ini (cari; katalog selalu 1 dari UI).
+  final int page;
+
+  /// Pagination situs menyatakan halaman berikutnya ada.
+  final bool hasNext;
 }
 
 /// Hasil detail + server satu judul.
@@ -117,6 +140,75 @@ class HutatsuExtClient {
         entry: entry,
         items: const [],
         error: 'Gagal mengambil katalog ${entry.name}: $e',
+      );
+    }
+  }
+
+  /// Cari judul di situs (`/?s=<kata>` WordPress terbukti
+  /// nyata isi ulang 10; halaman berikutnya
+  /// `/page/N/?s=<kata>`). Kata kosong tidak diambil ke
+  /// jaringan; cari tanpa hasil menjawab jujur (sidebar
+  /// bukan hasil, lihat [parseHutatsuExtSearchPage]).
+  Future<HutatsuExtCatalogResult> search(
+    HutatsuExtCatalogEntry entry,
+    String query, {
+    int page = 1,
+  }) async {
+    final keyword = query.trim();
+    final pageNo = page < 1 ? 1 : page;
+    if (keyword.isEmpty) {
+      return HutatsuExtCatalogResult(
+        entry: entry,
+        items: const [],
+        error: 'Kata kunci pencarian kosong.',
+        page: pageNo,
+      );
+    }
+    final base = entry.primaryBaseUrl;
+    if (isHutatsuExtBlacklistedHost(base.host)) {
+      return HutatsuExtCatalogResult(
+        entry: entry,
+        items: const [],
+        error: 'Situs blacklist, tidak diambil.',
+        page: pageNo,
+      );
+    }
+    final url = pageNo <= 1
+        ? base.replace(queryParameters: {'s': keyword})
+        : base.resolve(
+            '/page/$pageNo/?s=${Uri.encodeQueryComponent(keyword)}',
+          );
+    try {
+      final res = await _fetch(url);
+      if (!res.ok) {
+        return HutatsuExtCatalogResult(
+          entry: entry,
+          items: const [],
+          error: '${entry.name} menjawab HTTP ${res.statusCode} '
+              'untuk pencarian.',
+          page: pageNo,
+        );
+      }
+      final items = parseHutatsuExtSearchPage(res.body, res.finalUrl, keyword);
+      return HutatsuExtCatalogResult(
+        entry: entry,
+        items: items,
+        error: items.isEmpty
+            ? pageNo > 1
+                ? 'Tidak ada hasil lagi untuk "$keyword" di ${entry.name}.'
+                : 'Tidak ada film yang cocok dengan "$keyword" di '
+                    '${entry.name}.'
+            : null,
+        page: pageNo,
+        hasNext: items.isNotEmpty &&
+            hutatsuExtSearchHasNext(res.body, pageNo),
+      );
+    } catch (e) {
+      return HutatsuExtCatalogResult(
+        entry: entry,
+        items: const [],
+        error: 'Gagal mencari di ${entry.name}: $e',
+        page: pageNo,
       );
     }
   }

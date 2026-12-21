@@ -170,8 +170,15 @@ String? hutatsuExtTryDecodeBase64(String raw) {
 /// Duplikat URL detail digabung, cover yang terisi dipertahankan.
 List<HutatsuExtListItem> parseHutatsuExtListPage(String html, Uri base) {
   final document = html_parser.parse(html);
+  return _parseListAnchors(document.querySelectorAll('a[href]'), base);
+}
+
+List<HutatsuExtListItem> _parseListAnchors(
+  Iterable<Element> anchors,
+  Uri base,
+) {
   final byUrl = <String, HutatsuExtListItem>{};
-  for (final anchor in document.querySelectorAll('a[href]')) {
+  for (final anchor in anchors) {
     final detailUrl = _resolve(anchor.attributes['href'], base);
     if (detailUrl == null) continue;
     if (detailUrl.path == '/' || detailUrl.path.isEmpty) continue;
@@ -236,6 +243,66 @@ List<HutatsuExtListItem> parseHutatsuExtListPage(String html, Uri base) {
     }
   }
   return List<HutatsuExtListItem>.unmodifiable(byUrl.values);
+}
+
+/// Parse halaman hasil cari film (P0 RB2 isi ulang 10, probe
+/// nyata 21 Des 2026 dari lime, `/?s=avengers` vs kata kosong):
+/// * MuviPro (lk21/klikxxi/indoxxidlix/idlix): hasil asli hanya
+///   di kartu `.gmr-box-archive`; sidebar/rekomendasi di luar
+///   itu ikut terbaca parser generik (klikxxi-cc 28 item dan
+///   indoxxidlix 12 item saat cari kosong) — jadi scope ke
+///   kartu archive saja. Cari kosong ditandai `.no-results` /
+///   body `search-no-results` dan dijawab nol hasil jujur.
+/// * Situs tanpa kartu archive (kitanonton2 hasil generik sudah
+///   jujur; drakorid mengabaikan query dan mengembalikan
+///   katalog): saring judul yang memuat semua kata kunci,
+///   supaya katalog/sidebar tidak menyamar jadi hasil cari.
+List<HutatsuExtListItem> parseHutatsuExtSearchPage(
+  String html,
+  Uri base,
+  String query,
+) {
+  final document = html_parser.parse(html);
+  final bodyClasses = document.body?.classes ?? const <String>{};
+  if (bodyClasses.contains('search-no-results') ||
+      document.querySelector('.no-results') != null) {
+    return const <HutatsuExtListItem>[];
+  }
+  final archiveCards = document.querySelectorAll('.gmr-box-archive');
+  if (archiveCards.isNotEmpty) {
+    return _parseListAnchors(
+      archiveCards.expand((card) => card.querySelectorAll('a[href]')),
+      base,
+    );
+  }
+  String normalize(String text) => text
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+      .trim();
+  final tokens = normalize(query)
+      .split(' ')
+      .where((t) => t.isNotEmpty)
+      .toList();
+  if (tokens.isEmpty) return const <HutatsuExtListItem>[];
+  return parseHutatsuExtListPage(html, base)
+      .where((item) {
+        final title = ' ${normalize(item.title)} ';
+        return tokens.every((t) => title.contains(t));
+      })
+      .toList(growable: false);
+}
+
+/// True bila pagination hasil cari menyatakan halaman sesudah
+/// [page] (tautan `.page-numbers` MuviPro terbukti nyata:
+/// indoxxidlix `/?s=avengers` memuat nomor 1..2, halaman 2
+/// berisi 5 kartu archive berbeda, halaman 3 = 404).
+bool hutatsuExtSearchHasNext(String html, int page) {
+  final document = html_parser.parse(html);
+  for (final el in document.querySelectorAll('.page-numbers')) {
+    final n = int.tryParse(_collapse(el.text));
+    if (n != null && n > page) return true;
+  }
+  return false;
 }
 
 String? _metaContent(Document document, String property) {
