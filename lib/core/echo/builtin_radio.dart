@@ -31,17 +31,13 @@ String? builtinRadioStreamUrl(EchoTrack track) {
   return raw;
 }
 
-const List<String> _adultTags = [
-  'adult',
-  'explicit',
-  '18+',
-  'erotic',
-  'porn',
-];
-
 /// Parses one Radio Browser station list payload into tracks.
 /// Stations are dropped when: name/stream missing, stream not
-/// https, broken flag set, or tags carry an adult marker.
+/// https, or broken flag set. Tags never drop a station: the
+/// age gate is deleted (owner 2026-12-20) and the old adult-tag
+/// filter also dropped every mainstream "adult contemporary"
+/// station (live 2026-12-21: 42/42 https-ok stations for that
+/// tag, streams verified 206 audio).
 /// Pure and total: malformed entries never throw.
 /// Raw stations requested per top-voted page. Most top-voted
 /// stations are cleartext-only (live 2026-12-21: offset 0/100/200
@@ -68,8 +64,6 @@ List<EchoTrack> parseBuiltinRadioStations(
       continue;
     }
     if (entry['lastcheckok'] == 0) continue;
-    final tags = '${entry['tags'] ?? ''}'.toLowerCase();
-    if (_adultTags.any(tags.contains)) continue;
     final id = uuid is String && uuid.isNotEmpty ? uuid : stream;
     if (!seen.add(id)) continue;
     final country = '${entry['country'] ?? ''}'.trim();

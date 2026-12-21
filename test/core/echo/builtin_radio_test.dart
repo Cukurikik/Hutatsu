@@ -32,10 +32,10 @@ void main() {
           'lastcheckok': 0,
         },
         {
-          'name': 'Adult tagged',
+          'name': 'Adult Contemporary FM',
           'stationuuid': 'uuid-4',
           'url_resolved': 'https://example.com/adult',
-          'tags': 'adult talk',
+          'tags': 'adult contemporary',
           'lastcheckok': 1,
         },
         {'name': '', 'url_resolved': 'https://example.com/x'},
@@ -47,8 +47,8 @@ void main() {
           'lastcheckok': 1,
         },
       ]);
-      expect(tracks, hasLength(1));
-      final track = tracks.single;
+      expect(tracks, hasLength(2));
+      final track = tracks.first;
       expect(track.title, 'MANGORADIO');
       expect(track.extensionKey, builtinRadioExtensionKey);
       expect(track.artistLine, contains('Germany'));
@@ -56,6 +56,9 @@ void main() {
         builtinRadioStreamUrl(track),
         'https://mangoradio.stream.laut.fm/mangoradio',
       );
+      // No age gate: an "adult contemporary" tag is a mainstream
+      // music genre, not a reason to hide the station.
+      expect(tracks[1].title, 'Adult Contemporary FM');
     });
 
     test('non-list payload yields empty, never throws', () {
