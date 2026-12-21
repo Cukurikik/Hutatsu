@@ -13,7 +13,6 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _allowedGate = MangaTranslationGateState(
   identityLoaded: true,
-  isKids: false,
   incognito: false,
 );
 

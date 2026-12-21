@@ -767,7 +767,6 @@ Future<void> _pinchOpen(WidgetTester tester) async {
 
 const _allowedTranslationGate = MangaTranslationGateState(
   identityLoaded: true,
-  isKids: false,
   incognito: false,
 );
 

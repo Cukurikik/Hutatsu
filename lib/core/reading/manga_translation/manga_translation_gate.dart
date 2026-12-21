@@ -6,12 +6,8 @@ import '../../profiles/viewer_profile.dart';
 /// Why manga translation egress (online translation or a model
 /// download) is blocked for the current profile/mode.
 enum MangaTranslationGateBlock {
-  /// Profile identity has not finished loading, so Kids state cannot
-  /// be proven safe yet.
+  /// Profile identity has not finished loading yet.
   identityNotLoaded,
-
-  /// The active profile is a Kids profile.
-  kidsProfile,
 
   /// Incognito mode is on: nothing may leave the device or persist
   /// new model storage on the user's behalf.
@@ -35,7 +31,6 @@ enum MangaTranslationGateBlock {
 class MangaTranslationGateState {
   const MangaTranslationGateState({
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
     this.isAdultContent = false,
     this.adultContentAllowed = false,
@@ -43,9 +38,6 @@ class MangaTranslationGateState {
 
   /// Whether the active profile identity is proven loaded.
   final bool identityLoaded;
-
-  /// Whether the active profile is a Kids profile.
-  final bool isKids;
 
   /// Whether incognito mode is on.
   final bool incognito;
@@ -66,7 +58,6 @@ class MangaTranslationGateState {
     if (!identityLoaded) {
       return MangaTranslationGateBlock.identityNotLoaded;
     }
-    if (isKids) return MangaTranslationGateBlock.kidsProfile;
     if (incognito) return MangaTranslationGateBlock.incognito;
     if (isAdultContent && !adultContentAllowed) {
       return MangaTranslationGateBlock.adultContentNotAllowed;
@@ -99,7 +90,6 @@ MangaTranslationGateState currentMangaTranslationGateState() {
       : null;
   return MangaTranslationGateState(
     identityLoaded: store?.isLoadedForCurrentUser ?? false,
-    isKids: store?.activeProfile.isKids ?? true,
     incognito: IncognitoMode.on,
     adultContentAllowed: store?.adultMetadataAllowed ?? false,
   );

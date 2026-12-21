@@ -25,14 +25,13 @@ typedef LocalBookPathPicker = Future<String?> Function();
 
 /// Gate produksi dari profil aktif: identitas hanya dianggap termuat
 /// bila store profil sudah termuat untuk user saat ini, bucket data
-/// memakai `dataProfileId` (tamu terisolasi dari akun), Anak dan
-/// incognito dibaca segar.
+/// memakai `dataProfileId` (tamu terisolasi dari akun) dan
+/// incognito dibaca segar. Tanpa gate umur.
 LocalLibraryGate localLibraryGateFrom(ViewerProfileStore profiles) {
   return LocalLibraryGate(
     identityLoaded: profiles.isLoadedForCurrentUser,
     ownerKey: profiles.ownerKey,
     profileId: profiles.dataProfileId.value,
-    isKidsProfile: profiles.activeProfile.isKids,
     incognito: IncognitoMode.on,
   );
 }

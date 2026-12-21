@@ -86,7 +86,6 @@ const _gate = LocalLibraryGate(
   identityLoaded: true,
   ownerKey: 'akun-a',
   profileId: 'default',
-  isKidsProfile: false,
   incognito: false,
 );
 
@@ -159,19 +158,17 @@ void main() {
     expect(await store.listBooks(_gate), isEmpty);
   });
 
-  test('gate Anak tertutup: impor ditolak, tidak persist', () async {
+  test('tanpa gate umur: profil anak bisa impor dan membaca', () async {
     final source = await writeSource('komik.cbz', _cbzBytes());
-    const kids = LocalLibraryGate(
+    const anak = LocalLibraryGate(
       identityLoaded: true,
       ownerKey: 'akun-a',
       profileId: 'anak',
-      isKidsProfile: true,
       incognito: false,
     );
-    final result = await store.importFile(source.path, kids);
-    expect(result.reason, LocalBookRejectReason.gateClosed);
-    expect(await allStored(), isEmpty);
-    expect(await store.listBooks(kids), isEmpty);
+    final result = await store.importFile(source.path, anak);
+    expect(result.ok, isTrue);
+    expect(await store.listBooks(anak), hasLength(1));
   });
 
   test('incognito: impor tidak persist', () async {
@@ -180,7 +177,6 @@ void main() {
       identityLoaded: true,
       ownerKey: 'akun-a',
       profileId: 'default',
-      isKidsProfile: false,
       incognito: true,
     );
     final result = await store.importFile(source.path, incognito);
@@ -206,14 +202,12 @@ void main() {
       identityLoaded: true,
       ownerKey: 'akun-b',
       profileId: 'default',
-      isKidsProfile: false,
       incognito: false,
     );
     const otherProfile = LocalLibraryGate(
       identityLoaded: true,
       ownerKey: 'akun-a',
       profileId: 'profil-2',
-      isKidsProfile: false,
       incognito: false,
     );
     expect(await store.listBooks(otherAccount), isEmpty);

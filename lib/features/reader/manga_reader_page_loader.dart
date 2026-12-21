@@ -569,17 +569,15 @@ class MangaReaderPageLoader {
   /// was opened and abandoned.
   void warmNextChapter(int index, int pageCount) {
     if (_warmedNext || pageCount < 3) return;
-    // Speculative fetch, same fail-closed gate as Detail prefetch
-    // for what this layer can prove: incognito never warms (the
-    // request itself is the trace), and a Kids profile — or an
-    // identity that has not loaded, which reads as Kids — warms
-    // nothing without a proven-safe classification, which the
-    // reader does not carry. Not marking _warmedNext, so flipping
-    // incognito off later in the chapter can still warm.
+    // Speculative fetch: incognito never warms (the request itself
+    // is the trace), and an identity that has not loaded warms
+    // nothing. No age gate: every loaded profile may warm. Not
+    // marking _warmedNext, so flipping incognito off later in the
+    // chapter can still warm.
     if (IncognitoMode.on) return;
     if (sl.isRegistered<ViewerProfileStore>()) {
       final store = sl<ViewerProfileStore>();
-      if (!store.isLoadedForCurrentUser || store.activeProfile.isKids) {
+      if (!store.isLoadedForCurrentUser) {
         return;
       }
     }

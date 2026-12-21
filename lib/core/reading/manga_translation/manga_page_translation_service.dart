@@ -62,7 +62,7 @@ class MangaPageTranslationService {
   /// A download is network egress plus persistent model storage, so
   /// it is fail-closed behind the profile/incognito gate even after
   /// consent: consent given under one profile must not download
-  /// models for a Kids profile or during incognito.
+  /// models during incognito or before identity loads.
   Future<void> downloadModels({
     required String sourceLanguage,
     required String targetLanguage,

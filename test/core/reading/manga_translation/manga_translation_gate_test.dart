@@ -9,13 +9,11 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 MangaTranslationGateState _state({
   bool identityLoaded = true,
-  bool isKids = false,
   bool incognito = false,
   bool isAdultContent = false,
   bool adultContentAllowed = true,
 }) => MangaTranslationGateState(
   identityLoaded: identityLoaded,
-  isKids: isKids,
   incognito: incognito,
   isAdultContent: isAdultContent,
   adultContentAllowed: adultContentAllowed,
@@ -83,24 +81,25 @@ class _FakePlatform implements MangaTranslationPlatform {
 
 void main() {
   group('MangaTranslationGateState', () {
-    test('allows egress for a loaded non-Kids profile', () {
+    test('allows egress for a loaded profile (no age gate)', () {
       expect(_state().egressBlock, isNull);
       expect(_state().egressAllowed, isTrue);
     });
 
     test('identity not loaded blocks before every other reason', () {
       expect(
-        _state(identityLoaded: false, isKids: true, incognito: true)
+        _state(identityLoaded: false, incognito: true)
             .egressBlock,
         MangaTranslationGateBlock.identityNotLoaded,
       );
     });
 
-    test('Kids profile blocks egress', () {
+    test('no kidsProfile block exists (age gate removed)', () {
       expect(
-        _state(isKids: true).egressBlock,
-        MangaTranslationGateBlock.kidsProfile,
+        MangaTranslationGateBlock.values.map((block) => block.name),
+        isNot(contains('kidsProfile')),
       );
+      expect(_state().egressBlock, isNull);
     });
 
     test('incognito blocks egress', () {
@@ -138,7 +137,7 @@ void main() {
       var onlineCalls = 0;
       final service = MangaPageTranslationService(
         platform: platform,
-        gateStateOf: () => _state(isKids: true),
+        gateStateOf: () => _state(incognito: true),
         onlineTranslator:
             (text, {required sourceLanguage, required targetLanguage}) async {
               onlineCalls++;
@@ -158,7 +157,7 @@ void main() {
           isA<MangaTranslationGateException>().having(
             (error) => error.block,
             'block',
-            MangaTranslationGateBlock.kidsProfile,
+            MangaTranslationGateBlock.incognito,
           ),
         ),
       );
@@ -223,12 +222,12 @@ void main() {
       expect(platform.downloadCalls, 0);
     });
 
-    test('offline OCR and translation stay local under a Kids profile',
+    test('offline OCR and translation stay local during incognito',
         () async {
       final platform = _FakePlatform();
       final service = MangaPageTranslationService(
         platform: platform,
-        gateStateOf: () => _state(isKids: true, incognito: true),
+        gateStateOf: () => _state(incognito: true),
       );
 
       final result = await service.translatePage(

@@ -3,9 +3,9 @@
 /// Aturan yang dikunci di sini (mengikuti pola gate impor lokal yang
 /// sudah ada, mis. danmaku):
 ///
-/// - Fail-closed: gate identitas harus termuat, profil bukan Anak
-///   (berkas lokal tidak punya rating konten yang bisa dipercaya),
-///   incognito mati (impor tidak persist saat incognito). Default
+/// - Fail-closed: gate identitas harus termuat, incognito mati
+///   (impor tidak persist saat incognito). Tanpa gate umur.
+///   Default
 ///   [LocalLibraryGate] semuanya tertutup.
 /// - Terikat identitas: direktori per `ownerKey:profileId` di-hash,
 ///   jadi profil `default` akun A tidak pernah membaca perpustakaan
@@ -44,7 +44,6 @@ class LocalLibraryGate {
     this.identityLoaded = false,
     this.ownerKey = '',
     this.profileId = '',
-    this.isKidsProfile = true,
     this.incognito = true,
   });
 
@@ -54,18 +53,16 @@ class LocalLibraryGate {
   /// lalu di-hash untuk nama direktori.
   final String ownerKey;
   final String profileId;
-  final bool isKidsProfile;
   final bool incognito;
 
   bool get _identityBound =>
       identityLoaded && ownerKey.isNotEmpty && profileId.isNotEmpty;
 
-  /// Impor/mutasi: identitas termuat + bukan Anak + incognito mati.
-  bool get canImport => _identityBound && !isKidsProfile && !incognito;
+  /// Impor/mutasi: identitas termuat + incognito mati.
+  bool get canImport => _identityBound && !incognito;
 
-  /// Membaca daftar tidak memersist apa pun, jadi incognito boleh;
-  /// Anak tetap tertutup (impornya pun tertutup).
-  bool get canList => _identityBound && !isKidsProfile;
+  /// Membaca daftar tidak memersist apa pun, jadi incognito boleh.
+  bool get canList => _identityBound;
 
   bool sameIdentity(LocalLibraryGate other) =>
       identityLoaded &&
@@ -406,7 +403,6 @@ class LocalLibraryStore {
         identityLoaded: true,
         ownerKey: ownerKey,
         profileId: profileId,
-        isKidsProfile: false,
         incognito: false,
       ),
     );

@@ -106,7 +106,6 @@ const _openGate = LocalLibraryGate(
   identityLoaded: true,
   ownerKey: 'akun-a',
   profileId: 'default',
-  isKidsProfile: false,
   incognito: false,
 );
 
@@ -125,10 +124,14 @@ void main() {
     if (await tempDir.exists()) await tempDir.delete(recursive: true);
   });
 
-  Future<void> importFixture(String name, Uint8List bytes) async {
+  Future<void> importFixture(
+    String name,
+    Uint8List bytes, {
+    LocalLibraryGate gate = _openGate,
+  }) async {
     final file = File('${tempDir.path}/$name');
     await file.writeAsBytes(bytes);
-    final result = await store.importFile(file.path, _openGate);
+    final result = await store.importFile(file.path, gate);
     expect(result.ok, isTrue, reason: '$name: ${result.reason}');
   }
 
@@ -200,24 +203,44 @@ void main() {
     );
   });
 
-  for (final (label, gate) in <(String, LocalLibraryGate)>[
-    (
-      'Anak',
-      const LocalLibraryGate(
+  testWidgets('tanpa gate umur: profil anak melihat daftarnya',
+      (tester) async {
+    await tester.runAsync(
+      () => importFixture(
+        'Komik Anak.cbz',
+        _cbzBytes(),
+        gate: const LocalLibraryGate(
+          identityLoaded: true,
+          ownerKey: 'akun-a',
+          profileId: 'anak',
+          incognito: false,
+        ),
+      ),
+    );
+    await pumpScreen(
+      tester,
+      gateProvider: () => const LocalLibraryGate(
         identityLoaded: true,
         ownerKey: 'akun-a',
         profileId: 'anak',
-        isKidsProfile: true,
         incognito: false,
       ),
-    ),
+    );
+    expect(find.text('Komik Anak.cbz'), findsOneWidget);
+    expect(find.byTooltip('Import book'), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/local_library_anak.png'),
+    );
+  });
+
+  for (final (label, gate) in <(String, LocalLibraryGate)>[
     (
       'incognito',
       const LocalLibraryGate(
         identityLoaded: true,
         ownerKey: 'akun-a',
         profileId: 'default',
-        isKidsProfile: false,
         incognito: true,
       ),
     ),
@@ -252,7 +275,6 @@ void main() {
       identityLoaded: true,
       ownerKey: 'akun-a',
       profileId: 'default',
-      isKidsProfile: false,
       incognito: true,
     );
     signal.value++;
@@ -280,7 +302,6 @@ void main() {
       identityLoaded: true,
       ownerKey: 'akun-b',
       profileId: 'default',
-      isKidsProfile: false,
       incognito: false,
     );
     signal.value++;
@@ -381,7 +402,6 @@ void main() {
       identityLoaded: true,
       ownerKey: 'akun-a',
       profileId: 'default',
-      isKidsProfile: false,
       incognito: true,
     );
     await tapIo(tester, find.text('Delete'));
@@ -455,11 +475,12 @@ void main() {
       identityLoaded: true,
       ownerKey: 'akun-a',
       profileId: 'anak',
-      isKidsProfile: true,
       incognito: false,
     );
     signal.value++;
     await tester.pump();
+    // Identitas berganti ke profil lain: layar baca mengosongkan
+    // diri (bukan gate umur), judul profil lama tidak bocor.
     expect(find.textContaining('Rahasia'), findsNothing);
     expect(
       find.text('Local library is unavailable for this profile right now.'),
