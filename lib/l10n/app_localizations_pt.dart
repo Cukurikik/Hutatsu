@@ -11956,4 +11956,69 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get profileLockResetPin => 'Repor PIN';
+
+  @override
+  String get accountExportTitle => 'Exportar meus dados';
+
+  @override
+  String get accountExportBody =>
+      'Cria um arquivo JSON com sua conta, perfis, biblioteca, histórico, configurações e notificações. Senhas, tokens e segredos nunca são incluídos. A configuração de fontes é omitida porque pode conter credenciais — use Backup e restauração para isso.';
+
+  @override
+  String get accountExportUnavailable =>
+      'A exportação não está disponível agora. Nada foi exportado.';
+
+  @override
+  String get accountExportShareSubject => 'Exportação de dados do Hutatsu';
+
+  @override
+  String get accountExportShareFailed =>
+      'Não foi possível compartilhar o arquivo de exportação.';
+
+  @override
+  String get accountDeleted => 'Sua conta foi excluída.';
+
+  @override
+  String get accountDeleteReauthFailed =>
+      'A reautenticação falhou. Sua conta não foi excluída.';
+
+  @override
+  String get accountDeleteServerUnavailable =>
+      'A exclusão da conta ainda não está disponível no servidor. Sua conta não foi excluída.';
+
+  @override
+  String get accountDeleteServerFailed =>
+      'O servidor não conseguiu excluir sua conta. Ela não foi excluída — tente novamente mais tarde.';
+
+  @override
+  String get accountDeleteMfaUnknown =>
+      'Não foi possível verificar o status de dois fatores. Sua conta não foi excluída.';
+
+  @override
+  String get accountDeleteUnavailableProfile =>
+      'A exclusão não está disponível neste perfil ou modo. Sua conta não foi excluída.';
+
+  @override
+  String get accountDeleteTitle => 'Excluir conta';
+
+  @override
+  String accountDeleteBody(String email) {
+    return 'Isso exclui permanentemente sua conta Hutatsu ($email), todos os perfis, biblioteca, histórico e dados na nuvem, e remove esta conta deste dispositivo. Isso não pode ser desfeito. Exporte seus dados primeiro se quiser uma cópia.';
+  }
+
+  @override
+  String get accountDeleteTypeEmail => 'Digite seu e-mail para confirmar';
+
+  @override
+  String get accountDeleteTwoFactorCode => 'Código de dois fatores';
+
+  @override
+  String get accountDeleteMfaUnavailable =>
+      'Não foi possível verificar o status de dois fatores, então a exclusão não está disponível agora. Sua conta não foi excluída.';
+
+  @override
+  String get accountDeleting => 'Excluindo…';
+
+  @override
+  String get accountDeleteMyAccount => 'Excluir minha conta';
 }

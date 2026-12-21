@@ -11873,4 +11873,68 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get profileLockResetPin => 'PIN’i sıfırla';
+
+  @override
+  String get accountExportTitle => 'Verilerimi dışa aktar';
+
+  @override
+  String get accountExportBody =>
+      'Hesabınızı, profillerinizi, kitaplığınızı, geçmişinizi, ayarlarınızı ve bildirimlerinizi içeren bir JSON dosyası oluşturur. Parolalar, belirteçler ve gizli bilgiler asla dahil edilmez. Kaynak yapılandırması kimlik bilgileri içerebileceği için hariç tutulur — bunun için Yedekleme ve Geri Yükleme kullanın.';
+
+  @override
+  String get accountExportUnavailable =>
+      'Dışa aktarma şu anda kullanılamıyor. Hiçbir şey dışa aktarılmadı.';
+
+  @override
+  String get accountExportShareSubject => 'Hutatsu veri dışa aktarımı';
+
+  @override
+  String get accountExportShareFailed => 'Dışa aktarma dosyası paylaşılamadı.';
+
+  @override
+  String get accountDeleted => 'Hesabınız silindi.';
+
+  @override
+  String get accountDeleteReauthFailed =>
+      'Yeniden kimlik doğrulama başarısız oldu. Hesabınız silinmedi.';
+
+  @override
+  String get accountDeleteServerUnavailable =>
+      'Hesap silme sunucuda henüz kullanılamıyor. Hesabınız silinmedi.';
+
+  @override
+  String get accountDeleteServerFailed =>
+      'Sunucu hesabınızı silemedi. Silinmedi — lütfen daha sonra tekrar deneyin.';
+
+  @override
+  String get accountDeleteMfaUnknown =>
+      'İki faktör durumu kontrol edilemedi. Hesabınız silinmedi.';
+
+  @override
+  String get accountDeleteUnavailableProfile =>
+      'Silme bu profilde veya modda kullanılamıyor. Hesabınız silinmedi.';
+
+  @override
+  String get accountDeleteTitle => 'Hesabı sil';
+
+  @override
+  String accountDeleteBody(String email) {
+    return 'Bu, Hutatsu hesabınızı ($email), tüm profilleri, kitaplığı, geçmişi ve bulut verilerini kalıcı olarak siler ve bu hesabı bu cihazdan kaldırır. Bu geri alınamaz. Bir kopya istiyorsanız önce verilerinizi dışa aktarın.';
+  }
+
+  @override
+  String get accountDeleteTypeEmail => 'Onaylamak için e-postanızı yazın';
+
+  @override
+  String get accountDeleteTwoFactorCode => 'İki faktör kodu';
+
+  @override
+  String get accountDeleteMfaUnavailable =>
+      'İki faktör durumu kontrol edilemedi, bu nedenle silme şu anda kullanılamıyor. Hesabınız silinmedi.';
+
+  @override
+  String get accountDeleting => 'Siliniyor…';
+
+  @override
+  String get accountDeleteMyAccount => 'Hesabımı sil';
 }

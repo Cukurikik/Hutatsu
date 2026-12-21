@@ -11540,4 +11540,65 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get profileLockResetPin => 'PINをリセット';
+
+  @override
+  String get accountExportTitle => '自分のデータをエクスポート';
+
+  @override
+  String get accountExportBody =>
+      'アカウント、プロフィール、ライブラリ、履歴、設定、通知を含むJSONファイルを作成します。パスワード、トークン、秘密情報は決して含まれません。ソース設定は認証情報を含む可能性があるため除外されます。その場合はバックアップと復元を使ってください。';
+
+  @override
+  String get accountExportUnavailable => '現在エクスポートできません。何もエクスポートされませんでした。';
+
+  @override
+  String get accountExportShareSubject => 'Hutatsuデータのエクスポート';
+
+  @override
+  String get accountExportShareFailed => 'エクスポートファイルを共有できませんでした。';
+
+  @override
+  String get accountDeleted => 'アカウントが削除されました。';
+
+  @override
+  String get accountDeleteReauthFailed => '再認証に失敗しました。アカウントは削除されませんでした。';
+
+  @override
+  String get accountDeleteServerUnavailable =>
+      'サーバーではまだアカウント削除を利用できません。アカウントは削除されませんでした。';
+
+  @override
+  String get accountDeleteServerFailed =>
+      'サーバーがアカウントを削除できませんでした。削除されていません。後でもう一度お試しください。';
+
+  @override
+  String get accountDeleteMfaUnknown => '二要素認証の状態を確認できませんでした。アカウントは削除されませんでした。';
+
+  @override
+  String get accountDeleteUnavailableProfile =>
+      'このプロフィールまたはモードでは削除できません。アカウントは削除されませんでした。';
+
+  @override
+  String get accountDeleteTitle => 'アカウントを削除';
+
+  @override
+  String accountDeleteBody(String email) {
+    return 'Hutatsuアカウント（$email）、すべてのプロフィール、ライブラリ、履歴、クラウドデータを完全に削除し、このデバイスからこのアカウントを削除します。これは元に戻せません。コピーが必要な場合は先にデータをエクスポートしてください。';
+  }
+
+  @override
+  String get accountDeleteTypeEmail => '確認のためメールアドレスを入力';
+
+  @override
+  String get accountDeleteTwoFactorCode => '二要素認証コード';
+
+  @override
+  String get accountDeleteMfaUnavailable =>
+      '二要素認証の状態を確認できないため、現在削除できません。アカウントは削除されませんでした。';
+
+  @override
+  String get accountDeleting => '削除中…';
+
+  @override
+  String get accountDeleteMyAccount => '自分のアカウントを削除';
 }

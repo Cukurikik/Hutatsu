@@ -30,9 +30,8 @@ import 'turnstile_widget.dart';
 /// Production wiring for in-app account deletion + full data
 /// export (core rules in `core/privacy/account_data.dart`).
 ///
-/// Copy is hardcoded English for now, like the TV-pairing tile
-/// on the same screen; localising these strings into every
-/// locale is a follow-up, not a silent half-translation.
+/// All user-facing copy is localised (12 locales); the export
+/// payload's internal section notes stay English data, not UI.
 
 AccountDataGateContext accountDataGateContext() {
   final auth = sl<AuthCubit>().state;
@@ -186,15 +185,8 @@ Future<void> runAccountExport(BuildContext context) async {
     context: context,
     builder: (dctx) => AlertDialog(
       backgroundColor: AppColors.surface,
-      title: Text('Export my data', style: AppText.title),
-      content: Text(
-        'Creates a JSON file with your account, profiles, '
-        'library, history, settings and notifications. '
-        'Passwords, tokens and secrets are never included. '
-        'Source configuration is left out because it can '
-        'contain credentials — use Backup & Restore for that.',
-        style: AppText.caption,
-      ),
+      title: Text(dctx.l10n.accountExportTitle, style: AppText.title),
+      content: Text(dctx.l10n.accountExportBody, style: AppText.caption),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dctx, false),
@@ -202,7 +194,7 @@ Future<void> runAccountExport(BuildContext context) async {
         ),
         TextButton(
           onPressed: () => Navigator.pop(dctx, true),
-          child: Text('Export', style: AppText.button),
+          child: Text(dctx.l10n.export, style: AppText.button),
         ),
       ],
     ),
@@ -212,25 +204,22 @@ Future<void> runAccountExport(BuildContext context) async {
   if (!context.mounted) return;
   if (!result.ok) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Export is not available right now. Nothing was exported.',
-        ),
-      ),
+      SnackBar(content: Text(context.l10n.accountExportUnavailable)),
     );
     return;
   }
+  final l10n = context.l10n;
   try {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/hutatsu-account-export.json');
     await file.writeAsString(result.json!);
     await SharePlus.instance.share(
-      ShareParams(files: [XFile(file.path)], subject: 'Hutatsu data export'),
+      ShareParams(files: [XFile(file.path)], subject: l10n.accountExportShareSubject),
     );
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not share the export file.')),
+        SnackBar(content: Text(context.l10n.accountExportShareFailed)),
       );
     }
   }
@@ -247,7 +236,7 @@ Future<void> runAccountDeletion(BuildContext context) async {
   if (!context.mounted) return;
   if (deleted == true) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Your account has been deleted.')),
+      SnackBar(content: Text(context.l10n.accountDeleted)),
     );
     Navigator.of(context).pop();
   }
@@ -331,19 +320,14 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       _busy = false;
       _error = switch (result.failure) {
         AccountDeletionFailure.reauthFailed =>
-          'Re-authentication failed. Your account was not deleted.',
+          context.l10n.accountDeleteReauthFailed,
         AccountDeletionFailure.serverFailed =>
           result.serverErrorCode == 'server_unavailable'
-              ? 'Account deletion is not available on the server '
-                    'yet. Your account was not deleted.'
-              : 'The server could not delete your account. '
-                    'It was not deleted — please try again later.',
+              ? context.l10n.accountDeleteServerUnavailable
+              : context.l10n.accountDeleteServerFailed,
         AccountDeletionFailure.mfaStatusUnknown =>
-          'Could not check two-factor status. '
-              'Your account was not deleted.',
-        _ =>
-          'Deletion is not available in this profile or mode. '
-              'Your account was not deleted.',
+          context.l10n.accountDeleteMfaUnknown,
+        _ => context.l10n.accountDeleteUnavailableProfile,
       };
     });
   }
@@ -370,14 +354,10 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Delete account', style: AppText.title),
+            Text(context.l10n.accountDeleteTitle, style: AppText.title),
             const SizedBox(height: 6),
             Text(
-              'This permanently deletes your Hutatsu account '
-              '($_email), all profiles, library, history and '
-              'cloud data, and removes this account from this '
-              'device. This cannot be undone. Export your data '
-              'first if you want a copy.',
+              context.l10n.accountDeleteBody(_email),
               style: AppText.caption,
             ),
             const SizedBox(height: 16),
@@ -388,7 +368,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
               autocorrect: false,
               onChanged: (_) => setState(() {}),
               style: AppText.body,
-              decoration: _decoration('Type your email to confirm'),
+              decoration: _decoration(context.l10n.accountDeleteTypeEmail),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -397,7 +377,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
               obscureText: true,
               onChanged: (_) => setState(() {}),
               style: AppText.body,
-              decoration: _decoration('Password'),
+              decoration: _decoration(context.l10n.password),
             ),
             if (_mfaEnabled == true) ...[
               const SizedBox(height: 12),
@@ -408,15 +388,13 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                 autocorrect: false,
                 onChanged: (_) => setState(() {}),
                 style: AppText.body,
-                decoration: _decoration('Two-factor code'),
+                decoration: _decoration(context.l10n.accountDeleteTwoFactorCode),
               ),
             ],
             if (_mfaLoadDone && _mfaEnabled == null) ...[
               const SizedBox(height: 12),
               Text(
-                'Could not check two-factor status, so deletion '
-                'is unavailable right now. Your account was not '
-                'deleted.',
+                context.l10n.accountDeleteMfaUnavailable,
                 style: AppText.caption.copyWith(color: AppColors.accent),
               ),
             ],
@@ -439,7 +417,9 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
             SizedBox(
               width: double.infinity,
               child: PrimaryButton(
-                label: _busy ? 'Deleting…' : 'Delete my account',
+                label: _busy
+                    ? context.l10n.accountDeleting
+                    : context.l10n.accountDeleteMyAccount,
                 onPressed: _canSubmit ? _submit : null,
               ),
             ),

@@ -11885,4 +11885,68 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get profileLockResetPin => 'إعادة تعيين رقم PIN';
+
+  @override
+  String get accountExportTitle => 'تصدير بياناتي';
+
+  @override
+  String get accountExportBody =>
+      'ينشئ ملف JSON يحتوي على حسابك وملفاتك الشخصية ومكتبتك وسجلك وإعداداتك وإشعاراتك. لا تُضمَّن كلمات المرور أو الرموز أو الأسرار أبدًا. يُستبعد إعداد المصادر لأنه قد يحتوي على بيانات اعتماد — استخدم النسخ الاحتياطي والاستعادة لذلك.';
+
+  @override
+  String get accountExportUnavailable =>
+      'التصدير غير متاح الآن. لم يُصدَّر شيء.';
+
+  @override
+  String get accountExportShareSubject => 'تصدير بيانات Hutatsu';
+
+  @override
+  String get accountExportShareFailed => 'تعذّرت مشاركة ملف التصدير.';
+
+  @override
+  String get accountDeleted => 'تم حذف حسابك.';
+
+  @override
+  String get accountDeleteReauthFailed =>
+      'فشلت إعادة المصادقة. لم يُحذف حسابك.';
+
+  @override
+  String get accountDeleteServerUnavailable =>
+      'حذف الحساب غير متاح على الخادم بعد. لم يُحذف حسابك.';
+
+  @override
+  String get accountDeleteServerFailed =>
+      'تعذّر على الخادم حذف حسابك. لم يُحذف — حاول مرة أخرى لاحقًا.';
+
+  @override
+  String get accountDeleteMfaUnknown =>
+      'تعذّر التحقق من حالة العاملين. لم يُحذف حسابك.';
+
+  @override
+  String get accountDeleteUnavailableProfile =>
+      'الحذف غير متاح في هذا الملف الشخصي أو الوضع. لم يُحذف حسابك.';
+
+  @override
+  String get accountDeleteTitle => 'حذف الحساب';
+
+  @override
+  String accountDeleteBody(String email) {
+    return 'يحذف هذا حساب Hutatsu الخاص بك ($email) نهائيًا، وجميع الملفات الشخصية والمكتبة والسجل وبيانات السحابة، ويزيل هذا الحساب من هذا الجهاز. لا يمكن التراجع عن هذا. صدّر بياناتك أولًا إذا أردت نسخة.';
+  }
+
+  @override
+  String get accountDeleteTypeEmail => 'اكتب بريدك الإلكتروني للتأكيد';
+
+  @override
+  String get accountDeleteTwoFactorCode => 'رمز العاملين';
+
+  @override
+  String get accountDeleteMfaUnavailable =>
+      'تعذّر التحقق من حالة العاملين، لذا الحذف غير متاح الآن. لم يُحذف حسابك.';
+
+  @override
+  String get accountDeleting => 'جارٍ الحذف…';
+
+  @override
+  String get accountDeleteMyAccount => 'حذف حسابي';
 }

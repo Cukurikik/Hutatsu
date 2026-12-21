@@ -11967,4 +11967,69 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get profileLockResetPin => 'PIN zurücksetzen';
+
+  @override
+  String get accountExportTitle => 'Meine Daten exportieren';
+
+  @override
+  String get accountExportBody =>
+      'Erstellt eine JSON-Datei mit deinem Konto, deinen Profilen, deiner Bibliothek, deinem Verlauf, deinen Einstellungen und Benachrichtigungen. Passwörter, Tokens und Geheimnisse sind nie enthalten. Die Quellenkonfiguration wird ausgelassen, da sie Anmeldedaten enthalten kann — nutze dafür Sicherung & Wiederherstellung.';
+
+  @override
+  String get accountExportUnavailable =>
+      'Der Export ist gerade nicht verfügbar. Es wurde nichts exportiert.';
+
+  @override
+  String get accountExportShareSubject => 'Hutatsu-Datenexport';
+
+  @override
+  String get accountExportShareFailed =>
+      'Die Exportdatei konnte nicht geteilt werden.';
+
+  @override
+  String get accountDeleted => 'Dein Konto wurde gelöscht.';
+
+  @override
+  String get accountDeleteReauthFailed =>
+      'Die erneute Anmeldung ist fehlgeschlagen. Dein Konto wurde nicht gelöscht.';
+
+  @override
+  String get accountDeleteServerUnavailable =>
+      'Das Löschen des Kontos ist auf dem Server noch nicht verfügbar. Dein Konto wurde nicht gelöscht.';
+
+  @override
+  String get accountDeleteServerFailed =>
+      'Der Server konnte dein Konto nicht löschen. Es wurde nicht gelöscht — bitte versuche es später erneut.';
+
+  @override
+  String get accountDeleteMfaUnknown =>
+      'Der Zwei-Faktor-Status konnte nicht geprüft werden. Dein Konto wurde nicht gelöscht.';
+
+  @override
+  String get accountDeleteUnavailableProfile =>
+      'Das Löschen ist in diesem Profil oder Modus nicht verfügbar. Dein Konto wurde nicht gelöscht.';
+
+  @override
+  String get accountDeleteTitle => 'Konto löschen';
+
+  @override
+  String accountDeleteBody(String email) {
+    return 'Dies löscht dein Hutatsu-Konto ($email), alle Profile, Bibliothek, Verlauf und Cloud-Daten endgültig und entfernt dieses Konto von diesem Gerät. Dies kann nicht rückgängig gemacht werden. Exportiere zuerst deine Daten, wenn du eine Kopie möchtest.';
+  }
+
+  @override
+  String get accountDeleteTypeEmail => 'Gib zur Bestätigung deine E-Mail ein';
+
+  @override
+  String get accountDeleteTwoFactorCode => 'Zwei-Faktor-Code';
+
+  @override
+  String get accountDeleteMfaUnavailable =>
+      'Der Zwei-Faktor-Status konnte nicht geprüft werden, daher ist das Löschen gerade nicht verfügbar. Dein Konto wurde nicht gelöscht.';
+
+  @override
+  String get accountDeleting => 'Wird gelöscht…';
+
+  @override
+  String get accountDeleteMyAccount => 'Mein Konto löschen';
 }

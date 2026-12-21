@@ -11947,4 +11947,69 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get profileLockResetPin => 'Reimposta PIN';
+
+  @override
+  String get accountExportTitle => 'Esporta i miei dati';
+
+  @override
+  String get accountExportBody =>
+      'Crea un file JSON con il tuo account, profili, libreria, cronologia, impostazioni e notifiche. Password, token e segreti non sono mai inclusi. La configurazione delle fonti è esclusa perché può contenere credenziali — usa Backup e ripristino per quello.';
+
+  @override
+  String get accountExportUnavailable =>
+      'L\'esportazione non è disponibile ora. Non è stato esportato nulla.';
+
+  @override
+  String get accountExportShareSubject => 'Esportazione dati Hutatsu';
+
+  @override
+  String get accountExportShareFailed =>
+      'Impossibile condividere il file di esportazione.';
+
+  @override
+  String get accountDeleted => 'Il tuo account è stato eliminato.';
+
+  @override
+  String get accountDeleteReauthFailed =>
+      'La riautenticazione non è riuscita. Il tuo account non è stato eliminato.';
+
+  @override
+  String get accountDeleteServerUnavailable =>
+      'L\'eliminazione dell\'account non è ancora disponibile sul server. Il tuo account non è stato eliminato.';
+
+  @override
+  String get accountDeleteServerFailed =>
+      'Il server non è riuscito a eliminare il tuo account. Non è stato eliminato — riprova più tardi.';
+
+  @override
+  String get accountDeleteMfaUnknown =>
+      'Impossibile controllare lo stato a due fattori. Il tuo account non è stato eliminato.';
+
+  @override
+  String get accountDeleteUnavailableProfile =>
+      'L\'eliminazione non è disponibile in questo profilo o modalità. Il tuo account non è stato eliminato.';
+
+  @override
+  String get accountDeleteTitle => 'Elimina account';
+
+  @override
+  String accountDeleteBody(String email) {
+    return 'Questo elimina definitivamente il tuo account Hutatsu ($email), tutti i profili, libreria, cronologia e dati cloud, e rimuove questo account da questo dispositivo. Non può essere annullato. Esporta prima i tuoi dati se vuoi una copia.';
+  }
+
+  @override
+  String get accountDeleteTypeEmail => 'Digita la tua email per confermare';
+
+  @override
+  String get accountDeleteTwoFactorCode => 'Codice a due fattori';
+
+  @override
+  String get accountDeleteMfaUnavailable =>
+      'Impossibile controllare lo stato a due fattori, quindi l\'eliminazione non è disponibile ora. Il tuo account non è stato eliminato.';
+
+  @override
+  String get accountDeleting => 'Eliminazione…';
+
+  @override
+  String get accountDeleteMyAccount => 'Elimina il mio account';
 }

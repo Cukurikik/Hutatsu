@@ -20468,6 +20468,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset PIN'**
   String get profileLockResetPin;
+
+  /// No description provided for @accountExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export my data'**
+  String get accountExportTitle;
+
+  /// No description provided for @accountExportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Creates a JSON file with your account, profiles, library, history, settings and notifications. Passwords, tokens and secrets are never included. Source configuration is left out because it can contain credentials — use Backup & Restore for that.'**
+  String get accountExportBody;
+
+  /// No description provided for @accountExportUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Export is not available right now. Nothing was exported.'**
+  String get accountExportUnavailable;
+
+  /// No description provided for @accountExportShareSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Hutatsu data export'**
+  String get accountExportShareSubject;
+
+  /// No description provided for @accountExportShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not share the export file.'**
+  String get accountExportShareFailed;
+
+  /// No description provided for @accountDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deleted.'**
+  String get accountDeleted;
+
+  /// No description provided for @accountDeleteReauthFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-authentication failed. Your account was not deleted.'**
+  String get accountDeleteReauthFailed;
+
+  /// No description provided for @accountDeleteServerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Account deletion is not available on the server yet. Your account was not deleted.'**
+  String get accountDeleteServerUnavailable;
+
+  /// No description provided for @accountDeleteServerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not delete your account. It was not deleted — please try again later.'**
+  String get accountDeleteServerFailed;
+
+  /// No description provided for @accountDeleteMfaUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check two-factor status. Your account was not deleted.'**
+  String get accountDeleteMfaUnknown;
+
+  /// No description provided for @accountDeleteUnavailableProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion is not available in this profile or mode. Your account was not deleted.'**
+  String get accountDeleteUnavailableProfile;
+
+  /// No description provided for @accountDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get accountDeleteTitle;
+
+  /// No description provided for @accountDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your Hutatsu account ({email}), all profiles, library, history and cloud data, and removes this account from this device. This cannot be undone. Export your data first if you want a copy.'**
+  String accountDeleteBody(String email);
+
+  /// No description provided for @accountDeleteTypeEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your email to confirm'**
+  String get accountDeleteTypeEmail;
+
+  /// No description provided for @accountDeleteTwoFactorCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor code'**
+  String get accountDeleteTwoFactorCode;
+
+  /// No description provided for @accountDeleteMfaUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check two-factor status, so deletion is unavailable right now. Your account was not deleted.'**
+  String get accountDeleteMfaUnavailable;
+
+  /// No description provided for @accountDeleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting…'**
+  String get accountDeleting;
+
+  /// No description provided for @accountDeleteMyAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account'**
+  String get accountDeleteMyAccount;
 }
 
 class _AppLocalizationsDelegate

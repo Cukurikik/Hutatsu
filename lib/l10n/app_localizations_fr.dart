@@ -11969,4 +11969,69 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get profileLockResetPin => 'Réinitialiser le code PIN';
+
+  @override
+  String get accountExportTitle => 'Exporter mes données';
+
+  @override
+  String get accountExportBody =>
+      'Crée un fichier JSON avec votre compte, vos profils, votre bibliothèque, votre historique, vos réglages et vos notifications. Les mots de passe, jetons et secrets ne sont jamais inclus. La configuration des sources est exclue car elle peut contenir des identifiants — utilisez Sauvegarde et restauration pour cela.';
+
+  @override
+  String get accountExportUnavailable =>
+      'L\'exportation n\'est pas disponible pour le moment. Rien n\'a été exporté.';
+
+  @override
+  String get accountExportShareSubject => 'Exportation des données Hutatsu';
+
+  @override
+  String get accountExportShareFailed =>
+      'Impossible de partager le fichier d\'exportation.';
+
+  @override
+  String get accountDeleted => 'Votre compte a été supprimé.';
+
+  @override
+  String get accountDeleteReauthFailed =>
+      'La réauthentification a échoué. Votre compte n\'a pas été supprimé.';
+
+  @override
+  String get accountDeleteServerUnavailable =>
+      'La suppression du compte n\'est pas encore disponible sur le serveur. Votre compte n\'a pas été supprimé.';
+
+  @override
+  String get accountDeleteServerFailed =>
+      'Le serveur n\'a pas pu supprimer votre compte. Il n\'a pas été supprimé — réessayez plus tard.';
+
+  @override
+  String get accountDeleteMfaUnknown =>
+      'Impossible de vérifier l\'état à deux facteurs. Votre compte n\'a pas été supprimé.';
+
+  @override
+  String get accountDeleteUnavailableProfile =>
+      'La suppression n\'est pas disponible dans ce profil ou ce mode. Votre compte n\'a pas été supprimé.';
+
+  @override
+  String get accountDeleteTitle => 'Supprimer le compte';
+
+  @override
+  String accountDeleteBody(String email) {
+    return 'Ceci supprime définitivement votre compte Hutatsu ($email), tous les profils, la bibliothèque, l\'historique et les données cloud, et retire ce compte de cet appareil. C\'est irréversible. Exportez d\'abord vos données si vous voulez une copie.';
+  }
+
+  @override
+  String get accountDeleteTypeEmail => 'Saisissez votre e-mail pour confirmer';
+
+  @override
+  String get accountDeleteTwoFactorCode => 'Code à deux facteurs';
+
+  @override
+  String get accountDeleteMfaUnavailable =>
+      'Impossible de vérifier l\'état à deux facteurs, la suppression est donc indisponible pour le moment. Votre compte n\'a pas été supprimé.';
+
+  @override
+  String get accountDeleting => 'Suppression…';
+
+  @override
+  String get accountDeleteMyAccount => 'Supprimer mon compte';
 }

@@ -11887,4 +11887,68 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get profileLockResetPin => 'Atur ulang PIN';
+
+  @override
+  String get accountExportTitle => 'Ekspor data saya';
+
+  @override
+  String get accountExportBody =>
+      'Membuat file JSON berisi akun, profil, perpustakaan, riwayat, pengaturan, dan notifikasi Anda. Kata sandi, token, dan rahasia tidak pernah disertakan. Konfigurasi sumber ditinggalkan karena dapat berisi kredensial — gunakan Cadangan & Pulihkan untuk itu.';
+
+  @override
+  String get accountExportUnavailable =>
+      'Ekspor tidak tersedia saat ini. Tidak ada yang diekspor.';
+
+  @override
+  String get accountExportShareSubject => 'Ekspor data Hutatsu';
+
+  @override
+  String get accountExportShareFailed => 'Tidak dapat membagikan file ekspor.';
+
+  @override
+  String get accountDeleted => 'Akun Anda telah dihapus.';
+
+  @override
+  String get accountDeleteReauthFailed =>
+      'Autentikasi ulang gagal. Akun Anda tidak dihapus.';
+
+  @override
+  String get accountDeleteServerUnavailable =>
+      'Penghapusan akun belum tersedia di server. Akun Anda tidak dihapus.';
+
+  @override
+  String get accountDeleteServerFailed =>
+      'Server tidak dapat menghapus akun Anda. Akun tidak dihapus — coba lagi nanti.';
+
+  @override
+  String get accountDeleteMfaUnknown =>
+      'Tidak dapat memeriksa status dua faktor. Akun Anda tidak dihapus.';
+
+  @override
+  String get accountDeleteUnavailableProfile =>
+      'Penghapusan tidak tersedia di profil atau mode ini. Akun Anda tidak dihapus.';
+
+  @override
+  String get accountDeleteTitle => 'Hapus akun';
+
+  @override
+  String accountDeleteBody(String email) {
+    return 'Ini menghapus permanen akun Hutatsu Anda ($email), semua profil, perpustakaan, riwayat, dan data cloud, serta menghapus akun ini dari perangkat ini. Ini tidak dapat dibatalkan. Ekspor data Anda dulu jika ingin salinannya.';
+  }
+
+  @override
+  String get accountDeleteTypeEmail => 'Ketik email Anda untuk konfirmasi';
+
+  @override
+  String get accountDeleteTwoFactorCode => 'Kode dua faktor';
+
+  @override
+  String get accountDeleteMfaUnavailable =>
+      'Tidak dapat memeriksa status dua faktor, jadi penghapusan tidak tersedia saat ini. Akun Anda tidak dihapus.';
+
+  @override
+  String get accountDeleting => 'Menghapus…';
+
+  @override
+  String get accountDeleteMyAccount => 'Hapus akun saya';
 }

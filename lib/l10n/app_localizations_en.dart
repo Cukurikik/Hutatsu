@@ -11837,4 +11837,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileLockResetPin => 'Reset PIN';
+
+  @override
+  String get accountExportTitle => 'Export my data';
+
+  @override
+  String get accountExportBody =>
+      'Creates a JSON file with your account, profiles, library, history, settings and notifications. Passwords, tokens and secrets are never included. Source configuration is left out because it can contain credentials — use Backup & Restore for that.';
+
+  @override
+  String get accountExportUnavailable =>
+      'Export is not available right now. Nothing was exported.';
+
+  @override
+  String get accountExportShareSubject => 'Hutatsu data export';
+
+  @override
+  String get accountExportShareFailed => 'Could not share the export file.';
+
+  @override
+  String get accountDeleted => 'Your account has been deleted.';
+
+  @override
+  String get accountDeleteReauthFailed =>
+      'Re-authentication failed. Your account was not deleted.';
+
+  @override
+  String get accountDeleteServerUnavailable =>
+      'Account deletion is not available on the server yet. Your account was not deleted.';
+
+  @override
+  String get accountDeleteServerFailed =>
+      'The server could not delete your account. It was not deleted — please try again later.';
+
+  @override
+  String get accountDeleteMfaUnknown =>
+      'Could not check two-factor status. Your account was not deleted.';
+
+  @override
+  String get accountDeleteUnavailableProfile =>
+      'Deletion is not available in this profile or mode. Your account was not deleted.';
+
+  @override
+  String get accountDeleteTitle => 'Delete account';
+
+  @override
+  String accountDeleteBody(String email) {
+    return 'This permanently deletes your Hutatsu account ($email), all profiles, library, history and cloud data, and removes this account from this device. This cannot be undone. Export your data first if you want a copy.';
+  }
+
+  @override
+  String get accountDeleteTypeEmail => 'Type your email to confirm';
+
+  @override
+  String get accountDeleteTwoFactorCode => 'Two-factor code';
+
+  @override
+  String get accountDeleteMfaUnavailable =>
+      'Could not check two-factor status, so deletion is unavailable right now. Your account was not deleted.';
+
+  @override
+  String get accountDeleting => 'Deleting…';
+
+  @override
+  String get accountDeleteMyAccount => 'Delete my account';
 }
