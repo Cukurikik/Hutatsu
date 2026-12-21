@@ -9,6 +9,7 @@ name: Regenerate goldens
 #   test/companion_settings_test.dart
 #   test/core/branding/logo_gate_test.dart
 #   test/download/komik_offline_chain_p0_rb2_test.dart
+#   test/features/backup/backup_screen_test.dart
 #   test/features/detail/detail_golden_a11y_test.dart
 #   test/features/detail/detail_komik_p0_rb2_golden_test.dart
 #   test/features/reader/komik_bookmark_resume_p0_rb2_test.dart
@@ -138,6 +139,7 @@ jobs:
           test/companion_settings_test.dart
           test/core/branding/logo_gate_test.dart
           test/download/komik_offline_chain_p0_rb2_test.dart
+          test/features/backup/backup_screen_test.dart
           test/features/detail/detail_golden_a11y_test.dart
           test/features/detail/detail_komik_p0_rb2_golden_test.dart
           test/features/reader/komik_bookmark_resume_p0_rb2_test.dart
@@ -179,6 +181,7 @@ jobs:
           test/companion_settings_test.dart
           test/core/branding/logo_gate_test.dart
           test/download/komik_offline_chain_p0_rb2_test.dart
+          test/features/backup/backup_screen_test.dart
           test/features/detail/detail_golden_a11y_test.dart
           test/features/detail/detail_komik_p0_rb2_golden_test.dart
           test/features/reader/komik_bookmark_resume_p0_rb2_test.dart
