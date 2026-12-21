@@ -11442,4 +11442,102 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get profileDefaultProfile => 'デフォルトのプロフィール';
+
+  @override
+  String get profileLockSaveRecoveryCode => '復旧コードを保存';
+
+  @override
+  String get profileLockRecoveryCodePrivateBody =>
+      'このコードは秘密にしてください。このプロフィールのPINを忘れた場合に必要です。PINを変更するとこのコードも置き換わります。';
+
+  @override
+  String get profileLockSavedIt => '保存しました';
+
+  @override
+  String profileLockDigitsEntered(int count) {
+    return '$count桁入力済み';
+  }
+
+  @override
+  String get profileLockBackspace => 'バックスペース';
+
+  @override
+  String get profileLockEnter46DigitPin => '4桁または6桁のPINを入力してください。';
+
+  @override
+  String get profileLockPreviousPinBody =>
+      '同期前にこのデバイスで別のPINを使っていた場合は、その以前のPINも入力してください。';
+
+  @override
+  String get profileLockPreviousPinHint => 'このデバイスの以前のPIN';
+
+  @override
+  String get profileLockForgotPin => 'PINをお忘れですか？';
+
+  @override
+  String get profileLockEnterCurrentPin => '現在のPINを入力してください。';
+
+  @override
+  String profileLockEnterAllDigits(int length) {
+    return '$length桁すべて入力してください。';
+  }
+
+  @override
+  String get profileLockChoose46DigitPin => '4桁または6桁のPINを選んでください。';
+
+  @override
+  String get profileLockRemoveTitle => 'プロフィールのロックを解除';
+
+  @override
+  String get profileLockEnableFingerprint => '指紋を有効化';
+
+  @override
+  String get profileLockCurrentPin => '現在のPIN';
+
+  @override
+  String get profileLockEnterNewPin => '新しいPINを入力';
+
+  @override
+  String get profileLockChooseNew46DigitPin => '新しい4桁または6桁のPINを選んでください';
+
+  @override
+  String get profileLockUseFingerprintOnPhone => 'この電話で指紋を使う';
+
+  @override
+  String get profileLockFingerprintBody => 'PINは引き続き使えます。他のデバイスはそれぞれの設定を保持します。';
+
+  @override
+  String get profileLockChoosePinLength => 'PINの長さを選んでください';
+
+  @override
+  String profileLockDigitsCount(int length) {
+    return '$length桁';
+  }
+
+  @override
+  String get profileLockUseKeypad => 'PINキーパッドを使う';
+
+  @override
+  String get profileLockUseLegacyPin => '旧PINを使う';
+
+  @override
+  String get profileLockEditCurrentPin => '現在のPINを編集';
+
+  @override
+  String get profileLockChangePinLength => 'PINの長さを変更';
+
+  @override
+  String get profileLockRecoverTitle => 'プロフィールPINを復旧';
+
+  @override
+  String get profileLockRecoverBody => 'このプロフィールのPIN設定時に保存した秘密の復旧コードを使ってください。';
+
+  @override
+  String get profileLockRecoveryCodeHint => '復旧コード';
+
+  @override
+  String get profileLockNewPinHint => '新しいPIN（4桁または6桁）';
+
+  @override
+  String get profileLockResetPin => 'PINをリセット';
 }

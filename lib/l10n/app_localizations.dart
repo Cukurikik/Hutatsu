@@ -20288,6 +20288,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Default profile'**
   String get profileDefaultProfile;
+
+  /// No description provided for @profileLockSaveRecoveryCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your recovery code'**
+  String get profileLockSaveRecoveryCode;
+
+  /// No description provided for @profileLockRecoveryCodePrivateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this code private. You will need it if you forget this profile’s PIN. Changing the PIN replaces this code.'**
+  String get profileLockRecoveryCodePrivateBody;
+
+  /// No description provided for @profileLockSavedIt.
+  ///
+  /// In en, this message translates to:
+  /// **'I saved it'**
+  String get profileLockSavedIt;
+
+  /// No description provided for @profileLockDigitsEntered.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} digits entered'**
+  String profileLockDigitsEntered(int count);
+
+  /// No description provided for @profileLockBackspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Backspace'**
+  String get profileLockBackspace;
+
+  /// No description provided for @profileLockEnter46DigitPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 4 or 6 digit PIN.'**
+  String get profileLockEnter46DigitPin;
+
+  /// No description provided for @profileLockPreviousPinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If this device used a different PIN before sync, enter that previous PIN too.'**
+  String get profileLockPreviousPinBody;
+
+  /// No description provided for @profileLockPreviousPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous PIN on this device'**
+  String get profileLockPreviousPinHint;
+
+  /// No description provided for @profileLockForgotPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot PIN?'**
+  String get profileLockForgotPin;
+
+  /// No description provided for @profileLockEnterCurrentPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your current PIN.'**
+  String get profileLockEnterCurrentPin;
+
+  /// No description provided for @profileLockEnterAllDigits.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter all {length} digits.'**
+  String profileLockEnterAllDigits(int length);
+
+  /// No description provided for @profileLockChoose46DigitPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a 4 or 6 digit PIN.'**
+  String get profileLockChoose46DigitPin;
+
+  /// No description provided for @profileLockRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove profile lock'**
+  String get profileLockRemoveTitle;
+
+  /// No description provided for @profileLockEnableFingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable fingerprint'**
+  String get profileLockEnableFingerprint;
+
+  /// No description provided for @profileLockCurrentPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Current PIN'**
+  String get profileLockCurrentPin;
+
+  /// No description provided for @profileLockEnterNewPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a new PIN'**
+  String get profileLockEnterNewPin;
+
+  /// No description provided for @profileLockChooseNew46DigitPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new 4 or 6 digit PIN'**
+  String get profileLockChooseNew46DigitPin;
+
+  /// No description provided for @profileLockUseFingerprintOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Use fingerprint on this phone'**
+  String get profileLockUseFingerprintOnPhone;
+
+  /// No description provided for @profileLockFingerprintBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your PIN still works. Other devices keep their own setting.'**
+  String get profileLockFingerprintBody;
+
+  /// No description provided for @profileLockChoosePinLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your PIN length'**
+  String get profileLockChoosePinLength;
+
+  /// No description provided for @profileLockDigitsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{length} digits'**
+  String profileLockDigitsCount(int length);
+
+  /// No description provided for @profileLockUseKeypad.
+  ///
+  /// In en, this message translates to:
+  /// **'Use PIN keypad'**
+  String get profileLockUseKeypad;
+
+  /// No description provided for @profileLockUseLegacyPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Use legacy PIN'**
+  String get profileLockUseLegacyPin;
+
+  /// No description provided for @profileLockEditCurrentPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit current PIN'**
+  String get profileLockEditCurrentPin;
+
+  /// No description provided for @profileLockChangePinLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Change PIN length'**
+  String get profileLockChangePinLength;
+
+  /// No description provided for @profileLockRecoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover profile PIN'**
+  String get profileLockRecoverTitle;
+
+  /// No description provided for @profileLockRecoverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the private recovery code saved when this profile’s PIN was set.'**
+  String get profileLockRecoverBody;
+
+  /// No description provided for @profileLockRecoveryCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery code'**
+  String get profileLockRecoveryCodeHint;
+
+  /// No description provided for @profileLockNewPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New PIN (4 or 6 digits)'**
+  String get profileLockNewPinHint;
+
+  /// No description provided for @profileLockResetPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset PIN'**
+  String get profileLockResetPin;
 }
 
 class _AppLocalizationsDelegate

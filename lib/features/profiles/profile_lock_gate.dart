@@ -74,14 +74,12 @@ Future<void> _showRecoveryCode(
     builder: (context) => PopScope(
       canPop: false,
       child: AlertDialog(
-        title: const Text('Save your recovery code'),
+        title: Text(context.l10n.profileLockSaveRecoveryCode),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Keep this code private. You will need it if you forget this profile’s PIN. Changing the PIN replaces this code.',
-            ),
+            Text(context.l10n.profileLockRecoveryCodePrivateBody),
             const SizedBox(height: 16),
             SelectableText(code),
           ],
@@ -90,11 +88,11 @@ Future<void> _showRecoveryCode(
           TextButton.icon(
             onPressed: () => Clipboard.setData(ClipboardData(text: code)),
             icon: const Icon(Icons.copy_rounded),
-            label: const Text('Copy'),
+            label: Text(context.l10n.copy),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('I saved it'),
+            child: Text(context.l10n.profileLockSavedIt),
           ),
         ],
       ),
@@ -330,7 +328,7 @@ class _ProfilePinKeypad extends StatelessWidget {
     builder: (context, value, _) => Column(
       children: [
         Semantics(
-          label: '${value.text.length} digits entered',
+          label: context.l10n.profileLockDigitsEntered(value.text.length),
           child: ExcludeSemantics(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -405,9 +403,10 @@ class _ProfilePinKeypad extends StatelessWidget {
                                   ? () => _press(key)
                                   : null,
                               child: key == '⌫'
-                                  ? const Icon(
+                                  ? Icon(
                                       Icons.backspace_outlined,
-                                      semanticLabel: 'Backspace',
+                                      semanticLabel:
+                                          context.l10n.profileLockBackspace,
                                       size: 24,
                                     )
                                   : Text(
@@ -490,7 +489,7 @@ class _PinUnlockSheetState extends State<_PinUnlockSheet> {
     final value = (pin ?? _pin.text).trim();
     if (value.isEmpty || _busy) return;
     if (!ProfileLockStore.isValidNewPin(value)) {
-      setState(() => _error = 'Enter a 4 or 6 digit PIN.');
+      setState(() => _error = context.l10n.profileLockEnter46DigitPin);
       return;
     }
     setState(() {
@@ -591,13 +590,11 @@ class _PinUnlockSheetState extends State<_PinUnlockSheet> {
           ),
           if (_needsLegacyPin) ...[
             const SizedBox(height: 10),
-            const Text(
-              'If this device used a different PIN before sync, enter that previous PIN too.',
-            ),
+            Text(l10n.profileLockPreviousPinBody),
             const SizedBox(height: 8),
             _pinField(
               controller: _localPin,
-              hint: 'Previous PIN on this device',
+              hint: l10n.profileLockPreviousPinHint,
               numeric: false,
               onSubmitted: (_) => _tryUnlock(),
             ),
@@ -668,7 +665,7 @@ class _PinUnlockSheetState extends State<_PinUnlockSheet> {
                       Navigator.of(context).pop(true);
                     }
                   },
-            child: const Text('Forgot PIN?'),
+            child: Text(l10n.profileLockForgotPin),
           ),
         ],
       ),
@@ -769,7 +766,7 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
       if (_legacyCurrent
           ? value.isEmpty
           : !ProfileLockStore.isValidNewPin(value)) {
-        setState(() => _error = 'Enter your current PIN.');
+        setState(() => _error = context.l10n.profileLockEnterCurrentPin);
         return;
       }
       setState(() {
@@ -784,7 +781,7 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
         _error = null;
       });
     } else {
-      setState(() => _error = 'Enter all $_pinLength digits.');
+      setState(() => _error = context.l10n.profileLockEnterAllDigits(_pinLength ?? 0));
     }
   }
 
@@ -794,7 +791,7 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
     }
     final pin = _pin.text.trim();
     if (!ProfileLockStore.isValidNewPin(pin)) {
-      setState(() => _error = 'Choose a 4 or 6 digit PIN.');
+      setState(() => _error = context.l10n.profileLockChoose46DigitPin);
       return;
     }
     if (pin != _confirm.text.trim()) {
@@ -815,7 +812,7 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
       if (!ok) {
         setState(() {
           _busy = false;
-          _error = 'Choose a 4 or 6 digit PIN.';
+          _error = context.l10n.profileLockChoose46DigitPin;
         });
         return;
       }
@@ -854,8 +851,8 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
   Future<void> _remove() async {
     if (_busy || _hasLock != true) return;
     final removed = await _askPin(
-      title: 'Remove profile lock',
-      button: 'Remove lock',
+      title: context.l10n.profileLockRemoveTitle,
+      button: context.l10n.removeProfileLock,
       confirm: (pin) async {
         if (!await widget.locks.verify(widget.profileId, pin)) {
           throw const ProfileLockException('verification_failed');
@@ -876,8 +873,8 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
       final changed =
           !enabled ||
           await _askPin(
-            title: 'Enable fingerprint',
-            button: 'Enable fingerprint',
+            title: context.l10n.profileLockEnableFingerprint,
+            button: context.l10n.profileLockEnableFingerprint,
             confirm: (pin) => widget.locks.setBiometricEnabled(
               widget.profileId,
               true,
@@ -907,10 +904,10 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
       dialog: true,
       title: _pinLength != null
           ? _enteringCurrent
-                ? 'Current PIN'
+                ? l10n.profileLockCurrentPin
                 : _confirming
                 ? l10n.confirmProfilePin
-                : 'Enter a new PIN'
+                : l10n.profileLockEnterNewPin
           : _hasLock == true
           ? (_editingPin ? l10n.changeProfilePin : l10n.profileLock)
           : l10n.setProfilePin,
@@ -934,7 +931,7 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.pin_outlined),
                   title: Text(l10n.changeProfilePin),
-                  subtitle: const Text('Choose a new 4 or 6 digit PIN'),
+                  subtitle: Text(l10n.profileLockChooseNew46DigitPin),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _busy
                       ? null
@@ -946,10 +943,8 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
                 if (_supportsBiometrics)
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Use fingerprint on this phone'),
-                    subtitle: const Text(
-                      'Your PIN still works. Other devices keep their own setting.',
-                    ),
+                    title: Text(l10n.profileLockUseFingerprintOnPhone),
+                    subtitle: Text(l10n.profileLockFingerprintBody),
                     value: _fingerprint,
                     onChanged: _busy ? null : _toggleFingerprint,
                   ),
@@ -970,7 +965,7 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
               children: [
                 if (_pinLength == null) ...[
                   Text(
-                    'Choose your PIN length',
+                    l10n.profileLockChoosePinLength,
                     textAlign: TextAlign.center,
                     style: AppText.caption.copyWith(
                       color: AppColors.textSecondary,
@@ -986,7 +981,7 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
                             child: OutlinedButton(
                               onPressed: () =>
                                   setState(() => _pinLength = length),
-                              child: Text('$length digits'),
+                              child: Text(l10n.profileLockDigitsCount(length)),
                             ),
                           ),
                         ),
@@ -996,7 +991,7 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
                   if (_enteringCurrent && _legacyCurrent)
                     _pinField(
                       controller: _current,
-                      hint: 'Current PIN',
+                      hint: l10n.profileLockCurrentPin,
                       numeric: false,
                       onSubmitted: (_) => _continueSetup(),
                     )
@@ -1027,8 +1022,8 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
                                 }),
                           child: Text(
                             _legacyCurrent
-                                ? 'Use PIN keypad'
-                                : 'Use legacy PIN',
+                                ? l10n.profileLockUseKeypad
+                                : l10n.profileLockUseLegacyPin,
                           ),
                         )
                       else if (_hasLock == true && !_enteringCurrent)
@@ -1040,7 +1035,7 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
                                   _currentEntered = false;
                                   _error = null;
                                 }),
-                          child: const Text('Edit current PIN'),
+                          child: Text(l10n.profileLockEditCurrentPin),
                         ),
                       TextButton(
                         onPressed: _busy
@@ -1052,7 +1047,7 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
                                 _confirming = false;
                                 _error = null;
                               }),
-                        child: const Text('Change PIN length'),
+                        child: Text(l10n.profileLockChangePinLength),
                       ),
                     ],
                   ),
@@ -1073,7 +1068,7 @@ class _PinSetupSheetState extends State<_PinSetupSheet> {
                       _busy
                           ? l10n.loading
                           : _enteringCurrent || !_confirming
-                          ? 'Continue'
+                          ? l10n.continueLabel
                           : _hasLock == true
                           ? l10n.changeProfilePin
                           : l10n.setProfilePin,
@@ -1114,7 +1109,7 @@ class _PinConfirmationSheetState extends State<_PinConfirmationSheet> {
     final pin = _pin.text.trim();
     if (_busy || pin.isEmpty) return;
     if (!ProfileLockStore.isValidNewPin(pin)) {
-      setState(() => _error = 'Enter a 4 or 6 digit PIN.');
+      setState(() => _error = context.l10n.profileLockEnter46DigitPin);
       return;
     }
     setState(() {
@@ -1162,7 +1157,7 @@ class _PinConfirmationSheetState extends State<_PinConfirmationSheet> {
           ),
           TextButton(
             onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
         ],
       ),
@@ -1211,7 +1206,7 @@ class _PinRecoverySheetState extends State<_PinRecoverySheet> {
   Future<void> _recover() async {
     if (_busy) return;
     if (!ProfileLockStore.isValidNewPin(_pin.text.trim())) {
-      setState(() => _error = 'Choose a 4 or 6 digit PIN.');
+      setState(() => _error = context.l10n.profileLockChoose46DigitPin);
       return;
     }
     if (_pin.text.trim() != _confirm.text.trim()) {
@@ -1245,17 +1240,15 @@ class _PinRecoverySheetState extends State<_PinRecoverySheet> {
 
   @override
   Widget build(BuildContext context) => _SheetShell(
-    title: 'Recover profile PIN',
+    title: context.l10n.profileLockRecoverTitle,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Use the private recovery code saved when this profile’s PIN was set.',
-        ),
+        Text(context.l10n.profileLockRecoverBody),
         const SizedBox(height: 12),
         _pinField(
           controller: _code,
-          hint: 'Recovery code',
+          hint: context.l10n.profileLockRecoveryCodeHint,
           numeric: false,
           autofocus: true,
         ),
@@ -1263,13 +1256,13 @@ class _PinRecoverySheetState extends State<_PinRecoverySheet> {
           const SizedBox(height: 10),
           _pinField(
             controller: _localPin,
-            hint: 'Previous PIN on this device',
+            hint: context.l10n.profileLockPreviousPinHint,
             ),
         ],
         const SizedBox(height: 10),
         _pinField(
           controller: _pin,
-          hint: 'New PIN (4 or 6 digits)',
+          hint: context.l10n.profileLockNewPinHint,
           newPin: true,
         ),
         const SizedBox(height: 10),
@@ -1288,7 +1281,9 @@ class _PinRecoverySheetState extends State<_PinRecoverySheet> {
         const SizedBox(height: 14),
         FilledButton(
           onPressed: _busy ? null : _recover,
-          child: Text(_busy ? context.l10n.loading : 'Reset PIN'),
+          child: Text(
+          _busy ? context.l10n.loading : context.l10n.profileLockResetPin,
+        ),
         ),
       ],
     ),

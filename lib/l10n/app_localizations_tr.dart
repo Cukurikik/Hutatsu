@@ -11771,4 +11771,106 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get profileDefaultProfile => 'Varsayılan profil';
+
+  @override
+  String get profileLockSaveRecoveryCode => 'Kurtarma kodunuzu kaydedin';
+
+  @override
+  String get profileLockRecoveryCodePrivateBody =>
+      'Bu kodu gizli tutun. Bu profilin PIN’ini unutursanız gerekli olacak. PIN’i değiştirmek bu kodu yeniler.';
+
+  @override
+  String get profileLockSavedIt => 'Kaydettim';
+
+  @override
+  String profileLockDigitsEntered(int count) {
+    return '$count rakam girildi';
+  }
+
+  @override
+  String get profileLockBackspace => 'Geri sil';
+
+  @override
+  String get profileLockEnter46DigitPin => '4 veya 6 rakamlı bir PIN girin.';
+
+  @override
+  String get profileLockPreviousPinBody =>
+      'Bu cihaz eşitlemeden önce farklı bir PIN kullanıyorsa o önceki PIN’i de girin.';
+
+  @override
+  String get profileLockPreviousPinHint => 'Bu cihazdaki önceki PIN';
+
+  @override
+  String get profileLockForgotPin => 'PIN’i mi unuttunuz?';
+
+  @override
+  String get profileLockEnterCurrentPin => 'Geçerli PIN’inizi girin.';
+
+  @override
+  String profileLockEnterAllDigits(int length) {
+    return '$length rakamın tümünü girin.';
+  }
+
+  @override
+  String get profileLockChoose46DigitPin => '4 veya 6 rakamlı bir PIN seçin.';
+
+  @override
+  String get profileLockRemoveTitle => 'Profil kilidini kaldır';
+
+  @override
+  String get profileLockEnableFingerprint => 'Parmak izini etkinleştir';
+
+  @override
+  String get profileLockCurrentPin => 'Geçerli PIN';
+
+  @override
+  String get profileLockEnterNewPin => 'Yeni bir PIN girin';
+
+  @override
+  String get profileLockChooseNew46DigitPin =>
+      'Yeni 4 veya 6 rakamlı bir PIN seçin';
+
+  @override
+  String get profileLockUseFingerprintOnPhone =>
+      'Bu telefonda parmak izi kullan';
+
+  @override
+  String get profileLockFingerprintBody =>
+      'PIN’iniz çalışmaya devam eder. Diğer cihazlar kendi ayarını korur.';
+
+  @override
+  String get profileLockChoosePinLength => 'PIN uzunluğunuzu seçin';
+
+  @override
+  String profileLockDigitsCount(int length) {
+    return '$length rakam';
+  }
+
+  @override
+  String get profileLockUseKeypad => 'PIN tuş takımını kullan';
+
+  @override
+  String get profileLockUseLegacyPin => 'Eski PIN’i kullan';
+
+  @override
+  String get profileLockEditCurrentPin => 'Geçerli PIN’i düzenle';
+
+  @override
+  String get profileLockChangePinLength => 'PIN uzunluğunu değiştir';
+
+  @override
+  String get profileLockRecoverTitle => 'Profil PIN’ini kurtar';
+
+  @override
+  String get profileLockRecoverBody =>
+      'Bu profilin PIN’i ayarlanırken kaydedilen gizli kurtarma kodunu kullanın.';
+
+  @override
+  String get profileLockRecoveryCodeHint => 'Kurtarma kodu';
+
+  @override
+  String get profileLockNewPinHint => 'Yeni PIN (4 veya 6 rakam)';
+
+  @override
+  String get profileLockResetPin => 'PIN’i sıfırla';
 }

@@ -11783,4 +11783,106 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get profileDefaultProfile => 'الملف الشخصي الافتراضي';
+
+  @override
+  String get profileLockSaveRecoveryCode => 'احفظ رمز الاسترداد';
+
+  @override
+  String get profileLockRecoveryCodePrivateBody =>
+      'حافظ على سرية هذا الرمز. ستحتاجه إذا نسيت رقم PIN لهذا الملف الشخصي. تغيير رقم PIN يستبدل هذا الرمز.';
+
+  @override
+  String get profileLockSavedIt => 'لقد حفظته';
+
+  @override
+  String profileLockDigitsEntered(int count) {
+    return 'تم إدخال $count أرقام';
+  }
+
+  @override
+  String get profileLockBackspace => 'مسافة للخلف';
+
+  @override
+  String get profileLockEnter46DigitPin => 'أدخل رقم PIN من 4 أو 6 أرقام.';
+
+  @override
+  String get profileLockPreviousPinBody =>
+      'إذا كان هذا الجهاز يستخدم رقم PIN مختلفًا قبل المزامنة، فأدخل رقم PIN السابق أيضًا.';
+
+  @override
+  String get profileLockPreviousPinHint => 'رقم PIN السابق على هذا الجهاز';
+
+  @override
+  String get profileLockForgotPin => 'نسيت رقم PIN؟';
+
+  @override
+  String get profileLockEnterCurrentPin => 'أدخل رقم PIN الحالي.';
+
+  @override
+  String profileLockEnterAllDigits(int length) {
+    return 'أدخل جميع الأرقام الـ$length.';
+  }
+
+  @override
+  String get profileLockChoose46DigitPin => 'اختر رقم PIN من 4 أو 6 أرقام.';
+
+  @override
+  String get profileLockRemoveTitle => 'إزالة قفل الملف الشخصي';
+
+  @override
+  String get profileLockEnableFingerprint => 'تفعيل بصمة الإصبع';
+
+  @override
+  String get profileLockCurrentPin => 'رقم PIN الحالي';
+
+  @override
+  String get profileLockEnterNewPin => 'أدخل رقم PIN جديدًا';
+
+  @override
+  String get profileLockChooseNew46DigitPin =>
+      'اختر رقم PIN جديدًا من 4 أو 6 أرقام';
+
+  @override
+  String get profileLockUseFingerprintOnPhone =>
+      'استخدام بصمة الإصبع على هذا الهاتف';
+
+  @override
+  String get profileLockFingerprintBody =>
+      'سيظل رقم PIN يعمل. تحتفظ الأجهزة الأخرى بإعداداتها الخاصة.';
+
+  @override
+  String get profileLockChoosePinLength => 'اختر طول رقم PIN';
+
+  @override
+  String profileLockDigitsCount(int length) {
+    return '$length أرقام';
+  }
+
+  @override
+  String get profileLockUseKeypad => 'استخدام لوحة مفاتيح PIN';
+
+  @override
+  String get profileLockUseLegacyPin => 'استخدام رقم PIN القديم';
+
+  @override
+  String get profileLockEditCurrentPin => 'تحرير رقم PIN الحالي';
+
+  @override
+  String get profileLockChangePinLength => 'تغيير طول رقم PIN';
+
+  @override
+  String get profileLockRecoverTitle => 'استرداد رقم PIN للملف الشخصي';
+
+  @override
+  String get profileLockRecoverBody =>
+      'استخدم رمز الاسترداد السري المحفوظ عند تعيين رقم PIN لهذا الملف الشخصي.';
+
+  @override
+  String get profileLockRecoveryCodeHint => 'رمز الاسترداد';
+
+  @override
+  String get profileLockNewPinHint => 'رقم PIN جديد (4 أو 6 أرقام)';
+
+  @override
+  String get profileLockResetPin => 'إعادة تعيين رقم PIN';
 }

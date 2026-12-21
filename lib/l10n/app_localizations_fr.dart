@@ -11863,4 +11863,110 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get profileDefaultProfile => 'Profil par défaut';
+
+  @override
+  String get profileLockSaveRecoveryCode =>
+      'Enregistrez votre code de récupération';
+
+  @override
+  String get profileLockRecoveryCodePrivateBody =>
+      'Gardez ce code secret. Vous en aurez besoin si vous oubliez le code PIN de ce profil. Changer le code PIN remplace ce code.';
+
+  @override
+  String get profileLockSavedIt => 'Je l’ai enregistré';
+
+  @override
+  String profileLockDigitsEntered(int count) {
+    return '$count chiffres saisis';
+  }
+
+  @override
+  String get profileLockBackspace => 'Retour arrière';
+
+  @override
+  String get profileLockEnter46DigitPin =>
+      'Saisissez un code PIN de 4 ou 6 chiffres.';
+
+  @override
+  String get profileLockPreviousPinBody =>
+      'Si cet appareil utilisait un autre code PIN avant la synchronisation, saisissez aussi cet ancien code.';
+
+  @override
+  String get profileLockPreviousPinHint => 'Ancien code PIN sur cet appareil';
+
+  @override
+  String get profileLockForgotPin => 'Code PIN oublié ?';
+
+  @override
+  String get profileLockEnterCurrentPin => 'Saisissez votre code PIN actuel.';
+
+  @override
+  String profileLockEnterAllDigits(int length) {
+    return 'Saisissez les $length chiffres.';
+  }
+
+  @override
+  String get profileLockChoose46DigitPin =>
+      'Choisissez un code PIN de 4 ou 6 chiffres.';
+
+  @override
+  String get profileLockRemoveTitle => 'Supprimer le verrouillage du profil';
+
+  @override
+  String get profileLockEnableFingerprint => 'Activer l’empreinte digitale';
+
+  @override
+  String get profileLockCurrentPin => 'Code PIN actuel';
+
+  @override
+  String get profileLockEnterNewPin => 'Saisissez un nouveau code PIN';
+
+  @override
+  String get profileLockChooseNew46DigitPin =>
+      'Choisissez un nouveau code PIN de 4 ou 6 chiffres';
+
+  @override
+  String get profileLockUseFingerprintOnPhone =>
+      'Utiliser l’empreinte digitale sur ce téléphone';
+
+  @override
+  String get profileLockFingerprintBody =>
+      'Votre code PIN fonctionne toujours. Les autres appareils gardent leur propre réglage.';
+
+  @override
+  String get profileLockChoosePinLength =>
+      'Choisissez la longueur de votre code PIN';
+
+  @override
+  String profileLockDigitsCount(int length) {
+    return '$length chiffres';
+  }
+
+  @override
+  String get profileLockUseKeypad => 'Utiliser le clavier PIN';
+
+  @override
+  String get profileLockUseLegacyPin => 'Utiliser l’ancien code PIN';
+
+  @override
+  String get profileLockEditCurrentPin => 'Modifier le code PIN actuel';
+
+  @override
+  String get profileLockChangePinLength => 'Changer la longueur du code PIN';
+
+  @override
+  String get profileLockRecoverTitle => 'Récupérer le code PIN du profil';
+
+  @override
+  String get profileLockRecoverBody =>
+      'Utilisez le code de récupération secret enregistré lors de la création du code PIN de ce profil.';
+
+  @override
+  String get profileLockRecoveryCodeHint => 'Code de récupération';
+
+  @override
+  String get profileLockNewPinHint => 'Nouveau code PIN (4 ou 6 chiffres)';
+
+  @override
+  String get profileLockResetPin => 'Réinitialiser le code PIN';
 }

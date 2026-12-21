@@ -10,6 +10,7 @@ import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/features/profiles/profile_launch_gate.dart';
 import 'package:hutatsu/features/profiles/profile_lock_gate.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/l10n/l10n.dart';
 
 class _Profiles extends ViewerProfileStore {
   String owner = 'account-a';
@@ -544,4 +545,39 @@ void main() {
       expect(locks.writes, 0);
     },
   );
+
+  testWidgets('PIN lock sheet follows the app locale (id)', (tester) async {
+    locks.lookup = Future.value(false);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => manageProfilePin(
+                context,
+                profileId: ProfileId('locked'),
+                profileName: 'Locked',
+                locks: locks,
+              ),
+              child: const Text('Edit PIN'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Edit PIN'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih panjang PIN Anda'), findsOneWidget);
+    expect(find.text('4 digit'), findsOneWidget);
+    expect(find.text('6 digit'), findsOneWidget);
+    expect(find.text('Choose your PIN length'), findsNothing);
+    await tester.tap(find.text('4 digit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lanjutkan'), findsOneWidget);
+    expect(find.text('Ubah panjang PIN'), findsOneWidget);
+    expect(find.text('Continue'), findsNothing);
+  });
 }

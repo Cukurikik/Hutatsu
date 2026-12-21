@@ -215,7 +215,7 @@ class _ProfileLaunchGateState extends State<ProfileLaunchGate> {
                           await Navigator.of(context).pushLogin<void>();
                           if (mounted) _ensureGate();
                         },
-                        child: const Text('Sign in'),
+                        child: Text(context.l10n.signIn),
                       ),
                     FilledButton(
                       onPressed: _ensureGate,

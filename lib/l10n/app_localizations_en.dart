@@ -11736,4 +11736,105 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileDefaultProfile => 'Default profile';
+
+  @override
+  String get profileLockSaveRecoveryCode => 'Save your recovery code';
+
+  @override
+  String get profileLockRecoveryCodePrivateBody =>
+      'Keep this code private. You will need it if you forget this profile’s PIN. Changing the PIN replaces this code.';
+
+  @override
+  String get profileLockSavedIt => 'I saved it';
+
+  @override
+  String profileLockDigitsEntered(int count) {
+    return '$count digits entered';
+  }
+
+  @override
+  String get profileLockBackspace => 'Backspace';
+
+  @override
+  String get profileLockEnter46DigitPin => 'Enter a 4 or 6 digit PIN.';
+
+  @override
+  String get profileLockPreviousPinBody =>
+      'If this device used a different PIN before sync, enter that previous PIN too.';
+
+  @override
+  String get profileLockPreviousPinHint => 'Previous PIN on this device';
+
+  @override
+  String get profileLockForgotPin => 'Forgot PIN?';
+
+  @override
+  String get profileLockEnterCurrentPin => 'Enter your current PIN.';
+
+  @override
+  String profileLockEnterAllDigits(int length) {
+    return 'Enter all $length digits.';
+  }
+
+  @override
+  String get profileLockChoose46DigitPin => 'Choose a 4 or 6 digit PIN.';
+
+  @override
+  String get profileLockRemoveTitle => 'Remove profile lock';
+
+  @override
+  String get profileLockEnableFingerprint => 'Enable fingerprint';
+
+  @override
+  String get profileLockCurrentPin => 'Current PIN';
+
+  @override
+  String get profileLockEnterNewPin => 'Enter a new PIN';
+
+  @override
+  String get profileLockChooseNew46DigitPin => 'Choose a new 4 or 6 digit PIN';
+
+  @override
+  String get profileLockUseFingerprintOnPhone =>
+      'Use fingerprint on this phone';
+
+  @override
+  String get profileLockFingerprintBody =>
+      'Your PIN still works. Other devices keep their own setting.';
+
+  @override
+  String get profileLockChoosePinLength => 'Choose your PIN length';
+
+  @override
+  String profileLockDigitsCount(int length) {
+    return '$length digits';
+  }
+
+  @override
+  String get profileLockUseKeypad => 'Use PIN keypad';
+
+  @override
+  String get profileLockUseLegacyPin => 'Use legacy PIN';
+
+  @override
+  String get profileLockEditCurrentPin => 'Edit current PIN';
+
+  @override
+  String get profileLockChangePinLength => 'Change PIN length';
+
+  @override
+  String get profileLockRecoverTitle => 'Recover profile PIN';
+
+  @override
+  String get profileLockRecoverBody =>
+      'Use the private recovery code saved when this profile’s PIN was set.';
+
+  @override
+  String get profileLockRecoveryCodeHint => 'Recovery code';
+
+  @override
+  String get profileLockNewPinHint => 'New PIN (4 or 6 digits)';
+
+  @override
+  String get profileLockResetPin => 'Reset PIN';
 }

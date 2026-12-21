@@ -11786,4 +11786,105 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get profileDefaultProfile => 'Profil bawaan';
+
+  @override
+  String get profileLockSaveRecoveryCode => 'Simpan kode pemulihan Anda';
+
+  @override
+  String get profileLockRecoveryCodePrivateBody =>
+      'Jaga kode ini tetap rahasia. Anda memerlukannya jika lupa PIN profil ini. Mengganti PIN akan mengganti kode ini.';
+
+  @override
+  String get profileLockSavedIt => 'Sudah saya simpan';
+
+  @override
+  String profileLockDigitsEntered(int count) {
+    return '$count digit dimasukkan';
+  }
+
+  @override
+  String get profileLockBackspace => 'Hapus mundur';
+
+  @override
+  String get profileLockEnter46DigitPin => 'Masukkan PIN 4 atau 6 digit.';
+
+  @override
+  String get profileLockPreviousPinBody =>
+      'Jika perangkat ini memakai PIN berbeda sebelum sinkronisasi, masukkan PIN sebelumnya juga.';
+
+  @override
+  String get profileLockPreviousPinHint => 'PIN sebelumnya di perangkat ini';
+
+  @override
+  String get profileLockForgotPin => 'Lupa PIN?';
+
+  @override
+  String get profileLockEnterCurrentPin => 'Masukkan PIN Anda saat ini.';
+
+  @override
+  String profileLockEnterAllDigits(int length) {
+    return 'Masukkan semua $length digit.';
+  }
+
+  @override
+  String get profileLockChoose46DigitPin => 'Pilih PIN 4 atau 6 digit.';
+
+  @override
+  String get profileLockRemoveTitle => 'Hapus kunci profil';
+
+  @override
+  String get profileLockEnableFingerprint => 'Aktifkan sidik jari';
+
+  @override
+  String get profileLockCurrentPin => 'PIN saat ini';
+
+  @override
+  String get profileLockEnterNewPin => 'Masukkan PIN baru';
+
+  @override
+  String get profileLockChooseNew46DigitPin => 'Pilih PIN baru 4 atau 6 digit';
+
+  @override
+  String get profileLockUseFingerprintOnPhone =>
+      'Gunakan sidik jari di ponsel ini';
+
+  @override
+  String get profileLockFingerprintBody =>
+      'PIN Anda tetap berfungsi. Perangkat lain mempertahankan pengaturannya sendiri.';
+
+  @override
+  String get profileLockChoosePinLength => 'Pilih panjang PIN Anda';
+
+  @override
+  String profileLockDigitsCount(int length) {
+    return '$length digit';
+  }
+
+  @override
+  String get profileLockUseKeypad => 'Gunakan keypad PIN';
+
+  @override
+  String get profileLockUseLegacyPin => 'Gunakan PIN lama';
+
+  @override
+  String get profileLockEditCurrentPin => 'Edit PIN saat ini';
+
+  @override
+  String get profileLockChangePinLength => 'Ubah panjang PIN';
+
+  @override
+  String get profileLockRecoverTitle => 'Pulihkan PIN profil';
+
+  @override
+  String get profileLockRecoverBody =>
+      'Gunakan kode pemulihan rahasia yang disimpan saat PIN profil ini dibuat.';
+
+  @override
+  String get profileLockRecoveryCodeHint => 'Kode pemulihan';
+
+  @override
+  String get profileLockNewPinHint => 'PIN baru (4 atau 6 digit)';
+
+  @override
+  String get profileLockResetPin => 'Atur ulang PIN';
 }
