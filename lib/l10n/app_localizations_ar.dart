@@ -12371,6 +12371,15 @@ class AppLocalizationsAr extends AppLocalizations {
       'يستخدم هذا الملف الشخصي مصادر الملف الشخصي الرئيسي.';
 
   @override
+  String get restoreSubscribedShowFailed => 'عرض مشترك فيه';
+
+  @override
+  String get restoreDeletedNotificationFailed => 'إشعار محذوف';
+
+  @override
+  String get restoreNotificationFailed => 'إشعار';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'المجموعات الذكية: تمت استعادة $imported، ورُفض $refused (ملف تعريف آخر أو تالف أو فوق الحد).';
   }

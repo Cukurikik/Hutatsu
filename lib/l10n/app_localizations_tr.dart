@@ -12359,6 +12359,15 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu profil, ana profilin kaynaklarını kullanıyor.';
 
   @override
+  String get restoreSubscribedShowFailed => 'Abone olunan bir dizi';
+
+  @override
+  String get restoreDeletedNotificationFailed => 'Silinmiş bir bildirim';
+
+  @override
+  String get restoreNotificationFailed => 'Bir bildirim';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Akıllı koleksiyonlar: $imported geri yüklendi, $refused reddedildi (başka profil, bozuk veya sınırın üzerinde).';
   }

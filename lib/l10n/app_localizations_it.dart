@@ -12444,6 +12444,15 @@ class AppLocalizationsIt extends AppLocalizations {
       'Questo profilo utilizza le fonti del profilo principale.';
 
   @override
+  String get restoreSubscribedShowFailed => 'Uno spettacolo seguito';
+
+  @override
+  String get restoreDeletedNotificationFailed => 'Una notifica eliminata';
+
+  @override
+  String get restoreNotificationFailed => 'Una notifica';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Raccolte intelligenti: $imported ripristinate, $refused rifiutate (altro profilo, danneggiate o oltre il limite).';
   }

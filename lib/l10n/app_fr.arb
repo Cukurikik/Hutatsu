@@ -4913,6 +4913,9 @@
 	"foreignImportAddedReport": "Ajoutées {added}, déjà présentes {alreadyPresent}, bloquées {blocked}.",
 	"restoreStremioAddonsFailed": "Les modules Stremio n'ont pas pu être restaurés. Les modules actuels ont été conservés.",
 	"restoreSourcesLockedFailed": "Ce profil utilise les sources du profil principal.",
+	"restoreSubscribedShowFailed": "Une émission suivie",
+	"restoreDeletedNotificationFailed": "Une notification supprimée",
+	"restoreNotificationFailed": "Une notification",
 	"restoreSmartCollectionsRefused": "Collections intelligentes : {imported} restaurées, {refused} refusées (autre profil, corrompues ou au-delà de la limite).",
 	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

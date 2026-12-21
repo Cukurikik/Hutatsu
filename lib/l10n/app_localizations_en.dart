@@ -12324,6 +12324,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'This profile uses the main profile\'s sources.';
 
   @override
+  String get restoreSubscribedShowFailed => 'A subscribed show';
+
+  @override
+  String get restoreDeletedNotificationFailed => 'A deleted notification';
+
+  @override
+  String get restoreNotificationFailed => 'A notification';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Smart collections: $imported restored, $refused refused (another profile, corrupt, or over the limit).';
   }

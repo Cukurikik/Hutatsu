@@ -4913,6 +4913,9 @@
 	"foreignImportAddedReport": "Hinzugefügt {added}, bereits vorhanden {alreadyPresent}, blockiert {blocked}.",
 	"restoreStremioAddonsFailed": "Stremio-Add-ons konnten nicht wiederhergestellt werden. Die aktuellen Add-ons wurden behalten.",
 	"restoreSourcesLockedFailed": "Dieses Profil verwendet die Quellen des Hauptprofils.",
+	"restoreSubscribedShowFailed": "Eine abonnierte Serie",
+	"restoreDeletedNotificationFailed": "Eine gelöschte Benachrichtigung",
+	"restoreNotificationFailed": "Eine Benachrichtigung",
 	"restoreSmartCollectionsRefused": "Intelligente Sammlungen: {imported} wiederhergestellt, {refused} abgelehnt (anderes Profil, beschädigt oder über dem Limit).",
 	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

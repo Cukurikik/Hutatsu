@@ -12465,6 +12465,16 @@ class AppLocalizationsDe extends AppLocalizations {
       'Dieses Profil verwendet die Quellen des Hauptprofils.';
 
   @override
+  String get restoreSubscribedShowFailed => 'Eine abonnierte Serie';
+
+  @override
+  String get restoreDeletedNotificationFailed =>
+      'Eine gelöschte Benachrichtigung';
+
+  @override
+  String get restoreNotificationFailed => 'Eine Benachrichtigung';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Intelligente Sammlungen: $imported wiederhergestellt, $refused abgelehnt (anderes Profil, beschädigt oder über dem Limit).';
   }

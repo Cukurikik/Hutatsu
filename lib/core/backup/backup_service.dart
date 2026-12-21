@@ -22,13 +22,17 @@ class RestoreReport {
     this.smartCollections,
     this.stremioAddonsFailed = false,
     this.sourcesLockedFailed = false,
+    this.subscribedShowFailures = 0,
+    this.deletedNotificationFailures = 0,
+    this.notificationFailures = 0,
   });
   final Set<BackupBundle> restored;
 
   /// Item names that could not be reinstalled (proper nouns, shown
   /// as-is). Sentence-shaped failures are NOT stored here: they are
   /// structured ([stremioAddonsFailed], [sourcesLockedFailed],
-  /// [smartCollections]) so the
+  /// [subscribedShowFailures], [deletedNotificationFailures],
+  /// [notificationFailures], [smartCollections]) so the
   /// screen can localize them instead of showing core English.
   final List<String> failures;
 
@@ -40,6 +44,15 @@ class RestoreReport {
   /// sources bundle could not be restored into it.
   final bool sourcesLockedFailed;
 
+  /// Generic notification-bundle items that could not be restored,
+  /// counted by kind. The core merge reports them as English labels
+  /// ("A subscribed show", ...); they are lifted into counts here so
+  /// the screen renders one localized line per failed item, exactly
+  /// as many lines as before.
+  final int subscribedShowFailures;
+  final int deletedNotificationFailures;
+  final int notificationFailures;
+
   /// Smart-collection import outcome when the library bundle was
   /// restored: what landed in the active profile and what was
   /// refused (foreign profile, corrupt, over cap). Null when the
@@ -49,6 +62,9 @@ class RestoreReport {
       failures.isNotEmpty ||
       stremioAddonsFailed ||
       sourcesLockedFailed ||
+      subscribedShowFailures > 0 ||
+      deletedNotificationFailures > 0 ||
+      notificationFailures > 0 ||
       (smartCollections?.refused ?? 0) > 0;
 }
 
@@ -259,6 +275,9 @@ class BackupService {
     final failures = <String>[];
     var stremioAddonsFailed = false;
     var sourcesLockedFailed = false;
+    var subscribedShowFailures = 0;
+    var deletedNotificationFailures = 0;
+    var notificationFailures = 0;
     final restored = <BackupBundle>{};
     SmartImportReport? smartReport;
     if (bundles.isEmpty) {
@@ -305,7 +324,21 @@ class BackupService {
         case BackupBundle.notifications:
           final n = _notifications;
           if (n == null) continue;
-          failures.addAll(await n.merge(d));
+          // Generic English labels, not item names: count them by
+          // kind so the screen localizes each line (same pattern as
+          // the sources-locked refusal above).
+          for (final f in await n.merge(d)) {
+            switch (f) {
+              case 'A subscribed show':
+                subscribedShowFailures++;
+              case 'A deleted notification':
+                deletedNotificationFailures++;
+              case 'A notification':
+                notificationFailures++;
+              default:
+                failures.add(f);
+            }
+          }
           restored.add(b);
       }
       } catch (e) {
@@ -325,6 +358,9 @@ class BackupService {
       smartCollections: smartReport,
       stremioAddonsFailed: stremioAddonsFailed,
       sourcesLockedFailed: sourcesLockedFailed,
+      subscribedShowFailures: subscribedShowFailures,
+      deletedNotificationFailures: deletedNotificationFailures,
+      notificationFailures: notificationFailures,
     );
   }
 }

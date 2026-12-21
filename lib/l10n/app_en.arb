@@ -6449,6 +6449,9 @@
 	"@foreignImportAddedReport": {"placeholders": {"added": {"type": "int"}, "alreadyPresent": {"type": "int"}, "blocked": {"type": "int"}}},
 	"restoreStremioAddonsFailed": "Stremio addons could not be restored. Current addons were kept.",
 	"restoreSourcesLockedFailed": "This profile uses the main profile's sources.",
+	"restoreSubscribedShowFailed": "A subscribed show",
+	"restoreDeletedNotificationFailed": "A deleted notification",
+	"restoreNotificationFailed": "A notification",
 	"restoreSmartCollectionsRefused": "Smart collections: {imported} restored, {refused} refused (another profile, corrupt, or over the limit).",
 	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

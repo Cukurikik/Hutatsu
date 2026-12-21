@@ -12453,6 +12453,15 @@ class AppLocalizationsEs extends AppLocalizations {
       'Este perfil usa las fuentes del perfil principal.';
 
   @override
+  String get restoreSubscribedShowFailed => 'Un programa suscrito';
+
+  @override
+  String get restoreDeletedNotificationFailed => 'Una notificación eliminada';
+
+  @override
+  String get restoreNotificationFailed => 'Una notificación';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Colecciones inteligentes: $imported restauradas, $refused rechazadas (otro perfil, dañadas o por encima del límite).';
   }

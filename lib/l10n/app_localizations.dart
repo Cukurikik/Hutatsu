@@ -21292,6 +21292,24 @@ abstract class AppLocalizations {
   /// **'This profile uses the main profile\'s sources.'**
   String get restoreSourcesLockedFailed;
 
+  /// No description provided for @restoreSubscribedShowFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'A subscribed show'**
+  String get restoreSubscribedShowFailed;
+
+  /// No description provided for @restoreDeletedNotificationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'A deleted notification'**
+  String get restoreDeletedNotificationFailed;
+
+  /// No description provided for @restoreNotificationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'A notification'**
+  String get restoreNotificationFailed;
+
   /// No description provided for @restoreSmartCollectionsRefused.
   ///
   /// In en, this message translates to:

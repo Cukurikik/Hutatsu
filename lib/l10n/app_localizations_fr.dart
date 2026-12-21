@@ -12469,6 +12469,15 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce profil utilise les sources du profil principal.';
 
   @override
+  String get restoreSubscribedShowFailed => 'Une émission suivie';
+
+  @override
+  String get restoreDeletedNotificationFailed => 'Une notification supprimée';
+
+  @override
+  String get restoreNotificationFailed => 'Une notification';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Collections intelligentes : $imported restaurées, $refused refusées (autre profil, corrompues ou au-delà de la limite).';
   }

@@ -12001,6 +12001,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get restoreSourcesLockedFailed => 'このプロフィールはメインプロフィールのソースを使用しています。';
 
   @override
+  String get restoreSubscribedShowFailed => '登録済みの番組';
+
+  @override
+  String get restoreDeletedNotificationFailed => '削除された通知';
+
+  @override
+  String get restoreNotificationFailed => '通知';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'スマートコレクション: $imported 件を復元、$refused 件を拒否（別プロフィール、破損、または上限超過）。';
   }

@@ -5131,6 +5131,9 @@
 	"foreignImportAddedReport": "تمت إضافة {added}، موجود مسبقًا {alreadyPresent}، محظور {blocked}.",
 	"restoreStremioAddonsFailed": "تعذّرت استعادة إضافات Stremio. تم الاحتفاظ بالإضافات الحالية.",
 	"restoreSourcesLockedFailed": "يستخدم هذا الملف الشخصي مصادر الملف الشخصي الرئيسي.",
+	"restoreSubscribedShowFailed": "عرض مشترك فيه",
+	"restoreDeletedNotificationFailed": "إشعار محذوف",
+	"restoreNotificationFailed": "إشعار",
 	"restoreSmartCollectionsRefused": "المجموعات الذكية: تمت استعادة {imported}، ورُفض {refused} (ملف تعريف آخر أو تالف أو فوق الحد).",
 	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

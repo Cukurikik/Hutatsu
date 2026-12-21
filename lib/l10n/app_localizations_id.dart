@@ -12375,6 +12375,15 @@ class AppLocalizationsId extends AppLocalizations {
       'Profil ini menggunakan sumber profil utama.';
 
   @override
+  String get restoreSubscribedShowFailed => 'Acara yang dilanggan';
+
+  @override
+  String get restoreDeletedNotificationFailed => 'Notifikasi yang dihapus';
+
+  @override
+  String get restoreNotificationFailed => 'Sebuah notifikasi';
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Koleksi pintar: $imported dipulihkan, $refused ditolak (profil lain, rusak, atau melebihi batas).';
   }

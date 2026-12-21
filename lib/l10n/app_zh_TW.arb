@@ -4913,6 +4913,9 @@
 	"foreignImportAddedReport": "已新增{added}個，已存在{alreadyPresent}個，已封鎖{blocked}個。",
 	"restoreStremioAddonsFailed": "無法還原 Stremio 附加元件。已保留目前的附加元件。",
 	"restoreSourcesLockedFailed": "此設定檔使用主設定檔的來源。",
+	"restoreSubscribedShowFailed": "一個訂閱的節目",
+	"restoreDeletedNotificationFailed": "一則已刪除的通知",
+	"restoreNotificationFailed": "一則通知",
 	"restoreSmartCollectionsRefused": "智慧收藏：已還原 {imported} 個，拒絕 {refused} 個（其他個人檔案、損壞或超出上限）。",
 	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }
