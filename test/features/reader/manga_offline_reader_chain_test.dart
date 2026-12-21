@@ -18,6 +18,16 @@ library;
 // URLs); page bytes come from a fake adapter returning a
 // valid 1x1 PNG so the reader really decodes local pages.
 // Device fresh-install proof stays open.
+//
+// P0 RB3 isi ulang 14 (plantain): third bundled source
+// MangaGoku joins the chain. Live from plantain 2026-12-21:
+// getChapters a-match-with-me = 30 chapters, chapter-1
+// getPages = 221 pages img-r1.2xstorage.com/a-match-with-me/
+// 1/<0..220>.webp; page 0 with provider headers HTTP 200
+// image/webp 68398 bytes (RIFF/WEBP), bare GET 403, last page
+// 220 = 200 webp 217818 bytes. Without the Referer the
+// downloader would save 403 bodies, so this chain also
+// records and asserts the headers the adapter receives.
 import 'dart:convert';
 import 'dart:io';
 
@@ -50,6 +60,7 @@ import 'package:hutatsu/features/reader/manga_reader_screen.dart';
 
 const _katanaChapter = 'https://mangakatana.com/manga/after-god.26650/c1';
 const _dexChapter = 'd9109fa8-8fc7-48ee-b6ca-43f979edd4d1';
+const _gokuChapter = 'a-match-with-me/chapter-1';
 
 final _png = base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
@@ -80,6 +91,23 @@ class _DownloadPagesRepo implements SourceRepository {
           ),
       ];
     }
+    if (sourceId == SourceId('mangagoku')) {
+      // Live shape: pages are 0-based .webp on the storage CDN
+      // and 403 without the site Referer.
+      return [
+        for (var i = 0; i < 5; i++)
+          PageImage(
+            url: WebUrl(
+                'https://img-r1.2xstorage.com/a-match-with-me/1/$i.webp'),
+            headers: const {
+              'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) '
+                  'AppleWebKit/537.36 (KHTML, like Gecko) '
+                  'Chrome/131.0 Safari/537.36',
+              'Referer': 'https://www.mangagoku.com/',
+            },
+          ),
+      ];
+    }
     return [
       for (var i = 1; i <= 4; i++)
         PageImage(
@@ -91,10 +119,12 @@ class _DownloadPagesRepo implements SourceRepository {
 
 class _PngAdapter implements HttpClientAdapter {
   final requested = <String>[];
+  final seenHeaders = <Map<String, dynamic>>[];
 
   @override
   Future<ResponseBody> fetch(RequestOptions o, _, _) async {
     requested.add(o.uri.toString());
+    seenHeaders.add(Map<String, dynamic>.from(o.headers));
     return ResponseBody.fromBytes(Uint8List.fromList(_png), 200);
   }
 
@@ -233,6 +263,8 @@ void main() {
     required String chapterUrl,
     required int pageCount,
     required String golden,
+    String? expectedReferer,
+    String? expectedPageExt,
   }) async {
     // 1. Download the chapter (real downloader + store).
     final adapter = _PngAdapter();
@@ -260,6 +292,14 @@ void main() {
     });
     expect(downloader.isBusy(id), isFalse, reason: sourceId);
     expect(adapter.requested, hasLength(pageCount), reason: sourceId);
+    if (expectedReferer != null) {
+      // The provider headers must reach the wire: MangaGoku
+      // pages are 403 without the Referer (probed live).
+      for (final h in adapter.seenHeaders) {
+        expect(h['Referer'], expectedReferer, reason: sourceId);
+        expect(h['User-Agent'], contains('Chrome/'), reason: sourceId);
+      }
+    }
     final rec = store.get(id)!;
     expect(rec.status, ChapterDownloadStatus.done, reason: sourceId);
     expect(rec.pageCount, pageCount, reason: sourceId);
@@ -268,6 +308,12 @@ void main() {
       ...rec.pagePaths,
     ];
     expect(offlinePaths, isNotEmpty, reason: sourceId);
+    if (expectedPageExt != null) {
+      for (final path in rec.pagePaths) {
+        expect(path.endsWith(expectedPageExt), isTrue,
+            reason: '$sourceId offline page lost its extension: $path');
+      }
+    }
     await tester.runAsync(() async {
       for (final path in offlinePaths) {
         expect(await File(path).exists(), isTrue, reason: path);
@@ -349,7 +395,7 @@ void main() {
   }
 
   testWidgets(
-      'download -> offline reader -> delete, both bundled manga sources',
+      'download -> offline reader -> delete, all three bundled manga sources',
       (tester) async {
     tester.view.physicalSize = const Size(800, 1200);
     tester.view.devicePixelRatio = 1;
@@ -365,6 +411,7 @@ void main() {
       chapterUrl: _katanaChapter,
       pageCount: 3,
       golden: 'goldens/manga_offline_reader_katana.png',
+      expectedReferer: _katanaChapter,
     );
     await runChain(
       tester,
@@ -375,6 +422,18 @@ void main() {
       chapterUrl: _dexChapter,
       pageCount: 4,
       golden: 'goldens/manga_offline_reader_dex.png',
+    );
+    await runChain(
+      tester,
+      sourceId: 'mangagoku',
+      showId: 'a-match-with-me',
+      showTitle: 'A Match with Me',
+      chapterId: _gokuChapter,
+      chapterUrl: _gokuChapter,
+      pageCount: 5,
+      golden: 'goldens/manga_offline_reader_goku.png',
+      expectedReferer: 'https://www.mangagoku.com/',
+      expectedPageExt: '.webp',
     );
   });
 }
