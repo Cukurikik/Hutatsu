@@ -309,13 +309,14 @@ class MalService extends ChangeNotifier implements Tracker {
   /// its timestamp when no state is stored.
   Future<void> _clearLoginSecretsIf(
       String verifier, String state, int startedAt) async {
-    final storedState = _box.get('state');
-    if (storedState == state || _box.get('codeVerifier') == verifier) {
+    // S43: per-key value match — an OR cleanup could delete a
+    // newer attempt's verifier/state when only one key was ours.
+    if (_box.get('codeVerifier') == verifier) {
       await _box.delete('codeVerifier');
-      await _box.delete('state');
-      await _box.delete('loginStartedAt');
-    } else if (storedState == null &&
-        _box.get('loginStartedAt') == startedAt) {
+    }
+    if (_box.get('state') == state) await _box.delete('state');
+    if (_box.get('loginStartedAt') == startedAt &&
+        (_box.get('state') == null || _box.get('state') == state)) {
       await _box.delete('loginStartedAt');
     }
   }
@@ -323,9 +324,24 @@ class MalService extends ChangeNotifier implements Tracker {
   /// S42: undo this attempt's token store after a cancel —
   /// only the exact token it stored, never a newer session's.
   /// With no token stored, viewer keys are residue and go too.
-  Future<void> _rollbackStoredToken(String token) async {
+  Future<void> _rollbackStoredToken(
+    String token, {
+    String? refresh,
+    int? expiresAt,
+  }) async {
     final stored = _box.get('accessToken');
-    if (stored != token && stored != null) return;
+    if (stored != token && stored != null) {
+      // S43: a newer session owns the access token, but this
+      // attempt's refresh/expires may have landed after it —
+      // remove exactly those values, never the newer pair.
+      if (refresh != null && _box.get('refreshToken') == refresh) {
+        await _box.delete('refreshToken');
+      }
+      if (expiresAt != null && _box.get('expiresAt') == expiresAt) {
+        await _box.delete('expiresAt');
+      }
+      return;
+    }
     for (final k in const [
       'accessToken',
       'refreshToken',
@@ -410,16 +426,18 @@ class MalService extends ChangeNotifier implements Tracker {
         _resolvePending(false);
         return;
       }
-      final ok = await _storeToken(res.data);
-      if (!ok) {
+      final expiresAt = await _storeToken(res.data);
+      if (expiresAt == null) {
         _resolvePending(false);
         return;
       }
       final token = (res.data as Map)['access_token'] as String;
+      final refresh = (res.data as Map)['refresh_token'] as String?;
       // S42: disconnect during the token write / viewer fetch
       // wins — roll back exactly this attempt's token.
       if (generation != _loginGeneration) {
-        await _rollbackStoredToken(token);
+        await _rollbackStoredToken(token,
+            refresh: refresh, expiresAt: expiresAt);
         _resolvePending(false);
         return;
       }
@@ -429,7 +447,8 @@ class MalService extends ChangeNotifier implements Tracker {
       await _box.delete('viewerAvatar');
       await _fetchViewer(generation);
       if (generation != _loginGeneration) {
-        await _rollbackStoredToken(token);
+        await _rollbackStoredToken(token,
+            refresh: refresh, expiresAt: expiresAt);
         _resolvePending(false);
         return;
       }
@@ -456,18 +475,19 @@ class MalService extends ChangeNotifier implements Tracker {
     if (p != null && !p.isCompleted) p.complete(ok);
   }
 
-  Future<bool> _storeToken(dynamic data) async {
-    if (data is! Map) return false;
+  /// Stores the pair; returns the expiresAt written (S43, so a
+  /// rollback can value-match it), or null when no usable token.
+  Future<int?> _storeToken(dynamic data) async {
+    if (data is! Map) return null;
     final access = data['access_token'] as String?;
-    if (access == null || access.isEmpty) return false;
+    if (access == null || access.isEmpty) return null;
     final expiresIn = (data['expires_in'] as num?)?.toInt() ?? 2592000;
+    final expiresAt =
+        DateTime.now().millisecondsSinceEpoch + expiresIn * 1000;
     await _box.put('accessToken', access);
     await _box.put('refreshToken', data['refresh_token'] as String?);
-    await _box.put(
-      'expiresAt',
-      DateTime.now().millisecondsSinceEpoch + expiresIn * 1000,
-    );
-    return true;
+    await _box.put('expiresAt', expiresAt);
+    return expiresAt;
   }
 
   /// A valid access token, refreshing if expired. Null if not connectable.
@@ -499,10 +519,15 @@ class MalService extends ChangeNotifier implements Tracker {
           _box.get('refreshToken') != refresh) {
         return null;
       }
-      if (await _storeToken(res.data)) {
+      final expiresAt = await _storeToken(res.data);
+      if (expiresAt != null) {
         if (generation != _loginGeneration) {
           final stored = (res.data as Map)['access_token'];
-          if (stored is String) await _rollbackStoredToken(stored);
+          if (stored is String) {
+            await _rollbackStoredToken(stored,
+                refresh: (res.data as Map)['refresh_token'] as String?,
+                expiresAt: expiresAt);
+          }
           return null;
         }
         return _box.get('accessToken') as String?;
@@ -1097,11 +1122,29 @@ class MalService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> importSession(Map<String, dynamic> s) async {
-    await _box.put('accessToken', s['accessToken']);
-    await _box.put('refreshToken', s['refreshToken']);
-    await _box.put('expiresAt', s['expiresAt']);
-    await _box.put('viewerName', s['viewerName']);
-    await _box.put('viewerAvatar', s['viewerAvatar']);
+    // S43: import is the newer action — it cancels a pending
+    // connect, and a disconnect during the sequential puts
+    // aborts it instead of resurrecting the imported session.
+    final generation = ++_loginGeneration;
+    _resolvePending(false);
+    final written = <String, dynamic>{};
+    for (final k in const [
+      'accessToken',
+      'refreshToken',
+      'expiresAt',
+      'viewerName',
+      'viewerAvatar',
+    ]) {
+      if (generation != _loginGeneration) break;
+      await _box.put(k, s[k]);
+      written[k] = s[k];
+    }
+    if (generation != _loginGeneration) {
+      for (final e in written.entries) {
+        if (_box.get(e.key) == e.value) await _box.delete(e.key);
+      }
+      return;
+    }
     notifyListeners();
   }
 

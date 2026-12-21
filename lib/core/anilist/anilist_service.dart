@@ -286,7 +286,8 @@ class AniListService extends ChangeNotifier implements Tracker {
     }
     await _store.saveViewer(id: v.id, name: v.name, avatar: v.avatar);
     if (generation != _loginGeneration) {
-      await _rollbackSession(token);
+      await _rollbackSession(token,
+          viewerId: v.id, viewerName: v.name, viewerAvatar: v.avatar);
       return;
     }
     // Adopt the account's title language on first sign-in. This is the whole
@@ -311,19 +312,36 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// S41: undo this attempt's session store after a cancel —
   /// only if the stored token is still this attempt's, never
   /// a newer connect's.
-  Future<void> _rollbackSession(String token) async {
+  Future<void> _rollbackSession(
+    String token, {
+    Object? viewerId,
+    String? viewerName,
+    Object? viewerAvatar,
+  }) async {
     final stored = _store.token;
     if (stored == token) {
       await _store.clearSession();
       notifyListeners();
       return;
     }
-    // S42: disconnect already purged the token, but a viewer
-    // write that landed after the purge left viewer residue.
-    // With no token stored those keys are the cancelled
-    // attempt's; a newer session's token means leave them.
-    if (stored == null) {
-      final box = Hive.box(AniListStore.boxName);
+    // S42/S43: disconnect already purged the token, but a
+    // viewer write that landed after the purge left residue.
+    // Delete per-key by value match when the attempt's viewer
+    // values are known (never a newer session's viewer, and
+    // no blind delete past the store's own writes); with no
+    // token and no known values the keys are residue (S42).
+    final box = Hive.box(AniListStore.boxName);
+    final known = <String, Object?>{
+      'viewerId': ?viewerId,
+      'viewerName': ?viewerName,
+      'viewerAvatar': ?viewerAvatar,
+    };
+    if (known.isNotEmpty) {
+      for (final e in known.entries) {
+        if (box.get(e.key) == e.value) await box.delete(e.key);
+      }
+      notifyListeners();
+    } else if (stored == null) {
       for (final k in const ['viewerId', 'viewerName', 'viewerAvatar']) {
         await box.delete(k);
       }
@@ -968,7 +986,32 @@ class AniListService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> importSession(Map<String, dynamic> session) async {
+    // S43: import cancels a pending connect (mark spent, late
+    // links ignored); a disconnect during the store's
+    // sequential puts aborts it — imported values that landed
+    // after the purge are removed per-key by value match,
+    // without touching anilist_store (RB5 territory).
+    final generation = ++_loginGeneration;
+    _callbackClaimed = true;
+    _resolvePending(false);
+    await _clearConnectMark();
     await _store.importSession(session);
+    if (generation != _loginGeneration) {
+      final box = Hive.box(AniListStore.boxName);
+      for (final k in const [
+        'accessToken',
+        'expiresAt',
+        'viewerId',
+        'viewerName',
+        'viewerAvatar',
+      ]) {
+        if (session[k] != null && box.get(k) == session[k]) {
+          await box.delete(k);
+        }
+      }
+      notifyListeners();
+      return;
+    }
     notifyListeners();
   }
 

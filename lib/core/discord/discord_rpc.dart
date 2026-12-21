@@ -240,9 +240,11 @@ class DiscordRpc {
       if (generation != _loginGeneration) {
         // Logged out while the verifier/state were being
         // written: clear only this attempt's pair, never launch.
-        if (_box.get('oauthState') == state ||
-            _box.get('codeVerifier') == verifier) {
+        // S43: per-key value match, never an OR delete-all.
+        if (_box.get('codeVerifier') == verifier) {
           await _box.delete('codeVerifier');
+        }
+        if (_box.get('oauthState') == state) {
           await _box.delete('oauthState');
         }
         return false;
@@ -365,14 +367,18 @@ class DiscordRpc {
       // Logout/timeout/newer connect during the exchange wins.
       if (generation != _loginGeneration) return false;
       final token = '${d['access_token']}';
-      await _storeSession(d);
+      final expiresAt = await _storeSession(d);
       if (generation != _loginGeneration) {
-        await _rollbackStoredSession(token);
+        await _rollbackStoredSession(token,
+            refresh: d['refresh_token']?.toString(),
+            expiresAt: expiresAt);
         return false;
       }
       await _fetchAccount(generation);
       if (generation != _loginGeneration) {
-        await _rollbackStoredSession(token);
+        await _rollbackStoredSession(token,
+            refresh: d['refresh_token']?.toString(),
+            expiresAt: expiresAt);
         return false;
       }
       _accessToken = _box.get('accessToken') as String?;
@@ -389,9 +395,25 @@ class DiscordRpc {
   /// only the exact access token it stored, never a newer
   /// session's. With no token stored, profile keys are
   /// residue of the cancelled attempt and go too.
-  Future<void> _rollbackStoredSession(String token) async {
+  Future<void> _rollbackStoredSession(
+    String token, {
+    String? refresh,
+    int? expiresAt,
+  }) async {
     final stored = _box.get('accessToken');
-    if (stored != token && stored != null) return;
+    if (stored != token && stored != null) {
+      // S43: newer session owns the access token; remove only
+      // this attempt's refresh/expires values if they landed.
+      if (refresh != null &&
+          refresh.isNotEmpty &&
+          _box.get('refreshToken') == refresh) {
+        await _box.delete('refreshToken');
+      }
+      if (expiresAt != null && _box.get('expiresAt') == expiresAt) {
+        await _box.delete('expiresAt');
+      }
+      return;
+    }
     for (final k in const [
       'accessToken',
       'refreshToken',
@@ -405,19 +427,19 @@ class DiscordRpc {
     if (_accessToken == token) _accessToken = null;
   }
 
-  Future<void> _storeSession(Map<dynamic, dynamic> d) async {
+  /// Stores the session; returns the expiresAt written (S43).
+  Future<int> _storeSession(Map<dynamic, dynamic> d) async {
     await _box.put('accessToken', '${d['access_token']}');
     final refresh = d['refresh_token'];
     if (refresh != null && '$refresh'.isNotEmpty) {
       await _box.put('refreshToken', '$refresh');
     }
     final expiresIn = (d['expires_in'] as num?)?.toInt() ?? 0;
-    await _box.put(
-      'expiresAt',
-      expiresIn > 0
-          ? DateTime.now().millisecondsSinceEpoch + expiresIn * 1000
-          : 0,
-    );
+    final expiresAt = expiresIn > 0
+        ? DateTime.now().millisecondsSinceEpoch + expiresIn * 1000
+        : 0;
+    await _box.put('expiresAt', expiresAt);
+    return expiresAt;
   }
 
   /// A valid access token, refreshing first when it expires within 60s. This
@@ -462,9 +484,11 @@ class DiscordRpc {
           _box.get('refreshToken') != refresh) {
         return null;
       }
-      await _storeSession(d);
+      final expiresAt = await _storeSession(d);
       if (generation != _loginGeneration) {
-        await _rollbackStoredSession('${d['access_token']}');
+        await _rollbackStoredSession('${d['access_token']}',
+            refresh: d['refresh_token']?.toString(),
+            expiresAt: expiresAt);
         return null;
       }
       _accessToken = _box.get('accessToken') as String?;

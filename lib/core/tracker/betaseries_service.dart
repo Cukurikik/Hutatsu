@@ -1060,15 +1060,31 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (!isConfigured || !_gateOpen) return;
     final token = s['accessToken'] as String?;
     if (token == null || token.isEmpty) return;
+    // S43: import cancels a pending connect; a disconnect
+    // during the puts aborts it (no resurrection).
+    final generation = ++_loginGeneration;
+    _resolvePending(false);
     if (_incognito()) {
       _sessionToken = token;
       _sessionScope = _scopePrefix;
       _sessionViewerName = s['viewerName'] as String?;
       _sessionViewerAvatar = s['viewerAvatar'] as String?;
     } else {
-      await _box.put(_key('accessToken'), token);
-      await _box.put(_key('viewerName'), s['viewerName']);
-      await _box.put(_key('viewerAvatar'), s['viewerAvatar']);
+      final written = <String, dynamic>{};
+      for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
+        if (generation != _loginGeneration) break;
+        final v = k == 'accessToken' ? token : s[k];
+        await _box.put(_key(k), v);
+        written[k] = v;
+      }
+      if (generation != _loginGeneration) {
+        for (final e in written.entries) {
+          if (_box.get(_key(e.key)) == e.value) {
+            await _box.delete(_key(e.key));
+          }
+        }
+        return;
+      }
     }
     notifyListeners();
   }

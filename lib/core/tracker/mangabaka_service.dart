@@ -280,24 +280,24 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       // Disconnect/timeout/newer connect during the exchange
       // wins: never store a token for a cancelled attempt.
       if (generation != _loginGeneration) return;
-      final stored = await _storeTokens(res.data);
+      final expiresAt = await _storeTokens(res.data);
       if (generation != _loginGeneration) {
-        await _rollbackStoredTokens(res.data);
+        await _rollbackStoredTokens(res.data, expiresAt: expiresAt);
         return;
       }
       await _nameFromIdToken(res.data, generation);
       await _fetchUserInfo(generation);
-      if (!stored) {
+      if (expiresAt == null) {
         _resolvePending(false);
         return;
       }
       if (generation != _loginGeneration) {
-        await _rollbackStoredTokens(res.data);
+        await _rollbackStoredTokens(res.data, expiresAt: expiresAt);
         return;
       }
       await _fetchViewer(generation);
       if (generation != _loginGeneration) {
-        await _rollbackStoredTokens(res.data);
+        await _rollbackStoredTokens(res.data, expiresAt: expiresAt);
         return;
       }
       notifyListeners();
@@ -310,10 +310,12 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// Writes an access/refresh pair, returning false when the response carried
   /// no usable access token. [expires_in] is stored as an absolute deadline so
   /// a refresh can be decided without re-deriving it on every call.
-  Future<bool> _storeTokens(dynamic data) async {
-    if (data is! Map) return false;
+  /// Returns the expiresAt written (0 when the response carried
+  /// none; S43 value-match rollback), null when no usable token.
+  Future<int?> _storeTokens(dynamic data) async {
+    if (data is! Map) return null;
     final token = data['access_token'];
-    if (token is! String || token.isEmpty) return false;
+    if (token is! String || token.isEmpty) return null;
     await _box.put('accessToken', token);
     final refresh = data['refresh_token'];
     if (refresh is String && refresh.isNotEmpty) {
@@ -321,12 +323,12 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     }
     final expiresIn = data['expires_in'];
     if (expiresIn is int) {
-      await _box.put(
-        'expiresAt',
-        DateTime.now().millisecondsSinceEpoch + expiresIn * 1000,
-      );
+      final expiresAt =
+          DateTime.now().millisecondsSinceEpoch + expiresIn * 1000;
+      await _box.put('expiresAt', expiresAt);
+      return expiresAt;
     }
-    return true;
+    return 0;
   }
 
   /// The signed-in user's display name, taken from the OIDC `id_token`.
@@ -339,14 +341,29 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// S41: undo a token store that landed after its attempt was
   /// cancelled — but only the exact token this attempt stored,
   /// never a newer connect's session.
-  Future<void> _rollbackStoredTokens(dynamic data) async {
+  Future<void> _rollbackStoredTokens(dynamic data,
+      {int? expiresAt}) async {
     final token = (data is Map) ? data['access_token'] : null;
     final stored = _box.get('accessToken');
-    // A newer connect's session is never touched. With no
-    // token stored (disconnect already purged it), refresh/
-    // viewer keys left by a write that landed after the purge
-    // are residue of the cancelled attempt and go too (S42).
-    if (stored != null && stored != token) return;
+    if (stored != null && stored != token) {
+      // S43: newer session owns the access token; remove only
+      // this attempt's refresh/expires values if they landed.
+      final refresh = (data is Map) ? data['refresh_token'] : null;
+      if (refresh is String &&
+          refresh.isNotEmpty &&
+          _box.get('refreshToken') == refresh) {
+        await _box.delete('refreshToken');
+      }
+      if (expiresAt != null &&
+          expiresAt != 0 &&
+          _box.get('expiresAt') == expiresAt) {
+        await _box.delete('expiresAt');
+      }
+      return;
+    }
+    // With no token stored (disconnect already purged it),
+    // refresh/viewer keys left by a write that landed after
+    // the purge are residue of the cancelled attempt (S42).
     for (final k in const [
       'accessToken',
       'refreshToken',
@@ -1059,6 +1076,11 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> importSession(Map<String, dynamic> s) async {
+    // S43: import cancels a pending connect; a disconnect
+    // during the puts aborts it (no resurrection).
+    final generation = ++_loginGeneration;
+    _resolvePending(false);
+    final written = <String, dynamic>{};
     for (final k in const [
       'accessToken',
       'refreshToken',
@@ -1066,8 +1088,18 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       'viewerName',
       'viewerAvatar',
     ]) {
+      if (generation != _loginGeneration) break;
       final v = s[k];
-      if (v != null) await _box.put(k, v);
+      if (v != null) {
+        await _box.put(k, v);
+        written[k] = v;
+      }
+    }
+    if (generation != _loginGeneration) {
+      for (final e in written.entries) {
+        if (_box.get(e.key) == e.value) await _box.delete(e.key);
+      }
+      return;
     }
     notifyListeners();
   }

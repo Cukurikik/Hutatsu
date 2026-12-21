@@ -208,6 +208,39 @@ void main() {
     }
   });
 
+  test('S43 logout during refresh exchange does not resurrect session',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('discord_refresh');
+    Hive.init(dir.path);
+    await Hive.openBox(DiscordRpc.boxName);
+    final box = Hive.box(DiscordRpc.boxName);
+    await box.put('accessToken', 'old-access');
+    await box.put('refreshToken', 'old-refresh');
+    await box.put('expiresAt', 1);
+    await box.put('username', 'old-user');
+    final adapter = _DiscordAdapter()..holdToken = Completer<void>();
+    final dio = Dio()..httpClientAdapter = adapter;
+    final rpc = DiscordRpc(dio, applicationId: const AppId('123456789012345678'));
+    try {
+      final refresh = rpc.getValidAccessToken();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(adapter.exchanges, 1, reason: 'refresh in flight');
+      await rpc.logout();
+      adapter.holdToken!.complete();
+      expect(await refresh.timeout(const Duration(seconds: 5)), isNull,
+          reason: 'logout wins over a late refresh');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(box.get('accessToken'), isNull);
+      expect(box.get('refreshToken'), isNull,
+          reason: 'no refresh residue after logout');
+      expect(rpc.loggedIn, isFalse);
+    } finally {
+      dio.close();
+      await Hive.close();
+      await dir.delete(recursive: true);
+    }
+  });
+
   test('unconfigured connect fails fast, launches nothing, sends no '
       'client_id=0', () async {
     final messenger =

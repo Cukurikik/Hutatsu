@@ -29,6 +29,7 @@ class _Adapter implements HttpClientAdapter {
   Completer<void>? holdUserinfo;
   Completer<void>? holdSimklViewer;
   Completer<void>? holdMalViewer;
+  Completer<void>? holdMalToken;
   int malExchanges = 0;
 
   @override
@@ -57,7 +58,12 @@ class _Adapter implements HttpClientAdapter {
     } else if (options.uri.host.contains('myanimelist') &&
         path.endsWith('/token')) {
       malExchanges++;
-      body = {'access_token': 'mal-access', 'expires_in': 3600};
+      if (holdMalToken != null) await holdMalToken!.future;
+      body = {
+        'access_token': 'mal-access',
+        'refresh_token': 'mal-refresh',
+        'expires_in': 3600,
+      };
     } else if (path.endsWith('/users/@me')) {
       if (holdMalViewer != null) await holdMalViewer!.future;
       body = {'name': 'Mal User'};
@@ -440,5 +446,116 @@ void main() {
     expect(mal.viewerName, isNull,
         reason: 'no viewer residue after disconnect');
     expect(Hive.box(MalService.boxName).get('accessToken'), isNull);
+  });
+
+  test('S43 MAL: disconnect during importSession leaves no residue',
+      () async {
+    final imp = mal.importSession({
+      'accessToken': 'imp-access',
+      'refreshToken': 'imp-refresh',
+      'expiresAt': 9999999999999,
+      'viewerName': 'Imp User',
+      'viewerAvatar': 'https://x/a.png',
+    });
+    final dis = mal.disconnect();
+    await Future.wait([imp, dis]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final box = Hive.box(MalService.boxName);
+    expect(box.get('accessToken'), isNull);
+    expect(box.get('refreshToken'), isNull,
+        reason: 'import must not resurrect after disconnect');
+    expect(mal.viewerName, isNull);
+    expect(mal.isConnected, isFalse);
+  });
+
+  test('S43 Simkl: disconnect during importSession leaves no residue',
+      () async {
+    final imp = simkl.importSession({
+      'accessToken': 'imp-access',
+      'viewerName': 'Imp User',
+      'viewerAvatar': 'https://x/a.png',
+    });
+    final dis = simkl.disconnect();
+    await Future.wait([imp, dis]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(Hive.box(SimklService.boxName).get('accessToken'), isNull);
+    expect(simkl.viewerName, isNull,
+        reason: 'import must not resurrect after disconnect');
+    expect(simkl.isConnected, isFalse);
+  });
+
+  test('S43 MangaBaka: disconnect during importSession leaves no residue',
+      () async {
+    final imp = mangabaka.importSession({
+      'accessToken': 'imp-access',
+      'refreshToken': 'imp-refresh',
+      'expiresAt': 9999999999999,
+      'viewerName': 'Imp User',
+      'viewerAvatar': 'https://x/a.png',
+    });
+    final dis = mangabaka.disconnect();
+    await Future.wait([imp, dis]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final box = Hive.box(MangaBakaService.boxName);
+    expect(box.get('accessToken'), isNull);
+    expect(box.get('refreshToken'), isNull,
+        reason: 'import must not resurrect after disconnect');
+    expect(mangabaka.viewerName, isNull);
+    expect(mangabaka.isConnected, isFalse);
+  });
+
+  test('S43 AniList: disconnect during importSession leaves no residue',
+      () async {
+    final imp = anilist.importSession({
+      'accessToken': 'imp-access',
+      'expiresAt': 9999999999999,
+      'viewerId': 7,
+      'viewerName': 'Imp User',
+      'viewerAvatar': 'https://x/a.png',
+    });
+    final dis = anilist.disconnect();
+    await Future.wait([imp, dis]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(AniListStore().token, isNull,
+        reason: 'import must not resurrect after disconnect');
+    expect(anilist.viewerName, isNull);
+    expect(anilist.isConnected, isFalse);
+  });
+
+  test('S43 AniList: importSession cancels a pending connect', () async {
+    final connect = anilist.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await anilist.importSession({
+      'accessToken': 'imp-access',
+      'expiresAt': 9999999999999,
+      'viewerId': 7,
+      'viewerName': 'Imp User',
+      'viewerAvatar': null,
+    });
+    expect(await connect.timeout(const Duration(seconds: 2)), isFalse,
+        reason: 'import is the newer action; pending connect dies');
+    expect(AniListStore().token, 'imp-access');
+    expect(anilist.viewerName, 'Imp User');
+  });
+
+  test('S43 MAL: disconnect during refresh exchange leaves no residue',
+      () async {
+    final box = Hive.box(MalService.boxName);
+    await box.put('accessToken', 'old-access');
+    await box.put('refreshToken', 'old-refresh');
+    await box.put('expiresAt', 1);
+    await box.put('viewerName', 'Old User');
+    adapter.holdMalToken = Completer<void>();
+    final fetch = mal.fetchList();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(adapter.malExchanges, 1, reason: 'refresh in flight');
+    await mal.disconnect();
+    adapter.holdMalToken!.complete();
+    await fetch.timeout(const Duration(seconds: 5));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(box.get('accessToken'), isNull,
+        reason: 'late refresh must not resurrect after disconnect');
+    expect(box.get('refreshToken'), isNull);
+    expect(mal.isConnected, isFalse);
   });
 }

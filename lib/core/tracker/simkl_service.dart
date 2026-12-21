@@ -1069,9 +1069,22 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> importSession(Map<String, dynamic> s) async {
-    await _box.put('accessToken', s['accessToken']);
-    await _box.put('viewerName', s['viewerName']);
-    await _box.put('viewerAvatar', s['viewerAvatar']);
+    // S43: import cancels a pending connect; a disconnect
+    // during the puts aborts it (no resurrection).
+    final generation = ++_loginGeneration;
+    _resolvePending(false);
+    final written = <String, dynamic>{};
+    for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
+      if (generation != _loginGeneration) break;
+      await _box.put(k, s[k]);
+      written[k] = s[k];
+    }
+    if (generation != _loginGeneration) {
+      for (final e in written.entries) {
+        if (_box.get(e.key) == e.value) await _box.delete(e.key);
+      }
+      return;
+    }
     notifyListeners();
   }
 

@@ -266,6 +266,26 @@ void main() {
       );
     });
 
+    test('S43 disconnect during importSession leaves no residue',
+        () async {
+      final svc = make();
+      final prefix = await scopePrefixOf(svc);
+      await svc.disconnect();
+      final imp = svc.importSession({
+        'accessToken': 'imp-token',
+        'viewerName': 'Imp User',
+        'viewerAvatar': 'https://x/a.png',
+      });
+      final dis = svc.disconnect();
+      await Future.wait([imp, dis]);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final box = Hive.box(BetaSeriesService.boxName);
+      expect(box.get('$prefix:accessToken'), isNull,
+          reason: 'import must not resurrect after disconnect');
+      expect(svc.viewerName, isNull);
+      expect(svc.isConnected, isFalse);
+    });
+
     test('missing or mismatched state fails closed and consumes marker',
         () async {
       var exchanges = 0;
