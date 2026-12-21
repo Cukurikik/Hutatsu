@@ -10864,6 +10864,18 @@ class AppLocalizationsFr extends AppLocalizations {
       'La dernière synchronisation ne s\'est pas terminée. Les changements restent en file sur cet appareil.';
 
   @override
+  String get syncCollectionReadingHistory => 'Historique de lecture';
+
+  @override
+  String get syncCollectionSeriesGroups => 'Groupes de séries';
+
+  @override
+  String get syncCollectionSubscriptions => 'Abonnements';
+
+  @override
+  String get syncCollectionBackup => 'Sauvegarde';
+
+  @override
   String get accessibilityTitle => 'Accessibilité';
 
   @override

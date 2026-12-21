@@ -10377,6 +10377,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncCenterErrorGeneric => '上次同步未完成。更改仍在此设备上排队。';
 
   @override
+  String get syncCollectionReadingHistory => '阅读历史';
+
+  @override
+  String get syncCollectionSeriesGroups => '系列分组';
+
+  @override
+  String get syncCollectionSubscriptions => '订阅';
+
+  @override
+  String get syncCollectionBackup => '备份';
+
+  @override
   String get accessibilityTitle => '无障碍';
 
   @override
@@ -20335,6 +20347,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get syncCenterErrorGeneric => '上次同步未完成。變更仍在此裝置上排隊。';
+
+  @override
+  String get syncCollectionReadingHistory => '閱讀歷史';
+
+  @override
+  String get syncCollectionSeriesGroups => '系列分組';
+
+  @override
+  String get syncCollectionSubscriptions => '訂閱';
+
+  @override
+  String get syncCollectionBackup => '備份';
 
   @override
   String get accessibilityTitle => '無障礙';

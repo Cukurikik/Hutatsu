@@ -10494,6 +10494,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get syncCenterErrorGeneric => '前回の同期は完了しませんでした。変更はこのデバイスにキューされたままです。';
 
   @override
+  String get syncCollectionReadingHistory => '読書履歴';
+
+  @override
+  String get syncCollectionSeriesGroups => 'シリーズグループ';
+
+  @override
+  String get syncCollectionSubscriptions => '購読';
+
+  @override
+  String get syncCollectionBackup => 'バックアップ';
+
+  @override
   String get accessibilityTitle => 'アクセシビリティ';
 
   @override

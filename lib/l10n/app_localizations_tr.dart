@@ -10781,6 +10781,18 @@ class AppLocalizationsTr extends AppLocalizations {
       'Son senkronizasyon tamamlanmadı. Değişiklikler bu cihazda kuyrukta kalır.';
 
   @override
+  String get syncCollectionReadingHistory => 'Okuma geçmişi';
+
+  @override
+  String get syncCollectionSeriesGroups => 'Seri grupları';
+
+  @override
+  String get syncCollectionSubscriptions => 'Abonelikler';
+
+  @override
+  String get syncCollectionBackup => 'Yedek';
+
+  @override
   String get accessibilityTitle => 'Erişilebilirlik';
 
   @override

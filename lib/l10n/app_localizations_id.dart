@@ -10793,6 +10793,18 @@ class AppLocalizationsId extends AppLocalizations {
       'Sinkron terakhir tidak selesai. Perubahan tetap antre di perangkat ini.';
 
   @override
+  String get syncCollectionReadingHistory => 'Riwayat bacaan';
+
+  @override
+  String get syncCollectionSeriesGroups => 'Grup seri';
+
+  @override
+  String get syncCollectionSubscriptions => 'Langganan';
+
+  @override
+  String get syncCollectionBackup => 'Cadangan';
+
+  @override
   String get accessibilityTitle => 'Aksesibilitas';
 
   @override

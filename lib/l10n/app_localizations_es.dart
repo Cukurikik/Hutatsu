@@ -10854,6 +10854,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'La última sincronización no terminó. Los cambios quedan en cola en este dispositivo.';
 
   @override
+  String get syncCollectionReadingHistory => 'Historial de lectura';
+
+  @override
+  String get syncCollectionSeriesGroups => 'Grupos de series';
+
+  @override
+  String get syncCollectionSubscriptions => 'Suscripciones';
+
+  @override
+  String get syncCollectionBackup => 'Copia de seguridad';
+
+  @override
   String get accessibilityTitle => 'Accesibilidad';
 
   @override

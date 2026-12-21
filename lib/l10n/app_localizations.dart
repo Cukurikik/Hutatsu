@@ -18567,6 +18567,30 @@ abstract class AppLocalizations {
   /// **'The last sync did not finish. Changes stay queued on this device.'**
   String get syncCenterErrorGeneric;
 
+  /// No description provided for @syncCollectionReadingHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading history'**
+  String get syncCollectionReadingHistory;
+
+  /// No description provided for @syncCollectionSeriesGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Series groups'**
+  String get syncCollectionSeriesGroups;
+
+  /// No description provided for @syncCollectionSubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get syncCollectionSubscriptions;
+
+  /// No description provided for @syncCollectionBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get syncCollectionBackup;
+
   /// No description provided for @accessibilityTitle.
   ///
   /// In en, this message translates to:

@@ -10842,6 +10842,18 @@ class AppLocalizationsIt extends AppLocalizations {
       'L\'ultima sincronizzazione non è terminata. Le modifiche restano in coda su questo dispositivo.';
 
   @override
+  String get syncCollectionReadingHistory => 'Cronologia di lettura';
+
+  @override
+  String get syncCollectionSeriesGroups => 'Gruppi di serie';
+
+  @override
+  String get syncCollectionSubscriptions => 'Iscrizioni';
+
+  @override
+  String get syncCollectionBackup => 'Backup';
+
+  @override
   String get accessibilityTitle => 'Accessibilità';
 
   @override

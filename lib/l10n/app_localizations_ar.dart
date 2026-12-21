@@ -10809,6 +10809,18 @@ class AppLocalizationsAr extends AppLocalizations {
       'لم تكتمل المزامنة الأخيرة. تبقى التغييرات في الانتظار على هذا الجهاز.';
 
   @override
+  String get syncCollectionReadingHistory => 'سجل القراءة';
+
+  @override
+  String get syncCollectionSeriesGroups => 'مجموعات السلاسل';
+
+  @override
+  String get syncCollectionSubscriptions => 'الاشتراكات';
+
+  @override
+  String get syncCollectionBackup => 'النسخ الاحتياطي';
+
+  @override
   String get accessibilityTitle => 'إمكانية الوصول';
 
   @override

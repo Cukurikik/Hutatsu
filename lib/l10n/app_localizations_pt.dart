@@ -10855,6 +10855,18 @@ class AppLocalizationsPt extends AppLocalizations {
       'A última sincronização não terminou. As alterações ficam em fila neste dispositivo.';
 
   @override
+  String get syncCollectionReadingHistory => 'Histórico de leitura';
+
+  @override
+  String get syncCollectionSeriesGroups => 'Grupos de séries';
+
+  @override
+  String get syncCollectionSubscriptions => 'Assinaturas';
+
+  @override
+  String get syncCollectionBackup => 'Backup';
+
+  @override
   String get accessibilityTitle => 'Acessibilidade';
 
   @override

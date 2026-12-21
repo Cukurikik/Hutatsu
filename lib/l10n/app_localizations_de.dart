@@ -10858,6 +10858,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die letzte Synchronisierung wurde nicht abgeschlossen. Änderungen bleiben auf diesem Gerät in der Warteschlange.';
 
   @override
+  String get syncCollectionReadingHistory => 'Leseverlauf';
+
+  @override
+  String get syncCollectionSeriesGroups => 'Serien-Gruppen';
+
+  @override
+  String get syncCollectionSubscriptions => 'Abonnements';
+
+  @override
+  String get syncCollectionBackup => 'Sicherung';
+
+  @override
   String get accessibilityTitle => 'Barrierefreiheit';
 
   @override

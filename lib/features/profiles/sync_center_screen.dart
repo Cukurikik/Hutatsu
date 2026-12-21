@@ -158,18 +158,19 @@ class _SyncCenterScreenState extends State<SyncCenterScreen> {
 
   /// Collection kind only — never the item id or payload, which can
   /// carry titles/source URLs.
-  String _collectionLabel(String collection) => switch (collection) {
-    'mylist' => 'My List',
-    'history' => 'History',
-    'reading_history' => 'Reading history',
-    'viewer_profiles' => 'Profiles',
-    'categories' => 'Categories',
-    'series_groups' => 'Series groups',
-    'subscriptions' => 'Subscriptions',
-    'notifications' => 'Notifications',
-    'backups' => 'Backup',
-    _ => 'Library',
-  };
+  String _collectionLabel(AppLocalizations l10n, String collection) =>
+      switch (collection) {
+        'mylist' => l10n.myList,
+        'history' => l10n.history,
+        'reading_history' => l10n.syncCollectionReadingHistory,
+        'viewer_profiles' => l10n.settingsProfiles,
+        'categories' => l10n.categories,
+        'series_groups' => l10n.syncCollectionSeriesGroups,
+        'subscriptions' => l10n.syncCollectionSubscriptions,
+        'notifications' => l10n.notifications,
+        'backups' => l10n.syncCollectionBackup,
+        _ => l10n.libraryLabel,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -354,7 +355,7 @@ class _SyncCenterScreenState extends State<SyncCenterScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          _collectionLabel(conflict.collection),
+          _collectionLabel(l10n, conflict.collection),
           style: AppText.button,
         ),
         const SizedBox(height: 4),

@@ -10746,6 +10746,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'The last sync did not finish. Changes stay queued on this device.';
 
   @override
+  String get syncCollectionReadingHistory => 'Reading history';
+
+  @override
+  String get syncCollectionSeriesGroups => 'Series groups';
+
+  @override
+  String get syncCollectionSubscriptions => 'Subscriptions';
+
+  @override
+  String get syncCollectionBackup => 'Backup';
+
+  @override
   String get accessibilityTitle => 'Accessibility';
 
   @override
