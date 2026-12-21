@@ -22,6 +22,14 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Ekstensi komik bawaan hidup dari instalasi segar: katalog,
+  detail, chapter, dan halaman nyata dari MangaDex, MangaKatana,
+  MangaGoku, MangaPill, MangaSushi, MangaRead, MangaFreak,
+  Mgeko, dan Comizy; unduh chapter offline, bookmark halaman,
+  resume posisi baca, dan riwayat tersambung ujung-ke-ujung.
+- Detail Streaming/Komik/Novel tidak lagi terblokir gate umur:
+  profil tamu/belum termuat tetap melihat detail; gate umur
+  dihapus total dari permukaan Detail.
 - Ekstensi film bawaan hidup dari instalasi segar: katalog,
   cari, jelajah genre/negara/tahun, pagination, film terkait,
   dan metadata detail (sutradara/pemeran/durasi/negara) dari
