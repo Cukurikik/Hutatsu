@@ -12180,4 +12180,39 @@ class AppLocalizationsDe extends AppLocalizations {
   String sourcePriorityMoveDown(String name) {
     return '$name nach unten verschieben';
   }
+
+  @override
+  String get authVerificationMisconfigured =>
+      'Die Anmeldeüberprüfung ist nicht richtig konfiguriert';
+
+  @override
+  String get authLoadSignInOptionsFailed =>
+      'Anmeldeoptionen konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.';
+
+  @override
+  String get authCheckEmailConfirm =>
+      'Prüfe deine E-Mail, um dein Konto zu bestätigen, und melde dich dann an.';
+
+  @override
+  String get authTooManyResetEmails =>
+      'Zu viele Reset-E-Mails. Bitte versuche es später erneut.';
+
+  @override
+  String get authResetEmailFailed =>
+      'Reset-E-Mail konnte nicht gesendet werden';
+
+  @override
+  String get authConfirmEmailFirst =>
+      'Bitte bestätige zuerst deine E-Mail und melde dich dann an.';
+
+  @override
+  String get authReconnectNewServer =>
+      'Anmeldung fehlgeschlagen. Wenn dies dein erstes Mal auf dem neuen Server ist, erstelle dein Konto erneut.';
+
+  @override
+  String get authAccountMayExist =>
+      'Ein Konto mit dieser E-Mail existiert möglicherweise bereits. Versuche, dich anzumelden.';
+
+  @override
+  String get authChooseStrongerPassword => 'Wähle ein stärkeres Passwort.';
 }

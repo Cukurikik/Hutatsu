@@ -5137,5 +5137,14 @@
 	"sourcePriorityMoveUp": "Pindahkan {name} ke atas",
 	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
 	"sourcePriorityMoveDown": "Pindahkan {name} ke bawah",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}}
+	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"authVerificationMisconfigured": "Verifikasi masuk tidak dikonfigurasi dengan benar",
+	"authLoadSignInOptionsFailed": "Tidak bisa memuat pilihan masuk. Periksa koneksi lalu coba lagi.",
+	"authCheckEmailConfirm": "Periksa email untuk mengonfirmasi akun, lalu masuk.",
+	"authTooManyResetEmails": "Terlalu banyak email reset. Coba lagi nanti.",
+	"authResetEmailFailed": "Tidak bisa mengirim email reset",
+	"authConfirmEmailFirst": "Konfirmasi email dulu, lalu masuk.",
+	"authReconnectNewServer": "Tidak bisa masuk. Jika ini pertama kali di server baru, buat akun lagi.",
+	"authAccountMayExist": "Akun dengan email ini mungkin sudah ada. Coba masuk.",
+	"authChooseStrongerPassword": "Pilih kata sandi yang lebih kuat."
 }

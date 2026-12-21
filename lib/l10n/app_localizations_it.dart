@@ -12163,4 +12163,39 @@ class AppLocalizationsIt extends AppLocalizations {
   String sourcePriorityMoveDown(String name) {
     return 'Sposta $name in basso';
   }
+
+  @override
+  String get authVerificationMisconfigured =>
+      'La verifica di accesso non è configurata correttamente';
+
+  @override
+  String get authLoadSignInOptionsFailed =>
+      'Impossibile caricare le opzioni di accesso. Controlla la connessione e riprova.';
+
+  @override
+  String get authCheckEmailConfirm =>
+      'Controlla la tua email per confermare l\'account, poi accedi.';
+
+  @override
+  String get authTooManyResetEmails =>
+      'Troppe email di reimpostazione. Riprova più tardi.';
+
+  @override
+  String get authResetEmailFailed =>
+      'Impossibile inviare l\'email di reimpostazione';
+
+  @override
+  String get authConfirmEmailFirst =>
+      'Conferma prima la tua email, poi accedi.';
+
+  @override
+  String get authReconnectNewServer =>
+      'Accesso non riuscito. Se è la prima volta sul nuovo server, crea di nuovo l\'account.';
+
+  @override
+  String get authAccountMayExist =>
+      'Potrebbe esistere già un account con questa email. Prova ad accedere.';
+
+  @override
+  String get authChooseStrongerPassword => 'Scegli una password più sicura.';
 }

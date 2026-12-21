@@ -12185,4 +12185,40 @@ class AppLocalizationsFr extends AppLocalizations {
   String sourcePriorityMoveDown(String name) {
     return 'Déplacer $name vers le bas';
   }
+
+  @override
+  String get authVerificationMisconfigured =>
+      'La vérification de connexion n\'est pas configurée correctement';
+
+  @override
+  String get authLoadSignInOptionsFailed =>
+      'Impossible de charger les options de connexion. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get authCheckEmailConfirm =>
+      'Vérifiez votre e-mail pour confirmer votre compte, puis connectez-vous.';
+
+  @override
+  String get authTooManyResetEmails =>
+      'Trop d\'e-mails de réinitialisation. Réessayez plus tard.';
+
+  @override
+  String get authResetEmailFailed =>
+      'Impossible d\'envoyer l\'e-mail de réinitialisation';
+
+  @override
+  String get authConfirmEmailFirst =>
+      'Veuillez d\'abord confirmer votre e-mail, puis connectez-vous.';
+
+  @override
+  String get authReconnectNewServer =>
+      'Connexion impossible. Si c\'est votre première fois sur le nouveau serveur, créez à nouveau votre compte.';
+
+  @override
+  String get authAccountMayExist =>
+      'Un compte avec cet e-mail existe peut-être déjà. Essayez de vous connecter.';
+
+  @override
+  String get authChooseStrongerPassword =>
+      'Choisissez un mot de passe plus fort.';
 }

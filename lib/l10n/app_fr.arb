@@ -4833,5 +4833,14 @@
 	"sourcePriorityMoveUp": "Déplacer {name} vers le haut",
 	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
 	"sourcePriorityMoveDown": "Déplacer {name} vers le bas",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}}
+	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"authVerificationMisconfigured": "La vérification de connexion n'est pas configurée correctement",
+	"authLoadSignInOptionsFailed": "Impossible de charger les options de connexion. Vérifiez votre connexion et réessayez.",
+	"authCheckEmailConfirm": "Vérifiez votre e-mail pour confirmer votre compte, puis connectez-vous.",
+	"authTooManyResetEmails": "Trop d'e-mails de réinitialisation. Réessayez plus tard.",
+	"authResetEmailFailed": "Impossible d'envoyer l'e-mail de réinitialisation",
+	"authConfirmEmailFirst": "Veuillez d'abord confirmer votre e-mail, puis connectez-vous.",
+	"authReconnectNewServer": "Connexion impossible. Si c'est votre première fois sur le nouveau serveur, créez à nouveau votre compte.",
+	"authAccountMayExist": "Un compte avec cet e-mail existe peut-être déjà. Essayez de vous connecter.",
+	"authChooseStrongerPassword": "Choisissez un mot de passe plus fort."
 }

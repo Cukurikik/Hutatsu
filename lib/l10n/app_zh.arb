@@ -4833,5 +4833,14 @@
 	"sourcePriorityMoveUp": "上移{name}",
 	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
 	"sourcePriorityMoveDown": "下移{name}",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}}
+	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"authVerificationMisconfigured": "登录验证配置不正确",
+	"authLoadSignInOptionsFailed": "无法加载登录选项。请检查连接后重试。",
+	"authCheckEmailConfirm": "请查看邮箱确认账户，然后登录。",
+	"authTooManyResetEmails": "重置邮件过多。请稍后再试。",
+	"authResetEmailFailed": "无法发送重置邮件",
+	"authConfirmEmailFirst": "请先确认邮箱，然后登录。",
+	"authReconnectNewServer": "无法登录。如果这是您第一次使用新服务器，请重新创建账户。",
+	"authAccountMayExist": "使用此邮箱的账户可能已存在。请尝试登录。",
+	"authChooseStrongerPassword": "请选择更强的密码。"
 }

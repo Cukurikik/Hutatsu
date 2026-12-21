@@ -5051,5 +5051,14 @@
 	"sourcePriorityMoveUp": "حرّك {name} لأعلى",
 	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
 	"sourcePriorityMoveDown": "حرّك {name} لأسفل",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}}
+	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"authVerificationMisconfigured": "لم يتم تكوين التحقق من تسجيل الدخول بشكل صحيح",
+	"authLoadSignInOptionsFailed": "تعذر تحميل خيارات تسجيل الدخول. تحقق من اتصالك وحاول مرة أخرى.",
+	"authCheckEmailConfirm": "تحقق من بريدك الإلكتروني لتأكيد حسابك، ثم سجل الدخول.",
+	"authTooManyResetEmails": "عدد كبير جدًا من رسائل إعادة التعيين. حاول مرة أخرى لاحقًا.",
+	"authResetEmailFailed": "تعذر إرسال رسالة إعادة التعيين",
+	"authConfirmEmailFirst": "يرجى تأكيد بريدك الإلكتروني أولاً، ثم سجل الدخول.",
+	"authReconnectNewServer": "تعذر تسجيل الدخول. إذا كانت هذه أول مرة على الخادم الجديد، فأنشئ حسابك مرة أخرى.",
+	"authAccountMayExist": "قد يكون هناك حساب بهذا البريد الإلكتروني بالفعل. حاول تسجيل الدخول.",
+	"authChooseStrongerPassword": "اختر كلمة مرور أقوى."
 }

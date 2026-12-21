@@ -4833,5 +4833,14 @@
 	"sourcePriorityMoveUp": "上移{name}",
 	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
 	"sourcePriorityMoveDown": "下移{name}",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}}
+	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"authVerificationMisconfigured": "登入驗證設定不正確",
+	"authLoadSignInOptionsFailed": "無法載入登入選項。請檢查連線後再試。",
+	"authCheckEmailConfirm": "請查看信箱確認帳戶，然後登入。",
+	"authTooManyResetEmails": "重設郵件過多。請稍後再試。",
+	"authResetEmailFailed": "無法傳送重設郵件",
+	"authConfirmEmailFirst": "請先確認信箱，然後登入。",
+	"authReconnectNewServer": "無法登入。如果這是您第一次使用新伺服器，請重新建立帳戶。",
+	"authAccountMayExist": "使用此信箱的帳戶可能已存在。請嘗試登入。",
+	"authChooseStrongerPassword": "請選擇更強的密碼。"
 }

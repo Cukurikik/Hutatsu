@@ -5051,5 +5051,14 @@
 	"sourcePriorityMoveUp": "{name} kaynağını yukarı taşı",
 	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
 	"sourcePriorityMoveDown": "{name} kaynağını aşağı taşı",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}}
+	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"authVerificationMisconfigured": "Oturum açma doğrulaması doğru yapılandırılmamış",
+	"authLoadSignInOptionsFailed": "Oturum açma seçenekleri yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.",
+	"authCheckEmailConfirm": "Hesabınızı onaylamak için e-postanızı kontrol edin, ardından oturum açın.",
+	"authTooManyResetEmails": "Çok fazla sıfırlama e-postası. Lütfen daha sonra tekrar deneyin.",
+	"authResetEmailFailed": "Sıfırlama e-postası gönderilemedi",
+	"authConfirmEmailFirst": "Önce e-postanızı onaylayın, ardından oturum açın.",
+	"authReconnectNewServer": "Oturum açılamadı. Yeni sunucuda ilk kezseniz hesabınızı yeniden oluşturun.",
+	"authAccountMayExist": "Bu e-postayla bir hesap zaten olabilir. Oturum açmayı deneyin.",
+	"authChooseStrongerPassword": "Daha güçlü bir parola seçin."
 }

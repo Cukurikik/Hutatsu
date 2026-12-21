@@ -11740,4 +11740,33 @@ class AppLocalizationsJa extends AppLocalizations {
   String sourcePriorityMoveDown(String name) {
     return '$nameを下に移動';
   }
+
+  @override
+  String get authVerificationMisconfigured => 'ログイン確認が正しく設定されていません';
+
+  @override
+  String get authLoadSignInOptionsFailed =>
+      'ログイン方法を読み込めませんでした。接続を確認して再試行してください。';
+
+  @override
+  String get authCheckEmailConfirm => 'メールを確認してアカウントを認証し、ログインしてください。';
+
+  @override
+  String get authTooManyResetEmails => 'リセットメールが多すぎます。後でもう一度お試しください。';
+
+  @override
+  String get authResetEmailFailed => 'リセットメールを送信できませんでした';
+
+  @override
+  String get authConfirmEmailFirst => '先にメールを確認してからログインしてください。';
+
+  @override
+  String get authReconnectNewServer =>
+      'ログインできませんでした。新しいサーバーで初めての場合は、アカウントを再度作成してください。';
+
+  @override
+  String get authAccountMayExist => 'このメールのアカウントが既に存在する可能性があります。ログインをお試しください。';
+
+  @override
+  String get authChooseStrongerPassword => 'より強いパスワードを選んでください。';
 }

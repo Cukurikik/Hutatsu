@@ -5051,5 +5051,14 @@
 	"sourcePriorityMoveUp": "Mover {name} para cima",
 	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
 	"sourcePriorityMoveDown": "Mover {name} para baixo",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}}
+	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"authVerificationMisconfigured": "A verificação de início de sessão não está configurada corretamente",
+	"authLoadSignInOptionsFailed": "Não foi possível carregar as opções de início de sessão. Verifique a ligação e tente novamente.",
+	"authCheckEmailConfirm": "Verifique o seu e-mail para confirmar a conta e depois inicie sessão.",
+	"authTooManyResetEmails": "Demasiados e-mails de reposição. Tente novamente mais tarde.",
+	"authResetEmailFailed": "Não foi possível enviar o e-mail de reposição",
+	"authConfirmEmailFirst": "Confirme primeiro o seu e-mail e depois inicie sessão.",
+	"authReconnectNewServer": "Não foi possível iniciar sessão. Se é a primeira vez no novo servidor, crie a conta novamente.",
+	"authAccountMayExist": "Já pode existir uma conta com este e-mail. Tente iniciar sessão.",
+	"authChooseStrongerPassword": "Escolha uma palavra-passe mais forte."
 }

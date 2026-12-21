@@ -12098,4 +12098,37 @@ class AppLocalizationsId extends AppLocalizations {
   String sourcePriorityMoveDown(String name) {
     return 'Pindahkan $name ke bawah';
   }
+
+  @override
+  String get authVerificationMisconfigured =>
+      'Verifikasi masuk tidak dikonfigurasi dengan benar';
+
+  @override
+  String get authLoadSignInOptionsFailed =>
+      'Tidak bisa memuat pilihan masuk. Periksa koneksi lalu coba lagi.';
+
+  @override
+  String get authCheckEmailConfirm =>
+      'Periksa email untuk mengonfirmasi akun, lalu masuk.';
+
+  @override
+  String get authTooManyResetEmails =>
+      'Terlalu banyak email reset. Coba lagi nanti.';
+
+  @override
+  String get authResetEmailFailed => 'Tidak bisa mengirim email reset';
+
+  @override
+  String get authConfirmEmailFirst => 'Konfirmasi email dulu, lalu masuk.';
+
+  @override
+  String get authReconnectNewServer =>
+      'Tidak bisa masuk. Jika ini pertama kali di server baru, buat akun lagi.';
+
+  @override
+  String get authAccountMayExist =>
+      'Akun dengan email ini mungkin sudah ada. Coba masuk.';
+
+  @override
+  String get authChooseStrongerPassword => 'Pilih kata sandi yang lebih kuat.';
 }

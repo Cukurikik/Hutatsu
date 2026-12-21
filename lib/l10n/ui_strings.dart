@@ -222,6 +222,25 @@ String? localizeAuthError(AppLocalizations l10n, String? error) {
       l10n.completeVerification,
     'Too many attempts. Please try again later.' =>
       l10n.tooManyAuthAttempts,
+    'Sign-in verification is not configured correctly' =>
+      l10n.authVerificationMisconfigured,
+    'Could not load sign-in options. '
+            'Check your connection and try again.' =>
+      l10n.authLoadSignInOptionsFailed,
+    'Check your email to confirm your account, then sign in.' =>
+      l10n.authCheckEmailConfirm,
+    'Too many reset emails. Please try again later.' =>
+      l10n.authTooManyResetEmails,
+    'Could not send the reset email' => l10n.authResetEmailFailed,
+    'Please confirm your email first, then sign in.' =>
+      l10n.authConfirmEmailFirst,
+    'Could not sign in. If this is your first time on the new '
+            'server, create your account again.' =>
+      l10n.authReconnectNewServer,
+    'An account with this email may already exist. '
+            'Try signing in.' =>
+      l10n.authAccountMayExist,
+    'Choose a stronger password.' => l10n.authChooseStrongerPassword,
     _ => error,
   };
 }

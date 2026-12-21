@@ -12172,4 +12172,39 @@ class AppLocalizationsEs extends AppLocalizations {
   String sourcePriorityMoveDown(String name) {
     return 'Mover $name hacia abajo';
   }
+
+  @override
+  String get authVerificationMisconfigured =>
+      'La verificación de inicio de sesión no está configurada correctamente';
+
+  @override
+  String get authLoadSignInOptionsFailed =>
+      'No se pudieron cargar las opciones de inicio de sesión. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get authCheckEmailConfirm =>
+      'Revisa tu correo para confirmar tu cuenta y luego inicia sesión.';
+
+  @override
+  String get authTooManyResetEmails =>
+      'Demasiados correos de restablecimiento. Inténtalo de nuevo más tarde.';
+
+  @override
+  String get authResetEmailFailed =>
+      'No se pudo enviar el correo de restablecimiento';
+
+  @override
+  String get authConfirmEmailFirst =>
+      'Confirma primero tu correo y luego inicia sesión.';
+
+  @override
+  String get authReconnectNewServer =>
+      'No se pudo iniciar sesión. Si es tu primera vez en el servidor nuevo, crea tu cuenta de nuevo.';
+
+  @override
+  String get authAccountMayExist =>
+      'Es posible que ya exista una cuenta con este correo. Intenta iniciar sesión.';
+
+  @override
+  String get authChooseStrongerPassword => 'Elige una contraseña más segura.';
 }

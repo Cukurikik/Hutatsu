@@ -127,7 +127,13 @@ Future<void> showForgotPasswordDialog(
   if (!context.mounted) return;
   ScaffoldMessenger.of(
     context,
-  ).showSnackBar(SnackBar(content: Text(err ?? context.l10n.resetLinkSent)));
+  ).showSnackBar(
+    SnackBar(
+      content: Text(
+        localizeAuthError(context.l10n, err) ?? context.l10n.resetLinkSent,
+      ),
+    ),
+  );
 }
 
 class _ForgotPasswordDialog extends StatefulWidget {

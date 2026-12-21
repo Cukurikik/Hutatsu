@@ -12172,4 +12172,40 @@ class AppLocalizationsPt extends AppLocalizations {
   String sourcePriorityMoveDown(String name) {
     return 'Mover $name para baixo';
   }
+
+  @override
+  String get authVerificationMisconfigured =>
+      'A verificação de início de sessão não está configurada corretamente';
+
+  @override
+  String get authLoadSignInOptionsFailed =>
+      'Não foi possível carregar as opções de início de sessão. Verifique a ligação e tente novamente.';
+
+  @override
+  String get authCheckEmailConfirm =>
+      'Verifique o seu e-mail para confirmar a conta e depois inicie sessão.';
+
+  @override
+  String get authTooManyResetEmails =>
+      'Demasiados e-mails de reposição. Tente novamente mais tarde.';
+
+  @override
+  String get authResetEmailFailed =>
+      'Não foi possível enviar o e-mail de reposição';
+
+  @override
+  String get authConfirmEmailFirst =>
+      'Confirme primeiro o seu e-mail e depois inicie sessão.';
+
+  @override
+  String get authReconnectNewServer =>
+      'Não foi possível iniciar sessão. Se é a primeira vez no novo servidor, crie a conta novamente.';
+
+  @override
+  String get authAccountMayExist =>
+      'Já pode existir uma conta com este e-mail. Tente iniciar sessão.';
+
+  @override
+  String get authChooseStrongerPassword =>
+      'Escolha uma palavra-passe mais forte.';
 }

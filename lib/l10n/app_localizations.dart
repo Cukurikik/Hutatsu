@@ -20822,6 +20822,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move {name} down'**
   String sourcePriorityMoveDown(String name);
+
+  /// No description provided for @authVerificationMisconfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in verification is not configured correctly'**
+  String get authVerificationMisconfigured;
+
+  /// No description provided for @authLoadSignInOptionsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load sign-in options. Check your connection and try again.'**
+  String get authLoadSignInOptionsFailed;
+
+  /// No description provided for @authCheckEmailConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email to confirm your account, then sign in.'**
+  String get authCheckEmailConfirm;
+
+  /// No description provided for @authTooManyResetEmails.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many reset emails. Please try again later.'**
+  String get authTooManyResetEmails;
+
+  /// No description provided for @authResetEmailFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the reset email'**
+  String get authResetEmailFailed;
+
+  /// No description provided for @authConfirmEmailFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm your email first, then sign in.'**
+  String get authConfirmEmailFirst;
+
+  /// No description provided for @authReconnectNewServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in. If this is your first time on the new server, create your account again.'**
+  String get authReconnectNewServer;
+
+  /// No description provided for @authAccountMayExist.
+  ///
+  /// In en, this message translates to:
+  /// **'An account with this email may already exist. Try signing in.'**
+  String get authAccountMayExist;
+
+  /// No description provided for @authChooseStrongerPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a stronger password.'**
+  String get authChooseStrongerPassword;
 }
 
 class _AppLocalizationsDelegate

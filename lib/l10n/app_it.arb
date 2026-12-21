@@ -4833,5 +4833,14 @@
 	"sourcePriorityMoveUp": "Sposta {name} in alto",
 	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
 	"sourcePriorityMoveDown": "Sposta {name} in basso",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}}
+	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"authVerificationMisconfigured": "La verifica di accesso non è configurata correttamente",
+	"authLoadSignInOptionsFailed": "Impossibile caricare le opzioni di accesso. Controlla la connessione e riprova.",
+	"authCheckEmailConfirm": "Controlla la tua email per confermare l'account, poi accedi.",
+	"authTooManyResetEmails": "Troppe email di reimpostazione. Riprova più tardi.",
+	"authResetEmailFailed": "Impossibile inviare l'email di reimpostazione",
+	"authConfirmEmailFirst": "Conferma prima la tua email, poi accedi.",
+	"authReconnectNewServer": "Accesso non riuscito. Se è la prima volta sul nuovo server, crea di nuovo l'account.",
+	"authAccountMayExist": "Potrebbe esistere già un account con questa email. Prova ad accedere.",
+	"authChooseStrongerPassword": "Scegli una password più sicura."
 }

@@ -6366,5 +6366,14 @@
 	"sourcePriorityMoveUp": "Move {name} up",
 	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
 	"sourcePriorityMoveDown": "Move {name} down",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}}
+	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"authVerificationMisconfigured": "Sign-in verification is not configured correctly",
+	"authLoadSignInOptionsFailed": "Could not load sign-in options. Check your connection and try again.",
+	"authCheckEmailConfirm": "Check your email to confirm your account, then sign in.",
+	"authTooManyResetEmails": "Too many reset emails. Please try again later.",
+	"authResetEmailFailed": "Could not send the reset email",
+	"authConfirmEmailFirst": "Please confirm your email first, then sign in.",
+	"authReconnectNewServer": "Could not sign in. If this is your first time on the new server, create your account again.",
+	"authAccountMayExist": "An account with this email may already exist. Try signing in.",
+	"authChooseStrongerPassword": "Choose a stronger password."
 }

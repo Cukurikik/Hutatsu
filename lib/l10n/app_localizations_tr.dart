@@ -12082,4 +12082,38 @@ class AppLocalizationsTr extends AppLocalizations {
   String sourcePriorityMoveDown(String name) {
     return '$name kaynağını aşağı taşı';
   }
+
+  @override
+  String get authVerificationMisconfigured =>
+      'Oturum açma doğrulaması doğru yapılandırılmamış';
+
+  @override
+  String get authLoadSignInOptionsFailed =>
+      'Oturum açma seçenekleri yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.';
+
+  @override
+  String get authCheckEmailConfirm =>
+      'Hesabınızı onaylamak için e-postanızı kontrol edin, ardından oturum açın.';
+
+  @override
+  String get authTooManyResetEmails =>
+      'Çok fazla sıfırlama e-postası. Lütfen daha sonra tekrar deneyin.';
+
+  @override
+  String get authResetEmailFailed => 'Sıfırlama e-postası gönderilemedi';
+
+  @override
+  String get authConfirmEmailFirst =>
+      'Önce e-postanızı onaylayın, ardından oturum açın.';
+
+  @override
+  String get authReconnectNewServer =>
+      'Oturum açılamadı. Yeni sunucuda ilk kezseniz hesabınızı yeniden oluşturun.';
+
+  @override
+  String get authAccountMayExist =>
+      'Bu e-postayla bir hesap zaten olabilir. Oturum açmayı deneyin.';
+
+  @override
+  String get authChooseStrongerPassword => 'Daha güçlü bir parola seçin.';
 }

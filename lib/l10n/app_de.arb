@@ -4833,5 +4833,14 @@
 	"sourcePriorityMoveUp": "{name} nach oben verschieben",
 	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
 	"sourcePriorityMoveDown": "{name} nach unten verschieben",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}}
+	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"authVerificationMisconfigured": "Die Anmeldeüberprüfung ist nicht richtig konfiguriert",
+	"authLoadSignInOptionsFailed": "Anmeldeoptionen konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+	"authCheckEmailConfirm": "Prüfe deine E-Mail, um dein Konto zu bestätigen, und melde dich dann an.",
+	"authTooManyResetEmails": "Zu viele Reset-E-Mails. Bitte versuche es später erneut.",
+	"authResetEmailFailed": "Reset-E-Mail konnte nicht gesendet werden",
+	"authConfirmEmailFirst": "Bitte bestätige zuerst deine E-Mail und melde dich dann an.",
+	"authReconnectNewServer": "Anmeldung fehlgeschlagen. Wenn dies dein erstes Mal auf dem neuen Server ist, erstelle dein Konto erneut.",
+	"authAccountMayExist": "Ein Konto mit dieser E-Mail existiert möglicherweise bereits. Versuche, dich anzumelden.",
+	"authChooseStrongerPassword": "Wähle ein stärkeres Passwort."
 }

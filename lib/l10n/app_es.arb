@@ -4833,5 +4833,14 @@
 	"sourcePriorityMoveUp": "Mover {name} hacia arriba",
 	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
 	"sourcePriorityMoveDown": "Mover {name} hacia abajo",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}}
+	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"authVerificationMisconfigured": "La verificación de inicio de sesión no está configurada correctamente",
+	"authLoadSignInOptionsFailed": "No se pudieron cargar las opciones de inicio de sesión. Revisa tu conexión e inténtalo de nuevo.",
+	"authCheckEmailConfirm": "Revisa tu correo para confirmar tu cuenta y luego inicia sesión.",
+	"authTooManyResetEmails": "Demasiados correos de restablecimiento. Inténtalo de nuevo más tarde.",
+	"authResetEmailFailed": "No se pudo enviar el correo de restablecimiento",
+	"authConfirmEmailFirst": "Confirma primero tu correo y luego inicia sesión.",
+	"authReconnectNewServer": "No se pudo iniciar sesión. Si es tu primera vez en el servidor nuevo, crea tu cuenta de nuevo.",
+	"authAccountMayExist": "Es posible que ya exista una cuenta con este correo. Intenta iniciar sesión.",
+	"authChooseStrongerPassword": "Elige una contraseña más segura."
 }

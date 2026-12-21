@@ -12047,4 +12047,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String sourcePriorityMoveDown(String name) {
     return 'Move $name down';
   }
+
+  @override
+  String get authVerificationMisconfigured =>
+      'Sign-in verification is not configured correctly';
+
+  @override
+  String get authLoadSignInOptionsFailed =>
+      'Could not load sign-in options. Check your connection and try again.';
+
+  @override
+  String get authCheckEmailConfirm =>
+      'Check your email to confirm your account, then sign in.';
+
+  @override
+  String get authTooManyResetEmails =>
+      'Too many reset emails. Please try again later.';
+
+  @override
+  String get authResetEmailFailed => 'Could not send the reset email';
+
+  @override
+  String get authConfirmEmailFirst =>
+      'Please confirm your email first, then sign in.';
+
+  @override
+  String get authReconnectNewServer =>
+      'Could not sign in. If this is your first time on the new server, create your account again.';
+
+  @override
+  String get authAccountMayExist =>
+      'An account with this email may already exist. Try signing in.';
+
+  @override
+  String get authChooseStrongerPassword => 'Choose a stronger password.';
 }

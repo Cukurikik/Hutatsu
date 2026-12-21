@@ -12095,4 +12095,38 @@ class AppLocalizationsAr extends AppLocalizations {
   String sourcePriorityMoveDown(String name) {
     return 'حرّك $name لأسفل';
   }
+
+  @override
+  String get authVerificationMisconfigured =>
+      'لم يتم تكوين التحقق من تسجيل الدخول بشكل صحيح';
+
+  @override
+  String get authLoadSignInOptionsFailed =>
+      'تعذر تحميل خيارات تسجيل الدخول. تحقق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get authCheckEmailConfirm =>
+      'تحقق من بريدك الإلكتروني لتأكيد حسابك، ثم سجل الدخول.';
+
+  @override
+  String get authTooManyResetEmails =>
+      'عدد كبير جدًا من رسائل إعادة التعيين. حاول مرة أخرى لاحقًا.';
+
+  @override
+  String get authResetEmailFailed => 'تعذر إرسال رسالة إعادة التعيين';
+
+  @override
+  String get authConfirmEmailFirst =>
+      'يرجى تأكيد بريدك الإلكتروني أولاً، ثم سجل الدخول.';
+
+  @override
+  String get authReconnectNewServer =>
+      'تعذر تسجيل الدخول. إذا كانت هذه أول مرة على الخادم الجديد، فأنشئ حسابك مرة أخرى.';
+
+  @override
+  String get authAccountMayExist =>
+      'قد يكون هناك حساب بهذا البريد الإلكتروني بالفعل. حاول تسجيل الدخول.';
+
+  @override
+  String get authChooseStrongerPassword => 'اختر كلمة مرور أقوى.';
 }
