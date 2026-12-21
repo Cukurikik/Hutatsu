@@ -175,9 +175,16 @@ Future<bool> _openSplashBox(Future<bool> appleTvFuture) async {
       await appleTvFuture;
     } catch (_) {}
     await initHiveForApp();
-    await openBoxSafely(
-      SplashStyle.boxName,
-    ).timeout(const Duration(seconds: 2));
+    // No inner timeout here: abandoning a slow open after 2s marked the
+    // stage failed while Hive kept opening in the background, and Retry
+    // then joined that same in-flight open — a failure the user was
+    // asked to decide on that was really just a cold device (Emuly
+    // 21 Dec: 67% "Couldn't start Local storage" after a restart). The
+    // stage watchdog (10s) and retry watchdog (25s) still bound the
+    // decision honestly, and the shared single-flight init/open means
+    // Retry and initDependencies join this work instead of duplicating
+    // it.
+    await openBoxSafely(SplashStyle.boxName);
     return true;
   } catch (e, st) {
     ErrorReporting.logError(e, st);

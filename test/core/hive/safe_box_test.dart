@@ -32,6 +32,7 @@ void main() {
   });
 
   tearDown(() async {
+    resetHiveInitForTest();
     await Hive.deleteFromDisk();
     if (await dir.exists()) await dir.delete(recursive: true);
   });
@@ -121,5 +122,74 @@ void main() {
     expect(reopened.get('n'), 42);
     expect(quarantinedBoxes, isEmpty);
     expect(File('${dir.path}/good.hive.corrupt').existsSync(), isFalse);
+  });
+
+  // Emuly 21 Dec (vc23872): boot stopped at 67% "Couldn't start Local
+  // storage" after a phone restart and Continue returned to login with
+  // guest/onboarding state gone. These pin the storage half of the fix.
+  group('initHiveForApp single flight', () {
+    test('concurrent and repeat callers share one directory lookup',
+        () async {
+      var lookups = 0;
+      hiveDirResolverForTest = () async {
+        lookups++;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        return dir.path;
+      };
+      hiveBoxDir = null;
+      await Future.wait([
+        initHiveForApp(),
+        initHiveForApp(),
+        initHiveForApp(),
+      ]);
+      await initHiveForApp(); // memoized: initDependencies re-entry
+      expect(lookups, 1);
+      expect(hiveBoxDir, dir.path);
+      final box = await openBoxSafely<int>('after_init');
+      await box.put('n', 7);
+      expect(box.get('n'), 7);
+    });
+
+    test('a failed init clears the flight so Retry re-attempts', () async {
+      var lookups = 0;
+      hiveDirResolverForTest = () async {
+        lookups++;
+        if (lookups == 1) throw StateError('plugin not ready');
+        return dir.path;
+      };
+      await expectLater(initHiveForApp(), throwsStateError);
+      await initHiveForApp();
+      expect(lookups, 2);
+      expect(hiveBoxDir, dir.path);
+    });
+  });
+
+  test('concurrent opens of a corrupt box quarantine exactly once',
+      () async {
+    await writeUnreadableBox('race');
+    final before = File('${dir.path}/race.hive').lengthSync();
+    final results = await Future.wait([
+      openIgnoringOrphanError('race'),
+      openIgnoringOrphanError('race'),
+    ]);
+    expect(results[0].isOpen, isTrue);
+    expect(identical(results[0], results[1]), isTrue);
+    final kept = File('${dir.path}/race.hive.corrupt');
+    expect(kept.existsSync(), isTrue);
+    expect(kept.lengthSync(), before);
+    // The reopened box is usable and its new writes are not moved aside
+    // by a second quarantine from the racing caller.
+    await results[0].put('onboarded', true);
+    await results[0].close();
+    final reopened = await openBoxSafely('race');
+    expect(reopened.get('onboarded'), isTrue);
+  });
+
+  test('putDurably survives close and reopen', () async {
+    final box = await openBoxSafely('durable');
+    await putDurably(box, 'onboarded', true);
+    await box.close();
+    final reopened = await openBoxSafely('durable');
+    expect(reopened.get('onboarded'), isTrue);
   });
 }

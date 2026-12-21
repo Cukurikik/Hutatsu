@@ -11,6 +11,7 @@ import 'package:hive/hive.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/state/active_source_cubit.dart';
+import '../../core/hive/safe_box.dart' show putDurably;
 import '../../core/theme/app_colors.dart';
 import '../auth/auth_cubit.dart';
 import 'onboarding_pages.dart';
@@ -39,9 +40,13 @@ bool isOnboarded() {
 const Duration kOnboardingPersistTimeout = Duration(seconds: 2);
 
 Future<void> _markOnboarded() async {
-  await Hive.box(
-    ActiveSourceCubit.boxName,
-  ).put('onboarded', true).timeout(kOnboardingPersistTimeout);
+  // Durable (put + flush) so a phone stop cannot lose the flag,
+  // still bounded so broken storage cannot trap Skip.
+  await putDurably(
+    Hive.box(ActiveSourceCubit.boxName),
+    'onboarded',
+    true,
+  ).timeout(kOnboardingPersistTimeout);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

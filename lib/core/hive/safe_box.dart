@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:hive/hive.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../platform/apple_tv.dart';
@@ -22,25 +22,88 @@ String? hiveBoxDir;
 /// *different* box that survived.
 final Set<String> quarantinedBoxes = <String>{};
 
+/// Test seam: replaces the platform directory lookup in [initHiveForApp].
+@visibleForTesting
+Future<String> Function()? hiveDirResolverForTest;
+
+/// The one in-flight (or completed) [initHiveForApp] run. Boot reaches
+/// init from the splash stage, its Retry button, and initDependencies;
+/// those callers must share ONE run, never race each other.
+Future<void>? _hiveInitInFlight;
+bool _hiveInitDone = false;
+
+@visibleForTesting
+void resetHiveInitForTest() {
+  _hiveInitInFlight = null;
+  _hiveInitDone = false;
+  hiveDirResolverForTest = null;
+}
+
 /// Initializes Hive in a directory this platform can actually write.
 ///
 /// [Hive.initFlutter] stores boxes under Documents. On a physical Apple TV,
 /// Documents exists but rejects writes (errno 1) — the first [openBoxSafely]
 /// during boot then crashes. tvOS only permits writes to Library/Caches (and
 /// tmp); see path_provider_tvos PathProviderPlugin.
-Future<void> initHiveForApp() async {
-  // B1: path_provider hangs must fail the stage, not the splash.
-  const bound = Duration(seconds: 3);
-  if (isAppleTv) {
-    final cache = await getApplicationCacheDirectory().timeout(bound);
-    hiveBoxDir = '${cache.path}/hive';
-    Hive.init(hiveBoxDir!);
-    return;
+///
+/// Emuly fresh-install failure (21 Dec, vc23872): boot stopped at 67% with
+/// "Couldn't start Local storage" after a phone restart, and Continue
+/// landed back on login with the guest/onboarding state gone. The old
+/// shape invited exactly that on a cold, slow device: TWO sequential
+/// path_provider calls (initFlutter's own, then a second documents lookup
+/// just to record [hiveBoxDir]), each abandoned after 3s — and a timeout
+/// does not cancel the plugin call, so a late completion raced the Retry
+/// and initDependencies re-entries, while a second-call timeout left
+/// [hiveBoxDir] null even though Hive was initialized, which turns
+/// quarantine into delete. Now: the directory is resolved ONCE, recorded
+/// before [Hive.init], and every caller shares the single flight. A
+/// failure clears the flight so Retry genuinely re-attempts; a success is
+/// memoized so initDependencies is a no-op. The generous bound only stops
+/// a truly hung plugin from trapping initDependencies forever — the boot
+/// stage watchdog (10s) and retry watchdog (25s) still mark the stage
+/// failed and leave the Retry/Continue tap with the user, and a Retry
+/// joins this same work instead of starting a doomed duplicate.
+Future<void> initHiveForApp() {
+  if (_hiveInitDone) return Future<void>.value();
+  return _hiveInitInFlight ??= _initHiveOnce();
+}
+
+Future<void> _initHiveOnce() async {
+  try {
+    final resolver = hiveDirResolverForTest ?? _resolveHiveDir;
+    final dir = await resolver().timeout(const Duration(seconds: 20));
+    // Recorded BEFORE Hive.init so quarantine can always move an
+    // unreadable file aside instead of falling back to deleting it.
+    hiveBoxDir = dir;
+    Hive.init(dir);
+    _hiveInitDone = true;
+  } catch (_) {
+    // Clear the flight: the next caller (Retry, initDependencies) must
+    // re-attempt for real, not re-await this failure.
+    _hiveInitInFlight = null;
+    rethrow;
   }
-  await Hive.initFlutter().timeout(bound);
-  // Same directory initFlutter just used; the plugin call is cached.
-  hiveBoxDir =
-      (await getApplicationDocumentsDirectory().timeout(bound)).path;
+}
+
+Future<String> _resolveHiveDir() async {
+  if (isAppleTv) {
+    final cache = await getApplicationCacheDirectory();
+    return '${cache.path}/hive';
+  }
+  // The same directory Hive.initFlutter would use, resolved once.
+  return (await getApplicationDocumentsDirectory()).path;
+}
+
+/// Writes [value] and flushes the box to disk before returning.
+///
+/// A plain Hive `put` completes once the frame reaches the OS page cache;
+/// it does NOT fsync. A phone stop / power loss (the Emuly restart) can
+/// therefore drop a write the app already awaited — which is how a
+/// completed guest onboarding came back as a fresh login. First-run and
+/// identity state must use this; bulk data can keep plain puts.
+Future<void> putDurably(Box<dynamic> box, Object key, dynamic value) async {
+  await box.put(key, value);
+  await box.flush();
 }
 
 /// Opens a Hive box, self-healing if the on-disk file is unreadable.
@@ -63,7 +126,30 @@ Future<void> initHiveForApp() async {
 ///
 /// If the *reopen* also fails (e.g. the disk is full) there's nothing we can
 /// do — that rethrows.
-Future<Box<E>> openBoxSafely<E>(String name) async {
+/// In-flight [openBoxSafely] runs by lowercased box name. Hive joins
+/// concurrent opens of one box, but the quarantine recovery above it did
+/// not: two callers racing a corrupt box both caught, both quarantined,
+/// and the second rename could move the first caller's freshly reopened
+/// file aside. One flight per box closes that race.
+final Map<String, Future<Box<dynamic>>> _openingSafely = {};
+
+Future<Box<E>> openBoxSafely<E>(String name) {
+  final key = name.toLowerCase();
+  final existing = _openingSafely[key];
+  if (existing != null) return existing.then((box) => box as Box<E>);
+  final run = _openBoxSafelyOnce<E>(name);
+  final stored = run.then<Box<dynamic>>((box) => box);
+  _openingSafely[key] = stored;
+  void clear() {
+    if (identical(_openingSafely[key], stored)) _openingSafely.remove(key);
+  }
+  // Clear the flight once settled; errors still reach the caller via
+  // [run] itself, so this bookkeeping chain must not rethrow them.
+  run.then((_) => clear(), onError: (Object _) => clear());
+  return run;
+}
+
+Future<Box<E>> _openBoxSafelyOnce<E>(String name) async {
   try {
     return await Hive.openBox<E>(name);
   } catch (e) {

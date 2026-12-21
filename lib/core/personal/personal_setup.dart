@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
 import '../hive/hive_key.dart';
+import '../hive/safe_box.dart' show putDurably;
 import '../models/home_section.dart';
 import '../models/media_item.dart';
 import '../playback/list_status_store.dart';
@@ -167,7 +168,9 @@ class PersonalSetupStore {
       _key(id, 'genres'),
       normalizeGenrePicks(picks, onboardingGenres()),
     );
-    await box.put(_key(id, 'done'), true);
+    // Durable: this flag is what keeps a guest out of the login wall on
+    // the next launch; an unflushed put can vanish on a phone stop.
+    await putDurably(box, _key(id, 'done'), true);
     revision.value++;
     return true;
   }
@@ -176,7 +179,7 @@ class PersonalSetupStore {
     if (_context.block != PersonalSetupBlock.none) return false;
     final box = _box;
     if (box == null) return false;
-    await box.put(_key(_context.identityOf(), 'done'), true);
+    await putDurably(box, _key(_context.identityOf(), 'done'), true);
     revision.value++;
     return true;
   }
@@ -199,7 +202,8 @@ class PersonalSetupStore {
     if (_context.block != PersonalSetupBlock.none) return;
     final box = _box;
     if (box == null) return;
-    await box.put(
+    await putDurably(
+      box,
       _key(
         _context.identityOf(),
         'import:${summary.trackerName.toLowerCase()}',

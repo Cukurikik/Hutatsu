@@ -5,6 +5,7 @@ import 'package:hive/hive.dart';
 
 import '../../core/app_config.dart';
 import '../../core/state/active_source_cubit.dart';
+import '../../core/hive/safe_box.dart' show putDurably;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
@@ -14,9 +15,12 @@ import 'package:hutatsu/core/routing/app_navigator.dart';
 /// Bounded like the phone screen: a broken local-storage write must
 /// never trap the user on this page (Emuly 21 Dec Skip hang).
 Future<void> _markOnboarded() async {
-  await Hive.box(
-    ActiveSourceCubit.boxName,
-  ).put('onboarded', true).timeout(const Duration(seconds: 2));
+  // Durable (put + flush), still bounded like the phone screen.
+  await putDurably(
+    Hive.box(ActiveSourceCubit.boxName),
+    'onboarded',
+    true,
+  ).timeout(const Duration(seconds: 2));
 }
 
 /// TV-adapted first-run onboarding. Same no-install, "add your own sources"
