@@ -286,6 +286,15 @@ const Map<String, String> _discriminatorKinds = {
   'disc': 'disc',
   'disk': 'disc',
   'act': 'act',
+  // `Take 1` and `Take 2` are different recordings of the
+  // same song (review silang 33); one-sided takes still
+  // match the plain title LRCLIB usually stores.
+  'take': 'take',
+  // Same discriminator family, audit siklus 34:
+  // `Session 1`/`Session 2` and `Version 2`/`Version 3`
+  // are different recordings of one song.
+  'session': 'session',
+  'version': 'version',
 };
 
 const Map<String, int> _wordPartNumbers = {
@@ -311,6 +320,22 @@ Map<String, Set<int>> _titlePartNumbers(String raw) {
       .toList();
   final parts = <String, Set<int>>{};
   for (var i = 0; i + 1 < words.length; i++) {
+    // `A-Side`/`Side B`: the side letter discriminates
+    // like a number (audit siklus 34).
+    if ((words[i] == 'a' || words[i] == 'b') &&
+        words[i + 1] == 'side') {
+      parts.putIfAbsent('side', () => <int>{}).add(
+        words[i] == 'a' ? 1 : 2,
+      );
+      continue;
+    }
+    if (words[i] == 'side' &&
+        (words[i + 1] == 'a' || words[i + 1] == 'b')) {
+      parts.putIfAbsent('side', () => <int>{}).add(
+        words[i + 1] == 'a' ? 1 : 2,
+      );
+      continue;
+    }
     final kind = _discriminatorKinds[words[i]];
     if (kind == null) continue;
     final n = int.tryParse(words[i + 1]) ??
@@ -411,6 +436,44 @@ const Set<String> _genericTitleWords = {
   'featuring',
   'rework',
   'bootleg',
+  // Review silang 33 probe: upload/format descriptors
+  // (`8D Audio`, `Bass Boosted`, `Official Audio`,
+  // `Visualizer`, `Lyrics`, `Spatial Audio`), recording
+  // descriptors (`Alternate Take`, `Hidden Track`,
+  // `B-Side`, `Session`) and form descriptors (`Mashup`,
+  // `VIP`, `Dub`, `Skit`, `Freestyle`, `Cypher`) were
+  // still a shared core across different songs. LRCLIB
+  // really spells candidates this way, bracketed and
+  // after ` - ` (live 2026-12-21: `(8D Audio)`,
+  // `[Bass Boosted]`, `(Official Audio)`,
+  // `(Alternate Take)`, `Wasteland - Alternate Take`,
+  // `(Hidden Track)`, `(Spatial Audio)`, `- Lyrics`).
+  // As a whole title they stay matchable through the
+  // generic-core fallback (`VIP`, `B-Side`, `Freestyle`
+  // and `Cypher` are also real song titles, same probe).
+  '8d',
+  'audio',
+  'official',
+  'visualizer',
+  'lyrics',
+  'lyric',
+  'mashup',
+  'vip',
+  'dub',
+  'skit',
+  'freestyle',
+  'cypher',
+  'session',
+  'sessions',
+  'take',
+  'alternate',
+  'hidden',
+  'spatial',
+  'boosted',
+  'bass',
+  'side',
+  'a',
+  'b',
   'intro',
   'outro',
   'interlude',
@@ -458,6 +521,31 @@ const Set<String> _descriptorMarkers = {
   'featuring',
   'rework',
   'bootleg',
+  // Review silang 33, same family: a non-first segment
+  // carrying one of these anywhere (`DJ Snake Mashup`,
+  // `Studio Take`, `Official Visualizer`) describes the
+  // upload/recording, not the song.
+  '8d',
+  'audio',
+  'official',
+  'visualizer',
+  'lyrics',
+  'lyric',
+  'mashup',
+  'vip',
+  'dub',
+  'skit',
+  'freestyle',
+  'cypher',
+  'session',
+  'sessions',
+  'take',
+  'alternate',
+  'hidden',
+  'spatial',
+  'boosted',
+  'bass',
+  'side',
 };
 
 bool _isDescriptorTitleSegment(String segment, {required bool isFirst}) {

@@ -377,6 +377,86 @@ void main() {
         isTrue,
       );
       expect(echoLrclibTitleMatches('Alpha - Vol. 2', 'Alpha'), isTrue);
+      // Review silang 33 probe: upload/recording/form
+      // descriptor suffixes were still a shared core
+      // across different songs. LRCLIB spells them
+      // bracketed and after ` - ` (live 2026-12-21:
+      // `(8D Audio)`, `[Bass Boosted]`, `(Official
+      // Audio)`, `(Alternate Take)`, `Wasteland -
+      // Alternate Take`, `(Hidden Track)`, `(Spatial
+      // Audio)`, `- Lyrics`); VIP/Freestyle/Cypher/
+      // Skit/B-Side are also real whole titles and must
+      // still match themselves.
+      for (final suffix in [
+        '8D Audio',
+        'Bass Boosted',
+        'Official Audio',
+        'Visualizer',
+        'Official Visualizer',
+        'Lyrics',
+        'Mashup',
+        'VIP',
+        'Dub',
+        'Skit',
+        'Freestyle',
+        'Cypher',
+        'Session',
+        'Take 2',
+        'Alternate Take',
+        'B-Side',
+        'Hidden Track',
+        'Spatial Audio',
+      ]) {
+        expect(
+          echoLrclibTitleMatches('Alpha - $suffix', 'Beta - $suffix'),
+          isFalse,
+          reason: suffix,
+        );
+        expect(
+          echoLrclibTitleMatches('Alpha - $suffix', 'Alpha'),
+          isTrue,
+          reason: suffix,
+        );
+      }
+      // Take numbers discriminate like part numbers:
+      // different takes are different recordings, the
+      // same take spelled out still matches, and a
+      // one-sided take matches the plain title.
+      expect(
+        echoLrclibTitleMatches('Alpha - Take 1', 'Alpha - Take 2'),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Take Two', 'Alpha - Take 2'),
+        isTrue,
+      );
+      expect(echoLrclibTitleMatches('Alpha - Take 2', 'Alpha'), isTrue);
+      expect(
+        echoLrclibTitleMatches(
+          'Wasteland - Alternate Take',
+          'Wasteland (Alternate Take)',
+        ),
+        isTrue,
+      );
+      expect(echoLrclibTitleMatches('VIP', 'VIP'), isTrue);
+      expect(echoLrclibTitleMatches('B-Side', 'B-Side'), isTrue);
+      expect(echoLrclibTitleMatches('Freestyle', 'Alpha - Freestyle'),
+          isFalse);
+      // Audit siklus 34, same discriminator family.
+      expect(
+        echoLrclibTitleMatches('Alpha - A-Side', 'Alpha - B-Side'),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Session 1', 'Alpha - Session 2'),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Version 2', 'Alpha - Version 3'),
+        isFalse,
+      );
+      expect(echoLrclibTitleMatches('Live Forever', 'Live Forever'),
+          isTrue);
       // Real LRCLIB spellings (live 2026-12-21): the vault
       // suffix is shared by different songs, bracketed
       // club-mix/feat suffixes belong to their own song.
