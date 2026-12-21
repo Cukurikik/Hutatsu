@@ -335,21 +335,17 @@ EchoLyrics? resolveEchoLyrics({EchoLyrics? primary, EchoLyrics? fallback}) {
   return primary ?? fallback;
 }
 
-/// Display gate, mirroring `EchoManager.isTrackPlayable`:
-/// explicit/adult-signal lyrics need the 18+ gate open, and
-/// unknown-explicit fails closed before the identity
-/// has loaded.
-bool echoLyricsDisplayAllowed({
-  required bool identityLoaded,
-  required bool nsfwAllowed,
-  required bool trackExplicit,
-  required bool explicitUnknown,
-  required bool hasAdultSignal,
-}) {
-  if ((trackExplicit || hasAdultSignal) && !nsfwAllowed) return false;
-  if (explicitUnknown && !identityLoaded) return false;
-  return true;
-}
+/// Display gate for the lyrics sheet. The age gate was
+/// removed by the owner (20 Dec): explicit and adult-signal
+/// tracks show their lyrics like any other track — a saved
+/// "Adult Contemporary" track must not lose its lyrics while
+/// its playlist entry stays visible. What remains is the
+/// identity scope: before the active profile identity has
+/// loaded, nothing renders (fail-closed, same as the cache
+/// gate below). Incognito/guest cache privacy is separate
+/// ([echoLyricsCacheAllowed]) and unchanged.
+bool echoLyricsDisplayAllowed({required bool identityLoaded}) =>
+    identityLoaded;
 
 /// Sidecar cache gate: incognito never reads or writes the
 /// cache (a stored lyric would record what played), and an

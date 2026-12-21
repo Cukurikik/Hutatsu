@@ -158,27 +158,14 @@ void main() {
   });
 
   group('gates fail closed', () {
-    test('display gate mirrors track gate', () {
-      bool allowed({
-        bool identityLoaded = true,
-        bool nsfwAllowed = false,
-        bool explicit = false,
-        bool unknown = false,
-        bool adultSignal = false,
-      }) => echoLyricsDisplayAllowed(
-        identityLoaded: identityLoaded,
-        nsfwAllowed: nsfwAllowed,
-        trackExplicit: explicit,
-        explicitUnknown: unknown,
-        hasAdultSignal: adultSignal,
-      );
-      expect(allowed(), isTrue);
-      expect(allowed(explicit: true), isFalse);
-      expect(allowed(explicit: true, nsfwAllowed: true), isTrue);
-      expect(allowed(adultSignal: true), isFalse);
-      expect(allowed(unknown: true), isTrue); // no age gate
-      expect(allowed(unknown: true, identityLoaded: false), isFalse);
-      expect(allowed(unknown: true), isTrue);
+    test('display gate is identity scope only, no age gate', () {
+      // Age gate removed by the owner: explicit/adult-signal
+      // tracks (e.g. a saved "Adult Contemporary") show lyrics
+      // like any other track; the gate no longer even takes
+      // explicit/adult inputs. Only the unloaded identity
+      // scope stays fail-closed.
+      expect(echoLyricsDisplayAllowed(identityLoaded: true), isTrue);
+      expect(echoLyricsDisplayAllowed(identityLoaded: false), isFalse);
     });
 
     test('cache gate: incognito, guest, unloaded all closed', () {

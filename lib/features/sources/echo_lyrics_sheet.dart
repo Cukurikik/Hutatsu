@@ -23,11 +23,11 @@ import '../../l10n/l10n.dart';
 ///
 /// Fail-closed gates, re-checked on every build so a gate
 /// flip under an open sheet takes effect immediately:
-/// explicit/adult-signal tracks need the 18+ gate open,
-/// unknown-explicit is blocked before the
-/// identity loads, and incognito/guest/unloaded contexts
-/// never read or write the sidecar cache (an import there
-/// lives in memory only).
+/// lyrics render only once the profile identity has loaded
+/// (explicit/adult-signal tracks included — the age gate was
+/// removed by the owner), and incognito/guest/unloaded
+/// contexts never read or write the sidecar cache (an import
+/// there lives in memory only).
 ///
 /// EA4: when the cache has no synced lyrics, LRCLIB is
 /// queried automatically — but only with the display gate
@@ -106,10 +106,6 @@ class _EchoLyricsSheetState extends State<EchoLyricsSheet> {
     final manager = sl<EchoManager>();
     return echoLyricsDisplayAllowed(
       identityLoaded: manager.identityLoaded,
-      nsfwAllowed: manager.nsfwAllowed,
-      trackExplicit: track.isExplicit,
-      explicitUnknown: track.explicitUnknown,
-      hasAdultSignal: track.hasAdultSignal,
     );
   }
 
