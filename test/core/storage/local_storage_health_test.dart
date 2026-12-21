@@ -88,7 +88,7 @@ void main() {
       expect(result.ok, isTrue, reason: '${result.surface}: ${result.error}');
     }
     // Nothing of the probe survives on any surface.
-    final box = await Hive.openBox<dynamic>('storage_health_probe');
+    final box = await Hive.openBox<Object?>('storage_health_probe');
     expect(box.isEmpty, isTrue);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys(), isEmpty);
@@ -124,7 +124,7 @@ void main() {
         expect(result.ok, isTrue, reason: '${result.surface}: ${result.error}');
       }
     }
-    final box = await Hive.openBox<dynamic>('storage_health_probe');
+    final box = await Hive.openBox<Object?>('storage_health_probe');
     expect(box.isEmpty, isTrue);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys(), isEmpty);

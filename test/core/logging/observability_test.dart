@@ -451,8 +451,9 @@ void main() {
       // 'swallowed <runtimeType>' dengan context: statis, jadi 372;
       // antrean [tag] tidak berubah.
       // Fix CI vc23875: +4 situs warning dari catch kosong yang
-      // kini mencatat kegagalannya, jadi 376.
-      expect(migrated, 376); // R29 +113, fix CI vc23875 +4.
+      // kini mencatat kegagalannya, jadi 376; fix CI vc23880
+      // +11 catch kosong RB5 jadi warning, jadi 387.
+      expect(migrated, 387); // R29 +113, vc23875 +4, vc23880 +11.
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.
