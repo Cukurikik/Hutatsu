@@ -106,7 +106,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   String? _sessionViewerName;
   String? _sessionViewerAvatar;
   String? _sessionScope;
-  int? _sessionConnectStartedAt;
+  Object? _sessionConnectStartedAt;
   String? _sessionConnectState;
 
   static Future<void> init() async {
@@ -188,6 +188,31 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         },
       );
 
+  /// S47: the connect mark is a per-attempt identity
+  /// (`<startedAtMs>.<nonce>`), not a bare millisecond
+  /// timestamp (AniList S46 pattern). Two attempts started in
+  /// the same millisecond used to share one mark value, and a
+  /// stale value-matched cleanup resuming between the
+  /// reconnect's marker/state puts could erase the reconnect's
+  /// mark. Bare-int marks persisted by older builds still
+  /// parse (cold-start window unchanged).
+  static int? _connectMarkStartedAt(Object? mark) {
+    if (mark is int) return mark;
+    if (mark is String) {
+      return int.tryParse(mark.split('.').first);
+    }
+    return null;
+  }
+
+  static String _newConnectMark() {
+    const chars =
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    final r = Random.secure();
+    final nonce =
+        List.generate(16, (_) => chars[r.nextInt(chars.length)]).join();
+    return '${DateTime.now().millisecondsSinceEpoch}.$nonce';
+  }
+
   static String _randomState() {
     const chars =
         'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
@@ -224,26 +249,31 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   Future<bool> _connectOnce() async {
     if (!isConfigured || !_gateOpen || _exchangeCode == null) return false;
     final generation = ++_loginGeneration;
-    final now = DateTime.now().millisecondsSinceEpoch;
+    final mark = _newConnectMark();
     final state = _randomState();
     if (_incognito()) {
-      _sessionConnectStartedAt = now;
+      _sessionConnectStartedAt = mark;
       _sessionConnectState = state;
       _sessionScope = _scopePrefix;
     } else {
-      await _box.put(_key('connectStartedAt'), now);
-      // S44: never initiate the state put for a cancelled
+      // S47: state BEFORE the mark (Simkl/MAL order). Writing
+      // the mark first left a window where a stale cleanup
+      // resuming between the two puts saw this attempt's mark
+      // with no state present and could erase it, so the real
+      // callback then looked unsolicited and timed out.
+      await _box.put(_key('connectState'), state);
+      // S44: never initiate the mark put for a cancelled
       // attempt — it could land after a reconnect's pair.
       if (generation != _loginGeneration) {
-        await _clearConnectMarkerIf(state, now);
+        await _clearConnectMarkerIf(state, mark);
         return false;
       }
-      await _box.put(_key('connectState'), state);
+      await _box.put(_key('connectStartedAt'), mark);
     }
     if (generation != _loginGeneration) {
       // Disconnected while the marker was being written: do not
       // leave a live marker/state behind, and never launch.
-      await _clearConnectMarkerIf(state, now);
+      await _clearConnectMarkerIf(state, mark);
       return false;
     }
     final pending = Completer<bool>();
@@ -255,9 +285,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (!ok) {
       if (generation == _loginGeneration) {
         if (identical(_pending, pending)) _pending = null;
-        await _clearConnectMarkerIf(state, now);
+        await _clearConnectMarkerIf(state, mark);
       } else {
-        await _clearConnectMarkerIf(state, now);
+        await _clearConnectMarkerIf(state, mark);
       }
       return false;
     }
@@ -268,7 +298,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       if (generation == _loginGeneration) {
         _loginGeneration++;
         if (identical(_pending, pending)) _pending = null;
-        await _clearConnectMarkerIf(state, now);
+        await _clearConnectMarkerIf(state, mark);
       }
       return false;
     }
@@ -287,9 +317,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }
 
   bool get _connectInFlight {
-    final started = _incognito()
+    final started = _connectMarkStartedAt(_incognito()
         ? _sessionConnectStartedAt
-        : _box.get(_key('connectStartedAt')) as int?;
+        : _box.get(_key('connectStartedAt')));
     if (started == null) return false;
     final age = DateTime.now().millisecondsSinceEpoch - started;
     return age >= 0 && age <= _connectWindow.inMilliseconds;
@@ -297,7 +327,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
 
   /// Clear the marker only if it is still this attempt's (a
   /// newer connect's marker must survive a stale cleanup).
-  Future<void> _clearConnectMarkerIf(String state, int startedAt) async {
+  Future<void> _clearConnectMarkerIf(String state, Object? startedAt) async {
     // S44: per-key value match — the other half of the pair
     // may already belong to a reconnect.
     if (_incognito()) {
@@ -399,10 +429,10 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // delete awaits must not lose its new marker pair.
     final startedAt = _incognito()
         ? _sessionConnectStartedAt
-        : _box.get(_key('connectStartedAt')) as int?;
+        : _box.get(_key('connectStartedAt'));
     final generation = _loginGeneration;
     _callbackGeneration = generation;
-    await _clearConnectMarkerIf(expectedState, startedAt ?? 0);
+    await _clearConnectMarkerIf(expectedState, startedAt);
     if (code == null) {
       // S46: provider error answering THIS connect (state exact):
       // fail promptly instead of waiting out the 3-minute timeout

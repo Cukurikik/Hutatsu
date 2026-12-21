@@ -513,6 +513,56 @@ void main() {
       expect(exchanges, 0);
       expect(svc.isConnected, isFalse);
     });
+    test('S47 connect mark is a per-attempt identity and an '
+        'unawaited disconnect does not kill the reconnect', () async {
+      final launched = await mockLauncher();
+      var exchanges = 0;
+      final svc = make(exchange: (code) async {
+        exchanges++;
+        return 'token-';
+      });
+      Object? markOf() {
+        final box = Hive.box(BetaSeriesService.boxName);
+        final key = box.keys.firstWhere(
+          (k) => '$k'.endsWith(':connectStartedAt'),
+          orElse: () => null,
+        );
+        return key == null ? null : box.get(key);
+      }
+
+      final first = svc.connect();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final markA = markOf();
+      // Do not await: the reconnect starts while disconnect's
+      // purge is still in flight (the S46 family pattern).
+      final dis = svc.disconnect();
+      final second = svc.connect();
+      await dis;
+      expect(await first.timeout(const Duration(seconds: 2)), isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(launched, hasLength(2), reason: 'reconnect launches fresh');
+      final markB = markOf();
+      // Review46 window: connect wrote startedAt before state, so
+      // a stale clear resuming between the reconnect's two puts
+      // (same millisecond, state not yet present) could erase the
+      // reconnect's startedAt. The mark must carry a per-attempt
+      // nonce (AniList S46 pattern), never a bare millisecond.
+      expect(markA, isA<String>(),
+          reason: 'mark carries a per-attempt nonce, not just ms');
+      expect(markB, isA<String>());
+      expect(markB, isNot(markA));
+      final stateB = launched[1].queryParameters['state'];
+      expect(
+        await svc.handleCallback(
+          Uri.parse('hutatsu://auth/betaseries?code=b&state=$stateB'),
+        ),
+        isTrue,
+      );
+      expect(await second.timeout(const Duration(seconds: 2)), isTrue,
+          reason: 'unawaited disconnect must not kill the reconnect');
+      expect(exchanges, 1);
+      expect(svc.isConnected, isTrue);
+    });
   });
 
   group('gate + scoping + purge', () {
