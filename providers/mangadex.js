@@ -9,6 +9,15 @@
 // total 1356) so the newest chapters were unreachable. The API window
 // is from+size <= 10000 (offset 10000 = HTTP 400), so collect to
 // offset 9900, fetching remaining pages in parallel batches of 8.
+// Catalog re-studied live 2026-12-21 (isi ulang 10): _list filtered
+// contentRating safe+suggestive and language en only, hiding titles
+// the chapter feed already serves (all ratings, en+id). Measured:
+// safe+suggestive/en total 49580, all ratings/en 69815, all
+// ratings/en+id 70560; the top erotica title was absent from search
+// under the old filter (total 2, not found) and present with all
+// ratings (total 4, found; feed 46 readable chapters, at-home 5
+// page files). No age/rating gate: list every rating, en+id, and
+// report isAdult truthfully as metadata.
 
 var SOURCE_ID = 'mangadex';
 var API = 'https://api.mangadex.org';
@@ -90,6 +99,8 @@ function _item(manga) {
     type: 'manga',
     sourceId: SOURCE_ID,
     status: a.status || 'unknown',
+    isAdult: a.contentRating === 'erotica' ||
+      a.contentRating === 'pornographic',
     releaseYear: a.year || null,
     genres: _genres(a)
   };
@@ -102,7 +113,10 @@ function _list(orderKey, page, extra) {
     ['includes[]', 'cover_art'],
     ['contentRating[]', 'safe'],
     ['contentRating[]', 'suggestive'],
+    ['contentRating[]', 'erotica'],
+    ['contentRating[]', 'pornographic'],
     ['availableTranslatedLanguage[]', 'en'],
+    ['availableTranslatedLanguage[]', 'id'],
     ['hasAvailableChapters', 'true'],
     ['order[' + orderKey + ']', 'desc']
   ];
@@ -274,6 +288,8 @@ function getDetail(url, opts) {
       url: manga.id,
       description: desc.en || desc.id || '',
       status: a.status || 'unknown',
+      isAdult: a.contentRating === 'erotica' ||
+        a.contentRating === 'pornographic',
       genres: _genres(a),
       studios: studios,
       year: a.year ? String(a.year) : null,

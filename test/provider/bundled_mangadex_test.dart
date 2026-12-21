@@ -96,6 +96,24 @@ void main() {
     expect(js, contains('Promise.all(slice.map'));
   });
 
+  test('catalog lists every rating and en+id, no rating gate', () {
+    final js = File('providers/mangadex.js').readAsStringSync();
+    // Live 2026-12-21 isi ulang 10: safe+suggestive/en hid 20235
+    // en titles (49580 vs 69815) and en-only hid 745 more
+    // (70560 en+id); the chapter feed already served all ratings.
+    // Both _list and _feedPage must carry all four ratings.
+    expect("['contentRating[]', 'erotica']".allMatches(js), hasLength(2));
+    expect(
+      "['contentRating[]', 'pornographic']".allMatches(js),
+      hasLength(2),
+    );
+    expect(js, contains("['availableTranslatedLanguage[]', 'en']"));
+    expect(js, contains("['availableTranslatedLanguage[]', 'id']"));
+    // Adult-ness is reported as metadata, never used to hide rows.
+    expect(js, contains("a.contentRating === 'erotica'"));
+    expect(js, contains("a.contentRating === 'pornographic'"));
+  });
+
   test('typeOf/typeMapOf resolve mangadex as manga with no repos', () {
     expect(registry.typeOf(SourceId('mangadex')), 'manga');
     expect(registry.typeMapOf()['mangadex'], 'manga');
