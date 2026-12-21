@@ -87,9 +87,42 @@ void main() {
     expect(prefs.getKeys(), isEmpty);
     expect(secure.values, isEmpty);
     expect(
-      File('${downloadDir.path}/.hutatsu_storage_probe').existsSync(),
-      isFalse,
+      downloadDir.listSync().where(
+        (e) => e.path.contains('hutatsu_storage_health_probe'),
+      ),
+      isEmpty,
     );
+  });
+
+  test('overlapping runs do not overwrite each other', () async {
+    // Double tap on the settings tile: two runs at once with
+    // different values must both pass on every surface and
+    // leave nothing behind. A fixed probe key/file made the
+    // runs delete each other's probe and report false
+    // read-back mismatches on healthy storage.
+    final secure = _FakeSecureStorage();
+    final downloadDir = Directory('${dir.path}/Hutatsu');
+    LocalStorageHealth health(String value) => LocalStorageHealth(
+      secureStorage: secure,
+      downloadDir: () async => downloadDir,
+      probeValue: () => value,
+    );
+    final both = await Future.wait([
+      health('probe-value-a').run(),
+      health('probe-value-b').run(),
+      health('probe-value-a').run(),
+    ]);
+    for (final results in both) {
+      for (final result in results) {
+        expect(result.ok, isTrue, reason: '${result.surface}: ${result.error}');
+      }
+    }
+    final box = await Hive.openBox<dynamic>('storage_health_probe');
+    expect(box.isEmpty, isTrue);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getKeys(), isEmpty);
+    expect(secure.values, isEmpty);
+    expect(downloadDir.listSync(), isEmpty);
   });
 
   test('a failing surface is reported, others still pass', () async {

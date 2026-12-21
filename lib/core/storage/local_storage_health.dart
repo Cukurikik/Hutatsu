@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive/hive.dart';
@@ -16,7 +17,11 @@ import '../hive/safe_box.dart';
 /// (settings/session), secure storage (tokens/PIN), and the
 /// download directory (`<documents>/Hutatsu`, where
 /// DownloadManager writes). A probe value is unique per run
-/// and always removed afterwards, even on failure.
+/// and always removed afterwards, even on failure. The probe
+/// key/file name is unique per run too: a fixed key made two
+/// overlapping runs (double tap on the settings tile, two
+/// screens) overwrite and delete each other's probe, so a
+/// healthy surface reported a false read-back mismatch.
 enum StorageSurface { hive, sharedPreferences, secureStorage, downloadDir }
 
 class StorageSurfaceResult {
@@ -62,23 +67,38 @@ class LocalStorageHealth {
   final Future<Directory> Function() _downloadDir;
   final String Function() _probeValue;
 
-  static const String _key = 'hutatsu_storage_health_probe';
+  static const String _keyPrefix = 'hutatsu_storage_health_probe';
+
+  /// Per-run key: sanitized probe value (recognizable in a
+  /// leftover) + a random suffix, so even two runs handed
+  /// the same value never share a key or file name.
+  String _probeKey(String value) {
+    final sanitized = value
+        .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_')
+        .substring(0, min(value.length, 48));
+    final suffix = Random.secure()
+        .nextInt(1 << 32)
+        .toRadixString(16)
+        .padLeft(8, '0');
+    return '${_keyPrefix}_${sanitized}_$suffix';
+  }
 
   Future<List<StorageSurfaceResult>> run() async {
     final value = _probeValue();
+    final key = _probeKey(value);
     return [
-      await _guard(StorageSurface.hive, () => _probeHive(value)),
+      await _guard(StorageSurface.hive, () => _probeHive(key, value)),
       await _guard(
         StorageSurface.sharedPreferences,
-        () => _probePreferences(value),
+        () => _probePreferences(key, value),
       ),
       await _guard(
         StorageSurface.secureStorage,
-        () => _probeSecure(value),
+        () => _probeSecure(key, value),
       ),
       await _guard(
         StorageSurface.downloadDir,
-        () => _probeDownloadDir(value),
+        () => _probeDownloadDir(key, value),
       ),
     ];
   }
@@ -105,53 +125,53 @@ class LocalStorageHealth {
     }
   }
 
-  Future<void> _probeHive(String value) async {
+  Future<void> _probeHive(String key, String value) async {
     final box = await _openHiveBox();
     try {
-      await box.put(_key, value);
-      _expectReadBack(box.get(_key) as String?, value, 'Hive');
+      await box.put(key, value);
+      _expectReadBack(box.get(key) as String?, value, 'Hive');
     } finally {
-      await box.delete(_key);
+      await box.delete(key);
     }
-    if (box.containsKey(_key)) {
+    if (box.containsKey(key)) {
       throw StateError('Hive delete did not remove the probe');
     }
   }
 
-  Future<void> _probePreferences(String value) async {
+  Future<void> _probePreferences(String key, String value) async {
     final prefs = await _preferences();
     try {
-      final written = await prefs.setString(_key, value);
+      final written = await prefs.setString(key, value);
       if (!written) throw StateError('SharedPreferences write refused');
-      _expectReadBack(prefs.getString(_key), value, 'SharedPreferences');
+      _expectReadBack(prefs.getString(key), value, 'SharedPreferences');
     } finally {
-      await prefs.remove(_key);
+      await prefs.remove(key);
     }
-    if (prefs.containsKey(_key)) {
+    if (prefs.containsKey(key)) {
       throw StateError('SharedPreferences delete did not remove the probe');
     }
   }
 
-  Future<void> _probeSecure(String value) async {
+  Future<void> _probeSecure(String key, String value) async {
     try {
-      await _secureStorage.write(key: _key, value: value);
+      await _secureStorage.write(key: key, value: value);
       _expectReadBack(
-        await _secureStorage.read(key: _key),
+        await _secureStorage.read(key: key),
         value,
         'Secure storage',
       );
     } finally {
-      await _secureStorage.delete(key: _key);
+      await _secureStorage.delete(key: key);
     }
-    if (await _secureStorage.read(key: _key) != null) {
+    if (await _secureStorage.read(key: key) != null) {
       throw StateError('Secure storage delete did not remove the probe');
     }
   }
 
-  Future<void> _probeDownloadDir(String value) async {
+  Future<void> _probeDownloadDir(String key, String value) async {
     final dir = await _downloadDir();
     await dir.create(recursive: true);
-    final file = File('${dir.path}/.hutatsu_storage_probe');
+    final file = File('${dir.path}/.$key');
     try {
       await file.writeAsString(value, flush: true);
       _expectReadBack(await file.readAsString(), value, 'Download dir');
