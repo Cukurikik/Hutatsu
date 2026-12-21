@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
 import 'film_catalog_screen.dart';
+import 'novel_chapter_offline.dart';
 
 /// Katalog novel bawaan satu situs: fresh install nol input
 /// langsung mengambil katalog nyata dari website sumber, ketuk
@@ -28,6 +29,7 @@ class NovelCatalogScreen extends StatefulWidget {
     required this.site,
     this.client,
     this.embedded = false,
+    this.offline,
   });
 
   final HutatsuNovelSite site;
@@ -38,6 +40,10 @@ class NovelCatalogScreen extends StatefulWidget {
 
   /// Injeksi test; bawaan Dio produksi (fetcher film bawaan).
   final HutatsuNovelClient? client;
+
+  /// Injeksi test unduh/offline/bookmark/history; bawaan store
+  /// produksi dari sl bila terdaftar.
+  final NovelChapterOffline? offline;
 
   @override
   State<NovelCatalogScreen> createState() => _NovelCatalogScreenState();
@@ -94,6 +100,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
           site: widget.site,
           item: item,
           client: _client,
+          offline: widget.offline ?? NovelChapterOffline.fromSlOrNull(),
         ),
       ),
     );
@@ -230,11 +237,13 @@ class _NovelDetailScreen extends StatefulWidget {
     required this.site,
     required this.item,
     required this.client,
+    this.offline,
   });
 
   final HutatsuNovelSite site;
   final HutatsuNovelItem item;
   final HutatsuNovelClient client;
+  final NovelChapterOffline? offline;
 
   @override
   State<_NovelDetailScreen> createState() => _NovelDetailScreenState();
@@ -243,6 +252,58 @@ class _NovelDetailScreen extends StatefulWidget {
 class _NovelDetailScreenState extends State<_NovelDetailScreen> {
   HutatsuNovelDetailResult? _result;
   bool _loading = true;
+  final Set<String> _busy = <String>{};
+
+  Future<void> _toggleDownload(
+    HutatsuNovelChapter chapter,
+    int index,
+  ) async {
+    final offline = widget.offline;
+    if (offline == null || _busy.contains(chapter.url.toString())) return;
+    setState(() => _busy.add(chapter.url.toString()));
+    String? error;
+    if (offline.isDownloaded(widget.site, chapter)) {
+      await offline.delete(widget.site, chapter);
+    } else {
+      error = await offline.download(
+        client: widget.client,
+        site: widget.site,
+        item: widget.item,
+        chapter: chapter,
+        index: index,
+      );
+    }
+    if (!mounted) return;
+    setState(() => _busy.remove(chapter.url.toString()));
+    if (error != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error)));
+    }
+  }
+
+  Widget _downloadButton(HutatsuNovelChapter chapter, int index) {
+    final offline = widget.offline;
+    if (offline == null) return const Icon(Icons.chevron_right_rounded);
+    final downloaded = offline.isDownloaded(widget.site, chapter);
+    final busy = _busy.contains(chapter.url.toString());
+    return IconButton(
+      key: ValueKey('novel-dl-${chapter.url}'),
+      tooltip: downloaded ? 'Hapus unduhan' : 'Unduh chapter',
+      icon: busy
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(
+              downloaded
+                  ? Icons.download_done_rounded
+                  : Icons.download_outlined,
+            ),
+      onPressed: busy ? null : () => _toggleDownload(chapter, index),
+    );
+  }
 
   @override
   void initState() {
@@ -266,10 +327,12 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => _NovelChapterScreen(
-          bookTitle: widget.item.title,
+          site: widget.site,
+          item: widget.item,
           chapters: chapters,
           index: index,
           client: widget.client,
+          offline: widget.offline,
         ),
       ),
     );
@@ -322,14 +385,14 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
                     child: ListTile(
                       leading: const Icon(Icons.menu_book_outlined),
                       title: Text(chapter.title, style: AppText.body),
-                      trailing: const Icon(Icons.chevron_right_rounded),
+                      trailing: _downloadButton(chapter, i - 1),
                     ),
                   );
                 }
                 return ListTile(
                   leading: const Icon(Icons.menu_book_outlined),
                   title: Text(chapter.title, style: AppText.body),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  trailing: _downloadButton(chapter, i - 1),
                   onTap: () => _openChapter(chapters, i - 1),
                 );
               },
@@ -342,16 +405,21 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
 /// prev/next mengikuti daftar chapter detail (bukan tebakan URL).
 class _NovelChapterScreen extends StatefulWidget {
   const _NovelChapterScreen({
-    required this.bookTitle,
+    required this.site,
+    required this.item,
     required this.chapters,
     required this.index,
     required this.client,
+    this.offline,
   });
 
-  final String bookTitle;
+  final HutatsuNovelSite site;
+  final HutatsuNovelItem item;
+  String get bookTitle => item.title;
   final List<HutatsuNovelChapter> chapters;
   final int index;
   final HutatsuNovelClient client;
+  final NovelChapterOffline? offline;
 
   @override
   State<_NovelChapterScreen> createState() => _NovelChapterScreenState();
@@ -361,6 +429,8 @@ class _NovelChapterScreenState extends State<_NovelChapterScreen> {
   late int _index = widget.index;
   HutatsuNovelTextResult? _result;
   bool _loading = true;
+  bool _fromOffline = false;
+  bool _busy = false;
 
   HutatsuNovelChapter get _chapter => widget.chapters[_index];
 
@@ -372,12 +442,54 @@ class _NovelChapterScreenState extends State<_NovelChapterScreen> {
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    final result = await widget.client.chapterText(_chapter.url);
+    // Offline dulu: chapter terunduh dibaca dari disk tanpa
+    // jaringan; berkas hilang jatuh ke situs seperti biasa.
+    final offlineParagraphs = await widget.offline?.offlineParagraphs(
+      widget.site,
+      _chapter,
+    );
+    final result = offlineParagraphs != null
+        ? HutatsuNovelTextResult(title: _chapter.title, paragraphs: offlineParagraphs, error: null)
+        : await widget.client.chapterText(_chapter.url);
     if (!mounted) return;
     setState(() {
       _result = result;
+      _fromOffline = offlineParagraphs != null;
       _loading = false;
     });
+    if (result.paragraphs.isNotEmpty) {
+      await widget.offline?.recordHistory(
+        site: widget.site,
+        item: widget.item,
+        chapter: _chapter,
+        index: _index,
+      );
+    }
+  }
+
+  Future<void> _toggleDownload() async {
+    final offline = widget.offline;
+    if (offline == null || _busy) return;
+    setState(() => _busy = true);
+    String? error;
+    if (offline.isDownloaded(widget.site, _chapter)) {
+      await offline.delete(widget.site, _chapter);
+    } else {
+      error = await offline.download(
+        client: widget.client,
+        site: widget.site,
+        item: widget.item,
+        chapter: _chapter,
+        index: _index,
+      );
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (error != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error)));
+    }
   }
 
   void _go(int index) {
@@ -393,6 +505,49 @@ class _NovelChapterScreenState extends State<_NovelChapterScreen> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         title: Text(_chapter.title, style: AppText.barTitle),
+        actions: [
+          if (widget.offline != null) ...[
+            IconButton(
+              key: const ValueKey('novel-bookmark'),
+              tooltip: 'Bookmark chapter',
+              icon: Icon(
+                widget.offline!.isBookmarked(
+                      widget.site,
+                      widget.item,
+                      _chapter,
+                    )
+                    ? Icons.bookmark_rounded
+                    : Icons.bookmark_border_rounded,
+              ),
+              onPressed: () async {
+                await widget.offline!.toggleBookmark(
+                  widget.site,
+                  widget.item,
+                  _chapter,
+                );
+                if (mounted) setState(() {});
+              },
+            ),
+            IconButton(
+              key: const ValueKey('novel-reader-dl'),
+              tooltip: widget.offline!.isDownloaded(widget.site, _chapter)
+                  ? 'Hapus unduhan'
+                  : 'Unduh chapter',
+              icon: _busy
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(
+                      widget.offline!.isDownloaded(widget.site, _chapter)
+                          ? Icons.download_done_rounded
+                          : Icons.download_outlined,
+                    ),
+              onPressed: _busy ? null : _toggleDownload,
+            ),
+          ],
+        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -420,7 +575,12 @@ class _NovelChapterScreenState extends State<_NovelChapterScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
               children: [
-                Text(widget.bookTitle, style: AppText.caption),
+                Text(
+                  _fromOffline
+                      ? '${widget.bookTitle} · Offline — dari unduhan'
+                      : widget.bookTitle,
+                  style: AppText.caption,
+                ),
                 const SizedBox(height: 4),
                 Text(_chapter.title, style: AppText.headline),
                 const SizedBox(height: 16),
