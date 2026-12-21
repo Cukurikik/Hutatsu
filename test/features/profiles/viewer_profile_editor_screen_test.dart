@@ -349,6 +349,43 @@ void main() {
     expect(gifService.registeredQuery, 'zoro');
   });
 
+  testWidgets('GIF search failure offers Retry that re-runs the query', (
+    tester,
+  ) async {
+    final gifService = _FakeKlipyGifService(failFirstSearch: true);
+    await tester.pumpWidget(
+      _profileEditorHost((_) {}, klipyGifService: gifService),
+    );
+    await tester.tap(find.text('Open editor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose avatar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Search GIFs'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-gif-search')),
+      'zoro',
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not load GIFs. Check your connection.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('profile-gif-retry')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('profile-gif-retry')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(gifService.searches, ['zoro', 'zoro']);
+    expect(
+      find.byKey(const ValueKey('profile-gif-option-zoro-wave')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('cover picker requests a bounded wide source', (tester) async {
     const channel = MethodChannel('plugins.flutter.io/image_picker');
     MethodCall? pickedCall;
@@ -597,7 +634,7 @@ class _RecordingProfileStore extends ViewerProfileStore {
 }
 
 class _FakeKlipyGifService extends KlipyGifService {
-  _FakeKlipyGifService()
+  _FakeKlipyGifService({this.failFirstSearch = false})
     : super(
         Dio(),
         baseUrl: BaseUrl('https://hutatsu-sync.invalid/klipy/v1'),
@@ -611,6 +648,7 @@ class _FakeKlipyGifService extends KlipyGifService {
     avatarUrl: ImageUrl('https://static.klipy.com/zoro-avatar.gif'),
   );
 
+  final bool failFirstSearch;
   final searches = <String>[];
   String? registeredQuery;
 
@@ -620,6 +658,9 @@ class _FakeKlipyGifService extends KlipyGifService {
     CancelToken? cancelToken,
   }) async {
     searches.add(query);
+    if (failFirstSearch && searches.length == 1) {
+      throw StateError('simulated GIF search failure');
+    }
     return [gif];
   }
 

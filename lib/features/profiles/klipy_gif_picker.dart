@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/profiles/klipy_gif_service.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/l10n.dart';
 
 Future<KlipyGif?> showProfileKlipyGifPicker(
   BuildContext context,
@@ -156,9 +157,22 @@ class _KlipyGifPickerState extends State<_KlipyGifPicker> {
                       : _loading
                       ? const Center(child: CircularProgressIndicator())
                       : _failed
-                      ? const Center(
-                          child: Text(
-                            'Could not load GIFs. Check your connection.',
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'Could not load GIFs. Check your connection.',
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 12),
+                              FilledButton(
+                                key: const ValueKey('profile-gif-retry'),
+                                autofocus: true,
+                                onPressed: () => _search(_query.text),
+                                child: Text(context.l10n.retry),
+                              ),
+                            ],
                           ),
                         )
                       : _results.isEmpty
