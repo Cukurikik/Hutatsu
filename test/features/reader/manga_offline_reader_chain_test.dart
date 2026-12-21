@@ -1,0 +1,380 @@
+@Tags(['golden'])
+library;
+
+// P0 RB3 isi ulang 6 (plantain): the full manga chain that was
+// still unproven after isi ulang 4/5 — download a chapter from
+// EACH bundled manga source, open it in the reader OFFLINE
+// (the repository must serve local pages; no JS provider is
+// loaded in this test, so any network/provider path would
+// throw "Provider not loaded"), then delete the download and
+// prove the next open no longer serves local pages.
+//
+// Real-data shape, re-probed live from plantain 2026-12-21
+// before writing this: mangakatana.com home 200, search
+// "after god" 200 (detail after-god.26650, 108 chapters in
+// isi ulang 5), api.mangadex.org manga search 200. Page URLs
+// keep the exact live shapes (i1.mangakatana.com token URLs
+// with Referer/UA headers; uploads.mangadex.network data
+// URLs); page bytes come from a fake adapter returning a
+// valid 1x1 PNG so the reader really decodes local pages.
+// Device fresh-install proof stays open.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/download/chapter_download.dart';
+import 'package:hutatsu/core/download/chapter_download_store.dart';
+import 'package:hutatsu/core/download/chapter_downloader.dart';
+import 'package:hutatsu/core/download/download_prefs.dart';
+import 'package:hutatsu/core/mode/content_mode.dart';
+import 'package:hutatsu/core/models/episode.dart';
+import 'package:hutatsu/core/models/page_content.dart';
+import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/profiles/viewer_profile.dart';
+import 'package:hutatsu/core/provider/cloudstream_provider.dart';
+import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/reading/read_history.dart';
+import 'package:hutatsu/core/reading/read_store.dart';
+import 'package:hutatsu/core/reading/reader_prefs.dart';
+import 'package:hutatsu/core/repository/source_repository.dart';
+import 'package:hutatsu/core/state/active_source_cubit.dart';
+import 'package:hutatsu/core/supabase/supabase_service.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/features/reader/manga_reader_screen.dart';
+
+const _katanaChapter = 'https://mangakatana.com/manga/after-god.26650/c1';
+const _dexChapter = 'd9109fa8-8fc7-48ee-b6ca-43f979edd4d1';
+
+final _png = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
+
+/// Pages the downloader sees, shaped exactly like the live
+/// providers return them.
+class _DownloadPagesRepo implements SourceRepository {
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+
+  @override
+  Future<bool> ensureSourceLoaded(SourceId sourceId) async => true;
+
+  @override
+  Future<List<PageImage>> pages(ChapterUrl chapterUrl,
+      {SourceId? sourceId}) async {
+    if (sourceId == SourceId('mangakatana')) {
+      return [
+        for (var i = 1; i <= 3; i++)
+          PageImage(
+            url: WebUrl('https://i1.mangakatana.com/token/testtoken/$i.jpg'),
+            headers: const {
+              'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) '
+                  'AppleWebKit/537.36 (KHTML, like Gecko) '
+                  'Chrome/120.0 Safari/537.36',
+              'Referer': _katanaChapter,
+            },
+          ),
+      ];
+    }
+    return [
+      for (var i = 1; i <= 4; i++)
+        PageImage(
+          url: WebUrl('https://uploads.mangadex.network/data/hash/page$i.jpg'),
+        ),
+    ];
+  }
+}
+
+class _PngAdapter implements HttpClientAdapter {
+  final requested = <String>[];
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions o, _, _) async {
+    requested.add(o.uri.toString());
+    return ResponseBody.fromBytes(Uint8List.fromList(_png), 200);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// The real repository (no JS provider loaded) plus a record
+/// of what pages() returned or threw, so the test can prove
+/// the reader was served local pages offline and that after
+/// deletion the local path is gone.
+class _RecordingRepo extends SourceRepository {
+  _RecordingRepo()
+      : super(
+          manager: ProviderManager(dio: Dio()),
+          csManager: CloudStreamManager(),
+          aniManager: AniyomiManager(),
+          activeSource: ActiveSourceCubit(),
+          prefs: PlaybackPrefs(),
+        );
+
+  final servedUrls = <String>[];
+  final errors = <Object>[];
+
+  @override
+  Future<List<PageImage>> pages(ChapterUrl chapterUrl,
+      {SourceId? sourceId}) async {
+    try {
+      final pages = await super.pages(chapterUrl, sourceId: sourceId);
+      servedUrls.addAll(pages.map((p) => p.url));
+      return pages;
+    } catch (e) {
+      errors.add(e);
+      rethrow;
+    }
+  }
+}
+
+Widget _reader({
+  required String sourceId,
+  required String showId,
+  required String showTitle,
+  required String chapterId,
+  required String chapterUrl,
+}) =>
+    MaterialApp(
+      home: MangaReaderScreen(
+        sourceId: SourceId(sourceId),
+        showId: ShowId(showId),
+        showTitle: showTitle,
+        cover: null,
+        chapters: [
+          Episode(
+            id: EntityId(chapterId),
+            title: 'Chapter 1',
+            url: WebUrl(chapterUrl),
+            number: 1,
+          ),
+        ],
+        startIndex: 0,
+      ),
+    );
+
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> _dispose(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    await tester.pumpWidget(const SizedBox());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  });
+  await tester.pump(const Duration(seconds: 11));
+  await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)));
+  await tester.pump(const Duration(seconds: 11));
+}
+
+void main() {
+  late Directory dir;
+  late ChapterDownloadStore store;
+  late _RecordingRepo repo;
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('rb3_offline_chain');
+    TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => dir.path,
+    );
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
+    Hive.init(dir.path);
+    IncognitoMode.notifier.value = false;
+    await ChapterDownloadStore.init();
+    await DownloadPrefs.init();
+    await DownloadPrefs()
+        .setLocation(ResourceUri('${dir.path}/drive'), 'Test drive');
+    await ReadStore.init();
+    await ReadHistory.init();
+    await ReaderPrefs.init();
+    await ViewerProfileStore.init();
+    store = ChapterDownloadStore();
+    sl.registerSingleton<ChapterDownloadStore>(store);
+    sl.registerSingleton<DownloadPrefs>(DownloadPrefs());
+    sl.registerSingleton<ReadStore>(ReadStore());
+    sl.registerSingleton<ReadHistory>(
+        ReadHistory(SupabaseService(), () => null));
+    sl.registerSingleton<ReaderPrefs>(ReaderPrefs());
+    final profiles = ViewerProfileStore();
+    await profiles.loadForUser(displayName: 'Guest');
+    sl.registerSingleton<ViewerProfileStore>(profiles);
+    repo = _RecordingRepo();
+    sl.registerSingleton<SourceRepository>(repo);
+  });
+
+  tearDown(() async {
+    TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'), null);
+    await sl.reset();
+    await Hive.deleteFromDisk();
+    await Hive.close();
+    if (await dir.exists()) await dir.delete(recursive: true);
+  });
+
+  Future<void> runChain(
+    WidgetTester tester, {
+    required String sourceId,
+    required String showId,
+    required String showTitle,
+    required String chapterId,
+    required String chapterUrl,
+    required int pageCount,
+    required String golden,
+  }) async {
+    // 1. Download the chapter (real downloader + store).
+    final adapter = _PngAdapter();
+    final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 2)));
+    dio.httpClientAdapter = adapter;
+    final downloader = ChapterDownloader(_DownloadPagesRepo(), store, dio: dio);
+    final id = EntityId(
+        ChapterDownload.idFor(SourceId(sourceId), ChapterUrl(chapterUrl)));
+    await tester.runAsync(() async {
+      await downloader.enqueue(
+        chapter: Episode(
+          id: EntityId(chapterId),
+          title: 'Chapter 1',
+          url: WebUrl(chapterUrl),
+          number: 1,
+        ),
+        sourceId: SourceId(sourceId),
+        showId: ShowId(showId),
+        showTitle: showTitle,
+        mode: ContentMode.manga,
+      );
+      for (var i = 0; i < 600 && downloader.isBusy(id); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+    });
+    expect(downloader.isBusy(id), isFalse, reason: sourceId);
+    expect(adapter.requested, hasLength(pageCount), reason: sourceId);
+    final rec = store.get(id)!;
+    expect(rec.status, ChapterDownloadStatus.done, reason: sourceId);
+    expect(rec.pageCount, pageCount, reason: sourceId);
+    final offlinePaths = <String>[
+      if (rec.archivePath != null) rec.archivePath!,
+      ...rec.pagePaths,
+    ];
+    expect(offlinePaths, isNotEmpty, reason: sourceId);
+    await tester.runAsync(() async {
+      for (final path in offlinePaths) {
+        expect(await File(path).exists(), isTrue, reason: path);
+      }
+    });
+
+    // 2. Open in the reader OFFLINE: no provider is loaded, so
+    // pages can only come from the download on disk.
+    repo.servedUrls.clear();
+    repo.errors.clear();
+    await tester.pumpWidget(_reader(
+      sourceId: sourceId,
+      showId: showId,
+      showTitle: showTitle,
+      chapterId: chapterId,
+      chapterUrl: chapterUrl,
+    ));
+    for (var i = 0;
+        i < 30 && repo.servedUrls.isEmpty && repo.errors.isEmpty;
+        i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await _settle(tester);
+    }
+    expect(repo.errors, isEmpty, reason: '$sourceId offline open');
+    expect(repo.servedUrls, hasLength(pageCount), reason: sourceId);
+    for (final url in repo.servedUrls) {
+      expect(url.startsWith('http'), isFalse,
+          reason: '$sourceId served non-local page offline: $url');
+    }
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    expect(find.textContaining('pg 1/$pageCount'), findsWidgets,
+        reason: sourceId);
+    final pv = tester.widget<PageView>(find.byType(PageView));
+    pv.controller!.jumpToPage(1);
+    await _settle(tester);
+    expect(find.textContaining('pg 2/$pageCount'), findsWidgets,
+        reason: sourceId);
+    await expectLater(
+        find.byType(MaterialApp), matchesGoldenFile(golden));
+    await _dispose(tester);
+
+    // 3. Delete: record + files go, and the next open no
+    // longer serves local pages (it falls through to the
+    // provider, which is not loaded here — the honest proof
+    // the offline copy is really gone).
+    await tester.runAsync(() => store.remove(id));
+    expect(store.get(id), isNull, reason: sourceId);
+    expect(store.isDownloaded(SourceId(sourceId), ChapterUrl(chapterUrl)),
+        isFalse,
+        reason: sourceId);
+    await tester.runAsync(() async {
+      for (final path in offlinePaths) {
+        expect(await File(path).exists(), isFalse, reason: path);
+      }
+    });
+    repo.servedUrls.clear();
+    repo.errors.clear();
+    await tester.pumpWidget(_reader(
+      sourceId: sourceId,
+      showId: showId,
+      showTitle: showTitle,
+      chapterId: chapterId,
+      chapterUrl: chapterUrl,
+    ));
+    for (var i = 0;
+        i < 30 && repo.servedUrls.isEmpty && repo.errors.isEmpty;
+        i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await _settle(tester);
+    }
+    expect(repo.servedUrls, isEmpty,
+        reason: '$sourceId still served pages after delete');
+    expect(repo.errors, isNotEmpty,
+        reason: '$sourceId open after delete did not reach provider');
+    await _dispose(tester);
+  }
+
+  testWidgets(
+      'download -> offline reader -> delete, both bundled manga sources',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
+
+    await runChain(
+      tester,
+      sourceId: 'mangakatana',
+      showId: 'after-god.26650',
+      showTitle: 'After God',
+      chapterId: 'after-god.26650/c1',
+      chapterUrl: _katanaChapter,
+      pageCount: 3,
+      golden: 'goldens/manga_offline_reader_katana.png',
+    );
+    await runChain(
+      tester,
+      sourceId: 'mangadex',
+      showId: 'a96676e5-8ae2-425e-b549-7f15c3b6de16',
+      showTitle: 'Na Honjaman Level-Up',
+      chapterId: _dexChapter,
+      chapterUrl: _dexChapter,
+      pageCount: 4,
+      golden: 'goldens/manga_offline_reader_dex.png',
+    );
+  });
+}
