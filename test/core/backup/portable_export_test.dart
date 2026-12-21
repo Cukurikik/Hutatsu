@@ -323,6 +323,75 @@ void main() {
       expect(out.excludedCredentialFields, greaterThanOrEqualTo(8));
     });
 
+    test('letters-only auth, encoded colon and plain path '
+        'values never carried', () {
+      // Review silang 33 jarum: Bearer/Basic 4-7
+      // letters-only values leaked (mixed-case Bearer
+      // too), a percent-encoded colon name (`%74oken:`)
+      // had no word boundary for the colon scan, and a
+      // plain lowercase path value (`/token/abcdefgh`)
+      // was not judged a value. Prose followers, auth
+      // endpoints and innocent names stand.
+      final payload = wrapPayload(
+        {
+          BackupBundle.library: {
+            'myList': [
+              {
+                'id': 'w1',
+                'note': 'Bearer abcdefg dan Basic qwerty',
+                'mixed': 'Bearer AbCdEf',
+                'upper': 'Basic ABCDEF',
+                'colon': '%74oken: RAHASIA1\ntheme: dark',
+                'colon2': 'x %61ccess_token: RAHASIA2',
+                'colon3': '%2574oken: RAHASIA3',
+                'dbl': 'https://x.example/cb?%2574oken=RAHASIA4&w=200',
+                'path': 'https://x.example/watch/token/abcdefgh/ep1',
+                'pathUpper': 'https://x.example/token/ABCDEFGH/ep2',
+                'pathSess': 'https://x.example/session/qwertyuiop/home',
+                'prose': 'Bearer token of Basic skills',
+                'prose2': 'Basic scan passed, Basic library, '
+                    'Basic needs',
+                'endpoint': 'https://x.example/auth/oauth2/token',
+                'callback': 'https://x.example/auth/callback',
+                'provider': 'hutatsu://auth/betaseries',
+                'settings': 'https://x.example/session/settings',
+                'validate': 'https://x.example/token/validate',
+                'genre': 'https://x.example/genre/action/author/budi/',
+              },
+            ],
+          },
+        },
+        createdAtIso: 'x',
+      );
+      final out = const PortableExporter().build(
+        payload,
+        createdAtIso: '2026-12-21T06:00:00Z',
+      );
+      final all = out.files.map((f) => f.contents).join('\n');
+      expect(all, isNot(contains('RAHASIA')));
+      expect(all, isNot(contains('abcdefg')));
+      expect(all, isNot(contains('qwerty')));
+      expect(all, isNot(contains('AbCdEf')));
+      expect(all, isNot(contains('ABCDEF')));
+      expect(all, isNot(contains('abcdefgh')));
+      expect(all, isNot(contains('ABCDEFGH')));
+      expect(all, contains('theme: dark'));
+      expect(all, contains('w=200'));
+      expect(all, contains('/ep1'));
+      expect(all, contains('/home'));
+      expect(all, contains('Bearer token of Basic skills'));
+      expect(all, contains('Basic scan passed'));
+      expect(all, contains('Basic library'));
+      expect(all, contains('Basic needs'));
+      expect(all, contains('/auth/oauth2/token'));
+      expect(all, contains('/auth/callback'));
+      expect(all, contains('hutatsu://auth/betaseries'));
+      expect(all, contains('/session/settings'));
+      expect(all, contains('/token/validate'));
+      expect(all, contains('/genre/action/author/budi/'));
+      expect(out.excludedCredentialFields, greaterThanOrEqualTo(10));
+    });
+
     test('CSV quoting, formula guard, numbers stay numbers', () {
       final out = const PortableExporter().build(
         _payload(),

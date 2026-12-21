@@ -144,8 +144,14 @@ class PortableExporter {
   // (`theme: dark`, `https://...`) must not consume the rest
   // of its line, or a credential pair later on the same line
   // would never be seen.
+  // The prefix is captured, not `\b`: a percent-encoded
+  // first letter (`%74oken:` at a line start or after a
+  // space) has no word boundary before the `%`, and the
+  // boundary inside `74oken` never fires either, so the
+  // encoded colon pair leaked (review silang 33). The
+  // `=` spelling of the same name was already scrubbed.
   static final RegExp _colonName = RegExp(
-    r'\b([_%A-Za-z][A-Za-z0-9_.%-]*)\s*:',
+    r'''(^|[\s\"'({,\[/?&#;]|\b)([_%A-Za-z][A-Za-z0-9_.%-]*)\s*:''',
   );
 
   static (String, int) _scrubColonPairs(String input) {
@@ -154,12 +160,12 @@ class PortableExporter {
     var pos = 0;
     for (final m in _colonName.allMatches(input)) {
       if (m.start < pos) continue;
-      if (!_isCredentialName(m.group(1)!)) continue;
+      if (!_isCredentialName(m.group(2)!)) continue;
       var end = input.indexOf('\n', m.end);
       if (end < 0) end = input.length;
       if (input.substring(m.end, end).trim().isEmpty) continue;
       out.write(input.substring(pos, m.start));
-      out.write('${m.group(1)}:');
+      out.write('${m.group(1)}${m.group(2)}:');
       pos = end;
       count++;
     }
@@ -236,19 +242,31 @@ class PortableExporter {
     // name once the receiving side decodes it; judge the
     // decoded form. Only name-shaped bytes decode, anything
     // else becomes a segment boundary.
-    final decoded = name.replaceAllMapped(
-      RegExp(r'%([0-9A-Fa-f]{2})'),
-      (m) {
-        final c = int.parse(m.group(1)!, radix: 16);
-        final nameByte = c == 0x5f || // _
-            c == 0x2d || // -
-            c == 0x2e || // .
-            (c >= 0x30 && c <= 0x39) ||
-            (c >= 0x41 && c <= 0x5a) ||
-            (c >= 0x61 && c <= 0x7a);
-        return nameByte ? String.fromCharCode(c) : ' ';
-      },
-    );
+    // Decode repeatedly (bounded): a double-encoded name
+    // (`%2574oken`, decoded once `%74oken`, twice
+    // `token`) is the same name to a receiver that
+    // decodes twice, the shape the plugin URL guard
+    // already treats as credential. One pass left the
+    // segment `74oken`, which judges innocent.
+    var decoded = name;
+    for (var pass = 0; pass < 3; pass++) {
+      final next = decoded.replaceAllMapped(
+        RegExp(r'%([0-9A-Fa-f]{2})'),
+        (m) {
+          final c = int.parse(m.group(1)!, radix: 16);
+          final nameByte = c == 0x25 || // % (another layer)
+              c == 0x5f || // _
+              c == 0x2d || // -
+              c == 0x2e || // .
+              (c >= 0x30 && c <= 0x39) ||
+              (c >= 0x41 && c <= 0x5a) ||
+              (c >= 0x61 && c <= 0x7a);
+          return nameByte ? String.fromCharCode(c) : ' ';
+        },
+      );
+      if (next == decoded) break;
+      decoded = next;
+    }
     final spaced = decoded
         .replaceAllMapped(
           RegExp(r'([a-z0-9])([A-Z])'),
@@ -325,15 +343,37 @@ class PortableExporter {
     caseSensitive: false,
   );
 
+  // Prose followers of Bearer/Basic that are not values:
+  // `Bearer token of Basic skills`, `Basic scan passed`
+  // (a real l10n string), `Basic library`, `Basic needs`.
+  // Anything else letters-only after an auth scheme is
+  // judged a value, fail-closed (review silang 33: a
+  // 4-7 letter credential with no digit/symbol/mixed
+  // case leaked for Bearer, and for Basic too when it
+  // was single-case).
+  static const Set<String> _authProseWords = {
+    'token', 'tokens', 'skills', 'skill', 'auth', 'access',
+    'scheme', 'header', 'value', 'scan', 'passed', 'library',
+    'needs', 'rules', 'rights', 'guide', 'steps', 'facts',
+    'level', 'course', 'class', 'grade', 'model', 'plan',
+    'mode', 'type', 'form', 'line', 'name', 'data', 'info',
+    'care', 'home', 'life', 'work', 'math', 'price', 'pack',
+    'english', 'dasar', 'untuk', 'dengan', 'adalah', 'tidak',
+    'harus', 'masuk', 'keluar', 'daftar', 'sandi', 'kunci',
+  };
+
   static bool _isShortAuthValue(String scheme, String value) {
     final hasDigit = value.contains(RegExp(r'[0-9]'));
     final hasSymbol = value.contains(RegExp(r'[._~+/=-]'));
     if (hasDigit || hasSymbol) return true;
-    // Basic credentials are base64: mixed case is the tell
-    // prose words do not have (`dTpw` vs `token`).
-    return scheme.toLowerCase() == 'basic' &&
-        value.contains(RegExp(r'[a-z]')) &&
-        value.contains(RegExp(r'[A-Z]'));
+    // Letters-only: mixed case is the base64 tell prose
+    // words do not have, for either scheme (`Bearer
+    // AbCdEf` leaked where `Basic dTpw` was scrubbed).
+    if (value.contains(RegExp(r'[a-z]')) &&
+        value.contains(RegExp(r'[A-Z]'))) {
+      return true;
+    }
+    return !_authProseWords.contains(value.toLowerCase());
   }
 
   // Credential value as the NEXT path segment with no `=`
@@ -365,7 +405,7 @@ class PortableExporter {
         end++;
       }
       final value = input.substring(j + 1, end);
-      if (_isCredentialName(name) && _isPathCredentialValue(value)) {
+      if (_isCredentialName(name) && _isPathCredentialValue(name, value)) {
         out.write(input.substring(pos, j + 1));
         pos = end;
         count++;
@@ -378,12 +418,42 @@ class PortableExporter {
     return (out.toString(), count);
   }
 
-  static bool _isPathCredentialValue(String value) {
+  // Endpoint words that legitimately follow a credential
+  // name segment in a URL (`/auth/callback`,
+  // `/auth/betaseries`, `/session/settings`,
+  // `/token/validate`): scrubbing them would eat the
+  // endpoint, not a credential.
+  static const Set<String> _pathEndpointWords = {
+    'callback', 'betaseries', 'mangabaka', 'validate',
+    'settings', 'authorize', 'register', 'password',
+    'username', 'security', 'recovery', 'identity',
+    'accounts', 'sessions', 'metadata', 'transport',
+    'expired', 'refresh',
+  };
+
+  static bool _isPathCredentialValue(String name, String value) {
     if (value.length < 8) return false;
     if (value.contains(RegExp(r'[0-9]'))) return true;
     if (value.contains(RegExp(r'[._~+=-]'))) return true;
-    return value.contains(RegExp(r'[a-z]')) &&
-        value.contains(RegExp(r'[A-Z]'));
+    if (value.contains(RegExp(r'[a-z]')) &&
+        value.contains(RegExp(r'[A-Z]'))) {
+      return true;
+    }
+    // Plain lowercase letters (review silang 33:
+    // `/token/abcdefgh` leaked). A known endpoint word
+    // stands; under the bare `auth`/`oauth` namespace a
+    // short slug is an endpoint/provider name
+    // (`/auth/callback`, `/auth/betaseries` in this
+    // repo), so only a token-length value counts there.
+    if (!RegExp(r'^[A-Za-z]+$').hasMatch(value)) return false;
+    if (_pathEndpointWords.contains(value.toLowerCase())) {
+      return false;
+    }
+    final bare = name.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+    if ((bare == 'auth' || bare == 'oauth') && value.length < 16) {
+      return false;
+    }
+    return true;
   }
   static final RegExp _urlUserinfo =
       RegExp(r'([a-zA-Z][a-zA-Z0-9+.-]*://)[^/@\s]+@');
