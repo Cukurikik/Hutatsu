@@ -123,15 +123,13 @@ void main() {
   late EchoPlayer player;
   late _FakeManager manager;
   late _FakeBackend backend;
-  var nsfwAllowed = true;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('echo_player_screen');
     Hive.init(dir.path);
     await Hive.openBox<dynamic>(EchoManager.boxName);
     await Hive.openBox<dynamic>(EchoLibraryStore.boxName);
-    nsfwAllowed = true;
-    library = EchoLibraryStore(nsfwAllowed: () => nsfwAllowed);
+    library = EchoLibraryStore();
     manager = _FakeManager();
     backend = _FakeBackend();
     player = EchoPlayer(manager: manager, backend: backend);
@@ -247,7 +245,6 @@ void main() {
       () => player.playQueue([_track('x', explicit: true)], 0),
     );
     expect(player.current!.id, 'x');
-    nsfwAllowed = false;
     manager.nsfw = false;
     await pumpFull(tester);
     expect(find.text('Song x'), findsNothing);
@@ -461,7 +458,7 @@ void main() {
 
     testWidgets('closed explicit gate leaves no visualizer either',
         (tester) async {
-      nsfwAllowed = false;
+      manager.nsfw = false;
       await tester.runAsync(
         () => player.playQueue([_track('x', explicit: true)], 0),
       );
@@ -715,7 +712,6 @@ void main() {
       );
       await pumpFull(tester);
       expect(find.text('Song x'), findsWidgets);
-      nsfwAllowed = false;
       manager.nsfw = false;
       manager.handleNsfwGateClosed();
       await tester.pump();

@@ -2077,23 +2077,21 @@ List<Map<String, dynamic>>? _tracksToStored(List<EchoTrack> tracks) {
 }
 
 /// The context a mutation was enqueued under (R76 review
-/// HIGH-1). Mutations run on a serial queue, so the profile,
-/// incognito switch or adult gate can all change between the
-/// tap and the write; capturing them at enqueue and refusing
-/// when they no longer match means a queued write can never
-/// land under a different profile, slip past incognito that
-/// was on at tap time, or save an explicit track whose gate
-/// has since closed (or was closed at tap time).
+/// HIGH-1). Mutations run on a serial queue, so the profile
+/// or incognito switch can change between the tap and the
+/// write; capturing them at enqueue and refusing when they
+/// no longer match means a queued write can never land under
+/// a different profile or slip past incognito that was on
+/// at tap time. There is no age gate (owner removed it
+/// 20 Dec): explicit tracks are ordinary library rows.
 class _LibraryContext {
   const _LibraryContext({
     required this.profileId,
     required this.incognito,
-    required this.explicitAllowed,
   });
 
   final ProfileId profileId;
   final bool incognito;
-  final bool explicitAllowed;
 }
 
 /// Local music library (ronde 76): favorites, playlists,
@@ -2106,9 +2104,6 @@ class _LibraryContext {
 /// in the settings-backup guard test for the same reason.
 ///
 /// Gates, fail-closed:
-///  * explicit tracks are hidden (not deleted) while the 18+
-///    toggle is off, and cannot
-///    be newly saved then either;
 ///  * incognito refuses every content write here — history is
 ///    never recorded and explicit saves are discarded,
 ///    matching the saved-links/share-inbox rule. Deletion-only
@@ -2122,12 +2117,10 @@ class _LibraryContext {
 class EchoLibraryStore extends ChangeNotifier {
   EchoLibraryStore({
     ProfileId Function()? currentProfileId,
-    bool Function()? nsfwAllowed,
     bool Function()? incognito,
     int Function()? nowMs,
     String Function()? newId,
   }) : _currentProfileId = currentProfileId,
-       _nsfwAllowed = nsfwAllowed,
        _incognito = incognito,
        _nowMs = nowMs,
        _newId = newId;
@@ -2137,7 +2130,6 @@ class EchoLibraryStore extends ChangeNotifier {
   static const int payloadVersion = 1;
 
   final ProfileId Function()? _currentProfileId;
-  final bool Function()? _nsfwAllowed;
   final bool Function()? _incognito;
   final int Function()? _nowMs;
   final String Function()? _newId;
@@ -2152,25 +2144,13 @@ class EchoLibraryStore extends ChangeNotifier {
   int get _now => _nowMs?.call() ?? DateTime.now().millisecondsSinceEpoch;
   bool get incognitoOn => _incognito?.call() ?? false;
 
-  /// Whether an explicit track may be shown/saved right now.
-  bool get explicitAllowed => _nsfwAllowed?.call() ?? false;
-
-  bool isVisible(EchoTrack track) =>
-      !(track.isExplicit || track.hasAdultSignal) || explicitAllowed;
-
-  bool _visibleUnder(EchoTrack track, bool allowed) =>
-      !track.isExplicit || allowed;
-
   _LibraryContext _capture() => _LibraryContext(
     profileId: _profileId,
     incognito: incognitoOn,
-    explicitAllowed: explicitAllowed,
   );
 
   bool _stillCurrent(_LibraryContext ctx) =>
-      ctx.profileId == _profileId &&
-      ctx.incognito == incognitoOn &&
-      ctx.explicitAllowed == explicitAllowed;
+      ctx.profileId == _profileId && ctx.incognito == incognitoOn;
 
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
@@ -2243,47 +2223,34 @@ class EchoLibraryStore extends ChangeNotifier {
   // history must parse once per stored payload, not once
   // per rebuild. Each memo is keyed on the stored list
   // object itself — Hive replaces it wholesale on every
-  // put — plus the profile, and the visible views also on
-  // the gate, so a tick rebuild reuses the identical list
-  // instance and a write/gate/profile change re-parses or
-  // re-filters exactly once. Returned lists are
+  // put — plus the profile, so a tick rebuild reuses the
+  // identical list instance and a write/profile change
+  // re-parses exactly once. Returned lists are
   // unmodifiable so a caller cannot corrupt a memo.
   Object? _favoritesCacheRaw;
   ProfileId? _favoritesCacheProfile;
   List<EchoTrack>? _favoritesCache;
-  List<EchoTrack>? _favoritesVisibleCache;
-  bool? _favoritesVisibleAllowed;
   Set<String>? _favoriteIdentitiesCache;
 
   Object? _playlistsCacheRaw;
   ProfileId? _playlistsCacheProfile;
   List<EchoPlaylist>? _playlistsCache;
-  List<EchoPlaylist>? _playlistsVisibleCache;
-  bool? _playlistsVisibleAllowed;
 
   Object? _historyCacheRaw;
   ProfileId? _historyCacheProfile;
   List<EchoHistoryEntry>? _historyCache;
-  List<EchoHistoryEntry>? _historyVisibleCache;
-  bool? _historyVisibleAllowed;
 
   void _invalidateCaches() {
     _favoritesCacheRaw = null;
     _favoritesCacheProfile = null;
     _favoritesCache = null;
-    _favoritesVisibleCache = null;
-    _favoritesVisibleAllowed = null;
     _favoriteIdentitiesCache = null;
     _playlistsCacheRaw = null;
     _playlistsCacheProfile = null;
     _playlistsCache = null;
-    _playlistsVisibleCache = null;
-    _playlistsVisibleAllowed = null;
     _historyCacheRaw = null;
     _historyCacheProfile = null;
     _historyCache = null;
-    _historyVisibleCache = null;
-    _historyVisibleAllowed = null;
   }
 
   List<EchoTrack> _storedFavorites(
@@ -2301,26 +2268,12 @@ class EchoLibraryStore extends ChangeNotifier {
     _favoritesCacheRaw = raw;
     _favoritesCacheProfile = profileId;
     _favoritesCache = parsed;
-    _favoritesVisibleCache = null;
     _favoriteIdentitiesCache = null;
     return parsed;
   }
 
-  List<EchoTrack> get favorites {
-    final stored = _storedFavorites(_profileId, _read());
-    final allowed = explicitAllowed;
-    final cached = _favoritesVisibleCache;
-    if (cached != null && _favoritesVisibleAllowed == allowed) {
-      return cached;
-    }
-    final visible = List<EchoTrack>.unmodifiable([
-      for (final track in stored)
-        if (_visibleUnder(track, allowed)) track,
-    ]);
-    _favoritesVisibleCache = visible;
-    _favoritesVisibleAllowed = allowed;
-    return visible;
-  }
+  List<EchoTrack> get favorites =>
+      _storedFavorites(_profileId, _read());
 
   /// Identities of every stored favorite, computed once so a
   /// screen rendering many rows does one parse, not one per
@@ -2339,8 +2292,8 @@ class EchoLibraryStore extends ChangeNotifier {
       favoriteIdentities.contains(echoTrackIdentity(track));
 
   /// Toggles [track] in favorites. Returns the new state, or
-  /// null when the write was refused (incognito add, explicit
-  /// while gated, unpersistable payload, cap reached, context
+  /// null when the write was refused (incognito add,
+  /// unpersistable payload, cap reached, context
   /// changed since enqueue). Removing an existing favorite is
   /// a deletion and works under incognito.
   Future<bool?> toggleFavorite(EchoTrack track) {
@@ -2358,9 +2311,7 @@ class EchoLibraryStore extends ChangeNotifier {
     if (exists) {
       next = [for (final t in stored) if (echoTrackIdentity(t) != identity) t];
     } else {
-      if (ctx.incognito ||
-          !_visibleUnder(track, ctx.explicitAllowed) ||
-          stored.length >= echoMaxFavorites) {
+      if (ctx.incognito || stored.length >= echoMaxFavorites) {
         return null;
       }
       next = [track, ...stored];
@@ -2377,11 +2328,9 @@ class EchoLibraryStore extends ChangeNotifier {
 
   // ---- playlists ----
 
-  /// Playlists with every stored track, gated or not, in
-  /// stored order. Mutations operate on this raw view so a
-  /// hidden explicit track keeps its exact position, counts
-  /// toward the cap, and can still be removed while gated
-  /// (R76 review LOW: hidden remove/cap/order).
+  /// Playlists with every stored track, in stored order.
+  /// Mutations operate on this raw view so a track keeps
+  /// its exact position and counts toward the cap.
   List<EchoPlaylist> _playlistsRaw(
     ProfileId profileId,
     Map<String, dynamic> current,
@@ -2397,7 +2346,6 @@ class EchoLibraryStore extends ChangeNotifier {
     _playlistsCacheRaw = raw;
     _playlistsCacheProfile = profileId;
     _playlistsCache = parsed;
-    _playlistsVisibleCache = null;
     return parsed;
   }
 
@@ -2436,26 +2384,8 @@ class EchoLibraryStore extends ChangeNotifier {
     return List.unmodifiable(out);
   }
 
-  List<EchoPlaylist> get playlists {
-    final raw = _playlistsRaw(_profileId, _read());
-    final allowed = explicitAllowed;
-    final cached = _playlistsVisibleCache;
-    if (cached != null && _playlistsVisibleAllowed == allowed) {
-      return cached;
-    }
-    final visible = List<EchoPlaylist>.unmodifiable([
-      for (final playlist in raw)
-        playlist.copyWith(
-          tracks: List<EchoTrack>.unmodifiable([
-            for (final track in playlist.tracks)
-              if (_visibleUnder(track, allowed)) track,
-          ]),
-        ),
-    ]);
-    _playlistsVisibleCache = visible;
-    _playlistsVisibleAllowed = allowed;
-    return visible;
-  }
+  List<EchoPlaylist> get playlists =>
+      _playlistsRaw(_profileId, _read());
 
   /// Encodes raw playlists, or null when any track cannot be
   /// persisted — a mutation must refuse rather than silently
@@ -2488,7 +2418,7 @@ class EchoLibraryStore extends ChangeNotifier {
 
   /// Creates a playlist, optionally seeded with [tracks].
   /// Null when refused (incognito, blank/duplicate name, cap,
-  /// unpersistable or gated seed track, context changed).
+  /// unpersistable seed track, context changed).
   Future<EchoPlaylist?> createPlaylist(
     String name, {
     List<EchoTrack> tracks = const [],
@@ -2515,7 +2445,6 @@ class EchoLibraryStore extends ChangeNotifier {
     final seed = <EchoTrack>[];
     final seen = <String>{};
     for (final track in tracks) {
-      if (!_visibleUnder(track, ctx.explicitAllowed)) return null;
       if (seen.add(echoTrackIdentity(track))) seed.add(track);
     }
     if (seed.length > echoMaxPlaylistTracks ||
@@ -2592,10 +2521,8 @@ class EchoLibraryStore extends ChangeNotifier {
     );
   }
 
-  /// Adds [track] to a playlist (appended; a duplicate —
-  /// including a currently hidden gated one — is a no-op
-  /// success). The cap counts hidden tracks too. False when
-  /// refused.
+  /// Adds [track] to a playlist (appended; a duplicate is
+  /// a no-op success). False when refused.
   Future<bool> addToPlaylist(String playlistId, EchoTrack track) {
     final ctx = _capture();
     return _serial.run(() => _addToPlaylist(playlistId, track, ctx));
@@ -2611,17 +2538,14 @@ class EchoLibraryStore extends ChangeNotifier {
     final existing = _playlistsRaw(ctx.profileId, current);
     final target = existing.where((p) => p.id == playlistId).firstOrNull;
     if (target == null) return false;
-    // Already there (visible or hidden gated): a no-op
-    // success that writes nothing, so gate/incognito do not
-    // turn it into a spurious failure.
+    // Already there: a no-op success that writes nothing,
+    // so incognito does not turn it into a spurious failure.
     if (target.tracks.any(
       (t) => echoTrackIdentity(t) == echoTrackIdentity(track),
     )) {
       return true;
     }
-    if (ctx.incognito || !_visibleUnder(track, ctx.explicitAllowed)) {
-      return false;
-    }
+    if (ctx.incognito) return false;
     if (echoTrackToStored(track) == null) return false;
     if (target.tracks.length >= echoMaxPlaylistTracks) return false;
     final encoded = _playlistsToStored([
@@ -2634,8 +2558,8 @@ class EchoLibraryStore extends ChangeNotifier {
     return _write(_payloadWith(current, playlists: encoded), ctx);
   }
 
-  /// Removing a track — including a hidden gated one — is a
-  /// deletion-only action and works under incognito.
+  /// Removing a track is a deletion-only action and works
+  /// under incognito.
   Future<bool> removeFromPlaylist(String playlistId, EchoTrack track) {
     final ctx = _capture();
     return _serial.run(() => _removeFromPlaylist(playlistId, track, ctx));
@@ -2687,7 +2611,6 @@ class EchoLibraryStore extends ChangeNotifier {
     _historyCacheRaw = raw;
     _historyCacheProfile = profileId;
     _historyCache = parsed;
-    _historyVisibleCache = null;
     return parsed;
   }
 
@@ -2720,24 +2643,11 @@ class EchoLibraryStore extends ChangeNotifier {
     return List.unmodifiable(out);
   }
 
-  List<EchoHistoryEntry> get history {
-    final raw = _historyRaw(_profileId, _read());
-    final allowed = explicitAllowed;
-    final cached = _historyVisibleCache;
-    if (cached != null && _historyVisibleAllowed == allowed) {
-      return cached;
-    }
-    final visible = List<EchoHistoryEntry>.unmodifiable([
-      for (final entry in raw)
-        if (_visibleUnder(entry.track, allowed)) entry,
-    ]);
-    _historyVisibleCache = visible;
-    _historyVisibleAllowed = allowed;
-    return visible;
-  }
+  List<EchoHistoryEntry> get history =>
+      _historyRaw(_profileId, _read());
 
   /// Records a track that actually started playing. Incognito
-  /// records nothing; a gated explicit track records nothing.
+  /// records nothing.
   /// [expectedProfileId] is the profile playback started
   /// under: if it is no longer active at enqueue, the record
   /// is refused instead of landing in the new profile.
@@ -2753,11 +2663,7 @@ class EchoLibraryStore extends ChangeNotifier {
   }
 
   Future<bool> _recordHistory(EchoTrack track, _LibraryContext ctx) async {
-    if (ctx.incognito ||
-        !_stillCurrent(ctx) ||
-        !_visibleUnder(track, ctx.explicitAllowed)) {
-      return false;
-    }
+    if (ctx.incognito || !_stillCurrent(ctx)) return false;
     final storedTrack = echoTrackToStored(track);
     if (storedTrack == null) return false;
     final current = _read(ctx.profileId);
@@ -2783,7 +2689,6 @@ class EchoLibraryStore extends ChangeNotifier {
           continue;
         }
         if (kept.length >= echoMaxHistory - 1) continue;
-        // Preserve gated rows the visible read hides.
         final encoded = echoTrackToStored(existing);
         if (encoded == null) continue;
         kept.add({
@@ -2832,8 +2737,8 @@ class EchoLibraryStore extends ChangeNotifier {
     // surviving track keeps its original position, so a
     // corrupt entry before the saved index cannot shift the
     // landing track (fix2 LOW: corrupt index mapping) and
-    // the stored source order maps through corrupt and
-    // gated entries exactly.
+    // the stored source order maps through corrupt entries
+    // exactly.
     final stored = <({int at, EchoTrack track})>[];
     var scanned = 0;
     for (var i = 0; i < rawTracks.length; i++) {
@@ -2877,67 +2782,30 @@ class EchoLibraryStore extends ChangeNotifier {
         sourceAt = candidate;
       }
     }
-    final sourceRank = <int, int>{
-      for (var i = 0; i < sourceAt.length; i++) sourceAt[i]: i,
+    final tracks = [for (final entry in stored) entry.track];
+    final position = <int, int>{
+      for (var i = 0; i < stored.length; i++) stored[i].at: i,
     };
-    final tracks = <EchoTrack>[];
-    final visibleAt = <int>[];
-    int? index;
-    int? firstVisibleAfter;
-    var lastVisibleBefore = 0;
-    for (final entry in stored) {
-      if (!isVisible(entry.track)) continue;
-      if (entry.at < rawIndex) lastVisibleBefore = tracks.length;
-      if (entry.at == rawIndex) index = tracks.length;
-      if (entry.at > rawIndex) firstVisibleAfter ??= tracks.length;
-      visibleAt.add(entry.at);
-      tracks.add(entry.track);
-    }
-    final visiblePosition = <int, int>{
-      for (var i = 0; i < visibleAt.length; i++) visibleAt[i]: i,
-    };
-    // Visible source order as indices into [tracks].
+    // Source order as indices into [tracks].
     final sourceOrder = <int>[
       for (final at in sourceAt)
-        if (visiblePosition.containsKey(at)) visiblePosition[at]!,
+        if (position.containsKey(at)) position[at]!,
     ];
-    // Hidden explicit tracks keep their exact anchors so a
-    // mutation while gated merges them back (MEDIUM-5) and
-    // reopening the gate restores them in place.
-    final hidden = <EchoQueueHiddenTrack>[];
-    final hiddenAt = <int>[];
-    for (final entry in stored) {
-      if (isVisible(entry.track)) continue;
-      var playAfter = -1;
-      var sourceAfter = -1;
-      for (var i = 0; i < visibleAt.length; i++) {
-        if (visibleAt[i] < entry.at) playAfter = i;
-        if ((sourceRank[visibleAt[i]] ?? 0) <
-            (sourceRank[entry.at] ?? 0)) {
-          sourceAfter = i;
+    // Land on the saved track; when it was corrupt, the
+    // first surviving one after it, else the last before it.
+    var index = position[rawIndex];
+    if (index == null) {
+      for (var i = 0; i < stored.length; i++) {
+        if (stored[i].at > rawIndex) {
+          index = i;
+          break;
         }
+        index = i;
       }
-      hiddenAt.add(entry.at);
-      hidden.add(
-        EchoQueueHiddenTrack(
-          track: entry.track,
-          playAfterVisible: playAfter,
-          sourceAfterVisible: sourceAfter,
-        ),
-      );
     }
-    final hiddenBySource = [...hiddenAt]
-      ..sort(
-        (a, b) => (sourceRank[a] ?? 0).compareTo(sourceRank[b] ?? 0),
-      );
     return EchoQueueSnapshot(
       tracks: List.unmodifiable(tracks),
-      // Land on the saved track; when the gate hides it (or
-      // it was corrupt), the first visible one after it,
-      // else the last before it.
-      index: tracks.isEmpty
-          ? 0
-          : index ?? firstVisibleAfter ?? lastVisibleBefore,
+      index: index ?? 0,
       shuffle: raw['shuffle'] == true,
       repeat: switch (raw['repeat']) {
         'all' => EchoRepeatMode.all,
@@ -2945,10 +2813,10 @@ class EchoLibraryStore extends ChangeNotifier {
         _ => EchoRepeatMode.off,
       },
       sourceOrder: List.unmodifiable(sourceOrder),
-      hiddenTracks: List.unmodifiable(hidden),
-      hiddenSourceOrder: List.unmodifiable([
-        for (final at in hiddenBySource) hiddenAt.indexOf(at),
-      ]),
+      // No age gate: nothing is hidden from the snapshot.
+      // The fields stay for the player's own gate handling.
+      hiddenTracks: const [],
+      hiddenSourceOrder: const [],
     );
   }
 
@@ -2956,12 +2824,7 @@ class EchoLibraryStore extends ChangeNotifier {
   /// snapshot (a deletion, allowed under incognito).
   /// [sourceOrder] is the handed-over order as indices into
   /// [tracks], persisted so a restored shuffled queue can
-  /// still unshuffle (MEDIUM-3). While the gate is closed a
-  /// queue may carry explicit tracks only when every one of
-  /// them is already in the saved queue — that is the hidden
-  /// snapshot merging back after a purge/filtered restore
-  /// (fix2 MEDIUM-5), never a new explicit track being
-  /// introduced into storage while gated. [expectedProfileId]
+  /// still unshuffle (MEDIUM-3). [expectedProfileId]
   /// is the profile the queue belongs to.
   Future<bool> saveQueue(
     List<EchoTrack> tracks,
@@ -3007,31 +2870,6 @@ class EchoLibraryStore extends ChangeNotifier {
       );
     }
     if (ctx.incognito) return false;
-    if (!ctx.explicitAllowed && tracks.any((t) => t.isExplicit)) {
-      // Hidden-snapshot merge only: each explicit occurrence
-      // must already be saved, counted with duplicates.
-      final savedRaw = current['queue'];
-      final savedTracks = savedRaw is Map
-          ? _tracksFromStored(
-              savedRaw['tracks'],
-              echoMaxQueueTracks,
-              dedupe: false,
-            )
-          : const <EchoTrack>[];
-      final savedExplicit = <String, int>{};
-      for (final track in savedTracks) {
-        if (!track.isExplicit) continue;
-        final identity = echoTrackIdentity(track);
-        savedExplicit[identity] = (savedExplicit[identity] ?? 0) + 1;
-      }
-      for (final track in tracks) {
-        if (!track.isExplicit) continue;
-        final identity = echoTrackIdentity(track);
-        final left = savedExplicit[identity] ?? 0;
-        if (left <= 0) return false;
-        savedExplicit[identity] = left - 1;
-      }
-    }
     // Cap by windowing around the current index, so the saved
     // index always points at the track that was current.
     final clampedIndex = index.clamp(0, tracks.length - 1);

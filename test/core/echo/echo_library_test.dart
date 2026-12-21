@@ -124,7 +124,6 @@ Future<void> settle() async {
 void main() {
   late Directory dir;
   var profile = 'default';
-  var nsfw = true;
   var incognito = false;
   var now = 1000;
   late EchoLibraryStore store;
@@ -134,12 +133,10 @@ void main() {
     Hive.init(dir.path);
     await Hive.openBox<dynamic>(EchoLibraryStore.boxName);
     profile = 'default';
-    nsfw = true;
     incognito = false;
     now = 1000;
     store = EchoLibraryStore(
       currentProfileId: () => ProfileId(profile),
-      nsfwAllowed: () => nsfw,
       incognito: () => incognito,
       nowMs: () => now,
     );
@@ -177,22 +174,17 @@ void main() {
       expect(store.favorites.map((t) => t.id), ['a']);
     });
 
-    test('explicit hidden under 18+-off only, never deleted', () async {
+    test('explicit favorite always visible, no age gate', () async {
       await store.toggleFavorite(track('x', explicit: true));
       await store.toggleFavorite(track('y'));
-      nsfw = false;
-      expect(store.favorites.map((t) => t.id), ['y']);
-      nsfw = true;
-      expect(store.favorites.map((t) => t.id), contains('x'));
+      expect(store.favorites.map((t) => t.id), ['y', 'x']);
     });
 
-    test('explicit cannot be newly saved while gated', () async {
-      nsfw = false;
-      expect(await store.toggleFavorite(track('x', explicit: true)), isNull);
+    test('explicit can be saved; incognito still refuses', () async {
+      expect(await store.toggleFavorite(track('x', explicit: true)), isTrue);
       incognito = true;
-      nsfw = true;
-      expect(await store.toggleFavorite(track('x', explicit: true)), isNull);
-      expect(store.favorites, isEmpty);
+      expect(await store.toggleFavorite(track('z', explicit: true)), isNull);
+      expect(store.favorites.map((t) => t.id), ['x']);
     });
 
     test('incognito refuses every library write', () async {
@@ -261,15 +253,13 @@ void main() {
       expect(store.playlists, isEmpty);
     });
 
-    test('rename preserves gated explicit tracks it cannot see', () async {
+    test('rename preserves explicit tracks, always visible', () async {
       final playlist = await store.createPlaylist(
         'Mix',
         tracks: [track('x', explicit: true), track('y')],
       );
-      nsfw = false;
-      expect(store.playlists.single.tracks.map((t) => t.id), ['y']);
+      expect(store.playlists.single.tracks.map((t) => t.id), ['x', 'y']);
       expect(await store.renamePlaylist(playlist!.id, 'Mix 2'), isTrue);
-      nsfw = true;
       expect(store.playlists.single.tracks.map((t) => t.id), ['x', 'y']);
     });
   });
@@ -289,13 +279,10 @@ void main() {
       expect(store.history, isEmpty);
     });
 
-    test('history is capped and gated explicit rows are preserved', () async {
+    test('history is capped and explicit rows are visible', () async {
       await store.recordHistory(track('x', explicit: true));
-      nsfw = false;
       now = 2000;
       await store.recordHistory(track('y'));
-      expect(store.history.map((e) => e.track.id), ['y']);
-      nsfw = true;
       expect(store.history.map((e) => e.track.id), ['y', 'x']);
       for (var i = 0; i < echoMaxHistory + 5; i++) {
         now = 3000 + i;
@@ -327,7 +314,7 @@ void main() {
       expect(store.savedQueue, isNull);
     });
 
-    test('corrupt entries skipped; missing explicit flag fails closed',
+    test('corrupt entries skipped; missing explicit flag reads explicit',
         () async {
       final box = Hive.box<dynamic>(EchoLibraryStore.boxName);
       await box.put(EchoLibraryStore.payloadKey, {
@@ -346,8 +333,8 @@ void main() {
         ],
       });
       expect(store.favorites.map((t) => t.id), ['mystery', 'ok']);
-      nsfw = false;
-      expect(store.favorites.map((t) => t.id), ['ok']);
+      // Metadata stays fail-closed, but no age gate hides it.
+      expect(store.favorites.first.isExplicit, isTrue);
     });
 
     test('forgetProfile purges only that profile', () async {
@@ -461,7 +448,7 @@ void main() {
       expect(store.history, isEmpty);
     });
 
-    test('HIGH-1: incognito/gate flips after enqueue refuse both ways',
+    test('HIGH-1: incognito flips after enqueue refuse both ways',
         () async {
       incognito = true;
       final incognitoPending = store.toggleFavorite(track('a'));
@@ -469,13 +456,9 @@ void main() {
       expect(await incognitoPending, isNull);
       expect(store.favorites, isEmpty);
 
-      final gatePending = store.toggleFavorite(track('x', explicit: true));
-      nsfw = false;
-      expect(await gatePending, isNull);
-      final gatedPending = store.toggleFavorite(track('x', explicit: true));
-      nsfw = true;
-      expect(await gatedPending, isNull);
-      expect(store.favorites, isEmpty);
+      // No age gate: an explicit save enqueued either way lands.
+      expect(await store.toggleFavorite(track('x', explicit: true)), isTrue);
+      expect(store.favorites.map((t) => t.id), ['x']);
     });
 
     test('MEDIUM-1: duplicate queue entries and index survive restore',
@@ -492,7 +475,7 @@ void main() {
       expect(saved.tracks[saved.index].id, 'a');
     });
 
-    test('MEDIUM-1: hidden saved track lands on first visible after it',
+    test('MEDIUM-1: explicit saved track lands on itself, no gate',
         () async {
       await store.saveQueue(
         [track('a'), track('x', explicit: true), track('b')],
@@ -500,15 +483,14 @@ void main() {
         shuffle: false,
         repeat: EchoRepeatMode.off,
       );
-      nsfw = false;
       final saved = store.savedQueue!;
-      expect(saved.tracks.map((t) => t.id), ['a', 'b']);
+      expect(saved.tracks.map((t) => t.id), ['a', 'x', 'b']);
       expect(saved.index, 1);
-      expect(saved.tracks[saved.index].id, 'b');
+      expect(saved.tracks[saved.index].id, 'x');
+      expect(saved.hiddenTracks, isEmpty);
     });
 
-    test('MEDIUM-5: saveQueue refuses explicit while gate closed', () async {
-      nsfw = false;
+    test('MEDIUM-5: saveQueue accepts explicit, no age gate', () async {
       expect(
         await store.saveQueue(
           [track('a'), track('x', explicit: true)],
@@ -516,20 +498,10 @@ void main() {
           shuffle: false,
           repeat: EchoRepeatMode.off,
         ),
-        isFalse,
-      );
-      expect(store.savedQueue, isNull);
-      nsfw = true;
-      expect(
-        await store.saveQueue(
-          [track('x', explicit: true)],
-          0,
-          shuffle: false,
-          repeat: EchoRepeatMode.off,
-        ),
         isTrue,
       );
-      expect(store.savedQueue!.tracks.single.id, 'x');
+      expect(store.savedQueue!.tracks.map((t) => t.id), ['a', 'x']);
+      expect(store.savedQueue!.hiddenTracks, isEmpty);
     });
 
     test('MEDIUM-6: sensitive trackJson keys/values never reach disk',
@@ -572,12 +544,10 @@ void main() {
         'Mix',
         tracks: [track('x', explicit: true), track('y')],
       );
-      nsfw = false;
       expect(
         await store.removeFromPlaylist(playlist!.id, track('x', explicit: true)),
         isTrue,
       );
-      nsfw = true;
       expect(store.playlists.single.tracks.map((t) => t.id), ['y']);
 
       final full = await store.createPlaylist(
@@ -1079,7 +1049,7 @@ void main() {
       expect(raw, isNot(contains('eyJ')));
     });
 
-    test('MEDIUM-5: saveQueue merge allows only pre-saved explicit',
+    test('MEDIUM-5: saveQueue accepts new and duplicate explicit',
         () async {
       await store.saveQueue(
         [track('x', explicit: true)],
@@ -1087,8 +1057,7 @@ void main() {
         shuffle: false,
         repeat: EchoRepeatMode.off,
       );
-      nsfw = false;
-      // Hidden snapshot merging back: allowed.
+      // Merging back: allowed.
       expect(
         await store.saveQueue(
           [track('a'), track('x', explicit: true)],
@@ -1098,7 +1067,7 @@ void main() {
         ),
         isTrue,
       );
-      // A second occurrence was never saved: refused.
+      // A second occurrence: duplicates are legitimate.
       expect(
         await store.saveQueue(
           [track('x', explicit: true), track('x', explicit: true)],
@@ -1106,9 +1075,9 @@ void main() {
           shuffle: false,
           repeat: EchoRepeatMode.off,
         ),
-        isFalse,
+        isTrue,
       );
-      // A brand-new explicit track while gated: refused.
+      // A brand-new explicit track: no age gate.
       expect(
         await store.saveQueue(
           [track('a'), track('z', explicit: true)],
@@ -1116,9 +1085,10 @@ void main() {
           shuffle: false,
           repeat: EchoRepeatMode.off,
         ),
-        isFalse,
+        isTrue,
       );
-      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      expect(store.savedQueue!.tracks.map((t) => t.id), ['a', 'z']);
+      expect(store.savedQueue!.hiddenTracks, isEmpty);
     });
 
     test('MEDIUM-7: playlists/history/favorites memoised per payload',
@@ -1134,10 +1104,7 @@ void main() {
         isTrue,
       );
       final before = store.playlists;
-      nsfw = false;
-      expect(identical(before, store.playlists), isFalse);
-      expect(identical(store.playlists, store.playlists), isTrue);
-      nsfw = true;
+      expect(identical(before, store.playlists), isTrue);
       await store.toggleFavorite(track('d'));
       expect(store.favorites.map((t) => t.id), ['d', 'a']);
     });
@@ -1200,27 +1167,29 @@ void main() {
       );
       await settle();
       expect(store.savedQueue!.tracks.map((t) => t.id), ['a', 'x', 'b']);
-      nsfw = false;
       manager.nsfw = false;
       manager.handleNsfwGateClosed();
       await settle();
       expect(player.queue.map((t) => t.id), ['a', 'b']);
       expect(player.hiddenCount, 1);
-      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
+      expect(store.savedQueue!.hiddenTracks, isEmpty);
       // Mutations while gated must not overwrite the hidden x.
       player.moveInQueue(1, 0);
       await settle();
       expect(player.queue.map((t) => t.id), ['b', 'a']);
-      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
+      expect(store.savedQueue!.hiddenTracks, isEmpty);
       await player.playNext(track('y'));
       await settle();
       expect(player.queue.map((t) => t.id), ['b', 'a', 'y']);
-      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
+      expect(store.savedQueue!.hiddenTracks, isEmpty);
       player.setRepeat(EchoRepeatMode.all);
       await settle();
-      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+      expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
+      expect(store.savedQueue!.hiddenTracks, isEmpty);
       // Gate reopen restores x at its anchor (after a).
-      nsfw = true;
       manager.nsfw = true;
       manager.handleNsfwGateReopened();
       await settle();
@@ -1238,11 +1207,12 @@ void main() {
         repeat: EchoRepeatMode.off,
         sourceOrder: [2, 0, 1],
       );
-      nsfw = false;
       final saved = store.savedQueue!;
-      expect(saved.tracks.map((t) => t.id), ['a', 'b']);
-      expect(saved.hiddenTracks.single.track.id, 'x');
-      expect(saved.sourceOrder, [1, 0]);
+      // Library snapshot hides nothing; the player applies
+      // the manager gate on restore.
+      expect(saved.tracks.map((t) => t.id), ['a', 'x', 'b']);
+      expect(saved.hiddenTracks, isEmpty);
+      expect(saved.sourceOrder, [2, 0, 1]);
       final manager = _FakeManager()..nsfw = false;
       final backend = _FakeBackend();
       final player = wiredPlayer(manager, backend);
@@ -1252,8 +1222,8 @@ void main() {
       expect(player.hiddenCount, 1);
       await player.addToQueue(track('y'));
       await settle();
-      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
-      nsfw = true;
+      expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
+      expect(store.savedQueue!.hiddenTracks, isEmpty);
       manager.nsfw = true;
       manager.handleNsfwGateReopened();
       await settle();
@@ -1350,7 +1320,6 @@ void main() {
       await settle();
       manager.profile = 'other-1';
       manager.nsfw = false;
-      nsfw = false;
       player.restoreQueue(
         EchoQueueSnapshot(
           tracks: [track('x', explicit: true)],
@@ -1364,7 +1333,6 @@ void main() {
       expect(player.hiddenCount, 1);
       expect(player.state, EchoPlaybackState.idle);
       manager.nsfw = true;
-      nsfw = true;
       manager.handleNsfwGateReopened();
       await settle();
       expect(player.queue.map((t) => t.id), ['x']);
@@ -1419,7 +1387,6 @@ void main() {
         1,
       );
       await settle();
-      nsfw = false;
       manager.nsfw = false;
       manager.handleNsfwGateClosed();
       await settle();
@@ -1430,8 +1397,8 @@ void main() {
       await player.removeFromQueue(0);
       await settle();
       expect(player.queue.map((t) => t.id), ['b']);
-      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
-      nsfw = true;
+      expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
+      expect(store.savedQueue!.hiddenTracks, isEmpty);
       manager.nsfw = true;
       manager.handleNsfwGateReopened();
       await settle();
@@ -1570,7 +1537,6 @@ void main() {
         shuffle: false,
         repeat: EchoRepeatMode.off,
       );
-      nsfw = false;
       final manager = _FakeManager()..nsfw = false;
       final backend = _FakeBackend();
       final player = wiredPlayer(manager, backend);
@@ -1584,9 +1550,9 @@ void main() {
       expect(player.current!.id, 'y');
       expect(player.state, EchoPlaybackState.playing);
       expect(player.hiddenCount, 1);
-      expect(store.savedQueue!.tracks.map((t) => t.id), ['y']);
-      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
-      nsfw = true;
+      expect(store.savedQueue!.tracks.map((t) => t.id), ['x', 'y']);
+      expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
+      expect(store.savedQueue!.hiddenTracks, isEmpty);
       manager.nsfw = true;
       manager.handleNsfwGateReopened();
       await settle();
@@ -1603,7 +1569,6 @@ void main() {
         shuffle: false,
         repeat: EchoRepeatMode.off,
       );
-      nsfw = false;
       final manager = _FakeManager()..nsfw = false;
       final backend = _FakeBackend();
       final player = wiredPlayer(manager, backend);
@@ -1614,8 +1579,8 @@ void main() {
       await settle();
       expect(player.queue.map((t) => t.id), ['y']);
       expect(player.hiddenCount, 1);
-      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
-      nsfw = true;
+      expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
+      expect(store.savedQueue!.hiddenTracks, isEmpty);
       manager.nsfw = true;
       manager.handleNsfwGateReopened();
       await settle();
@@ -1634,7 +1599,6 @@ void main() {
         0,
       );
       await settle();
-      nsfw = false;
       manager.nsfw = false;
       manager.handleNsfwGateClosed();
       await settle();
@@ -1647,9 +1611,9 @@ void main() {
       expect(player.current!.id, 'a');
       expect(player.state, EchoPlaybackState.paused);
       expect(player.hiddenCount, 1);
-      expect(store.savedQueue!.tracks.map((t) => t.id), ['a']);
-      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
-      nsfw = true;
+      expect(store.savedQueue!.tracks.map((t) => t.id), ['a', 'x']);
+      expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
+      expect(store.savedQueue!.hiddenTracks, isEmpty);
       manager.nsfw = true;
       manager.handleNsfwGateReopened();
       await settle();
@@ -1668,7 +1632,6 @@ void main() {
         0,
       );
       await settle();
-      nsfw = false;
       manager.nsfw = false;
       manager.handleNsfwGateClosed();
       await settle();
@@ -1679,8 +1642,8 @@ void main() {
       expect(player.current!.id, 'a');
       expect(player.state, EchoPlaybackState.paused);
       expect(player.hiddenCount, 1);
-      expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
-      nsfw = true;
+      expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
+      expect(store.savedQueue!.hiddenTracks, isEmpty);
       manager.nsfw = true;
       manager.handleNsfwGateReopened();
       await settle();
@@ -1708,7 +1671,6 @@ void main() {
             head ? 1 : 0,
           );
           await settle();
-          nsfw = false;
           manager.nsfw = false;
           manager.handleNsfwGateClosed();
           await settle();
@@ -1732,10 +1694,13 @@ void main() {
           expect(player.current!.id, 'b');
           expect(player.state, EchoPlaybackState.paused);
           expect(player.hiddenCount, 1);
-          expect(store.savedQueue!.tracks.map((t) => t.id), ['a', 'b']);
-          expect(store.savedQueue!.hiddenTracks.single.track.id, 'x');
+          expect(
+            store.savedQueue!.tracks.map((t) => t.id),
+            head ? ['x', 'a', 'b'] : ['a', 'x', 'b'],
+          );
+          expect(store.savedQueue!.tracks.map((t) => t.id), contains('x'));
+      expect(store.savedQueue!.hiddenTracks, isEmpty);
           // Reopening restores x at its exact place.
-          nsfw = true;
           manager.nsfw = true;
           manager.handleNsfwGateReopened();
           await settle();

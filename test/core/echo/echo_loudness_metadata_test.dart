@@ -238,15 +238,13 @@ void main() {
     late EchoPlayer player;
     late _FakeManager manager;
     late _FakeBackend backend;
-    var nsfwAllowed = true;
 
     setUp(() async {
       dir = await Directory.systemTemp.createTemp('echo_loudness');
       Hive.init(dir.path);
       await Hive.openBox<dynamic>(EchoManager.boxName);
       await Hive.openBox<dynamic>(EchoLibraryStore.boxName);
-      nsfwAllowed = true;
-      library = EchoLibraryStore(nsfwAllowed: () => nsfwAllowed);
+      library = EchoLibraryStore();
       manager = _FakeManager();
       backend = _FakeBackend();
       player = EchoPlayer(manager: manager, backend: backend);
@@ -348,7 +346,6 @@ void main() {
           _track('x', explicit: true, integratedLufs: -14.2),
         ], 0),
       );
-      nsfwAllowed = false;
       manager.nsfw = false;
       await pumpFull(tester);
       expect(find.textContaining('Replay Gain'), findsNothing);

@@ -236,7 +236,7 @@ void main() {
       Hive.init(dir.path);
       await Hive.openBox<dynamic>(EchoManager.boxName);
       await Hive.openBox<dynamic>(EchoLibraryStore.boxName);
-      library = EchoLibraryStore(nsfwAllowed: () => true);
+      library = EchoLibraryStore();
       manager = _FakeManager();
       backend = _FakeBackend();
       publishes = 0;

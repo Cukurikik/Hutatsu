@@ -134,6 +134,12 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   EchoPlayer get _player => sl<EchoPlayer>();
   EchoLibraryStore get _library => sl<EchoLibraryStore>();
 
+  /// Manager-owned adult gate for search/queue rendering;
+  /// the library itself has no age gate.
+  bool _trackVisible(EchoTrack track) =>
+      !(track.isExplicit || track.hasAdultSignal) ||
+      _manager.nsfwAllowed;
+
   @override
   void initState() {
     super.initState();
@@ -167,7 +173,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
       _restoreScheduled = false;
       if (!mounted) return;
       final profileId = _manager.currentProfileId;
-      final allowed = _library.explicitAllowed;
+      final allowed = _manager.nsfwAllowed;
       if (_searchProfile != null && _searchProfile != profileId) {
         if (_tracks.isNotEmpty) {
           setState(() {
@@ -343,7 +349,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
         setState(() {
           // Gate may have closed while searching: explicit
           // results never land in state under a closed gate.
-          _tracks = _library.explicitAllowed
+          _tracks = _manager.nsfwAllowed
               ? tracks
               : [for (final track in tracks) if (!track.isExplicit) track];
           _searchLimit = _renderPage;
@@ -410,7 +416,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
     final l10n = context.l10n;
     final track = _player.current;
     if (!_lyricsShown || track == null ||
-        !_library.isVisible(track) ||
+        !_trackVisible(track) ||
         _lyricsTrackKey != _trackKey(track)) {
       return const SizedBox.shrink();
     }
@@ -522,7 +528,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
           // very next frame (fix2 MEDIUM-5).
           final visibleTracks = [
             for (final track in _tracks)
-              if (_library.isVisible(track)) track,
+              if (_trackVisible(track)) track,
           ];
           // Foldable/tablet: search+lyrics in the primary pane,
           // index/providers in the secondary. Phone and TV keep the
@@ -769,7 +775,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
         // track under a closed gate shows no metadata here
         // either, even in the frame before the player hides
         // the entry.
-        if (track == null || !_library.isVisible(track)) {
+        if (track == null || !_trackVisible(track)) {
           return const SizedBox.shrink();
         }
         final duration = _player.duration;
@@ -1288,7 +1294,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                       final upcoming = i > _player.index;
                       // Fail-closed like every Echo surface: a
                       // gated explicit row renders nothing.
-                      if (!_library.isVisible(track)) {
+                      if (!_trackVisible(track)) {
                         return const SizedBox.shrink();
                       }
                       return ListTile(

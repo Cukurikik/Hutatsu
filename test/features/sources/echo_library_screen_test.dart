@@ -100,15 +100,13 @@ void main() {
   late EchoPlayer player;
   late _FakeManager manager;
   late _FakeBackend backend;
-  var nsfwAllowed = true;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('echo_screen');
     Hive.init(dir.path);
     await Hive.openBox<dynamic>(EchoManager.boxName);
     await Hive.openBox<dynamic>(EchoLibraryStore.boxName);
-    nsfwAllowed = true;
-    library = EchoLibraryStore(nsfwAllowed: () => nsfwAllowed);
+    library = EchoLibraryStore();
     manager = _FakeManager();
     backend = _FakeBackend();
     player = EchoPlayer(manager: manager, backend: backend);
@@ -286,7 +284,6 @@ void main() {
     expect(find.text('Song a'), findsOneWidget);
     expect(find.text('Song x'), findsOneWidget);
     // Gate closes: explicit search result disappears.
-    nsfwAllowed = false;
     manager.nsfw = false;
     manager.handleNsfwGateClosed();
     await tester.pump();
@@ -344,7 +341,6 @@ void main() {
     await pumpScreen(tester);
     expect(player.current!.id, 'x');
     expect(player.state, EchoPlaybackState.paused);
-    nsfwAllowed = false;
     manager.nsfw = false;
     manager.handleNsfwGateClosed();
     await tester.pump();
@@ -352,7 +348,6 @@ void main() {
     expect(player.current, isNull);
     expect(player.hiddenCount, 1);
     expect(find.text('Song x'), findsNothing);
-    nsfwAllowed = true;
     manager.nsfw = true;
     manager.handleNsfwGateReopened();
     await tester.pump();

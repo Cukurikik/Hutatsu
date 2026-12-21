@@ -7,6 +7,7 @@ import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/echo/echo_declarative_lyrics.dart';
 import '../../core/echo/echo_library.dart';
+import '../../core/echo/echo_manager.dart';
 import '../../core/echo/echo_loudness_metadata.dart';
 import '../../core/echo/echo_lrclib_source.dart';
 import '../../core/echo/echo_lyric_view.dart';
@@ -126,6 +127,14 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
   EchoPlayer get _player => widget.player ?? sl<EchoPlayer>();
   EchoLibraryStore get _library =>
       widget.library ?? sl<EchoLibraryStore>();
+
+  /// Manager-owned adult gate for player metadata; the
+  /// library itself has no age gate. Unregistered manager
+  /// (bare test harness) fails closed for explicit rows.
+  bool _trackVisible(EchoTrack track) =>
+      !(track.isExplicit || track.hasAdultSignal) ||
+      (sl.isRegistered<EchoManager>() &&
+          sl<EchoManager>().nsfwAllowed);
   bool get _isTv =>
       sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
 
@@ -198,7 +207,7 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     if (widget.lyricsResolution != null) return;
     final source = _lyricsSource;
     final track = _player.current;
-    if (source == null || track == null || !_library.isVisible(track)) {
+    if (source == null || track == null || !_trackVisible(track)) {
       return;
     }
     final gate = _lyricsGate;
@@ -346,7 +355,7 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
           // Fail-closed: no track, or an explicit track while
           // the gate is closed, shows no metadata and no
           // transport. Only the way back remains.
-          if (track == null || !_library.isVisible(track)) {
+          if (track == null || !_trackVisible(track)) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -1252,7 +1261,7 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
                 current != null &&
                 current.extensionKey == track.extensionKey &&
                 current.id == track.id &&
-                _library.isVisible(current);
+                _trackVisible(current);
             final integrated = sameTrack
                 ? echoSanitizeIntegratedLufs(track.integratedLufs)
                 : null;
@@ -1469,7 +1478,7 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
     // A gated explicit row never renders its metadata here
     // either; the player hides such entries from the queue,
     // so this only fires if state raced the gate.
-    if (!_library.isVisible(track)) return const SizedBox.shrink();
+    if (!_trackVisible(track)) return const SizedBox.shrink();
     return Material(
       type: MaterialType.transparency,
       child: ListTile(

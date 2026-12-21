@@ -2465,16 +2465,10 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // Registration only opens its box; nothing is fetched, no
   // stream URL is ever stored, and the box is never backed up
   // (trackJson is extension-opaque). Incognito refuses every
-  // write; 18+-off hides explicit tracks.
+  // write; there is no age gate on library rows.
   await EchoLibraryStore.init();
   final echoLibrary = EchoLibraryStore(
     currentProfileId: currentProfileId,
-    // Combined gate like EchoManager: toggle alone never
-    // opens explicit library rows before identity loads.
-    nsfwAllowed: () =>
-        sl<PlaybackPrefs>().nsfwSources &&
-        sl.isRegistered<ViewerProfileStore>() &&
-        sl<ViewerProfileStore>().isLoadedForCurrentUser,
     incognito: () => IncognitoMode.on,
   );
   sl.registerSingleton<EchoLibraryStore>(echoLibrary);
