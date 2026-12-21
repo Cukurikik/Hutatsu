@@ -60,6 +60,19 @@ library;
 // with Referer https://www.mangaread.org/ (bare GET 200
 // image/jpeg 161748 bytes), chapter-2 = 23 pages, cover
 // wp-content/uploads/2019/10/444.gif (200 image/gif).
+// P0 RB3 isi ulang 23 (plantain): same chain for the seventh
+// source, MangaFreak. Re-probed live from plantain 2026-12-21
+// with the production provider before writing: home Latest
+// Releases 30 + genre rows x15, search "one piece" 7 hits,
+// detail One_Piece ongoing/1997/7 genres/1208 chapters (ids
+// Read1_One_Piece_1, Read1_One_Piece_2, last
+// Read1_One_Piece_1202), chapter 1 = 54 pages
+// images.mangafreak.me/mangas/one_piece/one_piece_1/
+// one_piece_1_<1..54>.jpg with Referer
+// https://ww3.mangafreak.me/ (bare GET 200 image/jpeg 169378
+// bytes), chapter 2 = 23 pages, cover
+// images.mangafreak.me/manga_images/one_piece.jpg (200,
+// 26599 bytes).
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -110,6 +123,9 @@ const _sushiCh2 = 'game-of-familia-kazoku-senki/chapter-2';
 const _readShow = 'one-piece';
 const _readCh1 = 'one-piece/chapter-1-romance-dawn';
 const _readCh2 = 'one-piece/chapter-2-they-call-him-strawhat-luffy';
+const _freakShow = 'One_Piece';
+const _freakCh1 = 'Read1_One_Piece_1';
+const _freakCh2 = 'Read1_One_Piece_2';
 
 List<PageImage> _katanaPages(int n, String token) => [
       for (var i = 1; i <= n; i++)
@@ -174,6 +190,20 @@ List<PageImage> _readPages(int n, String hash, int chapter) => [
                 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
                     '(KHTML, like Gecko) Chrome/131.0 Safari/537.36',
             'Referer': 'https://www.mangaread.org/',
+          },
+        ),
+    ];
+
+List<PageImage> _freakPages(int n, int chapter) => [
+      for (var i = 1; i <= n; i++)
+        PageImage(
+          url: WebUrl(
+              'https://images.mangafreak.me/mangas/one_piece/one_piece_$chapter/one_piece_${chapter}_$i.jpg'),
+          headers: const {
+            'User-Agent':
+                'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
+                    '(KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+            'Referer': 'https://ww3.mangafreak.me/',
           },
         ),
     ];
@@ -278,6 +308,20 @@ Widget _readerRead() => MaterialApp(
       ),
     );
 
+Widget _readerFreak() => MaterialApp(
+      home: MangaReaderScreen(
+        sourceId: SourceId(_src),
+        showId: ShowId(_freakShow),
+        showTitle: 'One Piece',
+        cover: null,
+        chapters: [
+          _chapter(_freakCh1, _freakCh1, 1),
+          _chapter(_freakCh2, _freakCh2, 2),
+        ],
+        startIndex: 0,
+      ),
+    );
+
 Widget _reader() => MaterialApp(
       home: MangaReaderScreen(
         sourceId: SourceId(_src),
@@ -345,6 +389,8 @@ void main() {
       _sushiCh2: _sushiPages(5, 'e3d6c61feaecbb54578b3d504fc5cf9d'),
       _readCh1: _readPages(6, 'e828459eb025e52d420b460c4d3a8f79', 1),
       _readCh2: _readPages(5, '37b4701a5318431a539b650ce77217b4', 2),
+      _freakCh1: _freakPages(6, 1),
+      _freakCh2: _freakPages(5, 2),
     }));
     sl.registerSingleton<SourceRepository>(SourceRepository(
       manager: ProviderManager(dio: Dio()),
@@ -854,6 +900,109 @@ void main() {
     await tester.runAsync(() async {
       await library.remove(item);
       await sl<ReadHistory>().remove(SourceId(_src), ShowId(_readShow));
+    });
+    expect(library.contains(item), isFalse);
+    expect(
+        sl<ReadHistory>()
+            .recent(type: ProviderType.manga)
+            .map((e) => e.title),
+        isNot(contains('One Piece')));
+  });
+
+  testWidgets(
+      'MangaFreak: bookmark tap persists, history records chapter, '
+      'resume exact, next chapter, Library, then removal cleans up',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
+
+    // Open One Piece chapter 1 (live Read1_One_Piece_1 id), page 4, bookmark.
+    await tester.pumpWidget(_readerFreak());
+    await _settle(tester);
+    final pv = tester.widget<PageView>(find.byType(PageView));
+    pv.controller!.jumpToPage(3);
+    await _settle(tester);
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    expect(find.textContaining('pg 4/6'), findsWidgets);
+    final toggle = find.byKey(const ValueKey('page-bookmark-toggle'));
+    expect(toggle, findsOneWidget);
+    await tester.tap(toggle);
+    await _settle(tester);
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)));
+    final marks = PageMarkStore()
+        .marksFor(SourceId(_src), ShowId(_freakShow), ChapterId(_freakCh1));
+    expect(marks.map((m) => m.page), [3]);
+    expect(marks.single.bookmarked, isTrue);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/manga_reader_bookmark_freak.png'));
+
+    // Leave: history records One Piece at chapter 1, page 3 of 6.
+    await _dispose(tester);
+    final history = sl<ReadHistory>().recent(type: ProviderType.manga);
+    expect(history.map((e) => e.title), contains('One Piece'));
+    final entry = history.firstWhere((e) => e.title == 'One Piece');
+    expect(entry.chapterNumber, 1);
+    expect(entry.pos, 3);
+    expect(entry.total, 6);
+    expect(entry.type, ProviderType.manga);
+
+    // Reopen: resume exact; next chapter (live id shape
+    // Read1_One_Piece_2) first page.
+    await tester.pumpWidget(_readerFreak());
+    await _settle(tester);
+    final pv2 = tester.widget<PageView>(find.byType(PageView));
+    expect(pv2.controller!.page, closeTo(3, 0.01));
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    await tester.tap(
+        find.widgetWithIcon(IconButton, Icons.skip_next_rounded));
+    await _settle(tester);
+    expect(find.textContaining('pg 1/5'), findsWidgets);
+    await _dispose(tester);
+    final afterNext = sl<ReadHistory>()
+        .recent(type: ProviderType.manga)
+        .firstWhere((e) => e.title == 'One Piece');
+    expect(afterNext.chapterNumber, 2);
+
+    // Library add/render, then remove Library + history cleanly.
+    final item = MediaItem.fromJson({
+      'id': _freakShow,
+      'title': 'One Piece',
+      'cover':
+          'https://images.mangafreak.me/manga_images/one_piece.jpg',
+      'url': _freakShow,
+      'type': 'manga',
+      'sourceId': 'mangafreak',
+    });
+    final library = MyListStore(SupabaseService(), () => null);
+    await tester.runAsync(() => library.add(item));
+    expect(library.contains(item), isTrue);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        backgroundColor: AppColors.bg,
+        appBar: AppBar(title: const Text('Library')),
+        body: ListView(children: [
+          for (final e in library.all())
+            ListTile(
+              leading: const Icon(Icons.bookmark_rounded),
+              title: Text(e.title),
+              subtitle: Text('${e.sourceId} · manga · Chapter 2'),
+            ),
+        ]),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('One Piece'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/manga_library_bookmark_freak.png'));
+
+    await tester.runAsync(() async {
+      await library.remove(item);
+      await sl<ReadHistory>().remove(SourceId(_src), ShowId(_freakShow));
     });
     expect(library.contains(item), isFalse);
     expect(

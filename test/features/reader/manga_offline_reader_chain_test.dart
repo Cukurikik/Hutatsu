@@ -67,6 +67,20 @@ library;
 // page 1 bare GET 200 image/jpeg 161748 bytes ffd8ff
 // (Referer https://www.mangaread.org/ sent anyway), last
 // page 200 150715 bytes.
+//
+// P0 RB3 isi ulang 23 (plantain): seventh bundled source
+// MangaFreak joins the chain. Re-probed live from plantain
+// 2026-12-21 with the production provider before writing:
+// home Latest Releases 30 + Action/Fantasy/Romance/Comedy
+// x15, search "one piece" 7 hits first One_Piece, no-match
+// 0, detail One_Piece ongoing/1997/7 genres/1208 chapters
+// Read1_One_Piece_1..Read1_One_Piece_1202, chapter 1 = 54
+// pages images.mangafreak.me/mangas/one_piece/one_piece_1/
+// one_piece_1_<1..54>.jpg one fetch, chapter 2 = 23 pages,
+// page 1 bare GET 200 image/jpeg 169378 bytes ffd8ff
+// (Referer https://ww3.mangafreak.me/ sent anyway), last
+// page 200 158802 bytes, cover manga_images/one_piece.jpg
+// bare 200 26599 bytes.
 import 'dart:convert';
 import 'dart:io';
 
@@ -103,6 +117,7 @@ const _gokuChapter = 'a-match-with-me/chapter-1';
 const _pillChapter = '1-20001000/berserk-chapter-1';
 const _sushiChapter = 'game-of-familia-kazoku-senki/chapter-1';
 const _readChapter = 'one-piece/chapter-1-romance-dawn';
+const _freakChapter = 'Read1_One_Piece_1';
 
 final _png = base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
@@ -197,6 +212,23 @@ class _DownloadPagesRepo implements SourceRepository {
                   'AppleWebKit/537.36 (KHTML, like Gecko) '
                   'Chrome/131.0 Safari/537.36',
               'Referer': 'https://www.mangaread.org/',
+            },
+          ),
+      ];
+    }
+    if (sourceId == SourceId('mangafreak')) {
+      // Live shape: 1-based one_piece_1_<n>.jpg on
+      // images.mangafreak.me and the site Referer (bare 200).
+      return [
+        for (var i = 1; i <= 6; i++)
+          PageImage(
+            url: WebUrl(
+                'https://images.mangafreak.me/mangas/one_piece/one_piece_1/one_piece_1_$i.jpg'),
+            headers: const {
+              'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) '
+                  'AppleWebKit/537.36 (KHTML, like Gecko) '
+                  'Chrome/131.0 Safari/537.36',
+              'Referer': 'https://ww3.mangafreak.me/',
             },
           ),
       ];
@@ -488,7 +520,7 @@ void main() {
   }
 
   testWidgets(
-      'download -> offline reader -> delete, all six bundled manga sources',
+      'download -> offline reader -> delete, all seven bundled manga sources',
       (tester) async {
     tester.view.physicalSize = const Size(800, 1200);
     tester.view.devicePixelRatio = 1;
@@ -562,6 +594,18 @@ void main() {
       pageCount: 6,
       golden: 'goldens/manga_offline_reader_read.png',
       expectedReferer: 'https://www.mangaread.org/',
+      expectedPageExt: '.jpg',
+    );
+    await runChain(
+      tester,
+      sourceId: 'mangafreak',
+      showId: 'One_Piece',
+      showTitle: 'One Piece',
+      chapterId: _freakChapter,
+      chapterUrl: _freakChapter,
+      pageCount: 6,
+      golden: 'goldens/manga_offline_reader_freak.png',
+      expectedReferer: 'https://ww3.mangafreak.me/',
       expectedPageExt: '.jpg',
     );
   });
