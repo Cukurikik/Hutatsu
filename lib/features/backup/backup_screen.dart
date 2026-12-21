@@ -174,8 +174,6 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
         sl<ViewerProfileStore>().isLoadedForCurrentUser;
     return EncryptedBackupContext(
       identityLoaded: loaded,
-      isKidsProfile:
-          !loaded || sl<ViewerProfileStore>().activeProfile.isKids,
       incognito: IncognitoMode.on,
       userConfirmed: userConfirmed,
     );
@@ -191,8 +189,6 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
       return null;
     } on EncryptedBackupException catch (e) {
       return switch (e.reason) {
-        EncryptedBackupReject.kidsProfile =>
-          context.l10n.backupKidsClosed,
         EncryptedBackupReject.incognito =>
           context.l10n.backupIncognitoClosed,
         _ => context.l10n.backupProfileStillLoading,
@@ -217,8 +213,6 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
           context.l10n.passwordMustBeAtLeast8Characters,
         EncryptedBackupReject.pinMismatch =>
           context.l10n.backupFingerprintMismatchNothingRestored,
-        EncryptedBackupReject.kidsProfile =>
-          context.l10n.backupKidsClosed,
         EncryptedBackupReject.incognito =>
           context.l10n.backupIncognitoClosed,
         EncryptedBackupReject.credentialField =>
@@ -326,7 +320,7 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
       password = await _addonPassword(confirm: true);
       if (!mounted || password == null) return;
     }
-    // Re-gate after the dialogs: a Kids/incognito flip meanwhile
+    // Re-gate after the dialogs: an incognito/identity flip meanwhile
     // must still block the plaintext export.
     if (_refuseIfGateClosed()) return;
     setState(() => _busy = true);
@@ -562,7 +556,7 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
     RestoreReport? report;
     try {
       if (!await _authorizeBackup()) return;
-      // Fresh context at apply time: a Kids/incognito/identity flip
+      // Fresh context at apply time: an incognito/identity flip
       // since decryption blocks the restore inside the service.
       report = await _service.restoreEncryptedCandidate(
         candidate,

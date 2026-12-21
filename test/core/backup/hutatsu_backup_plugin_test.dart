@@ -35,7 +35,6 @@ List<int> _bytes([Map<String, dynamic>? doc]) =>
 
 HutatsuBackupPluginContext _ctx({
   bool identityLoaded = true,
-  bool kids = false,
   bool incognito = false,
   bool enabled = true,
   Set<HutatsuBackupPluginCapability> granted = const {
@@ -45,7 +44,6 @@ HutatsuBackupPluginContext _ctx({
 }) =>
     HutatsuBackupPluginContext(
       identityLoaded: identityLoaded,
-      isKidsProfile: kids,
       incognito: incognito,
       enabledForProfile: enabled,
       grantedCapabilities: granted,
@@ -94,9 +92,7 @@ void main() {
       expect(result.reject, HutatsuBackupPluginReject.identityNotLoaded);
     });
 
-    test('kids, incognito and not-enabled reject', () {
-      expect(HutatsuBackupPlugin.prepare(_bytes(), _ctx(kids: true)).reject,
-          HutatsuBackupPluginReject.kidsProfile);
+    test('no age gate: incognito and not-enabled reject', () {
       expect(
           HutatsuBackupPlugin.prepare(_bytes(), _ctx(incognito: true)).reject,
           HutatsuBackupPluginReject.incognito);
@@ -227,8 +223,8 @@ void main() {
 
     test('evaluate re-checks a fresh context', () {
       expect(HutatsuBackupPlugin.evaluate(_plan(), _ctx()), isNull);
-      expect(HutatsuBackupPlugin.evaluate(_plan(), _ctx(kids: true)),
-          HutatsuBackupPluginReject.kidsProfile);
+      expect(HutatsuBackupPlugin.evaluate(_plan(), _ctx(incognito: true)),
+          HutatsuBackupPluginReject.incognito);
       expect(
           HutatsuBackupPlugin.evaluate(
               _plan(),
@@ -340,11 +336,11 @@ void main() {
           HutatsuBackupPlugin.validateExportAck(
               plan, _ctx(), validated, 'XYZ', 4096, ack(sha: 'XYZ')),
           HutatsuBackupPluginReject.badHash);
-      // Profile switch to Kids holds the ack.
+      // Incognito flip holds the ack (no age gate any more).
       expect(
           HutatsuBackupPlugin.validateExportAck(
-              plan, _ctx(kids: true), validated, _hashA, 4096, ack()),
-          HutatsuBackupPluginReject.kidsProfile);
+              plan, _ctx(incognito: true), validated, _hashA, 4096, ack()),
+          HutatsuBackupPluginReject.incognito);
     });
   });
 

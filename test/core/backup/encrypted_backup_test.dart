@@ -5,7 +5,6 @@ import 'package:hutatsu/core/backup/encrypted_backup.dart';
 
 const _open = EncryptedBackupContext(
   identityLoaded: true,
-  isKidsProfile: false,
   incognito: false,
   userConfirmed: true,
 );
@@ -88,19 +87,6 @@ void main() {
             password: _password,
             context: const EncryptedBackupContext(
               identityLoaded: true,
-              incognito: false,
-              userConfirmed: true,
-            ),
-          )),
-      EncryptedBackupReject.kidsProfile,
-    );
-    expect(
-      await _rejectOf(() => backup.export(
-            _payload,
-            password: _password,
-            context: const EncryptedBackupContext(
-              identityLoaded: true,
-              isKidsProfile: false,
               userConfirmed: true,
             ),
           )),
@@ -112,7 +98,6 @@ void main() {
             password: _password,
             context: const EncryptedBackupContext(
               identityLoaded: true,
-              isKidsProfile: false,
               incognito: false,
             ),
           )),
@@ -261,7 +246,7 @@ void main() {
     );
   });
 
-  test('apply re-gates on fresh context (Kids switch holds)', () async {
+  test('apply re-gates on fresh context (incognito flip holds)', () async {
     final bytes = await backup.export(
       _payload,
       password: _password,
@@ -277,7 +262,7 @@ void main() {
         candidate,
         freshContext: const EncryptedBackupContext(
           identityLoaded: true,
-          incognito: false,
+          incognito: true,
           userConfirmed: true,
         ),
         userConfirmedSha256Hex: candidate.sha256Hex,
@@ -286,7 +271,7 @@ void main() {
         isA<EncryptedBackupException>().having(
           (e) => e.reason,
           'reason',
-          EncryptedBackupReject.kidsProfile,
+          EncryptedBackupReject.incognito,
         ),
       ),
     );

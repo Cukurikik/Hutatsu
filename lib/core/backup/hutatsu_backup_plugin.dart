@@ -56,7 +56,6 @@ enum HutatsuBackupPluginFormat {
 
 enum HutatsuBackupPluginReject {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notEnabledForProfile,
   capabilityNotGranted,
@@ -92,14 +91,12 @@ enum HutatsuBackupPluginReject {
 class HutatsuBackupPluginContext {
   const HutatsuBackupPluginContext({
     this.identityLoaded = false,
-    this.isKidsProfile = true,
     this.incognito = true,
     this.enabledForProfile = false,
     this.grantedCapabilities = const {},
   });
 
   final bool identityLoaded;
-  final bool isKidsProfile;
   final bool incognito;
   final bool enabledForProfile;
   final Set<HutatsuBackupPluginCapability> grantedCapabilities;
@@ -525,9 +522,6 @@ abstract final class HutatsuBackupPlugin {
   ) {
     if (!context.identityLoaded) {
       return HutatsuBackupPluginReject.identityNotLoaded;
-    }
-    if (context.isKidsProfile) {
-      return HutatsuBackupPluginReject.kidsProfile;
     }
     if (context.incognito) return HutatsuBackupPluginReject.incognito;
     if (!context.enabledForProfile) {

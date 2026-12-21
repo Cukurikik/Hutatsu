@@ -298,7 +298,6 @@ void main() {
   group('encrypted backup wiring', () {
     const open = EncryptedBackupContext(
       identityLoaded: true,
-      isKidsProfile: false,
       incognito: false,
       userConfirmed: true,
     );
@@ -347,7 +346,7 @@ void main() {
       expect(fakeSettings.mergedData, {'fake': 'settings'});
     });
 
-    test('gate flip to Kids after decryption blocks apply', () async {
+    test('gate flip to incognito after decryption blocks apply', () async {
       final exported = await service.exportEncrypted(
         {BackupBundle.settings},
         password: 'correct horse battery',
@@ -364,8 +363,7 @@ void main() {
           {BackupBundle.settings},
           freshContext: const EncryptedBackupContext(
             identityLoaded: true,
-            isKidsProfile: true,
-            incognito: false,
+            incognito: true,
             userConfirmed: true,
           ),
           userConfirmedSha256Hex: candidate.sha256Hex,
@@ -374,7 +372,7 @@ void main() {
           isA<EncryptedBackupException>().having(
             (e) => e.reason,
             'reason',
-            EncryptedBackupReject.kidsProfile,
+            EncryptedBackupReject.incognito,
           ),
         ),
       );

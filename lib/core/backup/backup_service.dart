@@ -126,7 +126,7 @@ class BackupService {
 
   /// Encrypted file export (`hutatsuEncryptedV1`). The gate is
   /// checked before any payload is built or authorization consumed,
-  /// so Kids/incognito/unloaded-identity refusals touch no backup
+  /// so incognito/unloaded-identity refusals touch no backup
   /// data. Credential-shaped fields are stripped at the source (and
   /// counted for the user); the envelope scan still runs on the
   /// cleaned payload. One [password] protects both the envelope and

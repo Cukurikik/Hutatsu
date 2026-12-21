@@ -136,7 +136,6 @@ void main() {
           {BackupBundle.library},
           context: const EncryptedBackupContext(
             identityLoaded: true,
-            isKidsProfile: false,
             incognito: true,
             userConfirmed: true,
           ),
@@ -152,7 +151,6 @@ void main() {
         {BackupBundle.library},
         context: const EncryptedBackupContext(
           identityLoaded: true,
-          isKidsProfile: false,
           incognito: false,
           userConfirmed: true,
         ),

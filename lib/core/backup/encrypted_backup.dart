@@ -26,7 +26,6 @@ import 'package:crypto/crypto.dart' as crypto;
 ///   key material; nothing here logs.
 enum EncryptedBackupReject {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notConfirmed,
   weakPassword,
@@ -52,17 +51,16 @@ class EncryptedBackupException implements Exception {
 }
 
 /// Gate context. Every default is the closed value; callers must
-/// positively establish identity, non-Kids, non-incognito and an
-/// explicit user confirmation for this operation.
+/// positively establish identity, non-incognito and an explicit
+/// user confirmation for this operation. No age gate: any loaded
+/// profile may back up (owner removed the age gate 20 Dec).
 class EncryptedBackupContext {
   const EncryptedBackupContext({
     this.identityLoaded = false,
-    this.isKidsProfile = true,
     this.incognito = true,
     this.userConfirmed = false,
   });
   final bool identityLoaded;
-  final bool isKidsProfile;
   final bool incognito;
   final bool userConfirmed;
 }
@@ -143,11 +141,6 @@ class EncryptedBackup {
     if (!context.identityLoaded) {
       throw const EncryptedBackupException(
         EncryptedBackupReject.identityNotLoaded,
-      );
-    }
-    if (context.isKidsProfile) {
-      throw const EncryptedBackupException(
-        EncryptedBackupReject.kidsProfile,
       );
     }
     if (context.incognito) {
