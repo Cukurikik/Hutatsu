@@ -3,6 +3,12 @@
 // User-Agents, so every request carries an app UA. Catalog/search/detail/
 // chapter-feed/at-home page images are all plain JSON endpoints; chapters
 // with pages == 0 are external-only (unreadable here) and are filtered out.
+// Chapter feed pagination re-studied live 2026-12-21 (isi ulang 9):
+// long series exceed the old 1000-offset cap (Meitantei Conan en+id
+// total 2605 feed rows, chapters to 1170; One Piece Official Colored
+// total 1356) so the newest chapters were unreachable. The API window
+// is from+size <= 10000 (offset 10000 = HTTP 400), so collect to
+// offset 9900, fetching remaining pages in parallel batches of 8.
 
 var SOURCE_ID = 'mangadex';
 var API = 'https://api.mangadex.org';
@@ -161,19 +167,36 @@ function _feedPage(mangaId, offset, langs) {
 }
 
 function _collectChapters(mangaId, langs, maxOffset) {
-  var all = [];
-  function step(offset) {
-    return _feedPage(mangaId, offset, langs).then(function (j) {
-      var data = (j && j.data) || [];
-      all = all.concat(data);
-      var total = (j && j.total) || 0;
-      if (offset + data.length < total && offset + 100 <= maxOffset && data.length > 0) {
-        return step(offset + 100);
-      }
+  // First page tells the feed total; remaining pages (100 rows each)
+  // are fetched in parallel batches so a 2605-row series is 27
+  // requests in ~4 rounds, not 27 sequential round trips. Page order
+  // is preserved before _episodes dedupes by chapter number.
+  return _feedPage(mangaId, 0, langs).then(function (first) {
+    var data = (first && first.data) || [];
+    var total = (first && first.total) || data.length;
+    var offsets = [];
+    for (var o = 100; o < total && o <= maxOffset; o += 100) {
+      offsets.push(o);
+    }
+    var pages = [data];
+    function batch(i) {
+      if (i >= offsets.length) return Promise.resolve(pages);
+      var slice = offsets.slice(i, i + 8);
+      return Promise.all(slice.map(function (offset) {
+        return _feedPage(mangaId, offset, langs).then(function (j) {
+          return (j && j.data) || [];
+        });
+      })).then(function (rows) {
+        pages = pages.concat(rows);
+        return batch(i + slice.length);
+      });
+    }
+    return batch(0).then(function (rows) {
+      var all = [];
+      for (var i = 0; i < rows.length; i++) all = all.concat(rows[i]);
       return all;
     });
-  }
-  return step(0);
+  });
 }
 
 function _episodes(raw) {
@@ -215,12 +238,12 @@ function _episodes(raw) {
 
 function getChapters(url, opts) {
   var mangaId = _idOf(url);
-  return _collectChapters(mangaId, ['en', 'id'], 1000).then(function (raw) {
+  return _collectChapters(mangaId, ['en', 'id'], 9900).then(function (raw) {
     var eps = _episodes(raw);
     if (eps.length > 0) return eps;
     // Nothing readable in en/id (common for licensed titles): fall back
     // to whatever language actually has pages rather than an empty list.
-    return _collectChapters(mangaId, [], 500).then(_episodes);
+    return _collectChapters(mangaId, [], 9900).then(_episodes);
   });
 }
 

@@ -81,6 +81,21 @@ void main() {
     expect(pubspec, contains('- providers/mangadex.js'));
   });
 
+  test('chapter feed paginates past the old 1000-offset cap', () {
+    // Live 2026-12-21: Meitantei Conan en+id feed total is 2605 rows
+    // (chapters to 1170) and One Piece Official Colored 1356; the old
+    // maxOffset 1000 stopped at chapter ~547, so the newest chapters
+    // never reached Detail/Reader. API window is from+size <= 10000,
+    // hence 9900, with remaining pages fetched in parallel batches.
+    final js = File('providers/mangadex.js').readAsStringSync();
+    expect(js, contains("_collectChapters(mangaId, ['en', 'id'], 9900)"));
+    expect(js, contains('_collectChapters(mangaId, [], 9900)'));
+    expect(js, isNot(contains(', 1000)')));
+    expect(js, isNot(contains(', 500)')));
+    expect(js, contains('o <= maxOffset'));
+    expect(js, contains('Promise.all(slice.map'));
+  });
+
   test('typeOf/typeMapOf resolve mangadex as manga with no repos', () {
     expect(registry.typeOf(SourceId('mangadex')), 'manga');
     expect(registry.typeMapOf()['mangadex'], 'manga');
