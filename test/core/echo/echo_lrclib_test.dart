@@ -116,6 +116,34 @@ void main() {
       expect(echoLrclibArtistMatches('Fixture Artist', ''), isFalse);
     });
 
+    test('non-Latin artist names match, strangers still rejected', () {
+      // Live 2026-12-21: LRCLIB search/get for a Japanese
+      // artist returns synced lyrics, but the old [^a-z0-9]
+      // normalisation erased the name to empty, so every
+      // candidate was rejected and the sheet showed nothing.
+      expect(echoLrclibArtistMatches('米津玄師', '米津玄師'), isTrue);
+      expect(echoLrclibArtistMatches('宇多田ヒカル', '宇多田ヒカル'), isTrue);
+      expect(echoLrclibArtistMatches('米津玄師', '宇多田ヒカル'), isFalse);
+      expect(echoLrclibArtistMatches('아이유', '아이유'), isTrue);
+      expect(echoLrclibArtistMatches('Земфира', 'земфира'), isTrue);
+      expect(
+        parseEchoLrclibCandidate(
+          _candidate(artist: '米津玄師'),
+          trackArtist: '米津玄師',
+          trackDurationSec: 200,
+        ),
+        isNotNull,
+      );
+      expect(
+        parseEchoLrclibCandidate(
+          _candidate(artist: '宇多田ヒカル'),
+          trackArtist: '米津玄師',
+          trackDurationSec: 200,
+        ),
+        isNull,
+      );
+    });
+
     test('no artist and no candidate duration: rejected', () {
       final candidate = _candidate()..remove('duration');
       expect(

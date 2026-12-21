@@ -218,7 +218,15 @@ EchoLyrics? parseEchoLrclibCandidate(
 
 /// Normalised artist comparison: case/punctuation/feature
 /// suffixes ignored, containment either way counts (e.g.
-/// "Artist" vs "Artist feat. Guest").
+/// "Artist" vs "Artist feat. Guest"). Letters and numbers
+/// of EVERY script are kept: the old [^a-z0-9] strip erased
+/// a Japanese/Korean/Cyrillic artist name entirely, so it
+/// normalised to empty and never matched - LRCLIB holds
+/// synced lyrics for e.g. the exact Japanese artist
+/// (verified live 2026-12-21, search + get both 200 with
+/// synced lyrics) yet the sheet rejected every candidate
+/// and showed no lyrics. Same Unicode classes the player
+/// lyrics source already uses.
 bool echoLrclibArtistMatches(String a, String b) {
   final na = _normaliseArtist(a);
   final nb = _normaliseArtist(b);
@@ -235,5 +243,5 @@ String _normaliseArtist(String raw) {
     final at = text.indexOf(marker);
     if (at > 0) text = text.substring(0, at);
   }
-  return text.replaceAll(RegExp(r'[^a-z0-9]'), '');
+  return text.replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
 }
