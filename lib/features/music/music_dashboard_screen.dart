@@ -43,6 +43,7 @@ class MusicDashboardScreen extends StatefulWidget {
     this.radioLoader,
     this.radioPageLoader,
     this.radioSearchLoader,
+    this.radioSearchPageLoader,
     this.librivoxLoader,
     this.librivoxPageLoader,
     this.librivoxSearchLoader,
@@ -62,6 +63,11 @@ class MusicDashboardScreen extends StatefulWidget {
   /// Radio Browser by name.
   final Future<List<EchoTrack>> Function(String query)?
   radioSearchLoader;
+
+  /// Next radio search page by raw offset (tests); production
+  /// searches Radio Browser with `offset`.
+  final Future<List<EchoTrack>> Function(String query, int offset)?
+  radioSearchPageLoader;
 
   /// Built-in LibriVox loader seams (tests/screenshot
   /// harness); production fetches librivox.org directly.
@@ -114,6 +120,11 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
   var _searching = false;
   var _searched = false;
   var _searchFailed = false;
+  var _searchedQuery = '';
+  var _searchRadioOffset = 0;
+  var _searchRadioHasMore = false;
+  var _searchRadioLoadingMore = false;
+  var _searchRadioMoreFailed = false;
   var _filter = _MusicFilter.all;
   String? _lastRecordedKey;
   ({bool nsfw, bool guest, bool incognito, String profile})?
@@ -195,6 +206,9 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       _feedUnsupported = false;
       _searchResults = const [];
       _searched = false;
+      _searchedQuery = '';
+      _searchRadioHasMore = false;
+      _searchRadioMoreFailed = false;
       _selectedSourceKey = null;
     });
     if (widget.isActive) _ensureFeed();
@@ -595,6 +609,9 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
         _searchResults = const [];
         _searched = false;
         _searchFailed = false;
+        _searchedQuery = '';
+        _searchRadioHasMore = false;
+        _searchRadioMoreFailed = false;
       });
       return;
     }
@@ -627,12 +644,14 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
         failed = true;
       }
     }
+    var radioSearchCount = 0;
     try {
-      addAll(
-        await (widget.radioSearchLoader ?? searchBuiltinRadioStations)(
-          query,
-        ),
-      );
+      final radioResults =
+          await (widget.radioSearchLoader ?? searchBuiltinRadioStations)(
+            query,
+          );
+      radioSearchCount = radioResults.length;
+      addAll(radioResults);
     } catch (_) {
       // Local shelf matches still count as a result; only a
       // total miss with a failure is an error state.
@@ -655,12 +674,68 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       _searched = true;
       _searching = false;
       _searchFailed = failed && merged.isEmpty;
+      _searchedQuery = query;
+      _searchRadioOffset = builtinRadioRawPageSize;
+      // A non-empty first raw page can hide later matches
+      // (most matches are cleartext and dropped); an empty
+      // next page ends the list honestly.
+      _searchRadioHasMore = radioSearchCount > 0;
+      _searchRadioMoreFailed = false;
     });
     final store = _store;
     if (store != null) {
       for (final track in merged) {
         store.rememberSessionTrack(track);
       }
+    }
+  }
+
+  /// Appends the next radio search page for the searched
+  /// query. Offset advances by the raw page size, duplicates
+  /// already in the results are dropped, and a failure keeps
+  /// the current results with Retry on the same button.
+  Future<void> _loadMoreSearchRadio() async {
+    if (_searchRadioLoadingMore || !_searchRadioHasMore) return;
+    final query = _searchedQuery;
+    if (query.isEmpty) return;
+    setState(() {
+      _searchRadioLoadingMore = true;
+      _searchRadioMoreFailed = false;
+    });
+    try {
+      final page =
+          await (widget.radioSearchPageLoader ??
+              (q, offset) =>
+                  searchBuiltinRadioStations(q, offset: offset))(
+            query,
+            _searchRadioOffset,
+          );
+      if (!mounted || query != _searchedQuery) return;
+      final seen = {
+        for (final t in _searchResults) '${t.extensionKey}:${t.id}',
+      };
+      setState(() {
+        _searchResults = [
+          ..._searchResults,
+          for (final t in page)
+            if (seen.add('${t.extensionKey}:${t.id}')) t,
+        ];
+        _searchRadioOffset += builtinRadioRawPageSize;
+        _searchRadioLoadingMore = false;
+        _searchRadioHasMore = page.isNotEmpty;
+      });
+      final store = _store;
+      if (store != null) {
+        for (final track in page) {
+          store.rememberSessionTrack(track);
+        }
+      }
+    } catch (_) {
+      if (!mounted || query != _searchedQuery) return;
+      setState(() {
+        _searchRadioLoadingMore = false;
+        _searchRadioMoreFailed = true;
+      });
     }
   }
 
@@ -965,6 +1040,38 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
         if (showSongs)
           for (var i = 0; i < results.length; i++)
             _trackRow(context, results[i], queue: results, index: i),
+        if (showSongs && _searchRadioHasMore)
+          Row(
+            children: [
+              if (_searchRadioMoreFailed)
+                Expanded(
+                  child: Text(
+                    l10n.echoRequestFailed,
+                    style: AppText.caption,
+                  ),
+                )
+              else
+                const Spacer(),
+              TextButton(
+                onPressed: _searchRadioLoadingMore
+                    ? null
+                    : () => unawaited(_loadMoreSearchRadio()),
+                child: _searchRadioLoadingMore
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : Text(
+                        _searchRadioMoreFailed
+                            ? l10n.retry
+                            : l10n.watchSeeMore,
+                      ),
+              ),
+            ],
+          ),
         if (showAlbums)
           for (final entry in albums.entries)
             _groupRow(

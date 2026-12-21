@@ -137,6 +137,29 @@ void main() {
       expect(int.parse(uri.queryParameters['limit']!), greaterThanOrEqualTo(100));
     });
 
+    test('search URI pages by raw offset, negative clamps', () {
+      // Live 2026-12-21 name=jazz offset 0/100/200 yielded
+      // 30/50/58 https stations, overlap 0.
+      expect(
+        builtinRadioSearchUri('jazz').queryParameters['offset'],
+        '0',
+      );
+      expect(
+        builtinRadioSearchUri(
+          'jazz',
+          offset: 200,
+        ).queryParameters['offset'],
+        '200',
+      );
+      expect(
+        builtinRadioSearchUri(
+          'jazz',
+          offset: -5,
+        ).queryParameters['offset'],
+        '0',
+      );
+    });
+
     test('empty search query never touches the network', () async {
       expect(await searchBuiltinRadioStations('  '), isEmpty);
     });

@@ -136,7 +136,7 @@ Uri builtinRadioTopUri(int offset) => Uri.https(
 /// limit=5 yielded 0 https stations, limit=100 yielded 30),
 /// so search must over-fetch and let the parser drop every
 /// non-https stream instead of showing an empty result.
-Uri builtinRadioSearchUri(String query) => Uri.https(
+Uri builtinRadioSearchUri(String query, {int offset = 0}) => Uri.https(
   'de1.api.radio-browser.info',
   '/json/stations/search',
   {
@@ -144,7 +144,8 @@ Uri builtinRadioSearchUri(String query) => Uri.https(
     'hidebroken': 'true',
     'order': 'votes',
     'reverse': 'true',
-    'limit': '100',
+    'limit': '$builtinRadioRawPageSize',
+    'offset': '${offset < 0 ? 0 : offset}',
   },
 );
 
@@ -187,18 +188,25 @@ Future<List<EchoTrack>> fetchBuiltinRadioStations({
 /// Searches Radio Browser by station name. An empty query
 /// returns no stations without touching the network; a
 /// network/HTTP failure throws so the dashboard can say so
-/// honestly instead of pretending nothing matched.
+/// honestly instead of pretending nothing matched. Pages
+/// advance by the raw page size like the top-voted shelf:
+/// live 2026-12-21 name=jazz offset 0/100/200 yielded
+/// 30/50/58 https stations with zero overlap, so a single
+/// page silently hid most matches and the 30 cap would
+/// truncate every later page.
 Future<List<EchoTrack>> searchBuiltinRadioStations(
   String query, {
+  int offset = 0,
   HttpClient? client,
   Duration timeout = const Duration(seconds: 15),
 }) {
   if (query.trim().isEmpty) return Future.value(const []);
   return _fetchBuiltinRadio(
-    builtinRadioSearchUri(query),
+    builtinRadioSearchUri(query, offset: offset),
     client: client,
     timeout: timeout,
     allowEmpty: true,
+    parseLimit: builtinRadioRawPageSize,
   );
 }
 

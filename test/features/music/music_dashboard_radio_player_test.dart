@@ -260,4 +260,64 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 600));
   });
+
+  testWidgets('radio search see more appends next raw page', (
+    tester,
+  ) async {
+    final calls = <(String, int)>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MusicDashboardScreen(
+          radioLoader: () async => const [],
+          radioSearchLoader: (query) async => [
+            _station('j1', 'Jazz One'),
+          ],
+          radioSearchPageLoader: (query, offset) async {
+            calls.add((query, offset));
+            if (offset == builtinRadioRawPageSize) {
+              return [
+                _station('j1', 'Jazz One'),
+                _station('j2', 'Jazz Two'),
+              ];
+            }
+            return const [];
+          },
+          librivoxLoader: () async => const [],
+          librivoxSearchLoader: (query) async => const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'jazz');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cari'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jazz One'), findsWidgets);
+    final seeMore = find.text(
+      lookupAppLocalizations(const Locale('id')).watchSeeMore,
+    );
+    await tester.scrollUntilVisible(
+      seeMore.first,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(seeMore.first);
+    await tester.pumpAndSettle();
+    await tester.tap(seeMore.first);
+    await tester.pumpAndSettle();
+    expect(calls, [('jazz', builtinRadioRawPageSize)]);
+    await tester.scrollUntilVisible(
+      find.text('Jazz Two'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Jazz Two'), findsWidgets);
+    // Overlap from the next page never duplicates a result.
+    expect(find.text('Jazz One'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 600));
+  });
 }
