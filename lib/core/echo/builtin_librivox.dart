@@ -171,6 +171,10 @@ List<EchoTrack> parseBuiltinLibrivoxSections(Object? decoded) {
 /// may exist; a short or empty page is the end of the shelf.
 const int builtinLibrivoxPageSize = 12;
 
+/// Books per title-search page. A full page means another
+/// page may exist; a short or empty page ends the results.
+const int builtinLibrivoxSearchPageSize = 20;
+
 /// Catalog endpoint: newest public-domain audiobooks with
 /// chapters inline (`extended=1`). Paging verified live
 /// from plum 2026-12-21: `limit=3&offset=3` returns the
@@ -205,12 +209,21 @@ List<EchoTrack> mergeBuiltinLibrivoxBooks(
 
 /// Title search endpoint. LibriVox matches a title prefix
 /// after a literal `^` (verified live: `title/^pride`
-/// finds Pride and Prejudice, `?title=pride` 404s).
-Uri builtinLibrivoxSearchUri(String query) => Uri.https(
-  'librivox.org',
-  '/api/feed/audiobooks/title/^${query.trim()}',
-  {'format': 'json', 'limit': '20'},
-);
+/// finds Pride and Prejudice, `?title=pride` 404s). Search
+/// paging verified live from plum 2026-12-21: `title/^the`
+/// and `title/^adventures` at offset 0/20/40 return 20
+/// books each with zero id overlap, and an offset past the
+/// end is HTTP 404 (empty page, like a no-match search).
+Uri builtinLibrivoxSearchUri(String query, {int offset = 0}) =>
+    Uri.https(
+      'librivox.org',
+      '/api/feed/audiobooks/title/^${query.trim()}',
+      {
+        'format': 'json',
+        'limit': '$builtinLibrivoxSearchPageSize',
+        if (offset > 0) 'offset': '$offset',
+      },
+    );
 
 /// Single-book endpoint with its chapter list.
 Uri builtinLibrivoxBookUri(String bookId) => Uri.https(
@@ -262,12 +275,13 @@ Future<List<EchoTrack>> fetchBuiltinLibrivoxBooks({
 /// result, not a failure; other failures throw.
 Future<List<EchoTrack>> searchBuiltinLibrivoxBooks(
   String query, {
+  int offset = 0,
   HttpClient? client,
   Duration timeout = const Duration(seconds: 20),
 }) {
   if (query.trim().isEmpty) return Future.value(const []);
   return _fetchBuiltinLibrivox(
-    builtinLibrivoxSearchUri(query),
+    builtinLibrivoxSearchUri(query, offset: offset),
     parseBuiltinLibrivoxBooks,
     client: client,
     timeout: timeout,

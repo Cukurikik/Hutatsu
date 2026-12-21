@@ -239,4 +239,62 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 600));
   });
+  testWidgets('librivox search see more appends next page', (
+    tester,
+  ) async {
+    final calls = <(String, int)>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('id'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MusicDashboardScreen(
+          radioLoader: () async => const [],
+          radioSearchLoader: (query) async => const [],
+          librivoxLoader: () async => const [],
+          librivoxSearchLoader: (query) async => [
+            for (var i = 1; i <= builtinLibrivoxSearchPageSize; i++)
+              _bookN(i),
+          ],
+          librivoxSearchPageLoader: (query, offset) async {
+            calls.add((query, offset));
+            // Overlap one book, then a short page ends it.
+            return [_bookN(builtinLibrivoxSearchPageSize), _bookN(99)];
+          },
+          librivoxSectionsLoader: (bookId) async => const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'the');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cari'));
+    await tester.pumpAndSettle();
+    final seeMore = find.text(
+      'LibriVox \u00b7 '
+      '${lookupAppLocalizations(const Locale('id')).watchSeeMore}',
+    );
+    await tester.scrollUntilVisible(
+      seeMore,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(seeMore);
+    await tester.pumpAndSettle();
+    await tester.tap(seeMore);
+    await tester.pumpAndSettle();
+    expect(calls, [('the', builtinLibrivoxSearchPageSize)]);
+    await tester.scrollUntilVisible(
+      find.text('Book 99'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Book 99'), findsWidgets);
+    // Overlap from the next page never duplicates a result,
+    // and the short page ends the search list.
+    expect(find.text('Book 20'), findsOneWidget);
+    expect(seeMore, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 600));
+  });
 }

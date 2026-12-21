@@ -128,6 +128,18 @@ void main() {
       expect(uri.queryParameters['format'], 'json');
     });
 
+    test('search uri pages by offset, page one has none', () {
+      final first = builtinLibrivoxSearchUri('the');
+      expect(first.queryParameters['limit'], '20');
+      expect(first.queryParameters.containsKey('offset'), isFalse);
+      final next = builtinLibrivoxSearchUri(
+        'the',
+        offset: builtinLibrivoxSearchPageSize,
+      );
+      expect(next.queryParameters['offset'], '20');
+      expect(next.path, contains('the'));
+    });
+
     test('catalog uri pages by offset, page one has none', () {
       final first = builtinLibrivoxCatalogUri();
       expect(first.queryParameters['limit'], '12');

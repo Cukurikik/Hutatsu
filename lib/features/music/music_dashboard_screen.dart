@@ -47,6 +47,7 @@ class MusicDashboardScreen extends StatefulWidget {
     this.librivoxLoader,
     this.librivoxPageLoader,
     this.librivoxSearchLoader,
+    this.librivoxSearchPageLoader,
     this.librivoxSectionsLoader,
     this.audioDownloadStore,
   });
@@ -79,6 +80,11 @@ class MusicDashboardScreen extends StatefulWidget {
   librivoxPageLoader;
   final Future<List<EchoTrack>> Function(String query)?
   librivoxSearchLoader;
+
+  /// Next LibriVox search page by offset (tests); production
+  /// searches librivox.org with `offset`.
+  final Future<List<EchoTrack>> Function(String query, int offset)?
+  librivoxSearchPageLoader;
   final Future<List<EchoTrack>> Function(String bookId)?
   librivoxSectionsLoader;
 
@@ -125,6 +131,10 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
   var _searchRadioHasMore = false;
   var _searchRadioLoadingMore = false;
   var _searchRadioMoreFailed = false;
+  var _searchLibrivoxOffset = 0;
+  var _searchLibrivoxHasMore = false;
+  var _searchLibrivoxLoadingMore = false;
+  var _searchLibrivoxMoreFailed = false;
   var _filter = _MusicFilter.all;
   String? _lastRecordedKey;
   ({bool nsfw, bool guest, bool incognito, String profile})?
@@ -209,6 +219,8 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       _searchedQuery = '';
       _searchRadioHasMore = false;
       _searchRadioMoreFailed = false;
+      _searchLibrivoxHasMore = false;
+      _searchLibrivoxMoreFailed = false;
       _selectedSourceKey = null;
     });
     if (widget.isActive) _ensureFeed();
@@ -612,6 +624,8 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
         _searchedQuery = '';
         _searchRadioHasMore = false;
         _searchRadioMoreFailed = false;
+        _searchLibrivoxHasMore = false;
+        _searchLibrivoxMoreFailed = false;
       });
       return;
     }
@@ -658,11 +672,13 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       addAll(filterBuiltinRadioStations(_radioStations, query));
       if (merged.isEmpty) failed = true;
     }
+    var librivoxSearchCount = 0;
     try {
-      addAll(
-        await (widget.librivoxSearchLoader ??
-            searchBuiltinLibrivoxBooks)(query),
-      );
+      final librivoxResults =
+          await (widget.librivoxSearchLoader ??
+              searchBuiltinLibrivoxBooks)(query);
+      librivoxSearchCount = librivoxResults.length;
+      addAll(librivoxResults);
       if (merged.isNotEmpty) failed = false;
     } catch (_) {
       addAll(filterBuiltinLibrivoxBooks(_librivoxBooks, query));
@@ -681,6 +697,13 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       // next page ends the list honestly.
       _searchRadioHasMore = radioSearchCount > 0;
       _searchRadioMoreFailed = false;
+      _searchLibrivoxOffset = builtinLibrivoxSearchPageSize;
+      // A full first page can hide later title matches
+      // (verified live: ^the/^adventures page past 60 books);
+      // a short next page ends the list honestly.
+      _searchLibrivoxHasMore =
+          librivoxSearchCount >= builtinLibrivoxSearchPageSize;
+      _searchLibrivoxMoreFailed = false;
     });
     final store = _store;
     if (store != null) {
@@ -735,6 +758,59 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       setState(() {
         _searchRadioLoadingMore = false;
         _searchRadioMoreFailed = true;
+      });
+    }
+  }
+
+  /// Appends the next LibriVox search page for the searched
+  /// query. Offset advances by the search page size,
+  /// duplicates already in the results are dropped, and a
+  /// failure keeps the current results with Retry on the
+  /// same button.
+  Future<void> _loadMoreSearchLibrivox() async {
+    if (_searchLibrivoxLoadingMore || !_searchLibrivoxHasMore) {
+      return;
+    }
+    final query = _searchedQuery;
+    if (query.isEmpty) return;
+    setState(() {
+      _searchLibrivoxLoadingMore = true;
+      _searchLibrivoxMoreFailed = false;
+    });
+    try {
+      final page =
+          await (widget.librivoxSearchPageLoader ??
+              (q, offset) =>
+                  searchBuiltinLibrivoxBooks(q, offset: offset))(
+            query,
+            _searchLibrivoxOffset,
+          );
+      if (!mounted || query != _searchedQuery) return;
+      final seen = {
+        for (final t in _searchResults) '${t.extensionKey}:${t.id}',
+      };
+      setState(() {
+        _searchResults = [
+          ..._searchResults,
+          for (final t in page)
+            if (seen.add('${t.extensionKey}:${t.id}')) t,
+        ];
+        _searchLibrivoxOffset += builtinLibrivoxSearchPageSize;
+        _searchLibrivoxLoadingMore = false;
+        _searchLibrivoxHasMore =
+            page.length >= builtinLibrivoxSearchPageSize;
+      });
+      final store = _store;
+      if (store != null) {
+        for (final track in page) {
+          store.rememberSessionTrack(track);
+        }
+      }
+    } catch (_) {
+      if (!mounted || query != _searchedQuery) return;
+      setState(() {
+        _searchLibrivoxLoadingMore = false;
+        _searchLibrivoxMoreFailed = true;
       });
     }
   }
@@ -1068,6 +1144,38 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
                         _searchRadioMoreFailed
                             ? l10n.retry
                             : l10n.watchSeeMore,
+                      ),
+              ),
+            ],
+          ),
+        if (showSongs && _searchLibrivoxHasMore)
+          Row(
+            children: [
+              if (_searchLibrivoxMoreFailed)
+                Expanded(
+                  child: Text(
+                    l10n.echoRequestFailed,
+                    style: AppText.caption,
+                  ),
+                )
+              else
+                const Spacer(),
+              TextButton(
+                onPressed: _searchLibrivoxLoadingMore
+                    ? null
+                    : () => unawaited(_loadMoreSearchLibrivox()),
+                child: _searchLibrivoxLoadingMore
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : Text(
+                        _searchLibrivoxMoreFailed
+                            ? 'LibriVox · ${l10n.retry}'
+                            : 'LibriVox · ${l10n.watchSeeMore}',
                       ),
               ),
             ],
