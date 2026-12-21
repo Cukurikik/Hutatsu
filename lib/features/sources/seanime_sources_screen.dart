@@ -80,7 +80,9 @@ class _SeanimeSourcesScreenState extends State<SeanimeSourcesScreen> {
 
   String _message(Object error) {
     if (error is SeanimeInstallException) return error.message;
-    if (error is SourcesLockedException) return error.toString();
+    if (error is SourcesLockedException) {
+      return context.l10n.restoreSourcesLockedFailed;
+    }
     return context.l10n.seanimeRequestFailed;
   }
 

@@ -251,7 +251,9 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
 
   String _message(Object error) {
     if (error is EchoInstallException) return error.message;
-    if (error is SourcesLockedException) return error.toString();
+    if (error is SourcesLockedException) {
+      return context.l10n.restoreSourcesLockedFailed;
+    }
     return context.l10n.echoRequestFailed;
   }
 

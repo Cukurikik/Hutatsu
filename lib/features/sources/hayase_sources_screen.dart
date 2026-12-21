@@ -82,7 +82,9 @@ class _HayaseSourcesScreenState extends State<HayaseSourcesScreen> {
 
   String _message(Object error) {
     if (error is HayaseInstallException) return error.message;
-    if (error is SourcesLockedException) return error.toString();
+    if (error is SourcesLockedException) {
+      return context.l10n.restoreSourcesLockedFailed;
+    }
     return context.l10n.hayaseRequestFailed;
   }
 

@@ -327,10 +327,12 @@ class _ArtifactGroup extends StatelessWidget {
                 onChanged: (manager.profiles?.isLocked ?? false)
                     ? null
                     : (v) async {
+                        final lockedMessage =
+                            context.l10n.restoreSourcesLockedFailed;
                         try {
                           await manager.setEnabled(p, v);
-                        } on SourcesLockedException catch (e) {
-                          showGlobalSnack(e.toString());
+                        } on SourcesLockedException {
+                          showGlobalSnack(lockedMessage);
                           return;
                         }
                         if (v && context.mounted) {
