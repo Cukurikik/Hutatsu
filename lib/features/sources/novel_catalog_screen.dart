@@ -220,17 +220,28 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
     });
   }
 
-  /// Filter status daftar urut/genre (select "Filter by status"
-  /// situs: All/Ongoing only/Completed only, probe isi
-  /// ulang 15). Hanya berlaku saat daftar urut aktif;
-  /// mengganti status memuat ulang halaman pertama daftar
-  /// yang sama dengan status baru.
+  /// Filter status daftar urut/genre/penulis (select
+  /// "Filter by status" situs: All/Ongoing only/Completed
+  /// only, probe isi ulang 15-17). Mengganti status memuat
+  /// ulang halaman pertama daftar yang sama dengan status
+  /// baru, urutan genre/penulis yang aktif dipertahankan.
   Future<void> _openSortStatus(HutatsuNovelSortStatus status) async {
     final sort = _sort;
     final genre = _genre;
-    if ((sort == null && genre == null) || status == _sortStatus) return;
+    final author = _author;
+    if ((sort == null && genre == null && author == null) ||
+        status == _sortStatus) {
+      return;
+    }
     setState(() => _loading = true);
-    final result = sort != null
+    final result = author != null
+        ? await _client.author(
+            widget.site,
+            author,
+            order: _genreOrder,
+            status: status,
+          )
+        : sort != null
         ? await _client.sort(widget.site, sort, status: status)
         : await _client.genre(
             widget.site,
@@ -247,22 +258,32 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
     });
   }
 
-  /// Urutan daftar genre (select "Sort novels" situs:
-  /// Populer minggu ini/Terakhir diperbarui/Baru ditambah/
-  /// Terpopuler/Rating tertinggi/Chapter terbanyak, probe
-  /// isi ulang 16). Hanya berlaku saat genre aktif;
-  /// mengganti urutan memuat ulang halaman pertama genre
-  /// yang sama, filter status yang aktif dipertahankan.
+  /// Urutan daftar genre/penulis (select "Sort novels"
+  /// situs: Populer minggu ini/Terakhir diperbarui/Baru
+  /// ditambah/Paling dilihat/Rating tertinggi/Chapter
+  /// terbanyak, probe isi ulang 16-17). Mengganti urutan
+  /// memuat ulang halaman pertama genre/penulis yang sama,
+  /// filter status yang aktif dipertahankan.
   Future<void> _openGenreOrder(HutatsuNovelGenreOrder order) async {
     final genre = _genre;
-    if (genre == null || order == _genreOrder) return;
+    final author = _author;
+    if ((genre == null && author == null) || order == _genreOrder) {
+      return;
+    }
     setState(() => _loading = true);
-    final result = await _client.genre(
-      widget.site,
-      genre,
-      order: order,
-      status: _sortStatus,
-    );
+    final result = author != null
+        ? await _client.author(
+            widget.site,
+            author,
+            order: order,
+            status: _sortStatus,
+          )
+        : await _client.genre(
+            widget.site,
+            genre!,
+            order: order,
+            status: _sortStatus,
+          );
     if (!mounted) return;
     setState(() {
       _result = result;
@@ -293,7 +314,13 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
     final sort = _sort;
     final author = _author;
     final next = author != null
-        ? await _client.author(widget.site, author, page: _page + 1)
+        ? await _client.author(
+            widget.site,
+            author,
+            page: _page + 1,
+            order: _genreOrder,
+            status: _sortStatus,
+          )
         : sort != null
         ? await _client.sort(
             widget.site,
@@ -430,7 +457,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
               ),
             ),
           ),
-          if (_genre != null)
+          if (_genre != null || _author != null)
             SizedBox(
               height: 44,
               child: SingleChildScrollView(
@@ -453,7 +480,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                 ),
               ),
             ),
-          if (_sort != null || _genre != null)
+          if (_sort != null || _genre != null || _author != null)
             SizedBox(
               height: 44,
               child: SingleChildScrollView(

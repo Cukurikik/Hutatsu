@@ -87,6 +87,19 @@
 /// utama. Sekarang `sort(page:)` mengambil daftar urut itu
 /// saja (sidebar dibuang, slug di luar daftar situs dijawab
 /// jujur tanpa fetch).
+/// P0 RB2 isi ulang 17 (21 Des 2026, probe ulang dari lime):
+/// halaman penulis punya dua `select.list-filter-select` yang
+/// sama dengan genre — "Sort novels" (`?sort=LASTEST|NEW|
+/// ALL_TIME|RATING|CHAPTERS`, bawaan tanpa parameter) dan
+/// "Filter by status" (`/a/<nama>/ongoing|completed`).
+/// Guiltythree: bawaan Shadow Slave + Free Fall, ongoing
+/// hanya Shadow Slave, completed hanya Free Fall, RATING
+/// membalik urutan (Free Fall dulu); Gu Zhen Ren completed
+/// hanya Reverend Insanity, ongoing 2 buku lain. Sebelumnya
+/// keduanya tidak terjangkau dari halaman penulis aplikasi.
+/// Sekarang `author(order:, status:)` mengambil kombinasi
+/// itu; nilai di luar enam urutan/tiga status situs tidak
+/// pernah ditawarkan.
 library;
 
 import 'package:html/dom.dart';
@@ -748,13 +761,19 @@ class HutatsuNovelClient {
   }
 
   /// Buku-buku satu penulis (`/a/<nama>` terbukti 200, isi
-  /// ulang 13). Nama kosong tidak diambil ke jaringan; penulis
-  /// tak dikenal dijawab situs 200 tanpa buku asli (hanya
-  /// sidebar hot) dan itu dijawab jujur kosong, bukan sidebar.
+  /// ulang 13) dengan urutan `?sort=` + filter status
+  /// `/ongoing|completed` situs (probe isi ulang 17:
+  /// Guiltythree ongoing hanya Shadow Slave, completed
+  /// hanya Free Fall, RATING membalik urutan). Nama kosong
+  /// tidak diambil ke jaringan; penulis tak dikenal dijawab
+  /// situs 200 tanpa buku asli (hanya sidebar hot) dan itu
+  /// dijawab jujur kosong, bukan sidebar.
   Future<HutatsuNovelCatalogResult> author(
     HutatsuNovelSite site,
     String name, {
     int page = 1,
+    HutatsuNovelGenreOrder order = HutatsuNovelGenreOrder.popularWeek,
+    HutatsuNovelSortStatus status = HutatsuNovelSortStatus.all,
   }) {
     final authorName = name.trim();
     final pageNo = page < 1 ? 1 : page;
@@ -766,15 +785,23 @@ class HutatsuNovelClient {
         ),
       );
     }
+    final query = <String>[
+      if (order.value.isNotEmpty) 'sort=${order.value}',
+      if (pageNo > 1) 'page=$pageNo',
+    ];
+    final label = '"$authorName"'
+        '${order == HutatsuNovelGenreOrder.popularWeek ? '' : ' ${order.name}'}'
+        '${status == HutatsuNovelSortStatus.all ? '' : ' ${status.name}'}';
     return _catalogPage(
       site,
       site.baseUrl.resolve(
         '/a/${Uri.encodeComponent(authorName)}'
-        '${pageNo > 1 ? '?page=$pageNo' : ''}',
+        '${status.slug.isEmpty ? '' : '/${status.slug}'}'
+        '${query.isEmpty ? '' : '?${query.join('&')}'}',
       ),
       emptyError: pageNo > 1
-          ? 'Tidak ada buku lagi oleh "$authorName" di ${site.name}.'
-          : 'Tidak ada buku oleh "$authorName" yang terbaca '
+          ? 'Tidak ada buku lagi oleh $label di ${site.name}.'
+          : 'Tidak ada buku oleh $label yang terbaca '
               'di ${site.name}.',
       page: pageNo,
     );
