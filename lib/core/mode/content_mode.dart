@@ -44,7 +44,8 @@ bool sourceIdMatchesContentMode(SourceId sourceId, ContentMode mode) {
   // bare ID with no ecosystem prefix; without this it fell into Streaming
   // and Manga mode showed the install guide on a fresh install.
   if (sourceId == 'mangadex' || sourceId == 'mangakatana' ||
-      sourceId == 'mangagoku') {
+      sourceId == 'mangagoku' ||
+      sourceId == 'mangapill') {
     return mode == ContentMode.manga;
   }
   return switch (mode) {
