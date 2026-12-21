@@ -39,6 +39,7 @@ const RepoUrl kBundledRepoUrl = RepoUrl('bundled://');
 const Map<String, String> kBundledProviderTypes = {
   'mangadex': 'manga',
   'mangakatana': 'manga',
+  'mangagoku': 'manga',
 };
 
 /// True if [candidate] is a newer version than [current] (numeric, dot-split

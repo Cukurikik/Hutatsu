@@ -171,4 +171,27 @@ void main() {
               ),
             ])));
   });
+
+  testWidgets('goku catalogue rows', (tester) async {
+    // Titles are live items proven by the Node harness 2026-12-21
+    // (isi ulang 12): latest row first item + search/detail title.
+    await shot(
+        tester,
+        'manga_goku_catalog',
+        _scene(
+            'MangaGoku',
+            ListView(children: [
+              ContentRow(
+                title: 'Latest Updates',
+                itemCount: 2,
+                itemBuilder: (_, i) => _card(
+                    ['Blood Demon Chronicles', 'A Match with Me'][i]),
+              ),
+              ContentRow(
+                title: 'Action',
+                itemCount: 1,
+                itemBuilder: (_, i) => _card('A Match with Me'),
+              ),
+            ])));
+  });
 }

@@ -401,6 +401,7 @@ flutter:
     # Extractors stay bundled (shared video-host helpers, not providers).
     - providers/mangadex.js
     - providers/mangakatana.js
+    - providers/mangagoku.js
     - extractors/example_embed.js
     - extractors/okru.js
     - extractors/mp4upload.js
