@@ -238,17 +238,21 @@ EchoLyrics? parseEchoLrclibCandidate(
 /// "Halo" and `Stay Stay Stay` for "Stay" (both live
 /// first hits for an artist-less search, 2026-12-21).
 bool echoLrclibTitleMatches(String a, String b) {
-  // A part number discriminates different songs even when the
-  // base title is shared: `Alpha - Part 2` and `Alpha - Part 3`
-  // (or the bracketed spellings) are not the same recording,
-  // however the cores intersect. One-sided part numbers keep
+  // A part/volume/episode/disc/act number discriminates
+  // different songs even when the base title is shared:
+  // `Alpha - Part 2` and `Alpha - Part 3`, `Alpha - Vol. 2`
+  // and `Alpha - Vol. 3`, `Alpha - Part Two` and
+  // `Alpha - Part Three` (or the bracketed spellings) are
+  // not the same recording, however the cores intersect
+  // (review silang 32 probe). One-sided numbers keep
   // matching - LRCLIB often stores the plain title only.
   final partsA = _titlePartNumbers(a);
   final partsB = _titlePartNumbers(b);
-  if (partsA.isNotEmpty &&
-      partsB.isNotEmpty &&
-      partsA.intersection(partsB).isEmpty) {
-    return false;
+  for (final kind in partsA.keys) {
+    final other = partsB[kind];
+    if (other != null && partsA[kind]!.intersection(other).isEmpty) {
+      return false;
+    }
   }
   final coresA = _titleCores(a);
   final coresB = _titleCores(b);
@@ -271,18 +275,48 @@ const Map<String, int> _romanPartNumbers = {
   'xii': 12,
 };
 
-Set<int> _titlePartNumbers(String raw) {
+const Map<String, String> _discriminatorKinds = {
+  'part': 'part',
+  'pt': 'part',
+  'chapter': 'part',
+  'vol': 'vol',
+  'volume': 'vol',
+  'episode': 'episode',
+  'ep': 'episode',
+  'disc': 'disc',
+  'disk': 'disc',
+  'act': 'act',
+};
+
+const Map<String, int> _wordPartNumbers = {
+  'one': 1,
+  'two': 2,
+  'three': 3,
+  'four': 4,
+  'five': 5,
+  'six': 6,
+  'seven': 7,
+  'eight': 8,
+  'nine': 9,
+  'ten': 10,
+  'eleven': 11,
+  'twelve': 12,
+};
+
+Map<String, Set<int>> _titlePartNumbers(String raw) {
   final words = raw
       .toLowerCase()
       .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
       .where((w) => w.isNotEmpty)
       .toList();
-  final parts = <int>{};
+  final parts = <String, Set<int>>{};
   for (var i = 0; i + 1 < words.length; i++) {
-    if (words[i] == 'part' || words[i] == 'pt' || words[i] == 'chapter') {
-      final n = int.tryParse(words[i + 1]) ?? _romanPartNumbers[words[i + 1]];
-      if (n != null) parts.add(n);
-    }
+    final kind = _discriminatorKinds[words[i]];
+    if (kind == null) continue;
+    final n = int.tryParse(words[i + 1]) ??
+        _romanPartNumbers[words[i + 1]] ??
+        _wordPartNumbers[words[i + 1]];
+    if (n != null) parts.putIfAbsent(kind, () => <int>{}).add(n);
   }
   return parts;
 }
@@ -364,6 +398,19 @@ const Set<String> _genericTitleWords = {
   'soundtrack',
   'slowed',
   'reverb',
+  'vol',
+  'volume',
+  'episode',
+  'ep',
+  'disc',
+  'disk',
+  'act',
+  'vault',
+  'feat',
+  'ft',
+  'featuring',
+  'rework',
+  'bootleg',
   'intro',
   'outro',
   'interlude',
@@ -395,6 +442,22 @@ const Set<String> _descriptorMarkers = {
   'movie',
   'film',
   'soundtrack',
+  // Review silang 32 probe: these suffixes were still a
+  // shared core across different songs (`Alpha - DJ Snake
+  // Edit` matched `Beta - DJ Snake Edit`, `Teeth - Live
+  // From The Vault` and `Easier - Live From The Vault`
+  // are both real LRCLIB spellings, live-verified
+  // 2026-12-21, as are bracketed `(Club Mix)` and
+  // `(feat. ...)` suffixes).
+  'edit',
+  'mix',
+  'tribute',
+  'vault',
+  'feat',
+  'ft',
+  'featuring',
+  'rework',
+  'bootleg',
 };
 
 bool _isDescriptorTitleSegment(String segment, {required bool isFirst}) {
@@ -414,13 +477,13 @@ bool _isDescriptorTitleSegment(String segment, {required bool isFirst}) {
   // Forever` is a title, not a descriptor).
   if (genericWord(words.first)) return true;
   if (words.any(_descriptorMarkers.contains)) return true;
-  // `Part 2` / `Pt. II` / `Chapter 3` as a suffix segment.
+  // `Part 2` / `Pt. II` / `Vol. 2` / `Episode 2` /
+  // `Disc 2` / `Act 2` / `Part Two` as a suffix segment.
   if (words.length >= 2 &&
-      (words.first == 'part' ||
-          words.first == 'pt' ||
-          words.first == 'chapter') &&
+      _discriminatorKinds.containsKey(words.first) &&
       (int.tryParse(words[1]) != null ||
-          _romanPartNumbers.containsKey(words[1]))) {
+          _romanPartNumbers.containsKey(words[1]) ||
+          _wordPartNumbers.containsKey(words[1]))) {
     return true;
   }
   return false;

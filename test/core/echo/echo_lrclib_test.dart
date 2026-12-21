@@ -322,6 +322,83 @@ void main() {
         echoLrclibTitleMatches('Song A - Nightcore', 'Song B - Nightcore'),
         isFalse,
       );
+      // Review silang 32 probe: descriptor suffixes without a
+      // strong marker were still a shared core across songs.
+      for (final suffix in [
+        'Vol. 2',
+        'Episode 2',
+        'Disc 2',
+        'Act 2',
+        'DJ Snake Edit',
+        'Kygo Mix',
+        'Club Mix',
+        'Piano Tribute',
+        'From The Vault',
+        'feat. Budi',
+        'Rework',
+        'Bootleg',
+      ]) {
+        expect(
+          echoLrclibTitleMatches('Alpha - $suffix', 'Beta - $suffix'),
+          isFalse,
+          reason: suffix,
+        );
+        expect(
+          echoLrclibTitleMatches('Alpha - $suffix', 'Alpha'),
+          isTrue,
+          reason: suffix,
+        );
+      }
+      // Discriminator numbers differ = different recording,
+      // including spelled-out part numbers; one-sided and
+      // equal numbers keep matching.
+      expect(
+        echoLrclibTitleMatches('Alpha - Vol. 2', 'Alpha - Vol. 3'),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Episode 2', 'Alpha - Episode 3'),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Disc 1', 'Alpha - Disc 2'),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Act 1', 'Alpha - Act 2'),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Part Two', 'Alpha - Part Three'),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Part Two', 'Alpha - Part 2'),
+        isTrue,
+      );
+      expect(echoLrclibTitleMatches('Alpha - Vol. 2', 'Alpha'), isTrue);
+      // Real LRCLIB spellings (live 2026-12-21): the vault
+      // suffix is shared by different songs, bracketed
+      // club-mix/feat suffixes belong to their own song.
+      expect(
+        echoLrclibTitleMatches(
+          'Teeth - Live From The Vault',
+          'Easier - Live From The Vault',
+        ),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Teeth - Live From The Vault', 'Teeth'),
+        isTrue,
+      );
+      expect(
+        echoLrclibTitleMatches('Sakhiyaan - Club Mix', 'Sakhiyaan (Club Mix)'),
+        isTrue,
+      );
+      expect(
+        echoLrclibTitleMatches('Whispers - feat. Avonlea', 'Whispers'),
+        isTrue,
+      );
       expect(
         parseEchoLrclibCandidate(
           _candidate(title: 'Stay Stay Stay'),
