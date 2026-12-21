@@ -249,6 +249,79 @@ void main() {
       expect(echoLrclibTitleMatches('Live Forever', 'Live Forever'), isTrue);
       expect(echoLrclibTitleMatches('Live', 'Live'), isTrue);
       expect(echoLrclibTitleMatches('Live', 'Stay - Live'), isFalse);
+      expect(echoLrclibTitleMatches('Acoustic', 'Acoustic - Live'), isTrue);
+      // Version/remixer/part suffixes describe the recording,
+      // not the song: they must not be the shared core across
+      // different songs (review silang 31 probe), while the
+      // same song in either spelling still matches - LRCLIB
+      // stores `Love Story (Taylor's Version)` bracketed
+      // (live-verified 2026-12-21), metadata uses ` - `.
+      expect(
+        echoLrclibTitleMatches(
+          "Love Story - Taylor's Version",
+          "You Belong With Me - Taylor's Version",
+        ),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches(
+          "Love Story - Taylor's Version",
+          "Love Story (Taylor's Version)",
+        ),
+        isTrue,
+      );
+      expect(
+        echoLrclibTitleMatches("Love Story - Taylor's Version", 'Love Story'),
+        isTrue,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Part 2', 'Beta - Part 2'),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Part 2', 'Alpha - Part 3'),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha (Part 2)', 'Alpha (Part 3)'),
+        isFalse,
+      );
+      expect(echoLrclibTitleMatches('Alpha - Part 2', 'Alpha'), isTrue);
+      expect(
+        echoLrclibTitleMatches(
+          'Lean On - DJ Snake Remix',
+          'Other Song - DJ Snake Remix',
+        ),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Lean On - DJ Snake Remix', 'Lean On'),
+        isTrue,
+      );
+      expect(
+        echoLrclibTitleMatches(
+          'Shallow - From The Movie',
+          'Other - From The Movie',
+        ),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Shallow - From The Movie', 'Shallow'),
+        isTrue,
+      );
+      expect(
+        echoLrclibTitleMatches('Creep - Unplugged', 'Other - Unplugged'),
+        isFalse,
+      );
+      expect(echoLrclibTitleMatches('Creep - Unplugged', 'Creep'), isTrue);
+      expect(
+        echoLrclibTitleMatches('Song A - Re-recorded', 'Song B - Re-recorded'),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Song A - Nightcore', 'Song B - Nightcore'),
+        isFalse,
+      );
       expect(
         parseEchoLrclibCandidate(
           _candidate(title: 'Stay Stay Stay'),

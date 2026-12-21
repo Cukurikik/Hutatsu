@@ -238,10 +238,53 @@ EchoLyrics? parseEchoLrclibCandidate(
 /// "Halo" and `Stay Stay Stay` for "Stay" (both live
 /// first hits for an artist-less search, 2026-12-21).
 bool echoLrclibTitleMatches(String a, String b) {
+  // A part number discriminates different songs even when the
+  // base title is shared: `Alpha - Part 2` and `Alpha - Part 3`
+  // (or the bracketed spellings) are not the same recording,
+  // however the cores intersect. One-sided part numbers keep
+  // matching - LRCLIB often stores the plain title only.
+  final partsA = _titlePartNumbers(a);
+  final partsB = _titlePartNumbers(b);
+  if (partsA.isNotEmpty &&
+      partsB.isNotEmpty &&
+      partsA.intersection(partsB).isEmpty) {
+    return false;
+  }
   final coresA = _titleCores(a);
   final coresB = _titleCores(b);
   if (coresA.isEmpty || coresB.isEmpty) return false;
   return coresA.intersection(coresB).isNotEmpty;
+}
+
+const Map<String, int> _romanPartNumbers = {
+  'i': 1,
+  'ii': 2,
+  'iii': 3,
+  'iv': 4,
+  'v': 5,
+  'vi': 6,
+  'vii': 7,
+  'viii': 8,
+  'ix': 9,
+  'x': 10,
+  'xi': 11,
+  'xii': 12,
+};
+
+Set<int> _titlePartNumbers(String raw) {
+  final words = raw
+      .toLowerCase()
+      .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+      .where((w) => w.isNotEmpty)
+      .toList();
+  final parts = <int>{};
+  for (var i = 0; i + 1 < words.length; i++) {
+    if (words[i] == 'part' || words[i] == 'pt' || words[i] == 'chapter') {
+      final n = int.tryParse(words[i + 1]) ?? _romanPartNumbers[words[i + 1]];
+      if (n != null) parts.add(n);
+    }
+  }
+  return parts;
 }
 
 Set<String> _titleCores(String raw) {
@@ -262,7 +305,7 @@ Set<String> _titleCores(String raw) {
     // on `live` alone (review probe, 2026-12-21). LRCLIB really
     // spells candidates this way (`Stay - Live`, live-verified
     // the same day), so the segment is dropped, not the title.
-    if (_isGenericTitleSegment(segments[i], isFirst: i == 0)) {
+    if (_isDescriptorTitleSegment(segments[i], isFirst: i == 0)) {
       genericCores.add(core);
     } else {
       cores.add(core);
@@ -310,6 +353,15 @@ const Set<String> _genericTitleWords = {
   'tribute',
   'sped',
   'up',
+  'unplugged',
+  'nightcore',
+  'recorded',
+  'part',
+  'pt',
+  'chapter',
+  'movie',
+  'film',
+  'soundtrack',
   'slowed',
   'reverb',
   'intro',
@@ -323,7 +375,29 @@ const Set<String> _genericTitleWords = {
   'and',
 };
 
-bool _isGenericTitleSegment(String segment, {required bool isFirst}) {
+/// Strong descriptor markers: a non-first segment carrying one
+/// of these anywhere describes the recording/version, not the
+/// song - `Taylor's Version`, `DJ Snake Remix`, `From The
+/// Movie`, `Part 2`. Left as cores they intersect across
+/// different songs (`Love Story - Taylor's Version` matched
+/// `You Belong With Me - Taylor's Version`, review probe
+/// 2026-12-21). LRCLIB itself stores these bracketed
+/// (`Love Story (Taylor's Version)`, live-verified the same
+/// day); track metadata spells them after ` - `, so dropping
+/// the segment keeps the same-song match and kills the
+/// cross-song one.
+const Set<String> _descriptorMarkers = {
+  'version',
+  'remix',
+  'unplugged',
+  'nightcore',
+  'recorded',
+  'movie',
+  'film',
+  'soundtrack',
+};
+
+bool _isDescriptorTitleSegment(String segment, {required bool isFirst}) {
   final words = segment
       .toLowerCase()
       .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
@@ -333,11 +407,23 @@ bool _isGenericTitleSegment(String segment, {required bool isFirst}) {
   bool genericWord(String w) =>
       _genericTitleWords.contains(w) || int.tryParse(w) != null;
   if (words.every(genericWord)) return true;
+  if (isFirst) return false;
   // A suffix segment opening with a descriptor describes the
   // recording, not the song (`Live at Wembley`, `Acoustic
   // Sessions`); a first segment keeps its words (`Live
   // Forever` is a title, not a descriptor).
-  return !isFirst && genericWord(words.first);
+  if (genericWord(words.first)) return true;
+  if (words.any(_descriptorMarkers.contains)) return true;
+  // `Part 2` / `Pt. II` / `Chapter 3` as a suffix segment.
+  if (words.length >= 2 &&
+      (words.first == 'part' ||
+          words.first == 'pt' ||
+          words.first == 'chapter') &&
+      (int.tryParse(words[1]) != null ||
+          _romanPartNumbers.containsKey(words[1]))) {
+    return true;
+  }
+  return false;
 }
 
 /// Normalised artist comparison: case/punctuation/feature
