@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
 import '../hive/safe_box.dart';
-import 'echo_index.dart';
 import 'echo_track.dart';
 
 /// Metadata-only reference to an Echo track (EA2 dashboard).
@@ -62,17 +61,11 @@ class MusicTrackRef {
   String get key => '$extensionKey:$id';
   String get artistLine => artists.join(', ');
 
-  bool get hasAdultSignal =>
-      echoAdultSignal('$title ${artists.join(' ')} ${album ?? ''}');
-
-  /// Whether this entry may be shown under the current gate.
-  /// Explicit / adult-signalled entries hide while the 18+ gate is
-  /// shut; unknown-explicit entries are not age-gated (owner
-  /// removed the age gate 20 Dec).
-  bool allowedUnder({required bool nsfwAllowed}) {
-    if ((isExplicit || hasAdultSignal) && !nsfwAllowed) return false;
-    return true;
-  }
+  // No age gate on the saved library (owner deleted the age
+  // gate 20 Dec): explicit flags above are metadata only and
+  // never hide an entry the user saved. The old allowedUnder
+  // hid explicit / adult-signalled favourites and history
+  // while playlist entries stayed visible.
 
   Map<String, dynamic> toJson() => {
     'extensionKey': extensionKey,

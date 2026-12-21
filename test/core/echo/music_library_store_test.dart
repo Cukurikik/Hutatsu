@@ -94,17 +94,22 @@ void main() {
     expect(store.downloads, isEmpty);
   });
 
-  test('gate filtering: explicit needs toggle, unknown not age-gated', () {
-    final explicit = MusicTrackRef.fromTrack(_track('1', explicit: true));
-    final unknown = MusicTrackRef.fromTrack(
-      _track('2', explicitUnknown: true),
+  test('explicit / adult-signalled saved refs stay in library',
+      () async {
+    // No age gate (owner 20 Dec): a saved explicit track whose
+    // title also trips the old adult signal ('adult
+    // contemporary', ASMR) stays in favourites and history.
+    final track = _track(
+      '1',
+      title: 'Adult Contemporary ASMR',
+      explicit: true,
     );
-    final clean = MusicTrackRef.fromTrack(_track('3'));
-    expect(explicit.allowedUnder(nsfwAllowed: false), isFalse);
-    expect(explicit.allowedUnder(nsfwAllowed: true), isTrue);
-    expect(unknown.allowedUnder(nsfwAllowed: true), isTrue);
-    expect(unknown.allowedUnder(nsfwAllowed: false), isTrue);
-    expect(clean.allowedUnder(nsfwAllowed: false), isTrue);
+    await store.toggleFavorite(track);
+    await store.recordHistory(track, incognito: false);
+    expect(store.favorites.map((r) => r.title),
+        ['Adult Contemporary ASMR']);
+    expect(store.favorites.single.isExplicit, isTrue);
+    expect(store.history.map((r) => r.id), ['1']);
   });
 
   test('session track replays instantly, saved ref alone does not', () async {

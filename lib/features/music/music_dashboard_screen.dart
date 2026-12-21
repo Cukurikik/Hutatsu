@@ -906,15 +906,12 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     await _play([track], 0);
   }
 
-  List<MusicTrackRef> _visibleRefs(List<MusicTrackRef> refs) {
-    final manager = _manager;
-    if (manager == null) return const [];
-    return [
-      for (final ref in refs)
-        if (ref.allowedUnder(nsfwAllowed: manager.nsfwAllowed))
-          ref,
-    ];
-  }
+  /// Saved refs (continue / favourites / history) are the
+  /// user's own library: no age gate hides them (owner
+  /// deleted the age gate 20 Dec), exactly as playlist
+  /// entries already behaved. Explicit or adult-signalled
+  /// titles the user saved stay visible.
+  List<MusicTrackRef> _visibleRefs(List<MusicTrackRef> refs) => refs;
 
   @override
   Widget build(BuildContext context) {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/di/injector.dart';
+import 'package:hutatsu/core/echo/echo_track.dart';
 import 'package:hutatsu/core/echo/music_library_store.dart';
 import 'package:hutatsu/features/music/music_dashboard_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
@@ -69,5 +70,38 @@ void main() {
       find.textContaining('Belum ada unduhan. Unduh audiobook LibriVox'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('explicit favourite stays visible (no age gate)',
+      (tester) async {
+    // Hive write is real IO: outside the fake-async zone.
+    await tester.runAsync(
+      () => sl<MusicLibraryStore>().toggleFavorite(
+        const EchoTrack(
+          extensionKey: 'repo@ext',
+          id: 'x1',
+          title: 'Adult Contemporary Favorit',
+          artists: ['Artis'],
+          album: 'Album',
+          isExplicit: true,
+          trackJson: {},
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('id'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MusicDashboardScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Adult Contemporary Favorit'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Adult Contemporary Favorit'), findsWidgets);
   });
 }
