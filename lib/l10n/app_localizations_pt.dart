@@ -12848,4 +12848,78 @@ class AppLocalizationsPt extends AppLocalizations {
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Coleções inteligentes: $imported restauradas, $refused recusadas (outro perfil, corrompidas ou acima do limite).';
   }
+
+  @override
+  String get stremioInstallInvalidUrl => 'URL de complemento inválida';
+
+  @override
+  String get stremioInstallUrlScheme =>
+      'A URL do complemento deve começar com http:// ou https://';
+
+  @override
+  String get stremioInstallAlreadyInstalled =>
+      'O complemento já está instalado';
+
+  @override
+  String get stremioInstallCatalogueUnavailable =>
+      'O catálogo está indisponível';
+
+  @override
+  String get stremioInstallManifestIdentityChanged =>
+      'Este complemento agora indica uma identidade diferente. Reconfigure-o ou remova-o em Fontes.';
+
+  @override
+  String get stremioInstallManifestRefreshFailed =>
+      'Não foi possível atualizar o manifesto deste complemento.';
+
+  @override
+  String get stremioInstallAddonNotInstalled =>
+      'O complemento não está instalado';
+
+  @override
+  String get stremioInstallAddonUrlUnavailable =>
+      'A URL do complemento está indisponível';
+
+  @override
+  String get stremioInstallSecureStorageUnavailable =>
+      'O armazenamento seguro está indisponível';
+
+  @override
+  String get stremioInstallAddonNoLongerAvailable =>
+      'O complemento não está mais disponível';
+
+  @override
+  String get stremioInstallCatalogueNoLongerAvailable =>
+      'O catálogo não está mais disponível';
+
+  @override
+  String get stremioInstallGenreNoLongerAvailable =>
+      'O género não está mais disponível';
+
+  @override
+  String get stremioInstallAddonChangedWhileLoading =>
+      'O complemento mudou durante o carregamento';
+
+  @override
+  String get stremioInstallTitleUnavailable => 'O título está indisponível';
+
+  @override
+  String get stremioInstallConfigurationSwitchFailed =>
+      'Não foi possível mudar a configuração do complemento';
+
+  @override
+  String get stremioInstallConfigurationChangedRetry =>
+      'A configuração do complemento mudou; tente novamente';
+
+  @override
+  String get stremioInstallInvalidConfiguration =>
+      'Configuração de complemento inválida';
+
+  @override
+  String get stremioInstallConfigurationSaveFailed =>
+      'Não foi possível guardar a configuração do complemento';
+
+  @override
+  String get stremioInstallRequestFailed =>
+      'Falha na solicitação do complemento';
 }

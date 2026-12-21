@@ -20,7 +20,8 @@ import 'package:hutatsu/core/async/single_flight.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../time/clock.dart';
 
-export 'stremio_addon_url.dart' show StremioInstallException;
+export 'stremio_addon_url.dart'
+    show StremioInstallErrorKind, StremioInstallException;
 
 part 'stremio_configuration.dart';
 part 'stremio_manager.g.dart';
@@ -539,7 +540,7 @@ class StremioManager extends ChangeNotifier {
         );
         return existing;
       }
-      throw const StremioInstallException('addon is already installed');
+      throw const StremioInstallException(StremioInstallErrorKind.alreadyInstalled);
     }
     final manifest = await _client.manifest(base);
     final id = 'stremio_${_clock.now().microsecondsSinceEpoch}_${_sequence++}';
@@ -589,7 +590,7 @@ class StremioManager extends ChangeNotifier {
     if (_installations.values.any(
       (i) => i.id != id && digests.contains(i.urlDigest),
     )) {
-      throw const StremioInstallException('addon is already installed');
+      throw const StremioInstallException(StremioInstallErrorKind.alreadyInstalled);
     }
     final manifest = await _client.manifest(base);
     final oldSecret = await _readSecret(id);
@@ -679,7 +680,7 @@ class StremioManager extends ChangeNotifier {
     final current = _require(id);
     id = current.id;
     if (!current.catalogs.any((c) => c.type == type && c.id == catalogId)) {
-      throw const StremioInstallException('catalogue is unavailable');
+      throw const StremioInstallException(StremioInstallErrorKind.catalogueUnavailable);
     }
     if (current.isCatalogVisible(type, catalogId) == visible) return;
     final hidden = current.hiddenCatalogs.toSet();
@@ -812,9 +813,8 @@ class StremioManager extends ChangeNotifier {
         // reconfigures or removes the addon explicitly.
         throw StremioInstallException(
           _manifestIdChanged.contains(id)
-              ? 'This addon now reports a different identity. '
-                    'Reconfigure or remove it in Sources.'
-              : 'This addon manifest could not be refreshed.',
+              ? StremioInstallErrorKind.manifestIdentityChanged
+              : StremioInstallErrorKind.manifestRefreshFailed,
         );
       }
       final manifest = await _client.manifest(await _base(id));
@@ -823,8 +823,7 @@ class StremioManager extends ChangeNotifier {
       if (manifest.id != installation.manifestId) {
         _manifestIdChanged.add(id);
         throw const StremioInstallException(
-          'This addon now reports a different identity. '
-          'Reconfigure or remove it in Sources.',
+          StremioInstallErrorKind.manifestIdentityChanged,
         );
       }
       _manifestIdChanged.remove(id);
@@ -1180,7 +1179,7 @@ class StremioManager extends ChangeNotifier {
   StremioInstallation _require(EntityId id) {
     final installation = byId(id);
     if (installation == null) {
-      throw const StremioInstallException('addon is not installed');
+      throw const StremioInstallException(StremioInstallErrorKind.addonNotInstalled);
     }
     return installation;
   }
@@ -1193,7 +1192,7 @@ class StremioManager extends ChangeNotifier {
   Future<Uri> _base(EntityId id) async {
     final uri = await baseUri(id);
     if (uri == null) {
-      throw const StremioInstallException('addon URL is unavailable');
+      throw const StremioInstallException(StremioInstallErrorKind.addonUrlUnavailable);
     }
     return uri;
   }
@@ -1236,7 +1235,9 @@ class StremioManager extends ChangeNotifier {
     try {
       return await _secrets.read(_secretKey(id));
     } catch (_) {
-      throw const StremioInstallException('secure storage is unavailable');
+      throw const StremioInstallException(
+        StremioInstallErrorKind.secureStorageUnavailable,
+      );
     }
   }
 
@@ -1247,7 +1248,9 @@ class StremioManager extends ChangeNotifier {
     try {
       await _secrets.write(_secretKey(id), value);
     } catch (_) {
-      throw const StremioInstallException('secure storage is unavailable');
+      throw const StremioInstallException(
+        StremioInstallErrorKind.secureStorageUnavailable,
+      );
     }
   }
 

@@ -12839,4 +12839,78 @@ class AppLocalizationsIt extends AppLocalizations {
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Raccolte intelligenti: $imported ripristinate, $refused rifiutate (altro profilo, danneggiate o oltre il limite).';
   }
+
+  @override
+  String get stremioInstallInvalidUrl => 'URL componente aggiuntivo non valido';
+
+  @override
+  String get stremioInstallUrlScheme =>
+      'L\'URL del componente aggiuntivo deve iniziare con http:// o https://';
+
+  @override
+  String get stremioInstallAlreadyInstalled =>
+      'Il componente aggiuntivo è già installato';
+
+  @override
+  String get stremioInstallCatalogueUnavailable =>
+      'Il catalogo non è disponibile';
+
+  @override
+  String get stremioInstallManifestIdentityChanged =>
+      'Questo componente aggiuntivo ora segnala un\'identità diversa. Riconfiguralo o rimuovilo in Sorgenti.';
+
+  @override
+  String get stremioInstallManifestRefreshFailed =>
+      'Impossibile aggiornare il manifesto di questo componente aggiuntivo.';
+
+  @override
+  String get stremioInstallAddonNotInstalled =>
+      'Il componente aggiuntivo non è installato';
+
+  @override
+  String get stremioInstallAddonUrlUnavailable =>
+      'L\'URL del componente aggiuntivo non è disponibile';
+
+  @override
+  String get stremioInstallSecureStorageUnavailable =>
+      'L\'archiviazione sicura non è disponibile';
+
+  @override
+  String get stremioInstallAddonNoLongerAvailable =>
+      'Il componente aggiuntivo non è più disponibile';
+
+  @override
+  String get stremioInstallCatalogueNoLongerAvailable =>
+      'Il catalogo non è più disponibile';
+
+  @override
+  String get stremioInstallGenreNoLongerAvailable =>
+      'Il genere non è più disponibile';
+
+  @override
+  String get stremioInstallAddonChangedWhileLoading =>
+      'Il componente aggiuntivo è cambiato durante il caricamento';
+
+  @override
+  String get stremioInstallTitleUnavailable => 'Il titolo non è disponibile';
+
+  @override
+  String get stremioInstallConfigurationSwitchFailed =>
+      'Impossibile cambiare la configurazione del componente aggiuntivo';
+
+  @override
+  String get stremioInstallConfigurationChangedRetry =>
+      'La configurazione del componente aggiuntivo è cambiata; riprova';
+
+  @override
+  String get stremioInstallInvalidConfiguration =>
+      'Configurazione del componente aggiuntivo non valida';
+
+  @override
+  String get stremioInstallConfigurationSaveFailed =>
+      'Impossibile salvare la configurazione del componente aggiuntivo';
+
+  @override
+  String get stremioInstallRequestFailed =>
+      'Richiesta del componente aggiuntivo non riuscita';
 }

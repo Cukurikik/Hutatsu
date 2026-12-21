@@ -12711,4 +12711,73 @@ class AppLocalizationsEn extends AppLocalizations {
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Smart collections: $imported restored, $refused refused (another profile, corrupt, or over the limit).';
   }
+
+  @override
+  String get stremioInstallInvalidUrl => 'invalid addon URL';
+
+  @override
+  String get stremioInstallUrlScheme =>
+      'addon URL must start with http:// or https://';
+
+  @override
+  String get stremioInstallAlreadyInstalled => 'addon is already installed';
+
+  @override
+  String get stremioInstallCatalogueUnavailable => 'catalogue is unavailable';
+
+  @override
+  String get stremioInstallManifestIdentityChanged =>
+      'This addon now reports a different identity. Reconfigure or remove it in Sources.';
+
+  @override
+  String get stremioInstallManifestRefreshFailed =>
+      'This addon manifest could not be refreshed.';
+
+  @override
+  String get stremioInstallAddonNotInstalled => 'addon is not installed';
+
+  @override
+  String get stremioInstallAddonUrlUnavailable => 'addon URL is unavailable';
+
+  @override
+  String get stremioInstallSecureStorageUnavailable =>
+      'secure storage is unavailable';
+
+  @override
+  String get stremioInstallAddonNoLongerAvailable =>
+      'Addon is no longer available';
+
+  @override
+  String get stremioInstallCatalogueNoLongerAvailable =>
+      'Catalogue is no longer available';
+
+  @override
+  String get stremioInstallGenreNoLongerAvailable =>
+      'Genre is no longer available';
+
+  @override
+  String get stremioInstallAddonChangedWhileLoading =>
+      'Addon changed while loading';
+
+  @override
+  String get stremioInstallTitleUnavailable => 'title is unavailable';
+
+  @override
+  String get stremioInstallConfigurationSwitchFailed =>
+      'could not switch addon configuration';
+
+  @override
+  String get stremioInstallConfigurationChangedRetry =>
+      'addon configuration changed; retry';
+
+  @override
+  String get stremioInstallInvalidConfiguration =>
+      'invalid addon configuration';
+
+  @override
+  String get stremioInstallConfigurationSaveFailed =>
+      'could not save addon configuration';
+
+  @override
+  String get stremioInstallRequestFailed => 'Addon request failed';
 }

@@ -109,10 +109,10 @@ class _FakeManager extends StremioManager {
   @override
   Future<StremioInstallation> install(WebUrl rawUrl) async {
     if (rawUrl.contains('bad')) {
-      throw const StremioInstallException('Addon request failed');
+      throw const StremioInstallException(StremioInstallErrorKind.requestFailed);
     }
     if (_items.any((i) => i.name == 'Test Addon')) {
-      throw const StremioInstallException('addon is already installed');
+      throw const StremioInstallException(StremioInstallErrorKind.alreadyInstalled);
     }
     final item = _installation(streamOnly: rawUrl.contains('streams'));
     _items.add(item);

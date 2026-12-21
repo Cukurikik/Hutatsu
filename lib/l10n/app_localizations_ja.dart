@@ -12364,4 +12364,64 @@ class AppLocalizationsJa extends AppLocalizations {
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'スマートコレクション: $imported 件を復元、$refused 件を拒否（別プロフィール、破損、または上限超過）。';
   }
+
+  @override
+  String get stremioInstallInvalidUrl => '無効なアドオン URL です';
+
+  @override
+  String get stremioInstallUrlScheme =>
+      'アドオン URL は http:// または https:// で始まる必要があります';
+
+  @override
+  String get stremioInstallAlreadyInstalled => 'アドオンはすでにインストールされています';
+
+  @override
+  String get stremioInstallCatalogueUnavailable => 'カタログを利用できません';
+
+  @override
+  String get stremioInstallManifestIdentityChanged =>
+      'このアドオンは異なる ID を報告しています。ソースで再設定するか削除してください。';
+
+  @override
+  String get stremioInstallManifestRefreshFailed => 'このアドオンのマニフェストを更新できませんでした。';
+
+  @override
+  String get stremioInstallAddonNotInstalled => 'アドオンがインストールされていません';
+
+  @override
+  String get stremioInstallAddonUrlUnavailable => 'アドオン URL を利用できません';
+
+  @override
+  String get stremioInstallSecureStorageUnavailable => 'セキュアストレージを利用できません';
+
+  @override
+  String get stremioInstallAddonNoLongerAvailable => 'アドオンはもう利用できません';
+
+  @override
+  String get stremioInstallCatalogueNoLongerAvailable => 'カタログはもう利用できません';
+
+  @override
+  String get stremioInstallGenreNoLongerAvailable => 'ジャンルはもう利用できません';
+
+  @override
+  String get stremioInstallAddonChangedWhileLoading => '読み込み中にアドオンが変わりました';
+
+  @override
+  String get stremioInstallTitleUnavailable => 'タイトルを利用できません';
+
+  @override
+  String get stremioInstallConfigurationSwitchFailed => 'アドオン設定を切り替えられませんでした';
+
+  @override
+  String get stremioInstallConfigurationChangedRetry =>
+      'アドオン設定が変わりました。再試行してください';
+
+  @override
+  String get stremioInstallInvalidConfiguration => '無効なアドオン設定です';
+
+  @override
+  String get stremioInstallConfigurationSaveFailed => 'アドオン設定を保存できませんでした';
+
+  @override
+  String get stremioInstallRequestFailed => 'アドオンのリクエストに失敗しました';
 }

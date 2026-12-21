@@ -12764,4 +12764,73 @@ class AppLocalizationsId extends AppLocalizations {
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Koleksi pintar: $imported dipulihkan, $refused ditolak (profil lain, rusak, atau melebihi batas).';
   }
+
+  @override
+  String get stremioInstallInvalidUrl => 'URL addon tidak valid';
+
+  @override
+  String get stremioInstallUrlScheme =>
+      'URL addon harus diawali http:// atau https://';
+
+  @override
+  String get stremioInstallAlreadyInstalled => 'addon sudah terpasang';
+
+  @override
+  String get stremioInstallCatalogueUnavailable => 'katalog tidak tersedia';
+
+  @override
+  String get stremioInstallManifestIdentityChanged =>
+      'Addon ini kini melaporkan identitas berbeda. Konfigurasi ulang atau hapus di Sumber.';
+
+  @override
+  String get stremioInstallManifestRefreshFailed =>
+      'Manifes addon ini tidak dapat diperbarui.';
+
+  @override
+  String get stremioInstallAddonNotInstalled => 'addon belum terpasang';
+
+  @override
+  String get stremioInstallAddonUrlUnavailable => 'URL addon tidak tersedia';
+
+  @override
+  String get stremioInstallSecureStorageUnavailable =>
+      'penyimpanan aman tidak tersedia';
+
+  @override
+  String get stremioInstallAddonNoLongerAvailable =>
+      'Addon tidak lagi tersedia';
+
+  @override
+  String get stremioInstallCatalogueNoLongerAvailable =>
+      'Katalog tidak lagi tersedia';
+
+  @override
+  String get stremioInstallGenreNoLongerAvailable =>
+      'Genre tidak lagi tersedia';
+
+  @override
+  String get stremioInstallAddonChangedWhileLoading =>
+      'Addon berubah saat dimuat';
+
+  @override
+  String get stremioInstallTitleUnavailable => 'judul tidak tersedia';
+
+  @override
+  String get stremioInstallConfigurationSwitchFailed =>
+      'tidak dapat beralih konfigurasi addon';
+
+  @override
+  String get stremioInstallConfigurationChangedRetry =>
+      'konfigurasi addon berubah; coba lagi';
+
+  @override
+  String get stremioInstallInvalidConfiguration =>
+      'konfigurasi addon tidak valid';
+
+  @override
+  String get stremioInstallConfigurationSaveFailed =>
+      'tidak dapat menyimpan konfigurasi addon';
+
+  @override
+  String get stremioInstallRequestFailed => 'Permintaan addon gagal';
 }

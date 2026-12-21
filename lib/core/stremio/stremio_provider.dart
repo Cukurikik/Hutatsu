@@ -250,18 +250,20 @@ class StremioProvider implements BaseProvider {
   }) async {
     final addon = manager.byId(EntityId(installationId));
     if (addon == null || !addon.enabled) {
-      throw const StremioInstallException('Addon is no longer available');
+      throw const StremioInstallException(StremioInstallErrorKind.addonNoLongerAvailable);
     }
     final catalog = addon.catalogs
         .where((c) => c.type == type && c.id == catalogId)
         .firstOrNull;
     if (catalog == null || !supportsBrowseCatalog(catalog)) {
-      throw const StremioInstallException('Catalogue is no longer available');
+      throw const StremioInstallException(
+        StremioInstallErrorKind.catalogueNoLongerAvailable,
+      );
     }
     if (page > 1 && !catalog.isPaged) return const [];
     final extra = catalog.extras.where((e) => e.name == 'genre').firstOrNull;
     if (genre != null && !(extra?.options.contains(genre) ?? false)) {
-      throw const StremioInstallException('Genre is no longer available');
+      throw const StremioInstallException(StremioInstallErrorKind.genreNoLongerAvailable);
     }
     final selectedGenre =
         genre ??
@@ -279,7 +281,7 @@ class StremioProvider implements BaseProvider {
     if (current == null ||
         !current.enabled ||
         current.revision != addon.revision) {
-      throw const StremioInstallException('Addon changed while loading');
+      throw const StremioInstallException(StremioInstallErrorKind.addonChangedWhileLoading);
     }
     return _distinct(
       result.metas.map((meta) => _item(addon, catalog, meta)).toList(),
@@ -364,7 +366,7 @@ class StremioProvider implements BaseProvider {
     final ref = StremioRef.parse(url);
     final meta = await _metadataFor(ref);
     if (meta == null) {
-      throw const StremioInstallException('title is unavailable');
+      throw const StremioInstallException(StremioInstallErrorKind.titleUnavailable);
     }
     final mediaType = meta.type.isEmpty ? ref.type : meta.type;
     return MediaDetail(
@@ -412,7 +414,7 @@ class StremioProvider implements BaseProvider {
   }) async {
     final ref = StremioRef.parse(WebUrl(episodeUrl));
     if (!manager.canOpen(ref)) {
-      throw const StremioInstallException('addon is not installed');
+      throw const StremioInstallException(StremioInstallErrorKind.addonNotInstalled);
     }
     final warmed = _prefetched;
     if (fast &&
@@ -457,7 +459,7 @@ class StremioProvider implements BaseProvider {
     final origin = manager.byId(EntityId(ref.installationId));
     final sharedId = isVerifiedStremioId(EntityId(ref.itemId));
     if (origin == null && !sharedId) {
-      throw const StremioInstallException('addon is not installed');
+      throw const StremioInstallException(StremioInstallErrorKind.addonNotInstalled);
     }
     bool compatible(StremioInstallation installation) {
       final resource = installation.resource('meta');

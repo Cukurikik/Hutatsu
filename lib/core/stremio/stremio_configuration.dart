@@ -43,7 +43,7 @@ extension StremioConfiguration on StremioManager {
       if (applied) await _restoreConfiguration(previous, merge: false);
       await rollback();
       throw const StremioInstallException(
-        'could not switch addon configuration',
+        StremioInstallErrorKind.configurationSwitchFailed,
       );
     }
   });
@@ -70,14 +70,16 @@ extension StremioConfiguration on StremioManager {
   }) async {
     await init();
     if (expectedRevision != null && expectedRevision != revision) {
-      throw const StremioInstallException('addon configuration changed; retry');
+      throw const StremioInstallException(
+        StremioInstallErrorKind.configurationChangedRetry,
+      );
     }
     final entries = configuration['installations'];
     if (configuration['version'] != 1 ||
         entries is! List ||
         entries.length > 200 ||
         utf8.encode(jsonEncode(configuration)).length > 1024 * 1024) {
-      throw const StremioInstallException('invalid addon configuration');
+      throw const StremioInstallException(StremioInstallErrorKind.invalidConfiguration);
     }
     final box = await _box;
     final previous = Map<dynamic, Map>.from(box.toMap());
@@ -154,7 +156,7 @@ extension StremioConfiguration on StremioManager {
         }
       }
     } catch (_) {
-      throw const StremioInstallException('invalid addon configuration');
+      throw const StremioInstallException(StremioInstallErrorKind.invalidConfiguration);
     }
     final removed =
         configuration['defaultMetadataRemoved'] == true ||
@@ -203,7 +205,9 @@ extension StremioConfiguration on StremioManager {
       } catch (_) {
         /* A storage failure must not publish a partial in-memory state. */
       }
-      throw const StremioInstallException('could not save addon configuration');
+      throw const StremioInstallException(
+        StremioInstallErrorKind.configurationSaveFailed,
+      );
     }
     final obsolete = _installations.keys
         .where((id) => !next.containsKey(id))

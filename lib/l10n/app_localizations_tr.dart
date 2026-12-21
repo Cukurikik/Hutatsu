@@ -12742,4 +12742,73 @@ class AppLocalizationsTr extends AppLocalizations {
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Akıllı koleksiyonlar: $imported geri yüklendi, $refused reddedildi (başka profil, bozuk veya sınırın üzerinde).';
   }
+
+  @override
+  String get stremioInstallInvalidUrl => 'Geçersiz eklenti URL\'si';
+
+  @override
+  String get stremioInstallUrlScheme =>
+      'Eklenti URL\'si http:// veya https:// ile başlamalıdır';
+
+  @override
+  String get stremioInstallAlreadyInstalled => 'Eklenti zaten yüklü';
+
+  @override
+  String get stremioInstallCatalogueUnavailable => 'Katalog kullanılamıyor';
+
+  @override
+  String get stremioInstallManifestIdentityChanged =>
+      'Bu eklenti artık farklı bir kimlik bildiriyor. Kaynaklar\'da yeniden yapılandırın veya kaldırın.';
+
+  @override
+  String get stremioInstallManifestRefreshFailed =>
+      'Bu eklentinin manifestosu yenilenemedi.';
+
+  @override
+  String get stremioInstallAddonNotInstalled => 'Eklenti yüklü değil';
+
+  @override
+  String get stremioInstallAddonUrlUnavailable =>
+      'Eklenti URL\'si kullanılamıyor';
+
+  @override
+  String get stremioInstallSecureStorageUnavailable =>
+      'Güvenli depolama kullanılamıyor';
+
+  @override
+  String get stremioInstallAddonNoLongerAvailable =>
+      'Eklenti artık kullanılamıyor';
+
+  @override
+  String get stremioInstallCatalogueNoLongerAvailable =>
+      'Katalog artık kullanılamıyor';
+
+  @override
+  String get stremioInstallGenreNoLongerAvailable => 'Tür artık kullanılamıyor';
+
+  @override
+  String get stremioInstallAddonChangedWhileLoading =>
+      'Eklenti yüklenirken değişti';
+
+  @override
+  String get stremioInstallTitleUnavailable => 'Başlık kullanılamıyor';
+
+  @override
+  String get stremioInstallConfigurationSwitchFailed =>
+      'Eklenti yapılandırması değiştirilemedi';
+
+  @override
+  String get stremioInstallConfigurationChangedRetry =>
+      'Eklenti yapılandırması değişti; yeniden deneyin';
+
+  @override
+  String get stremioInstallInvalidConfiguration =>
+      'Geçersiz eklenti yapılandırması';
+
+  @override
+  String get stremioInstallConfigurationSaveFailed =>
+      'Eklenti yapılandırması kaydedilemedi';
+
+  @override
+  String get stremioInstallRequestFailed => 'Eklenti isteği başarısız oldu';
 }

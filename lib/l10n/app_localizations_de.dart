@@ -12858,4 +12858,75 @@ class AppLocalizationsDe extends AppLocalizations {
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Intelligente Sammlungen: $imported wiederhergestellt, $refused abgelehnt (anderes Profil, beschädigt oder über dem Limit).';
   }
+
+  @override
+  String get stremioInstallInvalidUrl => 'Ungültige Addon-URL';
+
+  @override
+  String get stremioInstallUrlScheme =>
+      'Addon-URL muss mit http:// oder https:// beginnen';
+
+  @override
+  String get stremioInstallAlreadyInstalled => 'Addon ist bereits installiert';
+
+  @override
+  String get stremioInstallCatalogueUnavailable =>
+      'Katalog ist nicht verfügbar';
+
+  @override
+  String get stremioInstallManifestIdentityChanged =>
+      'Dieses Addon meldet jetzt eine andere Identität. Konfigurieren Sie es in Quellen neu oder entfernen Sie es.';
+
+  @override
+  String get stremioInstallManifestRefreshFailed =>
+      'Das Manifest dieses Addons konnte nicht aktualisiert werden.';
+
+  @override
+  String get stremioInstallAddonNotInstalled => 'Addon ist nicht installiert';
+
+  @override
+  String get stremioInstallAddonUrlUnavailable =>
+      'Addon-URL ist nicht verfügbar';
+
+  @override
+  String get stremioInstallSecureStorageUnavailable =>
+      'Sicherer Speicher ist nicht verfügbar';
+
+  @override
+  String get stremioInstallAddonNoLongerAvailable =>
+      'Addon ist nicht mehr verfügbar';
+
+  @override
+  String get stremioInstallCatalogueNoLongerAvailable =>
+      'Katalog ist nicht mehr verfügbar';
+
+  @override
+  String get stremioInstallGenreNoLongerAvailable =>
+      'Genre ist nicht mehr verfügbar';
+
+  @override
+  String get stremioInstallAddonChangedWhileLoading =>
+      'Addon hat sich während des Ladens geändert';
+
+  @override
+  String get stremioInstallTitleUnavailable => 'Titel ist nicht verfügbar';
+
+  @override
+  String get stremioInstallConfigurationSwitchFailed =>
+      'Addon-Konfiguration konnte nicht gewechselt werden';
+
+  @override
+  String get stremioInstallConfigurationChangedRetry =>
+      'Addon-Konfiguration hat sich geändert; erneut versuchen';
+
+  @override
+  String get stremioInstallInvalidConfiguration =>
+      'Ungültige Addon-Konfiguration';
+
+  @override
+  String get stremioInstallConfigurationSaveFailed =>
+      'Addon-Konfiguration konnte nicht gespeichert werden';
+
+  @override
+  String get stremioInstallRequestFailed => 'Addon-Anfrage fehlgeschlagen';
 }

@@ -12860,4 +12860,77 @@ class AppLocalizationsFr extends AppLocalizations {
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Collections intelligentes : $imported restaurées, $refused refusées (autre profil, corrompues ou au-delà de la limite).';
   }
+
+  @override
+  String get stremioInstallInvalidUrl => 'URL d\'extension invalide';
+
+  @override
+  String get stremioInstallUrlScheme =>
+      'L\'URL de l\'extension doit commencer par http:// ou https://';
+
+  @override
+  String get stremioInstallAlreadyInstalled =>
+      'L\'extension est déjà installée';
+
+  @override
+  String get stremioInstallCatalogueUnavailable =>
+      'Le catalogue est indisponible';
+
+  @override
+  String get stremioInstallManifestIdentityChanged =>
+      'Cette extension signale désormais une identité différente. Reconfigurez-la ou supprimez-la dans Sources.';
+
+  @override
+  String get stremioInstallManifestRefreshFailed =>
+      'Le manifeste de cette extension n\'a pas pu être actualisé.';
+
+  @override
+  String get stremioInstallAddonNotInstalled =>
+      'L\'extension n\'est pas installée';
+
+  @override
+  String get stremioInstallAddonUrlUnavailable =>
+      'L\'URL de l\'extension est indisponible';
+
+  @override
+  String get stremioInstallSecureStorageUnavailable =>
+      'Le stockage sécurisé est indisponible';
+
+  @override
+  String get stremioInstallAddonNoLongerAvailable =>
+      'L\'extension n\'est plus disponible';
+
+  @override
+  String get stremioInstallCatalogueNoLongerAvailable =>
+      'Le catalogue n\'est plus disponible';
+
+  @override
+  String get stremioInstallGenreNoLongerAvailable =>
+      'Le genre n\'est plus disponible';
+
+  @override
+  String get stremioInstallAddonChangedWhileLoading =>
+      'L\'extension a changé pendant le chargement';
+
+  @override
+  String get stremioInstallTitleUnavailable => 'Le titre est indisponible';
+
+  @override
+  String get stremioInstallConfigurationSwitchFailed =>
+      'Impossible de changer la configuration de l\'extension';
+
+  @override
+  String get stremioInstallConfigurationChangedRetry =>
+      'La configuration de l\'extension a changé ; réessayez';
+
+  @override
+  String get stremioInstallInvalidConfiguration =>
+      'Configuration d\'extension invalide';
+
+  @override
+  String get stremioInstallConfigurationSaveFailed =>
+      'Impossible d\'enregistrer la configuration de l\'extension';
+
+  @override
+  String get stremioInstallRequestFailed => 'Échec de la demande d\'extension';
 }

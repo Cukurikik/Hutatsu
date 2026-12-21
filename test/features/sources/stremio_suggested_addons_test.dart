@@ -119,7 +119,7 @@ class _FakeManager extends StremioManager {
     if (gate != null) await gate!.future;
     if (failuresLeft > 0) {
       failuresLeft--;
-      throw const StremioInstallException('Addon request failed');
+      throw const StremioInstallException(StremioInstallErrorKind.requestFailed);
     }
     final item = _installation(
       name: rawUrl.contains('pencarimovie') ? 'PencariMovie' : 'Test Addon',

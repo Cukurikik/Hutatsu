@@ -21882,6 +21882,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Smart collections: {imported} restored, {refused} refused (another profile, corrupt, or over the limit).'**
   String restoreSmartCollectionsRefused(int imported, int refused);
+
+  /// No description provided for @stremioInstallInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'invalid addon URL'**
+  String get stremioInstallInvalidUrl;
+
+  /// No description provided for @stremioInstallUrlScheme.
+  ///
+  /// In en, this message translates to:
+  /// **'addon URL must start with http:// or https://'**
+  String get stremioInstallUrlScheme;
+
+  /// No description provided for @stremioInstallAlreadyInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'addon is already installed'**
+  String get stremioInstallAlreadyInstalled;
+
+  /// No description provided for @stremioInstallCatalogueUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'catalogue is unavailable'**
+  String get stremioInstallCatalogueUnavailable;
+
+  /// No description provided for @stremioInstallManifestIdentityChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This addon now reports a different identity. Reconfigure or remove it in Sources.'**
+  String get stremioInstallManifestIdentityChanged;
+
+  /// No description provided for @stremioInstallManifestRefreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This addon manifest could not be refreshed.'**
+  String get stremioInstallManifestRefreshFailed;
+
+  /// No description provided for @stremioInstallAddonNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'addon is not installed'**
+  String get stremioInstallAddonNotInstalled;
+
+  /// No description provided for @stremioInstallAddonUrlUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'addon URL is unavailable'**
+  String get stremioInstallAddonUrlUnavailable;
+
+  /// No description provided for @stremioInstallSecureStorageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'secure storage is unavailable'**
+  String get stremioInstallSecureStorageUnavailable;
+
+  /// No description provided for @stremioInstallAddonNoLongerAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Addon is no longer available'**
+  String get stremioInstallAddonNoLongerAvailable;
+
+  /// No description provided for @stremioInstallCatalogueNoLongerAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue is no longer available'**
+  String get stremioInstallCatalogueNoLongerAvailable;
+
+  /// No description provided for @stremioInstallGenreNoLongerAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Genre is no longer available'**
+  String get stremioInstallGenreNoLongerAvailable;
+
+  /// No description provided for @stremioInstallAddonChangedWhileLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Addon changed while loading'**
+  String get stremioInstallAddonChangedWhileLoading;
+
+  /// No description provided for @stremioInstallTitleUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'title is unavailable'**
+  String get stremioInstallTitleUnavailable;
+
+  /// No description provided for @stremioInstallConfigurationSwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'could not switch addon configuration'**
+  String get stremioInstallConfigurationSwitchFailed;
+
+  /// No description provided for @stremioInstallConfigurationChangedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'addon configuration changed; retry'**
+  String get stremioInstallConfigurationChangedRetry;
+
+  /// No description provided for @stremioInstallInvalidConfiguration.
+  ///
+  /// In en, this message translates to:
+  /// **'invalid addon configuration'**
+  String get stremioInstallInvalidConfiguration;
+
+  /// No description provided for @stremioInstallConfigurationSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'could not save addon configuration'**
+  String get stremioInstallConfigurationSaveFailed;
+
+  /// No description provided for @stremioInstallRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Addon request failed'**
+  String get stremioInstallRequestFailed;
 }
 
 class _AppLocalizationsDelegate

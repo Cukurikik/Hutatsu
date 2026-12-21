@@ -83,11 +83,53 @@ class _StremioSourcesScreenState extends State<StremioSourcesScreen> {
   }
 
   String _message(Object error) {
+    final l10n = context.l10n;
     if (error is SourcesLockedException) {
-      return context.l10n.restoreSourcesLockedFailed;
+      return l10n.restoreSourcesLockedFailed;
     }
-    if (error is StremioInstallException) return error.message;
-    return context.l10n.stremioRequestFailed;
+    if (error is StremioInstallException) {
+      return switch (error.kind) {
+        StremioInstallErrorKind.invalidUrl =>
+          l10n.stremioInstallInvalidUrl,
+        StremioInstallErrorKind.urlScheme =>
+          l10n.stremioInstallUrlScheme,
+        StremioInstallErrorKind.alreadyInstalled =>
+          l10n.stremioInstallAlreadyInstalled,
+        StremioInstallErrorKind.catalogueUnavailable =>
+          l10n.stremioInstallCatalogueUnavailable,
+        StremioInstallErrorKind.manifestIdentityChanged =>
+          l10n.stremioInstallManifestIdentityChanged,
+        StremioInstallErrorKind.manifestRefreshFailed =>
+          l10n.stremioInstallManifestRefreshFailed,
+        StremioInstallErrorKind.addonNotInstalled =>
+          l10n.stremioInstallAddonNotInstalled,
+        StremioInstallErrorKind.addonUrlUnavailable =>
+          l10n.stremioInstallAddonUrlUnavailable,
+        StremioInstallErrorKind.secureStorageUnavailable =>
+          l10n.stremioInstallSecureStorageUnavailable,
+        StremioInstallErrorKind.addonNoLongerAvailable =>
+          l10n.stremioInstallAddonNoLongerAvailable,
+        StremioInstallErrorKind.catalogueNoLongerAvailable =>
+          l10n.stremioInstallCatalogueNoLongerAvailable,
+        StremioInstallErrorKind.genreNoLongerAvailable =>
+          l10n.stremioInstallGenreNoLongerAvailable,
+        StremioInstallErrorKind.addonChangedWhileLoading =>
+          l10n.stremioInstallAddonChangedWhileLoading,
+        StremioInstallErrorKind.titleUnavailable =>
+          l10n.stremioInstallTitleUnavailable,
+        StremioInstallErrorKind.configurationSwitchFailed =>
+          l10n.stremioInstallConfigurationSwitchFailed,
+        StremioInstallErrorKind.configurationChangedRetry =>
+          l10n.stremioInstallConfigurationChangedRetry,
+        StremioInstallErrorKind.invalidConfiguration =>
+          l10n.stremioInstallInvalidConfiguration,
+        StremioInstallErrorKind.configurationSaveFailed =>
+          l10n.stremioInstallConfigurationSaveFailed,
+        StremioInstallErrorKind.requestFailed =>
+          l10n.stremioInstallRequestFailed,
+      };
+    }
+    return l10n.stremioRequestFailed;
   }
 
   Future<void> _add() async {

@@ -12754,4 +12754,68 @@ class AppLocalizationsAr extends AppLocalizations {
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'المجموعات الذكية: تمت استعادة $imported، ورُفض $refused (ملف تعريف آخر أو تالف أو فوق الحد).';
   }
+
+  @override
+  String get stremioInstallInvalidUrl => 'عنوان URL للإضافة غير صالح';
+
+  @override
+  String get stremioInstallUrlScheme =>
+      'يجب أن يبدأ عنوان URL للإضافة بـ http:// أو https://';
+
+  @override
+  String get stremioInstallAlreadyInstalled => 'الإضافة مثبتة بالفعل';
+
+  @override
+  String get stremioInstallCatalogueUnavailable => 'الكتالوج غير متاح';
+
+  @override
+  String get stremioInstallManifestIdentityChanged =>
+      'تُبلغ هذه الإضافة الآن عن هوية مختلفة. أعد تكوينها أو أزلها من المصادر.';
+
+  @override
+  String get stremioInstallManifestRefreshFailed =>
+      'تعذّر تحديث بيان هذه الإضافة.';
+
+  @override
+  String get stremioInstallAddonNotInstalled => 'الإضافة غير مثبتة';
+
+  @override
+  String get stremioInstallAddonUrlUnavailable => 'عنوان URL للإضافة غير متاح';
+
+  @override
+  String get stremioInstallSecureStorageUnavailable => 'التخزين الآمن غير متاح';
+
+  @override
+  String get stremioInstallAddonNoLongerAvailable => 'الإضافة لم تعد متاحة';
+
+  @override
+  String get stremioInstallCatalogueNoLongerAvailable =>
+      'الكتالوج لم يعد متاحًا';
+
+  @override
+  String get stremioInstallGenreNoLongerAvailable => 'النوع لم يعد متاحًا';
+
+  @override
+  String get stremioInstallAddonChangedWhileLoading =>
+      'تغيّرت الإضافة أثناء التحميل';
+
+  @override
+  String get stremioInstallTitleUnavailable => 'العنوان غير متاح';
+
+  @override
+  String get stremioInstallConfigurationSwitchFailed =>
+      'تعذّر تبديل تكوين الإضافة';
+
+  @override
+  String get stremioInstallConfigurationChangedRetry =>
+      'تغيّر تكوين الإضافة؛ حاول مرة أخرى';
+
+  @override
+  String get stremioInstallInvalidConfiguration => 'تكوين الإضافة غير صالح';
+
+  @override
+  String get stremioInstallConfigurationSaveFailed => 'تعذّر حفظ تكوين الإضافة';
+
+  @override
+  String get stremioInstallRequestFailed => 'فشل طلب الإضافة';
 }

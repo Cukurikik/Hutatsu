@@ -1,11 +1,79 @@
 import 'package:crypto/crypto.dart';
 
+/// Why an addon install/configure/load step was refused.
+/// The screen localizes by kind (siklus38, pola Nuvio
+/// siklus35/Hayase36/Seanime+Shosetsu37); message keeps the
+/// exact English wording for logs and tests. No kind
+/// carries a URL, token or path (the configured URL can
+/// carry a debrid key or token).
+enum StremioInstallErrorKind {
+  invalidUrl,
+  urlScheme,
+  alreadyInstalled,
+  catalogueUnavailable,
+  manifestIdentityChanged,
+  manifestRefreshFailed,
+  addonNotInstalled,
+  addonUrlUnavailable,
+  secureStorageUnavailable,
+  addonNoLongerAvailable,
+  catalogueNoLongerAvailable,
+  genreNoLongerAvailable,
+  addonChangedWhileLoading,
+  titleUnavailable,
+  configurationSwitchFailed,
+  configurationChangedRetry,
+  invalidConfiguration,
+  configurationSaveFailed,
+  requestFailed,
+}
+
 /// A user-facing addon install/configure refusal. The message never
 /// contains the configured URL (it can carry a debrid key or token).
 class StremioInstallException implements Exception {
-  const StremioInstallException(this.message);
+  const StremioInstallException(this.kind);
 
-  final String message;
+  final StremioInstallErrorKind kind;
+
+  String get message => switch (kind) {
+    StremioInstallErrorKind.invalidUrl => 'invalid addon URL',
+    StremioInstallErrorKind.urlScheme =>
+      'addon URL must start with http:// or https://',
+    StremioInstallErrorKind.alreadyInstalled =>
+      'addon is already installed',
+    StremioInstallErrorKind.catalogueUnavailable =>
+      'catalogue is unavailable',
+    StremioInstallErrorKind.manifestIdentityChanged =>
+      'This addon now reports a different identity. '
+          'Reconfigure or remove it in Sources.',
+    StremioInstallErrorKind.manifestRefreshFailed =>
+      'This addon manifest could not be refreshed.',
+    StremioInstallErrorKind.addonNotInstalled =>
+      'addon is not installed',
+    StremioInstallErrorKind.addonUrlUnavailable =>
+      'addon URL is unavailable',
+    StremioInstallErrorKind.secureStorageUnavailable =>
+      'secure storage is unavailable',
+    StremioInstallErrorKind.addonNoLongerAvailable =>
+      'Addon is no longer available',
+    StremioInstallErrorKind.catalogueNoLongerAvailable =>
+      'Catalogue is no longer available',
+    StremioInstallErrorKind.genreNoLongerAvailable =>
+      'Genre is no longer available',
+    StremioInstallErrorKind.addonChangedWhileLoading =>
+      'Addon changed while loading',
+    StremioInstallErrorKind.titleUnavailable =>
+      'title is unavailable',
+    StremioInstallErrorKind.configurationSwitchFailed =>
+      'could not switch addon configuration',
+    StremioInstallErrorKind.configurationChangedRetry =>
+      'addon configuration changed; retry',
+    StremioInstallErrorKind.invalidConfiguration =>
+      'invalid addon configuration',
+    StremioInstallErrorKind.configurationSaveFailed =>
+      'could not save addon configuration',
+    StremioInstallErrorKind.requestFailed => 'Addon request failed',
+  };
 
   @override
   String toString() => 'Stremio: $message';
@@ -35,11 +103,13 @@ Uri normalizeStremioAddonUrl(String raw, {required bool allowHttp}) {
         : text,
   );
   if (parsed == null || !parsed.hasAuthority || parsed.host.isEmpty) {
-    throw const StremioInstallException('invalid addon URL');
+    throw const StremioInstallException(
+      StremioInstallErrorKind.invalidUrl,
+    );
   }
   if (parsed.scheme != 'https' && !(allowHttp && parsed.scheme == 'http')) {
     throw const StremioInstallException(
-      'addon URL must start with http:// or https://',
+      StremioInstallErrorKind.urlScheme,
     );
   }
   final segments = parsed.pathSegments.where((s) => s.isNotEmpty).toList();
