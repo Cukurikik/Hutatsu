@@ -480,6 +480,39 @@ void main() {
       expect(exchanges, 1);
       expect(svc.isConnected, isTrue);
     });
+
+    test('S46 provider error with correct state fails promptly, '
+        'wrong-state error is a probe', () async {
+      final launched = await mockLauncher();
+      var exchanges = 0;
+      final svc = make(exchange: (code) async {
+        exchanges++;
+        return 'live-token';
+      });
+      final connect = svc.connect();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final state = launched.single.queryParameters['state'];
+      expect(state, isNotNull);
+      // Forged error (wrong state) must not kill the pending
+      // connect — the bridge rule (state checked before error).
+      expect(
+        await svc.handleCallback(Uri.parse(
+            'hutatsu://auth/betaseries?error=access_denied&state=wrong')),
+        isFalse,
+      );
+      expect(exchanges, 0);
+      // The provider error answering THIS connect (state exact)
+      // fails it promptly instead of waiting out the timeout.
+      expect(
+        await svc.handleCallback(Uri.parse(
+            'hutatsu://auth/betaseries?error=access_denied&state=$state')),
+        isFalse,
+      );
+      expect(await connect.timeout(const Duration(seconds: 2)), isFalse,
+          reason: 'provider error must resolve pending promptly');
+      expect(exchanges, 0);
+      expect(svc.isConnected, isFalse);
+    });
   });
 
   group('gate + scoping + purge', () {

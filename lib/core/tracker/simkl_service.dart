@@ -311,8 +311,6 @@ class SimklService extends ChangeNotifier implements Tracker {
     }
   }
 
-  void _resolvePending(bool ok) => _resolvePendingFor(_pending, ok);
-
   /// S44: resolve only [pending] itself; clear the slot only
   /// when it still holds that same completer.
   void _resolvePendingFor(Completer<bool>? pending, bool ok) {
@@ -334,7 +332,11 @@ class SimklService extends ChangeNotifier implements Tracker {
     if (_box.get('state') == state) {
       await _box.delete('state');
     }
-    if (_box.get('loginStartedAt') == startedAt) {
+    // S46 pair guard (MAL pattern): a mark sharing this
+    // attempt's millisecond belongs to the reconnect when its
+    // (unique) state is present — never delete it.
+    if (_box.get('loginStartedAt') == startedAt &&
+        _box.get('state') == null) {
       await _box.delete('loginStartedAt');
     }
   }
@@ -391,15 +393,28 @@ class SimklService extends ChangeNotifier implements Tracker {
     // S44: a reconnect tap right after disconnect starts fresh
     // instead of joining the cancelled attempt.
     _connecting = null;
-    _resolvePending(false);
-    for (final k in const [
-      'accessToken',
-      'viewerName',
-      'viewerAvatar',
-      'loginStartedAt',
-      'state',
-    ]) {
-      await _box.delete(k);
+    // S46: capture pending + values synchronously, delete only
+    // values still captured. The blind delete loop erased a
+    // reconnect's state/mark pair when disconnect was not
+    // awaited (proven red); Hive put/delete update the
+    // in-memory keystore synchronously, so value-match here
+    // is exact. Same-value session residue stays papan.
+    final pending = _pending;
+    final captured = <String, Object?>{
+      for (final k in const [
+        'accessToken',
+        'viewerName',
+        'viewerAvatar',
+        'loginStartedAt',
+        'state',
+      ])
+        k: _box.get(k),
+    };
+    _resolvePendingFor(pending, false);
+    for (final e in captured.entries) {
+      if (e.value != null && _box.get(e.key) == e.value) {
+        await _box.delete(e.key);
+      }
     }
     notifyListeners();
   }
@@ -1111,7 +1126,8 @@ class SimklService extends ChangeNotifier implements Tracker {
     // during the puts aborts it (no resurrection).
     final generation = ++_loginGeneration;
     _connecting = null;
-    _resolvePending(false);
+    // S46: resolve only the pending captured synchronously.
+    _resolvePendingFor(_pending, false);
     final written = <String, dynamic>{};
     for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
       if (generation != _loginGeneration) break;

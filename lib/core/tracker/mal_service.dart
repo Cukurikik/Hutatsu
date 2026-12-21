@@ -491,8 +491,6 @@ class MalService extends ChangeNotifier implements Tracker {
     }
   }
 
-  void _resolvePending(bool ok) => _resolvePendingFor(_pending, ok);
-
   /// S44: resolve only [pending] itself; clear the slot only
   /// when it still holds that same completer.
   void _resolvePendingFor(Completer<bool>? pending, bool ok) {
@@ -605,18 +603,29 @@ class MalService extends ChangeNotifier implements Tracker {
     // resurrect a session after disconnect.
     _loginGeneration++;
     _connecting = null; // S44: reconnect starts fresh, never joins cancelled
-    _resolvePending(false);
-    for (final k in const [
-      'accessToken',
-      'refreshToken',
-      'expiresAt',
-      'viewerName',
-      'viewerAvatar',
-      'codeVerifier',
-      'state',
-      'loginStartedAt',
-    ]) {
-      await _box.delete(k);
+    // S46: capture pending + values synchronously, delete only
+    // values still captured. The blind delete loop erased a
+    // reconnect's verifier/state/mark when disconnect was not
+    // awaited (proven red, S45 AniList pattern).
+    final pending = _pending;
+    final captured = <String, Object?>{
+      for (final k in const [
+        'accessToken',
+        'refreshToken',
+        'expiresAt',
+        'viewerName',
+        'viewerAvatar',
+        'codeVerifier',
+        'state',
+        'loginStartedAt',
+      ])
+        k: _box.get(k),
+    };
+    _resolvePendingFor(pending, false);
+    for (final e in captured.entries) {
+      if (e.value != null && _box.get(e.key) == e.value) {
+        await _box.delete(e.key);
+      }
     }
     notifyListeners();
   }
@@ -1157,7 +1166,8 @@ class MalService extends ChangeNotifier implements Tracker {
     // aborts it instead of resurrecting the imported session.
     final generation = ++_loginGeneration;
     _connecting = null;
-    _resolvePending(false);
+    // S46: resolve only the pending captured synchronously.
+    _resolvePendingFor(_pending, false);
     final written = <String, dynamic>{};
     for (final k in const [
       'accessToken',

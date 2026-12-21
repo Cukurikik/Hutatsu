@@ -275,7 +275,14 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }
 
   void _onLink(Uri uri) {
-    if (callbackCode(uri) == null) return;
+    // S46: provider-error callbacks carry no code; forward them
+    // too or a declined consent waits out the connect timeout.
+    // handleCallback validates target + state before failing.
+    final error = uri.queryParameters['error'];
+    if (callbackCode(uri) == null &&
+        (error == null || error.isEmpty)) {
+      return;
+    }
     handleCallback(uri);
   }
 
@@ -295,7 +302,11 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // may already belong to a reconnect.
     if (_incognito()) {
       if (_sessionConnectState == state) _sessionConnectState = null;
-      if (_sessionConnectStartedAt == startedAt) {
+      // S46 pair guard: a startedAt that happens to share this
+      // attempt's millisecond belongs to the reconnect when its
+      // (unique) state is present — never delete it (MAL pattern).
+      if (_sessionConnectStartedAt == startedAt &&
+          _sessionConnectState == null) {
         _sessionConnectStartedAt = null;
       }
       return;
@@ -303,7 +314,8 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (_box.get(_key('connectState')) == state) {
       await _box.delete(_key('connectState'));
     }
-    if (_box.get(_key('connectStartedAt')) == startedAt) {
+    if (_box.get(_key('connectStartedAt')) == startedAt &&
+        _box.get(_key('connectState')) == null) {
       await _box.delete(_key('connectStartedAt'));
     }
   }
@@ -341,8 +353,15 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // duplicate arriving during the exchange is refused here
     // instead of resolving the pending connect below.
     if (_callbackGeneration == _loginGeneration) return false;
+    if (uri.scheme != 'hutatsu' ||
+        uri.host != 'auth' ||
+        uri.path != '/betaseries' ||
+        uri.userInfo.isNotEmpty) {
+      return false;
+    }
     final pending = _pending;
     final code = callbackCode(uri);
+    final providerError = uri.queryParameters['error'];
     // S45: a probe (no code, gate closed, no connect in flight,
     // wrong/missing state — including a stale callback from a
     // previous attempt arriving after a reconnect) is ignored
@@ -352,7 +371,14 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // 32-char random nonce a probe cannot guess, so consuming
     // the marker on mismatch only let any app/page that can
     // fire the scheme DoS the legitimate flow.
-    if (code == null || !isConfigured || !_gateOpen) return false;
+    if (!isConfigured || !_gateOpen) return false;
+    // S46: no code AND no provider error is a probe (S45); an
+    // error is judged below, after the state check, so a forged
+    // error cannot kill the real flow (bridge order).
+    if (code == null &&
+        (providerError == null || providerError.isEmpty)) {
+      return false;
+    }
     if (!_connectInFlight || _exchangeCode == null) return false;
     // CSRF nonce: only the callback BetaSeries produced for THIS connect
     // carries the matching state. (No PKCE here: this is a
@@ -377,6 +403,13 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     final generation = _loginGeneration;
     _callbackGeneration = generation;
     await _clearConnectMarkerIf(expectedState, startedAt ?? 0);
+    if (code == null) {
+      // S46: provider error answering THIS connect (state exact):
+      // fail promptly instead of waiting out the 3-minute timeout
+      // (bridge rejectedProviderError). Marker already spent.
+      _resolvePendingFor(pending, false);
+      return false;
+    }
     try {
       final token = await _exchangeCode(code);
       if (token == null || token.isEmpty) {
@@ -411,8 +444,6 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     }
   }
 
-  void _resolvePending(bool ok) => _resolvePendingFor(_pending, ok);
-
   /// S44: resolve only [pending] itself; clear the slot only
   /// when it still holds that same completer.
   void _resolvePendingFor(Completer<bool>? pending, bool ok) {
@@ -435,7 +466,8 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // A connect still in flight dies with the disconnect.
     _loginGeneration++;
     _connecting = null; // S44: reconnect starts fresh, never joins cancelled
-    _resolvePending(false);
+    // S46: resolve only the pending captured synchronously.
+    _resolvePendingFor(_pending, false);
     _sessionToken = null;
     _sessionViewerName = null;
     _sessionViewerAvatar = null;
@@ -1094,7 +1126,8 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // during the puts aborts it (no resurrection).
     final generation = ++_loginGeneration;
     _connecting = null;
-    _resolvePending(false);
+    // S46: resolve only the pending captured synchronously.
+    _resolvePendingFor(_pending, false);
     if (_incognito()) {
       _sessionToken = token;
       _sessionScope = _scopePrefix;

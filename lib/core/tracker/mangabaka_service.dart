@@ -408,8 +408,6 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     }
   }
 
-  void _resolvePending(bool ok) => _resolvePendingFor(_pending, ok);
-
   /// S44: resolve only [pending] itself; clear the slot only
   /// when it still holds that same completer.
   void _resolvePendingFor(Completer<bool>? pending, bool ok) {
@@ -494,16 +492,27 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     _verifier = null;
     _state = null;
     _pendingSince = null;
-    _resolvePending(false);
-    final token = _box.get('accessToken') as String?;
-    for (final k in const [
-      'accessToken',
-      'refreshToken',
-      'expiresAt',
-      'viewerName',
-      'viewerAvatar',
-    ]) {
-      await _box.delete(k);
+    // S46: capture pending + values synchronously, delete only
+    // values still captured (S45 AniList pattern) — an
+    // unawaited disconnect must not erase a reconnect's
+    // freshly stored session keys.
+    final pending = _pending;
+    final captured = <String, Object?>{
+      for (final k in const [
+        'accessToken',
+        'refreshToken',
+        'expiresAt',
+        'viewerName',
+        'viewerAvatar',
+      ])
+        k: _box.get(k),
+    };
+    _resolvePendingFor(pending, false);
+    final token = captured['accessToken'] as String?;
+    for (final e in captured.entries) {
+      if (e.value != null && _box.get(e.key) == e.value) {
+        await _box.delete(e.key);
+      }
     }
     notifyListeners();
     // Best-effort: tell MangaBaka to drop it too, so the app disappears from
@@ -1091,7 +1100,8 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     // during the puts aborts it (no resurrection).
     final generation = ++_loginGeneration;
     _connecting = null;
-    _resolvePending(false);
+    // S46: resolve only the pending captured synchronously.
+    _resolvePendingFor(_pending, false);
     final written = <String, dynamic>{};
     for (final k in const [
       'accessToken',

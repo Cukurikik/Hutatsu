@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:app_links/app_links.dart';
 import 'package:dio/dio.dart';
@@ -217,10 +218,36 @@ class AniListService extends ChangeNotifier implements Tracker {
   bool _callbackClaimed = false;
 
   bool get _connectExpected {
-    final started = Hive.box(AniListStore.boxName).get(_loginStartedKey);
-    if (started is! int) return false;
+    final started = _connectMarkStartedAt(
+        Hive.box(AniListStore.boxName).get(_loginStartedKey));
+    if (started == null) return false;
     final age = DateTime.now().millisecondsSinceEpoch - started;
     return age >= 0 && age <= _connectWindow.inMilliseconds;
+  }
+
+  /// S46: the mark is a per-attempt identity
+  /// (`<startedAtMs>.<nonce>`), not a bare millisecond
+  /// timestamp. AniList has no state nonce, so the mark is the
+  /// only identity a value-matched cleanup can compare — two
+  /// attempts started in the same millisecond used to share
+  /// one value, and a stale cleanup could erase the
+  /// reconnect's mark. Bare-int marks persisted by older
+  /// builds still parse (cold-start window unchanged).
+  static int? _connectMarkStartedAt(Object? mark) {
+    if (mark is int) return mark;
+    if (mark is String) {
+      return int.tryParse(mark.split('.').first);
+    }
+    return null;
+  }
+
+  static String _newConnectMark() {
+    const chars =
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    final r = Random.secure();
+    final nonce =
+        List.generate(16, (_) => chars[r.nextInt(chars.length)]).join();
+    return '${DateTime.now().millisecondsSinceEpoch}.$nonce';
   }
 
   /// S45: clear the mark only if it is still [value] — a
@@ -327,8 +354,6 @@ class AniListService extends ChangeNotifier implements Tracker {
     flushPending(); // push anything that queued while disconnected/offline
   }
 
-  void _resolvePending(bool ok) => _resolvePendingFor(_pending, ok);
-
   /// S44: resolve only [pending] itself; clear the slot only
   /// when it still holds that same completer.
   void _resolvePendingFor(Completer<bool>? pending, bool ok) {
@@ -405,7 +430,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     _pending = pending;
     // Mark BEFORE launching, so a redirect can never arrive at
     // a service that does not expect it yet.
-    final startedAt = DateTime.now().millisecondsSinceEpoch;
+    final startedAt = _newConnectMark();
     await Hive.box(AniListStore.boxName).put(
       _loginStartedKey,
       startedAt,
@@ -1035,8 +1060,13 @@ class AniListService extends ChangeNotifier implements Tracker {
     final generation = ++_loginGeneration;
     _connecting = null;
     _callbackClaimed = true;
-    _resolvePending(false);
-    await _clearConnectMarkIf(_connectMark);
+    // S46: capture this attempt's pending + mark synchronously
+    // (the S45 disconnect pattern) instead of resolving
+    // whatever _pending holds when this line runs.
+    final pending = _pending;
+    final mark = _connectMark;
+    _resolvePendingFor(pending, false);
+    await _clearConnectMarkIf(mark);
     await _store.importSession(session);
     if (generation != _loginGeneration) {
       final box = Hive.box(AniListStore.boxName);

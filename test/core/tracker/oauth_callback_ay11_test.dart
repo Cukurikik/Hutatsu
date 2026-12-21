@@ -721,4 +721,87 @@ void main() {
     expect(AniListStore().token, 'token-b');
     expect(anilist.isConnected, isTrue);
   });
+
+  test('S46 AniList: connect mark is a per-attempt identity, '
+      'not a bare millisecond timestamp', () async {
+    final box = Hive.box(AniListStore.boxName);
+    final first = anilist.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final markA = box.get('loginStartedAt');
+    await anilist.disconnect();
+    expect(await first.timeout(const Duration(seconds: 2)), isFalse);
+    final second = anilist.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final markB = box.get('loginStartedAt');
+    // Two attempts started in the same millisecond must still
+    // have distinct marks, or a stale value-matched cleanup of
+    // attempt A can erase attempt B's mark (AniList has no
+    // state nonce, so the mark is the only attempt identity).
+    expect(markA, isA<String>(),
+        reason: 'mark carries a per-attempt nonce, not just ms');
+    expect(markB, isA<String>());
+    expect(markB, isNot(markA));
+    emitSync(anilistLink('token-b'));
+    expect(await second.timeout(const Duration(seconds: 2)), isTrue);
+    expect(AniListStore().token, 'token-b');
+  });
+
+  test('S46 Simkl: unawaited disconnect does not kill the reconnect',
+      () async {
+    final first = simkl.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(launched, hasLength(1));
+    // Do not await: reconnect starts while disconnect's delete
+    // loop is still in flight. Its blind deletes must not erase
+    // the reconnect's state/mark pair.
+    final dis = simkl.disconnect();
+    final second = simkl.connect();
+    await dis;
+    expect(await first.timeout(const Duration(seconds: 2)), isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(launched, hasLength(2));
+    final stateB = launched[1].queryParameters['state'];
+    await emit(Uri.parse('hutatsu://auth/simkl?code=code-b&state=$stateB'));
+    expect(await second.timeout(const Duration(seconds: 2)), isTrue,
+        reason: 'disconnect delete loop must not erase reconnect pair');
+    expect(simkl.isConnected, isTrue);
+  });
+
+  test('S46 MAL: unawaited disconnect does not kill the reconnect',
+      () async {
+    final first = mal.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(launched, hasLength(1));
+    final dis = mal.disconnect();
+    final second = mal.connect();
+    await dis;
+    expect(await first.timeout(const Duration(seconds: 2)), isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(launched, hasLength(2));
+    final stateB = launched[1].queryParameters['state'];
+    await emit(Uri.parse('hutatsu://mal-auth?code=code-b&state=$stateB'));
+    expect(await second.timeout(const Duration(seconds: 2)), isTrue,
+        reason: 'disconnect delete loop must not erase reconnect pair');
+    expect(mal.isConnected, isTrue);
+  });
+
+  test('S46 MangaBaka: unawaited disconnect does not kill the reconnect',
+      () async {
+    final first = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(launched, hasLength(1));
+    final dis = mangabaka.disconnect();
+    final second = mangabaka.connect();
+    await dis;
+    expect(await first.timeout(const Duration(seconds: 2)), isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(launched, hasLength(2));
+    final stateB = launched[1].queryParameters['state'];
+    await emit(Uri.parse('hutatsu://mangabaka-auth?code=code-b'
+        '&state=$stateB&iss=https://mangabaka.org/auth'));
+    expect(await second.timeout(const Duration(seconds: 2)), isTrue,
+        reason: 'disconnect must not erase the reconnect');
+    expect(mangabaka.isConnected, isTrue);
+  });
+
 }
