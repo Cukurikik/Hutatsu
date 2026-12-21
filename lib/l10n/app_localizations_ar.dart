@@ -12286,4 +12286,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get authTrackerConnectReadFailed =>
       'تعذّرت قراءة المتعقّب. حاول مرة أخرى.';
+
+  @override
+  String get authCompleteSignInFailed =>
+      'تعذّر إكمال تسجيل الدخول. احصل على رمز جديد وحاول مرة أخرى.';
 }

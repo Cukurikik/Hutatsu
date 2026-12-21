@@ -12358,4 +12358,8 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get authTrackerConnectReadFailed =>
       'Impossibile leggere il tracker. Riprova.';
+
+  @override
+  String get authCompleteSignInFailed =>
+      'Impossibile completare l\'accesso. Ottieni un nuovo codice e riprova.';
 }

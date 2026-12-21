@@ -180,10 +180,7 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            "Enter your account email and we'll send a link to set a new "
-            'password.',
-          ),
+          Text(context.l10n.resetPasswordBody),
           const SizedBox(height: 16),
           TextField(
             controller: _controller,

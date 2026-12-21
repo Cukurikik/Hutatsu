@@ -12272,4 +12272,8 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get authTrackerConnectReadFailed => 'İzleyici okunamadı. Tekrar dene.';
+
+  @override
+  String get authCompleteSignInFailed =>
+      'Oturum açma tamamlanamadı. Yeni bir kod alıp tekrar dene.';
 }

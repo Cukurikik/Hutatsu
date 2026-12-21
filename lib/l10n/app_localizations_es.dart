@@ -12367,4 +12367,8 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get authTrackerConnectReadFailed =>
       'No se pudo leer el rastreador. Inténtalo de nuevo.';
+
+  @override
+  String get authCompleteSignInFailed =>
+      'No se pudo completar el inicio de sesión. Obtén un código nuevo e inténtalo de nuevo.';
 }

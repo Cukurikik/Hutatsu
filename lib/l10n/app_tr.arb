@@ -5109,5 +5109,6 @@
 	"authSavedDataStillHere": "Kaydedilmiş verilerin hâlâ burada. Çevrimiçi olduğunda tekrar dene.",
 	"authAccountListsStay": "Hesabın ve listelerin seninle kalır.",
 	"authTrackerConnectStartFailed": "Başlatılamadı. Tekrar dene.",
-	"authTrackerConnectReadFailed": "İzleyici okunamadı. Tekrar dene."
+	"authTrackerConnectReadFailed": "İzleyici okunamadı. Tekrar dene.",
+	"authCompleteSignInFailed": "Oturum açma tamamlanamadı. Yeni bir kod alıp tekrar dene."
 }

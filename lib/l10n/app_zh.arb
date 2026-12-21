@@ -4891,5 +4891,6 @@
 	"authSavedDataStillHere": "你保存的数据仍在这里。联网后请重试。",
 	"authAccountListsStay": "你的账号和列表会一直保留。",
 	"authTrackerConnectStartFailed": "无法开始。请重试。",
-	"authTrackerConnectReadFailed": "无法读取追踪器。请重试。"
+	"authTrackerConnectReadFailed": "无法读取追踪器。请重试。",
+	"authCompleteSignInFailed": "无法完成登录。请获取新代码后重试。"
 }

@@ -5195,5 +5195,6 @@
 	"authSavedDataStillHere": "Data tersimpanmu masih ada di sini. Coba lagi saat kamu online.",
 	"authAccountListsStay": "Akun dan daftarmu tetap bersamamu.",
 	"authTrackerConnectStartFailed": "Tidak bisa memulai. Coba lagi.",
-	"authTrackerConnectReadFailed": "Tidak bisa membaca tracker. Coba lagi."
+	"authTrackerConnectReadFailed": "Tidak bisa membaca tracker. Coba lagi.",
+	"authCompleteSignInFailed": "Tidak bisa menyelesaikan masuk. Ambil kode baru dan coba lagi."
 }

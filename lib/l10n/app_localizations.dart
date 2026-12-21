@@ -21158,6 +21158,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t read the tracker. Try again.'**
   String get authTrackerConnectReadFailed;
+
+  /// No description provided for @authCompleteSignInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t complete sign-in. Get a new code and try again.'**
+  String get authCompleteSignInFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -173,8 +173,7 @@ class _TvTrackerConnectScreenState extends State<TvTrackerConnectScreen> {
                           tracker: widget.trackerId,
                         ),
                         title: context.l10n.noApp,
-                        subtitle:
-                            'Scan to log in with\n$_label in your browser',
+                        subtitle: context.l10n.scanToLogInWith(_label),
                       ),
                     ],
                   ),

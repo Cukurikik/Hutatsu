@@ -241,6 +241,8 @@ String? localizeAuthError(AppLocalizations l10n, String? error) {
             'Try signing in.' =>
       l10n.authAccountMayExist,
     'Choose a stronger password.' => l10n.authChooseStrongerPassword,
+    "Couldn't complete sign-in. Get a new code and try again." =>
+      l10n.authCompleteSignInFailed,
     _ => error,
   };
 }

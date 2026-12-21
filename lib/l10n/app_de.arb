@@ -4891,5 +4891,6 @@
 	"authSavedDataStillHere": "Deine gespeicherten Daten sind noch hier. Versuche es erneut, wenn du online bist.",
 	"authAccountListsStay": "Dein Konto und deine Listen bleiben bei dir.",
 	"authTrackerConnectStartFailed": "Start nicht möglich. Versuche es erneut.",
-	"authTrackerConnectReadFailed": "Tracker konnte nicht gelesen werden. Versuche es erneut."
+	"authTrackerConnectReadFailed": "Tracker konnte nicht gelesen werden. Versuche es erneut.",
+	"authCompleteSignInFailed": "Anmeldung konnte nicht abgeschlossen werden. Holen Sie sich einen neuen Code und versuchen Sie es erneut."
 }

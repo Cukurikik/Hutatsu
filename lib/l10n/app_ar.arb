@@ -5109,5 +5109,6 @@
 	"authSavedDataStillHere": "بياناتك المحفوظة ما تزال هنا. حاول مرة أخرى عندما تكون متصلًا.",
 	"authAccountListsStay": "يبقى حسابك وقوائمك معك.",
 	"authTrackerConnectStartFailed": "تعذّر البدء. حاول مرة أخرى.",
-	"authTrackerConnectReadFailed": "تعذّرت قراءة المتعقّب. حاول مرة أخرى."
+	"authTrackerConnectReadFailed": "تعذّرت قراءة المتعقّب. حاول مرة أخرى.",
+	"authCompleteSignInFailed": "تعذّر إكمال تسجيل الدخول. احصل على رمز جديد وحاول مرة أخرى."
 }

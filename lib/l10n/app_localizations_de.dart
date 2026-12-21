@@ -12377,4 +12377,8 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get authTrackerConnectReadFailed =>
       'Tracker konnte nicht gelesen werden. Versuche es erneut.';
+
+  @override
+  String get authCompleteSignInFailed =>
+      'Anmeldung konnte nicht abgeschlossen werden. Holen Sie sich einen neuen Code und versuchen Sie es erneut.';
 }

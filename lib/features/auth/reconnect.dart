@@ -105,8 +105,7 @@ Future<bool> backupLibraryForSignOut(BuildContext context) async {
             style: AppText.title,
           ),
           content: Text(
-            "Your library isn't saved to the cloud yet, so logging out will "
-            'remove it from this device. Reconnect to back it up first?',
+            context.l10n.libraryIsntSavedReconnect,
             style: AppText.caption,
           ),
           actions: [

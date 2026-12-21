@@ -6425,5 +6425,6 @@
 	"authSavedDataStillHere": "Your saved data is still here. Try again when you’re online.",
 	"authAccountListsStay": "Your account and lists stay with you.",
 	"authTrackerConnectStartFailed": "Couldn't start. Try again.",
-	"authTrackerConnectReadFailed": "Couldn't read the tracker. Try again."
+	"authTrackerConnectReadFailed": "Couldn't read the tracker. Try again.",
+	"authCompleteSignInFailed": "Couldn't complete sign-in. Get a new code and try again."
 }

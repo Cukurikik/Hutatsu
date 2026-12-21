@@ -17,6 +17,7 @@ import 'auth_cubit.dart';
 import 'mfa_screen.dart';
 import 'tv_pairing_service.dart';
 import '../../l10n/l10n.dart';
+import '../../l10n/ui_strings.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// TV device-pairing: shows a QR + short code, the user approves on their
@@ -144,7 +145,11 @@ class _TvPairScreenState extends State<TvPairScreen> {
           ..showSnackBar(
             SnackBar(
               content: Text(
-                'Trackers synced: ${applied.map(((String v) => (_label)(EntityId(v)))).join(', ')}',
+                context.l10n.trackersSynced(
+                  applied
+                      .map(((String v) => (_label)(EntityId(v))))
+                      .join(', '),
+                ),
               ),
             ),
           );
@@ -280,7 +285,8 @@ class _TvPairScreenState extends State<TvPairScreen> {
           child: Text(
             expired
                 ? context.l10n.pairingCodeTimedOut
-                : (_errMsg ?? context.l10n.couldntStartPairing),
+                : (localizeAuthError(context.l10n, _errMsg) ??
+                    context.l10n.couldntStartPairing),
             textAlign: TextAlign.center,
             style: AppText.body.copyWith(color: AppColors.textSecondary),
           ),

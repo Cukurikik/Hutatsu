@@ -11918,4 +11918,8 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get authTrackerConnectReadFailed => 'トラッカーを読み取れませんでした。もう一度お試しください。';
+
+  @override
+  String get authCompleteSignInFailed =>
+      'サインインを完了できませんでした。新しいコードを取得して、もう一度お試しください。';
 }

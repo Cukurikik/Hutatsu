@@ -4891,5 +4891,6 @@
 	"authSavedDataStillHere": "你儲存的資料仍在這裡。連上網路後請再試一次。",
 	"authAccountListsStay": "你的帳號和清單會一直保留。",
 	"authTrackerConnectStartFailed": "無法開始。請再試一次。",
-	"authTrackerConnectReadFailed": "無法讀取追蹤器。請再試一次。"
+	"authTrackerConnectReadFailed": "無法讀取追蹤器。請再試一次。",
+	"authCompleteSignInFailed": "無法完成登入。請取得新代碼後重試。"
 }
