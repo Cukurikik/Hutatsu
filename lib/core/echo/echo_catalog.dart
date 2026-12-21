@@ -17,15 +17,14 @@ import 'echo_track.dart';
 ///    is dropped, never repaired;
 ///  * explicit state is three-valued. Album and Track carry
 ///    a real flag; Artist, Playlist and Radio carry none in
-///    the Echo model, so they are `unknown` — and unknown
-///    fails closed for Kids (hidden and unopenable), while
-///    explicit fails closed whenever the combined 18+ gate
-///    is shut. An explicit album (or an explicit radio seed)
-///    propagates explicit to every track under it;
-///  * a shelf whose title/subtitle signals an adult genre is
-///    dropped whole while the 18+ gate is shut, and an
-///    entity/track whose own visible text signals an adult
-///    genre is gated the same way, clean label or not;
+///    the Echo model, so they are `unknown`. The age gate is
+///    deleted (owner 2026-12-20): explicit and adult-signal
+///    shelves/entities/tracks are shown and openable in the
+///    catalog regardless of the old 18+ toggle; only unknown
+///    fails closed while identity is unloaded (privacy, not
+///    age). An explicit album (or an explicit radio seed)
+///    still propagates explicit to every track under it so
+///    metadata stays honest for the player/manager surfaces;
 ///  * duplicates (same kind + id) keep the first occurrence,
 ///    across shelves as well as within one.
 ///
@@ -42,9 +41,10 @@ const int echoMaxCatalogEntities = 200;
 const int echoMaxCatalogTracks = 200;
 
 /// The gate a catalog mapping is filtered by. [nsfwAllowed]
-/// is the manager's combined gate (toggle on, identity
-/// loaded). No age gate (owner removed it 20 Dec):
-/// unknown-explicit kinds are not closed by profile age.
+/// is carried for call-site compatibility with the manager
+/// but no longer filters the catalog (age gate deleted,
+/// owner 2026-12-20); only [identityLoaded] still closes
+/// unknown-explicit kinds until identity is known.
 typedef EchoCatalogGate = ({bool nsfwAllowed, bool identityLoaded});
 
 class EchoCatalogEntity {
@@ -99,9 +99,9 @@ class EchoCatalogEntity {
   String get artistLine => artists.join(', ');
 
   /// Whether this entity may be shown/opened under [gate].
+  /// Explicit/adult-signal never closes the catalog; only
+  /// unknown-explicit waits for identity to load.
   bool allowedUnder(EchoCatalogGate gate) {
-    if (isExplicit && !gate.nsfwAllowed) return false;
-    if (hasAdultSignal && !gate.nsfwAllowed) return false;
     if (explicitState == EchoExplicitState.unknown &&
         !gate.identityLoaded) {
       return false;
@@ -275,9 +275,9 @@ EchoCatalogEntity? _mapEntity(
   return entity.allowedUnder(gate) ? entity : null;
 }
 
-/// Maps a bridge shelf list into validated shelves: adult
-/// genre shelves dropped whole while the gate is shut, caps
-/// and dedupe applied, empty shelves removed.
+/// Maps a bridge shelf list into validated shelves: caps
+/// and dedupe applied, empty shelves removed. Adult-genre
+/// shelves are kept (age gate deleted).
 List<EchoCatalogShelf> mapEchoCatalogShelves(
   Object? raw, {
   required String extensionKey,
@@ -304,12 +304,6 @@ List<EchoCatalogShelf> mapEchoCatalogShelves(
     final title = _cap(entry['title'], 300);
     final subtitle = _cap(entry['subtitle'], 300);
     if (title.isEmpty) continue;
-    // Adult genre shelf: the shelf itself is the signal, so
-    // the whole shelf goes while the 18+ gate is shut — its
-    // individually-clean-looking entities do not leak.
-    if (!gate.nsfwAllowed && echoAdultSignal('$title $subtitle')) {
-      continue;
-    }
     final rawEntities = entry['entities'];
     if (rawEntities is! List) continue;
     final entities = <EchoCatalogEntity>[];
@@ -379,15 +373,12 @@ EchoCatalogDetail? mapEchoCatalogDetail(
       : header.explicitState;
   final entity = header.withExplicitState(propagated);
   if (!entity.allowedUnder(gate)) return null;
-  // An adult-signalled container (album, radio seed) gates
-  // everything under it like an explicit one: while the
-  // 18+ gate is shut the whole detail is refused even if
-  // the refreshed header looks clean, and while it is open
-  // the tracks inherit explicit so a later gate closing
-  // stops them (R78 review LOW).
+  // An adult-signalled container (album, radio seed) no
+  // longer refuses the detail (age gate deleted); its
+  // tracks still inherit explicit so metadata stays honest
+  // for the player/manager surfaces that still gate.
   final adultContainer =
       requested.hasAdultSignal || header.hasAdultSignal;
-  if (adultContainer && !gate.nsfwAllowed) return null;
   final tracks = mapEchoTracks(
     raw['tracks'],
     extensionKey: requested.extensionKey,
@@ -396,7 +387,12 @@ EchoCatalogDetail? mapEchoCatalogDetail(
         propagated == EchoExplicitState.explicit ||
         adultContainer,
     fromCatalog: true,
-  ).where((t) => echoTrackAllowed(t, gate)).toList();
+  )
+      // Catalog detail tracks: explicit/adult-signal shown
+      // (age gate deleted here); only unknown-explicit
+      // waits for identity. Search keeps echoTrackAllowed.
+      .where((t) => !(t.explicitUnknown && !gate.identityLoaded))
+      .toList();
   return EchoCatalogDetail(
     entity: entity,
     tracks: tracks,
@@ -412,9 +408,10 @@ EchoCatalogDetail? mapEchoCatalogDetail(
   );
 }
 
-/// Whether a mapped track may be shown/played under [gate]:
-/// explicit needs the combined 18+ gate; unknown-explicit
-/// is not age-gated.
+/// Whether a mapped SEARCH track may be shown under [gate].
+/// Search is the manager surface, not yet ungated: explicit
+/// still needs the combined 18+ gate there. Catalog
+/// shelves/detail above no longer use this filter.
 bool echoTrackAllowed(EchoTrack track, EchoCatalogGate gate) {
   if (track.isExplicit && !gate.nsfwAllowed) return false;
   if (track.hasAdultSignal && !gate.nsfwAllowed) return false;

@@ -172,7 +172,8 @@ void main() {
                 explicit: false,
                 payload: {'id': 'other'},
               ),
-              // Explicit payload under a clean label: dropped.
+              // Explicit payload under a clean label: kept as
+              // explicit (age gate deleted), never relabelled.
               _entity(
                 'album',
                 'sneaky',
@@ -192,10 +193,11 @@ void main() {
         extensionKey: 'tag@alpha',
         gate: (nsfwAllowed: false, identityLoaded: true),
       );
-      expect(one.single.entities.map((e) => e.id), ['keep']);
+      expect(one.single.entities.map((e) => e.id), ['keep', 'sneaky']);
+      expect(one.single.entities.last.isExplicit, isTrue);
     });
 
-    test('explicit/unknown/adult-genre filtering per gate', () {
+    test('explicit/unknown/adult-genre shown, age gate deleted', () {
       List<Object?> fixture() => [
         {
           'id': 'adult',
@@ -223,17 +225,12 @@ void main() {
         ))
           for (final e in shelf.entities) e.id,
       ];
-      // Adult-off: explicit + adult genre shelf gone, unknown kept.
+      // Age gate deleted: explicit + adult genre shelf +
+      // unknown all stay visible toggle-off.
       expect(ids((nsfwAllowed: false, identityLoaded: true)), [
+        'genre-clean',
         'clean-album',
-        'some-artist',
-        'some-playlist',
-        'some-radio',
-        'clean-track',
-      ]);
-      // No age gate: unknown kinds stay visible toggle-off.
-      expect(ids((nsfwAllowed: false, identityLoaded: true)), [
-        'clean-album',
+        'explicit-album',
         'some-artist',
         'some-playlist',
         'some-radio',
@@ -321,7 +318,7 @@ void main() {
       expect(tracks.map((t) => t.id), ['t1']);
     });
 
-    test('adult signal on entity/track gated like explicit', () {
+    test('adult signal on entity/track shown, age gate deleted', () {
       List<String> ids(EchoCatalogGate gate) => [
         for (final shelf in mapEchoCatalogShelves(
           [
@@ -348,13 +345,17 @@ void main() {
         ))
           for (final e in shelf.entities) e.id,
       ];
-      expect(ids((nsfwAllowed: false, identityLoaded: true)), ['a2']);
+      expect(ids((nsfwAllowed: false, identityLoaded: true)), [
+        'a1',
+        'a2',
+        't1',
+      ]);
       expect(ids((nsfwAllowed: true, identityLoaded: true)), [
         'a1',
         'a2',
         't1',
       ]);
-      // Detail tracks with an adult signal drop while shut.
+      // Detail tracks with an adult signal stay toggle-off.
       final requested = EchoCatalogEntity(
         extensionKey: 'tag@alpha',
         kind: EchoCatalogKind.album,
@@ -375,7 +376,7 @@ void main() {
         requested: requested,
         gate: (nsfwAllowed: false, identityLoaded: true),
       );
-      expect(detail!.tracks.map((t) => t.id), ['x2']);
+      expect(detail!.tracks.map((t) => t.id), ['x1', 'x2']);
     });
 
     test('adult album/seed propagates; seed album signal; dedupe', () {
@@ -402,17 +403,16 @@ void main() {
           },
         ],
       };
-      // Adult-signalled album: refused whole while shut even
+      // Adult-signalled album: detail opens toggle-off even
       // though the refreshed header looks clean; tracks
-      // inherit explicit while open.
-      expect(
-        mapEchoCatalogDetail(
-          detailRaw(),
-          requested: album('Adult ASMR Collection'),
-          gate: (nsfwAllowed: false, identityLoaded: true),
-        ),
-        isNull,
+      // inherit explicit either way.
+      final shut = mapEchoCatalogDetail(
+        detailRaw(),
+        requested: album('Adult ASMR Collection'),
+        gate: (nsfwAllowed: false, identityLoaded: true),
       );
+      expect(shut, isNotNull);
+      expect(shut!.tracks.every((t) => t.isExplicit), isTrue);
       final open = mapEchoCatalogDetail(
         detailRaw(),
         requested: album('Adult ASMR Collection'),
@@ -430,7 +430,7 @@ void main() {
         ['other'],
       );
       // Radio seed from an adult-signalled album: the seed
-      // itself is gated, and its radio inherits explicit.
+      // itself opens toggle-off, radio inherits explicit.
       final seed = echoTrackSeedEntity(
         const EchoTrack(
           extensionKey: 'tag@alpha',
@@ -443,22 +443,21 @@ void main() {
       expect(seed.hasAdultSignal, isTrue);
       expect(
         seed.allowedUnder((nsfwAllowed: false, identityLoaded: true)),
-        isFalse,
+        isTrue,
       );
       Map<String, dynamic> radioRaw() => {
         'entity': _entity('radio', 'radio-1'),
         'tracks': [_trackMap('r1')],
         'shelves': const [],
       };
-      expect(
-        mapEchoCatalogDetail(
-          radioRaw(),
-          requested: seed,
-          gate: (nsfwAllowed: false, identityLoaded: true),
-          radioSeed: true,
-        ),
-        isNull,
+      final radioShut = mapEchoCatalogDetail(
+        radioRaw(),
+        requested: seed,
+        gate: (nsfwAllowed: false, identityLoaded: true),
+        radioSeed: true,
       );
+      expect(radioShut, isNotNull);
+      expect(radioShut!.tracks.every((t) => t.isExplicit), isTrue);
       final radio = mapEchoCatalogDetail(
         radioRaw(),
         requested: seed,
@@ -986,7 +985,7 @@ void main() {
       expect(channelCalls, isEmpty);
     });
 
-    test('detail filters explicit tracks while gate shut', () async {
+    test('detail shows explicit tracks, age gate deleted', () async {
       final key = await addEnableKey();
       final album = EchoCatalogEntity(
         extensionKey: key,
@@ -997,13 +996,13 @@ void main() {
         payload: const {'id': 'clean-album', 'isExplicit': false},
       );
       final detail = await manager.catalogDetail(album);
-      expect(detail.tracks.map((t) => t.id), ['d1']);
+      expect(detail.tracks.map((t) => t.id), ['d1', 'd2']);
       nsfwToggle = true;
       final open = await manager.catalogDetail(album);
       expect(open.tracks.map((t) => t.id), ['d1', 'd2']);
     });
 
-    test('radio seed explicit propagates; clean seed filters', () async {
+    test('radio seed explicit propagates; clean seed keeps explicit', () async {
       final key = await addEnableKey();
       EchoCatalogEntity seed(bool explicit) => EchoCatalogEntity(
         extensionKey: key,
@@ -1017,7 +1016,7 @@ void main() {
       );
       final clean = await manager.radio(seed(false));
       expect(clean.entity.explicitState, EchoExplicitState.unknown);
-      expect(clean.tracks.map((t) => t.id), ['r1']);
+      expect(clean.tracks.map((t) => t.id), ['r1', 'r2']);
       nsfwToggle = true;
       final explicit = await manager.radio(seed(true));
       expect(explicit.entity.isExplicit, isTrue);
