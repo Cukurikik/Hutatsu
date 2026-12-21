@@ -60,6 +60,41 @@ void main() {
       expect(manifest['bundles'], ['library', 'settings']);
     });
 
+    test('fragment, suffixed and header credentials never carried', () {
+      // OAuth implicit flow puts the token first after '#';
+      // access_token/refresh_token/client_secret carry the
+      // credential word as a suffix. Both shapes used to
+      // leak verbatim into the open export, as did a saved
+      // Authorization header inside a string value.
+      final payload = wrapPayload(
+        {
+          BackupBundle.library: {
+            'myList': [
+              {
+                'id': 'x1',
+                'redirect':
+                    'https://app.example/cb#access_token=RAHASIA-FRAG'
+                    '&token_type=bearer',
+                'poster':
+                    'https://cdn.example/p.jpg?refresh_token=RAHASIA-REF'
+                    ';client_secret=RAHASIA-SEC&w=200',
+                'note': 'Authorization: Bearer RAHASIA-HEADER-TOKEN',
+              },
+            ],
+          },
+        },
+        createdAtIso: 'x',
+      );
+      final out = const PortableExporter().build(
+        payload,
+        createdAtIso: '2026-12-21T01:00:00Z',
+      );
+      final all = out.files.map((f) => f.contents).join('\n');
+      expect(all, isNot(contains('RAHASIA')));
+      expect(all, contains('w=200'));
+      expect(out.excludedCredentialFields, greaterThanOrEqualTo(4));
+    });
+
     test('CSV quoting, formula guard, numbers stay numbers', () {
       final out = const PortableExporter().build(
         _payload(),

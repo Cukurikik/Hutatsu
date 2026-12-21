@@ -65,8 +65,24 @@ class PortableExporter {
   static const int maxRows = 200000;
   static const int maxCellChars = 65536;
 
+  // A credential parameter can hide behind any separator -
+  // `?`, `&`, `;`, or the `#` of an OAuth implicit-flow
+  // fragment (`#access_token=...`, where the token is the
+  // FIRST parameter and no `?`/`&` precedes it) - and the
+  // credential word can be a suffix of the parameter name
+  // (`access_token`, `refresh_token`, `client_secret`), not
+  // only its head (`token=`, `api_key=`). The old pattern
+  // required `[?&]` plus a head match, so both shapes
+  // leaked verbatim into the open export.
   static final RegExp _secretQuery = RegExp(
-    r'([?&](?:password|passwd|secret|token|api[_-]?key|auth|session|cookie|credential|private[_-]?key)[^=&#]*=)[^&#]*',
+    r'([?&#;][a-z0-9_-]*?(?:password|passwd|secret|token|api[_-]?key|auth|session|cookie|credential|private[_-]?key)[a-z0-9_-]*=)[^&#;]*',
+    caseSensitive: false,
+  );
+  // `Authorization: Bearer <token>` / `Basic <base64>`
+  // carried inside a string value (a saved header, a log
+  // line in a note) is credential material too.
+  static final RegExp _authHeader = RegExp(
+    r'\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}',
     caseSensitive: false,
   );
   static final RegExp _urlUserinfo =
@@ -109,6 +125,10 @@ class PortableExporter {
         out = out.replaceAllMapped(_secretQuery, (m) {
           scrubbed++;
           return '${m.group(1)}';
+        });
+        out = out.replaceAllMapped(_authHeader, (m) {
+          scrubbed++;
+          return m.group(1)!;
         });
         return out;
       }
