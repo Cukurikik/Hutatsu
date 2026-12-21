@@ -122,7 +122,6 @@ HutatsuPluginInstallManager fakeManager() => HutatsuPluginInstallManager(
 );
 
 PluginSettingsContext settingsContext({
-  bool isKids = false,
   bool isIncognito = false,
   bool identityLoaded = true,
   bool adultToggle18 = false,
@@ -130,7 +129,7 @@ PluginSettingsContext settingsContext({
   return PluginSettingsContext(
     gateContext: HutatsuPluginGateContext(
       identityLoaded: identityLoaded,
-      isKids: isKids,
+      isKids: false, // gate umur dihapus
       isIncognito: isIncognito,
       adultToggle18: adultToggle18,
       currentAppVersion: '2.3.7',
@@ -224,29 +223,6 @@ void main() {
       HutatsuPluginProvenance.official,
     );
     expect(state.records.single.enabledProfileIds, isEmpty);
-  });
-
-  testWidgets('Kids fail-closed: banner tampil, tambah nonaktif', (
-    tester,
-  ) async {
-    await pumpScreen(
-      tester,
-      manager: fakeManager(),
-      context: settingsContext(isKids: true),
-    );
-    expect(
-      find.text('Plugins are not available for Kids profiles.'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Official Hutatsu repository'));
-    await tester.pumpAndSettle();
-    expect(find.text('Choose a plugin'), findsNothing);
-    await tester.tap(find.text('Add from index'));
-    await tester.pumpAndSettle();
-    expect(find.text('Fetch index'), findsNothing);
-    await tester.tap(find.text('Install manually (sideload)'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Manual installs come from'), findsNothing);
   });
 
   testWidgets('incognito fail-closed', (tester) async {
@@ -384,7 +360,7 @@ void main() {
     expect(find.textContaining('Enabled for this profile'), findsOneWidget);
   });
 
-  testWidgets('M2: NSFW tersembunyi Kids/incognito/identitas, '
+  testWidgets('M2: NSFW tersembunyi incognito/identitas, '
       'uninstall terkunci', (tester) async {
     final fetcher = FakeFetcher();
     fetcher.responses['https://cdn.example.com/contoh.dewasa.zip'] =
@@ -419,7 +395,6 @@ void main() {
     );
 
     for (final blocked in [
-      settingsContext(isKids: true),
       settingsContext(isIncognito: true),
       settingsContext(identityLoaded: false),
     ]) {
@@ -446,7 +421,7 @@ void main() {
     expect((await manager.load()).records, hasLength(2));
   });
 
-  testWidgets('hanya NSFW terpasang + Kids: daftar kosong biasa, '
+  testWidgets('hanya NSFW terpasang + konteks terblokir: daftar kosong biasa, '
       'tanpa bocoran keberadaan', (tester) async {
     final fetcher = FakeFetcher();
     fetcher.responses['https://cdn.example.com/contoh.dewasa.zip'] =
@@ -471,7 +446,6 @@ void main() {
       context: settingsContext(adultToggle18: true).gateContext,
     );
     for (final blocked in [
-      settingsContext(isKids: true),
       settingsContext(isIncognito: true),
       settingsContext(identityLoaded: false),
     ]) {

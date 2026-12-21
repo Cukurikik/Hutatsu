@@ -27,10 +27,10 @@ class PluginSettingsContext {
   /// antar akun, pola yang sama dengan identitas torrent).
   final String profileKey;
 
+  // Gate umur dihapus total (perintah owner): hanya
+  // identity belum termuat + incognito fail-closed.
   bool get blocked =>
-      !gateContext.identityLoaded ||
-      gateContext.isKids ||
-      gateContext.isIncognito;
+      !gateContext.identityLoaded || gateContext.isIncognito;
 }
 
 typedef PluginSettingsContextProvider = PluginSettingsContext Function();
@@ -40,7 +40,7 @@ PluginSettingsContext _defaultContext() {
     return PluginSettingsContext(
       gateContext: HutatsuPluginGateContext(
         identityLoaded: false,
-        isKids: false,
+        isKids: false, // gate umur dihapus
         isIncognito: IncognitoMode.on,
         adultToggle18: false,
         currentAppVersion: kAppVersion,
@@ -55,7 +55,7 @@ PluginSettingsContext _defaultContext() {
   return PluginSettingsContext(
     gateContext: HutatsuPluginGateContext(
       identityLoaded: store.isLoadedForCurrentUser,
-      isKids: store.activeProfile.isKids,
+      isKids: false, // gate umur dihapus; identity/incognito tetap
       isIncognito: IncognitoMode.on,
       // Plugin 18+ butuh kedua sakelar dewasa yang ada:
       // sumber NSFW dan katalog dewasa. Fail-closed.
@@ -187,7 +187,6 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
     HutatsuPluginGateDecision? decision,
   ) {
     return switch (decision) {
-      HutatsuPluginGateDecision.kidsProfile => l10n.pluginKidsBlocked,
       HutatsuPluginGateDecision.incognito =>
         l10n.pluginIncognitoBlocked,
       HutatsuPluginGateDecision.identityNotLoaded =>
@@ -306,7 +305,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
     final gate = pluginContext.gateContext;
     final state = _state;
     // Record NSFW tidak terlihat sama sekali pada
-    // konteks Kids/incognito/identitas belum termuat.
+    // konteks incognito/identitas belum termuat.
     // Plugin tersembunyi (NSFW di konteks terblokir)
     // tidak diumumkan sama sekali: banner/teks kosong
     // khusus akan membocorkan keberadaannya.
@@ -323,11 +322,6 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
             _Banner(
               icon: Icons.lock_outline_rounded,
               text: l10n.pluginIdentityBlocked,
-            )
-          else if (gate.isKids)
-            _Banner(
-              icon: Icons.child_care_rounded,
-              text: l10n.pluginKidsBlocked,
             )
           else if (gate.isIncognito)
             _Banner(
@@ -463,7 +457,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
         inactiveTrackColor: AppColors.surface2,
         inactiveThumbColor: AppColors.textSecondary,
         // Menonaktifkan selalu boleh; mengaktifkan
-        // terblokir untuk Kids/incognito/identitas.
+        // terblokir untuk incognito/identitas.
         onChanged: _busy || (pluginContext.blocked && !enabledHere)
             ? null
             : (value) => _run(
@@ -493,8 +487,6 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
           l10n,
           !pluginContext.gateContext.identityLoaded
               ? HutatsuPluginGateDecision.identityNotLoaded
-              : pluginContext.gateContext.isKids
-              ? HutatsuPluginGateDecision.kidsProfile
               : HutatsuPluginGateDecision.incognito,
         ),
       );
@@ -651,7 +643,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
 
   /// Preview + pilih + consent dari satu index URL.
   /// Tile repo resmi dan dialog URL community memakai
-  /// jalur yang sama persis: gate Kids/incognito/
+  /// jalur yang sama persis: gate incognito/
   /// identitas, provenance (official hanya untuk URL
   /// index bawaan), dan consent tidak berbeda.
   Future<void> _addFromIndexUrl(String indexUrl) async {
