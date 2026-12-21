@@ -6738,6 +6738,204 @@ class AppLocalizationsTr extends AppLocalizations {
   String get hayaseInstallTooManyRedirects => 'Çok fazla yönlendirme.';
 
   @override
+  String get seanimeInstallInvalidUrl =>
+      'Herkese açık bir https pazar yeri veya manifest URL\'si girin.';
+
+  @override
+  String get seanimeInstallNotMarketplace =>
+      'Bu URL bir Seanime pazar yeri döndürmedi.';
+
+  @override
+  String seanimeInstallNoSupportedFiltered(int count) {
+    return 'Bu pazar yeri desteklenen uzantı listelemiyor ($count filtrelendi: yalnızca çevrimiçi yayın ve manga sağlayıcıları desteklenir).';
+  }
+
+  @override
+  String get seanimeInstallNoSupported =>
+      'Bu pazar yeri desteklenen uzantı listelemiyor.';
+
+  @override
+  String get seanimeInstallNotManifest =>
+      'Bu URL bir Seanime uzantı manifesti döndürmedi.';
+
+  @override
+  String get seanimeInstallManifestRefreshKept =>
+      'Bu manifest yenilenemedi; yüklü kopya korundu.';
+
+  @override
+  String get seanimeInstallMarketplaceRefreshKept =>
+      'Bu pazar yeri yenilenemedi; yüklü kopya korundu.';
+
+  @override
+  String get seanimeInstallRepositoryRemoved => 'Bu depo kaldırıldı.';
+
+  @override
+  String get seanimeInstallExtensionGone => 'Bu uzantı artık depoda değil.';
+
+  @override
+  String seanimeInstallUnsupportedLanguage(String detail) {
+    return 'Desteklenmeyen uzantı dili: $detail.';
+  }
+
+  @override
+  String get seanimeInstallFlaggedToggleOff =>
+      'Bu uzantı 18+ işaretli ve 18+ kaynak düğmesi kapalı.';
+
+  @override
+  String get seanimeInstallManifestNotJson =>
+      'Uzantı manifesti geçerli JSON değil.';
+
+  @override
+  String get seanimeInstallCodeTooLarge => 'Uzantı kodu çok büyük.';
+
+  @override
+  String seanimeInstallUnsupportedType(String detail) {
+    return 'Desteklenmeyen Seanime uzantı türü: $detail. Yalnızca çevrimiçi yayın ve manga sağlayıcıları desteklenir.';
+  }
+
+  @override
+  String get seanimeInstallUnsupportedTypeUnknown =>
+      'Desteklenmeyen Seanime uzantı türü.';
+
+  @override
+  String get seanimeInstallManifestTypeMismatch =>
+      'Uzantı manifesti türü pazar yeri kaydıyla eşleşmiyor.';
+
+  @override
+  String get seanimeInstallManifestNoId => 'Uzantı manifestinin id\'si yok.';
+
+  @override
+  String get seanimeInstallManifestIdMismatch =>
+      'Uzantı manifesti id\'si pazar yeri kaydıyla eşleşmiyor.';
+
+  @override
+  String get seanimeInstallManifestNoCode => 'Uzantı manifesti kod içermiyor.';
+
+  @override
+  String get seanimeInstallCodeUrlNotPublicHttps =>
+      'Uzantı kodu URLsi herkese açık bir https URLsi değil.';
+
+  @override
+  String get seanimeInstallOnlyPublicHttps =>
+      'Yalnızca herkese açık https URL\'leri eklenebilir.';
+
+  @override
+  String get seanimeInstallRateLimited =>
+      'Sunucu istekleri sınırlıyor. Daha sonra tekrar deneyin.';
+
+  @override
+  String get seanimeInstallTimedOut => 'İstek zaman aşımına uğradı.';
+
+  @override
+  String get seanimeInstallFileTooLarge => 'Bu dosya çok büyük.';
+
+  @override
+  String seanimeInstallHttpStatus(int status) {
+    return 'Sunucu HTTP $status yanıtı verdi.';
+  }
+
+  @override
+  String get seanimeInstallRequestFailed => 'İstek başarısız oldu.';
+
+  @override
+  String get seanimeInstallTooManyRedirects => 'Çok fazla yönlendirme.';
+
+  @override
+  String get shosetsuInstallInvalidUrl =>
+      'Herkese açık bir https Shosetsu depo URL\'si girin.';
+
+  @override
+  String get shosetsuInstallNoUsable =>
+      'Bu depo kullanılabilir Shosetsu uzantısı listelemiyor.';
+
+  @override
+  String get shosetsuInstallRefreshKept =>
+      'Bu depo yenilenemedi; yüklü kopya korundu.';
+
+  @override
+  String get shosetsuInstallRepositoryRemoved => 'Bu depo kaldırıldı.';
+
+  @override
+  String get shosetsuInstallExtensionGone => 'Bu uzantı artık depoda değil.';
+
+  @override
+  String shosetsuInstallLibraryVersionUnsupported(
+    String version,
+    String supported,
+  ) {
+    return 'Bu uzantı Shosetsu kitaplığı $version gerektiriyor; bu ana makine $supported destekliyor.';
+  }
+
+  @override
+  String get shosetsuInstallFlaggedToggleOff =>
+      'Bu uzantı 18+ işaretli ve 18+ kaynak düğmesi kapalı.';
+
+  @override
+  String get shosetsuInstallExtensionHashMismatch =>
+      'İndirilen uzantı bildirilen karmasıyla eşleşmiyor.';
+
+  @override
+  String get shosetsuInstallLibraryHashMismatch =>
+      'İndirilen kitaplık bildirilen karmasıyla eşleşmiyor.';
+
+  @override
+  String get shosetsuInstallNoUsableDownloadUrl =>
+      'Bu uzantının kullanılabilir indirme URL\'si yok.';
+
+  @override
+  String get shosetsuInstallNoHeader => 'Bu uzantının Shosetsu başlığı yok.';
+
+  @override
+  String get shosetsuInstallHeaderIncomplete =>
+      'Uzantı başlığı id\'sini, sürümünü ve kitaplık sürümünü bildirmiyor.';
+
+  @override
+  String get shosetsuInstallHeaderIdMismatch =>
+      'Uzantı başlığı id\'si dizinle eşleşmiyor.';
+
+  @override
+  String get shosetsuInstallHeaderVersionMismatch =>
+      'Uzantı başlığı sürümü dizinle eşleşmiyor.';
+
+  @override
+  String get shosetsuInstallHeaderLibraryVersionMismatch =>
+      'Uzantı başlığı kitaplık sürümü dizinle eşleşmiyor.';
+
+  @override
+  String shosetsuInstallMissingLibrary(String detail) {
+    return 'MissingExtensionLibrary: $detail';
+  }
+
+  @override
+  String get shosetsuInstallNotIndex =>
+      'Bu URL bir Shosetsu depo dizini döndürmedi.';
+
+  @override
+  String get shosetsuInstallOnlyPublicHttps =>
+      'Yalnızca herkese açık https URL\'leri eklenebilir.';
+
+  @override
+  String get shosetsuInstallRateLimited =>
+      'Sunucu istekleri sınırlıyor. Daha sonra tekrar deneyin.';
+
+  @override
+  String get shosetsuInstallTimedOut => 'İstek zaman aşımına uğradı.';
+
+  @override
+  String get shosetsuInstallFileTooLarge => 'Bu dosya çok büyük.';
+
+  @override
+  String shosetsuInstallHttpStatus(int status) {
+    return 'Sunucu HTTP $status yanıtı verdi.';
+  }
+
+  @override
+  String get shosetsuInstallRequestFailed => 'İstek başarısız oldu.';
+
+  @override
+  String get shosetsuInstallTooManyRedirects => 'Çok fazla yönlendirme.';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count kazıyıcı';
   }

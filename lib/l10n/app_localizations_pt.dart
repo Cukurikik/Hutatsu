@@ -6777,6 +6777,212 @@ class AppLocalizationsPt extends AppLocalizations {
   String get hayaseInstallTooManyRedirects => 'Redirecionamentos a mais.';
 
   @override
+  String get seanimeInstallInvalidUrl =>
+      'Insira uma URL https pública de marketplace ou manifesto.';
+
+  @override
+  String get seanimeInstallNotMarketplace =>
+      'Essa URL não retornou um marketplace Seanime.';
+
+  @override
+  String seanimeInstallNoSupportedFiltered(int count) {
+    return 'Esse marketplace não lista extensões suportadas ($count filtradas: apenas provedores de streaming online e mangá são suportados).';
+  }
+
+  @override
+  String get seanimeInstallNoSupported =>
+      'Esse marketplace não lista extensões suportadas.';
+
+  @override
+  String get seanimeInstallNotManifest =>
+      'Essa URL não retornou um manifesto de extensão Seanime.';
+
+  @override
+  String get seanimeInstallManifestRefreshKept =>
+      'Esse manifesto não pôde ser atualizado; a cópia instalada foi mantida.';
+
+  @override
+  String get seanimeInstallMarketplaceRefreshKept =>
+      'Esse marketplace não pôde ser atualizado; a cópia instalada foi mantida.';
+
+  @override
+  String get seanimeInstallRepositoryRemoved =>
+      'Este repositório foi removido.';
+
+  @override
+  String get seanimeInstallExtensionGone =>
+      'Esta extensão já não está no repositório.';
+
+  @override
+  String seanimeInstallUnsupportedLanguage(String detail) {
+    return 'Linguagem de extensão não suportada: $detail.';
+  }
+
+  @override
+  String get seanimeInstallFlaggedToggleOff =>
+      'Esta extensão está marcada 18+ e o interruptor de fontes 18+ está desligado.';
+
+  @override
+  String get seanimeInstallManifestNotJson =>
+      'O manifesto da extensão não é JSON válido.';
+
+  @override
+  String get seanimeInstallCodeTooLarge =>
+      'O código da extensão é demasiado grande.';
+
+  @override
+  String seanimeInstallUnsupportedType(String detail) {
+    return 'Tipo de extensão Seanime não suportado: $detail. Apenas provedores de streaming online e mangá são suportados.';
+  }
+
+  @override
+  String get seanimeInstallUnsupportedTypeUnknown =>
+      'Tipo de extensão Seanime não suportado.';
+
+  @override
+  String get seanimeInstallManifestTypeMismatch =>
+      'O tipo do manifesto da extensão não corresponde à sua entrada no marketplace.';
+
+  @override
+  String get seanimeInstallManifestNoId =>
+      'O manifesto da extensão não tem id.';
+
+  @override
+  String get seanimeInstallManifestIdMismatch =>
+      'O id do manifesto da extensão não corresponde à sua entrada no marketplace.';
+
+  @override
+  String get seanimeInstallManifestNoCode =>
+      'O manifesto da extensão não contém código.';
+
+  @override
+  String get seanimeInstallCodeUrlNotPublicHttps =>
+      'A URL do código da extensão não é uma URL https pública.';
+
+  @override
+  String get seanimeInstallOnlyPublicHttps =>
+      'Só podem ser adicionados URLs https públicos.';
+
+  @override
+  String get seanimeInstallRateLimited =>
+      'O host está a limitar os pedidos. Tente novamente mais tarde.';
+
+  @override
+  String get seanimeInstallTimedOut => 'O pedido expirou.';
+
+  @override
+  String get seanimeInstallFileTooLarge => 'Esse ficheiro é demasiado grande.';
+
+  @override
+  String seanimeInstallHttpStatus(int status) {
+    return 'O host respondeu HTTP $status.';
+  }
+
+  @override
+  String get seanimeInstallRequestFailed => 'O pedido falhou.';
+
+  @override
+  String get seanimeInstallTooManyRedirects => 'Redirecionamentos a mais.';
+
+  @override
+  String get shosetsuInstallInvalidUrl =>
+      'Insira uma URL https pública de repositório Shosetsu.';
+
+  @override
+  String get shosetsuInstallNoUsable =>
+      'Esse repositório não lista extensões Shosetsu utilizáveis.';
+
+  @override
+  String get shosetsuInstallRefreshKept =>
+      'Esse repositório não pôde ser atualizado; a cópia instalada foi mantida.';
+
+  @override
+  String get shosetsuInstallRepositoryRemoved =>
+      'Este repositório foi removido.';
+
+  @override
+  String get shosetsuInstallExtensionGone =>
+      'Esta extensão já não está no repositório.';
+
+  @override
+  String shosetsuInstallLibraryVersionUnsupported(
+    String version,
+    String supported,
+  ) {
+    return 'Esta extensão precisa da biblioteca Shosetsu $version; este host suporta $supported.';
+  }
+
+  @override
+  String get shosetsuInstallFlaggedToggleOff =>
+      'Esta extensão está marcada 18+ e o interruptor de fontes 18+ está desligado.';
+
+  @override
+  String get shosetsuInstallExtensionHashMismatch =>
+      'A extensão baixada não corresponde ao seu hash declarado.';
+
+  @override
+  String get shosetsuInstallLibraryHashMismatch =>
+      'A biblioteca baixada não corresponde ao seu hash declarado.';
+
+  @override
+  String get shosetsuInstallNoUsableDownloadUrl =>
+      'Esta extensão não tem URL de download utilizável.';
+
+  @override
+  String get shosetsuInstallNoHeader =>
+      'Esta extensão não tem cabeçalho Shosetsu.';
+
+  @override
+  String get shosetsuInstallHeaderIncomplete =>
+      'O cabeçalho da extensão não declara seu id, versão e versão da biblioteca.';
+
+  @override
+  String get shosetsuInstallHeaderIdMismatch =>
+      'O id do cabeçalho da extensão não corresponde ao índice.';
+
+  @override
+  String get shosetsuInstallHeaderVersionMismatch =>
+      'A versão do cabeçalho da extensão não corresponde ao índice.';
+
+  @override
+  String get shosetsuInstallHeaderLibraryVersionMismatch =>
+      'A versão da biblioteca do cabeçalho da extensão não corresponde ao índice.';
+
+  @override
+  String shosetsuInstallMissingLibrary(String detail) {
+    return 'MissingExtensionLibrary: $detail';
+  }
+
+  @override
+  String get shosetsuInstallNotIndex =>
+      'Essa URL não retornou um índice de repositório Shosetsu.';
+
+  @override
+  String get shosetsuInstallOnlyPublicHttps =>
+      'Só podem ser adicionados URLs https públicos.';
+
+  @override
+  String get shosetsuInstallRateLimited =>
+      'O host está a limitar os pedidos. Tente novamente mais tarde.';
+
+  @override
+  String get shosetsuInstallTimedOut => 'O pedido expirou.';
+
+  @override
+  String get shosetsuInstallFileTooLarge => 'Esse ficheiro é demasiado grande.';
+
+  @override
+  String shosetsuInstallHttpStatus(int status) {
+    return 'O host respondeu HTTP $status.';
+  }
+
+  @override
+  String get shosetsuInstallRequestFailed => 'O pedido falhou.';
+
+  @override
+  String get shosetsuInstallTooManyRedirects => 'Redirecionamentos a mais.';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count scrapers';
   }

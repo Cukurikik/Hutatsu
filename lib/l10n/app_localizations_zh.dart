@@ -6552,6 +6552,176 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hayaseInstallTooManyRedirects => '重定向过多。';
 
   @override
+  String get seanimeInstallInvalidUrl => '请输入公开 https 的市场或清单 URL。';
+
+  @override
+  String get seanimeInstallNotMarketplace => '该 URL 未返回 Seanime 市场。';
+
+  @override
+  String seanimeInstallNoSupportedFiltered(int count) {
+    return '该市场未列出受支持的扩展（已过滤 $count 个：仅支持在线流媒体和漫画提供商）。';
+  }
+
+  @override
+  String get seanimeInstallNoSupported => '该市场未列出受支持的扩展。';
+
+  @override
+  String get seanimeInstallNotManifest => '该 URL 未返回 Seanime 扩展清单。';
+
+  @override
+  String get seanimeInstallManifestRefreshKept => '该清单无法刷新；已保留已安装的副本。';
+
+  @override
+  String get seanimeInstallMarketplaceRefreshKept => '该市场无法刷新；已保留已安装的副本。';
+
+  @override
+  String get seanimeInstallRepositoryRemoved => '此仓库已被移除。';
+
+  @override
+  String get seanimeInstallExtensionGone => '此扩展已不在仓库中。';
+
+  @override
+  String seanimeInstallUnsupportedLanguage(String detail) {
+    return '不支持的扩展语言：$detail。';
+  }
+
+  @override
+  String get seanimeInstallFlaggedToggleOff => '此扩展标记为18+，且18+来源开关已关闭。';
+
+  @override
+  String get seanimeInstallManifestNotJson => '扩展清单不是有效的 JSON。';
+
+  @override
+  String get seanimeInstallCodeTooLarge => '扩展代码过大。';
+
+  @override
+  String seanimeInstallUnsupportedType(String detail) {
+    return '不支持的 Seanime 扩展类型：$detail。仅支持在线流媒体和漫画提供商。';
+  }
+
+  @override
+  String get seanimeInstallUnsupportedTypeUnknown => '不支持的 Seanime 扩展类型。';
+
+  @override
+  String get seanimeInstallManifestTypeMismatch => '扩展清单类型与其市场条目不匹配。';
+
+  @override
+  String get seanimeInstallManifestNoId => '扩展清单没有 id。';
+
+  @override
+  String get seanimeInstallManifestIdMismatch => '扩展清单 id 与其市场条目不匹配。';
+
+  @override
+  String get seanimeInstallManifestNoCode => '扩展清单不包含代码。';
+
+  @override
+  String get seanimeInstallCodeUrlNotPublicHttps => '扩展代码 URL 不是公开 https URL。';
+
+  @override
+  String get seanimeInstallOnlyPublicHttps => '只能添加公开的 https URL。';
+
+  @override
+  String get seanimeInstallRateLimited => '主机正在限制请求速率。请稍后再试。';
+
+  @override
+  String get seanimeInstallTimedOut => '请求超时。';
+
+  @override
+  String get seanimeInstallFileTooLarge => '该文件太大。';
+
+  @override
+  String seanimeInstallHttpStatus(int status) {
+    return '主机返回了 HTTP $status。';
+  }
+
+  @override
+  String get seanimeInstallRequestFailed => '请求失败。';
+
+  @override
+  String get seanimeInstallTooManyRedirects => '重定向过多。';
+
+  @override
+  String get shosetsuInstallInvalidUrl => '请输入公开 https 的 Shosetsu 仓库 URL。';
+
+  @override
+  String get shosetsuInstallNoUsable => '该仓库未列出可用的 Shosetsu 扩展。';
+
+  @override
+  String get shosetsuInstallRefreshKept => '该仓库无法刷新；已保留已安装的副本。';
+
+  @override
+  String get shosetsuInstallRepositoryRemoved => '此仓库已被移除。';
+
+  @override
+  String get shosetsuInstallExtensionGone => '此扩展已不在仓库中。';
+
+  @override
+  String shosetsuInstallLibraryVersionUnsupported(
+    String version,
+    String supported,
+  ) {
+    return '此扩展需要 Shosetsu 库 $version；此主机支持 $supported。';
+  }
+
+  @override
+  String get shosetsuInstallFlaggedToggleOff => '此扩展标记为18+，且18+来源开关已关闭。';
+
+  @override
+  String get shosetsuInstallExtensionHashMismatch => '下载的扩展与其声明的哈希不匹配。';
+
+  @override
+  String get shosetsuInstallLibraryHashMismatch => '下载的库与其声明的哈希不匹配。';
+
+  @override
+  String get shosetsuInstallNoUsableDownloadUrl => '此扩展没有可用的下载 URL。';
+
+  @override
+  String get shosetsuInstallNoHeader => '此扩展没有 Shosetsu 标头。';
+
+  @override
+  String get shosetsuInstallHeaderIncomplete => '扩展标头未声明其 id、版本和库版本。';
+
+  @override
+  String get shosetsuInstallHeaderIdMismatch => '扩展标头 id 与索引不匹配。';
+
+  @override
+  String get shosetsuInstallHeaderVersionMismatch => '扩展标头版本与索引不匹配。';
+
+  @override
+  String get shosetsuInstallHeaderLibraryVersionMismatch => '扩展标头库版本与索引不匹配。';
+
+  @override
+  String shosetsuInstallMissingLibrary(String detail) {
+    return 'MissingExtensionLibrary: $detail';
+  }
+
+  @override
+  String get shosetsuInstallNotIndex => '该 URL 未返回 Shosetsu 仓库索引。';
+
+  @override
+  String get shosetsuInstallOnlyPublicHttps => '只能添加公开的 https URL。';
+
+  @override
+  String get shosetsuInstallRateLimited => '主机正在限制请求速率。请稍后再试。';
+
+  @override
+  String get shosetsuInstallTimedOut => '请求超时。';
+
+  @override
+  String get shosetsuInstallFileTooLarge => '该文件太大。';
+
+  @override
+  String shosetsuInstallHttpStatus(int status) {
+    return '主机返回了 HTTP $status。';
+  }
+
+  @override
+  String get shosetsuInstallRequestFailed => '请求失败。';
+
+  @override
+  String get shosetsuInstallTooManyRedirects => '重定向过多。';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count 个抓取器';
   }
@@ -16622,6 +16792,177 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get hayaseInstallTooManyRedirects => '重新導向過多。';
+
+  @override
+  String get seanimeInstallInvalidUrl => '請輸入公開 https 的市集或清單 URL。';
+
+  @override
+  String get seanimeInstallNotMarketplace => '該 URL 未傳回 Seanime 市集。';
+
+  @override
+  String seanimeInstallNoSupportedFiltered(int count) {
+    return '該市集未列出受支援的擴充功能（已過濾 $count 個：僅支援線上串流和漫畫提供者）。';
+  }
+
+  @override
+  String get seanimeInstallNoSupported => '該市集未列出受支援的擴充功能。';
+
+  @override
+  String get seanimeInstallNotManifest => '該 URL 未傳回 Seanime 擴充功能清單。';
+
+  @override
+  String get seanimeInstallManifestRefreshKept => '該清單無法重新整理；已保留已安裝的副本。';
+
+  @override
+  String get seanimeInstallMarketplaceRefreshKept => '該市集無法重新整理；已保留已安裝的副本。';
+
+  @override
+  String get seanimeInstallRepositoryRemoved => '此儲存庫已被移除。';
+
+  @override
+  String get seanimeInstallExtensionGone => '此擴充功能已不在儲存庫中。';
+
+  @override
+  String seanimeInstallUnsupportedLanguage(String detail) {
+    return '不支援的擴充功能語言：$detail。';
+  }
+
+  @override
+  String get seanimeInstallFlaggedToggleOff => '此擴充功能標記為18+，且18+來源開關已關閉。';
+
+  @override
+  String get seanimeInstallManifestNotJson => '擴充功能清單不是有效的 JSON。';
+
+  @override
+  String get seanimeInstallCodeTooLarge => '擴充功能程式碼過大。';
+
+  @override
+  String seanimeInstallUnsupportedType(String detail) {
+    return '不支援的 Seanime 擴充功能類型：$detail。僅支援線上串流和漫畫提供者。';
+  }
+
+  @override
+  String get seanimeInstallUnsupportedTypeUnknown => '不支援的 Seanime 擴充功能類型。';
+
+  @override
+  String get seanimeInstallManifestTypeMismatch => '擴充功能清單類型與其市集項目不符。';
+
+  @override
+  String get seanimeInstallManifestNoId => '擴充功能清單沒有 id。';
+
+  @override
+  String get seanimeInstallManifestIdMismatch => '擴充功能清單 id 與其市集項目不符。';
+
+  @override
+  String get seanimeInstallManifestNoCode => '擴充功能清單不包含程式碼。';
+
+  @override
+  String get seanimeInstallCodeUrlNotPublicHttps =>
+      '擴充功能程式碼 URL 不是公開 https URL。';
+
+  @override
+  String get seanimeInstallOnlyPublicHttps => '只能新增公開的 https URL。';
+
+  @override
+  String get seanimeInstallRateLimited => '主機正在限制請求速率。請稍後再試。';
+
+  @override
+  String get seanimeInstallTimedOut => '請求逾時。';
+
+  @override
+  String get seanimeInstallFileTooLarge => '該檔案太大。';
+
+  @override
+  String seanimeInstallHttpStatus(int status) {
+    return '主機回應了 HTTP $status。';
+  }
+
+  @override
+  String get seanimeInstallRequestFailed => '請求失敗。';
+
+  @override
+  String get seanimeInstallTooManyRedirects => '重新導向過多。';
+
+  @override
+  String get shosetsuInstallInvalidUrl => '請輸入公開 https 的 Shosetsu 儲存庫 URL。';
+
+  @override
+  String get shosetsuInstallNoUsable => '該儲存庫未列出可用的 Shosetsu 擴充功能。';
+
+  @override
+  String get shosetsuInstallRefreshKept => '該儲存庫無法重新整理；已保留已安裝的副本。';
+
+  @override
+  String get shosetsuInstallRepositoryRemoved => '此儲存庫已被移除。';
+
+  @override
+  String get shosetsuInstallExtensionGone => '此擴充功能已不在儲存庫中。';
+
+  @override
+  String shosetsuInstallLibraryVersionUnsupported(
+    String version,
+    String supported,
+  ) {
+    return '此擴充功能需要 Shosetsu 程式庫 $version；此主機支援 $supported。';
+  }
+
+  @override
+  String get shosetsuInstallFlaggedToggleOff => '此擴充功能標記為18+，且18+來源開關已關閉。';
+
+  @override
+  String get shosetsuInstallExtensionHashMismatch => '下載的擴充功能與其宣告的雜湊不符。';
+
+  @override
+  String get shosetsuInstallLibraryHashMismatch => '下載的程式庫與其宣告的雜湊不符。';
+
+  @override
+  String get shosetsuInstallNoUsableDownloadUrl => '此擴充功能沒有可用的下載 URL。';
+
+  @override
+  String get shosetsuInstallNoHeader => '此擴充功能沒有 Shosetsu 標頭。';
+
+  @override
+  String get shosetsuInstallHeaderIncomplete => '擴充功能標頭未宣告其 id、版本和程式庫版本。';
+
+  @override
+  String get shosetsuInstallHeaderIdMismatch => '擴充功能標頭 id 與索引不符。';
+
+  @override
+  String get shosetsuInstallHeaderVersionMismatch => '擴充功能標頭版本與索引不符。';
+
+  @override
+  String get shosetsuInstallHeaderLibraryVersionMismatch => '擴充功能標頭程式庫版本與索引不符。';
+
+  @override
+  String shosetsuInstallMissingLibrary(String detail) {
+    return 'MissingExtensionLibrary: $detail';
+  }
+
+  @override
+  String get shosetsuInstallNotIndex => '該 URL 未傳回 Shosetsu 儲存庫索引。';
+
+  @override
+  String get shosetsuInstallOnlyPublicHttps => '只能新增公開的 https URL。';
+
+  @override
+  String get shosetsuInstallRateLimited => '主機正在限制請求速率。請稍後再試。';
+
+  @override
+  String get shosetsuInstallTimedOut => '請求逾時。';
+
+  @override
+  String get shosetsuInstallFileTooLarge => '該檔案太大。';
+
+  @override
+  String shosetsuInstallHttpStatus(int status) {
+    return '主機回應了 HTTP $status。';
+  }
+
+  @override
+  String get shosetsuInstallRequestFailed => '請求失敗。';
+
+  @override
+  String get shosetsuInstallTooManyRedirects => '重新導向過多。';
 
   @override
   String nuvioScrapersCount(int count) {

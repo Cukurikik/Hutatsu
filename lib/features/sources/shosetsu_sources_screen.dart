@@ -79,11 +79,65 @@ class _ShosetsuSourcesScreenState extends State<ShosetsuSourcesScreen> {
   }
 
   String _message(Object error) {
-    if (error is ShosetsuInstallException) return error.message;
-    if (error is SourcesLockedException) {
-      return context.l10n.restoreSourcesLockedFailed;
+    final l10n = context.l10n;
+    if (error is ShosetsuInstallException) {
+      return switch (error.kind) {
+        ShosetsuInstallErrorKind.invalidUrl =>
+          l10n.shosetsuInstallInvalidUrl,
+        ShosetsuInstallErrorKind.noUsableExtensions =>
+          l10n.shosetsuInstallNoUsable,
+        ShosetsuInstallErrorKind.refreshKeptInstalled =>
+          l10n.shosetsuInstallRefreshKept,
+        ShosetsuInstallErrorKind.repositoryRemoved =>
+          l10n.shosetsuInstallRepositoryRemoved,
+        ShosetsuInstallErrorKind.extensionNoLongerInRepository =>
+          l10n.shosetsuInstallExtensionGone,
+        ShosetsuInstallErrorKind.libraryVersionUnsupported =>
+          l10n.shosetsuInstallLibraryVersionUnsupported(
+            error.detail ?? '',
+            shosetsuSupportedLibVer,
+          ),
+        ShosetsuInstallErrorKind.flaggedSourcesToggleOff =>
+          l10n.shosetsuInstallFlaggedToggleOff,
+        ShosetsuInstallErrorKind.extensionHashMismatch =>
+          l10n.shosetsuInstallExtensionHashMismatch,
+        ShosetsuInstallErrorKind.libraryHashMismatch =>
+          l10n.shosetsuInstallLibraryHashMismatch,
+        ShosetsuInstallErrorKind.noUsableDownloadUrl =>
+          l10n.shosetsuInstallNoUsableDownloadUrl,
+        ShosetsuInstallErrorKind.noShosetsuHeader =>
+          l10n.shosetsuInstallNoHeader,
+        ShosetsuInstallErrorKind.headerIncomplete =>
+          l10n.shosetsuInstallHeaderIncomplete,
+        ShosetsuInstallErrorKind.headerIdMismatch =>
+          l10n.shosetsuInstallHeaderIdMismatch,
+        ShosetsuInstallErrorKind.headerVersionMismatch =>
+          l10n.shosetsuInstallHeaderVersionMismatch,
+        ShosetsuInstallErrorKind.headerLibraryVersionMismatch =>
+          l10n.shosetsuInstallHeaderLibraryVersionMismatch,
+        ShosetsuInstallErrorKind.missingExtensionLibrary =>
+          l10n.shosetsuInstallMissingLibrary(error.detail ?? ''),
+        ShosetsuInstallErrorKind.notIndex => l10n.shosetsuInstallNotIndex,
+        ShosetsuInstallErrorKind.onlyPublicHttps =>
+          l10n.shosetsuInstallOnlyPublicHttps,
+        ShosetsuInstallErrorKind.rateLimited =>
+          l10n.shosetsuInstallRateLimited,
+        ShosetsuInstallErrorKind.timedOut => l10n.shosetsuInstallTimedOut,
+        ShosetsuInstallErrorKind.fileTooLarge =>
+          l10n.shosetsuInstallFileTooLarge,
+        ShosetsuInstallErrorKind.httpStatus => error.status == null
+            ? l10n.shosetsuInstallRequestFailed
+            : l10n.shosetsuInstallHttpStatus(error.status!),
+        ShosetsuInstallErrorKind.requestFailed =>
+          l10n.shosetsuInstallRequestFailed,
+        ShosetsuInstallErrorKind.tooManyRedirects =>
+          l10n.shosetsuInstallTooManyRedirects,
+      };
     }
-    return context.l10n.shosetsuRequestFailed;
+    if (error is SourcesLockedException) {
+      return l10n.restoreSourcesLockedFailed;
+    }
+    return l10n.shosetsuRequestFailed;
   }
 
   Future<void> _add() async {

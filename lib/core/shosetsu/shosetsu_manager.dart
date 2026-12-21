@@ -53,9 +53,105 @@ class ShosetsuRepo {
       userEnabled[script.id] == true;
 }
 
+/// Why adding, refreshing or enabling a Shosetsu repository
+/// failed. The screen localizes by kind (siklus37, pola
+/// Nuvio siklus35/Hayase siklus36); message keeps the exact
+/// English wording for logs and tests. No kind carries a
+/// URL, token or path; detail is only a library version or
+/// library name.
+enum ShosetsuInstallErrorKind {
+  invalidUrl,
+  noUsableExtensions,
+  refreshKeptInstalled,
+  repositoryRemoved,
+  extensionNoLongerInRepository,
+  libraryVersionUnsupported,
+  flaggedSourcesToggleOff,
+  extensionHashMismatch,
+  libraryHashMismatch,
+  noUsableDownloadUrl,
+  noShosetsuHeader,
+  headerIncomplete,
+  headerIdMismatch,
+  headerVersionMismatch,
+  headerLibraryVersionMismatch,
+  missingExtensionLibrary,
+  notIndex,
+  onlyPublicHttps,
+  rateLimited,
+  timedOut,
+  fileTooLarge,
+  httpStatus,
+  requestFailed,
+  tooManyRedirects,
+}
+
 class ShosetsuInstallException implements Exception {
-  const ShosetsuInstallException(this.message);
-  final String message;
+  const ShosetsuInstallException(this.kind, {this.status, this.detail})
+    : assert(
+        kind != ShosetsuInstallErrorKind.httpStatus || status != null,
+        'httpStatus kind must carry a status',
+      );
+  final ShosetsuInstallErrorKind kind;
+
+  /// HTTP status for [ShosetsuInstallErrorKind.httpStatus] only.
+  final int? status;
+
+  /// Library version or name for the library kinds only.
+  final String? detail;
+  String get message => switch (kind) {
+    ShosetsuInstallErrorKind.invalidUrl =>
+      'Enter a public https Shosetsu repository URL.',
+    ShosetsuInstallErrorKind.noUsableExtensions =>
+      'That repository lists no usable Shosetsu extensions.',
+    ShosetsuInstallErrorKind.refreshKeptInstalled =>
+      'That repository could not be refreshed; '
+          'the installed copy was kept.',
+    ShosetsuInstallErrorKind.repositoryRemoved =>
+      'This repository was removed.',
+    ShosetsuInstallErrorKind.extensionNoLongerInRepository =>
+      'This extension is no longer in the repository.',
+    ShosetsuInstallErrorKind.libraryVersionUnsupported =>
+      'This extension needs Shosetsu library '
+          '${detail ?? ''}; this host supports '
+          '$shosetsuSupportedLibVer.',
+    ShosetsuInstallErrorKind.flaggedSourcesToggleOff =>
+      'This extension is flagged 18+ and the 18+ sources '
+          'toggle is off.',
+    ShosetsuInstallErrorKind.extensionHashMismatch =>
+      'The downloaded extension does not match its declared hash.',
+    ShosetsuInstallErrorKind.libraryHashMismatch =>
+      'The downloaded library does not match its declared hash.',
+    ShosetsuInstallErrorKind.noUsableDownloadUrl =>
+      'This extension has no usable download URL.',
+    ShosetsuInstallErrorKind.noShosetsuHeader =>
+      'This extension has no Shosetsu header.',
+    ShosetsuInstallErrorKind.headerIncomplete =>
+      'The extension header does not declare its id, '
+          'version and library version.',
+    ShosetsuInstallErrorKind.headerIdMismatch =>
+      'The extension header id does not match the index.',
+    ShosetsuInstallErrorKind.headerVersionMismatch =>
+      'The extension header version does not match the index.',
+    ShosetsuInstallErrorKind.headerLibraryVersionMismatch =>
+      'The extension header library version does not match '
+          'the index.',
+    ShosetsuInstallErrorKind.missingExtensionLibrary =>
+      'MissingExtensionLibrary: ${detail ?? ''}',
+    ShosetsuInstallErrorKind.notIndex =>
+      'That URL did not return a Shosetsu repository index.',
+    ShosetsuInstallErrorKind.onlyPublicHttps =>
+      'Only public https URLs can be added.',
+    ShosetsuInstallErrorKind.rateLimited =>
+      'The host is rate-limiting requests. Try again later.',
+    ShosetsuInstallErrorKind.timedOut => 'The request timed out.',
+    ShosetsuInstallErrorKind.fileTooLarge => 'That file is too large.',
+    ShosetsuInstallErrorKind.httpStatus => status == null
+        ? 'The request failed.'
+        : 'The host answered HTTP $status.',
+    ShosetsuInstallErrorKind.requestFailed => 'The request failed.',
+    ShosetsuInstallErrorKind.tooManyRedirects => 'Too many redirects.',
+  };
   @override
   String toString() => message;
 }
@@ -476,9 +572,7 @@ class ShosetsuManager extends ChangeNotifier {
         !isPublicHttpsUrl(pasted) ||
         uri == null ||
         !isPublicHttpsUrl(uri)) {
-      throw const ShosetsuInstallException(
-        'Enter a public https Shosetsu repository URL.',
-      );
+      throw const ShosetsuInstallException(ShosetsuInstallErrorKind.invalidUrl);
     }
     final key = shosetsuRepoUrlKey(trimmed);
     if (_storedRepo(key) != null) {
@@ -490,18 +584,14 @@ class ShosetsuManager extends ChangeNotifier {
       validate: (body) {
         final index = parseShosetsuIndex(body, repoBaseUrl: base);
         if (index.scripts.isEmpty) {
-          throw const ShosetsuInstallException(
-            'That repository lists no usable Shosetsu extensions.',
-          );
+          throw const ShosetsuInstallException(ShosetsuInstallErrorKind.noUsableExtensions);
         }
         return true;
       },
     );
     final index = parseShosetsuIndex(fetched.text, repoBaseUrl: base);
     if (index.scripts.isEmpty) {
-      throw const ShosetsuInstallException(
-        'That repository lists no usable Shosetsu extensions.',
-      );
+      throw const ShosetsuInstallException(ShosetsuInstallErrorKind.noUsableExtensions);
     }
     return _installFetched(
       ShosetsuRepo(
@@ -536,25 +626,18 @@ class ShosetsuManager extends ChangeNotifier {
         validate: (body) {
           final index = parseShosetsuIndex(body, repoBaseUrl: repo.url);
           if (index.scripts.isEmpty) {
-            throw const ShosetsuInstallException(
-              'That repository lists no usable Shosetsu extensions.',
-            );
+            throw const ShosetsuInstallException(ShosetsuInstallErrorKind.noUsableExtensions);
           }
           return true;
         },
       );
       if (fetched.freshness == IndexCacheFreshness.stale) {
         if (background) return 0;
-        throw const ShosetsuInstallException(
-          'That repository could not be refreshed; '
-          'the installed copy was kept.',
-        );
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.refreshKeptInstalled);
       }
       final index = parseShosetsuIndex(fetched.text, repoBaseUrl: repo.url);
       if (index.scripts.isEmpty) {
-        throw const ShosetsuInstallException(
-          'That repository lists no usable Shosetsu extensions.',
-        );
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.noUsableExtensions);
       }
       var changed = 0;
       final newById = {for (final s in index.scripts) s.id: s};
@@ -710,8 +793,8 @@ class ShosetsuManager extends ChangeNotifier {
       if (enabled) {
         throw ShosetsuInstallException(
           freshRepo == null
-              ? 'This repository was removed.'
-              : 'This extension is no longer in the repository.',
+              ? ShosetsuInstallErrorKind.repositoryRemoved
+              : ShosetsuInstallErrorKind.extensionNoLongerInRepository,
         );
       }
       _unload(repo, script.id, profileId: profileId);
@@ -720,16 +803,12 @@ class ShosetsuManager extends ChangeNotifier {
     if (enabled) {
       if (!freshScript.libVerSupported) {
         throw ShosetsuInstallException(
-          'This extension needs Shosetsu library '
-          '${freshScript.libVer}; this host supports '
-          '$shosetsuSupportedLibVer.',
+          ShosetsuInstallErrorKind.libraryVersionUnsupported,
+          detail: freshScript.libVer,
         );
       }
       if (freshScript.isNsfw && !nsfwAllowed) {
-        throw const ShosetsuInstallException(
-          'This extension is flagged 18+ and the 18+ sources '
-          'toggle is off.',
-        );
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.flaggedSourcesToggleOff);
       }
       await _ensureCode(freshRepo, freshScript);
     }
@@ -754,9 +833,7 @@ class ShosetsuManager extends ChangeNotifier {
     });
     if (!written) {
       if (enabled) {
-        throw const ShosetsuInstallException(
-          'This repository was removed.',
-        );
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.repositoryRemoved);
       }
       return;
     }
@@ -903,7 +980,9 @@ class ShosetsuManager extends ChangeNotifier {
     };
     if (actual == null || actual != declared) {
       throw ShosetsuInstallException(
-        'The downloaded $what does not match its declared hash.',
+        what == 'library'
+            ? ShosetsuInstallErrorKind.libraryHashMismatch
+            : ShosetsuInstallErrorKind.extensionHashMismatch,
       );
     }
   }
@@ -923,17 +1002,13 @@ class ShosetsuManager extends ChangeNotifier {
         script.fileName,
       );
       if (url == null) {
-        throw const ShosetsuInstallException(
-          'This extension has no usable download URL.',
-        );
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.noUsableDownloadUrl);
       }
       final code = await _fetchBoundedText(url, maxCodeBytes);
       _verifyDeclaredHash(script.md5, code, 'extension');
       final header = parseShosetsuHeader(code);
       if (header == null) {
-        throw const ShosetsuInstallException(
-          'This extension has no Shosetsu header.',
-        );
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.noShosetsuHeader);
       }
       // Identity must be declared AND match the index: a
       // header without id/ver/libVer is not a match by
@@ -942,26 +1017,16 @@ class ShosetsuManager extends ChangeNotifier {
           header.id!.isEmpty ||
           header.version.isEmpty ||
           header.libVer.isEmpty) {
-        throw const ShosetsuInstallException(
-          'The extension header does not declare its id, '
-          'version and library version.',
-        );
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.headerIncomplete);
       }
       if (header.id != script.id) {
-        throw const ShosetsuInstallException(
-          'The extension header id does not match the index.',
-        );
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.headerIdMismatch);
       }
       if (header.version != script.version) {
-        throw const ShosetsuInstallException(
-          'The extension header version does not match the index.',
-        );
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.headerVersionMismatch);
       }
       if (header.libVer != script.libVer) {
-        throw const ShosetsuInstallException(
-          'The extension header library version does not match '
-          'the index.',
-        );
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.headerLibraryVersionMismatch);
       }
       for (final dep in header.dep) {
         await _ensureLibrary(repo, dep);
@@ -969,9 +1034,7 @@ class ShosetsuManager extends ChangeNotifier {
       await _recordQueue.run(() async {
         final current = _storedRepo(repo.key);
         if (current == null) {
-          throw const ShosetsuInstallException(
-            'This repository was removed.',
-          );
+          throw const ShosetsuInstallException(ShosetsuInstallErrorKind.repositoryRemoved);
         }
         final codeMap = _sideMap(repo.key, 'code');
         final previous = codeMap[script.id];
@@ -989,9 +1052,15 @@ class ShosetsuManager extends ChangeNotifier {
       return code;
     } catch (e) {
       if (e is ShosetsuInstallException &&
-          (e.message.contains('does not match') ||
-              e.message.contains('no Shosetsu header') ||
-              e.message.contains('no usable'))) {
+          (e.kind == ShosetsuInstallErrorKind.extensionHashMismatch ||
+              e.kind == ShosetsuInstallErrorKind.libraryHashMismatch ||
+              e.kind == ShosetsuInstallErrorKind.headerIdMismatch ||
+              e.kind == ShosetsuInstallErrorKind.headerVersionMismatch ||
+              e.kind ==
+                  ShosetsuInstallErrorKind.headerLibraryVersionMismatch ||
+              e.kind == ShosetsuInstallErrorKind.noShosetsuHeader ||
+              e.kind == ShosetsuInstallErrorKind.noUsableDownloadUrl ||
+              e.kind == ShosetsuInstallErrorKind.noUsableExtensions)) {
         rethrow;
       }
       final cached = _sideMap(repo.key, 'code')[script.id];
@@ -1013,7 +1082,10 @@ class ShosetsuManager extends ChangeNotifier {
   /// match; traversal names never resolve.
   Future<String> _ensureLibrary(ShosetsuRepo repo, String name) async {
     if (!isSafeShosetsuSegment(name)) {
-      throw ShosetsuInstallException('MissingExtensionLibrary: $name');
+      throw ShosetsuInstallException(
+        ShosetsuInstallErrorKind.missingExtensionLibrary,
+        detail: name,
+      );
     }
     final info = repo.libraries.where((l) => l.name == name).firstOrNull;
     final cached = _sideMap(repo.key, 'libraryCode')[name];
@@ -1034,7 +1106,10 @@ class ShosetsuManager extends ChangeNotifier {
         if (found != null) break;
       }
       if (found == null) {
-        throw ShosetsuInstallException('MissingExtensionLibrary: $name');
+        throw ShosetsuInstallException(
+        ShosetsuInstallErrorKind.missingExtensionLibrary,
+        detail: name,
+      );
       }
       code = found;
       if (info != null) _verifyDeclaredHash(info.hash, code, 'library');
@@ -1042,9 +1117,7 @@ class ShosetsuManager extends ChangeNotifier {
     await _recordQueue.run(() async {
       final current = _storedRepo(repo.key);
       if (current == null) {
-        throw const ShosetsuInstallException(
-          'This repository was removed.',
-        );
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.repositoryRemoved);
       }
       final libraryCode = _sideMap(repo.key, 'libraryCode');
       libraryCode[name] = {'version': info?.version ?? '', 'code': code};
@@ -1119,7 +1192,8 @@ class ShosetsuManager extends ChangeNotifier {
           final fresh = _storedRepo(repo.key);
           if (fresh == null) {
             throw ShosetsuInstallException(
-              'MissingExtensionLibrary: $name',
+              ShosetsuInstallErrorKind.missingExtensionLibrary,
+              detail: name,
             );
           }
           try {
@@ -1205,9 +1279,7 @@ class ShosetsuManager extends ChangeNotifier {
     }
     final uri = Uri.tryParse(indexUrl);
     if (uri == null || !isPublicHttpsUrl(uri)) {
-      throw const ShosetsuInstallException(
-        'Only public https URLs can be added.',
-      );
+      throw const ShosetsuInstallException(ShosetsuInstallErrorKind.onlyPublicHttps);
     }
     try {
       final result = await cache.getOrFetch(
@@ -1227,19 +1299,33 @@ class ShosetsuManager extends ChangeNotifier {
       );
     } on ShosetsuInstallException {
       rethrow;
-    } on ShosetsuFormatException catch (e) {
-      throw ShosetsuInstallException(e.message);
+    } on ShosetsuFormatException {
+      throw const ShosetsuInstallException(
+        ShosetsuInstallErrorKind.notIndex,
+      );
     } on IndexCacheException catch (e) {
-      throw ShosetsuInstallException(switch (e.status) {
-        429 => 'The host is rate-limiting requests. Try again later.',
+      throw switch (e.status) {
+        429 => const ShosetsuInstallException(
+          ShosetsuInstallErrorKind.rateLimited,
+        ),
         null when e.message.contains('timed out') =>
-          'The request timed out.',
-        null when e.message.contains('too large') => 'That file is too large.',
-        final status? => 'The host answered HTTP $status.',
-        _ => 'The request failed.',
-      });
+          const ShosetsuInstallException(
+            ShosetsuInstallErrorKind.timedOut,
+          ),
+        null when e.message.contains('too large') =>
+          const ShosetsuInstallException(
+            ShosetsuInstallErrorKind.fileTooLarge,
+          ),
+        final status? => ShosetsuInstallException(
+          ShosetsuInstallErrorKind.httpStatus,
+          status: status,
+        ),
+        _ => const ShosetsuInstallException(
+          ShosetsuInstallErrorKind.requestFailed,
+        ),
+      };
     } catch (_) {
-      throw const ShosetsuInstallException('The request failed.');
+      throw const ShosetsuInstallException(ShosetsuInstallErrorKind.requestFailed);
     }
   }
 
@@ -1247,7 +1333,10 @@ class ShosetsuManager extends ChangeNotifier {
     try {
       return await _fetchBoundedText(url, maxBytes);
     } on ShosetsuInstallException catch (e) {
-      if (e.message.contains('HTTP 404')) return null;
+      if (e.kind == ShosetsuInstallErrorKind.httpStatus &&
+          e.status == 404) {
+        return null;
+      }
       rethrow;
     }
   }
@@ -1257,13 +1346,11 @@ class ShosetsuManager extends ChangeNotifier {
     var uri = Uri.tryParse(url);
     for (var hop = 0; hop <= 3; hop++) {
       if (uri == null || !isPublicHttpsUrl(uri)) {
-        throw const ShosetsuInstallException(
-          'Only public https URLs can be added.',
-        );
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.onlyPublicHttps);
       }
       final remaining = deadline.difference(DateTime.now());
       if (remaining <= Duration.zero) {
-        throw const ShosetsuInstallException('The request timed out.');
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.timedOut);
       }
       final cancel = CancelToken();
       final Response<ResponseBody> response;
@@ -1289,12 +1376,12 @@ class ShosetsuManager extends ChangeNotifier {
               },
             );
       } on TimeoutException {
-        throw const ShosetsuInstallException('The request timed out.');
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.timedOut);
       } catch (e) {
         if (e is DioException && CancelToken.isCancel(e)) {
-          throw const ShosetsuInstallException('The request timed out.');
+          throw const ShosetsuInstallException(ShosetsuInstallErrorKind.timedOut);
         }
-        throw const ShosetsuInstallException('The request failed.');
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.requestFailed);
       }
       final status = response.statusCode ?? 0;
       if (status >= 300 && status < 400) {
@@ -1302,7 +1389,7 @@ class ShosetsuManager extends ChangeNotifier {
         cancel.cancel();
         await cancelStream(response.data?.stream);
         if (location == null || hop >= 3) {
-          throw const ShosetsuInstallException('Too many redirects.');
+          throw const ShosetsuInstallException(ShosetsuInstallErrorKind.tooManyRedirects);
         }
         uri = uri.resolve(location);
         continue;
@@ -1310,14 +1397,20 @@ class ShosetsuManager extends ChangeNotifier {
       if (status == 429) {
         cancel.cancel();
         await cancelStream(response.data?.stream);
-        throw const ShosetsuInstallException(
-          'The host is rate-limiting requests. Try again later.',
-        );
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.rateLimited);
       }
       if (status != 200) {
         cancel.cancel();
         await cancelStream(response.data?.stream);
-        throw ShosetsuInstallException('The host answered HTTP $status.');
+        // statusCode null collapses to 0 above; never snack HTTP 0.
+        throw status == 0
+            ? const ShosetsuInstallException(
+                ShosetsuInstallErrorKind.requestFailed,
+              )
+            : ShosetsuInstallException(
+                ShosetsuInstallErrorKind.httpStatus,
+                status: status,
+              );
       }
       final List<int> bytes;
       try {
@@ -1330,15 +1423,15 @@ class ShosetsuManager extends ChangeNotifier {
       } on BoundedStreamException catch (e) {
         throw ShosetsuInstallException(
           e.failure == BoundedStreamFailure.tooLarge
-              ? 'That file is too large.'
-              : 'The request timed out.',
+              ? ShosetsuInstallErrorKind.fileTooLarge
+              : ShosetsuInstallErrorKind.timedOut,
         );
       } catch (_) {
-        throw const ShosetsuInstallException('The request failed.');
+        throw const ShosetsuInstallException(ShosetsuInstallErrorKind.requestFailed);
       }
       return utf8.decode(bytes, allowMalformed: true);
     }
-    throw const ShosetsuInstallException('Too many redirects.');
+    throw const ShosetsuInstallException(ShosetsuInstallErrorKind.tooManyRedirects);
   }
 
   // ── backup ──

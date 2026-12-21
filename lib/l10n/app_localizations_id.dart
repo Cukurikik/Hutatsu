@@ -6744,6 +6744,210 @@ class AppLocalizationsId extends AppLocalizations {
   String get hayaseInstallTooManyRedirects => 'Terlalu banyak pengalihan.';
 
   @override
+  String get seanimeInstallInvalidUrl =>
+      'Masukkan URL marketplace atau manifes https publik.';
+
+  @override
+  String get seanimeInstallNotMarketplace =>
+      'URL itu tidak mengembalikan marketplace Seanime.';
+
+  @override
+  String seanimeInstallNoSupportedFiltered(int count) {
+    return 'Marketplace itu tidak mencantumkan ekstensi yang didukung ($count tersaring: hanya penyedia streaming online dan manga yang didukung).';
+  }
+
+  @override
+  String get seanimeInstallNoSupported =>
+      'Marketplace itu tidak mencantumkan ekstensi yang didukung.';
+
+  @override
+  String get seanimeInstallNotManifest =>
+      'URL itu tidak mengembalikan manifes ekstensi Seanime.';
+
+  @override
+  String get seanimeInstallManifestRefreshKept =>
+      'Manifes itu tidak dapat diperbarui; salinan terpasang dipertahankan.';
+
+  @override
+  String get seanimeInstallMarketplaceRefreshKept =>
+      'Marketplace itu tidak dapat diperbarui; salinan terpasang dipertahankan.';
+
+  @override
+  String get seanimeInstallRepositoryRemoved => 'Repositori ini telah dihapus.';
+
+  @override
+  String get seanimeInstallExtensionGone =>
+      'Ekstensi ini tidak lagi ada di repositori.';
+
+  @override
+  String seanimeInstallUnsupportedLanguage(String detail) {
+    return 'Bahasa ekstensi tidak didukung: $detail.';
+  }
+
+  @override
+  String get seanimeInstallFlaggedToggleOff =>
+      'Ekstensi ini ditandai 18+ dan tombol sumber 18+ mati.';
+
+  @override
+  String get seanimeInstallManifestNotJson =>
+      'Manifes ekstensi bukan JSON yang valid.';
+
+  @override
+  String get seanimeInstallCodeTooLarge => 'Kode ekstensi terlalu besar.';
+
+  @override
+  String seanimeInstallUnsupportedType(String detail) {
+    return 'Jenis ekstensi Seanime tidak didukung: $detail. Hanya penyedia streaming online dan manga yang didukung.';
+  }
+
+  @override
+  String get seanimeInstallUnsupportedTypeUnknown =>
+      'Jenis ekstensi Seanime tidak didukung.';
+
+  @override
+  String get seanimeInstallManifestTypeMismatch =>
+      'Jenis manifes ekstensi tidak cocok dengan entri marketplace-nya.';
+
+  @override
+  String get seanimeInstallManifestNoId =>
+      'Manifes ekstensi tidak memiliki id.';
+
+  @override
+  String get seanimeInstallManifestIdMismatch =>
+      'Id manifes ekstensi tidak cocok dengan entri marketplace-nya.';
+
+  @override
+  String get seanimeInstallManifestNoCode =>
+      'Manifes ekstensi tidak membawa kode.';
+
+  @override
+  String get seanimeInstallCodeUrlNotPublicHttps =>
+      'URL kode ekstensi bukan URL https publik.';
+
+  @override
+  String get seanimeInstallOnlyPublicHttps =>
+      'Hanya URL https publik yang dapat ditambahkan.';
+
+  @override
+  String get seanimeInstallRateLimited =>
+      'Host membatasi laju permintaan. Coba lagi nanti.';
+
+  @override
+  String get seanimeInstallTimedOut => 'Permintaan kehabisan waktu.';
+
+  @override
+  String get seanimeInstallFileTooLarge => 'File itu terlalu besar.';
+
+  @override
+  String seanimeInstallHttpStatus(int status) {
+    return 'Host menjawab HTTP $status.';
+  }
+
+  @override
+  String get seanimeInstallRequestFailed => 'Permintaan gagal.';
+
+  @override
+  String get seanimeInstallTooManyRedirects => 'Terlalu banyak pengalihan.';
+
+  @override
+  String get shosetsuInstallInvalidUrl =>
+      'Masukkan URL repositori Shosetsu https publik.';
+
+  @override
+  String get shosetsuInstallNoUsable =>
+      'Repositori itu tidak mencantumkan ekstensi Shosetsu yang dapat digunakan.';
+
+  @override
+  String get shosetsuInstallRefreshKept =>
+      'Repositori itu tidak dapat diperbarui; salinan terpasang dipertahankan.';
+
+  @override
+  String get shosetsuInstallRepositoryRemoved =>
+      'Repositori ini telah dihapus.';
+
+  @override
+  String get shosetsuInstallExtensionGone =>
+      'Ekstensi ini tidak lagi ada di repositori.';
+
+  @override
+  String shosetsuInstallLibraryVersionUnsupported(
+    String version,
+    String supported,
+  ) {
+    return 'Ekstensi ini membutuhkan pustaka Shosetsu $version; host ini mendukung $supported.';
+  }
+
+  @override
+  String get shosetsuInstallFlaggedToggleOff =>
+      'Ekstensi ini ditandai 18+ dan tombol sumber 18+ mati.';
+
+  @override
+  String get shosetsuInstallExtensionHashMismatch =>
+      'Ekstensi yang diunduh tidak cocok dengan hash yang dinyatakannya.';
+
+  @override
+  String get shosetsuInstallLibraryHashMismatch =>
+      'Pustaka yang diunduh tidak cocok dengan hash yang dinyatakannya.';
+
+  @override
+  String get shosetsuInstallNoUsableDownloadUrl =>
+      'Ekstensi ini tidak memiliki URL unduhan yang dapat digunakan.';
+
+  @override
+  String get shosetsuInstallNoHeader =>
+      'Ekstensi ini tidak memiliki header Shosetsu.';
+
+  @override
+  String get shosetsuInstallHeaderIncomplete =>
+      'Header ekstensi tidak menyatakan id, versi, dan versi pustakanya.';
+
+  @override
+  String get shosetsuInstallHeaderIdMismatch =>
+      'Id header ekstensi tidak cocok dengan indeks.';
+
+  @override
+  String get shosetsuInstallHeaderVersionMismatch =>
+      'Versi header ekstensi tidak cocok dengan indeks.';
+
+  @override
+  String get shosetsuInstallHeaderLibraryVersionMismatch =>
+      'Versi pustaka header ekstensi tidak cocok dengan indeks.';
+
+  @override
+  String shosetsuInstallMissingLibrary(String detail) {
+    return 'MissingExtensionLibrary: $detail';
+  }
+
+  @override
+  String get shosetsuInstallNotIndex =>
+      'URL itu tidak mengembalikan indeks repositori Shosetsu.';
+
+  @override
+  String get shosetsuInstallOnlyPublicHttps =>
+      'Hanya URL https publik yang dapat ditambahkan.';
+
+  @override
+  String get shosetsuInstallRateLimited =>
+      'Host membatasi laju permintaan. Coba lagi nanti.';
+
+  @override
+  String get shosetsuInstallTimedOut => 'Permintaan kehabisan waktu.';
+
+  @override
+  String get shosetsuInstallFileTooLarge => 'File itu terlalu besar.';
+
+  @override
+  String shosetsuInstallHttpStatus(int status) {
+    return 'Host menjawab HTTP $status.';
+  }
+
+  @override
+  String get shosetsuInstallRequestFailed => 'Permintaan gagal.';
+
+  @override
+  String get shosetsuInstallTooManyRedirects => 'Terlalu banyak pengalihan.';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count scraper';
   }

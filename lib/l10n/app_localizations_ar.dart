@@ -6797,6 +6797,204 @@ class AppLocalizationsAr extends AppLocalizations {
       'عدد كبير جدًا من عمليات إعادة التوجيه.';
 
   @override
+  String get seanimeInstallInvalidUrl =>
+      'أدخل عنوان URL عامًا بصيغة https لسوق أو بيان Seanime.';
+
+  @override
+  String get seanimeInstallNotMarketplace =>
+      'لم يُرجع عنوان URL ذلك سوق Seanime.';
+
+  @override
+  String seanimeInstallNoSupportedFiltered(int count) {
+    return 'لا يدرج ذلك السوق أي إضافات مدعومة (تمت تصفية $count: تُدعم فقط موفّرات البث عبر الإنترنت والمانغا).';
+  }
+
+  @override
+  String get seanimeInstallNoSupported => 'لا يدرج ذلك السوق أي إضافات مدعومة.';
+
+  @override
+  String get seanimeInstallNotManifest =>
+      'لم يُرجع عنوان URL ذلك بيان إضافة Seanime.';
+
+  @override
+  String get seanimeInstallManifestRefreshKept =>
+      'تعذّر تحديث ذلك البيان؛ تم الاحتفاظ بالنسخة المثبتة.';
+
+  @override
+  String get seanimeInstallMarketplaceRefreshKept =>
+      'تعذّر تحديث ذلك السوق؛ تم الاحتفاظ بالنسخة المثبتة.';
+
+  @override
+  String get seanimeInstallRepositoryRemoved => 'تمت إزالة هذا المستودع.';
+
+  @override
+  String get seanimeInstallExtensionGone => 'لم تعد هذه الإضافة في المستودع.';
+
+  @override
+  String seanimeInstallUnsupportedLanguage(String detail) {
+    return 'لغة إضافة غير مدعومة: $detail.';
+  }
+
+  @override
+  String get seanimeInstallFlaggedToggleOff =>
+      'هذه الإضافة موسومة 18+ ومفتاح مصادر 18+ متوقف.';
+
+  @override
+  String get seanimeInstallManifestNotJson => 'بيان الإضافة ليس JSON صالحًا.';
+
+  @override
+  String get seanimeInstallCodeTooLarge => 'كود الإضافة كبير جدًا.';
+
+  @override
+  String seanimeInstallUnsupportedType(String detail) {
+    return 'نوع إضافة Seanime غير مدعوم: $detail. تُدعم فقط موفّرات البث عبر الإنترنت والمانغا.';
+  }
+
+  @override
+  String get seanimeInstallUnsupportedTypeUnknown =>
+      'نوع إضافة Seanime غير مدعوم.';
+
+  @override
+  String get seanimeInstallManifestTypeMismatch =>
+      'نوع بيان الإضافة لا يطابق إدخاله في السوق.';
+
+  @override
+  String get seanimeInstallManifestNoId => 'بيان الإضافة ليس له معرّف.';
+
+  @override
+  String get seanimeInstallManifestIdMismatch =>
+      'معرّف بيان الإضافة لا يطابق إدخاله في السوق.';
+
+  @override
+  String get seanimeInstallManifestNoCode => 'بيان الإضافة لا يحمل أي كود.';
+
+  @override
+  String get seanimeInstallCodeUrlNotPublicHttps =>
+      'عنوان URL لكود الإضافة ليس عنوان https عامًا.';
+
+  @override
+  String get seanimeInstallOnlyPublicHttps =>
+      'يمكن إضافة عناوين URL العامة عبر https فقط.';
+
+  @override
+  String get seanimeInstallRateLimited =>
+      'يحدّ المضيف من معدل الطلبات. حاول مرة أخرى لاحقًا.';
+
+  @override
+  String get seanimeInstallTimedOut => 'انتهت مهلة الطلب.';
+
+  @override
+  String get seanimeInstallFileTooLarge => 'هذا الملف كبير جدًا.';
+
+  @override
+  String seanimeInstallHttpStatus(int status) {
+    return 'رد المضيف بـ HTTP $status.';
+  }
+
+  @override
+  String get seanimeInstallRequestFailed => 'فشل الطلب.';
+
+  @override
+  String get seanimeInstallTooManyRedirects =>
+      'عدد كبير جدًا من عمليات إعادة التوجيه.';
+
+  @override
+  String get shosetsuInstallInvalidUrl =>
+      'أدخل عنوان URL عامًا بصيغة https لمستودع Shosetsu.';
+
+  @override
+  String get shosetsuInstallNoUsable =>
+      'لا يدرج ذلك المستودع أي إضافات Shosetsu قابلة للاستخدام.';
+
+  @override
+  String get shosetsuInstallRefreshKept =>
+      'تعذّر تحديث ذلك المستودع؛ تم الاحتفاظ بالنسخة المثبتة.';
+
+  @override
+  String get shosetsuInstallRepositoryRemoved => 'تمت إزالة هذا المستودع.';
+
+  @override
+  String get shosetsuInstallExtensionGone => 'لم تعد هذه الإضافة في المستودع.';
+
+  @override
+  String shosetsuInstallLibraryVersionUnsupported(
+    String version,
+    String supported,
+  ) {
+    return 'تحتاج هذه الإضافة إلى مكتبة Shosetsu $version؛ يدعم هذا المضيف $supported.';
+  }
+
+  @override
+  String get shosetsuInstallFlaggedToggleOff =>
+      'هذه الإضافة موسومة 18+ ومفتاح مصادر 18+ متوقف.';
+
+  @override
+  String get shosetsuInstallExtensionHashMismatch =>
+      'الإضافة التي تم تنزيلها لا تطابق التجزئة المعلنة لها.';
+
+  @override
+  String get shosetsuInstallLibraryHashMismatch =>
+      'المكتبة التي تم تنزيلها لا تطابق التجزئة المعلنة لها.';
+
+  @override
+  String get shosetsuInstallNoUsableDownloadUrl =>
+      'هذه الإضافة ليس لها عنوان URL تنزيل قابل للاستخدام.';
+
+  @override
+  String get shosetsuInstallNoHeader => 'هذه الإضافة ليس لها ترويسة Shosetsu.';
+
+  @override
+  String get shosetsuInstallHeaderIncomplete =>
+      'ترويسة الإضافة لا تعلن معرّفها وإصدارها وإصدار مكتبتها.';
+
+  @override
+  String get shosetsuInstallHeaderIdMismatch =>
+      'معرّف ترويسة الإضافة لا يطابق الفهرس.';
+
+  @override
+  String get shosetsuInstallHeaderVersionMismatch =>
+      'إصدار ترويسة الإضافة لا يطابق الفهرس.';
+
+  @override
+  String get shosetsuInstallHeaderLibraryVersionMismatch =>
+      'إصدار مكتبة ترويسة الإضافة لا يطابق الفهرس.';
+
+  @override
+  String shosetsuInstallMissingLibrary(String detail) {
+    return 'MissingExtensionLibrary: $detail';
+  }
+
+  @override
+  String get shosetsuInstallNotIndex =>
+      'لم يُرجع عنوان URL ذلك فهرس مستودع Shosetsu.';
+
+  @override
+  String get shosetsuInstallOnlyPublicHttps =>
+      'يمكن إضافة عناوين URL العامة عبر https فقط.';
+
+  @override
+  String get shosetsuInstallRateLimited =>
+      'يحدّ المضيف من معدل الطلبات. حاول مرة أخرى لاحقًا.';
+
+  @override
+  String get shosetsuInstallTimedOut => 'انتهت مهلة الطلب.';
+
+  @override
+  String get shosetsuInstallFileTooLarge => 'هذا الملف كبير جدًا.';
+
+  @override
+  String shosetsuInstallHttpStatus(int status) {
+    return 'رد المضيف بـ HTTP $status.';
+  }
+
+  @override
+  String get shosetsuInstallRequestFailed => 'فشل الطلب.';
+
+  @override
+  String get shosetsuInstallTooManyRedirects =>
+      'عدد كبير جدًا من عمليات إعادة التوجيه.';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count أداة';
   }

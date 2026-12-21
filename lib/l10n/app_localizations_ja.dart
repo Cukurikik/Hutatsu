@@ -6601,6 +6601,196 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hayaseInstallTooManyRedirects => 'リダイレクトが多すぎます。';
 
   @override
+  String get seanimeInstallInvalidUrl =>
+      '公開 https のマーケットプレイスまたはマニフェスト URL を入力してください。';
+
+  @override
+  String get seanimeInstallNotMarketplace =>
+      'その URL は Seanime マーケットプレイスを返しませんでした。';
+
+  @override
+  String seanimeInstallNoSupportedFiltered(int count) {
+    return 'そのマーケットプレイスには対応する拡張機能がありません（$count 件除外：オンラインストリームとマンガのプロバイダーのみ対応）。';
+  }
+
+  @override
+  String get seanimeInstallNoSupported => 'そのマーケットプレイスには対応する拡張機能がありません。';
+
+  @override
+  String get seanimeInstallNotManifest =>
+      'その URL は Seanime 拡張機能マニフェストを返しませんでした。';
+
+  @override
+  String get seanimeInstallManifestRefreshKept =>
+      'そのマニフェストを更新できませんでした。インストール済みのコピーを保持しました。';
+
+  @override
+  String get seanimeInstallMarketplaceRefreshKept =>
+      'そのマーケットプレイスを更新できませんでした。インストール済みのコピーを保持しました。';
+
+  @override
+  String get seanimeInstallRepositoryRemoved => 'このリポジトリは削除されました。';
+
+  @override
+  String get seanimeInstallExtensionGone => 'この拡張機能はリポジトリにありません。';
+
+  @override
+  String seanimeInstallUnsupportedLanguage(String detail) {
+    return '対応していない拡張機能の言語です：$detail。';
+  }
+
+  @override
+  String get seanimeInstallFlaggedToggleOff =>
+      'この拡張機能は18+と表示されており、18+ソースのトグルがオフです。';
+
+  @override
+  String get seanimeInstallManifestNotJson => '拡張機能マニフェストは有効な JSON ではありません。';
+
+  @override
+  String get seanimeInstallCodeTooLarge => '拡張機能のコードが大きすぎます。';
+
+  @override
+  String seanimeInstallUnsupportedType(String detail) {
+    return '対応していない Seanime 拡張機能タイプです：$detail。オンラインストリームとマンガのプロバイダーのみ対応しています。';
+  }
+
+  @override
+  String get seanimeInstallUnsupportedTypeUnknown =>
+      '対応していない Seanime 拡張機能タイプです。';
+
+  @override
+  String get seanimeInstallManifestTypeMismatch =>
+      '拡張機能マニフェストのタイプがマーケットプレイスの項目と一致しません。';
+
+  @override
+  String get seanimeInstallManifestNoId => '拡張機能マニフェストに id がありません。';
+
+  @override
+  String get seanimeInstallManifestIdMismatch =>
+      '拡張機能マニフェストの id がマーケットプレイスの項目と一致しません。';
+
+  @override
+  String get seanimeInstallManifestNoCode => '拡張機能マニフェストにコードが含まれていません。';
+
+  @override
+  String get seanimeInstallCodeUrlNotPublicHttps =>
+      '拡張機能コードの URL は公開 https URL ではありません。';
+
+  @override
+  String get seanimeInstallOnlyPublicHttps => '追加できるのは公開 https URL のみです。';
+
+  @override
+  String get seanimeInstallRateLimited => 'ホストがリクエストを制限しています。後でもう一度お試しください。';
+
+  @override
+  String get seanimeInstallTimedOut => 'リクエストがタイムアウトしました。';
+
+  @override
+  String get seanimeInstallFileTooLarge => 'そのファイルは大きすぎます。';
+
+  @override
+  String seanimeInstallHttpStatus(int status) {
+    return 'ホストは HTTP $status を返しました。';
+  }
+
+  @override
+  String get seanimeInstallRequestFailed => 'リクエストに失敗しました。';
+
+  @override
+  String get seanimeInstallTooManyRedirects => 'リダイレクトが多すぎます。';
+
+  @override
+  String get shosetsuInstallInvalidUrl =>
+      '公開 https の Shosetsu リポジトリ URL を入力してください。';
+
+  @override
+  String get shosetsuInstallNoUsable => 'そのリポジトリには使用できる Shosetsu 拡張機能がありません。';
+
+  @override
+  String get shosetsuInstallRefreshKept =>
+      'そのリポジトリを更新できませんでした。インストール済みのコピーを保持しました。';
+
+  @override
+  String get shosetsuInstallRepositoryRemoved => 'このリポジトリは削除されました。';
+
+  @override
+  String get shosetsuInstallExtensionGone => 'この拡張機能はリポジトリにありません。';
+
+  @override
+  String shosetsuInstallLibraryVersionUnsupported(
+    String version,
+    String supported,
+  ) {
+    return 'この拡張機能には Shosetsu ライブラリ $version が必要です。このホストは $supported に対応しています。';
+  }
+
+  @override
+  String get shosetsuInstallFlaggedToggleOff =>
+      'この拡張機能は18+と表示されており、18+ソースのトグルがオフです。';
+
+  @override
+  String get shosetsuInstallExtensionHashMismatch =>
+      'ダウンロードした拡張機能が宣言されたハッシュと一致しません。';
+
+  @override
+  String get shosetsuInstallLibraryHashMismatch =>
+      'ダウンロードしたライブラリが宣言されたハッシュと一致しません。';
+
+  @override
+  String get shosetsuInstallNoUsableDownloadUrl =>
+      'この拡張機能には使用できるダウンロード URL がありません。';
+
+  @override
+  String get shosetsuInstallNoHeader => 'この拡張機能には Shosetsu ヘッダーがありません。';
+
+  @override
+  String get shosetsuInstallHeaderIncomplete =>
+      '拡張機能ヘッダーに id、バージョン、ライブラリバージョンが宣言されていません。';
+
+  @override
+  String get shosetsuInstallHeaderIdMismatch => '拡張機能ヘッダーの id がインデックスと一致しません。';
+
+  @override
+  String get shosetsuInstallHeaderVersionMismatch =>
+      '拡張機能ヘッダーのバージョンがインデックスと一致しません。';
+
+  @override
+  String get shosetsuInstallHeaderLibraryVersionMismatch =>
+      '拡張機能ヘッダーのライブラリバージョンがインデックスと一致しません。';
+
+  @override
+  String shosetsuInstallMissingLibrary(String detail) {
+    return 'MissingExtensionLibrary: $detail';
+  }
+
+  @override
+  String get shosetsuInstallNotIndex =>
+      'その URL は Shosetsu リポジトリインデックスを返しませんでした。';
+
+  @override
+  String get shosetsuInstallOnlyPublicHttps => '追加できるのは公開 https URL のみです。';
+
+  @override
+  String get shosetsuInstallRateLimited => 'ホストがリクエストを制限しています。後でもう一度お試しください。';
+
+  @override
+  String get shosetsuInstallTimedOut => 'リクエストがタイムアウトしました。';
+
+  @override
+  String get shosetsuInstallFileTooLarge => 'そのファイルは大きすぎます。';
+
+  @override
+  String shosetsuInstallHttpStatus(int status) {
+    return 'ホストは HTTP $status を返しました。';
+  }
+
+  @override
+  String get shosetsuInstallRequestFailed => 'リクエストに失敗しました。';
+
+  @override
+  String get shosetsuInstallTooManyRedirects => 'リダイレクトが多すぎます。';
+
+  @override
   String nuvioScrapersCount(int count) {
     return 'スクレイパー $count 件';
   }

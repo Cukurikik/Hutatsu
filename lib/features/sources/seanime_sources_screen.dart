@@ -79,11 +79,74 @@ class _SeanimeSourcesScreenState extends State<SeanimeSourcesScreen> {
   }
 
   String _message(Object error) {
-    if (error is SeanimeInstallException) return error.message;
-    if (error is SourcesLockedException) {
-      return context.l10n.restoreSourcesLockedFailed;
+    final l10n = context.l10n;
+    if (error is SeanimeInstallException) {
+      return switch (error.kind) {
+        SeanimeInstallErrorKind.invalidUrl =>
+          l10n.seanimeInstallInvalidUrl,
+        SeanimeInstallErrorKind.notMarketplace =>
+          l10n.seanimeInstallNotMarketplace,
+        SeanimeInstallErrorKind.noSupportedExtensionsFiltered =>
+          error.count == null
+              ? l10n.seanimeInstallNoSupported
+              : l10n.seanimeInstallNoSupportedFiltered(error.count!),
+        SeanimeInstallErrorKind.noSupportedExtensions =>
+          l10n.seanimeInstallNoSupported,
+        SeanimeInstallErrorKind.notManifest =>
+          l10n.seanimeInstallNotManifest,
+        SeanimeInstallErrorKind.manifestRefreshKeptInstalled =>
+          l10n.seanimeInstallManifestRefreshKept,
+        SeanimeInstallErrorKind.marketplaceRefreshKeptInstalled =>
+          l10n.seanimeInstallMarketplaceRefreshKept,
+        SeanimeInstallErrorKind.repositoryRemoved =>
+          l10n.seanimeInstallRepositoryRemoved,
+        SeanimeInstallErrorKind.extensionNoLongerInRepository =>
+          l10n.seanimeInstallExtensionGone,
+        SeanimeInstallErrorKind.unsupportedLanguage =>
+          l10n.seanimeInstallUnsupportedLanguage(
+            error.detail ?? 'unknown',
+          ),
+        SeanimeInstallErrorKind.flaggedSourcesToggleOff =>
+          l10n.seanimeInstallFlaggedToggleOff,
+        SeanimeInstallErrorKind.manifestNotJson =>
+          l10n.seanimeInstallManifestNotJson,
+        SeanimeInstallErrorKind.codeTooLarge =>
+          l10n.seanimeInstallCodeTooLarge,
+        SeanimeInstallErrorKind.unsupportedType => error.detail == null
+            ? l10n.seanimeInstallUnsupportedTypeUnknown
+            : l10n.seanimeInstallUnsupportedType(error.detail!),
+        SeanimeInstallErrorKind.unsupportedTypeUnknown =>
+          l10n.seanimeInstallUnsupportedTypeUnknown,
+        SeanimeInstallErrorKind.manifestTypeMismatch =>
+          l10n.seanimeInstallManifestTypeMismatch,
+        SeanimeInstallErrorKind.manifestNoId =>
+          l10n.seanimeInstallManifestNoId,
+        SeanimeInstallErrorKind.manifestIdMismatch =>
+          l10n.seanimeInstallManifestIdMismatch,
+        SeanimeInstallErrorKind.manifestNoCode =>
+          l10n.seanimeInstallManifestNoCode,
+        SeanimeInstallErrorKind.codeUrlNotPublicHttps =>
+          l10n.seanimeInstallCodeUrlNotPublicHttps,
+        SeanimeInstallErrorKind.onlyPublicHttps =>
+          l10n.seanimeInstallOnlyPublicHttps,
+        SeanimeInstallErrorKind.rateLimited =>
+          l10n.seanimeInstallRateLimited,
+        SeanimeInstallErrorKind.timedOut => l10n.seanimeInstallTimedOut,
+        SeanimeInstallErrorKind.fileTooLarge =>
+          l10n.seanimeInstallFileTooLarge,
+        SeanimeInstallErrorKind.httpStatus => error.status == null
+            ? l10n.seanimeInstallRequestFailed
+            : l10n.seanimeInstallHttpStatus(error.status!),
+        SeanimeInstallErrorKind.requestFailed =>
+          l10n.seanimeInstallRequestFailed,
+        SeanimeInstallErrorKind.tooManyRedirects =>
+          l10n.seanimeInstallTooManyRedirects,
+      };
     }
-    return context.l10n.seanimeRequestFailed;
+    if (error is SourcesLockedException) {
+      return l10n.restoreSourcesLockedFailed;
+    }
+    return l10n.seanimeRequestFailed;
   }
 
   Future<void> _add() async {

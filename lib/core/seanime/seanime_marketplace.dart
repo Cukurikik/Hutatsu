@@ -37,9 +37,51 @@ const Set<String> seanimeFilteredTypes = {
 };
 const String seanimeUnknownTypeKey = 'unknown';
 
+/// Why a marketplace/manifest body failed to parse (siklus37:
+/// berkind so the manager maps it to a localized install kind
+/// instead of snacking the raw English message).
+enum SeanimeFormatErrorKind {
+  notMarketplace,
+  notManifest,
+  unsupportedType,
+  unsupportedTypeUnknown,
+  manifestTypeMismatch,
+  manifestNoId,
+  manifestIdMismatch,
+  manifestNoCode,
+  codeUrlNotPublicHttps,
+}
+
 class SeanimeFormatException implements Exception {
-  const SeanimeFormatException(this.message);
-  final String message;
+  const SeanimeFormatException(this.kind, {this.detail});
+  final SeanimeFormatErrorKind kind;
+
+  /// Raw extension type for
+  /// [SeanimeFormatErrorKind.unsupportedType] only.
+  final String? detail;
+  String get message => switch (kind) {
+    SeanimeFormatErrorKind.notMarketplace =>
+      'That URL did not return a Seanime marketplace.',
+    SeanimeFormatErrorKind.notManifest =>
+      'That URL did not return a Seanime extension manifest.',
+    SeanimeFormatErrorKind.unsupportedType =>
+      'Unsupported Seanime extension type: $detail. '
+          'Only online-stream and manga providers are supported.',
+    SeanimeFormatErrorKind.unsupportedTypeUnknown =>
+      'Unsupported Seanime extension type.',
+    SeanimeFormatErrorKind.manifestTypeMismatch =>
+      'The extension manifest type does not match its '
+          'marketplace entry.',
+    SeanimeFormatErrorKind.manifestNoId =>
+      'The extension manifest has no id.',
+    SeanimeFormatErrorKind.manifestIdMismatch =>
+      'The extension manifest id does not match its '
+          'marketplace entry.',
+    SeanimeFormatErrorKind.manifestNoCode =>
+      'The extension manifest carries no code.',
+    SeanimeFormatErrorKind.codeUrlNotPublicHttps =>
+      'The extension code URL is not a public https URL.',
+  };
   @override
   String toString() => message;
 }
@@ -198,9 +240,7 @@ bool _adultSignal(String id, String name, String description, List<String> tags)
 /// entry needs); unsupported types are counted as filtered.
 SeanimeMarketplace parseSeanimeMarketplace(Object? decoded) {
   if (decoded is! List) {
-    throw const SeanimeFormatException(
-      'That URL did not return a Seanime marketplace.',
-    );
+    throw const SeanimeFormatException(SeanimeFormatErrorKind.notMarketplace);
   }
   final extensions = <SeanimeExtensionInfo>[];
   final seenIds = <String>{};
@@ -393,49 +433,41 @@ SeanimeManifest parseSeanimeManifest(
   String? expectedId,
 }) {
   if (decoded is! Map) {
-    throw const SeanimeFormatException(
-      'That URL did not return a Seanime extension manifest.',
-    );
+    throw const SeanimeFormatException(SeanimeFormatErrorKind.notManifest);
   }
   final rawType = decoded['type'];
   final type = SeanimeExtensionTypeWire.fromWire(rawType);
   if (type == null) {
-    throw SeanimeFormatException(
-      rawType is String && seanimeFilteredTypes.contains(rawType)
-          ? 'Unsupported Seanime extension type: $rawType. '
-                'Only online-stream and manga providers are supported.'
-          : 'Unsupported Seanime extension type.',
-    );
+    throw rawType is String && seanimeFilteredTypes.contains(rawType)
+          ? SeanimeFormatException(
+              SeanimeFormatErrorKind.unsupportedType,
+              detail: rawType,
+            )
+          : const SeanimeFormatException(
+              SeanimeFormatErrorKind.unsupportedTypeUnknown,
+            );
   }
   if (expectedType != null && type != expectedType) {
-    throw const SeanimeFormatException(
-      'The extension manifest type does not match its marketplace entry.',
-    );
+    throw const SeanimeFormatException(SeanimeFormatErrorKind.manifestTypeMismatch);
   }
   final id = _text(decoded['id']);
   if (id.isEmpty) {
-    throw const SeanimeFormatException('The extension manifest has no id.');
+    throw const SeanimeFormatException(SeanimeFormatErrorKind.manifestNoId);
   }
   if (expectedId != null && id != expectedId) {
-    throw const SeanimeFormatException(
-      'The extension manifest id does not match its marketplace entry.',
-    );
+    throw const SeanimeFormatException(SeanimeFormatErrorKind.manifestIdMismatch);
   }
   final payload = decoded['payload'] is String
       ? decoded['payload'] as String
       : '';
   final payloadUri = _text(decoded['payloadURI']);
   if (payload.trim().isEmpty && payloadUri.isEmpty) {
-    throw const SeanimeFormatException(
-      'The extension manifest carries no code.',
-    );
+    throw const SeanimeFormatException(SeanimeFormatErrorKind.manifestNoCode);
   }
   if (payload.trim().isEmpty && payloadUri.isNotEmpty) {
     final uri = Uri.tryParse(payloadUri);
     if (uri == null || !isPublicHttpsUrl(uri)) {
-      throw const SeanimeFormatException(
-        'The extension code URL is not a public https URL.',
-      );
+      throw const SeanimeFormatException(SeanimeFormatErrorKind.codeUrlNotPublicHttps);
     }
   }
   final rawConfig = decoded['userConfig'];

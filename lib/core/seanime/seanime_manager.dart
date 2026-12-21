@@ -66,12 +66,161 @@ class SeanimeRepo {
       userEnabled[extension.id] == true;
 }
 
+/// Why adding, refreshing or enabling a Seanime marketplace
+/// or manifest failed. The screen localizes by kind
+/// (siklus37, pola Nuvio siklus35/Hayase siklus36); message
+/// keeps the exact English wording for logs and tests. No
+/// kind carries a URL, token or path; detail is only an
+/// extension language or type name.
+enum SeanimeInstallErrorKind {
+  invalidUrl,
+  notMarketplace,
+  noSupportedExtensionsFiltered,
+  noSupportedExtensions,
+  notManifest,
+  manifestRefreshKeptInstalled,
+  marketplaceRefreshKeptInstalled,
+  repositoryRemoved,
+  extensionNoLongerInRepository,
+  unsupportedLanguage,
+  flaggedSourcesToggleOff,
+  manifestNotJson,
+  codeTooLarge,
+  unsupportedType,
+  unsupportedTypeUnknown,
+  manifestTypeMismatch,
+  manifestNoId,
+  manifestIdMismatch,
+  manifestNoCode,
+  codeUrlNotPublicHttps,
+  onlyPublicHttps,
+  rateLimited,
+  timedOut,
+  fileTooLarge,
+  httpStatus,
+  requestFailed,
+  tooManyRedirects,
+}
+
 class SeanimeInstallException implements Exception {
-  const SeanimeInstallException(this.message);
-  final String message;
+  const SeanimeInstallException(
+    this.kind, {
+    this.status,
+    this.count,
+    this.detail,
+  }) : assert(
+         kind != SeanimeInstallErrorKind.httpStatus || status != null,
+         'httpStatus kind must carry a status',
+       ),
+       assert(
+         kind != SeanimeInstallErrorKind.noSupportedExtensionsFiltered ||
+             count != null,
+         'noSupportedExtensionsFiltered kind must carry a count',
+       );
+  final SeanimeInstallErrorKind kind;
+
+  /// HTTP status for [SeanimeInstallErrorKind.httpStatus] only.
+  final int? status;
+
+  /// Filtered-out count for
+  /// [SeanimeInstallErrorKind.noSupportedExtensionsFiltered] only.
+  final int? count;
+
+  /// Language or type name for the unsupported kinds only.
+  final String? detail;
+  String get message => switch (kind) {
+    SeanimeInstallErrorKind.invalidUrl =>
+      'Enter a public https marketplace or manifest URL.',
+    SeanimeInstallErrorKind.notMarketplace =>
+      'That URL did not return a Seanime marketplace.',
+    SeanimeInstallErrorKind.noSupportedExtensionsFiltered =>
+      'That marketplace lists no supported extensions '
+          '($count filtered out: only online-stream and manga '
+          'providers are supported).',
+    SeanimeInstallErrorKind.noSupportedExtensions =>
+      'That marketplace lists no supported extensions.',
+    SeanimeInstallErrorKind.notManifest =>
+      'That URL did not return a Seanime extension manifest.',
+    SeanimeInstallErrorKind.manifestRefreshKeptInstalled =>
+      'That manifest could not be refreshed; '
+          'the installed copy was kept.',
+    SeanimeInstallErrorKind.marketplaceRefreshKeptInstalled =>
+      'That marketplace could not be refreshed; '
+          'the installed copy was kept.',
+    SeanimeInstallErrorKind.repositoryRemoved =>
+      'This repository was removed.',
+    SeanimeInstallErrorKind.extensionNoLongerInRepository =>
+      'This extension is no longer in the repository.',
+    SeanimeInstallErrorKind.unsupportedLanguage =>
+      'Unsupported extension language: ${detail ?? 'unknown'}.',
+    SeanimeInstallErrorKind.flaggedSourcesToggleOff =>
+      'This extension is flagged 18+ and the 18+ sources '
+          'toggle is off.',
+    SeanimeInstallErrorKind.manifestNotJson =>
+      'The extension manifest is not valid JSON.',
+    SeanimeInstallErrorKind.codeTooLarge =>
+      'The extension code is too large.',
+    SeanimeInstallErrorKind.unsupportedType => detail == null
+        ? 'Unsupported Seanime extension type.'
+        : 'Unsupported Seanime extension type: $detail. '
+              'Only online-stream and manga providers are supported.',
+    SeanimeInstallErrorKind.unsupportedTypeUnknown =>
+      'Unsupported Seanime extension type.',
+    SeanimeInstallErrorKind.manifestTypeMismatch =>
+      'The extension manifest type does not match its '
+          'marketplace entry.',
+    SeanimeInstallErrorKind.manifestNoId =>
+      'The extension manifest has no id.',
+    SeanimeInstallErrorKind.manifestIdMismatch =>
+      'The extension manifest id does not match its '
+          'marketplace entry.',
+    SeanimeInstallErrorKind.manifestNoCode =>
+      'The extension manifest carries no code.',
+    SeanimeInstallErrorKind.codeUrlNotPublicHttps =>
+      'The extension code URL is not a public https URL.',
+    SeanimeInstallErrorKind.onlyPublicHttps =>
+      'Only public https URLs can be added.',
+    SeanimeInstallErrorKind.rateLimited =>
+      'The host is rate-limiting requests. Try again later.',
+    SeanimeInstallErrorKind.timedOut => 'The request timed out.',
+    SeanimeInstallErrorKind.fileTooLarge => 'That file is too large.',
+    SeanimeInstallErrorKind.httpStatus => status == null
+        ? 'The request failed.'
+        : 'The host answered HTTP $status.',
+    SeanimeInstallErrorKind.requestFailed => 'The request failed.',
+    SeanimeInstallErrorKind.tooManyRedirects => 'Too many redirects.',
+  };
   @override
   String toString() => message;
 }
+
+/// Maps a parse failure to its install kind (siklus37: no
+/// raw-message passthrough reaches the snack).
+SeanimeInstallException _seanimeInstallFromFormat(
+  SeanimeFormatException e,
+) => SeanimeInstallException(
+  switch (e.kind) {
+    SeanimeFormatErrorKind.notMarketplace =>
+      SeanimeInstallErrorKind.notMarketplace,
+    SeanimeFormatErrorKind.notManifest =>
+      SeanimeInstallErrorKind.notManifest,
+    SeanimeFormatErrorKind.unsupportedType =>
+      SeanimeInstallErrorKind.unsupportedType,
+    SeanimeFormatErrorKind.unsupportedTypeUnknown =>
+      SeanimeInstallErrorKind.unsupportedTypeUnknown,
+    SeanimeFormatErrorKind.manifestTypeMismatch =>
+      SeanimeInstallErrorKind.manifestTypeMismatch,
+    SeanimeFormatErrorKind.manifestNoId =>
+      SeanimeInstallErrorKind.manifestNoId,
+    SeanimeFormatErrorKind.manifestIdMismatch =>
+      SeanimeInstallErrorKind.manifestIdMismatch,
+    SeanimeFormatErrorKind.manifestNoCode =>
+      SeanimeInstallErrorKind.manifestNoCode,
+    SeanimeFormatErrorKind.codeUrlNotPublicHttps =>
+      SeanimeInstallErrorKind.codeUrlNotPublicHttps,
+  },
+  detail: e.detail,
+);
 
 /// Thrown when an extension declares `userConfig.requiresConfig`
 /// and the active profile has not saved values yet. The screen
@@ -552,9 +701,7 @@ class SeanimeManager extends ChangeNotifier {
     final trimmed = url.trim();
     final uri = Uri.tryParse(trimmed);
     if (uri == null || !isPublicHttpsUrl(uri)) {
-      throw const SeanimeInstallException(
-        'Enter a public https marketplace or manifest URL.',
-      );
+      throw const SeanimeInstallException(SeanimeInstallErrorKind.invalidUrl);
     }
     final key = seanimeRepoUrlKey(trimmed);
     if (_storedRepo(key) != null) {
@@ -573,18 +720,15 @@ class SeanimeManager extends ChangeNotifier {
         try {
           decoded = jsonDecode(body);
         } on FormatException {
-          throw const SeanimeInstallException(
-            'That URL did not return a Seanime marketplace.',
-          );
+          throw const SeanimeInstallException(SeanimeInstallErrorKind.notMarketplace);
         }
         if (decoded is List) {
           final marketplace = parseSeanimeMarketplace(decoded);
           if (marketplace.extensions.isEmpty) {
             throw SeanimeInstallException(
-              'That marketplace lists no supported extensions '
-              '(${marketplace.filteredTotal} filtered out: only '
-              'online-stream and manga providers are supported).',
-            );
+            SeanimeInstallErrorKind.noSupportedExtensionsFiltered,
+            count: marketplace.filteredTotal,
+          );
           }
           return true;
         }
@@ -592,13 +736,11 @@ class SeanimeManager extends ChangeNotifier {
           try {
             parseSeanimeManifest(decoded);
           } on SeanimeFormatException catch (e) {
-            throw SeanimeInstallException(e.message);
+            throw _seanimeInstallFromFormat(e);
           }
           return true;
         }
-        throw const SeanimeInstallException(
-          'That URL did not return a Seanime marketplace.',
-        );
+        throw const SeanimeInstallException(SeanimeInstallErrorKind.notMarketplace);
       },
     );
     final text = fetched.text;
@@ -606,18 +748,15 @@ class SeanimeManager extends ChangeNotifier {
     try {
       decoded = jsonDecode(text);
     } on FormatException {
-      throw const SeanimeInstallException(
-        'That URL did not return a Seanime marketplace.',
-      );
+      throw const SeanimeInstallException(SeanimeInstallErrorKind.notMarketplace);
     }
     if (decoded is List) {
       final marketplace = parseSeanimeMarketplace(decoded);
       if (marketplace.extensions.isEmpty) {
         throw SeanimeInstallException(
-          'That marketplace lists no supported extensions '
-          '(${marketplace.filteredTotal} filtered out: only '
-          'online-stream and manga providers are supported).',
-        );
+            SeanimeInstallErrorKind.noSupportedExtensionsFiltered,
+            count: marketplace.filteredTotal,
+          );
       }
       final repo = SeanimeRepo(
         key: key,
@@ -637,7 +776,7 @@ class SeanimeManager extends ChangeNotifier {
       try {
         manifest = parseSeanimeManifest(decoded);
       } on SeanimeFormatException catch (e) {
-        throw SeanimeInstallException(e.message);
+        throw _seanimeInstallFromFormat(e);
       }
       final info = SeanimeExtensionInfo(
         id: manifest.id,
@@ -663,9 +802,7 @@ class SeanimeManager extends ChangeNotifier {
       );
       return _installFetched(repo, profileId);
     }
-    throw const SeanimeInstallException(
-      'That URL did not return a Seanime marketplace.',
-    );
+    throw const SeanimeInstallException(SeanimeInstallErrorKind.notMarketplace);
   }
 
   bool _manifestIsNsfw(SeanimeManifest manifest) {
@@ -718,9 +855,7 @@ class SeanimeManager extends ChangeNotifier {
           try {
             decoded = jsonDecode(body);
           } on FormatException {
-            throw const SeanimeInstallException(
-              'That URL did not return a Seanime extension manifest.',
-            );
+            throw const SeanimeInstallException(SeanimeInstallErrorKind.notManifest);
           }
           try {
             parseSeanimeManifest(
@@ -729,7 +864,7 @@ class SeanimeManager extends ChangeNotifier {
               expectedId: repo.extensions.firstOrNull?.id,
             );
           } on SeanimeFormatException catch (e) {
-            throw SeanimeInstallException(e.message);
+            throw _seanimeInstallFromFormat(e);
           }
           return true;
         },
@@ -741,19 +876,14 @@ class SeanimeManager extends ChangeNotifier {
       // untouched; a manual refresh says so honestly.
       if (fetched.freshness == IndexCacheFreshness.stale) {
         if (background) return 0;
-        throw const SeanimeInstallException(
-          'That manifest could not be refreshed; '
-          'the installed copy was kept.',
-        );
+        throw const SeanimeInstallException(SeanimeInstallErrorKind.manifestRefreshKeptInstalled);
       }
       final text = fetched.text;
       final Object? decoded;
       try {
         decoded = jsonDecode(text);
       } on FormatException {
-        throw const SeanimeInstallException(
-          'That URL did not return a Seanime extension manifest.',
-        );
+        throw const SeanimeInstallException(SeanimeInstallErrorKind.notManifest);
       }
       final SeanimeManifest manifest;
       try {
@@ -763,7 +893,7 @@ class SeanimeManager extends ChangeNotifier {
           expectedId: repo.extensions.firstOrNull?.id,
         );
       } on SeanimeFormatException catch (e) {
-        throw SeanimeInstallException(e.message);
+        throw _seanimeInstallFromFormat(e);
       }
       var changed = 0;
       final old = repo.extensions.firstOrNull;
@@ -832,15 +962,11 @@ class SeanimeManager extends ChangeNotifier {
         try {
           decoded = jsonDecode(body);
         } on FormatException {
-          throw const SeanimeInstallException(
-            'That URL did not return a Seanime marketplace.',
-          );
+          throw const SeanimeInstallException(SeanimeInstallErrorKind.notMarketplace);
         }
         final marketplace = parseSeanimeMarketplace(decoded);
         if (marketplace.extensions.isEmpty) {
-          throw const SeanimeInstallException(
-            'That marketplace lists no supported extensions.',
-          );
+          throw const SeanimeInstallException(SeanimeInstallErrorKind.noSupportedExtensions);
         }
         return true;
       },
@@ -849,25 +975,18 @@ class SeanimeManager extends ChangeNotifier {
     // stale index must not regress metadata or drop code.
     if (fetched.freshness == IndexCacheFreshness.stale) {
       if (background) return 0;
-      throw const SeanimeInstallException(
-        'That marketplace could not be refreshed; '
-        'the installed copy was kept.',
-      );
+      throw const SeanimeInstallException(SeanimeInstallErrorKind.marketplaceRefreshKeptInstalled);
     }
     final text = fetched.text;
     final Object? decoded;
     try {
       decoded = jsonDecode(text);
     } on FormatException {
-      throw const SeanimeInstallException(
-        'That URL did not return a Seanime marketplace.',
-      );
+      throw const SeanimeInstallException(SeanimeInstallErrorKind.notMarketplace);
     }
     final marketplace = parseSeanimeMarketplace(decoded);
     if (marketplace.extensions.isEmpty) {
-      throw const SeanimeInstallException(
-        'That marketplace lists no supported extensions.',
-      );
+      throw const SeanimeInstallException(SeanimeInstallErrorKind.noSupportedExtensions);
     }
     var changed = 0;
     final newById = {for (final e in marketplace.extensions) e.id: e};
@@ -1059,8 +1178,8 @@ class SeanimeManager extends ChangeNotifier {
       if (enabled) {
         throw SeanimeInstallException(
           freshRepo == null
-              ? 'This repository was removed.'
-              : 'This extension is no longer in the repository.',
+              ? SeanimeInstallErrorKind.repositoryRemoved
+              : SeanimeInstallErrorKind.extensionNoLongerInRepository,
         );
       }
       _unload(repo, ext.id, profileId: profileId);
@@ -1069,15 +1188,14 @@ class SeanimeManager extends ChangeNotifier {
     if (enabled) {
       if (!freshExt.languageSupported) {
         throw SeanimeInstallException(
-          'Unsupported extension language: '
-          '${freshExt.language.isEmpty ? 'unknown' : freshExt.language}.',
+          SeanimeInstallErrorKind.unsupportedLanguage,
+          detail: freshExt.language.isEmpty
+              ? 'unknown'
+              : freshExt.language,
         );
       }
       if (freshExt.isNsfw && !nsfwAllowed) {
-        throw const SeanimeInstallException(
-          'This extension is flagged 18+ and the 18+ sources '
-          'toggle is off.',
-        );
+        throw const SeanimeInstallException(SeanimeInstallErrorKind.flaggedSourcesToggleOff);
       }
       await _ensureCode(freshRepo, freshExt, profileId: profileId);
     }
@@ -1106,9 +1224,7 @@ class SeanimeManager extends ChangeNotifier {
     });
     if (!written) {
       if (enabled) {
-        throw const SeanimeInstallException(
-          'This repository was removed.',
-        );
+        throw const SeanimeInstallException(SeanimeInstallErrorKind.repositoryRemoved);
       }
       return;
     }
@@ -1303,9 +1419,7 @@ class SeanimeManager extends ChangeNotifier {
       try {
         decoded = jsonDecode(text);
       } on FormatException {
-        throw const SeanimeInstallException(
-          'The extension manifest is not valid JSON.',
-        );
+        throw const SeanimeInstallException(SeanimeInstallErrorKind.manifestNotJson);
       }
       final SeanimeManifest manifest;
       try {
@@ -1315,15 +1429,15 @@ class SeanimeManager extends ChangeNotifier {
           expectedId: ext.id,
         );
       } on SeanimeFormatException catch (e) {
-        throw SeanimeInstallException(e.message);
+        throw _seanimeInstallFromFormat(e);
       }
       final language = manifest.language.isEmpty
           ? ext.language
           : manifest.language;
       if (language != 'javascript' && language != 'typescript') {
         throw SeanimeInstallException(
-          'Unsupported extension language: '
-          '${language.isEmpty ? 'unknown' : language}.',
+          SeanimeInstallErrorKind.unsupportedLanguage,
+          detail: language.isEmpty ? 'unknown' : language,
         );
       }
       var code = manifest.payload;
@@ -1331,9 +1445,7 @@ class SeanimeManager extends ChangeNotifier {
         code = await _fetchBoundedText(manifest.payloadUri, maxCodeBytes);
       }
       if (utf8.encode(code).length > maxCodeBytes) {
-        throw const SeanimeInstallException(
-          'The extension code is too large.',
-        );
+        throw const SeanimeInstallException(SeanimeInstallErrorKind.codeTooLarge);
       }
       final js = language == 'typescript'
           ? await _runtime.transpileTypeScript(code)
@@ -1346,9 +1458,7 @@ class SeanimeManager extends ChangeNotifier {
       await _recordQueue.run(() async {
         final current = _storedRepo(repo.key);
         if (current == null) {
-          throw const SeanimeInstallException(
-            'This repository was removed.',
-          );
+          throw const SeanimeInstallException(SeanimeInstallErrorKind.repositoryRemoved);
         }
         final codeMap = _sideMap(repo.key, 'code');
         codeMap[ext.id] = {
@@ -1370,9 +1480,12 @@ class SeanimeManager extends ChangeNotifier {
       // A type/id mismatch or unsupported language is a verdict,
       // not a network failure: never fall back past it.
       if (e is SeanimeInstallException &&
-          (e.message.contains('does not match') ||
-              e.message.contains('Unsupported') ||
-              e.message.contains('too large'))) {
+          (e.kind == SeanimeInstallErrorKind.manifestTypeMismatch ||
+              e.kind == SeanimeInstallErrorKind.manifestIdMismatch ||
+              e.kind == SeanimeInstallErrorKind.unsupportedType ||
+              e.kind == SeanimeInstallErrorKind.unsupportedTypeUnknown ||
+              e.kind == SeanimeInstallErrorKind.unsupportedLanguage ||
+              e.kind == SeanimeInstallErrorKind.codeTooLarge)) {
         rethrow;
       }
       // Fall back to the cache as stored NOW, not the
@@ -1731,9 +1844,7 @@ class SeanimeManager extends ChangeNotifier {
     }
     final uri = Uri.tryParse(url);
     if (uri == null || !isPublicHttpsUrl(uri)) {
-      throw const SeanimeInstallException(
-        'Only public https URLs can be added.',
-      );
+      throw const SeanimeInstallException(SeanimeInstallErrorKind.onlyPublicHttps);
     }
     try {
       final result = await cache.getOrFetch(
@@ -1754,16 +1865,28 @@ class SeanimeManager extends ChangeNotifier {
     } on SeanimeInstallException {
       rethrow;
     } on IndexCacheException catch (e) {
-      throw SeanimeInstallException(switch (e.status) {
-        429 => 'The host is rate-limiting requests. Try again later.',
+      throw switch (e.status) {
+        429 => const SeanimeInstallException(
+          SeanimeInstallErrorKind.rateLimited,
+        ),
         null when e.message.contains('timed out') =>
-          'The request timed out.',
-        null when e.message.contains('too large') => 'That file is too large.',
-        final status? => 'The host answered HTTP $status.',
-        _ => 'The request failed.',
-      });
+          const SeanimeInstallException(
+            SeanimeInstallErrorKind.timedOut,
+          ),
+        null when e.message.contains('too large') =>
+          const SeanimeInstallException(
+            SeanimeInstallErrorKind.fileTooLarge,
+          ),
+        final status? => SeanimeInstallException(
+          SeanimeInstallErrorKind.httpStatus,
+          status: status,
+        ),
+        _ => const SeanimeInstallException(
+          SeanimeInstallErrorKind.requestFailed,
+        ),
+      };
     } catch (_) {
-      throw const SeanimeInstallException('The request failed.');
+      throw const SeanimeInstallException(SeanimeInstallErrorKind.requestFailed);
     }
   }
 
@@ -1772,13 +1895,11 @@ class SeanimeManager extends ChangeNotifier {
     var uri = Uri.tryParse(url);
     for (var hop = 0; ; hop++) {
       if (uri == null || !isPublicHttpsUrl(uri)) {
-        throw const SeanimeInstallException(
-          'Only public https URLs can be added.',
-        );
+        throw const SeanimeInstallException(SeanimeInstallErrorKind.onlyPublicHttps);
       }
       final remaining = deadline.difference(DateTime.now());
       if (remaining <= Duration.zero) {
-        throw const SeanimeInstallException('The request timed out.');
+        throw const SeanimeInstallException(SeanimeInstallErrorKind.timedOut);
       }
       final cancel = CancelToken();
       final Response<ResponseBody> response;
@@ -1804,12 +1925,12 @@ class SeanimeManager extends ChangeNotifier {
               },
             );
       } on TimeoutException {
-        throw const SeanimeInstallException('The request timed out.');
+        throw const SeanimeInstallException(SeanimeInstallErrorKind.timedOut);
       } catch (e) {
         if (e is DioException && CancelToken.isCancel(e)) {
-          throw const SeanimeInstallException('The request timed out.');
+          throw const SeanimeInstallException(SeanimeInstallErrorKind.timedOut);
         }
-        throw const SeanimeInstallException('The request failed.');
+        throw const SeanimeInstallException(SeanimeInstallErrorKind.requestFailed);
       }
       final status = response.statusCode ?? 0;
       if (status >= 300 && status < 400) {
@@ -1817,7 +1938,7 @@ class SeanimeManager extends ChangeNotifier {
         cancel.cancel();
         await cancelStream(response.data?.stream);
         if (location == null || hop >= 3) {
-          throw const SeanimeInstallException('Too many redirects.');
+          throw const SeanimeInstallException(SeanimeInstallErrorKind.tooManyRedirects);
         }
         uri = uri.resolve(location);
         continue;
@@ -1825,14 +1946,20 @@ class SeanimeManager extends ChangeNotifier {
       if (status == 429) {
         cancel.cancel();
         await cancelStream(response.data?.stream);
-        throw const SeanimeInstallException(
-          'The host is rate-limiting requests. Try again later.',
-        );
+        throw const SeanimeInstallException(SeanimeInstallErrorKind.rateLimited);
       }
       if (status != 200) {
         cancel.cancel();
         await cancelStream(response.data?.stream);
-        throw SeanimeInstallException('The host answered HTTP $status.');
+        // statusCode null collapses to 0 above; never snack HTTP 0.
+        throw status == 0
+            ? const SeanimeInstallException(
+                SeanimeInstallErrorKind.requestFailed,
+              )
+            : SeanimeInstallException(
+                SeanimeInstallErrorKind.httpStatus,
+                status: status,
+              );
       }
       final List<int> bytes;
       try {
@@ -1845,11 +1972,11 @@ class SeanimeManager extends ChangeNotifier {
       } on BoundedStreamException catch (e) {
         throw SeanimeInstallException(
           e.failure == BoundedStreamFailure.tooLarge
-              ? 'That file is too large.'
-              : 'The request timed out.',
+              ? SeanimeInstallErrorKind.fileTooLarge
+              : SeanimeInstallErrorKind.timedOut,
         );
       } catch (_) {
-        throw const SeanimeInstallException('The request failed.');
+        throw const SeanimeInstallException(SeanimeInstallErrorKind.requestFailed);
       }
       return utf8.decode(bytes, allowMalformed: true);
     }

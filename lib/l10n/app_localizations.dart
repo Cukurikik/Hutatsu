@@ -11698,6 +11698,315 @@ abstract class AppLocalizations {
   /// **'Too many redirects.'**
   String get hayaseInstallTooManyRedirects;
 
+  /// No description provided for @seanimeInstallInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a public https marketplace or manifest URL.'**
+  String get seanimeInstallInvalidUrl;
+
+  /// No description provided for @seanimeInstallNotMarketplace.
+  ///
+  /// In en, this message translates to:
+  /// **'That URL did not return a Seanime marketplace.'**
+  String get seanimeInstallNotMarketplace;
+
+  /// No description provided for @seanimeInstallNoSupportedFiltered.
+  ///
+  /// In en, this message translates to:
+  /// **'That marketplace lists no supported extensions ({count} filtered out: only online-stream and manga providers are supported).'**
+  String seanimeInstallNoSupportedFiltered(int count);
+
+  /// No description provided for @seanimeInstallNoSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'That marketplace lists no supported extensions.'**
+  String get seanimeInstallNoSupported;
+
+  /// No description provided for @seanimeInstallNotManifest.
+  ///
+  /// In en, this message translates to:
+  /// **'That URL did not return a Seanime extension manifest.'**
+  String get seanimeInstallNotManifest;
+
+  /// No description provided for @seanimeInstallManifestRefreshKept.
+  ///
+  /// In en, this message translates to:
+  /// **'That manifest could not be refreshed; the installed copy was kept.'**
+  String get seanimeInstallManifestRefreshKept;
+
+  /// No description provided for @seanimeInstallMarketplaceRefreshKept.
+  ///
+  /// In en, this message translates to:
+  /// **'That marketplace could not be refreshed; the installed copy was kept.'**
+  String get seanimeInstallMarketplaceRefreshKept;
+
+  /// No description provided for @seanimeInstallRepositoryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'This repository was removed.'**
+  String get seanimeInstallRepositoryRemoved;
+
+  /// No description provided for @seanimeInstallExtensionGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension is no longer in the repository.'**
+  String get seanimeInstallExtensionGone;
+
+  /// No description provided for @seanimeInstallUnsupportedLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported extension language: {detail}.'**
+  String seanimeInstallUnsupportedLanguage(String detail);
+
+  /// No description provided for @seanimeInstallFlaggedToggleOff.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension is flagged 18+ and the 18+ sources toggle is off.'**
+  String get seanimeInstallFlaggedToggleOff;
+
+  /// No description provided for @seanimeInstallManifestNotJson.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension manifest is not valid JSON.'**
+  String get seanimeInstallManifestNotJson;
+
+  /// No description provided for @seanimeInstallCodeTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension code is too large.'**
+  String get seanimeInstallCodeTooLarge;
+
+  /// No description provided for @seanimeInstallUnsupportedType.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported Seanime extension type: {detail}. Only online-stream and manga providers are supported.'**
+  String seanimeInstallUnsupportedType(String detail);
+
+  /// No description provided for @seanimeInstallUnsupportedTypeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported Seanime extension type.'**
+  String get seanimeInstallUnsupportedTypeUnknown;
+
+  /// No description provided for @seanimeInstallManifestTypeMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension manifest type does not match its marketplace entry.'**
+  String get seanimeInstallManifestTypeMismatch;
+
+  /// No description provided for @seanimeInstallManifestNoId.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension manifest has no id.'**
+  String get seanimeInstallManifestNoId;
+
+  /// No description provided for @seanimeInstallManifestIdMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension manifest id does not match its marketplace entry.'**
+  String get seanimeInstallManifestIdMismatch;
+
+  /// No description provided for @seanimeInstallManifestNoCode.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension manifest carries no code.'**
+  String get seanimeInstallManifestNoCode;
+
+  /// No description provided for @seanimeInstallCodeUrlNotPublicHttps.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension code URL is not a public https URL.'**
+  String get seanimeInstallCodeUrlNotPublicHttps;
+
+  /// No description provided for @seanimeInstallOnlyPublicHttps.
+  ///
+  /// In en, this message translates to:
+  /// **'Only public https URLs can be added.'**
+  String get seanimeInstallOnlyPublicHttps;
+
+  /// No description provided for @seanimeInstallRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The host is rate-limiting requests. Try again later.'**
+  String get seanimeInstallRateLimited;
+
+  /// No description provided for @seanimeInstallTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'The request timed out.'**
+  String get seanimeInstallTimedOut;
+
+  /// No description provided for @seanimeInstallFileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is too large.'**
+  String get seanimeInstallFileTooLarge;
+
+  /// No description provided for @seanimeInstallHttpStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'The host answered HTTP {status}.'**
+  String seanimeInstallHttpStatus(int status);
+
+  /// No description provided for @seanimeInstallRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The request failed.'**
+  String get seanimeInstallRequestFailed;
+
+  /// No description provided for @seanimeInstallTooManyRedirects.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many redirects.'**
+  String get seanimeInstallTooManyRedirects;
+
+  /// No description provided for @shosetsuInstallInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a public https Shosetsu repository URL.'**
+  String get shosetsuInstallInvalidUrl;
+
+  /// No description provided for @shosetsuInstallNoUsable.
+  ///
+  /// In en, this message translates to:
+  /// **'That repository lists no usable Shosetsu extensions.'**
+  String get shosetsuInstallNoUsable;
+
+  /// No description provided for @shosetsuInstallRefreshKept.
+  ///
+  /// In en, this message translates to:
+  /// **'That repository could not be refreshed; the installed copy was kept.'**
+  String get shosetsuInstallRefreshKept;
+
+  /// No description provided for @shosetsuInstallRepositoryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'This repository was removed.'**
+  String get shosetsuInstallRepositoryRemoved;
+
+  /// No description provided for @shosetsuInstallExtensionGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension is no longer in the repository.'**
+  String get shosetsuInstallExtensionGone;
+
+  /// No description provided for @shosetsuInstallLibraryVersionUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension needs Shosetsu library {version}; this host supports {supported}.'**
+  String shosetsuInstallLibraryVersionUnsupported(
+    String version,
+    String supported,
+  );
+
+  /// No description provided for @shosetsuInstallFlaggedToggleOff.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension is flagged 18+ and the 18+ sources toggle is off.'**
+  String get shosetsuInstallFlaggedToggleOff;
+
+  /// No description provided for @shosetsuInstallExtensionHashMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded extension does not match its declared hash.'**
+  String get shosetsuInstallExtensionHashMismatch;
+
+  /// No description provided for @shosetsuInstallLibraryHashMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded library does not match its declared hash.'**
+  String get shosetsuInstallLibraryHashMismatch;
+
+  /// No description provided for @shosetsuInstallNoUsableDownloadUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension has no usable download URL.'**
+  String get shosetsuInstallNoUsableDownloadUrl;
+
+  /// No description provided for @shosetsuInstallNoHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension has no Shosetsu header.'**
+  String get shosetsuInstallNoHeader;
+
+  /// No description provided for @shosetsuInstallHeaderIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension header does not declare its id, version and library version.'**
+  String get shosetsuInstallHeaderIncomplete;
+
+  /// No description provided for @shosetsuInstallHeaderIdMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension header id does not match the index.'**
+  String get shosetsuInstallHeaderIdMismatch;
+
+  /// No description provided for @shosetsuInstallHeaderVersionMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension header version does not match the index.'**
+  String get shosetsuInstallHeaderVersionMismatch;
+
+  /// No description provided for @shosetsuInstallHeaderLibraryVersionMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension header library version does not match the index.'**
+  String get shosetsuInstallHeaderLibraryVersionMismatch;
+
+  /// No description provided for @shosetsuInstallMissingLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'MissingExtensionLibrary: {detail}'**
+  String shosetsuInstallMissingLibrary(String detail);
+
+  /// No description provided for @shosetsuInstallNotIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'That URL did not return a Shosetsu repository index.'**
+  String get shosetsuInstallNotIndex;
+
+  /// No description provided for @shosetsuInstallOnlyPublicHttps.
+  ///
+  /// In en, this message translates to:
+  /// **'Only public https URLs can be added.'**
+  String get shosetsuInstallOnlyPublicHttps;
+
+  /// No description provided for @shosetsuInstallRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The host is rate-limiting requests. Try again later.'**
+  String get shosetsuInstallRateLimited;
+
+  /// No description provided for @shosetsuInstallTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'The request timed out.'**
+  String get shosetsuInstallTimedOut;
+
+  /// No description provided for @shosetsuInstallFileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is too large.'**
+  String get shosetsuInstallFileTooLarge;
+
+  /// No description provided for @shosetsuInstallHttpStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'The host answered HTTP {status}.'**
+  String shosetsuInstallHttpStatus(int status);
+
+  /// No description provided for @shosetsuInstallRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The request failed.'**
+  String get shosetsuInstallRequestFailed;
+
+  /// No description provided for @shosetsuInstallTooManyRedirects.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many redirects.'**
+  String get shosetsuInstallTooManyRedirects;
+
   /// No description provided for @nuvioScrapersCount.
   ///
   /// In en, this message translates to:
