@@ -70,6 +70,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
   String _query = '';
   HutatsuNovelGenre? _genre;
   HutatsuNovelSort? _sort;
+  HutatsuNovelSortStatus _sortStatus = HutatsuNovelSortStatus.all;
   String? _author;
   int _page = 1;
 
@@ -98,6 +99,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _query = '';
       _genre = genre;
       _sort = null;
+      _sortStatus = HutatsuNovelSortStatus.all;
       _author = null;
       _page = result.page;
     });
@@ -112,6 +114,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _query = '';
       _genre = null;
       _sort = null;
+      _sortStatus = HutatsuNovelSortStatus.all;
       _author = author;
       _page = result.page;
     });
@@ -133,6 +136,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _query = '';
       _genre = null;
       _sort = null;
+      _sortStatus = HutatsuNovelSortStatus.all;
       _author = null;
       _page = 1;
     });
@@ -153,6 +157,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _query = query;
       _genre = null;
       _sort = null;
+      _sortStatus = HutatsuNovelSortStatus.all;
       _author = null;
       _page = result.page;
     });
@@ -176,6 +181,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _query = '';
       _genre = genre;
       _sort = null;
+      _sortStatus = HutatsuNovelSortStatus.all;
       _author = null;
       _page = result.page;
     });
@@ -200,7 +206,27 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _query = '';
       _genre = null;
       _sort = sort;
+      _sortStatus = HutatsuNovelSortStatus.all;
       _author = null;
+      _page = result.page;
+    });
+  }
+
+  /// Filter status daftar urut (select "Filter by status"
+  /// situs: All/Ongoing only/Completed only, probe isi
+  /// ulang 15). Hanya berlaku saat daftar urut aktif;
+  /// mengganti status memuat ulang halaman pertama daftar
+  /// yang sama dengan status baru.
+  Future<void> _openSortStatus(HutatsuNovelSortStatus status) async {
+    final sort = _sort;
+    if (sort == null || status == _sortStatus) return;
+    setState(() => _loading = true);
+    final result = await _client.sort(widget.site, sort, status: status);
+    if (!mounted) return;
+    setState(() {
+      _result = result;
+      _loading = false;
+      _sortStatus = status;
       _page = result.page;
     });
   }
@@ -228,7 +254,12 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
     final next = author != null
         ? await _client.author(widget.site, author, page: _page + 1)
         : sort != null
-        ? await _client.sort(widget.site, sort, page: _page + 1)
+        ? await _client.sort(
+            widget.site,
+            sort,
+            page: _page + 1,
+            status: _sortStatus,
+          )
         : genre != null
         ? await _client.genre(widget.site, genre, page: _page + 1)
         : await _client.search(widget.site, _query, page: _page + 1);
@@ -352,6 +383,29 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
               ),
             ),
           ),
+          if (_sort != null)
+            SizedBox(
+              height: 44,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Row(
+                  children: [
+                    for (final status in HutatsuNovelSortStatus.values) ...[
+                      if (status != HutatsuNovelSortStatus.all)
+                        const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text(status.name),
+                        selected: _sortStatus == status,
+                        onSelected: _loading
+                            ? null
+                            : (_) => _openSortStatus(status),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())

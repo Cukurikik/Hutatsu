@@ -213,6 +213,25 @@ const List<HutatsuNovelSort> hutatsuNovelSorts = <HutatsuNovelSort>[
   HutatsuNovelSort(slug: 'top-view-novel', name: 'Terpopuler'),
 ];
 
+/// Filter status pada daftar urut situs (`select`
+/// `.list-filter-select` "Filter by status" di tiap halaman
+/// urut NovelBin, probe isi ulang 15: All novels / Ongoing
+/// only / Completed only menautkan `/sort/<slug>`,
+/// `/sort/<slug>/ongoing`, `/sort/<slug>/completed`).
+enum HutatsuNovelSortStatus {
+  all('', 'Semua status'),
+  ongoing('ongoing', 'Berjalan'),
+  completed('completed', 'Tamat saja');
+
+  const HutatsuNovelSortStatus(this.slug, this.name);
+
+  /// Segmen URL sesudah slug daftar urut; kosong = semua.
+  final String slug;
+
+  /// Label Indonesia untuk chip katalog.
+  final String name;
+}
+
 /// Satu buku di katalog/cari.
 class HutatsuNovelItem {
   const HutatsuNovelItem({
@@ -723,13 +742,17 @@ class HutatsuNovelClient {
   }
 
   /// Daftar urut situs (`/sort/<slug>` terbukti 200, 20
-  /// judul/halaman + pagination, isi ulang 14). Slug di luar
-  /// daftar urut situs tidak diambil ke jaringan; halaman di
-  /// luar jangkauan (situs kosong) menjawab jujur.
+  /// judul/halaman + pagination, isi ulang 14) dengan filter
+  /// status situs (`/sort/<slug>/ongoing|completed`, probe
+  /// isi ulang 15: Hot+Tamat hanya overlap 1/20 dengan Hot,
+  /// Terpopuler+Tamat 5/20 — daftar nyata berbeda). Slug di
+  /// luar daftar urut situs tidak diambil ke jaringan;
+  /// halaman di luar jangkauan (situs kosong) menjawab jujur.
   Future<HutatsuNovelCatalogResult> sort(
     HutatsuNovelSite site,
     HutatsuNovelSort sort, {
     int page = 1,
+    HutatsuNovelSortStatus status = HutatsuNovelSortStatus.all,
   }) {
     final pageNo = page < 1 ? 1 : page;
     if (!hutatsuNovelSorts.any((g) => g.slug == sort.slug)) {
@@ -740,15 +763,20 @@ class HutatsuNovelClient {
         ),
       );
     }
+    final label = status == HutatsuNovelSortStatus.all
+        ? sort.name
+        : '${sort.name} ${status.name}';
     return _catalogPage(
       site,
       site.baseUrl.resolve(
-        '/sort/${sort.slug}${pageNo > 1 ? '?page=$pageNo' : ''}',
+        '/sort/${sort.slug}'
+        '${status.slug.isEmpty ? '' : '/${status.slug}'}'
+        '${pageNo > 1 ? '?page=$pageNo' : ''}',
       ),
       emptyError: pageNo > 1
-          ? 'Tidak ada novel lagi di daftar ${sort.name} '
+          ? 'Tidak ada novel lagi di daftar $label '
               'di ${site.name}.'
-          : 'Tidak ada novel di daftar ${sort.name} di ${site.name}.',
+          : 'Tidak ada novel di daftar $label di ${site.name}.',
       page: pageNo,
     );
   }
