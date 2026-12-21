@@ -42,18 +42,15 @@ import 'detail_sheets.dart';
 /// text and mounted checks are unchanged; everything the state owned
 /// arrives as a field, getter or callback.
 
-/// Kids/NSFW gate for a batch download of [detail], read live from the
-/// active profile and the 18+ toggles. Fail-closed where it matters:
-/// an adult title needs a loaded identity, so no profile store blocks
-/// it; a non-adult title is only Kids-blocked when a real Kids profile
-/// is active (the store is always registered in the app).
+/// NSFW gate for a batch download of [detail], read live from the
+/// active profile identity and the 18+ toggles. Fail-closed: an
+/// adult title needs a loaded identity, so no profile store blocks it.
 BatchDownloadGateBlock? batchGateForDetail(MediaDetail detail) {
   final store = sl.isRegistered<ViewerProfileStore>()
       ? sl<ViewerProfileStore>()
       : null;
   final prefs = sl.isRegistered<PlaybackPrefs>() ? sl<PlaybackPrefs>() : null;
   return batchDownloadGate(
-    isKids: store?.activeProfile.isKids ?? false,
     identityLoaded: store?.isLoadedForCurrentUser ?? false,
     isAdult: detail.isAdult,
     adultFlagReported: detail.adultFlagReported,

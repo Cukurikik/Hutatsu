@@ -11,13 +11,13 @@ void main() {
   group('detailSensitiveMediaAllowed (fail-closed)', () {
     test('non-adult media stays available under every gate', () {
       for (final adultMeta in [true, false]) {
-        for (final kids in [true, false]) {
+        for (final loaded in [true, false]) {
           for (final incognito in [true, false]) {
             expect(
               detailSensitiveMediaAllowed(
                 isAdult: false,
                 adultMetadata: adultMeta,
-                isKids: kids,
+                profileLoaded: loaded,
                 incognito: incognito,
               ),
               isTrue,
@@ -27,12 +27,12 @@ void main() {
       }
     });
 
-    test('adult media needs adult-metadata on, non-Kids, incognito off', () {
+    test('adult media needs adult-metadata on, identity loaded, incognito off', () {
       expect(
         detailSensitiveMediaAllowed(
           isAdult: true,
           adultMetadata: true,
-          isKids: false,
+          profileLoaded: true,
           incognito: false,
         ),
         isTrue,
@@ -42,7 +42,7 @@ void main() {
         detailSensitiveMediaAllowed(
           isAdult: true,
           adultMetadata: false,
-          isKids: false,
+          profileLoaded: true,
           incognito: false,
         ),
         isFalse,
@@ -51,7 +51,7 @@ void main() {
         detailSensitiveMediaAllowed(
           isAdult: true,
           adultMetadata: true,
-          isKids: true,
+          profileLoaded: false,
           incognito: false,
         ),
         isFalse,
@@ -60,7 +60,7 @@ void main() {
         detailSensitiveMediaAllowed(
           isAdult: true,
           adultMetadata: true,
-          isKids: false,
+          profileLoaded: true,
           incognito: true,
         ),
         isFalse,
@@ -88,13 +88,11 @@ void main() {
       PlaybackPrefs? withPrefs,
       bool nullPrefs = false,
       bool profileLoaded = true,
-      bool isKids = false,
       bool incognito = false,
     }) => detailSensitiveMediaAllowedForPrefs(
       isAdult: true,
       prefs: nullPrefs ? null : (withPrefs ?? prefs),
       profileLoaded: profileLoaded,
-      isKids: isKids,
       incognito: incognito,
     );
 
@@ -104,13 +102,13 @@ void main() {
       expect(allowed(), isFalse);
     });
 
-    test('catalogue on + NSFW sources off opens (non-Kids, no incognito)',
+    test('catalogue on + NSFW sources off opens (identity loaded, no incognito)',
         () async {
       await prefs.setAdultMetadata(true);
       await prefs.setNsfwSources(false);
       expect(allowed(), isTrue);
-      // Kids / incognito still close it with the catalogue on.
-      expect(allowed(isKids: true), isFalse);
+      // Unloaded identity / incognito still close it.
+      expect(allowed(profileLoaded: false), isFalse);
       expect(allowed(incognito: true), isFalse);
     });
 
@@ -125,8 +123,7 @@ void main() {
 
     test('unloaded profile and missing prefs count as closed', () async {
       await prefs.setAdultMetadata(true);
-      // Stored profile may be Kids; until load lands the non-Kids
-      // fallback must not open the gate.
+      // Until identity load lands the gate must not open.
       expect(allowed(profileLoaded: false), isFalse);
       expect(allowed(nullPrefs: true), isFalse);
     });

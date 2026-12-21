@@ -13,40 +13,25 @@ Episode ep(int n, {String? title}) => Episode(
 void main() {
   group('batchDownloadGate', () {
     BatchDownloadGateBlock? gate({
-      bool isKids = false,
       bool identityLoaded = true,
       bool isAdult = false,
       bool adultFlagReported = true,
       bool nsfwAllowed = false,
     }) => batchDownloadGate(
-      isKids: isKids,
       identityLoaded: identityLoaded,
       isAdult: isAdult,
       adultFlagReported: adultFlagReported,
       nsfwAllowed: nsfwAllowed,
     );
 
-    test('non-adult reported title passes for everyone', () {
+    test('non-adult title passes, reported or not', () {
       expect(gate(), isNull);
-      expect(gate(isKids: true), isNull);
-    });
-
-    test('kids + adult is blocked even with the toggle on', () {
-      expect(
-        gate(isKids: true, isAdult: true, nsfwAllowed: true),
-        BatchDownloadGateBlock.kidsAdult,
-      );
-    });
-
-    test('kids + unreported adult flag fails closed', () {
-      expect(
-        gate(isKids: true, adultFlagReported: false),
-        BatchDownloadGateBlock.kidsUnknownAdult,
-      );
-    });
-
-    test('non-kids + unreported flag keeps today behaviour', () {
       expect(gate(adultFlagReported: false), isNull);
+    });
+
+    test('adult with toggle on and identity loaded passes', () {
+      // No age/Kids leg: the owner deleted the age gate totally.
+      expect(gate(isAdult: true, nsfwAllowed: true), isNull);
     });
 
     test('adult needs toggle and loaded identity', () {

@@ -24,39 +24,34 @@ import '../../l10n/l10n.dart';
 
 /// Fail-closed gate for sensitive (adult) trailer/gallery media.
 ///
-/// Non-adult media is not sensitive and stays available in Kids/incognito.
+/// Non-adult media is not sensitive and stays available in incognito.
 /// Adult media needs every gate open at once: the adult-metadata (18+
-/// catalogue) toggle on, a loaded non-Kids profile, and incognito off.
-/// Any single closed gate hides it entirely — no autoplay, no button, no
-/// gallery thumbnail, no fullscreen open. This is the catalogue toggle
-/// ([PlaybackPrefs.adultMetadata]), NOT the NSFW-sources toggle: trailer
-/// and gallery art come from AniList/TMDB metadata, and every other adult
-/// catalogue gate in the app keys on `adultMetadata && !Kids`.
+/// catalogue) toggle on, a loaded viewer identity, and incognito
+/// off. There is no age/Kids leg (owner deleted the age gate
+/// totally; ViewerProfile.isKids is constant false). Any single
+/// closed gate hides it entirely. This is the catalogue toggle
+/// ([PlaybackPrefs.adultMetadata]), NOT the NSFW-sources toggle.
 bool detailSensitiveMediaAllowed({
   required bool isAdult,
   required bool adultMetadata,
-  required bool isKids,
+  required bool profileLoaded,
   required bool incognito,
-}) => !isAdult || (adultMetadata && !isKids && !incognito);
+}) => !isAdult || (adultMetadata && profileLoaded && !incognito);
 
 /// Production wiring of [detailSensitiveMediaAllowed]: reads the
-/// adult-metadata toggle off the real [PlaybackPrefs] (a null [prefs] —
-/// unregistered or box not open yet — counts as closed, never as
-/// permission; the NSFW-sources toggle on the same prefs object is
-/// deliberately not consulted). A profile that has not loaded for the
-/// current user yet also counts as closed: until load lands the active
-/// profile falls back to a non-Kids default, which must not open the
-/// gate for a stored Kids profile.
+/// adult-metadata toggle off the real [PlaybackPrefs] (a null [prefs]
+/// counts as closed, never as permission; the NSFW-sources toggle is
+/// deliberately not consulted). An identity that has not loaded for
+/// the current user yet also counts as closed.
 bool detailSensitiveMediaAllowedForPrefs({
   required bool isAdult,
   required PlaybackPrefs? prefs,
   required bool profileLoaded,
-  required bool isKids,
   required bool incognito,
 }) => detailSensitiveMediaAllowed(
   isAdult: isAdult,
   adultMetadata: prefs?.adultMetadata ?? false,
-  isKids: !profileLoaded || isKids,
+  profileLoaded: profileLoaded,
   incognito: incognito,
 );
 
@@ -75,9 +70,6 @@ bool detailSensitiveMediaAllowedNow({required bool isAdult}) =>
       profileLoaded:
           sl.isRegistered<ViewerProfileStore>() &&
           sl<ViewerProfileStore>().isLoadedForCurrentUser,
-      isKids: sl.isRegistered<ViewerProfileStore>()
-          ? sl<ViewerProfileStore>().activeProfile.isKids
-          : true,
       incognito: IncognitoMode.on,
     );
 

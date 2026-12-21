@@ -10,45 +10,30 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// Why a batch download must not start. Null from [batchDownloadGate]
 /// means the batch may proceed.
 enum BatchDownloadGateBlock {
-  /// Kids profile + a title reported adult.
-  kidsAdult,
-
-  /// Kids profile + adult flag never reported. `isAdult == false` is
-  /// only evidence when the provider actually sent the flag, so an
-  /// unreported flag proves nothing and fails closed for Kids.
-  kidsUnknownAdult,
-
   /// Adult title while the NSFW toggle is off.
   nsfwNotAllowed,
 
-  /// Adult title before the viewer identity finished loading — the
-  /// Kids check cannot be trusted yet, so fail closed.
+  /// Adult title before the viewer identity finished loading.
   identityUnloaded,
 }
 
-/// Kids/NSFW gate for batch downloads, fail-closed.
+/// NSFW gate for batch downloads, fail-closed.
 ///
 /// A batch queues a whole season/volume at once, so it gets the strict
-/// reading: adult titles need the NSFW toggle on, a loaded identity and
-/// a non-Kids profile; a Kids profile may only batch a title explicitly
-/// reported non-adult. Non-Kids profiles keep today's behaviour for
-/// unreported flags (most sources never send one).
+/// reading: adult titles need the NSFW toggle on and a loaded
+/// identity. There is no age/Kids leg (owner deleted the age gate
+/// totally; ViewerProfile.isKids is constant false), and an
+/// unreported adult flag keeps today's behaviour (most sources
+/// never send one).
 BatchDownloadGateBlock? batchDownloadGate({
-  required bool isKids,
   required bool identityLoaded,
   required bool isAdult,
   required bool adultFlagReported,
   required bool nsfwAllowed,
 }) {
-  if (isAdult) {
-    if (isKids) return BatchDownloadGateBlock.kidsAdult;
-    if (!identityLoaded) return BatchDownloadGateBlock.identityUnloaded;
-    if (!nsfwAllowed) return BatchDownloadGateBlock.nsfwNotAllowed;
-    return null;
-  }
-  if (isKids && !adultFlagReported) {
-    return BatchDownloadGateBlock.kidsUnknownAdult;
-  }
+  if (!isAdult) return null;
+  if (!identityLoaded) return BatchDownloadGateBlock.identityUnloaded;
+  if (!nsfwAllowed) return BatchDownloadGateBlock.nsfwNotAllowed;
   return null;
 }
 
