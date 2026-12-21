@@ -157,8 +157,14 @@ class PortableExporter {
   // value (`"%74oken": <value>` - the closing quote
   // broke the name-colon join; quoted values were
   // already closed by `_jsonPair`).
+  // Review silang 35: a bracketed/backticked name
+  // (`[token]:`, `(token):`, `` `token`: ``,
+  // `[%74oken]:`) leaked - the closing bracket broke
+  // the name-colon join the quote closing already
+  // handled. The closing class now carries them; the
+  // opening bracket rides in the prefix class.
   static final RegExp _colonName = RegExp(
-    r'''(^|[\s\"'({,\[/?&#;=:|-]|\b)([_%A-Za-z][A-Za-z0-9_.%-]*)([\"']?)\s*:''',
+    r'''(^|[\s\"'`({,\[/?&#;=:|-]|\b)([_%A-Za-z][A-Za-z0-9_.%-]*)(["'\]\)`]?)(\s*:)''',
   );
   // Encoded colon (`token%3A <value>`, double-encoded
   // `token%253A`): the receiving side decodes %3A to
@@ -166,14 +172,101 @@ class PortableExporter {
   // is non-greedy so it stops at the FIRST encoded
   // colon; an innocent encoded pair (`genre%3Aaction`,
   // `time%3A12`) stands by the same name judging.
+  // Review silang 35: a space before the encoded colon
+  // (`token %3A <value>`) and the HTML-entity spellings
+  // (`token&#58;`, `token&#x3A;`, `token&colon;`) are
+  // the same pair to a receiver that decodes entities.
   static final RegExp _colonEncodedName = RegExp(
-    r'''(^|[\s\"'({,\[/?&#;=:|-])([_%A-Za-z][A-Za-z0-9_.%-]*?)(?:%3[Aa]|%253[Aa]|%25253[Aa])([\"']?)''',
+    r'''(^|[\s\"'`({,\[/?&#;=:|-])([_%A-Za-z][A-Za-z0-9_.%-]*?)\s*(?:%3[Aa]|%253[Aa]|%25253[Aa]|&#0*58;|&#[xX]0*3[Aa];|&colon;)(["'\]\)`]?)''',
+  );
+  // Arrow pair (`token -> <value>`, review silang 35):
+  // same name judging, innocent arrows (`theme ->
+  // dark`) stand.
+  static final RegExp _arrowName = RegExp(
+    r'''(^|[\s\"'`({,\[/?&#;=:|-]|\b)([_%A-Za-z][A-Za-z0-9_.%-]*)(["'\]\)`]?)(\s*(?:->|→))''',
+  );
+  // Entity equals (`token&#61;<value>`, audit siklus
+  // 36): same receiver-decoding argument as the entity
+  // colon above.
+  static final RegExp _entityEqName = RegExp(
+    r'''(^|[\s\"'`({,\[/?&#;=:|-])([_%A-Za-z][A-Za-z0-9_.%-]*?)(["'\]\)`]?)\s*(?:&#0*61;|&#[xX]0*3[Dd];|&equals;)''',
   );
 
   static (String, int) _scrubColonPairs(String input) {
     var (out, count) = _scrubColonMatches(input, _colonName);
     final (out2, count2) = _scrubColonMatches(out, _colonEncodedName);
-    return (out2, count + count2);
+    final (out3, count3) = _scrubColonMatches(out2, _arrowName);
+    final (out4, count4) = _scrubColonMatches(out3, _entityEqName);
+    final (out5, count5) = _scrubBracketNames(out4);
+    return (out5, count + count2 + count3 + count4 + count5);
+  }
+
+  // Bracketed name with no colon (`[token] <value>`,
+  // `(token) <value>`, `` `token` <value> ``, review
+  // silang 35) and the equals spelling (`[token]=
+  // <value>`). Narrow: the space form counts only when
+  // the first value token is token-shaped (digit,
+  // symbol, mixed case, or 8+ letters), so prose
+  // (`[password] reset instructions`, `[token]
+  // expired`) stands; the equals form is an assignment
+  // whatever the value shape.
+  static final RegExp _bracketName = RegExp(
+    r'''(^|[\s\"'({,\[/?&#;=:|-])([\[(`])([_%A-Za-z][A-Za-z0-9_.%-]*)([\])`])(\s*=\s*|\s+)''',
+  );
+
+  static (String, int) _scrubBracketNames(String input) {
+    final out = StringBuffer();
+    var count = 0;
+    var pos = 0;
+    var search = 0;
+    while (search <= input.length) {
+      final m = _bracketName.allMatches(input, search).firstOrNull;
+      if (m == null) break;
+      if (m.start < pos || !_isCredentialName(m.group(3)!)) {
+        search = m.start + 1;
+        continue;
+      }
+      var end = input.indexOf('\n', m.end);
+      if (end < 0) end = input.length;
+      final rest = input.substring(m.end, end);
+      final firstToken = rest.trim().split(RegExp(r'\s+')).first;
+      if (firstToken.isEmpty) {
+        search = m.start + 1;
+        continue;
+      }
+      final equals = m.group(5)!.contains('=');
+      if (!equals && !_isBracketValue(firstToken)) {
+        search = m.start + 1;
+        continue;
+      }
+      out.write(input.substring(pos, m.start));
+      out.write(
+        '${m.group(1)}${m.group(2)}${m.group(3)}${m.group(4)}'
+        '${equals ? '=' : ' '}',
+      );
+      if (equals) {
+        // Scrub the value token only; the rest of the
+        // line (`[token]=<value> w=200`) survives.
+        final valueStart = input.indexOf(firstToken, m.end);
+        pos = valueStart + firstToken.length;
+      } else {
+        pos = end;
+      }
+      search = pos;
+      count++;
+    }
+    out.write(input.substring(pos));
+    return (out.toString(), count);
+  }
+
+  static bool _isBracketValue(String value) {
+    if (value.contains(RegExp(r'[0-9]'))) return true;
+    if (value.contains(RegExp(r'[._~+/=-]'))) return true;
+    if (value.contains(RegExp(r'[a-z]')) &&
+        value.contains(RegExp(r'[A-Z]'))) {
+      return true;
+    }
+    return value.length >= 8;
   }
 
   static (String, int) _scrubColonMatches(String input, RegExp pattern) {
@@ -199,7 +292,11 @@ class PortableExporter {
         continue;
       }
       out.write(input.substring(pos, m.start));
-      out.write('${m.group(1)}${m.group(2)}${m.group(3)}:');
+      // Preserve a literal separator (`:`/` ->`); an
+      // encoded colon is written back as `:`.
+      final separator =
+          m.groupCount >= 4 && m.group(4) != null ? m.group(4)! : ':';
+      out.write('${m.group(1)}${m.group(2)}${m.group(3)}$separator');
       pos = end;
       search = end;
       count++;
@@ -225,6 +322,10 @@ class PortableExporter {
     'sid',
     'authentication',
     'authorization',
+    // `bearer:`/`bearers:` as a name (review silang
+    // 35): the scheme word carrying a value is
+    // credential material, judged like `token:`.
+    'bearer',
     'pwd',
     'jwt',
     'otp',
@@ -346,9 +447,13 @@ class PortableExporter {
         }
       }
       }
+      // Plural pair (`api_keys:`, `private_keys:`,
+      // review silang 35): the pair check knew only
+      // singular `key`, so the plural leaked where
+      // fused `apikeys` was already judged.
       if (i + 1 < segments.length &&
-          ((segments[i] == 'api' && segments[i + 1] == 'key') ||
-              (segments[i] == 'private' && segments[i + 1] == 'key'))) {
+          ((segments[i] == 'api' || segments[i] == 'private') &&
+              (segments[i + 1] == 'key' || segments[i + 1] == 'keys'))) {
         return true;
       }
     }
@@ -401,10 +506,38 @@ class PortableExporter {
     'harus', 'masuk', 'keluar', 'daftar', 'sandi', 'kunci',
   };
 
+  // Words that prove prose continues after a stoplist
+  // word on the SAME line (`Bearer token of ...`,
+  // `Bearer skills are ...`, `Basic scan passed` -
+  // `passed` is itself a stoplist word). Any other
+  // follower (`Bearer skills y`, review silang 35) or
+  // a word on the NEXT line (`Bearer skills` then a
+  // fresh line, same review: the old `\s+` follower
+  // check crossed the newline) does not save it.
+  static const Set<String> _authProseConnectors = {
+    'of', 'the', 'a', 'an', 'is', 'are', 'was', 'were',
+    'and', 'or', 'for', 'to', 'in', 'on', 'at', 'by',
+    'with', 'from', 'that', 'this', 'it', 'as', 'be',
+    'been', 'has', 'have', 'had', 'not', 'no', 'yes',
+    'dan', 'yang', 'di', 'ke', 'dari', 'untuk', 'dengan',
+    'adalah', 'ini', 'itu',
+  };
+
+  // 2-3 letter prose followers that are not values
+  // (`Bearer of the realm`, `Basic law`); any other
+  // 2-3 single-case letters after a scheme (`Bearer
+  // XY`, `Bearer xy`, `Bearer xyz`, review silang 35)
+  // are a short value, fail-closed.
+  static const Set<String> _authShortProse = {
+    'of', 'the', 'for', 'and', 'dan', 'ini', 'itu',
+    'ada', 'law',
+  };
+
   static bool _isShortAuthValue(
     String scheme,
     String value, {
-    required bool followedByWord,
+    required bool proseContinuation,
+    required bool standalone,
   }) {
     final hasDigit = value.contains(RegExp(r'[0-9]'));
     final hasSymbol = value.contains(RegExp(r'[._~+/=-]'));
@@ -416,22 +549,26 @@ class PortableExporter {
         value.contains(RegExp(r'[A-Z]'))) {
       return true;
     }
-    // Under 4 letters single-case is prose-shaped
-    // (`Bearer of`, `Basic law`); only the
-    // token-shaped tells above count there.
-    if (value.length < 4) return false;
+    if (value.length < 4) {
+      return !_authShortProse.contains(value.toLowerCase());
+    }
     if (!_authProseWords.contains(value.toLowerCase())) {
       return true;
     }
     // Stoplist prosa (sisa papan siklus 34): `Basic
-    // skills` is a noun phrase, but `Bearer skills`
-    // standing alone is a value wearing a prose word.
-    // Bearer keeps a stoplist word only when prose
-    // continues after it (`Bearer token of ...`).
-    if (scheme.toLowerCase() == 'bearer' && !followedByWord) {
-      return true;
+    // skills` in a sentence is a noun phrase, but a
+    // stoplist word standing as the whole value is a
+    // value wearing a prose word. Bearer keeps it only
+    // when prose continues on the same line (`Bearer
+    // token of ...`); Basic keeps it in any sentence
+    // (`... of Basic skills`, `Basic scan passed`,
+    // `Basic library, Basic needs`) and loses it only
+    // standing alone as the entire string (`Basic
+    // skills`, `Basic token`, review silang 35).
+    if (scheme.toLowerCase() == 'bearer') {
+      return !proseContinuation;
     }
-    return false;
+    return standalone;
   }
 
   // Credential value as the NEXT path segment with no `=`
@@ -463,7 +600,7 @@ class PortableExporter {
         end++;
       }
       final value = input.substring(j + 1, end);
-      if (_isCredentialName(name) && _isPathCredentialValue(name, value)) {
+      if (_isCredentialName(name) && _isPathCredentialValue(value)) {
         out.write(input.substring(pos, j + 1));
         pos = end;
         count++;
@@ -489,9 +626,20 @@ class PortableExporter {
     'expired', 'refresh', 'authentication',
     'authorization', 'registration', 'verification',
     'myanimelist', 'reconnect', 'shikimori',
+    // Provider/endpoint names 8+ letters that can
+    // legitimately follow `auth`/`oauth` (audit repo
+    // siklus 36: in-repo slugs are callback/betaseries/
+    // reconnect/authorize/pairing/profile/verify, all
+    // already sheltered or under 8; these cover saved
+    // provider URLs from outside the repo).
+    'facebook', 'microsoft', 'bitbucket', 'linkedin',
+    'instagram', 'telegram', 'whatsapp', 'provider',
+    'providers', 'connection', 'connections',
+    'authorized', 'registered', 'verified',
+    'confirmation',
   };
 
-  static bool _isPathCredentialValue(String name, String value) {
+  static bool _isPathCredentialValue(String value) {
     if (value.length < 8) return false;
     if (value.contains(RegExp(r'[0-9]'))) return true;
     if (value.contains(RegExp(r'[._~+=-]'))) return true;
@@ -501,19 +649,15 @@ class PortableExporter {
     }
     // Plain lowercase letters (review silang 33:
     // `/token/abcdefgh` leaked). A known endpoint word
-    // stands; under the bare `auth`/`oauth` namespace a
-    // short slug is an endpoint/provider name
-    // (`/auth/callback`, `/auth/betaseries` in this
-    // repo). Sisa papan siklus 34: an unknown slug of
-    // 12+ letters there is token-length, not a provider
-    // name (known long endpoint words above stand), so
-    // the namespace shelter ends at 11.
+    // stands (`/auth/callback`, `/auth/betaseries` in
+    // this repo, provider names above). Review silang
+    // 35: the `auth`/`oauth` namespace shelter for
+    // unknown 8-11 letter slugs is gone - 8+ plain
+    // letters there is token-length, not a provider
+    // name (repo audit siklus 36 found no such slug;
+    // short slugs under 8 never reach this branch).
     if (!RegExp(r'^[A-Za-z]+$').hasMatch(value)) return false;
     if (_pathEndpointWords.contains(value.toLowerCase())) {
-      return false;
-    }
-    final bare = name.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
-    if ((bare == 'auth' || bare == 'oauth') && value.length < 12) {
       return false;
     }
     return true;
@@ -606,11 +750,21 @@ class PortableExporter {
         });
         out = out.replaceAllMapped(_authHeaderShort, (m) {
           final rest = m.input.substring(m.end);
+          // Same line only: a word after a newline is a
+          // new line, not prose continuing this one.
+          final next = RegExp(r'^[ \t]+([A-Za-z]+)')
+              .firstMatch(rest)
+              ?.group(1)
+              ?.toLowerCase();
           if (!_isShortAuthValue(
             m.group(1)!,
             m.group(2)!,
-            followedByWord:
-                RegExp(r'^\s+[A-Za-z]').hasMatch(rest),
+            proseContinuation: next != null &&
+                (_authProseConnectors.contains(next) ||
+                    _authProseWords.contains(next)),
+            standalone:
+                m.input.substring(0, m.start).trim().isEmpty &&
+                    rest.trim().isEmpty,
           )) {
             return m.group(0)!;
           }

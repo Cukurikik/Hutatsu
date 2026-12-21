@@ -461,6 +461,100 @@ void main() {
       expect(out.excludedCredentialFields, greaterThanOrEqualTo(12));
     });
 
+    test('plural underscore, bracket names, entity colon, '
+        'Bearer line, auth slug never carried', () {
+      // Review silang 35 jarum: plural underscore
+      // (`api_keys:`), bracket/backtick names, space
+      // before encoded colon + HTML entities + arrow,
+      // Bearer stoplist across lines, slug auth 8-11,
+      // auth 2-3 single-case letters.
+      final payload = wrapPayload(
+        {
+          BackupBundle.library: {
+            'myList': [
+              {
+                'id': 'w1',
+                'plural1': 'api_keys: RAHASIA1',
+                'plural2': 'private_keys: RAHASIA2',
+                'plural3': 'bearers: RAHASIA3',
+                'bracket1': '[token]: RAHASIA4',
+                'bracket2': '(token): RAHASIA5',
+                'bracket3': '`token`: RAHASIA6',
+                'bracket4': '[%74oken]: RAHASIA7',
+                'bracket5': '[token] RAHASIA8',
+                'bracket6': '[token]=RAHASIA9 w=200',
+                'spaceColon': 'token %3A RAHASIA10',
+                'entity1': 'token&#58; RAHASIA11',
+                'entity2': 'token&#x3A; RAHASIA12',
+                'entity3': 'token&colon; RAHASIA13',
+                'arrow': 'token -> RAHASIA14',
+                'entityEq': 'token&#61;RAHASIA15',
+                'bracketPlain': '[token] abcdefgh',
+                'bearerLine': 'Bearer skills\nbaris berikut utuh',
+                'bearerY': 'x Bearer skills y',
+                'basicAlone': 'Basic skills',
+                'basicWord': 'Basic token',
+                'slug8': 'https://x.example/auth/abcdefgh/cb',
+                'slug11': 'https://x.example/oauth/qwertyuiopa/cb',
+                'short1': 'Bearer XY dan Bearer xy',
+                'short2': 'Bearer xyz',
+                'prose': 'Bearer token of Basic skills',
+                'prose2': 'Basic scan passed, Basic library, '
+                    'Basic needs',
+                'prose3': 'Bearer of the realm, Basic law',
+                'prose4': '[password] reset instructions',
+                'prose5': '[token] expired',
+                'endpoint': 'https://x.example/auth/oauth2/token',
+                'callback': 'https://x.example/auth/callback',
+                'provider': 'hutatsu://auth/betaseries',
+                'facebook': 'https://x.example/auth/facebook/cb',
+                'innocent': 'genre %3A action theme -> dark '
+                    '[genre]: action',
+              },
+            ],
+          },
+        },
+        createdAtIso: 'x',
+      );
+      final out = const PortableExporter().build(
+        payload,
+        createdAtIso: '2026-12-21T06:00:00Z',
+      );
+      final all = out.files.map((f) => f.contents).join('\n');
+      expect(all, isNot(contains('RAHASIA')));
+      expect(all, isNot(contains('Bearer skills')));
+      expect(all, contains('baris berikut utuh'));
+      final manifest =
+          jsonDecode(out.files.first.contents) as Map<String, dynamic>;
+      final row = (((manifest['data'] as Map)['library'] as Map)['myList']
+          as List)
+          .first as Map;
+      expect(row['basicAlone'], 'Basic');
+      expect(row['basicWord'], 'Basic');
+      expect(all, isNot(contains('abcdefgh')));
+      expect(all, isNot(contains('qwertyuiopa')));
+      expect(all, isNot(contains('Bearer XY')));
+      expect(all, isNot(contains('Bearer xy')));
+      expect(all, isNot(contains('Bearer xyz')));
+      expect(all, contains('w=200'));
+      expect(all, contains('Bearer token of Basic skills'));
+      expect(all, contains('Basic scan passed'));
+      expect(all, contains('Basic library'));
+      expect(all, contains('Basic needs'));
+      expect(all, contains('Bearer of the realm'));
+      expect(all, contains('Basic law'));
+      expect(all, contains('[password] reset instructions'));
+      expect(all, contains('[token] expired'));
+      expect(all, contains('/auth/oauth2/token'));
+      expect(all, contains('/auth/callback'));
+      expect(all, contains('hutatsu://auth/betaseries'));
+      expect(all, contains('/auth/facebook/cb'));
+      expect(all, contains('genre %3A action'));
+      expect(all, contains('theme -> dark'));
+      expect(all, contains('[genre]: action'));
+      expect(out.excludedCredentialFields, greaterThanOrEqualTo(20));
+    });
+
     test('CSV quoting, formula guard, numbers stay numbers', () {
       final out = const PortableExporter().build(
         _payload(),
