@@ -98,14 +98,23 @@ void main() {
     expect(EchoAudioDownloadStore.canDownload(cleartext), isFalse);
   });
 
-  test('record whose file vanished is dropped on load', () async {
+  test('record whose file vanished is dropped on load, index '
+      'rewritten, orphan .part removed', () async {
     final mp3 = [0xFF, 0xFB, 0x90, ...List.filled(100, 3)];
     final store = storeWith(mp3);
     final record = await store.downloadTrack(_chapter());
     await File('${dir.path}/${record.fileName}').delete();
+    // Interrupted download left behind by a killed process.
+    final part = File('${dir.path}/deadbeef.mp3.part');
+    await part.writeAsBytes(mp3);
     final reloaded = storeWith(mp3);
     await reloaded.load();
     expect(reloaded.records, isEmpty);
+    expect(await part.exists(), isFalse);
+    final index = jsonDecode(
+      await File('${dir.path}/index.json').readAsString(),
+    );
+    expect(index, isEmpty);
   });
 
   test('downloaded chapter resolves offline to its local file',

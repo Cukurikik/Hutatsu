@@ -205,7 +205,10 @@ class EchoAudioDownloadStore extends ChangeNotifier {
   File _indexFile(Directory dir) => File('${dir.path}/index.json');
 
   /// Reads the persisted index. Records whose file is gone are
-  /// dropped honestly instead of listed as playable.
+  /// dropped honestly instead of listed as playable, the index
+  /// is rewritten without them, and orphan `.part` files from
+  /// an interrupted download are removed so a killed download
+  /// never leaks storage forever (P0 RB5 isi ulang 6).
   Future<void> load() async {
     final dir = await _dir();
     final index = _indexFile(dir);
@@ -231,6 +234,17 @@ class EchoAudioDownloadStore extends ChangeNotifier {
     alive.sort((a, b) => b.savedAtMs.compareTo(a.savedAtMs));
     _records = alive;
     _loaded = true;
+    for (final entry in dir.listSync()) {
+      if (entry is File && entry.path.endsWith('.mp3.part')) {
+        try {
+          entry.deleteSync();
+        } catch (_) {
+          // A part file that cannot be removed now is retried on
+          // the next load; it is never listed as playable.
+        }
+      }
+    }
+    if (alive.length != records.length) _writeIndex(dir);
     notifyListeners();
   }
 
