@@ -6,6 +6,7 @@ import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/echo/builtin_librivox.dart';
 import '../../core/echo/builtin_radio.dart';
+import '../../core/echo/echo_audio_download.dart';
 import '../../core/echo/echo_catalog.dart';
 import '../../core/echo/echo_manager.dart';
 import '../../core/echo/echo_player.dart';
@@ -44,6 +45,7 @@ class MusicDashboardScreen extends StatefulWidget {
     this.librivoxLoader,
     this.librivoxSearchLoader,
     this.librivoxSectionsLoader,
+    this.audioDownloadStore,
   });
 
   /// Built-in radio loader seam (tests/screenshot harness);
@@ -62,6 +64,10 @@ class MusicDashboardScreen extends StatefulWidget {
   librivoxSearchLoader;
   final Future<List<EchoTrack>> Function(String bookId)?
   librivoxSectionsLoader;
+
+  /// Offline audio download store seam (tests); production reads
+  /// the registered singleton.
+  final EchoAudioDownloadStore? audioDownloadStore;
 
   /// TV rail visibility; the phone dock mounts the tab on first
   /// visit, so it is active by construction there.
@@ -101,6 +107,11 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       sl.isRegistered<MusicLibraryStore>() ? sl<MusicLibraryStore>() : null;
   EchoPlayer? get _player =>
       sl.isRegistered<EchoPlayer>() ? sl<EchoPlayer>() : null;
+  EchoAudioDownloadStore? get _downloads =>
+      widget.audioDownloadStore ??
+      (sl.isRegistered<EchoAudioDownloadStore>()
+          ? sl<EchoAudioDownloadStore>()
+          : null);
   bool get _isTv =>
       sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
 
@@ -109,6 +120,8 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
     super.initState();
     _manager?.addListener(_onManagerChanged);
     _player?.addListener(_onPlayerChanged);
+    _downloads?.addListener(_onDownloadsChanged);
+    unawaited(_downloads?.load() ?? Future<void>.value());
     _gateSnapshot = _snapshot();
     if (widget.isActive) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -133,6 +146,7 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
   void dispose() {
     _manager?.removeListener(_onManagerChanged);
     _player?.removeListener(_onPlayerChanged);
+    _downloads?.removeListener(_onDownloadsChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -171,6 +185,61 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
 
   /// Any Echo playback (dashboard, catalog detail, mini-bar) lands
   /// in history / continue-listening. Incognito never records.
+  void _onDownloadsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Downloads a LibriVox book's chapters (or one chapter track)
+  /// for offline listening. Chapters already on disk are skipped;
+  /// a failure is reported honestly with how many landed.
+  Future<void> _downloadTrack(EchoTrack track) async {
+    final store = _downloads;
+    final l10n = context.l10n;
+    if (store == null) return;
+    var chapters = [track];
+    if (track.id.startsWith('book:')) {
+      final bookId = builtinLibrivoxBookId(track);
+      if (bookId == null) return;
+      try {
+        final sections =
+            await (widget.librivoxSectionsLoader ??
+                fetchBuiltinLibrivoxSections)(bookId);
+        if (sections.isNotEmpty) chapters = sections;
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.echoRequestFailed)),
+        );
+        return;
+      }
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${l10n.download}: ${track.title}')),
+    );
+    var done = 0;
+    var failed = false;
+    for (final chapter in chapters) {
+      try {
+        await store.downloadTrack(chapter);
+        done++;
+      } catch (_) {
+        failed = true;
+        break;
+      }
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          failed
+              ? '${l10n.echoRequestFailed} ($done/${chapters.length})'
+              : '${l10n.downloads}: ${track.title} ($done)',
+        ),
+      ),
+    );
+  }
+
   void _onPlayerChanged() {
     final track = _player?.current;
     final manager = _manager;
@@ -993,16 +1062,54 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
 
   Widget _downloadsSection(BuildContext context) {
     final l10n = context.l10n;
-    final downloads = _visibleRefs(_store?.downloads ?? const []);
+    final store = _downloads;
+    final records = store?.records ?? const <EchoAudioDownload>[];
+    final dirPath = store?.dirPath;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _sectionTitle(context, l10n.downloads),
         const SizedBox(height: 8),
-        if (downloads.isEmpty)
+        if (records.isEmpty || dirPath == null)
           Text(l10n.musicDownloadsNote, style: AppText.caption)
         else
-          for (final ref in downloads) _refRow(context, ref),
+          for (var i = 0; i < records.length; i++)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                backgroundColor: AppColors.surface2,
+                child: Icon(
+                  Icons.download_done_rounded,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              title: Text(
+                records[i].title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                [
+                  if (records[i].artistLine.isNotEmpty)
+                    records[i].artistLine,
+                  if (records[i].album != null) records[i].album!,
+                  '${(records[i].bytes / 1048576).toStringAsFixed(1)} MB',
+                ].join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: IconButton(
+                tooltip: l10n.delete,
+                icon: const Icon(Icons.delete_outline_rounded),
+                onPressed: () => unawaited(store!.delete(records[i])),
+              ),
+              onTap: () => unawaited(
+                _play(
+                  [for (final r in records) r.toTrack(dirPath)],
+                  i,
+                ),
+              ),
+            ),
       ],
     );
   }
@@ -1306,12 +1413,21 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
 
   Widget _trackMenu(BuildContext context, EchoTrack track) {
     final l10n = context.l10n;
+    // Only LibriVox chapters are plain MP3 files that can be
+    // downloaded for offline listening; live radio and extension
+    // streams stay honestly unavailable.
+    final downloadable =
+        isBuiltinLibrivoxTrack(track) && _downloads != null;
     return PopupMenuButton<String>(
       onSelected: (value) async {
         if (value == 'download') {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.musicDownloadsNote)),
-          );
+          if (downloadable) {
+            await _downloadTrack(track);
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(l10n.musicDownloadsNote)),
+            );
+          }
           return;
         }
         if (value.startsWith('playlist:')) {
@@ -1326,7 +1442,9 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
           ),
         PopupMenuItem(
           value: 'download',
-          child: Text(l10n.musicDownloadUnavailable),
+          child: Text(
+            downloadable ? l10n.download : l10n.musicDownloadUnavailable,
+          ),
         ),
       ],
     );

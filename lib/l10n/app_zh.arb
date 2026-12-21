@@ -4329,7 +4329,7 @@
 	"musicEmptyFavorites": "尚无收藏。点按歌曲上的爱心将其保存在这里。",
 	"musicEmptyHistory": "尚未播放任何内容。你播放的歌曲将显示在这里。",
 	"musicEmptyPlaylists": "尚无歌单。创建一个并从搜索中添加歌曲。",
-	"musicDownloadsNote": "离线音乐下载尚未启用。启用后，下载的歌曲将存放在这里。",
+	"musicDownloadsNote": "尚无下载。从菜单下载 LibriVox 有声书，其章节将存放在这里以便离线收听。",
 	"musicDownloadUnavailable": "下载（尚未启用）",
 	"musicClearHistory": "清除",
 	"parentalControlsTitle": "Parental controls",

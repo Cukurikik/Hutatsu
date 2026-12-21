@@ -10058,7 +10058,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get musicEmptyPlaylists => '尚无歌单。创建一个并从搜索中添加歌曲。';
 
   @override
-  String get musicDownloadsNote => '离线音乐下载尚未启用。启用后，下载的歌曲将存放在这里。';
+  String get musicDownloadsNote => '尚无下载。从菜单下载 LibriVox 有声书，其章节将存放在这里以便离线收听。';
 
   @override
   String get musicDownloadUnavailable => '下载（尚未启用）';
@@ -19989,7 +19989,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get musicEmptyPlaylists => '尚無播放清單。建立一個並從搜尋中加入歌曲。';
 
   @override
-  String get musicDownloadsNote => '離線音樂下載尚未啟用。啟用後，下載的歌曲將存放在這裡。';
+  String get musicDownloadsNote => '尚無下載。從選單下載 LibriVox 有聲書，其章節將存放在這裡以便離線收聽。';
 
   @override
   String get musicDownloadUnavailable => '下載（尚未啟用）';

@@ -4547,7 +4547,7 @@
 	"musicEmptyFavorites": "لا توجد مفضلة بعد. انقر على القلب في أغنية لحفظها هنا.",
 	"musicEmptyHistory": "لم يُشغَّل شيء بعد. ستظهر الأغاني التي تشغّلها هنا.",
 	"musicEmptyPlaylists": "لا توجد قوائم تشغيل بعد. أنشئ واحدة وأضف أغاني من البحث.",
-	"musicDownloadsNote": "تنزيلات الموسيقى دون اتصال غير نشطة بعد. ستعيش الأغاني المنزّلة هنا عند تفعيلها.",
+	"musicDownloadsNote": "لا تنزيلات بعد. نزّل كتابًا صوتيًا من LibriVox من قائمته وستعيش فصوله هنا للاستماع دون اتصال.",
 	"musicDownloadUnavailable": "تنزيل (غير نشط بعد)",
 	"musicClearHistory": "مسح",
 	"parentalControlsTitle": "Parental controls",

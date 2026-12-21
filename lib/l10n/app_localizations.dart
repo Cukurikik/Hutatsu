@@ -17988,7 +17988,7 @@ abstract class AppLocalizations {
   /// No description provided for @musicDownloadsNote.
   ///
   /// In en, this message translates to:
-  /// **'Offline music downloads are not active yet. Downloaded songs will live here once they are.'**
+  /// **'No downloads yet. Download a LibriVox audiobook from its menu and its chapters will live here for offline listening.'**
   String get musicDownloadsNote;
 
   /// No description provided for @musicDownloadUnavailable.

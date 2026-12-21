@@ -66,7 +66,7 @@ void main() {
     }
     // Downloads UI is honest about EA5/R80 not being active yet.
     expect(
-      find.textContaining('Unduhan musik offline belum aktif'),
+      find.textContaining('Belum ada unduhan. Unduh audiobook LibriVox'),
       findsOneWidget,
     );
   });

@@ -10172,7 +10172,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get musicDownloadsNote =>
-      'オフライン音楽ダウンロードはまだ有効ではありません。有効になるとダウンロードした曲がここに表示されます。';
+      'ダウンロードはまだありません。LibriVoxのオーディオブックをメニューからダウンロードすると、章がここに保存されオフラインで聴けます。';
 
   @override
   String get musicDownloadUnavailable => 'ダウンロード（まだ有効ではありません）';

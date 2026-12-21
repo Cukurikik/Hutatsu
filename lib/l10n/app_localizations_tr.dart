@@ -10451,7 +10451,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get musicDownloadsNote =>
-      'Çevrimdışı müzik indirmeleri henüz etkin değil. İndirilen şarkılar etkin olduğunda burada yaşayacak.';
+      'Henüz indirme yok. Bir LibriVox sesli kitabını menüsünden indirin, bölümleri çevrimdışı dinlemek için burada yaşasın.';
 
   @override
   String get musicDownloadUnavailable => 'İndir (henüz etkin değil)';

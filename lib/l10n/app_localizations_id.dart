@@ -10465,7 +10465,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get musicDownloadsNote =>
-      'Unduhan musik offline belum aktif. Lagu yang diunduh akan tinggal di sini setelah aktif.';
+      'Belum ada unduhan. Unduh audiobook LibriVox dari menunya dan bab-babnya akan tinggal di sini untuk didengar offline.';
 
   @override
   String get musicDownloadUnavailable => 'Unduh (belum aktif)';

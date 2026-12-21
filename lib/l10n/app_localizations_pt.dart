@@ -10521,7 +10521,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get musicDownloadsNote =>
-      'Os downloads de música offline ainda não estão ativos. As músicas baixadas viverão aqui quando estiverem.';
+      'Ainda sem downloads. Baixe um audiolivro LibriVox pelo menu e seus capítulos viverão aqui para ouvir offline.';
 
   @override
   String get musicDownloadUnavailable => 'Baixar (ainda não ativo)';

@@ -5826,7 +5826,7 @@
 	"musicEmptyFavorites": "No favorites yet. Tap the heart on a song to keep it here.",
 	"musicEmptyHistory": "Nothing played yet. Songs you play will show up here.",
 	"musicEmptyPlaylists": "No playlists yet. Create one and add songs from search.",
-	"musicDownloadsNote": "Offline music downloads are not active yet. Downloaded songs will live here once they are.",
+	"musicDownloadsNote": "No downloads yet. Download a LibriVox audiobook from its menu and its chapters will live here for offline listening.",
 	"musicDownloadUnavailable": "Download (not active yet)",
 	"musicClearHistory": "Clear",
 	"parentalControlsTitle": "Parental controls",

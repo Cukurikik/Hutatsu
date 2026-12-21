@@ -171,6 +171,7 @@ import '../echo/echo_replay_gain.dart';
 import '../echo/echo_eq_preset.dart';
 import '../echo/echo_rate_store.dart';
 import '../echo/music_library_store.dart';
+import '../echo/echo_audio_download.dart';
 import '../torrent/torrent_privacy.dart';
 import '../anilist/anilist_api.dart';
 import '../stremio/stremio_manager.dart';
@@ -2596,6 +2597,14 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   await MusicLibraryStore.init();
   sl.registerSingleton<MusicLibraryStore>(
     MusicLibraryStore(profileId: () => echoManager.currentProfileId),
+  );
+  // Echo offline downloads (P0 RB5): real LibriVox chapter MP3s
+  // under the writable app directory; index + files load lazily
+  // when the audio dashboard first shows them.
+  sl.registerLazySingleton<EchoAudioDownloadStore>(
+    () => EchoAudioDownloadStore(
+      rootDir: () => writableAppSubdir('echo_downloads'),
+    ),
   );
   // Stop means stop (R59 review HIGH-1/HIGH-2): switching
   // profile or turning the 18+ toggle off stops Echo music

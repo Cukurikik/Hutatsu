@@ -10524,7 +10524,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get musicDownloadsNote =>
-      'Offline-Musik-Downloads sind noch nicht aktiv. Heruntergeladene Songs leben hier, sobald sie es sind.';
+      'Noch keine Downloads. Lade ein LibriVox-Hörbuch über sein Menü herunter, seine Kapitel leben dann hier zum Offline-Hören.';
 
   @override
   String get musicDownloadUnavailable => 'Herunterladen (noch nicht aktiv)';

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
+import 'dart:io' show File, Platform;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -418,8 +418,11 @@ class EchoManager extends ChangeNotifier {
     }
     // Built-in LibriVox (P0): a book track is playable with
     // its first-chapter MP3 inline, or with only a book id
-    // whose chapters resolve at play time.
+    // whose chapters resolve at play time. A downloaded
+    // chapter is playable offline while its file exists.
     if (isBuiltinLibrivoxTrack(track)) {
+      final offline = builtinLibrivoxOfflineFile(track);
+      if (offline != null) return File(offline).existsSync();
       return builtinLibrivoxStreamUrl(track) != null ||
           builtinLibrivoxBookId(track) != null;
     }
@@ -1777,6 +1780,16 @@ class EchoManager extends ChangeNotifier {
     // chapter list and opens the first chapter. No
     // extension code loads for it.
     if (isBuiltinLibrivoxTrack(track)) {
+      // Downloaded chapter: open the local file, no network.
+      final offline = builtinLibrivoxOfflineFile(track);
+      if (offline != null) {
+        if (!File(offline).existsSync()) {
+          throw const EchoInstallException(
+            'This downloaded chapter file is missing.',
+          );
+        }
+        return [EchoStream(url: Uri.file(offline).toString())];
+      }
       var url = builtinLibrivoxStreamUrl(track);
       if (url == null) {
         final bookId = builtinLibrivoxBookId(track);

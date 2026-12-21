@@ -34,6 +34,17 @@ String? builtinLibrivoxStreamUrl(EchoTrack track) {
   return raw;
 }
 
+/// Downloaded chapter file carried by an offline LibriVox track
+/// (echo_audio_download.dart), or null. Only an absolute local
+/// MP3 path counts; anything else is not an offline track.
+String? builtinLibrivoxOfflineFile(EchoTrack track) {
+  final raw = track.trackJson['offlineFile'];
+  if (raw is! String || !raw.startsWith('/') || !raw.endsWith('.mp3')) {
+    return null;
+  }
+  return raw;
+}
+
 /// LibriVox book id carried by a book track (used to fetch
 /// its chapter queue at play time), or null.
 String? builtinLibrivoxBookId(EchoTrack track) {

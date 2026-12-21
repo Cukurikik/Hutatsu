@@ -4329,7 +4329,7 @@
 	"musicEmptyFavorites": "Aucun favori pour l’instant. Touchez le cœur d’un titre pour le garder ici.",
 	"musicEmptyHistory": "Rien n’a encore été lu. Les titres lus apparaîtront ici.",
 	"musicEmptyPlaylists": "Aucune playlist pour l’instant. Créez-en une et ajoutez des titres depuis la recherche.",
-	"musicDownloadsNote": "Les téléchargements de musique hors ligne ne sont pas encore actifs. Les titres téléchargés vivront ici une fois actifs.",
+	"musicDownloadsNote": "Aucun téléchargement. Téléchargez un livre audio LibriVox depuis son menu et ses chapitres vivront ici pour l'écoute hors ligne.",
 	"musicDownloadUnavailable": "Télécharger (pas encore actif)",
 	"musicClearHistory": "Effacer",
 	"parentalControlsTitle": "Parental controls",

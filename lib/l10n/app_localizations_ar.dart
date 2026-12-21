@@ -10482,7 +10482,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get musicDownloadsNote =>
-      'تنزيلات الموسيقى دون اتصال غير نشطة بعد. ستعيش الأغاني المنزّلة هنا عند تفعيلها.';
+      'لا تنزيلات بعد. نزّل كتابًا صوتيًا من LibriVox من قائمته وستعيش فصوله هنا للاستماع دون اتصال.';
 
   @override
   String get musicDownloadUnavailable => 'تنزيل (غير نشط بعد)';

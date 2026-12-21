@@ -10518,7 +10518,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get musicDownloadsNote =>
-      'Las descargas de música sin conexión aún no están activas. Las canciones descargadas vivirán aquí cuando lo estén.';
+      'Aún no hay descargas. Descarga un audiolibro de LibriVox desde su menú y sus capítulos vivirán aquí para escuchar sin conexión.';
 
   @override
   String get musicDownloadUnavailable => 'Descargar (aún no activo)';

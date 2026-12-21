@@ -4329,7 +4329,7 @@
 	"musicEmptyFavorites": "お気に入りはまだありません。曲のハートをタップしてここに保存してください。",
 	"musicEmptyHistory": "まだ何も再生されていません。再生した曲がここに表示されます。",
 	"musicEmptyPlaylists": "プレイリストはまだありません。作成して検索から曲を追加してください。",
-	"musicDownloadsNote": "オフライン音楽ダウンロードはまだ有効ではありません。有効になるとダウンロードした曲がここに表示されます。",
+	"musicDownloadsNote": "ダウンロードはまだありません。LibriVoxのオーディオブックをメニューからダウンロードすると、章がここに保存されオフラインで聴けます。",
 	"musicDownloadUnavailable": "ダウンロード（まだ有効ではありません）",
 	"musicClearHistory": "クリア",
 	"parentalControlsTitle": "Parental controls",

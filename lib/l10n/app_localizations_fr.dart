@@ -10529,7 +10529,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get musicDownloadsNote =>
-      'Les téléchargements de musique hors ligne ne sont pas encore actifs. Les titres téléchargés vivront ici une fois actifs.';
+      'Aucun téléchargement. Téléchargez un livre audio LibriVox depuis son menu et ses chapitres vivront ici pour l\'écoute hors ligne.';
 
   @override
   String get musicDownloadUnavailable => 'Télécharger (pas encore actif)';

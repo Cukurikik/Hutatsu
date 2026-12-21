@@ -171,9 +171,10 @@ class MusicPlaylist {
 ///
 /// Everything is per profile (keyed by [profileId], read live so a
 /// profile switch never surfaces another profile's library) and
-/// metadata-only — see [MusicTrackRef]. Downloads stay empty until
-/// the EA5/R80 offline decision lands; the list exists so the
-/// dashboard section reads real state instead of a placeholder.
+/// metadata-only — see [MusicTrackRef]. Real offline audio files
+/// live in EchoAudioDownloadStore (LibriVox chapters); the legacy
+/// [downloads] ref list below is no longer written by the
+/// dashboard.
 class MusicLibraryStore extends ChangeNotifier {
   MusicLibraryStore({required String Function() profileId})
     : _profileId = profileId;
@@ -227,8 +228,9 @@ class MusicLibraryStore extends ChangeNotifier {
   List<MusicTrackRef> get favorites => _readRefs('favorites');
   List<MusicTrackRef> get history => _readRefs('history');
 
-  /// Offline downloads (EA5/R80): real state, empty until the
-  /// offline engine is approved and built.
+  /// Legacy offline-download refs. Superseded by
+  /// EchoAudioDownloadStore, which stores the actual MP3 files;
+  /// nothing writes this list any more.
   List<MusicTrackRef> get downloads => _readRefs('downloads');
 
   bool isFavorite(EchoTrack track) =>
