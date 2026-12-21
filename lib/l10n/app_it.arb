@@ -4892,5 +4892,19 @@
 	"authAccountListsStay": "Il tuo account e le tue liste restano con te.",
 	"authTrackerConnectStartFailed": "Impossibile avviare. Riprova.",
 	"authTrackerConnectReadFailed": "Impossibile leggere il tracker. Riprova.",
-	"authCompleteSignInFailed": "Impossibile completare l'accesso. Ottieni un nuovo codice e riprova."
+	"authCompleteSignInFailed": "Impossibile completare l'accesso. Ottieni un nuovo codice e riprova.",
+	"foreignImportUnavailableNoProfile": "Non disponibile finché un profilo non è caricato; i profili ospite non possono importare",
+	"foreignImportUnavailableIncognito": "Non disponibile mentre la modalità in incognito è attiva",
+	"foreignImportSubtitleKidsBlocked": "Anteprima prima; le voci per adulti o senza classificazione restano bloccate nei profili Bambini",
+	"foreignImportSubtitleToggleOff": "Anteprima prima; le voci per adulti o senza classificazione restano bloccate finché un interruttore 18+ in Privacy non è attivo",
+	"foreignImportSubtitleToggleOn": "Anteprima prima; le voci per adulti possono essere aggiunte perché un interruttore 18+ è attivo",
+	"backupFileTooLargeToImport": "Quel file è troppo grande da importare.",
+	"backupCouldNotReadThatFile": "Impossibile leggere quel file.",
+	"importFromAnotherAppQuestion": "Importare da un'altra app?",
+	"importFromAnotherApp": "Importa da un'altra app",
+	"addEntriesLabel": "Aggiungi voci",
+	"foreignImportPreviewCounts": "{entries} voci pronte da aggiungere.\n{duplicates} duplicati, {invalid} non validi, {unsupported} catalogo non supportato, {blocked} bloccati dal blocco del profilo su {total} visti.",
+	"backupProfileChangedPreviewAgain": "Profilo cambiato; visualizza di nuovo l'anteprima del file.",
+	"importWasNotApplied": "L'importazione non è stata applicata.",
+	"foreignImportAddedReport": "Aggiunte {added}, già presenti {alreadyPresent}, bloccate {blocked}."
 }

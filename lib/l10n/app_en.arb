@@ -6426,5 +6426,21 @@
 	"authAccountListsStay": "Your account and lists stay with you.",
 	"authTrackerConnectStartFailed": "Couldn't start. Try again.",
 	"authTrackerConnectReadFailed": "Couldn't read the tracker. Try again.",
-	"authCompleteSignInFailed": "Couldn't complete sign-in. Get a new code and try again."
+	"authCompleteSignInFailed": "Couldn't complete sign-in. Get a new code and try again.",
+	"foreignImportUnavailableNoProfile": "Unavailable until a profile is loaded; guest profiles cannot import",
+	"foreignImportUnavailableIncognito": "Unavailable while incognito is on",
+	"foreignImportSubtitleKidsBlocked": "Preview first; adult or unrated entries stay blocked on Kids profiles",
+	"foreignImportSubtitleToggleOff": "Preview first; adult or unrated entries stay blocked until an 18+ toggle is on in Privacy",
+	"foreignImportSubtitleToggleOn": "Preview first; adult entries can be added because an 18+ toggle is on",
+	"backupFileTooLargeToImport": "That file is too large to import.",
+	"backupCouldNotReadThatFile": "Could not read that file.",
+	"importFromAnotherAppQuestion": "Import from another app?",
+	"importFromAnotherApp": "Import from another app",
+	"addEntriesLabel": "Add entries",
+	"foreignImportPreviewCounts": "{entries} entries ready to add.\n{duplicates} duplicates, {invalid} invalid, {unsupported} unsupported catalog, {blocked} blocked by profile gate of {total} seen.",
+	"@foreignImportPreviewCounts": {"placeholders": {"entries": {"type": "int"}, "duplicates": {"type": "int"}, "invalid": {"type": "int"}, "unsupported": {"type": "int"}, "blocked": {"type": "int"}, "total": {"type": "int"}}},
+	"backupProfileChangedPreviewAgain": "Profile changed; preview the file again.",
+	"importWasNotApplied": "Import was not applied.",
+	"foreignImportAddedReport": "Added {added}, already present {alreadyPresent}, blocked {blocked}.",
+	"@foreignImportAddedReport": {"placeholders": {"added": {"type": "int"}, "alreadyPresent": {"type": "int"}, "blocked": {"type": "int"}}}
 }

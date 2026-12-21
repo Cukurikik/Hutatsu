@@ -4892,5 +4892,19 @@
 	"authAccountListsStay": "你的账号和列表会一直保留。",
 	"authTrackerConnectStartFailed": "无法开始。请重试。",
 	"authTrackerConnectReadFailed": "无法读取追踪器。请重试。",
-	"authCompleteSignInFailed": "无法完成登录。请获取新代码后重试。"
+	"authCompleteSignInFailed": "无法完成登录。请获取新代码后重试。",
+	"foreignImportUnavailableNoProfile": "个人资料加载前不可用；访客个人资料无法导入",
+	"foreignImportUnavailableIncognito": "隐身模式开启时不可用",
+	"foreignImportSubtitleKidsBlocked": "先预览；成人或未评级条目在儿童个人资料中仍被阻止",
+	"foreignImportSubtitleToggleOff": "先预览；在隐私中开启18+开关之前，成人或未评级条目仍被阻止",
+	"foreignImportSubtitleToggleOn": "先预览；由于18+开关已开启，可以添加成人条目",
+	"backupFileTooLargeToImport": "该文件太大，无法导入。",
+	"backupCouldNotReadThatFile": "无法读取该文件。",
+	"importFromAnotherAppQuestion": "从其他应用导入？",
+	"importFromAnotherApp": "从其他应用导入",
+	"addEntriesLabel": "添加条目",
+	"foreignImportPreviewCounts": "{entries}个条目可添加。\n{duplicates}个重复，{invalid}个无效，{unsupported}个不受支持的目录，{blocked}个被个人资料门阻止（共查看{total}个）。",
+	"backupProfileChangedPreviewAgain": "个人资料已更改；请重新预览该文件。",
+	"importWasNotApplied": "导入未应用。",
+	"foreignImportAddedReport": "已添加{added}个，已存在{alreadyPresent}个，已阻止{blocked}个。"
 }

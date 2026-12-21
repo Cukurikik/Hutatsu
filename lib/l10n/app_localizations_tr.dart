@@ -12276,4 +12276,65 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get authCompleteSignInFailed =>
       'Oturum açma tamamlanamadı. Yeni bir kod alıp tekrar dene.';
+
+  @override
+  String get foreignImportUnavailableNoProfile =>
+      'Bir profil yüklenene kadar kullanılamaz; misafir profilleri içe aktaramaz';
+
+  @override
+  String get foreignImportUnavailableIncognito =>
+      'Gizli mod açıkken kullanılamaz';
+
+  @override
+  String get foreignImportSubtitleKidsBlocked =>
+      'Önce önizleme; yetişkin veya derecelendirilmemiş girişler Çocuk profillerinde engelli kalır';
+
+  @override
+  String get foreignImportSubtitleToggleOff =>
+      'Önce önizleme; Gizlilik\'te bir 18+ düğmesi açılana kadar yetişkin veya derecelendirilmemiş girişler engelli kalır';
+
+  @override
+  String get foreignImportSubtitleToggleOn =>
+      'Önce önizleme; bir 18+ düğmesi açık olduğu için yetişkin girişleri eklenebilir';
+
+  @override
+  String get backupFileTooLargeToImport =>
+      'Bu dosya içe aktarılamayacak kadar büyük.';
+
+  @override
+  String get backupCouldNotReadThatFile => 'Bu dosya okunamadı.';
+
+  @override
+  String get importFromAnotherAppQuestion =>
+      'Başka bir uygulamadan içe aktarılsın mı?';
+
+  @override
+  String get importFromAnotherApp => 'Başka bir uygulamadan içe aktar';
+
+  @override
+  String get addEntriesLabel => 'Girişleri ekle';
+
+  @override
+  String foreignImportPreviewCounts(
+    int entries,
+    int duplicates,
+    int invalid,
+    int unsupported,
+    int blocked,
+    int total,
+  ) {
+    return '$entries giriş eklenmeye hazır.\n$duplicates yinelenen, $invalid geçersiz, $unsupported desteklenmeyen katalog, $blocked profil kapısı tarafından engellendi ($total görülen içinde).';
+  }
+
+  @override
+  String get backupProfileChangedPreviewAgain =>
+      'Profil değişti; dosyayı yeniden önizleyin.';
+
+  @override
+  String get importWasNotApplied => 'İçe aktarma uygulanmadı.';
+
+  @override
+  String foreignImportAddedReport(int added, int alreadyPresent, int blocked) {
+    return 'Eklenen $added, zaten var olan $alreadyPresent, engellenen $blocked.';
+  }
 }

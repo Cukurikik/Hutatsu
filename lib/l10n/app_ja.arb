@@ -4892,5 +4892,19 @@
 	"authAccountListsStay": "アカウントとリストはそのまま残ります。",
 	"authTrackerConnectStartFailed": "開始できませんでした。もう一度お試しください。",
 	"authTrackerConnectReadFailed": "トラッカーを読み取れませんでした。もう一度お試しください。",
-	"authCompleteSignInFailed": "サインインを完了できませんでした。新しいコードを取得して、もう一度お試しください。"
+	"authCompleteSignInFailed": "サインインを完了できませんでした。新しいコードを取得して、もう一度お試しください。",
+	"foreignImportUnavailableNoProfile": "プロフィールが読み込まれるまで利用できません。ゲストプロフィールはインポートできません",
+	"foreignImportUnavailableIncognito": "シークレットモードがオンの間は利用できません",
+	"foreignImportSubtitleKidsBlocked": "まずプレビューします。成人向けまたは未評価の項目はキッズプロフィールではブロックされたままです",
+	"foreignImportSubtitleToggleOff": "まずプレビューします。プライバシーで18+トグルがオンになるまで、成人向けまたは未評価の項目はブロックされたままです",
+	"foreignImportSubtitleToggleOn": "まずプレビューします。18+トグルがオンのため、成人向け項目を追加できます",
+	"backupFileTooLargeToImport": "そのファイルは大きすぎてインポートできません。",
+	"backupCouldNotReadThatFile": "そのファイルを読み取れませんでした。",
+	"importFromAnotherAppQuestion": "他のアプリからインポートしますか？",
+	"importFromAnotherApp": "他のアプリからインポート",
+	"addEntriesLabel": "項目を追加",
+	"foreignImportPreviewCounts": "追加できる項目が{entries}件あります。\n重複{duplicates}件、無効{invalid}件、未対応カタログ{unsupported}件、プロフィールゲートでブロック{blocked}件（確認{total}件中）。",
+	"backupProfileChangedPreviewAgain": "プロフィールが変わりました。ファイルをもう一度プレビューしてください。",
+	"importWasNotApplied": "インポートは適用されませんでした。",
+	"foreignImportAddedReport": "追加{added}件、既存{alreadyPresent}件、ブロック{blocked}件。"
 }

@@ -12243,4 +12243,63 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get authCompleteSignInFailed =>
       'Couldn\'t complete sign-in. Get a new code and try again.';
+
+  @override
+  String get foreignImportUnavailableNoProfile =>
+      'Unavailable until a profile is loaded; guest profiles cannot import';
+
+  @override
+  String get foreignImportUnavailableIncognito =>
+      'Unavailable while incognito is on';
+
+  @override
+  String get foreignImportSubtitleKidsBlocked =>
+      'Preview first; adult or unrated entries stay blocked on Kids profiles';
+
+  @override
+  String get foreignImportSubtitleToggleOff =>
+      'Preview first; adult or unrated entries stay blocked until an 18+ toggle is on in Privacy';
+
+  @override
+  String get foreignImportSubtitleToggleOn =>
+      'Preview first; adult entries can be added because an 18+ toggle is on';
+
+  @override
+  String get backupFileTooLargeToImport => 'That file is too large to import.';
+
+  @override
+  String get backupCouldNotReadThatFile => 'Could not read that file.';
+
+  @override
+  String get importFromAnotherAppQuestion => 'Import from another app?';
+
+  @override
+  String get importFromAnotherApp => 'Import from another app';
+
+  @override
+  String get addEntriesLabel => 'Add entries';
+
+  @override
+  String foreignImportPreviewCounts(
+    int entries,
+    int duplicates,
+    int invalid,
+    int unsupported,
+    int blocked,
+    int total,
+  ) {
+    return '$entries entries ready to add.\n$duplicates duplicates, $invalid invalid, $unsupported unsupported catalog, $blocked blocked by profile gate of $total seen.';
+  }
+
+  @override
+  String get backupProfileChangedPreviewAgain =>
+      'Profile changed; preview the file again.';
+
+  @override
+  String get importWasNotApplied => 'Import was not applied.';
+
+  @override
+  String foreignImportAddedReport(int added, int alreadyPresent, int blocked) {
+    return 'Added $added, already present $alreadyPresent, blocked $blocked.';
+  }
 }

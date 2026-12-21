@@ -11922,4 +11922,62 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get authCompleteSignInFailed =>
       'サインインを完了できませんでした。新しいコードを取得して、もう一度お試しください。';
+
+  @override
+  String get foreignImportUnavailableNoProfile =>
+      'プロフィールが読み込まれるまで利用できません。ゲストプロフィールはインポートできません';
+
+  @override
+  String get foreignImportUnavailableIncognito => 'シークレットモードがオンの間は利用できません';
+
+  @override
+  String get foreignImportSubtitleKidsBlocked =>
+      'まずプレビューします。成人向けまたは未評価の項目はキッズプロフィールではブロックされたままです';
+
+  @override
+  String get foreignImportSubtitleToggleOff =>
+      'まずプレビューします。プライバシーで18+トグルがオンになるまで、成人向けまたは未評価の項目はブロックされたままです';
+
+  @override
+  String get foreignImportSubtitleToggleOn =>
+      'まずプレビューします。18+トグルがオンのため、成人向け項目を追加できます';
+
+  @override
+  String get backupFileTooLargeToImport => 'そのファイルは大きすぎてインポートできません。';
+
+  @override
+  String get backupCouldNotReadThatFile => 'そのファイルを読み取れませんでした。';
+
+  @override
+  String get importFromAnotherAppQuestion => '他のアプリからインポートしますか？';
+
+  @override
+  String get importFromAnotherApp => '他のアプリからインポート';
+
+  @override
+  String get addEntriesLabel => '項目を追加';
+
+  @override
+  String foreignImportPreviewCounts(
+    int entries,
+    int duplicates,
+    int invalid,
+    int unsupported,
+    int blocked,
+    int total,
+  ) {
+    return '追加できる項目が$entries件あります。\n重複$duplicates件、無効$invalid件、未対応カタログ$unsupported件、プロフィールゲートでブロック$blocked件（確認$total件中）。';
+  }
+
+  @override
+  String get backupProfileChangedPreviewAgain =>
+      'プロフィールが変わりました。ファイルをもう一度プレビューしてください。';
+
+  @override
+  String get importWasNotApplied => 'インポートは適用されませんでした。';
+
+  @override
+  String foreignImportAddedReport(int added, int alreadyPresent, int blocked) {
+    return '追加$added件、既存$alreadyPresent件、ブロック$blocked件。';
+  }
 }

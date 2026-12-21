@@ -12293,4 +12293,64 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get authCompleteSignInFailed =>
       'Tidak bisa menyelesaikan masuk. Ambil kode baru dan coba lagi.';
+
+  @override
+  String get foreignImportUnavailableNoProfile =>
+      'Tidak tersedia sampai profil dimuat; profil tamu tidak bisa mengimpor';
+
+  @override
+  String get foreignImportUnavailableIncognito =>
+      'Tidak tersedia saat mode incognito menyala';
+
+  @override
+  String get foreignImportSubtitleKidsBlocked =>
+      'Pratinjau dulu; entri dewasa atau tanpa rating tetap diblokir di profil Anak';
+
+  @override
+  String get foreignImportSubtitleToggleOff =>
+      'Pratinjau dulu; entri dewasa atau tanpa rating tetap diblokir sampai toggle 18+ di Privasi menyala';
+
+  @override
+  String get foreignImportSubtitleToggleOn =>
+      'Pratinjau dulu; entri dewasa bisa ditambahkan karena toggle 18+ menyala';
+
+  @override
+  String get backupFileTooLargeToImport =>
+      'File itu terlalu besar untuk diimpor.';
+
+  @override
+  String get backupCouldNotReadThatFile => 'Tidak bisa membaca file itu.';
+
+  @override
+  String get importFromAnotherAppQuestion => 'Impor dari aplikasi lain?';
+
+  @override
+  String get importFromAnotherApp => 'Impor dari aplikasi lain';
+
+  @override
+  String get addEntriesLabel => 'Tambahkan entri';
+
+  @override
+  String foreignImportPreviewCounts(
+    int entries,
+    int duplicates,
+    int invalid,
+    int unsupported,
+    int blocked,
+    int total,
+  ) {
+    return '$entries entri siap ditambahkan.\n$duplicates duplikat, $invalid tidak valid, $unsupported katalog tidak didukung, $blocked diblokir gerbang profil dari $total yang terlihat.';
+  }
+
+  @override
+  String get backupProfileChangedPreviewAgain =>
+      'Profil berubah; pratinjau file itu lagi.';
+
+  @override
+  String get importWasNotApplied => 'Impor tidak diterapkan.';
+
+  @override
+  String foreignImportAddedReport(int added, int alreadyPresent, int blocked) {
+    return 'Ditambahkan $added, sudah ada $alreadyPresent, diblokir $blocked.';
+  }
 }

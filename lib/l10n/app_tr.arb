@@ -5110,5 +5110,19 @@
 	"authAccountListsStay": "Hesabın ve listelerin seninle kalır.",
 	"authTrackerConnectStartFailed": "Başlatılamadı. Tekrar dene.",
 	"authTrackerConnectReadFailed": "İzleyici okunamadı. Tekrar dene.",
-	"authCompleteSignInFailed": "Oturum açma tamamlanamadı. Yeni bir kod alıp tekrar dene."
+	"authCompleteSignInFailed": "Oturum açma tamamlanamadı. Yeni bir kod alıp tekrar dene.",
+	"foreignImportUnavailableNoProfile": "Bir profil yüklenene kadar kullanılamaz; misafir profilleri içe aktaramaz",
+	"foreignImportUnavailableIncognito": "Gizli mod açıkken kullanılamaz",
+	"foreignImportSubtitleKidsBlocked": "Önce önizleme; yetişkin veya derecelendirilmemiş girişler Çocuk profillerinde engelli kalır",
+	"foreignImportSubtitleToggleOff": "Önce önizleme; Gizlilik'te bir 18+ düğmesi açılana kadar yetişkin veya derecelendirilmemiş girişler engelli kalır",
+	"foreignImportSubtitleToggleOn": "Önce önizleme; bir 18+ düğmesi açık olduğu için yetişkin girişleri eklenebilir",
+	"backupFileTooLargeToImport": "Bu dosya içe aktarılamayacak kadar büyük.",
+	"backupCouldNotReadThatFile": "Bu dosya okunamadı.",
+	"importFromAnotherAppQuestion": "Başka bir uygulamadan içe aktarılsın mı?",
+	"importFromAnotherApp": "Başka bir uygulamadan içe aktar",
+	"addEntriesLabel": "Girişleri ekle",
+	"foreignImportPreviewCounts": "{entries} giriş eklenmeye hazır.\n{duplicates} yinelenen, {invalid} geçersiz, {unsupported} desteklenmeyen katalog, {blocked} profil kapısı tarafından engellendi ({total} görülen içinde).",
+	"backupProfileChangedPreviewAgain": "Profil değişti; dosyayı yeniden önizleyin.",
+	"importWasNotApplied": "İçe aktarma uygulanmadı.",
+	"foreignImportAddedReport": "Eklenen {added}, zaten var olan {alreadyPresent}, engellenen {blocked}."
 }

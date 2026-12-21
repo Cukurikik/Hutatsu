@@ -4892,5 +4892,19 @@
 	"authAccountListsStay": "Votre compte et vos listes restent avec vous.",
 	"authTrackerConnectStartFailed": "Impossible de démarrer. Réessayez.",
 	"authTrackerConnectReadFailed": "Impossible de lire le tracker. Réessayez.",
-	"authCompleteSignInFailed": "Impossible de terminer la connexion. Obtenez un nouveau code et réessayez."
+	"authCompleteSignInFailed": "Impossible de terminer la connexion. Obtenez un nouveau code et réessayez.",
+	"foreignImportUnavailableNoProfile": "Indisponible jusqu'au chargement d'un profil ; les profils invités ne peuvent pas importer",
+	"foreignImportUnavailableIncognito": "Indisponible lorsque le mode incognito est activé",
+	"foreignImportSubtitleKidsBlocked": "Aperçu d'abord ; les entrées pour adultes ou non classées restent bloquées sur les profils Enfant",
+	"foreignImportSubtitleToggleOff": "Aperçu d'abord ; les entrées pour adultes ou non classées restent bloquées jusqu'à l'activation d'un interrupteur 18+ dans Confidentialité",
+	"foreignImportSubtitleToggleOn": "Aperçu d'abord ; les entrées pour adultes peuvent être ajoutées car un interrupteur 18+ est activé",
+	"backupFileTooLargeToImport": "Ce fichier est trop volumineux pour être importé.",
+	"backupCouldNotReadThatFile": "Impossible de lire ce fichier.",
+	"importFromAnotherAppQuestion": "Importer depuis une autre application ?",
+	"importFromAnotherApp": "Importer depuis une autre application",
+	"addEntriesLabel": "Ajouter les entrées",
+	"foreignImportPreviewCounts": "{entries} entrées prêtes à ajouter.\n{duplicates} doublons, {invalid} invalides, {unsupported} catalogue non pris en charge, {blocked} bloquées par le verrou du profil sur {total} vues.",
+	"backupProfileChangedPreviewAgain": "Le profil a changé ; prévisualisez à nouveau le fichier.",
+	"importWasNotApplied": "L'import n'a pas été appliqué.",
+	"foreignImportAddedReport": "Ajoutées {added}, déjà présentes {alreadyPresent}, bloquées {blocked}."
 }

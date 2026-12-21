@@ -12362,4 +12362,64 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get authCompleteSignInFailed =>
       'Impossibile completare l\'accesso. Ottieni un nuovo codice e riprova.';
+
+  @override
+  String get foreignImportUnavailableNoProfile =>
+      'Non disponibile finché un profilo non è caricato; i profili ospite non possono importare';
+
+  @override
+  String get foreignImportUnavailableIncognito =>
+      'Non disponibile mentre la modalità in incognito è attiva';
+
+  @override
+  String get foreignImportSubtitleKidsBlocked =>
+      'Anteprima prima; le voci per adulti o senza classificazione restano bloccate nei profili Bambini';
+
+  @override
+  String get foreignImportSubtitleToggleOff =>
+      'Anteprima prima; le voci per adulti o senza classificazione restano bloccate finché un interruttore 18+ in Privacy non è attivo';
+
+  @override
+  String get foreignImportSubtitleToggleOn =>
+      'Anteprima prima; le voci per adulti possono essere aggiunte perché un interruttore 18+ è attivo';
+
+  @override
+  String get backupFileTooLargeToImport =>
+      'Quel file è troppo grande da importare.';
+
+  @override
+  String get backupCouldNotReadThatFile => 'Impossibile leggere quel file.';
+
+  @override
+  String get importFromAnotherAppQuestion => 'Importare da un\'altra app?';
+
+  @override
+  String get importFromAnotherApp => 'Importa da un\'altra app';
+
+  @override
+  String get addEntriesLabel => 'Aggiungi voci';
+
+  @override
+  String foreignImportPreviewCounts(
+    int entries,
+    int duplicates,
+    int invalid,
+    int unsupported,
+    int blocked,
+    int total,
+  ) {
+    return '$entries voci pronte da aggiungere.\n$duplicates duplicati, $invalid non validi, $unsupported catalogo non supportato, $blocked bloccati dal blocco del profilo su $total visti.';
+  }
+
+  @override
+  String get backupProfileChangedPreviewAgain =>
+      'Profilo cambiato; visualizza di nuovo l\'anteprima del file.';
+
+  @override
+  String get importWasNotApplied => 'L\'importazione non è stata applicata.';
+
+  @override
+  String foreignImportAddedReport(int added, int alreadyPresent, int blocked) {
+    return 'Aggiunte $added, già presenti $alreadyPresent, bloccate $blocked.';
+  }
 }

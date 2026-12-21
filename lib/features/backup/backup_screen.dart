@@ -694,20 +694,20 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
   /// Subtitle tile impor yang jujur soal gate saat ini: entri
   /// dewasa/tidak diketahui hanya bisa masuk untuk profil termuat
   /// termuat dengan salah satu toggle 18+ Privacy menyala.
-  String _foreignImportSubtitle(CatalogGateContext gate) {
+  String _foreignImportSubtitle(
+    CatalogGateContext gate,
+    AppLocalizations l10n,
+  ) {
     if (!gate.identityLoaded) {
-      return 'Unavailable until a profile is loaded; '
-          'guest profiles cannot import';
+      return l10n.foreignImportUnavailableNoProfile;
     }
     if (gate.isIncognito) {
-      return 'Unavailable while incognito is on';
+      return l10n.foreignImportUnavailableIncognito;
     }
     if (!gate.adultToggle18) {
-      return 'Preview first; adult or unrated entries stay '
-          'blocked until an 18+ toggle is on in Privacy';
+      return l10n.foreignImportSubtitleToggleOff;
     }
-    return 'Preview first; adult entries can be added because '
-        'an 18+ toggle is on';
+    return l10n.foreignImportSubtitleToggleOn;
   }
 
   /// Impor backup aplikasi lain: pratinjau dulu (nol tulis), pengguna
@@ -721,7 +721,9 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
         await File(picked.path!).length() > 5 * 1024 * 1024) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('That file is too large to import.')),
+        SnackBar(
+          content: Text(context.l10n.backupFileTooLargeToImport),
+        ),
       );
       return;
     }
@@ -736,7 +738,9 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not read that file.')),
+          SnackBar(
+            content: Text(context.l10n.backupCouldNotReadThatFile),
+          ),
         );
       }
       return;
@@ -744,7 +748,9 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
     if (content.length > 5 * 1024 * 1024) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('That file is too large to import.')),
+          SnackBar(
+          content: Text(context.l10n.backupFileTooLargeToImport),
+        ),
         );
       }
       return;
@@ -768,14 +774,10 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('Import from another app?'),
+        title: Text(ctx.l10n.importFromAnotherAppQuestion),
         content: SingleChildScrollView(
           child: Text(
-            '${preview.entries.length} entries ready to add.\n'
-            '${preview.duplicates} duplicates, ${preview.invalid} invalid, '
-            '${preview.unsupportedCatalog} unsupported catalog, '
-            '${preview.blockedByGate} blocked by profile gate '
-            'of ${preview.totalSeen} seen.\n\n'
+            '${ctx.l10n.foreignImportPreviewCounts(preview.entries.length, preview.duplicates, preview.invalid, preview.unsupportedCatalog, preview.blockedByGate, preview.totalSeen)}\n\n'
             '${preview.entries.take(10).map((e) => e.title).join('\n')}'
             '${preview.entries.length > 10 ? '\n…' : ''}',
           ),
@@ -783,13 +785,13 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(ctx.l10n.cancel),
           ),
           TextButton(
             onPressed: preview.entries.isEmpty
                 ? null
                 : () => Navigator.pop(ctx, true),
-            child: const Text('Add entries'),
+            child: Text(ctx.l10n.addEntriesLabel),
           ),
         ],
       ),
@@ -799,8 +801,8 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
     if (profileAtPreview == null ||
         store.dataProfileId != profileAtPreview) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile changed; preview the file again.'),
+        SnackBar(
+          content: Text(context.l10n.backupProfileChangedPreviewAgain),
         ),
       );
       return;
@@ -820,10 +822,13 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
         SnackBar(
           content: Text(
             report.rejected
-                ? (report.rejectionReason ?? 'Import was not applied.')
-                : 'Added ${report.added}, already present '
-                      '${report.alreadyPresent}, blocked '
-                      '${report.refusedByGate}.',
+                ? (report.rejectionReason ??
+                      context.l10n.importWasNotApplied)
+                : context.l10n.foreignImportAddedReport(
+                    report.added,
+                    report.alreadyPresent,
+                    report.refusedByGate,
+                  ),
           ),
         ),
       );
@@ -1072,8 +1077,8 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
                   ),
                   SettingsTile(
                     icon: Icons.move_to_inbox_outlined,
-                    title: 'Import from another app',
-                    subtitle: _foreignImportSubtitle(foreignGate),
+                    title: context.l10n.importFromAnotherApp,
+                    subtitle: _foreignImportSubtitle(foreignGate, context.l10n),
                     subtitleMaxLines: 2,
                     onTap: _busy || !foreignImportOpen
                         ? null

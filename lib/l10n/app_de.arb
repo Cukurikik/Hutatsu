@@ -4892,5 +4892,19 @@
 	"authAccountListsStay": "Dein Konto und deine Listen bleiben bei dir.",
 	"authTrackerConnectStartFailed": "Start nicht möglich. Versuche es erneut.",
 	"authTrackerConnectReadFailed": "Tracker konnte nicht gelesen werden. Versuche es erneut.",
-	"authCompleteSignInFailed": "Anmeldung konnte nicht abgeschlossen werden. Holen Sie sich einen neuen Code und versuchen Sie es erneut."
+	"authCompleteSignInFailed": "Anmeldung konnte nicht abgeschlossen werden. Holen Sie sich einen neuen Code und versuchen Sie es erneut.",
+	"foreignImportUnavailableNoProfile": "Nicht verfügbar, bis ein Profil geladen ist; Gastprofile können nicht importieren",
+	"foreignImportUnavailableIncognito": "Nicht verfügbar, solange Inkognito aktiv ist",
+	"foreignImportSubtitleKidsBlocked": "Zuerst Vorschau; Einträge für Erwachsene oder ohne Altersfreigabe bleiben in Kinderprofilen blockiert",
+	"foreignImportSubtitleToggleOff": "Zuerst Vorschau; Einträge für Erwachsene oder ohne Altersfreigabe bleiben blockiert, bis ein 18+-Schalter in Datenschutz aktiv ist",
+	"foreignImportSubtitleToggleOn": "Zuerst Vorschau; Einträge für Erwachsene können hinzugefügt werden, weil ein 18+-Schalter aktiv ist",
+	"backupFileTooLargeToImport": "Diese Datei ist zu groß zum Importieren.",
+	"backupCouldNotReadThatFile": "Diese Datei konnte nicht gelesen werden.",
+	"importFromAnotherAppQuestion": "Aus einer anderen App importieren?",
+	"importFromAnotherApp": "Aus einer anderen App importieren",
+	"addEntriesLabel": "Einträge hinzufügen",
+	"foreignImportPreviewCounts": "{entries} Einträge bereit zum Hinzufügen.\n{duplicates} Duplikate, {invalid} ungültig, {unsupported} nicht unterstützter Katalog, {blocked} durch Profilgate blockiert von {total} gesehenen.",
+	"backupProfileChangedPreviewAgain": "Profil geändert; Datei erneut in der Vorschau ansehen.",
+	"importWasNotApplied": "Import wurde nicht angewendet.",
+	"foreignImportAddedReport": "Hinzugefügt {added}, bereits vorhanden {alreadyPresent}, blockiert {blocked}."
 }

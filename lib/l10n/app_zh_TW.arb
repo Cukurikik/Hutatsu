@@ -4892,5 +4892,19 @@
 	"authAccountListsStay": "你的帳號和清單會一直保留。",
 	"authTrackerConnectStartFailed": "無法開始。請再試一次。",
 	"authTrackerConnectReadFailed": "無法讀取追蹤器。請再試一次。",
-	"authCompleteSignInFailed": "無法完成登入。請取得新代碼後重試。"
+	"authCompleteSignInFailed": "無法完成登入。請取得新代碼後重試。",
+	"foreignImportUnavailableNoProfile": "個人資料載入前無法使用；訪客個人資料無法匯入",
+	"foreignImportUnavailableIncognito": "無痕模式開啟時無法使用",
+	"foreignImportSubtitleKidsBlocked": "先預覽；成人或未分級項目在兒童個人資料中仍被封鎖",
+	"foreignImportSubtitleToggleOff": "先預覽；在隱私中開啟18+開關之前，成人或未分級項目仍被封鎖",
+	"foreignImportSubtitleToggleOn": "先預覽；由於18+開關已開啟，可以新增成人項目",
+	"backupFileTooLargeToImport": "該檔案太大，無法匯入。",
+	"backupCouldNotReadThatFile": "無法讀取該檔案。",
+	"importFromAnotherAppQuestion": "從其他應用程式匯入？",
+	"importFromAnotherApp": "從其他應用程式匯入",
+	"addEntriesLabel": "新增項目",
+	"foreignImportPreviewCounts": "{entries}個項目可新增。\n{duplicates}個重複，{invalid}個無效，{unsupported}個不受支援的目錄，{blocked}個被個人資料門封鎖（共查看{total}個）。",
+	"backupProfileChangedPreviewAgain": "個人資料已變更；請重新預覽該檔案。",
+	"importWasNotApplied": "匯入未套用。",
+	"foreignImportAddedReport": "已新增{added}個，已存在{alreadyPresent}個，已封鎖{blocked}個。"
 }

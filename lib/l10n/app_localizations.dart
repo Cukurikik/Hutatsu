@@ -21164,6 +21164,97 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t complete sign-in. Get a new code and try again.'**
   String get authCompleteSignInFailed;
+
+  /// No description provided for @foreignImportUnavailableNoProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable until a profile is loaded; guest profiles cannot import'**
+  String get foreignImportUnavailableNoProfile;
+
+  /// No description provided for @foreignImportUnavailableIncognito.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable while incognito is on'**
+  String get foreignImportUnavailableIncognito;
+
+  /// No description provided for @foreignImportSubtitleKidsBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview first; adult or unrated entries stay blocked on Kids profiles'**
+  String get foreignImportSubtitleKidsBlocked;
+
+  /// No description provided for @foreignImportSubtitleToggleOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview first; adult or unrated entries stay blocked until an 18+ toggle is on in Privacy'**
+  String get foreignImportSubtitleToggleOff;
+
+  /// No description provided for @foreignImportSubtitleToggleOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview first; adult entries can be added because an 18+ toggle is on'**
+  String get foreignImportSubtitleToggleOn;
+
+  /// No description provided for @backupFileTooLargeToImport.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is too large to import.'**
+  String get backupFileTooLargeToImport;
+
+  /// No description provided for @backupCouldNotReadThatFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read that file.'**
+  String get backupCouldNotReadThatFile;
+
+  /// No description provided for @importFromAnotherAppQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from another app?'**
+  String get importFromAnotherAppQuestion;
+
+  /// No description provided for @importFromAnotherApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from another app'**
+  String get importFromAnotherApp;
+
+  /// No description provided for @addEntriesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add entries'**
+  String get addEntriesLabel;
+
+  /// No description provided for @foreignImportPreviewCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{entries} entries ready to add.\n{duplicates} duplicates, {invalid} invalid, {unsupported} unsupported catalog, {blocked} blocked by profile gate of {total} seen.'**
+  String foreignImportPreviewCounts(
+    int entries,
+    int duplicates,
+    int invalid,
+    int unsupported,
+    int blocked,
+    int total,
+  );
+
+  /// No description provided for @backupProfileChangedPreviewAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile changed; preview the file again.'**
+  String get backupProfileChangedPreviewAgain;
+
+  /// No description provided for @importWasNotApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Import was not applied.'**
+  String get importWasNotApplied;
+
+  /// No description provided for @foreignImportAddedReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {added}, already present {alreadyPresent}, blocked {blocked}.'**
+  String foreignImportAddedReport(int added, int alreadyPresent, int blocked);
 }
 
 class _AppLocalizationsDelegate

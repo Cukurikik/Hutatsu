@@ -5196,5 +5196,19 @@
 	"authAccountListsStay": "Akun dan daftarmu tetap bersamamu.",
 	"authTrackerConnectStartFailed": "Tidak bisa memulai. Coba lagi.",
 	"authTrackerConnectReadFailed": "Tidak bisa membaca tracker. Coba lagi.",
-	"authCompleteSignInFailed": "Tidak bisa menyelesaikan masuk. Ambil kode baru dan coba lagi."
+	"authCompleteSignInFailed": "Tidak bisa menyelesaikan masuk. Ambil kode baru dan coba lagi.",
+	"foreignImportUnavailableNoProfile": "Tidak tersedia sampai profil dimuat; profil tamu tidak bisa mengimpor",
+	"foreignImportUnavailableIncognito": "Tidak tersedia saat mode incognito menyala",
+	"foreignImportSubtitleKidsBlocked": "Pratinjau dulu; entri dewasa atau tanpa rating tetap diblokir di profil Anak",
+	"foreignImportSubtitleToggleOff": "Pratinjau dulu; entri dewasa atau tanpa rating tetap diblokir sampai toggle 18+ di Privasi menyala",
+	"foreignImportSubtitleToggleOn": "Pratinjau dulu; entri dewasa bisa ditambahkan karena toggle 18+ menyala",
+	"backupFileTooLargeToImport": "File itu terlalu besar untuk diimpor.",
+	"backupCouldNotReadThatFile": "Tidak bisa membaca file itu.",
+	"importFromAnotherAppQuestion": "Impor dari aplikasi lain?",
+	"importFromAnotherApp": "Impor dari aplikasi lain",
+	"addEntriesLabel": "Tambahkan entri",
+	"foreignImportPreviewCounts": "{entries} entri siap ditambahkan.\n{duplicates} duplikat, {invalid} tidak valid, {unsupported} katalog tidak didukung, {blocked} diblokir gerbang profil dari {total} yang terlihat.",
+	"backupProfileChangedPreviewAgain": "Profil berubah; pratinjau file itu lagi.",
+	"importWasNotApplied": "Impor tidak diterapkan.",
+	"foreignImportAddedReport": "Ditambahkan {added}, sudah ada {alreadyPresent}, diblokir {blocked}."
 }

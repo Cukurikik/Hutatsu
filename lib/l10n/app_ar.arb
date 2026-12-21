@@ -5110,5 +5110,19 @@
 	"authAccountListsStay": "يبقى حسابك وقوائمك معك.",
 	"authTrackerConnectStartFailed": "تعذّر البدء. حاول مرة أخرى.",
 	"authTrackerConnectReadFailed": "تعذّرت قراءة المتعقّب. حاول مرة أخرى.",
-	"authCompleteSignInFailed": "تعذّر إكمال تسجيل الدخول. احصل على رمز جديد وحاول مرة أخرى."
+	"authCompleteSignInFailed": "تعذّر إكمال تسجيل الدخول. احصل على رمز جديد وحاول مرة أخرى.",
+	"foreignImportUnavailableNoProfile": "غير متاح حتى يتم تحميل ملف شخصي؛ لا يمكن لملفات الضيوف الاستيراد",
+	"foreignImportUnavailableIncognito": "غير متاح أثناء تشغيل وضع التصفح المتخفي",
+	"foreignImportSubtitleKidsBlocked": "المعاينة أولاً؛ تبقى الإدخالات الخاصة بالبالغين أو غير المصنفة محظورة في ملفات الأطفال",
+	"foreignImportSubtitleToggleOff": "المعاينة أولاً؛ تبقى الإدخالات الخاصة بالبالغين أو غير المصنفة محظورة حتى يتم تشغيل مفتاح 18+ في الخصوصية",
+	"foreignImportSubtitleToggleOn": "المعاينة أولاً؛ يمكن إضافة إدخالات البالغين لأن مفتاح 18+ يعمل",
+	"backupFileTooLargeToImport": "هذا الملف كبير جدًا للاستيراد.",
+	"backupCouldNotReadThatFile": "تعذرت قراءة هذا الملف.",
+	"importFromAnotherAppQuestion": "الاستيراد من تطبيق آخر؟",
+	"importFromAnotherApp": "الاستيراد من تطبيق آخر",
+	"addEntriesLabel": "إضافة الإدخالات",
+	"foreignImportPreviewCounts": "{entries} إدخال جاهز للإضافة.\n{duplicates} مكرر، {invalid} غير صالح، {unsupported} كتالوج غير مدعوم، {blocked} محظور بواسطة بوابة الملف الشخصي من {total} تمت رؤيتها.",
+	"backupProfileChangedPreviewAgain": "تغير الملف الشخصي؛ عاين الملف مرة أخرى.",
+	"importWasNotApplied": "لم يتم تطبيق الاستيراد.",
+	"foreignImportAddedReport": "تمت إضافة {added}، موجود مسبقًا {alreadyPresent}، محظور {blocked}."
 }

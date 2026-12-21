@@ -12290,4 +12290,63 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get authCompleteSignInFailed =>
       'تعذّر إكمال تسجيل الدخول. احصل على رمز جديد وحاول مرة أخرى.';
+
+  @override
+  String get foreignImportUnavailableNoProfile =>
+      'غير متاح حتى يتم تحميل ملف شخصي؛ لا يمكن لملفات الضيوف الاستيراد';
+
+  @override
+  String get foreignImportUnavailableIncognito =>
+      'غير متاح أثناء تشغيل وضع التصفح المتخفي';
+
+  @override
+  String get foreignImportSubtitleKidsBlocked =>
+      'المعاينة أولاً؛ تبقى الإدخالات الخاصة بالبالغين أو غير المصنفة محظورة في ملفات الأطفال';
+
+  @override
+  String get foreignImportSubtitleToggleOff =>
+      'المعاينة أولاً؛ تبقى الإدخالات الخاصة بالبالغين أو غير المصنفة محظورة حتى يتم تشغيل مفتاح 18+ في الخصوصية';
+
+  @override
+  String get foreignImportSubtitleToggleOn =>
+      'المعاينة أولاً؛ يمكن إضافة إدخالات البالغين لأن مفتاح 18+ يعمل';
+
+  @override
+  String get backupFileTooLargeToImport => 'هذا الملف كبير جدًا للاستيراد.';
+
+  @override
+  String get backupCouldNotReadThatFile => 'تعذرت قراءة هذا الملف.';
+
+  @override
+  String get importFromAnotherAppQuestion => 'الاستيراد من تطبيق آخر؟';
+
+  @override
+  String get importFromAnotherApp => 'الاستيراد من تطبيق آخر';
+
+  @override
+  String get addEntriesLabel => 'إضافة الإدخالات';
+
+  @override
+  String foreignImportPreviewCounts(
+    int entries,
+    int duplicates,
+    int invalid,
+    int unsupported,
+    int blocked,
+    int total,
+  ) {
+    return '$entries إدخال جاهز للإضافة.\n$duplicates مكرر، $invalid غير صالح، $unsupported كتالوج غير مدعوم، $blocked محظور بواسطة بوابة الملف الشخصي من $total تمت رؤيتها.';
+  }
+
+  @override
+  String get backupProfileChangedPreviewAgain =>
+      'تغير الملف الشخصي؛ عاين الملف مرة أخرى.';
+
+  @override
+  String get importWasNotApplied => 'لم يتم تطبيق الاستيراد.';
+
+  @override
+  String foreignImportAddedReport(int added, int alreadyPresent, int blocked) {
+    return 'تمت إضافة $added، موجود مسبقًا $alreadyPresent، محظور $blocked.';
+  }
 }
