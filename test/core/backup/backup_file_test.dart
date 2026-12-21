@@ -134,6 +134,12 @@ void main() {
     expect(parseBackupJson('{"app":"hutatsu"}'), {'app': 'hutatsu'});
     expect(() => parseBackupJson('[1,2]'), throwsA(isA<FormatException>()));
     expect(() => parseBackupJson('not json'), throwsA(isA<FormatException>()));
+    // BOM from a Windows editor / foreign exporter still restores.
+    expect(parseBackupJson('\uFEFF{"app":"hutatsu"}'), {'app': 'hutatsu'});
+    expect(
+      () => parseBackupJson('\uFEFF[1,2]'),
+      throwsA(isA<FormatException>()),
+    );
   });
 
   test('backup list order is newest first across dirs and suffixes',
@@ -213,5 +219,40 @@ void main() {
     // byte for byte; the .txt never enters the restore list.
     expect(merged.last.path, '${appDir.path}/$name');
     expect(await merged.last.readAsString(), '{"from":"app-private"}');
+  });
+
+  test('merge drops zero-byte backups, good same-name copy survives',
+      () async {
+    // Real files: an interrupted copy left a zero-byte newest
+    // backup in Downloads and a zero-byte same-name file in the
+    // app-private dir. Neither may enter the restore list: the
+    // newest would take TV autofocus and fail, the app-private
+    // one would shadow the good Downloads copy of that name.
+    final root = await Directory.systemTemp.createTemp('hutatsu-bk-empty-');
+    addTearDown(() => root.delete(recursive: true));
+    Future<Directory> mk(String rel) =>
+        Directory('${root.path}/$rel').create(recursive: true);
+    final dlDir = await mk('Download/Hutatsu');
+    final appDir = await mk('app/backups');
+    const name = 'hutatsu-backup-20260702-090507.json';
+    await File('${dlDir.path}/$name').writeAsString('{"from":"downloads"}');
+    await File('${appDir.path}/$name').writeAsBytes(const []);
+    await File('${dlDir.path}/hutatsu-backup-20260702-090508.json')
+        .writeAsBytes(const []);
+    // BOM backup written as real bytes, read back and parsed.
+    final bomFile = File('${appDir.path}/hutatsu-backup-20260702-090506.json');
+    await bomFile.writeAsBytes([
+      0xEF, 0xBB, 0xBF, ...'{"app":"hutatsu"}'.codeUnits,
+    ]);
+    List<File> scan(Directory d) =>
+        [for (final e in d.listSync()) if (e is File) e];
+    final merged = mergeLocalBackupFiles([scan(dlDir), scan(appDir)]);
+    expect(
+      merged.map((f) => f.uri.pathSegments.last).toList(),
+      [name, 'hutatsu-backup-20260702-090506.json'],
+    );
+    expect(merged.first.path, '${dlDir.path}/$name');
+    expect(await merged.first.readAsString(), '{"from":"downloads"}');
+    expect(parseBackupJson(await bomFile.readAsString()), {'app': 'hutatsu'});
   });
 }

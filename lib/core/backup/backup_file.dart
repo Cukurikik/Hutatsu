@@ -86,8 +86,14 @@ int compareBackupFileNamesNewestFirst(String a, String b) {
 }
 
 /// Merges backup files found in several directories into the
-/// restore list: `.json` only, de-duped by file name, newest
-/// first. [dirsLowToHighPriority] is ordered so a later
+/// restore list: `.json` only, non-empty only, de-duped by file
+/// name, newest first. A zero-byte file (interrupted copy/move)
+/// must never enter the list: as the newest entry it would take
+/// TV autofocus and fail restore, and as a same-name copy in a
+/// higher-priority dir it would shadow a good copy below it.
+/// A file whose size cannot be stat'ed (scoped storage) is kept:
+/// listing it is no worse than before, dropping it could hide
+/// the only copy. [dirsLowToHighPriority] is ordered so a later
 /// directory wins a name clash. The app-private copy must win
 /// over public Downloads: it is always readable without a
 /// storage permission, while the Downloads copy can sit in
@@ -100,9 +106,11 @@ List<File> mergeLocalBackupFiles(
   final found = <String, File>{};
   for (final files in dirsLowToHighPriority) {
     for (final e in files) {
-      if (e.path.toLowerCase().endsWith('.json')) {
-        found[e.uri.pathSegments.last] = e;
-      }
+      if (!e.path.toLowerCase().endsWith('.json')) continue;
+      try {
+        if (e.lengthSync() == 0) continue;
+      } catch (_) {/* unstatable: keep, see doc above */}
+      found[e.uri.pathSegments.last] = e;
     }
   }
   return found.values.toList()
@@ -153,11 +161,15 @@ String portableExportFileName(DateTime now, String name) {
 }
 
 /// Decodes [raw] as JSON and asserts it is a JSON object.
+/// A leading UTF-8 BOM is stripped first: backups that passed
+/// through a Windows editor or another app's exporter carry one,
+/// and [jsonDecode] rejects it, which made a perfectly good
+/// backup report "not valid JSON" on restore.
 /// Throws [FormatException] if the string is not valid JSON or not an object.
 Map<String, dynamic> parseBackupJson(String raw) {
   final dynamic decoded;
   try {
-    decoded = jsonDecode(raw);
+    decoded = jsonDecode(raw.startsWith('\uFEFF') ? raw.substring(1) : raw);
   } catch (_) {
     throw const FormatException('Backup file is not valid JSON');
   }
