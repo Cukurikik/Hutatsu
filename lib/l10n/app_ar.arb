@@ -5128,5 +5128,8 @@
 	"foreignImportPreviewCounts": "{entries} إدخال جاهز للإضافة.\n{duplicates} مكرر، {invalid} غير صالح، {unsupported} كتالوج غير مدعوم، {blocked} محظور بواسطة بوابة الملف الشخصي من {total} تمت رؤيتها.",
 	"backupProfileChangedPreviewAgain": "تغير الملف الشخصي؛ عاين الملف مرة أخرى.",
 	"importWasNotApplied": "لم يتم تطبيق الاستيراد.",
-	"foreignImportAddedReport": "تمت إضافة {added}، موجود مسبقًا {alreadyPresent}، محظور {blocked}."
+	"foreignImportAddedReport": "تمت إضافة {added}، موجود مسبقًا {alreadyPresent}، محظور {blocked}.",
+	"restoreStremioAddonsFailed": "تعذّرت استعادة إضافات Stremio. تم الاحتفاظ بالإضافات الحالية.",
+	"restoreSmartCollectionsRefused": "المجموعات الذكية: تمت استعادة {imported}، ورُفض {refused} (ملف تعريف آخر أو تالف أو فوق الحد).",
+	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

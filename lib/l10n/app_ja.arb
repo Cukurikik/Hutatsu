@@ -4910,5 +4910,8 @@
 	"foreignImportPreviewCounts": "追加できる項目が{entries}件あります。\n重複{duplicates}件、無効{invalid}件、未対応カタログ{unsupported}件、プロフィールゲートでブロック{blocked}件（確認{total}件中）。",
 	"backupProfileChangedPreviewAgain": "プロフィールが変わりました。ファイルをもう一度プレビューしてください。",
 	"importWasNotApplied": "インポートは適用されませんでした。",
-	"foreignImportAddedReport": "追加{added}件、既存{alreadyPresent}件、ブロック{blocked}件。"
+	"foreignImportAddedReport": "追加{added}件、既存{alreadyPresent}件、ブロック{blocked}件。",
+	"restoreStremioAddonsFailed": "Stremio アドオンを復元できませんでした。現在のアドオンは保持されました。",
+	"restoreSmartCollectionsRefused": "スマートコレクション: {imported} 件を復元、{refused} 件を拒否（別プロフィール、破損、または上限超過）。",
+	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

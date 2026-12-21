@@ -12443,4 +12443,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String foreignImportAddedReport(int added, int alreadyPresent, int blocked) {
     return 'Añadidas $added, ya presentes $alreadyPresent, bloqueadas $blocked.';
   }
+
+  @override
+  String get restoreStremioAddonsFailed =>
+      'No se pudieron restaurar los complementos de Stremio. Se conservaron los complementos actuales.';
+
+  @override
+  String restoreSmartCollectionsRefused(int imported, int refused) {
+    return 'Colecciones inteligentes: $imported restauradas, $refused rechazadas (otro perfil, dañadas o por encima del límite).';
+  }
 }

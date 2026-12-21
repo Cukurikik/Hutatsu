@@ -21279,6 +21279,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Added {added}, already present {alreadyPresent}, blocked {blocked}.'**
   String foreignImportAddedReport(int added, int alreadyPresent, int blocked);
+
+  /// No description provided for @restoreStremioAddonsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Stremio addons could not be restored. Current addons were kept.'**
+  String get restoreStremioAddonsFailed;
+
+  /// No description provided for @restoreSmartCollectionsRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart collections: {imported} restored, {refused} refused (another profile, corrupt, or over the limit).'**
+  String restoreSmartCollectionsRefused(int imported, int refused);
 }
 
 class _AppLocalizationsDelegate

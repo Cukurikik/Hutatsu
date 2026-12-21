@@ -5128,5 +5128,8 @@
 	"foreignImportPreviewCounts": "{entries} entradas prontas para adicionar.\n{duplicates} duplicadas, {invalid} inválidas, {unsupported} catálogo não suportado, {blocked} bloqueadas pelo bloqueio do perfil de {total} vistas.",
 	"backupProfileChangedPreviewAgain": "O perfil mudou; pré-visualize o arquivo novamente.",
 	"importWasNotApplied": "A importação não foi aplicada.",
-	"foreignImportAddedReport": "Adicionadas {added}, já presentes {alreadyPresent}, bloqueadas {blocked}."
+	"foreignImportAddedReport": "Adicionadas {added}, já presentes {alreadyPresent}, bloqueadas {blocked}.",
+	"restoreStremioAddonsFailed": "Não foi possível restaurar os complementos do Stremio. Os complementos atuais foram mantidos.",
+	"restoreSmartCollectionsRefused": "Coleções inteligentes: {imported} restauradas, {refused} recusadas (outro perfil, corrompidas ou acima do limite).",
+	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

@@ -4910,5 +4910,8 @@
 	"foreignImportPreviewCounts": "{entries}個項目可新增。\n{duplicates}個重複，{invalid}個無效，{unsupported}個不受支援的目錄，{blocked}個被個人資料門封鎖（共查看{total}個）。",
 	"backupProfileChangedPreviewAgain": "個人資料已變更；請重新預覽該檔案。",
 	"importWasNotApplied": "匯入未套用。",
-	"foreignImportAddedReport": "已新增{added}個，已存在{alreadyPresent}個，已封鎖{blocked}個。"
+	"foreignImportAddedReport": "已新增{added}個，已存在{alreadyPresent}個，已封鎖{blocked}個。",
+	"restoreStremioAddonsFailed": "無法還原 Stremio 附加元件。已保留目前的附加元件。",
+	"restoreSmartCollectionsRefused": "智慧收藏：已還原 {imported} 個，拒絕 {refused} 個（其他個人檔案、損壞或超出上限）。",
+	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

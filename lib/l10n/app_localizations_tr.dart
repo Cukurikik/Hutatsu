@@ -12349,4 +12349,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String foreignImportAddedReport(int added, int alreadyPresent, int blocked) {
     return 'Eklenen $added, zaten var olan $alreadyPresent, engellenen $blocked.';
   }
+
+  @override
+  String get restoreStremioAddonsFailed =>
+      'Stremio eklentileri geri yüklenemedi. Mevcut eklentiler korundu.';
+
+  @override
+  String restoreSmartCollectionsRefused(int imported, int refused) {
+    return 'Akıllı koleksiyonlar: $imported geri yüklendi, $refused reddedildi (başka profil, bozuk veya sınırın üzerinde).';
+  }
 }

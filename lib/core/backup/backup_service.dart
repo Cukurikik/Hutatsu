@@ -19,16 +19,29 @@ class RestoreReport {
     required this.restored,
     required this.failures,
     this.smartCollections,
+    this.stremioAddonsFailed = false,
   });
   final Set<BackupBundle> restored;
+
+  /// Item names that could not be reinstalled (proper nouns, shown
+  /// as-is). Sentence-shaped failures are NOT stored here: they are
+  /// structured ([stremioAddonsFailed], [smartCollections]) so the
+  /// screen can localize them instead of showing core English.
   final List<String> failures;
+
+  /// The Stremio addon envelope failed to restore; the addons that
+  /// were already installed were kept.
+  final bool stremioAddonsFailed;
 
   /// Smart-collection import outcome when the library bundle was
   /// restored: what landed in the active profile and what was
   /// refused (foreign profile, corrupt, over cap). Null when the
   /// library bundle was not part of this restore.
   final SmartImportReport? smartCollections;
-  bool get hasFailures => failures.isNotEmpty;
+  bool get hasFailures =>
+      failures.isNotEmpty ||
+      stremioAddonsFailed ||
+      (smartCollections?.refused ?? 0) > 0;
 }
 
 /// Result of an encrypted file export: exact envelope [bytes] to
@@ -236,6 +249,7 @@ class BackupService {
       await _stremio().validate(addonConfiguration);
     }
     final failures = <String>[];
+    var stremioAddonsFailed = false;
     final restored = <BackupBundle>{};
     SmartImportReport? smartReport;
     if (bundles.isEmpty) {
@@ -262,21 +276,12 @@ class BackupService {
             try {
               await restoreAddons!(addonConfiguration);
             } catch (_) {
-              failures.add(
-                'Stremio addons could not be restored. Current addons were kept.',
-              );
+              stremioAddonsFailed = true;
             }
           }
           restored.add(b);
         case BackupBundle.library:
           smartReport = await _library.merge(d);
-          if (smartReport.refused > 0) {
-            failures.add(
-              'Smart collections: ${smartReport.imported} restored, '
-              '${smartReport.refused} refused (another profile, '
-              'corrupt, or over the limit).',
-            );
-          }
           restored.add(b);
         case BackupBundle.settings:
           await _settings.merge(d);
@@ -302,6 +307,7 @@ class BackupService {
       restored: restored,
       failures: failures,
       smartCollections: smartReport,
+      stremioAddonsFailed: stremioAddonsFailed,
     );
   }
 }

@@ -6446,5 +6446,8 @@
 	"backupProfileChangedPreviewAgain": "Profile changed; preview the file again.",
 	"importWasNotApplied": "Import was not applied.",
 	"foreignImportAddedReport": "Added {added}, already present {alreadyPresent}, blocked {blocked}.",
-	"@foreignImportAddedReport": {"placeholders": {"added": {"type": "int"}, "alreadyPresent": {"type": "int"}, "blocked": {"type": "int"}}}
+	"@foreignImportAddedReport": {"placeholders": {"added": {"type": "int"}, "alreadyPresent": {"type": "int"}, "blocked": {"type": "int"}}},
+	"restoreStremioAddonsFailed": "Stremio addons could not be restored. Current addons were kept.",
+	"restoreSmartCollectionsRefused": "Smart collections: {imported} restored, {refused} refused (another profile, corrupt, or over the limit).",
+	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

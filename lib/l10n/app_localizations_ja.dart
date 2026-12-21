@@ -11992,4 +11992,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String foreignImportAddedReport(int added, int alreadyPresent, int blocked) {
     return '追加$added件、既存$alreadyPresent件、ブロック$blocked件。';
   }
+
+  @override
+  String get restoreStremioAddonsFailed =>
+      'Stremio アドオンを復元できませんでした。現在のアドオンは保持されました。';
+
+  @override
+  String restoreSmartCollectionsRefused(int imported, int refused) {
+    return 'スマートコレクション: $imported 件を復元、$refused 件を拒否（別プロフィール、破損、または上限超過）。';
+  }
 }

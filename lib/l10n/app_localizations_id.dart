@@ -12365,4 +12365,13 @@ class AppLocalizationsId extends AppLocalizations {
   String foreignImportAddedReport(int added, int alreadyPresent, int blocked) {
     return 'Ditambahkan $added, sudah ada $alreadyPresent, diblokir $blocked.';
   }
+
+  @override
+  String get restoreStremioAddonsFailed =>
+      'Addon Stremio tidak bisa dipulihkan. Addon saat ini dipertahankan.';
+
+  @override
+  String restoreSmartCollectionsRefused(int imported, int refused) {
+    return 'Koleksi pintar: $imported dipulihkan, $refused ditolak (profil lain, rusak, atau melebihi batas).';
+  }
 }

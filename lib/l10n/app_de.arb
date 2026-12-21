@@ -4910,5 +4910,8 @@
 	"foreignImportPreviewCounts": "{entries} Einträge bereit zum Hinzufügen.\n{duplicates} Duplikate, {invalid} ungültig, {unsupported} nicht unterstützter Katalog, {blocked} durch Profilgate blockiert von {total} gesehenen.",
 	"backupProfileChangedPreviewAgain": "Profil geändert; Datei erneut in der Vorschau ansehen.",
 	"importWasNotApplied": "Import wurde nicht angewendet.",
-	"foreignImportAddedReport": "Hinzugefügt {added}, bereits vorhanden {alreadyPresent}, blockiert {blocked}."
+	"foreignImportAddedReport": "Hinzugefügt {added}, bereits vorhanden {alreadyPresent}, blockiert {blocked}.",
+	"restoreStremioAddonsFailed": "Stremio-Add-ons konnten nicht wiederhergestellt werden. Die aktuellen Add-ons wurden behalten.",
+	"restoreSmartCollectionsRefused": "Intelligente Sammlungen: {imported} wiederhergestellt, {refused} abgelehnt (anderes Profil, beschädigt oder über dem Limit).",
+	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

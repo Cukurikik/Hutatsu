@@ -5214,5 +5214,8 @@
 	"foreignImportPreviewCounts": "{entries} entri siap ditambahkan.\n{duplicates} duplikat, {invalid} tidak valid, {unsupported} katalog tidak didukung, {blocked} diblokir gerbang profil dari {total} yang terlihat.",
 	"backupProfileChangedPreviewAgain": "Profil berubah; pratinjau file itu lagi.",
 	"importWasNotApplied": "Impor tidak diterapkan.",
-	"foreignImportAddedReport": "Ditambahkan {added}, sudah ada {alreadyPresent}, diblokir {blocked}."
+	"foreignImportAddedReport": "Ditambahkan {added}, sudah ada {alreadyPresent}, diblokir {blocked}.",
+	"restoreStremioAddonsFailed": "Addon Stremio tidak bisa dipulihkan. Addon saat ini dipertahankan.",
+	"restoreSmartCollectionsRefused": "Koleksi pintar: {imported} dipulihkan, {refused} ditolak (profil lain, rusak, atau melebihi batas).",
+	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}}
 }

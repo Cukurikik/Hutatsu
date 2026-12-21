@@ -259,10 +259,10 @@ void main() {
     final report = await service.restore(payload, {BackupBundle.library});
     expect(report.smartCollections?.imported, 2);
     expect(report.smartCollections?.refused, 4);
-    expect(
-      report.failures.single,
-      contains('Smart collections: 2 restored, 4 refused'),
-    );
+    // Sentence-shaped failures are structured, not English strings
+    // in failures, so the screen can localize them (isi ulang 26).
+    expect(report.failures, isEmpty);
+    expect(report.hasFailures, isTrue);
   });
 
   // 3. restore throws BackupFormatException for wrong app field

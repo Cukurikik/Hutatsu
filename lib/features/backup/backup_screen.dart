@@ -931,7 +931,20 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
           if (r.restored.isNotEmpty) Text(l10n.restoredColon(names)),
           if (r.hasFailures) ...[
             const SizedBox(height: 8),
-            Text(l10n.couldnTReinstall(r.failures.join('\n'))),
+            Text(
+              l10n.couldnTReinstall(
+                [
+                  ...r.failures,
+                  if (r.stremioAddonsFailed)
+                    l10n.restoreStremioAddonsFailed,
+                  if ((r.smartCollections?.refused ?? 0) > 0)
+                    l10n.restoreSmartCollectionsRefused(
+                      r.smartCollections!.imported,
+                      r.smartCollections!.refused,
+                    ),
+                ].join('\n'),
+              ),
+            ),
           ],
           const SizedBox(height: 8),
           Text(l10n.reopenHutatsuToSeeRestoredLibrarySources),
