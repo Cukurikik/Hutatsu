@@ -43,6 +43,14 @@ class AuthState extends Equatable {
 
   bool get isLoggedIn => status == AuthStatus.authenticated && user != null;
 
+  /// True only when this state may act as the account: signed
+  /// in AND no TOTP challenge outstanding. [isLoggedIn] alone
+  /// stays true for the cached identity while a challenge is
+  /// pending (so the local library is never wiped), but that
+  /// aal1 session must not sync, approve pairing, or revoke
+  /// sessions until the code succeeds (AY15).
+  bool get hasUsableSession => isLoggedIn && !mfaChallengeRequired;
+
   /// A TOTP challenge must be completed before this session
   /// is usable. See [mfaPendingFactorId].
   bool get mfaChallengeRequired => mfaPendingFactorId != null;

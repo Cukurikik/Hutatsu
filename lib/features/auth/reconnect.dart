@@ -55,7 +55,14 @@ Future<({int history, int list, int failed})> _pushLibrary() async {
 
 Future<bool> _backupForLogout(BuildContext context, UserId? userId) async {
   final auth = sl<AuthCubit>();
-  if (!auth.hasLiveSession || auth.state.user?.id != EntityId.fromNullable(userId)) return false;
+  // A TOTP-pending aal1 session must not push the library
+  // either (AY15): the caller warns / offers the challenge
+  // instead of backing up under a first-factor session.
+  if (!auth.hasLiveSession ||
+      !auth.state.hasUsableSession ||
+      auth.state.user?.id != EntityId.fromNullable(userId)) {
+    return false;
+  }
   final backup = await _pushLibrary();
   if (backup.failed == 0) return true;
   if (context.mounted) {
@@ -92,7 +99,7 @@ Future<bool> backupLibraryForSignOut(BuildContext context) async {
   final hasLocal =
       sl<WatchHistory>().all().isNotEmpty || sl<MyListStore>().all().isNotEmpty;
   if (hasLocal) {
-    if (cubit.hasLiveSession) {
+    if (cubit.hasLiveSession && cubit.state.hasUsableSession) {
       // Back the library up before the logout wipes the local cache.
       if (!await _backupForLogout(context, UserId.fromNullable(userId))) return false;
     } else {

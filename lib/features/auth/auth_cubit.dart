@@ -228,8 +228,8 @@ class AuthCubit extends Cubit<AuthState> {
   /// session but nothing else tells this cubit. Only `signedIn`
   /// is adopted: a `signedOut` event (dead refresh token, remote
   /// revocation) must never emit unauthenticated here, because
-  /// that fires the local-library clear; the cached user plus
-  /// [AuthState.needsReconnect] path owns that case. Subscribing
+  /// that fires the local-library clear; it flags
+  /// [AuthState.needsReconnect] on the cached user instead. Subscribing
   /// is retried from [restore] and [loginWithProvider] because at
   /// construction the Supabase singleton may not exist yet (boot
   /// init failure), and the background retry re-runs [restore].
@@ -237,6 +237,29 @@ class AuthCubit extends Cubit<AuthState> {
     if (_authChanges != null) return;
     try {
       _authChanges = _sb.client.auth.onAuthStateChange.listen((change) {
+        if (change.event == AuthChangeEvent.signedOut) {
+          // The session died outside this cubit: revoked from
+          // another device, dead refresh token, or our own
+          // sign-out paths (which emit their final state right
+          // after). Never emit unauthenticated here — that
+          // fires the local-library clear. Keep the cached
+          // identity, drop any pending challenge (its session
+          // is gone), and flag reconnect so the UI honestly
+          // says this device is signed out until the user
+          // signs in again (AY15).
+          if (!isClosed &&
+              state.isLoggedIn &&
+              (!state.needsReconnect || state.mfaChallengeRequired)) {
+            emit(
+              state.copyWith(
+                busy: false,
+                needsReconnect: true,
+                mfaPendingFactorId: () => null,
+              ),
+            );
+          }
+          return;
+        }
         if (change.event != AuthChangeEvent.signedIn) return;
         final uid = change.session?.user.id;
         if (uid == null) return;
@@ -1064,7 +1087,12 @@ class AuthCubit extends Cubit<AuthState> {
       _revokeSessions(SessionRevokeScope.global);
 
   Future<bool> _revokeSessions(SessionRevokeScope scope) async {
-    if (!state.isLoggedIn || !hasLiveSession || state.busy) return false;
+    // A TOTP-pending aal1 session must not revoke anything:
+    // revocation is an account action that needs the full
+    // (aal2) session, exactly like sync and pairing (AY15).
+    if (!state.hasUsableSession || !hasLiveSession || state.busy) {
+      return false;
+    }
     emit(state.copyWith(busy: true, error: () => null));
     try {
       await _sb.client.auth.signOut(

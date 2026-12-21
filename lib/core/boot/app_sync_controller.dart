@@ -170,7 +170,9 @@ class HutatsuAppSyncController {
     if (sl.isRegistered<StremioSync>()) {
       unawaited(_refreshStremio(maxAge));
     }
-    if (!sl.isRegistered<AuthCubit>() || !sl<AuthCubit>().state.isLoggedIn) {
+    // TOTP-pending aal1 sessions do not sync (AY15).
+    if (!sl.isRegistered<AuthCubit>() ||
+        !sl<AuthCubit>().state.hasUsableSession) {
       return;
     }
     unawaited(() async {
@@ -258,8 +260,11 @@ class HutatsuAppSyncController {
     if (bootOffline || !isAlive()) return;
     final auth = sl<AuthCubit>();
     final userId = auth.state.user?.id;
-    if (!auth.state.isLoggedIn || userId == null) return;
-    bool isCurrentUser() => isAlive() && auth.state.user?.id == userId;
+    if (!auth.state.hasUsableSession || userId == null) return;
+    bool isCurrentUser() =>
+        isAlive() &&
+        auth.state.hasUsableSession &&
+        auth.state.user?.id == userId;
     try {
       await sl<ViewerProfileStore>()
           .loadForUser(displayName: auth.state.displayName)

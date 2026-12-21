@@ -58,7 +58,10 @@ class _PairTvScreenState extends State<PairTvScreen> {
     super.dispose();
   }
 
-  bool get _signedIn => context.read<AuthCubit>().state.isLoggedIn;
+  // Pairing approval signs another device into this account:
+  // a TOTP-pending aal1 session must not approve (AY15).
+  bool get _signedIn =>
+      context.read<AuthCubit>().state.hasUsableSession;
 
   Future<void> _lookup() async {
     final code = _code.text.trim();
@@ -84,6 +87,16 @@ class _PairTvScreenState extends State<PairTvScreen> {
   }
 
   Future<void> _approve() async {
+    // Re-check at approve time: the session may have dropped
+    // to TOTP-pending (or signed out) while this screen sat
+    // open on the confirm phase.
+    if (!_signedIn) {
+      setState(
+        () => _error =
+            context.l10n.signInToYourAccountFirstNthenPairYourTV,
+      );
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;

@@ -341,7 +341,11 @@ Set<SourceId> allEcosystemNsfwSourceIds() => {
 
 /// Local sync ownership follows the visible account even while its session
 /// needs reconnecting. An unfinished auth restore may still use the session.
+/// A session that still owes a TOTP code owns nothing either way
+/// (AY15): neither the cached identity nor the aal1 session id
+/// may write or pull sync data until the challenge succeeds.
 UserId? localSyncUserId(AuthState state, UserId? sessionUserId) {
+  if (state.mfaChallengeRequired) return null;
   if (state.status == AuthStatus.unknown) return sessionUserId;
   return UserId.fromNullable(state.isLoggedIn ? state.user!.id : null);
 }
@@ -2269,7 +2273,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     currentUserId(),
     sl<AuthCubit>().stream
         .where((state) => state.status != AuthStatus.unknown)
-        .map((state) => state.isLoggedIn ? state.user?.id : null),
+        .map((state) => state.hasUsableSession ? state.user?.id : null),
   );
   sl.registerSingleton<StremioHomeCache>(StremioHomeCache());
   sl.registerSingleton<StremioProvider>(StremioProvider(stremioManager));
