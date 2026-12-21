@@ -42,6 +42,7 @@ const Map<String, String> kBundledProviderTypes = {
   'mangagoku': 'manga',
   'mangapill': 'manga',
   'mangasushi': 'manga',
+  'mangaread': 'manga',
 };
 
 /// True if [candidate] is a newer version than [current] (numeric, dot-split

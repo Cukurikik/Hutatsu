@@ -404,6 +404,7 @@ flutter:
     - providers/mangagoku.js
     - providers/mangapill.js
     - providers/mangasushi.js
+    - providers/mangaread.js
     - extractors/example_embed.js
     - extractors/okru.js
     - extractors/mp4upload.js
