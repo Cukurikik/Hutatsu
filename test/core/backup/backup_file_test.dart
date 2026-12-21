@@ -178,4 +178,40 @@ void main() {
       ],
     );
   });
+
+  test('merge prefers app-private copy over Downloads same name', () async {
+    // Real files in three dirs: legacy Downloads, Hutatsu
+    // Downloads and the app-private dir all hold the same
+    // backup name with different bytes (pre-uniquify saves).
+    // The restore list must hand back the app-private copy —
+    // always readable — not a scoped-storage Downloads copy
+    // whose read fails on TV.
+    final root = await Directory.systemTemp.createTemp('hutatsu-bk-merge-');
+    addTearDown(() => root.delete(recursive: true));
+    Future<Directory> mk(String rel) =>
+        Directory('${root.path}/$rel').create(recursive: true);
+    final legacyDir = await mk('Download/Legacy');
+    final dlDir = await mk('Download/Hutatsu');
+    final appDir = await mk('app/backups');
+    const name = 'hutatsu-backup-20260702-090507.json';
+    await File('${legacyDir.path}/$name').writeAsString('{"from":"legacy"}');
+    await File('${dlDir.path}/$name').writeAsString('{"from":"downloads"}');
+    await File('${appDir.path}/$name').writeAsString('{"from":"app-private"}');
+    await File('${dlDir.path}/hutatsu-backup-20260702-090508.json')
+        .writeAsString('{"from":"newer-downloads"}');
+    await File('${appDir.path}/notes.txt').writeAsString('bukan backup');
+    List<File> scan(Directory d) =>
+        [for (final e in d.listSync()) if (e is File) e];
+    final merged = mergeLocalBackupFiles(
+      [scan(legacyDir), scan(dlDir), scan(appDir)],
+    );
+    expect(
+      merged.map((f) => f.uri.pathSegments.last).toList(),
+      ['hutatsu-backup-20260702-090508.json', name],
+    );
+    // The same-name entry is the app-private file, read back
+    // byte for byte; the .txt never enters the restore list.
+    expect(merged.last.path, '${appDir.path}/$name');
+    expect(await merged.last.readAsString(), '{"from":"app-private"}');
+  });
 }

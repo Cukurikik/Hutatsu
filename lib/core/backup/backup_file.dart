@@ -85,6 +85,35 @@ int compareBackupFileNamesNewestFirst(String a, String b) {
   return (stamp, int.tryParse(m[4] ?? '') ?? 1);
 }
 
+/// Merges backup files found in several directories into the
+/// restore list: `.json` only, de-duped by file name, newest
+/// first. [dirsLowToHighPriority] is ordered so a later
+/// directory wins a name clash. The app-private copy must win
+/// over public Downloads: it is always readable without a
+/// storage permission, while the Downloads copy can sit in
+/// scoped storage the app cannot read back — listing that one
+/// made TV restore fail with "couldn't read that backup"
+/// even though a readable copy of the same backup existed.
+List<File> mergeLocalBackupFiles(
+  Iterable<Iterable<File>> dirsLowToHighPriority,
+) {
+  final found = <String, File>{};
+  for (final files in dirsLowToHighPriority) {
+    for (final e in files) {
+      if (e.path.toLowerCase().endsWith('.json')) {
+        found[e.uri.pathSegments.last] = e;
+      }
+    }
+  }
+  return found.values.toList()
+    ..sort(
+      (a, b) => compareBackupFileNamesNewestFirst(
+        a.uri.pathSegments.last,
+        b.uri.pathSegments.last,
+      ),
+    );
+}
+
 /// Friendly label for a backup file name, e.g.
 /// `2026-07-02 09:05:07`, `2026-07-02 09:05:07 #2` for a
 /// same-second unique suffix, `... (encrypted)` for an
@@ -287,37 +316,27 @@ class BackupFile {
   }
 
   /// Backup files this app can read back without a document picker, newest
-  /// first. Scans the app-private backups dir plus a best-effort look at the
-  /// public Downloads folders — legacy first, then Hutatsu, so a backup
-  /// present in both dedupes to the Hutatsu copy (readable on many TV
-  /// boxes). Used by the
-  /// TV restore flow in place of the (usually absent) system file picker.
+  /// first. Scans the public Downloads folders (legacy, then Hutatsu) plus
+  /// the app-private backups dir, merged by [mergeLocalBackupFiles] with
+  /// the app-private copy winning a name clash: it is always readable,
+  /// while a Downloads copy may be scoped-storage unreadable on TV.
+  /// Used by the TV restore flow in place of the (usually absent)
+  /// system file picker.
   Future<List<File>> listLocalBackups() async {
-    final found = <String, File>{}; // de-dupe by file name
-    Future<void> scan(Directory? d) async {
-      if (d == null || !d.existsSync()) return;
+    List<File> scan(Directory? d) {
+      if (d == null || !d.existsSync()) return const [];
       try {
-        for (final e in d.listSync()) {
-          if (e is File && e.path.toLowerCase().endsWith('.json')) {
-            found[e.uri.pathSegments.last] = e;
-          }
-        }
-      } catch (_) {/* unreadable dir (scoped storage) — skip */}
+        return [for (final e in d.listSync()) if (e is File) e];
+      } catch (_) {
+        return const []; // unreadable dir (scoped storage) — skip
+      }
     }
 
-    await scan(await _localBackupDir());
-    await scan(
-        Directory('/storage/emulated/0/Download/$kLegacyDownloadsFolder'));
-    await scan(Directory('/storage/emulated/0/Download/$kDownloadsFolder'));
-
-    final files = found.values.toList()
-      ..sort(
-        (a, b) => compareBackupFileNamesNewestFirst(
-          a.uri.pathSegments.last,
-          b.uri.pathSegments.last,
-        ),
-      );
-    return files;
+    return mergeLocalBackupFiles([
+      scan(Directory('/storage/emulated/0/Download/$kLegacyDownloadsFolder')),
+      scan(Directory('/storage/emulated/0/Download/$kDownloadsFolder')),
+      scan(await _localBackupDir()),
+    ]);
   }
 
   /// Reads and parses a backup [file] chosen from [listLocalBackups].
