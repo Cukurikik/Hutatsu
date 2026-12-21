@@ -12333,6 +12333,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreNotificationFailed => 'A notification';
 
   @override
+  String get restoreProfileSourceListsFailed => 'Profile source lists';
+
+  @override
+  String restoreSourceReposFailed(String name) {
+    return '$name repos';
+  }
+
+  @override
+  String restoreSourceRepoFailed(String name, String detail) {
+    return '$name repo: $detail';
+  }
+
+  @override
+  String restoreProviderRepoFailed(String detail) {
+    return 'Provider repo: $detail';
+  }
+
+  @override
+  String restoreSourceRepositoryFailed(String name, String detail) {
+    return '$name repository: $detail';
+  }
+
+  @override
+  String restoreSourceExtensionFailed(String name, String detail) {
+    return '$name extension: $detail';
+  }
+
+  @override
+  String restoreSourcePluginFailed(String name, String detail) {
+    return '$name plugin: $detail';
+  }
+
+  @override
+  String restoreSourceItemFailed(String name, String detail) {
+    return '$name source: $detail';
+  }
+
+  @override
+  String restoreNovelSourceFailed(String detail) {
+    return 'Novel source: $detail';
+  }
+
+  @override
+  String restoreProviderFailed(String detail) {
+    return 'Provider: $detail';
+  }
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Smart collections: $imported restored, $refused refused (another profile, corrupt, or over the limit).';
   }

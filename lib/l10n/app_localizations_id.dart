@@ -12384,6 +12384,54 @@ class AppLocalizationsId extends AppLocalizations {
   String get restoreNotificationFailed => 'Sebuah notifikasi';
 
   @override
+  String get restoreProfileSourceListsFailed => 'Daftar sumber profil';
+
+  @override
+  String restoreSourceReposFailed(String name) {
+    return 'Repo $name';
+  }
+
+  @override
+  String restoreSourceRepoFailed(String name, String detail) {
+    return 'Repo $name: $detail';
+  }
+
+  @override
+  String restoreProviderRepoFailed(String detail) {
+    return 'Repo penyedia: $detail';
+  }
+
+  @override
+  String restoreSourceRepositoryFailed(String name, String detail) {
+    return 'Repositori $name: $detail';
+  }
+
+  @override
+  String restoreSourceExtensionFailed(String name, String detail) {
+    return 'Ekstensi $name: $detail';
+  }
+
+  @override
+  String restoreSourcePluginFailed(String name, String detail) {
+    return 'Plugin $name: $detail';
+  }
+
+  @override
+  String restoreSourceItemFailed(String name, String detail) {
+    return 'Sumber $name: $detail';
+  }
+
+  @override
+  String restoreNovelSourceFailed(String detail) {
+    return 'Sumber novel: $detail';
+  }
+
+  @override
+  String restoreProviderFailed(String detail) {
+    return 'Penyedia: $detail';
+  }
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Koleksi pintar: $imported dipulihkan, $refused ditolak (profil lain, rusak, atau melebihi batas).';
   }

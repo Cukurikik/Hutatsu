@@ -12010,6 +12010,54 @@ class AppLocalizationsJa extends AppLocalizations {
   String get restoreNotificationFailed => '通知';
 
   @override
+  String get restoreProfileSourceListsFailed => 'プロフィールのソースリスト';
+
+  @override
+  String restoreSourceReposFailed(String name) {
+    return '$name リポジトリ';
+  }
+
+  @override
+  String restoreSourceRepoFailed(String name, String detail) {
+    return '$name リポジトリ: $detail';
+  }
+
+  @override
+  String restoreProviderRepoFailed(String detail) {
+    return 'プロバイダーリポジトリ: $detail';
+  }
+
+  @override
+  String restoreSourceRepositoryFailed(String name, String detail) {
+    return '$name リポジトリ: $detail';
+  }
+
+  @override
+  String restoreSourceExtensionFailed(String name, String detail) {
+    return '$name 拡張機能: $detail';
+  }
+
+  @override
+  String restoreSourcePluginFailed(String name, String detail) {
+    return '$name プラグイン: $detail';
+  }
+
+  @override
+  String restoreSourceItemFailed(String name, String detail) {
+    return '$name ソース: $detail';
+  }
+
+  @override
+  String restoreNovelSourceFailed(String detail) {
+    return 'ノベルソース: $detail';
+  }
+
+  @override
+  String restoreProviderFailed(String detail) {
+    return 'プロバイダー: $detail';
+  }
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'スマートコレクション: $imported 件を復元、$refused 件を拒否（別プロフィール、破損、または上限超過）。';
   }

@@ -12464,6 +12464,54 @@ class AppLocalizationsPt extends AppLocalizations {
   String get restoreNotificationFailed => 'Uma notificação';
 
   @override
+  String get restoreProfileSourceListsFailed => 'Listas de fontes do perfil';
+
+  @override
+  String restoreSourceReposFailed(String name) {
+    return 'Repositórios $name';
+  }
+
+  @override
+  String restoreSourceRepoFailed(String name, String detail) {
+    return 'Repositório $name: $detail';
+  }
+
+  @override
+  String restoreProviderRepoFailed(String detail) {
+    return 'Repositório do provedor: $detail';
+  }
+
+  @override
+  String restoreSourceRepositoryFailed(String name, String detail) {
+    return 'Repositório $name: $detail';
+  }
+
+  @override
+  String restoreSourceExtensionFailed(String name, String detail) {
+    return 'Extensão $name: $detail';
+  }
+
+  @override
+  String restoreSourcePluginFailed(String name, String detail) {
+    return 'Plugin $name: $detail';
+  }
+
+  @override
+  String restoreSourceItemFailed(String name, String detail) {
+    return 'Fonte $name: $detail';
+  }
+
+  @override
+  String restoreNovelSourceFailed(String detail) {
+    return 'Fonte de novel: $detail';
+  }
+
+  @override
+  String restoreProviderFailed(String detail) {
+    return 'Provedor: $detail';
+  }
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Coleções inteligentes: $imported restauradas, $refused recusadas (outro perfil, corrompidas ou acima do limite).';
   }

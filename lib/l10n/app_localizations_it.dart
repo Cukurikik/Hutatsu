@@ -12453,6 +12453,55 @@ class AppLocalizationsIt extends AppLocalizations {
   String get restoreNotificationFailed => 'Una notifica';
 
   @override
+  String get restoreProfileSourceListsFailed =>
+      'Elenchi delle fonti del profilo';
+
+  @override
+  String restoreSourceReposFailed(String name) {
+    return 'Repository $name';
+  }
+
+  @override
+  String restoreSourceRepoFailed(String name, String detail) {
+    return 'Repository $name: $detail';
+  }
+
+  @override
+  String restoreProviderRepoFailed(String detail) {
+    return 'Repository del provider: $detail';
+  }
+
+  @override
+  String restoreSourceRepositoryFailed(String name, String detail) {
+    return 'Repository $name: $detail';
+  }
+
+  @override
+  String restoreSourceExtensionFailed(String name, String detail) {
+    return 'Estensione $name: $detail';
+  }
+
+  @override
+  String restoreSourcePluginFailed(String name, String detail) {
+    return 'Plugin $name: $detail';
+  }
+
+  @override
+  String restoreSourceItemFailed(String name, String detail) {
+    return 'Fonte $name: $detail';
+  }
+
+  @override
+  String restoreNovelSourceFailed(String detail) {
+    return 'Fonte novel: $detail';
+  }
+
+  @override
+  String restoreProviderFailed(String detail) {
+    return 'Provider: $detail';
+  }
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Raccolte intelligenti: $imported ripristinate, $refused rifiutate (altro profilo, danneggiate o oltre il limite).';
   }

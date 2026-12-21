@@ -12368,6 +12368,54 @@ class AppLocalizationsTr extends AppLocalizations {
   String get restoreNotificationFailed => 'Bir bildirim';
 
   @override
+  String get restoreProfileSourceListsFailed => 'Profil kaynak listeleri';
+
+  @override
+  String restoreSourceReposFailed(String name) {
+    return '$name depoları';
+  }
+
+  @override
+  String restoreSourceRepoFailed(String name, String detail) {
+    return '$name deposu: $detail';
+  }
+
+  @override
+  String restoreProviderRepoFailed(String detail) {
+    return 'Sağlayıcı deposu: $detail';
+  }
+
+  @override
+  String restoreSourceRepositoryFailed(String name, String detail) {
+    return '$name deposu: $detail';
+  }
+
+  @override
+  String restoreSourceExtensionFailed(String name, String detail) {
+    return '$name uzantısı: $detail';
+  }
+
+  @override
+  String restoreSourcePluginFailed(String name, String detail) {
+    return '$name eklentisi: $detail';
+  }
+
+  @override
+  String restoreSourceItemFailed(String name, String detail) {
+    return '$name kaynağı: $detail';
+  }
+
+  @override
+  String restoreNovelSourceFailed(String detail) {
+    return 'Novel kaynağı: $detail';
+  }
+
+  @override
+  String restoreProviderFailed(String detail) {
+    return 'Sağlayıcı: $detail';
+  }
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'Akıllı koleksiyonlar: $imported geri yüklendi, $refused reddedildi (başka profil, bozuk veya sınırın üzerinde).';
   }

@@ -15,6 +15,85 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 import '../profiles/profile_sources.dart';
 import '../time/clock.dart';
 
+/// Category of a sources-bundle restore failure, structured so the
+/// screen can localize the category word instead of showing the
+/// core English label. The proper noun ([SourceRestoreFailure.name],
+/// e.g. Aniyomi) and the item detail (url, package, title) are shown
+/// as-is.
+enum SourceRestoreFailureKind {
+  profileSourceLists,
+  repos,
+  repo,
+  providerRepo,
+  repository,
+  extension,
+  plugin,
+  sourceItem,
+  novelSource,
+  provider,
+}
+
+class SourceRestoreFailure {
+  const SourceRestoreFailure(this.kind, {this.name = '', this.detail = ''});
+  final SourceRestoreFailureKind kind;
+
+  /// Proper noun of the ecosystem (Aniyomi, CloudStream, ...), or
+  /// empty when the category word itself carries the meaning.
+  final String name;
+
+  /// Item that failed (url, package, source name), shown as-is.
+  final String detail;
+}
+
+/// Lifts one English label produced by `SourcesBackup.merge` itself
+/// into a structured failure, or returns null for labels from
+/// elsewhere (sub-manager restores), which stay in
+/// [RestoreReport.failures] as-is.
+SourceRestoreFailure? parseSourceRestoreFailure(String label) {
+  if (label == 'Profile source lists') {
+    return const SourceRestoreFailure(
+      SourceRestoreFailureKind.profileSourceLists,
+    );
+  }
+  final repos = RegExp(
+    r'^(Aniyomi|Mihon|Tsundoku|IReader|Kotatsu|LNReader) repos$',
+  ).firstMatch(label);
+  if (repos != null) {
+    return SourceRestoreFailure(
+      SourceRestoreFailureKind.repos,
+      name: repos.group(1)!,
+    );
+  }
+  const prefixes = <(String, SourceRestoreFailureKind, String)>[
+    ('Provider repo: ', SourceRestoreFailureKind.providerRepo, ''),
+    ('CloudStream repo: ', SourceRestoreFailureKind.repo, 'CloudStream'),
+    ('CloudStream plugin: ', SourceRestoreFailureKind.plugin, 'CloudStream'),
+    (
+      'Mangayomi repository: ',
+      SourceRestoreFailureKind.repository,
+      'Mangayomi',
+    ),
+    ('Mangayomi source: ', SourceRestoreFailureKind.sourceItem, 'Mangayomi'),
+    ('Novel source: ', SourceRestoreFailureKind.novelSource, ''),
+    ('Aniyomi extension: ', SourceRestoreFailureKind.extension, 'Aniyomi'),
+    ('Mihon extension: ', SourceRestoreFailureKind.extension, 'Mihon'),
+    ('Tsundoku extension: ', SourceRestoreFailureKind.extension, 'Tsundoku'),
+    ('IReader extension: ', SourceRestoreFailureKind.extension, 'IReader'),
+    ('Kotatsu extension: ', SourceRestoreFailureKind.extension, 'Kotatsu'),
+    ('Provider: ', SourceRestoreFailureKind.provider, ''),
+  ];
+  for (final (prefix, kind, name) in prefixes) {
+    if (label.startsWith(prefix)) {
+      return SourceRestoreFailure(
+        kind,
+        name: name,
+        detail: label.substring(prefix.length),
+      );
+    }
+  }
+  return null;
+}
+
 class RestoreReport {
   const RestoreReport({
     required this.restored,
@@ -25,6 +104,7 @@ class RestoreReport {
     this.subscribedShowFailures = 0,
     this.deletedNotificationFailures = 0,
     this.notificationFailures = 0,
+    this.sourceFailures = const [],
   });
   final Set<BackupBundle> restored;
 
@@ -32,7 +112,8 @@ class RestoreReport {
   /// as-is). Sentence-shaped failures are NOT stored here: they are
   /// structured ([stremioAddonsFailed], [sourcesLockedFailed],
   /// [subscribedShowFailures], [deletedNotificationFailures],
-  /// [notificationFailures], [smartCollections]) so the
+  /// [notificationFailures], [sourceFailures], [smartCollections])
+  /// so the
   /// screen can localize them instead of showing core English.
   final List<String> failures;
 
@@ -53,6 +134,12 @@ class RestoreReport {
   final int deletedNotificationFailures;
   final int notificationFailures;
 
+  /// Sources-bundle items that could not be restored, structured by
+  /// category (see [SourceRestoreFailureKind]) so the screen renders
+  /// one localized line per failed item, exactly as many lines as
+  /// the English labels they replace.
+  final List<SourceRestoreFailure> sourceFailures;
+
   /// Smart-collection import outcome when the library bundle was
   /// restored: what landed in the active profile and what was
   /// refused (foreign profile, corrupt, over cap). Null when the
@@ -65,6 +152,7 @@ class RestoreReport {
       subscribedShowFailures > 0 ||
       deletedNotificationFailures > 0 ||
       notificationFailures > 0 ||
+      sourceFailures.isNotEmpty ||
       (smartCollections?.refused ?? 0) > 0;
 }
 
@@ -278,6 +366,7 @@ class BackupService {
     var subscribedShowFailures = 0;
     var deletedNotificationFailures = 0;
     var notificationFailures = 0;
+    final sourceFailures = <SourceRestoreFailure>[];
     final restored = <BackupBundle>{};
     SmartImportReport? smartReport;
     if (bundles.isEmpty) {
@@ -299,14 +388,25 @@ class BackupService {
       try {
       switch (b) {
         case BackupBundle.sources:
-          final sourceFailures = await _sources.merge(d);
+          final rawSourceFailures = await _sources.merge(d);
           // The locked-profile refusal is a sentence, not an item name:
           // structure it so the screen localizes it instead of showing
           // the core English message.
-          if (sourceFailures.remove(SourcesLockedException.message)) {
+          if (rawSourceFailures.remove(SourcesLockedException.message)) {
             sourcesLockedFailed = true;
           }
-          failures.addAll(sourceFailures);
+          // Category labels from SourcesBackup itself ("Aniyomi
+          // repos", "Provider repo: <url>", ...) are structured so
+          // the screen localizes the category word; labels from
+          // sub-manager restores stay as-is.
+          for (final f in rawSourceFailures) {
+            final parsed = parseSourceRestoreFailure(f);
+            if (parsed != null) {
+              sourceFailures.add(parsed);
+            } else {
+              failures.add(f);
+            }
+          }
           if (addonConfiguration != null) {
             try {
               await restoreAddons!(addonConfiguration);
@@ -348,9 +448,17 @@ class BackupService {
     // A restore rewrites sources, library and settings at once. Unlogged, the
     // result looks like the app spontaneously changing state — which is how it
     // read in a shared log until the bundles were named here.
+    final failedCount =
+        failures.length +
+        sourceFailures.length +
+        subscribedShowFailures +
+        deletedNotificationFailures +
+        notificationFailures +
+        (stremioAddonsFailed ? 1 : 0) +
+        (sourcesLockedFailed ? 1 : 0);
     ErrorReporting.debug(
       '[backup] restore · ${restored.map((b) => b.name).join(", ")} '
-      '· ${failures.length} failed',
+      '· $failedCount failed',
     );
     return RestoreReport(
       restored: restored,
@@ -361,6 +469,7 @@ class BackupService {
       subscribedShowFailures: subscribedShowFailures,
       deletedNotificationFailures: deletedNotificationFailures,
       notificationFailures: notificationFailures,
+      sourceFailures: sourceFailures,
     );
   }
 }

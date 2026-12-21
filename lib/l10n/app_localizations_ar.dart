@@ -12380,6 +12380,54 @@ class AppLocalizationsAr extends AppLocalizations {
   String get restoreNotificationFailed => 'إشعار';
 
   @override
+  String get restoreProfileSourceListsFailed => 'قوائم مصادر الملف الشخصي';
+
+  @override
+  String restoreSourceReposFailed(String name) {
+    return 'مستودعات $name';
+  }
+
+  @override
+  String restoreSourceRepoFailed(String name, String detail) {
+    return 'مستودع $name: $detail';
+  }
+
+  @override
+  String restoreProviderRepoFailed(String detail) {
+    return 'مستودع المزوّد: $detail';
+  }
+
+  @override
+  String restoreSourceRepositoryFailed(String name, String detail) {
+    return 'مستودع $name: $detail';
+  }
+
+  @override
+  String restoreSourceExtensionFailed(String name, String detail) {
+    return 'إضافة $name: $detail';
+  }
+
+  @override
+  String restoreSourcePluginFailed(String name, String detail) {
+    return 'مكون $name الإضافي: $detail';
+  }
+
+  @override
+  String restoreSourceItemFailed(String name, String detail) {
+    return 'مصدر $name: $detail';
+  }
+
+  @override
+  String restoreNovelSourceFailed(String detail) {
+    return 'مصدر رواية: $detail';
+  }
+
+  @override
+  String restoreProviderFailed(String detail) {
+    return 'المزوّد: $detail';
+  }
+
+  @override
   String restoreSmartCollectionsRefused(int imported, int refused) {
     return 'المجموعات الذكية: تمت استعادة $imported، ورُفض $refused (ملف تعريف آخر أو تالف أو فوق الحد).';
   }

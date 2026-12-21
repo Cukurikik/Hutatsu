@@ -935,6 +935,29 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
               l10n.couldnTReinstall(
                 [
                   ...r.failures,
+                  for (final f in r.sourceFailures)
+                    switch (f.kind) {
+                      SourceRestoreFailureKind.profileSourceLists =>
+                        l10n.restoreProfileSourceListsFailed,
+                      SourceRestoreFailureKind.repos =>
+                        l10n.restoreSourceReposFailed(f.name),
+                      SourceRestoreFailureKind.repo =>
+                        l10n.restoreSourceRepoFailed(f.name, f.detail),
+                      SourceRestoreFailureKind.providerRepo =>
+                        l10n.restoreProviderRepoFailed(f.detail),
+                      SourceRestoreFailureKind.repository =>
+                        l10n.restoreSourceRepositoryFailed(f.name, f.detail),
+                      SourceRestoreFailureKind.extension =>
+                        l10n.restoreSourceExtensionFailed(f.name, f.detail),
+                      SourceRestoreFailureKind.plugin =>
+                        l10n.restoreSourcePluginFailed(f.name, f.detail),
+                      SourceRestoreFailureKind.sourceItem =>
+                        l10n.restoreSourceItemFailed(f.name, f.detail),
+                      SourceRestoreFailureKind.novelSource =>
+                        l10n.restoreNovelSourceFailed(f.detail),
+                      SourceRestoreFailureKind.provider =>
+                        l10n.restoreProviderFailed(f.detail),
+                    },
                   if (r.stremioAddonsFailed)
                     l10n.restoreStremioAddonsFailed,
                   if (r.sourcesLockedFailed)

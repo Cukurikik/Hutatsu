@@ -21310,6 +21310,66 @@ abstract class AppLocalizations {
   /// **'A notification'**
   String get restoreNotificationFailed;
 
+  /// No description provided for @restoreProfileSourceListsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile source lists'**
+  String get restoreProfileSourceListsFailed;
+
+  /// No description provided for @restoreSourceReposFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} repos'**
+  String restoreSourceReposFailed(String name);
+
+  /// No description provided for @restoreSourceRepoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} repo: {detail}'**
+  String restoreSourceRepoFailed(String name, String detail);
+
+  /// No description provided for @restoreProviderRepoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider repo: {detail}'**
+  String restoreProviderRepoFailed(String detail);
+
+  /// No description provided for @restoreSourceRepositoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} repository: {detail}'**
+  String restoreSourceRepositoryFailed(String name, String detail);
+
+  /// No description provided for @restoreSourceExtensionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} extension: {detail}'**
+  String restoreSourceExtensionFailed(String name, String detail);
+
+  /// No description provided for @restoreSourcePluginFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} plugin: {detail}'**
+  String restoreSourcePluginFailed(String name, String detail);
+
+  /// No description provided for @restoreSourceItemFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} source: {detail}'**
+  String restoreSourceItemFailed(String name, String detail);
+
+  /// No description provided for @restoreNovelSourceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Novel source: {detail}'**
+  String restoreNovelSourceFailed(String detail);
+
+  /// No description provided for @restoreProviderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider: {detail}'**
+  String restoreProviderFailed(String detail);
+
   /// No description provided for @restoreSmartCollectionsRefused.
   ///
   /// In en, this message translates to:
