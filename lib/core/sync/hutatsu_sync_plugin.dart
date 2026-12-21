@@ -111,7 +111,6 @@ bool _unionAllowed(SyncPluginCollection collection) => switch (collection) {
 class SyncPluginGateContext {
   const SyncPluginGateContext({
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
     required this.accountSignedIn,
   });
@@ -119,7 +118,6 @@ class SyncPluginGateContext {
   /// False while the active profile identity has not loaded;
   /// sync stays blocked until it has (fail-closed).
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
 
   /// Sync leaves the device, so a signed-in account is required;
@@ -148,7 +146,6 @@ class SyncPluginConsent {
 
 enum SyncPluginBlockReason {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notSignedIn,
   capabilityNotApproved,
@@ -337,8 +334,9 @@ class SyncPluginPlan {
 /// Builds the host sync plan from raw declarative entries.
 ///
 /// The gate is checked before any entry is parsed: identity not
-/// loaded, Kids, incognito, signed-out, or the sync capability
-/// unapproved blocks everything. Per collection, the winning
+/// loaded, incognito, signed-out, or the sync capability
+/// unapproved blocks everything (gate umur dihapus owner
+/// 20 Des: tidak ada input umur di gate ini). Per collection, the winning
 /// rule is the highest priority, ties broken by pluginId, so
 /// the plan is deterministic. A pluginId is reserved on first
 /// sight, including by an invalid entry, so a later valid entry
@@ -358,7 +356,6 @@ SyncPluginPlan planSyncPlugins({
   if (!gate.identityLoaded) {
     return blocked(SyncPluginBlockReason.identityNotLoaded);
   }
-  if (gate.isKids) return blocked(SyncPluginBlockReason.kidsProfile);
   if (gate.incognito) return blocked(SyncPluginBlockReason.incognito);
   if (!gate.accountSignedIn) {
     return blocked(SyncPluginBlockReason.notSignedIn);

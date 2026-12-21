@@ -35,7 +35,6 @@ Map<String, Object?> entry({
 
 const openGate = SyncPluginGateContext(
   identityLoaded: true,
-  isKids: false,
   incognito: false,
   accountSignedIn: true,
 );
@@ -165,7 +164,6 @@ void main() {
     test('identity not loaded blocks before parsing', () {
       final result = plan(const SyncPluginGateContext(
         identityLoaded: false,
-        isKids: false,
         incognito: false,
         accountSignedIn: true,
       ));
@@ -173,20 +171,10 @@ void main() {
       expect(result.items, isEmpty);
     });
 
-    test('kids incognito signed-out and unapproved capability block', () {
+    test('incognito signed-out and unapproved capability block', () {
       expect(
         plan(const SyncPluginGateContext(
           identityLoaded: true,
-          isKids: true,
-          incognito: false,
-          accountSignedIn: true,
-        )).blockReason,
-        SyncPluginBlockReason.kidsProfile,
-      );
-      expect(
-        plan(const SyncPluginGateContext(
-          identityLoaded: true,
-          isKids: false,
           incognito: true,
           accountSignedIn: true,
         )).blockReason,
@@ -195,7 +183,6 @@ void main() {
       expect(
         plan(const SyncPluginGateContext(
           identityLoaded: true,
-          isKids: false,
           incognito: false,
           accountSignedIn: false,
         )).blockReason,
