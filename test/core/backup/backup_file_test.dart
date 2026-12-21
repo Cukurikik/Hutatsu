@@ -78,4 +78,47 @@ void main() {
     expect(() => parseBackupJson('[1,2]'), throwsA(isA<FormatException>()));
     expect(() => parseBackupJson('not json'), throwsA(isA<FormatException>()));
   });
+
+  test('backup list order is newest first across dirs and suffixes',
+      () async {
+    // Real files in two dirs, as listLocalBackups mixes app-private
+    // and Downloads copies: full-path string order would put the
+    // Downloads copy first whatever its timestamp.
+    final root = await Directory.systemTemp.createTemp('hutatsu-bk-ord-');
+    addTearDown(() => root.delete(recursive: true));
+    final appDir = await Directory('${root.path}/app/backups').create(
+      recursive: true,
+    );
+    final dlDir = await Directory('${root.path}/Download/Hutatsu').create(
+      recursive: true,
+    );
+    Future<File> touch(Directory d, String name) =>
+        File('${d.path}/$name').writeAsBytes([1]);
+    final files = [
+      await touch(dlDir, 'hutatsu-backup-20260701-090507.json'),
+      await touch(appDir, 'hutatsu-backup-20260702-090507.json'),
+      await touch(appDir, 'hutatsu-backup-20260702-090507-2.json'),
+      await touch(dlDir, 'hutatsu-backup-20260702-090507-10.json'),
+      await touch(appDir, 'hutatsu-backup-20260702-090508-encrypted.json'),
+      await touch(dlDir, 'hutatsu-backup-20260702-0905.json'),
+      await touch(appDir, 'random.json'),
+    ]..sort(
+        (a, b) => compareBackupFileNamesNewestFirst(
+          a.uri.pathSegments.last,
+          b.uri.pathSegments.last,
+        ),
+      );
+    expect(
+      files.map((f) => f.uri.pathSegments.last).toList(),
+      [
+        'hutatsu-backup-20260702-090508-encrypted.json',
+        'hutatsu-backup-20260702-090507-10.json',
+        'hutatsu-backup-20260702-090507-2.json',
+        'hutatsu-backup-20260702-090507.json',
+        'hutatsu-backup-20260702-0905.json',
+        'hutatsu-backup-20260701-090507.json',
+        'random.json',
+      ],
+    );
+  });
 }

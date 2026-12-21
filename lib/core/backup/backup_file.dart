@@ -45,6 +45,35 @@ String uniqueBackupFileName(String name, bool Function(String) exists) {
   }
 }
 
+/// Newest-first order for backup file *names* (basenames, never
+/// full paths: the restore list mixes the app-private dir with
+/// public Downloads folders, and comparing full paths sorts by
+/// directory prefix before the timestamp is ever reached, so an
+/// older backup could sit first and take TV autofocus). Within
+/// one second the `-2`/`-3` unique suffix is the newer save, but
+/// plain string order puts `-2.json` after `.json` ('-' < '.'),
+/// so the sequence is compared numerically. Legacy minute-only
+/// names sort as second :00; undated names go last, name-desc.
+int compareBackupFileNamesNewestFirst(String a, String b) {
+  final ka = _backupNameKey(a);
+  final kb = _backupNameKey(b);
+  final byTime = kb.$1.compareTo(ka.$1);
+  if (byTime != 0) return byTime;
+  final bySeq = kb.$2.compareTo(ka.$2);
+  if (bySeq != 0) return bySeq;
+  return b.compareTo(a);
+}
+
+(String, int) _backupNameKey(String name) {
+  final m = RegExp(
+    r'-(\d{8})-(\d{4})(\d{2})?(?:-encrypted)?(?:-(\d+))?\.json$',
+    caseSensitive: false,
+  ).firstMatch(name);
+  if (m == null) return ('', 0);
+  final stamp = '${m[1]}${m[2]}${m[3] ?? '00'}';
+  return (stamp, int.tryParse(m[4] ?? '') ?? 1);
+}
+
 /// File name for one portable-export file, e.g.
 /// `hutatsu-export-20260702-090507-library_myList.csv`. The exporter's
 /// bare [name] is kept as the suffix so tables stay recognisable.
@@ -243,7 +272,12 @@ class BackupFile {
     await scan(Directory('/storage/emulated/0/Download/$kDownloadsFolder'));
 
     final files = found.values.toList()
-      ..sort((a, b) => b.path.compareTo(a.path)); // name embeds the timestamp
+      ..sort(
+        (a, b) => compareBackupFileNamesNewestFirst(
+          a.uri.pathSegments.last,
+          b.uri.pathSegments.last,
+        ),
+      );
     return files;
   }
 
