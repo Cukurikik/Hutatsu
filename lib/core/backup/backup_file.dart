@@ -10,6 +10,9 @@ import '../app_config.dart';
 import '../download/offline_file_store.dart';
 import '../platform/apple_tv.dart';
 import '../platform/app_paths.dart';
+import 'backup_payload.dart';
+
+export 'backup_payload.dart' show decodeBackupBytes;
 
 // ── Pure helpers (tested) ─────────────────────────────────────────────────────
 
@@ -188,40 +191,6 @@ String portableExportFileName(DateTime now, String name) {
 /// and [jsonDecode] rejects it, which made a perfectly good
 /// backup report "not valid JSON" on restore.
 /// Throws [FormatException] if the string is not valid JSON or not an object.
-/// Decodes backup [bytes] to text. UTF-8 is the norm, but a
-/// backup re-saved by a Windows editor (Notepad's "Unicode")
-/// or a foreign exporter can be UTF-16LE/BE with a BOM:
-/// [File.readAsString]/[utf8.decode] throw on those, so a
-/// perfectly good backup reported as unreadable/not valid.
-/// BOM-less UTF-16 is not guessed (ambiguous with binary);
-/// undecodable bytes throw the same honest [FormatException]
-/// as invalid JSON.
-String decodeBackupBytes(List<int> bytes) {
-  if (bytes.length >= 2 &&
-      ((bytes[0] == 0xFF && bytes[1] == 0xFE) ||
-          (bytes[0] == 0xFE && bytes[1] == 0xFF))) {
-    final littleEndian = bytes[0] == 0xFF;
-    final body = bytes.sublist(2);
-    if (body.length.isOdd) {
-      throw const FormatException('Backup file is not valid JSON');
-    }
-    final units = <int>[];
-    for (var i = 0; i < body.length; i += 2) {
-      units.add(
-        littleEndian
-            ? body[i] | (body[i + 1] << 8)
-            : (body[i] << 8) | body[i + 1],
-      );
-    }
-    return String.fromCharCodes(units);
-  }
-  try {
-    return utf8.decode(bytes);
-  } catch (_) {
-    throw const FormatException('Backup file is not valid JSON');
-  }
-}
-
 /// [parseBackupJson] over raw file bytes (see
 /// [decodeBackupBytes] for the encodings accepted).
 Map<String, dynamic> parseBackupBytes(List<int> bytes) =>

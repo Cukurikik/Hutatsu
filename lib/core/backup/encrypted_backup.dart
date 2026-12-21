@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import 'package:crypto/crypto.dart' as crypto;
 
+import 'backup_payload.dart';
+
 /// Encrypted backup envelope (`hutatsuEncryptedV1`): Argon2id key
 /// derivation + XChaCha20-Poly1305 AEAD from package:cryptography.
 ///
@@ -166,6 +168,17 @@ class EncryptedBackup {
   static String sha256Hex(List<int> bytes) =>
       crypto.sha256.convert(bytes).toString();
 
+  /// Envelope bytes as text in any encoding a re-save can
+  /// produce (UTF-8, UTF-8 BOM, UTF-16LE/BE+BOM). The pin
+  /// and AEAD associated data never depend on this text:
+  /// the pin hashes the exact input bytes and the AAD is
+  /// rebuilt from parsed fields, so transcoding the file
+  /// cannot weaken either check.
+  static String _envelopeText(List<int> bytes) {
+    final text = decodeBackupBytes(bytes);
+    return text.startsWith('\uFEFF') ? text.substring(1) : text;
+  }
+
   /// Header sniff only: true when [bytes] parse as a JSON object
   /// whose `format` is this envelope. Used by the host to route a
   /// picked file to the encrypted flow vs the legacy plaintext flow;
@@ -174,7 +187,11 @@ class EncryptedBackup {
   static bool looksLikeEncryptedEnvelope(List<int> bytes) {
     if (bytes.length > maxEnvelopeBytes) return false;
     try {
-      final decoded = jsonDecode(utf8.decode(bytes));
+      // A Windows editor re-save (UTF-16LE/BE+BOM, or UTF-8
+      // BOM) must still route here: sniffing raw UTF-8 sent
+      // a good encrypted backup to the legacy plaintext
+      // restore, which then failed it as not-a-backup.
+      final decoded = jsonDecode(_envelopeText(bytes));
       return decoded is Map && decoded['format'] == format;
     } catch (_) {
       return false;
@@ -433,9 +450,11 @@ class EncryptedBackup {
         EncryptedBackupReject.envelopeTooLarge,
       );
     }
+    final String envelopeText;
     final Object? decoded;
     try {
-      decoded = jsonDecode(utf8.decode(envelopeBytes));
+      envelopeText = _envelopeText(envelopeBytes);
+      decoded = jsonDecode(envelopeText);
     } catch (_) {
       throw const EncryptedBackupException(
         EncryptedBackupReject.malformedEnvelope,
@@ -451,7 +470,7 @@ class EncryptedBackup {
     // Duplicate keys: jsonDecode keeps the last, other parsers may
     // keep the first. Base64 values cannot contain a quote, so a
     // raw count of each key spelling is exact for this envelope.
-    final rawText = utf8.decode(envelopeBytes);
+    final rawText = envelopeText;
     for (final key in [..._envelopeKeys, ..._kdfKeys]) {
       if ('"$key"'.allMatches(rawText).length != 1) {
         throw const EncryptedBackupException(

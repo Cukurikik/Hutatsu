@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/backup/encrypted_backup.dart';
@@ -275,5 +276,68 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('UTF-16/BOM re-save still routes and decrypts (isi ulang 23)',
+      () async {
+    final bytes = await backup.export(
+      _payload,
+      password: _password,
+      context: _open,
+    );
+    final text = utf8.decode(bytes);
+    List<int> utf16(bool littleEndian) => [
+          if (littleEndian) ...[0xFF, 0xFE] else ...[0xFE, 0xFF],
+          for (final unit in text.codeUnits)
+            if (littleEndian) ...[unit & 0xFF, unit >> 8]
+            else ...[unit >> 8, unit & 0xFF],
+        ];
+    // Sniff must route every re-save encoding to the
+    // encrypted flow, never the legacy plaintext restore.
+    expect(
+      EncryptedBackup.looksLikeEncryptedEnvelope(utf16(true)),
+      isTrue,
+    );
+    expect(
+      EncryptedBackup.looksLikeEncryptedEnvelope(utf16(false)),
+      isTrue,
+    );
+    expect(
+      EncryptedBackup.looksLikeEncryptedEnvelope(
+        [0xEF, 0xBB, 0xBF, ...bytes],
+      ),
+      isTrue,
+    );
+    // Real file chain: write the UTF-16LE re-save (Notepad
+    // "Unicode"), read it back, decrypt, pin is over the
+    // exact re-saved bytes, then delete and verify gone.
+    final dir = await Directory.systemTemp.createTemp('hutatsu-enc23');
+    try {
+      final file = File('${dir.path}/hutatsu-backup-encrypted.json');
+      await file.writeAsBytes(utf16(true), flush: true);
+      final readBack = await file.readAsBytes();
+      final candidate = await backup.importCandidate(
+        readBack,
+        password: _password,
+        context: _open,
+      );
+      expect(candidate.payload, _payload);
+      expect(
+        candidate.sha256Hex,
+        EncryptedBackup.sha256Hex(readBack),
+      );
+      expect(
+        backup.authorizeApply(
+          candidate,
+          freshContext: _open,
+          userConfirmedSha256Hex: candidate.sha256Hex,
+        ),
+        _payload,
+      );
+      await file.delete();
+      expect(await file.exists(), isFalse);
+    } finally {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    }
   });
 }
