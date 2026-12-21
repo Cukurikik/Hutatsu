@@ -279,7 +279,7 @@ void main() {
   });
 
 
-  testWidgets('fix2 MEDIUM-5: search explicit filtered on gate/profile',
+  testWidgets('fix2 MEDIUM-5: search explicit stays, profile clears',
       (tester) async {
     await pumpScreen(tester);
     await tester.enterText(find.byType(TextField).first, 'song');
@@ -288,12 +288,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Song a'), findsOneWidget);
     expect(find.text('Song x'), findsOneWidget);
-    // Gate closes: explicit search result disappears.
+    // 18+ toggle off: explicit search result stays — no age
+    // gate (owner 2026-12-20).
     manager.nsfw = false;
     manager.handleNsfwGateClosed();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('Song x'), findsNothing);
+    expect(find.text('Song x'), findsOneWidget);
     expect(find.text('Song a'), findsOneWidget);
     // Profile changes: stale search results clear entirely.
     manager.profile = 'other-1';

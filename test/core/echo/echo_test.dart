@@ -656,18 +656,12 @@ void main() {
       expect(manager.activeExtensions, isEmpty);
     });
 
-    test('nsfw gate: cannot enable while 18+ toggle off', () async {
+    test('adult-flagged extension enables with 18+ off, no age gate',
+        () async {
       final repo = await manager.addRepo(_indexUrl);
-      await expectLater(
-        manager.setExtensionEnabled(
-          repo.key,
-          'asmrone',
-          true,
-          confirm: (challenge) async => true,
-        ),
-        throwsA(isA<EchoInstallException>()),
-      );
-      nsfwAllowed = true;
+      // Toggle off from the start: enable + active must work
+      // (age gate deleted, owner 2026-12-20). DEX trust
+      // confirm still applies.
       await manager.setExtensionEnabled(
         repo.key,
         'asmrone',
@@ -675,8 +669,10 @@ void main() {
         confirm: (challenge) async => true,
       );
       expect(manager.activeExtensions, hasLength(1));
+      nsfwAllowed = true;
+      expect(manager.activeExtensions, hasLength(1));
       nsfwAllowed = false;
-      expect(manager.activeExtensions, isEmpty);
+      expect(manager.activeExtensions, hasLength(1));
     });
 
     test('search error isolation: beta throws, alpha answers', () async {
@@ -883,7 +879,7 @@ void main() {
       ]);
     });
 
-    test('HIGH-1 refresh turning extension adult-flagged stops playback',
+    test('HIGH-1 refresh turning extension adult-flagged keeps playing',
         () async {
       final repo = await addAndEnable('alpha');
       final tracks = await manager.search('song');
@@ -895,9 +891,12 @@ void main() {
       ];
       await manager.refreshRepo(repo.key);
       await Future<void>.delayed(Duration.zero);
-      expect(manager.activeExtensions, isEmpty);
-      expect(player.state, EchoPlaybackState.idle);
-      expect(player.current, isNull);
+      // No age gate: a newly adult-flagged label neither
+      // deactivates the extension nor stops playback. Gone /
+      // moved / re-typed still stop (covered elsewhere).
+      expect(manager.activeExtensions, hasLength(1));
+      expect(player.isPlaying, isTrue);
+      expect(player.current, isNotNull);
     });
 
     test('HIGH-2 profile switch stops playback; stale queue cannot '
@@ -1278,7 +1277,7 @@ void main() {
       expect(backend.seeks, seeksBefore);
     });
 
-    test('MEDIUM-3 accept and update honour NSFW/master/Android gates',
+    test('MEDIUM-3 accept and update honour master/Android gates',
         () async {
       final repo = await addAndEnable('alpha');
       DexQuarantineEntry entryFor(String extId) => DexQuarantineEntry(
@@ -1292,17 +1291,9 @@ void main() {
         code: 7,
         permissions: const [],
       );
-      // Adult-flagged extension, toggle off: accept refused,
-      // quarantine entry survives.
-      final adult = entryFor('asmrone');
-      DexQuarantine.put(adult);
-      await expectLater(
-        manager.acceptQuarantined(adult),
-        throwsA(isA<EchoInstallException>()),
-      );
-      expect(DexQuarantine.entriesFor(DexEcosystem.echo), hasLength(1));
-      DexQuarantine.remove(adult.identity);
-      // Master off: accept and update both refused.
+      // Adult-flagged accept/update share _requireLoadable
+      // with enable (proven above with the toggle off): no
+      // age gate. Master off: accept and update both refused.
       await manager.setMasterEnabled(false);
       final plain = entryFor('alpha');
       DexQuarantine.put(plain);
@@ -1320,15 +1311,6 @@ void main() {
         throwsA(isA<EchoInstallException>()),
       );
       await manager.setMasterEnabled(true);
-      // Adult-flagged update with toggle off refused.
-      await expectLater(
-        manager.updateExtension(
-          repo.key,
-          'asmrone',
-          confirm: (challenge) async => true,
-        ),
-        throwsA(isA<EchoInstallException>()),
-      );
       // Non-Android: update and accept refused.
       final dio = Dio()..httpClientAdapter = adapter;
       final other = EchoManager(

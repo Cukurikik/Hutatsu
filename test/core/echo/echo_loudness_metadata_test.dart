@@ -49,9 +49,11 @@ class _FakeManager extends EchoManager {
   @override
   String get currentProfileId => 'default';
   @override
+  // Mirrors production: explicit playable with toggle off;
+  // only unknown-explicit waits for identity (pending here).
   bool isTrackPlayable(EchoTrack track, String? profileId,
       {String? viewerIdentity}) =>
-      !track.isExplicit || nsfw;
+      !track.explicitUnknown;
   @override
   Future<List<EchoStream>> resolveStreams(
     EchoTrack track, {
@@ -338,7 +340,7 @@ void main() {
       expect(find.text('Loudness range'), findsNothing);
     });
 
-    testWidgets('closed explicit gate renders no loudness metadata', (
+    testWidgets('explicit loudness shows with 18+ off, no age gate', (
       tester,
     ) async {
       await tester.runAsync(
@@ -348,9 +350,9 @@ void main() {
       );
       manager.nsfw = false;
       await pumpFull(tester);
-      expect(find.textContaining('Replay Gain'), findsNothing);
-      expect(find.textContaining('LUFS'), findsNothing);
-      expect(find.text('Integrated loudness'), findsNothing);
+      await openReplayGainDialog(tester);
+      expect(find.text('Integrated loudness'), findsOneWidget);
+      expect(find.text('-14.2 LUFS'), findsOneWidget);
     });
   });
 }

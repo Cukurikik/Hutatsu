@@ -57,9 +57,12 @@ class _FakeManager extends EchoManager {
   @override
   String get currentProfileId => 'default';
   @override
+  // Mirrors production (isi ulang 20): explicit/adult-signal
+  // playable with the toggle off; only unknown-explicit
+  // waits for identity (pending in this fake).
   bool isTrackPlayable(EchoTrack track, String? profileId,
       {String? viewerIdentity}) =>
-      !track.isExplicit || nsfw;
+      !track.explicitUnknown;
   @override
   Future<List<EchoStream>> resolveStreams(
     EchoTrack track, {
@@ -238,7 +241,7 @@ void main() {
     expect(find.text('2 of 3'), findsOneWidget);
   });
 
-  testWidgets('explicit metadata is hidden under a closed gate', (
+  testWidgets('explicit metadata shows with 18+ off, no age gate', (
     tester,
   ) async {
     await tester.runAsync(
@@ -247,10 +250,8 @@ void main() {
     expect(player.current!.id, 'x');
     manager.nsfw = false;
     await pumpFull(tester);
-    expect(find.text('Song x'), findsNothing);
-    expect(find.text('Fixture Artist'), findsNothing);
-    expect(find.byTooltip('Play'), findsNothing);
-    expect(find.text('Close'), findsOneWidget);
+    expect(find.text('Song x'), findsWidgets);
+    expect(find.text('Fixture Artist'), findsWidgets);
   });
 
   testWidgets('error state offers retry and recovers', (tester) async {
@@ -456,15 +457,15 @@ void main() {
       expect(player.shuffle, isTrue);
     });
 
-    testWidgets('closed explicit gate leaves no visualizer either',
+    testWidgets('explicit track keeps visualizer with 18+ off',
         (tester) async {
       manager.nsfw = false;
       await tester.runAsync(
         () => player.playQueue([_track('x', explicit: true)], 0),
       );
       await pumpFull(tester);
-      expect(find.text('Visualizer'), findsNothing);
-      expect(find.byType(EchoVisualizer), findsNothing);
+      expect(find.text('Song x'), findsWidgets);
+      expect(find.text('Visualizer'), findsOneWidget);
     });
 
     testWidgets('no resolution renders no lyrics section', (
@@ -705,7 +706,7 @@ void main() {
       expect(find.byType(CachedNetworkImage), findsNothing);
     });
 
-    testWidgets('live gate flip hides explicit metadata at once',
+    testWidgets('live 18+ flip keeps explicit metadata, no age gate',
         (tester) async {
       await tester.runAsync(
         () => player.playQueue([_track('x', explicit: true)], 0),
@@ -715,10 +716,8 @@ void main() {
       manager.nsfw = false;
       manager.handleNsfwGateClosed();
       await tester.pump();
-      expect(find.text('Song x'), findsNothing);
-      expect(find.text('Fixture Artist'), findsNothing);
-      expect(find.byTooltip('Play'), findsNothing);
-      expect(find.text('Close'), findsOneWidget);
+      expect(find.text('Song x'), findsWidgets);
+      expect(find.text('Fixture Artist'), findsWidgets);
     });
 
     testWidgets('favorite is disabled under incognito', (tester) async {

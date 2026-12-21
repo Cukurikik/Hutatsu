@@ -9,7 +9,6 @@ import '../../core/echo/echo_manager.dart';
 import '../../core/echo/echo_player.dart';
 import '../../core/echo/echo_radio.dart';
 import '../../core/echo/echo_track.dart';
-import '../../core/playback/playback_prefs.dart';
 import '../../core/echo/echo_library.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/profile_sources.dart';
@@ -83,16 +82,14 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   // so a profile switch (or incognito ending) restores that
   // profile's queue instead of only restoring once at open.
   String? _restoredForProfile;
-  bool? _restoredExplicitAllowed;
+  bool? _restoredIdentityLoaded;
   var _restoreScheduled = false;
 
-  // Search-result context: explicit results are purged the
-  // moment the gate closes, and all results when the
-  // profile changes, instead of lingering under the new
-  // context (fix2 MEDIUM-5). Render also filters, so the
-  // frame before this post-frame purge cannot leak them.
+  // Search-result context: all results clear when the
+  // profile changes instead of lingering under the new
+  // context (fix2 MEDIUM-5). Explicit results are not
+  // purged — no age gate (owner 2026-12-20).
   String? _searchProfile;
-  bool? _searchExplicitAllowed;
 
   // Mini-bar slider drag value (ronde 79): one seek on
   // release, never a stream of backend seeks while dragging.
@@ -134,21 +131,21 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   EchoPlayer get _player => sl<EchoPlayer>();
   EchoLibraryStore get _library => sl<EchoLibraryStore>();
 
-  /// Manager-owned adult gate for search/queue rendering;
-  /// the library itself has no age gate.
+  /// Search/queue rendering: explicit and adult-signal
+  /// tracks show like any other — no age gate (owner
+  /// 2026-12-20). Only unknown-explicit waits for identity
+  /// to load (privacy fail-closed, as in the player queue).
   bool _trackVisible(EchoTrack track) =>
-      !(track.isExplicit || track.hasAdultSignal) ||
-      _manager.nsfwAllowed;
+      !track.explicitUnknown || _manager.identityLoaded;
 
   @override
   void initState() {
     super.initState();
-    // Search/catalog state captured under one identity/gate
+    // Search/catalog state captured under one identity
     // context clears when that context changes (profile,
-    // 18+ toggle, incognito) instead of surfacing under the
-    // new one.
+    // incognito) instead of surfacing under the new one.
+    // The 18+ toggle no longer clears anything: no age gate.
     IncognitoMode.notifier.addListener(_clearContextState);
-    PlaybackPrefs.nsfwSourcesChanges.addListener(_clearContextState);
     if (sl.isRegistered<ViewerProfileStore>()) {
       sl<ViewerProfileStore>().contextRevision.addListener(
         _clearContextState,
@@ -173,7 +170,7 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
       _restoreScheduled = false;
       if (!mounted) return;
       final profileId = _manager.currentProfileId;
-      final allowed = _manager.nsfwAllowed;
+      final identityLoaded = _manager.identityLoaded;
       if (_searchProfile != null && _searchProfile != profileId) {
         if (_tracks.isNotEmpty) {
           setState(() {
@@ -181,41 +178,31 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
             _searchLimit = _renderPage;
           });
         }
-      } else if (_searchExplicitAllowed == true &&
-          !allowed &&
-          _tracks.any((track) => track.isExplicit)) {
-        setState(() {
-          _tracks = [
-            for (final track in _tracks)
-              if (!track.isExplicit) track,
-          ];
-        });
       }
       _searchProfile = profileId;
-      _searchExplicitAllowed = allowed;
       if (IncognitoMode.on) {
         if (_player.state == EchoPlaybackState.paused &&
             _player.current != null) {
           _player.stop(clearPersistedQueue: false);
         }
         _restoredForProfile = null;
-        _restoredExplicitAllowed = null;
+        _restoredIdentityLoaded = null;
         return;
       }
       if (_player.current != null) {
         _restoredForProfile = profileId;
-        _restoredExplicitAllowed = allowed;
+        _restoredIdentityLoaded = identityLoaded;
         return;
       }
-      // Restore again when the profile changes OR the gate
-      // flips (fix2 LOW: gate reopen restores an all-gated
-      // queue that could not restore while closed).
+      // Restore again when the profile changes OR identity
+      // finishes loading (fix2 LOW: identity reopen restores
+      // an unknown-explicit queue held while it was pending).
       if (_restoredForProfile == profileId &&
-          _restoredExplicitAllowed == allowed) {
+          _restoredIdentityLoaded == identityLoaded) {
         return;
       }
       _restoredForProfile = profileId;
-      _restoredExplicitAllowed = allowed;
+      _restoredIdentityLoaded = identityLoaded;
       final saved = _library.savedQueue;
       if (saved != null) _player.restoreQueue(saved);
     });
@@ -232,7 +219,6 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   @override
   void dispose() {
     IncognitoMode.notifier.removeListener(_clearContextState);
-    PlaybackPrefs.nsfwSourcesChanges.removeListener(_clearContextState);
     if (sl.isRegistered<ViewerProfileStore>()) {
       sl<ViewerProfileStore>().contextRevision.removeListener(
         _clearContextState,
@@ -347,11 +333,10 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
           generation == _searchGeneration &&
           _manager.currentProfileId == profileId) {
         setState(() {
-          // Gate may have closed while searching: explicit
-          // results never land in state under a closed gate.
-          _tracks = _manager.nsfwAllowed
-              ? tracks
-              : [for (final track in tracks) if (!track.isExplicit) track];
+          // Explicit results land like any other — no age
+          // gate; unknown-explicit rendering waits only for
+          // identity (_trackVisible).
+          _tracks = tracks;
           _searchLimit = _renderPage;
         });
       }
@@ -1622,15 +1607,9 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
 
   Widget _repoCard(BuildContext context, EchoRepo repo) {
     final l10n = context.l10n;
-    final visible = <EchoExtensionInfo>[];
-    var hiddenNsfw = 0;
-    for (final ext in repo.extensions) {
-      if (ext.isNsfw && !_manager.nsfwAllowed) {
-        hiddenNsfw++;
-        continue;
-      }
-      visible.add(ext);
-    }
+    // Every extension lists, adult-flagged included — no
+    // age gate (owner 2026-12-20); the row still labels it.
+    final visible = repo.extensions;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       color: AppColors.surface,
@@ -1654,8 +1633,6 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
                           l10n.echoExtensionsCount(repo.extensions.length),
                           if (repo.filteredTotal > 0)
                             l10n.echoFilteredCount(repo.filteredTotal),
-                          if (hiddenNsfw > 0)
-                            l10n.echoHiddenNsfwCount(hiddenNsfw),
                           if (_manager.repoIsStale(repo.key)) 'stale',
                         ].join(' · '),
                         style: AppText.caption,

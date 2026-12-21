@@ -894,14 +894,13 @@ class EchoManager extends ChangeNotifier {
       final newById = {for (final e in parsed.extensions) e.id: e};
       bool mustStop(EchoExtensionInfo old) {
         final fresh = newById[old.id];
-        // Gone, moved, or newly adult-flagged while the 18+
-        // toggle is off (R59 review HIGH-1): playback from
-        // this extension stops, it does not keep sounding
-        // under a label the gate now refuses.
+        // Gone, moved, or re-typed (R59 review HIGH-1):
+        // playback from this extension stops. A newly
+        // adult-flagged label no longer stops it — the age
+        // gate is deleted (owner 2026-12-20).
         return fresh == null ||
             fresh.updateUrl != old.updateUrl ||
-            fresh.type != old.type ||
-            (fresh.isNsfw && !nsfwAllowed);
+            fresh.type != old.type;
       }
 
       var changed = 0;
@@ -1061,8 +1060,8 @@ class EchoManager extends ChangeNotifier {
   /// Switching on installs its APK now through the DEX gate
   /// ([confirm] shows the trust dialog), so a broken or
   /// untrusted extension is reported here instead of at play
-  /// time. An adult-flagged extension cannot be switched on
-  /// while the 18+ toggle is off.
+  /// time. Adult-flagged extensions switch on like any
+  /// other — no age gate (owner 2026-12-20).
   Future<void> setExtensionEnabled(
     String repoKey,
     String extensionId,
@@ -1227,10 +1226,10 @@ class EchoManager extends ChangeNotifier {
   }
 
   /// The gates every code-loading path honours (enable,
-  /// update, quarantine accept): Android DEX only, master
-  /// switch on for the active profile, adult-flagged
-  /// extensions refused while the 18+ toggle is off
-  /// (R59 review MEDIUM-3).
+  /// update, quarantine accept): Android DEX only and the
+  /// master switch on for the active profile. Adult-flagged
+  /// extensions load like any other — no age gate (owner
+  /// 2026-12-20; was R59 review MEDIUM-3).
   void _requireLoadable(EchoExtensionInfo ext, {String? profileId}) {
     if (!androidSupported) {
       throw const EchoInstallException(
@@ -1241,12 +1240,6 @@ class EchoManager extends ChangeNotifier {
     if (!_masterEnabledFor(profileId ?? _profileId)) {
       throw const EchoInstallException(
         'Echo extensions are switched off.',
-      );
-    }
-    if (ext.isNsfw && !nsfwAllowed) {
-      throw const EchoInstallException(
-        'This extension is flagged 18+ and the 18+ sources '
-        'toggle is off.',
       );
     }
   }
@@ -1510,8 +1503,8 @@ class EchoManager extends ChangeNotifier {
   }
 
   /// Extensions that may run right now: master on, repo
-  /// visible, user switched on, installed, 18+ gate
-  /// satisfied, and DEX exists on this platform.
+  /// visible, user switched on, installed, and DEX exists
+  /// on this platform. Adult-flagged included — no age gate.
   List<({EchoRepo repo, EchoExtensionInfo extension})>
   get activeExtensions => _activeOfType('music');
 
@@ -1529,8 +1522,7 @@ class EchoManager extends ChangeNotifier {
         for (final ext in repo.extensions)
           if (ext.type == type &&
               repo.isUserEnabled(ext) &&
-              repo.isInstalled(ext) &&
-              (!ext.isNsfw || nsfwAllowed))
+              repo.isInstalled(ext))
             (repo: repo, extension: ext),
     ];
   }
@@ -1548,8 +1540,7 @@ class EchoManager extends ChangeNotifier {
         if ((type == null || ext.type == type) &&
             repo.artifactKey(ext) == artifactKey &&
             repo.enabledByProfile[profileId]?[ext.id] == true &&
-            repo.isInstalled(ext) &&
-            (!ext.isNsfw || nsfwAllowed)) {
+            repo.isInstalled(ext)) {
           return (repo: repo, extension: ext);
         }
       }
