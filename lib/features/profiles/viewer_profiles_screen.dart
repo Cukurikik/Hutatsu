@@ -512,19 +512,16 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text("Turn off Who's watching?"),
-        content: const Text(
-          'The app will open straight into the active profile — no PIN at launch. '
-          'Profile PINs stay on for switching profiles inside the app.',
-        ),
+        title: Text(context.l10n.profileTurnOffWhoWatchingTitle),
+        content: Text(context.l10n.profileTurnOffWhoWatchingBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Turn off'),
+            child: Text(context.l10n.turnOff),
           ),
         ],
       ),
@@ -545,18 +542,16 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
     final confirmed = await showDialog<bool>(
       context: target,
       builder: (context) => AlertDialog(
-        title: const Text('Delete profile?'),
-        content: Text(
-          'Delete ${profile.name} and its saved lists and progress from this account?',
-        ),
+        title: Text(context.l10n.profileDeleteTitle),
+        content: Text(context.l10n.profileDeleteBody(profile.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(context.l10n.delete),
           ),
         ],
       ),
@@ -573,9 +568,8 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
 
   Future<void> _promptForRecovery(ViewerProfile profile) async {
     final owner = _profiles.ownerKey;
-    final title = '${profile.name} is on this phone only';
-    const body =
-        'This profile is missing from cloud sync. It may have been created offline or deleted on another device. Restore it only if you want it on all your devices. Its local data is safe either way.';
+    final title = context.l10n.profileRecoveryTitle(profile.name);
+    final body = context.l10n.profileRecoveryBody;
     final isTv = sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
     // TV: plain AlertDialog + TextButton has no visible D-pad focus; use the
     // TV alert with Later focused, like the other TV confirms.
@@ -583,22 +577,22 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
         ? await showTvAlertDialog<_RecoveryAction>(
             context,
             title: title,
-            body: const Text(body),
+            body: Text(body),
             actions: [
               TvAlertAction(
-                label: 'Later',
+                label: context.l10n.later,
                 autofocus: true,
                 onTap: () => Navigator.of(context, rootNavigator: true).pop(),
               ),
               TvAlertAction(
-                label: 'Don’t ask again',
+                label: context.l10n.profileDontAskAgain,
                 onTap: () => Navigator.of(
                   context,
                   rootNavigator: true,
                 ).pop(_RecoveryAction.dismiss),
               ),
               TvAlertAction(
-                label: 'Restore to cloud',
+                label: context.l10n.profileRestoreToCloud,
                 primary: true,
                 onTap: () => Navigator.of(
                   context,
@@ -611,19 +605,19 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
-        content: const Text(body),
+        content: Text(body),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Later'),
+            child: Text(context.l10n.later),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, _RecoveryAction.dismiss),
-            child: const Text('Don’t ask again'),
+            child: Text(context.l10n.profileDontAskAgain),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, _RecoveryAction.restore),
-            child: const Text('Restore to cloud'),
+            child: Text(context.l10n.profileRestoreToCloud),
           ),
         ],
       ),
@@ -635,9 +629,7 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
     }
     if (!await _profiles.restoreRecoverable(ProfileId(profile.id)) && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not restore profile. Try again later.'),
-        ),
+        SnackBar(content: Text(context.l10n.profileRestoreFailed)),
       );
     }
   }

@@ -11747,4 +11747,38 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get onboardingImportStoppedEarly =>
       'stopped early — nothing else was touched';
+
+  @override
+  String get profileTurnOffWhoWatchingTitle => 'Désactiver « Qui regarde ? »';
+
+  @override
+  String get profileTurnOffWhoWatchingBody =>
+      'L’application s’ouvrira directement sur le profil actif, sans code PIN au lancement. Les codes PIN des profils restent actifs lors du changement de profil dans l’application.';
+
+  @override
+  String get profileDeleteTitle => 'Supprimer le profil ?';
+
+  @override
+  String profileDeleteBody(String name) {
+    return 'Supprimer $name ainsi que ses listes enregistrées et sa progression de ce compte ?';
+  }
+
+  @override
+  String profileRecoveryTitle(String name) {
+    return '$name n’est que sur ce téléphone';
+  }
+
+  @override
+  String get profileRecoveryBody =>
+      'Ce profil est absent de la synchronisation cloud. Il a peut-être été créé hors ligne ou supprimé sur un autre appareil. Restaure-le uniquement si tu le veux sur tous tes appareils. Ses données locales sont en sécurité dans tous les cas.';
+
+  @override
+  String get profileDontAskAgain => 'Ne plus demander';
+
+  @override
+  String get profileRestoreToCloud => 'Restaurer dans le cloud';
+
+  @override
+  String get profileRestoreFailed =>
+      'Impossible de restaurer le profil. Réessaie plus tard.';
 }

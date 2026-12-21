@@ -4697,4 +4697,15 @@
 	"readerRemovePageBookmark": "Retirer le signet de page",
 	"readerMarkNoteTitle": "Note · page {page}",
 	"readerMarkNoteHint": "Écrivez une note pour cette page"
+	"profileTurnOffWhoWatchingTitle": "Désactiver « Qui regarde ? »",
+	"profileTurnOffWhoWatchingBody": "L’application s’ouvrira directement sur le profil actif, sans code PIN au lancement. Les codes PIN des profils restent actifs lors du changement de profil dans l’application.",
+	"profileDeleteTitle": "Supprimer le profil ?",
+	"profileDeleteBody": "Supprimer {name} ainsi que ses listes enregistrées et sa progression de ce compte ?",
+	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryTitle": "{name} n’est que sur ce téléphone",
+	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryBody": "Ce profil est absent de la synchronisation cloud. Il a peut-être été créé hors ligne ou supprimé sur un autre appareil. Restaure-le uniquement si tu le veux sur tous tes appareils. Ses données locales sont en sécurité dans tous les cas.",
+	"profileDontAskAgain": "Ne plus demander",
+	"profileRestoreToCloud": "Restaurer dans le cloud",
+	"profileRestoreFailed": "Impossible de restaurer le profil. Réessaie plus tard."
 }

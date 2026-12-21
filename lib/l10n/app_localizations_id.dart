@@ -11669,4 +11669,39 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get onboardingImportStoppedEarly =>
       'berhenti lebih awal — tidak ada hal lain yang diubah';
+
+  @override
+  String get profileTurnOffWhoWatchingTitle =>
+      'Matikan \"Siapa yang menonton?\"';
+
+  @override
+  String get profileTurnOffWhoWatchingBody =>
+      'Aplikasi akan langsung membuka profil aktif — tanpa PIN saat dibuka. PIN profil tetap aktif untuk berganti profil di dalam aplikasi.';
+
+  @override
+  String get profileDeleteTitle => 'Hapus profil?';
+
+  @override
+  String profileDeleteBody(String name) {
+    return 'Hapus $name beserta daftar tersimpan dan progresnya dari akun ini?';
+  }
+
+  @override
+  String profileRecoveryTitle(String name) {
+    return '$name hanya ada di ponsel ini';
+  }
+
+  @override
+  String get profileRecoveryBody =>
+      'Profil ini tidak ada di sinkronisasi cloud. Mungkin dibuat saat offline atau dihapus di perangkat lain. Pulihkan hanya jika kamu ingin profil ini ada di semua perangkatmu. Data lokalnya aman apa pun pilihanmu.';
+
+  @override
+  String get profileDontAskAgain => 'Jangan tanya lagi';
+
+  @override
+  String get profileRestoreToCloud => 'Pulihkan ke cloud';
+
+  @override
+  String get profileRestoreFailed =>
+      'Tidak dapat memulihkan profil. Coba lagi nanti.';
 }

@@ -4697,4 +4697,15 @@
 	"readerRemovePageBookmark": "Seitenmarkierung entfernen",
 	"readerMarkNoteTitle": "Notiz · Seite {page}",
 	"readerMarkNoteHint": "Notiz für diese Seite schreiben"
+	"profileTurnOffWhoWatchingTitle": "„Wer schaut?“ deaktivieren?",
+	"profileTurnOffWhoWatchingBody": "Die App öffnet direkt das aktive Profil – keine PIN beim Start. Profil-PINs bleiben beim Profilwechsel in der App aktiv.",
+	"profileDeleteTitle": "Profil löschen?",
+	"profileDeleteBody": "{name} und seine gespeicherten Listen und Fortschritte aus diesem Konto löschen?",
+	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryTitle": "{name} ist nur auf diesem Telefon",
+	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryBody": "Dieses Profil fehlt in der Cloud-Synchronisierung. Es wurde vielleicht offline erstellt oder auf einem anderen Gerät gelöscht. Stelle es nur wieder her, wenn du es auf allen deinen Geräten haben möchtest. Seine lokalen Daten sind in jedem Fall sicher.",
+	"profileDontAskAgain": "Nicht mehr fragen",
+	"profileRestoreToCloud": "In der Cloud wiederherstellen",
+	"profileRestoreFailed": "Profil konnte nicht wiederhergestellt werden. Versuche es später erneut."
 }

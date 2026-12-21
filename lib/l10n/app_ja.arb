@@ -4697,4 +4697,15 @@
 	"readerRemovePageBookmark": "ページブックマークを削除",
 	"readerMarkNoteTitle": "メモ · {page}ページ",
 	"readerMarkNoteHint": "このページのメモを書く"
+	"profileTurnOffWhoWatchingTitle": "「誰が見ていますか？」をオフにしますか？",
+	"profileTurnOffWhoWatchingBody": "アプリは起動時にPINなしで、アクティブなプロフィールを直接開きます。アプリ内でプロフィールを切り替える際のPINは有効なままです。",
+	"profileDeleteTitle": "プロフィールを削除しますか？",
+	"profileDeleteBody": "{name}と、その保存済みリストや進捗をこのアカウントから削除しますか？",
+	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryTitle": "{name}はこのスマートフォンにのみあります",
+	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryBody": "このプロフィールはクラウド同期にありません。オフラインで作成されたか、別のデバイスで削除された可能性があります。すべてのデバイスで使いたい場合のみ復元してください。ローカルデータはどちらでも安全です。",
+	"profileDontAskAgain": "今後表示しない",
+	"profileRestoreToCloud": "クラウドに復元",
+	"profileRestoreFailed": "プロフィールを復元できませんでした。後でもう一度お試しください。"
 }

@@ -11668,4 +11668,38 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get onboardingImportStoppedEarly =>
       'stopped early — nothing else was touched';
+
+  @override
+  String get profileTurnOffWhoWatchingTitle => 'إيقاف «من يشاهد؟»';
+
+  @override
+  String get profileTurnOffWhoWatchingBody =>
+      'سيفتح التطبيق مباشرة على الملف الشخصي النشط، دون رمز PIN عند التشغيل. تظل رموز PIN للملفات الشخصية مفعّلة عند تبديل الملفات داخل التطبيق.';
+
+  @override
+  String get profileDeleteTitle => 'حذف الملف الشخصي؟';
+
+  @override
+  String profileDeleteBody(String name) {
+    return 'حذف $name وقوائمه المحفوظة وتقدمه من هذا الحساب؟';
+  }
+
+  @override
+  String profileRecoveryTitle(String name) {
+    return '$name موجود على هذا الهاتف فقط';
+  }
+
+  @override
+  String get profileRecoveryBody =>
+      'هذا الملف الشخصي غير موجود في مزامنة السحابة. ربما أُنشئ دون اتصال أو حُذف على جهاز آخر. استعده فقط إذا أردته على جميع أجهزتك. بياناته المحلية آمنة في كل الأحوال.';
+
+  @override
+  String get profileDontAskAgain => 'لا تسأل مرة أخرى';
+
+  @override
+  String get profileRestoreToCloud => 'الاستعادة إلى السحابة';
+
+  @override
+  String get profileRestoreFailed =>
+      'تعذّرت استعادة الملف الشخصي. حاول مرة أخرى لاحقًا.';
 }

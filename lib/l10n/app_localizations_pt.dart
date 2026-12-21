@@ -11734,4 +11734,39 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get onboardingImportStoppedEarly =>
       'stopped early — nothing else was touched';
+
+  @override
+  String get profileTurnOffWhoWatchingTitle =>
+      'Desativar “Quem está assistindo?”';
+
+  @override
+  String get profileTurnOffWhoWatchingBody =>
+      'O aplicativo abrirá direto no perfil ativo, sem PIN na abertura. Os PINs de perfil continuam ativos ao trocar de perfil dentro do aplicativo.';
+
+  @override
+  String get profileDeleteTitle => 'Excluir perfil?';
+
+  @override
+  String profileDeleteBody(String name) {
+    return 'Excluir $name e suas listas salvas e progresso desta conta?';
+  }
+
+  @override
+  String profileRecoveryTitle(String name) {
+    return '$name está apenas neste telefone';
+  }
+
+  @override
+  String get profileRecoveryBody =>
+      'Este perfil está ausente da sincronização na nuvem. Ele pode ter sido criado offline ou excluído em outro dispositivo. Restaure-o apenas se quiser tê-lo em todos os seus dispositivos. Os dados locais dele estão seguros de qualquer forma.';
+
+  @override
+  String get profileDontAskAgain => 'Não perguntar novamente';
+
+  @override
+  String get profileRestoreToCloud => 'Restaurar na nuvem';
+
+  @override
+  String get profileRestoreFailed =>
+      'Não foi possível restaurar o perfil. Tente novamente mais tarde.';
 }

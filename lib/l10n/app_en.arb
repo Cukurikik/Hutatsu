@@ -6229,5 +6229,16 @@
 	"@onboardingImportLeftForLater": {"placeholders": {"count": {"type": "int"}}},
 	"onboardingImportFailed": "{count} failed",
 	"@onboardingImportFailed": {"placeholders": {"count": {"type": "int"}}},
-	"onboardingImportStoppedEarly": "stopped early — nothing else was touched"
+	"onboardingImportStoppedEarly": "stopped early — nothing else was touched",
+	"profileTurnOffWhoWatchingTitle": "Turn off Who's watching?",
+	"profileTurnOffWhoWatchingBody": "The app will open straight into the active profile — no PIN at launch. Profile PINs stay on for switching profiles inside the app.",
+	"profileDeleteTitle": "Delete profile?",
+	"profileDeleteBody": "Delete {name} and its saved lists and progress from this account?",
+	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryTitle": "{name} is on this phone only",
+	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryBody": "This profile is missing from cloud sync. It may have been created offline or deleted on another device. Restore it only if you want it on all your devices. Its local data is safe either way.",
+	"profileDontAskAgain": "Don’t ask again",
+	"profileRestoreToCloud": "Restore to cloud",
+	"profileRestoreFailed": "Could not restore profile. Try again later."
 }

@@ -4915,4 +4915,15 @@
 	"readerRemovePageBookmark": "Sayfa işaretini kaldır",
 	"readerMarkNoteTitle": "Not · sayfa {page}",
 	"readerMarkNoteHint": "Bu sayfa için bir not yazın"
+	"profileTurnOffWhoWatchingTitle": "“Kim izliyor?” kapatılsın mı?",
+	"profileTurnOffWhoWatchingBody": "Uygulama doğrudan etkin profille açılır; açılışta PIN istenmez. Uygulama içinde profil değiştirirken profil PIN’leri etkin kalır.",
+	"profileDeleteTitle": "Profil silinsin mi?",
+	"profileDeleteBody": "{name} ile kayıtlı listeleri ve ilerlemesi bu hesaptan silinsin mi?",
+	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryTitle": "{name} yalnızca bu telefonda",
+	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryBody": "Bu profil bulut senkronizasyonunda yok. Çevrimdışı oluşturulmuş veya başka bir cihazda silinmiş olabilir. Yalnızca tüm cihazlarında olmasını istiyorsan geri yükle. Yerel verileri her durumda güvende.",
+	"profileDontAskAgain": "Bir daha sorma",
+	"profileRestoreToCloud": "Buluta geri yükle",
+	"profileRestoreFailed": "Profil geri yüklenemedi. Daha sonra tekrar dene."
 }

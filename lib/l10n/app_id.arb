@@ -5000,5 +5000,16 @@
 	"onboardingImportPrivateSkipped": "{count} entri privat dilewati",
 	"onboardingImportLeftForLater": "{count} ditinggalkan untuk impor berikutnya (terbaru dulu)",
 	"onboardingImportFailed": "{count} gagal",
-	"onboardingImportStoppedEarly": "berhenti lebih awal — tidak ada hal lain yang diubah"
+	"onboardingImportStoppedEarly": "berhenti lebih awal — tidak ada hal lain yang diubah",
+	"profileTurnOffWhoWatchingTitle": "Matikan \"Siapa yang menonton?\"",
+	"profileTurnOffWhoWatchingBody": "Aplikasi akan langsung membuka profil aktif — tanpa PIN saat dibuka. PIN profil tetap aktif untuk berganti profil di dalam aplikasi.",
+	"profileDeleteTitle": "Hapus profil?",
+	"profileDeleteBody": "Hapus {name} beserta daftar tersimpan dan progresnya dari akun ini?",
+	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryTitle": "{name} hanya ada di ponsel ini",
+	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryBody": "Profil ini tidak ada di sinkronisasi cloud. Mungkin dibuat saat offline atau dihapus di perangkat lain. Pulihkan hanya jika kamu ingin profil ini ada di semua perangkatmu. Data lokalnya aman apa pun pilihanmu.",
+	"profileDontAskAgain": "Jangan tanya lagi",
+	"profileRestoreToCloud": "Pulihkan ke cloud",
+	"profileRestoreFailed": "Tidak dapat memulihkan profil. Coba lagi nanti."
 }

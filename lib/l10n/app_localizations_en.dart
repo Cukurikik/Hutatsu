@@ -11621,4 +11621,38 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingImportStoppedEarly =>
       'stopped early — nothing else was touched';
+
+  @override
+  String get profileTurnOffWhoWatchingTitle => 'Turn off Who\'s watching?';
+
+  @override
+  String get profileTurnOffWhoWatchingBody =>
+      'The app will open straight into the active profile — no PIN at launch. Profile PINs stay on for switching profiles inside the app.';
+
+  @override
+  String get profileDeleteTitle => 'Delete profile?';
+
+  @override
+  String profileDeleteBody(String name) {
+    return 'Delete $name and its saved lists and progress from this account?';
+  }
+
+  @override
+  String profileRecoveryTitle(String name) {
+    return '$name is on this phone only';
+  }
+
+  @override
+  String get profileRecoveryBody =>
+      'This profile is missing from cloud sync. It may have been created offline or deleted on another device. Restore it only if you want it on all your devices. Its local data is safe either way.';
+
+  @override
+  String get profileDontAskAgain => 'Don’t ask again';
+
+  @override
+  String get profileRestoreToCloud => 'Restore to cloud';
+
+  @override
+  String get profileRestoreFailed =>
+      'Could not restore profile. Try again later.';
 }

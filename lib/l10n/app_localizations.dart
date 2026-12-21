@@ -20102,6 +20102,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'stopped early — nothing else was touched'**
   String get onboardingImportStoppedEarly;
+
+  /// No description provided for @profileTurnOffWhoWatchingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off Who\'s watching?'**
+  String get profileTurnOffWhoWatchingTitle;
+
+  /// No description provided for @profileTurnOffWhoWatchingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The app will open straight into the active profile — no PIN at launch. Profile PINs stay on for switching profiles inside the app.'**
+  String get profileTurnOffWhoWatchingBody;
+
+  /// No description provided for @profileDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete profile?'**
+  String get profileDeleteTitle;
+
+  /// No description provided for @profileDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name} and its saved lists and progress from this account?'**
+  String profileDeleteBody(String name);
+
+  /// No description provided for @profileRecoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on this phone only'**
+  String profileRecoveryTitle(String name);
+
+  /// No description provided for @profileRecoveryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile is missing from cloud sync. It may have been created offline or deleted on another device. Restore it only if you want it on all your devices. Its local data is safe either way.'**
+  String get profileRecoveryBody;
+
+  /// No description provided for @profileDontAskAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t ask again'**
+  String get profileDontAskAgain;
+
+  /// No description provided for @profileRestoreToCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore to cloud'**
+  String get profileRestoreToCloud;
+
+  /// No description provided for @profileRestoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore profile. Try again later.'**
+  String get profileRestoreFailed;
 }
 
 class _AppLocalizationsDelegate

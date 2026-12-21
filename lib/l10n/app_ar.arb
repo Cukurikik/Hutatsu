@@ -4915,4 +4915,15 @@
 	"readerRemovePageBookmark": "إزالة علامة الصفحة",
 	"readerMarkNoteTitle": "ملاحظة · صفحة {page}",
 	"readerMarkNoteHint": "اكتب ملاحظة لهذه الصفحة"
+	"profileTurnOffWhoWatchingTitle": "إيقاف «من يشاهد؟»",
+	"profileTurnOffWhoWatchingBody": "سيفتح التطبيق مباشرة على الملف الشخصي النشط، دون رمز PIN عند التشغيل. تظل رموز PIN للملفات الشخصية مفعّلة عند تبديل الملفات داخل التطبيق.",
+	"profileDeleteTitle": "حذف الملف الشخصي؟",
+	"profileDeleteBody": "حذف {name} وقوائمه المحفوظة وتقدمه من هذا الحساب؟",
+	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryTitle": "{name} موجود على هذا الهاتف فقط",
+	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryBody": "هذا الملف الشخصي غير موجود في مزامنة السحابة. ربما أُنشئ دون اتصال أو حُذف على جهاز آخر. استعده فقط إذا أردته على جميع أجهزتك. بياناته المحلية آمنة في كل الأحوال.",
+	"profileDontAskAgain": "لا تسأل مرة أخرى",
+	"profileRestoreToCloud": "الاستعادة إلى السحابة",
+	"profileRestoreFailed": "تعذّرت استعادة الملف الشخصي. حاول مرة أخرى لاحقًا."
 }

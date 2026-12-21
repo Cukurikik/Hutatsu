@@ -11329,4 +11329,37 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get onboardingImportStoppedEarly =>
       'stopped early — nothing else was touched';
+
+  @override
+  String get profileTurnOffWhoWatchingTitle => '「誰が見ていますか？」をオフにしますか？';
+
+  @override
+  String get profileTurnOffWhoWatchingBody =>
+      'アプリは起動時にPINなしで、アクティブなプロフィールを直接開きます。アプリ内でプロフィールを切り替える際のPINは有効なままです。';
+
+  @override
+  String get profileDeleteTitle => 'プロフィールを削除しますか？';
+
+  @override
+  String profileDeleteBody(String name) {
+    return '$nameと、その保存済みリストや進捗をこのアカウントから削除しますか？';
+  }
+
+  @override
+  String profileRecoveryTitle(String name) {
+    return '$nameはこのスマートフォンにのみあります';
+  }
+
+  @override
+  String get profileRecoveryBody =>
+      'このプロフィールはクラウド同期にありません。オフラインで作成されたか、別のデバイスで削除された可能性があります。すべてのデバイスで使いたい場合のみ復元してください。ローカルデータはどちらでも安全です。';
+
+  @override
+  String get profileDontAskAgain => '今後表示しない';
+
+  @override
+  String get profileRestoreToCloud => 'クラウドに復元';
+
+  @override
+  String get profileRestoreFailed => 'プロフィールを復元できませんでした。後でもう一度お試しください。';
 }

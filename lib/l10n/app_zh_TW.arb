@@ -4697,4 +4697,15 @@
 	"readerRemovePageBookmark": "移除頁面書籤",
 	"readerMarkNoteTitle": "筆記 · 第 {page} 頁",
 	"readerMarkNoteHint": "為此頁寫一則筆記"
+	"profileTurnOffWhoWatchingTitle": "關閉「誰在觀看」？",
+	"profileTurnOffWhoWatchingBody": "應用程式將直接開啟目前的個人資料，啟動時不要求 PIN。在應用程式內切換個人資料時，PIN 仍保持啟用。",
+	"profileDeleteTitle": "刪除個人資料？",
+	"profileDeleteBody": "要從此帳戶中刪除 {name} 及其儲存的清單和進度嗎？",
+	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryTitle": "{name} 僅在此手機上",
+	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryBody": "此個人資料不在雲端同步中。它可能是在離線時建立的，或已在另一台裝置上刪除。僅當你希望它出現在所有裝置上時才還原它。無論如何，其本機資料都是安全的。",
+	"profileDontAskAgain": "不再詢問",
+	"profileRestoreToCloud": "還原到雲端",
+	"profileRestoreFailed": "無法還原個人資料。請稍後再試。"
 }

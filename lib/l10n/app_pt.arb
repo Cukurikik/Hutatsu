@@ -4915,4 +4915,15 @@
 	"readerRemovePageBookmark": "Remover marcador da página",
 	"readerMarkNoteTitle": "Nota · página {page}",
 	"readerMarkNoteHint": "Escreva uma nota para esta página"
+	"profileTurnOffWhoWatchingTitle": "Desativar “Quem está assistindo?”",
+	"profileTurnOffWhoWatchingBody": "O aplicativo abrirá direto no perfil ativo, sem PIN na abertura. Os PINs de perfil continuam ativos ao trocar de perfil dentro do aplicativo.",
+	"profileDeleteTitle": "Excluir perfil?",
+	"profileDeleteBody": "Excluir {name} e suas listas salvas e progresso desta conta?",
+	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryTitle": "{name} está apenas neste telefone",
+	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"profileRecoveryBody": "Este perfil está ausente da sincronização na nuvem. Ele pode ter sido criado offline ou excluído em outro dispositivo. Restaure-o apenas se quiser tê-lo em todos os seus dispositivos. Os dados locais dele estão seguros de qualquer forma.",
+	"profileDontAskAgain": "Não perguntar novamente",
+	"profileRestoreToCloud": "Restaurar na nuvem",
+	"profileRestoreFailed": "Não foi possível restaurar o perfil. Tente novamente mais tarde."
 }

@@ -12,6 +12,7 @@ import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/features/profiles/viewer_profiles_screen.dart';
+import 'package:hutatsu/l10n/l10n.dart';
 
 void main() {
   late Directory directory;
@@ -36,10 +37,14 @@ void main() {
   Future<void> pumpManager(
     WidgetTester tester, {
     VoidCallback? onSwitchProfile,
+    Locale? locale,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         onGenerateRoute: AppRoutes.onGenerateRoute,
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: ViewerProfilesScreen(onSwitchProfile: onSwitchProfile ?? () {}),
       ),
     );
@@ -127,6 +132,19 @@ void main() {
 
     expect(find.text("Turn off Who's watching?"), findsOneWidget);
     await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(profiles.askOnLaunch, isTrue);
+  });
+
+  testWidgets('profile dialogs follow the app locale (id)', (tester) async {
+    await pumpManager(tester, locale: const Locale('id'));
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Matikan "Siapa yang menonton?"'), findsOneWidget);
+    expect(find.text("Turn off Who's watching?"), findsNothing);
+    await tester.tap(find.text('Batal'));
     await tester.pumpAndSettle();
     expect(profiles.askOnLaunch, isTrue);
   });

@@ -11656,4 +11656,38 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get onboardingImportStoppedEarly =>
       'stopped early — nothing else was touched';
+
+  @override
+  String get profileTurnOffWhoWatchingTitle => '“Kim izliyor?” kapatılsın mı?';
+
+  @override
+  String get profileTurnOffWhoWatchingBody =>
+      'Uygulama doğrudan etkin profille açılır; açılışta PIN istenmez. Uygulama içinde profil değiştirirken profil PIN’leri etkin kalır.';
+
+  @override
+  String get profileDeleteTitle => 'Profil silinsin mi?';
+
+  @override
+  String profileDeleteBody(String name) {
+    return '$name ile kayıtlı listeleri ve ilerlemesi bu hesaptan silinsin mi?';
+  }
+
+  @override
+  String profileRecoveryTitle(String name) {
+    return '$name yalnızca bu telefonda';
+  }
+
+  @override
+  String get profileRecoveryBody =>
+      'Bu profil bulut senkronizasyonunda yok. Çevrimdışı oluşturulmuş veya başka bir cihazda silinmiş olabilir. Yalnızca tüm cihazlarında olmasını istiyorsan geri yükle. Yerel verileri her durumda güvende.';
+
+  @override
+  String get profileDontAskAgain => 'Bir daha sorma';
+
+  @override
+  String get profileRestoreToCloud => 'Buluta geri yükle';
+
+  @override
+  String get profileRestoreFailed =>
+      'Profil geri yüklenemedi. Daha sonra tekrar dene.';
 }
