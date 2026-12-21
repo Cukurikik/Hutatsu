@@ -93,6 +93,18 @@ class PortableExporter {
   static final RegExp _param = RegExp(
     r'([?&#;])([_A-Za-z][A-Za-z0-9_.%-]*)=([^&#;?}\]]*)',
   );
+  // The same pair as a path segment (`/watch/token=<value>/ep1`):
+  // the offline-cache URL sanitiser already drops such a
+  // segment as a credential assignment from persisted episode
+  // URLs, and user repo/provider URLs flow into this export,
+  // but the query/bare shapes above never see the `/`
+  // separator, so the value leaked verbatim (audit siklus 32).
+  // The value stops at the next `/` so the rest of the path
+  // survives; innocent segments (`/genre=action`,
+  // `/author=budi/`) stand by the same name judging.
+  static final RegExp _pathParam = RegExp(
+    r'''/([_A-Za-z][A-Za-z0-9_.%-]*)=([^/&#;?\s"'}\]]*)''',
+  );
   // The same pair with no separator at all: a form body or
   // log fragment starting the string (`access_token=...&x=1`)
   // or following whitespace/a quote.
@@ -317,6 +329,12 @@ class PortableExporter {
           if (!_isCredentialName(m.group(2)!)) return m.group(0)!;
           scrubbed++;
           return '${m.group(1)}${m.group(2)}=';
+        });
+        out = out.replaceAllMapped(_pathParam, (m) {
+          if (m.group(2)!.isEmpty) return m.group(0)!;
+          if (!_isCredentialName(m.group(1)!)) return m.group(0)!;
+          scrubbed++;
+          return '/${m.group(1)}=';
         });
         out = out.replaceAllMapped(_bareParam, (m) {
           if (m.group(3)!.isEmpty) return m.group(0)!;

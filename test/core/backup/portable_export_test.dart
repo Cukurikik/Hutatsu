@@ -183,6 +183,45 @@ void main() {
       expect(out.excludedCredentialFields, greaterThanOrEqualTo(11));
     });
 
+    test('path-segment credential assignments never carried', () {
+      // Audit siklus 32: the offline-cache sanitiser drops a
+      // `/token=<value>/` path segment as a credential
+      // assignment, but the export scrub only knew `?&#;`/bare
+      // separators, so user repo/provider URLs carrying the
+      // shape leaked. Innocent path segments stand, and the
+      // rest of the path survives the scrub.
+      final payload = wrapPayload(
+        {
+          BackupBundle.library: {
+            'myList': [
+              {
+                'id': 'z2',
+                'repo': 'https://repo.example/watch/token=RAHASIA1/ep1',
+                'mirror': 'https://cdn.example/access_token=RAHASIA2',
+                'nested': 'https://app.example/cb'
+                    '?next=/watch/api_key=RAHASIA3/ep2&w=200',
+                'innocent': 'https://repo.example/genre=action'
+                    '/author=budi/design=wide/token=/ep3',
+              },
+            ],
+          },
+        },
+        createdAtIso: 'x',
+      );
+      final out = const PortableExporter().build(
+        payload,
+        createdAtIso: '2026-12-21T03:00:00Z',
+      );
+      final all = out.files.map((f) => f.contents).join('\n');
+      expect(all, isNot(contains('RAHASIA')));
+      expect(all, contains('/watch/token=/ep1'));
+      expect(all, contains('genre=action'));
+      expect(all, contains('author=budi'));
+      expect(all, contains('design=wide'));
+      expect(all, contains('w=200'));
+      expect(out.excludedCredentialFields, greaterThanOrEqualTo(3));
+    });
+
     test('CSV quoting, formula guard, numbers stay numbers', () {
       final out = const PortableExporter().build(
         _payload(),
