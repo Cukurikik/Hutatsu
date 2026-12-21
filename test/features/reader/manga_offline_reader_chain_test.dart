@@ -53,6 +53,20 @@ library;
 // chapter-2 = 40 pages, page 0 bare GET 200 image/jpeg
 // 879956 bytes ffd8ff (Referer https://mangasushi.org/ sent
 // anyway by the provider), last page 200 234752 bytes.
+//
+// P0 RB3 isi ulang 21 (plantain): sixth bundled source
+// MangaRead joins the chain. Re-probed live from plantain
+// 2026-12-21 with the production provider before writing:
+// home Recently Updated 30 + Action/Fantasy/Romance/Comedy
+// x12, search "one piece" 12 hits incl. one-piece, no-match
+// 0, detail ongoing/6 genres/1209 chapters
+// chapter-1-romance-dawn..chapter-1202 (title-suffixed ids),
+// chapter-1 = 54 pages wp-content/uploads/WP-manga/data/
+// manga_5db9315acf069/e828459eb025e52d420b460c4d3a8f79/
+// one_piece_1_<1..54>.jpg one fetch, chapter-2 = 23 pages,
+// page 1 bare GET 200 image/jpeg 161748 bytes ffd8ff
+// (Referer https://www.mangaread.org/ sent anyway), last
+// page 200 150715 bytes.
 import 'dart:convert';
 import 'dart:io';
 
@@ -88,6 +102,7 @@ const _dexChapter = 'd9109fa8-8fc7-48ee-b6ca-43f979edd4d1';
 const _gokuChapter = 'a-match-with-me/chapter-1';
 const _pillChapter = '1-20001000/berserk-chapter-1';
 const _sushiChapter = 'game-of-familia-kazoku-senki/chapter-1';
+const _readChapter = 'one-piece/chapter-1-romance-dawn';
 
 final _png = base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
@@ -165,6 +180,23 @@ class _DownloadPagesRepo implements SourceRepository {
                   'AppleWebKit/537.36 (KHTML, like Gecko) '
                   'Chrome/131.0 Safari/537.36',
               'Referer': 'https://mangasushi.org/',
+            },
+          ),
+      ];
+    }
+    if (sourceId == SourceId('mangaread')) {
+      // Live shape: 1-based one_piece_1_<n>.jpg under
+      // WP-manga/data and the site Referer (bare GET also 200).
+      return [
+        for (var i = 1; i <= 6; i++)
+          PageImage(
+            url: WebUrl(
+                'https://www.mangaread.org/wp-content/uploads/WP-manga/data/manga_5db9315acf069/e828459eb025e52d420b460c4d3a8f79/one_piece_1_$i.jpg'),
+            headers: const {
+              'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) '
+                  'AppleWebKit/537.36 (KHTML, like Gecko) '
+                  'Chrome/131.0 Safari/537.36',
+              'Referer': 'https://www.mangaread.org/',
             },
           ),
       ];
@@ -456,7 +488,7 @@ void main() {
   }
 
   testWidgets(
-      'download -> offline reader -> delete, all five bundled manga sources',
+      'download -> offline reader -> delete, all six bundled manga sources',
       (tester) async {
     tester.view.physicalSize = const Size(800, 1200);
     tester.view.devicePixelRatio = 1;
@@ -518,6 +550,18 @@ void main() {
       pageCount: 6,
       golden: 'goldens/manga_offline_reader_sushi.png',
       expectedReferer: 'https://mangasushi.org/',
+      expectedPageExt: '.jpg',
+    );
+    await runChain(
+      tester,
+      sourceId: 'mangaread',
+      showId: 'one-piece',
+      showTitle: 'One Piece',
+      chapterId: _readChapter,
+      chapterUrl: _readChapter,
+      pageCount: 6,
+      golden: 'goldens/manga_offline_reader_read.png',
+      expectedReferer: 'https://www.mangaread.org/',
       expectedPageExt: '.jpg',
     );
   });
