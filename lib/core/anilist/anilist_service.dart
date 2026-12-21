@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:dio/dio.dart';
+import 'package:hive/hive.dart';
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -192,9 +193,35 @@ class AniListService extends ChangeNotifier implements Tracker {
 
   // ── OAuth connect ───────────────────────────────────────────────────────────
 
+  /// AY11: AniList's implicit grant has no PKCE and no verified
+  /// state echo, so the callback is bound to a connect this app
+  /// actually started instead: [connect] persists a start mark
+  /// (survives the browser round-trip killing the process, like
+  /// MAL/Simkl) and only a token link inside that window is
+  /// honoured, exactly once. An unsolicited
+  /// hutatsu://anilist-auth#access_token=... link — any app or
+  /// page can fire the scheme — is ignored and stores nothing,
+  /// instead of logging the user into the link sender's account.
+  /// The mark lives in the AniList Hive box under its own key;
+  /// token storage itself is a different slice's territory.
+  static const String _loginStartedKey = 'loginStartedAt';
+  static const Duration _connectWindow = Duration(minutes: 3);
+  Future<bool>? _connecting;
+
+  bool get _connectExpected {
+    final started = Hive.box(AniListStore.boxName).get(_loginStartedKey);
+    if (started is! int) return false;
+    final age = DateTime.now().millisecondsSinceEpoch - started;
+    return age >= 0 && age <= _connectWindow.inMilliseconds;
+  }
+
+  Future<void> _clearConnectMark() =>
+      Hive.box(AniListStore.boxName).delete(_loginStartedKey);
+
   void _onLink(Uri uri) {
     if (uri.scheme != Environment.anilistRedirectScheme ||
-        uri.host != Environment.anilistRedirectHost) {
+        uri.host != Environment.anilistRedirectHost ||
+        uri.userInfo.isNotEmpty) {
       return;
     }
     _handleRedirect(uri);
@@ -202,13 +229,27 @@ class AniListService extends ChangeNotifier implements Tracker {
 
   Future<void> _handleRedirect(Uri uri) async {
     // Implicit grant returns the token in the URL fragment:
-    //   hutatsu://anilist-auth#access_token=...&token_type=Bearer&expires_in=NNN
+    //   hutatsu://anilist-auth#access_token=...
+    if (!_connectExpected) return; // unsolicited or late: ignore
+    final pairs = uri.fragment.split('&');
+    final tokenPairs =
+        pairs.where((pair) => pair.startsWith('access_token=')).length;
     final params = Uri.splitQueryString(uri.fragment);
     final token = params['access_token'];
-    if (token == null || token.isEmpty) {
-      _resolvePending(false);
+    if (token == null || token.isEmpty || tokenPairs > 1) {
+      // A malformed probe must not kill the real connect the
+      // user is completing in the browser (bridge rule); only
+      // a provider error fails it promptly.
+      final error = params['error'] ?? uri.queryParameters['error'];
+      if (error != null && error.isNotEmpty) {
+        await _clearConnectMark();
+        _resolvePending(false);
+      }
       return;
     }
+    // One-shot: spend the mark before any await, so a duplicate
+    // or replayed token link is unsolicited from here on.
+    await _clearConnectMark();
     final expiresIn = int.tryParse(params['expires_in'] ?? '') ?? 0;
     final expiresAt = expiresIn > 0
         ? DateTime.now().millisecondsSinceEpoch + expiresIn * 1000
@@ -245,30 +286,54 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// Open AniList consent in the browser. Resolves true once the redirect comes
   /// back with a valid token and the viewer is fetched; false on cancel/timeout.
   @override
-  Future<bool> connect() async {
+  Future<bool> connect() {
+    // A second tap joins the in-flight connect instead of
+    // overwriting its pending completer and orphaning the
+    // first caller (the MAL/Simkl guard).
+    final inFlight = _connecting;
+    if (inFlight != null) return inFlight;
+    final future = _connectOnce();
+    _connecting = future;
+    future.whenComplete(() {
+      if (identical(_connecting, future)) _connecting = null;
+    });
+    return future;
+  }
+
+  Future<bool> _connectOnce() async {
     final authUrl = Uri.parse(
       'https://anilist.co/api/v2/oauth/authorize'
       '?client_id=${Environment.anilistClientId}&response_type=token',
     );
     _pending = Completer<bool>();
+    // Mark BEFORE launching, so a redirect can never arrive at
+    // a service that does not expect it yet.
+    await Hive.box(AniListStore.boxName).put(
+      _loginStartedKey,
+      DateTime.now().millisecondsSinceEpoch,
+    );
     final launched = await launchUrl(
       authUrl,
       mode: LaunchMode.externalApplication,
     );
     if (!launched) {
       _pending = null;
+      await _clearConnectMark();
       return false;
     }
     try {
-      return await _pending!.future.timeout(const Duration(minutes: 3));
+      return await _pending!.future.timeout(_connectWindow);
     } catch (_) {
       _pending = null;
+      await _clearConnectMark();
       return false;
     }
   }
 
   @override
   Future<void> disconnect() async {
+    await _clearConnectMark();
+    _resolvePending(false);
     await _store.clearSession();
     notifyListeners();
   }

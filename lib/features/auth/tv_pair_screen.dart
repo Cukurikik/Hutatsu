@@ -20,6 +20,29 @@ import '../../l10n/l10n.dart';
 import '../../l10n/ui_strings.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+/// One TV pairing sign-in attempt (AY11 jarum siklus39): the
+/// verifyOTP session must be expected or AuthCubit purges it as
+/// an unsolicited deep-link session, and every failure — an
+/// error result or a throw — closes that adoption window at
+/// once instead of admitting a foreign session for the rest of
+/// its two minutes. Success leaves the window open for
+/// [AuthCubit.adoptCurrentSession]; the screen closes it if
+/// adoption fails or the screen goes away unadopted.
+Future<String?> runTvPairSignInAttempt(
+  AuthCubit auth,
+  Future<String?> Function() complete,
+) async {
+  auth.expectSignIn();
+  String? err;
+  try {
+    err = await complete();
+  } catch (_) {
+    err = "Couldn't complete sign-in. Get a new code and try again.";
+  }
+  if (err != null) auth.cancelSignInExpectation();
+  return err;
+}
+
 /// TV device-pairing: shows a QR + short code, the user approves on their
 /// already-signed-in phone, and the TV signs itself in. TV-only, no typing.
 class TvPairScreen extends StatefulWidget {
@@ -39,6 +62,8 @@ class _TvPairScreenState extends State<TvPairScreen> {
   DateTime? _expiresAt;
   _Phase _phase = _Phase.loading;
   String? _errMsg;
+  AuthCubit? _signInWindowAuth;
+  bool _signInAdopted = false;
 
   @override
   void initState() {
@@ -49,6 +74,9 @@ class _TvPairScreenState extends State<TvPairScreen> {
   @override
   void dispose() {
     _poll?.cancel();
+    // Leaving mid-sign-in must not leave the unbound adoption
+    // window open behind us.
+    if (!_signInAdopted) _signInWindowAuth?.cancelSignInExpectation();
     super.dispose();
   }
 
@@ -101,16 +129,11 @@ class _TvPairScreenState extends State<TvPairScreen> {
     _poll?.cancel();
     setState(() => _phase = _Phase.signingIn);
     final auth = context.read<AuthCubit>();
-    // The verifyOTP session must be expected, or AuthCubit
-    // purges it as an unsolicited deep-link session.
-    auth.expectSignIn();
-    final err = await _svc.completeSignIn(res.appSecret!);
-    if (err != null) {
-      // AY2: pairing failed, so the adoption window it opened
-      // closes now instead of admitting a foreign deep-link
-      // session for the rest of its two minutes.
-      auth.cancelSignInExpectation();
-    }
+    _signInWindowAuth = auth;
+    final err = await runTvPairSignInAttempt(
+      auth,
+      () => _svc.completeSignIn(res.appSecret!),
+    );
     if (!mounted) return;
     if (err == null) {
       var adopted = await auth.adoptCurrentSession();
@@ -130,6 +153,7 @@ class _TvPairScreenState extends State<TvPairScreen> {
         }
         return;
       }
+      _signInAdopted = true;
       await _applyRelayedTrackers(res.trackerBlob);
       if (mounted) Navigator.of(context).maybePop(true);
     } else {

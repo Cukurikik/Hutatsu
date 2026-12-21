@@ -16,6 +16,7 @@ import '../models/provider_info.dart';
 import '../models/watch_status.dart';
 import '../platform/apple_tv.dart';
 import 'tracker.dart';
+import 'tracker_login_bridge.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -54,10 +55,19 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   final AppLinks _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSub;
   Completer<bool>? _pending;
+  Future<bool>? _connecting;
+  DateTime? _pendingSince;
 
   /// The verifier for the consent currently in flight. Held in memory only —
   /// it is single-use and must not outlive the app, let alone reach disk.
   String? _verifier;
+
+  /// AY11: the state nonce for the consent in flight. PKCE binds
+  /// the code to this app's verifier; state binds the callback
+  /// to this connect, so a forged hutatsu://mangabaka-auth link
+  /// cannot consume the verifier or kill the pending connect.
+  /// In memory only, like the verifier.
+  String? _state;
 
   static const String boxName = 'mangabaka';
 
@@ -118,50 +128,113 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
 
   // ── connect / disconnect ─────────────────────────────────────────────────
 
+  static String _newState() {
+    final bytes = List<int>.generate(24, (_) => _rng.nextInt(256));
+    return base64Url.encode(bytes).replaceAll('=', '');
+  }
+
   @override
-  Future<bool> connect() async {
+  Future<bool> connect() {
+    // A second tap joins the in-flight connect instead of
+    // overwriting its verifier/state and orphaning the first
+    // caller (the MAL/Simkl guard).
+    final inFlight = _connecting;
+    if (inFlight != null) return inFlight;
+    final future = _connectOnce();
+    _connecting = future;
+    future.whenComplete(() {
+      if (identical(_connecting, future)) _connecting = null;
+    });
+    return future;
+  }
+
+  Future<bool> _connectOnce() async {
     final verifier = newVerifier();
+    final state = _newState();
     _verifier = verifier;
-    final url = Uri.parse(
-      '${Environment.mangabakaAuthorizeUrl}?response_type=code'
-      '&client_id=${Environment.mangabakaClientId}'
-      '&redirect_uri=${Uri.encodeComponent(Environment.mangabakaRedirectUri)}'
-      '&scope=${Uri.encodeComponent(Environment.mangabakaScopes)}'
-      '&code_challenge=${challengeFor(verifier)}'
-      '&code_challenge_method=S256',
+    _state = state;
+    final url = trackerAuthorizeUri(
+      '${Environment.mangabakaAuthorizeUrl}',
+      {
+        'response_type': 'code',
+        'client_id': '${Environment.mangabakaClientId}',
+        'redirect_uri': '${Environment.mangabakaRedirectUri}',
+        'scope': Environment.mangabakaScopes,
+        'state': state,
+        'code_challenge': challengeFor(verifier),
+        'code_challenge_method': 'S256',
+      },
     );
     _pending = Completer<bool>();
+    _pendingSince = DateTime.now();
     final ok = await launchUrl(url, mode: LaunchMode.externalApplication);
     if (!ok) {
-      _pending = null;
-      _verifier = null;
+      _clearConnectAttempt();
       return false;
     }
     try {
-      return await _pending!.future.timeout(const Duration(minutes: 3));
+      return await _pending!.future.timeout(trackerLoginWindow);
     } catch (_) {
-      _pending = null;
-      _verifier = null;
+      _clearConnectAttempt();
       return false;
     }
   }
 
+  void _clearConnectAttempt() {
+    _pending = null;
+    _pendingSince = null;
+    _verifier = null;
+    _state = null;
+  }
+
   void _onLink(Uri uri) {
     if (uri.scheme != Environment.trackerRedirectScheme ||
-        uri.host != Environment.mangabakaRedirectHost) {
+        uri.host != Environment.mangabakaRedirectHost ||
+        uri.userInfo.isNotEmpty) {
       return;
     }
     _handleRedirect(uri);
   }
 
   Future<void> _handleRedirect(Uri uri) async {
-    final code = uri.queryParameters['code'];
-    final verifier = _verifier;
-    _verifier = null;
-    if (code == null || code.isEmpty || verifier == null) {
+    // AY11: only the callback answering THIS connect — inside
+    // its window, echoing its state, from the advertised issuer
+    // when one is present (discovery: iss parameter supported)
+    // — may spend the verifier. Everything else is ignored
+    // without disturbing the pending connect, so a forged probe
+    // can neither exchange nor DoS the real flow.
+    final since = _pendingSince;
+    if (_pending == null || since == null) return;
+    if (DateTime.now().isAfter(since.add(trackerLoginWindow))) {
+      _clearConnectAttempt();
+      return;
+    }
+    if (!trackerStateMatches(_state, uri.queryParameters['state'])) {
+      return;
+    }
+    final iss = uri.queryParameters['iss'];
+    if (iss != null && iss != 'https://mangabaka.org/auth') return;
+    final error = uri.queryParameters['error'];
+    if (error != null && error.isNotEmpty) {
+      _verifier = null;
+      _state = null;
+      _pendingSince = null;
       _resolvePending(false);
       return;
     }
+    final codeValues = uri.queryParametersAll['code'] ?? const <String>[];
+    final code = uri.queryParameters['code'];
+    final verifier = _verifier;
+    if (code == null ||
+        code.isEmpty ||
+        codeValues.length > 1 ||
+        verifier == null) {
+      return; // malformed probe: pending connect untouched
+    }
+    // One-shot: verifier and state die before the exchange.
+    _verifier = null;
+    _state = null;
+    _pendingSince = null;
     try {
       final res = await _dio.post<dynamic>(
         Environment.mangabakaTokenUrl,
@@ -314,6 +387,12 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> disconnect() async {
+    // A connect still in flight dies with the disconnect: its
+    // callback must not log the user back in afterwards.
+    _verifier = null;
+    _state = null;
+    _pendingSince = null;
+    _resolvePending(false);
     final token = _box.get('accessToken') as String?;
     for (final k in const [
       'accessToken',

@@ -12,6 +12,8 @@ import 'package:hutatsu/core/supabase/supabase_service.dart';
 import 'package:hutatsu/features/auth/auth_cubit.dart';
 import 'package:hutatsu/features/auth/auth_guard.dart';
 import 'package:hutatsu/features/auth/login_providers.dart';
+import 'package:hutatsu/features/auth/mfa_totp.dart';
+import 'package:hutatsu/features/auth/tv_pair_screen.dart';
 
 class _Service extends SupabaseService {
   _Service(this.connection);
@@ -38,6 +40,16 @@ Map<String, dynamic> _sessionJson(String id, String email) => {
     'aud': 'authenticated',
     'role': 'authenticated',
     'email': email,
+    'factors': [
+      {
+        'id': 'factor-1',
+        'friendly_name': 'Hutatsu',
+        'factor_type': 'totp',
+        'status': 'verified',
+        'created_at': '2026-12-19T00:00:00Z',
+        'updated_at': '2026-12-19T00:00:00Z',
+      },
+    ],
     'app_metadata': <String, dynamic>{},
     'user_metadata': {'name': id},
     'created_at': '2026-12-19T00:00:00Z',
@@ -65,6 +77,17 @@ class _Harness {
         final path = request.url.path;
         if (path.endsWith('/auth/v1/token')) {
           final body = jsonDecode(request.body) as Map<String, dynamic>;
+          // listFactors() refreshes the session first; that
+          // refresh belongs to the signed-in user and succeeds
+          // even while password attempts are set to fail.
+          if (request.url.queryParameters['grant_type'] ==
+              'refresh_token') {
+            return http.Response(
+              jsonEncode(_sessionJson('user-1', 'user@example.com')),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
           final email = body['email'] as String? ?? '';
           if (email.startsWith('attacker')) {
             return http.Response(
@@ -123,6 +146,10 @@ class _Harness {
     cubit = AuthCubit(
       _Service(client),
       turnstileConfig: config,
+      mfaGateContext: () => const MfaGateContext(
+        identityLoaded: true,
+        incognito: false,
+      ),
       providerResultLoader: provider
           ? () async => const LoginProvidersResult(
               providers: [LoginProvider.github],
@@ -256,6 +283,49 @@ void main() {
     expect(h.client.auth.currentSession, isNull);
     expect(h.cubit.state.user?.id.value, 'user-1');
     expect(h.cubit.state.needsReconnect, isTrue);
+    await h.dispose();
+  });
+
+  test('AY11 jarum: disableTotp wrong password closes the window',
+      () async {
+    final h = _Harness();
+    expect(await h.cubit.login('user@example.com', 'password'), isTrue);
+    h.failUser = true;
+    final result = await h.cubit.disableTotp(
+      password: 'wrong',
+      code: '123456',
+    );
+    expect(result.ok, isFalse);
+    expect(result.failure, MfaFailure.wrongPassword);
+    await h.foreignCallback();
+    expect(h.client.auth.currentSession, isNull,
+        reason: 'foreign session purged after disableTotp failure');
+    expect(h.cubit.state.user?.id.value, 'user-1');
+    expect(h.cubit.state.needsReconnect, isTrue);
+    await h.dispose();
+  });
+
+  test('AY11 jarum: TV pairing error closes the unbound window', () async {
+    final h = _Harness();
+    final err = await runTvPairSignInAttempt(
+      h.cubit,
+      () async => 'pairing failed',
+    );
+    expect(err, 'pairing failed');
+    await h.foreignCallback();
+    h.expectPurged();
+    await h.dispose();
+  });
+
+  test('AY11 jarum: TV pairing throw closes the unbound window', () async {
+    final h = _Harness();
+    final err = await runTvPairSignInAttempt(
+      h.cubit,
+      () async => throw StateError('boom'),
+    );
+    expect(err, isNotNull);
+    await h.foreignCallback();
+    h.expectPurged();
     await h.dispose();
   });
 
