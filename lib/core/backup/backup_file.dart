@@ -52,9 +52,29 @@ String uniqueBackupFileName(String name, bool Function(String) exists) {
 /// empties tmp: checking tmp/local only let a second save in
 /// the same second (double tap, retry, portable-export loop)
 /// reuse the name and overwrite the backup already in
-/// Downloads/Hutatsu.
-bool backupFileExistsInDirs(String name, Iterable<Directory> dirs) =>
-    dirs.any((d) => File('${d.path}/$name').existsSync());
+/// Downloads/Hutatsu. The match is case-insensitive: a copy
+/// that passed through a Windows editor, a file manager or
+/// case-insensitive shared storage can sit there as
+/// `...090507.JSON` (or all-caps), and on such storage
+/// saving the lower-case name overwrites it; everywhere it
+/// would at least duplicate the restore-list row.
+bool backupFileExistsInDirs(String name, Iterable<Directory> dirs) {
+  final wanted = name.toLowerCase();
+  for (final d in dirs) {
+    if (File('${d.path}/$name').existsSync()) return true;
+    try {
+      for (final e in d.listSync()) {
+        if (e.uri.pathSegments.last.toLowerCase() == wanted) {
+          return true;
+        }
+      }
+    } catch (_) {
+      // Unreadable dir (scoped storage): the exact check
+      // above already ran; never block a save on listing.
+    }
+  }
+  return false;
+}
 
 /// Newest-first order for backup file *names* (basenames, never
 /// full paths: the restore list mixes the app-private dir with
@@ -87,7 +107,9 @@ int compareBackupFileNamesNewestFirst(String a, String b) {
 
 /// Merges backup files found in several directories into the
 /// restore list: `.json` only, non-empty only, de-duped by file
-/// name, newest first. A zero-byte file (interrupted copy/move)
+/// name case-insensitively (a `.JSON`/all-caps copy of the same
+/// backup is the same row, not a second identical-looking
+/// restore entry), newest first. A zero-byte file (interrupted copy/move)
 /// must never enter the list: as the newest entry it would take
 /// TV autofocus and fail restore, and as a same-name copy in a
 /// higher-priority dir it would shadow a good copy below it.
@@ -110,7 +132,7 @@ List<File> mergeLocalBackupFiles(
       try {
         if (e.lengthSync() == 0) continue;
       } catch (_) {/* unstatable: keep, see doc above */}
-      found[e.uri.pathSegments.last] = e;
+      found[e.uri.pathSegments.last.toLowerCase()] = e;
     }
   }
   return found.values.toList()

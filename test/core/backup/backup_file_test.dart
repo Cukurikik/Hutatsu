@@ -255,4 +255,49 @@ void main() {
     expect(await merged.first.readAsString(), '{"from":"downloads"}');
     expect(parseBackupJson(await bomFile.readAsString()), {'app': 'hutatsu'});
   });
+
+  test('case-variant copy is the same backup, not a second row',
+      () async {
+    // Real files: Downloads holds an all-caps copy (Windows
+    // editor / file-manager rename), app-private the original.
+    // The restore list must show one row — the app-private
+    // copy — and a same-second save must not reuse the name
+    // and overwrite the caps copy on case-insensitive storage.
+    final root = await Directory.systemTemp.createTemp('hutatsu-bk-case-');
+    addTearDown(() => root.delete(recursive: true));
+    final dlDir = await Directory('${root.path}/Download/Hutatsu')
+        .create(recursive: true);
+    final appDir = await Directory('${root.path}/app/backups')
+        .create(recursive: true);
+    const name = 'hutatsu-backup-20260702-090507.json';
+    await File('${dlDir.path}/HUTATSU-BACKUP-20260702-090507.JSON')
+        .writeAsString('{"from":"downloads-caps"}');
+    await File('${appDir.path}/$name')
+        .writeAsString('{"from":"app-private"}');
+    List<File> scan(Directory d) =>
+        [for (final e in d.listSync()) if (e is File) e];
+    final merged = mergeLocalBackupFiles([scan(dlDir), scan(appDir)]);
+    expect(merged, hasLength(1));
+    expect(merged.single.path, '${appDir.path}/$name');
+    expect(await merged.single.readAsString(), '{"from":"app-private"}');
+    // Exists-check sees the caps copy in Downloads alone, so
+    // uniquify picks -2 instead of the taken name.
+    expect(backupFileExistsInDirs(name, [dlDir]), isTrue);
+    expect(
+      uniqueBackupFileName(
+        name,
+        (c) => backupFileExistsInDirs(c, [dlDir]),
+      ),
+      'hutatsu-backup-20260702-090507-2.json',
+    );
+    // A genuinely free name still passes, and a missing dir
+    // never blocks the check.
+    expect(
+      backupFileExistsInDirs(
+        'hutatsu-backup-20260702-090508.json',
+        [dlDir, Directory('${root.path}/nope')],
+      ),
+      isFalse,
+    );
+  });
 }
