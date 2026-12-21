@@ -140,6 +140,65 @@ void main() {
       expect(next.path, contains('the'));
     });
 
+    test('multi-word search uri carries one token, never a space', () {
+      // Live 2026-12-21: title/%5Epride%20and is HTTP 403, so
+      // "pride and" / "count of monte cristo" from the search
+      // box failed instead of finding the book.
+      final uri = builtinLibrivoxSearchUri('pride and');
+      expect(uri.path, contains('/title/'));
+      expect(uri.path, contains('pride'));
+      expect(uri.path, isNot(contains('%20')));
+      expect(uri.path, isNot(contains('and')));
+      expect(builtinLibrivoxSearchTokens('  Count of  Monte-Cristo! '), [
+        'count',
+        'of',
+        'monte-cristo',
+      ]);
+      expect(builtinLibrivoxSearchTokens('a/b'), ['ab']);
+    });
+
+    test('author uri carries the surname token', () {
+      final uri = builtinLibrivoxAuthorUri('jane austen', offset: 20);
+      expect(uri.path, contains('/author/austen'));
+      expect(uri.path, isNot(contains('%20')));
+      expect(uri.queryParameters['offset'], '20');
+      expect(
+        builtinLibrivoxAuthorUri('dumas').path,
+        contains('/author/dumas'),
+      );
+    });
+
+    test('multi-word results must match every token', () {
+      EchoTrack book(String id, String title, String author) => EchoTrack(
+        extensionKey: builtinLibrivoxExtensionKey,
+        id: id,
+        title: title,
+        artists: [author],
+        trackJson: const {},
+      );
+      final books = [
+        book('book:1', 'Pride and Prejudice', 'Jane Austen'),
+        book('book:2', 'Pride and Prudence', 'Someone Else'),
+        book('book:3', 'Emma', 'Jane Austen'),
+      ];
+      expect(
+        filterBuiltinLibrivoxSearchResults(
+          books,
+          'pride and prejudice',
+        ).map((b) => b.id),
+        ['book:1'],
+      );
+      expect(
+        filterBuiltinLibrivoxSearchResults(
+          books,
+          'jane austen',
+        ).map((b) => b.id),
+        ['book:1', 'book:3'],
+      );
+      // Single token: the server-side match stands as returned.
+      expect(filterBuiltinLibrivoxSearchResults(books, 'pride'), books);
+    });
+
     test('catalog uri pages by offset, page one has none', () {
       final first = builtinLibrivoxCatalogUri();
       expect(first.queryParameters['limit'], '12');

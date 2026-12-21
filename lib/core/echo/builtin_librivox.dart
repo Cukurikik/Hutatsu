@@ -207,6 +207,46 @@ List<EchoTrack> mergeBuiltinLibrivoxBooks(
   ];
 }
 
+/// Search tokens for [query]: lower-cased words with edge
+/// punctuation stripped. The LibriVox API only accepts one
+/// path segment per field and a space in it is HTTP 403
+/// (verified live from plum 2026-12-21: `title/%5Epride%20and`
+/// and `title/%5Ecount%20of` both 403, so every two-word
+/// search from the dashboard failed instead of finding the
+/// book), so the endpoint carries one token and the rest
+/// filter the page locally (see
+/// [filterBuiltinLibrivoxSearchResults]).
+List<String> builtinLibrivoxSearchTokens(String query) => [
+  for (final word in query.trim().toLowerCase().split(RegExp(r'\s+')))
+    if (word.isNotEmpty)
+      word
+          .replaceAll(
+            RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true),
+            '',
+          )
+          .replaceAll(RegExp(r'[/\\?#%]'), ''),
+].where((t) => t.isNotEmpty).toList();
+
+/// Keeps only books whose title/author contains every search
+/// token. A single token keeps the page as the API returned
+/// it (title-prefix / author match already applied server
+/// side). Pure, so the multi-word behaviour is testable
+/// without the network.
+List<EchoTrack> filterBuiltinLibrivoxSearchResults(
+  List<EchoTrack> books,
+  String query,
+) {
+  final tokens = builtinLibrivoxSearchTokens(query);
+  if (tokens.length < 2) return books;
+  return [
+    for (final book in books)
+      if (tokens.every(
+        (t) => '${book.title} ${book.artistLine}'.toLowerCase().contains(t),
+      ))
+        book,
+  ];
+}
+
 /// Title search endpoint. LibriVox matches a title prefix
 /// after a literal `^` (verified live: `title/^pride`
 /// finds Pride and Prejudice, `?title=pride` 404s). Search
@@ -214,16 +254,41 @@ List<EchoTrack> mergeBuiltinLibrivoxBooks(
 /// and `title/^adventures` at offset 0/20/40 return 20
 /// books each with zero id overlap, and an offset past the
 /// end is HTTP 404 (empty page, like a no-match search).
-Uri builtinLibrivoxSearchUri(String query, {int offset = 0}) =>
-    Uri.https(
-      'librivox.org',
-      '/api/feed/audiobooks/title/^${query.trim()}',
-      {
-        'format': 'json',
-        'limit': '$builtinLibrivoxSearchPageSize',
-        if (offset > 0) 'offset': '$offset',
-      },
-    );
+/// Only the first token rides in the path (a space is 403,
+/// see [builtinLibrivoxSearchTokens]); the remaining tokens
+/// filter locally.
+Uri builtinLibrivoxSearchUri(String query, {int offset = 0}) {
+  final tokens = builtinLibrivoxSearchTokens(query);
+  return Uri.https(
+    'librivox.org',
+    '/api/feed/audiobooks/title/^${tokens.isEmpty ? query.trim() : tokens.first}',
+    {
+      'format': 'json',
+      'limit': '$builtinLibrivoxSearchPageSize',
+      if (offset > 0) 'offset': '$offset',
+    },
+  );
+}
+
+/// Author search endpoint, the fallback when a title search
+/// finds nothing: searching an author surname (`dumas`,
+/// `austen`) 404s on the title endpoint but returns their
+/// books here (verified live from plum 2026-12-21:
+/// `author/dumas` first hit Count of Monte Cristo,
+/// `author/austen` Pride and Prejudice; a space is 403, so
+/// the last token - the surname - rides in the path).
+Uri builtinLibrivoxAuthorUri(String query, {int offset = 0}) {
+  final tokens = builtinLibrivoxSearchTokens(query);
+  return Uri.https(
+    'librivox.org',
+    '/api/feed/audiobooks/author/${tokens.isEmpty ? query.trim() : tokens.last}',
+    {
+      'format': 'json',
+      'limit': '$builtinLibrivoxSearchPageSize',
+      if (offset > 0) 'offset': '$offset',
+    },
+  );
+}
 
 /// Single-book endpoint with its chapter list.
 Uri builtinLibrivoxBookUri(String bookId) => Uri.https(
@@ -270,23 +335,42 @@ Future<List<EchoTrack>> fetchBuiltinLibrivoxBooks({
   notFoundIsEmpty: offset > 0,
 );
 
-/// Searches LibriVox by title prefix. A no-match search is
-/// HTTP 404 on this API (verified live), which is an empty
-/// result, not a failure; other failures throw.
+/// Searches LibriVox by title prefix, then by author when
+/// the title page has no match for every token (an author
+/// surname, or "jane austen" whose title page is Jane Eyre
+/// and friends). A no-match search is HTTP 404 on this API
+/// (verified live), which is an empty result, not a
+/// failure; other failures throw honestly and never fall
+/// through to the author endpoint.
 Future<List<EchoTrack>> searchBuiltinLibrivoxBooks(
   String query, {
   int offset = 0,
   HttpClient? client,
   Duration timeout = const Duration(seconds: 20),
-}) {
-  if (query.trim().isEmpty) return Future.value(const []);
-  return _fetchBuiltinLibrivox(
-    builtinLibrivoxSearchUri(query, offset: offset),
-    parseBuiltinLibrivoxBooks,
-    client: client,
-    timeout: timeout,
-    allowEmpty: true,
-    notFoundIsEmpty: true,
+}) async {
+  if (builtinLibrivoxSearchTokens(query).isEmpty) return const [];
+  final byTitle = filterBuiltinLibrivoxSearchResults(
+    await _fetchBuiltinLibrivox(
+      builtinLibrivoxSearchUri(query, offset: offset),
+      parseBuiltinLibrivoxBooks,
+      client: client,
+      timeout: timeout,
+      allowEmpty: true,
+      notFoundIsEmpty: true,
+    ),
+    query,
+  );
+  if (byTitle.isNotEmpty) return byTitle;
+  return filterBuiltinLibrivoxSearchResults(
+    await _fetchBuiltinLibrivox(
+      builtinLibrivoxAuthorUri(query, offset: offset),
+      parseBuiltinLibrivoxBooks,
+      client: client,
+      timeout: timeout,
+      allowEmpty: true,
+      notFoundIsEmpty: true,
+    ),
+    query,
   );
 }
 
