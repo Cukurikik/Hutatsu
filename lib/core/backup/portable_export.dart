@@ -91,20 +91,20 @@ class PortableExporter {
   // class here: user repo URLs and provider settings flow
   // into this export), so `design=` survives too.
   static final RegExp _param = RegExp(
-    r'([?&#;])([A-Za-z][A-Za-z0-9_.\-]*)=([^&#;]*)',
+    r'([?&#;])([_A-Za-z][A-Za-z0-9_.%-]*)=([^&#;?}\]]*)',
   );
   // The same pair with no separator at all: a form body or
   // log fragment starting the string (`access_token=...&x=1`)
   // or following whitespace/a quote.
   static final RegExp _bareParam = RegExp(
-    r'''(^|[\s"'(,])([A-Za-z][A-Za-z0-9_.\-]*)=([^\s&#;"']*)''',
+    r'''(^|[\s"'({,\[])([_A-Za-z][A-Za-z0-9_.%-]*)=([^\s&#;?"'}\]]*)''',
   );
   // A JSON object carried inside a string value (provider
   // settings are free-form strings in the payload):
   // `{"access_token": "..."}` - the map-key stripper never
   // sees inside the string.
   static final RegExp _jsonPair = RegExp(
-    r'"([A-Za-z][A-Za-z0-9_.\-]*)"\s*:\s*("(?:[^"\\]|\\.)*"|[0-9]+)',
+    r'''["']([_A-Za-z][A-Za-z0-9_.%-]*)["']\s*:\s*("(?:[^"\\]|\\.)*"|'[^']*'|[0-9]+)''',
   );
   // Whole credential header lines inside a string: Cookie
   // and non-Bearer/Basic Authorization schemes (`Token ...`,
@@ -113,6 +113,35 @@ class PortableExporter {
     r'\b(Authorization|Set-Cookie|Cookie)\s*:[^\r\n]*',
     caseSensitive: false,
   );
+
+  // A credential `name: value` pair inside a string: an
+  // `X-Api-Key:` header line, a YAML `access_token:` line.
+  // Scanned by hand, not replaceAllMapped: an innocent pair
+  // (`theme: dark`, `https://...`) must not consume the rest
+  // of its line, or a credential pair later on the same line
+  // would never be seen.
+  static final RegExp _colonName = RegExp(
+    r'\b([A-Za-z][A-Za-z0-9_.%-]*)\s*:',
+  );
+
+  static (String, int) _scrubColonPairs(String input) {
+    final out = StringBuffer();
+    var count = 0;
+    var pos = 0;
+    for (final m in _colonName.allMatches(input)) {
+      if (m.start < pos) continue;
+      if (!_isCredentialName(m.group(1)!)) continue;
+      var end = input.indexOf('\n', m.end);
+      if (end < 0) end = input.length;
+      if (input.substring(m.end, end).trim().isEmpty) continue;
+      out.write(input.substring(pos, m.start));
+      out.write('${m.group(1)}:');
+      pos = end;
+      count++;
+    }
+    out.write(input.substring(pos));
+    return (out.toString(), count);
+  }
 
   static const Set<String> _credentialSegments = {
     'password',
@@ -128,10 +157,69 @@ class PortableExporter {
     'privatekey',
     'sig',
     'signature',
+    'sid',
+    'authentication',
+    'authorization',
+  };
+
+  // Whole-name session-cookie shapes whose credential word is
+  // fused with a vendor prefix (`jsessionid`, `phpsessid`):
+  // no segment boundary exists to judge by.
+  static const Set<String> _sessionCookieNames = {
+    'jsessionid',
+    'phpsessid',
+    'sessid',
+  };
+
+  // Credential words that count as the TAIL of a fused segment
+  // (`mytoken`, `accesstoken`, `clientsecret`, `oauth`): the
+  // substring scrubber before the segment rewrite caught
+  // these, exact-segment judging let them leak again (review
+  // silang 31). `sig` is excluded - it is a head fragment of
+  // innocent words (`design`), never a fused tail.
+  static const List<String> _credentialTails = [
+    'password',
+    'passwd',
+    'secret',
+    'token',
+    'auth',
+    'session',
+    'cookie',
+    'credential',
+    'credentials',
+    'signature',
+  ];
+
+  // Remainders that keep a credential head credential-shaped
+  // (`sessionid`, `tokenkey`, `passwordhash`) without eating
+  // innocent heads (`author`, `secretary`, `tokenize`).
+  static const Set<String> _credentialRemainders = {
+    'id',
+    'key',
+    'code',
+    'hash',
+    'value',
   };
 
   static bool _isCredentialName(String name) {
-    final spaced = name
+    // A percent-encoded name (`access%5Ftoken`) is the same
+    // name once the receiving side decodes it; judge the
+    // decoded form. Only name-shaped bytes decode, anything
+    // else becomes a segment boundary.
+    final decoded = name.replaceAllMapped(
+      RegExp(r'%([0-9A-Fa-f]{2})'),
+      (m) {
+        final c = int.parse(m.group(1)!, radix: 16);
+        final nameByte = c == 0x5f || // _
+            c == 0x2d || // -
+            c == 0x2e || // .
+            (c >= 0x30 && c <= 0x39) ||
+            (c >= 0x41 && c <= 0x5a) ||
+            (c >= 0x61 && c <= 0x7a);
+        return nameByte ? String.fromCharCode(c) : ' ';
+      },
+    );
+    final spaced = decoded
         .replaceAllMapped(
           RegExp(r'([a-z0-9])([A-Z])'),
           (m) => '${m.group(1)} ${m.group(2)}',
@@ -146,7 +234,24 @@ class PortableExporter {
         .where((e) => e.isNotEmpty)
         .toList();
     for (var i = 0; i < segments.length; i++) {
-      if (_credentialSegments.contains(segments[i])) return true;
+      // `token2` / `auth0`: a trailing counter does not make
+      // the name innocent.
+      final core = segments[i].replaceAll(RegExp(r'[0-9]+$'), '');
+      if (_credentialSegments.contains(core) ||
+          _sessionCookieNames.contains(core)) {
+        return true;
+      }
+      for (final tail in _credentialTails) {
+        if (core.length > tail.length && core.endsWith(tail)) {
+          return true;
+        }
+      }
+      for (final head in _credentialSegments) {
+        if (core.length > head.length && core.startsWith(head)) {
+          final rest = core.substring(head.length);
+          if (_credentialRemainders.contains(rest)) return true;
+        }
+      }
       if (i + 1 < segments.length &&
           ((segments[i] == 'api' && segments[i + 1] == 'key') ||
               (segments[i] == 'private' && segments[i + 1] == 'key'))) {
@@ -155,6 +260,7 @@ class PortableExporter {
     }
     return false;
   }
+
   // `Authorization: Bearer <token>` / `Basic <base64>`
   // carried inside a string value (a saved header, a log
   // line in a note) is credential material too.
@@ -203,17 +309,25 @@ class PortableExporter {
           scrubbed++;
           return '${m.group(1)}:';
         });
+        final (colonScrubbed, colonCount) = _scrubColonPairs(out);
+        out = colonScrubbed;
+        scrubbed += colonCount;
         out = out.replaceAllMapped(_param, (m) {
+          if (m.group(3)!.isEmpty) return m.group(0)!;
           if (!_isCredentialName(m.group(2)!)) return m.group(0)!;
           scrubbed++;
           return '${m.group(1)}${m.group(2)}=';
         });
         out = out.replaceAllMapped(_bareParam, (m) {
+          if (m.group(3)!.isEmpty) return m.group(0)!;
           if (!_isCredentialName(m.group(2)!)) return m.group(0)!;
           scrubbed++;
           return '${m.group(1)}${m.group(2)}=';
         });
         out = out.replaceAllMapped(_jsonPair, (m) {
+          if (m.group(2) == '""' || m.group(2) == "''") {
+            return m.group(0)!;
+          }
           if (!_isCredentialName(m.group(1)!)) return m.group(0)!;
           scrubbed++;
           return '"${m.group(1)}": ""';

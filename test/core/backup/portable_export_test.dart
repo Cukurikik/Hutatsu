@@ -135,6 +135,54 @@ void main() {
       expect(out.excludedCredentialFields, greaterThanOrEqualTo(6));
     });
 
+    test('review31 regression and pra-ada scrub shapes never carried', () {
+      // Review silang 31 probe: exact-segment judging let
+      // _token/token2/jsessionid/mytoken leak again after the
+      // substring scrubber had caught them, and header/YAML/
+      // single-quote/encoded/bare/connect.sid shapes were
+      // still open. Innocent author/secretary/design/tokenize
+      // and w=200 must survive; an empty token= is not a
+      // credential and must not be counted.
+      final payload = wrapPayload(
+        {
+          BackupBundle.library: {
+            'myList': [
+              {
+                'id': 'z1',
+                'repo': 'https://repo.example/i.json?_token=RAHASIA1'
+                    '&token2=RAHASIA2;mytoken=RAHASIA3'
+                    ';jsessionid=RAHASIA4;connect.sid=RAHASIA5'
+                    '&access%5Ftoken=RAHASIA6'
+                    '&author=budi&secretary=ani&design=wide'
+                    '&tokenize=on&token=&w=200',
+                'header': 'X-Api-Key: RAHASIA7',
+                'yaml': 'access_token: RAHASIA8\ntheme: dark',
+                'settings': "{'access_token': 'RAHASIA9'}",
+                'bare': '{access_token=RAHASIA10}',
+                'redirect': 'https://app.example/cb'
+                    '?redirect=https://x.example/in?token=RAHASIA11'
+                    '&w=200',
+              },
+            ],
+          },
+        },
+        createdAtIso: 'x',
+      );
+      final out = const PortableExporter().build(
+        payload,
+        createdAtIso: '2026-12-21T03:00:00Z',
+      );
+      final all = out.files.map((f) => f.contents).join('\n');
+      expect(all, isNot(contains('RAHASIA')));
+      expect(all, contains('author=budi'));
+      expect(all, contains('secretary=ani'));
+      expect(all, contains('design=wide'));
+      expect(all, contains('tokenize=on'));
+      expect(all, contains('token=&w=200'));
+      expect(all, contains('theme: dark'));
+      expect(out.excludedCredentialFields, greaterThanOrEqualTo(11));
+    });
+
     test('CSV quoting, formula guard, numbers stay numbers', () {
       final out = const PortableExporter().build(
         _payload(),
