@@ -102,12 +102,33 @@ void main() {
   });
 
   test('a profile on the main list cannot change it', () async {
-    await manager.install(WebUrl(url));
+    final a = await manager.install(WebUrl(url));
     active = ProfileId('p3'); // uses primary by default
-    expect(
+    // It can look at the main list...
+    expect(manager.installations.map((i) => i.id), contains(a.id));
+    // ...but every change is refused, not just install: configure
+    // rewrites the shared secret URL, move rewrites shared positions
+    // and setCatalogVisible rewrites the shared hidden-catalogue set.
+    for (final change in <Future<Object?> Function()>[
       () => manager.install(WebUrl('https://other.example/manifest.json')),
-      throwsA(isA<SourcesLockedException>()),
-    );
+      () => manager.configure(
+        a.id,
+        WebUrl('https://other.example/manifest.json'),
+      ),
+      () => manager.move(a.id, 1),
+      () => manager.setCatalogVisible(a.id, 'movie', CatalogId('top'), false),
+      () => manager.setEnabled(a.id, false),
+      () => manager.remove(a.id),
+    ]) {
+      await expectLater(change(), throwsA(isA<SourcesLockedException>()));
+    }
+    // Nothing moved: same digest, position, visibility and switch.
+    active = kDefaultProfileId;
+    final after = manager.byId(a.id)!;
+    expect(after.urlDigest, a.urlDigest);
+    expect(after.position, a.position);
+    expect(after.hiddenCatalogs, a.hiddenCatalogs);
+    expect(after.enabled, isTrue);
   });
 
   test('account sync describes the main list and leaves other profiles '

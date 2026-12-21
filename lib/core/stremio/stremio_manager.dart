@@ -579,6 +579,7 @@ class StremioManager extends ChangeNotifier {
       _write(() => _configure(id, rawUrl));
 
   Future<StremioInstallation> _configure(EntityId id, WebUrl rawUrl) async {
+    _requireOwnList();
     await init();
     final current = _require(id);
     id = current.id;
@@ -636,6 +637,7 @@ class StremioManager extends ChangeNotifier {
       _write(() => _move(id, direction));
 
   Future<void> _move(EntityId id, int direction) async {
+    _requireOwnList();
     await init();
     id = EntityId(_aliases[id] ?? id);
     final ordered = installations.toList();
@@ -672,6 +674,7 @@ class StremioManager extends ChangeNotifier {
     CatalogId catalogId,
     bool visible,
   ) async {
+    _requireOwnList();
     await init();
     final current = _require(id);
     id = current.id;
