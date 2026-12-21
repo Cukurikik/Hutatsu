@@ -46,7 +46,7 @@ bool sourceIdMatchesContentMode(SourceId sourceId, ContentMode mode) {
   if (sourceId == 'mangadex' || sourceId == 'mangakatana' ||
       sourceId == 'mangagoku' ||
       sourceId == 'mangapill' || sourceId == 'mangasushi' ||
-      sourceId == 'mangaread') {
+      sourceId == 'mangaread' || sourceId == 'mangafreak') {
     return mode == ContentMode.manga;
   }
   return switch (mode) {
