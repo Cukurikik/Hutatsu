@@ -57,7 +57,6 @@ const Set<String> _entryFields = {
 class EchoLyricsGateContext {
   const EchoLyricsGateContext({
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
     required this.adultContentEnabled,
   });
@@ -65,7 +64,6 @@ class EchoLyricsGateContext {
   /// False while the active profile identity has not loaded;
   /// lyrics stay blocked until it has (fail-closed).
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
 
   /// The profile's 18+ toggle.
@@ -74,7 +72,6 @@ class EchoLyricsGateContext {
 
 enum EchoLyricsBlockReason {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   explicitTrack,
 }
@@ -347,7 +344,6 @@ EchoLyricsBlockReason? _gateBlockReason(
   if (!gate.identityLoaded) {
     return EchoLyricsBlockReason.identityNotLoaded;
   }
-  if (gate.isKids) return EchoLyricsBlockReason.kidsProfile;
   if (gate.incognito) return EchoLyricsBlockReason.incognito;
   if (trackExplicit && !gate.adultContentEnabled) {
     return EchoLyricsBlockReason.explicitTrack;
@@ -424,7 +420,7 @@ class _CandidateCollector {
 
 /// Resolves plugin entries against built-in lyrics.
 ///
-/// The gate runs before any entry is parsed, so a Kids,
+/// The gate runs before any entry is parsed, so an
 /// incognito, or not-yet-loaded profile never causes plugin
 /// data to be interpreted at all. An explicit track under a
 /// closed 18+ gate blocks lyrics entirely; explicit candidates

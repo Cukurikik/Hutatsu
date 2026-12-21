@@ -24,7 +24,7 @@ import '../../l10n/l10n.dart';
 /// Fail-closed gates, re-checked on every build so a gate
 /// flip under an open sheet takes effect immediately:
 /// explicit/adult-signal tracks need the 18+ gate open,
-/// unknown-explicit is blocked for Kids and before the
+/// unknown-explicit is blocked before the
 /// identity loads, and incognito/guest/unloaded contexts
 /// never read or write the sidecar cache (an import there
 /// lives in memory only).
@@ -105,7 +105,6 @@ class _EchoLyricsSheetState extends State<EchoLyricsSheet> {
     if (!sl.isRegistered<EchoManager>()) return false;
     final manager = sl<EchoManager>();
     return echoLyricsDisplayAllowed(
-      isKids: manager.isKids,
       identityLoaded: manager.identityLoaded,
       nsfwAllowed: manager.nsfwAllowed,
       trackExplicit: track.isExplicit,
@@ -116,8 +115,8 @@ class _EchoLyricsSheetState extends State<EchoLyricsSheet> {
 
   bool _fetchAllowed(EchoTrack track) {
     if (!sl.isRegistered<EchoManager>()) return false;
-    // Identity must be loaded too: it may still resolve
-    // to Kids, and the query itself leaks what is playing.
+    // Identity must be loaded too: the query itself
+    // leaks what is playing.
     if (!sl<EchoManager>().identityLoaded) return false;
     return echoLyricsFetchAllowed(
       incognito: sl<EchoManager>().incognito,
@@ -164,7 +163,7 @@ class _EchoLyricsSheetState extends State<EchoLyricsSheet> {
       return;
     }
     // EA4 automatic LRCLIB sync. The gate is re-checked
-    // after the await: a flip to incognito/Kids/18+-closed
+    // after the await: a flip to incognito/18+-closed
     // or a track change discards the result entirely.
     final fetched = await (widget.lrclib ?? EchoLrclibClient()).fetch(track);
     if (!mounted || _loadedTrackKey != key) return;

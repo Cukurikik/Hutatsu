@@ -8,7 +8,6 @@ import 'package:hutatsu/core/echo/echo_lyric_view.dart';
 
 const _openGate = EchoLyricsGateContext(
   identityLoaded: true,
-  isKids: false,
   incognito: false,
   adultContentEnabled: false,
 );
@@ -82,24 +81,21 @@ void main() {
       expect(document.lines[2].text, isEmpty);
     });
 
-    test('fail-closed: identity, Kids and incognito produce nothing',
+    test('fail-closed: identity and incognito produce nothing (no age gate)',
         () {
       for (final gate in const [
         EchoLyricsGateContext(
           identityLoaded: false,
-          isKids: false,
           incognito: false,
           adultContentEnabled: true,
         ),
         EchoLyricsGateContext(
           identityLoaded: true,
-          isKids: true,
-          incognito: false,
+          incognito: true,
           adultContentEnabled: true,
         ),
         EchoLyricsGateContext(
           identityLoaded: true,
-          isKids: false,
           incognito: true,
           adultContentEnabled: true,
         ),
@@ -135,7 +131,6 @@ void main() {
       );
       const adultGate = EchoLyricsGateContext(
         identityLoaded: true,
-        isKids: false,
         incognito: false,
         adultContentEnabled: true,
       );
@@ -171,7 +166,7 @@ void main() {
           gate: _openGate,
           trackExplicit: false,
           resolution: const EchoLyricsResolution(
-            blockReason: EchoLyricsBlockReason.kidsProfile,
+            blockReason: EchoLyricsBlockReason.incognito,
           ),
         ),
         isNull,
@@ -274,19 +269,16 @@ void main() {
       for (final gate in const [
         EchoLyricsGateContext(
           identityLoaded: true,
-          isKids: true,
-          incognito: false,
+          incognito: true,
           adultContentEnabled: true,
         ),
         EchoLyricsGateContext(
           identityLoaded: true,
-          isKids: false,
           incognito: true,
           adultContentEnabled: true,
         ),
         EchoLyricsGateContext(
           identityLoaded: false,
-          isKids: false,
           incognito: false,
           adultContentEnabled: true,
         ),
@@ -306,13 +298,12 @@ void main() {
       await tester.pump();
       expect(find.byType(LyricView), findsOneWidget);
 
-      const kidsGate = EchoLyricsGateContext(
+      const incognitoGate = EchoLyricsGateContext(
         identityLoaded: true,
-        isKids: true,
-        incognito: false,
+        incognito: true,
         adultContentEnabled: false,
       );
-      await tester.pumpWidget(_host(gate: kidsGate));
+      await tester.pumpWidget(_host(gate: incognitoGate));
       await tester.pump();
       expect(find.byType(LyricView), findsNothing);
 
@@ -357,14 +348,13 @@ void main() {
       await tester.pump();
       expect(find.bySemanticsLabel('second line'), findsOneWidget);
 
-      const kidsGate = EchoLyricsGateContext(
+      const incognitoGate = EchoLyricsGateContext(
         identityLoaded: true,
-        isKids: true,
-        incognito: false,
+        incognito: true,
         adultContentEnabled: false,
       );
       await tester.pumpWidget(
-        _host(gate: kidsGate, position: const Duration(seconds: 6)),
+        _host(gate: incognitoGate, position: const Duration(seconds: 6)),
       );
       await tester.pump();
       expect(find.bySemanticsLabel('second line'), findsNothing);

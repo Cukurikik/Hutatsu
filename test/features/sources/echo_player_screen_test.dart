@@ -319,7 +319,6 @@ void main() {
   group('synced lyrics wiring', () {
     const openGate = EchoLyricsGateContext(
       identityLoaded: true,
-      isKids: false,
       incognito: false,
       adultContentEnabled: false,
     );
@@ -356,8 +355,7 @@ void main() {
       lyricsResolution = resolution();
       lyricsGate = const EchoLyricsGateContext(
         identityLoaded: true,
-        isKids: true,
-        incognito: false,
+        incognito: true,
         adultContentEnabled: false,
       );
       addTearDown(() {
@@ -409,8 +407,7 @@ void main() {
       lyricsResolution = resolution();
       lyricsGate = const EchoLyricsGateContext(
         identityLoaded: true,
-        isKids: true,
-        incognito: false,
+        incognito: true,
         adultContentEnabled: false,
       );
       addTearDown(() {
@@ -585,8 +582,7 @@ void main() {
       useSource((uri) async => jsonResponse([record('Song a')]), calls);
       lyricsGate = const EchoLyricsGateContext(
         identityLoaded: true,
-        isKids: true,
-        incognito: false,
+        incognito: true,
         adultContentEnabled: false,
       );
       await tester.runAsync(() => player.playQueue([_track('a')], 0));

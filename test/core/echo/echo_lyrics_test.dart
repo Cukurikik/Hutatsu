@@ -160,14 +160,12 @@ void main() {
   group('gates fail closed', () {
     test('display gate mirrors track gate', () {
       bool allowed({
-        bool isKids = false,
         bool identityLoaded = true,
         bool nsfwAllowed = false,
         bool explicit = false,
         bool unknown = false,
         bool adultSignal = false,
       }) => echoLyricsDisplayAllowed(
-        isKids: isKids,
         identityLoaded: identityLoaded,
         nsfwAllowed: nsfwAllowed,
         trackExplicit: explicit,
@@ -178,7 +176,7 @@ void main() {
       expect(allowed(explicit: true), isFalse);
       expect(allowed(explicit: true, nsfwAllowed: true), isTrue);
       expect(allowed(adultSignal: true), isFalse);
-      expect(allowed(unknown: true, isKids: true), isFalse);
+      expect(allowed(unknown: true), isTrue); // no age gate
       expect(allowed(unknown: true, identityLoaded: false), isFalse);
       expect(allowed(unknown: true), isTrue);
     });

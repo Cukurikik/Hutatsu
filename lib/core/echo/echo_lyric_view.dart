@@ -25,7 +25,7 @@ import 'echo_declarative_lyrics.dart';
 /// [resolution], or null when lyrics must not be shown.
 ///
 /// Fail-closed on every axis, independently of how the
-/// resolution was produced: identity not loaded, Kids profile,
+/// resolution was produced: identity not loaded,
 /// incognito, a blocked resolution, no candidate, an explicit
 /// candidate under a closed 18+ gate, and a track whose explicit
 /// status is explicit *or unknown* ([trackExplicit] null) under
@@ -35,7 +35,7 @@ LyricDocument? echoLyricDocumentFor({
   required bool? trackExplicit,
   required EchoLyricsResolution resolution,
 }) {
-  if (!gate.identityLoaded || gate.isKids || gate.incognito) {
+  if (!gate.identityLoaded || gate.incognito) {
     return null;
   }
   if (resolution.blockReason != null) return null;

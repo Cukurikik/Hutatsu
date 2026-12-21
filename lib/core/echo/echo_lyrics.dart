@@ -337,10 +337,9 @@ EchoLyrics? resolveEchoLyrics({EchoLyrics? primary, EchoLyrics? fallback}) {
 
 /// Display gate, mirroring `EchoManager.isTrackPlayable`:
 /// explicit/adult-signal lyrics need the 18+ gate open, and
-/// unknown-explicit fails closed for Kids and before the
-/// identity has loaded (it may still resolve to Kids).
+/// unknown-explicit fails closed before the identity
+/// has loaded.
 bool echoLyricsDisplayAllowed({
-  required bool isKids,
   required bool identityLoaded,
   required bool nsfwAllowed,
   required bool trackExplicit,
@@ -348,7 +347,7 @@ bool echoLyricsDisplayAllowed({
   required bool hasAdultSignal,
 }) {
   if ((trackExplicit || hasAdultSignal) && !nsfwAllowed) return false;
-  if (explicitUnknown && (isKids || !identityLoaded)) return false;
+  if (explicitUnknown && !identityLoaded) return false;
   return true;
 }
 

@@ -20,7 +20,7 @@ import 'echo_declarative_lyrics.dart';
 /// here invents or retimes a line.
 ///
 /// Privacy is fail-closed and checked before any cache read or
-/// network request: an unloaded identity, a Kids profile, or
+/// network request: an unloaded identity or
 /// incognito blocks the fetch entirely, and an explicit — or
 /// unknown-explicit — track blocks it while the 18+ gate is
 /// closed. Title and artist only ever leave the device inside
@@ -212,7 +212,6 @@ class EchoLrclibLyricsSource {
     if (!gate.identityLoaded) {
       return EchoLyricsBlockReason.identityNotLoaded;
     }
-    if (gate.isKids) return EchoLyricsBlockReason.kidsProfile;
     if (gate.incognito) return EchoLyricsBlockReason.incognito;
     // Unknown explicit (null) counts as explicit here.
     if (request.trackExplicit != false && !gate.adultContentEnabled) {

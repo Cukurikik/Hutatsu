@@ -10,13 +10,11 @@ const _lrc = '[00:01.00] first line\n[00:05.50] second line\n';
 
 EchoLyricsGateContext _gate({
   bool identityLoaded = true,
-  bool isKids = false,
-  bool incognito = false,
+    bool incognito = false,
   bool adult = false,
 }) => EchoLyricsGateContext(
   identityLoaded: identityLoaded,
-  isKids: isKids,
-  incognito: incognito,
+    incognito: incognito,
   adultContentEnabled: adult,
 );
 
@@ -73,10 +71,10 @@ class _FakeTransport {
 
 void main() {
   group('gate fail-closed before network and cache', () {
-    test('identity/kids/incognito/explicit/unknown all block', () async {
+    test('identity/incognito/explicit/unknown all block (no age gate)', () async {
       final cases = <(EchoLyricsGateContext, EchoLrclibRequest)>[
         (_gate(identityLoaded: false), _request()),
-        (_gate(isKids: true, adult: true), _request()),
+        (_gate(incognito: true, adult: true), _request()),
         (_gate(incognito: true, adult: true), _request()),
         (_gate(), _request(trackExplicit: true)),
         (_gate(), _request(trackExplicit: null)),
@@ -97,7 +95,7 @@ void main() {
       final found = await source.fetch(gate: _gate(), request: _request());
       expect(found.isFound, isTrue);
       final blocked = await source.fetch(
-        gate: _gate(isKids: true, adult: true),
+        gate: _gate(incognito: true, adult: true),
         request: _request(),
       );
       expect(blocked.status, EchoLrclibStatus.blocked);

@@ -166,7 +166,6 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
   String _lyricsKeyFor(EchoTrack track, EchoLyricsGateContext gate) => [
     _profileScope,
     gate.identityLoaded,
-    gate.isKids,
     gate.incognito,
     gate.adultContentEnabled,
     track.extensionKey,
@@ -180,7 +179,6 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
 
   bool _lyricsBlocked(EchoTrack track, EchoLyricsGateContext gate) =>
       !gate.identityLoaded ||
-      gate.isKids ||
       gate.incognito ||
       (track.isExplicit && !gate.adultContentEnabled);
 
@@ -641,7 +639,6 @@ class _EchoPlayerScreenState extends State<EchoPlayerScreen> {
         : null;
     return EchoLyricsGateContext(
       identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
-      isKids: profiles?.activeProfile.isKids ?? true,
       incognito: IncognitoMode.on,
       adultContentEnabled: _library.explicitAllowed,
     );

@@ -5,7 +5,6 @@ import 'package:hutatsu/core/echo/echo_declarative_lyrics.dart';
 
 const _gate = EchoLyricsGateContext(
   identityLoaded: true,
-  isKids: false,
   incognito: false,
   adultContentEnabled: false,
 );
@@ -170,23 +169,20 @@ void main() {
   });
 
   group('resolveEchoLyrics gate', () {
-    test('kids, incognito, and unloaded identity block entirely', () {
+    test('incognito and unloaded identity block entirely (no age gate)', () {
       for (final gate in [
         const EchoLyricsGateContext(
           identityLoaded: false,
-          isKids: false,
           incognito: false,
           adultContentEnabled: true,
         ),
         const EchoLyricsGateContext(
           identityLoaded: true,
-          isKids: true,
-          incognito: false,
+          incognito: true,
           adultContentEnabled: true,
         ),
         const EchoLyricsGateContext(
           identityLoaded: true,
-          isKids: false,
           incognito: true,
           adultContentEnabled: true,
         ),
@@ -231,7 +227,6 @@ void main() {
       final result = resolveEchoLyrics(
         gate: const EchoLyricsGateContext(
           identityLoaded: true,
-          isKids: false,
           incognito: false,
           adultContentEnabled: true,
         ),
