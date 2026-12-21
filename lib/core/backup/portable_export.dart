@@ -109,7 +109,7 @@ class PortableExporter {
   // log fragment starting the string (`access_token=...&x=1`)
   // or following whitespace/a quote.
   static final RegExp _bareParam = RegExp(
-    r'''(^|[\s"'({,\[])([_%A-Za-z][A-Za-z0-9_.%-]*)=([^\s&#;?"'}\]]*)''',
+    r'''(^|[\s\"'({<,\[]+)([_%A-Za-z][A-Za-z0-9_.%-]*[\"'\]\)`}>]*)=([^\s&#;?\"'}\]]*)''',
   );
   // Encoded equals (`/watch/token%3D...`, `?token%3D...`):
   // the receiving side decodes %3D to `=` and reads the same
@@ -163,8 +163,14 @@ class PortableExporter {
   // the name-colon join the quote closing already
   // handled. The closing class now carries them; the
   // opening bracket rides in the prefix class.
+  // Review silang 36: `{token}:`, `<token>:` and
+  // `[[token]]:` leaked - the brace/angle closings
+  // were outside the closing class and the double
+  // bracket blocked the name. The prefix now takes
+  // a run of opening punctuation and the closing a
+  // run of bracket/quote characters.
   static final RegExp _colonName = RegExp(
-    r'''(^|[\s\"'`({,\[/?&#;=:|-]|\b)([_%A-Za-z][A-Za-z0-9_.%-]*)(["'\]\)`]?)(\s*:)''',
+    r'''(^|[\s\"'`({<,\[/?&#;=:|-]+|\b)([_%A-Za-z][A-Za-z0-9_.%-]*)([\"'\]\)`}>]*)(\s*:)''',
   );
   // Encoded colon (`token%3A <value>`, double-encoded
   // `token%253A`): the receiving side decodes %3A to
@@ -176,20 +182,30 @@ class PortableExporter {
   // (`token %3A <value>`) and the HTML-entity spellings
   // (`token&#58;`, `token&#x3A;`, `token&colon;`) are
   // the same pair to a receiver that decodes entities.
+  // Review silang 36: `token&#58` with no `;` leaked
+  // - browsers decode a numeric entity without the
+  // semicolon, so it is optional for the numeric
+  // spellings (named `&colon;` still requires it).
+  // The closing bracket run sits before the entity
+  // (`{token}&#58 <value>`), group 3 as in
+  // _colonName, so the scrub writes it back.
   static final RegExp _colonEncodedName = RegExp(
-    r'''(^|[\s\"'`({,\[/?&#;=:|-])([_%A-Za-z][A-Za-z0-9_.%-]*?)\s*(?:%3[Aa]|%253[Aa]|%25253[Aa]|&#0*58;|&#[xX]0*3[Aa];|&colon;)(["'\]\)`]?)''',
+    r'''(^|[\s\"'`({<,\[/?&#;=:|-]+)([_%A-Za-z][A-Za-z0-9_.%-]*?)([\"'\]\)`}>]*)\s*(?:%3[Aa]|%253[Aa]|%25253[Aa]|&#0*58;?|&#[xX]0*3[Aa];?|&colon;)''',
   );
   // Arrow pair (`token -> <value>`, review silang 35):
   // same name judging, innocent arrows (`theme ->
   // dark`) stand.
+  // Review silang 36: `token => <value>` is the
+  // same arrow pair; innocent `theme => dark`
+  // stands by the same name judging.
   static final RegExp _arrowName = RegExp(
-    r'''(^|[\s\"'`({,\[/?&#;=:|-]|\b)([_%A-Za-z][A-Za-z0-9_.%-]*)(["'\]\)`]?)(\s*(?:->|→))''',
+    r'''(^|[\s\"'`({<,\[/?&#;=:|-]+|\b)([_%A-Za-z][A-Za-z0-9_.%-]*)([\"'\]\)`}>]*)(\s*(?:->|=>|→))''',
   );
   // Entity equals (`token&#61;<value>`, audit siklus
   // 36): same receiver-decoding argument as the entity
   // colon above.
   static final RegExp _entityEqName = RegExp(
-    r'''(^|[\s\"'`({,\[/?&#;=:|-])([_%A-Za-z][A-Za-z0-9_.%-]*?)(["'\]\)`]?)\s*(?:&#0*61;|&#[xX]0*3[Dd];|&equals;)''',
+    r'''(^|[\s\"'`({<,\[/?&#;=:|-]+)([_%A-Za-z][A-Za-z0-9_.%-]*?)([\"'\]\)`}>]*)\s*(?:&#0*61;?|&#[xX]0*3[Dd];?|&equals;)''',
   );
 
   static (String, int) _scrubColonPairs(String input) {
@@ -211,7 +227,7 @@ class PortableExporter {
   // expired`) stands; the equals form is an assignment
   // whatever the value shape.
   static final RegExp _bracketName = RegExp(
-    r'''(^|[\s\"'({,\[/?&#;=:|-])([\[(`])([_%A-Za-z][A-Za-z0-9_.%-]*)([\])`])(\s*=\s*|\s+)''',
+    r'''(^|[\s\"'({<,\[/?&#;=:|-])(\[\[|[\[(`{<])([_%A-Za-z][A-Za-z0-9_.%-]*)(\]\]|[\])`}>])(\s*=\s*|\s+)''',
   );
 
   static (String, int) _scrubBracketNames(String input) {
@@ -266,8 +282,22 @@ class PortableExporter {
         value.contains(RegExp(r'[A-Z]'))) {
       return true;
     }
-    return value.length >= 8;
+    // 7 plain letters count too (`[token] abcdefg`
+    // leaked, review silang 36), except prose words
+    // that follow a bracketed name in a note
+    // (`[token] expired` stands).
+    if (value.length >= 8) return true;
+    return value.length == 7 &&
+        !_bracketProseWords.contains(value.toLowerCase());
   }
+
+  static const Set<String> _bracketProseWords = {
+    'expired', 'invalid', 'missing', 'revoked',
+    'pending', 'deleted', 'updated', 'created',
+    'changed', 'success', 'failure', 'warning',
+    'message', 'details', 'options', 'account',
+    'profile', 'pairing', 'setting',
+  };
 
   static (String, int) _scrubColonMatches(String input, RegExp pattern) {
     final out = StringBuffer();
@@ -317,6 +347,7 @@ class PortableExporter {
     'credentials',
     'apikey',
     'privatekey',
+    'accesskey',
     'sig',
     'signature',
     'sid',
@@ -451,8 +482,22 @@ class PortableExporter {
       // review silang 35): the pair check knew only
       // singular `key`, so the plural leaked where
       // fused `apikeys` was already judged.
+      // `access_key:`/`access_keys:` (review silang
+      // 36) is the same pair - `access` alone is not
+      // a credential segment, the key pair is. Audit
+      // sendiri siklus 37: `master_keys:`/
+      // `client_keys:`/`signing_keys:`/
+      // `encryption_keys:` leaked the same way;
+      // `public_key:` is not credential material and
+      // stands.
       if (i + 1 < segments.length &&
-          ((segments[i] == 'api' || segments[i] == 'private') &&
+          ((segments[i] == 'api' ||
+                  segments[i] == 'private' ||
+                  segments[i] == 'access' ||
+                  segments[i] == 'master' ||
+                  segments[i] == 'client' ||
+                  segments[i] == 'signing' ||
+                  segments[i] == 'encryption') &&
               (segments[i + 1] == 'key' || segments[i + 1] == 'keys'))) {
         return true;
       }
@@ -538,6 +583,7 @@ class PortableExporter {
     String value, {
     required bool proseContinuation,
     required bool standalone,
+    required bool sentenceContext,
   }) {
     final hasDigit = value.contains(RegExp(r'[0-9]'));
     final hasSymbol = value.contains(RegExp(r'[._~+/=-]'));
@@ -560,15 +606,20 @@ class PortableExporter {
     // stoplist word standing as the whole value is a
     // value wearing a prose word. Bearer keeps it only
     // when prose continues on the same line (`Bearer
-    // token of ...`); Basic keeps it in any sentence
-    // (`... of Basic skills`, `Basic scan passed`,
-    // `Basic library, Basic needs`) and loses it only
-    // standing alone as the entire string (`Basic
-    // skills`, `Basic token`, review silang 35).
+    // token of ...`); Basic keeps it in a real
+    // sentence (`... of Basic skills`, `Basic scan
+    // passed`, `Basic library, Basic needs`, `Basic
+    // skills training`) and loses it standing alone
+    // (`Basic skills`, review silang 35) or in a
+    // fragment with no sentence around it (`x Basic
+    // token y`, review silang 36: single-letter
+    // neighbours are not a sentence, so the stoplist
+    // must not shelter the value there - and must
+    // not eat the legitimate sentences above).
     if (scheme.toLowerCase() == 'bearer') {
       return !proseContinuation;
     }
-    return standalone;
+    return !(proseContinuation || sentenceContext);
   }
 
   // Credential value as the NEXT path segment with no `=`
@@ -637,10 +688,22 @@ class PortableExporter {
     'providers', 'connection', 'connections',
     'authorized', 'registered', 'verified',
     'confirmation',
+    // 7-letter endpoint/provider slugs sheltered
+    // when the floor drops to 7 (review silang 36):
+    // in-repo pairing/profile plus common providers.
+    'pairing', 'profile', 'connect', 'account',
+    'discord', 'twitter', 'spotify', 'anilist',
+    'youtube', 'netflix',
   };
 
   static bool _isPathCredentialValue(String value) {
-    if (value.length < 8) return false;
+    // 7 is token-length too (`/auth/abcdefg` and
+    // `/auth/abc1234` leaked under the 8 floor,
+    // review silang 36); 7-letter endpoint/provider
+    // slugs stand via _pathEndpointWords above, and
+    // 6-letter slugs (`verify`, `google`, `login`)
+    // never reach judging.
+    if (value.length < 7) return false;
     if (value.contains(RegExp(r'[0-9]'))) return true;
     if (value.contains(RegExp(r'[._~+=-]'))) return true;
     if (value.contains(RegExp(r'[a-z]')) &&
@@ -652,10 +715,10 @@ class PortableExporter {
     // stands (`/auth/callback`, `/auth/betaseries` in
     // this repo, provider names above). Review silang
     // 35: the `auth`/`oauth` namespace shelter for
-    // unknown 8-11 letter slugs is gone - 8+ plain
+    // unknown 8-11 letter slugs is gone - 7+ plain
     // letters there is token-length, not a provider
-    // name (repo audit siklus 36 found no such slug;
-    // short slugs under 8 never reach this branch).
+    // name (repo audit siklus 36 found no such slug
+    // beyond the sheltered endpoint/provider words).
     if (!RegExp(r'^[A-Za-z]+$').hasMatch(value)) return false;
     if (_pathEndpointWords.contains(value.toLowerCase())) {
       return false;
@@ -756,6 +819,18 @@ class PortableExporter {
               .firstMatch(rest)
               ?.group(1)
               ?.toLowerCase();
+          // Sentence context for Basic (review silang
+          // 36): a real word before it on the same
+          // line, sentence punctuation right after the
+          // stoplist word, or a real word following
+          // it (`Basic skills training`). Single
+          // letters (`x Basic token y`) are none.
+          final lineStart = m.input.lastIndexOf('\n', m.start) + 1;
+          final before = m.input.substring(lineStart, m.start);
+          final sentenceContext =
+              RegExp(r'[A-Za-z]{2,}').hasMatch(before) ||
+                  rest.startsWith(RegExp(r'[,.;:!?]')) ||
+                  (next != null && next.length >= 3);
           if (!_isShortAuthValue(
             m.group(1)!,
             m.group(2)!,
@@ -765,6 +840,7 @@ class PortableExporter {
             standalone:
                 m.input.substring(0, m.start).trim().isEmpty &&
                     rest.trim().isEmpty,
+            sentenceContext: sentenceContext,
           )) {
             return m.group(0)!;
           }

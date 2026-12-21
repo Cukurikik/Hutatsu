@@ -555,6 +555,92 @@ void main() {
       expect(out.excludedCredentialFields, greaterThanOrEqualTo(20));
     });
 
+    test('brace angle double bracket, entity no semicolon, '
+        'fat arrow, access_keys, slug 7, Basic fragment', () {
+      // Review silang 36 jarum: `{token}:`/`<token>:`/
+      // `[[token]]:`, `token&#58` without `;`,
+      // `token =>`, `access_keys:`, slug auth 7
+      // letters, Basic stoplist in a fragment - with
+      // legitimate sentences/endpoints standing.
+      final payload = wrapPayload(
+        {
+          BackupBundle.library: {
+            'myList': [
+              {
+                'id': 'w2',
+                'brace': '{token}: RAHASIA21',
+                'angle': '<token>: RAHASIA22',
+                'double': '[[token]]: RAHASIA23',
+                'braceEq': '{token}=RAHASIA24 w=200',
+                'angleEq': '<token>=RAHASIA25',
+                'doubleEq': '[[token]]=RAHASIA26',
+                'braceSpace': '{token} RAHASIA27',
+                'entityNoSemi': 'token&#58 RAHASIA28',
+                'entityHexNoSemi': 'token&#x3A RAHASIA29',
+                'entityEqNoSemi': 'token&#61RAHASIA30',
+                'fatArrow': 'token => RAHASIA31',
+                'accessKeys': 'access_keys: RAHASIA32',
+                'accessKey': 'access_key: RAHASIA33',
+                'accessFused': 'accesskey: RAHASIA34',
+                'masterKeys': 'master_keys: RAHASIA35',
+                'clientKeys': 'client_keys: RAHASIA36',
+                'publicKey': 'public_key: bebas',
+                'slug7': 'https://x.example/auth/abcdefg/cb',
+                'slug7digit': 'https://x.example/auth/abc1234/cb',
+                'bracket7': '[token] abcdefg',
+                'basicFragment': 'x Basic token y',
+                'prose': 'Bearer token of Basic skills',
+                'prose2': 'Basic scan passed, Basic library, '
+                    'Basic needs',
+                'prose3': 'Basic skills training',
+                'prose4': '[token] expired',
+                'prose5': '[password] reset instructions',
+                'pairing': 'https://x.example/auth/pairing/cb',
+                'profile': 'https://x.example/auth/profile/cb',
+                'discord': 'https://x.example/auth/discord/cb',
+                'verify': 'https://x.example/auth/verify/cb',
+                'innocent': 'genre => action {genre}: action '
+                    '<genre>: action [[genre]]: action',
+              },
+            ],
+          },
+        },
+        createdAtIso: 'x',
+      );
+      final out = const PortableExporter().build(
+        payload,
+        createdAtIso: '2026-12-22T00:00:00Z',
+      );
+      final all = out.files.map((f) => f.contents).join('\n');
+      expect(all, isNot(contains('RAHASIA')));
+      expect(all, isNot(contains('abcdefg')));
+      expect(all, isNot(contains('abc1234')));
+      final manifest =
+          jsonDecode(out.files.first.contents) as Map<String, dynamic>;
+      final row = (((manifest['data'] as Map)['library'] as Map)['myList']
+          as List)
+          .first as Map;
+      expect(row['basicFragment'], 'x Basic y');
+      expect(all, contains('w=200'));
+      expect(all, contains('Bearer token of Basic skills'));
+      expect(all, contains('Basic scan passed'));
+      expect(all, contains('Basic library'));
+      expect(all, contains('Basic needs'));
+      expect(all, contains('Basic skills training'));
+      expect(all, contains('[token] expired'));
+      expect(all, contains('[password] reset instructions'));
+      expect(all, contains('/auth/pairing/cb'));
+      expect(all, contains('/auth/profile/cb'));
+      expect(all, contains('/auth/discord/cb'));
+      expect(all, contains('/auth/verify/cb'));
+      expect(all, contains('public_key: bebas'));
+      expect(all, contains('genre => action'));
+      expect(all, contains('{genre}: action'));
+      expect(all, contains('<genre>: action'));
+      expect(all, contains('[[genre]]: action'));
+      expect(out.excludedCredentialFields, greaterThanOrEqualTo(16));
+    });
+
     test('CSV quoting, formula guard, numbers stay numbers', () {
       final out = const PortableExporter().build(
         _payload(),
