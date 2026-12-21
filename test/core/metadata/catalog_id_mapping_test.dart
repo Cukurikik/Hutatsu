@@ -22,13 +22,11 @@ CatalogRef ref(CatalogKind kind, Object raw) =>
 
 const adultGate = CatalogGateContext(
   identityLoaded: true,
-  isKids: false,
   isIncognito: false,
   adultToggle18: true,
 );
-const kidsGate = CatalogGateContext(
+const toggleOffGate = CatalogGateContext(
   identityLoaded: true,
-  isKids: true,
   isIncognito: false,
 );
 
@@ -228,8 +226,7 @@ void main() {
 
     test('identitas belum termuat memblokir', () {
       const gate = CatalogGateContext(
-        isKids: false,
-        isIncognito: false,
+              isIncognito: false,
         adultToggle18: true,
       );
       final d = mapper.resolve(
@@ -245,8 +242,7 @@ void main() {
     test('incognito memblokir', () {
       const gate = CatalogGateContext(
         identityLoaded: true,
-        isKids: false,
-        isIncognito: true,
+              isIncognito: true,
         adultToggle18: true,
       );
       final d = mapper.resolve(
@@ -258,7 +254,7 @@ void main() {
       expect(d.blockReason, CatalogBlockReason.incognito);
     });
 
-    test('Kids: kandidat dewasa dan tidak diketahui terblokir', () {
+    test('tanpa gate umur, toggle 18+ mati: kandidat dewasa dan tidak diketahui terblokir', () {
       for (final status in [
         CatalogAdultStatus.adult,
         CatalogAdultStatus.unknown,
@@ -266,27 +262,26 @@ void main() {
         final d = mapper.resolve(
           id('Contoh', year: 2020),
           [id('Contoh', year: 2020, adult: status)],
-          gate: kidsGate,
+          gate: toggleOffGate,
         );
         expect(d.playable, isFalse, reason: '$status');
         expect(d.status, CatalogMappingStatus.blocked);
       }
     });
 
-    test('Kids: kandidat terbukti aman boleh tayang', () {
+    test('toggle 18+ mati: kandidat terbukti aman boleh tayang', () {
       final d = mapper.resolve(
         id('Contoh', year: 2020),
         [id('Contoh', year: 2020)],
-        gate: kidsGate,
+        gate: toggleOffGate,
       );
       expect(d.playable, isTrue);
     });
 
-    test('dewasa tanpa toggle 18+ : entri tidak diketahui terblokir', () {
+    test('tanpa toggle 18+: entri tidak diketahui terblokir adultToggleOff', () {
       const gate = CatalogGateContext(
         identityLoaded: true,
-        isKids: false,
-        isIncognito: false,
+              isIncognito: false,
       );
       final d = mapper.resolve(
         id('Contoh', year: 2020, adult: CatalogAdultStatus.unknown),
@@ -306,7 +301,7 @@ void main() {
           id('Contoh', year: 2020, adult: CatalogAdultStatus.adult),
           id('Contoh', year: 2020),
         ],
-        gate: kidsGate,
+        gate: toggleOffGate,
       );
       expect(d.playable, isFalse);
       expect(d.status, CatalogMappingStatus.blocked);

@@ -102,33 +102,32 @@ class CatalogIdentity {
 
 /// Konteks gate profil untuk pemetaan dan impor backup.
 ///
-/// Fail-closed: identitas belum termuat, mode incognito, atau
-/// profil Kids menghadapi entri dewasa/tidak diketahui semuanya
-/// memblokir. Nilai bawaan adalah yang paling tertutup, sehingga
+/// Fail-closed: identitas belum termuat atau mode incognito
+/// memblokir semuanya; entri dewasa/tidak diketahui butuh toggle
+/// 18+ eksplisit. Tanpa gate umur (owner menghapusnya total
+/// 20 Des): tidak ada field status umur di konteks ini. Nilai
+/// bawaan adalah yang paling tertutup, sehingga
 /// pemanggil yang lupa mengisi konteks mendapat penolakan, bukan
 /// izin.
 class CatalogGateContext {
   const CatalogGateContext({
     this.identityLoaded = false,
-    this.isKids = true,
     this.isIncognito = true,
     this.adultToggle18 = false,
   });
 
   final bool identityLoaded;
-  final bool isKids;
   final bool isIncognito;
 
-  /// Toggle 18+ eksplisit pada profil dewasa.
+  /// Toggle 18+ eksplisit dari Privacy.
   final bool adultToggle18;
 
   /// Alasan blokir untuk [status], atau null bila diizinkan.
   CatalogBlockReason? blockReasonFor(CatalogAdultStatus status) {
     if (!identityLoaded) return CatalogBlockReason.identityNotLoaded;
     if (isIncognito) return CatalogBlockReason.incognito;
-    if (status != CatalogAdultStatus.safe) {
-      if (isKids) return CatalogBlockReason.kidsProfile;
-      if (!adultToggle18) return CatalogBlockReason.adultToggleOff;
+    if (status != CatalogAdultStatus.safe && !adultToggle18) {
+      return CatalogBlockReason.adultToggleOff;
     }
     return null;
   }
@@ -139,7 +138,6 @@ class CatalogGateContext {
 enum CatalogBlockReason {
   identityNotLoaded,
   incognito,
-  kidsProfile,
   adultToggleOff,
 }
 

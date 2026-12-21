@@ -6,13 +6,11 @@ import 'package:hutatsu/core/metadata/catalog_id_mapping.dart';
 
 const adultGate = CatalogGateContext(
   identityLoaded: true,
-  isKids: false,
   isIncognito: false,
   adultToggle18: true,
 );
-const kidsGate = CatalogGateContext(
+const toggleOffGate = CatalogGateContext(
   identityLoaded: true,
-  isKids: true,
   isIncognito: false,
 );
 
@@ -176,14 +174,14 @@ void main() {
       expect(e.mediaType, CatalogMediaType.unknown);
     });
 
-    test('Kids: dewasa dan tidak diketahui terblokir di pratinjau', () {
+    test('tanpa gate umur, toggle 18+ mati: dewasa dan tidak diketahui terblokir di pratinjau', () {
       final preview = importer.preview(
         [
           {'title': 'Aman', 'tmdbId': 1, 'adult': false},
           {'title': 'Dewasa', 'tmdbId': 2, 'adult': true},
           {'title': 'Tidak Jelas', 'tmdbId': 3},
         ],
-        gate: kidsGate,
+        gate: toggleOffGate,
       );
       expect(preview.entries.map((e) => e.title), ['Aman']);
       expect(preview.blockedByGate, 2);
@@ -267,8 +265,7 @@ void main() {
         confirmedFingerprint: preview.fingerprint,
         gate: const CatalogGateContext(
           identityLoaded: true,
-          isKids: false,
-          isIncognito: true,
+                  isIncognito: true,
           adultToggle18: true,
         ),
         sink: sink,
@@ -288,14 +285,14 @@ void main() {
       final report = await importer.apply(
         preview,
         confirmedFingerprint: preview.fingerprint,
-        gate: const CatalogGateContext(isKids: false, isIncognito: false),
+        gate: const CatalogGateContext(isIncognito: false),
         sink: sink,
       );
       expect(report.rejected, isTrue);
       expect(sink.added, isEmpty);
     });
 
-    test('gate berubah ke Kids: entri dewasa dilewati, aman masuk',
+    test('gate berubah toggle 18+ mati: entri dewasa dilewati, aman masuk',
         () async {
       final preview = importer.preview(
         [
@@ -309,7 +306,7 @@ void main() {
       final report = await importer.apply(
         preview,
         confirmedFingerprint: preview.fingerprint,
-        gate: kidsGate,
+        gate: toggleOffGate,
         sink: sink,
       );
       expect(report.rejected, isFalse);
@@ -320,13 +317,13 @@ void main() {
   });
 
   group('review adversarial', () {
-    test('duplikat beda status dewasa: yang ketat menang di Kids', () {
+    test('duplikat beda status dewasa: yang ketat menang saat toggle mati', () {
       final preview = importer.preview(
         [
           {'title': 'Contoh', 'tmdbId': 1, 'adult': false},
           {'title': 'Contoh', 'tmdbId': 1, 'adult': true},
         ],
-        gate: kidsGate,
+        gate: toggleOffGate,
       );
       expect(preview.entries, isEmpty);
       expect(preview.duplicates, 1);

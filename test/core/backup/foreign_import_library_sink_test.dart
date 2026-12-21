@@ -20,13 +20,11 @@ ForeignBackupEntry entry(
 
 const adultGate = CatalogGateContext(
   identityLoaded: true,
-  isKids: false,
   isIncognito: false,
   adultToggle18: true,
 );
-const kidsGate = CatalogGateContext(
+const toggleOffGate = CatalogGateContext(
   identityLoaded: true,
-  isKids: true,
   isIncognito: false,
 );
 
@@ -79,14 +77,14 @@ void main() {
     expect(await sink.purgeProfile(kGuestProfileId), 0);
   });
 
-  test('read gate hides adult/unknown from kids and closed gates', () async {
+  test('read gate hides adult/unknown when 18+ toggle off and closed gates', () async {
     await sink.add(entry('Safe', tmdb: 3));
     await sink.add(entry('Spicy', tmdb: 4, adult: CatalogAdultStatus.adult));
     await sink.add(
       entry('Mystery', tmdb: 5, adult: CatalogAdultStatus.unknown),
     );
-    final kids = await sink.listForActiveProfile(gate: kidsGate);
-    expect(kids.map((e) => e['title']), ['Safe']);
+    final toggleOff = await sink.listForActiveProfile(gate: toggleOffGate);
+    expect(toggleOff.map((e) => e['title']), ['Safe']);
     expect(
       await sink.listForActiveProfile(gate: const CatalogGateContext()),
       isEmpty,
