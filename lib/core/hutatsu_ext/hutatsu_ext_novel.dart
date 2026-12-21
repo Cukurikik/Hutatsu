@@ -187,7 +187,11 @@ class HutatsuNovelChapter {
   final Uri url;
 }
 
-/// Detail buku + daftar chapter penuhnya.
+/// Detail buku + daftar chapter penuhnya. Metadata
+/// (penulis/status/genre/nama lain/rating) dari blok info
+/// detail situs (probe live 21 Des 2026 isi ulang 12:
+/// `ul.info.info-meta` NovelBin) — sebelumnya ada di situs
+/// tetapi tidak pernah ditampilkan aplikasi.
 class HutatsuNovelDetail {
   const HutatsuNovelDetail({
     required this.title,
@@ -195,6 +199,12 @@ class HutatsuNovelDetail {
     required this.coverUrl,
     required this.synopsis,
     required this.chapters,
+    this.author,
+    this.status,
+    this.alternativeNames,
+    this.genres = const [],
+    this.rating,
+    this.ratingCount,
   });
 
   final String? title;
@@ -202,6 +212,26 @@ class HutatsuNovelDetail {
   final Uri? coverUrl;
   final String? synopsis;
   final List<HutatsuNovelChapter> chapters;
+
+  /// Penulis dari situs (`Author:`), null bila situs kosong.
+  final String? author;
+
+  /// Status mentah situs (`Ongoing`/`Completed`/…).
+  final String? status;
+
+  /// Nama alternatif situs, null bila tidak ada.
+  final String? alternativeNames;
+
+  /// Genre buku ini saja (chip di blok info detail, bukan
+  /// menu genre global situs); hanya slug yang dikenal
+  /// daftar genre situs supaya chip bisa dijelajahi.
+  final List<HutatsuNovelGenre> genres;
+
+  /// Rating situs skala 10 (`itemprop=ratingValue`).
+  final double? rating;
+
+  /// Jumlah penilaian situs (`itemprop=reviewCount`).
+  final int? ratingCount;
 }
 
 /// Hasil katalog/cari: item atau pesan jujur.
@@ -304,7 +334,25 @@ List<HutatsuNovelItem> parseNovelBinCatalog(String html, Uri base) {
 
 /// Parse metadata detail NovelBin (tanpa daftar chapter — itu dari
 /// arsip ajax). Slug diambil dari `data-novel-id`, fallback URL.
-({String? title, String slug, Uri? coverUrl, String? synopsis})
+/// Penulis/status/nama lain/genre HANYA dari blok info detail
+/// `ul.info.info-meta` (probe live 21 Des 2026: Shadow Slave
+/// Author Guiltythree, Genre Action/Adventure/Fantasy/Romance/
+/// Supernatural, Status Ongoing, rating 8.8 dari 152511;
+/// Reverend Insanity Completed + nama alternatif) — tautan
+/// genre menu global situs (50 genre) tidak boleh bocor jadi
+/// genre buku ini. Rating dari `itemprop` schema.org.
+({
+  String? title,
+  String slug,
+  Uri? coverUrl,
+  String? synopsis,
+  String? author,
+  String? status,
+  String? alternativeNames,
+  List<HutatsuNovelGenre> genres,
+  double? rating,
+  int? ratingCount,
+})
 parseNovelBinDetailMeta(String html, Uri url) {
   final document = html_parser.parse(html);
   final slug =
@@ -318,6 +366,59 @@ parseNovelBinDetailMeta(String html, Uri url) {
       ?.trim();
   final desc = document.querySelector('.desc-text');
   final synopsis = desc == null ? '' : _collapse(desc.text);
+  String? author;
+  String? status;
+  String? alternativeNames;
+  final genres = <HutatsuNovelGenre>[];
+  final knownGenres = {for (final g in hutatsuNovelGenres) g.slug: g};
+  for (final li in document.querySelectorAll('ul.info-meta li')) {
+    final label = _collapse(li.querySelector('h3')?.text ?? '')
+        .replaceAll(':', '')
+        .trim()
+        .toLowerCase();
+    // Nilai = teks li tanpa label h3-nya.
+    final cloneText = _collapse(li.text);
+    final labelText = _collapse(li.querySelector('h3')?.text ?? '');
+    var value = cloneText;
+    if (labelText.isNotEmpty && value.startsWith(labelText)) {
+      value = value.substring(labelText.length).trim();
+    }
+    switch (label) {
+      case 'author':
+        final linkText = _collapse(li.querySelector('a')?.text ?? '');
+        author = (linkText.isNotEmpty ? linkText : value).isEmpty
+            ? null
+            : (linkText.isNotEmpty ? linkText : value);
+      case 'status':
+        status = value.isEmpty ? null : value;
+      case 'alternative names':
+        alternativeNames = value.isEmpty ? null : value;
+      case 'genre':
+        for (final a in li.querySelectorAll('a[href]')) {
+          final href = a.attributes['href']?.trim() ?? '';
+          final segments = url
+              .resolve(href)
+              .pathSegments
+              .where((seg) => seg.isNotEmpty)
+              .toList();
+          if (segments.length != 2 || segments.first != 'genre') continue;
+          final genre = knownGenres[segments[1]];
+          if (genre != null && !genres.any((g) => g.slug == genre.slug)) {
+            genres.add(genre);
+          }
+        }
+    }
+  }
+  final rating = double.tryParse(
+    _collapse(
+      document.querySelector('[itemprop="ratingValue"]')?.text ?? '',
+    ),
+  );
+  final ratingCount = int.tryParse(
+    _collapse(
+      document.querySelector('[itemprop="reviewCount"]')?.text ?? '',
+    ).replaceAll(RegExp(r'[^0-9]'), ''),
+  );
   return (
     title: title.isEmpty ? null : title,
     slug: slug,
@@ -325,6 +426,12 @@ parseNovelBinDetailMeta(String html, Uri url) {
         ? null
         : url.resolve(coverRaw),
     synopsis: synopsis.isEmpty ? null : synopsis,
+    author: author,
+    status: status,
+    alternativeNames: alternativeNames,
+    genres: genres,
+    rating: rating,
+    ratingCount: ratingCount,
   );
 }
 
@@ -561,6 +668,12 @@ class HutatsuNovelClient {
           coverUrl: meta.coverUrl,
           synopsis: meta.synopsis,
           chapters: chapters,
+          author: meta.author,
+          status: meta.status,
+          alternativeNames: meta.alternativeNames,
+          genres: meta.genres,
+          rating: meta.rating,
+          ratingCount: meta.ratingCount,
         ),
         error: chapters.isEmpty
             ? 'Daftar chapter belum terbaca dari ${site.name}.'

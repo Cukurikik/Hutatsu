@@ -30,7 +30,13 @@ class NovelCatalogScreen extends StatefulWidget {
     this.client,
     this.embedded = false,
     this.offline,
+    this.initialGenre,
   });
+
+  /// Genre awal (dari chip genre di detail buku, isi ulang
+  /// 12): katalog langsung membuka jelajah genre itu, bukan
+  /// katalog semua. Null = katalog biasa fresh install.
+  final HutatsuNovelGenre? initialGenre;
 
   final HutatsuNovelSite site;
 
@@ -63,7 +69,25 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    final genre = widget.initialGenre;
+    if (genre == null) {
+      _load();
+    } else {
+      _genre = genre;
+      _loadInitialGenre(genre);
+    }
+  }
+
+  Future<void> _loadInitialGenre(HutatsuNovelGenre genre) async {
+    final result = await _client.genre(widget.site, genre);
+    if (!mounted) return;
+    setState(() {
+      _result = result;
+      _loading = false;
+      _query = '';
+      _genre = genre;
+      _page = result.page;
+    });
   }
 
   @override
@@ -478,6 +502,74 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
     );
   }
 
+  /// Metadata detail dari situs (penulis/status/rating/nama
+  /// lain/genre buku ini, isi ulang 12). Chip genre benar-
+  /// benar menavigasi ke jelajah genre katalog — bukan chip
+  /// mati. Baris yang situs kosongkan tidak ditampilkan
+  /// (tidak dikarang).
+  List<Widget> _detailMeta(
+    BuildContext context,
+    HutatsuNovelDetail detail,
+  ) {
+    final statusLabel = switch (detail.status?.toLowerCase()) {
+      'ongoing' => 'Berlangsung',
+      'completed' => 'Selesai',
+      _ => detail.status,
+    };
+    String countLabel(int n) {
+      final digits = '$n';
+      final buffer = StringBuffer();
+      for (var i = 0; i < digits.length; i++) {
+        if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('.');
+        buffer.write(digits[i]);
+      }
+      return buffer.toString();
+    }
+
+    final lines = <String>[
+      if (detail.author != null) 'Penulis: ${detail.author}',
+      if (statusLabel != null) 'Status: $statusLabel',
+      if (detail.rating != null)
+        'Rating: ${detail.rating!.toStringAsFixed(1).replaceAll('.', ',')}/10'
+            '${detail.ratingCount == null ? '' : ' dari ${countLabel(detail.ratingCount!)} penilaian'}',
+      if (detail.alternativeNames != null)
+        'Nama lain: ${detail.alternativeNames}',
+    ];
+    if (lines.isEmpty && detail.genres.isEmpty) return const [];
+    return [
+      for (final line in lines) ...[
+        Text(line, style: AppText.body),
+        const SizedBox(height: 4),
+      ],
+      if (detail.genres.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final genre in detail.genres)
+              ActionChip(
+                key: ValueKey('novel-detail-genre-${genre.slug}'),
+                label: Text(genre.name),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => NovelCatalogScreen(
+                      site: widget.site,
+                      client: widget.client,
+                      offline: widget.offline,
+                      initialGenre: genre,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ] else
+        const SizedBox(height: 8),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final detail = _result?.detail;
@@ -509,6 +601,7 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (detail != null) ..._detailMeta(context, detail),
                       if (detail?.synopsis != null) ...[
                         Text(detail!.synopsis!, style: AppText.body),
                         const SizedBox(height: 16),
