@@ -1,6 +1,15 @@
 // CloudStream sources — phone UI.
 part of 'cloudstream_sources_screen.dart';
 
+/// Failure text for a phone snack: a profile on the main profile's list
+/// gets the localized locked sentence bare (the same key the other
+/// sources screens use), anything else keeps its wrapped prefix with
+/// the human localized error inside. Mirrors the TV twin's
+/// `_csTvFailureMessage`; before this the phone showed only the generic
+/// human error for a locked profile, and deleteRepo had no catch at all.
+String _csPhoneFailureMessage(AppLocalizations l10n, Object e, String wrapped) =>
+    e is SourcesLockedException ? l10n.restoreSourcesLockedFailed : wrapped;
+
 // ---------------------------------------------------------------------------
 // Phone view
 // ---------------------------------------------------------------------------
@@ -261,7 +270,7 @@ Future<void> _showAddCsRepoDialog(BuildContext context) async {
     messenger
       ..clearSnackBars()
       ..showSnackBar(
-        SnackBar(content: Text(l10n.failedToAddRepo(humanErrorMessage(l10n, e)))),
+        SnackBar(content: Text(_csPhoneFailureMessage(l10n, e, l10n.failedToAddRepo(humanErrorMessage(l10n, e))))),
       );
   }
 }
@@ -529,7 +538,7 @@ Future<void> _uninstallCsPlugin(
   l10n = context.l10n;
     messenger
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(l10n.uninstallFailed(humanErrorMessage(l10n, e)))));
+      ..showSnackBar(SnackBar(content: Text(_csPhoneFailureMessage(l10n, e, l10n.uninstallFailed(humanErrorMessage(l10n, e))))));
   }
 }
 
@@ -555,7 +564,25 @@ Future<void> _confirmDeleteCsRepo(
     destructive: true,
   );
   if (ok != true) return;
-  await sl<CloudStreamManager>().deleteRepo(group.url);
+  try {
+    await sl<CloudStreamManager>().deleteRepo(group.url);
+  } catch (e) {
+    // deleteRepo refuses a locked profile too: snack the localized
+    // locked sentence instead of letting it escape unhandled.
+    if (context.mounted) {
+      l10n = context.l10n;
+    }
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            _csPhoneFailureMessage(l10n, e, humanErrorMessage(l10n, e)),
+          ),
+        ),
+      );
+    return;
+  }
   // Re-read after the await: the locale may have changed meanwhile.
   if (context.mounted) {
     l10n = context.l10n;
@@ -603,7 +630,7 @@ Future<void> _checkCsUpdates(BuildContext context, CsRepoGroup group) async {
   }
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.checkFailed(humanErrorMessage(l10n, e)))));
+      ..showSnackBar(SnackBar(content: Text(_csPhoneFailureMessage(l10n, e, l10n.checkFailed(humanErrorMessage(l10n, e))))));
   }
 }
 
@@ -643,7 +670,7 @@ Future<void> _applyCsRepoUpdates(
   }
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.updateFailed(humanErrorMessage(l10n, e))))));
+      ..showSnackBar(SnackBar(content: Text(dexTrustFailureMessage(l10n, e, _csPhoneFailureMessage(l10n, e, l10n.updateFailed(humanErrorMessage(l10n, e)))))));
   }
 }
 
@@ -1034,7 +1061,7 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.installFailed(humanErrorMessage(l10n, e))))),
+          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, _csPhoneFailureMessage(l10n, e, l10n.installFailed(humanErrorMessage(l10n, e)))))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -1071,7 +1098,7 @@ class _CsScreenPluginRowState extends State<_CsScreenPluginRow> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, l10n.updateFailed(humanErrorMessage(l10n, e))))),
+          SnackBar(content: Text(dexTrustFailureMessage(l10n, e, _csPhoneFailureMessage(l10n, e, l10n.updateFailed(humanErrorMessage(l10n, e)))))),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
