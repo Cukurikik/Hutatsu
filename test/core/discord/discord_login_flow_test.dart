@@ -12,6 +12,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _DiscordAdapter implements HttpClientAdapter {
   int exchanges = 0;
+  Completer<void>? holdToken;
   final accountFetched = Completer<void>();
 
   @override
@@ -23,6 +24,7 @@ class _DiscordAdapter implements HttpClientAdapter {
     final token = options.path.endsWith('/token');
     if (token) {
       exchanges++;
+      if (holdToken != null) await holdToken!.future;
     } else if (!accountFetched.isCompleted) {
       accountFetched.complete();
     }
@@ -150,6 +152,61 @@ void main() {
       }
     },
   );
+
+  test('S42 logout during token exchange does not resurrect session',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('discord_race');
+    Hive.init(dir.path);
+    await Hive.openBox(DiscordRpc.boxName);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+    const links = MethodChannel('com.llfbandit.app_links/messages');
+    const events = MethodChannel('com.llfbandit.app_links/events');
+    messenger.setMockMethodCallHandler(links, (_) async => null);
+    messenger.setMockMethodCallHandler(events, (_) async => null);
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final adapter = _DiscordAdapter()..holdToken = Completer<void>();
+    final dio = Dio()..httpClientAdapter = adapter;
+    final rpc = DiscordRpc(dio, applicationId: const AppId('123456789012345678'));
+    try {
+      messenger.setMockMethodCallHandler(launcher, (call) async {
+        final uri = Uri.parse((call.arguments as Map)['url'] as String);
+        final callback = Uri.parse(
+          'discord-123456789012345678:/authorize/callback',
+        ).replace(queryParameters: {
+          'state': uri.queryParameters['state']!,
+          'code': 'test-code',
+        });
+        messenger.handlePlatformMessage(
+          events.name,
+          const StandardMethodCodec().encodeSuccessEnvelope(callback.toString()),
+          (_) {},
+        );
+        return true;
+      });
+      final connect = rpc.connect();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(adapter.exchanges, 1, reason: 'exchange in flight');
+      await rpc.logout();
+      adapter.holdToken!.complete();
+      expect(await connect.timeout(const Duration(seconds: 5)), isFalse,
+          reason: 'logout wins over a late exchange');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(rpc.loggedIn, isFalse);
+      expect(Hive.box(DiscordRpc.boxName).get('accessToken'), isNull);
+      expect(Hive.box(DiscordRpc.boxName).get('username'), isNull,
+          reason: 'no profile residue after logout');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+      messenger.setMockMethodCallHandler(launcher, null);
+      messenger.setMockMethodCallHandler(links, null);
+      messenger.setMockMethodCallHandler(events, null);
+      dio.close();
+      await Hive.close();
+      await dir.delete(recursive: true);
+    }
+  });
 
   test('unconfigured connect fails fast, launches nothing, sends no '
       'client_id=0', () async {

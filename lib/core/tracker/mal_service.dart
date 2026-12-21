@@ -251,8 +251,16 @@ class MalService extends ChangeNotifier implements Tracker {
     // Persisted so a redirect that cold-starts the app (process killed
     // while the browser was in front) can still complete this login —
     // but only inside the window and only with the matching state.
-    await _box.put('loginStartedAt', DateTime.now().millisecondsSinceEpoch);
-    if (generation != _loginGeneration) return false; // disconnected
+    final startedAt = DateTime.now().millisecondsSinceEpoch;
+    await _box.put('loginStartedAt', startedAt);
+    if (generation != _loginGeneration) {
+      // S42: disconnected while the secrets were being
+      // written — puts can land after disconnect's deletes,
+      // so clear this attempt's pair/mark by value match
+      // instead of leaving a live window behind.
+      await _clearLoginSecretsIf(verifier, state, startedAt);
+      return false;
+    }
     final url = trackerAuthorizeUri('$_authBase/authorize', {
       'response_type': 'code',
       'client_id': '${Environment.malClientId}',
@@ -294,6 +302,42 @@ class MalService extends ChangeNotifier implements Tracker {
   /// One-shot login secrets: deleted on accept, failure, timeout and
   /// disconnect. Generation-guarded so retiring an old attempt can never
   /// delete a newer attempt's verifier.
+  /// Value-matched variant for a cancelled attempt: only
+  /// this attempt's verifier/state/mark are removed, never a
+  /// newer attempt's. Disconnect may have deleted the state
+  /// before the mark put landed, so the mark is matched by
+  /// its timestamp when no state is stored.
+  Future<void> _clearLoginSecretsIf(
+      String verifier, String state, int startedAt) async {
+    final storedState = _box.get('state');
+    if (storedState == state || _box.get('codeVerifier') == verifier) {
+      await _box.delete('codeVerifier');
+      await _box.delete('state');
+      await _box.delete('loginStartedAt');
+    } else if (storedState == null &&
+        _box.get('loginStartedAt') == startedAt) {
+      await _box.delete('loginStartedAt');
+    }
+  }
+
+  /// S42: undo this attempt's token store after a cancel —
+  /// only the exact token it stored, never a newer session's.
+  /// With no token stored, viewer keys are residue and go too.
+  Future<void> _rollbackStoredToken(String token) async {
+    final stored = _box.get('accessToken');
+    if (stored != token && stored != null) return;
+    for (final k in const [
+      'accessToken',
+      'refreshToken',
+      'expiresAt',
+      'viewerName',
+      'viewerAvatar',
+    ]) {
+      await _box.delete(k);
+    }
+    notifyListeners();
+  }
+
   Future<void> _clearLoginSecrets(int generation) async {
     if (generation != _loginGeneration) return;
     await _box.delete('codeVerifier');
@@ -371,11 +415,24 @@ class MalService extends ChangeNotifier implements Tracker {
         _resolvePending(false);
         return;
       }
+      final token = (res.data as Map)['access_token'] as String;
+      // S42: disconnect during the token write / viewer fetch
+      // wins — roll back exactly this attempt's token.
+      if (generation != _loginGeneration) {
+        await _rollbackStoredToken(token);
+        _resolvePending(false);
+        return;
+      }
       // A new token must not inherit the previous account's identity if
       // the viewer fetch fails.
       await _box.delete('viewerName');
       await _box.delete('viewerAvatar');
-      await _fetchViewer();
+      await _fetchViewer(generation);
+      if (generation != _loginGeneration) {
+        await _rollbackStoredToken(token);
+        _resolvePending(false);
+        return;
+      }
       notifyListeners();
       _resolvePending(viewerName != null);
     } catch (_) {
@@ -420,6 +477,7 @@ class MalService extends ChangeNotifier implements Tracker {
     final expiresAt = (_box.get('expiresAt') as int?) ?? 0;
     if (DateTime.now().millisecondsSinceEpoch < expiresAt - 60000) return token;
     // Expired — refresh.
+    final generation = _loginGeneration;
     final refresh = _box.get('refreshToken') as String?;
     if (refresh == null) return token; // try anyway
     try {
@@ -435,14 +493,25 @@ class MalService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
+      // S42: logout/newer login during the refresh wins — a
+      // late refresh must not resurrect the dropped session.
+      if (generation != _loginGeneration ||
+          _box.get('refreshToken') != refresh) {
+        return null;
+      }
       if (await _storeToken(res.data)) {
+        if (generation != _loginGeneration) {
+          final stored = (res.data as Map)['access_token'];
+          if (stored is String) await _rollbackStoredToken(stored);
+          return null;
+        }
         return _box.get('accessToken') as String?;
       }
     } catch (_) {}
     return null;
   }
 
-  Future<void> _fetchViewer() async {
+  Future<void> _fetchViewer([int? generation]) async {
     final token = _box.get('accessToken') as String?;
     if (token == null) return;
     try {
@@ -453,11 +522,25 @@ class MalService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
+      if (generation != null && generation != _loginGeneration) return;
       final d = res.data;
       if (d is Map && d['name'] != null) {
         await _box.put('viewerName', '${d['name']}');
+        if (generation != null && generation != _loginGeneration) {
+          if (_box.get('viewerName') == '${d['name']}') {
+            await _box.delete('viewerName');
+          }
+          return;
+        }
         final pic = d['picture'];
-        if (pic is String) await _box.put('viewerAvatar', pic);
+        if (pic is String) {
+          await _box.put('viewerAvatar', pic);
+          if (generation != null &&
+              generation != _loginGeneration &&
+              _box.get('viewerAvatar') == pic) {
+            await _box.delete('viewerAvatar');
+          }
+        }
       }
     } catch (_) {}
   }

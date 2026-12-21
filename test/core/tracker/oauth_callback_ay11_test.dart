@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/anilist/anilist_service.dart';
 import 'package:hutatsu/core/anilist/anilist_store.dart';
+import 'package:hutatsu/core/tracker/mal_service.dart';
 import 'package:hutatsu/core/tracker/mangabaka_service.dart';
 import 'package:hutatsu/core/tracker/simkl_service.dart';
 
@@ -25,6 +26,10 @@ class _Adapter implements HttpClientAdapter {
   int anilistViewerFetches = 0;
   Completer<void>? holdToken;
   Completer<void>? holdViewer;
+  Completer<void>? holdUserinfo;
+  Completer<void>? holdSimklViewer;
+  Completer<void>? holdMalViewer;
+  int malExchanges = 0;
 
   @override
   void close({bool force = false}) {}
@@ -47,11 +52,20 @@ class _Adapter implements HttpClientAdapter {
         'expires_in': 3600,
       };
     } else if (path.endsWith('/auth/oauth2/userinfo')) {
+      if (holdUserinfo != null) await holdUserinfo!.future;
       body = {'sub': 'mb-1', 'name': 'Manga User'};
+    } else if (options.uri.host.contains('myanimelist') &&
+        path.endsWith('/token')) {
+      malExchanges++;
+      body = {'access_token': 'mal-access', 'expires_in': 3600};
+    } else if (path.endsWith('/users/@me')) {
+      if (holdMalViewer != null) await holdMalViewer!.future;
+      body = {'name': 'Mal User'};
     } else if (path.endsWith('/oauth/token')) {
       simklExchanges++;
       body = {'access_token': 'simkl-access'};
     } else if (path.endsWith('/users/settings')) {
+      if (holdSimklViewer != null) await holdSimklViewer!.future;
       body = {
         'user': {'name': 'Simkl User'},
       };
@@ -88,6 +102,7 @@ void main() {
   late AniListService anilist;
   late MangaBakaService mangabaka;
   late SimklService simkl;
+  late MalService mal;
   final launched = <Uri>[];
 
   const launcher = MethodChannel('plugins.flutter.io/url_launcher');
@@ -124,6 +139,7 @@ void main() {
     await AniListStore.init();
     await MangaBakaService.init();
     await SimklService.init();
+    await MalService.init();
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(links, (_) async => null);
@@ -139,12 +155,14 @@ void main() {
     anilist = AniListService(dio);
     mangabaka = MangaBakaService(dio);
     simkl = SimklService(dio);
+    mal = MalService(dio);
   });
 
   tearDown(() async {
     anilist.dispose();
     mangabaka.dispose();
     simkl.dispose();
+    mal.dispose();
     launched.clear();
     debugDefaultTargetPlatformOverride = null;
     final messenger =
@@ -348,5 +366,79 @@ void main() {
     expect(adapter.simklExchanges, 1);
     expect(simkl.isConnected, isTrue);
     expect(simkl.viewerName, 'Simkl User');
+  });
+
+  test('S42 MangaBaka: disconnect during userinfo leaves no residue',
+      () async {
+    adapter.holdUserinfo = Completer<void>();
+    final connect = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://mangabaka-auth?code=real-code'
+        '&state=$state&iss=https://mangabaka.org/auth'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await mangabaka.disconnect();
+    adapter.holdUserinfo!.complete();
+    expect(await connect, isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(mangabaka.isConnected, isFalse);
+    expect(Hive.box(MangaBakaService.boxName).get('accessToken'), isNull);
+    expect(mangabaka.viewerName, isNull,
+        reason: 'no viewer residue after disconnect');
+    expect(mangabaka.viewerAvatar, isNull);
+  });
+
+  test('S42 Simkl: disconnect during viewer fetch leaves no residue',
+      () async {
+    adapter.holdSimklViewer = Completer<void>();
+    final connect = simkl.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://auth/simkl?code=real-code&state=$state'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(adapter.simklExchanges, 1, reason: 'exchange done, viewer held');
+    await simkl.disconnect();
+    adapter.holdSimklViewer!.complete();
+    expect(await connect, isFalse,
+        reason: 'disconnect wins over a late viewer fetch');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(simkl.isConnected, isFalse);
+    expect(simkl.viewerName, isNull,
+        reason: 'no viewer residue after disconnect');
+  });
+
+  test('S42 Simkl: disconnect while connect marker is written leaves '
+      'no live state/mark and launches nothing', () async {
+    final connect = simkl.connect();
+    final disconnect = simkl.disconnect();
+    await Future.wait([connect, disconnect]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(await connect, isFalse);
+    expect(launched, isEmpty, reason: 'cancelled connect never launches');
+    final box = Hive.box(SimklService.boxName);
+    expect(box.get('state'), isNull,
+        reason: 'no live state after disconnect-during-put');
+    expect(box.get('loginStartedAt'), isNull,
+        reason: 'no live mark after disconnect-during-put');
+  });
+
+  test('S42 MAL: disconnect during viewer fetch leaves no residue',
+      () async {
+    adapter.holdMalViewer = Completer<void>();
+    final connect = mal.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://mal-auth?code=real-code&state=$state'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(adapter.malExchanges, 1, reason: 'exchange done, viewer held');
+    await mal.disconnect();
+    adapter.holdMalViewer!.complete();
+    expect(await connect, isFalse,
+        reason: 'disconnect wins over a late viewer fetch');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(mal.isConnected, isFalse);
+    expect(mal.viewerName, isNull,
+        reason: 'no viewer residue after disconnect');
+    expect(Hive.box(MalService.boxName).get('accessToken'), isNull);
   });
 }

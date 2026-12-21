@@ -312,9 +312,23 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// only if the stored token is still this attempt's, never
   /// a newer connect's.
   Future<void> _rollbackSession(String token) async {
-    if (_store.token != token) return;
-    await _store.clearSession();
-    notifyListeners();
+    final stored = _store.token;
+    if (stored == token) {
+      await _store.clearSession();
+      notifyListeners();
+      return;
+    }
+    // S42: disconnect already purged the token, but a viewer
+    // write that landed after the purge left viewer residue.
+    // With no token stored those keys are the cancelled
+    // attempt's; a newer session's token means leave them.
+    if (stored == null) {
+      final box = Hive.box(AniListStore.boxName);
+      for (final k in const ['viewerId', 'viewerName', 'viewerAvatar']) {
+        await box.delete(k);
+      }
+      notifyListeners();
+    }
   }
 
   /// Open AniList consent in the browser. Resolves true once the redirect comes

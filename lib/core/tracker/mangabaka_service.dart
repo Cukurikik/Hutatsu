@@ -341,7 +341,12 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// never a newer connect's session.
   Future<void> _rollbackStoredTokens(dynamic data) async {
     final token = (data is Map) ? data['access_token'] : null;
-    if (token is! String || _box.get('accessToken') != token) return;
+    final stored = _box.get('accessToken');
+    // A newer connect's session is never touched. With no
+    // token stored (disconnect already purged it), refresh/
+    // viewer keys left by a write that landed after the purge
+    // are residue of the cancelled attempt and go too (S42).
+    if (stored != null && stored != token) return;
     for (final k in const [
       'accessToken',
       'refreshToken',
@@ -354,6 +359,18 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     notifyListeners();
   }
 
+  /// S42: write a viewer key for [generation]; if the attempt
+  /// was cancelled while the write was in flight and the value
+  /// is still this attempt's, remove it again instead of
+  /// leaving viewer residue without a token.
+  Future<void> _putViewer(String key, String value, int generation) async {
+    if (generation != _loginGeneration) return;
+    await _box.put(key, value);
+    if (generation != _loginGeneration && _box.get(key) == value) {
+      await _box.delete(key);
+    }
+  }
+
   Future<void> _nameFromIdToken(dynamic tokenBody, int generation) async {
     if (tokenBody is! Map || tokenBody['id_token'] is! String) return;
     try {
@@ -363,9 +380,8 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       final claims = jsonDecode(utf8.decode(base64Url.decode(parts[1] + pad)));
       if (claims is! Map) return;
       final name = claims['name'] ?? claims['preferred_username'];
-      if (generation != _loginGeneration) return;
       if (name is String && name.isNotEmpty) {
-        await _box.put('viewerName', name);
+        await _putViewer('viewerName', name, generation);
       }
     } catch (_) {
       // A malformed token must not fail the connect — the name is cosmetic.
@@ -398,11 +414,11 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       if (d is! Map || generation != _loginGeneration) return;
       final name = d['name'] ?? d['preferred_username'] ?? d['given_name'];
       if (name is String && name.isNotEmpty) {
-        await _box.put('viewerName', name);
+        await _putViewer('viewerName', name, generation);
       }
       final pic = d['picture'];
       if (pic is String && pic.isNotEmpty) {
-        await _box.put('viewerAvatar', pic);
+        await _putViewer('viewerAvatar', pic, generation);
       }
     } catch (_) {
       // Cosmetic: a failure here must not fail the connect.
@@ -429,7 +445,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       for (final k in const ['nickname', 'preferred_username', 'username']) {
         final v = user[k];
         if (v is String && v.isNotEmpty) {
-          await _box.put('viewerName', v);
+          await _putViewer('viewerName', v, generation);
           break;
         }
       }
@@ -437,7 +453,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       // real name come from [_fetchUserInfo]; this only covers an account that
       // has set neither.
       if ((viewerName ?? '').isEmpty) {
-        await _box.put('viewerName', 'MangaBaka account');
+        await _putViewer('viewerName', 'MangaBaka account', generation);
       }
     } catch (_) {}
   }

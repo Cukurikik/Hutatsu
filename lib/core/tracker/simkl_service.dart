@@ -141,9 +141,17 @@ class SimklService extends ChangeNotifier implements Tracker {
     // Persisted mark + state so a redirect that cold-starts the
     // app can still complete this login inside its window (the
     // MAL pattern); cleared on every outcome.
+    final startedAt = DateTime.now().millisecondsSinceEpoch;
     await _box.put('state', state);
-    await _box.put('loginStartedAt', DateTime.now().millisecondsSinceEpoch);
-    if (generation != _loginGeneration) return false; // disconnected
+    await _box.put('loginStartedAt', startedAt);
+    if (generation != _loginGeneration) {
+      // S42: disconnected while the marker was being written —
+      // the puts can land after disconnect's deletes, so clear
+      // this attempt's state/mark (only if still ours) instead
+      // of leaving a live window for a forged callback.
+      await _clearConnectMarkerIf(state, startedAt);
+      return false;
+    }
     final pending = Completer<bool>();
     _pending = pending;
     _pendingSince = DateTime.now();
@@ -154,8 +162,12 @@ class SimklService extends ChangeNotifier implements Tracker {
       launched = false; // no browser / platform refusal: fail, don't throw
     }
     if (!launched) {
-      await _box.delete('loginStartedAt');
-      await _box.delete('state');
+      if (generation == _loginGeneration) {
+        await _box.delete('loginStartedAt');
+        await _box.delete('state');
+      } else {
+        await _clearConnectMarkerIf(state, startedAt);
+      }
       _resolvePending(false);
       return false;
     }
@@ -237,11 +249,23 @@ class SimklService extends ChangeNotifier implements Tracker {
         return;
       }
       await _box.put('accessToken', token);
+      // S42: disconnect during the token write / viewer fetch
+      // wins — roll back exactly this attempt's token.
+      if (generation != _loginGeneration) {
+        await _rollbackStoredToken(token);
+        _resolvePending(false);
+        return;
+      }
       // A new token must not inherit the previous account's identity if
       // the viewer fetch fails.
       await _box.delete('viewerName');
       await _box.delete('viewerAvatar');
-      await _fetchViewer();
+      await _fetchViewer(generation);
+      if (generation != _loginGeneration) {
+        await _rollbackStoredToken(token);
+        _resolvePending(false);
+        return;
+      }
       notifyListeners();
       _resolvePending(viewerName != null);
     } catch (_) {
@@ -265,7 +289,34 @@ class SimklService extends ChangeNotifier implements Tracker {
     if (p != null && !p.isCompleted) p.complete(ok);
   }
 
-  Future<void> _fetchViewer() async {
+  /// Clear state/mark only if they are still this attempt's.
+  /// Disconnect may have deleted the state before the mark
+  /// put landed, so the mark is matched by its timestamp too;
+  /// a newer attempt's state means its pair is left alone.
+  Future<void> _clearConnectMarkerIf(String state, int startedAt) async {
+    final storedState = _box.get('state');
+    if (storedState == state) {
+      await _box.delete('loginStartedAt');
+      await _box.delete('state');
+    } else if (storedState == null &&
+        _box.get('loginStartedAt') == startedAt) {
+      await _box.delete('loginStartedAt');
+    }
+  }
+
+  /// S42: undo this attempt's token store after a cancel —
+  /// only the exact token it stored, never a newer session's.
+  /// With no token stored, viewer keys are residue and go too.
+  Future<void> _rollbackStoredToken(String token) async {
+    final stored = _box.get('accessToken');
+    if (stored != token && stored != null) return;
+    for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
+      await _box.delete(k);
+    }
+    notifyListeners();
+  }
+
+  Future<void> _fetchViewer([int? generation]) async {
     try {
       final res = await _dio.post<dynamic>(
         '$_api/users/settings',
@@ -274,11 +325,25 @@ class SimklService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
+      if (generation != null && generation != _loginGeneration) return;
       final user = (res.data is Map) ? res.data['user'] as Map? : null;
       if (user != null && user['name'] != null) {
         await _box.put('viewerName', '${user['name']}');
+        if (generation != null && generation != _loginGeneration) {
+          if (_box.get('viewerName') == '${user['name']}') {
+            await _box.delete('viewerName');
+          }
+          return;
+        }
         final av = user['avatar'];
-        if (av is String) await _box.put('viewerAvatar', av);
+        if (av is String) {
+          await _box.put('viewerAvatar', av);
+          if (generation != null &&
+              generation != _loginGeneration &&
+              _box.get('viewerAvatar') == av) {
+            await _box.delete('viewerAvatar');
+          }
+        }
       }
     } catch (_) {}
   }

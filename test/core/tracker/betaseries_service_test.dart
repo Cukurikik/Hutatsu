@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -234,6 +235,35 @@ void main() {
         isFalse,
       );
       expect(svc.isConnected, isFalse);
+    });
+
+    test('S42 disconnect during exchange does not resurrect session',
+        () async {
+      final hold = Completer<void>();
+      final svc = make(exchange: (code) async {
+        await hold.future;
+        return 'live-token';
+      });
+      final prefix = await scopePrefixOf(svc);
+      await svc.disconnect();
+      final box = Hive.box(BetaSeriesService.boxName);
+      await plantConnectMarker(box, prefix, 'nonce-race');
+      final callback = svc.handleCallback(
+        Uri.parse('hutatsu://auth/betaseries?code=c&state=nonce-race'),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await svc.disconnect();
+      hold.complete();
+      expect(await callback, isFalse,
+          reason: 'disconnect wins over a late exchange');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(svc.isConnected, isFalse);
+      expect(svc.viewerName, isNull,
+          reason: 'no viewer residue after disconnect');
+      expect(
+        box.keys.where((k) => '$k'.endsWith(':accessToken')),
+        isEmpty,
+      );
     });
 
     test('missing or mismatched state fails closed and consumes marker',

@@ -80,6 +80,12 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   StreamSubscription<Uri>? _linkSub;
   Completer<bool>? _pending;
 
+  /// S42: generation guard (the MAL/Simkl/MangaBaka pattern).
+  /// Disconnect/timeout/newer connect bumps it, so an exchange
+  /// or viewer fetch still in flight cannot resurrect a
+  /// session the user just cancelled.
+  int _loginGeneration = 0;
+
   static const String boxName = 'betaseries';
   static const String _api = 'https://api.betaseries.com';
   static const String redirectUri = Environment.betaSeriesRedirectUri;
@@ -198,6 +204,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   @override
   Future<bool> connect() async {
     if (!isConfigured || !_gateOpen || _exchangeCode == null) return false;
+    final generation = ++_loginGeneration;
     final now = DateTime.now().millisecondsSinceEpoch;
     final state = _randomState();
     if (_incognito()) {
@@ -208,21 +215,35 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       await _box.put(_key('connectStartedAt'), now);
       await _box.put(_key('connectState'), state);
     }
+    if (generation != _loginGeneration) {
+      // Disconnected while the marker was being written: do not
+      // leave a live marker/state behind, and never launch.
+      await _clearConnectMarkerIf(state, now);
+      return false;
+    }
     _pending = Completer<bool>();
     final ok = await launchUrl(
       authorizeUrl(_apiKey, state: state),
       mode: LaunchMode.externalApplication,
     );
     if (!ok) {
-      _pending = null;
-      await _clearConnectMarker();
+      if (generation == _loginGeneration) {
+        _pending = null;
+        await _clearConnectMarker();
+      } else {
+        await _clearConnectMarkerIf(state, now);
+      }
       return false;
     }
     try {
       return await _pending!.future.timeout(const Duration(minutes: 3));
     } catch (_) {
-      _pending = null;
-      await _clearConnectMarker();
+      // Timeout cancels the attempt even mid-exchange.
+      if (generation == _loginGeneration) {
+        _loginGeneration++;
+        _pending = null;
+        await _clearConnectMarker();
+      }
       return false;
     }
   }
@@ -254,6 +275,48 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     }
   }
 
+  /// Clear the marker only if it is still this attempt's (a
+  /// newer connect's marker must survive a stale cleanup).
+  Future<void> _clearConnectMarkerIf(String state, int startedAt) async {
+    if (_incognito()) {
+      if (_sessionConnectState == state) await _clearConnectMarker();
+      return;
+    }
+    final storedState = _box.get(_key('connectState'));
+    if (storedState == state) {
+      await _clearConnectMarker();
+    } else if (storedState == null &&
+        _box.get(_key('connectStartedAt')) == startedAt) {
+      // Disconnect deleted the state before the marker put
+      // landed; the marker alone is this attempt's residue.
+      await _box.delete(_key('connectStartedAt'));
+    }
+  }
+
+  /// S42: undo this attempt's token store after a cancel —
+  /// only the exact token it stored, never a newer session's.
+  /// With no token stored, viewer keys are residue of the
+  /// cancelled attempt and go too.
+  Future<void> _rollbackStoredToken(String token) async {
+    if (_incognito()) {
+      if (_sessionToken == token) {
+        _sessionToken = null;
+        _sessionViewerName = null;
+        _sessionViewerAvatar = null;
+      } else if (_sessionToken == null) {
+        _sessionViewerName = null;
+        _sessionViewerAvatar = null;
+      }
+      return;
+    }
+    final stored = _box.get(_key('accessToken'));
+    if (stored != token && stored != null) return;
+    for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
+      await _box.delete(_key(k));
+    }
+    notifyListeners();
+  }
+
   /// Complete a connect from the OAuth callback. Ignored (false) when no
   /// connect was started inside the window, when the gate is closed, when
   /// the echoed `state` does not match this connect's nonce, or when the
@@ -283,6 +346,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         uri.queryParameters['state'] == expectedState;
     // One shot: the started-connect marker is consumed either way, so the
     // same callback link can never be replayed.
+    final generation = _loginGeneration;
     await _clearConnectMarker();
     if (!stateOk) {
       _resolvePending(false);
@@ -294,8 +358,24 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         _resolvePending(false);
         return false;
       }
+      // Disconnect/timeout/newer connect during the exchange
+      // wins: never store a token for a cancelled attempt.
+      if (generation != _loginGeneration) {
+        _resolvePending(false);
+        return false;
+      }
       await _storeToken(token);
-      await _fetchViewer();
+      if (generation != _loginGeneration) {
+        await _rollbackStoredToken(token);
+        _resolvePending(false);
+        return false;
+      }
+      await _fetchViewer(generation);
+      if (generation != _loginGeneration) {
+        await _rollbackStoredToken(token);
+        _resolvePending(false);
+        return false;
+      }
       notifyListeners();
       final ok = viewerName != null;
       _resolvePending(ok);
@@ -323,6 +403,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
 
   @override
   Future<void> disconnect() async {
+    // A connect still in flight dies with the disconnect.
+    _loginGeneration++;
+    _resolvePending(false);
     _sessionToken = null;
     _sessionViewerName = null;
     _sessionViewerAvatar = null;
@@ -407,11 +490,12 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }
 
   /// Member info for the connected account (`GET /members/infos`).
-  Future<void> _fetchViewer() async {
+  Future<void> _fetchViewer([int? generation]) async {
     try {
       final d = await _get('/members/infos');
       final member = d is Map ? d['member'] : null;
       if (member is! Map) return;
+      if (generation != null && generation != _loginGeneration) return;
       final name = member['login'] ?? member['name'] ?? member['username'];
       if (name == null) return;
       final avatar = member['avatar'];
@@ -419,11 +503,27 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
           ? avatar
           : (avatar is Map ? avatar['url'] as String? : null);
       if (_incognito()) {
+        if (generation != null && generation != _loginGeneration) return;
         _sessionViewerName = '$name';
         _sessionViewerAvatar = avatarUrl;
       } else {
         await _box.put(_key('viewerName'), '$name');
-        if (avatarUrl != null) await _box.put(_key('viewerAvatar'), avatarUrl);
+        if (generation != null && generation != _loginGeneration) {
+          // Cancel landed during the write: remove this
+          // attempt's viewer keys if they are still ours.
+          if (_box.get(_key('viewerName')) == '$name') {
+            await _box.delete(_key('viewerName'));
+          }
+          return;
+        }
+        if (avatarUrl != null) {
+          await _box.put(_key('viewerAvatar'), avatarUrl);
+          if (generation != null &&
+              generation != _loginGeneration &&
+              _box.get(_key('viewerAvatar')) == avatarUrl) {
+            await _box.delete(_key('viewerAvatar'));
+          }
+        }
       }
     } catch (_) {}
   }

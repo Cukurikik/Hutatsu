@@ -51,6 +51,12 @@ class DiscordRpc {
   Completer<bool>? _pendingAuth;
   bool _handlingRedirect = false;
 
+  /// S42: generation guard (the tracker-login pattern).
+  /// Logout/timeout/newer connect bumps it, so an exchange,
+  /// profile fetch or token refresh still in flight cannot
+  /// resurrect a session the user just logged out of.
+  int _loginGeneration = 0;
+
   /// Last OAuth failure, human-readable for the settings screen to show.
   /// Null means "no error info" (e.g. the browser never came back).
   String? lastAuthError;
@@ -136,6 +142,7 @@ class DiscordRpc {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    _loginGeneration++;
     if (_started) {
       _started = false;
       IncognitoMode.notifier.removeListener(_onIncognitoChanged);
@@ -220,6 +227,7 @@ class DiscordRpc {
     }
     final active = _pendingAuth;
     if (active != null) return active.future;
+    final generation = ++_loginGeneration;
     final pending = Completer<bool>();
     _pendingAuth = pending;
     lastAuthError = null;
@@ -229,6 +237,16 @@ class DiscordRpc {
       final state = _random(32);
       await _box.put('codeVerifier', verifier);
       await _box.put('oauthState', state);
+      if (generation != _loginGeneration) {
+        // Logged out while the verifier/state were being
+        // written: clear only this attempt's pair, never launch.
+        if (_box.get('oauthState') == state ||
+            _box.get('codeVerifier') == verifier) {
+          await _box.delete('codeVerifier');
+          await _box.delete('oauthState');
+        }
+        return false;
+      }
       final url = DiscordAuth.authorizeUri(
         applicationId: _applicationId,
         state: state,
@@ -248,6 +266,7 @@ class DiscordRpc {
             url,
             LaunchMode.externalApplication,
           ).timeout(const Duration(seconds: 10), onTimeout: () => false);
+      if (generation != _loginGeneration) return false;
       if (!opened) {
         lastAuthError = 'Could not open Discord or the browser.';
         return false;
@@ -255,6 +274,8 @@ class DiscordRpc {
       // The redirect can arrive before launchUrl finishes; retain this future.
       return await pending.future.timeout(const Duration(minutes: 3));
     } on TimeoutException {
+      // Timeout cancels the attempt even mid-exchange.
+      if (generation == _loginGeneration) _loginGeneration++;
       lastAuthError = 'Discord login timed out. Please try connecting again.';
       return false;
     } catch (_) {
@@ -283,6 +304,7 @@ class DiscordRpc {
       return;
     }
     _handlingRedirect = true;
+    final generation = _loginGeneration;
     final pending = _pendingAuth;
     var ok = false;
     try {
@@ -298,7 +320,7 @@ class DiscordRpc {
       if (verifier == null || verifier.isEmpty) {
         throw StateError('Login expired. Please try again.');
       }
-      ok = await _exchangeCode(code, verifier);
+      ok = await _exchangeCode(code, verifier, generation);
       if (!ok) {
         lastAuthError ??= 'Discord could not complete login. Please try again.';
       }
@@ -310,7 +332,8 @@ class DiscordRpc {
     }
   }
 
-  Future<bool> _exchangeCode(String code, String verifier) async {
+  Future<bool> _exchangeCode(
+      String code, String verifier, int generation) async {
     if (!_configured) {
       lastAuthError =
           'A Discord Application ID must be set in the build first.';
@@ -339,8 +362,19 @@ class DiscordRpc {
             : 'Discord could not complete login (HTTP ${res.statusCode}${error == null ? '' : ': $error'}).';
         return false;
       }
+      // Logout/timeout/newer connect during the exchange wins.
+      if (generation != _loginGeneration) return false;
+      final token = '${d['access_token']}';
       await _storeSession(d);
-      await _fetchAccount();
+      if (generation != _loginGeneration) {
+        await _rollbackStoredSession(token);
+        return false;
+      }
+      await _fetchAccount(generation);
+      if (generation != _loginGeneration) {
+        await _rollbackStoredSession(token);
+        return false;
+      }
       _accessToken = _box.get('accessToken') as String?;
       ErrorReporting.debug('oauth login stored', context: 'discord');
       if (_canRun) unawaited(_connect());
@@ -349,6 +383,26 @@ class DiscordRpc {
       ErrorReporting.debug('code exchange failed: $e', context: 'discord');
       return false;
     }
+  }
+
+  /// S42: undo this attempt's session store after a cancel —
+  /// only the exact access token it stored, never a newer
+  /// session's. With no token stored, profile keys are
+  /// residue of the cancelled attempt and go too.
+  Future<void> _rollbackStoredSession(String token) async {
+    final stored = _box.get('accessToken');
+    if (stored != token && stored != null) return;
+    for (final k in const [
+      'accessToken',
+      'refreshToken',
+      'expiresAt',
+      'username',
+      'displayName',
+      'avatarUrl',
+    ]) {
+      await _box.delete(k);
+    }
+    if (_accessToken == token) _accessToken = null;
   }
 
   Future<void> _storeSession(Map<dynamic, dynamic> d) async {
@@ -384,6 +438,7 @@ class DiscordRpc {
   /// session is dead — the caller logs out and the settings show login again.
   Future<String?> _refreshNow() async {
     if (!_configured) return null;
+    final generation = _loginGeneration;
     final refresh = _box.get('refreshToken') as String?;
     if (refresh == null || refresh.isEmpty) return null;
     try {
@@ -401,7 +456,17 @@ class DiscordRpc {
       );
       final d = res.data;
       if (d is! Map || d['access_token'] == null) return null;
+      // S42: logout/newer login during the refresh wins — a
+      // late refresh must not resurrect the dropped session.
+      if (generation != _loginGeneration ||
+          _box.get('refreshToken') != refresh) {
+        return null;
+      }
       await _storeSession(d);
+      if (generation != _loginGeneration) {
+        await _rollbackStoredSession('${d['access_token']}');
+        return null;
+      }
       _accessToken = _box.get('accessToken') as String?;
       ErrorReporting.debug('token refreshed', context: 'discord');
       return _accessToken;
@@ -411,7 +476,7 @@ class DiscordRpc {
     }
   }
 
-  Future<void> _fetchAccount() async {
+  Future<void> _fetchAccount([int? generation]) async {
     final token = _box.get('accessToken') as String?;
     if (token == null || token.isEmpty) return;
     try {
@@ -424,15 +489,29 @@ class DiscordRpc {
       );
       final d = res.data;
       if (d is! Map) return;
+      if (generation != null && generation != _loginGeneration) return;
       final id = '${d['id'] ?? ''}';
       final username = '${d['username'] ?? ''}';
       final display = '${d['global_name'] ?? d['username'] ?? ''}';
       await _box.put('username', username);
+      if (generation != null && generation != _loginGeneration) {
+        if (_box.get('username') == username) {
+          await _box.delete('username');
+        }
+        return;
+      }
       await _box.put('displayName', display);
       await _box.put(
         'avatarUrl',
         DiscordAuth.avatarUrl(UserId(id), d['avatar'] as String?) ?? '',
       );
+      if (generation != null &&
+          generation != _loginGeneration &&
+          _box.get('username') == username) {
+        for (final k in const ['username', 'displayName', 'avatarUrl']) {
+          await _box.delete(k);
+        }
+      }
     } catch (e) {
       ErrorReporting.debug('profile fetch failed: $e', context: 'discord');
     }
@@ -441,6 +520,12 @@ class DiscordRpc {
   /// Log out: drop the session + tokens and disconnect. The account is
   /// untouched — reconnecting is one browser tap.
   Future<void> logout() async {
+    // A login/refresh still in flight dies with the logout:
+    // its exchange must not log the user back in afterwards.
+    _loginGeneration++;
+    final pending = _pendingAuth;
+    _pendingAuth = null;
+    if (pending != null && !pending.isCompleted) pending.complete(false);
     await setEnabled(false);
     for (final k in const [
       'accessToken',
@@ -449,6 +534,8 @@ class DiscordRpc {
       'username',
       'displayName',
       'avatarUrl',
+      'codeVerifier',
+      'oauthState',
     ]) {
       await _box.delete(k);
     }
