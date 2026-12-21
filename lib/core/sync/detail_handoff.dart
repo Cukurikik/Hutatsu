@@ -317,15 +317,16 @@ String detailHandoffItemId(String? profileId) =>
 
 /// Gate snapshot for the handoff layer, read fresh on every
 /// publish/fetch. The engine re-checks its own gate (signed-in,
-/// identity loaded, Kids, incognito, guest) at enqueue/push/pull;
+/// identity loaded, incognito, guest) at enqueue/push/pull;
 /// this layer adds the profile match and the adult rule so a
 /// handoff fetched before a profile switch can never render
-/// under the new profile.
+/// under the new profile. Age gate deleted by owner order:
+/// no Kids leg here (ViewerProfile.isKids is constant false);
+/// identity/incognito/guest stay fail-closed.
 class DetailHandoffGate {
   const DetailHandoffGate({
     required this.profileId,
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
     required this.isGuest,
   });
@@ -333,20 +334,19 @@ class DetailHandoffGate {
   /// Active profile id, null for the default profile.
   final String? profileId;
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
   final bool isGuest;
 
-  bool get closed => !identityLoaded || isKids || incognito || isGuest;
+  bool get closed => !identityLoaded || incognito || isGuest;
 
   /// May this gate publish [handoff] / be offered [handoff]?
-  /// Adult titles additionally require a non-Kids loaded profile
+  /// Adult titles additionally require a loaded identity
   /// (already implied by [closed]); the explicit check keeps the
   /// rule visible if the gate ever loosens.
   bool allows(DetailHandoff handoff) =>
       !closed &&
       handoff.profileId == profileId &&
-      (!handoff.isAdult || (!isKids && identityLoaded));
+      (!handoff.isAdult || identityLoaded);
 }
 
 sealed class DetailHandoffOffer {

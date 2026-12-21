@@ -10,13 +10,11 @@ const _now = 1800000000000;
 
 DetailHandoffGate gate({
   bool identityLoaded = true,
-  bool isKids = false,
   bool incognito = false,
   bool isGuest = false,
 }) => DetailHandoffGate(
   profileId: null,
   identityLoaded: identityLoaded,
-  isKids: isKids,
   incognito: incognito,
   isGuest: isGuest,
 );
@@ -97,9 +95,8 @@ void main() {
       expect(tab.episodeId, isNull);
     });
 
-    test('Kids/incognito/guest/unloaded identity restore nothing', () {
+    test('incognito/guest/unloaded identity restore nothing', () {
       for (final g in [
-        gate(isKids: true),
         gate(incognito: true),
         gate(isGuest: true),
         gate(identityLoaded: false),
@@ -111,10 +108,10 @@ void main() {
       }
     });
 
-    test('adult snapshot needs non-Kids loaded identity', () {
+    test('adult snapshot needs loaded identity, incognito blocks', () {
       expect(resolve(snap: snapshot(isAdult: true)).restored, isTrue);
       expect(
-        resolve(snap: snapshot(isAdult: true), g: gate(isKids: true))
+        resolve(snap: snapshot(isAdult: true), g: gate(incognito: true))
             .restored,
         isFalse,
       );

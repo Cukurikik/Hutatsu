@@ -24,7 +24,6 @@ DetailHandoffGate? detailRestorationGate() {
         ? null
         : activeId.value,
     identityLoaded: profiles.isLoadedForCurrentUser,
-    isKids: profiles.activeProfile.isKids,
     incognito: IncognitoMode.on,
     isGuest: profiles.dataProfileId == kGuestProfileId,
   );
@@ -57,7 +56,6 @@ DetailInitialPosition detailInitialPositionFor({
         const DetailHandoffGate(
           profileId: null,
           identityLoaded: false,
-          isKids: true,
           incognito: true,
           isGuest: true,
         ),
@@ -67,7 +65,7 @@ DetailInitialPosition detailInitialPositionFor({
 
 /// Fire-and-forget save of the current Detail position. Never
 /// throws into browsing; a closed gate saves nothing. An
-/// adult title additionally requires the same non-Kids loaded
+/// adult title additionally requires the same loaded
 /// identity the handoff publish requires.
 void saveDetailRestoration({
   required MediaItem item,
@@ -93,7 +91,7 @@ void saveDetailRestoration({
   if (gate == null || gate.closed) return;
   if (gate.profileId != expectedProfileId) return;
   final isAdult = item.isAdult || detailIsAdult;
-  if (isAdult && (gate.isKids || !gate.identityLoaded)) return;
+  if (isAdult && !gate.identityLoaded) return;
   unawaited(
     DetailRestorationStore().write(
       gate.profileId,

@@ -39,7 +39,6 @@ void main() {
           () => const DetailHandoffGate(
             profileId: null,
             identityLoaded: true,
-            isKids: false,
             incognito: false,
             isGuest: false,
           ),
@@ -106,7 +105,6 @@ void main() {
     var gate = const DetailHandoffGate(
       profileId: null,
       identityLoaded: true,
-      isKids: false,
       incognito: false,
       isGuest: false,
     );
@@ -126,8 +124,7 @@ void main() {
     gate = const DetailHandoffGate(
       profileId: null,
       identityLoaded: true,
-      isKids: true,
-      incognito: false,
+      incognito: true,
       isGuest: false,
     );
     await tester.tap(find.text('Open'));

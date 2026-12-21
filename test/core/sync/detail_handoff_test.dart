@@ -52,7 +52,6 @@ void main() {
         const DetailHandoffGate(
           profileId: null,
           identityLoaded: true,
-          isKids: false,
           incognito: false,
           isGuest: false,
         );
@@ -64,7 +63,7 @@ void main() {
         userId: 'user-1',
         hasAccessToken: true,
         identityLoaded: currentGate.identityLoaded,
-        isKids: currentGate.isKids,
+        isKids: false, // engine leg untouched this round
         incognito: currentGate.incognito,
         isGuest: currentGate.isGuest,
       ),
@@ -135,33 +134,23 @@ void main() {
     });
   });
 
-  test('Kids/incognito/guest/unloaded publish and read nothing', () async {
+  test('incognito/guest/unloaded publish and read nothing', () async {
     for (final gate in [
       const DetailHandoffGate(
         profileId: null,
         identityLoaded: true,
-        isKids: true,
-        incognito: false,
-        isGuest: false,
-      ),
-      const DetailHandoffGate(
-        profileId: null,
-        identityLoaded: true,
-        isKids: false,
         incognito: true,
         isGuest: false,
       ),
       const DetailHandoffGate(
         profileId: null,
         identityLoaded: true,
-        isKids: false,
         incognito: false,
         isGuest: true,
       ),
       const DetailHandoffGate(
         profileId: null,
         identityLoaded: false,
-        isKids: false,
         incognito: false,
         isGuest: false,
       ),
@@ -181,14 +170,13 @@ void main() {
     }
   });
 
-  test('adult handoff never reaches a Kids profile; profile mismatch '
-      'is hidden', () async {
+  test('adult handoff never reaches an unloaded identity; profile '
+      'mismatch is hidden', () async {
     final phone = device(
       'dev-phone',
       gate: const DetailHandoffGate(
         profileId: 'p1',
         identityLoaded: true,
-        isKids: false,
         incognito: false,
         isGuest: false,
       ),
@@ -199,24 +187,22 @@ void main() {
     );
     await phone.engine.syncNow();
 
-    final kids = device(
+    final unloaded = device(
       'dev-tv',
       gate: const DetailHandoffGate(
         profileId: 'p1',
-        identityLoaded: true,
-        isKids: true,
+        identityLoaded: false,
         incognito: false,
         isGuest: false,
       ),
     );
-    expect(await kids.service.fetchOffer(), isA<DetailHandoffNone>());
+    expect(await unloaded.service.fetchOffer(), isA<DetailHandoffNone>());
 
     final otherProfile = device(
       'dev-tv2',
       gate: const DetailHandoffGate(
         profileId: 'p2',
         identityLoaded: true,
-        isKids: false,
         incognito: false,
         isGuest: false,
       ),
@@ -228,7 +214,6 @@ void main() {
       gate: const DetailHandoffGate(
         profileId: 'p1',
         identityLoaded: true,
-        isKids: false,
         incognito: false,
         isGuest: false,
       ),

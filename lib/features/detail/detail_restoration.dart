@@ -13,8 +13,9 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///
 /// This is the on-device sibling of the cross-device
 /// [DetailHandoff]: same position fields, same fail-closed gate
-/// (Kids / incognito / guest / unloaded identity save and
-/// restore nothing), but stored locally per profile + title and
+/// (incognito / guest / unloaded identity save and restore
+/// nothing; age gate deleted by owner order), but stored
+/// locally per profile + title and
 /// never synced. Restoration only seeds the existing `initial*`
 /// entry points of the Detail page — it never starts playback,
 /// never opens a reader and never resolves sources, so a
@@ -162,7 +163,7 @@ DetailInitialPosition resolveDetailInitialPosition({
       explicitScrollFraction > 0;
   if (hasExplicitIntent || snapshot == null) return explicit;
   if (gate.closed) return explicit;
-  if (snapshot.isAdult && (gate.isKids || !gate.identityLoaded)) {
+  if (snapshot.isAdult && !gate.identityLoaded) {
     return explicit;
   }
   if (!snapshot.isFreshAt(nowMs)) return explicit;
