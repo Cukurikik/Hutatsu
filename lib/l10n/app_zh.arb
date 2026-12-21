@@ -3002,6 +3002,26 @@
 	"nuvioLimited": "受限",
 	"nuvioOwnSettingsUnsupported": "尚不支持自有设置",
 	"nuvioRequestFailed": "Nuvio 请求失败",
+	"nuvioInstallInvalidUrl": "请输入公开的 https 清单 URL。",
+	"nuvioInstallNoUsableScrapers": "该清单未列出可用的抓取器。",
+	"nuvioInstallScraperDisabled": "此抓取器已被其仓库禁用。",
+	"nuvioInstallNotManifest": "该 URL 未返回 Nuvio 插件清单。",
+	"nuvioInstallNotRepositoryManifest": "该 URL 不是 Nuvio 插件仓库清单。",
+	"nuvioInstallStremioManifest": "该 URL 不是 Nuvio 插件仓库清单。Stremio 风格的插件清单属于 Stremio 插件。",
+	"nuvioInstallOnlyPublicHttps": "只能添加公开的 https URL。",
+	"nuvioInstallRateLimited": "主机正在限制请求速率。请稍后再试。",
+	"nuvioInstallTimedOut": "请求超时。",
+	"nuvioInstallFileTooLarge": "该文件太大。",
+	"nuvioInstallHttpStatus": "主机返回了 HTTP {status}。",
+	"@nuvioInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"nuvioInstallRequestFailed": "请求失败。",
+	"nuvioInstallTooManyRedirects": "重定向过多。",
 	"nuvioScrapersCount": "{count} 个抓取器",
 	"@nuvioScrapersCount": {
 		"placeholders": {

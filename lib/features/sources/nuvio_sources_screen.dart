@@ -74,11 +74,37 @@ class _NuvioSourcesScreenState extends State<NuvioSourcesScreen> {
   }
 
   String _message(Object error) {
-    if (error is NuvioInstallException) return error.message;
-    if (error is SourcesLockedException) {
-      return context.l10n.restoreSourcesLockedFailed;
+    final l10n = context.l10n;
+    if (error is NuvioInstallException) {
+      return switch (error.kind) {
+        NuvioInstallErrorKind.invalidManifestUrl =>
+          l10n.nuvioInstallInvalidUrl,
+        NuvioInstallErrorKind.noUsableScrapers =>
+          l10n.nuvioInstallNoUsableScrapers,
+        NuvioInstallErrorKind.scraperDisabled =>
+          l10n.nuvioInstallScraperDisabled,
+        NuvioInstallErrorKind.notManifest => l10n.nuvioInstallNotManifest,
+        NuvioInstallErrorKind.notRepositoryManifest =>
+          l10n.nuvioInstallNotRepositoryManifest,
+        NuvioInstallErrorKind.stremioManifest =>
+          l10n.nuvioInstallStremioManifest,
+        NuvioInstallErrorKind.onlyPublicHttps =>
+          l10n.nuvioInstallOnlyPublicHttps,
+        NuvioInstallErrorKind.rateLimited => l10n.nuvioInstallRateLimited,
+        NuvioInstallErrorKind.timedOut => l10n.nuvioInstallTimedOut,
+        NuvioInstallErrorKind.fileTooLarge => l10n.nuvioInstallFileTooLarge,
+        NuvioInstallErrorKind.httpStatus =>
+          l10n.nuvioInstallHttpStatus(error.status ?? 0),
+        NuvioInstallErrorKind.requestFailed =>
+          l10n.nuvioInstallRequestFailed,
+        NuvioInstallErrorKind.tooManyRedirects =>
+          l10n.nuvioInstallTooManyRedirects,
+      };
     }
-    return context.l10n.nuvioRequestFailed;
+    if (error is SourcesLockedException) {
+      return l10n.restoreSourcesLockedFailed;
+    }
+    return l10n.nuvioRequestFailed;
   }
 
   Future<void> _add() async {

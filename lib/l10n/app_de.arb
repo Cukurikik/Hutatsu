@@ -3002,6 +3002,26 @@
 	"nuvioLimited": "Begrenzt",
 	"nuvioOwnSettingsUnsupported": "Eigene Einstellungen noch nicht unterstützt",
 	"nuvioRequestFailed": "Nuvio-Anfrage fehlgeschlagen",
+	"nuvioInstallInvalidUrl": "Geben Sie eine öffentliche https-Manifest-URL ein.",
+	"nuvioInstallNoUsableScrapers": "Dieses Manifest enthält keine nutzbaren Scraper.",
+	"nuvioInstallScraperDisabled": "Dieser Scraper ist durch sein Repository deaktiviert.",
+	"nuvioInstallNotManifest": "Diese URL hat kein Nuvio-Plugin-Manifest zurückgegeben.",
+	"nuvioInstallNotRepositoryManifest": "Diese URL ist kein Manifest eines Nuvio-Plugin-Repositorys.",
+	"nuvioInstallStremioManifest": "Diese URL ist kein Manifest eines Nuvio-Plugin-Repositorys. Addon-Manifeste im Stremio-Stil gehören zu Stremio-Addons.",
+	"nuvioInstallOnlyPublicHttps": "Nur öffentliche https-URLs können hinzugefügt werden.",
+	"nuvioInstallRateLimited": "Der Host begrenzt die Anfragerate. Versuchen Sie es später erneut.",
+	"nuvioInstallTimedOut": "Die Anfrage ist abgelaufen.",
+	"nuvioInstallFileTooLarge": "Diese Datei ist zu groß.",
+	"nuvioInstallHttpStatus": "Der Host antwortete mit HTTP {status}.",
+	"@nuvioInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"nuvioInstallRequestFailed": "Die Anfrage ist fehlgeschlagen.",
+	"nuvioInstallTooManyRedirects": "Zu viele Weiterleitungen.",
 	"nuvioScrapersCount": "{count} Scraper",
 	"@nuvioScrapersCount": {
 		"placeholders": {

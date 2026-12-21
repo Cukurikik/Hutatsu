@@ -3220,6 +3220,26 @@
 	"nuvioLimited": "محدود",
 	"nuvioOwnSettingsUnsupported": "الإعدادات الخاصة غير مدعومة بعد",
 	"nuvioRequestFailed": "فشل طلب Nuvio",
+	"nuvioInstallInvalidUrl": "أدخل عنوان URL عامًا لملف manifest عبر https.",
+	"nuvioInstallNoUsableScrapers": "لا يسرد ملف manifest هذا أي أدوات كشط قابلة للاستخدام.",
+	"nuvioInstallScraperDisabled": "أداة الكشط هذه معطلة بواسطة مستودعها.",
+	"nuvioInstallNotManifest": "لم يُرجع عنوان URL هذا ملف manifest لإضافة Nuvio.",
+	"nuvioInstallNotRepositoryManifest": "عنوان URL هذا ليس ملف manifest لمستودع إضافات Nuvio.",
+	"nuvioInstallStremioManifest": "عنوان URL هذا ليس ملف manifest لمستودع إضافات Nuvio. ملفات manifest للإضافات بأسلوب Stremio تنتمي إلى إضافات Stremio.",
+	"nuvioInstallOnlyPublicHttps": "يمكن إضافة عناوين URL العامة عبر https فقط.",
+	"nuvioInstallRateLimited": "يحدّ المضيف من معدل الطلبات. حاول مرة أخرى لاحقًا.",
+	"nuvioInstallTimedOut": "انتهت مهلة الطلب.",
+	"nuvioInstallFileTooLarge": "هذا الملف كبير جدًا.",
+	"nuvioInstallHttpStatus": "رد المضيف بـ HTTP {status}.",
+	"@nuvioInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"nuvioInstallRequestFailed": "فشل الطلب.",
+	"nuvioInstallTooManyRedirects": "عدد كبير جدًا من عمليات إعادة التوجيه.",
 	"nuvioScrapersCount": "{count} أداة",
 	"@nuvioScrapersCount": {
 		"placeholders": {

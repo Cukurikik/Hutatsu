@@ -6501,6 +6501,49 @@ class AppLocalizationsJa extends AppLocalizations {
   String get nuvioRequestFailed => 'Nuvio リクエストに失敗しました';
 
   @override
+  String get nuvioInstallInvalidUrl => '公開 https マニフェスト URL を入力してください。';
+
+  @override
+  String get nuvioInstallNoUsableScrapers => 'そのマニフェストには使用できるスクレイパーがありません。';
+
+  @override
+  String get nuvioInstallScraperDisabled => 'このスクレイパーはリポジトリによって無効化されています。';
+
+  @override
+  String get nuvioInstallNotManifest => 'その URL は Nuvio プラグインマニフェストを返しませんでした。';
+
+  @override
+  String get nuvioInstallNotRepositoryManifest =>
+      'その URL は Nuvio プラグインリポジトリのマニフェストではありません。';
+
+  @override
+  String get nuvioInstallStremioManifest =>
+      'その URL は Nuvio プラグインリポジトリのマニフェストではありません。Stremio 形式のアドオンマニフェストは Stremio アドオンに属します。';
+
+  @override
+  String get nuvioInstallOnlyPublicHttps => '追加できるのは公開 https URL のみです。';
+
+  @override
+  String get nuvioInstallRateLimited => 'ホストがリクエストを制限しています。後でもう一度お試しください。';
+
+  @override
+  String get nuvioInstallTimedOut => 'リクエストがタイムアウトしました。';
+
+  @override
+  String get nuvioInstallFileTooLarge => 'そのファイルは大きすぎます。';
+
+  @override
+  String nuvioInstallHttpStatus(int status) {
+    return 'ホストは HTTP $status を返しました。';
+  }
+
+  @override
+  String get nuvioInstallRequestFailed => 'リクエストに失敗しました。';
+
+  @override
+  String get nuvioInstallTooManyRedirects => 'リダイレクトが多すぎます。';
+
+  @override
   String nuvioScrapersCount(int count) {
     return 'スクレイパー $count 件';
   }

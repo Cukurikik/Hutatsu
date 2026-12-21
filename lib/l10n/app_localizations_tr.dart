@@ -6626,6 +6626,55 @@ class AppLocalizationsTr extends AppLocalizations {
   String get nuvioRequestFailed => 'Nuvio isteği başarısız';
 
   @override
+  String get nuvioInstallInvalidUrl =>
+      'Herkese açık bir https manifest URL\'si girin.';
+
+  @override
+  String get nuvioInstallNoUsableScrapers =>
+      'Bu manifest kullanılabilir scraper listelemiyor.';
+
+  @override
+  String get nuvioInstallScraperDisabled =>
+      'Bu scraper deposu tarafından devre dışı bırakılmış.';
+
+  @override
+  String get nuvioInstallNotManifest =>
+      'Bu URL bir Nuvio eklenti manifesti döndürmedi.';
+
+  @override
+  String get nuvioInstallNotRepositoryManifest =>
+      'Bu URL bir Nuvio eklenti deposu manifesti değil.';
+
+  @override
+  String get nuvioInstallStremioManifest =>
+      'Bu URL bir Nuvio eklenti deposu manifesti değil. Stremio tarzı eklenti manifestleri Stremio eklentilerine aittir.';
+
+  @override
+  String get nuvioInstallOnlyPublicHttps =>
+      'Yalnızca herkese açık https URL\'leri eklenebilir.';
+
+  @override
+  String get nuvioInstallRateLimited =>
+      'Sunucu istekleri sınırlıyor. Daha sonra tekrar deneyin.';
+
+  @override
+  String get nuvioInstallTimedOut => 'İstek zaman aşımına uğradı.';
+
+  @override
+  String get nuvioInstallFileTooLarge => 'Bu dosya çok büyük.';
+
+  @override
+  String nuvioInstallHttpStatus(int status) {
+    return 'Sunucu HTTP $status yanıtı verdi.';
+  }
+
+  @override
+  String get nuvioInstallRequestFailed => 'İstek başarısız oldu.';
+
+  @override
+  String get nuvioInstallTooManyRedirects => 'Çok fazla yönlendirme.';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count kazıyıcı';
   }

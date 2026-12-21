@@ -6632,6 +6632,54 @@ class AppLocalizationsId extends AppLocalizations {
   String get nuvioRequestFailed => 'Permintaan Nuvio gagal';
 
   @override
+  String get nuvioInstallInvalidUrl => 'Masukkan URL manifest https publik.';
+
+  @override
+  String get nuvioInstallNoUsableScrapers =>
+      'Manifest itu tidak mencantumkan scraper yang dapat digunakan.';
+
+  @override
+  String get nuvioInstallScraperDisabled =>
+      'Scraper ini dinonaktifkan oleh repositorinya.';
+
+  @override
+  String get nuvioInstallNotManifest =>
+      'URL itu tidak mengembalikan manifest plugin Nuvio.';
+
+  @override
+  String get nuvioInstallNotRepositoryManifest =>
+      'URL itu bukan manifest repositori plugin Nuvio.';
+
+  @override
+  String get nuvioInstallStremioManifest =>
+      'URL itu bukan manifest repositori plugin Nuvio. Manifest addon gaya Stremio termasuk di addon Stremio.';
+
+  @override
+  String get nuvioInstallOnlyPublicHttps =>
+      'Hanya URL https publik yang dapat ditambahkan.';
+
+  @override
+  String get nuvioInstallRateLimited =>
+      'Host membatasi laju permintaan. Coba lagi nanti.';
+
+  @override
+  String get nuvioInstallTimedOut => 'Permintaan kehabisan waktu.';
+
+  @override
+  String get nuvioInstallFileTooLarge => 'File itu terlalu besar.';
+
+  @override
+  String nuvioInstallHttpStatus(int status) {
+    return 'Host menjawab HTTP $status.';
+  }
+
+  @override
+  String get nuvioInstallRequestFailed => 'Permintaan gagal.';
+
+  @override
+  String get nuvioInstallTooManyRedirects => 'Terlalu banyak pengalihan.';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count scraper';
   }

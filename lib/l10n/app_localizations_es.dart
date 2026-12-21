@@ -6651,6 +6651,55 @@ class AppLocalizationsEs extends AppLocalizations {
   String get nuvioRequestFailed => 'La solicitud de Nuvio falló';
 
   @override
+  String get nuvioInstallInvalidUrl =>
+      'Introduce una URL de manifiesto https pública.';
+
+  @override
+  String get nuvioInstallNoUsableScrapers =>
+      'Ese manifiesto no enumera scrapers utilizables.';
+
+  @override
+  String get nuvioInstallScraperDisabled =>
+      'Este scraper está desactivado por su repositorio.';
+
+  @override
+  String get nuvioInstallNotManifest =>
+      'Esa URL no devolvió un manifiesto de plugin de Nuvio.';
+
+  @override
+  String get nuvioInstallNotRepositoryManifest =>
+      'Esa URL no es un manifiesto de repositorio de plugins de Nuvio.';
+
+  @override
+  String get nuvioInstallStremioManifest =>
+      'Esa URL no es un manifiesto de repositorio de plugins de Nuvio. Los manifiestos de complementos estilo Stremio pertenecen a los complementos de Stremio.';
+
+  @override
+  String get nuvioInstallOnlyPublicHttps =>
+      'Solo se pueden añadir URL https públicas.';
+
+  @override
+  String get nuvioInstallRateLimited =>
+      'El host está limitando las solicitudes. Inténtalo más tarde.';
+
+  @override
+  String get nuvioInstallTimedOut => 'La solicitud agotó el tiempo de espera.';
+
+  @override
+  String get nuvioInstallFileTooLarge => 'Ese archivo es demasiado grande.';
+
+  @override
+  String nuvioInstallHttpStatus(int status) {
+    return 'El host respondió HTTP $status.';
+  }
+
+  @override
+  String get nuvioInstallRequestFailed => 'La solicitud falló.';
+
+  @override
+  String get nuvioInstallTooManyRedirects => 'Demasiadas redirecciones.';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count scrapers';
   }

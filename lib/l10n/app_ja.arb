@@ -3002,6 +3002,26 @@
 	"nuvioLimited": "制限あり",
 	"nuvioOwnSettingsUnsupported": "独自設定はまだ未対応",
 	"nuvioRequestFailed": "Nuvio リクエストに失敗しました",
+	"nuvioInstallInvalidUrl": "公開 https マニフェスト URL を入力してください。",
+	"nuvioInstallNoUsableScrapers": "そのマニフェストには使用できるスクレイパーがありません。",
+	"nuvioInstallScraperDisabled": "このスクレイパーはリポジトリによって無効化されています。",
+	"nuvioInstallNotManifest": "その URL は Nuvio プラグインマニフェストを返しませんでした。",
+	"nuvioInstallNotRepositoryManifest": "その URL は Nuvio プラグインリポジトリのマニフェストではありません。",
+	"nuvioInstallStremioManifest": "その URL は Nuvio プラグインリポジトリのマニフェストではありません。Stremio 形式のアドオンマニフェストは Stremio アドオンに属します。",
+	"nuvioInstallOnlyPublicHttps": "追加できるのは公開 https URL のみです。",
+	"nuvioInstallRateLimited": "ホストがリクエストを制限しています。後でもう一度お試しください。",
+	"nuvioInstallTimedOut": "リクエストがタイムアウトしました。",
+	"nuvioInstallFileTooLarge": "そのファイルは大きすぎます。",
+	"nuvioInstallHttpStatus": "ホストは HTTP {status} を返しました。",
+	"@nuvioInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"nuvioInstallRequestFailed": "リクエストに失敗しました。",
+	"nuvioInstallTooManyRedirects": "リダイレクトが多すぎます。",
 	"nuvioScrapersCount": "スクレイパー {count} 件",
 	"@nuvioScrapersCount": {
 		"placeholders": {

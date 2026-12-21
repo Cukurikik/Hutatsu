@@ -3002,6 +3002,26 @@
 	"nuvioLimited": "Limité",
 	"nuvioOwnSettingsUnsupported": "Réglages propres pas encore pris en charge",
 	"nuvioRequestFailed": "Échec de la demande Nuvio",
+	"nuvioInstallInvalidUrl": "Saisissez une URL de manifeste https publique.",
+	"nuvioInstallNoUsableScrapers": "Ce manifeste ne répertorie aucun scraper utilisable.",
+	"nuvioInstallScraperDisabled": "Ce scraper est désactivé par son dépôt.",
+	"nuvioInstallNotManifest": "Cette URL n'a pas renvoyé de manifeste de plugin Nuvio.",
+	"nuvioInstallNotRepositoryManifest": "Cette URL n'est pas un manifeste de dépôt de plugins Nuvio.",
+	"nuvioInstallStremioManifest": "Cette URL n'est pas un manifeste de dépôt de plugins Nuvio. Les manifestes d'extensions de type Stremio appartiennent aux extensions Stremio.",
+	"nuvioInstallOnlyPublicHttps": "Seules les URL https publiques peuvent être ajoutées.",
+	"nuvioInstallRateLimited": "L'hôte limite le débit des requêtes. Réessayez plus tard.",
+	"nuvioInstallTimedOut": "La requête a expiré.",
+	"nuvioInstallFileTooLarge": "Ce fichier est trop volumineux.",
+	"nuvioInstallHttpStatus": "L'hôte a répondu HTTP {status}.",
+	"@nuvioInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"nuvioInstallRequestFailed": "La requête a échoué.",
+	"nuvioInstallTooManyRedirects": "Trop de redirections.",
 	"nuvioScrapersCount": "{count} scrapers",
 	"@nuvioScrapersCount": {
 		"placeholders": {

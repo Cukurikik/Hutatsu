@@ -3220,6 +3220,26 @@
 	"nuvioLimited": "Sınırlı",
 	"nuvioOwnSettingsUnsupported": "Kendi ayarları henüz desteklenmiyor",
 	"nuvioRequestFailed": "Nuvio isteği başarısız",
+	"nuvioInstallInvalidUrl": "Herkese açık bir https manifest URL'si girin.",
+	"nuvioInstallNoUsableScrapers": "Bu manifest kullanılabilir scraper listelemiyor.",
+	"nuvioInstallScraperDisabled": "Bu scraper deposu tarafından devre dışı bırakılmış.",
+	"nuvioInstallNotManifest": "Bu URL bir Nuvio eklenti manifesti döndürmedi.",
+	"nuvioInstallNotRepositoryManifest": "Bu URL bir Nuvio eklenti deposu manifesti değil.",
+	"nuvioInstallStremioManifest": "Bu URL bir Nuvio eklenti deposu manifesti değil. Stremio tarzı eklenti manifestleri Stremio eklentilerine aittir.",
+	"nuvioInstallOnlyPublicHttps": "Yalnızca herkese açık https URL'leri eklenebilir.",
+	"nuvioInstallRateLimited": "Sunucu istekleri sınırlıyor. Daha sonra tekrar deneyin.",
+	"nuvioInstallTimedOut": "İstek zaman aşımına uğradı.",
+	"nuvioInstallFileTooLarge": "Bu dosya çok büyük.",
+	"nuvioInstallHttpStatus": "Sunucu HTTP {status} yanıtı verdi.",
+	"@nuvioInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"nuvioInstallRequestFailed": "İstek başarısız oldu.",
+	"nuvioInstallTooManyRedirects": "Çok fazla yönlendirme.",
 	"nuvioScrapersCount": "{count} kazıyıcı",
 	"@nuvioScrapersCount": {
 		"placeholders": {

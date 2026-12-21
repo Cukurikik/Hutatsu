@@ -14,9 +14,21 @@ import '../network/public_https_url.dart';
 /// This is NOT the Nuvio add-on protocol: a manifest with
 /// `resources` and no `scrapers` is a Stremio-style add-on and is
 /// rejected here, however the file is named.
+/// Why a document is not a Nuvio plugin-repository manifest.
+/// The screen localizes by kind; [NuvioManifestException.message]
+/// keeps the exact English wording for logs and tests.
+enum NuvioManifestErrorKind { notRepositoryManifest, stremioManifest }
+
 class NuvioManifestException implements Exception {
-  const NuvioManifestException(this.message);
-  final String message;
+  const NuvioManifestException(this.kind);
+  final NuvioManifestErrorKind kind;
+  String get message => switch (kind) {
+    NuvioManifestErrorKind.notRepositoryManifest =>
+      'That URL is not a Nuvio plugin repository manifest.',
+    NuvioManifestErrorKind.stremioManifest =>
+      'That URL is not a Nuvio plugin repository manifest. '
+          'Stremio-style addon manifests belong under Stremio addons.',
+  };
   @override
   String toString() => message;
 }
@@ -233,14 +245,13 @@ String? resolveNuvioCodeUrl(String manifestUrl, String filename) {
 NuvioManifest parseNuvioManifest(Object? json, String manifestUrl) {
   if (json is! Map) {
     throw const NuvioManifestException(
-      'That URL is not a Nuvio plugin repository manifest.',
+      NuvioManifestErrorKind.notRepositoryManifest,
     );
   }
   final rawScrapers = json['scrapers'];
   if (rawScrapers is! List) {
     throw const NuvioManifestException(
-      'That URL is not a Nuvio plugin repository manifest. '
-      'Stremio-style addon manifests belong under Stremio addons.',
+      NuvioManifestErrorKind.stremioManifest,
     );
   }
   final scrapers = <NuvioScraperInfo>[];

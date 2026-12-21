@@ -66,9 +66,57 @@ class NuvioRepo {
       userEnabled[scraper.id] == true;
 }
 
+/// Why adding, refreshing or enabling a Nuvio repository failed.
+/// The screen localizes by kind (siklus35: the raw English
+/// [NuvioInstallException.message] no longer reaches the snack);
+/// message keeps the exact English wording for logs and tests.
+/// No kind carries a URL, token or path.
+enum NuvioInstallErrorKind {
+  invalidManifestUrl,
+  noUsableScrapers,
+  scraperDisabled,
+  notManifest,
+  notRepositoryManifest,
+  stremioManifest,
+  onlyPublicHttps,
+  rateLimited,
+  timedOut,
+  fileTooLarge,
+  httpStatus,
+  requestFailed,
+  tooManyRedirects,
+}
+
 class NuvioInstallException implements Exception {
-  const NuvioInstallException(this.message);
-  final String message;
+  const NuvioInstallException(this.kind, {this.status});
+  final NuvioInstallErrorKind kind;
+
+  /// HTTP status for [NuvioInstallErrorKind.httpStatus] only.
+  final int? status;
+  String get message => switch (kind) {
+    NuvioInstallErrorKind.invalidManifestUrl =>
+      'Enter a public https manifest URL.',
+    NuvioInstallErrorKind.noUsableScrapers =>
+      'That manifest lists no usable scrapers.',
+    NuvioInstallErrorKind.scraperDisabled =>
+      'This scraper is disabled by its repository.',
+    NuvioInstallErrorKind.notManifest =>
+      'That URL did not return a Nuvio plugin manifest.',
+    NuvioInstallErrorKind.notRepositoryManifest =>
+      'That URL is not a Nuvio plugin repository manifest.',
+    NuvioInstallErrorKind.stremioManifest =>
+      'That URL is not a Nuvio plugin repository manifest. '
+          'Stremio-style addon manifests belong under Stremio addons.',
+    NuvioInstallErrorKind.onlyPublicHttps =>
+      'Only public https URLs can be added.',
+    NuvioInstallErrorKind.rateLimited =>
+      'The host is rate-limiting requests. Try again later.',
+    NuvioInstallErrorKind.timedOut => 'The request timed out.',
+    NuvioInstallErrorKind.fileTooLarge => 'That file is too large.',
+    NuvioInstallErrorKind.httpStatus => 'The host answered HTTP $status.',
+    NuvioInstallErrorKind.requestFailed => 'The request failed.',
+    NuvioInstallErrorKind.tooManyRedirects => 'Too many redirects.',
+  };
   @override
   String toString() => message;
 }
@@ -304,7 +352,7 @@ class NuvioManager extends ChangeNotifier {
     final uri = Uri.tryParse(trimmed);
     if (uri == null || !isPublicHttpsUrl(uri)) {
       throw const NuvioInstallException(
-        'Enter a public https manifest URL.',
+        NuvioInstallErrorKind.invalidManifestUrl,
       );
     }
     final key = nuvioRepoUrlKey(trimmed);
@@ -322,7 +370,7 @@ class NuvioManager extends ChangeNotifier {
     final manifest = await _fetchManifest(trimmed);
     if (manifest.scrapers.isEmpty) {
       throw const NuvioInstallException(
-        'That manifest lists no usable scrapers.',
+        NuvioInstallErrorKind.noUsableScrapers,
       );
     }
     final repo = NuvioRepo(
@@ -370,7 +418,7 @@ class NuvioManager extends ChangeNotifier {
       // must not wipe a working repository.
       if (background) return 0;
       throw const NuvioInstallException(
-        'That manifest lists no usable scrapers.',
+        NuvioInstallErrorKind.noUsableScrapers,
       );
     }
     var changed = 0;
@@ -474,7 +522,7 @@ class NuvioManager extends ChangeNotifier {
     if (repo == null || scraper == null) return;
     if (enabled && !scraper.allowedOn(_platform)) {
       throw const NuvioInstallException(
-        'This scraper is disabled by its repository.',
+        NuvioInstallErrorKind.scraperDisabled,
       );
     }
     await _setEnabledForProfile(repo, scraper, _profileId, enabled);
@@ -501,7 +549,7 @@ class NuvioManager extends ChangeNotifier {
   ) async {
     if (enabled && !scraper.allowedOn(_platform)) {
       throw const NuvioInstallException(
-        'This scraper is disabled by its repository.',
+        NuvioInstallErrorKind.scraperDisabled,
       );
     }
     if (enabled) await _ensureCode(repo, scraper);
@@ -712,13 +760,18 @@ class NuvioManager extends ChangeNotifier {
         decoded = jsonDecode(text);
       } on FormatException {
         throw const NuvioInstallException(
-          'That URL did not return a Nuvio plugin manifest.',
+          NuvioInstallErrorKind.notManifest,
         );
       }
       try {
         return parseNuvioManifest(decoded, url);
       } on NuvioManifestException catch (e) {
-        throw NuvioInstallException(e.message);
+        throw NuvioInstallException(switch (e.kind) {
+          NuvioManifestErrorKind.notRepositoryManifest =>
+            NuvioInstallErrorKind.notRepositoryManifest,
+          NuvioManifestErrorKind.stremioManifest =>
+            NuvioInstallErrorKind.stremioManifest,
+        });
       }
     }
 
@@ -729,7 +782,7 @@ class NuvioManager extends ChangeNotifier {
     final uri = Uri.tryParse(url);
     if (uri == null || !isPublicHttpsUrl(uri)) {
       throw const NuvioInstallException(
-        'Only public https URLs can be added.',
+        NuvioInstallErrorKind.onlyPublicHttps,
       );
     }
     NuvioManifest? parsed;
@@ -752,18 +805,28 @@ class NuvioManager extends ChangeNotifier {
     } on NuvioInstallException {
       rethrow;
     } on IndexCacheException catch (e) {
-      throw NuvioInstallException(switch (e.status) {
-        429 => 'The host is rate-limiting requests. Try again later.',
+      throw switch (e.status) {
+        429 => const NuvioInstallException(
+          NuvioInstallErrorKind.rateLimited,
+        ),
         null when e.message.contains('not usable') =>
-          'That manifest lists no usable scrapers.',
+          const NuvioInstallException(
+            NuvioInstallErrorKind.noUsableScrapers,
+          ),
         null when e.message.contains('timed out') =>
-          'The request timed out.',
-        null when e.message.contains('too large') => 'That file is too large.',
-        final status? => 'The host answered HTTP $status.',
-        _ => 'The request failed.',
-      });
+          const NuvioInstallException(NuvioInstallErrorKind.timedOut),
+        null when e.message.contains('too large') =>
+          const NuvioInstallException(NuvioInstallErrorKind.fileTooLarge),
+        final status? => NuvioInstallException(
+          NuvioInstallErrorKind.httpStatus,
+          status: status,
+        ),
+        _ => const NuvioInstallException(
+          NuvioInstallErrorKind.requestFailed,
+        ),
+      };
     } catch (_) {
-      throw const NuvioInstallException('The request failed.');
+      throw const NuvioInstallException(NuvioInstallErrorKind.requestFailed);
     }
   }
 
@@ -781,12 +844,12 @@ class NuvioManager extends ChangeNotifier {
     for (var hop = 0; ; hop++) {
       if (uri == null || !isPublicHttpsUrl(uri)) {
         throw const NuvioInstallException(
-          'Only public https URLs can be added.',
+          NuvioInstallErrorKind.onlyPublicHttps,
         );
       }
       final remaining = deadline.difference(DateTime.now());
       if (remaining <= Duration.zero) {
-        throw const NuvioInstallException('The request timed out.');
+        throw const NuvioInstallException(NuvioInstallErrorKind.timedOut);
       }
       final cancel = CancelToken();
       final Response<ResponseBody> response;
@@ -812,12 +875,12 @@ class NuvioManager extends ChangeNotifier {
               },
             );
       } on TimeoutException {
-        throw const NuvioInstallException('The request timed out.');
+        throw const NuvioInstallException(NuvioInstallErrorKind.timedOut);
       } catch (e) {
         if (e is DioException && CancelToken.isCancel(e)) {
-          throw const NuvioInstallException('The request timed out.');
+          throw const NuvioInstallException(NuvioInstallErrorKind.timedOut);
         }
-        throw const NuvioInstallException('The request failed.');
+        throw const NuvioInstallException(NuvioInstallErrorKind.requestFailed);
       }
       final status = response.statusCode ?? 0;
       if (status >= 300 && status < 400) {
@@ -828,7 +891,7 @@ class NuvioManager extends ChangeNotifier {
         cancel.cancel();
         await cancelStream(response.data?.stream);
         if (location == null || hop >= 3) {
-          throw const NuvioInstallException('Too many redirects.');
+          throw const NuvioInstallException(NuvioInstallErrorKind.tooManyRedirects);
         }
         uri = uri.resolve(location);
         continue;
@@ -837,13 +900,16 @@ class NuvioManager extends ChangeNotifier {
         cancel.cancel();
         await cancelStream(response.data?.stream);
         throw const NuvioInstallException(
-          'The host is rate-limiting requests. Try again later.',
+          NuvioInstallErrorKind.rateLimited,
         );
       }
       if (status != 200) {
         cancel.cancel();
         await cancelStream(response.data?.stream);
-        throw NuvioInstallException('The host answered HTTP $status.');
+        throw NuvioInstallException(
+          NuvioInstallErrorKind.httpStatus,
+          status: status,
+        );
       }
       final List<int> bytes;
       try {
@@ -856,11 +922,11 @@ class NuvioManager extends ChangeNotifier {
       } on BoundedStreamException catch (e) {
         throw NuvioInstallException(
           e.failure == BoundedStreamFailure.tooLarge
-              ? 'That file is too large.'
-              : 'The request timed out.',
+              ? NuvioInstallErrorKind.fileTooLarge
+              : NuvioInstallErrorKind.timedOut,
         );
       } catch (_) {
-        throw const NuvioInstallException('The request failed.');
+        throw const NuvioInstallException(NuvioInstallErrorKind.requestFailed);
       }
       return utf8.decode(bytes, allowMalformed: true);
     }

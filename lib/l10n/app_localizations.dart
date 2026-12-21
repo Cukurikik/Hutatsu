@@ -11518,6 +11518,84 @@ abstract class AppLocalizations {
   /// **'Nuvio request failed'**
   String get nuvioRequestFailed;
 
+  /// No description provided for @nuvioInstallInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a public https manifest URL.'**
+  String get nuvioInstallInvalidUrl;
+
+  /// No description provided for @nuvioInstallNoUsableScrapers.
+  ///
+  /// In en, this message translates to:
+  /// **'That manifest lists no usable scrapers.'**
+  String get nuvioInstallNoUsableScrapers;
+
+  /// No description provided for @nuvioInstallScraperDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This scraper is disabled by its repository.'**
+  String get nuvioInstallScraperDisabled;
+
+  /// No description provided for @nuvioInstallNotManifest.
+  ///
+  /// In en, this message translates to:
+  /// **'That URL did not return a Nuvio plugin manifest.'**
+  String get nuvioInstallNotManifest;
+
+  /// No description provided for @nuvioInstallNotRepositoryManifest.
+  ///
+  /// In en, this message translates to:
+  /// **'That URL is not a Nuvio plugin repository manifest.'**
+  String get nuvioInstallNotRepositoryManifest;
+
+  /// No description provided for @nuvioInstallStremioManifest.
+  ///
+  /// In en, this message translates to:
+  /// **'That URL is not a Nuvio plugin repository manifest. Stremio-style addon manifests belong under Stremio addons.'**
+  String get nuvioInstallStremioManifest;
+
+  /// No description provided for @nuvioInstallOnlyPublicHttps.
+  ///
+  /// In en, this message translates to:
+  /// **'Only public https URLs can be added.'**
+  String get nuvioInstallOnlyPublicHttps;
+
+  /// No description provided for @nuvioInstallRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The host is rate-limiting requests. Try again later.'**
+  String get nuvioInstallRateLimited;
+
+  /// No description provided for @nuvioInstallTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'The request timed out.'**
+  String get nuvioInstallTimedOut;
+
+  /// No description provided for @nuvioInstallFileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is too large.'**
+  String get nuvioInstallFileTooLarge;
+
+  /// No description provided for @nuvioInstallHttpStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'The host answered HTTP {status}.'**
+  String nuvioInstallHttpStatus(int status);
+
+  /// No description provided for @nuvioInstallRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The request failed.'**
+  String get nuvioInstallRequestFailed;
+
+  /// No description provided for @nuvioInstallTooManyRedirects.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many redirects.'**
+  String get nuvioInstallTooManyRedirects;
+
   /// No description provided for @nuvioScrapersCount.
   ///
   /// In en, this message translates to:

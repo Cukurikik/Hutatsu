@@ -3002,6 +3002,26 @@
 	"nuvioLimited": "受限",
 	"nuvioOwnSettingsUnsupported": "尚不支援自有設定",
 	"nuvioRequestFailed": "Nuvio 請求失敗",
+	"nuvioInstallInvalidUrl": "請輸入公開的 https 資訊清單 URL。",
+	"nuvioInstallNoUsableScrapers": "該資訊清單未列出可用的擷取器。",
+	"nuvioInstallScraperDisabled": "此擷取器已被其存放庫停用。",
+	"nuvioInstallNotManifest": "該 URL 未傳回 Nuvio 外掛資訊清單。",
+	"nuvioInstallNotRepositoryManifest": "該 URL 不是 Nuvio 外掛存放庫資訊清單。",
+	"nuvioInstallStremioManifest": "該 URL 不是 Nuvio 外掛存放庫資訊清單。Stremio 風格的附加元件資訊清單屬於 Stremio 附加元件。",
+	"nuvioInstallOnlyPublicHttps": "只能新增公開的 https URL。",
+	"nuvioInstallRateLimited": "主機正在限制請求速率。請稍後再試。",
+	"nuvioInstallTimedOut": "請求逾時。",
+	"nuvioInstallFileTooLarge": "該檔案太大。",
+	"nuvioInstallHttpStatus": "主機回應了 HTTP {status}。",
+	"@nuvioInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"nuvioInstallRequestFailed": "請求失敗。",
+	"nuvioInstallTooManyRedirects": "重新導向過多。",
 	"nuvioScrapersCount": "{count} 個抓取器",
 	"@nuvioScrapersCount": {
 		"placeholders": {

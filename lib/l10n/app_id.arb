@@ -3307,6 +3307,26 @@
 	"nuvioLimited": "Terbatas",
 	"nuvioOwnSettingsUnsupported": "Pengaturan sendiri belum didukung",
 	"nuvioRequestFailed": "Permintaan Nuvio gagal",
+	"nuvioInstallInvalidUrl": "Masukkan URL manifest https publik.",
+	"nuvioInstallNoUsableScrapers": "Manifest itu tidak mencantumkan scraper yang dapat digunakan.",
+	"nuvioInstallScraperDisabled": "Scraper ini dinonaktifkan oleh repositorinya.",
+	"nuvioInstallNotManifest": "URL itu tidak mengembalikan manifest plugin Nuvio.",
+	"nuvioInstallNotRepositoryManifest": "URL itu bukan manifest repositori plugin Nuvio.",
+	"nuvioInstallStremioManifest": "URL itu bukan manifest repositori plugin Nuvio. Manifest addon gaya Stremio termasuk di addon Stremio.",
+	"nuvioInstallOnlyPublicHttps": "Hanya URL https publik yang dapat ditambahkan.",
+	"nuvioInstallRateLimited": "Host membatasi laju permintaan. Coba lagi nanti.",
+	"nuvioInstallTimedOut": "Permintaan kehabisan waktu.",
+	"nuvioInstallFileTooLarge": "File itu terlalu besar.",
+	"nuvioInstallHttpStatus": "Host menjawab HTTP {status}.",
+	"@nuvioInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"nuvioInstallRequestFailed": "Permintaan gagal.",
+	"nuvioInstallTooManyRedirects": "Terlalu banyak pengalihan.",
 	"nuvioScrapersCount": "{count} scraper",
 	"@nuvioScrapersCount": {
 		"placeholders": {

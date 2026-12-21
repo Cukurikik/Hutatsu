@@ -6685,6 +6685,56 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nuvioRequestFailed => 'فشل طلب Nuvio';
 
   @override
+  String get nuvioInstallInvalidUrl =>
+      'أدخل عنوان URL عامًا لملف manifest عبر https.';
+
+  @override
+  String get nuvioInstallNoUsableScrapers =>
+      'لا يسرد ملف manifest هذا أي أدوات كشط قابلة للاستخدام.';
+
+  @override
+  String get nuvioInstallScraperDisabled =>
+      'أداة الكشط هذه معطلة بواسطة مستودعها.';
+
+  @override
+  String get nuvioInstallNotManifest =>
+      'لم يُرجع عنوان URL هذا ملف manifest لإضافة Nuvio.';
+
+  @override
+  String get nuvioInstallNotRepositoryManifest =>
+      'عنوان URL هذا ليس ملف manifest لمستودع إضافات Nuvio.';
+
+  @override
+  String get nuvioInstallStremioManifest =>
+      'عنوان URL هذا ليس ملف manifest لمستودع إضافات Nuvio. ملفات manifest للإضافات بأسلوب Stremio تنتمي إلى إضافات Stremio.';
+
+  @override
+  String get nuvioInstallOnlyPublicHttps =>
+      'يمكن إضافة عناوين URL العامة عبر https فقط.';
+
+  @override
+  String get nuvioInstallRateLimited =>
+      'يحدّ المضيف من معدل الطلبات. حاول مرة أخرى لاحقًا.';
+
+  @override
+  String get nuvioInstallTimedOut => 'انتهت مهلة الطلب.';
+
+  @override
+  String get nuvioInstallFileTooLarge => 'هذا الملف كبير جدًا.';
+
+  @override
+  String nuvioInstallHttpStatus(int status) {
+    return 'رد المضيف بـ HTTP $status.';
+  }
+
+  @override
+  String get nuvioInstallRequestFailed => 'فشل الطلب.';
+
+  @override
+  String get nuvioInstallTooManyRedirects =>
+      'عدد كبير جدًا من عمليات إعادة التوجيه.';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count أداة';
   }

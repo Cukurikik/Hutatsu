@@ -6455,6 +6455,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get nuvioRequestFailed => 'Nuvio 请求失败';
 
   @override
+  String get nuvioInstallInvalidUrl => '请输入公开的 https 清单 URL。';
+
+  @override
+  String get nuvioInstallNoUsableScrapers => '该清单未列出可用的抓取器。';
+
+  @override
+  String get nuvioInstallScraperDisabled => '此抓取器已被其仓库禁用。';
+
+  @override
+  String get nuvioInstallNotManifest => '该 URL 未返回 Nuvio 插件清单。';
+
+  @override
+  String get nuvioInstallNotRepositoryManifest => '该 URL 不是 Nuvio 插件仓库清单。';
+
+  @override
+  String get nuvioInstallStremioManifest =>
+      '该 URL 不是 Nuvio 插件仓库清单。Stremio 风格的插件清单属于 Stremio 插件。';
+
+  @override
+  String get nuvioInstallOnlyPublicHttps => '只能添加公开的 https URL。';
+
+  @override
+  String get nuvioInstallRateLimited => '主机正在限制请求速率。请稍后再试。';
+
+  @override
+  String get nuvioInstallTimedOut => '请求超时。';
+
+  @override
+  String get nuvioInstallFileTooLarge => '该文件太大。';
+
+  @override
+  String nuvioInstallHttpStatus(int status) {
+    return '主机返回了 HTTP $status。';
+  }
+
+  @override
+  String get nuvioInstallRequestFailed => '请求失败。';
+
+  @override
+  String get nuvioInstallTooManyRedirects => '重定向过多。';
+
+  @override
   String nuvioScrapersCount(int count) {
     return '$count 个抓取器';
   }
@@ -16428,6 +16470,48 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get nuvioRequestFailed => 'Nuvio 請求失敗';
+
+  @override
+  String get nuvioInstallInvalidUrl => '請輸入公開的 https 資訊清單 URL。';
+
+  @override
+  String get nuvioInstallNoUsableScrapers => '該資訊清單未列出可用的擷取器。';
+
+  @override
+  String get nuvioInstallScraperDisabled => '此擷取器已被其存放庫停用。';
+
+  @override
+  String get nuvioInstallNotManifest => '該 URL 未傳回 Nuvio 外掛資訊清單。';
+
+  @override
+  String get nuvioInstallNotRepositoryManifest => '該 URL 不是 Nuvio 外掛存放庫資訊清單。';
+
+  @override
+  String get nuvioInstallStremioManifest =>
+      '該 URL 不是 Nuvio 外掛存放庫資訊清單。Stremio 風格的附加元件資訊清單屬於 Stremio 附加元件。';
+
+  @override
+  String get nuvioInstallOnlyPublicHttps => '只能新增公開的 https URL。';
+
+  @override
+  String get nuvioInstallRateLimited => '主機正在限制請求速率。請稍後再試。';
+
+  @override
+  String get nuvioInstallTimedOut => '請求逾時。';
+
+  @override
+  String get nuvioInstallFileTooLarge => '該檔案太大。';
+
+  @override
+  String nuvioInstallHttpStatus(int status) {
+    return '主機回應了 HTTP $status。';
+  }
+
+  @override
+  String get nuvioInstallRequestFailed => '請求失敗。';
+
+  @override
+  String get nuvioInstallTooManyRedirects => '重新導向過多。';
 
   @override
   String nuvioScrapersCount(int count) {
