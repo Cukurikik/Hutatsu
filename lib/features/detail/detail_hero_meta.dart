@@ -1,27 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../core/di/injector.dart';
-import '../../core/privacy/adult_genre.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
 import 'detail_tab_widgets.dart';
 
-/// Whether the Kids gate applies right now.
-///
-/// Production registers [ViewerProfileStore] in the injector before any
-/// route can open, and the profile launch gate defers content until the
-/// identity loads. A registered store whose identity has NOT loaded for
-/// the current user is treated as Kids (fail-closed): the default
-/// profile it reports in that window is not proof of who is looking.
-/// A missing store only happens in narrow widget harnesses that never
-/// boot the injector, so it cannot occur for a real viewer.
-bool detailIsKidsProfile() {
-  if (!sl.isRegistered<ViewerProfileStore>()) return false;
-  final store = sl<ViewerProfileStore>();
-  return !store.isLoadedForCurrentUser || store.activeProfile.isKids;
-}
+/// Age gate deleted by owner order: no Kids/teen/18+ lock anywhere.
+/// Detail is never blocked by profile age classification; users freely
+/// choose extensions and titles. Kept as a constant-false seam so the
+/// many Detail call sites stay stable while the gate is gone.
+bool detailIsKidsProfile() => false;
 
 /// Rebuilds [builder] when the active profile changes, so switching into a
 /// Kids profile while Detail is open re-evaluates the adult gate at once
@@ -91,9 +81,6 @@ bool detailAgeRatingIsKnownSafe(String? ageRating) {
       });
 }
 
-bool _isEcchiGenre(String genre) =>
-    genre.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '').contains('ecchi');
-
 /// Kids classification of a Detail title.
 ///
 /// [blocked] is any adult evidence: an explicit flag on the item or the
@@ -112,27 +99,9 @@ DetailKidsClassification detailKidsClassification({
   required bool detailIsAdult,
   Iterable<String> genres = const [],
   String? ageRating,
-}) {
-  if (!isKids) return DetailKidsClassification.allowed;
-  if (itemIsAdult || detailIsAdult) return DetailKidsClassification.blocked;
-  const junkGenres = {'unknown', 'n/a', 'na', 'none', '-'};
-  final clean = [
-    for (final g in genres)
-      if (g.trim().isNotEmpty && !junkGenres.contains(g.trim().toLowerCase()))
-        g.trim(),
-  ];
-  if (clean.any((g) => isAdultGenreName(g) || _isEcchiGenre(g))) {
-    return DetailKidsClassification.blocked;
-  }
-  if (detailAgeRatingIsAdult(ageRating)) {
-    return DetailKidsClassification.blocked;
-  }
-  if (clean.isNotEmpty) return DetailKidsClassification.allowed;
-  if (detailAgeRatingIsKnownSafe(ageRating)) {
-    return DetailKidsClassification.allowed;
-  }
-  return DetailKidsClassification.unknown;
-}
+}) =>
+    // Age gate deleted: classification never blocks Detail.
+    DetailKidsClassification.allowed;
 
 /// Convenience for loaded details: unknown blocks, exactly like adult.
 bool detailBlockedForKids({

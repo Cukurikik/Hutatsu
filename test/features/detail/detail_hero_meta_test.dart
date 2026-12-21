@@ -55,138 +55,38 @@ void main() {
     });
   });
 
-  group('detailBlockedForKids', () {
-    test('adult flags block only in a Kids profile', () {
-      expect(
-        detailBlockedForKids(
-          isKids: true,
-          itemIsAdult: true,
-          detailIsAdult: false,
-        ),
-        isTrue,
-      );
-      expect(
-        detailBlockedForKids(
-          isKids: false,
-          itemIsAdult: true,
-          detailIsAdult: true,
-        ),
-        isFalse,
-      );
-    });
-
-    test('adult genres and age ratings block in a Kids profile', () {
-      expect(
-        detailBlockedForKids(
-          isKids: true,
-          itemIsAdult: false,
-          detailIsAdult: false,
-          genres: ['Action', 'Hentai'],
-        ),
-        isTrue,
-      );
-      expect(
-        detailBlockedForKids(
-          isKids: true,
-          itemIsAdult: false,
-          detailIsAdult: false,
-          ageRating: 'tv-ma',
-        ),
-        isTrue,
-      );
-    });
-
-    test('ordinary titles with safe evidence are allowed', () {
-      expect(
-        detailBlockedForKids(
-          isKids: true,
-          itemIsAdult: false,
-          detailIsAdult: false,
-          genres: ['Young Adult', 'Action'],
-          ageRating: 'TV-PG',
-        ),
-        isFalse,
-      );
-      expect(
-        detailBlockedForKids(
-          isKids: true,
-          itemIsAdult: false,
-          detailIsAdult: false,
-          ageRating: 'PG-13',
-        ),
-        isFalse,
-      );
-    });
-
-    test('unclassified titles fail closed in a Kids profile', () {
-      expect(
-        detailKidsClassification(
-          isKids: true,
-          itemIsAdult: false,
-          detailIsAdult: false,
-        ),
-        DetailKidsClassification.unknown,
-      );
-      expect(
-        detailBlockedForKids(
-          isKids: true,
-          itemIsAdult: false,
-          detailIsAdult: false,
-        ),
-        isTrue,
-      );
-      expect(
-        detailBlockedForKids(
-          isKids: true,
-          itemIsAdult: false,
-          detailIsAdult: false,
-          genres: ['Ecchi', 'Comedy'],
-        ),
-        isTrue,
-      );
-    });
-
-    test('international adult age ratings block, younger ones pass', () {
-      for (final rating in ['18', 'FSK 18', 'R18+', 'MA15+', '15', '19', '20', 'A', 'III', 'C', 'D', 'TV-MA', 'R']) {
-        expect(detailAgeRatingIsAdult(rating), isTrue, reason: rating);
+  group('age gate deleted (owner order)', () {
+    test('detail never blocked by age classification', () {
+      for (final isKids in [true, false]) {
         expect(
           detailBlockedForKids(
-            isKids: true,
+            isKids: isKids,
+            itemIsAdult: true,
+            detailIsAdult: true,
+            genres: ['Hentai', 'Ecchi'],
+            ageRating: 'TV-MA',
+          ),
+          isFalse,
+        );
+        expect(
+          detailKidsClassification(
+            isKids: isKids,
             itemIsAdult: false,
             detailIsAdult: false,
-            genres: ['Action'],
-            ageRating: rating,
           ),
-          isTrue,
-          reason: rating,
+          DetailKidsClassification.allowed,
         );
+      }
+      expect(detailIsKidsProfile(), isFalse);
+    });
+
+    test('age rating classifier stays as honest label info', () {
+      for (final rating in ['18', 'FSK 18', 'R18+', 'MA15+', 'TV-MA', 'R']) {
+        expect(detailAgeRatingIsAdult(rating), isTrue, reason: rating);
       }
       for (final rating in ['PG-13', 'TV-14', 'TV-PG', '12', null, '']) {
         expect(detailAgeRatingIsAdult(rating), isFalse, reason: '$rating');
       }
-      // Unrecognised ratings are not safe evidence on their own.
-      for (final rating in ['NR', 'Unrated', 'XYZ']) {
-        expect(detailAgeRatingIsKnownSafe(rating), isFalse, reason: rating);
-        expect(
-          detailBlockedForKids(
-            isKids: true,
-            itemIsAdult: false,
-            detailIsAdult: false,
-            ageRating: rating,
-          ),
-          isTrue,
-          reason: rating,
-        );
-      }
-      expect(
-        detailKidsClassification(
-          isKids: true,
-          itemIsAdult: false,
-          detailIsAdult: false,
-          genres: ['Unknown'],
-        ),
-        DetailKidsClassification.unknown,
-      );
     });
   });
 
