@@ -455,6 +455,80 @@ void main() {
         echoLrclibTitleMatches('Alpha - Version 2', 'Alpha - Version 3'),
         isFalse,
       );
+      // Review silang 34 probe: format/arrangement/anime
+      // descriptor suffixes were still a shared core
+      // across songs. LRCLIB spells them bracketed and
+      // after ` - ` (live 2026-12-21: `(Music Video)`,
+      // `(Orchestral)`, `(Outtake)`, `(Dolby Atmos)`,
+      // `(Vinyl Rip)`, `- CD Rip`, `(AI Cover)`,
+      // `- backing track`, `(Minus One)`, `- TV Size`,
+      // `(Full Size)`); Outtake/Lossless/Full Size/
+      // Opening/Ending are also real whole titles.
+      for (final suffix in [
+        'Music Video',
+        'Orchestral',
+        'Outtake',
+        'Dolby Atmos',
+        'Hi-Res',
+        'Lossless',
+        'Vinyl Rip',
+        'CD Rip',
+        'Web Rip',
+        'AI Cover',
+        'Backing Track',
+        'Minus One',
+        'TV Size',
+        'Full Size',
+        'Opening',
+        'Ending',
+      ]) {
+        expect(
+          echoLrclibTitleMatches('Alpha - $suffix', 'Beta - $suffix'),
+          isFalse,
+          reason: suffix,
+        );
+        expect(
+          echoLrclibTitleMatches('Alpha - $suffix', 'Alpha'),
+          isTrue,
+          reason: suffix,
+        );
+        expect(
+          echoLrclibTitleMatches('Alpha ($suffix)', 'Alpha'),
+          isTrue,
+          reason: suffix,
+        );
+      }
+      expect(echoLrclibTitleMatches('Opening', 'Opening'), isTrue);
+      expect(echoLrclibTitleMatches('Ending', 'Alpha - Ending'),
+          isFalse);
+      expect(echoLrclibTitleMatches('Outtake', 'Outtake'), isTrue);
+      expect(echoLrclibTitleMatches('Lossless', 'Lossless'), isTrue);
+      // Short format words are generic only: a segment
+      // merely containing them keeps its title core.
+      expect(
+        echoLrclibTitleMatches('Alpha - Full Moon', 'Beta - Full Moon'),
+        isTrue,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Say Hi', 'Beta - Say Hi'),
+        isTrue,
+      );
+      // Audit siklus 35: outtake/opening/ending numbers
+      // discriminate like take numbers.
+      expect(
+        echoLrclibTitleMatches('Alpha - Outtake 1', 'Alpha - Outtake 2'),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Opening 1', 'Alpha - Opening 2'),
+        isFalse,
+      );
+      expect(
+        echoLrclibTitleMatches('Alpha - Ending Two', 'Alpha - Ending 2'),
+        isTrue,
+      );
+      expect(echoLrclibTitleMatches('Alpha - Opening 1', 'Alpha'),
+          isTrue);
       expect(echoLrclibTitleMatches('Live Forever', 'Live Forever'),
           isTrue);
       // Real LRCLIB spellings (live 2026-12-21): the vault

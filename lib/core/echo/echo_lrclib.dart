@@ -295,6 +295,12 @@ const Map<String, String> _discriminatorKinds = {
   // are different recordings of one song.
   'session': 'session',
   'version': 'version',
+  // Audit siklus 35, same family: `Outtake 1`/`Outtake 2`
+  // (live LRCLIB spelling) and anime `Opening 1`/
+  // `Ending 2` are different recordings of one work.
+  'outtake': 'outtake',
+  'opening': 'opening',
+  'ending': 'ending',
 };
 
 const Map<String, int> _wordPartNumbers = {
@@ -474,6 +480,48 @@ const Set<String> _genericTitleWords = {
   'side',
   'a',
   'b',
+  // Review silang 34 probe: format/upload descriptors
+  // (`Music Video`, `Dolby Atmos`, `Hi-Res`, `Lossless`,
+  // `Vinyl/CD/Web Rip`, `AI Cover`), arrangement
+  // descriptors (`Orchestral`, `Outtake`, `Backing
+  // Track`, `Minus One`) and anime-size descriptors
+  // (`TV Size`, `Full Size`, `Opening`, `Ending`) were
+  // still a shared core across different songs. LRCLIB
+  // really spells candidates this way (live 2026-12-21:
+  // `(Music Video)`, `(Orchestral)`, `(Outtake)`,
+  // `(Dolby Atmos)`, `(Vinyl Rip)`, `Zivot Moj - CD
+  // Rip`, `(AI Cover)`, `- backing track`, `(Minus
+  // One)`, `- TV Size`, `(Full Size)`); `Outtake`,
+  // `Lossless`, `Full Size`, `Opening` and `Ending`
+  // are also real whole titles and stay matchable
+  // through the generic-core fallback. Short format
+  // words (`hi`, `res`, `cd`, `web`, `ai`, `tv`) are
+  // generic only, never markers, so a title segment
+  // merely containing them (`Say Hi`) keeps its core;
+  // `full`/`one` are not generic at all (`Full Moon`,
+  // `One More Time` are titles) - `Full Size` drops
+  // via the `size` marker, `Minus One` via `minus`.
+  'music',
+  'video',
+  'orchestral',
+  'outtake',
+  'outtakes',
+  'dolby',
+  'atmos',
+  'hi',
+  'res',
+  'hires',
+  'lossless',
+  'vinyl',
+  'cd',
+  'web',
+  'rip',
+  'ai',
+  'backing',
+  'minus',
+  'tv',
+  'opening',
+  'ending',
   'intro',
   'outro',
   'interlude',
@@ -546,6 +594,27 @@ const Set<String> _descriptorMarkers = {
   'boosted',
   'bass',
   'side',
+  // Review silang 34, same family: a non-first segment
+  // carrying one of these anywhere (`Official Music
+  // Video`, `Studio Outtake`, `Papa Roach AI Cover`
+  // via `cover`+`ai` generic) describes the upload/
+  // arrangement, not the song.
+  'music',
+  'video',
+  'orchestral',
+  'outtake',
+  'outtakes',
+  'dolby',
+  'atmos',
+  'hires',
+  'lossless',
+  'vinyl',
+  'rip',
+  'backing',
+  'minus',
+  'size',
+  'opening',
+  'ending',
 };
 
 bool _isDescriptorTitleSegment(String segment, {required bool isFirst}) {
