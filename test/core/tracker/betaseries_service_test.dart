@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/environment.dart';
@@ -325,6 +325,122 @@ void main() {
       expect(exchanges, 0);
       expect(svc.isConnected, isFalse);
     });
+
+    // S44: connect() must join an in-flight attempt like the other
+    // trackers instead of overwriting its marker/state/pending, a
+    // duplicate callback during the exchange must not kill the
+    // pending connect, and a disconnect-during-exchange handler
+    // must not resolve a reconnect's pending.
+    Future<List<Uri>> mockLauncher() async {
+      final launched = <Uri>[];
+      const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(launcher, (call) async {
+        final args = call.arguments as Map;
+        launched.add(Uri.parse(args['url'] as String));
+        return true;
+      });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(launcher, null);
+      });
+      return launched;
+    }
+
+    test('S44 second connect joins the in-flight attempt', () async {
+      final launched = await mockLauncher();
+      var exchanges = 0;
+      final svc = make(exchange: (code) async {
+        exchanges++;
+        return 'live-token';
+      });
+      final first = svc.connect();
+      final second = svc.connect();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(launched, hasLength(1),
+          reason: 'second tap joins, never overwrites state/pending');
+      final state = launched.single.queryParameters['state'];
+      expect(state, isNotNull);
+      expect(
+        await svc.handleCallback(
+          Uri.parse('hutatsu://auth/betaseries?code=c&state=$state'),
+        ),
+        isTrue,
+      );
+      expect(await first.timeout(const Duration(seconds: 2)), isTrue);
+      expect(await second.timeout(const Duration(seconds: 2)), isTrue);
+      expect(exchanges, 1);
+      expect(svc.isConnected, isTrue);
+    });
+
+    test('S44 duplicate callback during exchange does not kill pending',
+        () async {
+      final launched = await mockLauncher();
+      final hold = Completer<void>();
+      var exchanges = 0;
+      final svc = make(exchange: (code) async {
+        exchanges++;
+        await hold.future;
+        return 'live-token';
+      });
+      final connect = svc.connect();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final state = launched.single.queryParameters['state'];
+      final uri =
+          Uri.parse('hutatsu://auth/betaseries?code=c&state=$state');
+      final callback = svc.handleCallback(uri);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(exchanges, 1, reason: 'exchange in flight');
+      expect(await svc.handleCallback(uri), isFalse,
+          reason: 'duplicate is refused one-shot');
+      hold.complete();
+      expect(await callback, isTrue);
+      expect(await connect.timeout(const Duration(seconds: 2)), isTrue,
+          reason: 'duplicate must not resolve the pending connect');
+      expect(exchanges, 1);
+      expect(svc.isConnected, isTrue);
+    });
+
+    test('S44 disconnect during exchange, reconnect survives old handler',
+        () async {
+      final launched = await mockLauncher();
+      final hold = Completer<void>();
+      var exchanges = 0;
+      final svc = make(exchange: (code) async {
+        exchanges++;
+        if (exchanges == 1) await hold.future;
+        return 'token-$exchanges';
+      });
+      final first = svc.connect();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final stateA = launched[0].queryParameters['state'];
+      final callbackA = svc.handleCallback(
+        Uri.parse('hutatsu://auth/betaseries?code=a&state=$stateA'),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(exchanges, 1, reason: 'exchange A held');
+      await svc.disconnect();
+      expect(await first, isFalse);
+      final second = svc.connect();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(launched, hasLength(2), reason: 'reconnect launches fresh');
+      final stateB = launched[1].queryParameters['state'];
+      expect(stateB, isNot(stateA));
+      hold.complete();
+      expect(await callbackA, isFalse,
+          reason: 'disconnect wins over the late exchange A');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(
+        await svc.handleCallback(
+          Uri.parse('hutatsu://auth/betaseries?code=b&state=$stateB'),
+        ),
+        isTrue,
+      );
+      expect(await second.timeout(const Duration(seconds: 2)), isTrue,
+          reason: 'old handler must not kill the reconnect');
+      expect(svc.isConnected, isTrue);
+    });
+
   });
 
   group('gate + scoping + purge', () {

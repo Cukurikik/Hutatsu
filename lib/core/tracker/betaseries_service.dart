@@ -79,6 +79,12 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   final AppLinks _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSub;
   Completer<bool>? _pending;
+  Future<bool>? _connecting;
+
+  /// S44: generation whose callback was claimed synchronously
+  /// (one-shot) — a duplicate during the exchange is refused
+  /// without touching the pending connect.
+  int? _callbackGeneration;
 
   /// S42: generation guard (the MAL/Simkl/MangaBaka pattern).
   /// Disconnect/timeout/newer connect bumps it, so an exchange
@@ -202,7 +208,20 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }
 
   @override
-  Future<bool> connect() async {
+  Future<bool> connect() {
+    // S44: a second tap joins the login already in flight
+    // (the MAL/Simkl guard) instead of overwriting its
+    // marker/state/pending pair.
+    final inFlight = _connecting;
+    if (inFlight != null) return inFlight;
+    final future = _connectOnce();
+    _connecting = future;
+    return future.whenComplete(() {
+      if (identical(_connecting, future)) _connecting = null;
+    });
+  }
+
+  Future<bool> _connectOnce() async {
     if (!isConfigured || !_gateOpen || _exchangeCode == null) return false;
     final generation = ++_loginGeneration;
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -213,6 +232,12 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       _sessionScope = _scopePrefix;
     } else {
       await _box.put(_key('connectStartedAt'), now);
+      // S44: never initiate the state put for a cancelled
+      // attempt — it could land after a reconnect's pair.
+      if (generation != _loginGeneration) {
+        await _clearConnectMarkerIf(state, now);
+        return false;
+      }
       await _box.put(_key('connectState'), state);
     }
     if (generation != _loginGeneration) {
@@ -221,14 +246,15 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       await _clearConnectMarkerIf(state, now);
       return false;
     }
-    _pending = Completer<bool>();
+    final pending = Completer<bool>();
+    _pending = pending;
     final ok = await launchUrl(
       authorizeUrl(_apiKey, state: state),
       mode: LaunchMode.externalApplication,
     );
     if (!ok) {
       if (generation == _loginGeneration) {
-        _pending = null;
+        if (identical(_pending, pending)) _pending = null;
         await _clearConnectMarker();
       } else {
         await _clearConnectMarkerIf(state, now);
@@ -236,12 +262,12 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       return false;
     }
     try {
-      return await _pending!.future.timeout(const Duration(minutes: 3));
+      return await pending.future.timeout(const Duration(minutes: 3));
     } catch (_) {
       // Timeout cancels the attempt even mid-exchange.
       if (generation == _loginGeneration) {
         _loginGeneration++;
-        _pending = null;
+        if (identical(_pending, pending)) _pending = null;
         await _clearConnectMarker();
       }
       return false;
@@ -278,17 +304,19 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   /// Clear the marker only if it is still this attempt's (a
   /// newer connect's marker must survive a stale cleanup).
   Future<void> _clearConnectMarkerIf(String state, int startedAt) async {
+    // S44: per-key value match — the other half of the pair
+    // may already belong to a reconnect.
     if (_incognito()) {
-      if (_sessionConnectState == state) await _clearConnectMarker();
+      if (_sessionConnectState == state) _sessionConnectState = null;
+      if (_sessionConnectStartedAt == startedAt) {
+        _sessionConnectStartedAt = null;
+      }
       return;
     }
-    final storedState = _box.get(_key('connectState'));
-    if (storedState == state) {
-      await _clearConnectMarker();
-    } else if (storedState == null &&
-        _box.get(_key('connectStartedAt')) == startedAt) {
-      // Disconnect deleted the state before the marker put
-      // landed; the marker alone is this attempt's residue.
+    if (_box.get(_key('connectState')) == state) {
+      await _box.delete(_key('connectState'));
+    }
+    if (_box.get(_key('connectStartedAt')) == startedAt) {
       await _box.delete(_key('connectStartedAt'));
     }
   }
@@ -322,13 +350,18 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   /// the echoed `state` does not match this connect's nonce, or when the
   /// exchange fails. Never logs the code or the token.
   Future<bool> handleCallback(Uri uri) async {
+    // S44: one-shot claim is synchronous per generation; a
+    // duplicate arriving during the exchange is refused here
+    // instead of resolving the pending connect below.
+    if (_callbackGeneration == _loginGeneration) return false;
+    final pending = _pending;
     final code = callbackCode(uri);
     if (code == null || !isConfigured || !_gateOpen) {
-      _resolvePending(false);
+      _resolvePendingFor(pending, false);
       return false;
     }
     if (!_connectInFlight || _exchangeCode == null) {
-      _resolvePending(false);
+      _resolvePendingFor(pending, false);
       return false;
     }
     // CSRF nonce: only the callback BetaSeries produced for THIS connect
@@ -347,49 +380,54 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // One shot: the started-connect marker is consumed either way, so the
     // same callback link can never be replayed.
     final generation = _loginGeneration;
+    _callbackGeneration = generation;
     await _clearConnectMarker();
     if (!stateOk) {
-      _resolvePending(false);
+      _resolvePendingFor(pending, false);
       return false;
     }
     try {
       final token = await _exchangeCode(code);
       if (token == null || token.isEmpty) {
-        _resolvePending(false);
+        _resolvePendingFor(pending, false);
         return false;
       }
       // Disconnect/timeout/newer connect during the exchange
       // wins: never store a token for a cancelled attempt.
       if (generation != _loginGeneration) {
-        _resolvePending(false);
+        _resolvePendingFor(pending, false);
         return false;
       }
       await _storeToken(token);
       if (generation != _loginGeneration) {
         await _rollbackStoredToken(token);
-        _resolvePending(false);
+        _resolvePendingFor(pending, false);
         return false;
       }
       await _fetchViewer(generation);
       if (generation != _loginGeneration) {
         await _rollbackStoredToken(token);
-        _resolvePending(false);
+        _resolvePendingFor(pending, false);
         return false;
       }
       notifyListeners();
       final ok = viewerName != null;
-      _resolvePending(ok);
+      _resolvePendingFor(pending, ok);
       return ok;
     } catch (_) {
-      _resolvePending(false);
+      _resolvePendingFor(pending, false);
       return false;
     }
   }
 
-  void _resolvePending(bool ok) {
-    final p = _pending;
-    _pending = null;
-    if (p != null && !p.isCompleted) p.complete(ok);
+  void _resolvePending(bool ok) => _resolvePendingFor(_pending, ok);
+
+  /// S44: resolve only [pending] itself; clear the slot only
+  /// when it still holds that same completer.
+  void _resolvePendingFor(Completer<bool>? pending, bool ok) {
+    if (pending == null) return;
+    if (identical(_pending, pending)) _pending = null;
+    if (!pending.isCompleted) pending.complete(ok);
   }
 
   Future<void> _storeToken(String token) async {
@@ -405,6 +443,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   Future<void> disconnect() async {
     // A connect still in flight dies with the disconnect.
     _loginGeneration++;
+    _connecting = null; // S44: reconnect starts fresh, never joins cancelled
     _resolvePending(false);
     _sessionToken = null;
     _sessionViewerName = null;
@@ -1063,6 +1102,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // S43: import cancels a pending connect; a disconnect
     // during the puts aborts it (no resurrection).
     final generation = ++_loginGeneration;
+    _connecting = null;
     _resolvePending(false);
     if (_incognito()) {
       _sessionToken = token;

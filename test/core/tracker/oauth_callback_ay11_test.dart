@@ -558,4 +558,101 @@ void main() {
     expect(box.get('refreshToken'), isNull);
     expect(mal.isConnected, isFalse);
   });
+
+  test('S44 Simkl: disconnect during viewer fetch, reconnect survives '
+      'the old handler', () async {
+    adapter.holdSimklViewer = Completer<void>();
+    final first = simkl.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final stateA = launched[0].queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://auth/simkl?code=code-a&state=$stateA'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(adapter.simklExchanges, 1, reason: 'exchange done, viewer held');
+    await simkl.disconnect();
+    expect(await first, isFalse);
+    final second = simkl.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(launched, hasLength(2), reason: 'reconnect launches fresh');
+    final stateB = launched[1].queryParameters['state'];
+    expect(stateB, isNot(stateA));
+    // Old handler resumes now: it must not resolve the new pending.
+    adapter.holdSimklViewer!.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await emit(Uri.parse('hutatsu://auth/simkl?code=code-b&state=$stateB'));
+    expect(await second.timeout(const Duration(seconds: 2)), isTrue,
+        reason: 'old handler must not kill the reconnect');
+    expect(simkl.isConnected, isTrue);
+    expect(simkl.viewerName, 'Simkl User');
+  });
+
+  test('S44 MAL: disconnect during viewer fetch, reconnect survives '
+      'the old handler', () async {
+    adapter.holdMalViewer = Completer<void>();
+    final first = mal.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final stateA = launched[0].queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://mal-auth?code=code-a&state=$stateA'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(adapter.malExchanges, 1, reason: 'exchange done, viewer held');
+    await mal.disconnect();
+    expect(await first, isFalse);
+    final second = mal.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(launched, hasLength(2), reason: 'reconnect launches fresh');
+    final stateB = launched[1].queryParameters['state'];
+    adapter.holdMalViewer!.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await emit(Uri.parse('hutatsu://mal-auth?code=code-b&state=$stateB'));
+    expect(await second.timeout(const Duration(seconds: 2)), isTrue,
+        reason: 'old handler must not kill the reconnect');
+    expect(mal.isConnected, isTrue);
+  });
+
+  test('S44 AniList: reconnect callback during old viewer fetch adopts '
+      'exactly the new token', () async {
+    adapter.holdViewer = Completer<void>();
+    final first = anilist.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    emitSync(anilistLink('token-a'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(adapter.anilistViewerFetches, 1, reason: 'viewer A held');
+    await anilist.disconnect();
+    expect(await first, isFalse);
+    final second = anilist.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    emitSync(anilistLink('token-b'));
+    emitSync(anilistLink('attacker-token'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    adapter.holdViewer!.complete();
+    expect(await second.timeout(const Duration(seconds: 2)), isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(AniListStore().token, 'token-b',
+        reason: 'one-shot claim belongs to the reconnect attempt');
+    expect(anilist.isConnected, isTrue);
+  });
+
+  test('S44 MangaBaka: disconnect during exchange, reconnect survives '
+      'the old handler', () async {
+    adapter.holdToken = Completer<void>();
+    final first = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final stateA = launched[0].queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://mangabaka-auth?code=code-a'
+        '&state=$stateA&iss=https://mangabaka.org/auth'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(adapter.tokenExchanges, 1, reason: 'exchange A held');
+    await mangabaka.disconnect();
+    expect(await first, isFalse);
+    final second = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(launched, hasLength(2), reason: 'reconnect launches fresh');
+    final stateB = launched[1].queryParameters['state'];
+    adapter.holdToken!.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await emit(Uri.parse('hutatsu://mangabaka-auth?code=code-b'
+        '&state=$stateB&iss=https://mangabaka.org/auth'));
+    expect(await second.timeout(const Duration(seconds: 2)), isTrue,
+        reason: 'old handler must not kill the reconnect');
+    expect(mangabaka.isConnected, isTrue);
+  });
 }

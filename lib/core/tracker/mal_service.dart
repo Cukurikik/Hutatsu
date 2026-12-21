@@ -183,7 +183,10 @@ class MalService extends ChangeNotifier implements Tracker {
   Future<bool>? _connecting;
   DateTime? _pendingSince;
   int _loginGeneration = 0;
-  bool _exchanging = false;
+  /// S44: generation whose callback is exchanging, not a global
+  /// bool — a stale handler must neither block a reconnect's
+  /// callback nor open the gate for its duplicate.
+  int? _exchangingGeneration;
   final Set<String> _consumedCodes = <String>{};
 
   static const String boxName = 'mal';
@@ -247,11 +250,22 @@ class MalService extends ChangeNotifier implements Tracker {
     final verifier = _randomString(96); // plain: challenge == verifier
     final state = _randomString(32);
     await _box.put('codeVerifier', verifier);
+    // S44: never initiate a put for a cancelled attempt — it
+    // could land after a reconnect's pair and overwrite it.
+    if (generation != _loginGeneration) {
+      await _clearLoginSecretsIf(
+          verifier, state, 0); // mark not written yet
+      return false;
+    }
     await _box.put('state', state);
     // Persisted so a redirect that cold-starts the app (process killed
     // while the browser was in front) can still complete this login —
     // but only inside the window and only with the matching state.
     final startedAt = DateTime.now().millisecondsSinceEpoch;
+    if (generation != _loginGeneration) {
+      await _clearLoginSecretsIf(verifier, state, startedAt);
+      return false;
+    }
     await _box.put('loginStartedAt', startedAt);
     if (generation != _loginGeneration) {
       // S42: disconnected while the secrets were being
@@ -282,7 +296,7 @@ class MalService extends ChangeNotifier implements Tracker {
     }
     if (!launched) {
       await _clearLoginSecrets(generation);
-      _resolvePending(false);
+      _resolvePendingFor(pending, false);
       return false;
     }
     try {
@@ -294,7 +308,7 @@ class MalService extends ChangeNotifier implements Tracker {
       // Cancel an exchange still in flight past the window, so the
       // reported failure and the stored state cannot disagree.
       if (generation == _loginGeneration) _loginGeneration++;
-      _resolvePending(false);
+      _resolvePendingFor(pending, false);
       return false;
     }
   }
@@ -355,10 +369,13 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   Future<void> _clearLoginSecrets(int generation) async {
-    if (generation != _loginGeneration) return;
-    await _box.delete('codeVerifier');
-    await _box.delete('state');
-    await _box.delete('loginStartedAt');
+    // S44: re-check before every delete — a disconnect+
+    // reconnect between deletes must not lose its new pair
+    // to this attempt's cleanup.
+    for (final k in const ['codeVerifier', 'state', 'loginStartedAt']) {
+      if (generation != _loginGeneration) return;
+      await _box.delete(k);
+    }
   }
 
   void _onLink(Uri uri) {
@@ -374,7 +391,7 @@ class MalService extends ChangeNotifier implements Tracker {
       uri: uri,
       expectedScheme: Environment.trackerRedirectScheme,
       expectedHost: '${Environment.malRedirectHost}',
-      hasPendingLogin: !_exchanging &&
+      hasPendingLogin: _exchangingGeneration != _loginGeneration &&
           (_pending != null || _box.get('loginStartedAt') != null),
       pendingSince: _pendingSince ??
           DateTime.fromMillisecondsSinceEpoch(
@@ -385,24 +402,28 @@ class MalService extends ChangeNotifier implements Tracker {
       expectedState: _box.get('state') as String?,
       consumedCodes: _consumedCodes,
     );
+    // S44: bind every resolve below to THIS attempt's pending.
+    final pending = _pending;
+    final generation = _loginGeneration;
     if (!decision.accepted) {
       if (decision.failsPendingLogin) {
-        await _clearLoginSecrets(_loginGeneration);
-        _resolvePending(false);
+        await _clearLoginSecrets(generation);
+        _resolvePendingFor(pending, false);
       }
       return;
     }
     final code = decision.code!;
-    final generation = _loginGeneration;
     _rememberConsumed(code);
-    _exchanging = true;
+    _exchangingGeneration = generation;
     final verifier = _box.get('codeVerifier') as String?;
     // One-shot: the verifier/state die before the exchange, so a replay
     // of this link (or a second delivery) has nothing left to spend.
     await _clearLoginSecrets(generation);
     if (verifier == null || verifier.isEmpty) {
-      _exchanging = false;
-      _resolvePending(false);
+      if (_exchangingGeneration == generation) {
+        _exchangingGeneration = null;
+      }
+      _resolvePendingFor(pending, false);
       return;
     }
     try {
@@ -423,12 +444,12 @@ class MalService extends ChangeNotifier implements Tracker {
       // Disconnect (or a newer login) during the exchange wins: never
       // store a token for a login that was cancelled underneath us.
       if (generation != _loginGeneration) {
-        _resolvePending(false);
+        _resolvePendingFor(pending, false);
         return;
       }
       final expiresAt = await _storeToken(res.data);
       if (expiresAt == null) {
-        _resolvePending(false);
+        _resolvePendingFor(pending, false);
         return;
       }
       final token = (res.data as Map)['access_token'] as String;
@@ -438,7 +459,7 @@ class MalService extends ChangeNotifier implements Tracker {
       if (generation != _loginGeneration) {
         await _rollbackStoredToken(token,
             refresh: refresh, expiresAt: expiresAt);
-        _resolvePending(false);
+        _resolvePendingFor(pending, false);
         return;
       }
       // A new token must not inherit the previous account's identity if
@@ -449,15 +470,17 @@ class MalService extends ChangeNotifier implements Tracker {
       if (generation != _loginGeneration) {
         await _rollbackStoredToken(token,
             refresh: refresh, expiresAt: expiresAt);
-        _resolvePending(false);
+        _resolvePendingFor(pending, false);
         return;
       }
       notifyListeners();
-      _resolvePending(viewerName != null);
+      _resolvePendingFor(pending, viewerName != null);
     } catch (_) {
-      _resolvePending(false);
+      _resolvePendingFor(pending, false);
     } finally {
-      _exchanging = false;
+      if (_exchangingGeneration == generation) {
+        _exchangingGeneration = null;
+      }
     }
   }
 
@@ -468,11 +491,17 @@ class MalService extends ChangeNotifier implements Tracker {
     }
   }
 
-  void _resolvePending(bool ok) {
-    final p = _pending;
-    _pending = null;
-    _pendingSince = null;
-    if (p != null && !p.isCompleted) p.complete(ok);
+  void _resolvePending(bool ok) => _resolvePendingFor(_pending, ok);
+
+  /// S44: resolve only [pending] itself; clear the slot only
+  /// when it still holds that same completer.
+  void _resolvePendingFor(Completer<bool>? pending, bool ok) {
+    if (pending == null) return;
+    if (identical(_pending, pending)) {
+      _pending = null;
+      _pendingSince = null;
+    }
+    if (!pending.isCompleted) pending.complete(ok);
   }
 
   /// Stores the pair; returns the expiresAt written (S43, so a
@@ -575,6 +604,7 @@ class MalService extends ChangeNotifier implements Tracker {
     // Cancel any login in flight: its redirect/exchange must not
     // resurrect a session after disconnect.
     _loginGeneration++;
+    _connecting = null; // S44: reconnect starts fresh, never joins cancelled
     _resolvePending(false);
     for (final k in const [
       'accessToken',
@@ -1126,6 +1156,7 @@ class MalService extends ChangeNotifier implements Tracker {
     // connect, and a disconnect during the sequential puts
     // aborts it instead of resurrecting the imported session.
     final generation = ++_loginGeneration;
+    _connecting = null;
     _resolvePending(false);
     final written = <String, dynamic>{};
     for (final k in const [

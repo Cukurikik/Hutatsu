@@ -172,7 +172,8 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         'code_challenge_method': 'S256',
       },
     );
-    _pending = Completer<bool>();
+    final pending = Completer<bool>();
+    _pending = pending;
     _pendingSince = DateTime.now();
     final ok = await launchUrl(url, mode: LaunchMode.externalApplication);
     if (!ok) {
@@ -180,7 +181,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       return false;
     }
     try {
-      return await _pending!.future.timeout(trackerLoginWindow);
+      return await pending.future.timeout(trackerLoginWindow);
     } catch (_) {
       // Timeout cancels the attempt even if its exchange is
       // already in flight: reported failure and stored state
@@ -216,8 +217,10 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     // — may spend the verifier. Everything else is ignored
     // without disturbing the pending connect, so a forged probe
     // can neither exchange nor DoS the real flow.
+    // S44: bind every resolve below to THIS attempt's pending.
+    final pending = _pending;
     final since = _pendingSince;
-    if (_pending == null || since == null) return;
+    if (pending == null || since == null) return;
     if (DateTime.now().isAfter(since.add(trackerLoginWindow))) {
       _clearConnectAttempt();
       return;
@@ -241,7 +244,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       _verifier = null;
       _state = null;
       _pendingSince = null;
-      _resolvePending(false);
+      _resolvePendingFor(pending, false);
       return;
     }
     final codeValues = uri.queryParametersAll['code'] ?? const <String>[];
@@ -288,7 +291,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       await _nameFromIdToken(res.data, generation);
       await _fetchUserInfo(generation);
       if (expiresAt == null) {
-        _resolvePending(false);
+        _resolvePendingFor(pending, false);
         return;
       }
       if (generation != _loginGeneration) {
@@ -301,9 +304,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         return;
       }
       notifyListeners();
-      _resolvePending(true);
+      _resolvePendingFor(pending, true);
     } catch (_) {
-      _resolvePending(false);
+      _resolvePendingFor(pending, false);
     }
   }
 
@@ -405,10 +408,17 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     }
   }
 
-  void _resolvePending(bool ok) {
-    final p = _pending;
-    _pending = null;
-    if (p != null && !p.isCompleted) p.complete(ok);
+  void _resolvePending(bool ok) => _resolvePendingFor(_pending, ok);
+
+  /// S44: resolve only [pending] itself; clear the slot only
+  /// when it still holds that same completer.
+  void _resolvePendingFor(Completer<bool>? pending, bool ok) {
+    if (pending == null) return;
+    if (identical(_pending, pending)) {
+      _pending = null;
+      _pendingSince = null;
+    }
+    if (!pending.isCompleted) pending.complete(ok);
   }
 
   /// The OIDC userinfo endpoint — the only place MangaBaka exposes an avatar.
@@ -480,6 +490,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     // A connect still in flight dies with the disconnect: its
     // callback/exchange must not log the user back in afterwards.
     _loginGeneration++;
+    _connecting = null; // S44: reconnect starts fresh, never joins cancelled
     _verifier = null;
     _state = null;
     _pendingSince = null;
@@ -1079,6 +1090,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     // S43: import cancels a pending connect; a disconnect
     // during the puts aborts it (no resurrection).
     final generation = ++_loginGeneration;
+    _connecting = null;
     _resolvePending(false);
     final written = <String, dynamic>{};
     for (final k in const [

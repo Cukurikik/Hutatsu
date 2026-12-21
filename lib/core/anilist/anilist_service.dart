@@ -239,6 +239,11 @@ class AniListService extends ChangeNotifier implements Tracker {
     // Implicit grant returns the token in the URL fragment:
     //   hutatsu://anilist-auth#access_token=...
     if (!_connectExpected) return; // unsolicited or late: ignore
+    // S44: bind every resolve below to THIS attempt's pending —
+    // the synchronous claim above/below is the one-shot, the
+    // completer identity stops a stale handler resolving a
+    // reconnect's pending after disconnect+reconnect.
+    final pending = _pending;
     final pairs = uri.fragment.split('&');
     final tokenPairs =
         pairs.where((pair) => pair.startsWith('access_token=')).length;
@@ -252,7 +257,7 @@ class AniListService extends ChangeNotifier implements Tracker {
       if (error != null && error.isNotEmpty && !_callbackClaimed) {
         _callbackClaimed = true;
         await _clearConnectMark();
-        _resolvePending(false);
+        _resolvePendingFor(pending, false);
       }
       return;
     }
@@ -281,7 +286,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     if (v == null) {
       await _store.clearSession(); // token didn't actually work
       notifyListeners();
-      _resolvePending(false);
+      _resolvePendingFor(pending, false);
       return;
     }
     await _store.saveViewer(id: v.id, name: v.name, avatar: v.avatar);
@@ -299,14 +304,18 @@ class AniListService extends ChangeNotifier implements Tracker {
       await sl<MetadataProviderPrefs>().seedTitleLanguage(lang);
     }
     notifyListeners();
-    _resolvePending(true);
+    _resolvePendingFor(pending, true);
     flushPending(); // push anything that queued while disconnected/offline
   }
 
-  void _resolvePending(bool ok) {
-    final p = _pending;
-    _pending = null;
-    if (p != null && !p.isCompleted) p.complete(ok);
+  void _resolvePending(bool ok) => _resolvePendingFor(_pending, ok);
+
+  /// S44: resolve only [pending] itself; clear the slot only
+  /// when it still holds that same completer.
+  void _resolvePendingFor(Completer<bool>? pending, bool ok) {
+    if (pending == null) return;
+    if (identical(_pending, pending)) _pending = null;
+    if (!pending.isCompleted) pending.complete(ok);
   }
 
   /// S41: undo this attempt's session store after a cancel —
@@ -373,17 +382,23 @@ class AniListService extends ChangeNotifier implements Tracker {
       'https://anilist.co/api/v2/oauth/authorize'
       '?client_id=${Environment.anilistClientId}&response_type=token',
     );
-    _pending = Completer<bool>();
+    final pending = Completer<bool>();
+    _pending = pending;
     // Mark BEFORE launching, so a redirect can never arrive at
     // a service that does not expect it yet.
+    final startedAt = DateTime.now().millisecondsSinceEpoch;
     await Hive.box(AniListStore.boxName).put(
       _loginStartedKey,
-      DateTime.now().millisecondsSinceEpoch,
+      startedAt,
     );
     if (generation != _loginGeneration) {
       // Disconnected while the mark was being written: do not
-      // leave a live mark behind for a forged link.
-      await _clearConnectMark();
+      // leave a live mark behind for a forged link — but only
+      // this attempt's mark (S44: a reconnect's mark survives).
+      if (Hive.box(AniListStore.boxName).get(_loginStartedKey) ==
+          startedAt) {
+        await _clearConnectMark();
+      }
       return false;
     }
     final launched = await launchUrl(
@@ -391,17 +406,17 @@ class AniListService extends ChangeNotifier implements Tracker {
       mode: LaunchMode.externalApplication,
     );
     if (!launched) {
-      _pending = null;
+      if (identical(_pending, pending)) _pending = null;
       if (generation == _loginGeneration) await _clearConnectMark();
       return false;
     }
     try {
-      return await _pending!.future.timeout(_connectWindow);
+      return await pending.future.timeout(_connectWindow);
     } catch (_) {
       // Timeout cancels the attempt even mid-viewer-fetch:
       // the handler rolls its session back instead of
       // adopting after reporting failure.
-      _pending = null;
+      if (identical(_pending, pending)) _pending = null;
       if (generation == _loginGeneration) {
         _loginGeneration++;
         _callbackClaimed = true;
@@ -414,6 +429,7 @@ class AniListService extends ChangeNotifier implements Tracker {
   @override
   Future<void> disconnect() async {
     _loginGeneration++;
+    _connecting = null; // S44: reconnect starts fresh, never joins cancelled
     _callbackClaimed = true;
     await _clearConnectMark();
     _resolvePending(false);
@@ -992,6 +1008,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     // after the purge are removed per-key by value match,
     // without touching anilist_store (RB5 territory).
     final generation = ++_loginGeneration;
+    _connecting = null;
     _callbackClaimed = true;
     _resolvePending(false);
     await _clearConnectMark();

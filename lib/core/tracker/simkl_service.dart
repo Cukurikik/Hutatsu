@@ -44,7 +44,10 @@ class SimklService extends ChangeNotifier implements Tracker {
   Future<bool>? _connecting;
   DateTime? _pendingSince;
   int _loginGeneration = 0;
-  bool _exchanging = false;
+  /// S44: generation whose callback is exchanging, not a global
+  /// bool — a stale handler must neither block a reconnect's
+  /// callback nor open the gate for its duplicate.
+  int? _exchangingGeneration;
   final Set<String> _consumedCodes = <String>{};
 
   static const String boxName = 'simkl';
@@ -143,6 +146,12 @@ class SimklService extends ChangeNotifier implements Tracker {
     // MAL pattern); cleared on every outcome.
     final startedAt = DateTime.now().millisecondsSinceEpoch;
     await _box.put('state', state);
+    // S44: never initiate the mark put for a cancelled attempt —
+    // it could land after a reconnect's pair and overwrite it.
+    if (generation != _loginGeneration) {
+      await _clearConnectMarkerIf(state, startedAt);
+      return false;
+    }
     await _box.put('loginStartedAt', startedAt);
     if (generation != _loginGeneration) {
       // S42: disconnected while the marker was being written —
@@ -168,7 +177,7 @@ class SimklService extends ChangeNotifier implements Tracker {
       } else {
         await _clearConnectMarkerIf(state, startedAt);
       }
-      _resolvePending(false);
+      _resolvePendingFor(pending, false);
       return false;
     }
     try {
@@ -182,7 +191,7 @@ class SimklService extends ChangeNotifier implements Tracker {
         await _box.delete('loginStartedAt');
         await _box.delete('state');
       }
-      _resolvePending(false);
+      _resolvePendingFor(pending, false);
       return false;
     }
   }
@@ -200,7 +209,7 @@ class SimklService extends ChangeNotifier implements Tracker {
       uri: uri,
       expectedScheme: Environment.trackerRedirectScheme,
       expectedHost: '${Environment.simklRedirectHost}',
-      hasPendingLogin: !_exchanging &&
+      hasPendingLogin: _exchangingGeneration != _loginGeneration &&
           (_pending != null || _box.get('loginStartedAt') != null),
       pendingSince: _pendingSince ??
           DateTime.fromMillisecondsSinceEpoch(
@@ -211,20 +220,28 @@ class SimklService extends ChangeNotifier implements Tracker {
       expectedState: _box.get('state') as String?,
       consumedCodes: _consumedCodes,
     );
+    // S44: bind every resolve below to THIS attempt's pending —
+    // a disconnect+reconnect during the exchange must not let
+    // this handler resolve the new connect's completer.
+    final pending = _pending;
+    final generation = _loginGeneration;
     if (!decision.accepted) {
       if (decision.failsPendingLogin) {
         await _box.delete('loginStartedAt');
-        await _box.delete('state');
-        _resolvePending(false);
+        if (generation == _loginGeneration) {
+          await _box.delete('state');
+        }
+        _resolvePendingFor(pending, false);
       }
       return;
     }
     final code = decision.code!;
-    final generation = _loginGeneration;
     _rememberConsumed(code);
-    _exchanging = true;
+    _exchangingGeneration = generation;
     await _box.delete('loginStartedAt'); // one-shot
-    await _box.delete('state');
+    if (generation == _loginGeneration) {
+      await _box.delete('state');
+    }
     try {
       final res = await _dio.post<dynamic>(
         '$_api/oauth/token',
@@ -240,12 +257,12 @@ class SimklService extends ChangeNotifier implements Tracker {
       // Disconnect (or a newer login) during the exchange wins: never
       // store a token for a login that was cancelled underneath us.
       if (generation != _loginGeneration) {
-        _resolvePending(false);
+        _resolvePendingFor(pending, false);
         return;
       }
       final token = (res.data is Map) ? res.data['access_token'] as String? : null;
       if (token == null || token.isEmpty) {
-        _resolvePending(false);
+        _resolvePendingFor(pending, false);
         return;
       }
       await _box.put('accessToken', token);
@@ -253,7 +270,7 @@ class SimklService extends ChangeNotifier implements Tracker {
       // wins — roll back exactly this attempt's token.
       if (generation != _loginGeneration) {
         await _rollbackStoredToken(token);
-        _resolvePending(false);
+        _resolvePendingFor(pending, false);
         return;
       }
       // A new token must not inherit the previous account's identity if
@@ -263,15 +280,17 @@ class SimklService extends ChangeNotifier implements Tracker {
       await _fetchViewer(generation);
       if (generation != _loginGeneration) {
         await _rollbackStoredToken(token);
-        _resolvePending(false);
+        _resolvePendingFor(pending, false);
         return;
       }
       notifyListeners();
-      _resolvePending(viewerName != null);
+      _resolvePendingFor(pending, viewerName != null);
     } catch (_) {
-      _resolvePending(false);
+      _resolvePendingFor(pending, false);
     } finally {
-      _exchanging = false;
+      if (_exchangingGeneration == generation) {
+        _exchangingGeneration = null;
+      }
     }
   }
 
@@ -282,11 +301,17 @@ class SimklService extends ChangeNotifier implements Tracker {
     }
   }
 
-  void _resolvePending(bool ok) {
-    final p = _pending;
-    _pending = null;
-    _pendingSince = null;
-    if (p != null && !p.isCompleted) p.complete(ok);
+  void _resolvePending(bool ok) => _resolvePendingFor(_pending, ok);
+
+  /// S44: resolve only [pending] itself; clear the slot only
+  /// when it still holds that same completer.
+  void _resolvePendingFor(Completer<bool>? pending, bool ok) {
+    if (pending == null) return;
+    if (identical(_pending, pending)) {
+      _pending = null;
+      _pendingSince = null;
+    }
+    if (!pending.isCompleted) pending.complete(ok);
   }
 
   /// Clear state/mark only if they are still this attempt's.
@@ -294,12 +319,12 @@ class SimklService extends ChangeNotifier implements Tracker {
   /// put landed, so the mark is matched by its timestamp too;
   /// a newer attempt's state means its pair is left alone.
   Future<void> _clearConnectMarkerIf(String state, int startedAt) async {
-    final storedState = _box.get('state');
-    if (storedState == state) {
-      await _box.delete('loginStartedAt');
+    // S44: per-key value match — the mark may already belong
+    // to a reconnect even when the state is still this attempt's.
+    if (_box.get('state') == state) {
       await _box.delete('state');
-    } else if (storedState == null &&
-        _box.get('loginStartedAt') == startedAt) {
+    }
+    if (_box.get('loginStartedAt') == startedAt) {
       await _box.delete('loginStartedAt');
     }
   }
@@ -353,6 +378,9 @@ class SimklService extends ChangeNotifier implements Tracker {
     // Cancel any login in flight: its redirect/exchange must not
     // resurrect a session after disconnect.
     _loginGeneration++;
+    // S44: a reconnect tap right after disconnect starts fresh
+    // instead of joining the cancelled attempt.
+    _connecting = null;
     _resolvePending(false);
     for (final k in const [
       'accessToken',
@@ -1072,6 +1100,7 @@ class SimklService extends ChangeNotifier implements Tracker {
     // S43: import cancels a pending connect; a disconnect
     // during the puts aborts it (no resurrection).
     final generation = ++_loginGeneration;
+    _connecting = null;
     _resolvePending(false);
     final written = <String, dynamic>{};
     for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
