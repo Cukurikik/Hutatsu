@@ -144,6 +144,43 @@ void main() {
       );
     });
 
+    test('ASCII metadata matches accented LRCLIB artist', () {
+      // Live 2026-12-21: search/get with the ASCII spelling
+      // returns the accented artist WITH synced lyrics
+      // (Halo/Beyonce -> Beyoncé, Hyperballad/Bjork -> Björk,
+      // Ace of Spades/Motorhead -> Motörhead), but é/ö stayed
+      // distinct from e/o in the comparison, containment
+      // failed, and every candidate was rejected.
+      expect(echoLrclibArtistMatches('Beyonce', 'Beyoncé'), isTrue);
+      expect(echoLrclibArtistMatches('Beyoncé', 'Beyonce'), isTrue);
+      expect(echoLrclibArtistMatches('Bjork', 'Björk'), isTrue);
+      expect(echoLrclibArtistMatches('Motorhead', 'Motörhead'), isTrue);
+      expect(echoLrclibArtistMatches('Sigur Ros', 'Sigur Rós'), isTrue);
+      expect(echoLrclibArtistMatches('Cafe Tacvba', 'Café Tacvba'), isTrue);
+      // Decomposed (NFD) metadata vs precomposed candidate.
+      expect(echoLrclibArtistMatches('Beyonce\u0301', 'Beyoncé'), isTrue);
+      // Folding must not merge different artists.
+      expect(echoLrclibArtistMatches('Beyonce', 'Björk'), isFalse);
+      expect(echoLrclibArtistMatches('Motorhead', 'Motörheadache'),
+          isTrue); // containment rule, unchanged
+      expect(
+        parseEchoLrclibCandidate(
+          _candidate(artist: 'Beyoncé'),
+          trackArtist: 'Beyonce',
+          trackDurationSec: 200,
+        ),
+        isNotNull,
+      );
+      expect(
+        parseEchoLrclibCandidate(
+          _candidate(artist: 'Björk'),
+          trackArtist: 'Beyonce',
+          trackDurationSec: 200,
+        ),
+        isNull,
+      );
+    });
+
     test('no artist and no candidate duration: rejected', () {
       final candidate = _candidate()..remove('duration');
       expect(
