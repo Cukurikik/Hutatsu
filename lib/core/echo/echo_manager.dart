@@ -373,7 +373,13 @@ class EchoManager extends ChangeNotifier {
 
   /// Whether [track] may play/resume right now for the
   /// profile that started playback: same profile still
-  /// active, extension still active, explicit gate satisfied.
+  /// active and its extension still active. Search,
+  /// resolve and lyrics no longer age-gate explicit tracks
+  /// (isi ulang 19); this playable check still does,
+  /// because the player queue that consumes it hides
+  /// gated entries — ungating one without the other left
+  /// the player stuck resolving (proven by test). Both
+  /// move together in the player-queue slice.
   /// [viewerIdentity] is the ACTUAL viewer captured when
   /// playback started: the bucket alone aliases uses-primary,
   /// guest and another account's default onto `default`, so
@@ -1685,9 +1691,9 @@ class EchoManager extends ChangeNotifier {
         if (_currentlyActive(artifactKey, captured.sourceProfileId, type: 'music') == null) {
           continue;
         }
-        // Explicit / adult-signalled tracks are adult-gated
-        // like flagged extensions; unknown-explicit fails
-        // closed for Kids and pre-identity (catalogGate).
+        // Explicit / adult-signalled tracks are shown (no
+        // age gate); unknown-explicit waits for identity
+        // (catalogGate).
         out.addAll(found.where((t) => echoTrackAllowed(t, catalogGate)));
       } catch (_) {
         // Isolated per extension: a broken extension yields
@@ -1702,9 +1708,9 @@ class EchoManager extends ChangeNotifier {
   /// active for the profile that started playback AND that
   /// profile is still the active one, so a stale queue
   /// cannot keep resolving after disable, master-off or a
-  /// profile switch (R59 review HIGH-2). Explicit tracks
-  /// are refused while the 18+ toggle is off, whenever they
-  /// were found (HIGH-1).
+  /// profile switch (R59 review HIGH-2). Explicit and
+  /// adult-signal tracks resolve like any other (no age
+  /// gate); unknown-explicit waits for identity.
   Future<List<EchoStream>> resolveStreams(
     EchoTrack track, {
     String? profileId,
@@ -1721,18 +1727,6 @@ class EchoManager extends ChangeNotifier {
       if (captured != _profileId) {
         throw const EchoInstallException(
           'This extension is no longer active.',
-        );
-      }
-      if (track.isExplicit && !nsfwAllowed) {
-        throw const EchoInstallException(
-          'This track is flagged 18+ and the 18+ sources '
-          'toggle is off.',
-        );
-      }
-      if (track.hasAdultSignal && !nsfwAllowed) {
-        throw const EchoInstallException(
-          'This track is flagged 18+ and the 18+ sources '
-          'toggle is off.',
         );
       }
       if (track.explicitUnknown && !identityLoaded) {
@@ -1996,14 +1990,13 @@ class EchoManager extends ChangeNotifier {
 
   /// Synchronised lyrics for [track] from the first active
   /// lyrics extension that answers (ronde 77). Explicit
-  /// tracks are refused while the 18+ toggle is off — Kids
-  /// and incognito profiles therefore never send a track to
-  /// a lyrics extension — and a profile switch mid-fetch
-  /// discards the result. Called only on explicit user tap.
+  /// tracks fetch lyrics like any other (no age gate);
+  /// lyricsBlocked (incognito) still never sends a track
+  /// out, and a profile switch mid-fetch discards the
+  /// result. Called only on explicit user tap.
   Future<EchoLyrics?> lyricsFor(EchoTrack track) async {
     final profileId = _profileId;
     if (lyricsBlocked) return null;
-    if (track.isExplicit && !nsfwAllowed) return null;
     for (final active in activeLyricsExtensions) {
       if (profileId != _profileId) return null;
       final artifactKey = active.repo.artifactKey(active.extension);
@@ -2012,11 +2005,9 @@ class EchoManager extends ChangeNotifier {
         await _ensureLoaded(active.repo, active.extension);
         if (profileId != _profileId || lyricsBlocked) return null;
         if (_currentlyActive(artifactKey, profileId, type: 'lyrics') == null) return null;
-        if (track.isExplicit && !nsfwAllowed) return null;
-        final lyrics = await _service.lyrics(artifactKey, track);
+            final lyrics = await _service.lyrics(artifactKey, track);
         if (profileId != _profileId || lyricsBlocked) return null;
-        if (track.isExplicit && !nsfwAllowed) return null;
-        if (_currentlyActive(artifactKey, profileId, type: 'lyrics') == null) return null;
+            if (_currentlyActive(artifactKey, profileId, type: 'lyrics') == null) return null;
         if (lyrics != null && !lyrics.isEmpty) return lyrics;
       } catch (_) {
         continue;

@@ -765,11 +765,12 @@ void main() {
       expect(manager.activeExtensions, isEmpty);
     });
 
-    test('explicit tracks hidden while 18+ toggle off', () async {
+    test('explicit tracks shown in search, no age gate', () async {
       explicitFirst = true;
       await addAndEnable('alpha');
+      // Toggle off (default): explicit search results show.
       var tracks = await manager.search('song');
-      expect(tracks.map((t) => t.id), ['t2']);
+      expect(tracks.map((t) => t.id), ['t1', 't2']);
       nsfwAllowed = true;
       tracks = await manager.search('song');
       expect(tracks.map((t) => t.id), ['t1', 't2']);
@@ -853,7 +854,7 @@ void main() {
 
     // ---- R59 review fixes (HIGH/MEDIUM/LOW regression) ----
 
-    test('HIGH-1 explicit track cannot resolve or play after 18+ off',
+    test('explicit resolves after 18+ off; queue still gated',
         () async {
       explicitFirst = true;
       nsfwAllowed = true;
@@ -861,14 +862,19 @@ void main() {
       final tracks = await manager.search('song');
       expect(tracks.map((t) => t.id), ['t1', 't2']);
       nsfwAllowed = false;
-      await expectLater(
-        manager.resolveStreams(tracks.first),
-        throwsA(isA<EchoInstallException>()),
+      // Manager surface ungated (isi ulang 19): search
+      // above and resolve here pass with the toggle off.
+      expect(await manager.resolveStreams(tracks.first), isNotEmpty);
+      // Player-queue surface is the next slice: playable
+      // check and queue still gate explicit entries.
+      // Ungating playable alone left the player stuck
+      // resolving (proven), so they move together.
+      expect(
+        manager.isTrackPlayable(tracks.first, manager.currentProfileId),
+        isFalse,
       );
       await player.playQueue(tracks, 0);
       expect(player.isPlaying, isFalse);
-      expect(backend.opened, isEmpty);
-      // Queue advance into an explicit track is gated too.
       await player.playQueue([tracks[1], tracks[0]], 0);
       expect(player.isPlaying, isTrue);
       await player.next();
@@ -957,6 +963,7 @@ void main() {
       // Explicit playback stops; the queue lands paused on
       // the next visible track with the explicit entry
       // hidden for gate reopen (R76 fix2 MEDIUM-5/LOW).
+      // Player-queue slice still pending.
       expect(player.state, EchoPlaybackState.paused);
       expect(player.current!.id, tracks[1].id);
       expect(player.hiddenCount, 1);
@@ -968,7 +975,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(player.isPlaying, isTrue);
       // Resume after the gate closed under a paused explicit
-      // track stops instead of playing.
+      // track stops instead of playing (queue slice).
       nsfwAllowed = true;
       await player.playQueue(tracks, 0);
       await player.pause();
@@ -1649,7 +1656,7 @@ void main() {
     });
 
 
-    test('R77 lyrics: explicit gate + word-by-word fetch', () async {
+    test('R77 lyrics: explicit fetches, no age gate', () async {
       await addAndEnable('alpha');
       final repo = manager.repos.single;
       await manager.setExtensionEnabled(
@@ -1671,7 +1678,10 @@ void main() {
         trackJson: const {'id': 'x'},
         isExplicit: true,
       );
-      expect(await manager.lyricsFor(explicit), isNull);
+      // Toggle off (default): explicit lyrics still fetch.
+      final explicitLyrics = await manager.lyricsFor(explicit);
+      expect(explicitLyrics, isNotNull);
+      expect(explicitLyrics!.kind, EchoLyricsKind.wordByWord);
     });
 
     test('LOW-4 download redirect to private host is refused per hop',

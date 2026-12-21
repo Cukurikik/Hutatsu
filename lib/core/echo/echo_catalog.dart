@@ -389,8 +389,8 @@ EchoCatalogDetail? mapEchoCatalogDetail(
     fromCatalog: true,
   )
       // Catalog detail tracks: explicit/adult-signal shown
-      // (age gate deleted here); only unknown-explicit
-      // waits for identity. Search keeps echoTrackAllowed.
+      // (age gate deleted); only unknown-explicit waits
+      // for identity, like search (echoTrackAllowed).
       .where((t) => !(t.explicitUnknown && !gate.identityLoaded))
       .toList();
   return EchoCatalogDetail(
@@ -409,12 +409,12 @@ EchoCatalogDetail? mapEchoCatalogDetail(
 }
 
 /// Whether a mapped SEARCH track may be shown under [gate].
-/// Search is the manager surface, not yet ungated: explicit
-/// still needs the combined 18+ gate there. Catalog
-/// shelves/detail above no longer use this filter.
+/// No age gate (owner deleted it 20 Dec): explicit and
+/// adult-signal tracks are shown like any other — an
+/// "adult contemporary" radio title is not adult content.
+/// Only unknown-explicit waits for identity to load
+/// (privacy, not age), matching catalog shelves/detail.
 bool echoTrackAllowed(EchoTrack track, EchoCatalogGate gate) {
-  if (track.isExplicit && !gate.nsfwAllowed) return false;
-  if (track.hasAdultSignal && !gate.nsfwAllowed) return false;
   if (track.explicitUnknown && !gate.identityLoaded) return false;
   return true;
 }
