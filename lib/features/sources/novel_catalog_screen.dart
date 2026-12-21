@@ -69,6 +69,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
   bool _loadingMore = false;
   String _query = '';
   HutatsuNovelGenre? _genre;
+  HutatsuNovelSort? _sort;
   String? _author;
   int _page = 1;
 
@@ -96,6 +97,8 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _loading = false;
       _query = '';
       _genre = genre;
+      _sort = null;
+      _author = null;
       _page = result.page;
     });
   }
@@ -108,6 +111,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _loading = false;
       _query = '';
       _genre = null;
+      _sort = null;
       _author = author;
       _page = result.page;
     });
@@ -128,6 +132,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _loading = false;
       _query = '';
       _genre = null;
+      _sort = null;
       _author = null;
       _page = 1;
     });
@@ -147,6 +152,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _loading = false;
       _query = query;
       _genre = null;
+      _sort = null;
       _author = null;
       _page = result.page;
     });
@@ -169,6 +175,31 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
       _loading = false;
       _query = '';
       _genre = genre;
+      _sort = null;
+      _author = null;
+      _page = result.page;
+    });
+  }
+
+  /// Jelajahi daftar urut situs (menu Latest/Hot/Completed/
+  /// Most Popular NovelBin terbukti nyata isi ulang 14);
+  /// null = kembali ke katalog semua. Memilih daftar urut
+  /// membersihkan mode cari/genre/penulis, dan sebaliknya.
+  Future<void> _openSort(HutatsuNovelSort? sort) async {
+    if (sort == null) {
+      _search.clear();
+      await _load();
+      return;
+    }
+    setState(() => _loading = true);
+    final result = await _client.sort(widget.site, sort);
+    if (!mounted) return;
+    setState(() {
+      _result = result;
+      _loading = false;
+      _query = '';
+      _genre = null;
+      _sort = sort;
       _author = null;
       _page = result.page;
     });
@@ -181,7 +212,10 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
   Future<void> _loadMore() async {
     final current = _result;
     if (current == null ||
-        (_query.isEmpty && _genre == null && _author == null) ||
+        (_query.isEmpty &&
+            _genre == null &&
+            _sort == null &&
+            _author == null) ||
         !current.hasNext ||
         _loadingMore ||
         _loading) {
@@ -189,9 +223,12 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
     }
     setState(() => _loadingMore = true);
     final genre = _genre;
+    final sort = _sort;
     final author = _author;
     final next = author != null
         ? await _client.author(widget.site, author, page: _page + 1)
+        : sort != null
+        ? await _client.sort(widget.site, sort, page: _page + 1)
         : genre != null
         ? await _client.genre(widget.site, genre, page: _page + 1)
         : await _client.search(widget.site, _query, page: _page + 1);
@@ -210,7 +247,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
           content: Text(
             next.error ??
                 'Tidak ada hasil lagi untuk '
-                    '"${_author ?? _genre?.name ?? _query}".',
+                    '"${_author ?? _sort?.name ?? _genre?.name ?? _query}".',
           ),
         ),
       );
@@ -287,9 +324,21 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                 ChoiceChip(
                   label: const Text('Semua'),
                   selected:
-                      _genre == null && _query.isEmpty && _author == null,
+                      _genre == null &&
+                      _sort == null &&
+                      _query.isEmpty &&
+                      _author == null,
                   onSelected: _loading ? null : (_) => _openGenre(null),
                 ),
+                for (final sort in hutatsuNovelSorts) ...[
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: Text(sort.name),
+                    selected: _sort?.slug == sort.slug,
+                    onSelected:
+                        _loading ? null : (_) => _openSort(sort),
+                  ),
+                ],
                 for (final genre in hutatsuNovelGenres) ...[
                   const SizedBox(width: 8),
                   ChoiceChip(
@@ -394,6 +443,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                       ),
                       if ((_query.isNotEmpty ||
                               _genre != null ||
+                              _sort != null ||
                               _author != null) &&
                           result.hasNext)
                         Padding(

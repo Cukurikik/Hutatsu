@@ -71,6 +71,22 @@
 /// `author(page:)` mengambil buku penulis itu saja (sidebar
 /// dibuang, kosong dijawab jujur) dan parser mengambil cover
 /// dari baris yang sama bila tautan judul tidak memuat gambar.
+///
+/// P0 RB2 isi ulang 14 (21 Des 2026, probe ulang dari lime):
+/// menu situs menautkan empat daftar urut `/sort/<slug>` —
+/// Latest Release (`latest`), Hot Novel (`top-hot-novel`),
+/// Completed Novel (`completed`), Most Popular
+/// (`top-view-novel`); tiap halaman 20 judul asli (baris
+/// `.row`, cover `img.cover` di kolom sebelah judul) + 10
+/// sidebar `.hot-item` + `.pagination` (`?page=2` = 20 judul
+/// berikutnya — khusus `latest` situs sendiri overlap 12
+/// judul dengan halaman 1, dedupe slug di UI yang menutup;
+/// `top-hot-novel?page=99` nol judul asli; slug
+/// urut tak dikenal 404). Sebelumnya daftar-daftar itu tidak
+/// terjangkau dari aplikasi, katalog hanya campuran halaman
+/// utama. Sekarang `sort(page:)` mengambil daftar urut itu
+/// saja (sidebar dibuang, slug di luar daftar situs dijawab
+/// jujur tanpa fetch).
 library;
 
 import 'package:html/dom.dart';
@@ -174,6 +190,27 @@ const List<HutatsuNovelGenre> hutatsuNovelGenres = <HutatsuNovelGenre>[
   HutatsuNovelGenre(slug: 'yuri', name: 'Yuri'),
   HutatsuNovelGenre(slug: 'adult', name: 'Adult'),
   HutatsuNovelGenre(slug: 'ecchi', name: 'Ecchi'),
+];
+
+/// Satu daftar urut novel di situs sumber.
+class HutatsuNovelSort {
+  const HutatsuNovelSort({required this.slug, required this.name});
+
+  /// Segmen URL `/sort/<slug>` di situs.
+  final String slug;
+
+  /// Label Indonesia untuk chip katalog.
+  final String name;
+}
+
+/// Empat daftar urut menu NovelBin (probe isi ulang 14:
+/// Latest Release, Hot Novel, Completed Novel, Most
+/// Popular — urutan menu situs dipertahankan).
+const List<HutatsuNovelSort> hutatsuNovelSorts = <HutatsuNovelSort>[
+  HutatsuNovelSort(slug: 'latest', name: 'Terbaru'),
+  HutatsuNovelSort(slug: 'top-hot-novel', name: 'Hot'),
+  HutatsuNovelSort(slug: 'completed', name: 'Tamat'),
+  HutatsuNovelSort(slug: 'top-view-novel', name: 'Terpopuler'),
 ];
 
 /// Satu buku di katalog/cari.
@@ -681,6 +718,37 @@ class HutatsuNovelClient {
           ? 'Tidak ada buku lagi oleh "$authorName" di ${site.name}.'
           : 'Tidak ada buku oleh "$authorName" yang terbaca '
               'di ${site.name}.',
+      page: pageNo,
+    );
+  }
+
+  /// Daftar urut situs (`/sort/<slug>` terbukti 200, 20
+  /// judul/halaman + pagination, isi ulang 14). Slug di luar
+  /// daftar urut situs tidak diambil ke jaringan; halaman di
+  /// luar jangkauan (situs kosong) menjawab jujur.
+  Future<HutatsuNovelCatalogResult> sort(
+    HutatsuNovelSite site,
+    HutatsuNovelSort sort, {
+    int page = 1,
+  }) {
+    final pageNo = page < 1 ? 1 : page;
+    if (!hutatsuNovelSorts.any((g) => g.slug == sort.slug)) {
+      return Future.value(
+        HutatsuNovelCatalogResult(
+          items: const [],
+          error: 'Daftar urut "${sort.name}" tidak ada di ${site.name}.',
+        ),
+      );
+    }
+    return _catalogPage(
+      site,
+      site.baseUrl.resolve(
+        '/sort/${sort.slug}${pageNo > 1 ? '?page=$pageNo' : ''}',
+      ),
+      emptyError: pageNo > 1
+          ? 'Tidak ada novel lagi di daftar ${sort.name} '
+              'di ${site.name}.'
+          : 'Tidak ada novel di daftar ${sort.name} di ${site.name}.',
       page: pageNo,
     );
   }
