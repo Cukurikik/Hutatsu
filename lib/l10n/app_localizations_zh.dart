@@ -6937,6 +6937,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get echoRequestFailed => 'Echo 请求失败';
 
   @override
+  String get stremioRequestFailed => 'Stremio 请求失败';
+
+  @override
   String echoExtensionsCount(int count) {
     return '$count 个扩展';
   }
@@ -16908,6 +16911,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoRequestFailed => 'Echo 請求失敗';
+
+  @override
+  String get stremioRequestFailed => 'Stremio 請求失敗';
 
   @override
   String echoExtensionsCount(int count) {

@@ -3208,6 +3208,7 @@
 	"echoRepositoryRemoved": "已删除索引",
 	"echoRepositoryRefreshed": "已刷新索引",
 	"echoRequestFailed": "Echo 请求失败",
+	"stremioRequestFailed": "Stremio 请求失败",
 	"echoExtensionsCount": "{count} 个扩展",
 	"@echoExtensionsCount": {
 		"placeholders": {

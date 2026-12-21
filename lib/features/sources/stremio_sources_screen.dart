@@ -87,7 +87,7 @@ class _StremioSourcesScreenState extends State<StremioSourcesScreen> {
       return context.l10n.restoreSourcesLockedFailed;
     }
     if (error is StremioInstallException) return error.message;
-    return 'Addon request failed';
+    return context.l10n.stremioRequestFailed;
   }
 
   Future<void> _add() async {

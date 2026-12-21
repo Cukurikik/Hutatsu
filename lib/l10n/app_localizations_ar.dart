@@ -7187,6 +7187,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get echoRequestFailed => 'فشل طلب Echo';
 
   @override
+  String get stremioRequestFailed => 'فشل طلب Stremio';
+
+  @override
   String echoExtensionsCount(int count) {
     return '$count إضافة';
   }

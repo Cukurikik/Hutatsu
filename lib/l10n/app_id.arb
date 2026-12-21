@@ -3513,6 +3513,7 @@
 	"echoRepositoryRemoved": "Indeks dihapus",
 	"echoRepositoryRefreshed": "Indeks diperbarui",
 	"echoRequestFailed": "Permintaan Echo gagal",
+	"stremioRequestFailed": "Permintaan Stremio gagal",
 	"echoExtensionsCount": "{count} ekstensi",
 	"@echoExtensionsCount": {
 		"placeholders": {

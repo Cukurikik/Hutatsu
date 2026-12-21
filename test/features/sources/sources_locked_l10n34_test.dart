@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/l10n/l10n.dart';
 
 // Siklus34 jarum review silang33 RB6-review-RB1: the CloudStream phone
 // twin still showed only the generic human error for a locked profile
@@ -28,5 +30,27 @@ void main() {
     expect(fn, contains('await sl<CloudStreamManager>().deleteRepo'));
     expect(fn, contains('catch (e)'));
     expect(fn.indexOf('catch (e)'), lessThan(fn.indexOf('l10n.removed')));
+  });
+
+  test('stremio fallback is a localized key, not hardcoded English', () async {
+    final screen = File(
+      'lib/features/sources/stremio_sources_screen.dart',
+    ).readAsStringSync();
+    expect(screen, contains('context.l10n.stremioRequestFailed'));
+    expect(screen, isNot(contains("'Addon request failed'")));
+    // Same shape as the five sibling screens' ...RequestFailed keys:
+    // resolves non-empty in every shipped locale.
+    for (final locale in AppLocalizations.supportedLocales) {
+      final l10n = await AppLocalizations.delegate.load(locale);
+      expect(
+        l10n.stremioRequestFailed.trim(),
+        isNotEmpty,
+        reason: '$locale stremio request failed',
+      );
+    }
+    final en = await AppLocalizations.delegate.load(const Locale('en'));
+    final id = await AppLocalizations.delegate.load(const Locale('id'));
+    expect(en.stremioRequestFailed, 'Stremio request failed');
+    expect(id.stremioRequestFailed, 'Permintaan Stremio gagal');
   });
 }

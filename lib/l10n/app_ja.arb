@@ -3208,6 +3208,7 @@
 	"echoRepositoryRemoved": "インデックスを削除しました",
 	"echoRepositoryRefreshed": "インデックスを更新しました",
 	"echoRequestFailed": "Echo リクエストに失敗しました",
+	"stremioRequestFailed": "Stremio リクエストに失敗しました",
 	"echoExtensionsCount": "{count} 件の拡張機能",
 	"@echoExtensionsCount": {
 		"placeholders": {

@@ -3426,6 +3426,7 @@
 	"echoRepositoryRemoved": "Dizin kaldırıldı",
 	"echoRepositoryRefreshed": "Dizin yenilendi",
 	"echoRequestFailed": "Echo isteği başarısız",
+	"stremioRequestFailed": "Stremio isteği başarısız",
 	"echoExtensionsCount": "{count} uzantı",
 	"@echoExtensionsCount": {
 		"placeholders": {

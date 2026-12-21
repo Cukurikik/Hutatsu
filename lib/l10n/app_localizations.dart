@@ -12352,6 +12352,12 @@ abstract class AppLocalizations {
   /// **'Echo request failed'**
   String get echoRequestFailed;
 
+  /// No description provided for @stremioRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Stremio request failed'**
+  String get stremioRequestFailed;
+
   /// No description provided for @echoExtensionsCount.
   ///
   /// In en, this message translates to:

@@ -7174,6 +7174,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get echoRequestFailed => 'Falha na solicitação Echo';
 
   @override
+  String get stremioRequestFailed => 'Falha na solicitação Stremio';
+
+  @override
   String echoExtensionsCount(int count) {
     return '$count extensões';
   }

@@ -7135,6 +7135,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get echoRequestFailed => 'Echo isteği başarısız';
 
   @override
+  String get stremioRequestFailed => 'Stremio isteği başarısız';
+
+  @override
   String echoExtensionsCount(int count) {
     return '$count uzantı';
   }

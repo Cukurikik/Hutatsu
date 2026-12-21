@@ -3208,6 +3208,7 @@
 	"echoRepositoryRemoved": "Index entfernt",
 	"echoRepositoryRefreshed": "Index aktualisiert",
 	"echoRequestFailed": "Echo-Anfrage fehlgeschlagen",
+	"stremioRequestFailed": "Stremio-Anfrage fehlgeschlagen",
 	"echoExtensionsCount": "{count} Erweiterungen",
 	"@echoExtensionsCount": {
 		"placeholders": {

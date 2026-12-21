@@ -7141,6 +7141,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get echoRequestFailed => 'Permintaan Echo gagal';
 
   @override
+  String get stremioRequestFailed => 'Permintaan Stremio gagal';
+
+  @override
   String echoExtensionsCount(int count) {
     return '$count ekstensi';
   }

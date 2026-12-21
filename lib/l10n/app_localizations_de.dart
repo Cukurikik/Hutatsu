@@ -7168,6 +7168,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get echoRequestFailed => 'Echo-Anfrage fehlgeschlagen';
 
   @override
+  String get stremioRequestFailed => 'Stremio-Anfrage fehlgeschlagen';
+
+  @override
   String echoExtensionsCount(int count) {
     return '$count Erweiterungen';
   }

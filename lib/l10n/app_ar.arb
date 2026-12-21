@@ -3426,6 +3426,7 @@
 	"echoRepositoryRemoved": "تمت إزالة الفهرس",
 	"echoRepositoryRefreshed": "تم تحديث الفهرس",
 	"echoRequestFailed": "فشل طلب Echo",
+	"stremioRequestFailed": "فشل طلب Stremio",
 	"echoExtensionsCount": "{count} إضافة",
 	"@echoExtensionsCount": {
 		"placeholders": {

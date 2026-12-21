@@ -6994,6 +6994,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get echoRequestFailed => 'Echo リクエストに失敗しました';
 
   @override
+  String get stremioRequestFailed => 'Stremio リクエストに失敗しました';
+
+  @override
   String echoExtensionsCount(int count) {
     return '$count 件の拡張機能';
   }
