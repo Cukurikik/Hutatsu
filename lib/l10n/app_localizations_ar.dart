@@ -11949,4 +11949,72 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get accountDeleteMyAccount => 'حذف حسابي';
+
+  @override
+  String get modePresetCinema => 'سينما';
+
+  @override
+  String get modePresetSaver => 'توفير';
+
+  @override
+  String get modePresetLight => 'خفيف';
+
+  @override
+  String modePresetApplyTitle(String name) {
+    return 'وضع $name';
+  }
+
+  @override
+  String get modePresetApplyBody =>
+      'تطبيق هذا الإعداد المسبق على جودة التشغيل والتشغيل التلقائي والمقطع الدعائي وإعدادات التخطي؟ يمكن تغيير الصفوف الفردية لاحقًا.';
+
+  @override
+  String modePresetApplied(String name) {
+    return 'تم تطبيق وضع $name';
+  }
+
+  @override
+  String get modePresetLocked => 'الإعداد المسبق للوضع مقفل لهذا الملف الشخصي';
+
+  @override
+  String get modePresetIncognito =>
+      'لا تُحفظ الإعدادات المسبقة في وضع التصفح المتخفي.';
+
+  @override
+  String get modePresetSomeLocked =>
+      'بعض الإعدادات المسبقة مقفلة لهذا الملف الشخصي.';
+
+  @override
+  String get settingsResetSection => 'إعادة تعيين هذا القسم';
+
+  @override
+  String get settingsResetSectionTitle => 'إعادة تعيين هذا القسم؟';
+
+  @override
+  String get settingsResetSectionDone =>
+      'تمت إعادة تعيين القسم إلى الإعدادات الافتراضية';
+
+  @override
+  String get settingsResetSectionLocked =>
+      'إعادة التعيين مقفلة لهذا الملف الشخصي';
+
+  @override
+  String get settingsPluginsSubtitle => 'إضافات تصريحية للمشغل والقارئ والمزيد';
+
+  @override
+  String get settingsSourceSetupWizard => 'معالج إعداد المصدر';
+
+  @override
+  String get settingsSourceSetupWizardSubtitle =>
+      'تثبيت الإضافات وفحص الحالة وترتيب الاحتياطي';
+
+  @override
+  String get settingsSourceHealthDashboard => 'لوحة حالة المصادر';
+
+  @override
+  String get settingsSourceHealthDashboardSubtitle =>
+      'الحالة وزمن الاستجابة وآخر مرة عمل فيها كل مصدر';
+
+  @override
+  String get settingsSourceCatalogue => 'كتالوج المصادر';
 }

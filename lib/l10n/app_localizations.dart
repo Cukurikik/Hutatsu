@@ -20576,6 +20576,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete my account'**
   String get accountDeleteMyAccount;
+
+  /// No description provided for @modePresetCinema.
+  ///
+  /// In en, this message translates to:
+  /// **'Cinema'**
+  String get modePresetCinema;
+
+  /// No description provided for @modePresetSaver.
+  ///
+  /// In en, this message translates to:
+  /// **'Saver'**
+  String get modePresetSaver;
+
+  /// No description provided for @modePresetLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get modePresetLight;
+
+  /// No description provided for @modePresetApplyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode {name}'**
+  String modePresetApplyTitle(String name);
+
+  /// No description provided for @modePresetApplyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply this preset to playback quality, autoplay, trailer and seek settings? Individual rows can still be changed afterwards.'**
+  String get modePresetApplyBody;
+
+  /// No description provided for @modePresetApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode {name} applied'**
+  String modePresetApplied(String name);
+
+  /// No description provided for @modePresetLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode preset is locked for this profile'**
+  String get modePresetLocked;
+
+  /// No description provided for @modePresetIncognito.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets are not saved in incognito.'**
+  String get modePresetIncognito;
+
+  /// No description provided for @modePresetSomeLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Some presets are locked for this profile.'**
+  String get modePresetSomeLocked;
+
+  /// No description provided for @settingsResetSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset this section'**
+  String get settingsResetSection;
+
+  /// No description provided for @settingsResetSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset this section?'**
+  String get settingsResetSectionTitle;
+
+  /// No description provided for @settingsResetSectionDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Section reset to defaults'**
+  String get settingsResetSectionDone;
+
+  /// No description provided for @settingsResetSectionLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset is locked for this profile'**
+  String get settingsResetSectionLocked;
+
+  /// No description provided for @settingsPluginsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Declarative plugins for player, reader and more'**
+  String get settingsPluginsSubtitle;
+
+  /// No description provided for @settingsSourceSetupWizard.
+  ///
+  /// In en, this message translates to:
+  /// **'Source setup wizard'**
+  String get settingsSourceSetupWizard;
+
+  /// No description provided for @settingsSourceSetupWizardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install extensions, check health, fallback order'**
+  String get settingsSourceSetupWizardSubtitle;
+
+  /// No description provided for @settingsSourceHealthDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Source health dashboard'**
+  String get settingsSourceHealthDashboard;
+
+  /// No description provided for @settingsSourceHealthDashboardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Status, latency and last time each source worked'**
+  String get settingsSourceHealthDashboardSubtitle;
+
+  /// No description provided for @settingsSourceCatalogue.
+  ///
+  /// In en, this message translates to:
+  /// **'Source Catalogue'**
+  String get settingsSourceCatalogue;
 }
 
 class _AppLocalizationsDelegate

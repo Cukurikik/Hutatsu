@@ -291,8 +291,8 @@ class SettingsEntriesBuilder {
     SettingsEntry(
       section: SettingsSection.sources,
       icon: Icons.extension_outlined,
-      title: 'Plugins',
-      subtitle: 'Declarative plugins for player, reader and more',
+      title: l10n.plugins,
+      subtitle: l10n.settingsPluginsSubtitle,
       keywords:
           'plugins plugin extension declarative player reader metadata sync tracker lyrics cast theme accessibility backup notifications search',
       onTapContext: (rowContext) => push(
@@ -322,8 +322,8 @@ class SettingsEntriesBuilder {
     SettingsEntry(
       section: SettingsSection.sources,
       icon: Icons.checklist_rounded,
-      title: 'Source setup wizard',
-      subtitle: 'Install extensions, check health, fallback order',
+      title: l10n.settingsSourceSetupWizard,
+      subtitle: l10n.settingsSourceSetupWizardSubtitle,
       keywords:
           'source setup wizard first install extensions health '
           'fallback order auto resolve',
@@ -335,8 +335,8 @@ class SettingsEntriesBuilder {
     SettingsEntry(
       section: SettingsSection.sources,
       icon: Icons.monitor_heart_outlined,
-      title: 'Source health dashboard',
-      subtitle: 'Status, latency and last time each source worked',
+      title: l10n.settingsSourceHealthDashboard,
+      subtitle: l10n.settingsSourceHealthDashboardSubtitle,
       keywords:
           'source health dashboard status latency last worked switch extensions',
       onTapContext: (rowContext) => push(
@@ -683,7 +683,7 @@ class SettingsEntriesBuilder {
         HomeCataloguePrefs.stremioSelected
             ? 'Stremio'
             : HomeCataloguePrefs.sourceSelected
-            ? 'Source Catalogue'
+            ? l10n.settingsSourceCatalogue
             : '$animeProviderLabel · $videoProviderLabel',
       ),
       onTap: () async {
@@ -828,14 +828,16 @@ class SettingsEntriesBuilder {
     ),
     // UR8: per-section reset rows (whitelist-only, fail-closed).
     for (final group in settingsSectionGroups)
-      if (group.resettable) _resetEntry(group),
+      if (group.resettable) _resetEntry(l10n, group),
   ];
 
-  SettingsEntry _resetEntry(SettingsSectionGroup group) => SettingsEntry(
+  SettingsEntry _resetEntry(
+          AppLocalizations l10n, SettingsSectionGroup group) =>
+      SettingsEntry(
         section: group.section,
         icon: group.icon,
-        title: 'Reset this section',
-        subtitle: group.description,
+        title: l10n.settingsResetSection,
+        subtitle: settingsSectionSummary(l10n, group.section),
         keywords: 'reset default restore section group',
         onTapContext: (rowContext) async {
           final profiles = sl<ViewerProfileStore>();
@@ -843,16 +845,16 @@ class SettingsEntriesBuilder {
             context: rowContext,
             builder: (ctx) => AlertDialog(
               backgroundColor: AppColors.surface,
-              title: const Text('Reset this section?'),
-              content: Text(group.description),
+              title: Text(l10n.settingsResetSectionTitle),
+              content: Text(settingsSectionSummary(l10n, group.section)),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Cancel'),
+                  child: Text(l10n.cancel),
                 ),
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Reset'),
+                  child: Text(l10n.reset),
                 ),
               ],
             ),
@@ -868,8 +870,8 @@ class SettingsEntriesBuilder {
             SnackBar(
               content: Text(
                 block == null
-                    ? 'Section reset to defaults'
-                    : 'Reset is locked for this profile',
+                    ? l10n.settingsResetSectionDone
+                    : l10n.settingsResetSectionLocked,
               ),
             ),
           );

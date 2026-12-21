@@ -12032,4 +12032,72 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get accountDeleteMyAccount => 'Mein Konto löschen';
+
+  @override
+  String get modePresetCinema => 'Kino';
+
+  @override
+  String get modePresetSaver => 'Sparen';
+
+  @override
+  String get modePresetLight => 'Leicht';
+
+  @override
+  String modePresetApplyTitle(String name) {
+    return 'Modus $name';
+  }
+
+  @override
+  String get modePresetApplyBody =>
+      'Dieses Preset auf Wiedergabequalität, Autoplay, Trailer und Sprungeinstellungen anwenden? Einzelne Zeilen können danach weiterhin geändert werden.';
+
+  @override
+  String modePresetApplied(String name) {
+    return 'Modus $name angewendet';
+  }
+
+  @override
+  String get modePresetLocked => 'Modus-Preset ist für dieses Profil gesperrt';
+
+  @override
+  String get modePresetIncognito =>
+      'Presets werden im Inkognito-Modus nicht gespeichert.';
+
+  @override
+  String get modePresetSomeLocked =>
+      'Einige Presets sind für dieses Profil gesperrt.';
+
+  @override
+  String get settingsResetSection => 'Diesen Abschnitt zurücksetzen';
+
+  @override
+  String get settingsResetSectionTitle => 'Diesen Abschnitt zurücksetzen?';
+
+  @override
+  String get settingsResetSectionDone => 'Abschnitt auf Standard zurückgesetzt';
+
+  @override
+  String get settingsResetSectionLocked =>
+      'Zurücksetzen ist für dieses Profil gesperrt';
+
+  @override
+  String get settingsPluginsSubtitle =>
+      'Deklarative Plugins für Player, Reader und mehr';
+
+  @override
+  String get settingsSourceSetupWizard => 'Assistent zur Quelleneinrichtung';
+
+  @override
+  String get settingsSourceSetupWizardSubtitle =>
+      'Erweiterungen installieren, Zustand prüfen, Fallback-Reihenfolge';
+
+  @override
+  String get settingsSourceHealthDashboard => 'Dashboard zum Quellenstatus';
+
+  @override
+  String get settingsSourceHealthDashboardSubtitle =>
+      'Status, Latenz und letzte Funktionszeit jeder Quelle';
+
+  @override
+  String get settingsSourceCatalogue => 'Quellenkatalog';
 }

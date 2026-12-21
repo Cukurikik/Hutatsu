@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/di/injector.dart';
+import '../../l10n/l10n.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
@@ -21,12 +22,12 @@ class ModePresetHeader extends StatefulWidget {
   State<ModePresetHeader> createState() => _ModePresetHeaderState();
 }
 
-const _labels = <ModePreset, String>{
-  ModePreset.cinema: 'Sinema',
-  ModePreset.saver: 'Hemat',
-  ModePreset.light: 'Ringan',
-  ModePreset.tv: 'TV',
-};
+String _label(AppLocalizations l10n, ModePreset preset) => switch (preset) {
+      ModePreset.cinema => l10n.modePresetCinema,
+      ModePreset.saver => l10n.modePresetSaver,
+      ModePreset.light => l10n.modePresetLight,
+      ModePreset.tv => 'TV',
+    };
 
 class _ModePresetHeaderState extends State<ModePresetHeader> {
   ViewerProfileStore get _profiles =>
@@ -41,25 +42,22 @@ class _ModePresetHeaderState extends State<ModePresetHeader> {
 
   Future<void> _tap(ModePreset preset) async {
     if (_block(preset) != null) return;
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('Mode ${_labels[preset]}', style: AppText.headline),
-        content: Text(
-          'Apply this preset to playback quality, autoplay, trailer '
-          'and seek settings? Individual rows can still be changed '
-          'afterwards.',
-          style: AppText.body,
-        ),
+        title: Text(l10n.modePresetApplyTitle(_label(l10n, preset)),
+            style: AppText.headline),
+        content: Text(l10n.modePresetApplyBody, style: AppText.body),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Apply'),
+            child: Text(l10n.apply),
           ),
         ],
       ),
@@ -77,8 +75,8 @@ class _ModePresetHeaderState extends State<ModePresetHeader> {
       SnackBar(
         content: Text(
           block == null
-              ? 'Mode ${_labels[preset]} applied'
-              : 'Mode preset is locked for this profile',
+              ? l10n.modePresetApplied(_label(l10n, preset))
+              : l10n.modePresetLocked,
         ),
       ),
     );
@@ -86,6 +84,7 @@ class _ModePresetHeaderState extends State<ModePresetHeader> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final current = currentModePreset(_playback);
     final anyBlock = ModePreset.values.any((p) => _block(p) != null);
     return Padding(
@@ -93,14 +92,14 @@ class _ModePresetHeaderState extends State<ModePresetHeader> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Mode preset', style: AppText.headline),
+          Text(l10n.modePresetTitle, style: AppText.headline),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             children: [
               for (final preset in ModePreset.values)
                 ChoiceChip(
-                  label: Text(_labels[preset]!),
+                  label: Text(_label(l10n, preset)),
                   selected: current == preset,
                   onSelected: _block(preset) == null
                       ? (_) => _tap(preset)
@@ -113,8 +112,8 @@ class _ModePresetHeaderState extends State<ModePresetHeader> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 IncognitoMode.on
-                    ? 'Presets are not saved in incognito.'
-                    : 'Some presets are locked for this profile.',
+                    ? l10n.modePresetIncognito
+                    : l10n.modePresetSomeLocked,
                 style: AppText.caption,
               ),
             ),

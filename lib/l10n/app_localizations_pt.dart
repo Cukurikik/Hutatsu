@@ -12021,4 +12021,74 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get accountDeleteMyAccount => 'Excluir minha conta';
+
+  @override
+  String get modePresetCinema => 'Cinema';
+
+  @override
+  String get modePresetSaver => 'Economia';
+
+  @override
+  String get modePresetLight => 'Leve';
+
+  @override
+  String modePresetApplyTitle(String name) {
+    return 'Modo $name';
+  }
+
+  @override
+  String get modePresetApplyBody =>
+      'Aplicar esta predefinição à qualidade de reprodução, reprodução automática, trailer e salto? As linhas individuais podem ser alteradas depois.';
+
+  @override
+  String modePresetApplied(String name) {
+    return 'Modo $name aplicado';
+  }
+
+  @override
+  String get modePresetLocked =>
+      'A predefinição de modo está bloqueada para este perfil';
+
+  @override
+  String get modePresetIncognito =>
+      'As predefinições não são guardadas em modo anónimo.';
+
+  @override
+  String get modePresetSomeLocked =>
+      'Algumas predefinições estão bloqueadas para este perfil.';
+
+  @override
+  String get settingsResetSection => 'Repor esta secção';
+
+  @override
+  String get settingsResetSectionTitle => 'Repor esta secção?';
+
+  @override
+  String get settingsResetSectionDone => 'Secção reposta para os padrões';
+
+  @override
+  String get settingsResetSectionLocked =>
+      'A reposição está bloqueada para este perfil';
+
+  @override
+  String get settingsPluginsSubtitle =>
+      'Plugins declarativos para leitor, leitor de texto e mais';
+
+  @override
+  String get settingsSourceSetupWizard =>
+      'Assistente de configuração de fontes';
+
+  @override
+  String get settingsSourceSetupWizardSubtitle =>
+      'Instalar extensões, verificar estado, ordem de reserva';
+
+  @override
+  String get settingsSourceHealthDashboard => 'Painel de estado das fontes';
+
+  @override
+  String get settingsSourceHealthDashboardSubtitle =>
+      'Estado, latência e última vez que cada fonte funcionou';
+
+  @override
+  String get settingsSourceCatalogue => 'Catálogo de fontes';
 }

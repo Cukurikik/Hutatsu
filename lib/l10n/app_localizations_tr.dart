@@ -11937,4 +11937,69 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get accountDeleteMyAccount => 'Hesabımı sil';
+
+  @override
+  String get modePresetCinema => 'Sinema';
+
+  @override
+  String get modePresetSaver => 'Tasarruf';
+
+  @override
+  String get modePresetLight => 'Hafif';
+
+  @override
+  String modePresetApplyTitle(String name) {
+    return '$name modu';
+  }
+
+  @override
+  String get modePresetApplyBody =>
+      'Bu ön ayar oynatma kalitesi, otomatik oynatma, fragman ve atlama ayarlarına uygulansın mı? Tek tek satırlar sonra değiştirilebilir.';
+
+  @override
+  String modePresetApplied(String name) {
+    return '$name modu uygulandı';
+  }
+
+  @override
+  String get modePresetLocked => 'Mod ön ayarı bu profil için kilitli';
+
+  @override
+  String get modePresetIncognito => 'Ön ayarlar gizli modda kaydedilmez.';
+
+  @override
+  String get modePresetSomeLocked => 'Bazı ön ayarlar bu profil için kilitli.';
+
+  @override
+  String get settingsResetSection => 'Bu bölümü sıfırla';
+
+  @override
+  String get settingsResetSectionTitle => 'Bu bölüm sıfırlansın mı?';
+
+  @override
+  String get settingsResetSectionDone => 'Bölüm varsayılanlara sıfırlandı';
+
+  @override
+  String get settingsResetSectionLocked => 'Sıfırlama bu profil için kilitli';
+
+  @override
+  String get settingsPluginsSubtitle =>
+      'Oynatıcı, okuyucu ve daha fazlası için bildirimsel eklentiler';
+
+  @override
+  String get settingsSourceSetupWizard => 'Kaynak kurulum sihirbazı';
+
+  @override
+  String get settingsSourceSetupWizardSubtitle =>
+      'Uzantıları kur, durumu kontrol et, yedek sırası';
+
+  @override
+  String get settingsSourceHealthDashboard => 'Kaynak durumu paneli';
+
+  @override
+  String get settingsSourceHealthDashboardSubtitle =>
+      'Her kaynağın durumu, gecikmesi ve son çalışma zamanı';
+
+  @override
+  String get settingsSourceCatalogue => 'Kaynak Kataloğu';
 }

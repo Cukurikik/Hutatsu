@@ -11901,4 +11901,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountDeleteMyAccount => 'Delete my account';
+
+  @override
+  String get modePresetCinema => 'Cinema';
+
+  @override
+  String get modePresetSaver => 'Saver';
+
+  @override
+  String get modePresetLight => 'Light';
+
+  @override
+  String modePresetApplyTitle(String name) {
+    return 'Mode $name';
+  }
+
+  @override
+  String get modePresetApplyBody =>
+      'Apply this preset to playback quality, autoplay, trailer and seek settings? Individual rows can still be changed afterwards.';
+
+  @override
+  String modePresetApplied(String name) {
+    return 'Mode $name applied';
+  }
+
+  @override
+  String get modePresetLocked => 'Mode preset is locked for this profile';
+
+  @override
+  String get modePresetIncognito => 'Presets are not saved in incognito.';
+
+  @override
+  String get modePresetSomeLocked =>
+      'Some presets are locked for this profile.';
+
+  @override
+  String get settingsResetSection => 'Reset this section';
+
+  @override
+  String get settingsResetSectionTitle => 'Reset this section?';
+
+  @override
+  String get settingsResetSectionDone => 'Section reset to defaults';
+
+  @override
+  String get settingsResetSectionLocked => 'Reset is locked for this profile';
+
+  @override
+  String get settingsPluginsSubtitle =>
+      'Declarative plugins for player, reader and more';
+
+  @override
+  String get settingsSourceSetupWizard => 'Source setup wizard';
+
+  @override
+  String get settingsSourceSetupWizardSubtitle =>
+      'Install extensions, check health, fallback order';
+
+  @override
+  String get settingsSourceHealthDashboard => 'Source health dashboard';
+
+  @override
+  String get settingsSourceHealthDashboardSubtitle =>
+      'Status, latency and last time each source worked';
+
+  @override
+  String get settingsSourceCatalogue => 'Source Catalogue';
 }

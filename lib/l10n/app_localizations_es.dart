@@ -12021,4 +12021,74 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountDeleteMyAccount => 'Eliminar mi cuenta';
+
+  @override
+  String get modePresetCinema => 'Cine';
+
+  @override
+  String get modePresetSaver => 'Ahorro';
+
+  @override
+  String get modePresetLight => 'Ligero';
+
+  @override
+  String modePresetApplyTitle(String name) {
+    return 'Modo $name';
+  }
+
+  @override
+  String get modePresetApplyBody =>
+      '¿Aplicar este ajuste a la calidad de reproducción, reproducción automática, tráiler y salto? Las filas individuales se pueden cambiar después.';
+
+  @override
+  String modePresetApplied(String name) {
+    return 'Modo $name aplicado';
+  }
+
+  @override
+  String get modePresetLocked =>
+      'El ajuste de modo está bloqueado para este perfil';
+
+  @override
+  String get modePresetIncognito => 'Los ajustes no se guardan en incógnito.';
+
+  @override
+  String get modePresetSomeLocked =>
+      'Algunos ajustes están bloqueados para este perfil.';
+
+  @override
+  String get settingsResetSection => 'Restablecer esta sección';
+
+  @override
+  String get settingsResetSectionTitle => '¿Restablecer esta sección?';
+
+  @override
+  String get settingsResetSectionDone =>
+      'Sección restablecida a los valores predeterminados';
+
+  @override
+  String get settingsResetSectionLocked =>
+      'El restablecimiento está bloqueado para este perfil';
+
+  @override
+  String get settingsPluginsSubtitle =>
+      'Complementos declarativos para reproductor, lector y más';
+
+  @override
+  String get settingsSourceSetupWizard =>
+      'Asistente de configuración de fuentes';
+
+  @override
+  String get settingsSourceSetupWizardSubtitle =>
+      'Instalar extensiones, comprobar estado, orden de reserva';
+
+  @override
+  String get settingsSourceHealthDashboard => 'Panel de estado de fuentes';
+
+  @override
+  String get settingsSourceHealthDashboardSubtitle =>
+      'Estado, latencia y última vez que funcionó cada fuente';
+
+  @override
+  String get settingsSourceCatalogue => 'Catálogo de fuentes';
 }

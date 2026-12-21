@@ -11601,4 +11601,66 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get accountDeleteMyAccount => '自分のアカウントを削除';
+
+  @override
+  String get modePresetCinema => 'シネマ';
+
+  @override
+  String get modePresetSaver => '節約';
+
+  @override
+  String get modePresetLight => '軽量';
+
+  @override
+  String modePresetApplyTitle(String name) {
+    return '$nameモード';
+  }
+
+  @override
+  String get modePresetApplyBody =>
+      'このプリセットを画質・自動再生・予告編・シーク設定に適用しますか？個別の行は後から変更できます。';
+
+  @override
+  String modePresetApplied(String name) {
+    return '$nameモードを適用しました';
+  }
+
+  @override
+  String get modePresetLocked => 'このプロフィールではモードプリセットがロックされています';
+
+  @override
+  String get modePresetIncognito => 'シークレットモードではプリセットは保存されません。';
+
+  @override
+  String get modePresetSomeLocked => '一部のプリセットはこのプロフィールでロックされています。';
+
+  @override
+  String get settingsResetSection => 'このセクションをリセット';
+
+  @override
+  String get settingsResetSectionTitle => 'このセクションをリセットしますか？';
+
+  @override
+  String get settingsResetSectionDone => 'セクションを既定値にリセットしました';
+
+  @override
+  String get settingsResetSectionLocked => 'このプロフィールではリセットがロックされています';
+
+  @override
+  String get settingsPluginsSubtitle => 'プレーヤー・リーダーなどの宣言型プラグイン';
+
+  @override
+  String get settingsSourceSetupWizard => 'ソース設定ウィザード';
+
+  @override
+  String get settingsSourceSetupWizardSubtitle => '拡張機能のインストール・状態確認・フォールバック順';
+
+  @override
+  String get settingsSourceHealthDashboard => 'ソース状態ダッシュボード';
+
+  @override
+  String get settingsSourceHealthDashboardSubtitle => '各ソースの状態・遅延・最後に動作した時刻';
+
+  @override
+  String get settingsSourceCatalogue => 'ソースカタログ';
 }

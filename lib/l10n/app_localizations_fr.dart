@@ -12034,4 +12034,74 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accountDeleteMyAccount => 'Supprimer mon compte';
+
+  @override
+  String get modePresetCinema => 'Cinéma';
+
+  @override
+  String get modePresetSaver => 'Économie';
+
+  @override
+  String get modePresetLight => 'Léger';
+
+  @override
+  String modePresetApplyTitle(String name) {
+    return 'Mode $name';
+  }
+
+  @override
+  String get modePresetApplyBody =>
+      'Appliquer ce préréglage à la qualité de lecture, la lecture automatique, la bande-annonce et le saut ? Les lignes individuelles restent modifiables ensuite.';
+
+  @override
+  String modePresetApplied(String name) {
+    return 'Mode $name appliqué';
+  }
+
+  @override
+  String get modePresetLocked =>
+      'Le préréglage de mode est verrouillé pour ce profil';
+
+  @override
+  String get modePresetIncognito =>
+      'Les préréglages ne sont pas enregistrés en navigation privée.';
+
+  @override
+  String get modePresetSomeLocked =>
+      'Certains préréglages sont verrouillés pour ce profil.';
+
+  @override
+  String get settingsResetSection => 'Réinitialiser cette section';
+
+  @override
+  String get settingsResetSectionTitle => 'Réinitialiser cette section ?';
+
+  @override
+  String get settingsResetSectionDone => 'Section réinitialisée par défaut';
+
+  @override
+  String get settingsResetSectionLocked =>
+      'La réinitialisation est verrouillée pour ce profil';
+
+  @override
+  String get settingsPluginsSubtitle =>
+      'Plugins déclaratifs pour lecteur, liseuse et plus';
+
+  @override
+  String get settingsSourceSetupWizard =>
+      'Assistant de configuration des sources';
+
+  @override
+  String get settingsSourceSetupWizardSubtitle =>
+      'Installer les extensions, vérifier l\'état, ordre de repli';
+
+  @override
+  String get settingsSourceHealthDashboard => 'Tableau de santé des sources';
+
+  @override
+  String get settingsSourceHealthDashboardSubtitle =>
+      'État, latence et dernière réussite de chaque source';
+
+  @override
+  String get settingsSourceCatalogue => 'Catalogue de sources';
 }

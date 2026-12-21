@@ -12012,4 +12012,74 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get accountDeleteMyAccount => 'Elimina il mio account';
+
+  @override
+  String get modePresetCinema => 'Cinema';
+
+  @override
+  String get modePresetSaver => 'Risparmio';
+
+  @override
+  String get modePresetLight => 'Leggero';
+
+  @override
+  String modePresetApplyTitle(String name) {
+    return 'Modalità $name';
+  }
+
+  @override
+  String get modePresetApplyBody =>
+      'Applicare questo preset a qualità di riproduzione, riproduzione automatica, trailer e salto? Le righe singole restano modificabili.';
+
+  @override
+  String modePresetApplied(String name) {
+    return 'Modalità $name applicata';
+  }
+
+  @override
+  String get modePresetLocked =>
+      'Il preset modalità è bloccato per questo profilo';
+
+  @override
+  String get modePresetIncognito =>
+      'I preset non vengono salvati in incognito.';
+
+  @override
+  String get modePresetSomeLocked =>
+      'Alcuni preset sono bloccati per questo profilo.';
+
+  @override
+  String get settingsResetSection => 'Reimposta questa sezione';
+
+  @override
+  String get settingsResetSectionTitle => 'Reimpostare questa sezione?';
+
+  @override
+  String get settingsResetSectionDone =>
+      'Sezione reimpostata ai valori predefiniti';
+
+  @override
+  String get settingsResetSectionLocked =>
+      'La reimpostazione è bloccata per questo profilo';
+
+  @override
+  String get settingsPluginsSubtitle =>
+      'Plugin dichiarativi per player, lettore e altro';
+
+  @override
+  String get settingsSourceSetupWizard => 'Procedura guidata sorgenti';
+
+  @override
+  String get settingsSourceSetupWizardSubtitle =>
+      'Installa estensioni, controlla lo stato, ordine di fallback';
+
+  @override
+  String get settingsSourceHealthDashboard => 'Dashboard stato sorgenti';
+
+  @override
+  String get settingsSourceHealthDashboardSubtitle =>
+      'Stato, latenza e ultima volta che ogni sorgente ha funzionato';
+
+  @override
+  String get settingsSourceCatalogue => 'Catalogo sorgenti';
 }

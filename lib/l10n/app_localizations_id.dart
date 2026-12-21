@@ -11951,4 +11951,71 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get accountDeleteMyAccount => 'Hapus akun saya';
+
+  @override
+  String get modePresetCinema => 'Sinema';
+
+  @override
+  String get modePresetSaver => 'Hemat';
+
+  @override
+  String get modePresetLight => 'Ringan';
+
+  @override
+  String modePresetApplyTitle(String name) {
+    return 'Mode $name';
+  }
+
+  @override
+  String get modePresetApplyBody =>
+      'Terapkan preset ini ke kualitas pemutaran, putar otomatis, trailer, dan pengaturan lompat? Baris individual tetap bisa diubah sesudahnya.';
+
+  @override
+  String modePresetApplied(String name) {
+    return 'Mode $name diterapkan';
+  }
+
+  @override
+  String get modePresetLocked => 'Preset mode terkunci untuk profil ini';
+
+  @override
+  String get modePresetIncognito => 'Preset tidak disimpan dalam mode samaran.';
+
+  @override
+  String get modePresetSomeLocked =>
+      'Beberapa preset terkunci untuk profil ini.';
+
+  @override
+  String get settingsResetSection => 'Atur ulang bagian ini';
+
+  @override
+  String get settingsResetSectionTitle => 'Atur ulang bagian ini?';
+
+  @override
+  String get settingsResetSectionDone => 'Bagian diatur ulang ke bawaan';
+
+  @override
+  String get settingsResetSectionLocked =>
+      'Atur ulang terkunci untuk profil ini';
+
+  @override
+  String get settingsPluginsSubtitle =>
+      'Plugin deklaratif untuk pemutar, pembaca, dan lainnya';
+
+  @override
+  String get settingsSourceSetupWizard => 'Panduan penyiapan sumber';
+
+  @override
+  String get settingsSourceSetupWizardSubtitle =>
+      'Pasang ekstensi, periksa kesehatan, urutan cadangan';
+
+  @override
+  String get settingsSourceHealthDashboard => 'Dasbor kesehatan sumber';
+
+  @override
+  String get settingsSourceHealthDashboardSubtitle =>
+      'Status, latensi, dan terakhir kali tiap sumber bekerja';
+
+  @override
+  String get settingsSourceCatalogue => 'Katalog Sumber';
 }
