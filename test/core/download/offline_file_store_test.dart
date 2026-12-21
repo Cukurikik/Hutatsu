@@ -98,4 +98,47 @@ void main() {
     );
     expect(await File('${blocked.path}.part').exists(), isFalse);
   });
+  test('empty payload leaves no phantom file behind', () async {
+    final file = File('${dir.path}/empty-download.jpg');
+    await expectLater(
+      writeOfflineFileVerified(file, const []),
+      throwsA(isA<OfflineStorageException>()),
+    );
+    expect(await file.exists(), isFalse);
+    expect(await offlineDirBytes(dir), 0);
+  });
+
+  test('concurrent writes to same target keep one intact payload',
+      () async {
+    final file = File('${dir.path}/race/page.jpg');
+    final a = List<int>.filled(50000, 7);
+    final b = List<int>.filled(70000, 9);
+    final results = await Future.wait([
+      writeOfflineFileVerified(file, a),
+      writeOfflineFileVerified(file, b),
+    ]);
+    expect(results, [a.length, b.length]);
+    final onDisk = await file.readAsBytes();
+    bool intact(List<int> payload) =>
+        onDisk.length == payload.length &&
+        onDisk.every((byte) => byte == payload.first);
+    expect(intact(a) || intact(b), isTrue);
+    final leftovers = await dir
+        .list(recursive: true)
+        .where((e) => e.path.endsWith('.part'))
+        .length;
+    expect(leftovers, 0);
+  });
+
+  test('delete also returns staging .part space', () async {
+    final file = File('${dir.path}/chapter/002.jpg');
+    await writeOfflineFileVerified(file, List<int>.filled(1000, 3));
+    await File('${file.path}.123-0.part')
+        .writeAsBytes(List<int>.filled(400, 4));
+    await File('${file.path}.part')
+        .writeAsBytes(List<int>.filled(100, 5));
+    final freed = await deleteOfflineFileVerified(file);
+    expect(freed, 1500);
+    expect(await offlineDirBytes(dir), 0);
+  });
 }

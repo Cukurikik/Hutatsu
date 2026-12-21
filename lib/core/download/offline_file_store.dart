@@ -58,12 +58,39 @@ OfflineStorageException classifyStorageError(Object error) {
 /// leaves no `.part` behind, so a retry never mistakes a
 /// partial file for a finished download. Returns bytes on
 /// disk, verified equal to [bytes] length.
+int _partCounter = 0;
+
 Future<int> writeOfflineFileVerified(File file, List<int> bytes) async {
-  final part = File('${file.path}.part');
+  if (bytes.isEmpty) {
+    // An empty payload renamed into place used to survive as
+    // a phantom download after the read-back threw.
+    throw const OfflineStorageException(
+      OfflineStorageFailure.other,
+      'Downloaded file is empty',
+    );
+  }
+  // Unique staging name: concurrent writes to the same target
+  // (chapter retry + backup copy) must not share one `.part`
+  // and rename each other's bytes into place.
+  final part = File(
+    '${file.path}.${DateTime.now().microsecondsSinceEpoch}'
+    '-${_partCounter++}.part',
+  );
   try {
     await file.parent.create(recursive: true);
     await part.writeAsBytes(bytes, flush: true);
+    // Verify the staging file before the rename: verifying
+    // the target afterwards races a concurrent writer that
+    // legitimately replaced it with a different payload.
+    final onDisk = await offlineFileBytes(part);
+    if (onDisk != bytes.length) {
+      throw OfflineStorageException(
+        OfflineStorageFailure.other,
+        'Downloaded file is incomplete ($onDisk of ${bytes.length} bytes)',
+      );
+    }
     await part.rename(file.path);
+    return onDisk;
   } catch (e) {
     try {
       if (await part.exists()) await part.delete();
@@ -73,14 +100,6 @@ Future<int> writeOfflineFileVerified(File file, List<int> bytes) async {
     }
     throw classifyStorageError(e);
   }
-  final onDisk = await offlineFileBytes(file);
-  if (onDisk != bytes.length) {
-    throw OfflineStorageException(
-      OfflineStorageFailure.other,
-      'Downloaded file is incomplete ($onDisk of ${bytes.length} bytes)',
-    );
-  }
-  return onDisk;
 }
 
 /// Bytes of a downloaded file read back from disk; throws an
@@ -118,6 +137,20 @@ Future<int> deleteOfflineFileVerified(File file) async {
   try {
     freed = await file.exists() ? await file.length() : 0;
     if (freed > 0 || await file.exists()) await file.delete();
+    // Staging leftovers beside the file are the same
+    // download's space; deleting the record must return it.
+    final parent = file.parent;
+    if (await parent.exists()) {
+      final prefix = '${file.uri.pathSegments.last}.';
+      await for (final entity in parent.list()) {
+        if (entity is File &&
+            entity.uri.pathSegments.last.startsWith(prefix) &&
+            entity.path.endsWith('.part')) {
+          freed += await entity.length();
+          await entity.delete();
+        }
+      }
+    }
   } catch (e) {
     throw classifyStorageError(e);
   }
