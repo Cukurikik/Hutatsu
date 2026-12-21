@@ -407,6 +407,7 @@ flutter:
     - providers/mangaread.js
     - providers/mangafreak.js
     - providers/mgeko.js
+    - providers/comizy.js
     - extractors/example_embed.js
     - extractors/okru.js
     - extractors/mp4upload.js

@@ -1842,7 +1842,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // and is seeded here on every boot (a user's enabled toggle survives
   // the re-seed). Other sources still come from repos the user adds.
   // Drop legacy `bundled://` entries from older installs, keeping ours.
-  await registry.purgeBundled(keep: {'mangadex', 'mangakatana', 'mangagoku', 'mangapill', 'mangasushi', 'mangaread', 'mangafreak', 'mgeko'});
+  await registry.purgeBundled(keep: {'mangadex', 'mangakatana', 'mangagoku', 'mangapill', 'mangasushi', 'mangaread', 'mangafreak', 'mgeko', 'comizy'});
   final mangadexJs = await rootBundle.loadString('providers/mangadex.js');
   await registry.installFromBundled(
     name: 'mangadex',
@@ -1913,6 +1913,16 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     name: 'mgeko',
     jsSource: mgekoJs,
     displayName: 'Mgeko',
+  );
+  // Ninth built-in manga source (P0 RB3 isi ulang 26): Comizy,
+  // studied live 2026-12-21 - Next.js SSR catalog/search/genre,
+  // full chapter list from the site API, every page image in
+  // one reader fetch (Referer required for page images).
+  final comizyJs = await rootBundle.loadString('providers/comizy.js');
+  await registry.installFromBundled(
+    name: 'comizy',
+    jsSource: comizyJs,
+    displayName: 'Comizy',
   );
   // Push every saved per-provider settings row into the runtime so the
   // first provider call sees the user's choices. Strip the repoUrl prefix
