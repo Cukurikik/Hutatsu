@@ -949,26 +949,16 @@ class MyListStore {
     }
   }
 
-  /// Ensure [m] is in the list (no-op if already present). Used by the status
-  /// sheet, where picking any status implies membership. A guest (fresh
-  /// install, no account yet) saves locally and the add rides the pending
-  /// queue: it shows in Library immediately, a destructive cloud pull
-  /// cannot wipe it, and [retryPending]/seed push it up after sign-in.
-  /// Signed-in offline writes likewise stay local and retry.
+  /// Ensure [m] is listed (status sheet implies membership). Guests
+  /// save locally + pending; offline writes stay local and retry.
   Future<void> add(MediaItem m) async {
     final uid = _currentUserId();
     final profileId = _profileId;
     if (_containsIds(m.sourceId, m.id, profileId)) {
-      // Already listed is not a no-op when the incoming copy
-      // carries new evidence (a catalogue/detail year or adult
-      // mark the saved row predates): merge it into the stored
-      // row and push best-effort, without touching savedAt or
-      // the watch status. No new evidence, no write at all.
+      // Already listed: merge new evidence (year/adult mark) into
+      // the stored row, push best-effort; no evidence, no write.
       if (await _mergeEvidence(m, profileId)) {
-        if (uid == null) {
-          _markPending(_key(m, profileId), profileId);
-          return;
-        }
+        if (uid == null) return _markPending(_key(m, profileId), profileId);
         try {
           await _remote.upsert(_cloudRow(uid, m, profileId));
           _clearPendingFor(m.sourceId, m.id, profileId);
@@ -1158,16 +1148,10 @@ class MyListStore {
     }
     revision.value++;
     if (uid == null) {
-      if (adding) {
-        // Guest add: local row is the Library entry now; pending shields
-        // it from a destructive pull and pushes it after sign-in.
-        _markPending(k, profileId);
-      } else {
-        // Guest remove stays local-only: never a pending delete, so it
-        // cannot delete a signed-in account row on retry. Drop any
-        // pending add mark for the row just removed.
-        _clearPendingFor(m.sourceId, m.id, profileId);
-      }
+      // Guest add: pending shields + pushes after sign-in. Guest
+      // remove: local-only, never a pending delete; drop add mark.
+      if (adding) _markPending(k, profileId);
+      if (!adding) _clearPendingFor(m.sourceId, m.id, profileId);
       return;
     }
     try {

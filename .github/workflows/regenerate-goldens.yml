@@ -14,6 +14,9 @@ name: Regenerate goldens
 #   test/features/reader/komik_bookmark_resume_p0_rb2_test.dart
 #   test/features/reader/komik_chapter_nav_p0_rb2_test.dart
 #   test/features/reader/manga_reader_test.dart
+#   test/features/reader/manga_reader_library_chain_test.dart
+#   test/features/reader/manga_offline_reader_chain_test.dart
+#   test/features/reader/local_library_screen_test.dart
 #   test/features/sources/film_catalog_pagination_p0_rb2_test.dart
 #   test/features/sources/film_catalog_screen_test.dart
 #   test/features/sources/film_country_p0_rb2_test.dart
@@ -35,6 +38,7 @@ name: Regenerate goldens
 #   test/features/sources/novel_sort_p0_rb2_test.dart
 #   test/features/sources/novel_sort_status_p0_rb2_test.dart
 #   test/golden/golden_matrix_test.dart
+#   test/provider/manga_flow_golden_test.dart
 # A gate test scans test/ for golden owners and fails the suite if
 # this workflow does not name every one of them, so a new golden
 # owner cannot silently lack a regeneration path: add it to BOTH
@@ -51,7 +55,8 @@ name: Regenerate goldens
 # expectations. It only rewrites golden PNGs under test/goldens/,
 # test/download/goldens/, test/features/detail/goldens/,
 # test/features/reader/goldens/, test/features/sources/goldens/
-# and test/golden/goldens/, and only
+# and test/golden/goldens/,
+# test/provider/goldens/, and only
 # after a plain re-run of every owner file passes against the new
 # goldens in the same job. If that re-run fails, nothing is
 # committed. The commit step also fails if any other tracked file
@@ -138,6 +143,10 @@ jobs:
           test/features/reader/komik_bookmark_resume_p0_rb2_test.dart
           test/features/reader/komik_chapter_nav_p0_rb2_test.dart
           test/features/reader/manga_reader_test.dart
+          test/provider/manga_flow_golden_test.dart
+          test/features/reader/manga_reader_library_chain_test.dart
+          test/features/reader/manga_offline_reader_chain_test.dart
+          test/features/reader/local_library_screen_test.dart
           test/features/sources/film_catalog_pagination_p0_rb2_test.dart
           test/features/sources/film_catalog_screen_test.dart
           test/features/sources/film_country_p0_rb2_test.dart
@@ -175,6 +184,10 @@ jobs:
           test/features/reader/komik_bookmark_resume_p0_rb2_test.dart
           test/features/reader/komik_chapter_nav_p0_rb2_test.dart
           test/features/reader/manga_reader_test.dart
+          test/provider/manga_flow_golden_test.dart
+          test/features/reader/manga_reader_library_chain_test.dart
+          test/features/reader/manga_offline_reader_chain_test.dart
+          test/features/reader/local_library_screen_test.dart
           test/features/sources/film_catalog_pagination_p0_rb2_test.dart
           test/features/sources/film_catalog_screen_test.dart
           test/features/sources/film_country_p0_rb2_test.dart
@@ -209,13 +222,13 @@ jobs:
           # outside the golden directories. (test/failures/
           # artefacts are untracked and ignored here; a tracked
           # failures/ PNG changing would trip this guard.)
-          OTHER=$(git status --porcelain --untracked-files=no | grep -vE 'test/goldens/|test/download/goldens/|test/features/detail/goldens/|test/features/reader/goldens/|test/features/sources/goldens/|test/golden/goldens/' || true)
+          OTHER=$(git status --porcelain --untracked-files=no | grep -vE 'test/goldens/|test/download/goldens/|test/features/detail/goldens/|test/features/reader/goldens/|test/features/sources/goldens/|test/golden/goldens/|test/provider/goldens/' || true)
           if [ -n "$OTHER" ]; then
             echo "::error::unexpected tracked files changed by --update-goldens"
             echo "$OTHER"
             exit 1
           fi
-          git add test/goldens test/download/goldens test/features/detail/goldens test/features/reader/goldens test/features/sources/goldens test/golden/goldens
+          git add test/goldens test/download/goldens test/features/detail/goldens test/features/reader/goldens test/features/sources/goldens test/golden/goldens test/provider/goldens
           if git diff --cached --quiet; then
             echo "Goldens unchanged — nothing to commit."
             exit 0
@@ -235,4 +248,5 @@ jobs:
             test/features/reader/goldens/**/*.png
             test/features/sources/goldens/**/*.png
             test/golden/goldens/**/*.png
+            test/provider/goldens/**/*.png
           retention-days: 14

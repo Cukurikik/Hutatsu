@@ -1504,6 +1504,11 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Gate CI hijau lagi sesudah stack komik bawaan: seeding
+  sembilan sumber manga pindah ke berkasnya sendiri,
+  workflow regenerasi golden mencakup pemilik golden
+  komik/perpustakaan lokal, dan test hapus buku lokal
+  menunggu rantai IO selesai, bukan settle tetap.
 - Peta hitungan situs logging disinkronkan dengan empat
   situs warning baru dari catch kosong yang kini mencatat
   kegagalannya, sehingga gate observability kembali hijau.

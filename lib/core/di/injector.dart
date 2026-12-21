@@ -31,6 +31,7 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding;
+import 'builtin_manga_seed.dart';
 import 'init_listener_registry.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
@@ -1837,93 +1838,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     await manager.loadExtractor(extractorId: ExtractorId(ex), jsSource: js);
   }
 
-  // Built-in manga source (P0, owner 21 Dec): a fresh install with zero
-  // input must already show readable manga, so MangaDex ships in the app
-  // and is seeded here on every boot (a user's enabled toggle survives
-  // the re-seed). Other sources still come from repos the user adds.
-  // Drop legacy `bundled://` entries from older installs, keeping ours.
-  await registry.purgeBundled(keep: {'mangadex', 'mangakatana', 'mangagoku', 'mangapill', 'mangasushi', 'mangaread', 'mangafreak', 'mgeko', 'comizy'});
-  final mangadexJs = await rootBundle.loadString('providers/mangadex.js');
-  await registry.installFromBundled(
-    name: 'mangadex',
-    jsSource: mangadexJs,
-    displayName: 'MangaDex',
-  );
-  // Second built-in manga source (P0 RB3): MangaKatana, studied live
-  // 2026-12-21 — plain HTML catalog/detail/chapter pages, so manga mode
-  // still has content if one source is down.
-  final mangakatanaJs =
-      await rootBundle.loadString('providers/mangakatana.js');
-  await registry.installFromBundled(
-    name: 'mangakatana',
-    jsSource: mangakatanaJs,
-    displayName: 'MangaKatana',
-  );
-  // Third built-in manga source (P0 RB3 isi ulang 12): MangaGoku,
-  // studied live 2026-12-21 - SSR catalog/search/genre, full chapter
-  // list via the site API, page images need a Referer header.
-  final mangagokuJs = await rootBundle.loadString('providers/mangagoku.js');
-  await registry.installFromBundled(
-    name: 'mangagoku',
-    jsSource: mangagokuJs,
-    displayName: 'MangaGoku',
-  );
-  // Fourth built-in manga source (P0 RB3 isi ulang 16): MangaPill,
-  // studied live 2026-12-21 - SSR catalog/search/genre, full chapter
-  // list in the detail page, page images need a Referer header.
-  final mangapillJs = await rootBundle.loadString('providers/mangapill.js');
-  await registry.installFromBundled(
-    name: 'mangapill',
-    jsSource: mangapillJs,
-    displayName: 'MangaPill',
-  );
-  // Fifth built-in manga source (P0 RB3 isi ulang 18): MangaSushi,
-  // studied live 2026-12-21 - Madara catalog/search/genre, chapter
-  // list via POST ajax/chapters, all page images in one fetch.
-  final mangasushiJs = await rootBundle.loadString('providers/mangasushi.js');
-  await registry.installFromBundled(
-    name: 'mangasushi',
-    jsSource: mangasushiJs,
-    displayName: 'MangaSushi',
-  );
-  // Sixth built-in manga source (P0 RB3 isi ulang 20): MangaRead,
-  // studied live 2026-12-21 - Madara catalog/search/genre, chapter
-  // list via POST ajax/chapters, all page images in one fetch.
-  final mangareadJs = await rootBundle.loadString('providers/mangaread.js');
-  await registry.installFromBundled(
-    name: 'mangaread',
-    jsSource: mangareadJs,
-    displayName: 'MangaRead',
-  );
-  // Seventh built-in manga source (P0 RB3 isi ulang 22): MangaFreak,
-  // studied live 2026-12-21 - SSR catalog/search/genre, full chapter
-  // list in the detail fetch, all page images in one fetch.
-  final mangafreakJs =
-      await rootBundle.loadString('providers/mangafreak.js');
-  await registry.installFromBundled(
-    name: 'mangafreak',
-    jsSource: mangafreakJs,
-    displayName: 'MangaFreak',
-  );
-  // Eighth built-in manga source (P0 RB3 isi ulang 24): Mgeko,
-  // studied live 2026-12-21 - JSON catalog API, SSR detail,
-  // all-chapters list, every page image in one reader fetch.
-  final mgekoJs = await rootBundle.loadString('providers/mgeko.js');
-  await registry.installFromBundled(
-    name: 'mgeko',
-    jsSource: mgekoJs,
-    displayName: 'Mgeko',
-  );
-  // Ninth built-in manga source (P0 RB3 isi ulang 26): Comizy,
-  // studied live 2026-12-21 - Next.js SSR catalog/search/genre,
-  // full chapter list from the site API, every page image in
-  // one reader fetch (Referer required for page images).
-  final comizyJs = await rootBundle.loadString('providers/comizy.js');
-  await registry.installFromBundled(
-    name: 'comizy',
-    jsSource: comizyJs,
-    displayName: 'Comizy',
-  );
+  await seedBuiltinManga(registry);
   // Push every saved per-provider settings row into the runtime so the
   // first provider call sees the user's choices. Strip the repoUrl prefix
   // off the composite key → sourceId.

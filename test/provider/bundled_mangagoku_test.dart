@@ -44,7 +44,7 @@ class _FakeFetcher implements ProviderJsFetcher {
         name: name,
         jsCode: '// $name',
         url: WebUrl(url),
-        fetchedAt: DateTime.now(),
+        fetchedAt: DateTime.utc(2026, 12, 21),
       );
 
   @override

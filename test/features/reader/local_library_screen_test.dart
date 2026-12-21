@@ -380,9 +380,16 @@ void main() {
     await tester.tap(find.byTooltip('Delete'));
     await tester.pumpAndSettle();
     await tapIo(tester, find.text('Delete'));
-    await settleIo(tester);
-    await tester.pumpAndSettle();
-    await settleIo(tester);
+    // Rantai IO hapus bisa lambat di CI terbebani: tunggu sampai
+    // baris benar-benar hilang (batas 10 dtk), bukan settle tetap.
+    for (var i = 0;
+        i < 100 && find.text('Komik.cbz').evaluate().isNotEmpty;
+        i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+    }
     expect(find.text('Komik.cbz'), findsNothing);
     expect(
       await tester.runAsync(() => store.listBooks(_openGate)),

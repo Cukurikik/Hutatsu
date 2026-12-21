@@ -311,8 +311,9 @@ void main() {
       // (tipe error saja, tanpa pesan/payload, context: statis) dari
       // catch yang sebelumnya kosong, jadi 152.
       // Fix CI vc23875: +4 situs warning pola yang sama dari catch
-      // kosong tersisa, jadi 156.
-      expect(warning, 156, reason: 'warning sites (R29 +113, fix CI vc23875 +4)');
+      // kosong tersisa, jadi 156. RB3 vc23877: guest My List toggle
+      // menghapus 1 situs warning 'cloud remove skipped', jadi 155.
+      expect(warning, 155, reason: 'warning sites (R29 +113, vc23875 +4, RB3 -1)');
       // Release-year backfill: +1 error site (cloud year-fill push
       // failure line, no title/user data), so 15.
       // W12 fix audit: +1 error site sah dari stack merge gelombang
