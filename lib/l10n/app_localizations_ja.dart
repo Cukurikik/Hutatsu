@@ -11769,4 +11769,97 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get authChooseStrongerPassword => 'より強いパスワードを選んでください。';
+
+  @override
+  String get settingsWatchTracking => '視聴トラッキング';
+
+  @override
+  String get settingsActivitySharing => 'アクティビティ共有';
+
+  @override
+  String get settingsDiscordPresenceSubtitle => 'Discordに視聴中のものを表示';
+
+  @override
+  String get contentWarningsTitle => 'コンテンツ警告';
+
+  @override
+  String get contentWarningsSubtitle =>
+      '映画や番組の開始時に短いカード（暴力、暴言…）を表示。タイトルのIMDb IDのみで無料コミュニティサイトに問い合わせます';
+
+  @override
+  String get watchPartyPresenceSubtitle => 'ウォッチパーティで視聴中と表示（デフォルトはオフ）';
+
+  @override
+  String get discordLoginIncomplete => 'Discordログインを完了できませんでした。もう一度お試しください。';
+
+  @override
+  String get discordLoginFailed => 'Discordログインに失敗しました';
+
+  @override
+  String trackerAutoSyncBlurb(String name) {
+    return 'アニメを開始すると「視聴中」になり、見終わった各話でカウントが更新され、タイトルに付けたステータスが$nameに送信されます。アニメのみ。';
+  }
+
+  @override
+  String get authGifTooLarge => 'このGIFは大きすぎて安全に最適化できません。小さいファイルをお試しください。';
+
+  @override
+  String get authGifReadFailed => 'そのGIFファイルを読み込めませんでした。';
+
+  @override
+  String get readerLeftToRight => '左から右';
+
+  @override
+  String get readerRightToLeft => '右から左';
+
+  @override
+  String get readerFitContain => '全体表示';
+
+  @override
+  String get readerFitWidth => '幅';
+
+  @override
+  String get readerFitHeight => '高さ';
+
+  @override
+  String get readerFitOriginal => 'オリジナル';
+
+  @override
+  String get readerFitSmart => 'スマート';
+
+  @override
+  String get readerColorBlack => '黒';
+
+  @override
+  String get readerColorWhite => '白';
+
+  @override
+  String get readerColorGray => 'グレー';
+
+  @override
+  String get readerColorSepia => 'セピア';
+
+  @override
+  String get readerColorDark => 'ダーク';
+
+  @override
+  String get readerColorPaper => '紙';
+
+  @override
+  String get readerFilterGrayscale => 'グレースケール';
+
+  @override
+  String get readerFilterInvert => '反転';
+
+  @override
+  String get readerLandscape => '横向き';
+
+  @override
+  String get readerFontSerif => 'セリフ';
+
+  @override
+  String get authPhotoFromGallery => 'ギャラリーから写真';
+
+  @override
+  String get authAnimatedGifFile => 'アニメーションGIFファイル';
 }

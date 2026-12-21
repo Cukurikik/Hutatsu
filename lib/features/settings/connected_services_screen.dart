@@ -162,7 +162,7 @@ class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
             clipBehavior: widget.isTv ? Clip.none : Clip.hardEdge,
             padding: const EdgeInsets.only(top: 8, bottom: 24),
             children: [
-              const SettingsSectionLabel('Watch tracking', first: true),
+              SettingsSectionLabel(l10n.settingsWatchTracking, first: true),
               SettingsCard(
                 radius: 26,
                 children: [
@@ -171,7 +171,7 @@ class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
                 ],
               ),
               if (discord != null && (!widget.isTv || !isAppleTv)) ...[
-                const SettingsSectionLabel('Activity sharing'),
+                SettingsSectionLabel(l10n.settingsActivitySharing),
                 SettingsCard(
                   radius: 26,
                   children: [
@@ -180,7 +180,7 @@ class _ConnectedServicesScreenState extends State<ConnectedServicesScreen> {
                         icon: Icons.gamepad_outlined,
                         leading: _serviceLogo(EntityId('discord')),
                         title: l10n.discord,
-                        subtitle: 'Show what you’re watching on Discord',
+                        subtitle: l10n.settingsDiscordPresenceSubtitle,
                         subtitleMaxLines: 2,
                         semanticLabel: '${l10n.discord}, $discordStatus',
                         trailing: _StatusPill(

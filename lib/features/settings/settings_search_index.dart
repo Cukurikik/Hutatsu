@@ -302,6 +302,16 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.playback),
+    (l) => l.contentWarningsTitle,
+    keywords: 'violence profanity parents guide',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
+    (l) => l.contentWarningsTitle,
+    keywords: 'violence profanity parents guide',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.playback),
     (l) => l.autoSkipOpening,
     keywords: 'op intro',
   ),

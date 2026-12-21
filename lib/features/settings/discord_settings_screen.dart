@@ -26,20 +26,22 @@ class _DiscordSettingsScreenState extends State<DiscordSettingsScreen> {
 
   Future<void> _connect() async {
     if (_busy || !DiscordConfig.configured) return;
+    final l10n = context.l10n;
     setState(() => _busy = true);
     var ok = false;
     try {
       ok = await _rpc.connect();
     } catch (_) {
-      _rpc.lastAuthError =
-          'Could not complete Discord login. Please try again.';
+      _rpc.lastAuthError = l10n.discordLoginIncomplete;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
     if (!mounted) return;
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_rpc.lastAuthError ?? 'Discord login failed')),
+        SnackBar(
+          content: Text(_rpc.lastAuthError ?? context.l10n.discordLoginFailed),
+        ),
       );
       return;
     }

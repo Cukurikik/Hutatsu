@@ -12208,4 +12208,101 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get authChooseStrongerPassword =>
       'Escolha uma palavra-passe mais forte.';
+
+  @override
+  String get settingsWatchTracking => 'Acompanhamento de visualização';
+
+  @override
+  String get settingsActivitySharing => 'Compartilhamento de atividade';
+
+  @override
+  String get settingsDiscordPresenceSubtitle =>
+      'Mostrar o que você está assistindo no Discord';
+
+  @override
+  String get contentWarningsTitle => 'Avisos de conteúdo';
+
+  @override
+  String get contentWarningsSubtitle =>
+      'Um cartão curto (violência, palavrões…) quando um filme ou série começa. Consulta um site comunitário gratuito usando apenas o id IMDb do título';
+
+  @override
+  String get watchPartyPresenceSubtitle =>
+      'Mostrar-me assistindo em watch parties (desligado por padrão)';
+
+  @override
+  String get discordLoginIncomplete =>
+      'Não foi possível concluir o login do Discord. Tente novamente.';
+
+  @override
+  String get discordLoginFailed => 'Falha no login do Discord';
+
+  @override
+  String trackerAutoSyncBlurb(String name) {
+    return 'Quando você começa um anime, ele é marcado como Assistindo, cada episódio concluído atualiza a contagem e o status definido em um título é enviado para $name. Somente anime.';
+  }
+
+  @override
+  String get authGifTooLarge =>
+      'Este GIF é grande demais para otimizar com segurança. Tente um arquivo menor.';
+
+  @override
+  String get authGifReadFailed => 'Não foi possível ler esse arquivo GIF.';
+
+  @override
+  String get readerLeftToRight => 'Esquerda para direita';
+
+  @override
+  String get readerRightToLeft => 'Direita para esquerda';
+
+  @override
+  String get readerFitContain => 'Conter';
+
+  @override
+  String get readerFitWidth => 'Largura';
+
+  @override
+  String get readerFitHeight => 'Altura';
+
+  @override
+  String get readerFitOriginal => 'Original';
+
+  @override
+  String get readerFitSmart => 'Inteligente';
+
+  @override
+  String get readerColorBlack => 'Preto';
+
+  @override
+  String get readerColorWhite => 'Branco';
+
+  @override
+  String get readerColorGray => 'Cinza';
+
+  @override
+  String get readerColorSepia => 'Sépia';
+
+  @override
+  String get readerColorDark => 'Escuro';
+
+  @override
+  String get readerColorPaper => 'Papel';
+
+  @override
+  String get readerFilterGrayscale => 'Escala de cinza';
+
+  @override
+  String get readerFilterInvert => 'Inverter';
+
+  @override
+  String get readerLandscape => 'Paisagem';
+
+  @override
+  String get readerFontSerif => 'Serif';
+
+  @override
+  String get authPhotoFromGallery => 'Foto da galeria';
+
+  @override
+  String get authAnimatedGifFile => 'Arquivo GIF animado';
 }

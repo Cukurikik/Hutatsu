@@ -12116,4 +12116,100 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get authChooseStrongerPassword => 'Daha güçlü bir parola seçin.';
+
+  @override
+  String get settingsWatchTracking => 'İzleme takibi';
+
+  @override
+  String get settingsActivitySharing => 'Etkinlik paylaşımı';
+
+  @override
+  String get settingsDiscordPresenceSubtitle => 'İzlediğini Discord’da göster';
+
+  @override
+  String get contentWarningsTitle => 'İçerik uyarıları';
+
+  @override
+  String get contentWarningsSubtitle =>
+      'Film veya dizi başladığında kısa bir kart (şiddet, küfür…). Yalnızca başlığın IMDb kimliğiyle ücretsiz bir topluluk sitesine sorar';
+
+  @override
+  String get watchPartyPresenceSubtitle =>
+      'Watch party’lerde izliyor olarak göster (varsayılan kapalı)';
+
+  @override
+  String get discordLoginIncomplete =>
+      'Discord girişi tamamlanamadı. Lütfen tekrar deneyin.';
+
+  @override
+  String get discordLoginFailed => 'Discord girişi başarısız';
+
+  @override
+  String trackerAutoSyncBlurb(String name) {
+    return 'Bir animeye başladığında İzleniyor olarak işaretlenir, bitirdiğin her bölüm sayacı günceller ve bir başlığa koyduğun durum $name’e gönderilir. Yalnızca anime.';
+  }
+
+  @override
+  String get authGifTooLarge =>
+      'Bu GIF güvenli şekilde optimize edilemeyecek kadar büyük. Daha küçük bir dosya deneyin.';
+
+  @override
+  String get authGifReadFailed => 'O GIF dosyası okunamadı.';
+
+  @override
+  String get readerLeftToRight => 'Soldan sağa';
+
+  @override
+  String get readerRightToLeft => 'Sağdan sola';
+
+  @override
+  String get readerFitContain => 'Sığdır';
+
+  @override
+  String get readerFitWidth => 'Genişlik';
+
+  @override
+  String get readerFitHeight => 'Yükseklik';
+
+  @override
+  String get readerFitOriginal => 'Orijinal';
+
+  @override
+  String get readerFitSmart => 'Akıllı';
+
+  @override
+  String get readerColorBlack => 'Siyah';
+
+  @override
+  String get readerColorWhite => 'Beyaz';
+
+  @override
+  String get readerColorGray => 'Gri';
+
+  @override
+  String get readerColorSepia => 'Sepya';
+
+  @override
+  String get readerColorDark => 'Koyu';
+
+  @override
+  String get readerColorPaper => 'Kâğıt';
+
+  @override
+  String get readerFilterGrayscale => 'Gri tonlama';
+
+  @override
+  String get readerFilterInvert => 'Ters çevir';
+
+  @override
+  String get readerLandscape => 'Yatay';
+
+  @override
+  String get readerFontSerif => 'Serif';
+
+  @override
+  String get authPhotoFromGallery => 'Galeriden fotoğraf';
+
+  @override
+  String get authAnimatedGifFile => 'Animasyonlu GIF dosyası';
 }

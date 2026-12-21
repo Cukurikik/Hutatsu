@@ -12081,4 +12081,101 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authChooseStrongerPassword => 'Choose a stronger password.';
+
+  @override
+  String get settingsWatchTracking => 'Watch tracking';
+
+  @override
+  String get settingsActivitySharing => 'Activity sharing';
+
+  @override
+  String get settingsDiscordPresenceSubtitle =>
+      'Show what you’re watching on Discord';
+
+  @override
+  String get contentWarningsTitle => 'Content warnings';
+
+  @override
+  String get contentWarningsSubtitle =>
+      'A short card (violence, profanity…) when a movie or show starts. Asks a free community site, using only the title’s IMDb id';
+
+  @override
+  String get watchPartyPresenceSubtitle =>
+      'Show me as watching in watch parties (off by default)';
+
+  @override
+  String get discordLoginIncomplete =>
+      'Could not complete Discord login. Please try again.';
+
+  @override
+  String get discordLoginFailed => 'Discord login failed';
+
+  @override
+  String trackerAutoSyncBlurb(String name) {
+    return 'When you start an anime it’s marked Watching, each episode you finish updates the count, and a status you set on a title is pushed to $name. Anime only.';
+  }
+
+  @override
+  String get authGifTooLarge =>
+      'This GIF is too large to optimize safely. Try a smaller file.';
+
+  @override
+  String get authGifReadFailed => 'Could not read that GIF file.';
+
+  @override
+  String get readerLeftToRight => 'Left to right';
+
+  @override
+  String get readerRightToLeft => 'Right to left';
+
+  @override
+  String get readerFitContain => 'Contain';
+
+  @override
+  String get readerFitWidth => 'Width';
+
+  @override
+  String get readerFitHeight => 'Height';
+
+  @override
+  String get readerFitOriginal => 'Original';
+
+  @override
+  String get readerFitSmart => 'Smart';
+
+  @override
+  String get readerColorBlack => 'Black';
+
+  @override
+  String get readerColorWhite => 'White';
+
+  @override
+  String get readerColorGray => 'Gray';
+
+  @override
+  String get readerColorSepia => 'Sepia';
+
+  @override
+  String get readerColorDark => 'Dark';
+
+  @override
+  String get readerColorPaper => 'Paper';
+
+  @override
+  String get readerFilterGrayscale => 'Grayscale';
+
+  @override
+  String get readerFilterInvert => 'Invert';
+
+  @override
+  String get readerLandscape => 'Landscape';
+
+  @override
+  String get readerFontSerif => 'Serif';
+
+  @override
+  String get authPhotoFromGallery => 'Photo from gallery';
+
+  @override
+  String get authAnimatedGifFile => 'Animated GIF file';
 }

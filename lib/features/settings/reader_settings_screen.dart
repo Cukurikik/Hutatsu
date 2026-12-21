@@ -41,51 +41,51 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
   final MangaPageTranslationService _translationService =
       MangaPageTranslationService();
 
-  static const List<(String, String)> _directionOptions = [
-    ('ltr', 'Left to right'),
-    ('rtl', 'Right to left'),
-    ('vertical', 'Vertical'),
+  List<(String, String)> _directionOptions(AppLocalizations l10n) => [
+    ('ltr', l10n.readerLeftToRight),
+    ('rtl', l10n.readerRightToLeft),
+    ('vertical', l10n.vertical),
   ];
-  static const List<(String, String)> _fitOptions = [
-    ('contain', 'Contain'),
-    ('width', 'Width'),
-    ('height', 'Height'),
-    ('original', 'Original'),
-    ('smart', 'Smart'),
+  List<(String, String)> _fitOptions(AppLocalizations l10n) => [
+    ('contain', l10n.readerFitContain),
+    ('width', l10n.readerFitWidth),
+    ('height', l10n.readerFitHeight),
+    ('original', l10n.readerFitOriginal),
+    ('smart', l10n.readerFitSmart),
   ];
-  static const List<(String, String)> _backgroundOptions = [
-    ('black', 'Black'),
-    ('white', 'White'),
-    ('gray', 'Gray'),
-    ('system', 'Theme'),
+  List<(String, String)> _backgroundOptions(AppLocalizations l10n) => [
+    ('black', l10n.readerColorBlack),
+    ('white', l10n.readerColorWhite),
+    ('gray', l10n.readerColorGray),
+    ('system', l10n.theme),
   ];
-  static const List<(String, String)> _filterOptions = [
-    ('none', 'None'),
-    ('grayscale', 'Grayscale'),
-    ('invert', 'Invert'),
-    ('sepia', 'Sepia'),
+  List<(String, String)> _filterOptions(AppLocalizations l10n) => [
+    ('none', l10n.none),
+    ('grayscale', l10n.readerFilterGrayscale),
+    ('invert', l10n.readerFilterInvert),
+    ('sepia', l10n.readerColorSepia),
   ];
-  static const List<(String, String)> _orientationOptions = [
-    ('system', 'System'),
-    ('portrait', 'Portrait'),
-    ('landscape', 'Landscape'),
+  List<(String, String)> _orientationOptions(AppLocalizations l10n) => [
+    ('system', l10n.system),
+    ('portrait', l10n.portrait),
+    ('landscape', l10n.readerLandscape),
   ];
-  static const List<(String, String)> _fontOptions = [
+  List<(String, String)> _fontOptions(AppLocalizations l10n) => [
     ('inter', 'Inter'),
-    ('serif', 'Serif'),
-    ('system', 'System'),
+    ('serif', l10n.readerFontSerif),
+    ('system', l10n.system),
   ];
-  static const List<(String, String)> _textDirectionOptions = [
-    ('auto', 'Auto'),
-    ('ltr', 'Left to right'),
-    ('rtl', 'Right to left'),
+  List<(String, String)> _textDirectionOptions(AppLocalizations l10n) => [
+    ('auto', l10n.auto),
+    ('ltr', l10n.readerLeftToRight),
+    ('rtl', l10n.readerRightToLeft),
   ];
-  static const List<(String, String)> _themeOptions = [
-    ('dark', 'Dark'),
-    ('black', 'Black'),
-    ('sepia', 'Sepia'),
-    ('gray', 'Gray'),
-    ('paper', 'Paper'),
+  List<(String, String)> _themeOptions(AppLocalizations l10n) => [
+    ('dark', l10n.readerColorDark),
+    ('black', l10n.readerColorBlack),
+    ('sepia', l10n.readerColorSepia),
+    ('gray', l10n.readerColorGray),
+    ('paper', l10n.readerColorPaper),
   ];
 
   String _labelOf(List<(String, String)> options, String value) {
@@ -368,14 +368,14 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
               _pickerRow(
                 icon: Icons.swap_horiz_rounded,
                 title: context.l10n.readingMode,
-                options: _directionOptions,
+                options: _directionOptions(context.l10n),
                 current: prefs.direction,
                 onPicked: prefs.setDirection,
               ),
               _pickerRow(
                 icon: Icons.fit_screen_outlined,
                 title: context.l10n.fit,
-                options: _fitOptions,
+                options: _fitOptions(context.l10n),
                 current: prefs.fitMode,
                 onPicked: prefs.setFitMode,
               ),
@@ -400,21 +400,21 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
               _pickerRow(
                 icon: Icons.format_paint_outlined,
                 title: context.l10n.background,
-                options: _backgroundOptions,
+                options: _backgroundOptions(context.l10n),
                 current: prefs.mangaBackground,
                 onPicked: prefs.setMangaBackground,
               ),
               _pickerRow(
                 icon: Icons.filter_b_and_w_rounded,
                 title: context.l10n.colourFilter,
-                options: _filterOptions,
+                options: _filterOptions(context.l10n),
                 current: prefs.colorFilter,
                 onPicked: prefs.setColorFilter,
               ),
               _pickerRow(
                 icon: Icons.screen_rotation_outlined,
                 title: context.l10n.orientationLock,
-                options: _orientationOptions,
+                options: _orientationOptions(context.l10n),
                 current: prefs.orientation,
                 onPicked: prefs.setOrientation,
               ),
@@ -504,14 +504,14 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
               _pickerRow(
                 icon: Icons.font_download_outlined,
                 title: context.l10n.font,
-                options: _fontOptions,
+                options: _fontOptions(context.l10n),
                 current: prefs.fontFamily,
                 onPicked: prefs.setFontFamily,
               ),
               _pickerRow(
                 icon: Icons.style_outlined,
                 title: context.l10n.theme,
-                options: _themeOptions,
+                options: _themeOptions(context.l10n),
                 current: prefs.theme,
                 onPicked: prefs.setTheme,
               ),
@@ -554,7 +554,7 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
               _pickerRow(
                 icon: Icons.format_textdirection_r_to_l_rounded,
                 title: context.l10n.textDirection,
-                options: _textDirectionOptions,
+                options: _textDirectionOptions(context.l10n),
                 current: prefs.textDirection,
                 onPicked: prefs.setTextDirection,
               ),

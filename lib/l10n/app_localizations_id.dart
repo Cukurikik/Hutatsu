@@ -12131,4 +12131,101 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get authChooseStrongerPassword => 'Pilih kata sandi yang lebih kuat.';
+
+  @override
+  String get settingsWatchTracking => 'Pelacakan tontonan';
+
+  @override
+  String get settingsActivitySharing => 'Berbagi aktivitas';
+
+  @override
+  String get settingsDiscordPresenceSubtitle =>
+      'Tampilkan yang kamu tonton di Discord';
+
+  @override
+  String get contentWarningsTitle => 'Peringatan konten';
+
+  @override
+  String get contentWarningsSubtitle =>
+      'Kartu singkat (kekerasan, kata kasar…) saat film atau acara dimulai. Bertanya ke situs komunitas gratis, hanya memakai id IMDb judulnya';
+
+  @override
+  String get watchPartyPresenceSubtitle =>
+      'Tampilkan saya sedang menonton di watch party (mati secara bawaan)';
+
+  @override
+  String get discordLoginIncomplete =>
+      'Tidak bisa menyelesaikan masuk Discord. Coba lagi.';
+
+  @override
+  String get discordLoginFailed => 'Masuk Discord gagal';
+
+  @override
+  String trackerAutoSyncBlurb(String name) {
+    return 'Saat kamu mulai anime, statusnya ditandai Menonton, tiap episode yang selesai memperbarui hitungan, dan status yang kamu atur pada judul dikirim ke $name. Hanya anime.';
+  }
+
+  @override
+  String get authGifTooLarge =>
+      'GIF ini terlalu besar untuk dioptimalkan dengan aman. Coba file yang lebih kecil.';
+
+  @override
+  String get authGifReadFailed => 'Tidak bisa membaca file GIF itu.';
+
+  @override
+  String get readerLeftToRight => 'Kiri ke kanan';
+
+  @override
+  String get readerRightToLeft => 'Kanan ke kiri';
+
+  @override
+  String get readerFitContain => 'Muat';
+
+  @override
+  String get readerFitWidth => 'Lebar';
+
+  @override
+  String get readerFitHeight => 'Tinggi';
+
+  @override
+  String get readerFitOriginal => 'Asli';
+
+  @override
+  String get readerFitSmart => 'Pintar';
+
+  @override
+  String get readerColorBlack => 'Hitam';
+
+  @override
+  String get readerColorWhite => 'Putih';
+
+  @override
+  String get readerColorGray => 'Abu-abu';
+
+  @override
+  String get readerColorSepia => 'Sepia';
+
+  @override
+  String get readerColorDark => 'Gelap';
+
+  @override
+  String get readerColorPaper => 'Kertas';
+
+  @override
+  String get readerFilterGrayscale => 'Skala abu-abu';
+
+  @override
+  String get readerFilterInvert => 'Balik warna';
+
+  @override
+  String get readerLandscape => 'Lanskap';
+
+  @override
+  String get readerFontSerif => 'Serif';
+
+  @override
+  String get authPhotoFromGallery => 'Foto dari galeri';
+
+  @override
+  String get authAnimatedGifFile => 'File GIF animasi';
 }

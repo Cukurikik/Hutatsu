@@ -12129,4 +12129,100 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get authChooseStrongerPassword => 'اختر كلمة مرور أقوى.';
+
+  @override
+  String get settingsWatchTracking => 'تتبع المشاهدة';
+
+  @override
+  String get settingsActivitySharing => 'مشاركة النشاط';
+
+  @override
+  String get settingsDiscordPresenceSubtitle => 'اعرض ما تشاهده على Discord';
+
+  @override
+  String get contentWarningsTitle => 'تحذيرات المحتوى';
+
+  @override
+  String get contentWarningsSubtitle =>
+      'بطاقة قصيرة (عنف، ألفاظ بذيئة…) عند بدء فيلم أو مسلسل. يسأل موقعًا مجتمعيًا مجانيًا باستخدام معرّف IMDb للعنوان فقط';
+
+  @override
+  String get watchPartyPresenceSubtitle =>
+      'أظهرني كمُشاهد في حفلات المشاهدة (معطّل افتراضيًا)';
+
+  @override
+  String get discordLoginIncomplete =>
+      'تعذّر إكمال تسجيل دخول Discord. حاول مرة أخرى.';
+
+  @override
+  String get discordLoginFailed => 'فشل تسجيل دخول Discord';
+
+  @override
+  String trackerAutoSyncBlurb(String name) {
+    return 'عند بدء أنمي يُعلَّم كقيد المشاهدة، وكل حلقة تنهيها تحدّث العدد، والحالة التي تعيّنها لعنوان تُرسل إلى $name. أنمي فقط.';
+  }
+
+  @override
+  String get authGifTooLarge =>
+      'ملف GIF هذا كبير جدًا لتحسينه بأمان. جرّب ملفًا أصغر.';
+
+  @override
+  String get authGifReadFailed => 'تعذّرت قراءة ملف GIF ذلك.';
+
+  @override
+  String get readerLeftToRight => 'من اليسار إلى اليمين';
+
+  @override
+  String get readerRightToLeft => 'من اليمين إلى اليسار';
+
+  @override
+  String get readerFitContain => 'احتواء';
+
+  @override
+  String get readerFitWidth => 'العرض';
+
+  @override
+  String get readerFitHeight => 'الارتفاع';
+
+  @override
+  String get readerFitOriginal => 'الأصلي';
+
+  @override
+  String get readerFitSmart => 'ذكي';
+
+  @override
+  String get readerColorBlack => 'أسود';
+
+  @override
+  String get readerColorWhite => 'أبيض';
+
+  @override
+  String get readerColorGray => 'رمادي';
+
+  @override
+  String get readerColorSepia => 'سيبيا';
+
+  @override
+  String get readerColorDark => 'داكن';
+
+  @override
+  String get readerColorPaper => 'ورقي';
+
+  @override
+  String get readerFilterGrayscale => 'تدرج رمادي';
+
+  @override
+  String get readerFilterInvert => 'عكس';
+
+  @override
+  String get readerLandscape => 'أفقي';
+
+  @override
+  String get readerFontSerif => 'سيريف';
+
+  @override
+  String get authPhotoFromGallery => 'صورة من المعرض';
+
+  @override
+  String get authAnimatedGifFile => 'ملف GIF متحرك';
 }

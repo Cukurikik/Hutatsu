@@ -12221,4 +12221,101 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get authChooseStrongerPassword =>
       'Choisissez un mot de passe plus fort.';
+
+  @override
+  String get settingsWatchTracking => 'Suivi de visionnage';
+
+  @override
+  String get settingsActivitySharing => 'Partage d\'activité';
+
+  @override
+  String get settingsDiscordPresenceSubtitle =>
+      'Afficher ce que vous regardez sur Discord';
+
+  @override
+  String get contentWarningsTitle => 'Avertissements de contenu';
+
+  @override
+  String get contentWarningsSubtitle =>
+      'Une courte carte (violence, grossièretés…) au début d\'un film ou d\'une série. Interroge un site communautaire gratuit avec le seul id IMDb du titre';
+
+  @override
+  String get watchPartyPresenceSubtitle =>
+      'Me montrer en train de regarder dans les watch parties (désactivé par défaut)';
+
+  @override
+  String get discordLoginIncomplete =>
+      'Impossible de terminer la connexion Discord. Réessayez.';
+
+  @override
+  String get discordLoginFailed => 'Échec de la connexion Discord';
+
+  @override
+  String trackerAutoSyncBlurb(String name) {
+    return 'Quand vous commencez un anime, il est marqué En cours, chaque épisode terminé met à jour le compteur, et le statut défini sur un titre est envoyé à $name. Anime uniquement.';
+  }
+
+  @override
+  String get authGifTooLarge =>
+      'Ce GIF est trop volumineux pour être optimisé en sécurité. Essayez un fichier plus petit.';
+
+  @override
+  String get authGifReadFailed => 'Impossible de lire ce fichier GIF.';
+
+  @override
+  String get readerLeftToRight => 'Gauche à droite';
+
+  @override
+  String get readerRightToLeft => 'Droite à gauche';
+
+  @override
+  String get readerFitContain => 'Contenir';
+
+  @override
+  String get readerFitWidth => 'Largeur';
+
+  @override
+  String get readerFitHeight => 'Hauteur';
+
+  @override
+  String get readerFitOriginal => 'Original';
+
+  @override
+  String get readerFitSmart => 'Intelligent';
+
+  @override
+  String get readerColorBlack => 'Noir';
+
+  @override
+  String get readerColorWhite => 'Blanc';
+
+  @override
+  String get readerColorGray => 'Gris';
+
+  @override
+  String get readerColorSepia => 'Sépia';
+
+  @override
+  String get readerColorDark => 'Sombre';
+
+  @override
+  String get readerColorPaper => 'Papier';
+
+  @override
+  String get readerFilterGrayscale => 'Niveaux de gris';
+
+  @override
+  String get readerFilterInvert => 'Inverser';
+
+  @override
+  String get readerLandscape => 'Paysage';
+
+  @override
+  String get readerFontSerif => 'Serif';
+
+  @override
+  String get authPhotoFromGallery => 'Photo de la galerie';
+
+  @override
+  String get authAnimatedGifFile => 'Fichier GIF animé';
 }

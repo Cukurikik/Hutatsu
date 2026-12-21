@@ -20876,6 +20876,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a stronger password.'**
   String get authChooseStrongerPassword;
+
+  /// No description provided for @settingsWatchTracking.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch tracking'**
+  String get settingsWatchTracking;
+
+  /// No description provided for @settingsActivitySharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity sharing'**
+  String get settingsActivitySharing;
+
+  /// No description provided for @settingsDiscordPresenceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show what you’re watching on Discord'**
+  String get settingsDiscordPresenceSubtitle;
+
+  /// No description provided for @contentWarningsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Content warnings'**
+  String get contentWarningsTitle;
+
+  /// No description provided for @contentWarningsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A short card (violence, profanity…) when a movie or show starts. Asks a free community site, using only the title’s IMDb id'**
+  String get contentWarningsSubtitle;
+
+  /// No description provided for @watchPartyPresenceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me as watching in watch parties (off by default)'**
+  String get watchPartyPresenceSubtitle;
+
+  /// No description provided for @discordLoginIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete Discord login. Please try again.'**
+  String get discordLoginIncomplete;
+
+  /// No description provided for @discordLoginFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Discord login failed'**
+  String get discordLoginFailed;
+
+  /// No description provided for @trackerAutoSyncBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'When you start an anime it’s marked Watching, each episode you finish updates the count, and a status you set on a title is pushed to {name}. Anime only.'**
+  String trackerAutoSyncBlurb(String name);
+
+  /// No description provided for @authGifTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This GIF is too large to optimize safely. Try a smaller file.'**
+  String get authGifTooLarge;
+
+  /// No description provided for @authGifReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read that GIF file.'**
+  String get authGifReadFailed;
+
+  /// No description provided for @readerLeftToRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Left to right'**
+  String get readerLeftToRight;
+
+  /// No description provided for @readerRightToLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Right to left'**
+  String get readerRightToLeft;
+
+  /// No description provided for @readerFitContain.
+  ///
+  /// In en, this message translates to:
+  /// **'Contain'**
+  String get readerFitContain;
+
+  /// No description provided for @readerFitWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get readerFitWidth;
+
+  /// No description provided for @readerFitHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get readerFitHeight;
+
+  /// No description provided for @readerFitOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get readerFitOriginal;
+
+  /// No description provided for @readerFitSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart'**
+  String get readerFitSmart;
+
+  /// No description provided for @readerColorBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get readerColorBlack;
+
+  /// No description provided for @readerColorWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get readerColorWhite;
+
+  /// No description provided for @readerColorGray.
+  ///
+  /// In en, this message translates to:
+  /// **'Gray'**
+  String get readerColorGray;
+
+  /// No description provided for @readerColorSepia.
+  ///
+  /// In en, this message translates to:
+  /// **'Sepia'**
+  String get readerColorSepia;
+
+  /// No description provided for @readerColorDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get readerColorDark;
+
+  /// No description provided for @readerColorPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get readerColorPaper;
+
+  /// No description provided for @readerFilterGrayscale.
+  ///
+  /// In en, this message translates to:
+  /// **'Grayscale'**
+  String get readerFilterGrayscale;
+
+  /// No description provided for @readerFilterInvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Invert'**
+  String get readerFilterInvert;
+
+  /// No description provided for @readerLandscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get readerLandscape;
+
+  /// No description provided for @readerFontSerif.
+  ///
+  /// In en, this message translates to:
+  /// **'Serif'**
+  String get readerFontSerif;
+
+  /// No description provided for @authPhotoFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo from gallery'**
+  String get authPhotoFromGallery;
+
+  /// No description provided for @authAnimatedGifFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Animated GIF file'**
+  String get authAnimatedGifFile;
 }
 
 class _AppLocalizationsDelegate

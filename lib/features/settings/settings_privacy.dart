@@ -562,8 +562,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
                 title: context.l10n.watchParty,
                 // Presence opt-in (default off): only the generic
                 // "watching" state is shared, never title/position.
-                subtitle:
-                    'Show me as watching in watch parties (off by default)',
+                subtitle: context.l10n.watchPartyPresenceSubtitle,
                 onTap: () => _onWatchPresenceChanged(
                   !WatchPresencePrefs.optedIn,
                 ),
