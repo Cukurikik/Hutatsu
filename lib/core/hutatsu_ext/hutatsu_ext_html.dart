@@ -311,15 +311,23 @@ List<HutatsuExtListItem> parseHutatsuExtGenrePage(String html, Uri base) {
   return parseHutatsuExtListPage(html, base);
 }
 
-/// True bila pagination daftar (cari/genre) menyatakan halaman sesudah
+/// True bila pagination daftar (katalog/cari/genre) menyatakan halaman sesudah
 /// [page] (tautan `.page-numbers` MuviPro terbukti nyata:
 /// indoxxidlix `/?s=avengers` memuat nomor 1..2, halaman 2
 /// berisi 5 kartu archive berbeda, halaman 3 = 404).
 bool hutatsuExtListHasNext(String html, int page) {
   final document = html_parser.parse(html);
   for (final el in document.querySelectorAll('.page-numbers')) {
-    final n = int.tryParse(_collapse(el.text));
+    // bioskopkeren menulis total "1,363" (pemisah ribuan koma,
+    // probe isi ulang 18); buang non-digit sebelum parse.
+    // Teks "»"/"Last »" tanpa digit tetap null.
+    final digits = _collapse(el.text).replaceAll(RegExp(r'[^0-9]'), '');
+    final n = int.tryParse(digits);
     if (n != null && n > page) return true;
+    final href = el.attributes['href'] ?? '';
+    final m = RegExp(r'/page/(\d+)/').firstMatch(href);
+    final linked = m == null ? null : int.tryParse(m.group(1)!);
+    if (linked != null && linked > page) return true;
   }
   // kitanonton2: `#pagination .pagination a` nomor + href
   // `/page/N/` (genre action terbukti Last=193, p2 beda isi).

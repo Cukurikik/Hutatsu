@@ -75,7 +75,7 @@ class HutatsuExtCatalogResult {
   /// Pesan jujur bila gagal/kosong; null bila ada item.
   final String? error;
 
-  /// Halaman hasil ini (cari; katalog selalu 1 dari UI).
+  /// Halaman hasil ini (katalog/cari/genre).
   final int page;
 
   /// Pagination situs menyatakan halaman berikutnya ada.
@@ -192,21 +192,31 @@ class HutatsuExtClient {
       'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 '
       'Chrome/120 Mobile Safari/537.36';
 
-  /// Katalog halaman pertama situs [entry]; [page] > 1 memakai
-  /// pola WordPress `/page/N/` yang terlihat di pagination situs.
+  /// Katalog situs [entry]; [page] > 1 memakai pola WordPress
+  /// `/page/N/` (P0 RB2 isi ulang 18, probe nyata 21 Des 2026
+  /// dari lime: lk21/idlix/klikxxi-cc/indoxxidlix/bioskopkeren
+  /// pagination `.page-numbers` 1..N dan halaman 2 berisi judul
+  /// baru di luar overlap sidebar/trending; klikxxi.app dan
+  /// kitanonton2 beranda kurasi hanya `rel=next` di head dan
+  /// `/page/2/` isinya identik, drakorid `/page/2/` 404 — ketiganya
+  /// tidak diberi hasNext katalog, dijawab jujur bukan dikarang).
+  /// Sebelumnya [page]/hasNext hasil katalog selalu 1/false
+  /// sehingga katalog utama tidak pernah bisa dimuat lanjut.
   Future<HutatsuExtCatalogResult> catalog(
     HutatsuExtCatalogEntry entry, {
     int page = 1,
   }) async {
+    final pageNo = page < 1 ? 1 : page;
     final base = entry.primaryBaseUrl;
     if (isHutatsuExtBlacklistedHost(base.host)) {
       return HutatsuExtCatalogResult(
         entry: entry,
         items: const [],
         error: 'Situs blacklist, tidak diambil.',
+        page: pageNo,
       );
     }
-    final url = page <= 1 ? base : base.resolve('/page/$page/');
+    final url = pageNo <= 1 ? base : base.resolve('/page/$pageNo/');
     try {
       final res = await _fetch(url);
       if (!res.ok) {
@@ -214,6 +224,7 @@ class HutatsuExtClient {
           entry: entry,
           items: const [],
           error: '${entry.name} menjawab HTTP ${res.statusCode}.',
+          page: pageNo,
         );
       }
       final items = parseHutatsuExtListPage(res.body, res.finalUrl);
@@ -221,14 +232,20 @@ class HutatsuExtClient {
         entry: entry,
         items: items,
         error: items.isEmpty
-            ? '${entry.name} tidak memberi item katalog yang terbaca.'
+            ? pageNo > 1
+                ? 'Tidak ada judul lagi di katalog ${entry.name}.'
+                : '${entry.name} tidak memberi item katalog yang terbaca.'
             : null,
+        page: pageNo,
+        hasNext: items.isNotEmpty &&
+            hutatsuExtListHasNext(res.body, pageNo),
       );
     } catch (e) {
       return HutatsuExtCatalogResult(
         entry: entry,
         items: const [],
         error: 'Gagal mengambil katalog ${entry.name}: $e',
+        page: pageNo,
       );
     }
   }

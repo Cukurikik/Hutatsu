@@ -138,7 +138,7 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
       _loading = false;
       _query = '';
       _genreSlug = null;
-      _page = 1;
+      _page = result.page;
     });
   }
 
@@ -182,13 +182,16 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
     });
   }
 
-  /// Muat halaman berikutnya (hasil cari atau genre) dan
-  /// gabungkan tanpa duplikat URL detail. Gagal/kosong:
+  /// Muat halaman berikutnya (katalog utama, hasil cari, atau
+  /// genre; katalog utama isi ulang 18) dan gabungkan tanpa
+  /// duplikat URL detail — halaman katalog situs overlap besar
+  /// (sidebar/trending sama), jadi halaman yang isinya semua
+  /// duplikat menghentikan pagination dengan pesan jujur,
+  /// bukan tombol yang berputar selamanya. Gagal/kosong:
   /// hasil yang sudah tampil tidak hilang, pesan jujur tampil.
   Future<void> _loadMore() async {
     final current = _result;
     if (current == null ||
-        (_query.isEmpty && _genreSlug == null) ||
         !current.hasNext ||
         _loadingMore ||
         _loading) {
@@ -197,7 +200,9 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
     setState(() => _loadingMore = true);
     final next = _genreSlug != null
         ? await _client.genre(widget.entry, _genreSlug!, page: _page + 1)
-        : await _client.search(widget.entry, _query, page: _page + 1);
+        : _query.isNotEmpty
+            ? await _client.search(widget.entry, _query, page: _page + 1)
+            : await _client.catalog(widget.entry, page: _page + 1);
     if (!mounted) return;
     if (next.items.isEmpty) {
       setState(() {
@@ -215,22 +220,45 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
             next.error ??
                 (_genreSlug != null
                     ? 'Tidak ada judul lagi di genre ini.'
-                    : 'Tidak ada hasil lagi untuk "$_query".'),
+                    : _query.isNotEmpty
+                        ? 'Tidak ada hasil lagi untuk "$_query".'
+                        : 'Tidak ada judul lagi di katalog '
+                            '${widget.entry.name}.'),
           ),
         ),
       );
       return;
     }
     final seen = current.items.map((i) => i.detailUrl.toString()).toSet();
+    final fresh = next.items
+        .where((i) => seen.add(i.detailUrl.toString()))
+        .toList(growable: false);
+    if (fresh.isEmpty) {
+      setState(() {
+        _loadingMore = false;
+        _result = HutatsuExtCatalogResult(
+          entry: current.entry,
+          items: current.items,
+          error: current.error,
+          page: _page,
+        );
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Halaman berikutnya ${widget.entry.name} isinya sama, '
+            'tidak ada judul baru.',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() {
       _loadingMore = false;
       _page = next.page;
       _result = HutatsuExtCatalogResult(
         entry: current.entry,
-        items: [
-          ...current.items,
-          ...next.items.where((i) => seen.add(i.detailUrl.toString())),
-        ],
+        items: [...current.items, ...fresh],
         error: null,
         page: next.page,
         hasNext: next.hasNext,
@@ -385,8 +413,7 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
               },
             ),
           ),
-          if ((_query.isNotEmpty || _genreSlug != null) &&
-              (result?.hasNext ?? false))
+          if (result?.hasNext ?? false)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               child: FilledButton(
