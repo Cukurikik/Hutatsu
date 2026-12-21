@@ -718,6 +718,16 @@ void main() {
       expect(svc.isConnected, isFalse);
     });
 
+    test('S50 whitespace viewer/token is no viewer/token', () async {
+      final svc = make();
+      await svc.importSession({'accessToken': 'tok', 'viewerName': '  '});
+      expect(svc.viewerName, isNull);
+      expect(svc.isConnected, isFalse);
+      await svc.importSession({'accessToken': ' ', 'viewerName': 'v'});
+      expect(svc.viewerName, isNull,
+          reason: 'whitespace token rejected, nothing stored');
+    });
+
     test('S49 exportSession exports only type-safe values', () async {
       final svc = make();
       final prefix = await scopePrefixOf(svc);

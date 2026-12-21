@@ -91,6 +91,8 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   /// or viewer fetch still in flight cannot resurrect a
   /// session the user just cancelled.
   int _loginGeneration = 0;
+  // S50: see Simkl — disconnect marker for import rollback.
+  int _disconnectGeneration = 0;
 
   static const String boxName = 'betaseries';
   static const String _api = 'https://api.betaseries.com';
@@ -154,18 +156,20 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
 
   @override
   bool get isConnected =>
-      isConfigured && (_token?.isNotEmpty ?? false) && viewerName != null;
+      isConfigured &&
+      (_token?.trim().isNotEmpty ?? false) &&
+      viewerName != null;
 
   @override
   String? get viewerName {
-    // S49: an empty viewer is no viewer (review48 jarum 2).
+    // S49/S50: empty/whitespace viewer is no viewer.
     if (_sessionActive) {
       final session = _sessionViewerName;
-      return session != null && session.isNotEmpty ? session : null;
+      return session != null && session.trim().isNotEmpty ? session : null;
     }
     if (_incognito()) return null;
     final v = _box.get(_key('viewerName'));
-    return v is String && v.isNotEmpty ? v : null;
+    return v is String && v.trim().isNotEmpty ? v : null;
   }
 
   @override
@@ -175,7 +179,8 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     }
     if (_incognito()) return ImageUrl.fromNullable(null);
     final v = _box.get(_key('viewerAvatar'));
-    return ImageUrl.fromNullable(v is String ? v : null);
+    return ImageUrl.fromNullable(
+        v is String && v.trim().isNotEmpty ? v : null);
   }
 
   @override
@@ -515,7 +520,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   @override
   Future<void> disconnect() async {
     // A connect still in flight dies with the disconnect.
-    _loginGeneration++;
+    _disconnectGeneration = ++_loginGeneration;
     _connecting = null; // S44: reconnect starts fresh, never joins cancelled
     // S46: resolve only the pending captured synchronously.
     _resolvePendingFor(_pending, false);
@@ -1164,7 +1169,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // S49: export only type-safe values (review48 jarum 4).
     String? str(String k) {
       final v = _box.get(_key(k));
-      return v is String && v.isNotEmpty ? v : null;
+      return v is String && v.trim().isNotEmpty ? v : null;
     }
 
     return {
@@ -1182,9 +1187,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // throwing a cast or poisoning the box.
     final rawToken = s['accessToken'];
     final token = rawToken is String ? rawToken : null;
-    if (token == null || token.isEmpty) return;
+    if (token == null || token.trim().isEmpty) return;
     String? cleanStr(Object? v) =>
-        v is String && v.isNotEmpty ? v : null;
+        v is String && v.trim().isNotEmpty ? v : null;
     final cleanViewerName = cleanStr(s['viewerName']);
     final cleanViewerAvatar = cleanStr(s['viewerAvatar']);
     // S43: import cancels a pending connect; a disconnect
@@ -1199,6 +1204,12 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       _sessionViewerName = cleanViewerName;
       _sessionViewerAvatar = cleanViewerAvatar;
     } else {
+      // S50: previous session for abort rollback (see Simkl).
+      final disconnectAtStart = _disconnectGeneration;
+      final previous = <String, dynamic>{
+        for (final k in const ['accessToken', 'viewerName', 'viewerAvatar'])
+          k: _box.get(_key(k)),
+      };
       final written = <String, dynamic>{};
       for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
         if (generation != _loginGeneration) break;
@@ -1209,9 +1220,13 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         written[k] = v;
       }
       if (generation != _loginGeneration) {
+        final disconnected = _disconnectGeneration != disconnectAtStart;
         for (final e in written.entries) {
-          if (_box.get(_key(e.key)) == e.value) {
+          if (_box.get(_key(e.key)) != e.value) continue;
+          if (disconnected || previous[e.key] == null) {
             await _box.delete(_key(e.key));
+          } else {
+            await _box.put(_key(e.key), previous[e.key]);
           }
         }
         return;

@@ -982,4 +982,87 @@ void main() {
     await mal.scrobble(title: 'Some Show', episode: 1);
     await mal.markWatching(title: 'Some Show');
   });
+
+  test('S50 whitespace viewer/token is no viewer/token', () async {
+    await simkl.importSession({'accessToken': 'tok', 'viewerName': ' \t'});
+    expect(simkl.viewerName, isNull);
+    expect(simkl.isConnected, isFalse);
+    await mal.importSession({'accessToken': 'tok', 'viewerName': '  '});
+    expect(mal.viewerName, isNull);
+    expect(mal.isConnected, isFalse);
+    await mangabaka.importSession({'accessToken': 'tok', 'viewerName': ' '});
+    expect(mangabaka.viewerName, isNull);
+    // Whitespace token is rejected outright, never stored.
+    await simkl.importSession({'accessToken': ' ', 'viewerName': 'v'});
+    expect(Hive.box(SimklService.boxName).get('accessToken'), 'tok');
+    await mal.importSession({'accessToken': '\t', 'viewerName': 'v'});
+    expect(Hive.box(MalService.boxName).get('accessToken'), 'tok');
+    await mangabaka.importSession({'accessToken': ' ', 'viewerName': 'v'});
+    expect(Hive.box(MangaBakaService.boxName).get('accessToken'), 'tok');
+    // Poisoned box: whitespace viewer/token already persisted.
+    await Hive.box(SimklService.boxName).put('viewerName', ' ');
+    await Hive.box(MalService.boxName).put('viewerName', ' ');
+    expect(simkl.isConnected, isFalse);
+    expect(mal.isConnected, isFalse);
+    await Hive.box(MangaBakaService.boxName).put('accessToken', ' ');
+    expect(mangabaka.isConnected, isFalse);
+    expect(mangabaka.exportSession(), isNull);
+  });
+
+  test('S50 absurd expiresAt import drops instead of saturating', () async {
+    await mal.importSession({
+      'accessToken': 'tok',
+      'viewerName': 'v',
+      'expiresAt': 1e30,
+    });
+    expect(Hive.box(MalService.boxName).get('expiresAt'), isNull);
+    await mangabaka.importSession({
+      'accessToken': 'tok',
+      'expiresAt': -5,
+    });
+    expect(Hive.box(MangaBakaService.boxName).get('expiresAt'), isNull);
+  });
+
+  test('S50 MangaBaka import aborted by connect restores old session',
+      () async {
+    final box = Hive.box(MangaBakaService.boxName);
+    await box.putAll({
+      'accessToken': 'old-token',
+      'refreshToken': 'old-refresh',
+      'expiresAt': 1893456000000,
+      'viewerName': 'Old Viewer',
+      'viewerAvatar': 'https://x/old.jpg',
+    });
+    // Token-only import starts, then a connect supersedes it
+    // mid-puts: the aborted import must roll back to the old
+    // session, not delete it (review49 jarum 2).
+    final imp = mangabaka.importSession({'accessToken': 'new-token'});
+    final connect = mangabaka.connect();
+    await imp;
+    expect(box.get('accessToken'), 'old-token');
+    expect(box.get('refreshToken'), 'old-refresh');
+    expect(box.get('expiresAt'), 1893456000000);
+    expect(box.get('viewerName'), 'Old Viewer');
+    expect(box.get('viewerAvatar'), 'https://x/old.jpg');
+    await mangabaka.disconnect();
+    expect(await connect.timeout(const Duration(seconds: 2)), isFalse);
+  });
+
+  test('S50 MangaBaka disconnect during import over old session wins',
+      () async {
+    final box = Hive.box(MangaBakaService.boxName);
+    await box.putAll({
+      'accessToken': 'old-token',
+      'refreshToken': 'old-refresh',
+      'viewerName': 'Old Viewer',
+    });
+    final imp = mangabaka.importSession({'accessToken': 'new-token'});
+    final dis = mangabaka.disconnect();
+    await Future.wait([imp, dis]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(box.get('accessToken'), isNull);
+    expect(box.get('refreshToken'), isNull);
+    expect(mangabaka.viewerName, isNull);
+    expect(mangabaka.isConnected, isFalse);
+  });
 }

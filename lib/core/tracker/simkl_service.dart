@@ -44,6 +44,10 @@ class SimklService extends ChangeNotifier implements Tracker {
   Future<bool>? _connecting;
   DateTime? _pendingSince;
   int _loginGeneration = 0;
+  // S50: generation of the last disconnect, so an aborted
+  // import can tell disconnect (delete) from a superseding
+  // connect/import (restore the previous session).
+  int _disconnectGeneration = 0;
   /// S44: generation whose callback is exchanging, not a global
   /// bool — a stale handler must neither block a reconnect's
   /// callback nor open the gate for its duplicate.
@@ -72,23 +76,25 @@ class SimklService extends ChangeNotifier implements Tracker {
   bool get isConnected {
     final token = _box.get('accessToken');
     final viewer = _box.get('viewerName');
-    // S49: an empty viewer is no viewer (review48 jarum 2).
+    // S49/S50: an empty or whitespace-only viewer/token is
+    // no viewer/token (review48 jarum 2, review49 jarum 1).
     return token is String &&
-        token.isNotEmpty &&
+        token.trim().isNotEmpty &&
         viewer is String &&
-        viewer.isNotEmpty;
+        viewer.trim().isNotEmpty;
   }
 
   @override
   String? get viewerName {
     final v = _box.get('viewerName');
-    return v is String && v.isNotEmpty ? v : null;
+    return v is String && v.trim().isNotEmpty ? v : null;
   }
 
   @override
   ImageUrl? get viewerAvatar {
     final v = _box.get('viewerAvatar');
-    return ImageUrl.fromNullable(v is String ? v : null);
+    return ImageUrl.fromNullable(
+        v is String && v.trim().isNotEmpty ? v : null);
   }
 
   @override
@@ -411,7 +417,7 @@ class SimklService extends ChangeNotifier implements Tracker {
   Future<void> disconnect() async {
     // Cancel any login in flight: its redirect/exchange must not
     // resurrect a session after disconnect.
-    _loginGeneration++;
+    _disconnectGeneration = ++_loginGeneration;
     // S44: a reconnect tap right after disconnect starts fresh
     // instead of joining the cancelled attempt.
     _connecting = null;
@@ -1138,7 +1144,7 @@ class SimklService extends ChangeNotifier implements Tracker {
     // S49: export only type-safe values (review48 jarum 4).
     String? str(String k) {
       final v = _box.get(k);
-      return v is String && v.isNotEmpty ? v : null;
+      return v is String && v.trim().isNotEmpty ? v : null;
     }
 
     return {
@@ -1154,9 +1160,9 @@ class SimklService extends ChangeNotifier implements Tracker {
     // token outright and drop non-string viewer fields instead of
     // poisoning the box (cast crash on every later read).
     final token = s['accessToken'];
-    if (token is! String || token.isEmpty) return;
+    if (token is! String || token.trim().isEmpty) return;
     String? cleanStr(Object? v) =>
-        v is String && v.isNotEmpty ? v : null;
+        v is String && v.trim().isNotEmpty ? v : null;
     final clean = <String, dynamic>{
       'accessToken': token,
       'viewerName': cleanStr(s['viewerName']),
@@ -1168,6 +1174,13 @@ class SimklService extends ChangeNotifier implements Tracker {
     _connecting = null;
     // S46: resolve only the pending captured synchronously.
     _resolvePendingFor(_pending, false);
+    // S50: capture the previous session before the puts so
+    // an aborted import can restore it (review49 jarum 2:
+    // null entries in written deleted instead of restoring).
+    final disconnectAtStart = _disconnectGeneration;
+    final previous = <String, dynamic>{
+      for (final k in clean.keys) k: _box.get(k),
+    };
     final written = <String, dynamic>{};
     for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
       if (generation != _loginGeneration) break;
@@ -1175,8 +1188,17 @@ class SimklService extends ChangeNotifier implements Tracker {
       written[k] = clean[k];
     }
     if (generation != _loginGeneration) {
+      // S50: disconnect wins (delete what we wrote); a
+      // superseding connect/import restores the previous
+      // session for keys still holding our written value.
+      final disconnected = _disconnectGeneration != disconnectAtStart;
       for (final e in written.entries) {
-        if (_box.get(e.key) == e.value) await _box.delete(e.key);
+        if (_box.get(e.key) != e.value) continue;
+        if (disconnected || previous[e.key] == null) {
+          await _box.delete(e.key);
+        } else {
+          await _box.put(e.key, previous[e.key]);
+        }
       }
       return;
     }

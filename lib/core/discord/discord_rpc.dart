@@ -89,14 +89,16 @@ class DiscordRpc {
   static const Duration playerExitClearDelay = Duration(seconds: 2);
 
   bool get enabled => _enabled;
-  bool get loggedIn => _accessToken != null && _accessToken!.isNotEmpty;
+  bool get loggedIn =>
+      _accessToken != null && _accessToken!.trim().isNotEmpty;
 
   // S49: persisted values are read type-safely — poisoned /
   // downgrade residue fails closed to defaults, never a cast
   // throw on read (same class as tracker S48/S49).
   String _strPref(String key, String fallback) {
     final v = _box.get(key);
-    return v is String ? v : fallback;
+    // S50: whitespace-only residue is no value (review49 jarum 1).
+    return v is String && v.trim().isNotEmpty ? v : fallback;
   }
 
   bool _boolPref(String key, bool fallback) {
@@ -106,7 +108,7 @@ class DiscordRpc {
 
   String? _strOrNull(String key) {
     final v = _box.get(key);
-    return v is String ? v : null;
+    return v is String && v.trim().isNotEmpty ? v : null;
   }
 
   /// Account profile from /users/@me (username, display name, avatar).

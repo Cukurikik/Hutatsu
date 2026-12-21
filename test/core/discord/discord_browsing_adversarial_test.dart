@@ -293,4 +293,18 @@ void main() {
     // Mistyped expiry reads as unknown, never a cast throw.
     expect(await rpc.getValidAccessToken(), 'fake-test-token');
   });
+
+  test('S50 whitespace profile/prefs fail closed', () async {
+    final box = Hive.box(DiscordRpc.boxName);
+    await box.putAll({
+      'username': '  ',
+      'displayName': '\t',
+      'avatarUrl': ' ',
+      'nameSrc': ' ',
+    });
+    expect(rpc.username, '');
+    expect(rpc.displayName, '');
+    expect(rpc.avatarUrl.toString(), '');
+    expect(rpc.nameSrc, 'title');
+  });
 }
