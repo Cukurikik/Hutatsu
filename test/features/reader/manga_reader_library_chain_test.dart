@@ -86,6 +86,19 @@ library;
 // image/jpeg 90350 bytes), chapter 2 = 15 pages, cover
 // imgsrv5.com/avatar/288x412/media/manga_covers/
 // astral-pet-store.jpeg (200, 62290 bytes).
+// P0 RB3 isi ulang 27 (plantain): same chain for the ninth
+// source, Comizy. Re-probed live from plantain 2026-12-21
+// with the production provider before writing: home Latest
+// Updates 24 + genre rows x24, search "astral pet store"
+// 24 hits, detail astral-pet-store ongoing/2022/284
+// chapters (ids astral-pet-store/chapter-0, chapter-1,
+// chapter-2, last chapter-232), chapter 1 = 17 pages
+// opaque-token .webp on ex.cmzcdna.site/e/<token>.webp
+// with Referer https://comizy.io/ (bare GET 403, with
+// Referer 200 image/webp 160808 bytes RIFF/WEBP),
+// chapter 2 = 12 pages, cover
+// rx.comizy.io/covers/9ca7f03df376.webp (bare 200,
+// 16404 bytes).
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -142,6 +155,9 @@ const _freakCh2 = 'Read1_One_Piece_2';
 const _mgekoShow = 'astral-pet-store';
 const _mgekoCh1 = 'astral-pet-store-chapter-1-eng-li';
 const _mgekoCh2 = 'astral-pet-store-chapter-2-eng-li';
+const _comizyShow = 'astral-pet-store';
+const _comizyCh1 = 'astral-pet-store/chapter-1';
+const _comizyCh2 = 'astral-pet-store/chapter-2';
 
 List<PageImage> _katanaPages(int n, String token) => [
       for (var i = 1; i <= n; i++)
@@ -234,6 +250,20 @@ List<PageImage> _mgekoPages(int n, int chapter) => [
                 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
                     '(KHTML, like Gecko) Chrome/131.0 Safari/537.36',
             'Referer': 'https://www.mgeko.cc/',
+          },
+        ),
+    ];
+
+List<PageImage> _comizyPages(int n, int chapter) => [
+      for (var i = 0; i < n; i++)
+        PageImage(
+          url: WebUrl(
+              'https://ex.cmzcdna.site/e/E0BUDwcaBA5SB00DUQpQBlMAVBkEBAALUVYFUVEDB${chapter}M$i.webp'),
+          headers: const {
+            'User-Agent':
+                'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
+                    '(KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+            'Referer': 'https://comizy.io/',
           },
         ),
     ];
@@ -366,6 +396,20 @@ Widget _readerMgeko() => MaterialApp(
       ),
     );
 
+Widget _readerComizy() => MaterialApp(
+      home: MangaReaderScreen(
+        sourceId: SourceId(_src),
+        showId: ShowId(_comizyShow),
+        showTitle: 'Astral Pet Store',
+        cover: null,
+        chapters: [
+          _chapter(_comizyCh1, _comizyCh1, 1),
+          _chapter(_comizyCh2, _comizyCh2, 2),
+        ],
+        startIndex: 0,
+      ),
+    );
+
 Widget _reader() => MaterialApp(
       home: MangaReaderScreen(
         sourceId: SourceId(_src),
@@ -437,6 +481,8 @@ void main() {
       _freakCh2: _freakPages(5, 2),
       _mgekoCh1: _mgekoPages(6, 1),
       _mgekoCh2: _mgekoPages(5, 2),
+      _comizyCh1: _comizyPages(6, 1),
+      _comizyCh2: _comizyPages(5, 2),
     }));
     sl.registerSingleton<SourceRepository>(SourceRepository(
       manager: ProviderManager(dio: Dio()),
@@ -1153,6 +1199,110 @@ void main() {
     await tester.runAsync(() async {
       await library.remove(item);
       await sl<ReadHistory>().remove(SourceId(_src), ShowId(_mgekoShow));
+    });
+    expect(library.contains(item), isFalse);
+    expect(
+        sl<ReadHistory>()
+            .recent(type: ProviderType.manga)
+            .map((e) => e.title),
+        isNot(contains('Astral Pet Store')));
+  });
+
+  testWidgets(
+      'Comizy: bookmark tap persists, history records chapter, '
+      'resume exact, next chapter, Library, then removal cleans up',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => sl<ReaderPrefs>().setDirection('ltr'));
+
+    // Open Astral Pet Store chapter 1 (live chapter-1 id), page 4,
+    // bookmark it.
+    await tester.pumpWidget(_readerComizy());
+    await _settle(tester);
+    final pv = tester.widget<PageView>(find.byType(PageView));
+    pv.controller!.jumpToPage(3);
+    await _settle(tester);
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    expect(find.textContaining('pg 4/6'), findsWidgets);
+    final toggle = find.byKey(const ValueKey('page-bookmark-toggle'));
+    expect(toggle, findsOneWidget);
+    await tester.tap(toggle);
+    await _settle(tester);
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)));
+    final marks = PageMarkStore()
+        .marksFor(SourceId(_src), ShowId(_comizyShow), ChapterId(_comizyCh1));
+    expect(marks.map((m) => m.page), [3]);
+    expect(marks.single.bookmarked, isTrue);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/manga_reader_bookmark_comizy.png'));
+
+    // Leave: history records Astral Pet Store at chapter 1, page 3 of 6.
+    await _dispose(tester);
+    final history = sl<ReadHistory>().recent(type: ProviderType.manga);
+    expect(history.map((e) => e.title), contains('Astral Pet Store'));
+    final entry = history.firstWhere((e) => e.title == 'Astral Pet Store');
+    expect(entry.chapterNumber, 1);
+    expect(entry.pos, 3);
+    expect(entry.total, 6);
+    expect(entry.type, ProviderType.manga);
+
+    // Reopen: resume exact; next chapter (live id shape
+    // astral-pet-store/chapter-2) first page.
+    await tester.pumpWidget(_readerComizy());
+    await _settle(tester);
+    final pv2 = tester.widget<PageView>(find.byType(PageView));
+    expect(pv2.controller!.page, closeTo(3, 0.01));
+    await tester.tapAt(const Offset(400, 600));
+    await _settle(tester);
+    await tester.tap(
+        find.widgetWithIcon(IconButton, Icons.skip_next_rounded));
+    await _settle(tester);
+    expect(find.textContaining('pg 1/5'), findsWidgets);
+    await _dispose(tester);
+    final afterNext = sl<ReadHistory>()
+        .recent(type: ProviderType.manga)
+        .firstWhere((e) => e.title == 'Astral Pet Store');
+    expect(afterNext.chapterNumber, 2);
+
+    // Library add/render, then remove Library + history cleanly.
+    final item = MediaItem.fromJson({
+      'id': _comizyShow,
+      'title': 'Astral Pet Store',
+      'cover':
+          'https://rx.comizy.io/covers/9ca7f03df376.webp',
+      'url': _comizyShow,
+      'type': 'manga',
+      'sourceId': 'comizy',
+    });
+    final library = MyListStore(SupabaseService(), () => null);
+    await tester.runAsync(() => library.add(item));
+    expect(library.contains(item), isTrue);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        backgroundColor: AppColors.bg,
+        appBar: AppBar(title: const Text('Library')),
+        body: ListView(children: [
+          for (final e in library.all())
+            ListTile(
+              leading: const Icon(Icons.bookmark_rounded),
+              title: Text(e.title),
+              subtitle: Text('${e.sourceId} · manga · Chapter 2'),
+            ),
+        ]),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('Astral Pet Store'), findsOneWidget);
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('goldens/manga_library_bookmark_comizy.png'));
+
+    await tester.runAsync(() async {
+      await library.remove(item);
+      await sl<ReadHistory>().remove(SourceId(_src), ShowId(_comizyShow));
     });
     expect(library.contains(item), isFalse);
     expect(

@@ -98,6 +98,22 @@ library;
 // imgsrv5.com/avatar/288x412/media/manga_covers/
 // astral-pet-store.jpeg bare 200 62290 bytes, unknown
 // slug throws HTTP 404.
+//
+// P0 RB3 isi ulang 27 (plantain): ninth bundled source
+// Comizy joins the chain. Re-probed live from plantain
+// 2026-12-21 with the production provider before writing:
+// home Latest Updates 24 + Action/Fantasy/Romance/Comedy
+// x24, page 2 disjoint, search "astral pet store" 24 hits
+// first astral-pet-store, no-match 0, detail ongoing/2022,
+// 284 chapters astral-pet-store/chapter-0..chapter-232,
+// chapter 1 = 17 pages one fetch, opaque-token .webp on
+// ex.cmzcdna.site/e/<token>.webp, page 0 bare GET 403,
+// with Referer https://comizy.io/ 200 image/webp 160808
+// bytes RIFF/WEBP, chapter 2 = 12 pages, cover
+// rx.comizy.io/covers/9ca7f03df376.webp bare 200 16404
+// bytes, unknown slug throws HTTP 404. Same
+// 403-without-Referer trap as MangaGoku/MangaPill, so the
+// header assertion applies here too.
 import 'dart:convert';
 import 'dart:io';
 
@@ -136,6 +152,7 @@ const _sushiChapter = 'game-of-familia-kazoku-senki/chapter-1';
 const _readChapter = 'one-piece/chapter-1-romance-dawn';
 const _freakChapter = 'Read1_One_Piece_1';
 const _mgekoChapter = 'astral-pet-store-chapter-1-eng-li';
+const _comizyChapter = 'astral-pet-store/chapter-1';
 
 final _png = base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
@@ -264,6 +281,23 @@ class _DownloadPagesRepo implements SourceRepository {
                   'AppleWebKit/537.36 (KHTML, like Gecko) '
                   'Chrome/131.0 Safari/537.36',
               'Referer': 'https://www.mgeko.cc/',
+            },
+          ),
+      ];
+    }
+    if (sourceId == SourceId('comizy')) {
+      // Live shape: opaque-token .webp pages on the CDN and
+      // 403 without the site Referer.
+      return [
+        for (var i = 0; i < 6; i++)
+          PageImage(
+            url: WebUrl(
+                'https://ex.cmzcdna.site/e/E0BUDwcaBA5SB00DUQpQBlMAVBkEBAALUVYFUVEDB1M$i.webp'),
+            headers: const {
+              'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) '
+                  'AppleWebKit/537.36 (KHTML, like Gecko) '
+                  'Chrome/131.0 Safari/537.36',
+              'Referer': 'https://comizy.io/',
             },
           ),
       ];
@@ -555,7 +589,7 @@ void main() {
   }
 
   testWidgets(
-      'download -> offline reader -> delete, all eight bundled manga sources',
+      'download -> offline reader -> delete, all nine bundled manga sources',
       (tester) async {
     tester.view.physicalSize = const Size(800, 1200);
     tester.view.devicePixelRatio = 1;
@@ -654,6 +688,18 @@ void main() {
       golden: 'goldens/manga_offline_reader_mgeko.png',
       expectedReferer: 'https://www.mgeko.cc/',
       expectedPageExt: '.jpg',
+    );
+    await runChain(
+      tester,
+      sourceId: 'comizy',
+      showId: 'astral-pet-store',
+      showTitle: 'Astral Pet Store',
+      chapterId: _comizyChapter,
+      chapterUrl: _comizyChapter,
+      pageCount: 6,
+      golden: 'goldens/manga_offline_reader_comizy.png',
+      expectedReferer: 'https://comizy.io/',
+      expectedPageExt: '.webp',
     );
   });
 }
