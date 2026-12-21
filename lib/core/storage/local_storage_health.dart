@@ -22,6 +22,7 @@ import '../hive/safe_box.dart';
 /// overlapping runs (double tap on the settings tile, two
 /// screens) overwrite and delete each other's probe, so a
 /// healthy surface reported a false read-back mismatch.
+/// Cleanup failures never mask the primary probe failure.
 enum StorageSurface { hive, sharedPreferences, secureStorage, downloadDir }
 
 class StorageSurfaceResult {
@@ -125,61 +126,105 @@ class LocalStorageHealth {
     }
   }
 
+  /// Runs [body], then always [cleanup], then [verifyGone].
+  /// A cleanup failure never masks the real probe failure:
+  /// when the write/read already failed (the surface the
+  /// owner must fix), that error is reported and cleanup is
+  /// best-effort. Cleanup/verify failures are reported only
+  /// when the probe itself succeeded, because a leftover
+  /// probe key is then the actual problem.
+  Future<void> _probeWithCleanup({
+    required Future<void> Function() body,
+    required Future<void> Function() cleanup,
+    required Future<void> Function() verifyGone,
+  }) async {
+    try {
+      await body();
+    } catch (_) {
+      try {
+        await cleanup();
+      } catch (_) {
+        // Best-effort: do not mask the primary failure.
+      }
+      rethrow;
+    }
+    await cleanup();
+    await verifyGone();
+  }
+
   Future<void> _probeHive(String key, String value) async {
     final box = await _openHiveBox();
-    try {
-      await box.put(key, value);
-      _expectReadBack(box.get(key) as String?, value, 'Hive');
-    } finally {
-      await box.delete(key);
-    }
-    if (box.containsKey(key)) {
-      throw StateError('Hive delete did not remove the probe');
-    }
+    await _probeWithCleanup(
+      body: () async {
+        await box.put(key, value);
+        _expectReadBack(box.get(key) as String?, value, 'Hive');
+      },
+      cleanup: () => box.delete(key),
+      verifyGone: () async {
+        if (box.containsKey(key)) {
+          throw StateError('Hive delete did not remove the probe');
+        }
+      },
+    );
   }
 
   Future<void> _probePreferences(String key, String value) async {
     final prefs = await _preferences();
-    try {
-      final written = await prefs.setString(key, value);
-      if (!written) throw StateError('SharedPreferences write refused');
-      _expectReadBack(prefs.getString(key), value, 'SharedPreferences');
-    } finally {
-      await prefs.remove(key);
-    }
-    if (prefs.containsKey(key)) {
-      throw StateError('SharedPreferences delete did not remove the probe');
-    }
+    await _probeWithCleanup(
+      body: () async {
+        final written = await prefs.setString(key, value);
+        if (!written) throw StateError('SharedPreferences write refused');
+        _expectReadBack(prefs.getString(key), value, 'SharedPreferences');
+      },
+      cleanup: () async {
+        await prefs.remove(key);
+      },
+      verifyGone: () async {
+        if (prefs.containsKey(key)) {
+          throw StateError(
+            'SharedPreferences delete did not remove the probe',
+          );
+        }
+      },
+    );
   }
 
   Future<void> _probeSecure(String key, String value) async {
-    try {
-      await _secureStorage.write(key: key, value: value);
-      _expectReadBack(
-        await _secureStorage.read(key: key),
-        value,
-        'Secure storage',
-      );
-    } finally {
-      await _secureStorage.delete(key: key);
-    }
-    if (await _secureStorage.read(key: key) != null) {
-      throw StateError('Secure storage delete did not remove the probe');
-    }
+    await _probeWithCleanup(
+      body: () async {
+        await _secureStorage.write(key: key, value: value);
+        _expectReadBack(
+          await _secureStorage.read(key: key),
+          value,
+          'Secure storage',
+        );
+      },
+      cleanup: () => _secureStorage.delete(key: key),
+      verifyGone: () async {
+        if (await _secureStorage.read(key: key) != null) {
+          throw StateError('Secure storage delete did not remove the probe');
+        }
+      },
+    );
   }
 
   Future<void> _probeDownloadDir(String key, String value) async {
     final dir = await _downloadDir();
     await dir.create(recursive: true);
     final file = File('${dir.path}/.$key');
-    try {
-      await file.writeAsString(value, flush: true);
-      _expectReadBack(await file.readAsString(), value, 'Download dir');
-    } finally {
-      if (await file.exists()) await file.delete();
-    }
-    if (await file.exists()) {
-      throw StateError('Download dir delete did not remove the probe');
-    }
+    await _probeWithCleanup(
+      body: () async {
+        await file.writeAsString(value, flush: true);
+        _expectReadBack(await file.readAsString(), value, 'Download dir');
+      },
+      cleanup: () async {
+        if (await file.exists()) await file.delete();
+      },
+      verifyGone: () async {
+        if (await file.exists()) {
+          throw StateError('Download dir delete did not remove the probe');
+        }
+      },
+    );
   }
 }

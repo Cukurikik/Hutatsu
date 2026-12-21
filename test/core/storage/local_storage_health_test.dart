@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeSecureStorage extends FlutterSecureStorage {
   final Map<String, String> values = {};
+  bool failWrite = false;
+  bool failDelete = false;
 
   @override
   Future<void> write({
@@ -20,6 +22,7 @@ class _FakeSecureStorage extends FlutterSecureStorage {
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
   }) async {
+    if (failWrite) throw StateError('secure write exploded');
     if (value == null) {
       values.remove(key);
     } else {
@@ -48,6 +51,7 @@ class _FakeSecureStorage extends FlutterSecureStorage {
     AppleOptions? mOptions,
     WindowsOptions? wOptions,
   }) async {
+    if (failDelete) throw StateError('secure delete exploded');
     values.remove(key);
   }
 }
@@ -123,6 +127,49 @@ void main() {
     expect(prefs.getKeys(), isEmpty);
     expect(secure.values, isEmpty);
     expect(downloadDir.listSync(), isEmpty);
+  });
+
+  test('cleanup failure never masks the primary probe failure', () async {
+    // Write fails AND delete fails: the owner must see the
+    // write failure (the broken surface), not the cleanup.
+    final secure = _FakeSecureStorage()
+      ..failWrite = true
+      ..failDelete = true;
+    final health = LocalStorageHealth(
+      secureStorage: secure,
+      downloadDir: () async => Directory('${dir.path}/Hutatsu'),
+      probeValue: () => 'probe-value-cleanup',
+    );
+    final results = await health.run();
+    final bySurface = {for (final r in results) r.surface: r};
+    expect(bySurface[StorageSurface.secureStorage]!.ok, isFalse);
+    expect(
+      bySurface[StorageSurface.secureStorage]!.error,
+      contains('secure write exploded'),
+    );
+    expect(
+      bySurface[StorageSurface.secureStorage]!.error,
+      isNot(contains('secure delete exploded')),
+    );
+    expect(bySurface[StorageSurface.hive]!.ok, isTrue);
+  });
+
+  test('cleanup-only failure is reported as the failure', () async {
+    // Probe succeeds but delete fails: a leftover probe key
+    // is the actual problem and must be reported, not hidden.
+    final secure = _FakeSecureStorage()..failDelete = true;
+    final health = LocalStorageHealth(
+      secureStorage: secure,
+      downloadDir: () async => Directory('${dir.path}/Hutatsu'),
+      probeValue: () => 'probe-value-leftover',
+    );
+    final results = await health.run();
+    final bySurface = {for (final r in results) r.surface: r};
+    expect(bySurface[StorageSurface.secureStorage]!.ok, isFalse);
+    expect(
+      bySurface[StorageSurface.secureStorage]!.error,
+      contains('secure delete exploded'),
+    );
   });
 
   test('a failing surface is reported, others still pass', () async {
