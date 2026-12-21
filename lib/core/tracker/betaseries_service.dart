@@ -158,10 +158,14 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
 
   @override
   String? get viewerName {
-    if (_sessionActive) return _sessionViewerName;
+    // S49: an empty viewer is no viewer (review48 jarum 2).
+    if (_sessionActive) {
+      final session = _sessionViewerName;
+      return session != null && session.isNotEmpty ? session : null;
+    }
     if (_incognito()) return null;
     final v = _box.get(_key('viewerName'));
-    return v is String ? v : null;
+    return v is String && v.isNotEmpty ? v : null;
   }
 
   @override
@@ -1157,10 +1161,16 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // An incognito session token is session-only by definition; relaying it
     // to another device would persist it there.
     if (_incognito() || !isConnected) return null;
+    // S49: export only type-safe values (review48 jarum 4).
+    String? str(String k) {
+      final v = _box.get(_key(k));
+      return v is String && v.isNotEmpty ? v : null;
+    }
+
     return {
-      'accessToken': _box.get(_key('accessToken')),
-      'viewerName': _box.get(_key('viewerName')),
-      'viewerAvatar': _box.get(_key('viewerAvatar')),
+      'accessToken': str('accessToken'),
+      'viewerName': str('viewerName'),
+      'viewerAvatar': str('viewerAvatar'),
     };
   }
 
@@ -1173,10 +1183,10 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     final rawToken = s['accessToken'];
     final token = rawToken is String ? rawToken : null;
     if (token == null || token.isEmpty) return;
-    final cleanViewerName =
-        s['viewerName'] is String ? s['viewerName'] as String : null;
-    final cleanViewerAvatar =
-        s['viewerAvatar'] is String ? s['viewerAvatar'] as String : null;
+    String? cleanStr(Object? v) =>
+        v is String && v.isNotEmpty ? v : null;
+    final cleanViewerName = cleanStr(s['viewerName']);
+    final cleanViewerAvatar = cleanStr(s['viewerAvatar']);
     // S43: import cancels a pending connect; a disconnect
     // during the puts aborts it (no resurrection).
     final generation = ++_loginGeneration;

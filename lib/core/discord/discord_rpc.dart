@@ -91,10 +91,28 @@ class DiscordRpc {
   bool get enabled => _enabled;
   bool get loggedIn => _accessToken != null && _accessToken!.isNotEmpty;
 
+  // S49: persisted values are read type-safely — poisoned /
+  // downgrade residue fails closed to defaults, never a cast
+  // throw on read (same class as tracker S48/S49).
+  String _strPref(String key, String fallback) {
+    final v = _box.get(key);
+    return v is String ? v : fallback;
+  }
+
+  bool _boolPref(String key, bool fallback) {
+    final v = _box.get(key);
+    return v is bool ? v : fallback;
+  }
+
+  String? _strOrNull(String key) {
+    final v = _box.get(key);
+    return v is String ? v : null;
+  }
+
   /// Account profile from /users/@me (username, display name, avatar).
-  String get username => _box.get('username', defaultValue: '') as String;
-  String get displayName => _box.get('displayName', defaultValue: '') as String;
-  ImageUrl get avatarUrl => ImageUrl(_box.get('avatarUrl', defaultValue: '') as String);
+  String get username => _strPref('username', '');
+  String get displayName => _strPref('displayName', '');
+  ImageUrl get avatarUrl => ImageUrl(_strPref('avatarUrl', ''));
 
   /// Opt-in + credentials. Sending is not gated on Android `paused` — the
   /// player leaves Flutter paused for the whole episode.
@@ -117,8 +135,8 @@ class DiscordRpc {
   /// token must never silently keep self-botting.
   Future<void> start() async {
     if (_disposed) return;
-    _enabled = _box.get('enabled', defaultValue: false) as bool;
-    _accessToken = _box.get('accessToken') as String?;
+    _enabled = _boolPref('enabled', false);
+    _accessToken = _strOrNull('accessToken');
     await DiscordTokenStore.clear();
     if (_disposed) return;
     // Incognito pauses presence: flipping it on drops the connection, off resumes.
@@ -301,7 +319,7 @@ class DiscordRpc {
   Future<void> _handleRedirect(Uri uri) async {
     // Ignore unrelated/stale links without cancelling the current login.
     final state = uri.queryParameters['state'];
-    final saved = _box.get('oauthState') as String?;
+    final saved = _strOrNull('oauthState');
     if (_handlingRedirect || state == null || saved == null || state != saved) {
       return;
     }
@@ -318,7 +336,7 @@ class DiscordRpc {
       if (code == null || code.isEmpty) {
         throw StateError('No authorization code received.');
       }
-      final verifier = _box.get('codeVerifier') as String?;
+      final verifier = _strOrNull('codeVerifier');
       if (verifier == null || verifier.isEmpty) {
         throw StateError('Login expired. Please try again.');
       }
@@ -381,7 +399,7 @@ class DiscordRpc {
             expiresAt: expiresAt);
         return false;
       }
-      _accessToken = _box.get('accessToken') as String?;
+      _accessToken = _strOrNull('accessToken');
       ErrorReporting.debug('oauth login stored', context: 'discord');
       if (_canRun) unawaited(_connect());
       return true;
@@ -446,9 +464,10 @@ class DiscordRpc {
   /// is what makes login survive: Discord access tokens live ~7 days, and the
   /// user never sees a re-login unless the refresh token itself dies.
   Future<String?> getValidAccessToken() async {
-    var token = _accessToken ?? _box.get('accessToken') as String?;
+    var token = _accessToken ?? _strOrNull('accessToken');
     if (token == null || token.isEmpty) return null;
-    final exp = (_box.get('expiresAt') as int?) ?? 0;
+    final rawExp = _box.get('expiresAt');
+    final exp = rawExp is int ? rawExp : 0;
     if (exp == 0 || DateTime.now().millisecondsSinceEpoch < exp - 60000) {
       _accessToken = token;
       return token;
@@ -461,7 +480,7 @@ class DiscordRpc {
   Future<String?> _refreshNow() async {
     if (!_configured) return null;
     final generation = _loginGeneration;
-    final refresh = _box.get('refreshToken') as String?;
+    final refresh = _strOrNull('refreshToken');
     if (refresh == null || refresh.isEmpty) return null;
     try {
       final res = await _dio.post<dynamic>(
@@ -491,7 +510,7 @@ class DiscordRpc {
             expiresAt: expiresAt);
         return null;
       }
-      _accessToken = _box.get('accessToken') as String?;
+      _accessToken = _strOrNull('accessToken');
       ErrorReporting.debug('token refreshed', context: 'discord');
       return _accessToken;
     } catch (e) {
@@ -501,7 +520,7 @@ class DiscordRpc {
   }
 
   Future<void> _fetchAccount([int? generation]) async {
-    final token = _box.get('accessToken') as String?;
+    final token = _strOrNull('accessToken');
     if (token == null || token.isEmpty) return;
     try {
       final res = await _dio.get<dynamic>(
@@ -527,7 +546,11 @@ class DiscordRpc {
       await _box.put('displayName', display);
       await _box.put(
         'avatarUrl',
-        DiscordAuth.avatarUrl(UserId(id), d['avatar'] as String?) ?? '',
+        DiscordAuth.avatarUrl(
+              UserId(id),
+              d['avatar'] is String ? d['avatar'] as String : null,
+            ) ??
+            '',
       );
       if (generation != null &&
           generation != _loginGeneration &&
@@ -591,10 +614,9 @@ class DiscordRpc {
   // ── Presence ──────────────────────────────────────────────────────────────
   // Defaults keep the existing watching and browsing text.
 
-  String get nameSrc => _box.get('nameSrc', defaultValue: 'title') as String;
-  String get detailsSrc =>
-      _box.get('detailsSrc', defaultValue: 'episode') as String;
-  String get stateSrc => _box.get('stateSrc', defaultValue: 'app') as String;
+  String get nameSrc => _strPref('nameSrc', 'title');
+  String get detailsSrc => _strPref('detailsSrc', 'episode');
+  String get stateSrc => _strPref('stateSrc', 'app');
   static const presenceStatuses = {'online', 'idle', 'dnd', 'invisible'};
 
   String get presenceStatus {
@@ -602,17 +624,12 @@ class DiscordRpc {
     return presenceStatuses.contains(value) ? value as String : 'online';
   }
 
-  String get largeImageSrc =>
-      _box.get('largeImage', defaultValue: 'poster') as String;
-  String get smallImageSrc =>
-      _box.get('smallImage', defaultValue: 'logo') as String;
-  bool get showPresenceButton =>
-      _box.get('showButton', defaultValue: true) as bool;
-  String get presenceButtonLabel =>
-      _box.get('buttonLabel', defaultValue: '') as String;
-  bool get showWhenPaused => _box.get('showPaused', defaultValue: true) as bool;
-  bool get browsingShowsTitle =>
-      _box.get('browsingTitle', defaultValue: true) as bool;
+  String get largeImageSrc => _strPref('largeImage', 'poster');
+  String get smallImageSrc => _strPref('smallImage', 'logo');
+  bool get showPresenceButton => _boolPref('showButton', true);
+  String get presenceButtonLabel => _strPref('buttonLabel', '');
+  bool get showWhenPaused => _boolPref('showPaused', true);
+  bool get browsingShowsTitle => _boolPref('browsingTitle', true);
 
   Future<void> setPresencePref(String key, Object value) async {
     if (key == 'presenceStatus' && !presenceStatuses.contains(value)) {

@@ -260,4 +260,37 @@ void main() {
       isEmpty,
     );
   });
+
+  test('S49 poisoned profile/prefs/token values fail closed', () async {
+    final box = Hive.box(DiscordRpc.boxName);
+    await box.putAll({
+      'username': 7,
+      'displayName': true,
+      'avatarUrl': 42,
+      'nameSrc': 7,
+      'detailsSrc': true,
+      'stateSrc': 42,
+      'largeImage': 7,
+      'smallImage': true,
+      'showButton': 'yes',
+      'buttonLabel': 42,
+      'showPaused': 'yes',
+      'browsingTitle': 'yes',
+      'expiresAt': 'soon',
+    });
+    expect(rpc.username, '');
+    expect(rpc.displayName, '');
+    expect(rpc.avatarUrl.toString(), '');
+    expect(rpc.nameSrc, 'title');
+    expect(rpc.detailsSrc, 'episode');
+    expect(rpc.stateSrc, 'app');
+    expect(rpc.largeImageSrc, 'poster');
+    expect(rpc.smallImageSrc, 'logo');
+    expect(rpc.showPresenceButton, isTrue);
+    expect(rpc.presenceButtonLabel, '');
+    expect(rpc.showWhenPaused, isTrue);
+    expect(rpc.browsingShowsTitle, isTrue);
+    // Mistyped expiry reads as unknown, never a cast throw.
+    expect(await rpc.getValidAccessToken(), 'fake-test-token');
+  });
 }

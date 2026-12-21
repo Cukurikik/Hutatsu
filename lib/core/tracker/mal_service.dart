@@ -211,15 +211,18 @@ class MalService extends ChangeNotifier implements Tracker {
   // (disconnected / defaults), never throw a cast error on read.
   bool get isConnected {
     final token = _box.get('accessToken');
+    final viewer = _box.get('viewerName');
+    // S49: an empty viewer is no viewer (review48 jarum 2).
     return token is String &&
         token.isNotEmpty &&
-        _box.get('viewerName') is String;
+        viewer is String &&
+        viewer.isNotEmpty;
   }
 
   @override
   String? get viewerName {
     final v = _box.get('viewerName');
-    return v is String ? v : null;
+    return v is String && v.isNotEmpty ? v : null;
   }
 
   @override
@@ -657,6 +660,18 @@ class MalService extends ChangeNotifier implements Tracker {
 
   // ── Anime resolution (MAL id is direct; else title search) ──────────────────
 
+  // S49: persisted cache maps are read type-safely — a poisoned /
+  // downgrade-residue value (or non-string keys) fails closed to an
+  // empty cache instead of a cast throw on every resolve/scrobble.
+  Map<String, dynamic> _cacheMap(String key) {
+    final v = _box.get(key);
+    if (v is! Map) return {};
+    return {
+      for (final e in v.entries)
+        if (e.key is String) e.key as String: e.value,
+    };
+  }
+
   /// Returns `(id, total episodes)` for the anime, or null.
   Future<({EntityNumericId id, int? total})?> _resolve(MalId? malId, String? title) async {
     final token = await _validToken();
@@ -666,7 +681,7 @@ class MalService extends ChangeNotifier implements Tracker {
     }
     if (title == null || title.trim().isEmpty) return null;
     final key = title.trim().toLowerCase();
-    final cached = (_box.get('title2mal') as Map?)?[key];
+    final cached = _cacheMap('title2mal')[key];
     if (cached is int) {
       return (id: EntityNumericId(cached), total: await _totalEpisodes(EntityNumericId(cached), token));
     }
@@ -684,9 +699,7 @@ class MalService extends ChangeNotifier implements Tracker {
           : null;
       final id = (node?['id'] as num?)?.toInt();
       if (id == null) return null;
-      final m = Map<String, dynamic>.from(
-        (_box.get('title2mal') as Map?) ?? {},
-      );
+      final m = _cacheMap('title2mal');
       m[key] = id;
       await _box.put('title2mal', m);
       final total = (node?['num_episodes'] as num?)?.toInt();
@@ -698,7 +711,7 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   Future<int?> _totalEpisodes(EntityNumericId id, String token) async {
-    final cached = (_box.get('eps') as Map?)?['$id'];
+    final cached = _cacheMap('eps')['$id'];
     if (cached is int) return cached;
     try {
       final res = await _dio.get<dynamic>(
@@ -719,7 +732,7 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   Future<void> _cacheEps(EntityNumericId id, int total) async {
-    final m = Map<String, dynamic>.from((_box.get('eps') as Map?) ?? {});
+    final m = _cacheMap('eps');
     m['$id'] = total;
     await _box.put('eps', m);
   }
@@ -743,7 +756,7 @@ class MalService extends ChangeNotifier implements Tracker {
     }
     if (title == null || title.trim().isEmpty) return null;
     final key = title.trim().toLowerCase();
-    final cached = (_box.get('title2mal_manga') as Map?)?[key];
+    final cached = _cacheMap('title2mal_manga')[key];
     if (cached is int) {
       return (id: EntityNumericId(cached), total: await _totalChapters(EntityNumericId(cached), token));
     }
@@ -761,9 +774,7 @@ class MalService extends ChangeNotifier implements Tracker {
           : null;
       final id = (node?['id'] as num?)?.toInt();
       if (id == null) return null;
-      final m = Map<String, dynamic>.from(
-        (_box.get('title2mal_manga') as Map?) ?? {},
-      );
+      final m = _cacheMap('title2mal_manga');
       m[key] = id;
       await _box.put('title2mal_manga', m);
       final total = (node?['num_chapters'] as num?)?.toInt();
@@ -775,7 +786,7 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   Future<int?> _totalChapters(EntityNumericId id, String token) async {
-    final cached = (_box.get('eps_manga') as Map?)?['$id'];
+    final cached = _cacheMap('eps_manga')['$id'];
     if (cached is int) return cached;
     try {
       final res = await _dio.get<dynamic>(
@@ -796,7 +807,7 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   Future<void> _cacheChapters(EntityNumericId id, int total) async {
-    final m = Map<String, dynamic>.from((_box.get('eps_manga') as Map?) ?? {});
+    final m = _cacheMap('eps_manga');
     m['$id'] = total;
     await _box.put('eps_manga', m);
   }
@@ -816,13 +827,13 @@ class MalService extends ChangeNotifier implements Tracker {
 
   int _scrobbled(EntityNumericId id, MediaKind kind) {
     final box = kind == MediaKind.manga ? 'scrobbled_manga' : 'scrobbled';
-    final v = (_box.get(box) as Map?)?['$id'];
+    final v = _cacheMap(box)['$id'];
     return v is int ? v : 0;
   }
 
   Future<void> _setScrobbled(EntityNumericId id, MediaKind kind, int progress) async {
     final box = kind == MediaKind.manga ? 'scrobbled_manga' : 'scrobbled';
-    final m = Map<String, dynamic>.from((_box.get(box) as Map?) ?? {});
+    final m = _cacheMap(box);
     m['$id'] = progress;
     await _box.put(box, m);
   }
@@ -1175,12 +1186,19 @@ class MalService extends ChangeNotifier implements Tracker {
   @override
   Map<String, dynamic>? exportSession() {
     if (!isConnected) return null;
+    // S49: export only type-safe values (review48 jarum 4).
+    String? str(String k) {
+      final v = _box.get(k);
+      return v is String && v.isNotEmpty ? v : null;
+    }
+
+    final rawExpiry = _box.get('expiresAt');
     return {
-      'accessToken': _box.get('accessToken'),
-      'refreshToken': _box.get('refreshToken'),
-      'expiresAt': _box.get('expiresAt'),
-      'viewerName': _box.get('viewerName'),
-      'viewerAvatar': _box.get('viewerAvatar'),
+      'accessToken': str('accessToken'),
+      'refreshToken': str('refreshToken'),
+      'expiresAt': rawExpiry is int ? rawExpiry : null,
+      'viewerName': str('viewerName'),
+      'viewerAvatar': str('viewerAvatar'),
     };
   }
 
@@ -1191,12 +1209,18 @@ class MalService extends ChangeNotifier implements Tracker {
     // poisoning the box (cast crash on every later read).
     final token = s['accessToken'];
     if (token is! String || token.isEmpty) return;
+    String? cleanStr(Object? v) =>
+        v is String && v.isNotEmpty ? v : null;
     final clean = <String, dynamic>{
       'accessToken': token,
-      'refreshToken': s['refreshToken'] is String ? s['refreshToken'] : null,
-      'expiresAt': s['expiresAt'] is num ? (s['expiresAt'] as num).toInt() : null,
-      'viewerName': s['viewerName'] is String ? s['viewerName'] : null,
-      'viewerAvatar': s['viewerAvatar'] is String ? s['viewerAvatar'] : null,
+      'refreshToken': cleanStr(s['refreshToken']),
+      // S49: NaN/Infinity toInt() throws (review48 jarum 3).
+      'expiresAt': s['expiresAt'] is num &&
+              (s['expiresAt'] as num).isFinite
+          ? (s['expiresAt'] as num).toInt()
+          : null,
+      'viewerName': cleanStr(s['viewerName']),
+      'viewerAvatar': cleanStr(s['viewerAvatar']),
     };
     // S43: import is the newer action — it cancels a pending
     // connect, and a disconnect during the sequential puts

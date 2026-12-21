@@ -710,5 +710,23 @@ void main() {
       expect(svc.viewerName, isNull);
       expect(svc.autoSync, isTrue);
     });
+
+    test('S49 empty viewerName is no viewer', () async {
+      final svc = make();
+      await svc.importSession({'accessToken': 'tok', 'viewerName': ''});
+      expect(svc.viewerName, isNull);
+      expect(svc.isConnected, isFalse);
+    });
+
+    test('S49 exportSession exports only type-safe values', () async {
+      final svc = make();
+      final prefix = await scopePrefixOf(svc);
+      final box = Hive.box(BetaSeriesService.boxName);
+      await box.put('$prefix:viewerAvatar', true);
+      final exported = svc.exportSession();
+      expect(exported?['accessToken'], 'seed-token');
+      expect(exported?['viewerName'], 'viewer7');
+      expect(exported?['viewerAvatar'], isNull);
+    });
   });
 }

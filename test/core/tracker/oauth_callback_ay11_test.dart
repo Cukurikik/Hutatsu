@@ -872,4 +872,114 @@ void main() {
     expect(mangabaka.viewerName, isNull);
     expect(mangabaka.autoSync, isTrue);
   });
+
+  test('S49 MangaBaka: import over old session leaves no stale pair',
+      () async {
+    final box = Hive.box(MangaBakaService.boxName);
+    await box.putAll({
+      'accessToken': 'old-token',
+      'refreshToken': 'old-refresh',
+      'expiresAt': 1893456000000,
+      'viewerName': 'Old Viewer',
+      'viewerAvatar': 'https://x/old.jpg',
+    });
+    // Token-only / mistyped relay payload: every other field is
+    // absent, so nothing from the old account may stay paired
+    // with the new token (review48 jarum 1).
+    await mangabaka.importSession({
+      'accessToken': 'new-token',
+      'refreshToken': 42,
+      'viewerName': 7,
+    });
+    expect(box.get('accessToken'), 'new-token');
+    expect(box.get('refreshToken'), isNull);
+    expect(box.get('expiresAt'), isNull);
+    expect(box.get('viewerName'), isNull);
+    expect(box.get('viewerAvatar'), isNull);
+    expect(mangabaka.viewerName, isNull);
+  });
+
+  test('S49 empty viewerName is no viewer (Simkl/MAL/MangaBaka)', () async {
+    await simkl.importSession({'accessToken': 'tok', 'viewerName': ''});
+    expect(simkl.viewerName, isNull);
+    expect(simkl.isConnected, isFalse);
+    await mal.importSession({'accessToken': 'tok', 'viewerName': ''});
+    expect(mal.viewerName, isNull);
+    expect(mal.isConnected, isFalse);
+    await mangabaka.importSession({'accessToken': 'tok', 'viewerName': ''});
+    expect(mangabaka.viewerName, isNull);
+    // Poisoned box: empty viewer already persisted reads as absent.
+    await Hive.box(SimklService.boxName).put('viewerName', '');
+    await Hive.box(MalService.boxName).put('viewerName', '');
+    expect(simkl.isConnected, isFalse);
+    expect(mal.isConnected, isFalse);
+  });
+
+  test('S49 expiresAt NaN/Infinity import drops instead of throwing',
+      () async {
+    await mal.importSession({
+      'accessToken': 'tok',
+      'viewerName': 'v',
+      'expiresAt': double.nan,
+    });
+    expect(Hive.box(MalService.boxName).get('expiresAt'), isNull);
+    await mangabaka.importSession({
+      'accessToken': 'tok',
+      'expiresAt': double.infinity,
+    });
+    expect(Hive.box(MangaBakaService.boxName).get('expiresAt'), isNull);
+  });
+
+  test('S49 exportSession exports only type-safe values', () async {
+    await Hive.box(MalService.boxName).putAll({
+      'accessToken': 'tok',
+      'viewerName': 'v',
+      'refreshToken': 42,
+      'expiresAt': 'soon',
+      'viewerAvatar': true,
+    });
+    final malExport = mal.exportSession();
+    expect(malExport?['accessToken'], 'tok');
+    expect(malExport?['refreshToken'], isNull);
+    expect(malExport?['expiresAt'], isNull);
+    expect(malExport?['viewerAvatar'], isNull);
+    await Hive.box(MangaBakaService.boxName).putAll({
+      'accessToken': 'tok',
+      'viewerName': 7,
+      'refreshToken': 42,
+      'expiresAt': 'soon',
+      'viewerAvatar': true,
+    });
+    final mbExport = mangabaka.exportSession();
+    expect(mbExport?['viewerName'], isNull);
+    expect(mbExport?['refreshToken'], isNull);
+    expect(mbExport?['expiresAt'], isNull);
+    expect(mbExport?['viewerAvatar'], isNull);
+    await Hive.box(SimklService.boxName).putAll({
+      'accessToken': 'tok',
+      'viewerName': 'v',
+      'viewerAvatar': true,
+    });
+    expect(simkl.exportSession()?['viewerAvatar'], isNull);
+  });
+
+  test('S49 MAL poisoned cache maps fail closed instead of throwing',
+      () async {
+    await mal.importSession({
+      'accessToken': 'tok',
+      'viewerName': 'v',
+      'expiresAt': 1893456000000,
+    });
+    final box = Hive.box(MalService.boxName);
+    await box.put('title2mal', 'junk');
+    await box.put('eps', 42);
+    await box.put('scrobbled', true);
+    await box.put('title2mal_manga', 'junk');
+    await box.put('eps_manga', 42);
+    await box.put('scrobbled_manga', true);
+    // Resolve misses (adapter returns {}) and returns quietly;
+    // a cast on the poisoned cache must not throw first.
+    await mal.scrobble(title: 'Some Show', episode: 1);
+    await mal.markWatching(title: 'Some Show');
+  });
 }

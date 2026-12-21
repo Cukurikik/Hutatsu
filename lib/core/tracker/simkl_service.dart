@@ -71,15 +71,18 @@ class SimklService extends ChangeNotifier implements Tracker {
   // (disconnected / defaults), never throw a cast error on read.
   bool get isConnected {
     final token = _box.get('accessToken');
+    final viewer = _box.get('viewerName');
+    // S49: an empty viewer is no viewer (review48 jarum 2).
     return token is String &&
         token.isNotEmpty &&
-        _box.get('viewerName') is String;
+        viewer is String &&
+        viewer.isNotEmpty;
   }
 
   @override
   String? get viewerName {
     final v = _box.get('viewerName');
-    return v is String ? v : null;
+    return v is String && v.isNotEmpty ? v : null;
   }
 
   @override
@@ -1132,10 +1135,16 @@ class SimklService extends ChangeNotifier implements Tracker {
   @override
   Map<String, dynamic>? exportSession() {
     if (!isConnected) return null;
+    // S49: export only type-safe values (review48 jarum 4).
+    String? str(String k) {
+      final v = _box.get(k);
+      return v is String && v.isNotEmpty ? v : null;
+    }
+
     return {
-      'accessToken': _box.get('accessToken'),
-      'viewerName': _box.get('viewerName'),
-      'viewerAvatar': _box.get('viewerAvatar'),
+      'accessToken': str('accessToken'),
+      'viewerName': str('viewerName'),
+      'viewerAvatar': str('viewerAvatar'),
     };
   }
 
@@ -1146,10 +1155,12 @@ class SimklService extends ChangeNotifier implements Tracker {
     // poisoning the box (cast crash on every later read).
     final token = s['accessToken'];
     if (token is! String || token.isEmpty) return;
+    String? cleanStr(Object? v) =>
+        v is String && v.isNotEmpty ? v : null;
     final clean = <String, dynamic>{
       'accessToken': token,
-      'viewerName': s['viewerName'] is String ? s['viewerName'] : null,
-      'viewerAvatar': s['viewerAvatar'] is String ? s['viewerAvatar'] : null,
+      'viewerName': cleanStr(s['viewerName']),
+      'viewerAvatar': cleanStr(s['viewerAvatar']),
     };
     // S43: import cancels a pending connect; a disconnect
     // during the puts aborts it (no resurrection).

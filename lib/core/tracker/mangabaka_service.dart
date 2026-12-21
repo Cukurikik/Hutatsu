@@ -104,7 +104,8 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName {
     final v = _box.get('viewerName');
-    return v is String ? v : null;
+    // S49: an empty viewer is no viewer (review48 jarum 2).
+    return v is String && v.isNotEmpty ? v : null;
   }
 
   @override
@@ -1102,12 +1103,20 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     final rawToken = _box.get('accessToken');
     final token = rawToken is String ? rawToken : null;
     if (token == null || token.isEmpty) return null;
+    // S49: export only type-safe values, never raw box residue
+    // (review48 jarum 4).
+    String? str(String k) {
+      final v = _box.get(k);
+      return v is String && v.isNotEmpty ? v : null;
+    }
+
+    final rawExpiry = _box.get('expiresAt');
     return {
       'accessToken': token,
-      'refreshToken': _box.get('refreshToken'),
-      'expiresAt': _box.get('expiresAt'),
-      'viewerName': _box.get('viewerName'),
-      'viewerAvatar': _box.get('viewerAvatar'),
+      'refreshToken': str('refreshToken'),
+      'expiresAt': rawExpiry is int ? rawExpiry : null,
+      'viewerName': str('viewerName'),
+      'viewerAvatar': str('viewerAvatar'),
     };
   }
 
@@ -1118,12 +1127,18 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     // poisoning the box (cast crash on every later read).
     final token = s['accessToken'];
     if (token is! String || token.isEmpty) return;
+    String? cleanStr(Object? v) =>
+        v is String && v.isNotEmpty ? v : null;
     final clean = <String, dynamic>{
       'accessToken': token,
-      'refreshToken': s['refreshToken'] is String ? s['refreshToken'] : null,
-      'expiresAt': s['expiresAt'] is num ? (s['expiresAt'] as num).toInt() : null,
-      'viewerName': s['viewerName'] is String ? s['viewerName'] : null,
-      'viewerAvatar': s['viewerAvatar'] is String ? s['viewerAvatar'] : null,
+      'refreshToken': cleanStr(s['refreshToken']),
+      // S49: NaN/Infinity toInt() throws (review48 jarum 3).
+      'expiresAt': s['expiresAt'] is num &&
+              (s['expiresAt'] as num).isFinite
+          ? (s['expiresAt'] as num).toInt()
+          : null,
+      'viewerName': cleanStr(s['viewerName']),
+      'viewerAvatar': cleanStr(s['viewerAvatar']),
     };
     // S43: import cancels a pending connect; a disconnect
     // during the puts aborts it (no resurrection).
@@ -1140,11 +1155,11 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       'viewerAvatar',
     ]) {
       if (generation != _loginGeneration) break;
-      final v = clean[k];
-      if (v != null) {
-        await _box.put(k, v);
-        written[k] = v;
-      }
+      // S49: write nulls too (like MAL/Simkl/BetaSeries) — skipping
+      // them left the previous account's refresh/viewer/expiry
+      // paired with the new token (review48 jarum 1, stale pair).
+      await _box.put(k, clean[k]);
+      written[k] = clean[k];
     }
     if (generation != _loginGeneration) {
       for (final e in written.entries) {
