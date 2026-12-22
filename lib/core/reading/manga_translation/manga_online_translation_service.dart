@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/foundation.dart';
-import 'package:hutatsu/core/translation/plain_text_translation_service.dart';
+import 'package:hutatsu/core/translation/translation_runtime.dart';
+import 'package:hutatsu/core/translation/translation_runtime_production.dart';
+import 'package:hutatsu/core/translation/translation_settings.dart';
 
 import 'manga_page_translation_models.dart';
 import 'manga_translation_credential_store.dart';
@@ -49,10 +51,11 @@ class MangaOnlineTranslationService {
     MangaTranslationCredentialStore? credentials,
     MangaOnlineTextTranslator? googleTranslator,
     MangaTranslationDiagnosticLogger? diagnosticLogger,
+    TranslationRuntime? runtime,
   }) : _dio = dio ?? _createDio(),
        _credentials = credentials ?? MangaTranslationCredentialStore(),
-       _googleTranslator =
-           googleTranslator ?? PlainTextTranslationService.withOwnerChain().translate,
+       _injectedTranslator = googleTranslator,
+       _runtime = runtime ?? productionTranslationRuntime(),
        _diagnosticLogger = diagnosticLogger ?? _debugDiagnosticLogger;
 
   static const geminiModel = 'gemini-3.5-flash-lite';
@@ -63,7 +66,13 @@ class MangaOnlineTranslationService {
 
   final Dio _dio;
   final MangaTranslationCredentialStore _credentials;
-  final MangaOnlineTextTranslator _googleTranslator;
+  final MangaOnlineTextTranslator? _injectedTranslator;
+
+  /// AY9: live one-door setting + per-profile history. The
+  /// default text translator resolves per call, so an instance
+  /// the user fills in Settings takes effect without a restart;
+  /// an injected translator (tests) keeps exact languages.
+  final TranslationRuntime _runtime;
   final MangaTranslationDiagnosticLogger _diagnosticLogger;
 
   Future<bool> isProviderConfigured(MangaOnlineTranslationProvider provider) =>
@@ -89,16 +98,48 @@ class MangaOnlineTranslationService {
     if (texts.isEmpty) return const [];
     if (isCurrent != null && !isCurrent()) return null;
     if (provider == MangaOnlineTranslationProvider.google) {
+      final injected = _injectedTranslator;
+      final translator =
+          injected ?? _runtime.serviceFor().translate;
+      final source = injected != null
+          ? sourceLanguage
+          : _runtime.resolveSource(
+              TranslationSurface.manga,
+              sourceLanguage,
+            );
+      final target = injected != null
+          ? targetLanguage
+          : _runtime.resolveTarget(
+              TranslationSurface.manga,
+              targetLanguage,
+            );
       final translations = <String>[];
       for (final text in texts) {
         if (isCurrent != null && !isCurrent()) return null;
         translations.add(
-          await _googleTranslator(
+          await translator(
             text,
-            sourceLanguage: sourceLanguage,
-            targetLanguage: targetLanguage,
+            sourceLanguage: source,
+            targetLanguage: target,
           ),
         );
+      }
+      // One history entry per page batch (first changed string),
+      // same anti-eviction rule as subtitles. A superseded page
+      // request records nothing the user never saw.
+      if (isCurrent != null && !isCurrent()) return translations;
+      for (var i = 0; i < texts.length; i++) {
+        if (translations[i].trim() != texts[i].trim()) {
+          await _runtime.record(
+            surface: TranslationSurface.manga,
+            sourceLanguage: source,
+            targetLanguage: target,
+            sourceText: texts[i],
+            translatedText: translations[i],
+            provider: _runtime.providerLabel,
+          );
+          break;
+        }
       }
       return translations;
     }

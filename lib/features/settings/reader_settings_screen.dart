@@ -16,6 +16,8 @@ import '../../core/ui/settings_search_target.dart';
 import '../reader/manga_page_translation_settings_sheet.dart';
 import '../reader/manga_translation_appearance_sheet.dart';
 import '../../core/routing/settings_route.dart';
+import '../../core/translation/translation_runtime_production.dart';
+import 'translation_settings_sheet.dart';
 import 'tap_zones_screen.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 
@@ -228,6 +230,31 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
     }
   }
 
+  /// AY9: the one door for the AY20 translation setting (one
+  /// source/target, own instance, history) — previously the
+  /// setting had no UI at all.
+  Future<void> _openTranslationSettings() async {
+    final prefs = _prefs;
+    final runtime = productionTranslationRuntime();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => TranslationSettingsSheet(
+        initial: prefs.translationSettings,
+        onSave: (settings) async {
+          await prefs.setTranslationSettings(settings);
+          if (mounted) setState(() {});
+        },
+        loadHistory: runtime.listHistory,
+        onClearHistory: runtime.clearHistory,
+      ),
+    );
+  }
+
   Future<void> _openMangaTranslationAppearanceSettings() async {
     final prefs = _prefs;
     await showModalBottomSheet<void>(
@@ -239,6 +266,17 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
       ),
       builder: (_) => MangaTranslationAppearanceSheet(prefs: prefs),
     );
+  }
+
+  String _translationSummary(BuildContext context) {
+    final settings = _prefs.translationSettings;
+    final parts = <String>[
+      if (settings.targetLanguage.isNotEmpty) settings.targetLanguage,
+      if (settings.hasOwnInstance)
+        Uri.tryParse(settings.instanceBaseUrl)?.host ??
+            settings.instanceBaseUrl,
+    ];
+    return parts.isEmpty ? context.l10n.none : parts.join(' · ');
   }
 
   Future<void> _persistMangaTranslationSelection(
@@ -465,6 +503,12 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
                   await prefs.setFullscreen(v);
                   if (mounted) setState(() {});
                 },
+              ),
+              SettingsTile(
+                icon: Icons.translate_rounded,
+                title: context.l10n.mangaTranslationSection,
+                subtitle: _translationSummary(context),
+                onTap: _openTranslationSettings,
               ),
               SettingsTile(
                 icon: Icons.translate_rounded,

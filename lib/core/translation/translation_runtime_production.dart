@@ -1,0 +1,55 @@
+import '../di/injector_init_once.dart';
+import '../hive/safe_box.dart';
+import '../privacy/incognito_mode.dart';
+import '../profiles/profile_scope.dart';
+import '../profiles/viewer_profile.dart';
+import '../reading/reader_prefs.dart';
+import '../storage/profile_key_value_store.dart';
+import '../supabase/supabase_service.dart';
+import 'translation_runtime.dart';
+import 'translation_settings.dart';
+
+TranslationRuntime? _shared;
+
+/// Production [TranslationRuntime], wired without touching the
+/// injector: settings from the registered [ReaderPrefs],
+/// identity read live from the registered profile store +
+/// Supabase session + [IncognitoMode] (same fail-closed inputs
+/// as the AY8 party-mute wiring: guest, unloaded identity and
+/// incognito never write), history in its own Hive box opened
+/// lazily through the AY20 profile KV contract.
+TranslationRuntime productionTranslationRuntime() =>
+    _shared ??= TranslationRuntime(
+      settingsProvider: () {
+        if (!sl.isRegistered<ReaderPrefs>()) {
+          return const TranslationSettings();
+        }
+        return sl<ReaderPrefs>().translationSettings;
+      },
+      identityProvider: () {
+        final profileStore = sl.isRegistered<ViewerProfileStore>()
+            ? sl<ViewerProfileStore>()
+            : null;
+        final loaded =
+            profileStore != null && profileStore.isLoadedForCurrentUser;
+        final profileId = loaded ? profileStore.dataProfileId : null;
+        final owner = sl.isRegistered<SupabaseService>()
+            ? sl<SupabaseService>().currentUserId()?.value ?? ''
+            : '';
+        return (
+          ownerKey: owner,
+          profileId: (profileId == null || profileId == kGuestProfileId)
+              ? ''
+              : profileId.value,
+          incognito: IncognitoMode.on,
+        );
+      },
+      historyStoreLoader: () async {
+        try {
+          final box = await openBoxSafely<dynamic>('translation_history');
+          return TranslationHistoryStore(HiveProfileKeyValueStore(box));
+        } catch (_) {
+          return null;
+        }
+      },
+    );

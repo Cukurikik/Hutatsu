@@ -95,6 +95,22 @@ class TranslationSettings {
 
   bool get hasOwnInstance => normalizeInstanceBaseUrl(instanceBaseUrl) != null;
 
+  TranslationSettings copyWith({
+    String? sourceLanguage,
+    String? targetLanguage,
+    TranslatorProviderKind? providerKind,
+    String? instanceBaseUrl,
+    bool? historyEnabled,
+    Set<TranslationSurface>? surfaces,
+  }) => TranslationSettings(
+    sourceLanguage: sourceLanguage ?? this.sourceLanguage,
+    targetLanguage: targetLanguage ?? this.targetLanguage,
+    providerKind: providerKind ?? this.providerKind,
+    instanceBaseUrl: instanceBaseUrl ?? this.instanceBaseUrl,
+    historyEnabled: historyEnabled ?? this.historyEnabled,
+    surfaces: surfaces ?? this.surfaces,
+  );
+
   /// The one target for [surface]: this setting when it governs the
   /// surface and a target is set, else the legacy per-surface value.
   String resolveTarget(TranslationSurface surface, String legacy) {
