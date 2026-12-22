@@ -322,7 +322,15 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       // S52: a new token must not inherit the previous
       // account's viewer if the profile fetches fail (the
       // MAL/Simkl connect pattern; stale-pair family).
+      // S56: recheck between deletes (review55 jarum 1 family).
       await _box.delete('viewerName');
+      if (generation != _loginGeneration) {
+        await _rollbackStoredTokens(res.data,
+            expiresAt: expiresAt,
+            refreshLanded: stored?.refreshLanded ?? false,
+            expiresLanded: stored?.expiresLanded ?? false);
+        return;
+      }
       await _box.delete('viewerAvatar');
       await _nameFromIdToken(res.data, generation);
       await _fetchUserInfo(generation);

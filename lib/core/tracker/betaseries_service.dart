@@ -504,7 +504,13 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         _sessionViewerName = null;
         _sessionViewerAvatar = null;
       } else {
+        // S56: recheck between deletes (review55 jarum 1 family).
         await _box.delete(_key('viewerName'));
+        if (generation != _loginGeneration) {
+          await _rollbackStoredToken(token);
+          _resolvePendingFor(pending, false);
+          return false;
+        }
         await _box.delete(_key('viewerAvatar'));
       }
       await _fetchViewer(generation);
@@ -635,11 +641,12 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
 
   /// Member info for the connected account (`GET /members/infos`).
   Future<void> _fetchViewer([int? generation]) async {
+    generation ??= _loginGeneration; // S56: see MAL.
     try {
       final d = await _get('/members/infos');
       final member = d is Map ? d['member'] : null;
       if (member is! Map) return;
-      if (generation != null && generation != _loginGeneration) return;
+      if (generation != _loginGeneration) return;
       // S53: mistyped viewer name/avatar is no viewer,
       // never stringified or cast-crashed (see MAL).
       // S54: first String-valid name wins — a mistyped or
@@ -661,12 +668,26 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
           member['username'],
         ].any((v) => v is String && v.trim().isEmpty);
         if (explicitWhitespace) {
+          // S56 decision (review55 jarum 3): one explicit
+          // whitespace field among absent/mistyped siblings
+          // still clears the pair; purely absent/mistyped
+          // retains. Recheck + value-match per delete.
+          if (generation != _loginGeneration) return;
           if (_incognito()) {
             _sessionViewerName = null;
             _sessionViewerAvatar = null;
           } else {
-            await _box.delete(_key('viewerName'));
-            await _box.delete(_key('viewerAvatar'));
+            final retainedName = _box.get(_key('viewerName'));
+            final retainedAvatar = _box.get(_key('viewerAvatar'));
+            if (retainedName != null &&
+                _box.get(_key('viewerName')) == retainedName) {
+              await _box.delete(_key('viewerName'));
+            }
+            if (generation != _loginGeneration) return;
+            if (retainedAvatar != null &&
+                _box.get(_key('viewerAvatar')) == retainedAvatar) {
+              await _box.delete(_key('viewerAvatar'));
+            }
           }
         }
         return;
@@ -675,12 +696,12 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       final avatarUrl =
           avatar is Map ? clean(avatar['url']) : clean(avatar);
       if (_incognito()) {
-        if (generation != null && generation != _loginGeneration) return;
+        if (generation != _loginGeneration) return;
         _sessionViewerName = name;
         _sessionViewerAvatar = avatarUrl;
       } else {
         await _box.put(_key('viewerName'), name);
-        if (generation != null && generation != _loginGeneration) {
+        if (generation != _loginGeneration) {
           // Cancel landed during the write: remove this
           // attempt's viewer keys if they are still ours.
           if (_box.get(_key('viewerName')) == name) {
@@ -690,8 +711,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         }
         if (avatarUrl != null) {
           await _box.put(_key('viewerAvatar'), avatarUrl);
-          if (generation != null &&
-              generation != _loginGeneration &&
+          if (generation != _loginGeneration &&
               _box.get(_key('viewerAvatar')) == avatarUrl) {
             await _box.delete(_key('viewerAvatar'));
           }
@@ -699,7 +719,13 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
           // S55: valid name + no usable avatar clears a
           // retained avatar (review54 jarum 3; see MAL).
           // Incognito already sets the session avatar null.
-          await _box.delete(_key('viewerAvatar'));
+          // S56: generation + value-match guard (see MAL).
+          final retainedAvatar = _box.get(_key('viewerAvatar'));
+          if (generation != _loginGeneration) return;
+          if (retainedAvatar != null &&
+              _box.get(_key('viewerAvatar')) == retainedAvatar) {
+            await _box.delete(_key('viewerAvatar'));
+          }
         }
       }
     } catch (_) {}

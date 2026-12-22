@@ -907,4 +907,35 @@ void main() {
     expect(box.get('$prefix:viewerAvatar'), isNull,
         reason: 'whitespace avatar must not pair new name with old avatar');
   });
+
+  test('S56 mixed whitespace/absent/mistyped name fields clear pair',
+      () async {
+    // Decision pin (review55 jarum 3): one explicit whitespace
+    // name field is an identity statement and clears the retained
+    // pair even when sibling fields are absent/mistyped; purely
+    // absent/mistyped fields retain (broken response).
+    adapter.memberOverride = {'id': 7, 'login': '   ', 'username': 123};
+    adapter.holdMember = Completer<void>();
+    final svc = make();
+    final prefix = await scopePrefixOf(svc);
+    await svc.disconnect();
+    await svc.importSession({'accessToken': 'seed-token'});
+    final box = Hive.box(BetaSeriesService.boxName);
+    await box.put('$prefix:connectStartedAt',
+        DateTime.now().millisecondsSinceEpoch);
+    await box.put('$prefix:connectState', 'nonce-s56');
+    final callback = svc.handleCallback(
+        Uri.parse('hutatsu://auth/betaseries?code=x&state=nonce-s56'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await box.put('$prefix:viewerName', 'Old Beta');
+    await box.put('$prefix:viewerAvatar', 'https://x/old.png');
+    adapter.holdMember!.complete();
+    // No valid name: callback reports not-connected (viewer null).
+    expect(await callback, isFalse);
+    expect(box.get('$prefix:viewerName'), isNull,
+        reason: 'explicit whitespace among absent/mistyped clears name');
+    expect(box.get('$prefix:viewerAvatar'), isNull,
+        reason: 'explicit whitespace among absent/mistyped clears avatar');
+  });
+
 }

@@ -457,4 +457,69 @@ void main() {
       await dir.delete(recursive: true);
     }
   });
+
+  test('S56 zero/leading-zero/oversized string id forms no avatar',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('discord_s56');
+    Hive.init(dir.path);
+    await Hive.openBox(DiscordRpc.boxName);
+    final box = Hive.box(DiscordRpc.boxName);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+    const links = MethodChannel('com.llfbandit.app_links/messages');
+    const events = MethodChannel('com.llfbandit.app_links/events');
+    messenger.setMockMethodCallHandler(links, (_) async => null);
+    messenger.setMockMethodCallHandler(events, (_) async => null);
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final adapter = _DiscordAdapter();
+    final dio = Dio()..httpClientAdapter = adapter;
+    final rpc = DiscordRpc(dio, applicationId: const AppId('123456789012345678'));
+    try {
+      messenger.setMockMethodCallHandler(launcher, (call) async {
+        final uri = Uri.parse((call.arguments as Map)['url'] as String);
+        final callback = Uri.parse(
+          'discord-123456789012345678:/authorize/callback',
+        ).replace(queryParameters: {
+          'state': uri.queryParameters['state']!,
+          'code': 'test-code',
+        });
+        messenger.handlePlatformMessage(
+          events.name,
+          const StandardMethodCodec().encodeSuccessEnvelope(callback.toString()),
+          (_) {},
+        );
+        return true;
+      });
+      // int 0 is already rejected; the String forms must match
+      // (review55 jarum 2). Leading-zero and >20-digit snowflakes
+      // are non-canonical and form no avatar URL either.
+      for (final badId in ['0', '000', '007', '12345678901234567890123']) {
+        adapter.account = {'id': badId, 'username': 'tester', 'avatar': 'h1'};
+        expect(await rpc.connect().timeout(const Duration(seconds: 5)),
+            isTrue);
+        expect(box.get('avatarUrl'), '',
+            reason: 'id $badId must form no avatar URL');
+        await rpc.logout();
+      }
+      adapter.account = {
+        'id': '123456789012345678',
+        'username': 'tester',
+        'avatar': 'h1',
+      };
+      expect(await rpc.connect().timeout(const Duration(seconds: 5)), isTrue);
+      expect(box.get('avatarUrl'),
+          contains('/avatars/123456789012345678/h1.png'),
+          reason: 'canonical snowflake still forms avatar URL');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+      messenger.setMockMethodCallHandler(launcher, null);
+      messenger.setMockMethodCallHandler(links, null);
+      messenger.setMockMethodCallHandler(events, null);
+      dio.close();
+      await Hive.close();
+      await dir.delete(recursive: true);
+    }
+  });
+
 }

@@ -391,14 +391,35 @@ class MalService extends ChangeNotifier implements Tracker {
       }
       return;
     }
-    for (final k in const [
-      'accessToken',
-      'refreshToken',
-      'expiresAt',
-      'viewerName',
-      'viewerAvatar',
-    ]) {
-      await _box.delete(k);
+    // S56 audit (pin-proven): with the token already gone
+    // (disconnect cleared it), viewer keys may be a new
+    // owner's — only delete them while this attempt's token
+    // is still the stored one. Token keys are value-matched /
+    // landed-flagged, never blind (review55 jarum 1 family;
+    // S42 blind-delete residue).
+    final captured = <String, Object?>{
+      for (final k in const ['viewerName', 'viewerAvatar']) k: _box.get(k),
+    };
+    if (stored == token && _box.get('accessToken') == token) {
+      await _box.delete('accessToken');
+    }
+    if (refreshLanded &&
+        refresh != null &&
+        _box.get('refreshToken') == refresh) {
+      await _box.delete('refreshToken');
+    }
+    if (expiresLanded &&
+        expiresAt != null &&
+        expiresAt != 0 &&
+        _box.get('expiresAt') == expiresAt) {
+      await _box.delete('expiresAt');
+    }
+    if (stored == token) {
+      for (final e in captured.entries) {
+        if (e.value != null && _box.get(e.key) == e.value) {
+          await _box.delete(e.key);
+        }
+      }
     }
     notifyListeners();
   }
@@ -512,7 +533,17 @@ class MalService extends ChangeNotifier implements Tracker {
       }
       // A new token must not inherit the previous account's identity if
       // the viewer fetch fails.
+      // S56: recheck between deletes (review55 jarum 1 family).
       await _box.delete('viewerName');
+      if (generation != _loginGeneration) {
+        await _rollbackStoredToken(token,
+            refresh: refresh,
+            expiresAt: expiresAt,
+            refreshLanded: stored?.refreshLanded ?? false,
+            expiresLanded: stored?.expiresLanded ?? false);
+        _resolvePendingFor(pending, false);
+        return;
+      }
       await _box.delete('viewerAvatar');
       await _fetchViewer(generation);
       if (generation != _loginGeneration) {
@@ -674,6 +705,9 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   Future<void> _fetchViewer([int? generation]) async {
+    // S56: a standalone fetch still owns a generation snapshot,
+    // so a login change mid-fetch stops its deletes too.
+    generation ??= _loginGeneration;
     final rawToken = _box.get('accessToken');
     final token = rawToken is String ? rawToken.trim() : null;
     if (token == null || token.isEmpty) return;
@@ -685,7 +719,7 @@ class MalService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
-      if (generation != null && generation != _loginGeneration) return;
+      if (generation != _loginGeneration) return;
       final d = res.data;
       // S53: mistyped viewer name is no viewer, never
       // stringified into a label (jarum 4 family).
@@ -693,11 +727,24 @@ class MalService extends ChangeNotifier implements Tracker {
       if (viewer is String && viewer.trim().isEmpty) {
         // S55: explicit whitespace name is no viewer — clear a
         // retained name/avatar pair (review54 jarum 3).
-        await _box.delete('viewerName');
-        await _box.delete('viewerAvatar');
+        // S56: recheck generation + value-match before each
+        // delete — a new owner landing between the two deletes
+        // must not lose its avatar (review55 jarum 1).
+        final retainedName = _box.get('viewerName');
+        final retainedAvatar = _box.get('viewerAvatar');
+        if (generation != _loginGeneration) return;
+        if (retainedName != null &&
+            _box.get('viewerName') == retainedName) {
+          await _box.delete('viewerName');
+        }
+        if (generation != _loginGeneration) return;
+        if (retainedAvatar != null &&
+            _box.get('viewerAvatar') == retainedAvatar) {
+          await _box.delete('viewerAvatar');
+        }
       } else if (viewer is String && viewer.trim().isNotEmpty) {
         await _box.put('viewerName', viewer.trim());
-        if (generation != null && generation != _loginGeneration) {
+        if (generation != _loginGeneration) {
           if (_box.get('viewerName') == viewer.trim()) {
             await _box.delete('viewerName');
           }
@@ -708,8 +755,7 @@ class MalService extends ChangeNotifier implements Tracker {
             rawPic is String && rawPic.trim().isNotEmpty ? rawPic.trim() : null;
         if (pic != null) {
           await _box.put('viewerAvatar', pic);
-          if (generation != null &&
-              generation != _loginGeneration &&
+          if (generation != _loginGeneration &&
               _box.get('viewerAvatar') == pic) {
             await _box.delete('viewerAvatar');
           }
@@ -717,7 +763,13 @@ class MalService extends ChangeNotifier implements Tracker {
           // S55: a valid name with no usable picture clears a
           // retained avatar instead of pairing the new name
           // with the old account's picture (review54 jarum 3).
-          await _box.delete('viewerAvatar');
+          // S56: generation + value-match guard (see above).
+          final retainedAvatar = _box.get('viewerAvatar');
+          if (generation != _loginGeneration) return;
+          if (retainedAvatar != null &&
+              _box.get('viewerAvatar') == retainedAvatar) {
+            await _box.delete('viewerAvatar');
+          }
         }
       }
     } catch (_) {}

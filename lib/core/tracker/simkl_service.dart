@@ -320,7 +320,13 @@ class SimklService extends ChangeNotifier implements Tracker {
       }
       // A new token must not inherit the previous account's identity if
       // the viewer fetch fails.
+      // S56: recheck between deletes (review55 jarum 1 family).
       await _box.delete('viewerName');
+      if (generation != _loginGeneration) {
+        await _rollbackStoredToken(token);
+        _resolvePendingFor(pending, false);
+        return;
+      }
       await _box.delete('viewerAvatar');
       await _fetchViewer(generation);
       if (generation != _loginGeneration) {
@@ -382,13 +388,26 @@ class SimklService extends ChangeNotifier implements Tracker {
   Future<void> _rollbackStoredToken(String token) async {
     final stored = _box.get('accessToken');
     if (stored != token && stored != null) return;
-    for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
-      await _box.delete(k);
+    // S56 audit: viewer keys only while this attempt's token
+    // is still stored (see MAL rollback).
+    final captured = <String, Object?>{
+      for (final k in const ['viewerName', 'viewerAvatar']) k: _box.get(k),
+    };
+    if (stored == token && _box.get('accessToken') == token) {
+      await _box.delete('accessToken');
+    }
+    if (stored == token) {
+      for (final e in captured.entries) {
+        if (e.value != null && _box.get(e.key) == e.value) {
+          await _box.delete(e.key);
+        }
+      }
     }
     notifyListeners();
   }
 
   Future<void> _fetchViewer([int? generation]) async {
+    generation ??= _loginGeneration; // S56: see MAL.
     try {
       final res = await _dio.post<dynamic>(
         '$_api/users/settings',
@@ -397,20 +416,32 @@ class SimklService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
-      if (generation != null && generation != _loginGeneration) return;
+      if (generation != _loginGeneration) return;
       final rawUser = (res.data is Map) ? res.data['user'] : null;
       final user = rawUser is Map ? rawUser : null;
       // S53: mistyped viewer name is no viewer (see MAL).
       final viewer = user?['name'];
       if (user != null && viewer is String && viewer.trim().isEmpty) {
         // S55: explicit whitespace name clears retained viewer.
-        await _box.delete('viewerName');
-        await _box.delete('viewerAvatar');
+        // S56: recheck generation + value-match before each
+        // delete (review55 jarum 1; see MAL).
+        final retainedName = _box.get('viewerName');
+        final retainedAvatar = _box.get('viewerAvatar');
+        if (generation != _loginGeneration) return;
+        if (retainedName != null &&
+            _box.get('viewerName') == retainedName) {
+          await _box.delete('viewerName');
+        }
+        if (generation != _loginGeneration) return;
+        if (retainedAvatar != null &&
+            _box.get('viewerAvatar') == retainedAvatar) {
+          await _box.delete('viewerAvatar');
+        }
       } else if (user != null &&
           viewer is String &&
           viewer.trim().isNotEmpty) {
         await _box.put('viewerName', viewer.trim());
-        if (generation != null && generation != _loginGeneration) {
+        if (generation != _loginGeneration) {
           if (_box.get('viewerName') == viewer.trim()) {
             await _box.delete('viewerName');
           }
@@ -421,15 +452,20 @@ class SimklService extends ChangeNotifier implements Tracker {
             rawAv is String && rawAv.trim().isNotEmpty ? rawAv.trim() : null;
         if (av != null) {
           await _box.put('viewerAvatar', av);
-          if (generation != null &&
-              generation != _loginGeneration &&
+          if (generation != _loginGeneration &&
               _box.get('viewerAvatar') == av) {
             await _box.delete('viewerAvatar');
           }
         } else {
           // S55: valid name + no usable avatar clears a
           // retained avatar (review54 jarum 3; see MAL).
-          await _box.delete('viewerAvatar');
+          // S56: generation + value-match guard (see MAL).
+          final retainedAvatar = _box.get('viewerAvatar');
+          if (generation != _loginGeneration) return;
+          if (retainedAvatar != null &&
+              _box.get('viewerAvatar') == retainedAvatar) {
+            await _box.delete('viewerAvatar');
+          }
         }
       }
     } catch (_) {}

@@ -452,15 +452,34 @@ class DiscordRpc {
       }
       return;
     }
-    for (final k in const [
-      'accessToken',
-      'refreshToken',
-      'expiresAt',
-      'username',
-      'displayName',
-      'avatarUrl',
-    ]) {
-      await _box.delete(k);
+    // S56 audit: profile keys only while this attempt's token
+    // is still stored; token keys value-matched/landed-flagged
+    // (see MAL rollback).
+    final captured = <String, Object?>{
+      for (final k in const ['username', 'displayName', 'avatarUrl'])
+        k: _box.get(k),
+    };
+    if (stored == token && _box.get('accessToken') == token) {
+      await _box.delete('accessToken');
+    }
+    if (refreshLanded &&
+        refresh != null &&
+        refresh.isNotEmpty &&
+        _box.get('refreshToken') == refresh) {
+      await _box.delete('refreshToken');
+    }
+    if (expiresLanded &&
+        expiresAt != null &&
+        expiresAt != 0 &&
+        _box.get('expiresAt') == expiresAt) {
+      await _box.delete('expiresAt');
+    }
+    if (stored == token) {
+      for (final e in captured.entries) {
+        if (e.value != null && _box.get(e.key) == e.value) {
+          await _box.delete(e.key);
+        }
+      }
     }
     if (_accessToken == token) _accessToken = null;
   }
@@ -609,9 +628,14 @@ class DiscordRpc {
       // S55: a snowflake id is digits only (String) or a
       // positive int — a non-digit/negative id must form no
       // bogus avatar URL (review54 jarum 3).
+      // S56: canonical form only — "0"/"000"/leading-zero and
+      // >20-digit strings are rejected like int 0 (review55
+      // jarum 2); a real snowflake never has a leading zero.
       final trimmedId = rawId is String ? rawId.trim() : null;
       final id = trimmedId != null &&
               trimmedId.isNotEmpty &&
+              trimmedId.length <= 20 &&
+              trimmedId.codeUnits.first != 0x30 &&
               trimmedId.codeUnits.every((c) => c >= 0x30 && c <= 0x39)
           ? trimmedId
           : (rawId is int && rawId > 0 ? '$rawId' : '');
@@ -625,22 +649,37 @@ class DiscordRpc {
         }
         return;
       }
+      // S56 audit: recheck before each profile put and
+      // value-match the cleanup deletes — a generation change
+      // between puts must not overwrite/delete a new owner's
+      // profile (review55 jarum 1 family).
+      final avatarUrl = id.isEmpty
+          ? ''
+          : DiscordAuth.avatarUrl(
+                UserId(id),
+                _cleanToken(d['avatar']),
+              ) ??
+              '';
       await _box.put('displayName', display);
-      await _box.put(
-        'avatarUrl',
-        id.isEmpty
-            ? ''
-            : DiscordAuth.avatarUrl(
-                  UserId(id),
-                  _cleanToken(d['avatar']),
-                ) ??
-                '',
-      );
-      if (generation != null &&
-          generation != _loginGeneration &&
-          _box.get('username') == username) {
-        for (final k in const ['username', 'displayName', 'avatarUrl']) {
-          await _box.delete(k);
+      if (generation != null && generation != _loginGeneration) {
+        if (_box.get('username') == username) {
+          await _box.delete('username');
+        }
+        if (_box.get('displayName') == display) {
+          await _box.delete('displayName');
+        }
+        return;
+      }
+      await _box.put('avatarUrl', avatarUrl);
+      if (generation != null && generation != _loginGeneration) {
+        if (_box.get('username') == username) {
+          await _box.delete('username');
+        }
+        if (_box.get('displayName') == display) {
+          await _box.delete('displayName');
+        }
+        if (_box.get('avatarUrl') == avatarUrl) {
+          await _box.delete('avatarUrl');
         }
       }
     } catch (e) {

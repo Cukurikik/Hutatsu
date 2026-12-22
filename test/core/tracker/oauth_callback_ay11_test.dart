@@ -1594,4 +1594,38 @@ void main() {
     expect(box.get('viewerName'), isNull);
     expect(box.get('viewerAvatar'), isNull);
   });
+
+  test('S56 MAL viewer delete rechecks generation between deletes',
+      () async {
+    adapter.holdMalViewer = Completer<void>();
+    adapter.malViewerName = '   ';
+    final connect = mal.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://mal-auth?code=real-code&state=$state'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final box = Hive.box(MalService.boxName);
+    await box.put('viewerName', 'Old Mal');
+    await box.put('viewerAvatar', 'https://x/old.png');
+    // Between the whitespace branch's two deletes, a disconnect
+    // bumps the generation and a new owner lands an avatar: the
+    // second delete must not erase the new owner's avatar
+    // (review55 jarum 1).
+    var seeded = false;
+    final sub = box.watch(key: 'viewerName').listen((event) {
+      if (!seeded && event.deleted) {
+        seeded = true;
+        unawaited(mal.disconnect());
+        unawaited(box.put('viewerAvatar', 'https://x/new-owner.png'));
+      }
+    });
+    adapter.holdMalViewer!.complete();
+    expect(await connect, isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await sub.cancel();
+    expect(seeded, isTrue, reason: 'watch seam must fire between deletes');
+    expect(box.get('viewerAvatar'), 'https://x/new-owner.png',
+        reason: 'stale fetch delete must not erase new owner avatar');
+  });
+
 }
