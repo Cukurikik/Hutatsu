@@ -307,6 +307,11 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         await _rollbackStoredTokens(res.data, expiresAt: expiresAt);
         return;
       }
+      // S52: a new token must not inherit the previous
+      // account's viewer if the profile fetches fail (the
+      // MAL/Simkl connect pattern; stale-pair family).
+      await _box.delete('viewerName');
+      await _box.delete('viewerAvatar');
       await _nameFromIdToken(res.data, generation);
       await _fetchUserInfo(generation);
       if (expiresAt == null) {
@@ -336,12 +341,15 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// none; S43 value-match rollback), null when no usable token.
   Future<int?> _storeTokens(dynamic data) async {
     if (data is! Map) return null;
-    final token = data['access_token'];
-    if (token is! String || token.isEmpty) return null;
+    // S52: padded/whitespace network token normalised at the
+    // store boundary (see MAL _storeToken).
+    final rawToken = data['access_token'];
+    final token = rawToken is String ? rawToken.trim() : null;
+    if (token == null || token.isEmpty) return null;
     await _box.put('accessToken', token);
     final refresh = data['refresh_token'];
-    if (refresh is String && refresh.isNotEmpty) {
-      await _box.put('refreshToken', refresh);
+    if (refresh is String && refresh.trim().isNotEmpty) {
+      await _box.put('refreshToken', refresh.trim());
     }
     final expiresIn = data['expires_in'];
     if (expiresIn is int) {
@@ -365,12 +373,15 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// never a newer connect's session.
   Future<void> _rollbackStoredTokens(dynamic data,
       {int? expiresAt}) async {
-    final token = (data is Map) ? data['access_token'] : null;
+    final rawToken = (data is Map) ? data['access_token'] : null;
+    final token = rawToken is String ? rawToken.trim() : rawToken;
     final stored = _box.get('accessToken');
     if (stored != null && stored != token) {
       // S43: newer session owns the access token; remove only
       // this attempt's refresh/expires values if they landed.
-      final refresh = (data is Map) ? data['refresh_token'] : null;
+      final rawRefresh = (data is Map) ? data['refresh_token'] : null;
+      final refresh =
+          rawRefresh is String ? rawRefresh.trim() : rawRefresh;
       if (refresh is String &&
           refresh.isNotEmpty &&
           _box.get('refreshToken') == refresh) {
@@ -1194,15 +1205,36 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       final restoreGeneration = _loginGeneration;
       for (final e in written.entries) {
         final disconnected = _disconnectGeneration != disconnectAtStart;
-        if (!disconnected && _loginGeneration != restoreGeneration) break;
+        // S52: a supersede mid-restore must not break and leave
+        // a stale pair (early keys restored to the old session,
+        // late keys still holding the aborted import). Delete
+        // aborted-import residue still holding our written
+        // value instead: the new owner writes its own keys, and
+        // an empty key fails closed where a stale viewer paired
+        // with a new token would leak the old identity.
+        final superseded =
+            !disconnected && _loginGeneration != restoreGeneration;
         if (_box.get(e.key) != e.value) continue;
-        if (disconnected || previous[e.key] == null) {
+        if (disconnected || superseded || previous[e.key] == null) {
           await _box.delete(e.key);
         } else {
+          final genBeforePut = _loginGeneration;
           await _box.put(e.key, previous[e.key]);
-          // Disconnect landed while this put was in flight and
-          // its delete already passed: undo our own restore.
-          if (_disconnectGeneration != disconnectAtStart &&
+          // S52: undo our own restore when a disconnect or a
+          // supersede landed while this put was in flight (its
+          // delete/write already passed). But a disconnect
+          // followed by a reconnect of the same account bumps
+          // _loginGeneration past _disconnectGeneration: that
+          // session is legitimately the new owner's even when
+          // its value equals previous, so the undo must not
+          // delete it (value-match alone cannot tell them apart;
+          // the generation order can).
+          final disconnectLast =
+              _disconnectGeneration != disconnectAtStart &&
+                  _loginGeneration == _disconnectGeneration;
+          final supersedeDuringPut = _loginGeneration != genBeforePut &&
+              _disconnectGeneration == disconnectAtStart;
+          if ((disconnectLast || supersedeDuringPut) &&
               _box.get(e.key) == previous[e.key]) {
             await _box.delete(e.key);
           }

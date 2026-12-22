@@ -791,5 +791,65 @@ void main() {
       expect(svc.viewerName, isNull);
       expect(svc.isConnected, isFalse);
     });
+
+    test('S52 apiHeaders whitespace token carries no Authorization',
+        () async {
+      expect(
+        BetaSeriesService.apiHeaders('k', '   '),
+        isNot(contains('Authorization')),
+      );
+      expect(
+        BetaSeriesService.apiHeaders('k', '  tok  ')['Authorization'],
+        'Bearer tok',
+      );
+      expect(
+        BetaSeriesService.apiHeaders('k', null),
+        isNot(contains('Authorization')),
+      );
+    });
+
+    test('S52 whitespace/padded exchange token rejected/trimmed', () async {
+      const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(launcher, (_) async => true);
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(launcher, null);
+      });
+      final svc = make(exchange: (code) async => '   ');
+      final prefix = await scopePrefixOf(svc);
+      await svc.disconnect();
+      final box = Hive.box(BetaSeriesService.boxName);
+      await box.put(
+        '$prefix:connectStartedAt',
+        DateTime.now().millisecondsSinceEpoch,
+      );
+      await box.put('$prefix:connectState', 'nonce-ws');
+      expect(
+        await svc.handleCallback(
+          Uri.parse('hutatsu://auth/betaseries?code=x&state=nonce-ws'),
+        ),
+        isFalse,
+      );
+      expect(svc.isConnected, isFalse);
+      expect(box.get('$prefix:accessToken'), isNull);
+
+      final svc2 = make(exchange: (code) async => '  live-token  ');
+      final prefix2 = await scopePrefixOf(svc2);
+      await svc2.disconnect();
+      await box.put(
+        '$prefix2:connectStartedAt',
+        DateTime.now().millisecondsSinceEpoch,
+      );
+      await box.put('$prefix2:connectState', 'nonce-pad');
+      expect(
+        await svc2.handleCallback(
+          Uri.parse('hutatsu://auth/betaseries?code=x&state=nonce-pad'),
+        ),
+        isTrue,
+      );
+      expect(box.get('$prefix2:accessToken'), 'live-token');
+      expect(svc2.isConnected, isTrue);
+    });
   });
 }

@@ -12,6 +12,8 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _DiscordAdapter implements HttpClientAdapter {
   int exchanges = 0;
+  String accessToken = 'test-access';
+  String refreshToken = 'test-refresh';
   Completer<void>? holdToken;
   final accountFetched = Completer<void>();
 
@@ -32,8 +34,8 @@ class _DiscordAdapter implements HttpClientAdapter {
       jsonEncode(
         token
             ? {
-                'access_token': 'test-access',
-                'refresh_token': 'test-refresh',
+                'access_token': accessToken,
+                'refresh_token': refreshToken,
                 'expires_in': 3600,
               }
             : {'id': '123', 'username': 'tester'},
@@ -271,6 +273,36 @@ void main() {
     } finally {
       messenger.setMockMethodCallHandler(launcher, null);
       dio.close();
+    }
+  });
+
+  test('S52 padded refresh stored/returned trimmed, whitespace rejected',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('discord_s52');
+    Hive.init(dir.path);
+    await Hive.openBox(DiscordRpc.boxName);
+    final box = Hive.box(DiscordRpc.boxName);
+    await box.put('accessToken', 'old-access');
+    await box.put('refreshToken', 'old-refresh');
+    await box.put('expiresAt', 1);
+    final adapter = _DiscordAdapter()
+      ..accessToken = '  new-access  '
+      ..refreshToken = ' new-refresh ';
+    final dio = Dio()..httpClientAdapter = adapter;
+    final rpc = DiscordRpc(dio, applicationId: const AppId('123456789012345678'));
+    try {
+      expect(await rpc.getValidAccessToken(), 'new-access');
+      expect(box.get('accessToken'), 'new-access');
+      expect(box.get('refreshToken'), 'new-refresh');
+      // Whitespace-only refresh response must not overwrite the session.
+      await box.put('expiresAt', 1);
+      adapter.accessToken = '   ';
+      expect(await rpc.getValidAccessToken(), isNull);
+      expect(box.get('accessToken'), 'new-access');
+    } finally {
+      dio.close();
+      await Hive.close();
+      await dir.delete(recursive: true);
     }
   });
 }

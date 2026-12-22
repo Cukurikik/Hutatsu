@@ -31,6 +31,8 @@ class _Adapter implements HttpClientAdapter {
   Completer<void>? holdMalViewer;
   Completer<void>? holdMalToken;
   int malExchanges = 0;
+  String malAccessToken = 'mal-access';
+  String malRefreshToken = 'mal-refresh';
 
   @override
   void close({bool force = false}) {}
@@ -60,8 +62,8 @@ class _Adapter implements HttpClientAdapter {
       malExchanges++;
       if (holdMalToken != null) await holdMalToken!.future;
       body = {
-        'access_token': 'mal-access',
-        'refresh_token': 'mal-refresh',
+        'access_token': malAccessToken,
+        'refresh_token': malRefreshToken,
         'expires_in': 3600,
       };
     } else if (path.endsWith('/users/@me')) {
@@ -1217,6 +1219,97 @@ void main() {
     expect(box.get('refreshToken'), isNull);
     expect(mangabaka.viewerName, isNull);
     expect(mangabaka.isConnected, isFalse);
+    expect(await connect.timeout(const Duration(seconds: 2)), isFalse);
+  });
+
+  test('S52 MAL padded refresh response stored/returned trimmed', () async {
+    adapter.malAccessToken = '  mal-access  ';
+    adapter.malRefreshToken = ' mal-refresh ';
+    final box = Hive.box(MalService.boxName);
+    await box.putAll({
+      'accessToken': 'tok',
+      'refreshToken': 'ref',
+      'viewerName': 'v',
+      'expiresAt': 1,
+    });
+    await mal.scrobble(title: 'Some Show', episode: 1);
+    expect(adapter.malExchanges, 1);
+    expect(box.get('accessToken'), 'mal-access');
+    expect(box.get('refreshToken'), 'mal-refresh');
+    final auths = adapter.requests
+        .map((r) => r.headers['Authorization'])
+        .whereType<String>()
+        .toList();
+    expect(auths, contains('Bearer mal-access'));
+    expect(auths.any((a) => a.contains('  mal-access')), isFalse);
+  });
+
+  test('S52 MAL whitespace refresh token never stored', () async {
+    adapter.malAccessToken = '   ';
+    final box = Hive.box(MalService.boxName);
+    await box.putAll({
+      'accessToken': 'tok',
+      'refreshToken': 'ref',
+      'viewerName': 'v',
+      'expiresAt': 1,
+    });
+    await mal.scrobble(title: 'Some Show', episode: 1);
+    expect(adapter.malExchanges, 1);
+    expect(box.get('accessToken'), 'tok');
+  });
+
+  test('S52 supersede during restore leaves no stale pair', () async {
+    final box = Hive.box(SimklService.boxName);
+    await box.putAll({
+      'accessToken': 'old-token',
+      'viewerName': 'Old Viewer',
+      'viewerAvatar': 'https://x/old.jpg',
+    });
+    final imp = simkl.importSession({
+      'accessToken': 'new-token',
+      'viewerName': 'New Viewer',
+    });
+    final connect = simkl.connect();
+    await Future<void>.microtask(() {});
+    final imp2 = simkl.importSession({
+      'accessToken': 'third-token',
+      'viewerName': 'Third Viewer',
+    });
+    await Future.wait([imp, imp2]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(box.get('accessToken'), 'third-token');
+    expect(simkl.viewerName, 'Third Viewer');
+    expect(box.get('viewerAvatar'), isNull);
+    await simkl.disconnect();
+    expect(await connect.timeout(const Duration(seconds: 2)), isFalse);
+  });
+
+  test('S52 disconnect+reconnect same previous value survives undo',
+      () async {
+    final box = Hive.box(MangaBakaService.boxName);
+    await box.putAll({
+      'accessToken': 'old-token',
+      'refreshToken': 'old-refresh',
+      'expiresAt': 1893456000000,
+      'viewerName': 'Old Viewer',
+      'viewerAvatar': 'https://x/old.jpg',
+    });
+    final imp = mangabaka.importSession({'accessToken': 'new-token'});
+    final connect = mangabaka.connect();
+    await Future<void>.microtask(() {});
+    final dis = mangabaka.disconnect();
+    final impOld = mangabaka.importSession({
+      'accessToken': 'old-token',
+      'refreshToken': 'old-refresh',
+      'expiresAt': 1893456000000,
+      'viewerName': 'Old Viewer',
+      'viewerAvatar': 'https://x/old.jpg',
+    });
+    await Future.wait([imp, dis, impOld]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(box.get('accessToken'), 'old-token');
+    expect(mangabaka.viewerName, 'Old Viewer');
+    expect(mangabaka.isConnected, isTrue);
     expect(await connect.timeout(const Duration(seconds: 2)), isFalse);
   });
 }

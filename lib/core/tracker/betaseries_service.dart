@@ -142,7 +142,12 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   // import, downgrade residue or corrupt box must fail closed
   // (disconnected / defaults), never throw a cast error on read.
   String? get _token {
-    if (_sessionActive) return _sessionToken?.trim();
+    // S52: a whitespace-only session token is no token (null,
+    // like the persisted read), never ''.
+    if (_sessionActive) {
+      final session = _sessionToken?.trim();
+      return session != null && session.isNotEmpty ? session : null;
+    }
     if (_incognito()) return null;
     final v = _box.get(_key('accessToken'));
     return v is String && v.trim().isNotEmpty ? v.trim() : null;
@@ -473,7 +478,10 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       return false;
     }
     try {
-      final token = await _exchangeCode(code);
+      // S52: padded/whitespace exchange token normalised at
+      // the store boundary (see MAL _storeToken).
+      final rawToken = await _exchangeCode(code);
+      final token = rawToken?.trim();
       if (token == null || token.isEmpty) {
         _resolvePendingFor(pending, false);
         return false;
@@ -489,6 +497,15 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         await _rollbackStoredToken(token);
         _resolvePendingFor(pending, false);
         return false;
+      }
+      // S52: a new token must not inherit the previous
+      // account's viewer if the fetch fails (MAL/Simkl pattern).
+      if (_incognito()) {
+        _sessionViewerName = null;
+        _sessionViewerAvatar = null;
+      } else {
+        await _box.delete(_key('viewerName'));
+        await _box.delete(_key('viewerAvatar'));
       }
       await _fetchViewer(generation);
       if (generation != _loginGeneration) {
@@ -515,12 +532,13 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }
 
   Future<void> _storeToken(String token) async {
+    final clean = token.trim();
     if (_incognito()) {
-      _sessionToken = token;
+      _sessionToken = clean;
       _sessionScope = _scopePrefix;
       return;
     }
-    await _box.put(_key('accessToken'), token);
+    await _box.put(_key('accessToken'), clean);
   }
 
   @override
@@ -555,8 +573,10 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         'X-BetaSeries-Key': apiKey,
         'X-BetaSeries-Version': '3.0',
         'User-Agent': 'Hutatsu',
-        if (token != null && token.isNotEmpty)
-          'Authorization': 'Bearer $token',
+        // S52: whitespace-only carries no Authorization; a
+        // padded token rides trimmed.
+        if (token != null && token.trim().isNotEmpty)
+          'Authorization': 'Bearer ${token.trim()}',
       };
 
   bool get _canRead => isConfigured && _gateOpen && isConnected;
@@ -1230,13 +1250,25 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         final restoreGeneration = _loginGeneration;
         for (final e in written.entries) {
           final disconnected = _disconnectGeneration != disconnectAtStart;
-          if (!disconnected && _loginGeneration != restoreGeneration) break;
+          // S52: supersede mid-restore deletes aborted-import
+          // residue instead of breaking into a stale pair, and
+          // the put-in-flight undo is generation-aware so a
+          // disconnect+reconnect of the same account survives
+          // (see Simkl restore).
+          final superseded =
+              !disconnected && _loginGeneration != restoreGeneration;
           if (_box.get(_key(e.key)) != e.value) continue;
-          if (disconnected || previous[e.key] == null) {
+          if (disconnected || superseded || previous[e.key] == null) {
             await _box.delete(_key(e.key));
           } else {
+            final genBeforePut = _loginGeneration;
             await _box.put(_key(e.key), previous[e.key]);
-            if (_disconnectGeneration != disconnectAtStart &&
+            final disconnectLast =
+                _disconnectGeneration != disconnectAtStart &&
+                    _loginGeneration == _disconnectGeneration;
+            final supersedeDuringPut = _loginGeneration != genBeforePut &&
+                _disconnectGeneration == disconnectAtStart;
+            if ((disconnectLast || supersedeDuringPut) &&
                 _box.get(_key(e.key)) == previous[e.key]) {
               await _box.delete(_key(e.key));
             }

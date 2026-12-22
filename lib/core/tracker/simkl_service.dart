@@ -301,7 +301,11 @@ class SimklService extends ChangeNotifier implements Tracker {
         _resolvePendingFor(pending, false);
         return;
       }
-      final token = (res.data is Map) ? res.data['access_token'] as String? : null;
+      // S52: padded/whitespace network token normalised at
+      // the store boundary (see MAL _storeToken).
+      final rawToken =
+          (res.data is Map) ? res.data['access_token'] : null;
+      final token = rawToken is String ? rawToken.trim() : null;
       if (token == null || token.isEmpty) {
         _resolvePendingFor(pending, false);
         return;
@@ -1201,15 +1205,36 @@ class SimklService extends ChangeNotifier implements Tracker {
       final restoreGeneration = _loginGeneration;
       for (final e in written.entries) {
         final disconnected = _disconnectGeneration != disconnectAtStart;
-        if (!disconnected && _loginGeneration != restoreGeneration) break;
+        // S52: a supersede mid-restore must not break and leave
+        // a stale pair (early keys restored to the old session,
+        // late keys still holding the aborted import). Delete
+        // aborted-import residue still holding our written
+        // value instead: the new owner writes its own keys, and
+        // an empty key fails closed where a stale viewer paired
+        // with a new token would leak the old identity.
+        final superseded =
+            !disconnected && _loginGeneration != restoreGeneration;
         if (_box.get(e.key) != e.value) continue;
-        if (disconnected || previous[e.key] == null) {
+        if (disconnected || superseded || previous[e.key] == null) {
           await _box.delete(e.key);
         } else {
+          final genBeforePut = _loginGeneration;
           await _box.put(e.key, previous[e.key]);
-          // Disconnect landed while this put was in flight and
-          // its delete already passed: undo our own restore.
-          if (_disconnectGeneration != disconnectAtStart &&
+          // S52: undo our own restore when a disconnect or a
+          // supersede landed while this put was in flight (its
+          // delete/write already passed). But a disconnect
+          // followed by a reconnect of the same account bumps
+          // _loginGeneration past _disconnectGeneration: that
+          // session is legitimately the new owner's even when
+          // its value equals previous, so the undo must not
+          // delete it (value-match alone cannot tell them apart;
+          // the generation order can).
+          final disconnectLast =
+              _disconnectGeneration != disconnectAtStart &&
+                  _loginGeneration == _disconnectGeneration;
+          final supersedeDuringPut = _loginGeneration != genBeforePut &&
+              _disconnectGeneration == disconnectAtStart;
+          if ((disconnectLast || supersedeDuringPut) &&
               _box.get(e.key) == previous[e.key]) {
             await _box.delete(e.key);
           }

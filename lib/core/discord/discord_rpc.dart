@@ -386,18 +386,22 @@ class DiscordRpc {
       }
       // Logout/timeout/newer connect during the exchange wins.
       if (generation != _loginGeneration) return false;
-      final token = '${d['access_token']}';
+      final token = '${d['access_token']}'.trim();
       final expiresAt = await _storeSession(d);
+      if (expiresAt == null) {
+        lastAuthError = 'Discord could not complete login.';
+        return false;
+      }
       if (generation != _loginGeneration) {
         await _rollbackStoredSession(token,
-            refresh: d['refresh_token']?.toString(),
+            refresh: d['refresh_token']?.toString().trim(),
             expiresAt: expiresAt);
         return false;
       }
       await _fetchAccount(generation);
       if (generation != _loginGeneration) {
         await _rollbackStoredSession(token,
-            refresh: d['refresh_token']?.toString(),
+            refresh: d['refresh_token']?.toString().trim(),
             expiresAt: expiresAt);
         return false;
       }
@@ -447,12 +451,17 @@ class DiscordRpc {
     if (_accessToken == token) _accessToken = null;
   }
 
-  /// Stores the session; returns the expiresAt written (S43).
-  Future<int> _storeSession(Map<dynamic, dynamic> d) async {
-    await _box.put('accessToken', '${d['access_token']}');
+  /// Stores the session; returns the expiresAt written (S43),
+  /// or null when the response carried no usable token (S52:
+  /// padded normalised, whitespace-only never overwrites a
+  /// stored session).
+  Future<int?> _storeSession(Map<dynamic, dynamic> d) async {
+    final token = '${d['access_token']}'.trim();
+    if (token.isEmpty) return null;
+    await _box.put('accessToken', token);
     final refresh = d['refresh_token'];
-    if (refresh != null && '$refresh'.isNotEmpty) {
-      await _box.put('refreshToken', '$refresh');
+    if (refresh != null && '$refresh'.trim().isNotEmpty) {
+      await _box.put('refreshToken', '$refresh'.trim());
     }
     final expiresIn = (d['expires_in'] as num?)?.toInt() ?? 0;
     final expiresAt = expiresIn > 0
@@ -510,9 +519,10 @@ class DiscordRpc {
         return null;
       }
       final expiresAt = await _storeSession(d);
+      if (expiresAt == null) return null;
       if (generation != _loginGeneration) {
-        await _rollbackStoredSession('${d['access_token']}',
-            refresh: d['refresh_token']?.toString(),
+        await _rollbackStoredSession('${d['access_token']}'.trim(),
+            refresh: d['refresh_token']?.toString().trim(),
             expiresAt: expiresAt);
         return null;
       }
