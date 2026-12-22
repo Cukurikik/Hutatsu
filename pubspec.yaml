@@ -94,6 +94,9 @@ dependencies:
   firebase_messaging_tvos: ^0.0.1
   # Extract the .srt/.ssa from SubDL's zipped subtitle downloads.
   archive: ^4.0.9
+  # AY20: parser XML runtime untuk metadata OPF EPUB + katalog OPDS
+  # (sebelumnya dev-only untuk test EPUB; versi sama, bukan paket baru).
+  xml: ^6.5.0
 
   # JS engine (QuickJS bridge)
   flutter_js: ^0.8.0
@@ -286,10 +289,6 @@ dev_dependencies:
   # Golden tests (CI mode, font Ahem): dev-only, tidak masuk runtime/APK.
   alchemist: 0.15.0
   video_player_platform_interface: ^6.9.0
-  # Test-only: gives the EPUB tests a REAL XML parse, which catches what a
-  # hand-rolled tag-balance check cannot (an unescaped '&', a bad attribute)
-  # — exactly what a strict e-reader rejects the whole file over.
-  xml: ^6.5.0
   flutter_test:
     sdk: flutter
   integration_test:

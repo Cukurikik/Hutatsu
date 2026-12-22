@@ -131,6 +131,7 @@ class MangaTranslationMethodChannelPlatform
         final region = _asStringKeyedMap(rawRegion, 'region');
         return MangaOcrRegion(
           text: _asString(region['text'], 'text'),
+          confidence: _asOptionalConfidence(region['confidence']),
           normalizedBounds: Rect.fromLTRB(
             _asNum(region['left'], 'left').toDouble(),
             _asNum(region['top'], 'top').toDouble(),
@@ -259,5 +260,20 @@ class MangaTranslationMethodChannelPlatform
   static num _asNum(Object? raw, String field) {
     if (raw is! num) throw FormatException('$field must be numeric');
     return raw;
+  }
+
+  /// Native confidence is optional: absent stays null (unknown), a
+  /// present value must be a number in [0, 1] or the whole response
+  /// is rejected as malformed rather than silently trusted.
+  static double? _asOptionalConfidence(Object? value) {
+    if (value == null) return null;
+    if (value is! num) {
+      throw const FormatException('confidence must be a number');
+    }
+    final confidence = value.toDouble();
+    if (!confidence.isFinite || confidence < 0 || confidence > 1) {
+      throw const FormatException('confidence must be within [0, 1]');
+    }
+    return confidence;
   }
 }

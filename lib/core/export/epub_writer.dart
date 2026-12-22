@@ -55,22 +55,48 @@ class EpubWriter {
     return 'Chapter $n: $title';
   }
 
+  /// AY20: honest dc:language. A plausible BCP-47-ish code is kept
+  /// (primary subtag lowercased); empty/junk becomes 'und'
+  /// (undetermined) instead of the old hardcoded 'en' lie.
+  static String normalizeLanguage(String? raw) {
+    final value = raw?.trim() ?? '';
+    if (!RegExp(r'^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})?$').hasMatch(value)) {
+      return 'und';
+    }
+    final parts = value.split('-');
+    parts[0] = parts[0].toLowerCase();
+    return parts.join('-');
+  }
+
   /// Writes an EPUB to [outPath] and returns the file.
+  ///
+  /// [author] is trimmed; empty means no dc:creator element at all.
+  /// [language] goes through [normalizeLanguage]. The cover comes
+  /// from [coverBytes]+[coverExtension] or [coverPath]; only
+  /// jpg/png/gif/webp with non-empty bytes are packed — anything
+  /// else is omitted rather than mislabeled image/jpeg.
   static Future<File> write({
     required String outPath,
     required String title,
     String? author,
+    String? language,
     String? coverPath,
+    List<int>? coverBytes,
+    String? coverExtension,
     required List<EpubChapter> chapters,
     void Function(int done, int total)? onProgress,
   }) async {
+    final bookLanguage = normalizeLanguage(language);
+    final bookAuthor =
+        (author == null || author.trim().isEmpty) ? null : author.trim();
     final built = <_ChapterBuild>[];
     for (var i = 0; i < chapters.length; i++) {
-      built.add(await _buildChapter(chapters[i], i));
+      built.add(await _buildChapter(chapters[i], i, bookLanguage));
       onProgress?.call(i + 1, chapters.length);
     }
 
-    final cover = await _buildCover(coverPath);
+    final cover = await _buildCover(coverPath,
+        coverBytes: coverBytes, coverExtension: coverExtension);
     final uuid = _uuidV4();
     final modified = _isoNow();
 
@@ -92,7 +118,8 @@ class EpubWriter {
           _buildOpf(
             uuid: UuidId(uuid),
             title: title,
-            author: author,
+            author: bookAuthor,
+            language: bookLanguage,
             modified: modified,
             chapters: built,
             cover: cover,
@@ -100,7 +127,8 @@ class EpubWriter {
         ),
       );
       encoder.addArchiveFile(
-        ArchiveFile.string('OEBPS/nav.xhtml', _buildNav(title, built)),
+        ArchiveFile.string(
+            'OEBPS/nav.xhtml', _buildNav(title, built, bookLanguage)),
       );
       encoder.addArchiveFile(
         ArchiveFile.string('OEBPS/toc.ncx', _buildNcx(UuidId(uuid), title, built)),
@@ -142,6 +170,7 @@ class EpubWriter {
   static Future<_ChapterBuild> _buildChapter(
     EpubChapter chapter,
     int index,
+    String language,
   ) async {
     final id = 'ch${(index + 1).toString().padLeft(3, '0')}';
 
@@ -186,7 +215,7 @@ class EpubWriter {
     final xhtml =
         '''<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="$language" xml:lang="$language">
 <head><meta charset="utf-8"/><title>${_escapeText(chapter.title)}</title></head>
 <body>
 $buffer
@@ -203,15 +232,43 @@ $buffer
     );
   }
 
-  static Future<_ImageFile?> _buildCover(String? coverPath) async {
+  static const Set<String> _coverExtensions = {
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.gif',
+    '.webp',
+  };
+
+  static Future<_ImageFile?> _buildCover(
+    String? coverPath, {
+    List<int>? coverBytes,
+    String? coverExtension,
+  }) async {
+    if (coverBytes != null) {
+      var ext = (coverExtension ?? '').trim().toLowerCase();
+      if (ext.isNotEmpty && !ext.startsWith('.')) ext = '.$ext';
+      if (coverBytes.isEmpty || !_coverExtensions.contains(ext)) {
+        return null;
+      }
+      return _ImageFile(
+        id: EntityId('cover-img'),
+        href: WebUrl('images/cover$ext'),
+        bytes: coverBytes,
+        mediaType: _imageMediaType(ext),
+      );
+    }
     if (coverPath == null) return null;
     final file = File(coverPath);
     if (!await file.exists()) return null;
     final ext = _extOf(coverPath);
+    if (!_coverExtensions.contains(ext)) return null;
+    final bytes = await file.readAsBytes();
+    if (bytes.isEmpty) return null;
     return _ImageFile(
       id: EntityId('cover-img'),
       href: WebUrl('images/cover$ext'),
-      bytes: await file.readAsBytes(),
+      bytes: bytes,
       mediaType: _imageMediaType(ext),
     );
   }
@@ -293,6 +350,7 @@ $buffer
     required UuidId uuid,
     required String title,
     String? author,
+    required String language,
     required String modified,
     required List<_ChapterBuild> chapters,
     _ImageFile? cover,
@@ -337,7 +395,7 @@ $buffer
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:identifier id="BookId">urn:uuid:$uuid</dc:identifier>
     <dc:title>${_escapeText(title)}</dc:title>
-    <dc:language>en</dc:language>
+    <dc:language>$language</dc:language>
 ${author != null ? '    <dc:creator>${_escapeText(author)}</dc:creator>\n' : ''}    <meta property="dcterms:modified">$modified</meta>
 ${cover != null ? '    <meta name="cover" content="${cover.id}"/>\n' : ''}  </metadata>
   <manifest>
@@ -348,7 +406,8 @@ $spine  </spine>
 ''';
   }
 
-  static String _buildNav(String title, List<_ChapterBuild> chapters) {
+  static String _buildNav(
+      String title, List<_ChapterBuild> chapters, String language) {
     final items = StringBuffer();
     for (final c in chapters) {
       items.writeln(
@@ -357,7 +416,7 @@ $spine  </spine>
     }
     return '''<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="$language" xml:lang="$language">
 <head><meta charset="utf-8"/><title>${_escapeText(title)}</title></head>
 <body>
   <nav epub:type="toc" id="toc">

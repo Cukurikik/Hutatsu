@@ -27,6 +27,9 @@ Future<void> showEpubExportSheet(
   required SourceId sourceId,
   required String showTitle,
   required List<Episode> chapters,
+  String? author,
+  String? language,
+  String? coverPath,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -39,6 +42,9 @@ Future<void> showEpubExportSheet(
       sourceId: sourceId,
       showTitle: showTitle,
       chapters: chapters,
+      author: author,
+      language: language,
+      coverPath: coverPath,
     ),
   );
 }
@@ -48,11 +54,22 @@ class _EpubExportBody extends StatefulWidget {
     required this.sourceId,
     required this.showTitle,
     required this.chapters,
+    this.author,
+    this.language,
+    this.coverPath,
   });
 
   final SourceId sourceId;
   final String showTitle;
   final List<Episode> chapters;
+
+  /// AY20: real book metadata for the OPF. MediaDetail carries no
+  /// author/language, so these start from whatever the caller knows
+  /// (often nothing) and stay editable in the sheet; empty author
+  /// omits dc:creator, empty language exports as 'und', never 'en'.
+  final String? author;
+  final String? language;
+  final String? coverPath;
 
   @override
   State<_EpubExportBody> createState() => _EpubExportBodyState();
@@ -68,6 +85,10 @@ class _EpubExportBodyState extends State<_EpubExportBody> {
   late final TextEditingController _nameCtrl = TextEditingController(
     text: widget.showTitle,
   );
+  late final TextEditingController _authorCtrl =
+      TextEditingController(text: widget.author ?? '');
+  late final TextEditingController _languageCtrl =
+      TextEditingController(text: widget.language ?? '');
 
   bool _allChapters = true;
   int _startIdx = 0;
@@ -87,6 +108,8 @@ class _EpubExportBodyState extends State<_EpubExportBody> {
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _authorCtrl.dispose();
+    _languageCtrl.dispose();
     super.dispose();
   }
 
@@ -240,6 +263,9 @@ class _EpubExportBodyState extends State<_EpubExportBody> {
       written = await EpubWriter.write(
         outPath: tmpPath,
         title: widget.showTitle,
+        author: _authorCtrl.text,
+        language: _languageCtrl.text,
+        coverPath: widget.coverPath,
         chapters: built,
         onProgress: (done, total) {
           if (mounted) setState(() => _done = done);
@@ -333,6 +359,57 @@ class _EpubExportBodyState extends State<_EpubExportBody> {
                       cursorColor: AppColors.accent,
                       decoration: const InputDecoration(
                         border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                  child: Text(l10n.pluginDetailAuthor, style: AppText.caption),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.surface2,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: TextField(
+                      controller: _authorCtrl,
+                      style: AppText.body,
+                      cursorColor: AppColors.accent,
+                      decoration: const InputDecoration(
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                  child: Text(l10n.language, style: AppText.caption),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.surface2,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: TextField(
+                      controller: _languageCtrl,
+                      style: AppText.body,
+                      cursorColor: AppColors.accent,
+                      decoration: const InputDecoration(
+                        border: InputBorder.none,
+                        hintText: 'id',
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 12,

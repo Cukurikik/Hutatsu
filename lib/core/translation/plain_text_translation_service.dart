@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:hutatsu/core/translation/translation_settings.dart';
 import 'package:hutatsu/core/translation/translator_chain.dart';
 
 /// Translates plain text through the owner translator chain only.
@@ -20,6 +21,22 @@ class PlainTextTranslationService {
     return PlainTextTranslationService(
       chain: chain.hasProviders ? chain : null,
     );
+  }
+
+  /// AY20: the user's own instance from the one translation
+  /// setting wins; the dart-define owner chain is the fallback
+  /// when no instance is configured in settings. No third-party
+  /// fallback endpoint exists (Google banned totally, MB7).
+  factory PlainTextTranslationService.withTranslationSettings(
+    TranslationSettings settings, {
+    bool Function()? isAllowed,
+  }) {
+    final own = settings.buildChain(isAllowed: isAllowed);
+    if (own != null) {
+      return PlainTextTranslationService(chain: own);
+    }
+    return PlainTextTranslationService.withOwnerChain(
+        isAllowed: isAllowed);
   }
 
   final TranslatorChain? _chain;

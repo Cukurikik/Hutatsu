@@ -4,6 +4,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 
 import 'manga_translation/manga_page_translation_models.dart';
+import '../translation/translation_settings.dart';
 import 'tap_zones.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -393,6 +394,18 @@ class ReaderPrefs {
   Future<void> setMangaOnlineTranslationProvider(
     MangaOnlineTranslationProvider value,
   ) => _box.put('mangaOnlineTranslationProvider', value.name);
+
+  // ── AY20: satu pengaturan terjemahan subtitle/manga/novel ──────
+  /// The one translation setting (source/target, own instance URL,
+  /// history on/off, surfaces). Stored as one map; junk in the box
+  /// restores to defaults via TranslationSettings.fromMap.
+  TranslationSettings get translationSettings {
+    final raw = _box.get('unifiedTranslationSettings');
+    return TranslationSettings.fromMap(raw is Map ? raw : null);
+  }
+
+  Future<void> setTranslationSettings(TranslationSettings value) =>
+      _box.put('unifiedTranslationSettings', value.toMap());
 
   // ── Shared comfort (both readers) ──────────────────────────────────────
   /// Screen brightness override, 0..1, or -1 for "system" — i.e. no

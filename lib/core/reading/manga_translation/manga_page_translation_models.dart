@@ -82,15 +82,41 @@ void _validateImageDimensions(int imageWidth, int imageHeight) {
   }
 }
 
+void _validateConfidence(double? confidence) {
+  if (confidence != null &&
+      (!confidence.isFinite || confidence < 0 || confidence > 1)) {
+    throw ArgumentError.value(
+      confidence,
+      'confidence',
+      'must be finite and within [0, 1]',
+    );
+  }
+}
+
+/// Below this, an OCR region is flagged low-confidence so the UI can
+/// mark it instead of presenting a guess as certain.
+const double mangaOcrLowConfidenceThreshold = 0.5;
+
 /// One recognized text region on a manga page.
 class MangaOcrRegion {
-  MangaOcrRegion({required this.text, required Rect normalizedBounds})
-    : normalizedBounds = normalizedBounds {
+  MangaOcrRegion({
+    required this.text,
+    required Rect normalizedBounds,
+    this.confidence,
+  }) : normalizedBounds = normalizedBounds {
     _validateNormalizedBounds(normalizedBounds);
+    _validateConfidence(confidence);
   }
 
   final String text;
   final Rect normalizedBounds;
+
+  /// Recognizer confidence in [0, 1], or null when the native
+  /// engine does not report one — never invented as 1.0.
+  final double? confidence;
+
+  bool get isLowConfidence =>
+      confidence != null && confidence! < mangaOcrLowConfidenceThreshold;
 }
 
 /// One translated text region, positioned over its original text.
@@ -99,13 +125,22 @@ class MangaTranslatedRegion {
     required this.originalText,
     required this.translatedText,
     required Rect normalizedBounds,
+    this.confidence,
   }) : normalizedBounds = normalizedBounds {
     _validateNormalizedBounds(normalizedBounds);
+    _validateConfidence(confidence);
   }
 
   final String originalText;
   final String translatedText;
   final Rect normalizedBounds;
+
+  /// OCR confidence carried from the source region, or null when
+  /// the recognizer did not report one.
+  final double? confidence;
+
+  bool get isLowConfidence =>
+      confidence != null && confidence! < mangaOcrLowConfidenceThreshold;
 }
 
 /// OCR regions and source-image dimensions for one page.

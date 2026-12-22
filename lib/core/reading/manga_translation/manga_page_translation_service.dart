@@ -4,6 +4,7 @@ import '../../cache/memory_cache.dart';
 import 'manga_page_translation_models.dart';
 import 'manga_translation_gate.dart';
 import 'manga_online_translation_service.dart';
+import 'ocr_reading_order.dart';
 import 'manga_translation_platform.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -174,7 +175,13 @@ class MangaPageTranslationService {
       );
       if (!_latestRequest.isCurrent(generation)) return null;
 
-      if (ocrResult.regions.isEmpty) {
+      // AY20: reading order (vertical RTL for ja/zh, RTL for
+      // ar/he/fa/ur) before translation, confidence carried through.
+      final orderedRegions = sortOcrRegions(
+        ocrResult.regions,
+        ocrDirectionForSourceLanguage(sourceLanguage),
+      );
+      if (orderedRegions.isEmpty) {
         final result = MangaPageTranslationResult(
           imageWidth: ocrResult.imageWidth,
           imageHeight: ocrResult.imageHeight,
@@ -184,7 +191,7 @@ class MangaPageTranslationService {
         return result;
       }
 
-      final sourceTexts = ocrResult.regions
+      final sourceTexts = orderedRegions
           .map((region) => region.text)
           .toList(growable: false);
       final translatedTexts = switch (engine) {
@@ -205,10 +212,10 @@ class MangaPageTranslationService {
       if (translatedTexts == null || !_latestRequest.isCurrent(generation)) {
         return null;
       }
-      if (translatedTexts.length != ocrResult.regions.length) {
+      if (translatedTexts.length != orderedRegions.length) {
         throw FormatException(
           'Received ${translatedTexts.length} translations for '
-          '${ocrResult.regions.length} OCR regions',
+          '${orderedRegions.length} OCR regions',
         );
       }
 
@@ -216,11 +223,12 @@ class MangaPageTranslationService {
         imageWidth: ocrResult.imageWidth,
         imageHeight: ocrResult.imageHeight,
         regions: [
-          for (var index = 0; index < ocrResult.regions.length; index++)
+          for (var index = 0; index < orderedRegions.length; index++)
             MangaTranslatedRegion(
-              originalText: ocrResult.regions[index].text,
+              originalText: orderedRegions[index].text,
               translatedText: translatedTexts[index],
-              normalizedBounds: ocrResult.regions[index].normalizedBounds,
+              normalizedBounds: orderedRegions[index].normalizedBounds,
+              confidence: orderedRegions[index].confidence,
             ),
         ],
       );
