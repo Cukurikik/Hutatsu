@@ -12,8 +12,9 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 class _DiscordAdapter implements HttpClientAdapter {
   int exchanges = 0;
-  String accessToken = 'test-access';
-  String refreshToken = 'test-refresh';
+  Object? accessToken = 'test-access';
+  Object? refreshToken = 'test-refresh';
+  Object? expiresIn = 3600;
   Completer<void>? holdToken;
   final accountFetched = Completer<void>();
 
@@ -35,8 +36,8 @@ class _DiscordAdapter implements HttpClientAdapter {
         token
             ? {
                 'access_token': accessToken,
-                'refresh_token': refreshToken,
-                'expires_in': 3600,
+                if (refreshToken != null) 'refresh_token': refreshToken,
+                'expires_in': expiresIn,
               }
             : {'id': '123', 'username': 'tester'},
       ),
@@ -299,6 +300,58 @@ void main() {
       adapter.accessToken = '   ';
       expect(await rpc.getValidAccessToken(), isNull);
       expect(box.get('accessToken'), 'new-access');
+    } finally {
+      dio.close();
+      await Hive.close();
+      await dir.delete(recursive: true);
+    }
+  });
+
+  test('S53 mistyped access token rejected, old session intact', () async {
+    final dir = await Directory.systemTemp.createTemp('discord_s53a');
+    Hive.init(dir.path);
+    await Hive.openBox(DiscordRpc.boxName);
+    final box = Hive.box(DiscordRpc.boxName);
+    await box.put('accessToken', 'old-access');
+    await box.put('refreshToken', 'old-refresh');
+    await box.put('expiresAt', 1);
+    final adapter = _DiscordAdapter()
+      ..accessToken = 123
+      ..refreshToken = 'new-refresh';
+    final dio = Dio()..httpClientAdapter = adapter;
+    final rpc = DiscordRpc(dio, applicationId: const AppId('123456789012345678'));
+    try {
+      expect(await rpc.getValidAccessToken(), isNull);
+      expect(box.get('accessToken'), 'old-access');
+      expect(box.get('refreshToken'), 'old-refresh');
+    } finally {
+      dio.close();
+      await Hive.close();
+      await dir.delete(recursive: true);
+    }
+  });
+
+  test('S53 whitespace refresh clears residue, mistyped expires writes 0',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('discord_s53b');
+    Hive.init(dir.path);
+    await Hive.openBox(DiscordRpc.boxName);
+    final box = Hive.box(DiscordRpc.boxName);
+    await box.put('accessToken', 'old-access');
+    await box.put('refreshToken', 'old-refresh');
+    await box.put('expiresAt', 1);
+    final adapter = _DiscordAdapter()
+      ..accessToken = 'new-access'
+      ..refreshToken = '   '
+      ..expiresIn = '3600';
+    final dio = Dio()..httpClientAdapter = adapter;
+    final rpc = DiscordRpc(dio, applicationId: const AppId('123456789012345678'));
+    try {
+      expect(await rpc.getValidAccessToken(), 'new-access');
+      expect(box.get('accessToken'), 'new-access');
+      expect(box.get('refreshToken'), isNull,
+          reason: 'whitespace refresh must not pair old refresh');
+      expect(box.get('expiresAt'), 0);
     } finally {
       dio.close();
       await Hive.close();

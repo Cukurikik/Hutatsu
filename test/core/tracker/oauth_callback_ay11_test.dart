@@ -32,7 +32,12 @@ class _Adapter implements HttpClientAdapter {
   Completer<void>? holdMalToken;
   int malExchanges = 0;
   String malAccessToken = 'mal-access';
-  String malRefreshToken = 'mal-refresh';
+  Object? malRefreshToken = 'mal-refresh';
+  Object? malExpiresIn = 3600;
+  Object? mbAccessToken = 'mb-access';
+  Object? mbRefreshToken = 'mb-refresh';
+  Object? mbExpiresIn = 3600;
+  Object? malViewerName = 'Mal User';
 
   @override
   void close({bool force = false}) {}
@@ -50,9 +55,9 @@ class _Adapter implements HttpClientAdapter {
       tokenExchanges++;
       if (holdToken != null) await holdToken!.future;
       body = {
-        'access_token': 'mb-access',
-        'refresh_token': 'mb-refresh',
-        'expires_in': 3600,
+        'access_token': mbAccessToken,
+        if (mbRefreshToken != null) 'refresh_token': mbRefreshToken,
+        'expires_in': mbExpiresIn,
       };
     } else if (path.endsWith('/auth/oauth2/userinfo')) {
       if (holdUserinfo != null) await holdUserinfo!.future;
@@ -63,12 +68,12 @@ class _Adapter implements HttpClientAdapter {
       if (holdMalToken != null) await holdMalToken!.future;
       body = {
         'access_token': malAccessToken,
-        'refresh_token': malRefreshToken,
-        'expires_in': 3600,
+        if (malRefreshToken != null) 'refresh_token': malRefreshToken,
+        'expires_in': malExpiresIn,
       };
     } else if (path.endsWith('/users/@me')) {
       if (holdMalViewer != null) await holdMalViewer!.future;
-      body = {'name': 'Mal User'};
+      body = {'name': malViewerName};
     } else if (path.endsWith('/oauth/token')) {
       simklExchanges++;
       body = {'access_token': 'simkl-access'};
@@ -1311,5 +1316,109 @@ void main() {
     expect(mangabaka.viewerName, 'Old Viewer');
     expect(mangabaka.isConnected, isTrue);
     expect(await connect.timeout(const Duration(seconds: 2)), isFalse);
+  });
+
+  test('S53 MangaBaka whitespace exchange keeps old viewer and token',
+      () async {
+    adapter.mbAccessToken = '   ';
+    final box = Hive.box(MangaBakaService.boxName);
+    await box.putAll({
+      'accessToken': 'old-token',
+      'refreshToken': 'old-refresh',
+      'expiresAt': 1893456000000,
+      'viewerName': 'Old Viewer',
+      'viewerAvatar': 'https://x/old.jpg',
+    });
+    final connect = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    await emit(Uri.parse('hutatsu://mangabaka-auth?code=real-code'
+        '&state=$state&iss=https://mangabaka.org/auth'));
+    expect(await connect, isFalse);
+    expect(box.get('accessToken'), 'old-token');
+    expect(box.get('refreshToken'), 'old-refresh');
+    expect(mangabaka.viewerName, 'Old Viewer');
+    expect(box.get('viewerAvatar'), 'https://x/old.jpg');
+  });
+
+  test('S53 MangaBaka absent refresh and mistyped expires clear residue',
+      () async {
+    adapter.mbAccessToken = 'new-access';
+    adapter.mbRefreshToken = null;
+    adapter.mbExpiresIn = '3600';
+    final box = Hive.box(MangaBakaService.boxName);
+    await box.putAll({
+      'accessToken': 'old-token',
+      'refreshToken': 'old-refresh',
+      'expiresAt': 1893456000000,
+      'viewerName': 'Old Viewer',
+    });
+    final connect = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    await emit(Uri.parse('hutatsu://mangabaka-auth?code=real-code'
+        '&state=$state&iss=https://mangabaka.org/auth'));
+    expect(await connect, isTrue);
+    expect(box.get('accessToken'), 'new-access');
+    expect(box.get('refreshToken'), isNull,
+        reason: 'absent refresh must not pair old refresh with new token');
+    expect(box.get('expiresAt'), isNull,
+        reason: 'mistyped expires_in must not keep old expiry');
+  });
+
+  test('S53 MAL mistyped expires and absent refresh do not crash or pair',
+      () async {
+    adapter.malAccessToken = 'mal-new';
+    adapter.malRefreshToken = null;
+    adapter.malExpiresIn = '3600';
+    final box = Hive.box(MalService.boxName);
+    await box.putAll({
+      'accessToken': 'tok',
+      'refreshToken': 'ref',
+      'viewerName': 'v',
+      'expiresAt': 1,
+    });
+    await mal.scrobble(title: 'Some Show', episode: 1);
+    expect(adapter.malExchanges, 1);
+    expect(box.get('accessToken'), 'mal-new');
+    expect(box.get('refreshToken'), isNull);
+    expect(box.get('expiresAt'), greaterThan(1));
+  });
+
+  test('S53 disconnect+reconnect different value never resurrects previous',
+      () async {
+    final box = Hive.box(MangaBakaService.boxName);
+    await box.putAll({
+      'accessToken': 'old-token',
+      'refreshToken': 'old-refresh',
+      'expiresAt': 1893456000000,
+      'viewerName': 'Old Viewer',
+      'viewerAvatar': 'https://x/old.jpg',
+    });
+    final imp = mangabaka.importSession({'accessToken': 'new-token'});
+    final connect = mangabaka.connect();
+    await Future<void>.microtask(() {});
+    final dis = mangabaka.disconnect();
+    final impNew = mangabaka.importSession({
+      'accessToken': 'third-token',
+      'viewerName': 'Third Viewer',
+    });
+    await Future.wait([imp, dis, impNew]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(box.get('accessToken'), isNot('old-token'),
+        reason: 'restore put must not resurrect the previous session');
+    expect(mangabaka.viewerName, isNot('Old Viewer'));
+    expect(await connect.timeout(const Duration(seconds: 2)), isFalse);
+  });
+
+  test('S53 MAL mistyped viewer name is not stringified', () async {
+    adapter.malViewerName = 123;
+    final connect = mal.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    await emit(Uri.parse('hutatsu://mal-auth?code=real-code&state=$state'));
+    expect(await connect, isFalse);
+    expect(mal.viewerName, isNull);
+    expect(Hive.box(MalService.boxName).get('viewerName'), isNull);
   });
 }

@@ -546,7 +546,13 @@ class MalService extends ChangeNotifier implements Tracker {
     final rawAccess = data['access_token'];
     final access = rawAccess is String ? rawAccess.trim() : null;
     if (access == null || access.isEmpty) return null;
-    final expiresIn = (data['expires_in'] as num?)?.toInt() ?? 2592000;
+    // S53: mistyped expires_in (string/bool) must not throw a
+    // cast error and kill the store (review52 jarum 3 family).
+    final rawExpiresIn = data['expires_in'];
+    final expiresIn =
+        rawExpiresIn is num && rawExpiresIn.isFinite
+            ? rawExpiresIn.toInt()
+            : 2592000;
     final expiresAt =
         DateTime.now().millisecondsSinceEpoch + expiresIn * 1000;
     await _box.put('accessToken', access);
@@ -641,10 +647,13 @@ class MalService extends ChangeNotifier implements Tracker {
       );
       if (generation != null && generation != _loginGeneration) return;
       final d = res.data;
-      if (d is Map && d['name'] != null) {
-        await _box.put('viewerName', '${d['name']}');
+      // S53: mistyped viewer name is no viewer, never
+      // stringified into a label (jarum 4 family).
+      final viewer = d is Map ? d['name'] : null;
+      if (viewer is String && viewer.trim().isNotEmpty) {
+        await _box.put('viewerName', viewer.trim());
         if (generation != null && generation != _loginGeneration) {
-          if (_box.get('viewerName') == '${d['name']}') {
+          if (_box.get('viewerName') == viewer.trim()) {
             await _box.delete('viewerName');
           }
           return;
@@ -1303,6 +1312,7 @@ class MalService extends ChangeNotifier implements Tracker {
       // the old session (review50 jarum 1). A newer action owns
       // the box: stop restoring; disconnect deletes instead.
       final restoreGeneration = _loginGeneration;
+      final restored = <String, dynamic>{};
       for (final e in written.entries) {
         final disconnected = _disconnectGeneration != disconnectAtStart;
         // S52: a supersede mid-restore must not break and leave
@@ -1320,22 +1330,37 @@ class MalService extends ChangeNotifier implements Tracker {
         } else {
           final genBeforePut = _loginGeneration;
           await _box.put(e.key, previous[e.key]);
-          // S52: undo our own restore when a disconnect or a
-          // supersede landed while this put was in flight (its
-          // delete/write already passed). But a disconnect
-          // followed by a reconnect of the same account bumps
-          // _loginGeneration past _disconnectGeneration: that
-          // session is legitimately the new owner's even when
-          // its value equals previous, so the undo must not
-          // delete it (value-match alone cannot tell them apart;
-          // the generation order can).
-          final disconnectLast =
-              _disconnectGeneration != disconnectAtStart &&
-                  _loginGeneration == _disconnectGeneration;
-          final supersedeDuringPut = _loginGeneration != genBeforePut &&
-              _disconnectGeneration == disconnectAtStart;
-          if ((disconnectLast || supersedeDuringPut) &&
+          restored[e.key] = previous[e.key];
+          // S53: undo our own restore when ANY generation
+          // change landed while this put was in flight —
+          // disconnect, supersede, or disconnect+reconnect
+          // (review52 jarum 1a: the old condition missed the
+          // combination, so a put landing after the reconnect
+          // wrote could resurrect the previous session over
+          // the new owner's). A legit same-value write inside
+          // that exact window is indistinguishable from our
+          // put and fails closed (logged out) rather than
+          // resurrecting the old account.
+          if (_loginGeneration != genBeforePut &&
               _box.get(e.key) == previous[e.key]) {
+            await _box.delete(e.key);
+          }
+        }
+      }
+      // S53: sweep keys restored before a supersede or
+      // disconnect was detected (review52 jarum 1b: the
+      // one-pass loop never revisits early keys, leaving a
+      // stale previous refresh/expires/viewer for the new
+      // owner). Disconnect+reconnect is exempt: its legit
+      // same-value session must survive (S52 pin); the
+      // per-put undo above still guards that window.
+      final disconnectReconnect =
+          _disconnectGeneration != disconnectAtStart &&
+              _loginGeneration > _disconnectGeneration;
+      if (_loginGeneration != restoreGeneration &&
+          !disconnectReconnect) {
+        for (final e in restored.entries) {
+          if (_box.get(e.key) == e.value) {
             await _box.delete(e.key);
           }
         }

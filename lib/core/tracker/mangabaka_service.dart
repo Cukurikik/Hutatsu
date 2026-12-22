@@ -307,6 +307,14 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         await _rollbackStoredTokens(res.data, expiresAt: expiresAt);
         return;
       }
+      // S53: a failed exchange (no usable token) must not
+      // touch the still-valid old session's viewer label or
+      // fill it from the failed attempt's id_token/userinfo
+      // (review52 jarum 2; MAL/BetaSeries return first too).
+      if (expiresAt == null) {
+        _resolvePendingFor(pending, false);
+        return;
+      }
       // S52: a new token must not inherit the previous
       // account's viewer if the profile fetches fail (the
       // MAL/Simkl connect pattern; stale-pair family).
@@ -314,10 +322,6 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       await _box.delete('viewerAvatar');
       await _nameFromIdToken(res.data, generation);
       await _fetchUserInfo(generation);
-      if (expiresAt == null) {
-        _resolvePendingFor(pending, false);
-        return;
-      }
       if (generation != _loginGeneration) {
         await _rollbackStoredTokens(res.data, expiresAt: expiresAt);
         return;
@@ -347,9 +351,14 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     final token = rawToken is String ? rawToken.trim() : null;
     if (token == null || token.isEmpty) return null;
     await _box.put('accessToken', token);
+    // S53: absent/whitespace/mistyped refresh or expiry must
+    // clear the previous account's values, never pair them
+    // with the new token (review52 jarum 3; MAL writes null).
     final refresh = data['refresh_token'];
     if (refresh is String && refresh.trim().isNotEmpty) {
       await _box.put('refreshToken', refresh.trim());
+    } else {
+      await _box.delete('refreshToken');
     }
     final expiresIn = data['expires_in'];
     if (expiresIn is int) {
@@ -358,6 +367,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       await _box.put('expiresAt', expiresAt);
       return expiresAt;
     }
+    await _box.delete('expiresAt');
     return 0;
   }
 
@@ -1203,6 +1213,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       // the old session (review50 jarum 1). A newer action owns
       // the box: stop restoring; disconnect deletes instead.
       final restoreGeneration = _loginGeneration;
+      final restored = <String, dynamic>{};
       for (final e in written.entries) {
         final disconnected = _disconnectGeneration != disconnectAtStart;
         // S52: a supersede mid-restore must not break and leave
@@ -1220,22 +1231,37 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         } else {
           final genBeforePut = _loginGeneration;
           await _box.put(e.key, previous[e.key]);
-          // S52: undo our own restore when a disconnect or a
-          // supersede landed while this put was in flight (its
-          // delete/write already passed). But a disconnect
-          // followed by a reconnect of the same account bumps
-          // _loginGeneration past _disconnectGeneration: that
-          // session is legitimately the new owner's even when
-          // its value equals previous, so the undo must not
-          // delete it (value-match alone cannot tell them apart;
-          // the generation order can).
-          final disconnectLast =
-              _disconnectGeneration != disconnectAtStart &&
-                  _loginGeneration == _disconnectGeneration;
-          final supersedeDuringPut = _loginGeneration != genBeforePut &&
-              _disconnectGeneration == disconnectAtStart;
-          if ((disconnectLast || supersedeDuringPut) &&
+          restored[e.key] = previous[e.key];
+          // S53: undo our own restore when ANY generation
+          // change landed while this put was in flight —
+          // disconnect, supersede, or disconnect+reconnect
+          // (review52 jarum 1a: the old condition missed the
+          // combination, so a put landing after the reconnect
+          // wrote could resurrect the previous session over
+          // the new owner's). A legit same-value write inside
+          // that exact window is indistinguishable from our
+          // put and fails closed (logged out) rather than
+          // resurrecting the old account.
+          if (_loginGeneration != genBeforePut &&
               _box.get(e.key) == previous[e.key]) {
+            await _box.delete(e.key);
+          }
+        }
+      }
+      // S53: sweep keys restored before a supersede or
+      // disconnect was detected (review52 jarum 1b: the
+      // one-pass loop never revisits early keys, leaving a
+      // stale previous refresh/expires/viewer for the new
+      // owner). Disconnect+reconnect is exempt: its legit
+      // same-value session must survive (S52 pin); the
+      // per-put undo above still guards that window.
+      final disconnectReconnect =
+          _disconnectGeneration != disconnectAtStart &&
+              _loginGeneration > _disconnectGeneration;
+      if (_loginGeneration != restoreGeneration &&
+          !disconnectReconnect) {
+        for (final e in restored.entries) {
+          if (_box.get(e.key) == e.value) {
             await _box.delete(e.key);
           }
         }

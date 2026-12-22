@@ -386,22 +386,22 @@ class DiscordRpc {
       }
       // Logout/timeout/newer connect during the exchange wins.
       if (generation != _loginGeneration) return false;
-      final token = '${d['access_token']}'.trim();
+      final token = _cleanToken(d['access_token']);
       final expiresAt = await _storeSession(d);
       if (expiresAt == null) {
         lastAuthError = 'Discord could not complete login.';
         return false;
       }
       if (generation != _loginGeneration) {
-        await _rollbackStoredSession(token,
-            refresh: d['refresh_token']?.toString().trim(),
+        await _rollbackStoredSession(token ?? '',
+            refresh: _cleanToken(d['refresh_token']),
             expiresAt: expiresAt);
         return false;
       }
       await _fetchAccount(generation);
       if (generation != _loginGeneration) {
-        await _rollbackStoredSession(token,
-            refresh: d['refresh_token']?.toString().trim(),
+        await _rollbackStoredSession(token ?? '',
+            refresh: _cleanToken(d['refresh_token']),
             expiresAt: expiresAt);
         return false;
       }
@@ -455,15 +455,31 @@ class DiscordRpc {
   /// or null when the response carried no usable token (S52:
   /// padded normalised, whitespace-only never overwrites a
   /// stored session).
+  /// S53: only a real String token counts; a mistyped
+  /// access/refresh token (number/bool from a broken
+  /// response) is no token, never stringified into one
+  /// (review52 jarum 4; the four trackers require String).
+  static String? _cleanToken(dynamic v) =>
+      v is String && v.trim().isNotEmpty ? v.trim() : null;
+
   Future<int?> _storeSession(Map<dynamic, dynamic> d) async {
-    final token = '${d['access_token']}'.trim();
-    if (token.isEmpty) return null;
+    final token = _cleanToken(d['access_token']);
+    if (token == null) return null;
     await _box.put('accessToken', token);
-    final refresh = d['refresh_token'];
-    if (refresh != null && '$refresh'.trim().isNotEmpty) {
-      await _box.put('refreshToken', '$refresh'.trim());
+    // S53: absent/whitespace/mistyped refresh clears the
+    // previous account's refresh instead of pairing it with
+    // the new token (review52 jarum 3).
+    final refresh = _cleanToken(d['refresh_token']);
+    if (refresh != null) {
+      await _box.put('refreshToken', refresh);
+    } else {
+      await _box.delete('refreshToken');
     }
-    final expiresIn = (d['expires_in'] as num?)?.toInt() ?? 0;
+    final rawExpiresIn = d['expires_in'];
+    final expiresIn =
+        rawExpiresIn is num && rawExpiresIn.isFinite
+            ? rawExpiresIn.toInt()
+            : 0;
     final expiresAt = expiresIn > 0
         ? DateTime.now().millisecondsSinceEpoch + expiresIn * 1000
         : 0;
@@ -521,8 +537,8 @@ class DiscordRpc {
       final expiresAt = await _storeSession(d);
       if (expiresAt == null) return null;
       if (generation != _loginGeneration) {
-        await _rollbackStoredSession('${d['access_token']}'.trim(),
-            refresh: d['refresh_token']?.toString().trim(),
+        await _rollbackStoredSession(_cleanToken(d['access_token']) ?? '',
+            refresh: _cleanToken(d['refresh_token']),
             expiresAt: expiresAt);
         return null;
       }
@@ -549,9 +565,14 @@ class DiscordRpc {
       final d = res.data;
       if (d is! Map) return;
       if (generation != null && generation != _loginGeneration) return;
-      final id = '${d['id'] ?? ''}';
-      final username = '${d['username'] ?? ''}';
-      final display = '${d['global_name'] ?? d['username'] ?? ''}';
+      // S53: mistyped profile fields are empty, never
+      // stringified into a label (jarum 4 family); a numeric
+      // snowflake id still stringifies.
+      final rawId = d['id'];
+      final id = rawId is String || rawId is num ? '$rawId' : '';
+      final username = _cleanToken(d['username']) ?? '';
+      final display =
+          _cleanToken(d['global_name']) ?? username;
       await _box.put('username', username);
       if (generation != null && generation != _loginGeneration) {
         if (_box.get('username') == username) {

@@ -640,22 +640,27 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       final member = d is Map ? d['member'] : null;
       if (member is! Map) return;
       if (generation != null && generation != _loginGeneration) return;
-      final name = member['login'] ?? member['name'] ?? member['username'];
-      if (name == null) return;
+      // S53: mistyped viewer name/avatar is no viewer,
+      // never stringified or cast-crashed (see MAL).
+      final rawName =
+          member['login'] ?? member['name'] ?? member['username'];
+      if (rawName is! String || rawName.trim().isEmpty) return;
+      final name = rawName.trim();
       final avatar = member['avatar'];
+      final rawAvatarUrl = avatar is Map ? avatar['url'] : null;
       final avatarUrl = avatar is String
           ? avatar
-          : (avatar is Map ? avatar['url'] as String? : null);
+          : (rawAvatarUrl is String ? rawAvatarUrl : null);
       if (_incognito()) {
         if (generation != null && generation != _loginGeneration) return;
-        _sessionViewerName = '$name';
+        _sessionViewerName = name;
         _sessionViewerAvatar = avatarUrl;
       } else {
-        await _box.put(_key('viewerName'), '$name');
+        await _box.put(_key('viewerName'), name);
         if (generation != null && generation != _loginGeneration) {
           // Cancel landed during the write: remove this
           // attempt's viewer keys if they are still ours.
-          if (_box.get(_key('viewerName')) == '$name') {
+          if (_box.get(_key('viewerName')) == name) {
             await _box.delete(_key('viewerName'));
           }
           return;
@@ -1248,6 +1253,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       if (generation != _loginGeneration) {
         // S51: recheck per iteration (see Simkl restore).
         final restoreGeneration = _loginGeneration;
+        final restored = <String, dynamic>{};
         for (final e in written.entries) {
           final disconnected = _disconnectGeneration != disconnectAtStart;
           // S52: supersede mid-restore deletes aborted-import
@@ -1263,13 +1269,25 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
           } else {
             final genBeforePut = _loginGeneration;
             await _box.put(_key(e.key), previous[e.key]);
-            final disconnectLast =
-                _disconnectGeneration != disconnectAtStart &&
-                    _loginGeneration == _disconnectGeneration;
-            final supersedeDuringPut = _loginGeneration != genBeforePut &&
-                _disconnectGeneration == disconnectAtStart;
-            if ((disconnectLast || supersedeDuringPut) &&
+            restored[e.key] = previous[e.key];
+            // S53: undo on ANY generation change during the
+            // put, incl. disconnect+reconnect (see Simkl).
+            if (_loginGeneration != genBeforePut &&
                 _box.get(_key(e.key)) == previous[e.key]) {
+              await _box.delete(_key(e.key));
+            }
+          }
+        }
+        // S53: sweep early restored keys on supersede /
+        // disconnect-last, exempting disconnect+reconnect
+        // (see Simkl restore).
+        final disconnectReconnect =
+            _disconnectGeneration != disconnectAtStart &&
+                _loginGeneration > _disconnectGeneration;
+        if (_loginGeneration != restoreGeneration &&
+            !disconnectReconnect) {
+          for (final e in restored.entries) {
+            if (_box.get(_key(e.key)) == e.value) {
               await _box.delete(_key(e.key));
             }
           }
