@@ -48,6 +48,9 @@ class WatchChatModeration {
                   incognito: incognito,
                 ));
 
+  /// Own Hive box (hashed owner+profile keys; see purgeProfile).
+  static const String boxName = 'watch_chat_mute';
+
   static const int maxMuted = 200;
   static const int maxIdLength = 128;
 
@@ -143,6 +146,38 @@ class WatchChatModeration {
     await load();
     if (!_muted.remove(_clean(userId))) return;
     await _persist();
+  }
+
+  /// Profile-deletion purge: the deleted profile's mute row
+  /// dies even though its key is a hash the prefix sweep can
+  /// never match. Identity is passed in because the live
+  /// identity at delete time may already name another profile.
+  /// Returns whether the row is gone; never throws into the
+  /// profile-delete path.
+  Future<bool> purgeProfile({
+    required String ownerKey,
+    required String profileId,
+  }) async {
+    if (_store == null ||
+        ownerKey.trim().isEmpty ||
+        profileId.trim().isEmpty) {
+      return false;
+    }
+    final key = profileScopedKey(
+      namespace: 'watch-mute',
+      ownerKey: ownerKey,
+      profileId: profileId,
+    );
+    try {
+      await _store.delete(key);
+    } catch (_) {
+      return false;
+    }
+    if (_loadedKey == key) {
+      _muted.clear();
+      _loadedKey = _unloaded;
+    }
+    return true;
   }
 
   Future<void> _persist() async {

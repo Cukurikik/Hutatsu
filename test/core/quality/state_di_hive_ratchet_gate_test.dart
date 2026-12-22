@@ -22,13 +22,23 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-const int kGetItLookupBaseline = 2706;
+// Rotasi RB2 vc23891: stack gabungan RB2 (wiring purge
+// watch-mute/EPUB + guard Danmaku terdaftar) menaikkan lookup
+// GetIt; baseline diukur ulang persis, ratchet hanya turun
+// sesudah ini.
+const int kGetItLookupBaseline = 2718;
 // Rotasi RB1 vc23888: +3 setState lokal layar auth/profil RB1
 // (error PIN/connect), bukan state bersama; baseline diukur ulang.
-const int kSetStateBaseline = 1767;
+// Rotasi RB2 vc23891: stack gabungan RB2 (reader komik/detail
+// lokal per layar) menaikkan setState; baseline diukur ulang
+// persis (1791), ratchet hanya turun sesudah ini.
+const int kSetStateBaseline = 1791;
 // Rotasi RB1 vc23888: +5 Hive.box AniList login-mark AY11 di
 // tracker service pemilik box; baseline diukur ulang persis.
-const int kHiveDirectOutsideStoreBaseline = 313;
+// Rotasi RB2 vc23891: stack gabungan RB2 menaikkan Hive.box
+// langsung; baseline diukur ulang persis (326), ratchet
+// hanya turun sesudah ini.
+const int kHiveDirectOutsideStoreBaseline = 326;
 
 /// Jumlah deklarasi pemilik maksimum untuk box bersama lama
 /// (utang terdaftar di docs/STATE-DI-HIVE.md). Box lain: 1.

@@ -390,7 +390,7 @@ void main() {
     };
     const tarGuards = {
       '.github/workflows/regenerate-goldens.yml': [
-        r"grep -vE '^(test/goldens(/ci)?|test/features/detail/goldens|test/golden/goldens|test/features/sources/goldens)(/[^/]+\.png|/)?$'",
+        r"grep -vE '^(test/goldens(/ci)?|test/download/goldens|test/features/auth/goldens|test/features/backup/goldens|test/features/detail/goldens|test/features/onboarding/goldens|test/features/profiles/goldens|test/features/reader/goldens|test/features/settings/goldens|test/features/sources/goldens|test/golden/goldens|test/provider/goldens)(/[^/]+\.png|/)?$'",
       ],
       '.github/workflows/regenerate-launcher-icons.yml': [
         r"grep -vE '^(android/app/src/main/AndroidManifest\.xml|android/app/src/main/res/mipmap-[a-z0-9-]+(/ic_launcher(_fg|_foreground|_background)?\.(png|xml)|/)?|android/app/src/main/res/(drawable|values)/ic_launcher_background\.xml|ios/Runner/Assets\.xcassets/AppIcon\.appiconset(/[^/]+\.(png|json)|/)?)$'",

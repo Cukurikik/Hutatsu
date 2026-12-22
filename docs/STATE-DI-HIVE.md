@@ -117,7 +117,7 @@ Aturan:
    `sync_collection_prefs.dart`; titik baru wajib
    `openBoxSafely`.
 
-## Inventaris box (121 nama)
+## Inventaris box (128 nama)
 
 Kolom pemilik adalah berkas yang mendeklarasikan nama box;
 kolom literal adalah berkas yang masih menulis nama box sebagai
@@ -215,6 +215,7 @@ baris basi untuk box yang sudah hilang.
 | `saved_links` | lib/core/share/saved_links_store.dart (boxName) | - |
 | `saved_searches` | lib/core/backup/settings_backup.dart (boxNames); lib/core/search/saved_search.dart (boxName) | - |
 | `seanime_repos` | lib/core/seanime/seanime_manager.dart (boxName) | - |
+| `search_filter_presets` | lib/core/backup/settings_backup.dart (boxNames); lib/core/search/search_filter_preset.dart (boxName) | - |
 | `search_history` | lib/core/playback/search_history.dart (boxName) | - |
 | `search_prefs` | lib/core/backup/settings_backup.dart (boxNames); lib/core/playback/search_source_prefs.dart (boxName) | - |
 | `search_view_prefs` | lib/core/backup/settings_backup.dart (boxNames); lib/core/playback/search_prefs.dart (boxName) | - |
@@ -237,13 +238,19 @@ baris basi untuk box yang sudah hilang.
 | `tracker_bindings` | lib/core/tracker/tracker_binding_store.dart (boxName) | - |
 | `tracker_retry_queue` | lib/core/tracker/tracker_retry_store.dart (boxName) | - |
 | `tracker_switch_prefs` | lib/core/backup/settings_backup.dart (boxNames); lib/core/tracker/tracker_switch_prefs.dart (boxName) | - |
+| `translation_history` | lib/core/translation/translation_settings.dart (boxName) | - |
 | `transfer_journal` | lib/features/transfer/transfer_store.dart (journalBoxName) | - |
 | `tsundoku_installed` | lib/core/tsundoku/tsundoku_extension_service.dart (installedBoxName) | - |
 | `tsundoku_repos` | lib/core/backup/sources_backup.dart (_tsundokuReposBoxName); lib/features/sources/tsundoku_repo_tab.dart (kTsundokuReposBoxName) | lib/core/di/injector.dart |
 | `tv_playback_prefs` | lib/core/tv/tv_playback_prefs.dart (boxName) | - |
-| `ui_prefs` | lib/core/backup/settings_backup.dart (boxNames); lib/core/prefs/list_sort.dart (boxName); lib/core/stats/streak_prefs.dart (boxName); lib/core/ui/animation_prefs.dart (boxName); lib/core/ui/coach_marks.dart (boxName); lib/core/ui/detail_prefs.dart (boxName); lib/core/ui/haptics.dart (boxName); lib/core/ui/spoiler_shield.dart (boxName) | lib/features/home/library_filter.dart |
+| `ui_prefs` | lib/core/backup/settings_backup.dart (boxNames); lib/core/stats/streak_prefs.dart (boxName); lib/core/ui/animation_prefs.dart (boxName); lib/core/ui/chapter_list_prefs.dart (boxName); lib/core/ui/coach_marks.dart (boxName); lib/core/ui/detail_prefs.dart (boxName); lib/core/ui/haptics.dart (boxName); lib/core/ui/spoiler_shield.dart (boxName) | lib/features/home/library_filter.dart |
+| `update_optout_aniyomi` | lib/core/provider/provider_manager.dart (_optOutBox) | - |
+| `update_optout_ireader` | lib/core/ireader/ireader_manager.dart (_optOutBox) | - |
+| `update_optout_mihon` | lib/core/mihon/mihon_manager.dart (_optOutBox) | - |
+| `update_optout_tsundoku` | lib/core/tsundoku/tsundoku_manager.dart (_optOutBox) | - |
 | `updates` | lib/core/update/update_service.dart (_boxName) | - |
 | `viewer_profiles` | lib/core/backup/settings_backup.dart (boxNames); lib/core/profiles/viewer_profile.dart (boxName) | - |
+| `watch_chat_mute` | lib/features/watch_together/watch_chat_moderation.dart (boxName) | - |
 | `watch_history` | lib/core/backup/library_backup.dart (_historyBox); lib/core/playback/watch_history.dart (boxName) | - |
 | `zmode_matches` | lib/core/zmode/match_store.dart (boxName) | - |
 | `zmode_prefs` | lib/core/backup/settings_backup.dart (boxNames); lib/core/zmode/zmode_prefs.dart (boxName) | - |

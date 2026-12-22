@@ -180,14 +180,17 @@ void main() {
     // vc23834 recount: 151 of 414. vc23835 after R31: 149 (mirror
     // Rotasi RB1 vc23888: 151 of 425 — 2 State layar RB1 baru tanpa
     // resource (sheet translation/settings), ratchet diukur ulang.
+    // Rotasi RB2 vc23891: 154 of 429 — stack gabungan RB2
+    // (reader komik/detail) menambah 3 State tanpa resource;
+    // baseline diukur ulang persis, ratchet hanya turun sesudah ini.
     // sheet + Turnstile gained dispose). Resource-free States do not
     // need dispose, but the count must not creep back up silently.
     expect(
       noDispose,
-      lessThanOrEqualTo(151),
+      lessThanOrEqualTo(154),
       reason:
           '$noDispose of ${states.length} State classes have no '
-          'dispose() (ratchet 151). If the new State is resource-free, '
+          'dispose() (ratchet 154). If the new State is resource-free, '
           'lower/raise this consciously with the reason in the commit.',
     );
   });

@@ -45,7 +45,7 @@ Future<bool> purgeTranslationHistoryForProfile(
 ) async {
   if (ownerKey.trim().isEmpty || profileId.trim().isEmpty) return false;
   try {
-    final box = await openBoxSafely<dynamic>('translation_history');
+    final box = await openBoxSafely(TranslationHistoryStore.boxName);
     final purged = await TranslationHistoryStore(
       HiveProfileKeyValueStore(box),
     ).purgeProfile(ownerKey: ownerKey, profileId: profileId);
@@ -107,7 +107,7 @@ TranslationRuntime productionTranslationRuntime() =>
       },
       historyStoreLoader: () async {
         try {
-          final box = await openBoxSafely<dynamic>('translation_history');
+          final box = await openBoxSafely(TranslationHistoryStore.boxName);
           return TranslationHistoryStore(HiveProfileKeyValueStore(box));
         } catch (_) {
           return null;

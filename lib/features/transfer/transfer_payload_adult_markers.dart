@@ -800,6 +800,8 @@ bool _maturityLevelAdult(Object? value, [int depth = 0]) {
 bool _rawRowHasAdultMarker(Map<dynamic, dynamic> raw) {
   for (final field in const [
     'genres',
+    'tags',
+    'creators',
     'type',
     'category',
     'status',

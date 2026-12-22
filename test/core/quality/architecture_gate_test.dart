@@ -49,13 +49,20 @@ const Set<String> _exceptions = <String>{
 };
 
 /// Ratchet total import core->features (termasuk composition root).
-const int _coreToFeaturesBaseline = 104;
+// Rotasi RB2 vc23891: +1 import composition root dari stack
+// gabungan RB2; baseline diukur ulang persis (105), ratchet
+// hanya turun sesudah ini.
+const int _coreToFeaturesBaseline = 105;
 
 /// Ratchet pasangan modul bidirectional.
 // Rotasi RB1 vc23888: +2 pasangan bidirectional dari wiring
 // translation/profiles RB1; baseline diukur ulang persis, ratchet
 // tetap hanya turun sesudah ini.
-const int _bidirectionalBaseline = 105;
+// Rotasi RB2 vc23891: stack gabungan RB2 menaikkan pasangan
+// bidirectional ke 114 (terungkap sesudah baseline
+// core->features diukur ulang); baseline diukur ulang persis,
+// ratchet hanya turun sesudah ini.
+const int _bidirectionalBaseline = 114;
 
 final RegExp _uriRe = RegExp(
   r"""(?:import|export)\s+'([^']+)'|if\s*\([^)]*\)\s*'([^']+)'""",

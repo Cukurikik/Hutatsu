@@ -86,11 +86,14 @@ void main() {
     expect(master, contains('id="torii"'));
     expect(master, contains('#CD3A26')); // vermilion
     expect(master, contains('id="play"'));
-    // Retired system: deleted, not merely unreferenced.
+    // Retired system: deleted, not merely unreferenced. The
+    // regenerate-launcher-icons workflow exists again since
+    // rotasi RB2 vc23891, but it renders the torii master via
+    // tool/generate_brand_assets.py — not the retired
+    // flutter_launcher_icons / app_icon.png system.
     for (final gone in [
       'assets/icon/app_icon.png',
       'assets/icon/preview_crescent.png',
-      '.github/workflows/regenerate-launcher-icons.yml',
     ]) {
       expect(File(gone).existsSync(), isFalse, reason: gone);
     }

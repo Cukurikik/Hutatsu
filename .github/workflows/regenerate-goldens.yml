@@ -8,8 +8,31 @@ name: Regenerate goldens
 #   test/alchemist_golden_test.dart
 #   test/companion_settings_test.dart
 #   test/core/branding/logo_gate_test.dart
+#   test/download/komik_offline_chain_p0_rb2_test.dart
+#   test/features/auth/auth_error_l10n_test.dart
+#   test/features/auth/auth_sisa_l10n22_test.dart
+#   test/features/auth/auth_sisa_l10n23_test.dart
+#   test/features/backup/backup_foreign_import_l10n24_test.dart
+#   test/features/backup/backup_screen_test.dart
 #   test/features/detail/detail_golden_a11y_test.dart
-#   test/golden/golden_matrix_test.dart
+#   test/features/detail/detail_komik_p0_rb2_golden_test.dart
+#   test/features/onboarding/emuly_fresh_install_test.dart
+#   test/features/profiles/sync_collection_l10n25_test.dart
+#   test/features/reader/komik_auto_webtoon_p0_rb2_test.dart
+#   test/features/reader/komik_background_p0_rb2_test.dart
+#   test/features/reader/komik_bookmark_resume_p0_rb2_test.dart
+#   test/features/reader/komik_chapter_nav_p0_rb2_test.dart
+#   test/features/reader/komik_chapter_sheet_p0_rb2_test.dart
+#   test/features/reader/komik_direction_p0_rb2_test.dart
+#   test/features/reader/komik_filter_p0_rb2_test.dart
+#   test/features/reader/komik_fit_p0_rb2_test.dart
+#   test/features/reader/komik_webtoon_gap_p0_rb2_test.dart
+#   test/features/reader/local_library_screen_test.dart
+#   test/features/reader/manga_offline_reader_chain_test.dart
+#   test/features/reader/manga_reader_library_chain_test.dart
+#   test/features/reader/manga_reader_test.dart
+#   test/features/settings/privacy_gate_umur_rb1_test.dart
+#   test/features/settings/settings_sisa_l10n_test.dart
 #   test/features/sources/film_catalog_pagination_p0_rb2_test.dart
 #   test/features/sources/film_catalog_screen_test.dart
 #   test/features/sources/film_country_p0_rb2_test.dart
@@ -22,14 +45,22 @@ name: Regenerate goldens
 #   test/features/sources/film_search_p0_rb2_test.dart
 #   test/features/sources/film_tv_focus_p0_rb2_test.dart
 #   test/features/sources/film_year_p0_rb2_test.dart
+#   test/features/sources/novel_author_order_status_p0_rb2_test.dart
+#   test/features/sources/novel_author_p0_rb2_test.dart
 #   test/features/sources/novel_catalog_chapter_p0_rb2_test.dart
 #   test/features/sources/novel_catalog_screen_test.dart
+#   test/features/sources/novel_chapter_nav_p0_rb2_test.dart
 #   test/features/sources/novel_detail_cover_p0_rb2_test.dart
 #   test/features/sources/novel_detail_metadata_p0_rb2_test.dart
+#   test/features/sources/novel_genre_order_status_p0_rb2_test.dart
 #   test/features/sources/novel_genre_p0_rb2_test.dart
 #   test/features/sources/novel_offline_p0_rb2_test.dart
 #   test/features/sources/novel_search_pagination_p0_rb2_test.dart
+#   test/features/sources/novel_sort_p0_rb2_test.dart
+#   test/features/sources/novel_sort_status_p0_rb2_test.dart
 #   test/features/sources/novel_tv_search_focus_p0_rb2_test.dart
+#   test/golden/golden_matrix_test.dart
+#   test/provider/manga_flow_golden_test.dart
 # A gate test scans test/ for golden owners and fails the suite if
 # this workflow does not name every one of them, so a new golden
 # owner cannot silently lack a regeneration path: add it to BOTH
@@ -43,9 +74,8 @@ name: Regenerate goldens
 #
 # WHAT IT DOES NOT DO: it never loosens a threshold, never skips or
 # deletes a test, never touches analysis_options.yaml or test
-# expectations. It only rewrites golden PNGs under test/goldens/,
-# test/features/detail/goldens/, test/golden/goldens/ and
-# test/features/sources/goldens/, and only
+# expectations. It only rewrites golden PNGs under the golden
+# directories listed in the commit guard below, and only
 # after a plain re-run of every owner file passes against the new
 # goldens in the same job. If that re-run fails, nothing is
 # committed. The commit step also fails if any other tracked file
@@ -128,8 +158,31 @@ jobs:
           test/alchemist_golden_test.dart
           test/companion_settings_test.dart
           test/core/branding/logo_gate_test.dart
+          test/download/komik_offline_chain_p0_rb2_test.dart
+          test/features/auth/auth_error_l10n_test.dart
+          test/features/auth/auth_sisa_l10n22_test.dart
+          test/features/auth/auth_sisa_l10n23_test.dart
+          test/features/backup/backup_foreign_import_l10n24_test.dart
+          test/features/backup/backup_screen_test.dart
           test/features/detail/detail_golden_a11y_test.dart
-          test/golden/golden_matrix_test.dart
+          test/features/detail/detail_komik_p0_rb2_golden_test.dart
+          test/features/onboarding/emuly_fresh_install_test.dart
+          test/features/profiles/sync_collection_l10n25_test.dart
+          test/features/reader/komik_auto_webtoon_p0_rb2_test.dart
+          test/features/reader/komik_background_p0_rb2_test.dart
+          test/features/reader/komik_bookmark_resume_p0_rb2_test.dart
+          test/features/reader/komik_chapter_nav_p0_rb2_test.dart
+          test/features/reader/komik_chapter_sheet_p0_rb2_test.dart
+          test/features/reader/komik_direction_p0_rb2_test.dart
+          test/features/reader/komik_filter_p0_rb2_test.dart
+          test/features/reader/komik_fit_p0_rb2_test.dart
+          test/features/reader/komik_webtoon_gap_p0_rb2_test.dart
+          test/features/reader/local_library_screen_test.dart
+          test/features/reader/manga_offline_reader_chain_test.dart
+          test/features/reader/manga_reader_library_chain_test.dart
+          test/features/reader/manga_reader_test.dart
+          test/features/settings/privacy_gate_umur_rb1_test.dart
+          test/features/settings/settings_sisa_l10n_test.dart
           test/features/sources/film_catalog_pagination_p0_rb2_test.dart
           test/features/sources/film_catalog_screen_test.dart
           test/features/sources/film_country_p0_rb2_test.dart
@@ -142,14 +195,22 @@ jobs:
           test/features/sources/film_search_p0_rb2_test.dart
           test/features/sources/film_tv_focus_p0_rb2_test.dart
           test/features/sources/film_year_p0_rb2_test.dart
+          test/features/sources/novel_author_order_status_p0_rb2_test.dart
+          test/features/sources/novel_author_p0_rb2_test.dart
           test/features/sources/novel_catalog_chapter_p0_rb2_test.dart
           test/features/sources/novel_catalog_screen_test.dart
+          test/features/sources/novel_chapter_nav_p0_rb2_test.dart
           test/features/sources/novel_detail_cover_p0_rb2_test.dart
           test/features/sources/novel_detail_metadata_p0_rb2_test.dart
+          test/features/sources/novel_genre_order_status_p0_rb2_test.dart
           test/features/sources/novel_genre_p0_rb2_test.dart
           test/features/sources/novel_offline_p0_rb2_test.dart
           test/features/sources/novel_search_pagination_p0_rb2_test.dart
+          test/features/sources/novel_sort_p0_rb2_test.dart
+          test/features/sources/novel_sort_status_p0_rb2_test.dart
           test/features/sources/novel_tv_search_focus_p0_rb2_test.dart
+          test/golden/golden_matrix_test.dart
+          test/provider/manga_flow_golden_test.dart
 
       - name: Verify the regenerated goldens pass
         # Same files, same runner, WITHOUT --update-goldens.
@@ -160,8 +221,31 @@ jobs:
           test/alchemist_golden_test.dart
           test/companion_settings_test.dart
           test/core/branding/logo_gate_test.dart
+          test/download/komik_offline_chain_p0_rb2_test.dart
+          test/features/auth/auth_error_l10n_test.dart
+          test/features/auth/auth_sisa_l10n22_test.dart
+          test/features/auth/auth_sisa_l10n23_test.dart
+          test/features/backup/backup_foreign_import_l10n24_test.dart
+          test/features/backup/backup_screen_test.dart
           test/features/detail/detail_golden_a11y_test.dart
-          test/golden/golden_matrix_test.dart
+          test/features/detail/detail_komik_p0_rb2_golden_test.dart
+          test/features/onboarding/emuly_fresh_install_test.dart
+          test/features/profiles/sync_collection_l10n25_test.dart
+          test/features/reader/komik_auto_webtoon_p0_rb2_test.dart
+          test/features/reader/komik_background_p0_rb2_test.dart
+          test/features/reader/komik_bookmark_resume_p0_rb2_test.dart
+          test/features/reader/komik_chapter_nav_p0_rb2_test.dart
+          test/features/reader/komik_chapter_sheet_p0_rb2_test.dart
+          test/features/reader/komik_direction_p0_rb2_test.dart
+          test/features/reader/komik_filter_p0_rb2_test.dart
+          test/features/reader/komik_fit_p0_rb2_test.dart
+          test/features/reader/komik_webtoon_gap_p0_rb2_test.dart
+          test/features/reader/local_library_screen_test.dart
+          test/features/reader/manga_offline_reader_chain_test.dart
+          test/features/reader/manga_reader_library_chain_test.dart
+          test/features/reader/manga_reader_test.dart
+          test/features/settings/privacy_gate_umur_rb1_test.dart
+          test/features/settings/settings_sisa_l10n_test.dart
           test/features/sources/film_catalog_pagination_p0_rb2_test.dart
           test/features/sources/film_catalog_screen_test.dart
           test/features/sources/film_country_p0_rb2_test.dart
@@ -174,14 +258,22 @@ jobs:
           test/features/sources/film_search_p0_rb2_test.dart
           test/features/sources/film_tv_focus_p0_rb2_test.dart
           test/features/sources/film_year_p0_rb2_test.dart
+          test/features/sources/novel_author_order_status_p0_rb2_test.dart
+          test/features/sources/novel_author_p0_rb2_test.dart
           test/features/sources/novel_catalog_chapter_p0_rb2_test.dart
           test/features/sources/novel_catalog_screen_test.dart
+          test/features/sources/novel_chapter_nav_p0_rb2_test.dart
           test/features/sources/novel_detail_cover_p0_rb2_test.dart
           test/features/sources/novel_detail_metadata_p0_rb2_test.dart
+          test/features/sources/novel_genre_order_status_p0_rb2_test.dart
           test/features/sources/novel_genre_p0_rb2_test.dart
           test/features/sources/novel_offline_p0_rb2_test.dart
           test/features/sources/novel_search_pagination_p0_rb2_test.dart
+          test/features/sources/novel_sort_p0_rb2_test.dart
+          test/features/sources/novel_sort_status_p0_rb2_test.dart
           test/features/sources/novel_tv_search_focus_p0_rb2_test.dart
+          test/golden/golden_matrix_test.dart
+          test/provider/manga_flow_golden_test.dart
 
       - name: Guard and pack regenerated goldens
         # Guard yang sama seperti commit lama, dijalankan di job
@@ -212,9 +304,17 @@ jobs:
           name: regenerated-goldens-${{ github.sha }}
           path: |
             test/goldens/**/*.png
+            test/download/goldens/**/*.png
+            test/features/auth/goldens/**/*.png
+            test/features/backup/goldens/**/*.png
             test/features/detail/goldens/**/*.png
-            test/golden/goldens/**/*.png
+            test/features/onboarding/goldens/**/*.png
+            test/features/profiles/goldens/**/*.png
+            test/features/reader/goldens/**/*.png
+            test/features/settings/goldens/**/*.png
             test/features/sources/goldens/**/*.png
+            test/golden/goldens/**/*.png
+            test/provider/goldens/**/*.png
           retention-days: 14
 
   # Job commit: satu-satunya contents:write, tanpa Flutter/pub.
@@ -242,7 +342,7 @@ jobs:
           # di job write, lalu rm tujuan supaya golden yang
           # dihapus/rename di job generate tidak basi tertinggal.
           MEMBERS=$(tar -tf "$RUNNER_TEMP/regenerated-goldens.tar")
-          BAD=$(printf '%s\n' "$MEMBERS" | grep -vE '^(test/goldens(/ci)?|test/features/detail/goldens|test/golden/goldens|test/features/sources/goldens)(/[^/]+\.png|/)?$' || true)
+          BAD=$(printf '%s\n' "$MEMBERS" | grep -vE '^(test/goldens(/ci)?|test/download/goldens|test/features/auth/goldens|test/features/backup/goldens|test/features/detail/goldens|test/features/onboarding/goldens|test/features/profiles/goldens|test/features/reader/goldens|test/features/settings/goldens|test/features/sources/goldens|test/golden/goldens|test/provider/goldens)(/[^/]+\.png|/)?$' || true)
           if [ -n "$BAD" ]; then
             echo "::error::member tar goldens di luar allowlist"
             echo "$BAD"
@@ -259,7 +359,7 @@ jobs:
             echo "$BAD$LINK"
             exit 1
           fi
-          rm -rf test/goldens test/features/detail/goldens test/golden/goldens test/features/sources/goldens
+          rm -rf test/goldens test/download/goldens test/features/auth/goldens test/features/backup/goldens test/features/detail/goldens test/features/onboarding/goldens test/features/profiles/goldens test/features/reader/goldens test/features/settings/goldens test/features/sources/goldens test/golden/goldens test/provider/goldens
           tar -xf "$RUNNER_TEMP/regenerated-goldens.tar"
           OTHER=$(git status --porcelain | grep -vE 'test/goldens/|test/download/goldens/|test/features/detail/goldens/|test/features/reader/goldens/|test/features/sources/goldens/|test/features/onboarding/goldens/|test/golden/goldens/|test/provider/goldens/|test/features/auth/goldens/|test/features/backup/goldens/|test/features/profiles/goldens/|test/features/settings/goldens/' || true)
           if [ -n "$OTHER" ]; then

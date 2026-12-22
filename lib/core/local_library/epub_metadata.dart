@@ -270,6 +270,32 @@ class EpubProgressStore {
     return true;
   }
 
+  /// Profile-deletion purge: every progress row of this
+  /// owner+profile dies, whatever book suffix it carries. The
+  /// hashed key prefix is recomputed from the identity the
+  /// delete path knows; a store that cannot enumerate keys
+  /// purges nothing and says so (false), never a silent pass.
+  Future<bool> purgeProfile({
+    required String ownerKey,
+    required String profileId,
+  }) async {
+    if (ownerKey.trim().isEmpty || profileId.trim().isEmpty) {
+      return false;
+    }
+    final store = _store;
+    if (store is! ProfileKeyLister) return false;
+    final lister = store as ProfileKeyLister;
+    final prefix = '${_key(ownerKey, profileId, '')}:';
+    try {
+      for (final key in await lister.keys()) {
+        if (key.startsWith(prefix)) await store.delete(key);
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<EpubProgress?> load({
     required String ownerKey,
     required String profileId,

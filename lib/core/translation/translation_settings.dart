@@ -266,6 +266,9 @@ class TranslationHistoryEntry {
 class TranslationHistoryStore {
   TranslationHistoryStore(this._store, {this.maxEntries = 50});
 
+  /// Own Hive box (hashed owner+profile keys; see purgeProfile).
+  static const String boxName = 'translation_history';
+
   final ProfileKeyValueStore _store;
   final int maxEntries;
 

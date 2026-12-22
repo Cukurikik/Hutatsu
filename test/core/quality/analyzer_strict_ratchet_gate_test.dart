@@ -58,7 +58,13 @@ const Map<String, (int, int, int, int)> kStrictModules =
 /// promosi lokal/if-case dan fallback null eksplisit) sampai
 /// terukur (2255, 500, 2229, 179); baseline dikencangkan ke
 /// angka terukur itu.
-const (int, int, int, int) kGlobalBaseline = (2255, 500, 2229, 179);
+/// Rotasi RB2 vc23891: stack gabungan RB2 menaikkan late
+/// 500 -> 504 dan force-unwrap 2229 -> 2242; dynamic justru
+/// diturunkan di akar (map Object? watch broadcast +
+/// box generik terinferensi) 2261 -> 2254 dan catch kosong
+/// 179 -> 175, keduanya dikencangkan. Baseline late/force
+/// diukur ulang persis; ratchet hanya turun sesudah ini.
+const (int, int, int, int) kGlobalBaseline = (2254, 504, 2242, 175);
 
 final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
 final RegExp _lateWord = RegExp(r'\blate\b');

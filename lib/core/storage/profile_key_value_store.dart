@@ -13,6 +13,14 @@ abstract interface class ProfileKeyValueStore {
   Future<void> delete(String key);
 }
 
+/// Optional capability: enumerate stored keys. Stores whose rows
+/// are keyed by a hashed owner+profile plus a per-row suffix
+/// (EPUB progress per book) need it to purge a deleted profile:
+/// the exact keys cannot be recomputed without the suffixes.
+abstract interface class ProfileKeyLister {
+  Future<List<String>> keys();
+}
+
 /// Storage key for one profile's records under [namespace]. Owner and
 /// profile ids are hashed, never stored raw in the key, so a profile
 /// named `default` on account A can never read account B's records
@@ -32,7 +40,8 @@ String profileScopedKey({
 /// Production adapter over an already-open Hive box (the reader
 /// prefs box by default at the call site). The box must be opened
 /// during bootstrap before use, same contract as ReaderPrefs.
-class HiveProfileKeyValueStore implements ProfileKeyValueStore {
+class HiveProfileKeyValueStore
+    implements ProfileKeyValueStore, ProfileKeyLister {
   HiveProfileKeyValueStore(this._box);
 
   final Box<dynamic> _box;
@@ -48,6 +57,10 @@ class HiveProfileKeyValueStore implements ProfileKeyValueStore {
 
   @override
   Future<void> delete(String key) => _box.delete(key);
+
+  @override
+  Future<List<String>> keys() async =>
+      [for (final key in _box.keys) if (key is String) key];
 }
 
 /// Whether a record may be persisted for this identity at all.

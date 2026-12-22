@@ -36,6 +36,13 @@ void main() {
     ],
     'lib/core/download/download_prefs.dart': ['download_prefs'],
     'lib/core/echo/echo_library.dart': ['echo_library'],
+    // AY20 hashed owner+profile stores (rotasi RB2 vc23891):
+    // box terinventaris di sapuan, barisnya dipurge eksplisit
+    // per identitas (hash tidak terjangkau prefix p:<id>::).
+    'lib/core/local_library/epub_metadata.dart': ['reader_prefs'],
+    'lib/core/translation/translation_settings.dart': [
+      'translation_history',
+    ],
     'lib/core/personal/personal_setup.dart': ['app_prefs'],
     'lib/core/playback/category_store.dart': [
       'list_categories',
@@ -65,7 +72,6 @@ void main() {
     'lib/core/state/session_snapshot.dart': ['session_snapshot'],
     'lib/core/stats/activity_ledger.dart': ['activity_ledger'],
     'lib/core/stats/streak_prefs.dart': ['ui_prefs'],
-    'lib/core/support/support_report.dart': ['app_prefs'],
     'lib/core/ui/chapter_list_prefs.dart': ['ui_prefs'],
     'lib/core/ui/home_rows_prefs.dart': ['home_rows_prefs'],
     'lib/core/ui/spoiler_shield.dart': ['ui_prefs'],
@@ -78,6 +84,9 @@ void main() {
       'read_history',
       'read_positions',
       'list_status',
+    ],
+    'lib/features/watch_together/watch_chat_moderation.dart': [
+      'watch_chat_mute',
     ],
     'lib/features/transfer/transfer_store.dart': [
       'my_list',
@@ -94,6 +103,8 @@ void main() {
     'lib/core/profiles/profile_scope.dart': 'definisi profileScopedKey',
     'lib/core/profiles/viewer_profile.dart': 'pemilik sapuan',
     'lib/core/guest/guest_session.dart': 'perencana murni, nol Hive',
+    'lib/core/storage/profile_key_value_store.dart':
+        'definisi profileScopedKey hash AY20',
   };
 
   List<File> libDartFiles() => Directory('lib')
@@ -104,9 +115,9 @@ void main() {
 
   String rel(File f) => f.path.replaceAll('\\', '/');
 
-  test('daftar sapuan 23 box unik, pin persis', () {
-    expect(profileSweepBoxNames.length, 23);
-    expect(profileSweepBoxNames.toSet().length, 23, reason: 'duplikat');
+  test('daftar sapuan 26 box unik, pin persis', () {
+    expect(profileSweepBoxNames.length, 26);
+    expect(profileSweepBoxNames.toSet().length, 26, reason: 'duplikat');
     expect(profileSweepBoxNames.toSet(), {
       'my_list',
       'watch_history',
@@ -131,6 +142,9 @@ void main() {
       'smart_collections',
       'echo_library',
       'app_prefs',
+      'translation_history',
+      'watch_chat_mute',
+      'reader_prefs',
     });
   });
 
@@ -257,6 +271,20 @@ void main() {
       'lib/features/sources/managed_extensions_transport_cache.dart': [
         'caller:lib/core/di/managed_extensions_production_di.dart'
             '.purgeProfileScope',
+      ],
+      // AY20 hashed stores: purge identitas persis di jalur
+      // hapus profil (translation lewat viewer_profile ->
+      // purgeTranslationHistoryForProfile; watch-mute + EPUB
+      // lewat onProfileDataDeleted injector).
+      'lib/core/translation/translation_settings.dart': [
+        'caller:lib/core/translation/'
+            'translation_runtime_production.dart.purgeProfile',
+      ],
+      'lib/features/watch_together/watch_chat_moderation.dart': [
+        'caller:lib/core/di/injector.dart.purgeProfile',
+      ],
+      'lib/core/local_library/epub_metadata.dart': [
+        'caller:lib/core/di/injector.dart.purgeProfile',
       ],
     };
 

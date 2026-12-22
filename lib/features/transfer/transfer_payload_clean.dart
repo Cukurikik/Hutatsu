@@ -90,6 +90,11 @@ const Map<String, Map<String, _Spec>> _rowSpecs = {
     'savedFrom': _shortStr,
     'savedAtMs': _stamp,
     'genres': _Spec(_FieldKind.stringList, maxLength: 64),
+    // AY11: catalogue tags/creators ride the saved row like
+    // genres; without allowlisting them the production toJson
+    // row shape is refused whole (release-year fill included).
+    'tags': _Spec(_FieldKind.stringList, maxLength: 64),
+    'creators': _Spec(_FieldKind.stringList, maxLength: 128),
     'status': _shortStr,
     'score': _Spec(_FieldKind.integer, min: 0, max: 100),
     'releaseYear': _Spec(_FieldKind.integer, min: 1900, max: 2100, dropOutOfRange: true),

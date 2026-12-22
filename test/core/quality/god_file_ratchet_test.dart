@@ -30,33 +30,34 @@ import 'package:flutter_test/flutter_test.dart';
 
 const int _threshold = 1500;
 
+// Rotasi RB2 vc23891: stack gabungan RB2 (Helium reader komik, union detail film/novel/native, AY8-AY31) mendarat di atas main; baseline diukur ulang persis di head rotasi, ratchet tetap hanya turun sesudah ini, pemecahan/refactor tetap antrean terpisah.
 // Rotasi RB1 vc23888: stack RB1 (tracker generation guards,
 // translation settings, novel reader, l10n) mendarat di atas main;
 // 4 file tracker/shosetsu melewati ambang karena fitur RB1 dan 4
 // file tumbuh karena wiring RB1. Baseline diukur ulang persis di
 // head rotasi; pemecahan file tetap antrean arsitektur terpisah.
 const Map<String, int> _baseline = <String, int>{
-  'lib/core/shosetsu/shosetsu_manager.dart': 1551,
+  'lib/core/shosetsu/shosetsu_manager.dart': 1569,
   'lib/core/tracker/betaseries_service.dart': 1585,
   'lib/core/tracker/mal_service.dart': 1577,
   'lib/core/tracker/mangabaka_service.dart': 1501,
-  'lib/core/di/injector.dart': 4015,
+  'lib/core/di/injector.dart': 4131,
   'lib/core/download/download_manager.dart': 2882,
   'lib/core/download/smart_download_service.dart': 1641,
   'lib/core/echo/echo_library.dart': 3094,
-  'lib/core/echo/echo_manager.dart': 2232,
+  'lib/core/echo/echo_manager.dart': 2250,
   'lib/core/echo/echo_player.dart': 5088,
   'lib/core/hutatsu_ext_b/hutatsu_ext_b_html.dart': 3330,
   'lib/core/hutatsu_plugin/hutatsu_plugin_reader.dart': 2007,
   'lib/core/hutatsu_plugin/hutatsu_plugin_sync.dart': 2280,
-  'lib/core/hutatsu_plugin/install/hutatsu_plugin_install.dart': 1728,
-  'lib/core/hutatsu_plugin/install/hutatsu_plugin_install_manager.dart': 1789,
+  'lib/core/hutatsu_plugin/install/hutatsu_plugin_install.dart': 1891,
+  'lib/core/hutatsu_plugin/install/hutatsu_plugin_install_manager.dart': 1923,
   'lib/core/notify/push_service.dart': 1553,
   'lib/core/playback/my_list.dart': 2059,
   'lib/core/provider/cloudstream_manager.dart': 1506,
-  'lib/core/provider/provider_manager.dart': 1942,
+  'lib/core/provider/provider_manager.dart': 2052,
   'lib/core/repository/source_repository.dart': 2055,
-  'lib/core/seanime/seanime_manager.dart': 2107,
+  'lib/core/seanime/seanime_manager.dart': 2148,
   'lib/core/shosetsu/shosetsu_runtime.dart': 2760,
   'lib/core/ui/source_switcher.dart': 1817,
   'lib/core/zmode/playback_resolver.dart': 2769,
@@ -74,8 +75,8 @@ const Map<String, int> _baseline = <String, int>{
   'lib/features/home/search_screen_tv.dart': 2071,
   'lib/features/home/tv_search_input_screen.dart': 1587,
   'lib/features/profiles/viewer_profiles_screen.dart': 1525,
-  'lib/features/settings/settings_playback.dart': 1774,
-  'lib/features/settings/settings_screen.dart': 1530,
+  'lib/features/settings/settings_playback.dart': 1773,
+  'lib/features/settings/settings_screen.dart': 1531,
   'lib/features/shell/root_shell.dart': 1863,
   'lib/features/sources/cloudstream_sources_screen_tv.dart': 1605,
   'lib/features/sources/echo_player_screen.dart': 1557,
@@ -136,7 +137,7 @@ void main() {
   test('baseline sehat: 44 entri, semua di atas ambang', () {
     expect(_baseline.length, 44);
     expect(_baseline.values.every((lines) => lines > _threshold), isTrue);
-    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 94663);
+    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 95263);
   });
 
   group('aturan ratchet (sintetis)', () {

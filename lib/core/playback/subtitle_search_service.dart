@@ -125,14 +125,11 @@ class SubtitleSearchService {
           'query': q,
           if (language.trim().isNotEmpty) 'languages': language.trim(),
           if (imdbId != null && imdbId.trim().isNotEmpty) 'imdb_id': imdbId.trim(),
-          // ignore: use_null_aware_elements
-          if (tmdbId != null) 'tmdb_id': tmdbId,
+          'tmdb_id': ?tmdbId,
           // Episode identity (AY29): without these the API returns
           // every episode of the show mixed together.
-          // ignore: use_null_aware_elements
-          if (season != null) 'season_number': season,
-          // ignore: use_null_aware_elements
-          if (episode != null) 'episode_number': episode,
+          'season_number': ?season,
+          'episode_number': ?episode,
         },
         options: Options(headers: headers),
       );

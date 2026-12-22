@@ -1444,7 +1444,8 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                 canEnable: _canEnableDanmaku,
                 // AY29: declare the empty production registry
                 // honestly instead of an opt-in that shows nothing.
-                sourceAvailable: !sl<DanmakuProviderRegistry>().isEmpty,
+                sourceAvailable: sl.isRegistered<DanmakuProviderRegistry>() &&
+                    !sl<DanmakuProviderRegistry>().isEmpty,
                 onChanged: _onDanmakuChanged,
               ),
             ],

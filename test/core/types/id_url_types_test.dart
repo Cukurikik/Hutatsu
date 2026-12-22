@@ -112,14 +112,21 @@ void main() {
       expect(item.cover, 'https://e.test/cover.jpg');
       expect(item.malId, 5114);
       expect(item.imdbId, 'tt0903747');
-      // The raw row predates releaseYear (Koleksi Cerdas v2): it
-      // reads as unknown year, and writing it back adds exactly
-      // that one new key, null — nothing else moves.
+      // The raw row predates releaseYear (Koleksi Cerdas v2) and
+      // tags/creators (AY11): it reads as unknown year with no
+      // tags/creators, and writing it back adds exactly those
+      // new keys (null year, empty lists) — nothing else moves.
       expect(item.releaseYear, isNull);
+      expect(item.tags, isEmpty);
+      expect(item.creators, isEmpty);
       final written = <String, dynamic>{};
       for (final e in raw.entries) {
         if (e.key == 'isAdult') written['releaseYear'] = null;
         written[e.key] = e.value;
+        if (e.key == 'genres') {
+          written['tags'] = <String>[];
+          written['creators'] = <String>[];
+        }
       }
       expect(item.toJson(), written);
       expect(jsonEncode(item.toJson()), jsonEncode(written));

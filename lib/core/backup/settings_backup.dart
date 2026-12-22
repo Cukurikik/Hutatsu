@@ -61,6 +61,7 @@ class SettingsBackup {
     'viewer_profiles', // per-account profile names and Kids-mode preference
     'remote_prefs', // phone remote: show button names or icons only
     'saved_searches', // audit B9: profile-scoped saved searches (user data)
+    'search_filter_presets', // AY31: per-profile named filter presets
     'accessibility_prefs', // UX18 font scale + high contrast
   ];
 
@@ -77,7 +78,9 @@ class SettingsBackup {
       final box = _boxFor(name);
       if (box == null) continue;
       final entries = (box.toMap() as Map).entries.where(
-        (e) => name != 'title_prefs' || profileOwnsKey(e.key, _profileId),
+        (e) =>
+            (name != 'title_prefs' && name != 'search_filter_presets') ||
+            profileOwnsKey(e.key, _profileId),
       );
       out[name] = Map<String, dynamic>.fromEntries(
         entries.map((e) => MapEntry(e.key.toString(), e.value)),

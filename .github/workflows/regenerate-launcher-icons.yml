@@ -1,0 +1,149 @@
+name: Regenerate launcher icons
+
+# Manual-only workflow that regenerates the launcher icons from
+# the ONE torii master mark (assets/brand/hutatsu-mark.svg) via
+# tool/generate_brand_assets.py (pure stdlib Python), then
+# commits the guard-allowlisted subset back to main.
+#
+# SCOPE (tar guard allowlist, pinned by
+# test/core/quality/ci_hardening_gate_test.dart):
+#   android/app/src/main/AndroidManifest.xml
+#   android/app/src/main/res/mipmap-*/ic_launcher*.png|xml
+#     (ic_launcher and ic_launcher_fg/foreground/background)
+#   android/app/src/main/res/drawable|values/
+#     ic_launcher_background.xml
+#   ios/Runner/Assets.xcassets/AppIcon.appiconset/*
+# The generator also renders the torii/classic alias mipmaps and
+# brand mirrors byte-identically; those live outside this
+# workflow's tar guard, so a master-mark change must land them
+# in the same change (logo_gate_test pins hash equality between
+# ic_launcher and its aliases, so a partial update fails CI
+# instead of shipping drift).
+#
+# This is NOT the retired flutter_launcher_icons system: no
+# flutter_launcher_icons config, no assets/icon/app_icon.png.
+# The torii master is the only source.
+#
+# Split like regenerate-goldens.yml: the generate job is
+# contents: read and never pushes; the commit job is the only
+# contents: write job, validates tar members before extract,
+# and refuses any tracked change outside the allowlist (the
+# AndroidManifest may only change on icon/roundIcon lines).
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: regenerate-launcher-icons
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Regenerate brand assets from the torii master
+        run: python3 tool/generate_brand_assets.py
+
+      - name: Pack guard-allowlisted launcher icons
+        run: |
+          set -e
+          tar -cf "$RUNNER_TEMP/regenerated-launcher-icons.tar" \
+            android/app/src/main/AndroidManifest.xml \
+            android/app/src/main/res/mipmap-mdpi/ic_launcher.png \
+            android/app/src/main/res/mipmap-mdpi/ic_launcher_fg.png \
+            android/app/src/main/res/mipmap-hdpi/ic_launcher.png \
+            android/app/src/main/res/mipmap-hdpi/ic_launcher_fg.png \
+            android/app/src/main/res/mipmap-xhdpi/ic_launcher.png \
+            android/app/src/main/res/mipmap-xhdpi/ic_launcher_fg.png \
+            android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png \
+            android/app/src/main/res/mipmap-xxhdpi/ic_launcher_fg.png \
+            android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png \
+            android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_fg.png \
+            ios/Runner/Assets.xcassets/AppIcon.appiconset
+
+      - name: Upload packed launcher icons for commit job
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: regenerated-launcher-icons-tar-${{ github.sha }}
+          path: ${{ runner.temp }}/regenerated-launcher-icons.tar
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload regenerated launcher icons for visual inspection
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: regenerated-launcher-icons-${{ github.sha }}
+          path: |
+            android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png
+          retention-days: 14
+
+  # Job commit: satu-satunya contents:write, tanpa generator.
+  commit:
+    needs: regenerate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Download packed launcher icons
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: regenerated-launcher-icons-tar-${{ github.sha }}
+          path: ${{ runner.temp }}/
+
+      - name: Commit regenerated launcher icons
+        run: |
+          set -e
+          MEMBERS=$(tar -tf "$RUNNER_TEMP/regenerated-launcher-icons.tar")
+          BAD=$(printf '%s\n' "$MEMBERS" | grep -vE '^(android/app/src/main/AndroidManifest\.xml|android/app/src/main/res/mipmap-[a-z0-9-]+(/ic_launcher(_fg|_foreground|_background)?\.(png|xml)|/)?|android/app/src/main/res/(drawable|values)/ic_launcher_background\.xml|ios/Runner/Assets\.xcassets/AppIcon\.appiconset(/[^/]+\.(png|json)|/)?)$' || true)
+          if [ -n "$BAD" ]; then
+            echo "::error::member tar launcher-icons di luar allowlist"
+            echo "$BAD"
+            exit 1
+          fi
+          BAD=$(printf '%s\n' "$MEMBERS" | grep -E '(^/|(^|/)\.\.(/|$))' || true)
+          LINK=$(tar -tvf "$RUNNER_TEMP/regenerated-launcher-icons.tar" | grep -E '^[lh]' || true)
+          if [ -n "$BAD$LINK" ]; then
+            echo "::error::member tar launcher-icons ../absolut/symlink/hardlink ditolak"
+            echo "$BAD$LINK"
+            exit 1
+          fi
+          rm -rf ios/Runner/Assets.xcassets/AppIcon.appiconset
+          rm -f android/app/src/main/res/mipmap-mdpi/ic_launcher.png android/app/src/main/res/mipmap-mdpi/ic_launcher_fg.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png android/app/src/main/res/mipmap-hdpi/ic_launcher_fg.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png android/app/src/main/res/mipmap-xhdpi/ic_launcher_fg.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher_fg.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_fg.png
+          tar -xf "$RUNNER_TEMP/regenerated-launcher-icons.tar"
+          OTHER=$(git status --porcelain | grep -vE 'android/app/src/main/AndroidManifest\.xml|android/app/src/main/res/mipmap-[a-z0-9-]+/ic_launcher(_fg)?\.png|ios/Runner/Assets\.xcassets/AppIcon\.appiconset/' || true)
+          if [ -n "$OTHER" ]; then
+            echo "::error::unexpected tracked files in launcher-icons artifact"
+            echo "$OTHER"
+            exit 1
+          fi
+          MBAD=$(git diff -- android/app/src/main/AndroidManifest.xml | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | sed -E 's/android:(roundIcon|icon)="@[A-Za-z0-9_./-]*"//g' | grep -E '(=|<)' || true)
+          if [ -n "$MBAD" ]; then
+            echo "::error::diff AndroidManifest regen ikon di luar baris icon"
+            echo "$MBAD"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- android/app/src/main/AndroidManifest.xml android/app/src/main/res/mipmap-mdpi/ic_launcher.png android/app/src/main/res/mipmap-mdpi/ic_launcher_fg.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png android/app/src/main/res/mipmap-hdpi/ic_launcher_fg.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png android/app/src/main/res/mipmap-xhdpi/ic_launcher_fg.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher_fg.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_fg.png ios/Runner/Assets.xcassets/AppIcon.appiconset
+          if git diff --cached --quiet; then
+            echo "Launcher icons unchanged — nothing to commit."
+            exit 0
+          fi
+          git diff --cached --stat
+          git commit -m "Regenerate launcher icons on CI runner" -m "Regenerated from assets/brand/hutatsu-mark.svg via tool/generate_brand_assets.py in the Regenerate launcher icons workflow (generate read, commit write). Full CI verification still required."
+          git push

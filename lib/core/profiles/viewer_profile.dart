@@ -209,6 +209,18 @@ const List<String> profileSweepBoxNames = [
   // inside the shared app_prefs box; the prefix sweep removes
   // only this profile's rows, device keys stay.
   'app_prefs',
+  // AY20 hashed owner+profile stores (rotasi RB2 vc23891):
+  // translation history, party-chat mutes and EPUB progress
+  // (in the reader prefs box) are keyed by a hash of
+  // owner+profile, so the p:<id>:: prefix sweep can never name
+  // their rows. They are inventoried here so the AY17 gate
+  // pins them, and each is purged explicitly on profile
+  // delete where the owner is known (translation via
+  // purgeTranslationHistoryForProfile, watch-mute and EPUB
+  // progress via the injector onProfileDataDeleted wiring).
+  'translation_history',
+  'watch_chat_mute',
+  'reader_prefs',
 ];
 
 /// Profiles belong to the signed-in account. Library stores read [activeId]

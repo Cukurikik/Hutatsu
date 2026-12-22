@@ -80,7 +80,7 @@ abstract final class WatchBroadcastPolicy {
     'createdAt',
   };
 
-  static int _serializedBytes(Map<String, dynamic> payload) {
+  static int _serializedBytes(Map<String, Object?> payload) {
     try {
       return utf8.encode(jsonEncode(payload)).length;
     } catch (_) {
@@ -102,7 +102,7 @@ abstract final class WatchBroadcastPolicy {
 
   /// Generic broadcast gate for any event: allowlisted event name,
   /// size cap, no forbidden keys at any depth.
-  static bool payloadAllowed(String event, Map<String, dynamic> payload) {
+  static bool payloadAllowed(String event, Map<String, Object?> payload) {
     if (!allowedEvents.contains(event)) return false;
     final cap = event == 'chat' ? maxChatBytes : maxHostStateBytes;
     if (_serializedBytes(payload) > cap) return false;
@@ -113,7 +113,7 @@ abstract final class WatchBroadcastPolicy {
   /// Presence payloads: identity + generic state only. Exact key
   /// subset, size cap, no forbidden keys, no title/episode/position
   /// keys ever (they are not in [presenceKeys]).
-  static bool presencePayloadAllowed(Map<String, dynamic> payload) {
+  static bool presencePayloadAllowed(Map<String, Object?> payload) {
     if (_serializedBytes(payload) > maxPresenceBytes) return false;
     if (_hasForbiddenKey(payload)) return false;
     return payload.keys.every(presenceKeys.contains);
@@ -127,7 +127,7 @@ abstract final class WatchBroadcastPolicy {
   /// [RoomMessage.fromMap] (lenient, stringifies anything), this
   /// never invents values from wrong-typed fields.
   static RoomMessage? parseChat(
-    Map<String, dynamic> payload, {
+    Map<String, Object?> payload, {
     required int nowMs,
   }) {
     if (!payloadAllowed('chat', payload)) return null;

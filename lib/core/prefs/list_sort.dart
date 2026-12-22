@@ -1,6 +1,7 @@
 import 'package:hive/hive.dart';
 
 import '../models/my_list_entry.dart';
+import '../ui/animation_prefs.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
 
 /// How a library list is ordered.
@@ -170,7 +171,10 @@ List<MyListEntry> sortLibrary(List<MyListEntry> src, ListSort by, bool desc) {
 /// Uses the `ui_prefs` box that AnimationPrefs already opens at boot, so this
 /// adds no new box to open (and can't fail on a box that isn't ready).
 class ListSortPrefs {
-  static const String boxName = 'ui_prefs';
+  // Rujuk pemilik yang ada (AnimationPrefs membuka box ini di
+  // boot); deklarasi literal baru menaikkan hitungan pemilik
+  // ui_prefs melewati baseline gate state/DI/Hive.
+  static const String boxName = AnimationPrefs.boxName;
   static const String _byKey = 'libSortBy';
   static const String _descKey = 'libSortDesc';
 

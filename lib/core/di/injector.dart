@@ -271,6 +271,7 @@ import '../../features/watch_together/watch_chat_moderation.dart';
 import '../../features/home/library_bulk_smart.dart';
 import '../../features/watch_together/watch_room_service.dart';
 import '../storage/profile_key_value_store.dart';
+import '../local_library/epub_metadata.dart';
 import '../../features/watch_together/watch_together_controller.dart';
 import '../../features/watch_together/watch_presence_gate.dart';
 import '../../features/watch_together/watch_presence_prefs.dart';
@@ -744,6 +745,27 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
         if (sl.isRegistered<SmartListStore>()) {
           await sl<SmartListStore>().forgetProfile(owner, id.value);
         }
+        // AY20 hashed owner+profile stores (rotasi RB2
+        // vc23891): party-chat mutes and EPUB progress are
+        // keyed by a hash the prefix sweep can never match;
+        // purge the exact identity here, guarded like their
+        // siblings, so a reused id resurrects neither.
+        if (sl.isRegistered<WatchRoomService>()) {
+          await sl<WatchRoomService>().moderation.purgeProfile(
+            ownerKey: owner,
+            profileId: id.value,
+          );
+        }
+        try {
+          final readerBox = await openBoxSafely(ReaderPrefs.boxName);
+          await EpubProgressStore(
+            HiveProfileKeyValueStore(readerBox),
+          ).purgeProfile(ownerKey: owner, profileId: id.value);
+        } catch (_) {
+          // Delete must not fail because EPUB progress could
+          // not be purged; the row stays hashed and unreadable
+          // to any other profile in the meantime.
+        }
       },
       deleteAvatar: (url) async {
         final token =
@@ -949,7 +971,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // read live (this singleton is born before login/profile
   // load): guest, unloaded identity and incognito never write,
   // a profile switch reloads instead of leaking the old list.
-  final watchMuteBox = await openBoxSafely<dynamic>('watch_chat_mute');
+  final watchMuteBox = await openBoxSafely(WatchChatModeration.boxName);
   sl.registerSingleton<WatchRoomService>(
     WatchRoomService(
       sl<SupabaseService>(),

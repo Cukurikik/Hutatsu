@@ -35,11 +35,11 @@ const Map<String, int> kDynamicBaseline = <String, int>{
   'features/shell': 1,
   'features/sources': 27,
   'features/transfer': 112,
-  'features/watch_together': 34,
+  'features/watch_together': 30,
 };
 
 /// Total baseline; dijaga konsisten dengan jumlah per direktori.
-const int kDynamicBaselineTotal = 472;
+const int kDynamicBaselineTotal = 468;
 
 bool isGeneratedDart(String path) {
   final name = path.split('/').last;

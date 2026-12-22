@@ -317,6 +317,12 @@ void _driftGuard() {
       // deletion clock and could purge rows without grace here.
       'profile_orphan_sweep':
           'device-local orphan grace marks, never restored',
+      // AY20 hashed per-profile rows: restoring raw hashed keys
+      // could import another account/profile's plaintext
+      // translation history / mute list.
+      'translation_history':
+          'per-profile plaintext translation history, never restored',
+      'watch_chat_mute': 'per-profile party mute list, never restored',
     };
 
     test('every settings box is either backed up or explicitly excluded', () {

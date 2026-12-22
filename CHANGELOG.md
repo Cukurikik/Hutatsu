@@ -1527,6 +1527,16 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB2 vc23891: CI hijau lagi sesudah stack gabungan —
+  inventaris sapuan profil mencakup riwayat terjemahan, mute
+  chat party, dan progres EPUB (purge per identitas saat profil
+  dihapus), preset filter pencarian ikut backup pengaturan,
+  tags/creators baris tersimpan ikut transfer antarperangkat,
+  workflow regenerasi golden mencakup semua pemilik golden dan
+  workflow regenerasi ikon peluncur torii kembali dengan job
+  generate read / commit write terpisah, pengaturan pemutaran
+  tidak lagi crash saat registry Danmaku belum terdaftar, dan
+  baseline ratchet diukur ulang persis dengan alasan tertulis.
 - Rotasi RB2: reader komik sheet chapter/pengaturan, autoWebtoon,
   sumber bawaan streaming/novel, dan detail film/novel kembali
   utuh tanpa duplikat union.

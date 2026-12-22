@@ -18,7 +18,7 @@
 // penambahan berikutnya tetap wajib keputusan eksplisit:
 // - skip permanen: 3, semuanya di cf_solve_needed_test.dart dengan
 //   alasan yang sama (CF handling owner-disabled 2026-10-03).
-// - direktif ignore di lib: 43 (20 kode tangan + 23 hasil generate
+// - direktif ignore di lib: 42 (19 kode tangan + 23 hasil generate
 //   l10n: 11 locale x 2 + 1 app_localizations.dart).
 // - direktif ignore di test: 24 nyata + 1 false positive berupa string
 //   literal di stremio_directory_test.dart yang memeriksa ketiadaan
@@ -68,7 +68,6 @@ const List<String> _expectedSkips = <String>[
 const List<String> _expectedLibIgnores = <String>[
   "lib/core/app_check/app_check_monitor.dart :: // ignore_for_file: close_sinks, cancel_subscriptions -- baseline F1: sink closed by owner/dispose path analyzer cannot see",
   "lib/core/hutatsu_plugin/executor_host/hutatsu_plugin_executor_host.dart :: // ignore_for_file: close_sinks, cancel_subscriptions -- baseline F1: sink closed by owner/dispose path analyzer cannot see",
-  "lib/core/playback/subtitle_search_service.dart :: // ignore: use_null_aware_elements",
   "lib/core/provider/provider_registry.dart :: // ignore_for_file: close_sinks, cancel_subscriptions -- baseline F1: sink closed by owner/dispose path analyzer cannot see",
   "lib/core/ui/placement_slide.dart :: // ignore: invalid_use_of_protected_member",
   "lib/features/companion/companion_wire.dart :: // ignore_for_file: close_sinks, cancel_subscriptions -- baseline F1: sink closed by owner/dispose path analyzer cannot see",
@@ -153,7 +152,7 @@ void main() {
       }
     });
 
-    test('direktif ignore lib persis inventaris (20 tangan + 23 l10n)',
+    test('direktif ignore lib persis inventaris (19 tangan + 23 l10n)',
         () {
       final ignores = _scan('lib', _ignorePattern);
       expect(ignores, _expectedLibIgnores,
@@ -162,7 +161,7 @@ void main() {
           ignores.where((e) => e.startsWith('lib/l10n/')).length, 23,
           reason: 'ignore hasil generate l10n');
       expect(
-          ignores.where((e) => !e.startsWith('lib/l10n/')).length, 20,
+          ignores.where((e) => !e.startsWith('lib/l10n/')).length, 19,
           reason: 'ignore kode tangan lib hanya boleh menyusut');
     });
 
