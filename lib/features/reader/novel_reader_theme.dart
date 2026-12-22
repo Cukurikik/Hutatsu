@@ -26,7 +26,35 @@ Color novelDimmedBg(NovelReaderTheme theme, double opacity) => Color.lerp(
 double novelBgOpacityFloor(NovelReaderTheme theme) =>
     theme.bg.computeLuminance() > 0.5 ? 0.75 : 0.0;
 
-NovelReaderTheme novelReaderTheme(String theme) {
+/// WCAG contrast ratio between two colours, 1 (identical) to 21
+/// (black on white). The custom theme below is only honoured at
+/// AA body-text contrast (4.5) or better.
+double contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = la > lb ? la : lb;
+  final lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/// Minimum contrast a custom page/text pair must clear (WCAG AA).
+const double novelCustomThemeMinContrast = 4.5;
+
+NovelReaderTheme novelReaderTheme(
+  String theme, {
+  Color? customBg,
+  Color? customText,
+}) {
+  // User-picked colours (AY17). A pair that fails AA — including
+  // one restored from a backup or written by a future build —
+  // falls back to 'dark' instead of rendering unreadable text.
+  if (theme == 'custom' && customBg != null && customText != null) {
+    if (contrastRatio(customBg, customText) >=
+        novelCustomThemeMinContrast) {
+      return NovelReaderTheme(customBg, customText);
+    }
+    return NovelReaderTheme(AppColors.bg, AppColors.textPrimary);
+  }
   switch (theme) {
     case 'black':
       return const NovelReaderTheme(Colors.black, Color(0xFFDDDDDD));

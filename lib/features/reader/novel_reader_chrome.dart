@@ -17,6 +17,7 @@ import 'reader_auto_scroll_ui.dart';
 import '../../l10n/l10n.dart';
 import 'novel_find.dart';
 import 'novel_find_sheet.dart';
+import 'novel_toc.dart';
 
 
 /// Top/bottom bars and chapter sheet for the novel reader, extracted from the reader state as its own class
@@ -375,128 +376,220 @@ class NovelReaderChrome {
       return;
     }
     const rowHeight = 52.0;
-    final contentHeight = _chapters.length * rowHeight;
-    final listHeight = contentHeight.clamp(
-      0.0,
-      MediaQuery.sizeOf(contextOf()).height * 0.5,
-    );
-    final controller = ScrollController(
-      initialScrollOffset: ((_index - 2) * rowHeight).clamp(
-        0.0,
-        contentHeight - listHeight,
-      ),
-    );
+    final controller = ScrollController();
+    var query = '';
+    // Scrub position as a row in the (possibly filtered) list.
+    // Seeded at the chapter being read; dragging jumps the list,
+    // it never opens a chapter — only a tap does (AY17).
+    int? scrubRow;
+    var landed = false;
     showModalBottomSheet<void>(
       context: contextOf(),
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      // Not readerSheetBody: that wraps its children in a SingleChildScrollView,
-      // and a lazy ListView inside one has no bounded height — it would try to
-      // build all 100+ rows at once. Same grabber and title, own scrolling.
-      builder: (ctx) => ReaderSheetShell(
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  margin: const EdgeInsets.fromLTRB(0, 8, 0, 4),
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.textTertiary.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(2),
+      // Not readerSheetBody: that wraps its children in a
+      // SingleChildScrollView, and a lazy ListView inside one has
+      // no bounded height — it would try to build all rows at
+      // once. Same grabber and title, own scrolling.
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final visible = filterChapterIndices(
+            [for (final c in _chapters) c.title],
+            [for (final c in _chapters) c.number],
+            query,
+          );
+          final contentHeight = visible.length * rowHeight;
+          final listHeight = contentHeight.clamp(
+            0.0,
+            MediaQuery.sizeOf(contextOf()).height * 0.5,
+          );
+          final currentRow = visible.indexOf(_index);
+          final scrub = (scrubRow ?? (currentRow < 0 ? 0 : currentRow))
+              .clamp(0, visible.isEmpty ? 0 : visible.length - 1);
+          void jumpToRow(int row) {
+            if (!controller.hasClients) return;
+            final max = (contentHeight - listHeight).clamp(
+              0.0,
+              double.infinity,
+            );
+            controller.jumpTo((row * rowHeight).clamp(0.0, max));
+          }
+
+          // First build (and each filter change): land on the
+          // chapter being read instead of the top of a list that
+          // may hold thousands of rows.
+          if (!landed) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!landed) {
+                landed = true;
+                jumpToRow(scrub);
+              }
+            });
+          }
+          return ReaderSheetShell(
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      margin: const EdgeInsets.fromLTRB(0, 8, 0, 4),
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.textTertiary.withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 2),
-                child: Text(contextOf().l10n.chapters, style: AppText.headline),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                child: Text(
-                  '${chapterNumberLabel(_chapters, _index)}'
-                  ' of ${chapterCountLabel(_chapters)}',
-                  style: AppText.caption.copyWith(
-                    color: AppColors.textSecondary,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 2),
+                    child: Text(
+                      contextOf().l10n.chapters,
+                      style: AppText.headline,
+                    ),
                   ),
-                ),
-              ),
-              // Capped at half the screen: a long list would otherwise let the
-              // shrink-wrapped ListView grow the sheet to full height, which
-              // reads as a new page rather than a sheet over the reader.
-              Flexible(
-                child: SizedBox(
-                  height: listHeight,
-                  child: ListView.builder(
-                    controller: controller,
-                    padding: EdgeInsets.zero,
-                    itemCount: _chapters.length,
-                    itemExtent: rowHeight,
-                    itemBuilder: (context, i) {
-                      final current = i == _index;
-                      return InkWell(
-                        onTap: () {
-                          Navigator.of(ctx).pop();
-                          if (i != _index) {
-                            if (_listening) unawaited(_tts?.pause());
-                            _goToChapter(i);
-                          }
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: 46,
-                                child: Text(
-                                  chapterNumberLabel(_chapters, i),
-                                  style: AppText.caption.copyWith(
-                                    color: current
-                                        ? AppColors.accent
-                                        : AppColors.textSecondary,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  _chapters[i].title.trim().isNotEmpty
-                                      ? _chapters[i].title
-                                      : 'Chapter '
-                                            '${chapterNumberLabel(_chapters, i)}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppText.body.copyWith(
-                                    color: current
-                                        ? AppColors.accent
-                                        : AppColors.textPrimary,
-                                    fontWeight: current
-                                        ? FontWeight.w700
-                                        : FontWeight.w400,
-                                  ),
-                                ),
-                              ),
-                              if (current)
-                                Icon(
-                                  Icons.play_arrow_rounded,
-                                  size: 18,
-                                  color: AppColors.accent,
-                                ),
-                            ],
-                          ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                    child: Text(
+                      query.trim().isEmpty
+                          ? '${chapterNumberLabel(_chapters, _index)}'
+                                ' of ${chapterCountLabel(_chapters)}'
+                          : '${visible.length} / ${_chapters.length}',
+                      style: AppText.caption.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                    child: TextField(
+                      onChanged: (v) => setSheetState(() {
+                        query = v;
+                        scrubRow = null;
+                        landed = false;
+                      }),
+                      style: AppText.body.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: contextOf().l10n.search,
+                        prefixIcon: Icon(
+                          Icons.search_rounded,
+                          color: AppColors.textSecondary,
+                          size: 20,
                         ),
-                      );
-                    },
+                        isDense: true,
+                      ),
+                    ),
                   ),
-                ),
+                  if (visible.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Slider(
+                              value: tocScrubFraction(scrub, visible.length),
+                              activeColor: AppColors.accent,
+                              onChanged: (f) {
+                                final row = tocScrubIndex(
+                                  f,
+                                  visible.length,
+                                );
+                                setSheetState(() => scrubRow = row);
+                                jumpToRow(row);
+                              },
+                            ),
+                          ),
+                          Text(
+                            chapterNumberLabel(
+                              _chapters,
+                              visible[scrub],
+                            ),
+                            style: AppText.caption.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Flexible(
+                    child: SizedBox(
+                      height: listHeight,
+                      child: ListView.builder(
+                        controller: controller,
+                        padding: EdgeInsets.zero,
+                        itemCount: visible.length,
+                        itemExtent: rowHeight,
+                        itemBuilder: (context, row) {
+                          final i = visible[row];
+                          final current = i == _index;
+                          return InkWell(
+                            onTap: () {
+                              Navigator.of(ctx).pop();
+                              if (i != _index) {
+                                if (_listening) unawaited(_tts?.pause());
+                                _goToChapter(i);
+                              }
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                              ),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 46,
+                                    child: Text(
+                                      chapterNumberLabel(_chapters, i),
+                                      style: AppText.caption.copyWith(
+                                        color: current
+                                            ? AppColors.accent
+                                            : AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      _chapters[i].title.trim().isNotEmpty
+                                          ? _chapters[i].title
+                                          : 'Chapter '
+                                                '${chapterNumberLabel(_chapters, i)}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppText.body.copyWith(
+                                        color: current
+                                            ? AppColors.accent
+                                            : AppColors.textPrimary,
+                                        fontWeight: current
+                                            ? FontWeight.w700
+                                            : FontWeight.w400,
+                                      ),
+                                    ),
+                                  ),
+                                  if (current)
+                                    Icon(
+                                      Icons.play_arrow_rounded,
+                                      size: 18,
+                                      color: AppColors.accent,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
               ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     ).whenComplete(controller.dispose);
   }

@@ -1,5 +1,8 @@
 // Text-size and reader settings sheets for the novel reader
 // Extracted from novel_reader_screen.dart (god-file split round 3); behaviour unchanged.
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../core/di/injector.dart';
 import '../../core/reading/reader_prefs.dart';
@@ -8,6 +11,9 @@ import '../../core/theme/app_text.dart';
 import 'reader_chrome.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../../core/playback/playback_prefs.dart';
+import '../player/subtitle_font_service.dart';
+import 'novel_font_import.dart';
 import 'novel_reader_theme.dart';
 
 
@@ -141,6 +147,11 @@ class NovelReaderSettingsSheet {
           final fontOptions = <({String value, String label})>[
             for (final f in const ['inter', 'serif', 'system'])
               (value: f, label: fontLabel(f)),
+            // Fonts the user imported themselves (AY17) — stored
+            // by the same service subtitle fonts use, selected
+            // here as 'custom:<family>'.
+            for (final family in importedNovelFonts())
+              (value: 'custom:$family', label: family),
           ];
           final alignmentOptions = <({String value, String label})>[
             (value: 'left', label: contextOf().l10n.left),
@@ -153,7 +164,13 @@ class NovelReaderSettingsSheet {
           ];
           // Recomputed on every sheet rebuild, so picking a light theme pulls
           // the slider (and the page) back up to that theme's floor.
-          final bgFloor = novelBgOpacityFloor(novelReaderTheme(prefs.theme));
+          final bgFloor = novelBgOpacityFloor(
+            novelReaderTheme(
+              prefs.theme,
+              customBg: Color(prefs.novelCustomBgArgb),
+              customText: Color(prefs.novelCustomTextArgb),
+            ),
+          );
           final bgOpacity = prefs.novelBgOpacity.clamp(bgFloor, 1.0);
 
           return ReaderSheetShell(
@@ -198,6 +215,16 @@ class NovelReaderSettingsSheet {
                               onSelect: (v) =>
                                   apply(() => prefs.setFontFamily(v)),
                             ),
+                          ),
+                          readerSheetRow(
+                            icon: Icons.upload_file_rounded,
+                            label: contextOf().l10n.addFont,
+                            trailing: Icon(
+                              Icons.chevron_right_rounded,
+                              color: AppColors.textSecondary,
+                              size: 20,
+                            ),
+                            onTap: () => importNovelFont(apply),
                           ),
                           readerSheetRow(
                             icon: Icons.format_size_rounded,
@@ -388,11 +415,67 @@ class NovelReaderSettingsSheet {
                                   'sepia',
                                   'gray',
                                   'paper',
+                                  'custom',
                                 ])
                                   themeSwatch(
                                     EntityId(t),
                                     prefs.theme == t,
                                     () => apply(() => prefs.setTheme(t)),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          // Curated custom page/text pairs (AY17),
+                          // every one AA-contrast safe; picking one
+                          // writes the custom colours and selects
+                          // the custom theme together.
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                            child: Wrap(
+                              spacing: 12,
+                              runSpacing: 10,
+                              children: [
+                                for (final pair in novelCustomThemePairs)
+                                  GestureDetector(
+                                    onTap: () => apply(() {
+                                      prefs.setNovelCustomTheme(
+                                        pair.$1,
+                                        pair.$2,
+                                      );
+                                      prefs.setTheme('custom');
+                                    }),
+                                    child: Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: Color(pair.$1),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color:
+                                              prefs.theme == 'custom' &&
+                                                  prefs.novelCustomBgArgb ==
+                                                      pair.$1
+                                              ? AppColors.accent
+                                              : AppColors.textPrimary
+                                                    .withValues(alpha: 0.16),
+                                          width:
+                                              prefs.theme == 'custom' &&
+                                                  prefs.novelCustomBgArgb ==
+                                                      pair.$1
+                                              ? 2
+                                              : 1,
+                                        ),
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          'A',
+                                          style: TextStyle(
+                                            color: Color(pair.$2),
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ),
                               ],
                             ),
@@ -496,8 +579,61 @@ class NovelReaderSettingsSheet {
     _ => 'Inter',
   };
 
+  /// Families of fonts the user imported (AY17). They live in the
+  /// subtitle-font store because that service owns the files and
+  /// FontLoader registration; degrade to none when prefs are not
+  /// registered yet (tests, early boot).
+  List<String> importedNovelFonts() => sl.isRegistered<PlaybackPrefs>()
+      ? (sl<PlaybackPrefs>().customSubtitleFonts.keys.toList()..sort())
+      : const [];
+
+  /// Pick a .ttf/.otf the user owns, validate it as a real sfnt
+  /// (AY17 — a renamed archive must fail here, named, not render
+  /// as the default forever), then store + register it through
+  /// the existing font service and select it for novel reading.
+  Future<void> importNovelFont(void Function(VoidCallback) apply) async {
+    try {
+      final picked = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: const ['ttf', 'otf'],
+      );
+      final path = picked?.path;
+      if (path == null) return;
+      final bytes = await File(path).readAsBytes();
+      final verdict = validateNovelFontBytes(bytes, path);
+      if (!verdict.ok) {
+        if (mounted) {
+          ScaffoldMessenger.maybeOf(contextOf())?.showSnackBar(
+            SnackBar(content: Text(contextOf().l10n.couldntAddFont)),
+          );
+        }
+        return;
+      }
+      final family = await SubtitleFontService.instance.addCustomFont(path);
+      if (!mounted) return;
+      if (family == null) {
+        ScaffoldMessenger.maybeOf(contextOf())?.showSnackBar(
+          SnackBar(content: Text(contextOf().l10n.couldntAddFont)),
+        );
+        return;
+      }
+      apply(() => sl<ReaderPrefs>().setFontFamily('custom:$family'));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(contextOf())?.showSnackBar(
+          SnackBar(content: Text(contextOf().l10n.couldntAddFont)),
+        );
+      }
+    }
+  }
+
   Widget themeSwatch(EntityId id, bool selected, VoidCallback onTap) {
-    final theme = novelReaderTheme(id);
+    final prefs = sl<ReaderPrefs>();
+    final theme = novelReaderTheme(
+      id,
+      customBg: Color(prefs.novelCustomBgArgb),
+      customText: Color(prefs.novelCustomTextArgb),
+    );
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -523,3 +659,17 @@ class NovelReaderSettingsSheet {
     );
   }
 }
+
+
+/// Curated custom page/text colour pairs (AY17), ARGB32
+/// (background, text). Every pair clears WCAG AA 4.5 — the
+/// resolver in novel_reader_theme.dart enforces it again, so a
+/// pair edited below the line falls back instead of rendering.
+const List<(int, int)> novelCustomThemePairs = [
+  (0xFF1E2A38, 0xFFE8E0C8), // ink blue / parchment
+  (0xFF102010, 0xFFD8F0D8), // deep green / mint
+  (0xFF2A1A2E, 0xFFF0DCE8), // plum / rose
+  (0xFFF5EFE0, 0xFF33302A), // cream / charcoal
+  (0xFFFFFFFF, 0xFF1A1A1A), // white / near-black
+  (0xFF000000, 0xFFFFD54F), // black / amber (low-vision)
+];

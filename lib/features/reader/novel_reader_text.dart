@@ -11,11 +11,25 @@ import '../tts/novel_html_tokens.dart';
 /// engine resolves to a real system serif font — no bundled asset needed;
 /// 'system' returns null so the platform's default text font renders
 /// untouched.
-String? novelFontFamily(String key) => switch (key) {
-  'serif' => 'serif',
-  'system' => null,
-  _ => 'Inter',
-};
+String? novelFontFamily(String key) {
+  // 'custom:<family>' is a font the user imported themselves
+  // (AY17, validated by novel_font_import.dart and registered
+  // through FontLoader). A blank or control-carrying family can
+  // only be a corrupted pref — fall back to Inter rather than
+  // handing the engine a name nothing registered.
+  if (key.startsWith('custom:')) {
+    final family = key.substring('custom:'.length).trim();
+    final clean = family.isNotEmpty &&
+        family.length <= 64 &&
+        !family.runes.any((r) => r < 0x20 || r == 0x7F);
+    return clean ? family : 'Inter';
+  }
+  return switch (key) {
+    'serif' => 'serif',
+    'system' => null,
+    _ => 'Inter',
+  };
+}
 
 /// HTML → styled spans for the novel body. Pure and top-level so it's
 /// unit-testable without pumping a widget.

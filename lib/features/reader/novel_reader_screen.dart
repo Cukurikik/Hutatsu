@@ -14,6 +14,7 @@ import 'reader_auto_scroll_ui.dart';
 import 'reader_comfort.dart';
 import 'reader_pull_chapter.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../player/subtitle_font_service.dart';
 import 'novel_reader_theme.dart';
 import 'novel_reader_load_tts.dart';
 import 'novel_reader_scroll_nav.dart';
@@ -293,6 +294,21 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
     // Wakelock/brightness/orientation — see ReaderComfortMixin. The novel
     // reader never held a wakelock before this; it now does, same as manga.
     applyReaderComfort();
+    // Imported novel font (AY17): FontLoader registrations do
+    // not survive a restart, and only the player re-registers
+    // cached fonts — a reader who never opens the player would
+    // silently fall back to the default face. Register, then
+    // rebuild so the text re-styles in the imported family.
+    final fontFamily = sl<ReaderPrefs>().fontFamily;
+    if (fontFamily.startsWith('custom:')) {
+      unawaited(
+        SubtitleFontService.instance
+            .ensure(fontFamily.substring('custom:'.length))
+            .then((_) {
+              if (mounted) setState(() {});
+            }),
+      );
+    }
     _loadTts.load();
     _loadTts.maybeResolveChapters();
   }
@@ -320,7 +336,11 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
   @override
   Widget build(BuildContext context) {
     final prefs = sl<ReaderPrefs>();
-    final theme = novelReaderTheme(prefs.theme);
+    final theme = novelReaderTheme(
+      prefs.theme,
+      customBg: Color(prefs.novelCustomBgArgb),
+      customText: Color(prefs.novelCustomTextArgb),
+    );
     final listening = _listening || (_startingTts && !_cancelledTtsStart);
     return PopScope(
       canPop: !listening,

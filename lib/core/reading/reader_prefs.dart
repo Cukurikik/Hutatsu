@@ -411,10 +411,25 @@ class ReaderPrefs {
   Future<void> setOrientation(String value) => _box.put('orientation', value);
 
   // ── Novel (typography) ─────────────────────────────────────────────────
-  /// Body font family: 'inter' | 'serif' | 'system'.
+  /// Body font family: 'inter' | 'serif' | 'system' |
+  /// `custom:<family>` for a font the user imported (AY17).
   String get fontFamily =>
       _box.get('fontFamily', defaultValue: 'inter') as String;
   Future<void> setFontFamily(String value) => _box.put('fontFamily', value);
+
+  /// Custom novel page colours (AY17), ARGB32. Only used when
+  /// [theme] is 'custom', and only honoured at WCAG AA contrast
+  /// (see novelReaderTheme) — the defaults are a readable pair.
+  int get novelCustomBgArgb =>
+      (_box.get('novelCustomBgArgb', defaultValue: 0xFF1E2A38) as num)
+          .toInt();
+  int get novelCustomTextArgb =>
+      (_box.get('novelCustomTextArgb', defaultValue: 0xFFE8E0C8) as num)
+          .toInt();
+  Future<void> setNovelCustomTheme(int bgArgb, int textArgb) async {
+    await _box.put('novelCustomBgArgb', bgArgb);
+    await _box.put('novelCustomTextArgb', textArgb);
+  }
 
   /// Whether body text is justified instead of ragged-edge.
   bool get textAlignJustify =>
