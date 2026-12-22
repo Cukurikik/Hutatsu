@@ -991,10 +991,17 @@ class MalService extends ChangeNotifier implements Tracker {
   Future<bool> _patch(
     EntityNumericId id,
     MediaKind kind,
-    Map<String, dynamic> fields,
-  ) async {
+    Map<String, dynamic> fields, {
+    int? generation,
+  }) async {
     final token = await _validToken();
     if (token == null) return false;
+    // S63: a swap during _validToken (refresh await) must not
+    // let this write land under the new session — recheck in
+    // the same synchronous segment that builds the request.
+    if (generation != null && generation != _loginGeneration) {
+      return false;
+    }
     try {
       final res = await _dio.patch<dynamic>(
         '$_api/${malListStatusPath(kind, id)}',
@@ -1023,6 +1030,7 @@ class MalService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!isConnected || !autoSync) return;
+    final generation = _loginGeneration; // S63: see updateEntry
     final a = await _resolveFor(kind, malId, title);
     if (a == null) return;
     if (a.total != null && a.total! > 0 && _scrobbled(a.id, kind) >= a.total!) {
@@ -1033,7 +1041,7 @@ class MalService extends ChangeNotifier implements Tracker {
         WatchStatus.watching,
         reading: kind == MediaKind.manga,
       ),
-    });
+    }, generation: generation);
     if (!ok) {
       throw const TrackerWriteException('MyAnimeList rejected markWatching',
           transient: true);
@@ -1054,6 +1062,7 @@ class MalService extends ChangeNotifier implements Tracker {
     bool novel = false, // MAL has no format filter for this yet — ignored
   }) async {
     if (!isConnected || !autoSync || episode <= 0) return;
+    final generation = _loginGeneration; // S63: see updateEntry
     final a = await _resolveFor(kind, malId, title);
     if (a == null) return;
     if (episode <= _scrobbled(a.id, kind)) {
@@ -1067,7 +1076,7 @@ class MalService extends ChangeNotifier implements Tracker {
     final ok = await _patch(a.id, kind, {
       'status': status,
       malProgressField(kind): ep,
-    });
+    }, generation: generation);
     if (ok) await _setScrobbled(a.id, kind, ep);
     if (!ok) {
       throw const TrackerWriteException('MyAnimeList rejected the scrobble',
@@ -1086,6 +1095,7 @@ class MalService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!isConnected) return;
+    final generation = _loginGeneration; // S63: see updateEntry
     final a = await _resolveFor(kind, malId, title);
     if (a == null) return;
     final fields = <String, dynamic>{
@@ -1095,7 +1105,7 @@ class MalService extends ChangeNotifier implements Tracker {
       fields[malProgressField(kind)] = a.total;
       await _setScrobbled(a.id, kind, a.total!);
     }
-    final ok = await _patch(a.id, kind, fields);
+    final ok = await _patch(a.id, kind, fields, generation: generation);
     if (!ok) {
       throw const TrackerWriteException('MyAnimeList rejected the status write',
           transient: true);
@@ -1113,13 +1123,14 @@ class MalService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!isConnected) return;
+    final generation = _loginGeneration; // S63: see updateEntry
     // A pinned id wins over title/malId resolution — same precedence as
     // fetchEntry, so a corrected match is deleted instead of the guess.
     final id = int.tryParse(pinnedId ?? '') ??
         (await _resolveFor(kind, malId, title))?.id;
     if (id == null) return;
     final token = await _validToken();
-    if (token == null) {
+    if (token == null || generation != _loginGeneration) {
       throw const TrackerWriteException('MyAnimeList session unavailable',
           transient: true);
     }
@@ -1146,14 +1157,27 @@ class MalService extends ChangeNotifier implements Tracker {
   @override
   Future<List<TrackerListItem>> fetchList() async {
     if (!isConnected) return const [];
+    // S63: capture generation + token and recheck after every
+    // await (fetchEntry S62 shape) — a swap mid-fetch served
+    // the old account's library under the new owner, and a
+    // same-value re-login passed any value-only guard.
+    final generation = _loginGeneration;
     final token = await _validToken();
-    if (token == null) return const [];
+    if (token == null || generation != _loginGeneration) return const [];
+    bool stillCurrent() {
+      final raw = _box.get('accessToken');
+      return generation == _loginGeneration &&
+          raw is String &&
+          raw.trim() == token;
+    }
+
     // Each list is fetched + caught independently, so a failing manga read
     // can't take the anime list down with it.
     final both = await Future.wait([
       _fetchListOf(MediaKind.anime, token),
       _fetchListOf(MediaKind.manga, token),
     ]);
+    if (!stillCurrent()) return const [];
     return [...both[0], ...both[1]];
   }
 
@@ -1270,6 +1294,10 @@ class MalService extends ChangeNotifier implements Tracker {
       throw const TrackerWriteException('MyAnimeList is disconnected',
           transient: true);
     }
+    // S63: generation marker for the write path — a same-value
+    // re-login during resolution must not let this write land
+    // under the new session (value-only guards pass it).
+    final generation = _loginGeneration;
     final pinned = int.tryParse(pinnedId ?? '');
     final id = pinned ?? (await _resolveFor(kind, malId, title))?.id;
     if (id == null) {
@@ -1283,7 +1311,13 @@ class MalService extends ChangeNotifier implements Tracker {
     if (progress != null) fields[malProgressField(kind)] = progress;
     if (score != null) fields['score'] = score.round().clamp(0, 10);
     if (fields.isEmpty) return;
-    final ok = await _patch(EntityNumericId(id), kind, fields);
+    if (generation != _loginGeneration) {
+      throw const TrackerWriteException(
+          'MyAnimeList update aborted: account changed',
+          transient: true);
+    }
+    final ok = await _patch(EntityNumericId(id), kind, fields,
+        generation: generation);
     if (ok && progress != null) await _setScrobbled(EntityNumericId(id), kind, progress);
     if (!ok) {
       throw const TrackerWriteException('MyAnimeList rejected the entry update',

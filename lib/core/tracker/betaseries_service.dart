@@ -1079,6 +1079,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite || kind == MediaKind.manga) return;
+    final generation = _loginGeneration; // S63: see updateEntry
     final tokenUsed = _token;
     if (tokenUsed == null) return;
     final pinned = pinnedId == null ? null : int.tryParse(pinnedId.value);
@@ -1090,8 +1091,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
               imdbId: imdbId,
               tokenUsed: tokenUsed);
       if (id != null &&
-          !await _delete('/movies/movie', {'id': id},
-              tokenUsed: tokenUsed)) {
+          (generation != _loginGeneration ||
+              !await _delete('/movies/movie', {'id': id},
+                  tokenUsed: tokenUsed))) {
         throw const TrackerWriteException('BetaSeries rejected the removal',
             transient: true);
       }
@@ -1101,7 +1103,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         await _resolveShowId(
             title: title, imdbId: imdbId, tokenUsed: tokenUsed);
     if (id != null &&
-        !await _delete('/shows/show', {'id': id}, tokenUsed: tokenUsed)) {
+        (generation != _loginGeneration ||
+            !await _delete('/shows/show', {'id': id},
+                tokenUsed: tokenUsed))) {
       throw const TrackerWriteException('BetaSeries rejected the removal',
           transient: true);
     }
@@ -1112,6 +1116,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   @override
   Future<List<TrackerListItem>> fetchList() async {
     if (!_canRead) return const [];
+    // S63: generation alongside the S60 token-value guard — a
+    // same-value re-login mid-flight passed the value check.
+    final generation = _loginGeneration;
     final tokenUsed = _token;
     if (tokenUsed == null) return const [];
     final out = <TrackerListItem>[];
@@ -1147,7 +1154,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // S60 audit: swapped mid-flight — never return the old
     // account's shows under the new owner, and do not even
     // start the movie reads for a stale capture.
-    if (!_tokenStillCurrent(tokenUsed)) return const [];
+    if (generation != _loginGeneration || !_tokenStillCurrent(tokenUsed)) {
+      return const [];
+    }
     for (final state in const [0, 1]) {
       try {
         final d = await _get('/movies/member', {
@@ -1182,7 +1191,10 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       } catch (_) {}
     }
     // S60: same stale-capture guard for the movie reads above.
-    return _tokenStillCurrent(tokenUsed) ? out : const [];
+    // S63: generation too (same-value re-login).
+    return generation == _loginGeneration && _tokenStillCurrent(tokenUsed)
+        ? out
+        : const [];
   }
 
   @override
@@ -1301,6 +1313,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // setStatus form one synchronous segment, and the check is
     // written out so an await inserted between capture and the
     // first step cannot silently reopen the window.
+    final generation = _loginGeneration; // S63: inter-step marker
     final tokenUsed = _token;
     if (tokenUsed == null) return;
     if (status != null && _tokenStillCurrent(tokenUsed)) {
@@ -1316,6 +1329,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (progress != null &&
         progress > 0 &&
         !_isMovie(kind) &&
+        generation == _loginGeneration &&
         _tokenStillCurrent(tokenUsed)) {
       final ok = await markEpisodeWatched(
         title: title,
@@ -1332,6 +1346,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (score != null &&
         score > 0 &&
         _isMovie(kind) &&
+        generation == _loginGeneration &&
         _tokenStillCurrent(tokenUsed)) {
       // Movie rating is 1–5 on BetaSeries; our score is 0–10.
       final id = await _resolveMovieId(
@@ -1344,10 +1359,11 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         throw const TrackerWriteException('BetaSeries entry not found',
             transient: false);
       }
-      if (!await _post('/movies/note', {
-        'id': id,
-        'note': (score / 2).round().clamp(1, 5),
-      }, tokenUsed: tokenUsed)) {
+      if (generation != _loginGeneration ||
+          !await _post('/movies/note', {
+            'id': id,
+            'note': (score / 2).round().clamp(1, 5),
+          }, tokenUsed: tokenUsed)) {
         throw const TrackerWriteException(
             'BetaSeries rejected the rating write',
             transient: true);

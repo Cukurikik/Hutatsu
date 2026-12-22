@@ -1370,4 +1370,39 @@ void main() {
     expect(firstStep.hasMatch(beta), isTrue,
         reason: 'updateEntry first step must check currency in writing');
   });
+
+  test('S63 fetchList same-value swap returns no old list', () async {
+    adapter.holdShowsMember = Completer<void>();
+    final svc = make();
+    await seedConnected(svc);
+    final fetch = svc.fetchList();
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await svc.disconnect();
+    await seedConnected(svc);
+    adapter.holdShowsMember!.complete();
+    expect(await fetch, isEmpty,
+        reason: 'same-value re-login mid-flight must fail closed');
+  });
+
+  test('S63 updateEntry same-value swap between steps stops writes',
+      () async {
+    adapter.holdShowsShow = Completer<void>();
+    final svc = make();
+    await seedConnected(svc);
+    final write = svc.updateEntry(
+        title: 'Some Show',
+        status: WatchStatus.watching,
+        progress: 3,
+        kind: MediaKind.tv);
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    await svc.disconnect();
+    await seedConnected(svc);
+    adapter.holdShowsShow!.complete();
+    await write;
+    expect(
+        adapter.requests
+            .where((r) => r.uri.path.endsWith('/shows/episodes')),
+        isEmpty,
+        reason: 'progress step must not run for the old session');
+  });
 }

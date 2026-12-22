@@ -742,6 +742,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   @override
   Future<List<TrackerListItem>> fetchList() async {
     if (!isConnected) return const [];
+    // S63: generation alongside the S60 token-value guard — a
+    // same-value re-login mid-flight passed the value check.
+    final generation = _loginGeneration;
     final tokenUsed = _box.get('accessToken');
     // S60: same capture-null fail-closed shape as the S59
     // writers — never send a request without a token.
@@ -760,8 +763,11 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       }
       // S60 audit: swapped mid-flight — the old account's list
       // must not render under the new owner (fetchEntry and
-      // _patch already abort this way).
-      if (!_tokenStillCurrent(tokenUsed)) return const [];
+      // _patch already abort this way). S63: generation too.
+      if (generation != _loginGeneration ||
+          !_tokenStillCurrent(tokenUsed)) {
+        return const [];
+      }
       final d = res.data;
       final rows = (d is Map && d['data'] is List) ? d['data'] as List : null;
       if (rows == null) return const [];
@@ -1139,10 +1145,16 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite(kind)) return;
+    final generation = _loginGeneration; // S63: write-path marker
     final tokenUsed = _box.get('accessToken');
     if (tokenUsed == null) return;
     final id = await _seriesIdFor(malId: malId, title: title);
     if (id == null) return;
+    if (generation != _loginGeneration) {
+      throw const TrackerWriteException(
+          'MangaBaka write aborted: account changed',
+          transient: true);
+    }
     final ok = await _patch(
         SeriesId(id), {'state': statusOut[WatchStatus.watching]!},
         tokenUsed: tokenUsed);
@@ -1166,10 +1178,16 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     bool novel = false,
   }) async {
     if (!_canWrite(kind)) return;
+    final generation = _loginGeneration; // S63: write-path marker
     final tokenUsed = _box.get('accessToken');
     if (tokenUsed == null) return;
     final id = await _seriesIdFor(malId: malId, title: title, novel: novel);
     if (id == null) return;
+    if (generation != _loginGeneration) {
+      throw const TrackerWriteException(
+          'MangaBaka write aborted: account changed',
+          transient: true);
+    }
     // `episode` is the chapter number for a reading kind — see the interface.
     final ok = await _patch(SeriesId(id), {
       'progress_chapter': episode,
@@ -1192,10 +1210,16 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite(kind)) return;
+    final generation = _loginGeneration; // S63: write-path marker
     final tokenUsed = _box.get('accessToken');
     if (tokenUsed == null) return;
     final id = await _seriesIdFor(malId: malId, title: title);
     if (id == null) return;
+    if (generation != _loginGeneration) {
+      throw const TrackerWriteException(
+          'MangaBaka write aborted: account changed',
+          transient: true);
+    }
     final ok = await _patch(SeriesId(id), {'state': statusOut[status]!},
         tokenUsed: tokenUsed);
     if (!ok) {
@@ -1219,12 +1243,20 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite(kind)) return;
+    final generation = _loginGeneration; // S63: write-path marker
     final tokenUsed = _box.get('accessToken');
     if (tokenUsed == null) return;
     final id = await _seriesIdFor(malId: malId, title: title, pinnedId: pinnedId);
     if (id == null) {
       throw const TrackerWriteException('MangaBaka entry not found',
           transient: false);
+    }
+    // S63: same-value re-login during resolution stops the
+    // write (the _patch token check is value-only).
+    if (generation != _loginGeneration || !_tokenStillCurrent(tokenUsed)) {
+      throw const TrackerWriteException(
+          'MangaBaka update aborted: account changed',
+          transient: true);
     }
     // A null field is left unchanged (the interface says so), so only send
     // what actually changed.
@@ -1250,12 +1282,14 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite(kind)) return;
+    final generation = _loginGeneration; // S63: write-path marker
     final tokenUsed = _box.get('accessToken');
     if (tokenUsed == null) return;
     final id = await _seriesIdFor(malId: malId, title: title, pinnedId: pinnedId);
     if (id == null) return;
     // S58: never delete from the new account (review57 jarum 1).
-    if (!_tokenStillCurrent(tokenUsed)) {
+    // S63: generation too (same-value re-login).
+    if (generation != _loginGeneration || !_tokenStillCurrent(tokenUsed)) {
       throw const TrackerWriteException(
           'MangaBaka removal aborted: account changed',
           transient: true);

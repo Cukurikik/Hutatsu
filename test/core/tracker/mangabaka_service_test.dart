@@ -457,4 +457,43 @@ void main() {
         reason: 'same-value re-login mid-flight must fail closed');
     svc2.dispose();
   });
+
+  test('S63 fetchList same-value swap returns no old list', () async {
+    final adapter = _S58Adapter()..holdList = Completer<void>();
+    final svc2 = MangaBakaService(Dio()..httpClientAdapter = adapter);
+    await svc2.importSession(
+        {'accessToken': 'old-token', 'viewerName': 'Old'});
+    final fetch = svc2.fetchList();
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await svc2.disconnect();
+    await svc2.importSession(
+        {'accessToken': 'old-token', 'viewerName': 'Old'});
+    adapter.holdList!.complete();
+    expect(await fetch, isEmpty,
+        reason: 'same-value re-login mid-flight must fail closed');
+    svc2.dispose();
+  });
+
+  test('S63 updateEntry same-value swap during resolve writes nothing',
+      () async {
+    final adapter = _S58Adapter()..holdSearch = Completer<void>();
+    final svc2 = MangaBakaService(Dio()..httpClientAdapter = adapter);
+    await svc2.importSession(
+        {'accessToken': 'old-token', 'viewerName': 'Old'});
+    final write = svc2.updateEntry(
+        title: 'One Punch Man',
+        status: WatchStatus.watching,
+        progress: 3,
+        kind: MediaKind.manga);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await svc2.disconnect();
+    await svc2.importSession(
+        {'accessToken': 'old-token', 'viewerName': 'Old'});
+    adapter.holdSearch!.complete();
+    await expectLater(write, throwsA(anything),
+        reason: 'stale write must fail closed, not land cross-session');
+    expect(adapter.requests.where((r) => r.method == 'PATCH'), isEmpty,
+        reason: 'no PATCH may be sent for the old session');
+    svc2.dispose();
+  });
 }

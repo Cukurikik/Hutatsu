@@ -149,6 +149,10 @@ class SimklService extends ChangeNotifier implements Tracker {
   }
 
   Future<bool> _connectOnce() async {
+    // S63 cache hygiene: the session-keyed cache cannot hit
+    // cross-session, but the old library must not sit in
+    // memory past a connect attempt either.
+    invalidateListCache();
     final generation = ++_loginGeneration;
     // S41: Simkl's official API docs (api.simkl.org authorize,
     // updated 2026-12-21) state the state parameter is echoed
@@ -386,6 +390,7 @@ class SimklService extends ChangeNotifier implements Tracker {
   /// only the exact token it stored, never a newer session's.
   /// With no token stored, viewer keys are residue and go too.
   Future<void> _rollbackStoredToken(String token) async {
+    invalidateListCache(); // S63: see _connectOnce hygiene
     final stored = _box.get('accessToken');
     if (stored != token && stored != null) return;
     // S56 audit: viewer keys only while this attempt's token
@@ -528,7 +533,15 @@ class SimklService extends ChangeNotifier implements Tracker {
     return (bucket: bucket, ids: ids);
   }
 
-  Future<bool> _post(String path, Map<String, dynamic> body) async {
+  Future<bool> _post(String path, Map<String, dynamic> body,
+      {int? generation}) async {
+    // S63: generation marker for the write path — checked in
+    // the same synchronous segment that reads the token into
+    // the headers, so a same-value re-login between write
+    // steps cannot let a later step land cross-session.
+    if (generation != null && generation != _loginGeneration) {
+      return false;
+    }
     try {
       final res = await _dio.post<dynamic>(
         '$_api$path',
@@ -566,12 +579,14 @@ class SimklService extends ChangeNotifier implements Tracker {
 
   Future<bool> _addToList(
     ({String bucket, Map<String, dynamic> ids})? t,
-    String simklStatus,
-  ) async {
+    String simklStatus, {
+    int? generation,
+  }) async {
     if (t == null) return false;
     return _post(
       '/sync/add-to-list',
       _body(t, {'ids': t.ids, 'to': simklStatus}),
+      generation: generation,
     );
   }
 
@@ -638,12 +653,14 @@ class SimklService extends ChangeNotifier implements Tracker {
     );
     if (body == null) return null;
     final token = _box.get('accessToken');
+    final generation = _loginGeneration; // S63: queue marker
     return SimklPlaybackSession((action, progress) {
       // Simkl requires ordered requests; never delay the player for the network.
       unawaited(_playbackQueue.run(() async {
         if (!isConnected ||
             !autoSync ||
             !allowed() ||
+            generation != _loginGeneration ||
             token != _box.get('accessToken')) {
           return;
         }
@@ -667,11 +684,13 @@ class SimklService extends ChangeNotifier implements Tracker {
     invalidateListCache();
     if (kind == MediaKind.manga) return; // Simkl has no manga/novel API
     if (!isConnected || !autoSync) return;
+    final generation = _loginGeneration; // S63: see _post
     // Movies are watched-once; "watching" is meaningless — wait for completion.
     final hasMovieId = tmdbId != null || (imdbId != null && imdbId.isNotEmpty);
     if (malId == null && !tmdbIsTv && hasMovieId) return;
-    final ok =
-        await _addToList(_target(malId, tmdbId, tmdbIsTv, imdbId), 'watching');
+    final ok = await _addToList(
+        _target(malId, tmdbId, tmdbIsTv, imdbId), 'watching',
+        generation: generation);
     if (!ok) {
       throw const TrackerWriteException('Simkl rejected markWatching',
           transient: true);
@@ -702,7 +721,8 @@ class SimklService extends ChangeNotifier implements Tracker {
     final obj = isMovie
         ? {'ids': t.ids} // a movie: mark the whole thing watched
         : {'ids': t.ids, ...watchedBody(episode, season, seasonEpisode, malId)};
-    final ok = await _post('/sync/history', _body(t, obj));
+    final ok = await _post('/sync/history', _body(t, obj),
+        generation: _loginGeneration); // S63: capture at write entry
     // Logged either way, not just on failure. A scrobble happens once per
     // finished episode, so it's a line an hour at worst — and "Simkl says I'm
     // still on S3E2" is otherwise unanswerable: nothing recorded what we sent
@@ -800,8 +820,10 @@ class SimklService extends ChangeNotifier implements Tracker {
     invalidateListCache();
     if (kind == MediaKind.manga) return; // Simkl has no manga/novel API
     if (!isConnected) return;
-    final ok =
-        await _addToList(_target(malId, tmdbId, tmdbIsTv, imdbId), status.simkl);
+    final generation = _loginGeneration; // S63: see _post
+    final ok = await _addToList(
+        _target(malId, tmdbId, tmdbIsTv, imdbId), status.simkl,
+        generation: generation);
     if (!ok) {
       throw const TrackerWriteException('Simkl rejected the status write',
           transient: true);
@@ -830,7 +852,8 @@ class SimklService extends ChangeNotifier implements Tracker {
         ? (bucket: 'shows', ids: <String, dynamic>{'simkl': '$pinned'})
         : _target(malId, tmdbId, tmdbIsTv, imdbId);
     if (t == null) return;
-    final ok = await _post('/sync/history/remove', _body(t, {'ids': t.ids}));
+    final ok = await _post('/sync/history/remove', _body(t, {'ids': t.ids}),
+        generation: _loginGeneration); // S63: capture at write entry
     if (!ok) {
       throw const TrackerWriteException('Simkl rejected the removal',
           transient: true);
@@ -1153,8 +1176,12 @@ class SimklService extends ChangeNotifier implements Tracker {
       throw const TrackerWriteException('Simkl entry not found',
           transient: false);
     }
+    // S63: generation marker across the sequential steps — a
+    // same-value re-login between steps stops the later ones.
+    final generation = _loginGeneration;
     if (status != null) {
-      final ok = await _addToList(target, status.simkl);
+      final ok =
+          await _addToList(target, status.simkl, generation: generation);
       if (!ok) {
         throw const TrackerWriteException('Simkl rejected the status write',
             transient: true);
@@ -1164,6 +1191,7 @@ class SimklService extends ChangeNotifier implements Tracker {
       final ok = await _post(
         '/sync/ratings',
         _body(target, {'ids': target.ids, 'rating': score.round().clamp(1, 10)}),
+        generation: generation,
       );
       if (!ok) {
         throw const TrackerWriteException('Simkl rejected the rating write',
@@ -1174,7 +1202,8 @@ class SimklService extends ChangeNotifier implements Tracker {
       // Simkl counts distinct watched episodes, so mark 1..N to set progress N.
       final eps = [for (var n = 1; n <= progress; n++) <String, dynamic>{'number': n}];
       final ok = await _post(
-          '/sync/history', _body(target, {'ids': target.ids, 'episodes': eps}));
+          '/sync/history', _body(target, {'ids': target.ids, 'episodes': eps}),
+          generation: generation);
       if (!ok) {
         throw const TrackerWriteException('Simkl rejected the progress write',
             transient: true);

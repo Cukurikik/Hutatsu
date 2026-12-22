@@ -614,11 +614,13 @@ class AniListService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
     bool novel = false,
   }) async {
+    final generation = _loginGeneration; // S63: write-path marker
     final media = await _resolveMedia(malId, title, kind, novel);
     if (media == null) {
       ErrorReporting.debug('no AniList match for mal=$malId title="$title"', context: 'AniList');
       return _Scrobble.unmatched;
     }
+    if (generation != _loginGeneration) return _Scrobble.failed; // S63
     final mediaId = media.id;
     final total = media.total;
 
@@ -692,8 +694,14 @@ class AniListService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!isConnected) return;
+    final generation = _loginGeneration; // S63: write-path marker
     final media = await _resolveMedia(malId, title, kind);
     if (media == null) return;
+    if (generation != _loginGeneration) {
+      throw const TrackerWriteException(
+          'AniList status write aborted: account changed',
+          transient: true);
+    }
     if (status == WatchStatus.completed &&
         media.total != null &&
         media.total! > 0) {
@@ -732,8 +740,14 @@ class AniListService extends ChangeNotifier implements Tracker {
   }) async {
     if (!isConnected || !autoSync) return;
     if (malId == null && (title == null || title.trim().isEmpty)) return;
+    final generation = _loginGeneration; // S63: write-path marker
     final media = await _resolveMedia(malId, title, kind);
     if (media == null) return;
+    if (generation != _loginGeneration) {
+      throw const TrackerWriteException(
+          'AniList markWatching aborted: account changed',
+          transient: true);
+    }
     final total = media.total;
     if (total != null && total > 0 &&
         _store.scrobbledProgress(MediaId(media.id)) >= total) {
@@ -757,13 +771,25 @@ class AniListService extends ChangeNotifier implements Tracker {
   Future<List<TrackerListItem>> fetchList() async {
     final user = _store.viewerName;
     if (!isConnected || user == null || user.isEmpty) return const [];
+    // S63: capture generation + token up front (fetchEntry S62
+    // shape) — the token used to be read lazily at request
+    // time, so a swap before the request read the new
+    // account's library and a swap mid-request returned the
+    // old one; a same-value re-login passed value-only guards.
+    final generation = _loginGeneration;
+    final tokenUsed = _store.token;
+    if (tokenUsed == null || tokenUsed.isEmpty) return const [];
+    bool stillCurrent() =>
+        generation == _loginGeneration && _store.token == tokenUsed;
     await _seedTitleLanguageOnce();
+    if (!stillCurrent()) return const [];
     // Each kind is fetched + caught independently, so a failing manga read
     // can't take the anime list down with it.
     final both = await Future.wait([
-      _fetchListOf(MediaKind.anime, user),
-      _fetchListOf(MediaKind.manga, user),
+      _fetchListOf(MediaKind.anime, user, tokenUsed),
+      _fetchListOf(MediaKind.manga, user, tokenUsed),
     ]);
+    if (!stillCurrent()) return const [];
     return [...both[0], ...both[1]];
   }
 
@@ -791,7 +817,8 @@ class AniListService extends ChangeNotifier implements Tracker {
     }
   }
 
-  Future<List<TrackerListItem>> _fetchListOf(MediaKind kind, String user) async {
+  Future<List<TrackerListItem>> _fetchListOf(
+      MediaKind kind, String user, String tokenUsed) async {
     try {
       final res = await _dio.post<dynamic>(
         'https://graphql.anilist.co',
@@ -803,7 +830,7 @@ class AniListService extends ChangeNotifier implements Tracker {
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
-            'Authorization': 'Bearer ${_store.token}',
+            'Authorization': 'Bearer $tokenUsed',
           },
           validateStatus: (s) => s != null && s < 500,
         ),
@@ -826,11 +853,20 @@ class AniListService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!isConnected) return;
+    final generation = _loginGeneration; // S63: see updateEntry
     // A pinned id wins over title/malId resolution — same precedence as
     // fetchEntry, so a corrected match is deleted instead of the guess.
     final mediaId = int.tryParse(pinnedId ?? '') ??
         (await _resolveMedia(malId, title, kind))?.id;
     if (mediaId == null) return;
+    // S63: recheck in the same synchronous segment that
+    // invokes deleteEntry (the API layer reads the token in
+    // its first synchronous segment).
+    if (generation != _loginGeneration) {
+      throw const TrackerWriteException(
+          'AniList removal aborted: account changed',
+          transient: true);
+    }
     final ok = await _api.deleteEntry(MediaId(mediaId));
     if (!ok) {
       throw const TrackerWriteException('AniList rejected the removal',
@@ -891,6 +927,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!isConnected) return false;
+    final generation = _loginGeneration; // S63: see updateEntry
     final mediaId = int.tryParse(pinnedId ?? '') ??
         (await _resolveMedia(malId, title, kind))?.id;
     if (mediaId == null) {
@@ -898,6 +935,7 @@ class AniListService extends ChangeNotifier implements Tracker {
           '(malId=$malId title="$title")');
       return false;
     }
+    if (generation != _loginGeneration) return false; // S63
     try {
       return await _api.saveCustomLists(MediaId(mediaId), names);
     } catch (e) {
@@ -985,12 +1023,24 @@ class AniListService extends ChangeNotifier implements Tracker {
       throw const TrackerWriteException('AniList is disconnected',
           transient: true);
     }
+    // S63: generation marker for the write path — a same-value
+    // re-login during resolution must not let this write land
+    // under the new session (value-only guards pass it).
+    final generation = _loginGeneration;
     final mediaId =
         int.tryParse(pinnedId ?? '') ??
         (await _resolveMedia(malId, title, kind))?.id;
     if (mediaId == null) {
       throw const TrackerWriteException('AniList entry not found',
           transient: false);
+    }
+    // S63: recheck in the same synchronous segment that
+    // invokes saveEntry (the API layer reads the token in its
+    // first synchronous segment).
+    if (generation != _loginGeneration) {
+      throw const TrackerWriteException(
+          'AniList update aborted: account changed',
+          transient: true);
     }
     final ok = await _api.saveEntry(
       mediaId: MediaId(mediaId),
