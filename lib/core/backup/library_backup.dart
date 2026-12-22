@@ -50,13 +50,40 @@ class LibraryBackup {
     'smartCollections': _dumpSmartCollections(),
   };
 
+  /// AY18: extension coverHeaders can carry Cookie/API keys and
+  /// never ride a backup (same rule as LAN transfer); they stay in
+  /// the local box on this device.
+  static Map<String, dynamic> _withoutCoverHeaders(Map row) =>
+      Map<String, dynamic>.from(row)
+        ..remove('coverHeaders')
+        ..remove('cover_headers');
+
+  /// Deep copy of incoming backup [data] with every coverHeaders /
+  /// cover_headers key removed, so a legacy or crafted backup cannot
+  /// plant extension headers through any merge path.
+  static Map<String, dynamic> _stripIncoming(Map<String, dynamic> data) {
+    Object? clean(Object? node) {
+      if (node is Map) {
+        return <String, dynamic>{
+          for (final e in node.entries)
+            if (e.key != 'coverHeaders' && e.key != 'cover_headers')
+              e.key.toString(): clean(e.value),
+        };
+      }
+      if (node is List) return [for (final v in node) clean(v)];
+      return node;
+    }
+
+    return clean(data) as Map<String, dynamic>;
+  }
+
   List<Map<String, dynamic>> _dump(String box) {
     if (!Hive.isBoxOpen(box)) return const [];
     final b = Hive.box<Map>(box);
     return [
       for (final key in b.keys)
         if (!key.toString().startsWith('p:'))
-          Map<String, dynamic>.from(b.get(key) ?? const {}),
+          _withoutCoverHeaders(b.get(key) ?? const {}),
     ];
   }
 
@@ -69,7 +96,7 @@ class LibraryBackup {
     return {
       for (final key in b.keys)
         if (key.toString().startsWith('p:'))
-          key.toString(): Map<String, dynamic>.from(b.get(key) ?? const {}),
+          key.toString(): _withoutCoverHeaders(b.get(key) ?? const {}),
     };
   }
 
@@ -109,7 +136,8 @@ class LibraryBackup {
   /// Merges the backup in. Returns the smart-collection import
   /// report so the caller can show what landed and what was
   /// refused — refusals are never silently swallowed.
-  Future<SmartImportReport> merge(Map<String, dynamic> data) async {
+  Future<SmartImportReport> merge(Map<String, dynamic> rawData) async {
+    final data = _stripIncoming(rawData);
     if (Hive.isBoxOpen(_myListBox)) {
       final box = Hive.box<Map>(_myListBox);
       for (final raw in (data['myList'] as List? ?? const [])) {

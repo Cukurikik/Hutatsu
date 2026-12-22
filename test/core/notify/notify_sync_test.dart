@@ -146,7 +146,8 @@ void main() {
       expect(s.lastCount, 7);
       expect(s.mode, ContentMode.manga);
       expect(s.cover, 'https://c.test/a.jpg');
-      expect(s.coverHeaders, {'Referer': 'https://c.test'});
+      // AY18: coverHeaders never ride sync (can carry Cookie/API keys).
+      expect(s.coverHeaders, isNull);
       expect(told?.single.url, 'a', reason: 'the native job is told');
     });
 

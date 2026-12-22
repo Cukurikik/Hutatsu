@@ -94,7 +94,8 @@ void main() {
     expect(s.url, 'a');
     expect(s.lastCount, 7);
     expect(s.mode, ContentMode.manga);
-    expect(s.coverHeaders, {'Referer': 'https://c.test'});
+    // AY18: coverHeaders never ride a backup.
+    expect(s.coverHeaders, isNull);
     expect(feed.all().map((n) => n.id), ['keep']);
     expect(feed.isUnseen(EntityId('keep')), isFalse, reason: 'seen state kept');
     expect(feed.isDeleted(EntityId('drop')), isTrue);

@@ -59,9 +59,10 @@ class FakeSettingsBackup implements SettingsBackup {
   }
 
   @override
-  Future<void> merge(Map<String, dynamic> data) async {
+  Future<int> merge(Map<String, dynamic> data) async {
     mergeCalled = true;
     mergedData = data;
+    return 0;
   }
 
   @override

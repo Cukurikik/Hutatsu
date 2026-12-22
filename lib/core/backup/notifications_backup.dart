@@ -29,7 +29,12 @@ class NotificationsBackup {
   /// - `notifications` — each as stored, including `seen` and `receivedAt`.
   /// - `deleted` — ids of notifications the user deleted.
   Map<String, dynamic> build() => {
-    'subscriptions': [for (final s in _subscriptions().all()) s.toMap()],
+    // AY18: extension coverHeaders can carry Cookie/API keys and
+    // never ride a backup; they stay on this device.
+    'subscriptions': [
+      for (final s in _subscriptions().all())
+        s.toMap()..remove('coverHeaders'),
+    ],
     // UX4 device-local rows stay on the device that made them.
     'notifications': [
       for (final r in _announcements().rows())
@@ -53,7 +58,20 @@ class NotificationsBackup {
       for (final raw in rawSubs) {
         if (raw is! Map) continue;
         try {
-          final incoming = Subscription.fromMap(raw);
+          final parsed = Subscription.fromMap(raw);
+          // AY18: coverHeaders in a backup are never adopted.
+          final incoming = parsed.coverHeaders == null
+              ? parsed
+              : Subscription(
+                  sourceId: parsed.sourceId,
+                  url: parsed.url,
+                  title: parsed.title,
+                  cover: parsed.cover,
+                  lastCount: parsed.lastCount,
+                  mode: parsed.mode,
+                  updatedAt: parsed.updatedAt,
+                  sourceName: parsed.sourceName,
+                );
           if (incoming.sourceId.isEmpty || incoming.url.isEmpty) continue;
           Subscription? local;
           for (final s in subs.all()) {

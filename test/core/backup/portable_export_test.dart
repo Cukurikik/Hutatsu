@@ -772,7 +772,7 @@ class _FakeSettings implements SettingsBackup {
   @override
   Map<String, dynamic> build() => {};
   @override
-  Future<void> merge(Map<String, dynamic> data) async {}
+  Future<int> merge(Map<String, dynamic> data) async => 0;
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }

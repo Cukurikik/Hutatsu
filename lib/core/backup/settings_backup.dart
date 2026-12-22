@@ -1,6 +1,7 @@
 import 'package:hive/hive.dart';
 
 import '../profiles/profile_scope.dart';
+import 'encrypted_backup.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Codec that dumps and restores the plain preference Hive boxes.
@@ -82,17 +83,33 @@ class SettingsBackup {
         entries.map((e) => MapEntry(e.key.toString(), e.value)),
       );
     }
-    return out;
+    // AY18: one secret policy for every backup flavour — a
+    // secret-shaped preference key (token/secret/password/…) never
+    // leaves the device, plain/cloud backups included, not only the
+    // encrypted/portable exports that already stripped them.
+    return EncryptedBackup.stripCredentialFields(out).$1;
   }
 
   /// Overwrites each box with the entries from [data].
-  /// Closed boxes and box names outside the [boxNames] allowlist are
-  /// silently skipped: a crafted backup must not write excluded boxes
-  /// (tokens, caches, the per-profile statistics ledger) just because
-  /// they happen to be open. Never calls `clear()` — only `putAll`.
-  Future<void> merge(Map<String, dynamic> data) async {
-    for (final entry in data.entries) {
-      if (!boxNames.contains(entry.key)) continue;
+  /// Box names outside the [boxNames] allowlist are refused: a
+  /// crafted backup must not write excluded boxes (tokens, caches,
+  /// the per-profile statistics ledger) just because they happen to
+  /// be open. Secret-shaped keys inside an allowed box are refused
+  /// too (AY18, same policy as export). Returns how many entries
+  /// were refused — foreign-box entries plus secret-shaped keys —
+  /// so the caller can tell the user instead of skipping silently.
+  /// Closed allowlisted boxes are skipped uncounted (nothing was
+  /// refused; the box simply is not open on this device).
+  /// Never calls `clear()` — only per-key `put`.
+  Future<int> merge(Map<String, dynamic> data) async {
+    final (cleaned, secretKeys) = EncryptedBackup.stripCredentialFields(data);
+    var rejected = secretKeys;
+    for (final entry in cleaned.entries) {
+      if (!boxNames.contains(entry.key)) {
+        final kv = entry.value;
+        rejected += kv is Map ? kv.length : 1;
+        continue;
+      }
       final kv = entry.value;
       if (kv is! Map) continue;
       final box = _boxFor(entry.key);
@@ -111,6 +128,7 @@ class SettingsBackup {
         await box.put(e.key, e.value);
       }
     }
+    return rejected;
   }
 
   /// The already-open box for [name] regardless of the type it was opened with:

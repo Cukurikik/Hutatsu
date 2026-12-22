@@ -1266,14 +1266,8 @@ class MyListStore {
     final alt = altRaw == null ? null : _itemFromHive(altRaw);
     String? text(Object? v) =>
         v is String && v.trim().isNotEmpty ? v : null;
-    Object? headersOf(Object? v) => switch (v) {
-      Map map when map.isNotEmpty => map,
-      String str when str.trim().isNotEmpty => str,
-      _ => null,
-    };
     final cloudTitle = text(cloudRow?['title']);
     final cloudCover = text(cloudRow?['cover']);
-    final cloudHeaders = headersOf(cloudRow?['cover_headers']);
     final cloudUrl = text(cloudRow?['url']);
     final cloudType = text(cloudRow?['type']);
     final localStatus = _statusOf?.call(m);
@@ -1291,10 +1285,10 @@ class MyListStore {
           text(local?.cover) ??
           m.cover ??
           local?.cover,
-      'cover_headers':
-          cloudHeaders ??
-          headersOf(m.coverHeaders) ??
-          headersOf(local?.coverHeaders),
+      // AY18: extension coverHeaders can carry Cookie/API keys and
+      // never ride sync (same rule as LAN transfer); they stay in
+      // the local row on this device. Null purges legacy uploads.
+      'cover_headers': null,
       'url': cloudUrl ?? text(m.url) ?? text(local?.url) ?? m.url,
       'type': cloudType ?? local?.type.name ?? m.type.name,
       // Watch status (Watching/Completed/…) rides on the same
@@ -1829,17 +1823,8 @@ class MyListStore {
     final sourceId = '${row['source_id']}';
     final itemId = '${row['item_id']}';
     if (_pendingDeleteMatches(pendingDeletes, sourceId, itemId)) return;
-    final headers = row['cover_headers'];
-    Object? coverHeaders;
-    try {
-      coverHeaders = headers is String
-          ? jsonDecode(headers)
-          : headers is Map
-          ? headers
-          : null;
-    } catch (_) {
-      coverHeaders = null;
-    }
+    // AY18: cover_headers from the cloud is never adopted; any
+    // local coverHeaders in the base row survive untouched.
     // Merge, never clobber: a cloud row written by an older
     // build (null year/genres/score/…, is_adult false) must not
     // erase evidence this device already saved. Year is the
@@ -1876,7 +1861,6 @@ class MyListStore {
 
     overlay('title', row['title']);
     overlay('cover', row['cover']);
-    overlay('coverHeaders', coverHeaders);
     overlay('url', row['url']);
     overlay('type', row['type']);
     rawItem['savedAtMs'] =

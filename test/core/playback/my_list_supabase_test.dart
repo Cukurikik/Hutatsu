@@ -998,7 +998,8 @@ void main() {
     final row = fake.rows.single;
     expect(row['title'], 'Stored Title');
     expect(row['cover'], 'stored.png');
-    expect(row['cover_headers'], {'Referer': 'https://x.test/'});
+    // AY18: coverHeaders never ride sync; the local row keeps them.
+    expect(row['cover_headers'], isNull);
     expect(row['url'], 'https://x/bare');
     expect(row['type'], 'manga');
     expect(row['release_year'], 2020);

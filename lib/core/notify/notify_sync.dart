@@ -285,7 +285,10 @@ class NotifySync {
     'url': s.url,
     'title': s.title,
     'cover': s.cover,
-    'cover_headers': s.coverHeaders,
+    // AY18: extension coverHeaders can carry Cookie/API keys and
+    // never ride sync (same rule as LAN transfer). Null also
+    // purges headers a legacy build already uploaded.
+    'cover_headers': null,
     'last_count': s.lastCount,
     'mode': s.mode.name,
     'updated_at': _iso(s.updatedAt),
@@ -313,9 +316,7 @@ class NotifySync {
     url: WebUrl(row['url'].toString()),
     title: (row['title'] ?? '').toString(),
     cover: ImageUrl.fromNullable(row['cover'] as String?),
-    coverHeaders: row['cover_headers'] is Map
-        ? (row['cover_headers'] as Map).map((k, v) => MapEntry('$k', '$v'))
-        : null,
+    // AY18: cover_headers from the cloud is never adopted.
     lastCount: (row['last_count'] as num?)?.toInt() ?? 0,
     mode: ContentMode.values.firstWhere(
       (m) => m.name == row['mode'],
