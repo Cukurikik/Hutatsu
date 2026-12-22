@@ -18,6 +18,7 @@ import '../../l10n/l10n.dart';
 import 'novel_find.dart';
 import 'novel_find_sheet.dart';
 import 'novel_toc.dart';
+import 'novel_translate_sheet.dart';
 
 
 /// Top/bottom bars and chapter sheet for the novel reader, extracted from the reader state as its own class
@@ -166,6 +167,12 @@ class NovelReaderChrome {
                       tooltip: contextOf().l10n.findInChapter,
                       onTap: openFindSheet,
                     ),
+                    const SizedBox(width: 9),
+                    ReaderPillIconButton(
+                      icon: Icons.translate_rounded,
+                      tooltip: contextOf().l10n.mangaTranslationSection,
+                      onTap: openTranslateSheet,
+                    ),
                   ],
                   const SizedBox(width: 9),
                   ReaderPillIconButton(
@@ -186,6 +193,20 @@ class NovelReaderChrome {
   /// fraction of the chapter; paged mode jumps to the exact page. The
   /// chapter on screen already passed the reader's own gates
   /// (Kids/incognito/NSFW), and nothing about the search is persisted.
+  /// AY10: translate the chapter on screen through the
+  /// one-door translation setting (novel surface). The sheet
+  /// refuses by name when the novel surface is off or no
+  /// target language is set; nothing is persisted here beyond
+  /// the runtime's own per-profile history record.
+  void openTranslateSheet() {
+    final text = _text;
+    if (text == null) return;
+    showNovelTranslateSheet(
+      contextOf(),
+      plainText: novelPlainText(text.html),
+    );
+  }
+
   void openFindSheet() {
     final text = _text;
     if (text == null) return;

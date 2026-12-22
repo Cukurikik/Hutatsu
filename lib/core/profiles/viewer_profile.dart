@@ -11,6 +11,7 @@ import '../ui/coach_marks.dart';
 import 'profile_orphan_sweep.dart';
 import 'profile_scope.dart';
 import '../stats/activity_ledger.dart';
+import '../translation/translation_runtime_production.dart';
 
 export 'profile_scope.dart' show kDefaultProfileId;
 import 'package:json_annotation/json_annotation.dart';
@@ -969,6 +970,10 @@ class ViewerProfileStore {
     // rows belong to the default profile and survive a
     // non-default deletion (the registry never claims them).
     await ProfileOrphanSweep.purgeProfileNow(profileId);
+    // AY10: translation history rows are keyed by a hash of
+    // owner+profile, outside the orphan-sweep registry; purge
+    // them here where the owner is known.
+    await purgeTranslationHistoryForProfile(ownerKey, profileId.value);
     // The coach-seen cache is in memory as well as in ui_prefs;
     // both die with the profile.
     await CoachMarks.forgetProfile(profileId.value);

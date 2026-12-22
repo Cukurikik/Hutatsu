@@ -18,6 +18,24 @@ TranslationRuntime? _shared;
 /// as the AY8 party-mute wiring: guest, unloaded identity and
 /// incognito never write), history in its own Hive box opened
 /// lazily through the AY20 profile KV contract.
+/// AY10: purge a deleted profile's translation history. Opens
+/// the history box the same safe way the runtime does; a box
+/// that cannot open purges nothing rather than throwing into
+/// the profile-delete path.
+Future<void> purgeTranslationHistoryForProfile(
+  String ownerKey,
+  String profileId,
+) async {
+  if (ownerKey.trim().isEmpty || profileId.trim().isEmpty) return;
+  try {
+    final box = await openBoxSafely<dynamic>('translation_history');
+    await TranslationHistoryStore(HiveProfileKeyValueStore(box))
+        .purgeProfile(ownerKey: ownerKey, profileId: profileId);
+  } catch (_) {
+    // Delete must not fail because history could not be purged.
+  }
+}
+
 TranslationRuntime productionTranslationRuntime() =>
     _shared ??= TranslationRuntime(
       settingsProvider: () {

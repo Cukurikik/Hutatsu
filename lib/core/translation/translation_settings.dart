@@ -326,4 +326,18 @@ class TranslationHistoryStore {
     required String profileId,
   }) =>
       _store.delete(_key(ownerKey, profileId));
+
+  /// AY10: profile-deletion purge. The history key is a hash of
+  /// owner+profile, so the orphan sweep can never name its
+  /// owner from the key alone — the delete path, which knows
+  /// both, must remove the row here or it outlives the profile
+  /// and resurrects under a recycled profile id. An empty
+  /// identity purges nothing (no wildcard delete).
+  Future<void> purgeProfile({
+    required String ownerKey,
+    required String profileId,
+  }) async {
+    if (ownerKey.trim().isEmpty || profileId.trim().isEmpty) return;
+    await _store.delete(_key(ownerKey, profileId));
+  }
 }
