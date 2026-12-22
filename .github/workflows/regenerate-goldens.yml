@@ -291,7 +291,7 @@ jobs:
           tar -cf "$RUNNER_TEMP/regenerated-goldens.tar" test/features/auth/goldens test/features/backup/goldens test/features/profiles/goldens test/features/settings/goldens test/goldens test/download/goldens test/features/detail/goldens test/features/reader/goldens test/features/sources/goldens test/features/onboarding/goldens test/golden/goldens test/provider/goldens
 
       - name: Upload packed goldens for commit job
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: regenerated-goldens-tar-${{ github.sha }}
           path: ${{ runner.temp }}/regenerated-goldens.tar
@@ -299,7 +299,7 @@ jobs:
           retention-days: 14
 
       - name: Upload regenerated goldens for visual inspection
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: regenerated-goldens-${{ github.sha }}
           path: |
