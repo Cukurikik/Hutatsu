@@ -20,6 +20,7 @@ import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'novel_reader_theme.dart';
 import 'novel_reader_text.dart';
+import 'novel_selection_translate.dart';
 
 
 /// Scroll/paged body, pagination and tap zones for the novel reader, extracted from the reader state as its own class
@@ -58,6 +59,7 @@ class NovelReaderBody {
     required this.prevIndexOf,
     required this.goToChapterFn,
     required this.toggleChromeFn,
+    required this.translateSelectionFn,
   });
 
   final BuildContext Function() contextOf;
@@ -119,6 +121,7 @@ class NovelReaderBody {
   final void Function(int? newIndex) goToChapterFn;
   void _goToChapter(int? newIndex) => goToChapterFn(newIndex);
   final void Function() toggleChromeFn;
+  final void Function(String selectedText) translateSelectionFn;
   void _toggleChrome() => toggleChromeFn();
 
   Widget buildListeningBody(NovelReaderTheme theme, ReaderPrefs prefs) {
@@ -207,7 +210,13 @@ class NovelReaderBody {
     return SafeArea(
       child: Directionality(
         textDirection: direction,
-        child: CustomScrollView(
+        // AY12: selectable chapter text with a translate action
+        // in the selection toolbar (scroll mode; paged mode is
+        // tap-zone driven and stays unselectable for now).
+        child: NovelSelectionTranslateArea(
+          onTranslateSelection: translateSelectionFn,
+          onTapUpPosition: dispatchTap,
+          child: CustomScrollView(
           controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
@@ -277,6 +286,7 @@ class NovelReaderBody {
                 ),
               ),
           ],
+          ),
         ),
       ),
     );
@@ -433,7 +443,24 @@ class NovelReaderBody {
   ///
   /// Paged and scroll mode use different layouts: turning a page means nothing
   /// in a continuous scroll, and scrolling means nothing on a fixed page.
+  DateTime? _lastTapAt;
+  Offset? _lastTapPosition;
+
   void dispatchTap(Offset global) {
+    // AY12: the selection wrapper re-reports plain taps that
+    // SelectionArea swallowed; when the screen detector also
+    // fires for the same tap, dispatch exactly once.
+    final now = DateTime.now();
+    final lastAt = _lastTapAt;
+    final lastPosition = _lastTapPosition;
+    if (lastAt != null &&
+        lastPosition != null &&
+        now.difference(lastAt) < const Duration(milliseconds: 80) &&
+        (global - lastPosition).distance < 24) {
+      return;
+    }
+    _lastTapAt = now;
+    _lastTapPosition = global;
     final size = MediaQuery.sizeOf(contextOf());
     if (size.width <= 0 || size.height <= 0) return;
     final prefs = sl<ReaderPrefs>();

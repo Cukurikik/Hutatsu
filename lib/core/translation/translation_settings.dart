@@ -312,20 +312,51 @@ class TranslationHistoryStore {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return const [];
+      // AY12: cap on read too — a restored or hand-edited row
+      // must not resurrect unbounded plaintext history past the
+      // record-time caps.
       return [
         for (final row in decoded)
-          ?TranslationHistoryEntry.tryFromMap(row),
-      ];
+          ?TranslationHistoryEntry.tryFromMap(row)?.truncated(),
+      ].take(maxEntries).toList();
     } catch (_) {
       return const [];
     }
   }
 
+  /// AY12: scrub before delete. The row is plaintext, so a
+  /// delete that fails must not leave the history alive: the
+  /// value is overwritten with an empty list first, then the
+  /// key is deleted. Either step succeeding means the history
+  /// is gone; only both failing throws.
+  Future<void> _scrub(String key) async {
+    Object? failure;
+    var scrubbed = false;
+    try {
+      await _store.write(key, '[]');
+      scrubbed = true;
+    } catch (error) {
+      failure = error;
+    }
+    var deleted = false;
+    try {
+      await _store.delete(key);
+      deleted = true;
+    } catch (error) {
+      failure ??= error;
+    }
+    if (scrubbed || deleted) return;
+    final error = failure;
+    if (error != null) throw error;
+    throw StateError('translation history scrub failed');
+  }
+
+
   Future<void> clear({
     required String ownerKey,
     required String profileId,
   }) =>
-      _store.delete(_key(ownerKey, profileId));
+      _scrub(_key(ownerKey, profileId));
 
   /// AY10: profile-deletion purge. The history key is a hash of
   /// owner+profile, so the orphan sweep can never name its
@@ -333,11 +364,19 @@ class TranslationHistoryStore {
   /// both, must remove the row here or it outlives the profile
   /// and resurrects under a recycled profile id. An empty
   /// identity purges nothing (no wildcard delete).
-  Future<void> purgeProfile({
+  /// AY12: returns whether the row is actually gone (scrubbed
+  /// or deleted) so a failed purge is never silent; never
+  /// throws into the profile-delete path.
+  Future<bool> purgeProfile({
     required String ownerKey,
     required String profileId,
   }) async {
-    if (ownerKey.trim().isEmpty || profileId.trim().isEmpty) return;
-    await _store.delete(_key(ownerKey, profileId));
+    if (ownerKey.trim().isEmpty || profileId.trim().isEmpty) return false;
+    try {
+      await _scrub(_key(ownerKey, profileId));
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }

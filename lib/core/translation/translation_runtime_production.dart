@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../di/injector_init_once.dart';
 import '../hive/safe_box.dart';
 import '../privacy/incognito_mode.dart';
@@ -22,17 +24,27 @@ TranslationRuntime? _shared;
 /// the history box the same safe way the runtime does; a box
 /// that cannot open purges nothing rather than throwing into
 /// the profile-delete path.
-Future<void> purgeTranslationHistoryForProfile(
+/// AY12: returns whether the history row is actually gone.
+/// A failed purge is logged, never silent, but still never
+/// throws into the profile-delete path.
+Future<bool> purgeTranslationHistoryForProfile(
   String ownerKey,
   String profileId,
 ) async {
-  if (ownerKey.trim().isEmpty || profileId.trim().isEmpty) return;
+  if (ownerKey.trim().isEmpty || profileId.trim().isEmpty) return false;
   try {
     final box = await openBoxSafely<dynamic>('translation_history');
-    await TranslationHistoryStore(HiveProfileKeyValueStore(box))
+    final purged = await TranslationHistoryStore(HiveProfileKeyValueStore(box))
         .purgeProfile(ownerKey: ownerKey, profileId: profileId);
+    if (!purged) {
+      debugPrint('translation history purge failed for deleted profile');
+    }
+    return purged;
   } catch (_) {
-    // Delete must not fail because history could not be purged.
+    // Delete must not fail because history could not be purged,
+    // but the failure is reported, not swallowed.
+    debugPrint('translation history purge failed for deleted profile');
+    return false;
   }
 }
 

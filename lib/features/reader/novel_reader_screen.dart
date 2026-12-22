@@ -21,6 +21,7 @@ import 'novel_reader_scroll_nav.dart';
 import 'novel_reader_body.dart';
 import 'novel_reader_chrome.dart';
 import 'novel_reader_settings_sheet.dart';
+import 'novel_translate_sheet.dart';
 export 'novel_reader_text.dart' show novelFontFamily, cleanNovelHtml, novelSpans, resolveNovelDirection;
 
 /// Text reader for manga/novel chapters — the reading counterpart of the
@@ -239,6 +240,12 @@ class _NovelReaderScreenState extends State<NovelReaderScreen>
     prevIndexOf: () => _scrollNav.prevIndex,
     goToChapterFn: (int? newIndex) => _scrollNav.goToChapter(newIndex),
     toggleChromeFn: () => _scrollNav.toggleChrome(),
+    // AY12: translate the selected passage through the same
+    // one-door novel sheet as the whole chapter.
+    translateSelectionFn: (selectedText) {
+      if (!mounted) return;
+      showNovelTranslateSheet(context, plainText: selectedText);
+    },
   );
 
   late final NovelReaderChrome _chrome = NovelReaderChrome(

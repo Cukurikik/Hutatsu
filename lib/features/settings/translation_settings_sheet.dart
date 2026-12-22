@@ -41,6 +41,7 @@ class _TranslationSettingsSheetState extends State<TranslationSettingsSheet> {
   late bool _historyEnabled;
   late Set<TranslationSurface> _surfaces;
   bool _instanceInvalid = false;
+  bool _clearFailed = false;
   List<TranslationHistoryEntry> _history = const [];
 
   @override
@@ -236,13 +237,30 @@ class _TranslationSettingsSheetState extends State<TranslationSettingsSheet> {
                   TextButton(
                     key: const Key('translation-history-clear'),
                     onPressed: () async {
-                      await widget.onClearHistory();
+                      // AY12: a failed clear is shown, never
+                      // silent — the history below is still
+                      // there and the user must know why.
+                      final cleared = await widget.onClearHistory();
+                      if (mounted) {
+                        setState(() => _clearFailed = !cleared);
+                      }
                       await _reloadHistory();
                     },
                     child: Text(l10n.clear),
                   ),
               ],
             ),
+            if (_clearFailed)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  '${l10n.error}. ${l10n.tryAgain}',
+                  key: const Key('translation-history-clear-failed'),
+                  style: AppText.caption.copyWith(
+                    color: AppColors.danger,
+                  ),
+                ),
+              ),
             if (_history.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
