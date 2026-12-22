@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/environment.dart';
+import 'package:hutatsu/core/models/watch_status.dart';
 import 'package:hutatsu/core/tracker/betaseries_service.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
 
@@ -22,6 +23,7 @@ class _RecordingAdapter implements HttpClientAdapter {
   Completer<void>? holdMember;
   Completer<void>? holdSearch;
   Completer<void>? holdEpisodes;
+  Completer<void>? holdShowsShow;
 
   @override
   void close({bool force = false}) {}
@@ -61,6 +63,9 @@ class _RecordingAdapter implements HttpClientAdapter {
           {'id': 1234, 'season': 2, 'episode': 3},
         ],
       };
+    } else if (path.endsWith('/shows/show') && options.method == 'POST') {
+      if (holdShowsShow != null) await holdShowsShow!.future;
+      body = {'ok': true};
     } else {
       body = {'ok': true};
     }
@@ -1035,6 +1040,63 @@ void main() {
         reason: 'same-valued token rollback is fail-closed');
     expect(box.get('$prefix:viewerName'), isNull,
         reason: 'same-valued viewer rollback is fail-closed');
+  });
+
+  test('S59 tokenUsed is required, never null-recaptured (source gate)', () {
+    // Review58 jarum 1: _tokenStillCurrent(null) passed and the
+    // header fell back to the CURRENT token, so a future
+    // multi-step caller forgetting to thread tokenUsed would
+    // silently go cross-account again; MangaBaka _patch had the
+    // same recapture shape. tokenUsed is now a required
+    // non-null parameter everywhere internal — this gate reds
+    // if the nullable/recapture shape returns.
+    final beta =
+        File('lib/core/tracker/betaseries_service.dart').readAsStringSync();
+    expect(beta.contains('String? tokenUsed'), isFalse,
+        reason: 'Beta tokenUsed must stay required non-null');
+    expect(beta.contains('tokenUsed ?? _token'), isFalse,
+        reason: 'Beta header must never re-read the current token');
+    expect(beta.contains('tokenUsed == null ||'), isFalse,
+        reason: 'null tokenUsed must not pass the currency check');
+    final manga =
+        File('lib/core/tracker/mangabaka_service.dart').readAsStringSync();
+    expect(manga.contains('tokenUsed ??='), isFalse,
+        reason: 'MangaBaka _patch must never recapture the token');
+    expect(manga.contains('{Object? tokenUsed}'), isFalse,
+        reason: 'MangaBaka _patch tokenUsed must stay required');
+  });
+
+  test('S59 updateEntry swap between steps skips later steps', () async {
+    // Review58 jarum 3: inter-step safety relies on the
+    // synchronous check->call segment in updateEntry (no await
+    // between _tokenStillCurrent and invoking the next step,
+    // which captures its own token at entry). Pin it: the
+    // status POST is held, the account swaps, and the progress
+    // step must not run under the new owner.
+    adapter.holdShowsShow = Completer<void>();
+    final svc = make();
+    await seedConnected(svc);
+    final write = svc.updateEntry(
+      title: 'Some Show',
+      status: WatchStatus.watching,
+      progress: 3,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await svc.importSession(
+        {'accessToken': 'new-token', 'viewerName': 'New Beta'});
+    adapter.holdShowsShow!.complete();
+    await write;
+    expect(
+      adapter.requests.where((r) => r.uri.path.contains('/episodes')),
+      isEmpty,
+      reason: 'progress step must not run after a mid-update swap',
+    );
+    expect(
+      adapter.requests.where(
+          (r) => r.headers['Authorization'] == 'Bearer new-token'),
+      isEmpty,
+      reason: 'no request may ride the new owner token',
+    );
   });
 
 }

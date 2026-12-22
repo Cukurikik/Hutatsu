@@ -585,7 +585,11 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         // clear a retained one instead of pairing it with the
         // new name (review54 jarum 3). Absent/mistyped stays
         // supplementary and retains. S58: value-matched against
-        // the entry capture (review57 jarum 2).
+        // the entry capture (review57 jarum 2). S59 decision
+        // (review58 jarum 2): capture-null + avatar landed
+        // mid-fetch retains the landed avatar beside the new
+        // name — fail-safe retention, never erase a possible
+        // new-owner avatar; pinned S59.
         await _box.delete('viewerAvatar');
       }
     } catch (_) {
@@ -1051,12 +1055,14 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// the array answers 200. It creates and patches in the one request, so
   /// there is no second PATCH after it.
   Future<bool> _patch(SeriesId seriesId, Map<String, dynamic> body,
-      {Object? tokenUsed}) async {
+      {required Object tokenUsed}) async {
     if (body.isEmpty) return true;
     if (!isConnected) return false;
     // S58: callers capture at their public entry (before the
     // resolution await); a swap since then aborts fail-closed.
-    tokenUsed ??= _box.get('accessToken');
+    // S59: tokenUsed required, never recaptured here
+    // (review58 jarum 1) — forgetting to thread it is a
+    // compile error, not a silent cross-account write.
     if (!_tokenStillCurrent(tokenUsed)) return false;
     try {
       final r = await _dio.patch<dynamic>(
@@ -1110,6 +1116,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   }) async {
     if (!_canWrite(kind)) return;
     final tokenUsed = _box.get('accessToken');
+    if (tokenUsed == null) return;
     final id = await _seriesIdFor(malId: malId, title: title);
     if (id == null) return;
     final ok = await _patch(
@@ -1136,6 +1143,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   }) async {
     if (!_canWrite(kind)) return;
     final tokenUsed = _box.get('accessToken');
+    if (tokenUsed == null) return;
     final id = await _seriesIdFor(malId: malId, title: title, novel: novel);
     if (id == null) return;
     // `episode` is the chapter number for a reading kind — see the interface.
@@ -1161,6 +1169,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   }) async {
     if (!_canWrite(kind)) return;
     final tokenUsed = _box.get('accessToken');
+    if (tokenUsed == null) return;
     final id = await _seriesIdFor(malId: malId, title: title);
     if (id == null) return;
     final ok = await _patch(SeriesId(id), {'state': statusOut[status]!},
@@ -1187,6 +1196,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   }) async {
     if (!_canWrite(kind)) return;
     final tokenUsed = _box.get('accessToken');
+    if (tokenUsed == null) return;
     final id = await _seriesIdFor(malId: malId, title: title, pinnedId: pinnedId);
     if (id == null) {
       throw const TrackerWriteException('MangaBaka entry not found',
@@ -1217,6 +1227,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   }) async {
     if (!_canWrite(kind)) return;
     final tokenUsed = _box.get('accessToken');
+    if (tokenUsed == null) return;
     final id = await _seriesIdFor(malId: malId, title: title, pinnedId: pinnedId);
     if (id == null) return;
     // S58: never delete from the new account (review57 jarum 1).

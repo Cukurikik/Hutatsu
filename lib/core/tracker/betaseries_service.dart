@@ -613,19 +613,22 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   /// S58: [tokenUsed] captured at a public entry point; when it
   /// no longer matches the current token (reconnect/disconnect
   /// mid-flight) the request aborts fail-closed instead of
-  /// running cross-account (review57 jarum 1 family). Null means
-  /// single-request caller: current token, read synchronously.
-  bool _tokenStillCurrent(String? tokenUsed) =>
-      tokenUsed == null || _token == tokenUsed;
+  /// running cross-account (review57 jarum 1 family). S59:
+  /// tokenUsed is required non-null everywhere internal
+  /// (review58 jarum 1) — a caller forgetting to thread it is a
+  /// compile error, never a silent re-read of the current
+  /// token. Single-request callers capture synchronously at
+  /// entry and fail closed when there is no token.
+  bool _tokenStillCurrent(String tokenUsed) => _token == tokenUsed;
 
-  Future<dynamic> _get(String path,
-      [Map<String, dynamic>? query, String? tokenUsed]) async {
+  Future<dynamic> _get(
+      String path, Map<String, dynamic>? query, String tokenUsed) async {
     if (!_tokenStillCurrent(tokenUsed)) return null;
     final res = await _dio.get<dynamic>(
       '$_api$path',
       queryParameters: query,
       options: Options(
-        headers: apiHeaders(_apiKey, tokenUsed ?? _token),
+        headers: apiHeaders(_apiKey, tokenUsed),
         validateStatus: (s) => s != null && s < 500,
       ),
     );
@@ -633,14 +636,14 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }
 
   Future<bool> _post(String path, Map<String, dynamic> data,
-      {String? tokenUsed}) async {
+      {required String tokenUsed}) async {
     if (!_tokenStillCurrent(tokenUsed)) return false;
     try {
       final res = await _dio.post<dynamic>(
         '$_api$path',
         data: data,
         options: Options(
-          headers: apiHeaders(_apiKey, tokenUsed ?? _token),
+          headers: apiHeaders(_apiKey, tokenUsed),
           contentType: Headers.formUrlEncodedContentType,
           validateStatus: (s) => s != null && s < 500,
         ),
@@ -654,14 +657,14 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }
 
   Future<bool> _delete(String path, Map<String, dynamic> data,
-      {String? tokenUsed}) async {
+      {required String tokenUsed}) async {
     if (!_tokenStillCurrent(tokenUsed)) return false;
     try {
       final res = await _dio.delete<dynamic>(
         '$_api$path',
         data: data,
         options: Options(
-          headers: apiHeaders(_apiKey, tokenUsed ?? _token),
+          headers: apiHeaders(_apiKey, tokenUsed),
           contentType: Headers.formUrlEncodedContentType,
           validateStatus: (s) => s != null && s < 500,
         ),
@@ -677,8 +680,11 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   /// Member info for the connected account (`GET /members/infos`).
   Future<void> _fetchViewer([int? generation]) async {
     generation ??= _loginGeneration; // S56: see MAL.
+    // S59: capture synchronously; no token, no request.
+    final tokenUsed = _token;
+    if (tokenUsed == null) return;
     try {
-      final d = await _get('/members/infos');
+      final d = await _get('/members/infos', null, tokenUsed);
       final member = d is Map ? d['member'] : null;
       if (member is! Map) return;
       if (generation != _loginGeneration) return;
@@ -771,7 +777,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   String _normTitle(String title) => title.trim().toLowerCase();
 
   Future<int?> _resolveShowId(
-      {String? title, ImdbId? imdbId, String? tokenUsed}) async {
+      {String? title, ImdbId? imdbId, required String tokenUsed}) async {
     if (imdbId != null && imdbId.value.isNotEmpty) {
       try {
         final d = await _get('/shows/display', {'imdb_id': imdbId.value}, tokenUsed);
@@ -795,7 +801,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     String? title,
     TmdbId? tmdbId,
     ImdbId? imdbId,
-    String? tokenUsed,
+    required String tokenUsed,
   }) async {
     final query = <String, dynamic>{
       if (tmdbId != null) 'tmdb_id': tmdbId.value,
@@ -823,7 +829,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
 
   Future<List<({int id, String title, String? cover})>> _searchShows(
     String title, {
-    String? tokenUsed,
+    required String tokenUsed,
   }) async {
     try {
       final d = await _get('/shows/search', {
@@ -838,7 +844,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
 
   Future<List<({int id, String title, String? cover})>> _searchMovies(
     String title, {
-    String? tokenUsed,
+    required String tokenUsed,
   }) async {
     try {
       final d = await _get('/movies/search', {'title': title}, tokenUsed);
@@ -884,6 +890,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }) async {
     if (!_canAutoWrite || kind == MediaKind.manga) return;
     final tokenUsed = _token;
+    if (tokenUsed == null) return;
     if (_isMovie(kind)) {
       final id = await _resolveMovieId(
         title: title,
@@ -955,6 +962,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }) async {
     if (!_canWrite) return false;
     final tokenUsed = _token;
+    if (tokenUsed == null) return false;
     final sid = showId ??
         await _resolveShowId(
             title: title, imdbId: imdbId, tokenUsed: tokenUsed);
@@ -988,6 +996,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }) async {
     if (!_canWrite) return false;
     final tokenUsed = _token;
+    if (tokenUsed == null) return false;
     final id = movieId ??
         await _resolveMovieId(
             title: title,
@@ -1011,6 +1020,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }) async {
     if (!_canWrite || kind == MediaKind.manga) return;
     final tokenUsed = _token;
+    if (tokenUsed == null) return;
     if (_isMovie(kind)) {
       final id = await _resolveMovieId(
         title: title,
@@ -1070,6 +1080,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }) async {
     if (!_canWrite || kind == MediaKind.manga) return;
     final tokenUsed = _token;
+    if (tokenUsed == null) return;
     final pinned = pinnedId == null ? null : int.tryParse(pinnedId.value);
     if (_isMovie(kind)) {
       final id = pinned ??
@@ -1102,6 +1113,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   Future<List<TrackerListItem>> fetchList() async {
     if (!_canRead) return const [];
     final tokenUsed = _token;
+    if (tokenUsed == null) return const [];
     final out = <TrackerListItem>[];
     try {
       final d = await _get('/shows/member', {'summary': 'true'}, tokenUsed);
@@ -1181,6 +1193,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }) async {
     if (!_canRead || kind == MediaKind.manga) return null;
     final tokenUsed = _token;
+    if (tokenUsed == null) return null;
     final pinned = pinnedId == null ? null : int.tryParse(pinnedId.value);
     try {
       if (_isMovie(kind)) {
@@ -1255,7 +1268,15 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (!_canWrite || kind == MediaKind.manga) return;
     // S58: steps below capture their own token at entry; this
     // capture stops later steps after a mid-update account swap.
+    // S59 INVARIANT (review58 jarum 3): each currency check and
+    // the invocation of the next step form ONE synchronous
+    // segment — no await between _tokenStillCurrent(tokenUsed)
+    // and calling the step (which captures its own token
+    // synchronously at entry), so a swap cannot land in the
+    // gap. Inserting an await there reopens the cross-account
+    // window; pinned by the S59 inter-step swap test.
     final tokenUsed = _token;
+    if (tokenUsed == null) return;
     if (status != null) {
       await setStatus(
         title: title,
@@ -1317,6 +1338,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       return const [];
     }
     final tokenUsed = _token;
+    if (tokenUsed == null) return const [];
     final results = kind == MediaKind.movie
         ? await _searchMovies(query, tokenUsed: tokenUsed)
         : await _searchShows(query, tokenUsed: tokenUsed);

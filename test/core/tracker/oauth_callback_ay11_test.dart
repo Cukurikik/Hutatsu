@@ -1713,4 +1713,35 @@ void main() {
         reason: 'whitespace picture must not erase a mid-fetch avatar');
   });
 
+  test('S59 MangaBaka capture-null whitespace picture retention pin',
+      () async {
+    // Review58 jarum 2 (reverse of S58): avatarAtStart is null,
+    // an avatar lands mid-fetch (retention/import, no generation
+    // bump) and picture is whitespace — the clear is skipped
+    // and the landed avatar is retained beside the new name.
+    // Decision pin: retention is the fail-safe direction (never
+    // erase a possible new owner avatar); the name/avatar pair
+    // may be inconsistent until the next userinfo fetch. S58
+    // pinned the landed avatar surviving; this pins the
+    // capture-null branch + pairing explicitly.
+    adapter.mbPicture = '   ';
+    adapter.holdUserinfo = Completer<void>();
+    final connect = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://mangabaka-auth?code=real-code'
+        '&state=$state&iss=https://mangabaka.org/auth'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final box = Hive.box(MangaBakaService.boxName);
+    expect(box.get('viewerAvatar'), isNull,
+        reason: 'capture-null branch: no avatar at fetch entry');
+    await box.put('viewerAvatar', 'https://x/landed.png');
+    adapter.holdUserinfo!.complete();
+    expect(await connect, isTrue);
+    expect(box.get('viewerName'), 'Manga User',
+        reason: 'new userinfo name lands');
+    expect(box.get('viewerAvatar'), 'https://x/landed.png',
+        reason: 'landed avatar retained fail-safe beside new name');
+  });
+
 }
