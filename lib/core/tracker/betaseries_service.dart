@@ -1216,6 +1216,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         }, tokenUsed);
         final movie = d is Map ? d['movie'] : null;
         if (movie is! Map) return null;
+        // S61: swap mid-flight — the old account's entry must
+        // not render under the new owner (fetchList S60 shape).
+        if (!_tokenStillCurrent(tokenUsed)) return null;
         final user = movie['user'];
         final state = user is Map ? (user['state'] as num?)?.toInt() : null;
         return TrackerEntry(
@@ -1241,6 +1244,8 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       }, tokenUsed);
       final show = d is Map ? d['show'] : null;
       if (show is! Map) return null;
+      // S61: see the movie branch above.
+      if (!_tokenStillCurrent(tokenUsed)) return null;
       final user = show['user'];
       final archived = user is Map && user['archived'] == true;
       return TrackerEntry(

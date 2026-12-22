@@ -924,6 +924,10 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       final series = row['Series'] is Map
           ? row['Series'] as Map
           : await _series(EntityNumericId(id));
+      // S61: swap during the public-catalogue _series fetch —
+      // the old account's entry must not render under the new
+      // owner (the library-response check above is not enough).
+      if (!_tokenStillCurrent(tokenUsed)) return null;
       final seriesTitle = '${series?['title'] ?? ''}';
       if (seriesTitle.isEmpty) {
         ErrorReporting.debug('entry $id still has no title; keys=${row.keys.toList()}', context: 'mb');

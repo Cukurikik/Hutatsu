@@ -52,6 +52,7 @@ class _S58Adapter implements HttpClientAdapter {
   Completer<void>? holdPatch;
   Completer<void>? holdSearch;
   Completer<void>? holdList;
+  Completer<void>? holdSeries;
 
   @override
   void close({bool force = false}) {}
@@ -91,6 +92,11 @@ class _S58Adapter implements HttpClientAdapter {
     } else if (path.contains('/my/library/')) {
       body = {
         'data': {'state': 'reading', 'progress_chapter': 3},
+      };
+    } else if (path.contains('/series/')) {
+      if (holdSeries != null) await holdSeries!.future;
+      body = {
+        'data': {'id': 725, 'title': 'One Punch Man', 'total_chapters': 100},
       };
     }
     return ResponseBody.fromString(
@@ -407,6 +413,28 @@ void main() {
     adapter.holdList!.complete();
     expect(await fetch, isEmpty,
         reason: 'old account list must not render under the new owner');
+    svc2.dispose();
+  });
+
+  test('S61 fetchEntry swap during series fetch returns no old entry',
+      () async {
+    // Review60 jarum 1: MangaBaka fetchEntry re-checked
+    // currency after the library response but not after the
+    // public-catalogue _series await, so a swap during that
+    // fetch returned the old account's entry (state/progress)
+    // under the new owner.
+    final adapter = _S58Adapter()..holdSeries = Completer<void>();
+    final svc2 = MangaBakaService(Dio()..httpClientAdapter = adapter);
+    await svc2.importSession(
+        {'accessToken': 'old-token', 'viewerName': 'Old'});
+    final fetch = svc2.fetchEntry(
+        pinnedId: EntityId('725'), kind: MediaKind.manga);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await svc2.importSession(
+        {'accessToken': 'new-token', 'viewerName': 'New'});
+    adapter.holdSeries!.complete();
+    expect(await fetch, isNull,
+        reason: 'old account entry must not render under the new owner');
     svc2.dispose();
   });
 }

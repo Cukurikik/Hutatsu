@@ -25,6 +25,8 @@ class _RecordingAdapter implements HttpClientAdapter {
   Completer<void>? holdEpisodes;
   Completer<void>? holdShowsShow;
   Completer<void>? holdShowsMember;
+  Completer<void>? holdShowsDisplay;
+  Completer<void>? holdMoviesMovie;
 
   @override
   void close({bool force = false}) {}
@@ -78,6 +80,24 @@ class _RecordingAdapter implements HttpClientAdapter {
       };
     } else if (path.endsWith('/movies/member')) {
       body = {'movies': <dynamic>[]};
+    } else if (path.endsWith('/shows/display')) {
+      if (holdShowsDisplay != null) await holdShowsDisplay!.future;
+      body = {
+        'show': {
+          'id': 42,
+          'title': 'Some Show',
+          'user': {'archived': false},
+        },
+      };
+    } else if (path.endsWith('/movies/movie')) {
+      if (holdMoviesMovie != null) await holdMoviesMovie!.future;
+      body = {
+        'movie': {
+          'id': 99,
+          'title': 'Some Movie',
+          'user': {'state': 1},
+        },
+      };
     } else if (path.endsWith('/shows/show') && options.method == 'POST') {
       if (holdShowsShow != null) await holdShowsShow!.future;
       body = {'ok': true};
@@ -1173,5 +1193,97 @@ void main() {
     adapter.holdShowsMember!.complete();
     expect(await fetch, isEmpty,
         reason: 'old account list must not render under the new owner');
+  });
+
+  test('S61 source gate comment/paren/rename-tolerant', () {
+    // Review60 jarum 2: the S60 regex gate could be slipped by
+    // equivalent shapes — a block comment between tokens
+    // (`String? /*c*/ tokenUsed`, `tokenUsed /*c*/ ??=`),
+    // parentheses (`(tokenUsed) ?? _token`), or renaming the
+    // parameter (`capturedUsed`). Compile-required non-null
+    // stays the primary defence; this second layer now
+    // tolerates comments/parens and any *Used capture name.
+    // A rename to a name without the Used suffix remains
+    // outside any source gate's reach (legit `String? token`
+    // header params exist) — acknowledged limit, not hidden.
+    // The first-step pin also tolerates a line break before
+    // && (S60 pin red-falsed on formatting, safe direction).
+    final beta =
+        File('lib/core/tracker/betaseries_service.dart').readAsStringSync();
+    final manga =
+        File('lib/core/tracker/mangabaka_service.dart').readAsStringSync();
+    const sep = r'(?:\s|/\*.*?\*/)*';
+    final forbidden = <RegExp>[
+      RegExp('String$sep\\?$sep' r'\w*Used\b', dotAll: true),
+      RegExp('Object$sep\\?$sep' r'\w*Used\b', dotAll: true),
+      RegExp(r'\(?' '$sep' r'\w*Used' '$sep' r'\)?' '$sep' r'\?\?=?',
+          dotAll: true),
+      RegExp(r'\(?' '$sep' r'\w*Used' '$sep' r'\)?' '$sep'
+          r'==\s*null\s*\|\|',
+          dotAll: true),
+    ];
+    // Mutants that slipped the S60 gate now match.
+    final s60 = RegExp(r'String\s*\?\s*tokenUsed');
+    expect(s60.hasMatch('String? /*c*/ tokenUsed'), isFalse,
+        reason: 'mutant slipped S60: comment between tokens');
+    for (final mutant in [
+      'String? /*c*/ tokenUsed',
+      'Object? /*x*/ authUsed',
+      'String? capturedUsed',
+      'tokenUsed /*c*/ ??= _token',
+      '(tokenUsed) ?? _token',
+      'capturedUsed ??= _token',
+      '(capturedUsed) == null || true',
+    ]) {
+      expect(forbidden.any((p) => p.hasMatch(mutant)), isTrue,
+          reason: 'mutant must match S61 gate: $mutant');
+    }
+    for (final src in [beta, manga]) {
+      for (final p in forbidden) {
+        expect(p.hasMatch(src), isFalse, reason: 'forbidden shape: $p');
+      }
+    }
+    final firstStep = RegExp(
+        r'if\s*\(\s*status\s*!=\s*null\s*&&\s*_tokenStillCurrent\s*\(\s*tokenUsed\s*\)\s*\)');
+    expect(
+        firstStep.hasMatch(
+            'if (status != null\n        && _tokenStillCurrent(tokenUsed)) {'),
+        isTrue,
+        reason: 'mutant: line break before && must still pin');
+    expect(firstStep.hasMatch(beta), isTrue,
+        reason: 'updateEntry first step must check currency in writing');
+  });
+
+  test('S61 fetchEntry show swap mid-flight returns no old entry',
+      () async {
+    // Review60 jarum 1: Beta fetchEntry checked currency only
+    // before the request (_get); a swap while /shows/display
+    // was in flight returned the old account's status/onList
+    // under the new owner (fetchList pre-S60 shape).
+    adapter.holdShowsDisplay = Completer<void>();
+    final svc = make();
+    await seedConnected(svc);
+    final fetch = svc.fetchEntry(title: 'Some Show', kind: MediaKind.tv);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await svc.importSession(
+        {'accessToken': 'new-token', 'viewerName': 'New Beta'});
+    adapter.holdShowsDisplay!.complete();
+    expect(await fetch, isNull,
+        reason: 'old account entry must not render under the new owner');
+  });
+
+  test('S61 fetchEntry movie swap mid-flight returns no old entry',
+      () async {
+    adapter.holdMoviesMovie = Completer<void>();
+    final svc = make();
+    await seedConnected(svc);
+    final fetch =
+        svc.fetchEntry(title: 'Some Movie', kind: MediaKind.movie);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await svc.importSession(
+        {'accessToken': 'new-token', 'viewerName': 'New Beta'});
+    adapter.holdMoviesMovie!.complete();
+    expect(await fetch, isNull,
+        reason: 'old account entry must not render under the new owner');
   });
 }
