@@ -24,6 +24,7 @@ class _RecordingAdapter implements HttpClientAdapter {
   Completer<void>? holdSearch;
   Completer<void>? holdEpisodes;
   Completer<void>? holdShowsShow;
+  Completer<void>? holdShowsMember;
 
   @override
   void close({bool force = false}) {}
@@ -63,6 +64,20 @@ class _RecordingAdapter implements HttpClientAdapter {
           {'id': 1234, 'season': 2, 'episode': 3},
         ],
       };
+    } else if (path.endsWith('/shows/member')) {
+      if (holdShowsMember != null) await holdShowsMember!.future;
+      body = {
+        'shows': [
+          {
+            'id': 42,
+            'title': 'Some Show',
+            'user': {'archived': false},
+            'images': {'poster': 'https://x/p.jpg'},
+          },
+        ],
+      };
+    } else if (path.endsWith('/movies/member')) {
+      body = {'movies': <dynamic>[]};
     } else if (path.endsWith('/shows/show') && options.method == 'POST') {
       if (holdShowsShow != null) await holdShowsShow!.future;
       body = {'ok': true};
@@ -1066,6 +1081,50 @@ void main() {
         reason: 'MangaBaka _patch tokenUsed must stay required');
   });
 
+
+  test('S60 source gate spacing-tolerant, first step checked', () {
+    // Review59 jarum 1: the S59 gate matched exact strings, so
+    // equivalent shapes (spaced `String ? tokenUsed`,
+    // `tokenUsed ??= _token` in Beta, brace-less
+    // `Object? tokenUsed` in MangaBaka) slipped past it.
+    // Review59 jarum 3: updateEntry's first step had no written
+    // currency check. Regex gate + mutant samples pin both.
+    final beta =
+        File('lib/core/tracker/betaseries_service.dart').readAsStringSync();
+    final manga =
+        File('lib/core/tracker/mangabaka_service.dart').readAsStringSync();
+    final betaForbidden = <RegExp>[
+      RegExp(r'String\s*\?\s*tokenUsed'),
+      RegExp(r'tokenUsed\s*\?\?=?'),
+      RegExp(r'tokenUsed\s*==\s*null\s*\|\|'),
+    ];
+    final mangaForbidden = <RegExp>[
+      RegExp(r'Object\s*\?\s*tokenUsed'),
+      RegExp(r'tokenUsed\s*\?\?=?'),
+    ];
+    expect(betaForbidden[0].hasMatch('String ? tokenUsed'), isTrue,
+        reason: 'mutant: spaced nullable must match');
+    expect(betaForbidden[1].hasMatch('tokenUsed ??= _token'), isTrue,
+        reason: 'mutant: Beta recapture must match');
+    expect(mangaForbidden[0].hasMatch('Object? tokenUsed'), isTrue,
+        reason: 'mutant: brace-less nullable must match');
+    expect(mangaForbidden[1].hasMatch('tokenUsed??=_box.get(x)'), isTrue,
+        reason: 'mutant: tight recapture must match');
+    for (final p in betaForbidden) {
+      expect(p.hasMatch(beta), isFalse, reason: 'Beta forbidden shape: $p');
+    }
+    for (final p in mangaForbidden) {
+      expect(p.hasMatch(manga), isFalse,
+          reason: 'MangaBaka forbidden shape: $p');
+    }
+    expect(
+      RegExp(r'if \(status != null &&\s*_tokenStillCurrent\(tokenUsed\)\)')
+          .hasMatch(beta),
+      isTrue,
+      reason: 'updateEntry first step must check currency in writing',
+    );
+  });
+
   test('S59 updateEntry swap between steps skips later steps', () async {
     // Review58 jarum 3: inter-step safety relies on the
     // synchronous check->call segment in updateEntry (no await
@@ -1099,4 +1158,20 @@ void main() {
     );
   });
 
+  test('S60 fetchList swap mid-flight returns no old list', () async {
+    // S60 audit: Beta fetchList used the shows response after a
+    // mid-flight account swap (only later _get calls were
+    // currency-blocked), returning the old account's list under
+    // the new owner. Fail closed with an empty list instead.
+    adapter.holdShowsMember = Completer<void>();
+    final svc = make();
+    await seedConnected(svc);
+    final fetch = svc.fetchList();
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await svc.importSession(
+        {'accessToken': 'new-token', 'viewerName': 'New Beta'});
+    adapter.holdShowsMember!.complete();
+    expect(await fetch, isEmpty,
+        reason: 'old account list must not render under the new owner');
+  });
 }

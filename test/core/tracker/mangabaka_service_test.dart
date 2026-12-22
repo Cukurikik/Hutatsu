@@ -51,6 +51,7 @@ class _S58Adapter implements HttpClientAdapter {
   final List<RequestOptions> requests = [];
   Completer<void>? holdPatch;
   Completer<void>? holdSearch;
+  Completer<void>? holdList;
 
   @override
   void close({bool force = false}) {}
@@ -74,6 +75,17 @@ class _S58Adapter implements HttpClientAdapter {
       body = {
         'data': [
           {'id': 725, 'title': 'One Punch Man', 'type': 'manga'},
+        ],
+      };
+    } else if (path.endsWith('/my/library')) {
+      if (holdList != null) await holdList!.future;
+      body = {
+        'data': [
+          {
+            'state': 'reading',
+            'progress_chapter': 3,
+            'Series': {'id': 725, 'title': 'One Punch Man', 'type': 'manga'},
+          },
         ],
       };
     } else if (path.contains('/my/library/')) {
@@ -378,4 +390,23 @@ void main() {
     svc2.dispose();
   });
 
+  test('S60 fetchList swap mid-flight returns no old list', () async {
+    // Review59 jarum 2 + S60 audit: fetchList captured without an
+    // explicit null return and never re-checked currency after
+    // the response, so a mid-flight swap returned the old
+    // account's library under the new owner (fetchEntry/_patch
+    // already abort). Fail closed with an empty list instead.
+    final adapter = _S58Adapter()..holdList = Completer<void>();
+    final svc2 = MangaBakaService(Dio()..httpClientAdapter = adapter);
+    await svc2.importSession(
+        {'accessToken': 'old-token', 'viewerName': 'Old'});
+    final fetch = svc2.fetchList();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await svc2.importSession(
+        {'accessToken': 'new-token', 'viewerName': 'New'});
+    adapter.holdList!.complete();
+    expect(await fetch, isEmpty,
+        reason: 'old account list must not render under the new owner');
+    svc2.dispose();
+  });
 }

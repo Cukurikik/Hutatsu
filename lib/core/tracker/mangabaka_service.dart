@@ -695,8 +695,12 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// S58: true while the box still holds the captured token. A
   /// reconnect/disconnect landing mid-flight aborts the pending
   /// read/write fail-closed instead of running it cross-account.
-  bool _tokenStillCurrent(Object? tokenUsed) =>
-      tokenUsed != null && _box.get('accessToken') == tokenUsed;
+  // S60 (review59 jarum 2): non-null like BetaSeries S59 — every
+  // caller captures at its public entry and returns fail-closed
+  // on a null capture, so a forgotten threading is a compile
+  // error, never a silent pass or an empty-Bearer request.
+  bool _tokenStillCurrent(Object tokenUsed) =>
+      _box.get('accessToken') == tokenUsed;
 
   // ── status mapping ───────────────────────────────────────────────────────
 
@@ -739,6 +743,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   Future<List<TrackerListItem>> fetchList() async {
     if (!isConnected) return const [];
     final tokenUsed = _box.get('accessToken');
+    // S60: same capture-null fail-closed shape as the S59
+    // writers — never send a request without a token.
+    if (tokenUsed == null) return const [];
     try {
       final res = await _dio.get<dynamic>(
         '${Environment.mangabakaApi}/v1/my/library',
@@ -751,6 +758,10 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         await _onUnauthorized(tokenUsed);
         return const [];
       }
+      // S60 audit: swapped mid-flight — the old account's list
+      // must not render under the new owner (fetchEntry and
+      // _patch already abort this way).
+      if (!_tokenStillCurrent(tokenUsed)) return const [];
       final d = res.data;
       final rows = (d is Map && d['data'] is List) ? d['data'] as List : null;
       if (rows == null) return const [];
@@ -852,11 +863,11 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// A 401 means the token died (revoked, or a refresh we have not implemented
   /// yet). Drop it so the UI offers Connect again rather than failing silently
   /// on every call from here on.
-  Future<void> _onUnauthorized(Object? tokenUsed) async {
+  Future<void> _onUnauthorized(Object tokenUsed) async {
     // S57 audit: only the token the 401 actually answered may
     // be dropped — a reconnect landing during the request must
     // not lose its new token to the old token's 401.
-    if (tokenUsed != null && _box.get('accessToken') == tokenUsed) {
+    if (_box.get('accessToken') == tokenUsed) {
       await _box.delete('accessToken');
       notifyListeners();
     }
@@ -875,6 +886,8 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   }) async {
     if (!isConnected || kind != MediaKind.manga) return null;
     final tokenUsed = _box.get('accessToken');
+    // S60: capture-null fail-closed, same shape as fetchList.
+    if (tokenUsed == null) return null;
     final id = await _seriesIdFor(
       malId: malId,
       title: title,

@@ -1144,6 +1144,10 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         }
       }
     } catch (_) {}
+    // S60 audit: swapped mid-flight — never return the old
+    // account's shows under the new owner, and do not even
+    // start the movie reads for a stale capture.
+    if (!_tokenStillCurrent(tokenUsed)) return const [];
     for (final state in const [0, 1]) {
       try {
         final d = await _get('/movies/member', {
@@ -1177,7 +1181,8 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         }
       } catch (_) {}
     }
-    return out;
+    // S60: same stale-capture guard for the movie reads above.
+    return _tokenStillCurrent(tokenUsed) ? out : const [];
   }
 
   @override
@@ -1275,9 +1280,14 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // synchronously at entry), so a swap cannot land in the
     // gap. Inserting an await there reopens the cross-account
     // window; pinned by the S59 inter-step swap test.
+    // S60 (review59 jarum 3): the FIRST step is inside the same
+    // invariant — capture, currency check and invoking
+    // setStatus form one synchronous segment, and the check is
+    // written out so an await inserted between capture and the
+    // first step cannot silently reopen the window.
     final tokenUsed = _token;
     if (tokenUsed == null) return;
-    if (status != null) {
+    if (status != null && _tokenStillCurrent(tokenUsed)) {
       await setStatus(
         title: title,
         tmdbId: tmdbId,
