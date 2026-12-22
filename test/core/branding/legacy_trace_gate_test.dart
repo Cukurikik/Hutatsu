@@ -254,7 +254,6 @@ List<String> _listAllPaths() {
 /// every root against _communityAllowlist below.
 const _rootAllowlist = <String, List<String>>{
   "LICENSE": [
-    "This License does not grant any right to use the name \"Zangetsu\",",
     "You may not use the name of the original author(s) of Zangetsu to",
   ],
   "NOTICE.md": [
