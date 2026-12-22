@@ -97,6 +97,9 @@ class MangaOnlineTranslationService {
   }) async {
     if (texts.isEmpty) return const [];
     if (isCurrent != null && !isCurrent()) return null;
+    // AY11: pin identity at batch start; a profile switch or
+    // incognito during the request records nothing.
+    final identity = _runtime.captureIdentity();
     if (provider == MangaOnlineTranslationProvider.google) {
       final injected = _injectedTranslator;
       final translator =
@@ -137,6 +140,7 @@ class MangaOnlineTranslationService {
             sourceText: texts[i],
             translatedText: translations[i],
             provider: _runtime.providerLabel,
+            expectedIdentity: identity,
           );
           break;
         }
@@ -170,7 +174,25 @@ class MangaOnlineTranslationService {
         ),
       };
       if (isCurrent != null && !isCurrent()) return null;
-      return _parseTranslations(response, expectedCount: texts.length);
+      final translations =
+          _parseTranslations(response, expectedCount: texts.length);
+      // AY11: generative providers record like the text path —
+      // one entry per page batch, provider named, identity pinned.
+      for (var i = 0; i < texts.length; i++) {
+        if (translations[i].trim() != texts[i].trim()) {
+          await _runtime.record(
+            surface: TranslationSurface.manga,
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage,
+            sourceText: texts[i],
+            translatedText: translations[i],
+            provider: provider.name,
+            expectedIdentity: identity,
+          );
+          break;
+        }
+      }
+      return translations;
     } on MangaOnlineTranslationException {
       rethrow;
     } on DioException catch (error) {

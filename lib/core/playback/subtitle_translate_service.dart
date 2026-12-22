@@ -34,6 +34,10 @@ class SubtitleTranslateService {
 
   // Cross-call cache: repeated lines (names, "...", recurring phrases) and
   // re-opens translate instantly. Keyed by "<provider>\x00<source>\x00<target>\x00<text>".
+  // AY11: bounded (oldest evicted) and never read or written for an
+  // incognito/guest/unloaded identity, so incognito lines cannot be
+  // served to the next profile from memory.
+  static const int _maxCacheEntries = 500;
   final Map<String, String> _cache = {};
 
   /// Translate SRT/VTT [content] to [targetIso] (ISO-639-1, e.g. 'es').
@@ -51,6 +55,10 @@ class SubtitleTranslateService {
     // over the per-surface legacy choice when it governs
     // subtitles; the user's own instance wins inside serviceFor.
     final runtime = _runtime;
+    // AY11: pin identity at call start for record + cache rules.
+    final identity = runtime?.captureIdentity();
+    final useCache =
+        identity == null || runtime!.identityCanPersist(identity);
     // One snapshot for the whole call: a setting changed
     // mid-translation must not mix the old target with the new
     // instance (or record under a provider that did not run).
@@ -84,6 +92,7 @@ class SubtitleTranslateService {
           target,
           service,
           providerKey,
+          useCache: useCache,
         );
         done++;
         onProgress?.call(done / unique.length);
@@ -108,6 +117,7 @@ class SubtitleTranslateService {
             sourceText: text,
             translatedText: translated,
             provider: runtime.providerLabelFor(snapshot!),
+            expectedIdentity: identity,
           );
           break;
         }
@@ -131,23 +141,34 @@ class SubtitleTranslateService {
     String sl,
     String tl,
     PlainTextTranslationService service,
-    String providerKey,
-  ) async {
+    String providerKey, {
+    required bool useCache,
+  }) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return text;
     // Provider/instance in the key: changing the one-door
     // instance must not serve translations cached from the old
     // endpoint (or the legacy one) as if they were its output.
     final key = '$providerKey\x00$sl\x00$tl\x00$trimmed';
-    final cached = _cache[key];
-    if (cached != null) return cached;
+    if (useCache) {
+      final cached = _cache.remove(key);
+      if (cached != null) {
+        _cache[key] = cached; // LRU touch
+        return cached;
+      }
+    }
     try {
       final translated = await service.translate(
         trimmed,
         sourceLanguage: sl,
         targetLanguage: tl,
       );
-      _cache[key] = translated;
+      if (useCache) {
+        _cache[key] = translated;
+        while (_cache.length > _maxCacheEntries) {
+          _cache.remove(_cache.keys.first);
+        }
+      }
       return translated;
     } on FormatException {
       ErrorReporting.debug('[translate] unparseable response for "$tl" — blocked?');

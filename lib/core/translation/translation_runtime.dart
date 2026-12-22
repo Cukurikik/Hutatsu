@@ -87,6 +87,24 @@ class TranslationRuntime {
     incognito: identity.incognito,
   );
 
+  /// AY11: identity captured when a translation STARTS. Consumers
+  /// pass it back to [record] as expectedIdentity, so a profile
+  /// switch (or incognito turning on) during the network call can
+  /// never file profile A's text under profile B's history.
+  TranslationIdentity captureIdentity() => _identityProvider();
+
+  /// Whether [identity] may persist anything (history/cache).
+  bool identityCanPersist(TranslationIdentity identity) =>
+      _canPersist(identity);
+
+  static bool _sameIdentity(
+    TranslationIdentity a,
+    TranslationIdentity b,
+  ) =>
+      a.ownerKey == b.ownerKey &&
+      a.profileId == b.profileId &&
+      a.incognito == b.incognito;
+
   /// Records one successful translation. Returns whether it
   /// wrote. History-off, a surface the one setting does not
   /// govern, empty/unchanged text, guest/unloaded identity and
@@ -98,6 +116,7 @@ class TranslationRuntime {
     required String sourceText,
     required String translatedText,
     required String provider,
+    TranslationIdentity? expectedIdentity,
   }) async {
     final current = settings;
     if (!current.historyEnabled || !current.surfaces.contains(surface)) {
@@ -108,17 +127,22 @@ class TranslationRuntime {
     if (source.isEmpty || translated.isEmpty || source == translated) {
       return false;
     }
-    final identity = _identityProvider();
+    final identity = expectedIdentity ?? _identityProvider();
     if (!_canPersist(identity)) return false;
+    // AY11: the live identity must still be the one that started
+    // the translation; a switch during the network call (or
+    // incognito turning on) records nothing anywhere.
+    final live = _identityProvider();
+    if (!_sameIdentity(live, identity) || !_canPersist(live)) {
+      return false;
+    }
     try {
       final store = await _store();
       if (store == null) return false;
       // Identity may have switched while the box opened: never
       // write the old profile's translation under the new one.
       final now = _identityProvider();
-      if (now.ownerKey != identity.ownerKey ||
-          now.profileId != identity.profileId ||
-          !_canPersist(now)) {
+      if (!_sameIdentity(now, identity) || !_canPersist(now)) {
         return false;
       }
       return await store.record(
@@ -150,6 +174,12 @@ class TranslationRuntime {
     try {
       final store = await _store();
       if (store == null) return const [];
+      // AY11: switched profile/incognito while the box opened:
+      // the old profile's history must not surface on screen.
+      final now = _identityProvider();
+      if (!_sameIdentity(now, identity) || !_canPersist(now)) {
+        return const [];
+      }
       return await store.list(
         ownerKey: identity.ownerKey,
         profileId: identity.profileId,
@@ -167,6 +197,13 @@ class TranslationRuntime {
     try {
       final store = await _store();
       if (store == null) return false;
+      // AY11: switched profile/incognito while the box opened:
+      // never delete the old profile's history from the new one.
+      // Incognito from the start is already a no-op above.
+      final now = _identityProvider();
+      if (!_sameIdentity(now, identity) || !_canPersist(now)) {
+        return false;
+      }
       await store.clear(
         ownerKey: identity.ownerKey,
         profileId: identity.profileId,

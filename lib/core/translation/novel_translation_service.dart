@@ -81,6 +81,9 @@ class NovelTranslationService {
   static const int maxTotalChars = 12000;
 
   Future<NovelTranslationResult> translate(String plainText) async {
+    // AY11: pin the identity that asked for this chapter; a
+    // profile switch mid-translation records nothing.
+    final identity = _runtime.captureIdentity();
     final snapshot = _runtime.settings;
     if (!snapshot.surfaces.contains(TranslationSurface.novel)) {
       throw const NovelTranslationException(
@@ -123,6 +126,7 @@ class NovelTranslationService {
       sourceText: chunks.first,
       translatedText: translated.first,
       provider: _runtime.providerLabelFor(snapshot),
+      expectedIdentity: identity,
     );
     return NovelTranslationResult(
       translatedText: joined,
