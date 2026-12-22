@@ -453,7 +453,10 @@ void main() {
       // Fix CI vc23875: +4 situs warning dari catch kosong yang
       // kini mencatat kegagalannya, jadi 376; fix CI vc23880
       // +11 catch kosong RB5 jadi warning, jadi 387.
-      expect(migrated, 387); // R29 +113, vc23875 +4, vc23880 +11.
+      // Fix CI vc23889: +2 situs ErrorReporting.error purge
+      // riwayat terjemahan (context: 'translation') dari
+      // vc23888, jadi 389.
+      expect(migrated, 389); // R29 +113, vc23875 +4, vc23880 +11, vc23889 +2.
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.
