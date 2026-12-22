@@ -9,6 +9,8 @@ import '../../l10n/l10n.dart';
 /// chapter. The selected plain text is handed to
 /// [onTranslateSelection]; empty/whitespace selections never
 /// fire it. AY13: dedicated selection label in all locales.
+/// AY14: paged mode reuses it in a long-press selection
+/// sheet over the current page's plain text.
 class NovelSelectionTranslateArea extends StatefulWidget {
   const NovelSelectionTranslateArea({
     super.key,

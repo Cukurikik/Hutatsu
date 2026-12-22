@@ -211,8 +211,8 @@ class NovelReaderBody {
       child: Directionality(
         textDirection: direction,
         // AY12: selectable chapter text with a translate action
-        // in the selection toolbar (scroll mode; paged mode is
-        // tap-zone driven and stays unselectable for now).
+        // in the selection toolbar. AY14: paged mode is
+        // selectable via a long-press sheet (see buildPaged).
         child: NovelSelectionTranslateArea(
           onTranslateSelection: translateSelectionFn,
           onTapUpPosition: dispatchTap,
@@ -380,11 +380,28 @@ class NovelReaderBody {
                     ),
                     child: Align(
                       alignment: AlignmentDirectional.topStart,
-                      child: Text.rich(
-                        pages[index],
-                        textAlign: prefs.textAlignJustify
-                            ? TextAlign.justify
-                            : TextAlign.start,
+                      // AY14: long-press a page to select a
+                      // passage from it and translate it, the
+                      // paged analogue of scroll-mode selection
+                      // (AY12). The selection surface is a sheet,
+                      // not an inline SelectionArea: SelectionArea
+                      // registers a horizontal-drag recognizer on
+                      // touch devices, which steals the pager's
+                      // own swipe (proven by the AY14 test), while
+                      // a long press here loses the arena to a
+                      // swipe that starts moving and wins over
+                      // the tap zones only when the finger stays.
+                      child: GestureDetector(
+                        onLongPress: () => _showPagedSelectionSheet(
+                          pages[index].toPlainText(),
+                          base,
+                        ),
+                        child: Text.rich(
+                          pages[index],
+                          textAlign: prefs.textAlignJustify
+                              ? TextAlign.justify
+                              : TextAlign.start,
+                        ),
                       ),
                     ),
                   );
@@ -398,6 +415,53 @@ class NovelReaderBody {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+
+  /// AY14: selection sheet for one paged-mode page. The page's
+  /// plain text is selectable with the same translate toolbar
+  /// action as scroll mode; picking it closes this sheet and
+  /// hands the passage to the same translate door. Nothing is
+  /// persisted here — history/identity rules live behind
+  /// [translateSelectionFn] exactly as in scroll mode.
+  void _showPagedSelectionSheet(String pageText, TextStyle style) {
+    final text = pageText.trim();
+    if (text.isEmpty) return;
+    showModalBottomSheet<void>(
+      context: contextOf(),
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.7,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  sheetContext.l10n.novelTranslationSelectionAction,
+                  style: Theme.of(sheetContext).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 16),
+                Flexible(
+                  child: NovelSelectionTranslateArea(
+                    onTranslateSelection: (selected) {
+                      Navigator.of(sheetContext).pop();
+                      translateSelectionFn(selected);
+                    },
+                    child: SingleChildScrollView(
+                      child: Text(text, style: style),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
