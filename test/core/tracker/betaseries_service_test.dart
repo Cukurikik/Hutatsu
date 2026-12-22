@@ -1286,4 +1286,88 @@ void main() {
     expect(await fetch, isNull,
         reason: 'old account entry must not render under the new owner');
   });
+
+  test('S62 fetchEntry same-value swap returns no old entry', () async {
+    // Review61 jarum62: the S61 guard compares token VALUE, so a
+    // disconnect + re-import of the identical token mid-flight
+    // passed it. The login-generation marker must fail closed.
+    adapter.holdShowsDisplay = Completer<void>();
+    final svc = make();
+    await seedConnected(svc);
+    final fetch = svc.fetchEntry(title: 'Some Show', kind: MediaKind.tv);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await svc.disconnect();
+    await seedConnected(svc);
+    adapter.holdShowsDisplay!.complete();
+    expect(await fetch, isNull,
+        reason: 'same-value re-login mid-flight must fail closed');
+  });
+
+  test('S62 source gate line-comment/double-paren/cast/rename2', () {
+    // Review61 jarum62: shapes that still slipped the S61 gate —
+    // a line comment between tokens, double parentheses, a cast,
+    // and renames where Used is not the suffix (tokenUsed2,
+    // usedToken). Compile-required non-null stays primary; a
+    // rename with no Used substring at all remains outside any
+    // source gate's reach (acknowledged S61 limit).
+    final beta =
+        File('lib/core/tracker/betaseries_service.dart').readAsStringSync();
+    final manga =
+        File('lib/core/tracker/mangabaka_service.dart').readAsStringSync();
+    const sep = r'(?:\s|/\*.*?\*/|//[^\n]*\n?)*';
+    const name = r'\w*[Uu]sed\w*';
+    const open = r'(?:\(' + sep + r')*';
+    const close = r'(?:' + sep + r'\))*';
+    final forbidden = <RegExp>[
+      RegExp('String$sep\\?$sep$name\\b', dotAll: true),
+      RegExp('Object$sep\\?$sep$name\\b', dotAll: true),
+      RegExp(open + name + close + sep + r'\?\?=?', dotAll: true),
+      RegExp(open + name + sep + r'as\s+[\w?<>]+' + close + sep + r'\?\?',
+          dotAll: true),
+      RegExp(open + name + close + sep + r'==\s*null\s*\|\|',
+          dotAll: true),
+    ];
+    // Mutants that slipped the S61 gate now match.
+    const s61sep = r'(?:\s|/\*.*?\*/)*';
+    final s61 = <RegExp>[
+      RegExp('String$s61sep\\?$s61sep' r'\w*Used\b', dotAll: true),
+      RegExp(r'\(?' '$s61sep' r'\w*Used' '$s61sep' r'\)?' '$s61sep'
+          r'\?\?=?',
+          dotAll: true),
+    ];
+    for (final mutant in [
+      'String? // c\n tokenUsed',
+      '((tokenUsed)) ?? _token',
+      '(tokenUsed as String?) ?? _token',
+      'String? tokenUsed2',
+      'String? usedToken',
+      'tokenUsed2 ??= _token',
+      'usedToken ?? _token',
+      '((capturedUsed)) == null || true',
+    ]) {
+      expect(s61.any((p) => p.hasMatch(mutant)), isFalse,
+          reason: 'mutant slipped S61: $mutant');
+      expect(forbidden.any((p) => p.hasMatch(mutant)), isTrue,
+          reason: 'mutant must match S62 gate: $mutant');
+    }
+    for (final src in [beta, manga]) {
+      for (final p in forbidden) {
+        expect(p.hasMatch(src), isFalse, reason: 'forbidden shape: $p');
+      }
+    }
+    // First-step pin tolerates a comment between tokens too.
+    final firstStep = RegExp(r'if\s*\(\s*status\s*!=\s*null' +
+        sep +
+        r'&&' +
+        sep +
+        r'_tokenStillCurrent\s*\(\s*tokenUsed\s*\)\s*\)',
+        dotAll: true);
+    expect(
+        firstStep.hasMatch(
+            'if (status != null /*c*/ && _tokenStillCurrent(tokenUsed)) {'),
+        isTrue,
+        reason: 'mutant: comment before && must still pin');
+    expect(firstStep.hasMatch(beta), isTrue,
+        reason: 'updateEntry first step must check currency in writing');
+  });
 }

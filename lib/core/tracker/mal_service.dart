@@ -1199,11 +1199,25 @@ class MalService extends ChangeNotifier implements Tracker {
     bool novel = false, // MAL has no format filter for this yet — ignored
   }) async {
     if (!isConnected) return null;
+    // S62: capture generation + token and recheck after every
+    // await — a swap mid-fetch returned the old account's
+    // my_list_status under the new owner (Beta/MangaBaka S61
+    // shape). Generation also catches a same-value re-login
+    // (disconnect + re-import of the identical token), which a
+    // value-only guard passes.
+    final generation = _loginGeneration;
     final token = await _validToken();
-    if (token == null) return null;
+    if (token == null || generation != _loginGeneration) return null;
+    bool stillCurrent() {
+      final raw = _box.get('accessToken');
+      return generation == _loginGeneration &&
+          raw is String &&
+          raw.trim() == token;
+    }
+
     final pinned = int.tryParse(pinnedId ?? '');
     final id = pinned ?? (await _resolveFor(kind, malId, title))?.id;
-    if (id == null) return null;
+    if (id == null || !stillCurrent()) return null;
     try {
       final res = await _dio.get<dynamic>(
         '$_api/${malEntryPath(kind, EntityNumericId(id))}',
@@ -1212,6 +1226,7 @@ class MalService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
+      if (!stillCurrent()) return null;
       final d = res.data;
       if (d is! Map) return null;
       final ls = d['my_list_status'] as Map?;

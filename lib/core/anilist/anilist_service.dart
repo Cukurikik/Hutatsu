@@ -920,12 +920,24 @@ class AniListService extends ChangeNotifier implements Tracker {
     bool novel = false,
   }) async {
     if (!isConnected) return null;
+    // S62: capture generation + token up front — this read used
+    // to capture nothing and the API layer reads the token
+    // lazily at request time, so a swap before the request read
+    // the new account's entry for the old account's sheet and a
+    // swap mid-request returned the old entry. Generation also
+    // catches a same-value re-login. Token is read through the
+    // store's getter only; anilist_store itself is untouched.
+    final generation = _loginGeneration;
+    final tokenUsed = _store.token;
+    if (tokenUsed == null || tokenUsed.isEmpty) return null;
+    bool stillCurrent() =>
+        generation == _loginGeneration && _store.token == tokenUsed;
     final mediaId =
         int.tryParse(pinnedId ?? '') ??
         (await _resolveMedia(malId, title, kind, novel))?.id;
-    if (mediaId == null) return null;
+    if (mediaId == null || !stillCurrent()) return null;
     final m = await _api.mediaEntry(MediaId(mediaId), kind: kind);
-    if (m == null) return null;
+    if (m == null || !stillCurrent()) return null;
     final entry = m['mediaListEntry'];
     final na = m['nextAiringEpisode'];
     final airAt = (na is Map) ? (na['airingAt'] as num?)?.toInt() : null;

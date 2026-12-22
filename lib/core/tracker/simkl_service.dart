@@ -476,6 +476,7 @@ class SimklService extends ChangeNotifier implements Tracker {
     // Cancel any login in flight: its redirect/exchange must not
     // resurrect a session after disconnect.
     _disconnectGeneration = ++_loginGeneration;
+    invalidateListCache(); // S62: cached library dies with the session
     // S44: a reconnect tap right after disconnect starts fresh
     // instead of joining the cancelled attempt.
     _connecting = null;
@@ -883,6 +884,12 @@ class SimklService extends ChangeNotifier implements Tracker {
   /// timer.
   List<TrackerListItem>? _listCache;
   DateTime? _listCacheAt;
+  // S62: the cache is keyed to the session that fetched it —
+  // generation + token. Disconnect/import also invalidate it
+  // outright, so the old account's library is never served to
+  // a new account inside the TTL with no request at all.
+  int? _listCacheGeneration;
+  String? _listCacheToken;
   static const Duration listCacheTtl = Duration(minutes: 5);
 
   /// Whether a library cached at [at] may still be served at [now]. Pulled
@@ -896,6 +903,13 @@ class SimklService extends ChangeNotifier implements Tracker {
   void invalidateListCache() {
     _listCache = null;
     _listCacheAt = null;
+    _listCacheGeneration = null;
+    _listCacheToken = null;
+  }
+
+  String? get _tokenValue {
+    final t = _box.get('accessToken');
+    return t is String && t.trim().isNotEmpty ? t.trim() : null;
   }
 
   /// Read the connected user's full Simkl library — anime, TV shows AND movies —
@@ -904,9 +918,22 @@ class SimklService extends ChangeNotifier implements Tracker {
   @override
   Future<List<TrackerListItem>> fetchList() async {
     if (!isConnected) return const [];
+    // S62: capture generation + token; the cache only hits for
+    // the session that fetched it, and a swap mid-flight fails
+    // closed instead of returning/caching the old library.
+    final generation = _loginGeneration;
+    final tokenUsed = _tokenValue;
+    if (tokenUsed == null) return const [];
+    bool stillCurrent() =>
+        generation == _loginGeneration && _tokenValue == tokenUsed;
     final hit = _listCache;
     final at = _listCacheAt;
-    if (hit != null && listCacheFresh(at, DateTime.now())) return hit;
+    if (hit != null &&
+        _listCacheGeneration == generation &&
+        _listCacheToken == tokenUsed &&
+        listCacheFresh(at, DateTime.now())) {
+      return hit;
+    }
     try {
       // `/sync/all-items` (no type) returns every list: { anime, shows, movies }.
       final res = await _dio.get<dynamic>(
@@ -1014,8 +1041,11 @@ class SimklService extends ChangeNotifier implements Tracker {
         'shows=${(data['shows'] as List?)?.length ?? 0} '
         'movies=${(data['movies'] as List?)?.length ?? 0})',
       );
+      if (!stillCurrent()) return const [];
       _listCache = out;
       _listCacheAt = DateTime.now();
+      _listCacheGeneration = generation;
+      _listCacheToken = tokenUsed;
       return out;
     } catch (e) {
       ErrorReporting.debug('fetchList failed: $e', context: 'simkl');
@@ -1049,7 +1079,16 @@ class SimklService extends ChangeNotifier implements Tracker {
     // nothing extra to fetch.
     final pinned = int.tryParse(pinnedId ?? '');
     if (malId == null && pinned == null && tmdbId == null) return null;
+    // S62: generation + token capture — fetchList failing closed
+    // covers a swap during its request, this covers a same-value
+    // re-login landing while a cache-hit list is filtered.
+    final generation = _loginGeneration;
+    final tokenUsed = _tokenValue;
+    if (tokenUsed == null) return null;
     final list = await fetchList();
+    if (generation != _loginGeneration || _tokenValue != tokenUsed) {
+      return null;
+    }
     for (final it in list) {
       final matchesMal = malId != null && it.item.malId == malId;
       final matchesPinned =
@@ -1230,6 +1269,7 @@ class SimklService extends ChangeNotifier implements Tracker {
     // during the puts aborts it (no resurrection).
     final generation = ++_loginGeneration;
     _connecting = null;
+    invalidateListCache(); // S62: never serve the previous account's list
     // S46: resolve only the pending captured synchronously.
     _resolvePendingFor(_pending, false);
     // S50: capture the previous session before the puts so

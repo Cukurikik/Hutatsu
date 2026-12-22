@@ -1199,6 +1199,10 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (!_canRead || kind == MediaKind.manga) return null;
     final tokenUsed = _token;
     if (tokenUsed == null) return null;
+    // S62: generation marker beside the value guard — a
+    // disconnect + re-import of the identical token mid-flight
+    // passes value comparison, generation fails closed.
+    final generation = _loginGeneration;
     final pinned = pinnedId == null ? null : int.tryParse(pinnedId.value);
     try {
       if (_isMovie(kind)) {
@@ -1218,7 +1222,11 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         if (movie is! Map) return null;
         // S61: swap mid-flight — the old account's entry must
         // not render under the new owner (fetchList S60 shape).
-        if (!_tokenStillCurrent(tokenUsed)) return null;
+        // S62: generation too (same-value re-login).
+        if (generation != _loginGeneration ||
+            !_tokenStillCurrent(tokenUsed)) {
+          return null;
+        }
         final user = movie['user'];
         final state = user is Map ? (user['state'] as num?)?.toInt() : null;
         return TrackerEntry(
@@ -1244,8 +1252,11 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       }, tokenUsed);
       final show = d is Map ? d['show'] : null;
       if (show is! Map) return null;
-      // S61: see the movie branch above.
-      if (!_tokenStillCurrent(tokenUsed)) return null;
+      // S61: see the movie branch above. S62: generation too.
+      if (generation != _loginGeneration ||
+          !_tokenStillCurrent(tokenUsed)) {
+        return null;
+      }
       final user = show['user'];
       final archived = user is Map && user['archived'] == true;
       return TrackerEntry(

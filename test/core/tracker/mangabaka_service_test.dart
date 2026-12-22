@@ -437,4 +437,24 @@ void main() {
         reason: 'old account entry must not render under the new owner');
     svc2.dispose();
   });
+
+  test('S62 fetchEntry same-value swap returns no old entry', () async {
+    // Review61 jarum62: value-only guard — disconnect + re-import
+    // of the identical token during the _series fetch passed it.
+    // The login-generation marker must fail closed.
+    final adapter = _S58Adapter()..holdSeries = Completer<void>();
+    final svc2 = MangaBakaService(Dio()..httpClientAdapter = adapter);
+    await svc2.importSession(
+        {'accessToken': 'old-token', 'viewerName': 'Old'});
+    final fetch = svc2.fetchEntry(
+        pinnedId: EntityId('725'), kind: MediaKind.manga);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await svc2.disconnect();
+    await svc2.importSession(
+        {'accessToken': 'old-token', 'viewerName': 'Old'});
+    adapter.holdSeries!.complete();
+    expect(await fetch, isNull,
+        reason: 'same-value re-login mid-flight must fail closed');
+    svc2.dispose();
+  });
 }
