@@ -282,7 +282,7 @@ internal fun isPrivateHostForNovelFetch(rawHost: String): Boolean {
         // documentation and IPv4-mapped private forms.
         val body = name.substringBefore('%')
         if (body == "::" || body == "::1") return true
-        val mapped = Regex("^::ffff:(\d+)\.(\d+)\.(\d+)\.(\d+)$")
+        val mapped = Regex("^::ffff:(\\d+)\\.(\\d+)\\.(\\d+)\\.(\\d+)$")
             .matchEntire(body)
         if (mapped != null) {
             val o = mapped.groupValues.drop(1).map { it.toIntOrNull() ?: return true }

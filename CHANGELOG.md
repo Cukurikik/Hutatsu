@@ -1527,6 +1527,10 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB2 vc23892: perbaikan build debug APK CI — regex
+  host IPv4-mapped IPv6 pada fetch novel native memakai escape
+  Kotlin yang sah (`\\d`, `\\.`), semantik pemeriksaan host
+  privat tidak berubah.
 - Rotasi RB2 vc23891: CI hijau lagi sesudah stack gabungan —
   inventaris sapuan profil mencakup riwayat terjemahan, mute
   chat party, dan progres EPUB (purge per identitas saat profil
