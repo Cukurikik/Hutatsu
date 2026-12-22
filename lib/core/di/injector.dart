@@ -264,7 +264,9 @@ import '../../features/auth/mfa_totp.dart';
 import '../../features/auth/tv_pairing_service.dart';
 import '../../features/home/cubit/home_cache.dart';
 import '../../features/home/cubit/home_cubit.dart';
+import '../../features/watch_together/watch_chat_moderation.dart';
 import '../../features/watch_together/watch_room_service.dart';
+import '../storage/profile_key_value_store.dart';
 import '../../features/watch_together/watch_together_controller.dart';
 import '../../features/watch_together/watch_presence_gate.dart';
 import '../../features/watch_together/watch_presence_prefs.dart';
@@ -904,8 +906,36 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       activityLedger: activityLedger,
     ),
   );
+  // AY8: persist the per-profile party mute list in its own
+  // Hive box through the AY20 profile KV contract. Identity is
+  // read live (this singleton is born before login/profile
+  // load): guest, unloaded identity and incognito never write,
+  // a profile switch reloads instead of leaking the old list.
+  final watchMuteBox = await openBoxSafely<dynamic>('watch_chat_mute');
   sl.registerSingleton<WatchRoomService>(
-    WatchRoomService(sl<SupabaseService>(), gate: syncGate),
+    WatchRoomService(
+      sl<SupabaseService>(),
+      gate: syncGate,
+      moderation: WatchChatModeration(
+        store: HiveProfileKeyValueStore(watchMuteBox),
+        identity: () {
+          final profileStore = sl.isRegistered<ViewerProfileStore>()
+              ? sl<ViewerProfileStore>()
+              : null;
+          final loaded =
+              profileStore != null && profileStore.isLoadedForCurrentUser;
+          final profileId = loaded ? profileStore.dataProfileId : null;
+          return WatchMuteIdentity(
+            ownerKey: currentUserId()?.value ?? '',
+            profileId: (profileId == null ||
+                    profileId == kGuestProfileId)
+                ? ''
+                : profileId.value,
+            incognito: IncognitoMode.on,
+          );
+        },
+      ),
+    ),
   );
   sl.registerSingleton<WatchTogetherController>(
     WatchTogetherController(

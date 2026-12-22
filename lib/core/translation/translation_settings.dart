@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../net/host_guard.dart';
 import '../storage/profile_key_value_store.dart';
 import 'translator_chain.dart';
 
@@ -81,6 +82,7 @@ class TranslationSettings {
     if (value.isEmpty) return null;
     final uri = Uri.tryParse(value);
     if (uri == null || uri.host.isEmpty) return null;
+    if (isBlockedMetadataHost(uri.host)) return null;
     if (uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment) {
       return null;
     }

@@ -1835,6 +1835,7 @@ class _DetailViewState extends State<_DetailView>
             child: DetailHeroMeta(
               imdbRating: state.badges?.imdbRating,
               score: detail.score,
+              scoreSource: detail.scoreSource,
               year: detail.year,
               genres: detail.genres,
               ageRating: state.badges?.ageRating,

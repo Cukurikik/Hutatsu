@@ -139,6 +139,16 @@ class WatchTogetherController extends ChangeNotifier {
   bool _viewerPlayerUp = false;
 
   String get _uid => sl<AuthCubit>().state.user?.id ?? '';
+
+  /// Own user id for UI self-checks (mute button hides on self).
+  String get selfUserId => _uid;
+
+  /// AY8: (re)load the per-profile mute list for the live
+  /// identity. Safe to call repeatedly; identity changes reload.
+  Future<void> loadModeration() async {
+    await _svc.moderation.load();
+    notifyListeners();
+  }
   String get _uname => sl<AuthCubit>().state.user?.name ?? 'Guest';
   bool get isHost => role == RoomRole.host;
   bool get canControl => isHost;
@@ -236,6 +246,7 @@ class WatchTogetherController extends ChangeNotifier {
 
   Future<void> _enter(String code) async {
     if (!partyOptedIn) return;
+    await loadModeration();
     _joinedAt ??= _now;
     // Presence: track once on enter. No re-upsert beat — Supabase Realtime
     // maintains liveness automatically and drops us from the roster on

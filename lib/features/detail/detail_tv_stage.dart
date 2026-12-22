@@ -318,6 +318,7 @@ extension DetailScreenTvStage on DetailScreenTvState {
                       child: DetailHeroMeta(
                         imdbRating: state.badges?.imdbRating,
                         score: detail.score,
+                        scoreSource: detail.scoreSource,
                         year: detail.year,
                         genres: detail.genres,
                         ageRating: state.badges?.ageRating,

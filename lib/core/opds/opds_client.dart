@@ -5,6 +5,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:xml/xml.dart';
 
+import '../net/host_guard.dart';
+
 /// AY20: read-only OPDS catalog client, opt-in only.
 ///
 /// There was no OPDS support at all. This client is deliberately
@@ -38,6 +40,7 @@ class OpdsConfig {
     if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
       return null;
     }
+    if (isBlockedMetadataHost(uri.host)) return null;
     final isLocalhost = uri.host == 'localhost' || uri.host == '127.0.0.1';
     if (uri.scheme != 'https' && !(uri.scheme == 'http' && isLocalhost)) {
       return null;
@@ -145,7 +148,7 @@ class OpdsCatalog {
 }
 
 bool _isFetchable(Uri uri) {
-  if (uri.host.isEmpty) return false;
+  if (uri.host.isEmpty || isBlockedMetadataHost(uri.host)) return false;
   final isLocalhost = uri.host == 'localhost' || uri.host == '127.0.0.1';
   return uri.scheme == 'https' || (uri.scheme == 'http' && isLocalhost);
 }
@@ -324,10 +327,15 @@ class OpdsClient {
       'Accept': 'application/atom+xml;profile=opds-catalog, application/xml',
     };
     final username = config.username.trim();
-    // Credentials only ever go to the configured catalog host: a
-    // navigation/next URL pointing elsewhere must not receive them.
-    final sameHost = target.host == Uri.parse(base).host;
-    if (username.isNotEmpty && sameHost) {
+    // Credentials only ever go to the exact configured origin
+    // (scheme+host+port, AY8): a navigation/next URL pointing
+    // elsewhere — even the same host on another port — must
+    // not receive them.
+    final baseUri = Uri.parse(base);
+    final sameOrigin = target.scheme == baseUri.scheme &&
+        target.host == baseUri.host &&
+        target.port == baseUri.port;
+    if (username.isNotEmpty && sameOrigin) {
       final password = await _secureStorage.read(key: _passwordKey);
       if (password != null && password.isNotEmpty) {
         headers['Authorization'] =

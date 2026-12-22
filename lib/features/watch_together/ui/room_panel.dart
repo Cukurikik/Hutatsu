@@ -7,11 +7,32 @@ import '../../../core/theme/app_colors.dart';
 import '../../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+/// AY8: what the local mute button for one participant does.
+/// Muting is local to this device/profile (chat filter), so
+/// every viewer may mute anyone except themselves; an unknown
+/// own id offers nothing rather than risking a self-mute.
+enum RoomMuteAction { none, mute, unmute }
+
+RoomMuteAction roomParticipantMuteAction({
+  required String selfId,
+  required String participantId,
+  required bool muted,
+}) {
+  if (selfId.isEmpty || participantId.isEmpty || selfId == participantId) {
+    return RoomMuteAction.none;
+  }
+  return muted ? RoomMuteAction.unmute : RoomMuteAction.mute;
+}
+
 /// Opens a bottom sheet listing room participants. The host sees a "Give
-/// control" action per other participant; viewers see a read-only list.
+/// control" action per other participant; everyone sees a local
+/// mute/unmute button per other participant (AY8).
 /// Rebuilds reactively via [AnimatedBuilder] on [controller].
 void showRoomParticipantsSheet(
     BuildContext context, WatchTogetherController controller) {
+  // Reload the per-profile mute list for the live identity so
+  // button states are honest after a profile switch.
+  controller.loadModeration();
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -145,8 +166,15 @@ class _RoomParticipantsSheet extends StatelessWidget {
                                   ],
                                 ],
                               ),
-                              trailing: (canControl && !isThisHost)
-                                  ? TextButton(
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _MuteButton(
+                                    controller: controller,
+                                    participantId: p.userId,
+                                  ),
+                                  if (canControl && !isThisHost)
+                                    TextButton(
                                       onPressed: () async {
                                         Navigator.of(context).pop();
                                         await controller.grantControl(p.userId);
@@ -164,8 +192,9 @@ class _RoomParticipantsSheet extends StatelessWidget {
                                           fontSize: 12,
                                         ),
                                       ),
-                                    )
-                                  : null,
+                                    ),
+                                ],
+                              ),
                             );
                           },
                         ),
@@ -689,6 +718,45 @@ class _ChatBubble extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// AY8 local mute toggle for one participant. Filters that
+/// sender's chat on this device/profile only; nothing is sent
+/// to the server or the participant. Hidden for self/unknown.
+class _MuteButton extends StatelessWidget {
+  const _MuteButton({required this.controller, required this.participantId});
+
+  final WatchTogetherController controller;
+  final String participantId;
+
+  @override
+  Widget build(BuildContext context) {
+    final action = roomParticipantMuteAction(
+      selfId: controller.selfUserId,
+      participantId: participantId,
+      muted: controller.isParticipantMuted(participantId),
+    );
+    if (action == RoomMuteAction.none) return const SizedBox.shrink();
+    final muted = action == RoomMuteAction.unmute;
+    return IconButton(
+      key: ValueKey('room-mute-$participantId'),
+      tooltip: muted ? context.l10n.detailUnmute : context.l10n.detailMute,
+      icon: Icon(
+        muted ? Icons.volume_off : Icons.volume_up,
+        size: 18,
+        color: muted
+            ? AppColors.warning
+            : AppColors.textPrimary.withValues(alpha: 0.54),
+      ),
+      onPressed: () async {
+        if (muted) {
+          await controller.unmuteParticipant(participantId);
+        } else {
+          await controller.muteParticipant(participantId);
+        }
+      },
     );
   }
 }

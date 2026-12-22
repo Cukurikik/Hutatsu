@@ -91,7 +91,8 @@ void main() {
     expect(find.text('TV-14'), findsOneWidget);
     expect(find.text('HD'), findsOneWidget);
     expect(
-      find.bySemanticsLabel('Rating 8.5, Tahun 2026, Genre Action, Fantasy, TV-14, HD'),
+      find.bySemanticsLabel(
+          'Rating 8.5 · IMDb, Tahun 2026, Genre Action, Fantasy, TV-14, HD'),
       findsOneWidget,
     );
     semantics.dispose();

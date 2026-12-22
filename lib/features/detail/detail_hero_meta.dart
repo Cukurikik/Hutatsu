@@ -74,6 +74,26 @@ String? detailHeroRating({String? imdbRating, int? score}) {
   return null;
 }
 
+/// AY8: whose rating [detailHeroRating] is showing, named
+/// honestly next to the number. IMDb when the IMDb value wins;
+/// otherwise the catalogue that supplied the tracker score
+/// ([scoreSource], AY21 provenance), cleaned. Null when the
+/// rating is unknown or its source was never recorded — a
+/// source is never invented.
+String? detailHeroRatingSource({
+  String? imdbRating,
+  int? score,
+  String? scoreSource,
+}) {
+  final imdb = double.tryParse(imdbRating?.trim() ?? '');
+  if (imdb != null && imdb > 0 && imdb <= 10) return 'IMDb';
+  if (score != null && score > 0 && score <= 100) {
+    final source = scoreSource?.trim() ?? '';
+    return source.isEmpty ? null : source;
+  }
+  return null;
+}
+
 /// The hero year, or null when the source did not provide a usable one.
 String? detailHeroYear(String? year) {
   final value = year?.trim() ?? '';
@@ -109,6 +129,7 @@ class DetailHeroMeta extends StatelessWidget {
     super.key,
     this.imdbRating,
     this.score,
+    this.scoreSource,
     this.year,
     this.genres = const [],
     this.ageRating,
@@ -120,6 +141,11 @@ class DetailHeroMeta extends StatelessWidget {
 
   final String? imdbRating;
   final int? score;
+
+  /// Catalogue that supplied [score] (AY21 provenance); shown
+  /// next to the hero rating so IMDb and tracker scores are
+  /// never confused. Null = source unknown, nothing shown.
+  final String? scoreSource;
   final String? year;
   final List<String> genres;
   final String? ageRating;
@@ -134,6 +160,13 @@ class DetailHeroMeta extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final rating = detailHeroRating(imdbRating: imdbRating, score: score);
+    final ratingSource = rating == null
+        ? null
+        : detailHeroRatingSource(
+            imdbRating: imdbRating,
+            score: score,
+            scoreSource: scoreSource,
+          );
     final cleanYear = detailHeroYear(year);
     final cleanGenres = detailHeroGenres(genres);
     final cleanAge = ageRating?.trim();
@@ -146,7 +179,8 @@ class DetailHeroMeta extends StatelessWidget {
     final semanticParts = <String>[
       rating == null
           ? l10n.detailRatingUnknown
-          : l10n.detailRatingValue(rating),
+          : l10n.detailRatingValue(
+              ratingSource == null ? rating : '$rating · $ratingSource'),
       cleanYear == null
           ? l10n.detailYearUnknown
           : l10n.detailYearValue(cleanYear),
@@ -191,6 +225,14 @@ class DetailHeroMeta extends StatelessWidget {
                   key: const ValueKey('detail-hero-rating'),
                   style: style,
                 ),
+                if (ratingSource != null)
+                  Text(
+                    '· $ratingSource',
+                    key: const ValueKey('detail-hero-rating-source'),
+                    style: style.copyWith(
+                      color: Colors.white.withValues(alpha: 0.55),
+                    ),
+                  ),
               ],
             ),
             dot(),
