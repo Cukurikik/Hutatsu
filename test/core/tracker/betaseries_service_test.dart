@@ -938,4 +938,33 @@ void main() {
         reason: 'explicit whitespace among absent/mistyped clears avatar');
   });
 
+  test('S57 rollback after disconnect keeps new owner viewer', () async {
+    // Review56 jarum 1: rollback cabang stored==null menghapus
+    // viewer membabi-buta (residu S42). Pemilik baru mendarat
+    // sesudah disconnect, sebelum rollback jalan: viewer-nya
+    // tidak boleh ikut terhapus.
+    adapter.holdMember = Completer<void>();
+    final svc = make();
+    final prefix = await scopePrefixOf(svc);
+    await svc.disconnect();
+    await svc.importSession({'accessToken': 'seed-token'});
+    final box = Hive.box(BetaSeriesService.boxName);
+    await box.put('$prefix:connectStartedAt',
+        DateTime.now().millisecondsSinceEpoch);
+    await box.put('$prefix:connectState', 'nonce-s57');
+    final callback = svc.handleCallback(
+        Uri.parse('hutatsu://auth/betaseries?code=x&state=nonce-s57'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await svc.disconnect();
+    await box.put('$prefix:viewerName', 'New Beta');
+    await box.put('$prefix:viewerAvatar', 'https://x/new.png');
+    adapter.holdMember!.complete();
+    expect(await callback, isFalse);
+    expect(box.get('$prefix:accessToken'), isNull);
+    expect(box.get('$prefix:viewerName'), 'New Beta',
+        reason: 'rollback must not blind-delete a new owner viewer');
+    expect(box.get('$prefix:viewerAvatar'), 'https://x/new.png',
+        reason: 'rollback must not blind-delete a new owner avatar');
+  });
+
 }

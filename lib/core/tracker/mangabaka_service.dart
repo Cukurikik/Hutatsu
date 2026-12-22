@@ -457,17 +457,41 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       }
       return;
     }
-    // With no token stored (disconnect already purged it),
-    // refresh/viewer keys left by a write that landed after
-    // the purge are residue of the cancelled attempt (S42).
-    for (final k in const [
-      'accessToken',
-      'refreshToken',
-      'expiresAt',
-      'viewerName',
-      'viewerAvatar',
-    ]) {
-      await _box.delete(k);
+    // S57: never blind (review56 jarum 1; S42 residue, see
+    // MAL). Token keys are value-matched / landed-flagged;
+    // viewer keys only while this attempt's token is still
+    // stored, value-matched against a synchronous capture —
+    // with the token already gone they may be a new owner's.
+    // S57 decision (review56 jarum 3): a same-valued landed
+    // refresh/viewer is indistinguishable without a per-key
+    // generation marker; deleting it is fail-closed
+    // (reconnect re-authenticates), marker stays on the board.
+    final captured = <String, Object?>{
+      for (final k in const ['viewerName', 'viewerAvatar']) k: _box.get(k),
+    };
+    if (stored == token && _box.get('accessToken') == token) {
+      await _box.delete('accessToken');
+    }
+    final rawRefresh = (data is Map) ? data['refresh_token'] : null;
+    final refresh = rawRefresh is String ? rawRefresh.trim() : rawRefresh;
+    if (refreshLanded &&
+        refresh is String &&
+        refresh.isNotEmpty &&
+        _box.get('refreshToken') == refresh) {
+      await _box.delete('refreshToken');
+    }
+    if (expiresLanded &&
+        expiresAt != null &&
+        expiresAt != 0 &&
+        _box.get('expiresAt') == expiresAt) {
+      await _box.delete('expiresAt');
+    }
+    if (stored == token) {
+      for (final e in captured.entries) {
+        if (e.value != null && _box.get(e.key) == e.value) {
+          await _box.delete(e.key);
+        }
+      }
     }
     notifyListeners();
   }
@@ -693,6 +717,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   @override
   Future<List<TrackerListItem>> fetchList() async {
     if (!isConnected) return const [];
+    final tokenUsed = _box.get('accessToken');
     try {
       final res = await _dio.get<dynamic>(
         '${Environment.mangabakaApi}/v1/my/library',
@@ -702,7 +727,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         ),
       );
       if (res.statusCode == 401) {
-        await _onUnauthorized();
+        await _onUnauthorized(tokenUsed);
         return const [];
       }
       final d = res.data;
@@ -806,9 +831,14 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// A 401 means the token died (revoked, or a refresh we have not implemented
   /// yet). Drop it so the UI offers Connect again rather than failing silently
   /// on every call from here on.
-  Future<void> _onUnauthorized() async {
-    await _box.delete('accessToken');
-    notifyListeners();
+  Future<void> _onUnauthorized(Object? tokenUsed) async {
+    // S57 audit: only the token the 401 actually answered may
+    // be dropped — a reconnect landing during the request must
+    // not lose its new token to the old token's 401.
+    if (tokenUsed != null && _box.get('accessToken') == tokenUsed) {
+      await _box.delete('accessToken');
+      notifyListeners();
+    }
   }
 
   @override
@@ -1001,6 +1031,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   Future<bool> _patch(SeriesId seriesId, Map<String, dynamic> body) async {
     if (body.isEmpty) return true;
     if (!isConnected) return false;
+    final tokenUsed = _box.get('accessToken');
     try {
       final r = await _dio.patch<dynamic>(
         '${Environment.mangabakaApi}/v1/my/library/$seriesId',
@@ -1010,7 +1041,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
-      if (r.statusCode == 401) await _onUnauthorized();
+      if (r.statusCode == 401) await _onUnauthorized(tokenUsed);
       if (r.statusCode != 404) {
         return (r.statusCode ?? 999) < 300;
       }

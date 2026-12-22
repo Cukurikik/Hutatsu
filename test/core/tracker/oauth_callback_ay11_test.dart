@@ -1628,4 +1628,61 @@ void main() {
         reason: 'stale fetch delete must not erase new owner avatar');
   });
 
+  test('S57 MangaBaka rollback after disconnect keeps new owner keys',
+      () async {
+    // Review56 jarum 1: rollback cabang stored==null menghapus
+    // 5 kunci membabi-buta (residu S42). Pemilik baru mendarat
+    // sesudah disconnect, sebelum rollback: refresh/expires/
+    // viewer bernilai beda tidak boleh ikut terhapus.
+    adapter.holdUserinfo = Completer<void>();
+    final connect = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://mangabaka-auth?code=real-code'
+        '&state=$state&iss=https://mangabaka.org/auth'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await mangabaka.disconnect();
+    final box = Hive.box(MangaBakaService.boxName);
+    await box.put('refreshToken', 'new-owner-refresh');
+    await box.put('expiresAt', 4102444800000);
+    await box.put('viewerName', 'New Manga');
+    await box.put('viewerAvatar', 'https://x/new.png');
+    adapter.holdUserinfo!.complete();
+    expect(await connect, isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(box.get('accessToken'), isNull);
+    expect(box.get('refreshToken'), 'new-owner-refresh',
+        reason: 'rollback must not blind-delete a new owner refresh');
+    expect(box.get('expiresAt'), 4102444800000,
+        reason: 'rollback must not blind-delete a new owner expiry');
+    expect(box.get('viewerName'), 'New Manga',
+        reason: 'rollback must not blind-delete a new owner viewer');
+    expect(box.get('viewerAvatar'), 'https://x/new.png',
+        reason: 'rollback must not blind-delete a new owner avatar');
+  });
+
+  test('S57 MangaBaka same-valued refresh rollback is fail-closed pin',
+      () async {
+    // Decision pin (review56 jarum 3): a new owner refresh with
+    // the exact value this attempt landed is indistinguishable
+    // by value-match without a per-key generation marker.
+    // Deleting it is fail-closed (reconnect re-authenticates);
+    // a marker scheme stays on the board, not silent.
+    adapter.holdUserinfo = Completer<void>();
+    final connect = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://mangabaka-auth?code=real-code'
+        '&state=$state&iss=https://mangabaka.org/auth'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await mangabaka.disconnect();
+    final box = Hive.box(MangaBakaService.boxName);
+    await box.put('refreshToken', 'mb-refresh');
+    adapter.holdUserinfo!.complete();
+    expect(await connect, isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(box.get('refreshToken'), isNull,
+        reason: 'same-valued landed refresh is fail-closed deleted');
+  });
+
 }

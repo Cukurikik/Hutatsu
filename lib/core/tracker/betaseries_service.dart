@@ -393,11 +393,11 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   /// cancelled attempt and go too.
   Future<void> _rollbackStoredToken(String token) async {
     if (_incognito()) {
+      // S57: session viewer only dies with this attempt's own
+      // session token; with the token already gone it may be a
+      // new owner's and is retained (review56 jarum 1; MAL S56).
       if (_sessionToken == token) {
         _sessionToken = null;
-        _sessionViewerName = null;
-        _sessionViewerAvatar = null;
-      } else if (_sessionToken == null) {
         _sessionViewerName = null;
         _sessionViewerAvatar = null;
       }
@@ -405,8 +405,26 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     }
     final stored = _box.get(_key('accessToken'));
     if (stored != token && stored != null) return;
-    for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
-      await _box.delete(_key(k));
+    // S57: viewer keys only while this attempt's token is still
+    // stored, value-matched against a synchronous capture —
+    // never blind (review56 jarum 1; S42 residue, see MAL).
+    // S57 decision (review56 jarum 3): a new owner value exactly
+    // equal to the capture is indistinguishable without a
+    // per-key generation marker; deleting it is fail-closed
+    // (viewer label only, reconnect refetches), marker = board.
+    final captured = <String, Object?>{
+      for (final k in const ['viewerName', 'viewerAvatar'])
+        k: _box.get(_key(k)),
+    };
+    if (stored == token && _box.get(_key('accessToken')) == token) {
+      await _box.delete(_key('accessToken'));
+    }
+    if (stored == token) {
+      for (final e in captured.entries) {
+        if (e.value != null && _box.get(_key(e.key)) == e.value) {
+          await _box.delete(_key(e.key));
+        }
+      }
     }
     notifyListeners();
   }

@@ -604,6 +604,10 @@ class DiscordRpc {
   }
 
   Future<void> _fetchAccount([int? generation]) async {
+    // S57: snapshot like _fetchViewer (review56 jarum 2) — a
+    // caller without a generation still stops at logout/login
+    // instead of putting a profile across the boundary.
+    generation ??= _loginGeneration;
     final token = _strOrNull('accessToken');
     if (token == null || token.isEmpty) return;
     try {
@@ -616,7 +620,7 @@ class DiscordRpc {
       );
       final d = res.data;
       if (d is! Map) return;
-      if (generation != null && generation != _loginGeneration) return;
+      if (generation != _loginGeneration) return;
       // S53: mistyped profile fields are empty, never
       // stringified into a label (jarum 4 family); a numeric
       // snowflake id still stringifies.
@@ -643,7 +647,7 @@ class DiscordRpc {
       final display =
           _cleanToken(d['global_name']) ?? username;
       await _box.put('username', username);
-      if (generation != null && generation != _loginGeneration) {
+      if (generation != _loginGeneration) {
         if (_box.get('username') == username) {
           await _box.delete('username');
         }
@@ -661,7 +665,7 @@ class DiscordRpc {
               ) ??
               '';
       await _box.put('displayName', display);
-      if (generation != null && generation != _loginGeneration) {
+      if (generation != _loginGeneration) {
         if (_box.get('username') == username) {
           await _box.delete('username');
         }
@@ -671,7 +675,7 @@ class DiscordRpc {
         return;
       }
       await _box.put('avatarUrl', avatarUrl);
-      if (generation != null && generation != _loginGeneration) {
+      if (generation != _loginGeneration) {
         if (_box.get('username') == username) {
           await _box.delete('username');
         }

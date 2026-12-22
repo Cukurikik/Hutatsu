@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -18,6 +20,29 @@ import 'package:hutatsu/features/home/cubit/tracker_home_rows.dart';
 /// secret — so the verifier/challenge maths is ours to get right, not a
 /// library's. The rest covers the tolerance the interface demands: reads are
 /// best-effort and must never throw.
+
+class _Hold401Adapter implements HttpClientAdapter {
+  final Completer<void> hold = Completer<void>();
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    await hold.future;
+    return ResponseBody.fromString(
+      '{}',
+      401,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -215,4 +240,26 @@ void main() {
     expect(Environment.mangabakaScopes, contains('library.write'));
     expect(Environment.mangabakaScopes, contains('offline_access'));
   });
+
+  test('S57 stale 401 does not delete a new owner token', () async {
+    // Audit S57: _onUnauthorized deleted accessToken blindly, so
+    // a 401 answering the OLD token after a reconnect erased the
+    // new owner's token. Only the token the request used may go.
+    final adapter = _Hold401Adapter();
+    final svc2 = MangaBakaService(Dio()..httpClientAdapter = adapter);
+    await svc2.importSession(
+        {'accessToken': 'old-token', 'viewerName': 'Old'});
+    final fetch = svc2.fetchList();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await svc2.importSession(
+        {'accessToken': 'new-token', 'viewerName': 'New'});
+    adapter.hold.complete();
+    expect(await fetch, isEmpty);
+    final box = Hive.box(MangaBakaService.boxName);
+    expect(box.get('accessToken'), 'new-token',
+        reason: 'stale 401 must not erase the new owner token');
+    expect(svc2.isConnected, isTrue);
+    svc2.dispose();
+  });
+
 }
