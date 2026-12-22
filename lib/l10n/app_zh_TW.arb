@@ -4810,7 +4810,7 @@
 	"readerBookmarkPage": "標記此頁",
 	"readerRemovePageBookmark": "移除頁面書籤",
 	"readerMarkNoteTitle": "筆記 · 第 {page} 頁",
-	"readerMarkNoteHint": "為此頁寫一則筆記"
+	"readerMarkNoteHint": "為此頁寫一則筆記",
 	"profileTurnOffWhoWatchingTitle": "關閉「誰在觀看」？",
 	"profileTurnOffWhoWatchingBody": "應用程式將直接開啟目前的個人資料，啟動時不要求 PIN。在應用程式內切換個人資料時，PIN 仍保持啟用。",
 	"profileDeleteTitle": "刪除個人資料？",

@@ -112,7 +112,7 @@ class _HayaseSourcesScreenState extends State<HayaseSourcesScreen> {
           l10n.hayaseInstallFileTooLarge,
         HayaseInstallErrorKind.httpStatus => error.status == null
             ? l10n.hayaseInstallRequestFailed
-            : l10n.hayaseInstallHttpStatus(error.status!),
+            : l10n.hayaseInstallHttpStatus(error.status ?? 0),
         HayaseInstallErrorKind.requestFailed =>
           l10n.hayaseInstallRequestFailed,
         HayaseInstallErrorKind.tooManyRedirects =>

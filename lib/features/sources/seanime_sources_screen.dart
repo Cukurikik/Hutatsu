@@ -89,7 +89,7 @@ class _SeanimeSourcesScreenState extends State<SeanimeSourcesScreen> {
         SeanimeInstallErrorKind.noSupportedExtensionsFiltered =>
           error.count == null
               ? l10n.seanimeInstallNoSupported
-              : l10n.seanimeInstallNoSupportedFiltered(error.count!),
+              : l10n.seanimeInstallNoSupportedFiltered(error.count ?? 0),
         SeanimeInstallErrorKind.noSupportedExtensions =>
           l10n.seanimeInstallNoSupported,
         SeanimeInstallErrorKind.notManifest =>
@@ -114,7 +114,7 @@ class _SeanimeSourcesScreenState extends State<SeanimeSourcesScreen> {
           l10n.seanimeInstallCodeTooLarge,
         SeanimeInstallErrorKind.unsupportedType => error.detail == null
             ? l10n.seanimeInstallUnsupportedTypeUnknown
-            : l10n.seanimeInstallUnsupportedType(error.detail!),
+            : l10n.seanimeInstallUnsupportedType(error.detail ?? ''),
         SeanimeInstallErrorKind.unsupportedTypeUnknown =>
           l10n.seanimeInstallUnsupportedTypeUnknown,
         SeanimeInstallErrorKind.manifestTypeMismatch =>
@@ -136,7 +136,7 @@ class _SeanimeSourcesScreenState extends State<SeanimeSourcesScreen> {
           l10n.seanimeInstallFileTooLarge,
         SeanimeInstallErrorKind.httpStatus => error.status == null
             ? l10n.seanimeInstallRequestFailed
-            : l10n.seanimeInstallHttpStatus(error.status!),
+            : l10n.seanimeInstallHttpStatus(error.status ?? 0),
         SeanimeInstallErrorKind.requestFailed =>
           l10n.seanimeInstallRequestFailed,
         SeanimeInstallErrorKind.tooManyRedirects =>

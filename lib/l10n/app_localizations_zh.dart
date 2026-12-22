@@ -11477,6 +11477,813 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get onboardingImportStoppedEarly =>
       'stopped early — nothing else was touched';
+
+  @override
+  String get profileTurnOffWhoWatchingTitle => '关闭“谁在观看”？';
+
+  @override
+  String get profileTurnOffWhoWatchingBody =>
+      '应用将直接打开当前个人资料，启动时不要求 PIN。在应用内切换个人资料时，PIN 仍保持启用。';
+
+  @override
+  String get profileDeleteTitle => '删除个人资料？';
+
+  @override
+  String profileDeleteBody(String name) {
+    return '要从此帐户中删除 $name 及其保存的列表和进度吗？';
+  }
+
+  @override
+  String profileRecoveryTitle(String name) {
+    return '$name 仅在此手机上';
+  }
+
+  @override
+  String get profileRecoveryBody =>
+      '此个人资料不在云同步中。它可能是在离线时创建的，或已在另一台设备上删除。仅当你希望它出现在所有设备上时才恢复它。无论如何，其本地数据都是安全的。';
+
+  @override
+  String get profileDontAskAgain => '不再询问';
+
+  @override
+  String get profileRestoreToCloud => '恢复到云端';
+
+  @override
+  String get profileRestoreFailed => '无法恢复个人资料。请稍后再试。';
+
+  @override
+  String get profileWhoWatching => '谁在观看？';
+
+  @override
+  String get profilePickUpLeftOff => '从上次停下的地方继续。';
+
+  @override
+  String profileReadyNextWatch(String name) {
+    return '准备好下一次观看了吗，$name？';
+  }
+
+  @override
+  String get profileChooseWhoWatching => '选择谁在观看。每个个人资料都有自己的列表和进度。';
+
+  @override
+  String get profileAskWhoOnLaunch => '启动时询问谁在观看';
+
+  @override
+  String get profileAskWhoOnLaunchSubtitle => '关闭后会直接打开当前个人资料，即使它有 PIN 码。';
+
+  @override
+  String get profileAskOnLaunch => '启动时询问';
+
+  @override
+  String get profileAskOnLaunchSubtitle => '应用打开时显示个人资料选择器。';
+
+  @override
+  String get profileCreateAnother => '在此帐户上创建另一个个人资料';
+
+  @override
+  String profileMaxReachedCount(int max) {
+    return '已达到 $max 个个人资料上限';
+  }
+
+  @override
+  String get profileMaxReached => '已达到个人资料上限';
+
+  @override
+  String get profileManageProfiles => '管理个人资料';
+
+  @override
+  String get profileOtherProfiles => '其他个人资料';
+
+  @override
+  String get profileCurrentProfile => '当前个人资料';
+
+  @override
+  String get profileSwitchProfileAction => '切换个人资料';
+
+  @override
+  String profileRecover(String name) {
+    return '恢复 $name';
+  }
+
+  @override
+  String get profileAvailableDeviceOnly => '仅在此设备上可用';
+
+  @override
+  String get profileLockedProfile => '已锁定的个人资料';
+
+  @override
+  String profileSelectProfile(String name) {
+    return '选择个人资料 $name';
+  }
+
+  @override
+  String profileEditNamed(String name) {
+    return '编辑 $name';
+  }
+
+  @override
+  String profileDeleteNamed(String name) {
+    return '删除 $name';
+  }
+
+  @override
+  String get profileDefaultProfile => '默认个人资料';
+
+  @override
+  String get profileLockSaveRecoveryCode => '保存您的恢复代码';
+
+  @override
+  String get profileLockRecoveryCodePrivateBody =>
+      '请保密此代码。如果忘记此个人资料的 PIN，您将需要它。更改 PIN 会替换此代码。';
+
+  @override
+  String get profileLockSavedIt => '我已保存';
+
+  @override
+  String profileLockDigitsEntered(int count) {
+    return '已输入 $count 位数字';
+  }
+
+  @override
+  String get profileLockBackspace => '退格';
+
+  @override
+  String get profileLockEnter46DigitPin => '输入 4 位或 6 位 PIN。';
+
+  @override
+  String get profileLockPreviousPinBody => '如果此设备在同步前使用不同的 PIN，也请输入之前的 PIN。';
+
+  @override
+  String get profileLockPreviousPinHint => '此设备之前的 PIN';
+
+  @override
+  String get profileLockForgotPin => '忘记 PIN？';
+
+  @override
+  String get profileLockEnterCurrentPin => '输入您当前的 PIN。';
+
+  @override
+  String profileLockEnterAllDigits(int length) {
+    return '输入全部 $length 位数字。';
+  }
+
+  @override
+  String get profileLockChoose46DigitPin => '选择 4 位或 6 位 PIN。';
+
+  @override
+  String get profileLockRemoveTitle => '移除个人资料锁定';
+
+  @override
+  String get profileLockEnableFingerprint => '启用指纹';
+
+  @override
+  String get profileLockCurrentPin => '当前 PIN';
+
+  @override
+  String get profileLockEnterNewPin => '输入新 PIN';
+
+  @override
+  String get profileLockChooseNew46DigitPin => '选择新的 4 位或 6 位 PIN';
+
+  @override
+  String get profileLockUseFingerprintOnPhone => '在此手机上使用指纹';
+
+  @override
+  String get profileLockFingerprintBody => '您的 PIN 仍可使用。其他设备保留各自的设置。';
+
+  @override
+  String get profileLockChoosePinLength => '选择 PIN 长度';
+
+  @override
+  String profileLockDigitsCount(int length) {
+    return '$length 位数字';
+  }
+
+  @override
+  String get profileLockUseKeypad => '使用 PIN 键盘';
+
+  @override
+  String get profileLockUseLegacyPin => '使用旧 PIN';
+
+  @override
+  String get profileLockEditCurrentPin => '编辑当前 PIN';
+
+  @override
+  String get profileLockChangePinLength => '更改 PIN 长度';
+
+  @override
+  String get profileLockRecoverTitle => '恢复个人资料 PIN';
+
+  @override
+  String get profileLockRecoverBody => '使用设置此个人资料 PIN 时保存的私密恢复代码。';
+
+  @override
+  String get profileLockRecoveryCodeHint => '恢复代码';
+
+  @override
+  String get profileLockNewPinHint => '新 PIN（4 位或 6 位数字）';
+
+  @override
+  String get profileLockResetPin => '重置 PIN';
+
+  @override
+  String get accountExportTitle => '导出我的数据';
+
+  @override
+  String get accountExportBody =>
+      '创建包含您的账户、个人资料、资料库、历史记录、设置和通知的 JSON 文件。密码、令牌和秘密永不包含在内。来源配置因可能包含凭据而被省略——请使用备份与恢复处理。';
+
+  @override
+  String get accountExportUnavailable => '目前无法导出。未导出任何内容。';
+
+  @override
+  String get accountExportShareSubject => 'Hutatsu 数据导出';
+
+  @override
+  String get accountExportShareFailed => '无法分享导出文件。';
+
+  @override
+  String get accountDeleted => '您的账户已被删除。';
+
+  @override
+  String get accountDeleteReauthFailed => '重新验证失败。您的账户未被删除。';
+
+  @override
+  String get accountDeleteServerUnavailable => '服务器上尚不支持删除账户。您的账户未被删除。';
+
+  @override
+  String get accountDeleteServerFailed => '服务器无法删除您的账户。账户未被删除——请稍后再试。';
+
+  @override
+  String get accountDeleteMfaUnknown => '无法检查双重验证状态。您的账户未被删除。';
+
+  @override
+  String get accountDeleteUnavailableProfile => '此个人资料或模式下无法删除。您的账户未被删除。';
+
+  @override
+  String get accountDeleteTitle => '删除账户';
+
+  @override
+  String accountDeleteBody(String email) {
+    return '这将永久删除您的 Hutatsu 账户（$email）、所有个人资料、资料库、历史记录和云端数据，并从此设备移除此账户。此操作无法撤销。如需副本，请先导出您的数据。';
+  }
+
+  @override
+  String get accountDeleteTypeEmail => '输入您的电子邮件以确认';
+
+  @override
+  String get accountDeleteTwoFactorCode => '双重验证码';
+
+  @override
+  String get accountDeleteMfaUnavailable => '无法检查双重验证状态，因此目前无法删除。您的账户未被删除。';
+
+  @override
+  String get accountDeleting => '正在删除…';
+
+  @override
+  String get accountDeleteMyAccount => '删除我的账户';
+
+  @override
+  String get modePresetCinema => '影院';
+
+  @override
+  String get modePresetSaver => '省流';
+
+  @override
+  String get modePresetLight => '轻量';
+
+  @override
+  String modePresetApplyTitle(String name) {
+    return '$name模式';
+  }
+
+  @override
+  String get modePresetApplyBody => '将此预设应用于播放质量、自动播放、预告片和快进设置？之后仍可单独修改各项。';
+
+  @override
+  String modePresetApplied(String name) {
+    return '已应用$name模式';
+  }
+
+  @override
+  String get modePresetLocked => '此个人资料已锁定模式预设';
+
+  @override
+  String get modePresetIncognito => '无痕模式下不会保存预设。';
+
+  @override
+  String get modePresetSomeLocked => '部分预设已对此个人资料锁定。';
+
+  @override
+  String get settingsResetSection => '重置此部分';
+
+  @override
+  String get settingsResetSectionTitle => '重置此部分？';
+
+  @override
+  String get settingsResetSectionDone => '已将此部分重置为默认值';
+
+  @override
+  String get settingsResetSectionLocked => '此个人资料已锁定重置';
+
+  @override
+  String get settingsPluginsSubtitle => '用于播放器、阅读器等的声明式插件';
+
+  @override
+  String get settingsSourceSetupWizard => '来源设置向导';
+
+  @override
+  String get settingsSourceSetupWizardSubtitle => '安装扩展、检查状态、备用顺序';
+
+  @override
+  String get settingsSourceHealthDashboard => '来源状态面板';
+
+  @override
+  String get settingsSourceHealthDashboardSubtitle => '每个来源的状态、延迟和上次可用时间';
+
+  @override
+  String get settingsSourceCatalogue => '来源目录';
+
+  @override
+  String get hutatsuAccount => 'Hutatsu 账户';
+
+  @override
+  String get accountSyncCollectionsSubtitle => '选择要同步的内容，或从服务器删除';
+
+  @override
+  String get accountPairTvSubtitle => '使用代码将电视登录到此账户';
+
+  @override
+  String get accountExportSubtitle => '账户数据的 JSON 副本，不含秘密';
+
+  @override
+  String get accountDeleteSubtitle => '永久删除账户和云端数据';
+
+  @override
+  String get sourcePriorityDeadReason => '最近无法使用';
+
+  @override
+  String sourcePriorityPlayedTimes(int count) {
+    return '已播放$count次';
+  }
+
+  @override
+  String get sourcePrioritySlow => '慢';
+
+  @override
+  String get sourcePriorityMoveFootnote =>
+      '移动来源可将其固定在你放置的位置。其余按实际对你有效的顺序排序。在其详情页面固定的标题会忽略此列表。';
+
+  @override
+  String get sourcePriorityDragFootnote =>
+      '拖动来源可将其固定在你放置的位置。其余按实际对你有效的顺序排序。在其详情页面固定的标题会忽略此列表。';
+
+  @override
+  String get sourcePriorityTryTopPrefix => '尝试前';
+
+  @override
+  String get sourcePrioritySourceSingular => ' 个来源';
+
+  @override
+  String get sourcePrioritySourcePlural => ' 个来源';
+
+  @override
+  String get sourcePriorityTryFewer => '尝试更少的来源';
+
+  @override
+  String get sourcePriorityTryMore => '尝试更多的来源';
+
+  @override
+  String get sourcePriorityAutoResolveNote =>
+      'Auto Resolve会按顺序尝试，并在第一个拥有该标题的来源处停止。数量越少，当没有任何来源拥有时播放开始得越快。';
+
+  @override
+  String get sourcePriorityUnpinAll => '取消全部固定';
+
+  @override
+  String get sourcePriorityNoSources => '未安装来源';
+
+  @override
+  String get sourcePriorityStopsHereMove => 'Auto Resolve在此停止 · 将一个上移即可使用';
+
+  @override
+  String get sourcePriorityStopsHereDrag => 'Auto Resolve在此停止 · 将一个向上拖动即可使用';
+
+  @override
+  String sourcePriorityMoveUp(String name) {
+    return '上移$name';
+  }
+
+  @override
+  String sourcePriorityMoveDown(String name) {
+    return '下移$name';
+  }
+
+  @override
+  String get authVerificationMisconfigured => '登录验证配置不正确';
+
+  @override
+  String get authLoadSignInOptionsFailed => '无法加载登录选项。请检查连接后重试。';
+
+  @override
+  String get authCheckEmailConfirm => '请查看邮箱确认账户，然后登录。';
+
+  @override
+  String get authTooManyResetEmails => '重置邮件过多。请稍后再试。';
+
+  @override
+  String get authResetEmailFailed => '无法发送重置邮件';
+
+  @override
+  String get authConfirmEmailFirst => '请先确认邮箱，然后登录。';
+
+  @override
+  String get authReconnectNewServer => '无法登录。如果这是您第一次使用新服务器，请重新创建账户。';
+
+  @override
+  String get authAccountMayExist => '使用此邮箱的账户可能已存在。请尝试登录。';
+
+  @override
+  String get authChooseStrongerPassword => '请选择更强的密码。';
+
+  @override
+  String get settingsWatchTracking => '观看追踪';
+
+  @override
+  String get settingsActivitySharing => '活动分享';
+
+  @override
+  String get settingsDiscordPresenceSubtitle => '在 Discord 上显示你正在观看的内容';
+
+  @override
+  String get contentWarningsTitle => '内容警告';
+
+  @override
+  String get contentWarningsSubtitle =>
+      '电影或剧集开始时显示一张简短卡片（暴力、粗口…）。仅用该标题的 IMDb id 查询免费社区网站';
+
+  @override
+  String get watchPartyPresenceSubtitle => '在观影派对中显示我正在观看（默认关闭）';
+
+  @override
+  String get discordLoginIncomplete => '无法完成 Discord 登录。请重试。';
+
+  @override
+  String get discordLoginFailed => 'Discord 登录失败';
+
+  @override
+  String trackerAutoSyncBlurb(String name) {
+    return '开始看一部动漫时它会被标记为“在看”，每看完一集计数都会更新，你为标题设置的状态会推送到 $name。仅限动漫。';
+  }
+
+  @override
+  String get authGifTooLarge => '这个 GIF 太大，无法安全优化。请尝试更小的文件。';
+
+  @override
+  String get authGifReadFailed => '无法读取该 GIF 文件。';
+
+  @override
+  String get readerLeftToRight => '从左到右';
+
+  @override
+  String get readerRightToLeft => '从右到左';
+
+  @override
+  String get readerFitContain => '完整显示';
+
+  @override
+  String get readerFitWidth => '宽度';
+
+  @override
+  String get readerFitHeight => '高度';
+
+  @override
+  String get readerFitOriginal => '原始';
+
+  @override
+  String get readerFitSmart => '智能';
+
+  @override
+  String get readerColorBlack => '黑色';
+
+  @override
+  String get readerColorWhite => '白色';
+
+  @override
+  String get readerColorGray => '灰色';
+
+  @override
+  String get readerColorSepia => '棕褐色';
+
+  @override
+  String get readerColorDark => '深色';
+
+  @override
+  String get readerColorPaper => '纸张';
+
+  @override
+  String get readerFilterGrayscale => '灰度';
+
+  @override
+  String get readerFilterInvert => '反色';
+
+  @override
+  String get readerLandscape => '横屏';
+
+  @override
+  String get readerFontSerif => '衬线';
+
+  @override
+  String get authPhotoFromGallery => '从相册选择照片';
+
+  @override
+  String get authAnimatedGifFile => '动态 GIF 文件';
+
+  @override
+  String get authAlreadyHaveAccount => '已经有账号了？';
+
+  @override
+  String get authCouldNotRestoreNames => '无法恢复两个名称。请检查你的连接。';
+
+  @override
+  String authCouldNotOpenProviderSignIn(String provider) {
+    return '无法打开 $provider 登录。请检查连接后重试。';
+  }
+
+  @override
+  String get authCouldNotLoadOtherSignIn => '无法加载其他登录选项。';
+
+  @override
+  String get authOrContinueWith => '或使用以下方式继续';
+
+  @override
+  String get authLibraryBackupIncomplete => '资料库备份未完成。请重试。';
+
+  @override
+  String get authLibrarySyncIncomplete => '资料库同步未完成。请重试。';
+
+  @override
+  String authSessionExpiredReconnect(String account) {
+    return '你的会话已过期。输入密码以重新连接 $account 并同步你的资料库。';
+  }
+
+  @override
+  String get authConnectionReady => '连接已就绪';
+
+  @override
+  String get authCheckingConnection => '正在检查连接';
+
+  @override
+  String get authAllSetWelcomeBack => '一切就绪。欢迎回来！';
+
+  @override
+  String get authCouldntFinishConnecting => '无法完成连接';
+
+  @override
+  String get authGettingThingsReady => '正在准备…';
+
+  @override
+  String get authSavedDataStillHere => '你保存的数据仍在这里。联网后请重试。';
+
+  @override
+  String get authAccountListsStay => '你的账号和列表会一直保留。';
+
+  @override
+  String get authTrackerConnectStartFailed => '无法开始。请重试。';
+
+  @override
+  String get authTrackerConnectReadFailed => '无法读取追踪器。请重试。';
+
+  @override
+  String get authCompleteSignInFailed => '无法完成登录。请获取新代码后重试。';
+
+  @override
+  String get foreignImportUnavailableNoProfile => '个人资料加载前不可用；访客个人资料无法导入';
+
+  @override
+  String get foreignImportUnavailableIncognito => '隐身模式开启时不可用';
+
+  @override
+  String get foreignImportSubtitleKidsBlocked => '先预览；成人或未评级条目在儿童个人资料中仍被阻止';
+
+  @override
+  String get foreignImportSubtitleToggleOff => '先预览；在隐私中开启18+开关之前，成人或未评级条目仍被阻止';
+
+  @override
+  String get foreignImportSubtitleToggleOn => '先预览；由于18+开关已开启，可以添加成人条目';
+
+  @override
+  String get backupFileTooLargeToImport => '该文件太大，无法导入。';
+
+  @override
+  String get backupCouldNotReadThatFile => '无法读取该文件。';
+
+  @override
+  String get importFromAnotherAppQuestion => '从其他应用导入？';
+
+  @override
+  String get importFromAnotherApp => '从其他应用导入';
+
+  @override
+  String get addEntriesLabel => '添加条目';
+
+  @override
+  String foreignImportPreviewCounts(
+    int entries,
+    int duplicates,
+    int invalid,
+    int unsupported,
+    int blocked,
+    int total,
+  ) {
+    return '$entries个条目可添加。\n$duplicates个重复，$invalid个无效，$unsupported个不受支持的目录，$blocked个被个人资料门阻止（共查看$total个）。';
+  }
+
+  @override
+  String get backupProfileChangedPreviewAgain => '个人资料已更改；请重新预览该文件。';
+
+  @override
+  String get importWasNotApplied => '导入未应用。';
+
+  @override
+  String foreignImportAddedReport(int added, int alreadyPresent, int blocked) {
+    return '已添加$added个，已存在$alreadyPresent个，已阻止$blocked个。';
+  }
+
+  @override
+  String get restoreStremioAddonsFailed => '无法恢复 Stremio 插件。已保留当前插件。';
+
+  @override
+  String get restoreSourcesLockedFailed => '此配置文件使用主配置文件的来源。';
+
+  @override
+  String get restoreSubscribedShowFailed => '一个订阅的节目';
+
+  @override
+  String get restoreDeletedNotificationFailed => '一条已删除的通知';
+
+  @override
+  String get restoreNotificationFailed => '一条通知';
+
+  @override
+  String get restoreProfileSourceListsFailed => '个人资料来源列表';
+
+  @override
+  String restoreSourceReposFailed(String name) {
+    return '$name 仓库';
+  }
+
+  @override
+  String restoreSourceRepoFailed(String name, String detail) {
+    return '$name 仓库：$detail';
+  }
+
+  @override
+  String restoreProviderRepoFailed(String detail) {
+    return '提供商仓库：$detail';
+  }
+
+  @override
+  String restoreSourceRepositoryFailed(String name, String detail) {
+    return '$name 仓库：$detail';
+  }
+
+  @override
+  String restoreSourceExtensionFailed(String name, String detail) {
+    return '$name 扩展：$detail';
+  }
+
+  @override
+  String restoreSourceScraperFailed(String name, String detail) {
+    return '$name 抓取器：$detail';
+  }
+
+  @override
+  String restoreSourceExtensionUnclaimedFailed(String name, String detail) {
+    return '$name 扩展：$detail（个人资料尚未认领此仓库）';
+  }
+
+  @override
+  String restoreSourcePluginFailed(String name, String detail) {
+    return '$name 插件：$detail';
+  }
+
+  @override
+  String restoreSourceItemFailed(String name, String detail) {
+    return '$name 来源：$detail';
+  }
+
+  @override
+  String restoreNovelSourceFailed(String detail) {
+    return '小说来源：$detail';
+  }
+
+  @override
+  String restoreProviderFailed(String detail) {
+    return '提供商：$detail';
+  }
+
+  @override
+  String restoreSmartCollectionsRefused(int imported, int refused) {
+    return '智能收藏：已恢复 $imported 个，拒绝 $refused 个（其他个人资料、损坏或超出上限）。';
+  }
+
+  @override
+  String get stremioInstallInvalidUrl => '插件 URL 无效';
+
+  @override
+  String get stremioInstallUrlScheme => '插件 URL 必须以 http:// 或 https:// 开头';
+
+  @override
+  String get stremioInstallAlreadyInstalled => '插件已安装';
+
+  @override
+  String get stremioInstallCatalogueUnavailable => '目录不可用';
+
+  @override
+  String get stremioInstallManifestIdentityChanged =>
+      '此插件现在报告不同的身份。请在“来源”中重新配置或删除它。';
+
+  @override
+  String get stremioInstallManifestRefreshFailed => '无法刷新此插件的清单。';
+
+  @override
+  String get stremioInstallAddonNotInstalled => '插件未安装';
+
+  @override
+  String get stremioInstallAddonUrlUnavailable => '插件 URL 不可用';
+
+  @override
+  String get stremioInstallSecureStorageUnavailable => '安全存储不可用';
+
+  @override
+  String get stremioInstallAddonNoLongerAvailable => '插件已不可用';
+
+  @override
+  String get stremioInstallCatalogueNoLongerAvailable => '目录已不可用';
+
+  @override
+  String get stremioInstallGenreNoLongerAvailable => '类型已不可用';
+
+  @override
+  String get stremioInstallAddonChangedWhileLoading => '插件在加载期间发生了变化';
+
+  @override
+  String get stremioInstallTitleUnavailable => '标题不可用';
+
+  @override
+  String get stremioInstallConfigurationSwitchFailed => '无法切换插件配置';
+
+  @override
+  String get stremioInstallConfigurationChangedRetry => '插件配置已更改；请重试';
+
+  @override
+  String get stremioInstallInvalidConfiguration => '插件配置无效';
+
+  @override
+  String get stremioInstallConfigurationSaveFailed => '无法保存插件配置';
+
+  @override
+  String get stremioInstallRequestFailed => '插件请求失败';
+
+  @override
+  String get novelTranslationTitle => '小说翻译';
+
+  @override
+  String get novelTranslationChapterAction => '翻译本章';
+
+  @override
+  String get novelTranslationSelectionAction => '翻译所选文本';
+
+  @override
+  String get novelTranslationNoTargetLanguage => '请先在翻译设置中选择目标语言。';
+
+  @override
+  String get novelTranslationSurfaceDisabled => '小说翻译已在翻译设置中关闭。';
+
+  @override
+  String get novelTranslationEmptyText => '没有可翻译的文本。';
+
+  @override
+  String get novelTranslationProviderError => '提供方无法翻译此文本。请检查连接和提供方设置。';
+
+  @override
+  String get novelTranslationTruncated => '本章很长，因此只翻译了开头部分。';
+
+  @override
+  String get translationSection => '翻译';
+
+  @override
+  String get translationSourceLanguage => '源语言';
+
+  @override
+  String get translationTargetLanguage => '目标语言';
+
+  @override
+  String get translationProvider => '在线提供方';
+
+  @override
+  String get translationInvalidInstanceUrl => '请输入有效的实例 URL（https://…），或留空。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -21637,4 +22444,811 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get readerMarkNoteHint => '為此頁寫一則筆記';
+
+  @override
+  String get profileTurnOffWhoWatchingTitle => '關閉「誰在觀看」？';
+
+  @override
+  String get profileTurnOffWhoWatchingBody =>
+      '應用程式將直接開啟目前的個人資料，啟動時不要求 PIN。在應用程式內切換個人資料時，PIN 仍保持啟用。';
+
+  @override
+  String get profileDeleteTitle => '刪除個人資料？';
+
+  @override
+  String profileDeleteBody(String name) {
+    return '要從此帳戶中刪除 $name 及其儲存的清單和進度嗎？';
+  }
+
+  @override
+  String profileRecoveryTitle(String name) {
+    return '$name 僅在此手機上';
+  }
+
+  @override
+  String get profileRecoveryBody =>
+      '此個人資料不在雲端同步中。它可能是在離線時建立的，或已在另一台裝置上刪除。僅當你希望它出現在所有裝置上時才還原它。無論如何，其本機資料都是安全的。';
+
+  @override
+  String get profileDontAskAgain => '不再詢問';
+
+  @override
+  String get profileRestoreToCloud => '還原到雲端';
+
+  @override
+  String get profileRestoreFailed => '無法還原個人資料。請稍後再試。';
+
+  @override
+  String get profileWhoWatching => '誰在觀看？';
+
+  @override
+  String get profilePickUpLeftOff => '從上次停下的地方繼續。';
+
+  @override
+  String profileReadyNextWatch(String name) {
+    return '準備好下一次觀看了嗎，$name？';
+  }
+
+  @override
+  String get profileChooseWhoWatching => '選擇誰在觀看。每個個人資料都有自己的列表和進度。';
+
+  @override
+  String get profileAskWhoOnLaunch => '啟動時詢問誰在觀看';
+
+  @override
+  String get profileAskWhoOnLaunchSubtitle => '關閉後會直接開啟目前個人資料，即使它有 PIN 碼。';
+
+  @override
+  String get profileAskOnLaunch => '啟動時詢問';
+
+  @override
+  String get profileAskOnLaunchSubtitle => '應用程式開啟時顯示個人資料選擇器。';
+
+  @override
+  String get profileCreateAnother => '在此帳戶上建立另一個個人資料';
+
+  @override
+  String profileMaxReachedCount(int max) {
+    return '已達到 $max 個個人資料上限';
+  }
+
+  @override
+  String get profileMaxReached => '已達到個人資料上限';
+
+  @override
+  String get profileManageProfiles => '管理個人資料';
+
+  @override
+  String get profileOtherProfiles => '其他個人資料';
+
+  @override
+  String get profileCurrentProfile => '目前個人資料';
+
+  @override
+  String get profileSwitchProfileAction => '切換個人資料';
+
+  @override
+  String profileRecover(String name) {
+    return '復原 $name';
+  }
+
+  @override
+  String get profileAvailableDeviceOnly => '僅在此裝置上可用';
+
+  @override
+  String get profileLockedProfile => '已鎖定的個人資料';
+
+  @override
+  String profileSelectProfile(String name) {
+    return '選擇個人資料 $name';
+  }
+
+  @override
+  String profileEditNamed(String name) {
+    return '編輯 $name';
+  }
+
+  @override
+  String profileDeleteNamed(String name) {
+    return '刪除 $name';
+  }
+
+  @override
+  String get profileDefaultProfile => '預設個人資料';
+
+  @override
+  String get profileLockSaveRecoveryCode => '儲存您的復原代碼';
+
+  @override
+  String get profileLockRecoveryCodePrivateBody =>
+      '請保密此代碼。如果忘記此個人檔案的 PIN，您將需要它。變更 PIN 會取代此代碼。';
+
+  @override
+  String get profileLockSavedIt => '我已儲存';
+
+  @override
+  String profileLockDigitsEntered(int count) {
+    return '已輸入 $count 位數字';
+  }
+
+  @override
+  String get profileLockBackspace => '退格';
+
+  @override
+  String get profileLockEnter46DigitPin => '輸入 4 位或 6 位 PIN。';
+
+  @override
+  String get profileLockPreviousPinBody => '如果此裝置在同步前使用不同的 PIN，也請輸入之前的 PIN。';
+
+  @override
+  String get profileLockPreviousPinHint => '此裝置之前的 PIN';
+
+  @override
+  String get profileLockForgotPin => '忘記 PIN？';
+
+  @override
+  String get profileLockEnterCurrentPin => '輸入您目前的 PIN。';
+
+  @override
+  String profileLockEnterAllDigits(int length) {
+    return '輸入全部 $length 位數字。';
+  }
+
+  @override
+  String get profileLockChoose46DigitPin => '選擇 4 位或 6 位 PIN。';
+
+  @override
+  String get profileLockRemoveTitle => '移除個人檔案鎖定';
+
+  @override
+  String get profileLockEnableFingerprint => '啟用指紋';
+
+  @override
+  String get profileLockCurrentPin => '目前 PIN';
+
+  @override
+  String get profileLockEnterNewPin => '輸入新 PIN';
+
+  @override
+  String get profileLockChooseNew46DigitPin => '選擇新的 4 位或 6 位 PIN';
+
+  @override
+  String get profileLockUseFingerprintOnPhone => '在此手機上使用指紋';
+
+  @override
+  String get profileLockFingerprintBody => '您的 PIN 仍可使用。其他裝置保留各自的設定。';
+
+  @override
+  String get profileLockChoosePinLength => '選擇 PIN 長度';
+
+  @override
+  String profileLockDigitsCount(int length) {
+    return '$length 位數字';
+  }
+
+  @override
+  String get profileLockUseKeypad => '使用 PIN 鍵盤';
+
+  @override
+  String get profileLockUseLegacyPin => '使用舊 PIN';
+
+  @override
+  String get profileLockEditCurrentPin => '編輯目前 PIN';
+
+  @override
+  String get profileLockChangePinLength => '變更 PIN 長度';
+
+  @override
+  String get profileLockRecoverTitle => '復原個人檔案 PIN';
+
+  @override
+  String get profileLockRecoverBody => '使用設定此個人檔案 PIN 時儲存的私密復原代碼。';
+
+  @override
+  String get profileLockRecoveryCodeHint => '復原代碼';
+
+  @override
+  String get profileLockNewPinHint => '新 PIN（4 位或 6 位數字）';
+
+  @override
+  String get profileLockResetPin => '重設 PIN';
+
+  @override
+  String get accountExportTitle => '匯出我的資料';
+
+  @override
+  String get accountExportBody =>
+      '建立包含您的帳戶、個人資料、資料庫、歷史記錄、設定和通知的 JSON 檔案。密碼、權杖和秘密永不包含在內。來源設定因可能包含憑證而被省略——請使用備份與還原處理。';
+
+  @override
+  String get accountExportUnavailable => '目前無法匯出。未匯出任何內容。';
+
+  @override
+  String get accountExportShareSubject => 'Hutatsu 資料匯出';
+
+  @override
+  String get accountExportShareFailed => '無法分享匯出檔案。';
+
+  @override
+  String get accountDeleted => '您的帳戶已被刪除。';
+
+  @override
+  String get accountDeleteReauthFailed => '重新驗證失敗。您的帳戶未被刪除。';
+
+  @override
+  String get accountDeleteServerUnavailable => '伺服器上尚不支援刪除帳戶。您的帳戶未被刪除。';
+
+  @override
+  String get accountDeleteServerFailed => '伺服器無法刪除您的帳戶。帳戶未被刪除——請稍後再試。';
+
+  @override
+  String get accountDeleteMfaUnknown => '無法檢查雙重驗證狀態。您的帳戶未被刪除。';
+
+  @override
+  String get accountDeleteUnavailableProfile => '此個人資料或模式下無法刪除。您的帳戶未被刪除。';
+
+  @override
+  String get accountDeleteTitle => '刪除帳戶';
+
+  @override
+  String accountDeleteBody(String email) {
+    return '這將永久刪除您的 Hutatsu 帳戶（$email）、所有個人資料、資料庫、歷史記錄和雲端資料，並從此裝置移除此帳戶。此操作無法復原。如需副本，請先匯出您的資料。';
+  }
+
+  @override
+  String get accountDeleteTypeEmail => '輸入您的電子郵件以確認';
+
+  @override
+  String get accountDeleteTwoFactorCode => '雙重驗證碼';
+
+  @override
+  String get accountDeleteMfaUnavailable => '無法檢查雙重驗證狀態，因此目前無法刪除。您的帳戶未被刪除。';
+
+  @override
+  String get accountDeleting => '正在刪除…';
+
+  @override
+  String get accountDeleteMyAccount => '刪除我的帳戶';
+
+  @override
+  String get modePresetCinema => '影院';
+
+  @override
+  String get modePresetSaver => '省流';
+
+  @override
+  String get modePresetLight => '輕量';
+
+  @override
+  String modePresetApplyTitle(String name) {
+    return '$name模式';
+  }
+
+  @override
+  String get modePresetApplyBody => '將此預設套用到播放品質、自動播放、預告片與快轉設定？之後仍可個別修改各項。';
+
+  @override
+  String modePresetApplied(String name) {
+    return '已套用$name模式';
+  }
+
+  @override
+  String get modePresetLocked => '此個人資料已鎖定模式預設';
+
+  @override
+  String get modePresetIncognito => '無痕模式下不會儲存預設。';
+
+  @override
+  String get modePresetSomeLocked => '部分預設已對此個人資料鎖定。';
+
+  @override
+  String get settingsResetSection => '重設此部分';
+
+  @override
+  String get settingsResetSectionTitle => '重設此部分？';
+
+  @override
+  String get settingsResetSectionDone => '已將此部分重設為預設值';
+
+  @override
+  String get settingsResetSectionLocked => '此個人資料已鎖定重設';
+
+  @override
+  String get settingsPluginsSubtitle => '用於播放器、閱讀器等的宣告式外掛';
+
+  @override
+  String get settingsSourceSetupWizard => '來源設定精靈';
+
+  @override
+  String get settingsSourceSetupWizardSubtitle => '安裝擴充功能、檢查狀態、備援順序';
+
+  @override
+  String get settingsSourceHealthDashboard => '來源狀態面板';
+
+  @override
+  String get settingsSourceHealthDashboardSubtitle => '每個來源的狀態、延遲和上次可用時間';
+
+  @override
+  String get settingsSourceCatalogue => '來源目錄';
+
+  @override
+  String get hutatsuAccount => 'Hutatsu 帳戶';
+
+  @override
+  String get accountSyncCollectionsSubtitle => '選擇要同步的內容，或從伺服器刪除';
+
+  @override
+  String get accountPairTvSubtitle => '使用代碼將電視登入此帳戶';
+
+  @override
+  String get accountExportSubtitle => '帳戶資料的 JSON 副本，不含秘密';
+
+  @override
+  String get accountDeleteSubtitle => '永久刪除帳戶和雲端資料';
+
+  @override
+  String get sourcePriorityDeadReason => '最近無法使用';
+
+  @override
+  String sourcePriorityPlayedTimes(int count) {
+    return '已播放$count次';
+  }
+
+  @override
+  String get sourcePrioritySlow => '慢';
+
+  @override
+  String get sourcePriorityMoveFootnote =>
+      '移動來源可將其固定在你放置的位置。其餘按實際對你有效的順序排序。在其詳情頁面固定的標題會忽略此清單。';
+
+  @override
+  String get sourcePriorityDragFootnote =>
+      '拖動來源可將其固定在你放置的位置。其餘按實際對你有效的順序排序。在其詳情頁面固定的標題會忽略此清單。';
+
+  @override
+  String get sourcePriorityTryTopPrefix => '嘗試前';
+
+  @override
+  String get sourcePrioritySourceSingular => ' 個來源';
+
+  @override
+  String get sourcePrioritySourcePlural => ' 個來源';
+
+  @override
+  String get sourcePriorityTryFewer => '嘗試更少的來源';
+
+  @override
+  String get sourcePriorityTryMore => '嘗試更多的來源';
+
+  @override
+  String get sourcePriorityAutoResolveNote =>
+      'Auto Resolve會按順序嘗試，並在第一個擁有該標題的來源處停止。數量越少，當沒有任何來源擁有時播放開始得越快。';
+
+  @override
+  String get sourcePriorityUnpinAll => '取消全部固定';
+
+  @override
+  String get sourcePriorityNoSources => '未安裝來源';
+
+  @override
+  String get sourcePriorityStopsHereMove => 'Auto Resolve在此停止 · 將一個上移即可使用';
+
+  @override
+  String get sourcePriorityStopsHereDrag => 'Auto Resolve在此停止 · 將一個向上拖動即可使用';
+
+  @override
+  String sourcePriorityMoveUp(String name) {
+    return '上移$name';
+  }
+
+  @override
+  String sourcePriorityMoveDown(String name) {
+    return '下移$name';
+  }
+
+  @override
+  String get authVerificationMisconfigured => '登入驗證設定不正確';
+
+  @override
+  String get authLoadSignInOptionsFailed => '無法載入登入選項。請檢查連線後再試。';
+
+  @override
+  String get authCheckEmailConfirm => '請查看信箱確認帳戶，然後登入。';
+
+  @override
+  String get authTooManyResetEmails => '重設郵件過多。請稍後再試。';
+
+  @override
+  String get authResetEmailFailed => '無法傳送重設郵件';
+
+  @override
+  String get authConfirmEmailFirst => '請先確認信箱，然後登入。';
+
+  @override
+  String get authReconnectNewServer => '無法登入。如果這是您第一次使用新伺服器，請重新建立帳戶。';
+
+  @override
+  String get authAccountMayExist => '使用此信箱的帳戶可能已存在。請嘗試登入。';
+
+  @override
+  String get authChooseStrongerPassword => '請選擇更強的密碼。';
+
+  @override
+  String get settingsWatchTracking => '觀看追蹤';
+
+  @override
+  String get settingsActivitySharing => '活動分享';
+
+  @override
+  String get settingsDiscordPresenceSubtitle => '在 Discord 上顯示你正在觀看的內容';
+
+  @override
+  String get contentWarningsTitle => '內容警告';
+
+  @override
+  String get contentWarningsSubtitle =>
+      '電影或影集開始時顯示一張簡短卡片（暴力、粗口…）。僅用該標題的 IMDb id 查詢免費社群網站';
+
+  @override
+  String get watchPartyPresenceSubtitle => '在觀影派對中顯示我正在觀看（預設關閉）';
+
+  @override
+  String get discordLoginIncomplete => '無法完成 Discord 登入。請重試。';
+
+  @override
+  String get discordLoginFailed => 'Discord 登入失敗';
+
+  @override
+  String trackerAutoSyncBlurb(String name) {
+    return '開始看一部動畫時它會被標記為「在看」，每看完一集計數都會更新，你為標題設定的狀態會推送到 $name。僅限動畫。';
+  }
+
+  @override
+  String get authGifTooLarge => '這個 GIF 太大，無法安全最佳化。請嘗試更小的檔案。';
+
+  @override
+  String get authGifReadFailed => '無法讀取該 GIF 檔案。';
+
+  @override
+  String get readerLeftToRight => '從左到右';
+
+  @override
+  String get readerRightToLeft => '從右到左';
+
+  @override
+  String get readerFitContain => '完整顯示';
+
+  @override
+  String get readerFitWidth => '寬度';
+
+  @override
+  String get readerFitHeight => '高度';
+
+  @override
+  String get readerFitOriginal => '原始';
+
+  @override
+  String get readerFitSmart => '智慧';
+
+  @override
+  String get readerColorBlack => '黑色';
+
+  @override
+  String get readerColorWhite => '白色';
+
+  @override
+  String get readerColorGray => '灰色';
+
+  @override
+  String get readerColorSepia => '棕褐色';
+
+  @override
+  String get readerColorDark => '深色';
+
+  @override
+  String get readerColorPaper => '紙張';
+
+  @override
+  String get readerFilterGrayscale => '灰階';
+
+  @override
+  String get readerFilterInvert => '反色';
+
+  @override
+  String get readerLandscape => '橫向';
+
+  @override
+  String get readerFontSerif => '襯線';
+
+  @override
+  String get authPhotoFromGallery => '從相簿選擇照片';
+
+  @override
+  String get authAnimatedGifFile => '動態 GIF 檔案';
+
+  @override
+  String get authAlreadyHaveAccount => '已經有帳號了？';
+
+  @override
+  String get authCouldNotRestoreNames => '無法還原兩個名稱。請檢查你的連線。';
+
+  @override
+  String authCouldNotOpenProviderSignIn(String provider) {
+    return '無法開啟 $provider 登入。請檢查連線後再試一次。';
+  }
+
+  @override
+  String get authCouldNotLoadOtherSignIn => '無法載入其他登入選項。';
+
+  @override
+  String get authOrContinueWith => '或使用以下方式繼續';
+
+  @override
+  String get authLibraryBackupIncomplete => '資料庫備份未完成。請再試一次。';
+
+  @override
+  String get authLibrarySyncIncomplete => '資料庫同步未完成。請再試一次。';
+
+  @override
+  String authSessionExpiredReconnect(String account) {
+    return '你的工作階段已過期。輸入密碼以重新連接 $account 並同步你的資料庫。';
+  }
+
+  @override
+  String get authConnectionReady => '連線已就緒';
+
+  @override
+  String get authCheckingConnection => '正在檢查連線';
+
+  @override
+  String get authAllSetWelcomeBack => '一切就緒。歡迎回來！';
+
+  @override
+  String get authCouldntFinishConnecting => '無法完成連線';
+
+  @override
+  String get authGettingThingsReady => '正在準備…';
+
+  @override
+  String get authSavedDataStillHere => '你儲存的資料仍在這裡。連上網路後請再試一次。';
+
+  @override
+  String get authAccountListsStay => '你的帳號和清單會一直保留。';
+
+  @override
+  String get authTrackerConnectStartFailed => '無法開始。請再試一次。';
+
+  @override
+  String get authTrackerConnectReadFailed => '無法讀取追蹤器。請再試一次。';
+
+  @override
+  String get authCompleteSignInFailed => '無法完成登入。請取得新代碼後重試。';
+
+  @override
+  String get foreignImportUnavailableNoProfile => '個人資料載入前無法使用；訪客個人資料無法匯入';
+
+  @override
+  String get foreignImportUnavailableIncognito => '無痕模式開啟時無法使用';
+
+  @override
+  String get foreignImportSubtitleKidsBlocked => '先預覽；成人或未分級項目在兒童個人資料中仍被封鎖';
+
+  @override
+  String get foreignImportSubtitleToggleOff => '先預覽；在隱私中開啟18+開關之前，成人或未分級項目仍被封鎖';
+
+  @override
+  String get foreignImportSubtitleToggleOn => '先預覽；由於18+開關已開啟，可以新增成人項目';
+
+  @override
+  String get backupFileTooLargeToImport => '該檔案太大，無法匯入。';
+
+  @override
+  String get backupCouldNotReadThatFile => '無法讀取該檔案。';
+
+  @override
+  String get importFromAnotherAppQuestion => '從其他應用程式匯入？';
+
+  @override
+  String get importFromAnotherApp => '從其他應用程式匯入';
+
+  @override
+  String get addEntriesLabel => '新增項目';
+
+  @override
+  String foreignImportPreviewCounts(
+    int entries,
+    int duplicates,
+    int invalid,
+    int unsupported,
+    int blocked,
+    int total,
+  ) {
+    return '$entries個項目可新增。\n$duplicates個重複，$invalid個無效，$unsupported個不受支援的目錄，$blocked個被個人資料門封鎖（共查看$total個）。';
+  }
+
+  @override
+  String get backupProfileChangedPreviewAgain => '個人資料已變更；請重新預覽該檔案。';
+
+  @override
+  String get importWasNotApplied => '匯入未套用。';
+
+  @override
+  String foreignImportAddedReport(int added, int alreadyPresent, int blocked) {
+    return '已新增$added個，已存在$alreadyPresent個，已封鎖$blocked個。';
+  }
+
+  @override
+  String get restoreStremioAddonsFailed => '無法還原 Stremio 附加元件。已保留目前的附加元件。';
+
+  @override
+  String get restoreSourcesLockedFailed => '此設定檔使用主設定檔的來源。';
+
+  @override
+  String get restoreSubscribedShowFailed => '一個訂閱的節目';
+
+  @override
+  String get restoreDeletedNotificationFailed => '一則已刪除的通知';
+
+  @override
+  String get restoreNotificationFailed => '一則通知';
+
+  @override
+  String get restoreProfileSourceListsFailed => '個人資料來源列表';
+
+  @override
+  String restoreSourceReposFailed(String name) {
+    return '$name 倉庫';
+  }
+
+  @override
+  String restoreSourceRepoFailed(String name, String detail) {
+    return '$name 倉庫：$detail';
+  }
+
+  @override
+  String restoreProviderRepoFailed(String detail) {
+    return '供應商倉庫：$detail';
+  }
+
+  @override
+  String restoreSourceRepositoryFailed(String name, String detail) {
+    return '$name 倉庫：$detail';
+  }
+
+  @override
+  String restoreSourceExtensionFailed(String name, String detail) {
+    return '$name 擴充功能：$detail';
+  }
+
+  @override
+  String restoreSourceScraperFailed(String name, String detail) {
+    return '$name 擷取器：$detail';
+  }
+
+  @override
+  String restoreSourceExtensionUnclaimedFailed(String name, String detail) {
+    return '$name 擴充功能：$detail（個人檔案尚未認領此倉庫）';
+  }
+
+  @override
+  String restoreSourcePluginFailed(String name, String detail) {
+    return '$name 外掛：$detail';
+  }
+
+  @override
+  String restoreSourceItemFailed(String name, String detail) {
+    return '$name 來源：$detail';
+  }
+
+  @override
+  String restoreNovelSourceFailed(String detail) {
+    return '小說來源：$detail';
+  }
+
+  @override
+  String restoreProviderFailed(String detail) {
+    return '供應商：$detail';
+  }
+
+  @override
+  String restoreSmartCollectionsRefused(int imported, int refused) {
+    return '智慧收藏：已還原 $imported 個，拒絕 $refused 個（其他個人檔案、損壞或超出上限）。';
+  }
+
+  @override
+  String get stremioInstallInvalidUrl => '外掛 URL 無效';
+
+  @override
+  String get stremioInstallUrlScheme => '外掛 URL 必須以 http:// 或 https:// 開頭';
+
+  @override
+  String get stremioInstallAlreadyInstalled => '外掛已安裝';
+
+  @override
+  String get stremioInstallCatalogueUnavailable => '目錄無法使用';
+
+  @override
+  String get stremioInstallManifestIdentityChanged =>
+      '此外掛現在回報不同的身分。請在「來源」中重新設定或刪除它。';
+
+  @override
+  String get stremioInstallManifestRefreshFailed => '無法重新整理此外掛的資訊清單。';
+
+  @override
+  String get stremioInstallAddonNotInstalled => '外掛尚未安裝';
+
+  @override
+  String get stremioInstallAddonUrlUnavailable => '外掛 URL 無法使用';
+
+  @override
+  String get stremioInstallSecureStorageUnavailable => '安全儲存空間無法使用';
+
+  @override
+  String get stremioInstallAddonNoLongerAvailable => '外掛已無法使用';
+
+  @override
+  String get stremioInstallCatalogueNoLongerAvailable => '目錄已無法使用';
+
+  @override
+  String get stremioInstallGenreNoLongerAvailable => '類型已無法使用';
+
+  @override
+  String get stremioInstallAddonChangedWhileLoading => '外掛在載入期間發生變化';
+
+  @override
+  String get stremioInstallTitleUnavailable => '標題無法使用';
+
+  @override
+  String get stremioInstallConfigurationSwitchFailed => '無法切換外掛設定';
+
+  @override
+  String get stremioInstallConfigurationChangedRetry => '外掛設定已變更；請重試';
+
+  @override
+  String get stremioInstallInvalidConfiguration => '外掛設定無效';
+
+  @override
+  String get stremioInstallConfigurationSaveFailed => '無法儲存外掛設定';
+
+  @override
+  String get stremioInstallRequestFailed => '外掛請求失敗';
+
+  @override
+  String get novelTranslationTitle => '小說翻譯';
+
+  @override
+  String get novelTranslationChapterAction => '翻譯本章';
+
+  @override
+  String get novelTranslationSelectionAction => '翻譯所選文字';
+
+  @override
+  String get novelTranslationNoTargetLanguage => '請先在翻譯設定中選擇目標語言。';
+
+  @override
+  String get novelTranslationSurfaceDisabled => '小說翻譯已在翻譯設定中關閉。';
+
+  @override
+  String get novelTranslationEmptyText => '沒有可翻譯的文字。';
+
+  @override
+  String get novelTranslationProviderError => '提供方無法翻譯此文字。請檢查連線和提供方設定。';
+
+  @override
+  String get novelTranslationTruncated => '本章很長，因此只翻譯了開頭部分。';
+
+  @override
+  String get translationSection => '翻譯';
+
+  @override
+  String get translationSourceLanguage => '來源語言';
+
+  @override
+  String get translationTargetLanguage => '目標語言';
+
+  @override
+  String get translationProvider => '線上提供方';
+
+  @override
+  String get translationInvalidInstanceUrl => '請輸入有效的實例 URL（https://…），或留空。';
 }

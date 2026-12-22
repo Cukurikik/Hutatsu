@@ -127,7 +127,7 @@ class _ShosetsuSourcesScreenState extends State<ShosetsuSourcesScreen> {
           l10n.shosetsuInstallFileTooLarge,
         ShosetsuInstallErrorKind.httpStatus => error.status == null
             ? l10n.shosetsuInstallRequestFailed
-            : l10n.shosetsuInstallHttpStatus(error.status!),
+            : l10n.shosetsuInstallHttpStatus(error.status ?? 0),
         ShosetsuInstallErrorKind.requestFailed =>
           l10n.shosetsuInstallRequestFailed,
         ShosetsuInstallErrorKind.tooManyRedirects =>

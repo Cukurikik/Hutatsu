@@ -52,10 +52,13 @@ const Map<String, (int, int, int, int)> kStrictModules =
 /// Fix CI vc23875: dynamic/late/force-unwrap stack RB2
 /// diturunkan di akar (tipe Object?, getter tanpa late,
 /// promosi lokal/if-case) sampai (2256, 503, 2250).
-/// AY19: modul mati core/support dihapus (SupportScreen kanonik
-/// tunggal di settings), dynamic global turun 1 lagi di atas
-/// baseline main; entri modul strict core/support ikut dihapus.
-const (int, int, int, int) kGlobalBaseline = (2255, 503, 2250, 296);
+/// Rotasi vc23887: modul mati core/support dihapus dan kenaikan
+/// dynamic/late/force-unwrap stack yang mendarat diturunkan lagi
+/// di akar (tipe Object?, field berinisial/getter tanpa late,
+/// promosi lokal/if-case dan fallback null eksplisit) sampai
+/// terukur (2255, 500, 2229, 179); baseline dikencangkan ke
+/// angka terukur itu.
+const (int, int, int, int) kGlobalBaseline = (2255, 500, 2229, 179);
 
 final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
 final RegExp _lateWord = RegExp(r'\blate\b');

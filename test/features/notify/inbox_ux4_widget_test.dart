@@ -23,15 +23,16 @@ class _MemStore extends AnnouncementStore {
   ];
 
   @override
-  Future<void> markSeen(EntityId id) async {
+  Future<void> markSeen(EntityId id, {String? profileId}) async {
     final raw = items[id];
     if (raw != null) items[id] = {...raw, 'seen': true};
   }
 
   @override
-  Future<void> markSeenIds(Iterable<EntityId> ids) async {
+  Future<void> markSeenIds(Iterable<EntityId> ids,
+      {String? profileId}) async {
     for (final id in ids) {
-      await markSeen(id);
+      await markSeen(id, profileId: profileId);
     }
   }
 

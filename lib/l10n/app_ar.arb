@@ -5028,7 +5028,7 @@
 	"readerBookmarkPage": "تعليم الصفحة",
 	"readerRemovePageBookmark": "إزالة علامة الصفحة",
 	"readerMarkNoteTitle": "ملاحظة · صفحة {page}",
-	"readerMarkNoteHint": "اكتب ملاحظة لهذه الصفحة"
+	"readerMarkNoteHint": "اكتب ملاحظة لهذه الصفحة",
 	"profileTurnOffWhoWatchingTitle": "إيقاف «من يشاهد؟»",
 	"profileTurnOffWhoWatchingBody": "سيفتح التطبيق مباشرة على الملف الشخصي النشط، دون رمز PIN عند التشغيل. تظل رموز PIN للملفات الشخصية مفعّلة عند تبديل الملفات داخل التطبيق.",
 	"profileDeleteTitle": "حذف الملف الشخصي؟",

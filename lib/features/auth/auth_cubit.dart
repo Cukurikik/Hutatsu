@@ -140,8 +140,8 @@ class AuthCubit extends Cubit<AuthState> {
     String? userId,
   ]) {
     final until = DateTime.now().add(window);
-    if (_signInExpectedUntil == null ||
-        until.isAfter(_signInExpectedUntil!)) {
+    final currentUntil = _signInExpectedUntil;
+    if (currentUntil == null || until.isAfter(currentUntil)) {
       _signInExpectedUntil = until;
     }
     // S41 narrow-only: a bound flow's identity replaces any
@@ -155,9 +155,10 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  bool get _memorySignInExpected =>
-      _signInExpectedUntil != null &&
-      DateTime.now().isBefore(_signInExpectedUntil!);
+  bool get _memorySignInExpected {
+    final until = _signInExpectedUntil;
+    return until != null && DateTime.now().isBefore(until);
+  }
 
   bool get _providerSignInExpected {
     final pending = _cache?.get(_pendingProviderKey);
@@ -206,7 +207,7 @@ class AuthCubit extends Cubit<AuthState> {
   /// account can sign in with (provider = the first), so a
   /// linked account still matches. A legacy pending window
   /// with no recorded provider keeps the old behaviour.
-  bool _pendingProviderMatches(Map<String, dynamic> appMetadata) {
+  bool _pendingProviderMatches(Map<String, Object?> appMetadata) {
     final expected = _cache?.get(_pendingProviderIdKey);
     if (expected is! String || expected.isEmpty) return true;
     if (appMetadata['provider'] == expected) return true;

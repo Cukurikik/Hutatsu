@@ -115,8 +115,10 @@ class MangaOcrRegion {
   /// engine does not report one — never invented as 1.0.
   final double? confidence;
 
-  bool get isLowConfidence =>
-      confidence != null && confidence! < mangaOcrLowConfidenceThreshold;
+  bool get isLowConfidence {
+    final value = confidence;
+    return value != null && value < mangaOcrLowConfidenceThreshold;
+  }
 }
 
 /// One translated text region, positioned over its original text.
@@ -139,8 +141,10 @@ class MangaTranslatedRegion {
   /// the recognizer did not report one.
   final double? confidence;
 
-  bool get isLowConfidence =>
-      confidence != null && confidence! < mangaOcrLowConfidenceThreshold;
+  bool get isLowConfidence {
+    final value = confidence;
+    return value != null && value < mangaOcrLowConfidenceThreshold;
+  }
 }
 
 /// OCR regions and source-image dimensions for one page.

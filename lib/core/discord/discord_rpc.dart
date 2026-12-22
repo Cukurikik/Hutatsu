@@ -90,7 +90,7 @@ class DiscordRpc {
 
   bool get enabled => _enabled;
   bool get loggedIn =>
-      _accessToken != null && _accessToken!.trim().isNotEmpty;
+      (_accessToken ?? '').trim().isNotEmpty;
 
   // S49: persisted values are read type-safely — poisoned /
   // downgrade residue fails closed to defaults, never a cast
@@ -492,13 +492,13 @@ class DiscordRpc {
   /// access/refresh token (number/bool from a broken
   /// response) is no token, never stringified into one
   /// (review52 jarum 4; the four trackers require String).
-  static String? _cleanToken(dynamic v) =>
+  static String? _cleanToken(Object? v) =>
       v is String && v.trim().isNotEmpty ? v.trim() : null;
 
   /// S55: refreshLanded/expiresLanded mark which residue
   /// writes landed before a cancel aborted the store.
   Future<({int expiresAt, bool refreshLanded, bool expiresLanded})?>
-      _storeSession(Map<dynamic, dynamic> d, int generation) async {
+      _storeSession(Map<Object?, Object?> d, int generation) async {
     final token = _cleanToken(d['access_token']);
     if (token == null) return null;
     await _box.put('accessToken', token);
@@ -578,7 +578,7 @@ class DiscordRpc {
       final d = res.data;
       if (d is! Map || d['access_token'] == null) return null;
       // S42: logout/newer login during the refresh wins — a
-      // late refresh must not resurrect the dropped session.
+      // delayed refresh must not resurrect the dropped session.
       if (generation != _loginGeneration ||
           _strOrNull('refreshToken') != refresh) {
         return null;

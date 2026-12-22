@@ -367,7 +367,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// or no-expiry 0 that this attempt never wrote (review54
   /// jarum 1).
   Future<({int expiresAt, bool refreshLanded, bool expiresLanded})?>
-      _storeTokens(dynamic data, int generation) async {
+      _storeTokens(Object? data, int generation) async {
     if (data is! Map) return null;
     // S52: padded/whitespace network token normalised at the
     // store boundary (see MAL _storeToken).
@@ -430,7 +430,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// S41: undo a token store that landed after its attempt was
   /// cancelled — but only the exact token this attempt stored,
   /// never a newer connect's session.
-  Future<void> _rollbackStoredTokens(dynamic data,
+  Future<void> _rollbackStoredTokens(Object? data,
       {int? expiresAt,
       bool refreshLanded = false,
       bool expiresLanded = false}) async {
@@ -508,7 +508,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     }
   }
 
-  Future<void> _nameFromIdToken(dynamic tokenBody, int generation) async {
+  Future<void> _nameFromIdToken(Object? tokenBody, int generation) async {
     if (tokenBody is! Map || tokenBody['id_token'] is! String) return;
     try {
       final parts = (tokenBody['id_token'] as String).split('.');
@@ -519,7 +519,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       // S55 audit: first String-valid claim wins, trimmed — a
       // whitespace name must not block preferred_username or
       // overwrite a real viewer label with spaces.
-      String? clean(dynamic v) =>
+      String? clean(Object? v) =>
           v is String && v.trim().isNotEmpty ? v.trim() : null;
       final name = clean(claims['name']) ?? clean(claims['preferred_username']);
       if (name != null) {
@@ -566,7 +566,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       if (d is! Map || generation != _loginGeneration) return;
       // S54: first String-valid name wins; whitespace/padded
       // values are trimmed or rejected (review53 jarum 4 family).
-      String? clean(dynamic v) =>
+      String? clean(Object? v) =>
           v is String && v.trim().isNotEmpty ? v.trim() : null;
       final name = clean(d['name']) ??
           clean(d['preferred_username']) ??
@@ -1156,7 +1156,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
           transient: true);
     }
     final ok = await _patch(
-        SeriesId(id), {'state': statusOut[WatchStatus.watching]!},
+        SeriesId(id), {'state': statusOut[WatchStatus.watching] ?? 'reading'},
         tokenUsed: tokenUsed);
     if (!ok) {
       throw const TrackerWriteException('MangaBaka rejected markWatching',
@@ -1191,7 +1191,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     // `episode` is the chapter number for a reading kind — see the interface.
     final ok = await _patch(SeriesId(id), {
       'progress_chapter': episode,
-      'state': statusOut[WatchStatus.watching]!,
+      'state': statusOut[WatchStatus.watching] ?? 'reading',
     }, tokenUsed: tokenUsed);
     if (!ok) {
       throw const TrackerWriteException('MangaBaka rejected the scrobble',
@@ -1220,7 +1220,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
           'MangaBaka write aborted: account changed',
           transient: true);
     }
-    final ok = await _patch(SeriesId(id), {'state': statusOut[status]!},
+    final ok = await _patch(SeriesId(id), {'state': statusOut[status] ?? 'reading'},
         tokenUsed: tokenUsed);
     if (!ok) {
       throw const TrackerWriteException('MangaBaka rejected the status write',
@@ -1261,7 +1261,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     // A null field is left unchanged (the interface says so), so only send
     // what actually changed.
     final ok = await _patch(SeriesId(id), {
-      if (status != null) 'state': statusOut[status]!,
+      if (status != null) 'state': statusOut[status] ?? 'reading',
       'progress_chapter': ?progress,
       if (score != null) 'rating': ratingOut(score),
     }, tokenUsed: tokenUsed);
@@ -1379,7 +1379,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     if (token is! String || token.trim().isEmpty) return;
     String? cleanStr(Object? v) =>
         v is String && v.trim().isNotEmpty ? v.trim() : null;
-    final clean = <String, dynamic>{
+    final clean = <String, Object?>{
       'accessToken': token.trim(),
       'refreshToken': cleanStr(s['refreshToken']),
       // S49: NaN/Infinity toInt() throws (review48 jarum 3).
@@ -1405,10 +1405,10 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     // an aborted import can restore it (review49 jarum 2:
     // null entries in written deleted instead of restoring).
     final disconnectAtStart = _disconnectGeneration;
-    final previous = <String, dynamic>{
+    final previous = <String, Object?>{
       for (final k in clean.keys) k: _box.get(k),
     };
-    final written = <String, dynamic>{};
+    final written = <String, Object?>{};
     for (final k in const [
       'accessToken',
       'refreshToken',
@@ -1432,12 +1432,12 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       // the old session (review50 jarum 1). A newer action owns
       // the box: stop restoring; disconnect deletes instead.
       final restoreGeneration = _loginGeneration;
-      final restored = <String, dynamic>{};
+      final restored = <String, Object?>{};
       for (final e in written.entries) {
         final disconnected = _disconnectGeneration != disconnectAtStart;
         // S52: a supersede mid-restore must not break and leave
         // a stale pair (early keys restored to the old session,
-        // late keys still holding the aborted import). Delete
+        // stale keys still holding the aborted import). Delete
         // aborted-import residue still holding our written
         // value instead: the new owner writes its own keys, and
         // an empty key fails closed where a stale viewer paired

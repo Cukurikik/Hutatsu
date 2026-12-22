@@ -4810,7 +4810,7 @@
 	"readerBookmarkPage": "ページをブックマーク",
 	"readerRemovePageBookmark": "ページブックマークを削除",
 	"readerMarkNoteTitle": "メモ · {page}ページ",
-	"readerMarkNoteHint": "このページのメモを書く"
+	"readerMarkNoteHint": "このページのメモを書く",
 	"profileTurnOffWhoWatchingTitle": "「誰が見ていますか？」をオフにしますか？",
 	"profileTurnOffWhoWatchingBody": "アプリは起動時にPINなしで、アクティブなプロフィールを直接開きます。アプリ内でプロフィールを切り替える際のPINは有効なままです。",
 	"profileDeleteTitle": "プロフィールを削除しますか？",

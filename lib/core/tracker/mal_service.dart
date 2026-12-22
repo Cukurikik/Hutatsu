@@ -327,7 +327,7 @@ class MalService extends ChangeNotifier implements Tracker {
     try {
       return await pending.future.timeout(trackerLoginWindow);
     } catch (_) {
-      // Timed out: retire the verifier/state so a late redirect is
+      // Timed out: retire the verifier/state so a delayed redirect is
       // ignored instead of exchanged, and fail the caller.
       await _clearLoginSecrets(generation);
       // Cancel an exchange still in flight past the window, so the
@@ -667,7 +667,7 @@ class MalService extends ChangeNotifier implements Tracker {
         ),
       );
       // S42: logout/newer login during the refresh wins — a
-      // late refresh must not resurrect the dropped session.
+      // delayed refresh must not resurrect the dropped session.
       final storedRefresh = _box.get('refreshToken');
       if (generation != _loginGeneration ||
           (storedRefresh is String ? storedRefresh.trim() : null) !=
@@ -1059,7 +1059,8 @@ class MalService extends ChangeNotifier implements Tracker {
     final generation = _loginGeneration; // S63: see updateEntry
     final a = await _resolveFor(kind, malId, title, generation: generation);
     if (a == null) return;
-    if (a.total != null && a.total! > 0 && _scrobbled(a.id, kind) >= a.total!) {
+    final total = a.total;
+    if (total != null && total > 0 && _scrobbled(a.id, kind) >= total) {
       return;
     }
     final ok = await _patch(a.id, kind, {
@@ -1095,8 +1096,9 @@ class MalService extends ChangeNotifier implements Tracker {
       return; // never go backwards / repeat
     }
     var ep = episode;
-    if (a.total != null && a.total! > 0 && ep > a.total!) ep = a.total!;
-    final status = (a.total != null && a.total! > 0 && ep >= a.total!)
+    final total = a.total;
+    if (total != null && total > 0 && ep > total) ep = total;
+    final status = (total != null && total > 0 && ep >= total)
         ? 'completed'
         : malStatusFor(WatchStatus.watching, reading: kind == MediaKind.manga);
     final ok = await _patch(a.id, kind, {
@@ -1124,12 +1126,13 @@ class MalService extends ChangeNotifier implements Tracker {
     final generation = _loginGeneration; // S63: see updateEntry
     final a = await _resolveFor(kind, malId, title, generation: generation);
     if (a == null) return;
-    final fields = <String, dynamic>{
+    final fields = <String, Object?>{
       'status': malStatusFor(status, reading: kind == MediaKind.manga),
     };
-    if (status == WatchStatus.completed && a.total != null && a.total! > 0) {
-      fields[malProgressField(kind)] = a.total;
-      await _setScrobbled(a.id, kind, a.total!, generation: generation);
+    final total = a.total;
+    if (status == WatchStatus.completed && total != null && total > 0) {
+      fields[malProgressField(kind)] = total;
+      await _setScrobbled(a.id, kind, total, generation: generation);
     }
     final ok = await _patch(a.id, kind, fields, generation: generation);
     if (!ok) {
@@ -1331,7 +1334,7 @@ class MalService extends ChangeNotifier implements Tracker {
       throw const TrackerWriteException('MyAnimeList entry not found',
           transient: false);
     }
-    final fields = <String, dynamic>{};
+    final fields = <String, Object?>{};
     if (status != null) {
       fields['status'] = malStatusFor(status, reading: kind == MediaKind.manga);
     }
@@ -1504,7 +1507,7 @@ class MalService extends ChangeNotifier implements Tracker {
         final disconnected = _disconnectGeneration != disconnectAtStart;
         // S52: a supersede mid-restore must not break and leave
         // a stale pair (early keys restored to the old session,
-        // late keys still holding the aborted import). Delete
+        // stale keys still holding the aborted import). Delete
         // aborted-import residue still holding our written
         // value instead: the new owner writes its own keys, and
         // an empty key fails closed where a stale viewer paired

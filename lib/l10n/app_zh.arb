@@ -4810,7 +4810,7 @@
 	"readerBookmarkPage": "标记此页",
 	"readerRemovePageBookmark": "移除页面书签",
 	"readerMarkNoteTitle": "笔记 · 第 {page} 页",
-	"readerMarkNoteHint": "为此页写一条笔记"
+	"readerMarkNoteHint": "为此页写一条笔记",
 	"profileTurnOffWhoWatchingTitle": "关闭“谁在观看”？",
 	"profileTurnOffWhoWatchingBody": "应用将直接打开当前个人资料，启动时不要求 PIN。在应用内切换个人资料时，PIN 仍保持启用。",
 	"profileDeleteTitle": "删除个人资料？",

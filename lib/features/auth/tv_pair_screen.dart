@@ -132,7 +132,7 @@ class _TvPairScreenState extends State<TvPairScreen> {
     _signInWindowAuth = auth;
     final err = await runTvPairSignInAttempt(
       auth,
-      () => _svc.completeSignIn(res.appSecret!),
+      () => _svc.completeSignIn(res.appSecret ?? ''),
     );
     if (!mounted) return;
     if (err == null) {

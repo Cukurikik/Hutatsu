@@ -22,6 +22,15 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Pengaturan terjemahan satu pintu: instance translator milik
+  pengguna, riwayat terjemahan per profil, terjemahan bab novel,
+  dan OCR manga dengan confidence/urutan baca; metadata EPUB
+  jujur dan katalog OPDS baca-saja.
+- Impor font novel tervalidasi, tema AA kustom, pencarian dan
+  scrub cepat daftar isi, serta lembar pilihan teks mode halaman.
+- Layar dukungan kanonik tunggal dengan persetujuan yang persis
+  payload kirimnya, dan lokalisasi auth/profil/settings/backup
+  ke 12 bahasa.
 - Echo hidup dari instalasi segar: radio bawaan Radio Browser
   (katalog, cari, filter, paging, fallback mirror, putar
   tamu) dan audiobook LibriVox (katalog, cari, paging, bab,

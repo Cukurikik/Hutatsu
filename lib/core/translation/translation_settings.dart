@@ -153,7 +153,7 @@ class TranslationSettings {
 
   /// Junk-tolerant restore: unknown/wrong-typed values fall back to
   /// defaults instead of trusting a tampered backup.
-  factory TranslationSettings.fromMap(Map<dynamic, dynamic>? raw) {
+  factory TranslationSettings.fromMap(Map<Object?, Object?>? raw) {
     if (raw == null) return const TranslationSettings();
     final surfaces = <TranslationSurface>{};
     final rawSurfaces = raw['surfaces'];

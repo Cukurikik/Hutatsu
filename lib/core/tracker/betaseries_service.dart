@@ -706,7 +706,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       // whitespace login must not block a valid name/username
       // fallback; avatar is trimmed or rejected (review53
       // jarum 4).
-      String? clean(dynamic v) =>
+      String? clean(Object? v) =>
           v is String && v.trim().isNotEmpty ? v.trim() : null;
       final name = clean(member['login']) ??
           clean(member['name']) ??
@@ -1512,11 +1512,11 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     } else {
       // S50: previous session for abort rollback (see Simkl).
       final disconnectAtStart = _disconnectGeneration;
-      final previous = <String, dynamic>{
+      final previous = <String, Object?>{
         for (final k in const ['accessToken', 'viewerName', 'viewerAvatar'])
           k: _box.get(_key(k)),
       };
-      final written = <String, dynamic>{};
+      final written = <String, Object?>{};
       for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
         if (generation != _loginGeneration) break;
         final v = k == 'accessToken'
@@ -1528,7 +1528,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       if (generation != _loginGeneration) {
         // S51: recheck per iteration (see Simkl restore).
         final restoreGeneration = _loginGeneration;
-        final restored = <String, dynamic>{};
+        final restored = <String, Object?>{};
         for (final e in written.entries) {
           final disconnected = _disconnectGeneration != disconnectAtStart;
           // S52: supersede mid-restore deletes aborted-import

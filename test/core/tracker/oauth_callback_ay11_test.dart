@@ -150,8 +150,21 @@ void main() {
       (_) => delivered.complete(),
     );
     await delivered.future;
-    // Let the async redirect handler settle.
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    // Let the async redirect handler settle. Poll for quiescence
+    // instead of one fixed delay: under load the handler (Hive
+    // writes + viewer fetch) can take longer than 50ms, and a
+    // fixed wait made this file flaky in full-suite runs.
+    String snapshot() =>
+        '${adapter.requests.length}|${anilist.isConnected}|'
+        '${anilist.viewerName}|${AniListStore().token}';
+    var stable = 0;
+    var last = snapshot();
+    for (var i = 0; i < 500 && stable < 10; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      final now = snapshot();
+      stable = now == last ? stable + 1 : 0;
+      last = now;
+    }
   }
 
   /// Deliver without settling, so two links can race in flight.

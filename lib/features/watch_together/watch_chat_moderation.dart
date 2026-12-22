@@ -112,7 +112,7 @@ class WatchChatModeration {
     _loadedKey = key;
     if (key == null) return;
     try {
-      final raw = await _store!.read(key);
+      final raw = await _store?.read(key);
       // Identity moved while reading: drop the stale result.
       if (_key != key) return;
       if (raw == null) return;
@@ -148,6 +148,6 @@ class WatchChatModeration {
   Future<void> _persist() async {
     final key = _key;
     if (key == null || _loadedKey != key) return;
-    await _store!.write(key, jsonEncode(_muted.toList()));
+    await _store?.write(key, jsonEncode(_muted.toList()));
   }
 }

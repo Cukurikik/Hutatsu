@@ -5028,7 +5028,7 @@
 	"readerBookmarkPage": "Sayfayı işaretle",
 	"readerRemovePageBookmark": "Sayfa işaretini kaldır",
 	"readerMarkNoteTitle": "Not · sayfa {page}",
-	"readerMarkNoteHint": "Bu sayfa için bir not yazın"
+	"readerMarkNoteHint": "Bu sayfa için bir not yazın",
 	"profileTurnOffWhoWatchingTitle": "“Kim izliyor?” kapatılsın mı?",
 	"profileTurnOffWhoWatchingBody": "Uygulama doğrudan etkin profille açılır; açılışta PIN istenmez. Uygulama içinde profil değiştirirken profil PIN’leri etkin kalır.",
 	"profileDeleteTitle": "Profil silinsin mi?",

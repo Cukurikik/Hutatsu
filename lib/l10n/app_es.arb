@@ -4810,7 +4810,7 @@
 	"readerBookmarkPage": "Marcar página",
 	"readerRemovePageBookmark": "Quitar marcador de página",
 	"readerMarkNoteTitle": "Nota · página {page}",
-	"readerMarkNoteHint": "Escribe una nota para esta página"
+	"readerMarkNoteHint": "Escribe una nota para esta página",
 	"profileTurnOffWhoWatchingTitle": "¿Desactivar «Quién está mirando»?",
 	"profileTurnOffWhoWatchingBody": "La aplicación se abrirá directamente en el perfil activo, sin PIN al iniciar. Los PIN de perfil seguirán activos al cambiar de perfil dentro de la aplicación.",
 	"profileDeleteTitle": "¿Eliminar perfil?",

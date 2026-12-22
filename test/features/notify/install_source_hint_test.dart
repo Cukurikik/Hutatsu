@@ -29,7 +29,7 @@ class _EmptyFeed extends AnnouncementStore {
   @override
   List<Announcement> all() => const [];
   @override
-  Future<void> markAllSeen() async {}
+  Future<void> markAllSeen({String? profileId}) async {}
 }
 
 

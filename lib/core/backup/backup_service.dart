@@ -63,7 +63,7 @@ SourceRestoreFailure? parseSourceRestoreFailure(String label) {
   if (repos != null) {
     return SourceRestoreFailure(
       SourceRestoreFailureKind.repos,
-      name: repos.group(1)!,
+      name: repos.group(1) ?? '',
     );
   }
   // Sub-manager unclaimed-repository label carries an English
@@ -75,8 +75,8 @@ SourceRestoreFailure? parseSourceRestoreFailure(String label) {
   if (unclaimed != null) {
     return SourceRestoreFailure(
       SourceRestoreFailureKind.extensionUnclaimed,
-      name: unclaimed.group(1)!,
-      detail: unclaimed.group(2)!,
+      name: unclaimed.group(1) ?? '',
+      detail: unclaimed.group(2) ?? '',
     );
   }
   const prefixes = <(String, SourceRestoreFailureKind, String)>[

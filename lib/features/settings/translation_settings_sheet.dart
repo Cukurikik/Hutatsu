@@ -35,12 +35,12 @@ class TranslationSettingsSheet extends StatefulWidget {
 }
 
 class _TranslationSettingsSheetState extends State<TranslationSettingsSheet> {
-  late String _source;
-  late String _target;
-  late TranslatorProviderKind _kind;
-  late final TextEditingController _instance;
-  late bool _historyEnabled;
-  late Set<TranslationSurface> _surfaces;
+  String _source = 'auto';
+  String _target = '';
+  TranslatorProviderKind _kind = TranslatorProviderKind.deepTranslator;
+  final TextEditingController _instance = TextEditingController();
+  bool _historyEnabled = false;
+  Set<TranslationSurface> _surfaces = {};
   bool _instanceInvalid = false;
   bool _clearFailed = false;
   List<TranslationHistoryEntry> _history = const [];
@@ -52,7 +52,7 @@ class _TranslationSettingsSheetState extends State<TranslationSettingsSheet> {
     _source = initial.sourceLanguage;
     _target = initial.targetLanguage;
     _kind = initial.providerKind;
-    _instance = TextEditingController(text: initial.instanceBaseUrl);
+    _instance.text = initial.instanceBaseUrl;
     _historyEnabled = initial.historyEnabled;
     _surfaces = {...initial.surfaces};
     _reloadHistory();

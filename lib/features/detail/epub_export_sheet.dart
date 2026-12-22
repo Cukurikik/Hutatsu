@@ -76,19 +76,18 @@ class _EpubExportBody extends StatefulWidget {
 }
 
 class _EpubExportBodyState extends State<_EpubExportBody> {
-  late final List<Episode> _downloaded = widget.chapters
+  List<Episode>? _downloadedCache;
+
+  List<Episode> get _downloaded => _downloadedCache ??= widget.chapters
       .where(
-        (e) => sl<ChapterDownloadStore>().isDownloaded(widget.sourceId, ChapterUrl(e.url)),
+        (e) => sl<ChapterDownloadStore>()
+            .isDownloaded(widget.sourceId, ChapterUrl(e.url)),
       )
       .toList();
 
-  late final TextEditingController _nameCtrl = TextEditingController(
-    text: widget.showTitle,
-  );
-  late final TextEditingController _authorCtrl =
-      TextEditingController(text: widget.author ?? '');
-  late final TextEditingController _languageCtrl =
-      TextEditingController(text: widget.language ?? '');
+  final TextEditingController _nameCtrl = TextEditingController();
+  final TextEditingController _authorCtrl = TextEditingController();
+  final TextEditingController _languageCtrl = TextEditingController();
 
   bool _allChapters = true;
   int _startIdx = 0;
@@ -102,6 +101,9 @@ class _EpubExportBodyState extends State<_EpubExportBody> {
   @override
   void initState() {
     super.initState();
+    _nameCtrl.text = widget.showTitle;
+    _authorCtrl.text = widget.author ?? '';
+    _languageCtrl.text = widget.language ?? '';
     if (_downloaded.isNotEmpty) _endIdx = _downloaded.length - 1;
   }
 

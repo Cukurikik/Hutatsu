@@ -215,7 +215,7 @@ class SimklService extends ChangeNotifier implements Tracker {
     try {
       return await pending.future.timeout(trackerLoginWindow);
     } catch (_) {
-      // Timed out: a late redirect is ignored (no pending login), and an
+      // Timed out: a delayed redirect is ignored (no pending login), and an
       // exchange still in flight is cancelled so the reported failure
       // and the stored state cannot disagree.
       if (generation == _loginGeneration) {
@@ -1291,7 +1291,7 @@ class SimklService extends ChangeNotifier implements Tracker {
     if (token is! String || token.trim().isEmpty) return;
     String? cleanStr(Object? v) =>
         v is String && v.trim().isNotEmpty ? v.trim() : null;
-    final clean = <String, dynamic>{
+    final clean = <String, Object?>{
       'accessToken': token.trim(),
       'viewerName': cleanStr(s['viewerName']),
       'viewerAvatar': cleanStr(s['viewerAvatar']),
@@ -1307,10 +1307,10 @@ class SimklService extends ChangeNotifier implements Tracker {
     // an aborted import can restore it (review49 jarum 2:
     // null entries in written deleted instead of restoring).
     final disconnectAtStart = _disconnectGeneration;
-    final previous = <String, dynamic>{
+    final previous = <String, Object?>{
       for (final k in clean.keys) k: _box.get(k),
     };
-    final written = <String, dynamic>{};
+    final written = <String, Object?>{};
     for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
       if (generation != _loginGeneration) break;
       await _box.put(k, clean[k]);
@@ -1325,12 +1325,12 @@ class SimklService extends ChangeNotifier implements Tracker {
       // the old session (review50 jarum 1). A newer action owns
       // the box: stop restoring; disconnect deletes instead.
       final restoreGeneration = _loginGeneration;
-      final restored = <String, dynamic>{};
+      final restored = <String, Object?>{};
       for (final e in written.entries) {
         final disconnected = _disconnectGeneration != disconnectAtStart;
         // S52: a supersede mid-restore must not break and leave
         // a stale pair (early keys restored to the old session,
-        // late keys still holding the aborted import). Delete
+        // stale keys still holding the aborted import). Delete
         // aborted-import residue still holding our written
         // value instead: the new owner writes its own keys, and
         // an empty key fails closed where a stale viewer paired

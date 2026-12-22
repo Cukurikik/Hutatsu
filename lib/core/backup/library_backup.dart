@@ -53,18 +53,18 @@ class LibraryBackup {
   /// AY18: extension coverHeaders can carry Cookie/API keys and
   /// never ride a backup (same rule as LAN transfer); they stay in
   /// the local box on this device.
-  static Map<String, dynamic> _withoutCoverHeaders(Map row) =>
-      Map<String, dynamic>.from(row)
+  static Map<String, Object?> _withoutCoverHeaders(Map row) =>
+      Map<String, Object?>.from(row)
         ..remove('coverHeaders')
         ..remove('cover_headers');
 
   /// Deep copy of incoming backup [data] with every coverHeaders /
   /// cover_headers key removed, so a legacy or crafted backup cannot
   /// plant extension headers through any merge path.
-  static Map<String, dynamic> _stripIncoming(Map<String, dynamic> data) {
+  static Map<String, Object?> _stripIncoming(Map<String, Object?> data) {
     Object? clean(Object? node) {
       if (node is Map) {
-        return <String, dynamic>{
+        return <String, Object?>{
           for (final e in node.entries)
             if (e.key != 'coverHeaders' && e.key != 'cover_headers')
               e.key.toString(): clean(e.value),
@@ -74,7 +74,7 @@ class LibraryBackup {
       return node;
     }
 
-    return clean(data) as Map<String, dynamic>;
+    return clean(data) as Map<String, Object?>;
   }
 
   List<Map<String, dynamic>> _dump(String box) {
@@ -136,7 +136,7 @@ class LibraryBackup {
   /// Merges the backup in. Returns the smart-collection import
   /// report so the caller can show what landed and what was
   /// refused — refusals are never silently swallowed.
-  Future<SmartImportReport> merge(Map<String, dynamic> rawData) async {
+  Future<SmartImportReport> merge(Map<String, Object?> rawData) async {
     final data = _stripIncoming(rawData);
     if (Hive.isBoxOpen(_myListBox)) {
       final box = Hive.box<Map>(_myListBox);

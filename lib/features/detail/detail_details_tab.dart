@@ -267,11 +267,11 @@ class DetailsTab extends StatelessWidget {
       if (aired != null)
         _DetailRow(rightAlign: rightAlign, label: l10n.aired, value: aired),
       if ((d.nativeTitle ?? '').trim().isNotEmpty &&
-          d.nativeTitle!.trim().toLowerCase() != d.title.trim().toLowerCase())
+          (d.nativeTitle ?? '').trim().toLowerCase() != d.title.trim().toLowerCase())
         _DetailRow(
           rightAlign: rightAlign,
           label: l10n.nativeTitle,
-          value: d.nativeTitle!,
+          value: d.nativeTitle ?? '',
         ),
       if (detailSynonymsCleaned(
             title: d.title,

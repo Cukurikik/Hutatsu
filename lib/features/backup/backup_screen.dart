@@ -977,8 +977,8 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
                     l10n.restoreNotificationFailed,
                   if ((r.smartCollections?.refused ?? 0) > 0)
                     l10n.restoreSmartCollectionsRefused(
-                      r.smartCollections!.imported,
-                      r.smartCollections!.refused,
+                      r.smartCollections?.imported ?? 0,
+                      r.smartCollections?.refused ?? 0,
                     ),
                 ].join('\n'),
               ),

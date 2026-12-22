@@ -43,7 +43,7 @@ class _ThrowingSettings implements SettingsBackup {
   @override
   Map<String, dynamic> build() => {'fake': 'settings'};
   @override
-  Future<void> merge(Map<String, dynamic> data) async =>
+  Future<int> merge(Map<String, dynamic> data) async =>
       throw StateError('disk gone');
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);

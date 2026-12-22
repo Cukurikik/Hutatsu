@@ -276,7 +276,7 @@ class AniListService extends ChangeNotifier implements Tracker {
   Future<void> _handleRedirect(Uri uri) async {
     // Implicit grant returns the token in the URL fragment:
     //   hutatsu://anilist-auth#access_token=...
-    if (!_connectExpected) return; // unsolicited or late: ignore
+    if (!_connectExpected) return; // unsolicited or delayed: ignore
     // S44: bind every resolve below to THIS attempt's pending —
     // the synchronous claim above/below is the one-shot, the
     // completer identity stops a stale handler resolving a
@@ -508,8 +508,8 @@ class AniListService extends ChangeNotifier implements Tracker {
     if (m == null) return null;
     if (generation == null || generation == _loginGeneration) {
       await _store.cacheMediaId(malId, MediaId(m.id), kind);
-      if (m.episodes != null) {
-        await _store.cacheEpisodes(MediaId(m.id), m.episodes!, kind);
+      if (m.episodes case final int episodes) {
+        await _store.cacheEpisodes(MediaId(m.id), episodes, kind);
       }
     }
     return (id: m.id, total: m.episodes);
@@ -558,8 +558,8 @@ class AniListService extends ChangeNotifier implements Tracker {
     if (m == null) return null;
     if (generation == null || generation == _loginGeneration) {
       await _store.cacheMediaIdByTitle(key, MediaId(m.id), kind);
-      if (m.episodes != null) {
-        await _store.cacheEpisodes(MediaId(m.id), m.episodes!, kind);
+      if (m.episodes case final int episodes) {
+        await _store.cacheEpisodes(MediaId(m.id), episodes, kind);
       }
     }
     return (id: m.id, total: m.episodes);
@@ -721,17 +721,16 @@ class AniListService extends ChangeNotifier implements Tracker {
           'AniList status write aborted: account changed',
           transient: true);
     }
-    if (status == WatchStatus.completed &&
-        media.total != null &&
-        media.total! > 0) {
+    final total = media.total;
+    if (status == WatchStatus.completed && total != null && total > 0) {
       final ok = await _api.saveProgress(
         mediaId: MediaId(media.id),
-        progress: media.total!,
+        progress: total,
         status: 'COMPLETED',
       );
       // S65: mark inside the generation guard (see scrobble).
       if (ok && generation == _loginGeneration) {
-        await _store.setScrobbledProgress(MediaId(media.id), media.total!);
+        await _store.setScrobbledProgress(MediaId(media.id), total);
       }
       if (!ok) {
         throw const TrackerWriteException('AniList rejected the status write',
