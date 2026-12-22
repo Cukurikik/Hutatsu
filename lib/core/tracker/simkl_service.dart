@@ -1226,6 +1226,7 @@ class SimklService extends ChangeNotifier implements Tracker {
       MediaKind.tv => 'tv',
       _ => 'anime',
     };
+    final generation = _loginGeneration; // S64: search marker
     try {
       final res = await _dio.get<dynamic>(
         '$_api/search/$path?q=${Uri.encodeComponent(query)}&extended=full&limit=12',
@@ -1234,6 +1235,7 @@ class SimklService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
+      if (generation != _loginGeneration) return const [];
       final list = res.data;
       if (list is! List) return const [];
       final out = <TrackerSearchResult>[];

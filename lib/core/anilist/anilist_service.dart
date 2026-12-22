@@ -888,8 +888,15 @@ class AniListService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!isConnected) return const [];
+    // S64: generation+token marker (review63 jarum64).
+    final generation = _loginGeneration;
+    final tokenUsed = _store.token;
+    bool stillCurrent() =>
+        generation == _loginGeneration && _store.token == tokenUsed;
     try {
-      return await _api.customListNames(kind);
+      final names =
+          await _api.customListNames(kind, stillCurrent: stillCurrent);
+      return stillCurrent() ? names : const [];
     } catch (_) {
       return const [];
     }
@@ -906,8 +913,16 @@ class AniListService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!isConnected) return null;
+    // S64: generation+token marker threaded into the _api
+    // read-write so the mutation itself fails closed.
+    final generation = _loginGeneration;
+    final tokenUsed = _store.token;
+    bool stillCurrent() =>
+        generation == _loginGeneration && _store.token == tokenUsed;
     try {
-      return await _api.addCustomList(kind, name);
+      final names = await _api.addCustomList(kind, name,
+          stillCurrent: stillCurrent);
+      return stillCurrent() ? names : null;
     } catch (e) {
       ErrorReporting.debug('createCustomList failed: $e', context: 'AniList');
       return null;
@@ -1074,11 +1089,17 @@ class AniListService extends ChangeNotifier implements Tracker {
     // its anime catalogue would hand back confident nonsense, so decline.
     if (kind == MediaKind.movie || kind == MediaKind.tv) return const [];
     if (query.trim().isEmpty) return const [];
+    // S64: search marker — stale results fail closed.
+    final generation = _loginGeneration;
+    final tokenUsed = _store.token;
     final results = await _api.searchMedia(
       query,
       kind: kind,
       novelFormat: novelFormat,
     );
+    if (generation != _loginGeneration || _store.token != tokenUsed) {
+      return const [];
+    }
     return [
       for (final m in results)
         TrackerSearchResult(

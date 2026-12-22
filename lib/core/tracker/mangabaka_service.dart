@@ -1316,12 +1316,14 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   }) async {
     // Search is the one read that needs no token — /v1/series/search is public.
     if (query.trim().isEmpty) return const [];
+    final generation = _loginGeneration; // S64: search marker
     try {
       final res = await _dio.get<dynamic>(
         '${Environment.mangabakaApi}/v1/series/search',
         queryParameters: {'q': query.trim()},
         options: Options(validateStatus: (s) => s != null && s < 500),
       );
+      if (generation != _loginGeneration) return const [];
       final d = res.data;
       final rows = (d is Map && d['data'] is List) ? d['data'] as List : null;
       if (rows == null) return const [];

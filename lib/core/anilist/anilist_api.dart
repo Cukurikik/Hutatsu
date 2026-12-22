@@ -147,7 +147,10 @@ class AniListApi {
   /// These are defined in AniList's list settings, not here: the per-entry
   /// field only says which of them a title is in, so a name that isn't in this
   /// set can't be written to. Empty when the user has none (the common case).
-  Future<List<String>> customListNames(MediaKind kind) async {
+  Future<List<String>> customListNames(MediaKind kind,
+      {bool Function()? stillCurrent}) async {
+    // S64: stale session must not even start the read.
+    if (stillCurrent != null && !stillCurrent()) return const [];
     final field = kind == MediaKind.manga ? 'mangaList' : 'animeList';
     final d = await _gql(
       'query{ Viewer{ mediaListOptions{ $field{ customLists } } } }',
@@ -169,17 +172,22 @@ class AniListApi {
   /// the account. This reads the current set first, appends, and writes both —
   /// and bails out entirely if the read fails, because writing a partial set
   /// would destroy the user's lists.
-  Future<List<String>?> addCustomList(MediaKind kind, String name) async {
+  Future<List<String>?> addCustomList(MediaKind kind, String name,
+      {bool Function()? stillCurrent}) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return null;
 
-    final existing = await customListNames(kind);
+    final existing = await customListNames(kind, stillCurrent: stillCurrent);
     // A failed read is indistinguishable from "no lists" here, and guessing
     // wrong wipes the account. Only the caller knows it asked for a create, so
     // an empty result is treated as legitimate ONLY when the query succeeded —
     // customListNames returns [] on error too, so re-run it strictly.
+    // S64: a swap during the read must not let the whole-array
+    // write land under the new session (review63 jarum64).
+    if (stillCurrent != null && !stillCurrent()) return null;
     final probe = await _gql('query{ Viewer{ id } }', const {}, auth: true);
     if (probe?['Viewer'] is! Map) return null; // not signed in / API down
+    if (stillCurrent != null && !stillCurrent()) return null;
 
     if (existing.any((e) => e.toLowerCase() == trimmed.toLowerCase())) {
       return existing; // already there — nothing to write

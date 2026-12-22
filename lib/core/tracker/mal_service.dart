@@ -981,7 +981,12 @@ class MalService extends ChangeNotifier implements Tracker {
     return v is int ? v : 0;
   }
 
-  Future<void> _setScrobbled(EntityNumericId id, MediaKind kind, int progress) async {
+  Future<void> _setScrobbled(EntityNumericId id, MediaKind kind, int progress,
+      {int? generation}) async {
+    // S64: the local mark sits inside the generation guard —
+    // a swap in the window before this call must not write
+    // the old session's mark under the new owner.
+    if (generation != null && generation != _loginGeneration) return;
     final box = kind == MediaKind.manga ? 'scrobbled_manga' : 'scrobbled';
     final m = _cacheMap(box);
     m['$id'] = progress;
@@ -1077,7 +1082,7 @@ class MalService extends ChangeNotifier implements Tracker {
       'status': status,
       malProgressField(kind): ep,
     }, generation: generation);
-    if (ok) await _setScrobbled(a.id, kind, ep);
+    if (ok) await _setScrobbled(a.id, kind, ep, generation: generation);
     if (!ok) {
       throw const TrackerWriteException('MyAnimeList rejected the scrobble',
           transient: true);
@@ -1103,7 +1108,7 @@ class MalService extends ChangeNotifier implements Tracker {
     };
     if (status == WatchStatus.completed && a.total != null && a.total! > 0) {
       fields[malProgressField(kind)] = a.total;
-      await _setScrobbled(a.id, kind, a.total!);
+      await _setScrobbled(a.id, kind, a.total!, generation: generation);
     }
     final ok = await _patch(a.id, kind, fields, generation: generation);
     if (!ok) {
@@ -1146,7 +1151,8 @@ class MalService extends ChangeNotifier implements Tracker {
           'MyAnimeList rejected the removal (${res.statusCode})',
           transient: true);
     }
-    await _setScrobbled(EntityNumericId(id), kind, 0);
+    await _setScrobbled(EntityNumericId(id), kind, 0,
+        generation: generation);
   }
 
   // ── Tracker reads ───────────────────────────────────────────────────────────
@@ -1318,7 +1324,10 @@ class MalService extends ChangeNotifier implements Tracker {
     }
     final ok = await _patch(EntityNumericId(id), kind, fields,
         generation: generation);
-    if (ok && progress != null) await _setScrobbled(EntityNumericId(id), kind, progress);
+    if (ok && progress != null) {
+      await _setScrobbled(EntityNumericId(id), kind, progress,
+          generation: generation);
+    }
     if (!ok) {
       throw const TrackerWriteException('MyAnimeList rejected the entry update',
           transient: true);
@@ -1334,8 +1343,11 @@ class MalService extends ChangeNotifier implements Tracker {
     // its anime catalogue would hand back confident nonsense, so decline.
     if (kind == MediaKind.movie || kind == MediaKind.tv) return const [];
     if (query.trim().isEmpty) return const [];
+    // S64: search marker captured before the token await —
+    // token is no longer read lazily past a swap.
+    final generation = _loginGeneration;
     final token = await _validToken();
-    if (token == null) return const [];
+    if (token == null || generation != _loginGeneration) return const [];
     try {
       final res = await _dio.get<dynamic>(
         '$_api/${malSearchEntriesPath(kind, query)}',
@@ -1344,6 +1356,7 @@ class MalService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
+      if (generation != _loginGeneration) return const [];
       final list = (res.data is Map) ? (res.data['data'] as List?) : null;
       if (list == null) return const [];
       final out = <TrackerSearchResult>[];
