@@ -13,6 +13,7 @@ import 'package:hutatsu/core/tracker/mangabaka_service.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/tracker/tracker.dart';
 import 'package:hutatsu/core/tracker/tracker_hub.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/features/home/cubit/tracker_home_rows.dart';
 
@@ -37,6 +38,52 @@ class _Hold401Adapter implements HttpClientAdapter {
     return ResponseBody.fromString(
       '{}',
       401,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+}
+
+/// S58: records requests; PATCH and series search can be held so a
+/// reconnect (token swap) lands mid-flight.
+class _S58Adapter implements HttpClientAdapter {
+  final List<RequestOptions> requests = [];
+  Completer<void>? holdPatch;
+  Completer<void>? holdSearch;
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    final path = options.uri.path;
+    var status = 200;
+    Object body = {'ok': true};
+    if (options.method == 'PATCH') {
+      if (holdPatch != null) await holdPatch!.future;
+      status = 404;
+      body = {'error': 'not in library'};
+    } else if (path.endsWith('/series/search')) {
+      if (holdSearch != null) await holdSearch!.future;
+      body = {
+        'data': [
+          {'id': 725, 'title': 'One Punch Man', 'type': 'manga'},
+        ],
+      };
+    } else if (path.contains('/my/library/')) {
+      body = {
+        'data': {'state': 'reading', 'progress_chapter': 3},
+      };
+    }
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      status,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
       },
@@ -259,6 +306,75 @@ void main() {
     expect(box.get('accessToken'), 'new-token',
         reason: 'stale 401 must not erase the new owner token');
     expect(svc2.isConnected, isTrue);
+    svc2.dispose();
+  });
+
+  test('S58 patch 404 batch add does not write with a new owner token',
+      () async {
+    // Review57 jarum 1: _patch re-read _headers for the POST
+    // batch after PATCH 404, so a reconnect landing between
+    // PATCH and POST wrote the old account's entry with the new
+    // owner's token (cross-account). Abort fail-closed instead.
+    final adapter = _S58Adapter()..holdPatch = Completer<void>();
+    final svc2 = MangaBakaService(Dio()..httpClientAdapter = adapter);
+    await svc2.importSession(
+        {'accessToken': 'old-token', 'viewerName': 'Old'});
+    final write = svc2.updateEntry(
+      pinnedId: EntityId('725'),
+      status: WatchStatus.watching,
+      kind: MediaKind.manga,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await svc2.importSession(
+        {'accessToken': 'new-token', 'viewerName': 'New'});
+    adapter.holdPatch!.complete();
+    await expectLater(write, throwsA(isA<TrackerWriteException>()));
+    expect(
+      adapter.requests.where((r) => r.uri.path.endsWith('/library/batch')),
+      isEmpty,
+      reason: 'batch add must not run under the new owner token',
+    );
+    svc2.dispose();
+  });
+
+  test('S58 removeFromList does not delete with a new owner token',
+      () async {
+    final adapter = _S58Adapter()..holdSearch = Completer<void>();
+    final svc2 = MangaBakaService(Dio()..httpClientAdapter = adapter);
+    await svc2.importSession(
+        {'accessToken': 'old-token', 'viewerName': 'Old'});
+    final removal =
+        svc2.removeFromList(title: 'One Punch Man', kind: MediaKind.manga);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await svc2.importSession(
+        {'accessToken': 'new-token', 'viewerName': 'New'});
+    adapter.holdSearch!.complete();
+    await expectLater(removal, throwsA(isA<TrackerWriteException>()));
+    expect(
+      adapter.requests.where((r) => r.method == 'DELETE'),
+      isEmpty,
+      reason: 'DELETE must not run under the new owner token',
+    );
+    svc2.dispose();
+  });
+
+  test('S58 fetchEntry does not read with a new owner token', () async {
+    final adapter = _S58Adapter()..holdSearch = Completer<void>();
+    final svc2 = MangaBakaService(Dio()..httpClientAdapter = adapter);
+    await svc2.importSession(
+        {'accessToken': 'old-token', 'viewerName': 'Old'});
+    final fetch =
+        svc2.fetchEntry(title: 'One Punch Man', kind: MediaKind.manga);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await svc2.importSession(
+        {'accessToken': 'new-token', 'viewerName': 'New'});
+    adapter.holdSearch!.complete();
+    expect(await fetch, isNull);
+    expect(
+      adapter.requests.where((r) => r.uri.path.contains('/my/library/')),
+      isEmpty,
+      reason: 'entry read must not run under the new owner token',
+    );
     svc2.dispose();
   });
 

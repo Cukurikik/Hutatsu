@@ -20,6 +20,8 @@ class _RecordingAdapter implements HttpClientAdapter {
   final List<RequestOptions> requests = [];
   Map<String, dynamic>? memberOverride;
   Completer<void>? holdMember;
+  Completer<void>? holdSearch;
+  Completer<void>? holdEpisodes;
 
   @override
   void close({bool force = false}) {}
@@ -40,6 +42,7 @@ class _RecordingAdapter implements HttpClientAdapter {
             {'id': 7, 'login': 'viewer7', 'avatar': 'https://x/a.png'},
       };
     } else if (path.endsWith('/shows/search')) {
+      if (holdSearch != null) await holdSearch!.future;
       body = {
         'shows': [
           {'id': 42, 'title': 'Some Show', 'images': {'poster': 'https://x/p.jpg'}},
@@ -52,6 +55,7 @@ class _RecordingAdapter implements HttpClientAdapter {
         ],
       };
     } else if (path.endsWith('/shows/episodes')) {
+      if (holdEpisodes != null) await holdEpisodes!.future;
       body = {
         'episodes': [
           {'id': 1234, 'season': 2, 'episode': 3},
@@ -965,6 +969,72 @@ void main() {
         reason: 'rollback must not blind-delete a new owner viewer');
     expect(box.get('$prefix:viewerAvatar'), 'https://x/new.png',
         reason: 'rollback must not blind-delete a new owner avatar');
+  });
+
+  test('S58 removeFromList does not delete with a new owner token',
+      () async {
+    // Review57 jarum 1 family: Beta _delete re-read _token after
+    // the resolve await, so a reconnect mid-resolve deleted the
+    // entry from the NEW account. Capture + abort fail-closed.
+    adapter.holdSearch = Completer<void>();
+    final svc = make();
+    await seedConnected(svc);
+    final removal = svc.removeFromList(title: 'Some Show');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await svc.importSession(
+        {'accessToken': 'new-token', 'viewerName': 'New Beta'});
+    adapter.holdSearch!.complete();
+    await expectLater(removal, throwsA(isA<TrackerWriteException>()));
+    expect(adapter.requests.where((r) => r.method == 'DELETE'), isEmpty,
+        reason: 'DELETE must not run under the new owner token');
+  });
+
+  test('S58 markEpisodeWatched does not post with a new owner token',
+      () async {
+    adapter.holdEpisodes = Completer<void>();
+    final svc = make();
+    await seedConnected(svc);
+    final write = svc.markEpisodeWatched(
+        title: 'Some Show', season: 2, episode: 3);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await svc.importSession(
+        {'accessToken': 'new-token', 'viewerName': 'New Beta'});
+    adapter.holdEpisodes!.complete();
+    expect(await write, isFalse);
+    expect(
+      adapter.requests.where((r) => r.uri.path.endsWith('/episodes/watched')),
+      isEmpty,
+      reason: 'watched POST must not run under the new owner token',
+    );
+  });
+
+  test('S58 same-valued import during fetch rollback is fail-closed pin',
+      () async {
+    // Review57 jarum 3: a new owner session with the exact same
+    // token+viewer values is indistinguishable by value-match
+    // without a per-key generation marker (S57 decision, same
+    // as MangaBaka refresh pin). Rollback deletes fail-closed;
+    // reconnect re-authenticates. Marker stays on the board.
+    adapter.holdMember = Completer<void>();
+    final svc = make();
+    final prefix = await scopePrefixOf(svc);
+    await svc.disconnect();
+    await svc.importSession({'accessToken': 'seed-token'});
+    final box = Hive.box(BetaSeriesService.boxName);
+    await box.put('$prefix:connectStartedAt',
+        DateTime.now().millisecondsSinceEpoch);
+    await box.put('$prefix:connectState', 'nonce-s58');
+    final callback = svc.handleCallback(
+        Uri.parse('hutatsu://auth/betaseries?code=x&state=nonce-s58'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await svc.importSession(
+        {'accessToken': 'token-for-x', 'viewerName': 'Same Beta'});
+    adapter.holdMember!.complete();
+    expect(await callback, isFalse);
+    expect(box.get('$prefix:accessToken'), isNull,
+        reason: 'same-valued token rollback is fail-closed');
+    expect(box.get('$prefix:viewerName'), isNull,
+        reason: 'same-valued viewer rollback is fail-closed');
   });
 
 }

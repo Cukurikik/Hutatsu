@@ -396,6 +396,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       // S57: session viewer only dies with this attempt's own
       // session token; with the token already gone it may be a
       // new owner's and is retained (review56 jarum 1; MAL S56).
+      // S58: a same-valued new-owner session token is covered by
+      // the S57 fail-closed decision below (indistinguishable
+      // without a per-key generation marker; pinned S58).
       if (_sessionToken == token) {
         _sessionToken = null;
         _sessionViewerName = null;
@@ -607,25 +610,37 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   bool get _canWrite => _canRead;
   bool get _canAutoWrite => _canWrite && autoSync;
 
-  Future<dynamic> _get(String path, [Map<String, dynamic>? query]) async {
+  /// S58: [tokenUsed] captured at a public entry point; when it
+  /// no longer matches the current token (reconnect/disconnect
+  /// mid-flight) the request aborts fail-closed instead of
+  /// running cross-account (review57 jarum 1 family). Null means
+  /// single-request caller: current token, read synchronously.
+  bool _tokenStillCurrent(String? tokenUsed) =>
+      tokenUsed == null || _token == tokenUsed;
+
+  Future<dynamic> _get(String path,
+      [Map<String, dynamic>? query, String? tokenUsed]) async {
+    if (!_tokenStillCurrent(tokenUsed)) return null;
     final res = await _dio.get<dynamic>(
       '$_api$path',
       queryParameters: query,
       options: Options(
-        headers: apiHeaders(_apiKey, _token),
+        headers: apiHeaders(_apiKey, tokenUsed ?? _token),
         validateStatus: (s) => s != null && s < 500,
       ),
     );
     return res.data;
   }
 
-  Future<bool> _post(String path, Map<String, dynamic> data) async {
+  Future<bool> _post(String path, Map<String, dynamic> data,
+      {String? tokenUsed}) async {
+    if (!_tokenStillCurrent(tokenUsed)) return false;
     try {
       final res = await _dio.post<dynamic>(
         '$_api$path',
         data: data,
         options: Options(
-          headers: apiHeaders(_apiKey, _token),
+          headers: apiHeaders(_apiKey, tokenUsed ?? _token),
           contentType: Headers.formUrlEncodedContentType,
           validateStatus: (s) => s != null && s < 500,
         ),
@@ -638,13 +653,15 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     }
   }
 
-  Future<bool> _delete(String path, Map<String, dynamic> data) async {
+  Future<bool> _delete(String path, Map<String, dynamic> data,
+      {String? tokenUsed}) async {
+    if (!_tokenStillCurrent(tokenUsed)) return false;
     try {
       final res = await _dio.delete<dynamic>(
         '$_api$path',
         data: data,
         options: Options(
-          headers: apiHeaders(_apiKey, _token),
+          headers: apiHeaders(_apiKey, tokenUsed ?? _token),
           contentType: Headers.formUrlEncodedContentType,
           validateStatus: (s) => s != null && s < 500,
         ),
@@ -753,10 +770,11 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
 
   String _normTitle(String title) => title.trim().toLowerCase();
 
-  Future<int?> _resolveShowId({String? title, ImdbId? imdbId}) async {
+  Future<int?> _resolveShowId(
+      {String? title, ImdbId? imdbId, String? tokenUsed}) async {
     if (imdbId != null && imdbId.value.isNotEmpty) {
       try {
-        final d = await _get('/shows/display', {'imdb_id': imdbId.value});
+        final d = await _get('/shows/display', {'imdb_id': imdbId.value}, tokenUsed);
         final show = d is Map ? d['show'] : null;
         final id = show is Map ? (show['id'] as num?)?.toInt() : null;
         if (id != null) return id;
@@ -766,7 +784,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     final cacheKey = _key('show:${_normTitle(title)}');
     final cached = _box.get(cacheKey);
     if (cached is int) return cached;
-    final results = await _searchShows(title);
+    final results = await _searchShows(title, tokenUsed: tokenUsed);
     if (results.isEmpty) return null;
     final id = results.first.id;
     if (!_incognito()) await _box.put(cacheKey, id);
@@ -777,6 +795,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     String? title,
     TmdbId? tmdbId,
     ImdbId? imdbId,
+    String? tokenUsed,
   }) async {
     final query = <String, dynamic>{
       if (tmdbId != null) 'tmdb_id': tmdbId.value,
@@ -785,7 +804,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     };
     if (query.isNotEmpty) {
       try {
-        final d = await _get('/movies/movie', query);
+        final d = await _get('/movies/movie', query, tokenUsed);
         final movie = d is Map ? d['movie'] : null;
         final id = movie is Map ? (movie['id'] as num?)?.toInt() : null;
         if (id != null) return id;
@@ -795,7 +814,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     final cacheKey = _key('movie:${_normTitle(title)}');
     final cached = _box.get(cacheKey);
     if (cached is int) return cached;
-    final results = await _searchMovies(title);
+    final results = await _searchMovies(title, tokenUsed: tokenUsed);
     if (results.isEmpty) return null;
     final id = results.first.id;
     if (!_incognito()) await _box.put(cacheKey, id);
@@ -803,13 +822,14 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }
 
   Future<List<({int id, String title, String? cover})>> _searchShows(
-    String title,
-  ) async {
+    String title, {
+    String? tokenUsed,
+  }) async {
     try {
       final d = await _get('/shows/search', {
         'title': title,
         'summary': 'true',
-      });
+      }, tokenUsed);
       return _parseSearch(d, 'shows');
     } catch (_) {
       return const [];
@@ -817,10 +837,11 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }
 
   Future<List<({int id, String title, String? cover})>> _searchMovies(
-    String title,
-  ) async {
+    String title, {
+    String? tokenUsed,
+  }) async {
     try {
-      final d = await _get('/movies/search', {'title': title});
+      final d = await _get('/movies/search', {'title': title}, tokenUsed);
       return _parseSearch(d, 'movies');
     } catch (_) {
       return const [];
@@ -862,21 +883,26 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canAutoWrite || kind == MediaKind.manga) return;
+    final tokenUsed = _token;
     if (_isMovie(kind)) {
       final id = await _resolveMovieId(
         title: title,
         tmdbId: tmdbId,
         imdbId: imdbId,
+        tokenUsed: tokenUsed,
       );
       if (id != null &&
-          !await _post('/movies/movie', {'id': id, 'state': 0})) {
+          !await _post('/movies/movie', {'id': id, 'state': 0},
+              tokenUsed: tokenUsed)) {
         throw const TrackerWriteException('BetaSeries rejected markWatching',
             transient: true);
       }
       return;
     }
-    final id = await _resolveShowId(title: title, imdbId: imdbId);
-    if (id != null && !await _post('/shows/show', {'id': id})) {
+    final id = await _resolveShowId(
+        title: title, imdbId: imdbId, tokenUsed: tokenUsed);
+    if (id != null &&
+        !await _post('/shows/show', {'id': id}, tokenUsed: tokenUsed)) {
       throw const TrackerWriteException('BetaSeries rejected markWatching',
           transient: true);
     }
@@ -928,21 +954,25 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     required int episode,
   }) async {
     if (!_canWrite) return false;
-    final sid = showId ?? await _resolveShowId(title: title, imdbId: imdbId);
+    final tokenUsed = _token;
+    final sid = showId ??
+        await _resolveShowId(
+            title: title, imdbId: imdbId, tokenUsed: tokenUsed);
     if (sid == null) return false;
     try {
       final d = await _get('/shows/episodes', {
         'id': sid,
         'season': season,
         'episode': episode,
-      });
+      }, tokenUsed);
       final episodes = d is Map ? d['episodes'] : null;
       if (episodes is! List || episodes.isEmpty) return false;
       final first = episodes.first;
       final episodeId =
           first is Map ? (first['id'] as num?)?.toInt() : null;
       if (episodeId == null) return false;
-      return _post('/episodes/watched', {'id': episodeId});
+      return _post('/episodes/watched', {'id': episodeId},
+          tokenUsed: tokenUsed);
     } catch (_) {
       return false;
     }
@@ -957,10 +987,16 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     int? movieId,
   }) async {
     if (!_canWrite) return false;
+    final tokenUsed = _token;
     final id = movieId ??
-        await _resolveMovieId(title: title, tmdbId: tmdbId, imdbId: imdbId);
+        await _resolveMovieId(
+            title: title,
+            tmdbId: tmdbId,
+            imdbId: imdbId,
+            tokenUsed: tokenUsed);
     if (id == null) return false;
-    return _post('/movies/movie', {'id': id, 'state': 1});
+    return _post('/movies/movie', {'id': id, 'state': 1},
+        tokenUsed: tokenUsed);
   }
 
   @override
@@ -974,11 +1010,13 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite || kind == MediaKind.manga) return;
+    final tokenUsed = _token;
     if (_isMovie(kind)) {
       final id = await _resolveMovieId(
         title: title,
         tmdbId: tmdbId,
         imdbId: imdbId,
+        tokenUsed: tokenUsed,
       );
       if (id == null) {
         throw const TrackerWriteException('BetaSeries entry not found',
@@ -989,14 +1027,16 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         WatchStatus.dropped => 2,
         _ => 0,
       };
-      if (!await _post('/movies/movie', {'id': id, 'state': state})) {
+      if (!await _post('/movies/movie', {'id': id, 'state': state},
+          tokenUsed: tokenUsed)) {
         throw const TrackerWriteException(
             'BetaSeries rejected the status write',
             transient: true);
       }
       return;
     }
-    final id = await _resolveShowId(title: title, imdbId: imdbId);
+    final id = await _resolveShowId(
+        title: title, imdbId: imdbId, tokenUsed: tokenUsed);
     if (id == null) {
       throw const TrackerWriteException('BetaSeries entry not found',
           transient: false);
@@ -1004,12 +1044,13 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     final ok = switch (status) {
       WatchStatus.planning ||
       WatchStatus.watching =>
-        await _post('/shows/show', {'id': id}),
+        await _post('/shows/show', {'id': id}, tokenUsed: tokenUsed),
       // Bulk-watch the whole show.
-      WatchStatus.completed => await _post('/shows/watch', {'id': id}),
+      WatchStatus.completed =>
+        await _post('/shows/watch', {'id': id}, tokenUsed: tokenUsed),
       WatchStatus.paused ||
       WatchStatus.dropped =>
-        await _post('/shows/archive', {'id': id}),
+        await _post('/shows/archive', {'id': id}, tokenUsed: tokenUsed),
     };
     if (!ok) {
       throw const TrackerWriteException('BetaSeries rejected the status write',
@@ -1028,18 +1069,28 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite || kind == MediaKind.manga) return;
+    final tokenUsed = _token;
     final pinned = pinnedId == null ? null : int.tryParse(pinnedId.value);
     if (_isMovie(kind)) {
       final id = pinned ??
-          await _resolveMovieId(title: title, tmdbId: tmdbId, imdbId: imdbId);
-      if (id != null && !await _delete('/movies/movie', {'id': id})) {
+          await _resolveMovieId(
+              title: title,
+              tmdbId: tmdbId,
+              imdbId: imdbId,
+              tokenUsed: tokenUsed);
+      if (id != null &&
+          !await _delete('/movies/movie', {'id': id},
+              tokenUsed: tokenUsed)) {
         throw const TrackerWriteException('BetaSeries rejected the removal',
             transient: true);
       }
       return;
     }
-    final id = pinned ?? await _resolveShowId(title: title, imdbId: imdbId);
-    if (id != null && !await _delete('/shows/show', {'id': id})) {
+    final id = pinned ??
+        await _resolveShowId(
+            title: title, imdbId: imdbId, tokenUsed: tokenUsed);
+    if (id != null &&
+        !await _delete('/shows/show', {'id': id}, tokenUsed: tokenUsed)) {
       throw const TrackerWriteException('BetaSeries rejected the removal',
           transient: true);
     }
@@ -1050,9 +1101,10 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   @override
   Future<List<TrackerListItem>> fetchList() async {
     if (!_canRead) return const [];
+    final tokenUsed = _token;
     final out = <TrackerListItem>[];
     try {
-      final d = await _get('/shows/member', {'summary': 'true'});
+      final d = await _get('/shows/member', {'summary': 'true'}, tokenUsed);
       final shows = d is Map ? d['shows'] : null;
       if (shows is List) {
         for (final e in shows) {
@@ -1085,7 +1137,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         final d = await _get('/movies/member', {
           'state': state,
           'summary': 'true',
-        });
+        }, tokenUsed);
         final movies = d is Map ? d['movies'] : null;
         if (movies is! List) continue;
         for (final e in movies) {
@@ -1128,17 +1180,22 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     bool novel = false,
   }) async {
     if (!_canRead || kind == MediaKind.manga) return null;
+    final tokenUsed = _token;
     final pinned = pinnedId == null ? null : int.tryParse(pinnedId.value);
     try {
       if (_isMovie(kind)) {
         final id = pinned ??
-            await _resolveMovieId(title: title, tmdbId: tmdbId, imdbId: imdbId);
+            await _resolveMovieId(
+                title: title,
+                tmdbId: tmdbId,
+                imdbId: imdbId,
+                tokenUsed: tokenUsed);
         if (id == null) return null;
         final d = await _get('/movies/movie', {
           'id': id,
           'summary': 'true',
           'includes': 'user',
-        });
+        }, tokenUsed);
         final movie = d is Map ? d['movie'] : null;
         if (movie is! Map) return null;
         final user = movie['user'];
@@ -1155,14 +1212,15 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
           },
         );
       }
-      final id =
-          pinned ?? await _resolveShowId(title: title, imdbId: imdbId);
+      final id = pinned ??
+          await _resolveShowId(
+              title: title, imdbId: imdbId, tokenUsed: tokenUsed);
       if (id == null) return null;
       final d = await _get('/shows/display', {
         'id': id,
         'summary': 'true',
         'includes': 'user',
-      });
+      }, tokenUsed);
       final show = d is Map ? d['show'] : null;
       if (show is! Map) return null;
       final user = show['user'];
@@ -1195,6 +1253,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite || kind == MediaKind.manga) return;
+    // S58: steps below capture their own token at entry; this
+    // capture stops later steps after a mid-update account swap.
+    final tokenUsed = _token;
     if (status != null) {
       await setStatus(
         title: title,
@@ -1205,7 +1266,10 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         kind: kind,
       );
     }
-    if (progress != null && progress > 0 && !_isMovie(kind)) {
+    if (progress != null &&
+        progress > 0 &&
+        !_isMovie(kind) &&
+        _tokenStillCurrent(tokenUsed)) {
       final ok = await markEpisodeWatched(
         title: title,
         imdbId: imdbId,
@@ -1218,12 +1282,16 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
             transient: true);
       }
     }
-    if (score != null && score > 0 && _isMovie(kind)) {
+    if (score != null &&
+        score > 0 &&
+        _isMovie(kind) &&
+        _tokenStillCurrent(tokenUsed)) {
       // Movie rating is 1–5 on BetaSeries; our score is 0–10.
       final id = await _resolveMovieId(
         title: title,
         tmdbId: tmdbId,
         imdbId: imdbId,
+        tokenUsed: tokenUsed,
       );
       if (id == null) {
         throw const TrackerWriteException('BetaSeries entry not found',
@@ -1232,7 +1300,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       if (!await _post('/movies/note', {
         'id': id,
         'note': (score / 2).round().clamp(1, 5),
-      })) {
+      }, tokenUsed: tokenUsed)) {
         throw const TrackerWriteException(
             'BetaSeries rejected the rating write',
             transient: true);
@@ -1248,9 +1316,10 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (!_canRead || kind == MediaKind.manga || query.trim().isEmpty) {
       return const [];
     }
+    final tokenUsed = _token;
     final results = kind == MediaKind.movie
-        ? await _searchMovies(query)
-        : await _searchShows(query);
+        ? await _searchMovies(query, tokenUsed: tokenUsed)
+        : await _searchShows(query, tokenUsed: tokenUsed);
     return [
       for (final r in results)
         TrackerSearchResult(

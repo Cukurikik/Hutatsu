@@ -549,6 +549,11 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// id_token only carried `name`. Checking those two and concluding "this API
   /// has no avatar" was wrong — it was in the standard place all along.
   Future<void> _fetchUserInfo(int generation) async {
+    // S58: capture the retained avatar synchronously — the
+    // whitespace-picture clear below may only erase THIS value,
+    // never one landing mid-fetch without a generation bump
+    // (retention/import; review57 jarum 2).
+    final avatarAtStart = _box.get('viewerAvatar');
     try {
       final res = await _dio.get<dynamic>(
         'https://mangabaka.org/auth/oauth2/userinfo',
@@ -573,11 +578,14 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       if (pic != null) {
         await _putViewer('viewerAvatar', pic, generation);
       } else if (d['picture'] is String &&
-          generation == _loginGeneration) {
+          generation == _loginGeneration &&
+          avatarAtStart != null &&
+          _box.get('viewerAvatar') == avatarAtStart) {
         // S55: an explicit whitespace picture is no avatar —
         // clear a retained one instead of pairing it with the
         // new name (review54 jarum 3). Absent/mistyped stays
-        // supplementary and retains.
+        // supplementary and retains. S58: value-matched against
+        // the entry capture (review57 jarum 2).
         await _box.delete('viewerAvatar');
       }
     } catch (_) {
@@ -669,13 +677,22 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     }
   }
 
-  Map<String, String> get _headers {
-    final t = _box.get('accessToken');
+  Map<String, String> get _headers => _headersFor(_box.get('accessToken'));
+
+  /// S58: headers for a token captured at a public entry point,
+  /// never re-read after an await (review57 jarum 1).
+  Map<String, String> _headersFor(Object? token) {
     return {
-      'Authorization': 'Bearer ${t is String ? t.trim() : ''}',
+      'Authorization': 'Bearer ${token is String ? token.trim() : ''}',
       'Accept': 'application/json',
     };
   }
+
+  /// S58: true while the box still holds the captured token. A
+  /// reconnect/disconnect landing mid-flight aborts the pending
+  /// read/write fail-closed instead of running it cross-account.
+  bool _tokenStillCurrent(Object? tokenUsed) =>
+      tokenUsed != null && _box.get('accessToken') == tokenUsed;
 
   // ── status mapping ───────────────────────────────────────────────────────
 
@@ -722,7 +739,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       final res = await _dio.get<dynamic>(
         '${Environment.mangabakaApi}/v1/my/library',
         options: Options(
-          headers: _headers,
+          headers: _headersFor(tokenUsed),
           validateStatus: (s) => s != null && s < 500,
         ),
       );
@@ -853,6 +870,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     bool novel = false,
   }) async {
     if (!isConnected || kind != MediaKind.manga) return null;
+    final tokenUsed = _box.get('accessToken');
     final id = await _seriesIdFor(
       malId: malId,
       title: title,
@@ -860,16 +878,20 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       novel: novel,
     );
     if (id == null) return null;
+    // S58: token swapped during resolution — abort, never read
+    // the new account's entry for the old account's sheet.
+    if (!_tokenStillCurrent(tokenUsed)) return null;
     try {
       final res = await _dio.get<dynamic>(
         '${Environment.mangabakaApi}/v1/my/library/$id',
         options: Options(
-          headers: _headers,
+          headers: _headersFor(tokenUsed),
           validateStatus: (s) => s != null && s < 500,
         ),
       );
       // 404 here is not an error: it means "not in the library yet", which the
       // sheet renders as an empty entry rather than a failure.
+      if (!_tokenStillCurrent(tokenUsed)) return null;
       final row = (res.data is Map && res.data['data'] is Map)
           ? res.data['data'] as Map
           : null;
@@ -1028,16 +1050,20 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// `{"entries": [...]}` answers `400 expected array, received object`,
   /// the array answers 200. It creates and patches in the one request, so
   /// there is no second PATCH after it.
-  Future<bool> _patch(SeriesId seriesId, Map<String, dynamic> body) async {
+  Future<bool> _patch(SeriesId seriesId, Map<String, dynamic> body,
+      {Object? tokenUsed}) async {
     if (body.isEmpty) return true;
     if (!isConnected) return false;
-    final tokenUsed = _box.get('accessToken');
+    // S58: callers capture at their public entry (before the
+    // resolution await); a swap since then aborts fail-closed.
+    tokenUsed ??= _box.get('accessToken');
+    if (!_tokenStillCurrent(tokenUsed)) return false;
     try {
       final r = await _dio.patch<dynamic>(
         '${Environment.mangabakaApi}/v1/my/library/$seriesId',
         data: body,
         options: Options(
-          headers: _headers,
+          headers: _headersFor(tokenUsed),
           validateStatus: (s) => s != null && s < 500,
         ),
       );
@@ -1045,16 +1071,20 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       if (r.statusCode != 404) {
         return (r.statusCode ?? 999) < 300;
       }
+      // S58: reconnect between PATCH 404 and POST batch must not
+      // write the old entry with the new owner's token.
+      if (!_tokenStillCurrent(tokenUsed)) return false;
       final add = await _dio.post<dynamic>(
         '${Environment.mangabakaApi}/v1/my/library/batch',
         data: [
           {'series_id': seriesId, ...body},
         ],
         options: Options(
-          headers: _headers,
+          headers: _headersFor(tokenUsed),
           validateStatus: (s) => s != null && s < 500,
         ),
       );
+      if (add.statusCode == 401) await _onUnauthorized(tokenUsed);
       ErrorReporting.debug('add $seriesId -> ${add.statusCode}', context: 'mb');
       return (add.statusCode ?? 999) < 300;
     } catch (_) {
@@ -1079,10 +1109,12 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite(kind)) return;
+    final tokenUsed = _box.get('accessToken');
     final id = await _seriesIdFor(malId: malId, title: title);
     if (id == null) return;
-    final ok =
-        await _patch(SeriesId(id), {'state': statusOut[WatchStatus.watching]!});
+    final ok = await _patch(
+        SeriesId(id), {'state': statusOut[WatchStatus.watching]!},
+        tokenUsed: tokenUsed);
     if (!ok) {
       throw const TrackerWriteException('MangaBaka rejected markWatching',
           transient: true);
@@ -1103,13 +1135,14 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     bool novel = false,
   }) async {
     if (!_canWrite(kind)) return;
+    final tokenUsed = _box.get('accessToken');
     final id = await _seriesIdFor(malId: malId, title: title, novel: novel);
     if (id == null) return;
     // `episode` is the chapter number for a reading kind — see the interface.
     final ok = await _patch(SeriesId(id), {
       'progress_chapter': episode,
       'state': statusOut[WatchStatus.watching]!,
-    });
+    }, tokenUsed: tokenUsed);
     if (!ok) {
       throw const TrackerWriteException('MangaBaka rejected the scrobble',
           transient: true);
@@ -1127,9 +1160,11 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite(kind)) return;
+    final tokenUsed = _box.get('accessToken');
     final id = await _seriesIdFor(malId: malId, title: title);
     if (id == null) return;
-    final ok = await _patch(SeriesId(id), {'state': statusOut[status]!});
+    final ok = await _patch(SeriesId(id), {'state': statusOut[status]!},
+        tokenUsed: tokenUsed);
     if (!ok) {
       throw const TrackerWriteException('MangaBaka rejected the status write',
           transient: true);
@@ -1151,6 +1186,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite(kind)) return;
+    final tokenUsed = _box.get('accessToken');
     final id = await _seriesIdFor(malId: malId, title: title, pinnedId: pinnedId);
     if (id == null) {
       throw const TrackerWriteException('MangaBaka entry not found',
@@ -1162,7 +1198,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       if (status != null) 'state': statusOut[status]!,
       'progress_chapter': ?progress,
       if (score != null) 'rating': ratingOut(score),
-    });
+    }, tokenUsed: tokenUsed);
     if (!ok) {
       throw const TrackerWriteException('MangaBaka rejected the entry update',
           transient: true);
@@ -1180,15 +1216,23 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     MediaKind kind = MediaKind.anime,
   }) async {
     if (!_canWrite(kind)) return;
+    final tokenUsed = _box.get('accessToken');
     final id = await _seriesIdFor(malId: malId, title: title, pinnedId: pinnedId);
     if (id == null) return;
+    // S58: never delete from the new account (review57 jarum 1).
+    if (!_tokenStillCurrent(tokenUsed)) {
+      throw const TrackerWriteException(
+          'MangaBaka removal aborted: account changed',
+          transient: true);
+    }
     final res = await _dio.delete<dynamic>(
       '${Environment.mangabakaApi}/v1/my/library/$id',
       options: Options(
-        headers: _headers,
+        headers: _headersFor(tokenUsed),
         validateStatus: (s) => s != null && s < 500,
       ),
     );
+    if (res.statusCode == 401) await _onUnauthorized(tokenUsed);
     if ((res.statusCode ?? 999) >= 300) {
       throw TrackerWriteException(
           'MangaBaka rejected the removal (${res.statusCode})',

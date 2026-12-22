@@ -41,6 +41,7 @@ class _Adapter implements HttpClientAdapter {
   Object? malPicture;
   Object? simklAvatar;
   Object? mbNickname;
+  Object? mbPicture;
 
   @override
   void close({bool force = false}) {}
@@ -64,7 +65,11 @@ class _Adapter implements HttpClientAdapter {
       };
     } else if (path.endsWith('/auth/oauth2/userinfo')) {
       if (holdUserinfo != null) await holdUserinfo!.future;
-      body = {'sub': 'mb-1', 'name': 'Manga User'};
+      body = {
+        'sub': 'mb-1',
+        'name': 'Manga User',
+        if (mbPicture != null) 'picture': mbPicture,
+      };
     } else if (options.uri.host.contains('myanimelist') &&
         path.endsWith('/token')) {
       malExchanges++;
@@ -1683,6 +1688,29 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(box.get('refreshToken'), isNull,
         reason: 'same-valued landed refresh is fail-closed deleted');
+  });
+
+  test('S58 MangaBaka whitespace picture keeps avatar landed mid-fetch',
+      () async {
+    // Review57 jarum 2: whitespace picture deleted viewerAvatar
+    // with only a generation check, no capture+value-match, so
+    // an avatar landing without a generation bump (retention /
+    // import) during the userinfo fetch was erased. Only the
+    // avatar captured at fetch entry may be cleared.
+    adapter.mbPicture = '   ';
+    adapter.holdUserinfo = Completer<void>();
+    final connect = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://mangabaka-auth?code=real-code'
+        '&state=$state&iss=https://mangabaka.org/auth'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final box = Hive.box(MangaBakaService.boxName);
+    await box.put('viewerAvatar', 'https://x/landed.png');
+    adapter.holdUserinfo!.complete();
+    expect(await connect, isTrue);
+    expect(box.get('viewerAvatar'), 'https://x/landed.png',
+        reason: 'whitespace picture must not erase a mid-fetch avatar');
   });
 
 }
