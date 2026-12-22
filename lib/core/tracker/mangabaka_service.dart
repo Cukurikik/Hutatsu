@@ -302,9 +302,13 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       // Disconnect/timeout/newer connect during the exchange
       // wins: never store a token for a cancelled attempt.
       if (generation != _loginGeneration) return;
-      final expiresAt = await _storeTokens(res.data, generation);
+      final stored = await _storeTokens(res.data, generation);
+      final expiresAt = stored?.expiresAt;
       if (generation != _loginGeneration) {
-        await _rollbackStoredTokens(res.data, expiresAt: expiresAt);
+        await _rollbackStoredTokens(res.data,
+            expiresAt: expiresAt,
+            refreshLanded: stored?.refreshLanded ?? false,
+            expiresLanded: stored?.expiresLanded ?? false);
         return;
       }
       // S53: a failed exchange (no usable token) must not
@@ -323,12 +327,18 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       await _nameFromIdToken(res.data, generation);
       await _fetchUserInfo(generation);
       if (generation != _loginGeneration) {
-        await _rollbackStoredTokens(res.data, expiresAt: expiresAt);
+        await _rollbackStoredTokens(res.data,
+            expiresAt: expiresAt,
+            refreshLanded: stored?.refreshLanded ?? false,
+            expiresLanded: stored?.expiresLanded ?? false);
         return;
       }
       await _fetchViewer(generation);
       if (generation != _loginGeneration) {
-        await _rollbackStoredTokens(res.data, expiresAt: expiresAt);
+        await _rollbackStoredTokens(res.data,
+            expiresAt: expiresAt,
+            refreshLanded: stored?.refreshLanded ?? false,
+            expiresLanded: stored?.expiresLanded ?? false);
         return;
       }
       notifyListeners();
@@ -343,7 +353,13 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// a refresh can be decided without re-deriving it on every call.
   /// Returns the expiresAt written (0 when the response carried
   /// none; S43 value-match rollback), null when no usable token.
-  Future<int?> _storeTokens(dynamic data, int generation) async {
+  /// S55: refreshLanded/expiresLanded say which residue writes
+  /// actually landed before a cancel aborted the store, so the
+  /// rollback never deletes a new owner's same-valued refresh
+  /// or no-expiry 0 that this attempt never wrote (review54
+  /// jarum 1).
+  Future<({int expiresAt, bool refreshLanded, bool expiresLanded})?>
+      _storeTokens(dynamic data, int generation) async {
     if (data is! Map) return null;
     // S52: padded/whitespace network token normalised at the
     // store boundary (see MAL _storeToken).
@@ -356,7 +372,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     // erase the new owner's values, and value-match rollback
     // cannot restore an absence (review53 jarum 2). The caller
     // rolls back this attempt's access token by value.
-    if (generation != _loginGeneration) return 0;
+    if (generation != _loginGeneration) {
+      return (expiresAt: 0, refreshLanded: false, expiresLanded: false);
+    }
     // S53: absent/whitespace/mistyped refresh or expiry must
     // clear the previous account's values, never pair them
     // with the new token (review52 jarum 3; MAL writes null).
@@ -366,7 +384,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     } else {
       await _box.delete('refreshToken');
     }
-    if (generation != _loginGeneration) return 0;
+    if (generation != _loginGeneration) {
+      return (expiresAt: 0, refreshLanded: true, expiresLanded: false);
+    }
     // S54: bounded num expires_in (review53 jarum 3): a JSON
     // double (3600.0) counts like MAL/discord; negative or
     // absurd values are no expiry, never an overflowed or
@@ -374,7 +394,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     final rawExpiresIn = data['expires_in'];
     final expiresIn = rawExpiresIn is num &&
             rawExpiresIn.isFinite &&
-            rawExpiresIn > 0 &&
+            rawExpiresIn >= 1 &&
             rawExpiresIn <= 315576000
         ? rawExpiresIn.toInt()
         : null;
@@ -382,10 +402,14 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       final expiresAt =
           DateTime.now().millisecondsSinceEpoch + expiresIn * 1000;
       await _box.put('expiresAt', expiresAt);
-      return expiresAt;
+      return (
+        expiresAt: expiresAt,
+        refreshLanded: true,
+        expiresLanded: true
+      );
     }
     await _box.delete('expiresAt');
-    return 0;
+    return (expiresAt: 0, refreshLanded: true, expiresLanded: true);
   }
 
   /// The signed-in user's display name, taken from the OIDC `id_token`.
@@ -399,7 +423,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// cancelled — but only the exact token this attempt stored,
   /// never a newer connect's session.
   Future<void> _rollbackStoredTokens(dynamic data,
-      {int? expiresAt}) async {
+      {int? expiresAt,
+      bool refreshLanded = false,
+      bool expiresLanded = false}) async {
     final rawToken = (data is Map) ? data['access_token'] : null;
     final token = rawToken is String ? rawToken.trim() : rawToken;
     final stored = _box.get('accessToken');
@@ -409,12 +435,14 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       final rawRefresh = (data is Map) ? data['refresh_token'] : null;
       final refresh =
           rawRefresh is String ? rawRefresh.trim() : rawRefresh;
-      if (refresh is String &&
+      if (refreshLanded &&
+          refresh is String &&
           refresh.isNotEmpty &&
           _box.get('refreshToken') == refresh) {
         await _box.delete('refreshToken');
       }
-      if (expiresAt != null &&
+      if (expiresLanded &&
+          expiresAt != null &&
           expiresAt != 0 &&
           _box.get('expiresAt') == expiresAt) {
         await _box.delete('expiresAt');
@@ -456,8 +484,13 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       final pad = '=' * ((4 - parts[1].length % 4) % 4);
       final claims = jsonDecode(utf8.decode(base64Url.decode(parts[1] + pad)));
       if (claims is! Map) return;
-      final name = claims['name'] ?? claims['preferred_username'];
-      if (name is String && name.isNotEmpty) {
+      // S55 audit: first String-valid claim wins, trimmed — a
+      // whitespace name must not block preferred_username or
+      // overwrite a real viewer label with spaces.
+      String? clean(dynamic v) =>
+          v is String && v.trim().isNotEmpty ? v.trim() : null;
+      final name = clean(claims['name']) ?? clean(claims['preferred_username']);
+      if (name != null) {
         await _putViewer('viewerName', name, generation);
       }
     } catch (_) {
@@ -507,6 +540,13 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       final pic = clean(d['picture']);
       if (pic != null) {
         await _putViewer('viewerAvatar', pic, generation);
+      } else if (d['picture'] is String &&
+          generation == _loginGeneration) {
+        // S55: an explicit whitespace picture is no avatar —
+        // clear a retained one instead of pairing it with the
+        // new name (review54 jarum 3). Absent/mistyped stays
+        // supplementary and retains.
+        await _box.delete('viewerAvatar');
       }
     } catch (_) {
       // Cosmetic: a failure here must not fail the connect.
@@ -532,8 +572,10 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       // here if the profile actually carries something.
       for (final k in const ['nickname', 'preferred_username', 'username']) {
         final v = user[k];
-        if (v is String && v.isNotEmpty) {
-          await _putViewer('viewerName', v, generation);
+        // S55 audit: whitespace nickname is no name — it must
+        // not overwrite the userinfo name or block the fallback.
+        if (v is String && v.trim().isNotEmpty) {
+          await _putViewer('viewerName', v.trim(), generation);
           break;
         }
       }

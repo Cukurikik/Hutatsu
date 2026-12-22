@@ -367,16 +367,26 @@ class MalService extends ChangeNotifier implements Tracker {
     String token, {
     String? refresh,
     int? expiresAt,
+    bool refreshLanded = false,
+    bool expiresLanded = false,
   }) async {
     final stored = _box.get('accessToken');
     if (stored != token && stored != null) {
       // S43: a newer session owns the access token, but this
       // attempt's refresh/expires may have landed after it —
       // remove exactly those values, never the newer pair.
-      if (refresh != null && _box.get('refreshToken') == refresh) {
+      // S55: only values this attempt provably wrote may be
+      // rolled back, and expiresAt 0 (abort sentinel / a new
+      // owner's no-expiry) is never deleted (review54 jarum 1).
+      if (refreshLanded &&
+          refresh != null &&
+          _box.get('refreshToken') == refresh) {
         await _box.delete('refreshToken');
       }
-      if (expiresAt != null && _box.get('expiresAt') == expiresAt) {
+      if (expiresLanded &&
+          expiresAt != null &&
+          expiresAt != 0 &&
+          _box.get('expiresAt') == expiresAt) {
         await _box.delete('expiresAt');
       }
       return;
@@ -476,7 +486,8 @@ class MalService extends ChangeNotifier implements Tracker {
         _resolvePendingFor(pending, false);
         return;
       }
-      final expiresAt = await _storeToken(res.data, generation);
+      final stored = await _storeToken(res.data, generation);
+      final expiresAt = stored?.expiresAt;
       if (expiresAt == null) {
         _resolvePendingFor(pending, false);
         return;
@@ -492,7 +503,10 @@ class MalService extends ChangeNotifier implements Tracker {
       // wins — roll back exactly this attempt's token.
       if (generation != _loginGeneration) {
         await _rollbackStoredToken(token,
-            refresh: refresh, expiresAt: expiresAt);
+            refresh: refresh,
+            expiresAt: expiresAt,
+            refreshLanded: stored?.refreshLanded ?? false,
+            expiresLanded: stored?.expiresLanded ?? false);
         _resolvePendingFor(pending, false);
         return;
       }
@@ -503,7 +517,10 @@ class MalService extends ChangeNotifier implements Tracker {
       await _fetchViewer(generation);
       if (generation != _loginGeneration) {
         await _rollbackStoredToken(token,
-            refresh: refresh, expiresAt: expiresAt);
+            refresh: refresh,
+            expiresAt: expiresAt,
+            refreshLanded: stored?.refreshLanded ?? false,
+            expiresLanded: stored?.expiresLanded ?? false);
         _resolvePendingFor(pending, false);
         return;
       }
@@ -538,7 +555,10 @@ class MalService extends ChangeNotifier implements Tracker {
 
   /// Stores the pair; returns the expiresAt written (S43, so a
   /// rollback can value-match it), or null when no usable token.
-  Future<int?> _storeToken(dynamic data, int generation) async {
+  /// S55: refreshLanded/expiresLanded mark which residue writes
+  /// landed before a cancel aborted the store (review54 jarum 1).
+  Future<({int expiresAt, bool refreshLanded, bool expiresLanded})?>
+      _storeToken(dynamic data, int generation) async {
     if (data is! Map) return null;
     // S52: a padded/whitespace network token is normalised at
     // the store boundary like import (S51); whitespace-only is
@@ -551,10 +571,14 @@ class MalService extends ChangeNotifier implements Tracker {
     // S54: bounded expires_in (review53 jarum 3): negative or
     // absurd values fall back to the 30-day default instead of
     // a past/overflowed deadline. Cap 10 years.
+    // S55: fractional 0<x<1 is invalid too — toInt() made it a
+    // now deadline and a refresh loop on every call (review54
+    // jarum 2). Invalid/absent keeps the bounded 30-day
+    // default; the API 401 stays the final guard.
     final rawExpiresIn = data['expires_in'];
     final expiresIn = rawExpiresIn is num &&
             rawExpiresIn.isFinite &&
-            rawExpiresIn > 0 &&
+            rawExpiresIn >= 1 &&
             rawExpiresIn <= 315576000
         ? rawExpiresIn.toInt()
         : 2592000;
@@ -563,16 +587,20 @@ class MalService extends ChangeNotifier implements Tracker {
     await _box.put('accessToken', access);
     // S54: cancel during the access put aborts residue writes
     // so a new owner's refresh/expires survive (jarum 2).
-    if (generation != _loginGeneration) return 0;
+    if (generation != _loginGeneration) {
+      return (expiresAt: 0, refreshLanded: false, expiresLanded: false);
+    }
     final rawRefresh = data['refresh_token'];
     await _box.put(
         'refreshToken',
         rawRefresh is String && rawRefresh.trim().isNotEmpty
             ? rawRefresh.trim()
             : null);
-    if (generation != _loginGeneration) return 0;
+    if (generation != _loginGeneration) {
+      return (expiresAt: 0, refreshLanded: true, expiresLanded: false);
+    }
     await _box.put('expiresAt', expiresAt);
-    return expiresAt;
+    return (expiresAt: expiresAt, refreshLanded: true, expiresLanded: true);
   }
 
   /// A valid access token, refreshing if expired. Null if not connectable.
@@ -615,7 +643,8 @@ class MalService extends ChangeNotifier implements Tracker {
               refresh) {
         return null;
       }
-      final expiresAt = await _storeToken(res.data, generation);
+      final storedPair = await _storeToken(res.data, generation);
+      final expiresAt = storedPair?.expiresAt;
       if (expiresAt != null) {
         if (generation != _loginGeneration) {
           final stored = (res.data as Map)['access_token'];
@@ -626,7 +655,9 @@ class MalService extends ChangeNotifier implements Tracker {
                         rawRefresh.trim().isNotEmpty
                     ? rawRefresh.trim()
                     : null,
-                expiresAt: expiresAt);
+                expiresAt: expiresAt,
+                refreshLanded: storedPair?.refreshLanded ?? false,
+                expiresLanded: storedPair?.expiresLanded ?? false);
           }
           return null;
         }
@@ -659,7 +690,12 @@ class MalService extends ChangeNotifier implements Tracker {
       // S53: mistyped viewer name is no viewer, never
       // stringified into a label (jarum 4 family).
       final viewer = d is Map ? d['name'] : null;
-      if (viewer is String && viewer.trim().isNotEmpty) {
+      if (viewer is String && viewer.trim().isEmpty) {
+        // S55: explicit whitespace name is no viewer — clear a
+        // retained name/avatar pair (review54 jarum 3).
+        await _box.delete('viewerName');
+        await _box.delete('viewerAvatar');
+      } else if (viewer is String && viewer.trim().isNotEmpty) {
         await _box.put('viewerName', viewer.trim());
         if (generation != null && generation != _loginGeneration) {
           if (_box.get('viewerName') == viewer.trim()) {
@@ -677,6 +713,11 @@ class MalService extends ChangeNotifier implements Tracker {
               _box.get('viewerAvatar') == pic) {
             await _box.delete('viewerAvatar');
           }
+        } else {
+          // S55: a valid name with no usable picture clears a
+          // retained avatar instead of pairing the new name
+          // with the old account's picture (review54 jarum 3).
+          await _box.delete('viewerAvatar');
         }
       }
     } catch (_) {}

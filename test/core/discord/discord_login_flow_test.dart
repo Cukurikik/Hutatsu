@@ -16,6 +16,7 @@ class _DiscordAdapter implements HttpClientAdapter {
   Object? refreshToken = 'test-refresh';
   Object? expiresIn = 3600;
   Completer<void>? holdToken;
+  Completer<void>? holdAccount;
   Map<String, dynamic> account = {'id': '123', 'username': 'tester'};
   final accountFetched = Completer<void>();
 
@@ -29,8 +30,9 @@ class _DiscordAdapter implements HttpClientAdapter {
     if (token) {
       exchanges++;
       if (holdToken != null) await holdToken!.future;
-    } else if (!accountFetched.isCompleted) {
-      accountFetched.complete();
+    } else {
+      if (!accountFetched.isCompleted) accountFetched.complete();
+      if (holdAccount != null) await holdAccount!.future;
     }
     return ResponseBody.fromString(
       jsonEncode(
@@ -384,6 +386,72 @@ void main() {
           reason: 'absurd expires_in must not overflow');
       // Refresh path does not fetch account; avatar stays untouched here.
     } finally {
+      dio.close();
+      await Hive.close();
+      await dir.delete(recursive: true);
+    }
+  });
+
+  test('S55 non-digit id forms no avatar, rollback keeps owner expires 0',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('discord_s55');
+    Hive.init(dir.path);
+    await Hive.openBox(DiscordRpc.boxName);
+    final box = Hive.box(DiscordRpc.boxName);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+    const links = MethodChannel('com.llfbandit.app_links/messages');
+    const events = MethodChannel('com.llfbandit.app_links/events');
+    messenger.setMockMethodCallHandler(links, (_) async => null);
+    messenger.setMockMethodCallHandler(events, (_) async => null);
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final adapter = _DiscordAdapter()
+      ..account = {'id': 'abc123', 'username': 'tester', 'avatar': 'hash1'};
+    final dio = Dio()..httpClientAdapter = adapter;
+    final rpc = DiscordRpc(dio, applicationId: const AppId('123456789012345678'));
+    try {
+      messenger.setMockMethodCallHandler(launcher, (call) async {
+        final uri = Uri.parse((call.arguments as Map)['url'] as String);
+        final callback = Uri.parse(
+          'discord-123456789012345678:/authorize/callback',
+        ).replace(queryParameters: {
+          'state': uri.queryParameters['state']!,
+          'code': 'test-code',
+        });
+        messenger.handlePlatformMessage(
+          events.name,
+          const StandardMethodCodec().encodeSuccessEnvelope(callback.toString()),
+          (_) {},
+        );
+        return true;
+      });
+      expect(await rpc.connect().timeout(const Duration(seconds: 5)), isTrue);
+      expect(box.get('avatarUrl'), '',
+          reason: 'non-digit id must form no avatar URL');
+      // Phase 2: huge expires writes 0; logout during the account
+      // fetch, a new owner lands with expiresAt 0 (no-expiry), and
+      // the cancelled attempt's rollback must not delete it.
+      await rpc.logout();
+      adapter.expiresIn = 9223372036854775807;
+      adapter.holdAccount = Completer<void>();
+      final connect = rpc.connect();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await rpc.logout();
+      await box.put('accessToken', 'new-owner');
+      await box.put('refreshToken', 'test-refresh');
+      await box.put('expiresAt', 0);
+      adapter.holdAccount!.complete();
+      expect(await connect.timeout(const Duration(seconds: 5)), isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(box.get('accessToken'), 'new-owner');
+      expect(box.get('expiresAt'), 0,
+          reason: 'rollback must not delete the new owner no-expiry 0');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+      messenger.setMockMethodCallHandler(launcher, null);
+      messenger.setMockMethodCallHandler(links, null);
+      messenger.setMockMethodCallHandler(events, null);
       dio.close();
       await Hive.close();
       await dir.delete(recursive: true);

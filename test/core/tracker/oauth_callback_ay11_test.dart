@@ -38,6 +38,9 @@ class _Adapter implements HttpClientAdapter {
   Object? mbRefreshToken = 'mb-refresh';
   Object? mbExpiresIn = 3600;
   Object? malViewerName = 'Mal User';
+  Object? malPicture;
+  Object? simklAvatar;
+  Object? mbNickname;
 
   @override
   void close({bool force = false}) {}
@@ -73,14 +76,24 @@ class _Adapter implements HttpClientAdapter {
       };
     } else if (path.endsWith('/users/@me')) {
       if (holdMalViewer != null) await holdMalViewer!.future;
-      body = {'name': malViewerName};
+      body = {
+        'name': malViewerName,
+        if (malPicture != null) 'picture': malPicture,
+      };
     } else if (path.endsWith('/oauth/token')) {
       simklExchanges++;
       body = {'access_token': 'simkl-access'};
     } else if (path.endsWith('/users/settings')) {
       if (holdSimklViewer != null) await holdSimklViewer!.future;
       body = {
-        'user': {'name': 'Simkl User'},
+        'user': {
+          'name': 'Simkl User',
+          if (simklAvatar != null) 'avatar': simklAvatar,
+        },
+      };
+    } else if (path.endsWith('/my/profile')) {
+      body = {
+        'data': {if (mbNickname != null) 'nickname': mbNickname},
       };
     } else if (options.uri.host.contains('anilist')) {
       anilistViewerFetches++;
@@ -1491,5 +1504,94 @@ void main() {
     expect(mangabaka.viewerName, isNot('Old Viewer'));
     expect(box.get('refreshToken'), isNot('old-refresh'));
     expect(await connect.timeout(const Duration(seconds: 2)), isFalse);
+  });
+
+  test('S55 fractional expires_in bounded MAL default, MangaBaka clears',
+      () async {
+    final malBox = Hive.box(MalService.boxName);
+    await malBox.putAll(
+        {'accessToken': 'tok', 'refreshToken': 'ref', 'viewerName': 'v', 'expiresAt': 1});
+    adapter.malExpiresIn = 0.5;
+    await mal.scrobble(title: 'Some Show', episode: 1);
+    final exp = malBox.get('expiresAt') as int;
+    expect(exp,
+        greaterThan(DateTime.now().millisecondsSinceEpoch + 86400 * 1000),
+        reason: 'fractional expires_in must not write a now deadline');
+    adapter.mbExpiresIn = 0.5;
+    final mbBox = Hive.box(MangaBakaService.boxName);
+    await mbBox.putAll({'accessToken': 'old', 'expiresAt': 1});
+    final connect = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    await emit(Uri.parse('hutatsu://mangabaka-auth?code=c55'
+        '&state=$state&iss=https://mangabaka.org/auth'));
+    expect(await connect, isTrue);
+    expect(mbBox.get('expiresAt'), isNull,
+        reason: 'fractional expires_in is no expiry, not a deadline');
+  });
+
+  test('S55 MAL whitespace picture clears retained avatar', () async {
+    adapter.holdMalViewer = Completer<void>();
+    adapter.malViewerName = 'New Mal';
+    adapter.malPicture = '   ';
+    final connect = mal.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://mal-auth?code=real-code&state=$state'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(adapter.malExchanges, 1, reason: 'viewer held');
+    final box = Hive.box(MalService.boxName);
+    await box.put('viewerAvatar', 'https://x/old.png');
+    adapter.holdMalViewer!.complete();
+    expect(await connect, isTrue);
+    expect(mal.viewerName, 'New Mal');
+    expect(box.get('viewerAvatar'), isNull,
+        reason: 'whitespace picture must not pair new name with old avatar');
+  });
+
+  test('S55 Simkl whitespace avatar clears retained avatar', () async {
+    adapter.holdSimklViewer = Completer<void>();
+    adapter.simklAvatar = '   ';
+    final connect = simkl.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://auth/simkl?code=code55&state=$state'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final box = Hive.box(SimklService.boxName);
+    await box.put('viewerAvatar', 'https://x/old.png');
+    adapter.holdSimklViewer!.complete();
+    expect(await connect, isTrue);
+    expect(simkl.viewerName, 'Simkl User');
+    expect(box.get('viewerAvatar'), isNull,
+        reason: 'whitespace avatar must not pair new name with old avatar');
+  });
+
+  test('S55 MangaBaka whitespace nickname keeps userinfo name', () async {
+    adapter.mbNickname = '   ';
+    final connect = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    await emit(Uri.parse('hutatsu://mangabaka-auth?code=c55b'
+        '&state=$state&iss=https://mangabaka.org/auth'));
+    expect(await connect, isTrue);
+    expect(mangabaka.viewerName, 'Manga User',
+        reason: 'whitespace nickname must not overwrite the real name');
+  });
+
+  test('S55 MAL whitespace name clears retained viewer pair', () async {
+    adapter.holdMalViewer = Completer<void>();
+    adapter.malViewerName = '   ';
+    final connect = mal.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final state = launched.single.queryParameters['state'];
+    emitSync(Uri.parse('hutatsu://mal-auth?code=real-code&state=$state'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final box = Hive.box(MalService.boxName);
+    await box.put('viewerName', 'Old Mal');
+    await box.put('viewerAvatar', 'https://x/old.png');
+    adapter.holdMalViewer!.complete();
+    expect(await connect, isFalse);
+    expect(box.get('viewerName'), isNull);
+    expect(box.get('viewerAvatar'), isNull);
   });
 }

@@ -387,7 +387,8 @@ class DiscordRpc {
       // Logout/timeout/newer connect during the exchange wins.
       if (generation != _loginGeneration) return false;
       final token = _cleanToken(d['access_token']);
-      final expiresAt = await _storeSession(d, generation);
+      final stored = await _storeSession(d, generation);
+      final expiresAt = stored?.expiresAt;
       if (expiresAt == null) {
         lastAuthError = 'Discord could not complete login.';
         return false;
@@ -395,14 +396,18 @@ class DiscordRpc {
       if (generation != _loginGeneration) {
         await _rollbackStoredSession(token ?? '',
             refresh: _cleanToken(d['refresh_token']),
-            expiresAt: expiresAt);
+            expiresAt: expiresAt,
+            refreshLanded: stored?.refreshLanded ?? false,
+            expiresLanded: stored?.expiresLanded ?? false);
         return false;
       }
       await _fetchAccount(generation);
       if (generation != _loginGeneration) {
         await _rollbackStoredSession(token ?? '',
             refresh: _cleanToken(d['refresh_token']),
-            expiresAt: expiresAt);
+            expiresAt: expiresAt,
+            refreshLanded: stored?.refreshLanded ?? false,
+            expiresLanded: stored?.expiresLanded ?? false);
         return false;
       }
       _accessToken = _strOrNull('accessToken');
@@ -423,17 +428,26 @@ class DiscordRpc {
     String token, {
     String? refresh,
     int? expiresAt,
+    bool refreshLanded = false,
+    bool expiresLanded = false,
   }) async {
     final stored = _box.get('accessToken');
     if (stored != token && stored != null) {
       // S43: newer session owns the access token; remove only
       // this attempt's refresh/expires values if they landed.
-      if (refresh != null &&
+      // S55: only values this attempt provably wrote may be
+      // rolled back, and expiresAt 0 (abort sentinel / a new
+      // owner's no-expiry) is never deleted (review54 jarum 1).
+      if (refreshLanded &&
+          refresh != null &&
           refresh.isNotEmpty &&
           _box.get('refreshToken') == refresh) {
         await _box.delete('refreshToken');
       }
-      if (expiresAt != null && _box.get('expiresAt') == expiresAt) {
+      if (expiresLanded &&
+          expiresAt != null &&
+          expiresAt != 0 &&
+          _box.get('expiresAt') == expiresAt) {
         await _box.delete('expiresAt');
       }
       return;
@@ -462,14 +476,19 @@ class DiscordRpc {
   static String? _cleanToken(dynamic v) =>
       v is String && v.trim().isNotEmpty ? v.trim() : null;
 
-  Future<int?> _storeSession(Map<dynamic, dynamic> d, int generation) async {
+  /// S55: refreshLanded/expiresLanded mark which residue
+  /// writes landed before a cancel aborted the store.
+  Future<({int expiresAt, bool refreshLanded, bool expiresLanded})?>
+      _storeSession(Map<dynamic, dynamic> d, int generation) async {
     final token = _cleanToken(d['access_token']);
     if (token == null) return null;
     await _box.put('accessToken', token);
     // S54: cancel during the access put aborts residue writes
     // so a new owner's refresh/expires survive (review53
     // jarum 2); caller rolls back by value.
-    if (generation != _loginGeneration) return 0;
+    if (generation != _loginGeneration) {
+      return (expiresAt: 0, refreshLanded: false, expiresLanded: false);
+    }
     // S53: absent/whitespace/mistyped refresh clears the
     // previous account's refresh instead of pairing it with
     // the new token (review52 jarum 3).
@@ -479,13 +498,15 @@ class DiscordRpc {
     } else {
       await _box.delete('refreshToken');
     }
-    if (generation != _loginGeneration) return 0;
+    if (generation != _loginGeneration) {
+      return (expiresAt: 0, refreshLanded: true, expiresLanded: false);
+    }
     // S54: bounded expires_in (review53 jarum 3): negative or
     // absurd values write 0, never an overflowed deadline.
     final rawExpiresIn = d['expires_in'];
     final expiresIn = rawExpiresIn is num &&
             rawExpiresIn.isFinite &&
-            rawExpiresIn > 0 &&
+            rawExpiresIn >= 1 &&
             rawExpiresIn <= 315576000
         ? rawExpiresIn.toInt()
         : 0;
@@ -493,7 +514,7 @@ class DiscordRpc {
         ? DateTime.now().millisecondsSinceEpoch + expiresIn * 1000
         : 0;
     await _box.put('expiresAt', expiresAt);
-    return expiresAt;
+    return (expiresAt: expiresAt, refreshLanded: true, expiresLanded: true);
   }
 
   /// A valid access token, refreshing first when it expires within 60s. This
@@ -543,12 +564,15 @@ class DiscordRpc {
           _strOrNull('refreshToken') != refresh) {
         return null;
       }
-      final expiresAt = await _storeSession(d, generation);
+      final stored = await _storeSession(d, generation);
+      final expiresAt = stored?.expiresAt;
       if (expiresAt == null) return null;
       if (generation != _loginGeneration) {
         await _rollbackStoredSession(_cleanToken(d['access_token']) ?? '',
             refresh: _cleanToken(d['refresh_token']),
-            expiresAt: expiresAt);
+            expiresAt: expiresAt,
+            refreshLanded: stored?.refreshLanded ?? false,
+            expiresLanded: stored?.expiresLanded ?? false);
         return null;
       }
       _accessToken = _strOrNull('accessToken');
@@ -582,9 +606,15 @@ class DiscordRpc {
       // precision, and an empty id must form no avatar URL
       // (review53 jarum 4).
       final rawId = d['id'];
-      final id = rawId is String && rawId.trim().isNotEmpty
-          ? rawId.trim()
-          : (rawId is int ? '$rawId' : '');
+      // S55: a snowflake id is digits only (String) or a
+      // positive int — a non-digit/negative id must form no
+      // bogus avatar URL (review54 jarum 3).
+      final trimmedId = rawId is String ? rawId.trim() : null;
+      final id = trimmedId != null &&
+              trimmedId.isNotEmpty &&
+              trimmedId.codeUnits.every((c) => c >= 0x30 && c <= 0x39)
+          ? trimmedId
+          : (rawId is int && rawId > 0 ? '$rawId' : '');
       final username = _cleanToken(d['username']) ?? '';
       final display =
           _cleanToken(d['global_name']) ?? username;

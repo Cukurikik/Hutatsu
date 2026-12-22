@@ -402,7 +402,13 @@ class SimklService extends ChangeNotifier implements Tracker {
       final user = rawUser is Map ? rawUser : null;
       // S53: mistyped viewer name is no viewer (see MAL).
       final viewer = user?['name'];
-      if (user != null && viewer is String && viewer.trim().isNotEmpty) {
+      if (user != null && viewer is String && viewer.trim().isEmpty) {
+        // S55: explicit whitespace name clears retained viewer.
+        await _box.delete('viewerName');
+        await _box.delete('viewerAvatar');
+      } else if (user != null &&
+          viewer is String &&
+          viewer.trim().isNotEmpty) {
         await _box.put('viewerName', viewer.trim());
         if (generation != null && generation != _loginGeneration) {
           if (_box.get('viewerName') == viewer.trim()) {
@@ -420,6 +426,10 @@ class SimklService extends ChangeNotifier implements Tracker {
               _box.get('viewerAvatar') == av) {
             await _box.delete('viewerAvatar');
           }
+        } else {
+          // S55: valid name + no usable avatar clears a
+          // retained avatar (review54 jarum 3; see MAL).
+          await _box.delete('viewerAvatar');
         }
       }
     } catch (_) {}

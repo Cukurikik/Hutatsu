@@ -19,6 +19,7 @@ import 'package:hutatsu/core/tracker/tracker.dart';
 class _RecordingAdapter implements HttpClientAdapter {
   final List<RequestOptions> requests = [];
   Map<String, dynamic>? memberOverride;
+  Completer<void>? holdMember;
 
   @override
   void close({bool force = false}) {}
@@ -33,6 +34,7 @@ class _RecordingAdapter implements HttpClientAdapter {
     final path = options.uri.path;
     final Map<String, dynamic> body;
     if (path.endsWith('/members/infos')) {
+      if (holdMember != null) await holdMember!.future;
       body = {
         'member': memberOverride ??
             {'id': 7, 'login': 'viewer7', 'avatar': 'https://x/a.png'},
@@ -878,5 +880,31 @@ void main() {
     );
     expect(svc.viewerName, 'Beta User');
     expect(box.get('$prefix:viewerAvatar'), 'https://x/a.png');
+  });
+
+  test('S55 whitespace avatar clears retained avatar', () async {
+    adapter.memberOverride = {
+      'id': 7,
+      'login': 'betauser',
+      'avatar': '   ',
+    };
+    adapter.holdMember = Completer<void>();
+    final svc = make();
+    final prefix = await scopePrefixOf(svc);
+    await svc.disconnect();
+    await svc.importSession({'accessToken': 'seed-token'});
+    final box = Hive.box(BetaSeriesService.boxName);
+    await box.put('$prefix:connectStartedAt',
+        DateTime.now().millisecondsSinceEpoch);
+    await box.put('$prefix:connectState', 'nonce-s55');
+    final callback = svc.handleCallback(
+        Uri.parse('hutatsu://auth/betaseries?code=x&state=nonce-s55'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await box.put('$prefix:viewerAvatar', 'https://x/old.png');
+    adapter.holdMember!.complete();
+    expect(await callback, isTrue);
+    expect(svc.viewerName, 'betauser');
+    expect(box.get('$prefix:viewerAvatar'), isNull,
+        reason: 'whitespace avatar must not pair new name with old avatar');
   });
 }

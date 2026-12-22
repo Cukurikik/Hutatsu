@@ -651,7 +651,26 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       final name = clean(member['login']) ??
           clean(member['name']) ??
           clean(member['username']);
-      if (name == null) return;
+      if (name == null) {
+        // S55: an explicit whitespace name field is no viewer —
+        // clear a retained pair; absent/mistyped retains
+        // (broken response, not an identity statement).
+        final explicitWhitespace = [
+          member['login'],
+          member['name'],
+          member['username'],
+        ].any((v) => v is String && v.trim().isEmpty);
+        if (explicitWhitespace) {
+          if (_incognito()) {
+            _sessionViewerName = null;
+            _sessionViewerAvatar = null;
+          } else {
+            await _box.delete(_key('viewerName'));
+            await _box.delete(_key('viewerAvatar'));
+          }
+        }
+        return;
+      }
       final avatar = member['avatar'];
       final avatarUrl =
           avatar is Map ? clean(avatar['url']) : clean(avatar);
@@ -676,6 +695,11 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
               _box.get(_key('viewerAvatar')) == avatarUrl) {
             await _box.delete(_key('viewerAvatar'));
           }
+        } else {
+          // S55: valid name + no usable avatar clears a
+          // retained avatar (review54 jarum 3; see MAL).
+          // Incognito already sets the session avatar null.
+          await _box.delete(_key('viewerAvatar'));
         }
       }
     } catch (_) {}
