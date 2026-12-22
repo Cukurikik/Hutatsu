@@ -7,6 +7,8 @@ import '../logging/error_reporting.dart';
 import '../sync/sync_engine.dart';
 import '../sync/sync_rows.dart';
 import '../theme/theme_controller.dart';
+import '../ui/coach_marks.dart';
+import 'profile_orphan_sweep.dart';
 import 'profile_scope.dart';
 import '../stats/activity_ledger.dart';
 
@@ -193,6 +195,12 @@ class ViewerProfileStore {
   /// handling. Production leaves this null.
   final Future<void> Function()? _saveLocalFaultInjector;
   int _loadRequest = 0;
+
+  /// AY16 orphan sweep runs once per process, awaited on the
+  /// first landed load: the grace period is days, so rescanning
+  /// on every owner switch buys nothing, and an unawaited sweep
+  /// opening its ledger box would race Hive teardown.
+  static bool _orphanSweepDone = false;
   String? _loadedOwner;
   List<ViewerProfile> _profiles = const [];
   final ValueNotifier<ViewerProfile?> active = ValueNotifier(null);
@@ -631,6 +639,13 @@ class ViewerProfileStore {
       identityRevision.value++;
       if (identityChanged) contextRevision.value++;
     }
+    if (!_orphanSweepDone) {
+      _orphanSweepDone = true;
+      await ProfileOrphanSweep.run(
+        profilesBoxName: boxName,
+        extraLiveIds: {for (final p in _profiles) p.id.value},
+      );
+    }
   }
 
   Future<ViewerProfile?> create(
@@ -948,63 +963,15 @@ class ViewerProfileStore {
     // Pending in-memory statistics credit must die with the profile too,
     // or a later ledger flush would resurrect its rows.
     ActivityLedger.dropPendingForProfile(profileId);
-    final prefix = profileScopePrefix(profileId);
-    for (final name in [
-      'my_list',
-      'watch_history',
-      'read_history',
-      'resume_positions',
-      'read_positions',
-      'list_status',
-      'list_categories',
-      'library_sync_meta',
-      'activity_ledger',
-      // Per-profile "Because You" opt-out keys and the profile's
-      // own home-row arrangements (p:<id>::<layout>); the default
-      // profile's legacy layout keys carry no prefix and survive.
-      'home_rows_prefs',
-      // Profile-scoped saved searches (audit B9): the queries are
-      // the profile's own words and die with it.
-      'saved_searches',
-      // Per-profile streak opt-out keys (D8); the unscoped UI
-      // prefs in this box are untouched by the prefix sweep.
-      'ui_prefs',
-      // Per-title remembered choices are profile-scoped; the legacy
-      // unprefixed rows belong to the default profile and survive a
-      // non-default profile deletion (prefix sweep only).
-      'title_prefs',
-      // Imported-library entries still waiting for catalogue matching
-      // must die with their profile instead of hanging forever.
-      'foreign_import_library',
-    ]) {
-      if (!Hive.isBoxOpen(name)) continue;
-      // Boxes open with different value types (watch/read history and the
-      // ledger are Box<Map>); an untyped Hive.box(name) throws for those,
-      // which would abort the purge halfway.
-      final box = _openBox(name);
-      if (box == null) continue;
-      for (final key in box.keys.toList()) {
-        if (key is String && key.startsWith(prefix)) await box.delete(key);
-      }
-    }
-  }
-
-  dynamic _openBox(String name) {
-    try {
-      return Hive.box<Map>(name);
-    } catch (_) {
-      /* not a Box<Map> */
-    }
-    try {
-      return Hive.box<String>(name);
-    } catch (_) {
-      /* not a Box<String> */
-    }
-    try {
-      return Hive.box(name);
-    } catch (_) {
-      return null;
-    }
+    // AY16: one registry for the delete path and the two-phase
+    // orphan sweep, so a per-profile store can never again be
+    // swept by one and missed by the other. Legacy unprefixed
+    // rows belong to the default profile and survive a
+    // non-default deletion (the registry never claims them).
+    await ProfileOrphanSweep.purgeProfileNow(profileId);
+    // The coach-seen cache is in memory as well as in ui_prefs;
+    // both die with the profile.
+    await CoachMarks.forgetProfile(profileId.value);
   }
 
   /// Name length counts UTF-16 units (String.length), the same

@@ -312,6 +312,11 @@ void _driftGuard() {
       // every profile at once. Library-backup support is a
       // follow-up, so for now it is never settings-restored.
       'music_library': 'per-profile music user data, not settings',
+      // AY16: orphan-sweep grace marks are device-local hashes;
+      // restoring them elsewhere would import another device's
+      // deletion clock and could purge rows without grace here.
+      'profile_orphan_sweep':
+          'device-local orphan grace marks, never restored',
     };
 
     test('every settings box is either backed up or explicitly excluded', () {

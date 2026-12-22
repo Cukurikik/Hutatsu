@@ -199,6 +199,7 @@ baris basi untuk box yang sudah hilang.
 | `pinned_sources` | lib/core/playback/pinned_sources.dart (boxName) | - |
 | `playback_prefs` | lib/core/backup/settings_backup.dart (boxNames); lib/core/playback/playback_prefs.dart (boxName) | lib/core/ui/haptics.dart |
 | `privacy_prefs` | lib/core/backup/settings_backup.dart (boxNames); lib/core/logging/crash_reports.dart (boxName); lib/core/notify/push_service.dart (boxName); lib/core/privacy/incognito_mode.dart (boxName); lib/core/remote_config/remote_config_service.dart (boxName); lib/features/watch_together/watch_presence_prefs.dart (boxName) | - |
+| `profile_orphan_sweep` | lib/core/profiles/profile_orphan_sweep.dart (ledgerBoxName) | - |
 | `profile_sources` | lib/core/profiles/profile_sources.dart (boxName) | - |
 | `provider_js_cache` | lib/core/provider/provider_downloader.dart (boxName) | - |
 | `provider_registry` | lib/core/provider/provider_registry.dart (boxName) | - |

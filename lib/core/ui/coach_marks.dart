@@ -107,6 +107,20 @@ abstract final class CoachMarks {
     await (await _open()).put(_enabledKey, value);
   }
 
+  /// AY16: a deleted profile's seen-state dies with it — the
+  /// persisted `coachSeen:<id>` key (also covered by the orphan
+  /// sweep registry) and the in-memory caches, so a recycled
+  /// profile id never inherits dismissed hints.
+  static Future<void> forgetProfile(String profileId) async {
+    if (profileId.isEmpty) return;
+    _seenByProfile.remove(profileId);
+    _sessionDismissed.removeWhere((e) => e.endsWith(':$profileId'));
+    revision.value++;
+    if (Hive.isBoxOpen(boxName)) {
+      await (await _open()).delete(_seenKey(profileId));
+    }
+  }
+
   @visibleForTesting
   static void debugResetForTest() {
     enabled = true;
