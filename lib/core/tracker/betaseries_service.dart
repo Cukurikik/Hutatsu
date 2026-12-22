@@ -642,15 +642,19 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       if (generation != null && generation != _loginGeneration) return;
       // S53: mistyped viewer name/avatar is no viewer,
       // never stringified or cast-crashed (see MAL).
-      final rawName =
-          member['login'] ?? member['name'] ?? member['username'];
-      if (rawName is! String || rawName.trim().isEmpty) return;
-      final name = rawName.trim();
+      // S54: first String-valid name wins — a mistyped or
+      // whitespace login must not block a valid name/username
+      // fallback; avatar is trimmed or rejected (review53
+      // jarum 4).
+      String? clean(dynamic v) =>
+          v is String && v.trim().isNotEmpty ? v.trim() : null;
+      final name = clean(member['login']) ??
+          clean(member['name']) ??
+          clean(member['username']);
+      if (name == null) return;
       final avatar = member['avatar'];
-      final rawAvatarUrl = avatar is Map ? avatar['url'] : null;
-      final avatarUrl = avatar is String
-          ? avatar
-          : (rawAvatarUrl is String ? rawAvatarUrl : null);
+      final avatarUrl =
+          avatar is Map ? clean(avatar['url']) : clean(avatar);
       if (_incognito()) {
         if (generation != null && generation != _loginGeneration) return;
         _sessionViewerName = name;
@@ -1281,12 +1285,16 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         // S53: sweep early restored keys on supersede /
         // disconnect-last, exempting disconnect+reconnect
         // (see Simkl restore).
+        // S54: exact reconnect generation only + per-key
+        // recheck (see MangaBaka sweep, review53 jarum 1).
         final disconnectReconnect =
             _disconnectGeneration != disconnectAtStart &&
-                _loginGeneration > _disconnectGeneration;
+                _loginGeneration == _disconnectGeneration + 1;
         if (_loginGeneration != restoreGeneration &&
             !disconnectReconnect) {
+          final sweepGeneration = _loginGeneration;
           for (final e in restored.entries) {
+            if (_loginGeneration != sweepGeneration) break;
             if (_box.get(_key(e.key)) == e.value) {
               await _box.delete(_key(e.key));
             }

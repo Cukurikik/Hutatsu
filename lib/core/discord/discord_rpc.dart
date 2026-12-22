@@ -387,7 +387,7 @@ class DiscordRpc {
       // Logout/timeout/newer connect during the exchange wins.
       if (generation != _loginGeneration) return false;
       final token = _cleanToken(d['access_token']);
-      final expiresAt = await _storeSession(d);
+      final expiresAt = await _storeSession(d, generation);
       if (expiresAt == null) {
         lastAuthError = 'Discord could not complete login.';
         return false;
@@ -462,10 +462,14 @@ class DiscordRpc {
   static String? _cleanToken(dynamic v) =>
       v is String && v.trim().isNotEmpty ? v.trim() : null;
 
-  Future<int?> _storeSession(Map<dynamic, dynamic> d) async {
+  Future<int?> _storeSession(Map<dynamic, dynamic> d, int generation) async {
     final token = _cleanToken(d['access_token']);
     if (token == null) return null;
     await _box.put('accessToken', token);
+    // S54: cancel during the access put aborts residue writes
+    // so a new owner's refresh/expires survive (review53
+    // jarum 2); caller rolls back by value.
+    if (generation != _loginGeneration) return 0;
     // S53: absent/whitespace/mistyped refresh clears the
     // previous account's refresh instead of pairing it with
     // the new token (review52 jarum 3).
@@ -475,11 +479,16 @@ class DiscordRpc {
     } else {
       await _box.delete('refreshToken');
     }
+    if (generation != _loginGeneration) return 0;
+    // S54: bounded expires_in (review53 jarum 3): negative or
+    // absurd values write 0, never an overflowed deadline.
     final rawExpiresIn = d['expires_in'];
-    final expiresIn =
-        rawExpiresIn is num && rawExpiresIn.isFinite
-            ? rawExpiresIn.toInt()
-            : 0;
+    final expiresIn = rawExpiresIn is num &&
+            rawExpiresIn.isFinite &&
+            rawExpiresIn > 0 &&
+            rawExpiresIn <= 315576000
+        ? rawExpiresIn.toInt()
+        : 0;
     final expiresAt = expiresIn > 0
         ? DateTime.now().millisecondsSinceEpoch + expiresIn * 1000
         : 0;
@@ -534,7 +543,7 @@ class DiscordRpc {
           _strOrNull('refreshToken') != refresh) {
         return null;
       }
-      final expiresAt = await _storeSession(d);
+      final expiresAt = await _storeSession(d, generation);
       if (expiresAt == null) return null;
       if (generation != _loginGeneration) {
         await _rollbackStoredSession(_cleanToken(d['access_token']) ?? '',
@@ -568,8 +577,14 @@ class DiscordRpc {
       // S53: mistyped profile fields are empty, never
       // stringified into a label (jarum 4 family); a numeric
       // snowflake id still stringifies.
+      // S54: id is String (trimmed) or int only — a double
+      // snowflake stringifies in scientific notation / loses
+      // precision, and an empty id must form no avatar URL
+      // (review53 jarum 4).
       final rawId = d['id'];
-      final id = rawId is String || rawId is num ? '$rawId' : '';
+      final id = rawId is String && rawId.trim().isNotEmpty
+          ? rawId.trim()
+          : (rawId is int ? '$rawId' : '');
       final username = _cleanToken(d['username']) ?? '';
       final display =
           _cleanToken(d['global_name']) ?? username;
@@ -583,11 +598,13 @@ class DiscordRpc {
       await _box.put('displayName', display);
       await _box.put(
         'avatarUrl',
-        DiscordAuth.avatarUrl(
-              UserId(id),
-              d['avatar'] is String ? d['avatar'] as String : null,
-            ) ??
-            '',
+        id.isEmpty
+            ? ''
+            : DiscordAuth.avatarUrl(
+                  UserId(id),
+                  _cleanToken(d['avatar']),
+                ) ??
+                '',
       );
       if (generation != null &&
           generation != _loginGeneration &&

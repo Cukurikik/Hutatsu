@@ -410,8 +410,10 @@ class SimklService extends ChangeNotifier implements Tracker {
           }
           return;
         }
-        final av = user['avatar'];
-        if (av is String) {
+        final rawAv = user['avatar'];
+        final av =
+            rawAv is String && rawAv.trim().isNotEmpty ? rawAv.trim() : null;
+        if (av != null) {
           await _box.put('viewerAvatar', av);
           if (generation != null &&
               generation != _loginGeneration &&
@@ -1248,12 +1250,21 @@ class SimklService extends ChangeNotifier implements Tracker {
       // owner). Disconnect+reconnect is exempt: its legit
       // same-value session must survive (S52 pin); the
       // per-put undo above still guards that window.
+      // S54: exempt only the exact reconnect generation
+      // (disconnect+1). A supersede after the reconnect means
+      // the last owner is not that reconnect, so early restored
+      // keys are swept again (review53 jarum 1a). Recheck the
+      // generation per key: a new owner landing mid-sweep owns
+      // the box and must not lose same-value keys to our delete
+      // (jarum 1c); its connect cleans residue itself.
       final disconnectReconnect =
           _disconnectGeneration != disconnectAtStart &&
-              _loginGeneration > _disconnectGeneration;
+              _loginGeneration == _disconnectGeneration + 1;
       if (_loginGeneration != restoreGeneration &&
           !disconnectReconnect) {
+        final sweepGeneration = _loginGeneration;
         for (final e in restored.entries) {
+          if (_loginGeneration != sweepGeneration) break;
           if (_box.get(e.key) == e.value) {
             await _box.delete(e.key);
           }

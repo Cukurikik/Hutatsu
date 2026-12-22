@@ -302,7 +302,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       // Disconnect/timeout/newer connect during the exchange
       // wins: never store a token for a cancelled attempt.
       if (generation != _loginGeneration) return;
-      final expiresAt = await _storeTokens(res.data);
+      final expiresAt = await _storeTokens(res.data, generation);
       if (generation != _loginGeneration) {
         await _rollbackStoredTokens(res.data, expiresAt: expiresAt);
         return;
@@ -343,7 +343,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// a refresh can be decided without re-deriving it on every call.
   /// Returns the expiresAt written (0 when the response carried
   /// none; S43 value-match rollback), null when no usable token.
-  Future<int?> _storeTokens(dynamic data) async {
+  Future<int?> _storeTokens(dynamic data, int generation) async {
     if (data is! Map) return null;
     // S52: padded/whitespace network token normalised at the
     // store boundary (see MAL _storeToken).
@@ -351,6 +351,12 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     final token = rawToken is String ? rawToken.trim() : null;
     if (token == null || token.isEmpty) return null;
     await _box.put('accessToken', token);
+    // S54: a cancel landing during the access put aborts the
+    // residue writes — deleting refresh/expires now could
+    // erase the new owner's values, and value-match rollback
+    // cannot restore an absence (review53 jarum 2). The caller
+    // rolls back this attempt's access token by value.
+    if (generation != _loginGeneration) return 0;
     // S53: absent/whitespace/mistyped refresh or expiry must
     // clear the previous account's values, never pair them
     // with the new token (review52 jarum 3; MAL writes null).
@@ -360,8 +366,19 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     } else {
       await _box.delete('refreshToken');
     }
-    final expiresIn = data['expires_in'];
-    if (expiresIn is int) {
+    if (generation != _loginGeneration) return 0;
+    // S54: bounded num expires_in (review53 jarum 3): a JSON
+    // double (3600.0) counts like MAL/discord; negative or
+    // absurd values are no expiry, never an overflowed or
+    // past deadline. Cap 10 years, far above any real token.
+    final rawExpiresIn = data['expires_in'];
+    final expiresIn = rawExpiresIn is num &&
+            rawExpiresIn.isFinite &&
+            rawExpiresIn > 0 &&
+            rawExpiresIn <= 315576000
+        ? rawExpiresIn.toInt()
+        : null;
+    if (expiresIn != null && expiresIn > 0) {
       final expiresAt =
           DateTime.now().millisecondsSinceEpoch + expiresIn * 1000;
       await _box.put('expiresAt', expiresAt);
@@ -477,12 +494,18 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       );
       final d = res.data;
       if (d is! Map || generation != _loginGeneration) return;
-      final name = d['name'] ?? d['preferred_username'] ?? d['given_name'];
-      if (name is String && name.isNotEmpty) {
+      // S54: first String-valid name wins; whitespace/padded
+      // values are trimmed or rejected (review53 jarum 4 family).
+      String? clean(dynamic v) =>
+          v is String && v.trim().isNotEmpty ? v.trim() : null;
+      final name = clean(d['name']) ??
+          clean(d['preferred_username']) ??
+          clean(d['given_name']);
+      if (name != null) {
         await _putViewer('viewerName', name, generation);
       }
-      final pic = d['picture'];
-      if (pic is String && pic.isNotEmpty) {
+      final pic = clean(d['picture']);
+      if (pic != null) {
         await _putViewer('viewerAvatar', pic, generation);
       }
     } catch (_) {
@@ -1255,12 +1278,21 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       // owner). Disconnect+reconnect is exempt: its legit
       // same-value session must survive (S52 pin); the
       // per-put undo above still guards that window.
+      // S54: exempt only the exact reconnect generation
+      // (disconnect+1). A supersede after the reconnect means
+      // the last owner is not that reconnect, so early restored
+      // keys are swept again (review53 jarum 1a). Recheck the
+      // generation per key: a new owner landing mid-sweep owns
+      // the box and must not lose same-value keys to our delete
+      // (jarum 1c); its connect cleans residue itself.
       final disconnectReconnect =
           _disconnectGeneration != disconnectAtStart &&
-              _loginGeneration > _disconnectGeneration;
+              _loginGeneration == _disconnectGeneration + 1;
       if (_loginGeneration != restoreGeneration &&
           !disconnectReconnect) {
+        final sweepGeneration = _loginGeneration;
         for (final e in restored.entries) {
+          if (_loginGeneration != sweepGeneration) break;
           if (_box.get(e.key) == e.value) {
             await _box.delete(e.key);
           }

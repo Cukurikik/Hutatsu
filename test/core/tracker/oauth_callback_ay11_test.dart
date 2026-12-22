@@ -1421,4 +1421,75 @@ void main() {
     expect(mal.viewerName, isNull);
     expect(Hive.box(MalService.boxName).get('viewerName'), isNull);
   });
+
+  test('S54 MangaBaka double expires_in accepted, huge clears residue',
+      () async {
+    adapter.mbAccessToken = 'new-access';
+    adapter.mbExpiresIn = 3600.0;
+    final box = Hive.box(MangaBakaService.boxName);
+    await box.putAll({'accessToken': 'old', 'expiresAt': 1});
+    var connect = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    var state = launched.single.queryParameters['state'];
+    await emit(Uri.parse('hutatsu://mangabaka-auth?code=c1'
+        '&state=$state&iss=https://mangabaka.org/auth'));
+    expect(await connect, isTrue);
+    final exp = box.get('expiresAt') as int;
+    expect(exp, greaterThan(DateTime.now().millisecondsSinceEpoch));
+    expect(exp,
+        lessThan(DateTime.now().millisecondsSinceEpoch + 3700 * 1000));
+    launched.clear();
+    adapter.mbExpiresIn = 9223372036854775807;
+    connect = mangabaka.connect();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    state = launched.single.queryParameters['state'];
+    await emit(Uri.parse('hutatsu://mangabaka-auth?code=c2'
+        '&state=$state&iss=https://mangabaka.org/auth'));
+    expect(await connect, isTrue);
+    expect(box.get('expiresAt'), isNull,
+        reason: 'absurd expires_in must not overflow into a deadline');
+  });
+
+  test('S54 MAL negative and huge expires_in fall back bounded', () async {
+    final box = Hive.box(MalService.boxName);
+    await box.putAll(
+        {'accessToken': 'tok', 'refreshToken': 'ref', 'viewerName': 'v', 'expiresAt': 1});
+    adapter.malExpiresIn = -5;
+    await mal.scrobble(title: 'Some Show', episode: 1);
+    var exp = box.get('expiresAt') as int;
+    expect(exp, greaterThan(DateTime.now().millisecondsSinceEpoch),
+        reason: 'negative expires_in must not write a past deadline');
+    await box.put('expiresAt', 1);
+    adapter.malExpiresIn = 9223372036854775807;
+    await mal.scrobble(title: 'Some Show', episode: 2);
+    exp = box.get('expiresAt') as int;
+    expect(exp,
+        lessThan(DateTime.now().millisecondsSinceEpoch + 31 * 86400 * 1000),
+        reason: 'huge expires_in must not overflow');
+  });
+
+  test('S54 disconnect reconnect supersede never resurrects previous',
+      () async {
+    final box = Hive.box(MangaBakaService.boxName);
+    await box.putAll({
+      'accessToken': 'old-token',
+      'refreshToken': 'old-refresh',
+      'expiresAt': 1893456000000,
+      'viewerName': 'Old Viewer',
+    });
+    final imp = mangabaka.importSession({'accessToken': 'new-token'});
+    final connect = mangabaka.connect();
+    await Future<void>.microtask(() {});
+    final dis = mangabaka.disconnect();
+    final impNew = mangabaka.importSession(
+        {'accessToken': 'third-token', 'viewerName': 'Third Viewer'});
+    final impFourth = mangabaka.importSession(
+        {'accessToken': 'fourth-token', 'viewerName': 'Fourth Viewer'});
+    await Future.wait([imp, dis, impNew, impFourth]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(box.get('accessToken'), isNot('old-token'));
+    expect(mangabaka.viewerName, isNot('Old Viewer'));
+    expect(box.get('refreshToken'), isNot('old-refresh'));
+    expect(await connect.timeout(const Duration(seconds: 2)), isFalse);
+  });
 }

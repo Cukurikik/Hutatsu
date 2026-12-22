@@ -18,6 +18,7 @@ import 'package:hutatsu/core/tracker/tracker.dart';
 
 class _RecordingAdapter implements HttpClientAdapter {
   final List<RequestOptions> requests = [];
+  Map<String, dynamic>? memberOverride;
 
   @override
   void close({bool force = false}) {}
@@ -33,7 +34,8 @@ class _RecordingAdapter implements HttpClientAdapter {
     final Map<String, dynamic> body;
     if (path.endsWith('/members/infos')) {
       body = {
-        'member': {'id': 7, 'login': 'viewer7', 'avatar': 'https://x/a.png'},
+        'member': memberOverride ??
+            {'id': 7, 'login': 'viewer7', 'avatar': 'https://x/a.png'},
       };
     } else if (path.endsWith('/shows/search')) {
       body = {
@@ -851,5 +853,30 @@ void main() {
       expect(box.get('$prefix2:accessToken'), 'live-token');
       expect(svc2.isConnected, isTrue);
     });
+  });
+
+  test('S54 viewer fallback skips mistyped login, trims avatar', () async {
+    adapter.memberOverride = {
+      'id': 7,
+      'login': 123,
+      'name': '  Beta User  ',
+      'username': 'betauser',
+      'avatar': '  https://x/a.png  ',
+    };
+    final svc = make();
+    final prefix = await scopePrefixOf(svc);
+    await svc.disconnect();
+    await svc.importSession({'accessToken': 'seed-token'});
+    final box = Hive.box(BetaSeriesService.boxName);
+    await box.put('$prefix:connectStartedAt',
+        DateTime.now().millisecondsSinceEpoch);
+    await box.put('$prefix:connectState', 'nonce-s54');
+    expect(
+      await svc.handleCallback(
+          Uri.parse('hutatsu://auth/betaseries?code=x&state=nonce-s54')),
+      isTrue,
+    );
+    expect(svc.viewerName, 'Beta User');
+    expect(box.get('$prefix:viewerAvatar'), 'https://x/a.png');
   });
 }

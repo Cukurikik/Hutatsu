@@ -476,7 +476,7 @@ class MalService extends ChangeNotifier implements Tracker {
         _resolvePendingFor(pending, false);
         return;
       }
-      final expiresAt = await _storeToken(res.data);
+      final expiresAt = await _storeToken(res.data, generation);
       if (expiresAt == null) {
         _resolvePendingFor(pending, false);
         return;
@@ -538,7 +538,7 @@ class MalService extends ChangeNotifier implements Tracker {
 
   /// Stores the pair; returns the expiresAt written (S43, so a
   /// rollback can value-match it), or null when no usable token.
-  Future<int?> _storeToken(dynamic data) async {
+  Future<int?> _storeToken(dynamic data, int generation) async {
     if (data is! Map) return null;
     // S52: a padded/whitespace network token is normalised at
     // the store boundary like import (S51); whitespace-only is
@@ -548,20 +548,29 @@ class MalService extends ChangeNotifier implements Tracker {
     if (access == null || access.isEmpty) return null;
     // S53: mistyped expires_in (string/bool) must not throw a
     // cast error and kill the store (review52 jarum 3 family).
+    // S54: bounded expires_in (review53 jarum 3): negative or
+    // absurd values fall back to the 30-day default instead of
+    // a past/overflowed deadline. Cap 10 years.
     final rawExpiresIn = data['expires_in'];
-    final expiresIn =
-        rawExpiresIn is num && rawExpiresIn.isFinite
-            ? rawExpiresIn.toInt()
-            : 2592000;
+    final expiresIn = rawExpiresIn is num &&
+            rawExpiresIn.isFinite &&
+            rawExpiresIn > 0 &&
+            rawExpiresIn <= 315576000
+        ? rawExpiresIn.toInt()
+        : 2592000;
     final expiresAt =
         DateTime.now().millisecondsSinceEpoch + expiresIn * 1000;
     await _box.put('accessToken', access);
+    // S54: cancel during the access put aborts residue writes
+    // so a new owner's refresh/expires survive (jarum 2).
+    if (generation != _loginGeneration) return 0;
     final rawRefresh = data['refresh_token'];
     await _box.put(
         'refreshToken',
         rawRefresh is String && rawRefresh.trim().isNotEmpty
             ? rawRefresh.trim()
             : null);
+    if (generation != _loginGeneration) return 0;
     await _box.put('expiresAt', expiresAt);
     return expiresAt;
   }
@@ -606,7 +615,7 @@ class MalService extends ChangeNotifier implements Tracker {
               refresh) {
         return null;
       }
-      final expiresAt = await _storeToken(res.data);
+      final expiresAt = await _storeToken(res.data, generation);
       if (expiresAt != null) {
         if (generation != _loginGeneration) {
           final stored = (res.data as Map)['access_token'];
@@ -658,8 +667,10 @@ class MalService extends ChangeNotifier implements Tracker {
           }
           return;
         }
-        final pic = d['picture'];
-        if (pic is String) {
+        final rawPic = d['picture'];
+        final pic =
+            rawPic is String && rawPic.trim().isNotEmpty ? rawPic.trim() : null;
+        if (pic != null) {
           await _box.put('viewerAvatar', pic);
           if (generation != null &&
               generation != _loginGeneration &&
@@ -1354,12 +1365,21 @@ class MalService extends ChangeNotifier implements Tracker {
       // owner). Disconnect+reconnect is exempt: its legit
       // same-value session must survive (S52 pin); the
       // per-put undo above still guards that window.
+      // S54: exempt only the exact reconnect generation
+      // (disconnect+1). A supersede after the reconnect means
+      // the last owner is not that reconnect, so early restored
+      // keys are swept again (review53 jarum 1a). Recheck the
+      // generation per key: a new owner landing mid-sweep owns
+      // the box and must not lose same-value keys to our delete
+      // (jarum 1c); its connect cleans residue itself.
       final disconnectReconnect =
           _disconnectGeneration != disconnectAtStart &&
-              _loginGeneration > _disconnectGeneration;
+              _loginGeneration == _disconnectGeneration + 1;
       if (_loginGeneration != restoreGeneration &&
           !disconnectReconnect) {
+        final sweepGeneration = _loginGeneration;
         for (final e in restored.entries) {
+          if (_loginGeneration != sweepGeneration) break;
           if (_box.get(e.key) == e.value) {
             await _box.delete(e.key);
           }

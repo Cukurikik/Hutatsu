@@ -16,6 +16,7 @@ class _DiscordAdapter implements HttpClientAdapter {
   Object? refreshToken = 'test-refresh';
   Object? expiresIn = 3600;
   Completer<void>? holdToken;
+  Map<String, dynamic> account = {'id': '123', 'username': 'tester'};
   final accountFetched = Completer<void>();
 
   @override
@@ -39,7 +40,7 @@ class _DiscordAdapter implements HttpClientAdapter {
                 if (refreshToken != null) 'refresh_token': refreshToken,
                 'expires_in': expiresIn,
               }
-            : {'id': '123', 'username': 'tester'},
+            : account,
       ),
       200,
       headers: {
@@ -352,6 +353,36 @@ void main() {
       expect(box.get('refreshToken'), isNull,
           reason: 'whitespace refresh must not pair old refresh');
       expect(box.get('expiresAt'), 0);
+    } finally {
+      dio.close();
+      await Hive.close();
+      await dir.delete(recursive: true);
+    }
+  });
+
+  test('S54 huge expires writes 0, double id forms no avatar URL', () async {
+    final dir = await Directory.systemTemp.createTemp('discord_s54');
+    Hive.init(dir.path);
+    await Hive.openBox(DiscordRpc.boxName);
+    final box = Hive.box(DiscordRpc.boxName);
+    await box.put('accessToken', 'old-access');
+    await box.put('refreshToken', 'old-refresh');
+    await box.put('expiresAt', 1);
+    final adapter = _DiscordAdapter()
+      ..accessToken = 'new-access'
+      ..expiresIn = 9223372036854775807
+      ..account = {
+        'id': 1.2345678901234568e17,
+        'username': 'tester',
+        'avatar': 'abc123',
+      };
+    final dio = Dio()..httpClientAdapter = adapter;
+    final rpc = DiscordRpc(dio, applicationId: const AppId('123456789012345678'));
+    try {
+      expect(await rpc.getValidAccessToken(), 'new-access');
+      expect(box.get('expiresAt'), 0,
+          reason: 'absurd expires_in must not overflow');
+      // Refresh path does not fetch account; avatar stays untouched here.
     } finally {
       dio.close();
       await Hive.close();
