@@ -493,18 +493,25 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// (cached). The id cache is namespaced by [kind] — MAL's anime and manga
   /// id spaces overlap, so a malId that collided between the two would
   /// otherwise return a stale cross-kind hit.
+  // S65: generation-threaded resolve — cache puts after the
+  // await must not land cross-session (Beta S64 shape).
   Future<({EntityNumericId id, int? total})?> _resolveByMal(
-    MalId malId, [
-    MediaKind kind = MediaKind.anime,
-  ]) async {
+    MalId malId,
+    MediaKind kind,
+    int? generation,
+  ) async {
     final cached = _store.cachedMediaId(malId, kind);
     if (cached != null) {
       return (id: EntityNumericId(cached), total: _store.cachedEpisodes(MediaId(cached), kind));
     }
     final m = await _api.mediaByMalId(malId, kind: kind);
     if (m == null) return null;
-    await _store.cacheMediaId(malId, MediaId(m.id), kind);
-    if (m.episodes != null) await _store.cacheEpisodes(MediaId(m.id), m.episodes!, kind);
+    if (generation == null || generation == _loginGeneration) {
+      await _store.cacheMediaId(malId, MediaId(m.id), kind);
+      if (m.episodes != null) {
+        await _store.cacheEpisodes(MediaId(m.id), m.episodes!, kind);
+      }
+    }
     return (id: m.id, total: m.episodes);
   }
 
@@ -521,6 +528,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     String title, [
     MediaKind kind = MediaKind.anime,
     bool novel = false,
+    int? generation,
   ]) async {
     final trimmed = title.trim().toLowerCase();
     if (trimmed.isEmpty) return null;
@@ -548,8 +556,12 @@ class AniListService extends ChangeNotifier implements Tracker {
       m = await _api.mediaBySearch(title, kind: kind);
     }
     if (m == null) return null;
-    await _store.cacheMediaIdByTitle(key, MediaId(m.id), kind);
-    if (m.episodes != null) await _store.cacheEpisodes(MediaId(m.id), m.episodes!, kind);
+    if (generation == null || generation == _loginGeneration) {
+      await _store.cacheMediaIdByTitle(key, MediaId(m.id), kind);
+      if (m.episodes != null) {
+        await _store.cacheEpisodes(MediaId(m.id), m.episodes!, kind);
+      }
+    }
     return (id: m.id, total: m.episodes);
   }
 
@@ -560,13 +572,14 @@ class AniListService extends ChangeNotifier implements Tracker {
     String? title, [
     MediaKind kind = MediaKind.anime,
     bool novel = false,
+    int? generation,
   ]) async {
     if (malId != null) {
-      final m = await _resolveByMal(malId, kind);
+      final m = await _resolveByMal(malId, kind, generation);
       if (m != null) return m;
     }
     if (title != null && title.trim().isNotEmpty) {
-      return _resolveByTitle(title, kind, novel);
+      return _resolveByTitle(title, kind, novel, generation);
     }
     return null;
   }
@@ -615,7 +628,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     bool novel = false,
   }) async {
     final generation = _loginGeneration; // S63: write-path marker
-    final media = await _resolveMedia(malId, title, kind, novel);
+    final media = await _resolveMedia(malId, title, kind, novel, generation);
     if (media == null) {
       ErrorReporting.debug('no AniList match for mal=$malId title="$title"', context: 'AniList');
       return _Scrobble.unmatched;
@@ -637,6 +650,12 @@ class AniListService extends ChangeNotifier implements Tracker {
       progress: progress,
       status: status,
     );
+    // S65: local mark/queue sit inside the generation guard
+    // (MAL _setScrobbled S64 shape) — a same-value swap during
+    // the mutation must not write the old session's mark, and
+    // must never queue a scrobble that would flush onto the
+    // new account.
+    if (generation != _loginGeneration) return _Scrobble.failed;
     if (ok) {
       await _store.setScrobbledProgress(MediaId(mediaId), progress);
       await _store.removePending(
@@ -695,7 +714,7 @@ class AniListService extends ChangeNotifier implements Tracker {
   }) async {
     if (!isConnected) return;
     final generation = _loginGeneration; // S63: write-path marker
-    final media = await _resolveMedia(malId, title, kind);
+    final media = await _resolveMedia(malId, title, kind, false, generation);
     if (media == null) return;
     if (generation != _loginGeneration) {
       throw const TrackerWriteException(
@@ -710,7 +729,10 @@ class AniListService extends ChangeNotifier implements Tracker {
         progress: media.total!,
         status: 'COMPLETED',
       );
-      if (ok) await _store.setScrobbledProgress(MediaId(media.id), media.total!);
+      // S65: mark inside the generation guard (see scrobble).
+      if (ok && generation == _loginGeneration) {
+        await _store.setScrobbledProgress(MediaId(media.id), media.total!);
+      }
       if (!ok) {
         throw const TrackerWriteException('AniList rejected the status write',
             transient: true);
@@ -741,7 +763,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     if (!isConnected || !autoSync) return;
     if (malId == null && (title == null || title.trim().isEmpty)) return;
     final generation = _loginGeneration; // S63: write-path marker
-    final media = await _resolveMedia(malId, title, kind);
+    final media = await _resolveMedia(malId, title, kind, false, generation);
     if (media == null) return;
     if (generation != _loginGeneration) {
       throw const TrackerWriteException(
@@ -857,7 +879,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     // A pinned id wins over title/malId resolution — same precedence as
     // fetchEntry, so a corrected match is deleted instead of the guess.
     final mediaId = int.tryParse(pinnedId ?? '') ??
-        (await _resolveMedia(malId, title, kind))?.id;
+        (await _resolveMedia(malId, title, kind, false, generation))?.id;
     if (mediaId == null) return;
     // S63: recheck in the same synchronous segment that
     // invokes deleteEntry (the API layer reads the token in
@@ -872,7 +894,10 @@ class AniListService extends ChangeNotifier implements Tracker {
       throw const TrackerWriteException('AniList rejected the removal',
           transient: true);
     }
-    await _store.setScrobbledProgress(MediaId(mediaId), 0);
+    // S65: never reset the new owner's mark for a stale removal.
+    if (generation == _loginGeneration) {
+      await _store.setScrobbledProgress(MediaId(mediaId), 0);
+    }
   }
 
   // ── Custom lists (AniList only) ─────────────────────────────────────────
@@ -944,7 +969,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     if (!isConnected) return false;
     final generation = _loginGeneration; // S63: see updateEntry
     final mediaId = int.tryParse(pinnedId ?? '') ??
-        (await _resolveMedia(malId, title, kind))?.id;
+        (await _resolveMedia(malId, title, kind, false, generation))?.id;
     if (mediaId == null) {
       ErrorReporting.debug('[AniList] setCustomLists: could not resolve media '
           '(malId=$malId title="$title")');
@@ -987,7 +1012,7 @@ class AniListService extends ChangeNotifier implements Tracker {
         generation == _loginGeneration && _store.token == tokenUsed;
     final mediaId =
         int.tryParse(pinnedId ?? '') ??
-        (await _resolveMedia(malId, title, kind, novel))?.id;
+        (await _resolveMedia(malId, title, kind, novel, generation))?.id;
     if (mediaId == null || !stillCurrent()) return null;
     final m = await _api.mediaEntry(MediaId(mediaId), kind: kind);
     if (m == null || !stillCurrent()) return null;
@@ -1044,7 +1069,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     final generation = _loginGeneration;
     final mediaId =
         int.tryParse(pinnedId ?? '') ??
-        (await _resolveMedia(malId, title, kind))?.id;
+        (await _resolveMedia(malId, title, kind, false, generation))?.id;
     if (mediaId == null) {
       throw const TrackerWriteException('AniList entry not found',
           transient: false);
@@ -1070,7 +1095,8 @@ class AniListService extends ChangeNotifier implements Tracker {
     }
     // Keep the scrobbler's high-water mark in step with a manual progress edit,
     // so auto-scrobble won't later "undo" it or re-push an older episode.
-    if (ok && progress != null) {
+    // S65: mark inside the generation guard (see scrobble).
+    if (ok && progress != null && generation == _loginGeneration) {
       await _store.setScrobbledProgress(MediaId(mediaId), progress);
     }
   }

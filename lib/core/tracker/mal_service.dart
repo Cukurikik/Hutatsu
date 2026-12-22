@@ -823,17 +823,18 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   /// Returns `(id, total episodes)` for the anime, or null.
-  Future<({EntityNumericId id, int? total})?> _resolve(MalId? malId, String? title) async {
+  Future<({EntityNumericId id, int? total})?> _resolve(MalId? malId, String? title,
+      {int? generation}) async {
     final token = await _validToken();
     if (token == null) return null;
     if (malId != null) {
-      return (id: EntityNumericId(malId), total: await _totalEpisodes(EntityNumericId(malId), token));
+      return (id: EntityNumericId(malId), total: await _totalEpisodes(EntityNumericId(malId), token, generation: generation));
     }
     if (title == null || title.trim().isEmpty) return null;
     final key = title.trim().toLowerCase();
     final cached = _cacheMap('title2mal')[key];
     if (cached is int) {
-      return (id: EntityNumericId(cached), total: await _totalEpisodes(EntityNumericId(cached), token));
+      return (id: EntityNumericId(cached), total: await _totalEpisodes(EntityNumericId(cached), token, generation: generation));
     }
     try {
       final res = await _dio.get<dynamic>(
@@ -849,18 +850,25 @@ class MalService extends ChangeNotifier implements Tracker {
           : null;
       final id = (node?['id'] as num?)?.toInt();
       if (id == null) return null;
-      final m = _cacheMap('title2mal');
-      m[key] = id;
-      await _box.put('title2mal', m);
+      // S65: resolve cache puts sit inside the generation
+      // guard (Beta S64 shape) — no cross-session cache write.
+      if (generation == null || generation == _loginGeneration) {
+        final m = _cacheMap('title2mal');
+        m[key] = id;
+        await _box.put('title2mal', m);
+      }
       final total = (node?['num_episodes'] as num?)?.toInt();
-      if (total != null && total > 0) await _cacheEps(EntityNumericId(id), total);
+      if (total != null && total > 0) {
+        await _cacheEps(EntityNumericId(id), total, generation: generation);
+      }
       return (id: EntityNumericId(id), total: total);
     } catch (_) {
       return null;
     }
   }
 
-  Future<int?> _totalEpisodes(EntityNumericId id, String token) async {
+  Future<int?> _totalEpisodes(EntityNumericId id, String token,
+      {int? generation}) async {
     final cached = _cacheMap('eps')['$id'];
     if (cached is int) return cached;
     try {
@@ -874,14 +882,16 @@ class MalService extends ChangeNotifier implements Tracker {
       final n = (res.data is Map)
           ? (res.data['num_episodes'] as num?)?.toInt()
           : null;
-      if (n != null && n > 0) await _cacheEps(id, n);
+      if (n != null && n > 0) await _cacheEps(id, n, generation: generation);
       return (n != null && n > 0) ? n : null;
     } catch (_) {
       return null;
     }
   }
 
-  Future<void> _cacheEps(EntityNumericId id, int total) async {
+  Future<void> _cacheEps(EntityNumericId id, int total,
+      {int? generation}) async {
+    if (generation != null && generation != _loginGeneration) return;
     final m = _cacheMap('eps');
     m['$id'] = total;
     await _box.put('eps', m);
@@ -897,18 +907,19 @@ class MalService extends ChangeNotifier implements Tracker {
   /// Returns `(id, total chapters)` for the manga/novel, or null.
   Future<({EntityNumericId id, int? total})?> _resolveManga(
     MalId? malId,
-    String? title,
-  ) async {
+    String? title, {
+    int? generation,
+  }) async {
     final token = await _validToken();
     if (token == null) return null;
     if (malId != null) {
-      return (id: EntityNumericId(malId), total: await _totalChapters(EntityNumericId(malId), token));
+      return (id: EntityNumericId(malId), total: await _totalChapters(EntityNumericId(malId), token, generation: generation));
     }
     if (title == null || title.trim().isEmpty) return null;
     final key = title.trim().toLowerCase();
     final cached = _cacheMap('title2mal_manga')[key];
     if (cached is int) {
-      return (id: EntityNumericId(cached), total: await _totalChapters(EntityNumericId(cached), token));
+      return (id: EntityNumericId(cached), total: await _totalChapters(EntityNumericId(cached), token, generation: generation));
     }
     try {
       final res = await _dio.get<dynamic>(
@@ -924,18 +935,24 @@ class MalService extends ChangeNotifier implements Tracker {
           : null;
       final id = (node?['id'] as num?)?.toInt();
       if (id == null) return null;
-      final m = _cacheMap('title2mal_manga');
-      m[key] = id;
-      await _box.put('title2mal_manga', m);
+      if (generation == null || generation == _loginGeneration) {
+        final m = _cacheMap('title2mal_manga');
+        m[key] = id;
+        await _box.put('title2mal_manga', m);
+      }
       final total = (node?['num_chapters'] as num?)?.toInt();
-      if (total != null && total > 0) await _cacheChapters(EntityNumericId(id), total);
+      if (total != null && total > 0) {
+        await _cacheChapters(EntityNumericId(id), total,
+            generation: generation);
+      }
       return (id: EntityNumericId(id), total: total);
     } catch (_) {
       return null;
     }
   }
 
-  Future<int?> _totalChapters(EntityNumericId id, String token) async {
+  Future<int?> _totalChapters(EntityNumericId id, String token,
+      {int? generation}) async {
     final cached = _cacheMap('eps_manga')['$id'];
     if (cached is int) return cached;
     try {
@@ -949,14 +966,16 @@ class MalService extends ChangeNotifier implements Tracker {
       final n = (res.data is Map)
           ? (res.data['num_chapters'] as num?)?.toInt()
           : null;
-      if (n != null && n > 0) await _cacheChapters(id, n);
+      if (n != null && n > 0) await _cacheChapters(id, n, generation: generation);
       return (n != null && n > 0) ? n : null;
     } catch (_) {
       return null;
     }
   }
 
-  Future<void> _cacheChapters(EntityNumericId id, int total) async {
+  Future<void> _cacheChapters(EntityNumericId id, int total,
+      {int? generation}) async {
+    if (generation != null && generation != _loginGeneration) return;
     final m = _cacheMap('eps_manga');
     m['$id'] = total;
     await _box.put('eps_manga', m);
@@ -967,10 +986,11 @@ class MalService extends ChangeNotifier implements Tracker {
   Future<({EntityNumericId id, int? total})?> _resolveFor(
     MediaKind kind,
     MalId? malId,
-    String? title,
-  ) => kind == MediaKind.manga
-      ? _resolveManga(malId, title)
-      : _resolve(malId, title);
+    String? title, {
+    int? generation,
+  }) => kind == MediaKind.manga
+      ? _resolveManga(malId, title, generation: generation)
+      : _resolve(malId, title, generation: generation);
 
   // ── Scrobble high-water mark + writes — kind-namespaced for the same
   // overlapping-id-space reason as the resolver cache above. ───────────────
@@ -982,11 +1002,12 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   Future<void> _setScrobbled(EntityNumericId id, MediaKind kind, int progress,
-      {int? generation}) async {
+      {required int generation}) async {
     // S64: the local mark sits inside the generation guard —
     // a swap in the window before this call must not write
     // the old session's mark under the new owner.
-    if (generation != null && generation != _loginGeneration) return;
+    // S65: generation required (review64 jarum65).
+    if (generation != _loginGeneration) return;
     final box = kind == MediaKind.manga ? 'scrobbled_manga' : 'scrobbled';
     final m = _cacheMap(box);
     m['$id'] = progress;
@@ -1036,7 +1057,7 @@ class MalService extends ChangeNotifier implements Tracker {
   }) async {
     if (!isConnected || !autoSync) return;
     final generation = _loginGeneration; // S63: see updateEntry
-    final a = await _resolveFor(kind, malId, title);
+    final a = await _resolveFor(kind, malId, title, generation: generation);
     if (a == null) return;
     if (a.total != null && a.total! > 0 && _scrobbled(a.id, kind) >= a.total!) {
       return;
@@ -1068,7 +1089,7 @@ class MalService extends ChangeNotifier implements Tracker {
   }) async {
     if (!isConnected || !autoSync || episode <= 0) return;
     final generation = _loginGeneration; // S63: see updateEntry
-    final a = await _resolveFor(kind, malId, title);
+    final a = await _resolveFor(kind, malId, title, generation: generation);
     if (a == null) return;
     if (episode <= _scrobbled(a.id, kind)) {
       return; // never go backwards / repeat
@@ -1101,7 +1122,7 @@ class MalService extends ChangeNotifier implements Tracker {
   }) async {
     if (!isConnected) return;
     final generation = _loginGeneration; // S63: see updateEntry
-    final a = await _resolveFor(kind, malId, title);
+    final a = await _resolveFor(kind, malId, title, generation: generation);
     if (a == null) return;
     final fields = <String, dynamic>{
       'status': malStatusFor(status, reading: kind == MediaKind.manga),
@@ -1132,7 +1153,7 @@ class MalService extends ChangeNotifier implements Tracker {
     // A pinned id wins over title/malId resolution — same precedence as
     // fetchEntry, so a corrected match is deleted instead of the guess.
     final id = int.tryParse(pinnedId ?? '') ??
-        (await _resolveFor(kind, malId, title))?.id;
+        (await _resolveFor(kind, malId, title, generation: generation))?.id;
     if (id == null) return;
     final token = await _validToken();
     if (token == null || generation != _loginGeneration) {
@@ -1246,7 +1267,7 @@ class MalService extends ChangeNotifier implements Tracker {
     }
 
     final pinned = int.tryParse(pinnedId ?? '');
-    final id = pinned ?? (await _resolveFor(kind, malId, title))?.id;
+    final id = pinned ?? (await _resolveFor(kind, malId, title, generation: generation))?.id;
     if (id == null || !stillCurrent()) return null;
     try {
       final res = await _dio.get<dynamic>(
@@ -1305,7 +1326,7 @@ class MalService extends ChangeNotifier implements Tracker {
     // under the new session (value-only guards pass it).
     final generation = _loginGeneration;
     final pinned = int.tryParse(pinnedId ?? '');
-    final id = pinned ?? (await _resolveFor(kind, malId, title))?.id;
+    final id = pinned ?? (await _resolveFor(kind, malId, title, generation: generation))?.id;
     if (id == null) {
       throw const TrackerWriteException('MyAnimeList entry not found',
           transient: false);

@@ -148,9 +148,11 @@ class AniListApi {
   /// field only says which of them a title is in, so a name that isn't in this
   /// set can't be written to. Empty when the user has none (the common case).
   Future<List<String>> customListNames(MediaKind kind,
-      {bool Function()? stillCurrent}) async {
+      {required bool Function() stillCurrent}) async {
     // S64: stale session must not even start the read.
-    if (stillCurrent != null && !stillCurrent()) return const [];
+    // S65: stillCurrent required (review64 jarum65) — a future
+    // caller cannot silently drop the marker.
+    if (!stillCurrent()) return const [];
     final field = kind == MediaKind.manga ? 'mangaList' : 'animeList';
     final d = await _gql(
       'query{ Viewer{ mediaListOptions{ $field{ customLists } } } }',
@@ -173,7 +175,7 @@ class AniListApi {
   /// and bails out entirely if the read fails, because writing a partial set
   /// would destroy the user's lists.
   Future<List<String>?> addCustomList(MediaKind kind, String name,
-      {bool Function()? stillCurrent}) async {
+      {required bool Function() stillCurrent}) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return null;
 
@@ -184,10 +186,10 @@ class AniListApi {
     // customListNames returns [] on error too, so re-run it strictly.
     // S64: a swap during the read must not let the whole-array
     // write land under the new session (review63 jarum64).
-    if (stillCurrent != null && !stillCurrent()) return null;
+    if (!stillCurrent()) return null;
     final probe = await _gql('query{ Viewer{ id } }', const {}, auth: true);
     if (probe?['Viewer'] is! Map) return null; // not signed in / API down
-    if (stillCurrent != null && !stillCurrent()) return null;
+    if (!stillCurrent()) return null;
 
     if (existing.any((e) => e.toLowerCase() == trimmed.toLowerCase())) {
       return existing; // already there — nothing to write
