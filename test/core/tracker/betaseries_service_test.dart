@@ -738,5 +738,58 @@ void main() {
       expect(exported?['viewerName'], 'viewer7');
       expect(exported?['viewerAvatar'], isNull);
     });
+
+    test('S51 padded token/viewer normalised (incl incognito)', () async {
+      final svc = make();
+      await svc.importSession({
+        'accessToken': '  tok  ',
+        'viewerName': '  Alice  ',
+        'viewerAvatar': ' https://x/a.jpg ',
+      });
+      expect(svc.viewerName, 'Alice');
+      expect(svc.exportSession()?['accessToken'], 'tok');
+      expect(svc.exportSession()?['viewerName'], 'Alice');
+      final inc = make(incognito: true);
+      await inc.importSession({
+        'accessToken': '  tok  ',
+        'viewerName': '  Alice  ',
+      });
+      expect(inc.viewerName, 'Alice');
+      expect(inc.isConnected, isTrue);
+      expect(inc.exportSession(), isNull);
+    });
+
+    test('S51 import aborted by connect restores old session', () async {
+      const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(launcher, (_) async => true);
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(launcher, null);
+      });
+      final svc = make();
+      final prefix = await scopePrefixOf(svc);
+      final box = Hive.box(BetaSeriesService.boxName);
+      final imp = svc.importSession({'accessToken': 'new-token'});
+      final connect = svc.connect();
+      await imp;
+      expect(box.get('$prefix:accessToken'), 'seed-token');
+      expect(box.get('$prefix:viewerName'), 'viewer7');
+      await svc.disconnect();
+      expect(await connect.timeout(const Duration(seconds: 2)), isFalse);
+    });
+
+    test('S51 disconnect during import over old session wins', () async {
+      final svc = make();
+      final prefix = await scopePrefixOf(svc);
+      final imp = svc.importSession({'accessToken': 'new-token'});
+      final dis = svc.disconnect();
+      await Future.wait([imp, dis]);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final box = Hive.box(BetaSeriesService.boxName);
+      expect(box.get('$prefix:accessToken'), isNull);
+      expect(svc.viewerName, isNull);
+      expect(svc.isConnected, isFalse);
+    });
   });
 }

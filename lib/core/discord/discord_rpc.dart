@@ -98,7 +98,7 @@ class DiscordRpc {
   String _strPref(String key, String fallback) {
     final v = _box.get(key);
     // S50: whitespace-only residue is no value (review49 jarum 1).
-    return v is String && v.trim().isNotEmpty ? v : fallback;
+    return v is String && v.trim().isNotEmpty ? v.trim() : fallback;
   }
 
   bool _boolPref(String key, bool fallback) {
@@ -108,7 +108,7 @@ class DiscordRpc {
 
   String? _strOrNull(String key) {
     final v = _box.get(key);
-    return v is String && v.trim().isNotEmpty ? v : null;
+    return v is String && v.trim().isNotEmpty ? v.trim() : null;
   }
 
   /// Account profile from /users/@me (username, display name, avatar).
@@ -469,7 +469,11 @@ class DiscordRpc {
     var token = _accessToken ?? _strOrNull('accessToken');
     if (token == null || token.isEmpty) return null;
     final rawExp = _box.get('expiresAt');
-    final exp = rawExp is int ? rawExp : 0;
+    // S51: absurd expiry (int64-max residue) is expired, never
+    // valid forever; mistyped stays unknown (0, S49 pin).
+    final exp = rawExp is int
+        ? (rawExp <= 253402300799999 ? rawExp : -1)
+        : 0;
     if (exp == 0 || DateTime.now().millisecondsSinceEpoch < exp - 60000) {
       _accessToken = token;
       return token;
@@ -502,7 +506,7 @@ class DiscordRpc {
       // S42: logout/newer login during the refresh wins — a
       // late refresh must not resurrect the dropped session.
       if (generation != _loginGeneration ||
-          _box.get('refreshToken') != refresh) {
+          _strOrNull('refreshToken') != refresh) {
         return null;
       }
       final expiresAt = await _storeSession(d);

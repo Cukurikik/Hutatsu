@@ -142,10 +142,10 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   // import, downgrade residue or corrupt box must fail closed
   // (disconnected / defaults), never throw a cast error on read.
   String? get _token {
-    if (_sessionActive) return _sessionToken;
+    if (_sessionActive) return _sessionToken?.trim();
     if (_incognito()) return null;
     final v = _box.get(_key('accessToken'));
-    return v is String ? v : null;
+    return v is String && v.trim().isNotEmpty ? v.trim() : null;
   }
 
   @override
@@ -165,22 +165,28 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // S49/S50: empty/whitespace viewer is no viewer.
     if (_sessionActive) {
       final session = _sessionViewerName;
-      return session != null && session.trim().isNotEmpty ? session : null;
+      return session != null && session.trim().isNotEmpty
+          ? session.trim()
+          : null;
     }
     if (_incognito()) return null;
     final v = _box.get(_key('viewerName'));
-    return v is String && v.trim().isNotEmpty ? v : null;
+    return v is String && v.trim().isNotEmpty ? v.trim() : null;
   }
 
   @override
   ImageUrl? get viewerAvatar {
     if (_sessionActive) {
-      return ImageUrl.fromNullable(_sessionViewerAvatar);
+      final session = _sessionViewerAvatar;
+      return ImageUrl.fromNullable(
+          session != null && session.trim().isNotEmpty
+              ? session.trim()
+              : null);
     }
     if (_incognito()) return ImageUrl.fromNullable(null);
     final v = _box.get(_key('viewerAvatar'));
     return ImageUrl.fromNullable(
-        v is String && v.trim().isNotEmpty ? v : null);
+        v is String && v.trim().isNotEmpty ? v.trim() : null);
   }
 
   @override
@@ -1169,7 +1175,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // S49: export only type-safe values (review48 jarum 4).
     String? str(String k) {
       final v = _box.get(_key(k));
-      return v is String && v.trim().isNotEmpty ? v : null;
+      return v is String && v.trim().isNotEmpty ? v.trim() : null;
     }
 
     return {
@@ -1186,10 +1192,10 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // token outright and drop non-string viewer fields instead of
     // throwing a cast or poisoning the box.
     final rawToken = s['accessToken'];
-    final token = rawToken is String ? rawToken : null;
+    final token = rawToken is String ? rawToken.trim() : null;
     if (token == null || token.trim().isEmpty) return;
     String? cleanStr(Object? v) =>
-        v is String && v.trim().isNotEmpty ? v : null;
+        v is String && v.trim().isNotEmpty ? v.trim() : null;
     final cleanViewerName = cleanStr(s['viewerName']);
     final cleanViewerAvatar = cleanStr(s['viewerAvatar']);
     // S43: import cancels a pending connect; a disconnect
@@ -1220,13 +1226,20 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         written[k] = v;
       }
       if (generation != _loginGeneration) {
-        final disconnected = _disconnectGeneration != disconnectAtStart;
+        // S51: recheck per iteration (see Simkl restore).
+        final restoreGeneration = _loginGeneration;
         for (final e in written.entries) {
+          final disconnected = _disconnectGeneration != disconnectAtStart;
+          if (!disconnected && _loginGeneration != restoreGeneration) break;
           if (_box.get(_key(e.key)) != e.value) continue;
           if (disconnected || previous[e.key] == null) {
             await _box.delete(_key(e.key));
           } else {
             await _box.put(_key(e.key), previous[e.key]);
+            if (_disconnectGeneration != disconnectAtStart &&
+                _box.get(_key(e.key)) == previous[e.key]) {
+              await _box.delete(_key(e.key));
+            }
           }
         }
         return;

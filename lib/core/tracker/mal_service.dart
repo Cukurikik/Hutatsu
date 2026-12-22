@@ -227,14 +227,14 @@ class MalService extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName {
     final v = _box.get('viewerName');
-    return v is String && v.trim().isNotEmpty ? v : null;
+    return v is String && v.trim().isNotEmpty ? v.trim() : null;
   }
 
   @override
   ImageUrl? get viewerAvatar {
     final v = _box.get('viewerAvatar');
     return ImageUrl.fromNullable(
-        v is String && v.trim().isNotEmpty ? v : null);
+        v is String && v.trim().isNotEmpty ? v.trim() : null);
   }
 
   @override
@@ -549,15 +549,21 @@ class MalService extends ChangeNotifier implements Tracker {
   /// A valid access token, refreshing if expired. Null if not connectable.
   Future<String?> _validToken() async {
     final rawToken = _box.get('accessToken');
-    final token = rawToken is String ? rawToken : null;
+    final token = rawToken is String ? rawToken.trim() : null;
     if (token == null || token.isEmpty) return null;
     final rawExpiry = _box.get('expiresAt');
-    final expiresAt = rawExpiry is int ? rawExpiry : 0;
+    // S51: absurd expiry in an old box (int64-max) is expired,
+    // never valid forever (review50 jarum 3).
+    final expiresAt = rawExpiry is int &&
+            rawExpiry > 0 &&
+            rawExpiry <= 253402300799999
+        ? rawExpiry
+        : 0;
     if (DateTime.now().millisecondsSinceEpoch < expiresAt - 60000) return token;
     // Expired — refresh.
     final generation = _loginGeneration;
     final rawRefresh = _box.get('refreshToken');
-    final refresh = rawRefresh is String ? rawRefresh : null;
+    final refresh = rawRefresh is String ? rawRefresh.trim() : null;
     if (refresh == null) return token; // try anyway
     try {
       final res = await _dio.post<dynamic>(
@@ -574,8 +580,10 @@ class MalService extends ChangeNotifier implements Tracker {
       );
       // S42: logout/newer login during the refresh wins — a
       // late refresh must not resurrect the dropped session.
+      final storedRefresh = _box.get('refreshToken');
       if (generation != _loginGeneration ||
-          _box.get('refreshToken') != refresh) {
+          (storedRefresh is String ? storedRefresh.trim() : null) !=
+              refresh) {
         return null;
       }
       final expiresAt = await _storeToken(res.data);
@@ -598,8 +606,8 @@ class MalService extends ChangeNotifier implements Tracker {
 
   Future<void> _fetchViewer([int? generation]) async {
     final rawToken = _box.get('accessToken');
-    final token = rawToken is String ? rawToken : null;
-    if (token == null) return;
+    final token = rawToken is String ? rawToken.trim() : null;
+    if (token == null || token.isEmpty) return;
     try {
       final res = await _dio.get<dynamic>(
         '$_api/users/@me?fields=name,picture',
@@ -1195,14 +1203,18 @@ class MalService extends ChangeNotifier implements Tracker {
     // S49: export only type-safe values (review48 jarum 4).
     String? str(String k) {
       final v = _box.get(k);
-      return v is String && v.trim().isNotEmpty ? v : null;
+      return v is String && v.trim().isNotEmpty ? v.trim() : null;
     }
 
     final rawExpiry = _box.get('expiresAt');
     return {
       'accessToken': str('accessToken'),
       'refreshToken': str('refreshToken'),
-      'expiresAt': rawExpiry is int ? rawExpiry : null,
+      'expiresAt': rawExpiry is int &&
+                rawExpiry > 0 &&
+                rawExpiry <= 253402300799999
+            ? rawExpiry
+            : null,
       'viewerName': str('viewerName'),
       'viewerAvatar': str('viewerAvatar'),
     };
@@ -1216,9 +1228,9 @@ class MalService extends ChangeNotifier implements Tracker {
     final token = s['accessToken'];
     if (token is! String || token.trim().isEmpty) return;
     String? cleanStr(Object? v) =>
-        v is String && v.trim().isNotEmpty ? v : null;
+        v is String && v.trim().isNotEmpty ? v.trim() : null;
     final clean = <String, dynamic>{
-      'accessToken': token,
+      'accessToken': token.trim(),
       'refreshToken': cleanStr(s['refreshToken']),
       // S49: NaN/Infinity toInt() throws (review48 jarum 3).
       // S50: absurd values (1e30) saturate toInt() to int64
@@ -1226,7 +1238,7 @@ class MalService extends ChangeNotifier implements Tracker {
       // a plausible epoch-ms expiry (<= 9999-12-31).
       'expiresAt': s['expiresAt'] is num &&
               (s['expiresAt'] as num).isFinite &&
-              (s['expiresAt'] as num) > 0 &&
+              (s['expiresAt'] as num) >= 1 &&
               (s['expiresAt'] as num) <= 253402300799999
           ? (s['expiresAt'] as num).toInt()
           : null,
@@ -1263,13 +1275,25 @@ class MalService extends ChangeNotifier implements Tracker {
       // S50: disconnect wins (delete what we wrote); a
       // superseding connect/import restores the previous
       // session for keys still holding our written value.
-      final disconnected = _disconnectGeneration != disconnectAtStart;
+      // S51: recheck per iteration — a disconnect/supersede
+      // arriving mid-restore must not let a later put resurrect
+      // the old session (review50 jarum 1). A newer action owns
+      // the box: stop restoring; disconnect deletes instead.
+      final restoreGeneration = _loginGeneration;
       for (final e in written.entries) {
+        final disconnected = _disconnectGeneration != disconnectAtStart;
+        if (!disconnected && _loginGeneration != restoreGeneration) break;
         if (_box.get(e.key) != e.value) continue;
         if (disconnected || previous[e.key] == null) {
           await _box.delete(e.key);
         } else {
           await _box.put(e.key, previous[e.key]);
+          // Disconnect landed while this put was in flight and
+          // its delete already passed: undo our own restore.
+          if (_disconnectGeneration != disconnectAtStart &&
+              _box.get(e.key) == previous[e.key]) {
+            await _box.delete(e.key);
+          }
         }
       }
       return;

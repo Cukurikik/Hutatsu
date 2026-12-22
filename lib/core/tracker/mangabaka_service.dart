@@ -107,14 +107,14 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   String? get viewerName {
     final v = _box.get('viewerName');
     // S49/S50: empty/whitespace viewer is no viewer.
-    return v is String && v.trim().isNotEmpty ? v : null;
+    return v is String && v.trim().isNotEmpty ? v.trim() : null;
   }
 
   @override
   ImageUrl? get viewerAvatar {
     final v = _box.get('viewerAvatar');
     return ImageUrl.fromNullable(
-        v is String && v.trim().isNotEmpty ? v : null);
+        v is String && v.trim().isNotEmpty ? v.trim() : null);
   }
 
   @override
@@ -528,7 +528,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     };
     _resolvePendingFor(pending, false);
     final rawToken = captured['accessToken'];
-    final token = rawToken is String ? rawToken : null;
+    final token = rawToken is String ? rawToken.trim() : null;
     for (final e in captured.entries) {
       if (e.value != null && _box.get(e.key) == e.value) {
         await _box.delete(e.key);
@@ -551,10 +551,13 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     }
   }
 
-  Map<String, String> get _headers => {
-    'Authorization': 'Bearer ${_box.get('accessToken') ?? ''}',
-    'Accept': 'application/json',
-  };
+  Map<String, String> get _headers {
+    final t = _box.get('accessToken');
+    return {
+      'Authorization': 'Bearer ${t is String ? t.trim() : ''}',
+      'Accept': 'application/json',
+    };
+  }
 
   // ── status mapping ───────────────────────────────────────────────────────
 
@@ -1104,20 +1107,24 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   @override
   Map<String, dynamic>? exportSession() {
     final rawToken = _box.get('accessToken');
-    final token = rawToken is String ? rawToken : null;
+    final token = rawToken is String ? rawToken.trim() : null;
     if (token == null || token.trim().isEmpty) return null;
     // S49: export only type-safe values, never raw box residue
     // (review48 jarum 4).
     String? str(String k) {
       final v = _box.get(k);
-      return v is String && v.trim().isNotEmpty ? v : null;
+      return v is String && v.trim().isNotEmpty ? v.trim() : null;
     }
 
     final rawExpiry = _box.get('expiresAt');
     return {
-      'accessToken': token,
+      'accessToken': token.trim(),
       'refreshToken': str('refreshToken'),
-      'expiresAt': rawExpiry is int ? rawExpiry : null,
+      'expiresAt': rawExpiry is int &&
+                rawExpiry > 0 &&
+                rawExpiry <= 253402300799999
+            ? rawExpiry
+            : null,
       'viewerName': str('viewerName'),
       'viewerAvatar': str('viewerAvatar'),
     };
@@ -1131,9 +1138,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     final token = s['accessToken'];
     if (token is! String || token.trim().isEmpty) return;
     String? cleanStr(Object? v) =>
-        v is String && v.trim().isNotEmpty ? v : null;
+        v is String && v.trim().isNotEmpty ? v.trim() : null;
     final clean = <String, dynamic>{
-      'accessToken': token,
+      'accessToken': token.trim(),
       'refreshToken': cleanStr(s['refreshToken']),
       // S49: NaN/Infinity toInt() throws (review48 jarum 3).
       // S50: absurd values (1e30) saturate toInt() to int64
@@ -1141,7 +1148,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       // a plausible epoch-ms expiry (<= 9999-12-31).
       'expiresAt': s['expiresAt'] is num &&
               (s['expiresAt'] as num).isFinite &&
-              (s['expiresAt'] as num) > 0 &&
+              (s['expiresAt'] as num) >= 1 &&
               (s['expiresAt'] as num) <= 253402300799999
           ? (s['expiresAt'] as num).toInt()
           : null,
@@ -1180,13 +1187,25 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       // S50: disconnect wins (delete what we wrote); a
       // superseding connect/import restores the previous
       // session for keys still holding our written value.
-      final disconnected = _disconnectGeneration != disconnectAtStart;
+      // S51: recheck per iteration — a disconnect/supersede
+      // arriving mid-restore must not let a later put resurrect
+      // the old session (review50 jarum 1). A newer action owns
+      // the box: stop restoring; disconnect deletes instead.
+      final restoreGeneration = _loginGeneration;
       for (final e in written.entries) {
+        final disconnected = _disconnectGeneration != disconnectAtStart;
+        if (!disconnected && _loginGeneration != restoreGeneration) break;
         if (_box.get(e.key) != e.value) continue;
         if (disconnected || previous[e.key] == null) {
           await _box.delete(e.key);
         } else {
           await _box.put(e.key, previous[e.key]);
+          // Disconnect landed while this put was in flight and
+          // its delete already passed: undo our own restore.
+          if (_disconnectGeneration != disconnectAtStart &&
+              _box.get(e.key) == previous[e.key]) {
+            await _box.delete(e.key);
+          }
         }
       }
       return;

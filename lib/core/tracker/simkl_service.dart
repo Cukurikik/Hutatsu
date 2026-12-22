@@ -87,14 +87,14 @@ class SimklService extends ChangeNotifier implements Tracker {
   @override
   String? get viewerName {
     final v = _box.get('viewerName');
-    return v is String && v.trim().isNotEmpty ? v : null;
+    return v is String && v.trim().isNotEmpty ? v.trim() : null;
   }
 
   @override
   ImageUrl? get viewerAvatar {
     final v = _box.get('viewerAvatar');
     return ImageUrl.fromNullable(
-        v is String && v.trim().isNotEmpty ? v : null);
+        v is String && v.trim().isNotEmpty ? v.trim() : null);
   }
 
   @override
@@ -108,11 +108,14 @@ class SimklService extends ChangeNotifier implements Tracker {
     notifyListeners();
   }
 
-  Map<String, String> get _headers => {
-    'Authorization': 'Bearer ${_box.get('accessToken')}',
-    'simkl-api-key': Environment.simklClientId,
-    'Content-Type': 'application/json',
-  };
+  Map<String, String> get _headers {
+    final t = _box.get('accessToken');
+    return {
+      'Authorization': 'Bearer ${t is String ? t.trim() : ''}',
+      'simkl-api-key': Environment.simklClientId,
+      'Content-Type': 'application/json',
+    };
+  }
 
   // ── OAuth (authorization code + secret) ─────────────────────────────────────
 
@@ -1144,7 +1147,7 @@ class SimklService extends ChangeNotifier implements Tracker {
     // S49: export only type-safe values (review48 jarum 4).
     String? str(String k) {
       final v = _box.get(k);
-      return v is String && v.trim().isNotEmpty ? v : null;
+      return v is String && v.trim().isNotEmpty ? v.trim() : null;
     }
 
     return {
@@ -1162,9 +1165,9 @@ class SimklService extends ChangeNotifier implements Tracker {
     final token = s['accessToken'];
     if (token is! String || token.trim().isEmpty) return;
     String? cleanStr(Object? v) =>
-        v is String && v.trim().isNotEmpty ? v : null;
+        v is String && v.trim().isNotEmpty ? v.trim() : null;
     final clean = <String, dynamic>{
-      'accessToken': token,
+      'accessToken': token.trim(),
       'viewerName': cleanStr(s['viewerName']),
       'viewerAvatar': cleanStr(s['viewerAvatar']),
     };
@@ -1191,13 +1194,25 @@ class SimklService extends ChangeNotifier implements Tracker {
       // S50: disconnect wins (delete what we wrote); a
       // superseding connect/import restores the previous
       // session for keys still holding our written value.
-      final disconnected = _disconnectGeneration != disconnectAtStart;
+      // S51: recheck per iteration — a disconnect/supersede
+      // arriving mid-restore must not let a later put resurrect
+      // the old session (review50 jarum 1). A newer action owns
+      // the box: stop restoring; disconnect deletes instead.
+      final restoreGeneration = _loginGeneration;
       for (final e in written.entries) {
+        final disconnected = _disconnectGeneration != disconnectAtStart;
+        if (!disconnected && _loginGeneration != restoreGeneration) break;
         if (_box.get(e.key) != e.value) continue;
         if (disconnected || previous[e.key] == null) {
           await _box.delete(e.key);
         } else {
           await _box.put(e.key, previous[e.key]);
+          // Disconnect landed while this put was in flight and
+          // its delete already passed: undo our own restore.
+          if (_disconnectGeneration != disconnectAtStart &&
+              _box.get(e.key) == previous[e.key]) {
+            await _box.delete(e.key);
+          }
         }
       }
       return;

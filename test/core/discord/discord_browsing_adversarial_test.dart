@@ -307,4 +307,30 @@ void main() {
     expect(rpc.avatarUrl.toString(), '');
     expect(rpc.nameSrc, 'title');
   });
+
+  test('S51 padded profile/prefs read trimmed', () async {
+    final box = Hive.box(DiscordRpc.boxName);
+    await box.putAll({
+      'username': '  alice  ',
+      'displayName': ' Alice A ',
+      'avatarUrl': ' https://x/a.jpg ',
+      'nameSrc': ' title ',
+    });
+    expect(rpc.username, 'alice');
+    expect(rpc.displayName, 'Alice A');
+    expect(rpc.avatarUrl.toString(), 'https://x/a.jpg');
+    expect(rpc.nameSrc, 'title');
+  });
+
+  test('S51 absurd expiresAt does not pin token forever', () async {
+    final box = Hive.box(DiscordRpc.boxName);
+    await box.putAll({
+      'accessToken': 'fake-test-token',
+      'expiresAt': 9223372036854775807,
+    });
+    await box.delete('refreshToken');
+    // No refresh token: an absurd expiry must go to refresh
+    // (and fail closed), never return the token as valid.
+    expect(await rpc.getValidAccessToken(), isNull);
+  });
 }
