@@ -6,27 +6,32 @@ import '../../core/announce/announcement_service.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/network/public_https_url.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_alert_dialog.dart' show TvFocusClaim;
 import '../../core/tv/tv_list_focusable.dart';
 import '../../l10n/l10n.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Fetch the announcements feed and, if something new arrived, pop the newest
 /// one as a bottom sheet over the running UI. [context] must be a live widget
 /// context under the app Navigator (call it from a home screen's post-frame).
-/// Marks every freshly-arrived announcement as seen afterwards (they remain in
-/// the Notifications history), so nothing re-pops on the next launch.
+/// Marks only the announcement actually shown as seen afterwards
+/// (AY21, stamped for the active profile); fresh arrivals that
+/// were not displayed stay unseen in the Notifications inbox.
 /// Fire-and-forget; never throws in normal use.
 Future<void> maybeShowAnnouncement(BuildContext context) async {
   final fresh = await sl<AnnouncementService>().check();
   if (fresh.isEmpty) return;
+  EntityId? shownId;
   if (context.mounted) {
+    shownId = fresh.first.id;
     await showAnnouncementSheet(context, fresh.first);
   }
   final store = sl<AnnouncementStore>();
-  for (final a in fresh) {
-    await store.markSeen(a.id);
+  for (final id in announcementsSeenAfterSheet(fresh, shownId)) {
+    await store.markSeen(id, profileId: _activeProfileId());
   }
 }
 
@@ -258,4 +263,15 @@ class _AnnouncementSheetState extends State<_AnnouncementSheet> {
       child: ExcludeFocus(child: button),
     );
   }
+}
+
+
+/// Active data profile id for the per-profile seen stamp, or null
+/// (system/global seen) when no profile store is registered yet.
+String? _activeProfileId() {
+  if (!sl.isRegistered<ViewerProfileStore>()) return null;
+  final store = sl<ViewerProfileStore>();
+  if (!store.isLoadedForCurrentUser) return null;
+  final id = store.dataProfileId.value;
+  return id.isEmpty ? null : id;
 }

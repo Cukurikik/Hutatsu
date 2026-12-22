@@ -883,6 +883,10 @@ class MetadataRepository implements CatalogueRepository {
     return d.copyWith(
       metadataMerge: merge,
       score: d.score ?? merge.score,
+      // AY21: provenance follows the winning score.
+      scoreSource: d.score != null
+          ? d.scoreSource
+          : merge.chosen[DetailMetaField.score],
       year: d.year ?? merge.year?.toString(),
       genres: filledGenres,
       status: d.status == MediaStatus.unknown

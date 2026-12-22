@@ -28,7 +28,7 @@ class _MemStore extends AnnouncementStore {
   ];
 
   @override
-  Future<void> markAllSeen() async {}
+  Future<void> markAllSeen({String? profileId}) async {}
 
   @override
   bool isDeleted(EntityId id) => deleted.contains(id);

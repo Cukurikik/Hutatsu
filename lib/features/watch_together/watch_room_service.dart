@@ -10,6 +10,8 @@ import 'watch_broadcast_policy.dart';
 import 'sync_math.dart';
 import 'watch_party_sync.dart';
 import 'watch_presence_gate.dart';
+import 'watch_chat_moderation.dart';
+import 'watch_send_ack.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -21,8 +23,12 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// written only on create / episode-change / pause-stop anchor / host
 /// transfer / end (see [updateRoom]). No UI or player knowledge lives here.
 class WatchRoomService {
-  WatchRoomService(this._sb, {SyncGateState Function()? gate})
-    : _gate = gate ?? _closedGate {
+  WatchRoomService(
+    this._sb, {
+    SyncGateState Function()? gate,
+    WatchChatModeration? moderation,
+  }) : _gate = gate ?? _closedGate,
+       moderation = moderation ?? WatchChatModeration() {
     // Subscribing a channel before the websocket is connected leaves its join
     // stuck (this SDK doesn't re-send it on open). So we queue subscribes made
     // while disconnected and flush them here, once the socket is actually up.
@@ -43,6 +49,11 @@ class WatchRoomService {
   /// receive room broadcast through this service, even if a caller
   /// forgets to gate. The injector wires the shared sync gate.
   final SyncGateState Function() _gate;
+
+  /// AY21 minimum moderation: per-profile muted chat senders,
+  /// filtered on receipt. Wired by the controller/DI with the
+  /// active profile; the default is session-only and empty.
+  final WatchChatModeration moderation;
 
   static SyncGateState _closedGate() => const SyncGateState(
     userId: null,
@@ -89,7 +100,9 @@ class WatchRoomService {
     code,
     () => _c.channel(
       'party:$code',
-      opts: const RealtimeChannelConfig(private: true),
+      // AY21: server ack on, so send results are honest
+      // (WatchSendAck) instead of assumed delivered.
+      opts: const RealtimeChannelConfig(private: true, ack: true),
     ),
   );
 
@@ -174,9 +187,9 @@ class WatchRoomService {
   /// Creates a room, retrying with a new code on PK collisions (up to 5x).
   Future<RoomState> createRoom(RoomState initial) async {
     for (var attempt = 0; attempt < 5; attempt++) {
-      final code = generateRoomCode(
-        DateTime.now().millisecondsSinceEpoch + attempt * 7919,
-      );
+      // AY21: Random.secure code — a timestamp seed made live
+      // room codes predictable inside a time window.
+      final code = generateSecureRoomCode();
       final state = RoomState.fromMap({...initial.toMap(), 'code': code});
       try {
         await _c.from(_table).insert(_toRow(state));
@@ -248,16 +261,21 @@ class WatchRoomService {
   /// The 4s host beat: broadcasts {pos, rate, playing} to room [code] with
   /// ZERO database write. Not part of the original CRUD surface, but needed
   /// so the controller's heartbeat never has to reach into channel internals.
-  Future<void> broadcastHostState(String code, WatchSyncEvent event) async {
+  Future<WatchSendAck> broadcastHostState(
+    String code,
+    WatchSyncEvent event,
+  ) async {
     final ch = _channelFor(code);
     _ensureJoined(code);
     try {
-      await ch.sendBroadcastMessage(
+      final res = await ch.sendBroadcastMessage(
         event: 'host_state',
         payload: event.toPayload(),
       );
+      return watchSendAckFromName(res.name);
     } catch (_) {
       /* best-effort; next beat retries */
+      return WatchSendAck.rejected;
     }
   }
 
@@ -403,20 +421,29 @@ class WatchRoomService {
   // ── Messages (Broadcast — no table, live-only) ──────────────────────────
 
   /// Broadcasts a chat message [m] to room [code]. No history is persisted.
-  Future<void> sendMessage(String code, RoomMessage m) async {
+  Future<WatchSendAck> sendMessage(String code, RoomMessage m) async {
     final ch = _channelFor(code);
     _ensureJoined(code);
     try {
       final gateUserId = _gateUserId;
       if (gateUserId == null ||
           !WatchBroadcastPolicy.chatStampValid(m, gateUserId)) {
-        throw StateError('broadcast gate closed');
+        return WatchSendAck.gateClosed;
       }
-      await ch.sendBroadcastMessage(event: 'chat', payload: m.toMap());
+      final res = await ch.sendBroadcastMessage(
+        event: 'chat',
+        payload: m.toMap(),
+      );
+      final ack = watchSendAckFromName(res.name);
+      if (!ack.delivered) {
+        // Chat keeps no history, so a dropped send leaves nothing
+        // behind at all and the sender must not assume delivery.
+        ErrorReporting.showError('Message not sent');
+      }
+      return ack;
     } catch (_) {
-      // Chat keeps no history, so a dropped send leaves nothing behind at all
-      // and the sender assumes the room saw it.
       ErrorReporting.showError('Message not sent');
+      return WatchSendAck.rejected;
     }
   }
 
@@ -445,6 +472,8 @@ class WatchRoomService {
               nowMs: nowMs,
             );
             if (message == null) return;
+            // AY21: muted senders are filtered on receipt.
+            if (!moderation.accepts(message.userId)) return;
             if (!limiter.accept(message, nowMs: nowMs)) return;
             controller.add(message);
           },

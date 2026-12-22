@@ -86,17 +86,17 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   /// Marks one visible row read, then runs its action.
   Future<void> _markRead(Announcement a) async {
     if (!inboxVisible(a, _ctx)) return;
-    await _announcements.markSeen(a.id);
+    await _announcements.markSeen(a.id, profileId: _ctx.profileId);
     _refresh();
   }
 
   Future<void> _markAllRead(List<Announcement> visible) async {
     final ids = [
       for (final a in visible)
-        if (!a.seen) a.id,
+        if (!a.seenFor(_ctx.profileId)) a.id,
     ];
     if (ids.isEmpty) return;
-    await _announcements.markSeenIds(ids);
+    await _announcements.markSeenIds(ids, profileId: _ctx.profileId);
     _refresh();
   }
 
@@ -242,7 +242,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       for (final a in inboxVisibleItems(_announcements.all(), ctx))
         if (!_hidden.contains(a.id)) a,
     ];
-    final unread = announcements.where((a) => !a.seen).length;
+    final unread = announcements.where((a) => !a.seenFor(_ctx.profileId)).length;
     final empty = subs.isEmpty && announcements.isEmpty;
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -388,7 +388,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           : iconAvatar,
       title: Row(
         children: [
-          if (!a.seen) ...[
+          if (!a.seenFor(_ctx.profileId)) ...[
             Container(
               width: 8,
               height: 8,
@@ -406,7 +406,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
               overflow: TextOverflow.ellipsis,
               style: AppText.body.copyWith(
                 color: AppColors.textPrimary,
-                fontWeight: a.seen ? FontWeight.w400 : FontWeight.w700,
+                fontWeight: a.seenFor(_ctx.profileId) ? FontWeight.w400 : FontWeight.w700,
               ),
             ),
           ),
@@ -423,7 +423,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!a.seen)
+          if (!a.seenFor(_ctx.profileId))
             IconButton(
               icon: Icon(
                 Icons.done_rounded,

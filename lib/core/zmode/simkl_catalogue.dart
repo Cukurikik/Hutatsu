@@ -239,6 +239,7 @@ class SimklCatalogue implements VideoCatalogue {
       // beside it in the payload; the provider you picked should be the one
       // answering, so its own number is the one shown.
       score: _score(map['ratings']),
+      scoreSource: 'Simkl',
       popularity: _votes(map['ratings']),
       durationMins: (map['runtime'] as num?)?.toInt(),
       country: map['country'] as String?,

@@ -352,6 +352,7 @@ class MalCatalogue implements AnimeCatalogue {
       // MAL scores out of 10, the model holds out of 100 — the same scale
       // AniList reports, so the page can print one number either way.
       score: _score(map['mean']),
+      scoreSource: 'MAL',
       format: _prettyEnum(map['media_type'] as String?),
       // Seconds per episode, not minutes.
       durationMins: _durationMins(map['average_episode_duration']),

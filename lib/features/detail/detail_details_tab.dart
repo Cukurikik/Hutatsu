@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 
 
 import 'detail_a11y.dart';
+import 'detail_catalog_identity.dart';
 import 'detail_metadata_provenance.dart';
 import 'detail_tab_widgets.dart';
 
@@ -104,11 +105,11 @@ class DetailsTab extends StatelessWidget {
                             : context.l10n.episodes,
                         value: '$episodeCount',
                       ),
-                    if (studios.isNotEmpty)
+                    if (cleanCatalogLabels(studios).isNotEmpty)
                       _DetailRow(
                         rightAlign: true,
                         label: context.l10n.studio,
-                        value: studios.join(', '),
+                        value: cleanCatalogLabels(studios).join(', '),
                       ),
                     ..._providerRows(context, rightAlign: true),
                   ],
@@ -147,7 +148,7 @@ class DetailsTab extends StatelessWidget {
             label: reading ? context.l10n.chapters : context.l10n.episodes,
             value: '$episodeCount',
           ),
-        if (studios.isNotEmpty)
+        if (cleanCatalogLabels(studios).isNotEmpty)
           _DetailRow(label: context.l10n.studio, value: studios.join(', ')),
         ..._providerRows(context),
         if (genres.isNotEmpty) ...[
@@ -232,11 +233,12 @@ class DetailsTab extends StatelessWidget {
           label: l10n.duration,
           value: '${d.durationMins} min',
         ),
-      if (d.score != null)
+      if (detailScoreValue(score: d.score, source: d.scoreSource)
+          case final scoreValue?)
         _DetailRow(
           rightAlign: rightAlign,
           label: l10n.score,
-          value: '${d.score! / 10} / 10',
+          value: scoreValue,
         ),
       if (d.popularity != null)
         _DetailRow(
@@ -264,18 +266,24 @@ class DetailsTab extends StatelessWidget {
         ),
       if (aired != null)
         _DetailRow(rightAlign: rightAlign, label: l10n.aired, value: aired),
-      if ((d.nativeTitle ?? '').isNotEmpty)
+      if ((d.nativeTitle ?? '').trim().isNotEmpty &&
+          d.nativeTitle!.trim().toLowerCase() != d.title.trim().toLowerCase())
         _DetailRow(
           rightAlign: rightAlign,
           label: l10n.nativeTitle,
           value: d.nativeTitle!,
         ),
-      if (d.synonyms.isNotEmpty)
+      if (detailSynonymsCleaned(
+            title: d.title,
+            nativeTitle: d.nativeTitle,
+            synonyms: d.synonyms,
+          )
+          case final synonyms when synonyms.isNotEmpty)
         _DetailRow(
           rightAlign: rightAlign,
           label: l10n.alsoKnownAs,
           // Five is enough to recognise it by; some titles carry thirty.
-          value: d.synonyms.take(5).join(' · '),
+          value: synonyms.take(5).join(' · '),
         ),
     ];
   }

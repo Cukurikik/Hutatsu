@@ -3312,7 +3312,9 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
             sl<PlaybackPrefs>().adultMetadata,
       ),
       summary: () => Hive.isBoxOpen(AnnouncementStore.boxName)
-          ? sl<AnnouncementStore>().unseenSummary()
+          ? sl<AnnouncementStore>().unseenSummary(
+              profileId: sl<ViewerProfileStore>().dataProfileId.value,
+            )
           : (unseenTotal: 0, hasUnseenContentAlert: false),
     ),
   );
@@ -3785,7 +3787,11 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       unseenCount: () =>
           Hive.isBoxOpen(AnnouncementStore.boxName) &&
               sl.isRegistered<AnnouncementStore>()
-          ? sl<AnnouncementStore>().unseenCount()
+          ? sl<AnnouncementStore>().unseenCount(
+              profileId: sl.isRegistered<ViewerProfileStore>()
+                  ? sl<ViewerProfileStore>().dataProfileId.value
+                  : null,
+            )
           : null,
     ),
   );

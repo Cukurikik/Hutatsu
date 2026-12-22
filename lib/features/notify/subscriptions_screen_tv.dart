@@ -76,7 +76,7 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
 
   Future<void> _openAnnouncement(Announcement a) async {
     if (!inboxVisible(a, _ctx)) return;
-    await _announcements.markSeen(a.id);
+    await _announcements.markSeen(a.id, profileId: _ctx.profileId);
     _refresh();
     if (!mounted) return;
     if (a.isEpisodeAlert) {
@@ -90,10 +90,13 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
   }
 
   Future<void> _markAllRead(List<Announcement> visible) async {
-    await _announcements.markSeenIds([
-      for (final a in visible)
-        if (!a.seen) a.id,
-    ]);
+    await _announcements.markSeenIds(
+      [
+        for (final a in visible)
+          if (!a.seenFor(_ctx.profileId)) a.id,
+      ],
+      profileId: _ctx.profileId,
+    );
     _refresh();
   }
 
@@ -122,7 +125,7 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
         ctx.identityLoaded && !ctx.isKids && !ctx.incognito;
     final subs = personalVisible ? _store.all() : const <Subscription>[];
     final announcements = inboxVisibleItems(_announcements.all(), ctx);
-    final unread = announcements.where((a) => !a.seen).length;
+    final unread = announcements.where((a) => !a.seenFor(_ctx.profileId)).length;
     final empty = subs.isEmpty && announcements.isEmpty;
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -204,7 +207,7 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
     };
     return TvListFocusable(
       autofocus: autofocus,
-      semanticLabel: a.seen ? title : '${l10n.markRead}: $title',
+      semanticLabel: a.seenFor(_ctx.profileId) ? title : '${l10n.markRead}: $title',
       onTap: () => _openAnnouncement(a),
       child: ListTile(
         leading: CircleAvatar(
@@ -218,13 +221,13 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
           overflow: TextOverflow.ellipsis,
           style: AppText.body.copyWith(
             color: AppColors.textPrimary,
-            fontWeight: a.seen ? FontWeight.w400 : FontWeight.w700,
+            fontWeight: a.seenFor(_ctx.profileId) ? FontWeight.w400 : FontWeight.w700,
           ),
         ),
         subtitle: body.isEmpty
             ? null
             : Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
-        trailing: a.seen
+        trailing: a.seenFor(_ctx.profileId)
             ? null
             : Container(
                 width: 10,

@@ -55,3 +55,18 @@ String generateRoomCode(int seed) {
   }
   return b.toString();
 }
+
+
+/// AY21: a fresh room code from [Random.secure]. The seeded
+/// [generateRoomCode] above is deterministic — seeding it with a
+/// timestamp made live room codes predictable/enumerable inside a
+/// time window. Room creation must use this; the seeded form stays
+/// only for compatibility/tests. [rng] is injectable for tests.
+String generateSecureRoomCode([Random? rng]) {
+  final random = rng ?? Random.secure();
+  final b = StringBuffer();
+  for (var i = 0; i < 6; i++) {
+    b.write(_alphabet[random.nextInt(_alphabet.length)]);
+  }
+  return b.toString();
+}

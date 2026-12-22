@@ -104,7 +104,7 @@ List<Announcement> inboxVisibleItems(
 /// Unread rows [ctx] may see — the bell badge number. Hidden rows
 /// never inflate it, so the badge itself leaks nothing.
 int inboxUnreadCount(Iterable<Announcement> items, InboxContext ctx) =>
-    items.where((a) => !a.seen && inboxVisible(a, ctx)).length;
+    items.where((a) => !a.seenFor(ctx.profileId) && inboxVisible(a, ctx)).length;
 
 /// Whether a personal event may be recorded into the inbox at all
 /// under [ctx]. Recording is stricter than showing: an incognito

@@ -51,6 +51,11 @@ class AnnouncementCaps {
   static const int maxStoredItems = 300;
 
   static const int maxProfileIdLength = 64;
+
+  /// Profiles that may be recorded as having seen one row. A device
+  /// has a handful of profiles; past this the oldest stamps are
+  /// dropped rather than growing the row without bound.
+  static const int maxSeenByProfiles = 32;
 }
 
 String _capText(String value, int max) {
@@ -115,6 +120,20 @@ String? _cleanProfileId(Object? raw) {
   return _capText(cleaned, AnnouncementCaps.maxProfileIdLength);
 }
 
+/// Profile ids recorded as having seen a row (AY21): cleaned,
+/// deduped, capped. Junk entries are dropped, never trusted.
+Set<String> _cleanSeenBy(Object? raw) {
+  if (raw is! Iterable) return const {};
+  final out = <String>{};
+  for (final e in raw) {
+    final id = _cleanProfileId(e);
+    if (id == null) continue;
+    out.add(id);
+    if (out.length >= AnnouncementCaps.maxSeenByProfiles) break;
+  }
+  return out;
+}
+
 String _cleanType(Object? raw, Set<String> allowed) {
   final t = raw is String ? raw.trim().toLowerCase() : '';
   return allowed.contains(t) ? t : 'info';
@@ -144,6 +163,7 @@ class Announcement {
     this.profileId,
     this.localOnly = false,
     this.seen = false,
+    this.seenByProfiles = const {},
   });
 
   /// Unique, stable id. Drives "show once" — never reuse an id for new content.
@@ -184,7 +204,26 @@ class Announcement {
 
   /// Whether the user has read this row. Stored in the box row;
   /// carried on the model so the inbox and badge share one count.
+  /// Legacy/system flag: true with an empty [seenByProfiles] means
+  /// seen for everyone (rows stored before per-profile seen, or a
+  /// system suppression). Prefer [seenFor] for a live profile.
   final bool seen;
+
+  /// AY21: profiles that have actually seen this row. One profile
+  /// reading a feed announcement must not mark it read for another
+  /// profile on the same device.
+  final Set<String> seenByProfiles;
+
+  /// Whether [profileId] has seen this row. A null/empty profile
+  /// reads the legacy flag; a named profile is seen only when it
+  /// is stamped, or when the row carries the legacy global flag
+  /// with no per-profile stamps at all.
+  bool seenFor(String? profileId) {
+    final pid = profileId?.trim() ?? '';
+    if (pid.isEmpty) return seen || seenByProfiles.isNotEmpty;
+    if (seenByProfiles.contains(pid)) return true;
+    return seen && seenByProfiles.isEmpty;
+  }
 
   bool get isEpisodeAlert =>
       type == 'episode' &&
@@ -254,6 +293,7 @@ class Announcement {
     if (profileId != null) 'profileId': profileId,
     if (localOnly) 'localOnly': true,
     'seen': seen,
+    if (seenByProfiles.isNotEmpty) 'seenBy': seenByProfiles.toList(),
   };
 
   static Announcement fromMap(Map<Object?, Object?> m) {
@@ -289,9 +329,22 @@ class Announcement {
       profileId: _cleanProfileId(m['profileId']),
       localOnly: m['localOnly'] == true,
       seen: m['seen'] == true,
+      seenByProfiles: _cleanSeenBy(m['seenBy']),
     );
   }
 }
+
+/// AY21: ids a launch sheet may mark seen — only the announcement
+/// actually shown. Fresh arrivals that were never displayed (or a
+/// sheet that never mounted, [shownId] null) stay unseen in the
+/// inbox instead of being silently read on the viewer's behalf.
+List<EntityId> announcementsSeenAfterSheet(
+  Iterable<Announcement> fresh,
+  EntityId? shownId,
+) => [
+  for (final a in fresh)
+    if (shownId != null && a.id == shownId) a.id,
+];
 
 /// Local, device-only store of received announcements (Hive). Keeps the history
 /// shown in the Notifications screen and a per-id "seen" flag so the launch
@@ -435,18 +488,37 @@ class AnnouncementStore {
     await _box.put(_key(EntityId(id)), Map<String, dynamic>.from(raw));
   }
 
-  Future<void> markSeen(EntityId id) async {
+  /// Marks [id] seen. With a [profileId] only that profile's seen
+  /// stamp is recorded (AY21); without one this is a system
+  /// suppression (e.g. out-of-version feed row) seen for everyone.
+  Future<void> markSeen(EntityId id, {String? profileId}) async {
     final raw = _box.get(_key(id));
-    if (raw is Map && raw['seen'] != true) {
-      await _box.put(_key(id), {...raw, 'seen': true});
+    if (raw is! Map) return;
+    final pid = _cleanProfileId(profileId);
+    if (pid == null) {
+      if (raw['seen'] != true) {
+        await _box.put(_key(id), {...raw, 'seen': true});
+      }
+      return;
     }
+    final seenBy = _cleanSeenBy(raw['seenBy']);
+    if (seenBy.contains(pid)) return;
+    if (raw['seen'] == true && seenBy.isEmpty) return; // legacy global
+    final next = {...seenBy, pid};
+    final capped = next.length <= AnnouncementCaps.maxSeenByProfiles
+        ? next
+        : next.skip(next.length - AnnouncementCaps.maxSeenByProfiles).toSet();
+    await _box.put(_key(id), {...raw, 'seenBy': capped.toList()});
   }
 
-  Future<void> markAllSeen() async {
+  Future<void> markAllSeen({String? profileId}) async {
     for (final k in _box.keys.toList()) {
       final raw = _box.get(k);
-      if (raw is Map && raw['seen'] != true) {
-        await _box.put(k, {...raw, 'seen': true});
+      if (raw is Map) {
+        final id = (raw['id'] ?? '').toString();
+        if (id.isNotEmpty) {
+          await markSeen(EntityId(id), profileId: profileId);
+        }
       }
     }
   }
@@ -454,9 +526,12 @@ class AnnouncementStore {
   /// Marks exactly [ids] read (UX4 per-item / mark-all-visible).
   /// The caller passes only rows the current gate lets it see, so
   /// a hidden row is never silently read on someone else's behalf.
-  Future<void> markSeenIds(Iterable<EntityId> ids) async {
+  Future<void> markSeenIds(
+    Iterable<EntityId> ids, {
+    String? profileId,
+  }) async {
     for (final id in ids) {
-      await markSeen(id);
+      await markSeen(id, profileId: profileId);
     }
   }
 
@@ -471,14 +546,31 @@ class AnnouncementStore {
     return rows.map(Announcement.fromMap).toList();
   }
 
-  /// Whether a given stored announcement id is still unseen.
-  bool isUnseen(EntityId id) {
+  /// Whether a given stored announcement id is still unseen,
+  /// for [profileId] when given (AY21).
+  bool isUnseen(EntityId id, {String? profileId}) {
     final raw = _box.get(_key(id));
-    return raw is Map && raw['seen'] != true;
+    if (raw is! Map) return false;
+    return !Announcement.fromMap(raw).seenFor(profileId);
   }
 
-  int unseenCount() =>
-      _box.values.whereType<Map<Object?, Object?>>().where((m) => m['seen'] != true).length;
+  /// Whether a stored row belongs to [profileId]'s inbox at all:
+  /// unstamped and device-guest rows are shared, a row stamped for
+  /// another profile is not this profile's to count.
+  static bool _rowForProfile(Map<Object?, Object?> m, String profileId) {
+    final owner = _cleanProfileId(m['profileId']);
+    return owner == null ||
+        owner == profileId ||
+        owner == '__device_guest__';
+  }
+
+  int unseenCount({String? profileId}) {
+    final pid = _cleanProfileId(profileId);
+    return _box.values.whereType<Map<Object?, Object?>>().where((m) {
+      if (pid != null && !_rowForProfile(m, pid)) return false;
+      return !Announcement.fromMap(m).seenFor(pid);
+    }).length;
+  }
 
   /// Unseen total plus whether any unseen row is a content alert of
   /// unknown adult status, for the launcher badge. Only developer
@@ -488,11 +580,15 @@ class AnnouncementStore {
   /// the sender wrote) and any unknown type count as content whose
   /// adult status is not recorded. Titles never leave the store:
   /// the badge seam receives counts and a flag only.
-  ({int unseenTotal, bool hasUnseenContentAlert}) unseenSummary() {
+  ({int unseenTotal, bool hasUnseenContentAlert}) unseenSummary({
+    String? profileId,
+  }) {
+    final pid = _cleanProfileId(profileId);
     var total = 0;
     var hasContentAlert = false;
     for (final m in _box.values.whereType<Map<Object?, Object?>>()) {
-      if (m['seen'] == true) continue;
+      if (pid != null && !_rowForProfile(m, pid)) continue;
+      if (Announcement.fromMap(m).seenFor(pid)) continue;
       total++;
       final type = (m['type'] ?? 'info').toString();
       final id = (m['id'] ?? '').toString();
@@ -565,6 +661,8 @@ class AnnouncementStore {
         'profileId': _cleanProfileId(raw['profileId']),
       if (raw['localOnly'] == true) 'localOnly': true,
       'seen': raw['seen'] == true,
+      if (_cleanSeenBy(raw['seenBy']).isNotEmpty)
+        'seenBy': _cleanSeenBy(raw['seenBy']).toList(),
       'receivedAt': raw['receivedAt'] is num
           ? (raw['receivedAt'] as num).toInt()
           : 0,

@@ -347,6 +347,7 @@ class AniListCatalogue implements AnimeCatalogue {
       sourceId: ZmodeIds.sourceId,
       malId: MalId.fromNullable(_strictId(map['idMal'])),
       score: map['averageScore'] as int?,
+      scoreSource: 'AniList',
       format: _prettyEnum(map['format'] as String?),
       durationMins: map['duration'] as int?,
       airingAt: _airingAt(map['nextAiringEpisode']),

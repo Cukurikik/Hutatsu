@@ -10,6 +10,7 @@ import 'model/room_state.dart';
 import 'sync_math.dart';
 import 'watch_party_foundation.dart' hide WatchPartyBlock;
 import 'watch_room_service.dart';
+import 'watch_send_ack.dart';
 import 'watch_party_sync.dart';
 import 'watch_presence_gate.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -436,16 +437,34 @@ class WatchTogetherController extends ChangeNotifier {
     await transferHost(uid);
   }
 
-  Future<void> sendChat(String text) async {
-    if (!partyOptedIn) return;
+  /// Sends chat and returns the honest delivery ack (AY21):
+  /// callers must not show the message as sent unless
+  /// [WatchSendAck.delivered].
+  Future<WatchSendAck> sendChat(String text) async {
+    if (!partyOptedIn) return WatchSendAck.gateClosed;
     final code = room?.code;
     final t = text.trim();
-    if (code == null || t.isEmpty) return;
-    await _svc.sendMessage(code, RoomMessage(
+    if (code == null || t.isEmpty) return WatchSendAck.rejected;
+    return _svc.sendMessage(code, RoomMessage(
         userId: UserId(_uid), name: _uname, avatar: ImageUrl(''),
         text: (t.length > 500 ? t.substring(0, 500) : t),
         createdAt: _now));
   }
+
+  /// AY21 minimum moderation: mute/unmute a participant's chat on
+  /// this device/profile. Never mutes yourself or the empty id.
+  Future<void> muteParticipant(String uid) async {
+    if (uid.isEmpty || uid == _uid) return;
+    await _svc.moderation.mute(uid);
+    notifyListeners();
+  }
+
+  Future<void> unmuteParticipant(String uid) async {
+    await _svc.moderation.unmute(uid);
+    notifyListeners();
+  }
+
+  bool isParticipantMuted(String uid) => _svc.moderation.isMuted(uid);
 
   // ---- viewer follow-navigation ----
 

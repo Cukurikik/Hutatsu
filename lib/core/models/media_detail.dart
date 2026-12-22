@@ -112,6 +112,14 @@ final class MediaDetail extends Equatable {
   /// Average score out of 100.
   final int? score;
 
+  /// AY21 provenance of [score]: the catalogue that published it
+  /// (`AniList`, `MAL`, `Simkl`, `TMDB`), or null when unknown.
+  /// Runtime-only like [adultFlagReported]: rebuilt from the
+  /// catalogue on every load, never persisted, so a reloaded
+  /// detail never claims a source it cannot prove.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final String? scoreSource;
+
   /// TV / Movie / OVA / ONA / Special / Manga / Novel, as the provider spells
   /// it.
   final String? format;
@@ -220,6 +228,7 @@ final class MediaDetail extends Equatable {
     this.castMembers = const [],
     this.relations = const [],
     this.score,
+    this.scoreSource,
     this.format,
     this.durationMins,
     this.airingAt,
@@ -281,6 +290,7 @@ final class MediaDetail extends Equatable {
     List<CastMember>? castMembers,
     List<MediaRelation>? relations,
     int? score,
+    String? scoreSource,
     String? format,
     int? durationMins,
     DateTime? airingAt,
@@ -327,6 +337,7 @@ final class MediaDetail extends Equatable {
     castMembers: castMembers ?? this.castMembers,
     relations: relations ?? this.relations,
     score: score ?? this.score,
+    scoreSource: scoreSource ?? this.scoreSource,
     format: format ?? this.format,
     durationMins: durationMins ?? this.durationMins,
     airingAt: airingAt ?? this.airingAt,
@@ -376,6 +387,7 @@ final class MediaDetail extends Equatable {
     castMembers,
     relations,
     score,
+    scoreSource,
     format,
     durationMins,
     airingAt,

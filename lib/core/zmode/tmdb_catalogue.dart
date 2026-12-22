@@ -539,6 +539,7 @@ class TmdbCatalogue implements VideoCatalogue {
       tmdbId: TmdbId.fromNullable(int.tryParse(id)),
       // Out of 10 in the payload, out of 100 in the model.
       score: _score(m['vote_average']),
+      scoreSource: 'TMDB',
       // vote_count, not `popularity`: TMDB's popularity is an internal
       // trending float (55.6) that means nothing printed on a page.
       popularity: (m['vote_count'] as num?)?.toInt(),
