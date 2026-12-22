@@ -26,7 +26,7 @@ TranslationRuntime _runtime(
     targetLanguage: 'id',
   ),
   TranslationIdentity identity =
-      (ownerKey: 'owner-a', profileId: 'p1', incognito: false),
+      (ownerKey: 'owner-a', profileId: 'p1', incognito: false, epoch: 0),
 }) => TranslationRuntime(
   settingsProvider: () => settings,
   identityProvider: () => identity,
@@ -133,7 +133,7 @@ void main() {
       final service = NovelTranslationService(
         runtime: _runtime(
           mem,
-          identity: (ownerKey: 'owner-a', profileId: 'p1', incognito: true),
+          identity: (ownerKey: 'owner-a', profileId: 'p1', incognito: true, epoch: 0),
         ),
         translator: (text,
                 {required sourceLanguage, required targetLanguage}) async =>

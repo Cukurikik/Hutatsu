@@ -48,7 +48,7 @@ void main() {
     setUp(() {
       kv = _Kv();
       settings = const TranslationSettings(targetLanguage: 'id');
-      identity = (ownerKey: 'owner-a', profileId: 'p1', incognito: false);
+      identity = (ownerKey: 'owner-a', profileId: 'p1', incognito: false, epoch: 0);
       runtime = TranslationRuntime(
         settingsProvider: () => settings,
         identityProvider: () => identity,
@@ -72,11 +72,11 @@ void main() {
       expect(await record(), isTrue);
       expect((await runtime.listHistory()).single.translatedText, 'halo');
 
-      identity = (ownerKey: 'owner-a', profileId: 'p2', incognito: false);
+      identity = (ownerKey: 'owner-a', profileId: 'p2', incognito: false, epoch: 0);
       expect(await runtime.listHistory(), isEmpty);
       expect(await runtime.clearHistory(), isTrue);
 
-      identity = (ownerKey: 'owner-a', profileId: 'p1', incognito: false);
+      identity = (ownerKey: 'owner-a', profileId: 'p1', incognito: false, epoch: 0);
       expect((await runtime.listHistory()).length, 1);
       expect(await runtime.clearHistory(), isTrue);
       expect(await runtime.listHistory(), isEmpty);
@@ -84,15 +84,15 @@ void main() {
 
     test('incognito/guest/history-off/permukaan tak diatur: nol tulis, list kosong',
         () async {
-      identity = (ownerKey: 'owner-a', profileId: 'p1', incognito: true);
+      identity = (ownerKey: 'owner-a', profileId: 'p1', incognito: true, epoch: 0);
       expect(await record(), isFalse);
       expect(await runtime.listHistory(), isEmpty);
       expect(await runtime.clearHistory(), isFalse);
 
-      identity = (ownerKey: '', profileId: '', incognito: false);
+      identity = (ownerKey: '', profileId: '', incognito: false, epoch: 0);
       expect(await record(), isFalse);
 
-      identity = (ownerKey: 'owner-a', profileId: 'p1', incognito: false);
+      identity = (ownerKey: 'owner-a', profileId: 'p1', incognito: false, epoch: 0);
       settings = settings.copyWith(historyEnabled: false);
       expect(await record(), isFalse);
 
@@ -134,7 +134,7 @@ void main() {
           targetLanguage: 'id',
         ),
         identityProvider: () =>
-            (ownerKey: 'o', profileId: 'p', incognito: false),
+            (ownerKey: 'o', profileId: 'p', incognito: false, epoch: 0),
         historyStoreLoader: () async => TranslationHistoryStore(kv),
         nowMs: () => 1700000000000,
       );
@@ -162,7 +162,7 @@ void main() {
         settingsProvider: () =>
             const TranslationSettings(targetLanguage: 'fr'),
         identityProvider: () =>
-            (ownerKey: 'o', profileId: 'p', incognito: false),
+            (ownerKey: 'o', profileId: 'p', incognito: false, epoch: 0),
         historyStoreLoader: () async => TranslationHistoryStore(kv),
         nowMs: () => 1700000000000,
       );

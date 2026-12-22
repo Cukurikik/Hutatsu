@@ -30,7 +30,7 @@ NovelTranslationService _service(
     runtime: TranslationRuntime(
       settingsProvider: () => settings,
       identityProvider: () =>
-          (ownerKey: 'owner-a', profileId: 'p1', incognito: false),
+          (ownerKey: 'owner-a', profileId: 'p1', incognito: false, epoch: 0),
       historyStoreLoader: () async => TranslationHistoryStore(_MemStore()),
     ),
     translator: translator ??

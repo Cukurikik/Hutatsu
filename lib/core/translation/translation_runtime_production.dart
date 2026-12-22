@@ -13,6 +13,19 @@ import 'translation_settings.dart';
 
 TranslationRuntime? _shared;
 
+/// AY15: incognito flip counter for the identity epoch.
+/// ValueNotifier only notifies on an actual change, so every
+/// on/off transition counts exactly once and an on->off round
+/// trip during a translation still moves the epoch.
+int _incognitoFlips = 0;
+bool _incognitoFlipCounterInstalled = false;
+
+void _installIncognitoFlipCounter() {
+  if (_incognitoFlipCounterInstalled) return;
+  _incognitoFlipCounterInstalled = true;
+  IncognitoMode.notifier.addListener(() => _incognitoFlips++);
+}
+
 /// Production [TranslationRuntime], wired without touching the
 /// injector: settings from the registered [ReaderPrefs],
 /// identity read live from the registered profile store +
@@ -66,12 +79,25 @@ TranslationRuntime productionTranslationRuntime() =>
         final owner = sl.isRegistered<SupabaseService>()
             ? sl<SupabaseService>().currentUserId()?.value ?? ''
             : '';
+        _installIncognitoFlipCounter();
         return (
           ownerKey: owner,
           profileId: (profileId == null || profileId == kGuestProfileId)
               ? ''
               : profileId.value,
           incognito: IncognitoMode.on,
+          // AY15 epoch: contextRevision bumps exactly when the
+          // profile context is replaced (switchTo, a load
+          // landing on another owner/active profile, guest
+          // isolation) and never on a same-identity reload, so
+          // a benign cloud merge does not invalidate an
+          // in-flight translation while an A->B->A round trip
+          // always does. Both counters only grow, so their sum
+          // strictly increases on any transition. An
+          // unregistered profile store reads 0; registration
+          // later moves the epoch once, failing closed.
+          epoch:
+              (profileStore?.contextRevision.value ?? 0) + _incognitoFlips,
         );
       },
       historyStoreLoader: () async {

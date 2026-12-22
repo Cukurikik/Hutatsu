@@ -11,6 +11,19 @@ typedef TranslationIdentity = ({
   String ownerKey,
   String profileId,
   bool incognito,
+
+  /// AY15: monotonic context epoch. Value equality alone
+  /// cannot see an A->B->A round trip (profile switch and
+  /// back, incognito on and off) during the network call or
+  /// while the history box opens: the live identity ends up
+  /// value-identical to the captured one, yet the context
+  /// the text was produced under was replaced twice. The
+  /// production provider derives this from
+  /// ViewerProfileStore.contextRevision (bumps exactly on
+  /// context replacement, never on a same-identity reload)
+  /// plus an incognito flip counter, so any round trip
+  /// changes the epoch and the rechecks below fail closed.
+  int epoch,
 });
 
 /// AY9 wiring for the AY20 one-door translation setting: resolves
@@ -103,7 +116,10 @@ class TranslationRuntime {
   ) =>
       a.ownerKey == b.ownerKey &&
       a.profileId == b.profileId &&
-      a.incognito == b.incognito;
+      a.incognito == b.incognito &&
+      // AY15: an A->B->A round trip is a different context
+      // even though every value matches again.
+      a.epoch == b.epoch;
 
   /// Records one successful translation. Returns whether it
   /// wrote. History-off, a surface the one setting does not

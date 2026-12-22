@@ -35,9 +35,9 @@ class _CountingPlain extends PlainTextTranslationService {
   }
 }
 
-const _a = (ownerKey: 'owner-a', profileId: 'p1', incognito: false);
-const _b = (ownerKey: 'owner-a', profileId: 'p2', incognito: false);
-const _incognitoA = (ownerKey: 'owner-a', profileId: 'p1', incognito: true);
+const _a = (ownerKey: 'owner-a', profileId: 'p1', incognito: false, epoch: 0);
+const _b = (ownerKey: 'owner-a', profileId: 'p2', incognito: false, epoch: 0);
+const _incognitoA = (ownerKey: 'owner-a', profileId: 'p1', incognito: true, epoch: 0);
 
 TranslationRuntime _runtime(
   _MemStore mem,
