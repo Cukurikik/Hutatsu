@@ -13,6 +13,22 @@ bool isPublicHttpsUrl(Uri uri) {
   return !_isPrivateHost(uri.host);
 }
 
+/// The provider-fetch boundary (AY28): a regular JS provider or
+/// extractor chooses the URL, so it is third-party input like a
+/// scraper's — but legitimate stream/catalogue hosts still speak
+/// plain http and non-default ports, so this is the public-host
+/// half of [isPublicHttpsUrl] without the https/443 pin:
+/// http/https only, a real public host (never loopback, LAN,
+/// link-local or cloud metadata), and no embedded userinfo.
+/// Applied to the initial URL and to every redirect hop alike.
+/// DNS is not pinned, so a public name resolving to a private
+/// address (rebinding) is outside this literal check.
+bool isPublicHttpUrl(Uri uri) {
+  if (uri.scheme != 'http' && uri.scheme != 'https') return false;
+  if (uri.host.isEmpty || uri.userInfo.isNotEmpty) return false;
+  return !_isPrivateHost(uri.host);
+}
+
 /// Whether [host] is a public internet host (not this device,
 /// the LAN, or a reserved range). Shared with tracker-URL
 /// validation, where non-https schemes (udp/ws) and non-default

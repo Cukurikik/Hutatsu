@@ -12,7 +12,7 @@ import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Per-source overflow actions shared by Home and the detail source picker.
-class SourcePickerRowActions extends StatelessWidget {
+class SourcePickerRowActions extends StatefulWidget {
   const SourcePickerRowActions({
     super.key,
     required this.sourceId,
@@ -23,6 +23,35 @@ class SourcePickerRowActions extends StatelessWidget {
   final Future<void> Function(SourceId sourceId)? onCloudflareSolved;
 
   static const Color _cfOrange = Color(0xFFF48120);
+
+  @override
+  State<SourcePickerRowActions> createState() =>
+      _SourcePickerRowActionsState();
+}
+
+class _SourcePickerRowActionsState extends State<SourcePickerRowActions> {
+  // Cached in state, not created in build: hasSourceSettings can call
+  // into native code, and a rebuild must not re-ask (or flicker the
+  // gear away while it waits).
+  late Future<bool> _hasSettings;
+
+  SourceId get sourceId => widget.sourceId;
+
+  Future<bool> _check() => source_actions
+      .hasSourceSettings(EntityId(widget.sourceId))
+      .timeout(const Duration(seconds: 3));
+
+  @override
+  void initState() {
+    super.initState();
+    _hasSettings = _check();
+  }
+
+  @override
+  void didUpdateWidget(SourcePickerRowActions old) {
+    super.didUpdateWidget(old);
+    if (old.sourceId != widget.sourceId) _hasSettings = _check();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,12 +73,17 @@ class SourcePickerRowActions extends StatelessWidget {
         !sourceId.startsWith('mg:');
 
     return FutureBuilder<bool>(
-      future: source_actions.hasSourceSettings(EntityId(sourceId)),
+      future: _hasSettings,
       builder: (context, snapshot) {
         final showSettings = snapshot.data == true;
+        final checking =
+            snapshot.connectionState == ConnectionState.waiting;
+        final checkFailed = snapshot.hasError;
         final menuSolve = showSolve && !flagged;
         final hasMenu = menuSolve || showSignIn || showSettings;
-        if (!flagged && !hasMenu) return const SizedBox.shrink();
+        if (!flagged && !hasMenu && !checking && !checkFailed) {
+          return const SizedBox.shrink();
+        }
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -58,17 +92,34 @@ class SourcePickerRowActions extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 tooltip: context.l10n.solveCloudflare,
                 icon: const Badge(
-                  backgroundColor: _cfOrange,
+                  backgroundColor: SourcePickerRowActions._cfOrange,
                   smallSize: 8,
                   child: Icon(Icons.shield_rounded, size: 18),
                 ),
-                color: _cfOrange,
+                color: SourcePickerRowActions._cfOrange,
                 onPressed: () => _solveCloudflare(
                   context,
                   EntityId(sourceId),
                   solveTarget,
                   isJs: isJs,
                 ),
+              ),
+            if (checking && !hasMenu)
+              const Padding(
+                padding: EdgeInsets.all(10),
+                child: SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            if (checkFailed && !hasMenu)
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: context.l10n.sourceSettingsCheckFailed,
+                icon: const Icon(Icons.settings_outlined, size: 18),
+                color: AppColors.textSecondary,
+                onPressed: () => setState(() => _hasSettings = _check()),
               ),
             if (hasMenu)
               _overflow(
@@ -142,6 +193,6 @@ class SourcePickerRowActions extends StatelessWidget {
     } else {
       await MihonExtensionService.solveCloudflare(WebUrl(target));
     }
-    await onCloudflareSolved?.call(SourceId(id));
+    await widget.onCloudflareSolved?.call(SourceId(id));
   }
 }

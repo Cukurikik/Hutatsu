@@ -157,6 +157,60 @@ class ViewerProfileRemote {
 
 enum _PendingProfileWrite { create, update }
 
+/// AY17: box Hive berkunci profileScopedKey (`p:<id>::...`) yang
+/// disapu prefix saat profil dihapus. Satu definisi: gate
+/// inventaris test/ay17 memin daftar ini ke setiap pemakai
+/// profileScopedKey di lib + disposisi purge per-profil, jadi
+/// store per-profil baru tidak bisa lahir yatim senyap.
+const List<String> profileSweepBoxNames = [
+  'my_list',
+  'watch_history',
+  'read_history',
+  'resume_positions',
+  'read_positions',
+  'list_status',
+  'list_categories',
+  'library_sync_meta',
+  'activity_ledger',
+  // Per-profile "Because You" opt-out keys and the profile's
+  // own home-row arrangements (p:<id>::<layout>); the default
+  // profile's legacy layout keys carry no prefix and survive.
+  'home_rows_prefs',
+  // Profile-scoped saved searches (audit B9): the queries are
+  // the profile's own words and die with it.
+  'saved_searches',
+  // Per-profile streak opt-out keys (D8); the unscoped UI
+  // prefs in this box are untouched by the prefix sweep.
+  'ui_prefs',
+  // Per-title remembered choices are profile-scoped; the legacy
+  // unprefixed rows belong to the default profile and survive a
+  // non-default profile deletion (prefix sweep only).
+  'title_prefs',
+  // Imported-library entries still waiting for catalogue matching
+  // must die with their profile instead of hanging forever.
+  'foreign_import_library',
+  // AY14: per-profile buckets added after this list was written
+  // were never swept, so a reused profile id resurrected them:
+  // search history, SearchPrefs filter/sort state, filter
+  // presets, saved links, the session snapshot and smart
+  // download prefs are all profileScopedKey-keyed.
+  'search_history',
+  'search_view_prefs',
+  'search_filter_presets',
+  'saved_links',
+  'session_snapshot',
+  'download_prefs',
+  // Smart collections and the Echo library bucket are also
+  // profileScopedKey-keyed; their forgetProfile wiring is
+  // registration-guarded, so the sweep must not depend on it.
+  'smart_collections',
+  'echo_library',
+  // Personal-setup picks and support rows live profile-scoped
+  // inside the shared app_prefs box; the prefix sweep removes
+  // only this profile's rows, device keys stay.
+  'app_prefs',
+];
+
 /// Profiles belong to the signed-in account. Library stores read [activeId]
 /// at call time so the existing player and reader APIs do not change.
 class ViewerProfileStore {

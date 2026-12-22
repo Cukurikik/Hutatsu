@@ -10,6 +10,8 @@ import '../extension_adapter/mangayomi_lnreader_unified_catalog.dart';
 import '../error/exceptions.dart';
 import '../models/source_pref.dart';
 import '../profiles/profile_sources.dart';
+import '../aniyomi/aniyomi_source_info.dart'
+    show normalizeCloudflareSolveUrl;
 import '../provider/cf_solve_needed.dart';
 import '../update/update_service.dart';
 import '../provider/suggested_repo_url.dart';
@@ -474,14 +476,30 @@ CloudflareUrl? mangayomiCloudflareChallengeUrl(Object error) {
   final message = error.toString();
   final markerIndex = message.indexOf(marker);
   if (markerIndex < 0) return null;
-  final url = message.substring(markerIndex + marker.length).trim();
-  final uri = Uri.tryParse(url);
-  if (uri == null ||
-      (uri.scheme != 'http' && uri.scheme != 'https') ||
-      uri.host.isEmpty) {
-    return null;
+  var url = message.substring(markerIndex + marker.length).trim();
+  // Siklus78: sentence punctuation closing around the URL in the error
+  // prose is not part of the challenge path — strip trailing
+  // . , ; : ! ? and unbalanced closing brackets (a balanced pair in a
+  // legitimate query stays).
+  while (url.isNotEmpty) {
+    final last = url[url.length - 1];
+    if ('.,;:!?'.contains(last)) {
+      url = url.substring(0, url.length - 1);
+    } else if (last == ')' &&
+        ')'.allMatches(url).length > '('.allMatches(url).length) {
+      url = url.substring(0, url.length - 1);
+    } else if (last == ']' &&
+        ']'.allMatches(url).length > '['.allMatches(url).length) {
+      url = url.substring(0, url.length - 1);
+    } else {
+      break;
+    }
   }
-  return CloudflareUrl(url);
+  // Fail-closed (siklus76): same one S74 definition as every other solve
+  // path; prose after the URL no longer extracts.
+  final clean = normalizeCloudflareSolveUrl(url, '');
+  if (clean.isEmpty) return null;
+  return CloudflareUrl(clean);
 }
 
 class _WorkerEntry {

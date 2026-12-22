@@ -126,5 +126,7 @@ SourceHealthDashboard buildRegisteredSourceDashboard(
         ? EntityId(sl<ActiveSourceCubit>().state)
         : null,
     block: ctx.block,
+    // AY22 gelombang-22: production dashboard is freshness-aware.
+    now: DateTime.now(),
   );
 }

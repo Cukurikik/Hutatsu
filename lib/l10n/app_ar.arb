@@ -1648,6 +1648,13 @@
 	"typeUpper": "النوع",
 	"audioUpper": "الصوت",
 	"genreUpper": "التصنيف",
+	"searchGroupMyLibrary": "مكتبتي",
+	"searchGroupOffline": "غير متصل",
+	"genreMatchAny": "أيٌّ منها",
+	"genreMatchAll": "كلها",
+	"filterPresets": "قوالب جاهزة",
+	"saveFilterPreset": "حفظ القالب",
+	"presetName": "اسم القالب",
 	"movieLabel": "فيلم",
 	"speakTheTitle": "انطق العنوان",
 	"signedIn": "مسجّل الدخول",
@@ -3532,6 +3539,9 @@
 	"echoExtensionsEnabled": "تفعيل إضافات Echo",
 	"echoNoRepositories": "لا توجد فهارس بعد. أضف واحدًا للبدء.",
 	"echoRepositoryAdded": "تمت إضافة الفهرس",
+	"repositoryAlreadyInProfile": "هذا المستودع موجود بالفعل في ملفك الشخصي.",
+	"removeRepositoryLastOwner": "هذا آخر ملف شخصي يستخدم هذا المستودع، لذا سيتم حذفه من هذا الجهاز وإلغاء تثبيت إضافاته.",
+	"removeRepositoryOtherProfilesKeep": "ما تزال ملفات شخصية أخرى تستخدم هذا المستودع، لذا سيبقى هو وإضافاته المثبتة على هذا الجهاز من أجلها.",
 	"echoRepositoryRemoved": "تمت إزالة الفهرس",
 	"echoRepositoryRefreshed": "تم تحديث الفهرس",
 	"echoRequestFailed": "فشل طلب Echo",
@@ -4509,6 +4519,7 @@
 	"danmakuComments": "تعليقات دانماكو",
 	"danmakuCommentsSubtitle": "تعليقات متدفقة فوق الفيديو. معطّلة افتراضيًا؛ لا تظهر أبدًا لملفات الأطفال أو في وضع التصفح الخفي.",
 	"danmakuCommentsUnavailableSubtitle": "غير متاح لملفات الأطفال، أو في وضع التصفح الخفي، أو قبل تحميل ملفك الشخصي.",
+	"danmakuNoSourceSubtitle": "لا يتوفر مصدر تعليقات بعد، لذا لا يمكن تفعيل الدانماكو.",
 	"danmakuShortLabel": "دانماكو",
 	"communityBlockHashMissing": "بصمة الحزمة مفقودة — تم حظر التثبيت",
 	"communityBlockInstallerUnavailable": "المثبّت غير متاح بعد",
@@ -5300,5 +5311,47 @@
 	"translationSourceLanguage": "لغة المصدر",
 	"translationTargetLanguage": "لغة الهدف",
 	"translationProvider": "المزود عبر الإنترنت",
-	"translationInvalidInstanceUrl": "أدخل عنوان URL صالحًا للمثيل (https://…) أو اتركه فارغًا."
+	"translationInvalidInstanceUrl": "أدخل عنوان URL صالحًا للمثيل (https://…) أو اتركه فارغًا.",
+	"updateCheckFailed": "Update check failed — try again",
+	"updateReceiptFailed": "Failed: {names}",
+	"@updateReceiptFailed": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"updateReceiptSkipped": "Skipped: {names}",
+	"@updateReceiptSkipped": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"skipThisUpdate": "Skip this update",
+	"updateAllConfirmTitle": "Update extensions",
+	"sourceSettingsScope": "ينطبق على هذا المصدر فقط، لكل ملف شخصي على هذا الجهاز. إعادة التعيين تعيد الإعدادات الافتراضية للمصدر.",
+	"sourcePrefsScope": "يخزّنه هذا المصدر نفسه ويشترك فيه كل ملف شخصي على هذا الجهاز.",
+	"couldNotLoadSourceSettings": "تعذّر تحميل إعدادات هذا المصدر. تأكد من تفعيل المصدر ثم حاول مجددًا.",
+	"sourceSettingsSaveFailed": "تعذّر حفظ إعدادات هذا المصدر. حاول مجددًا.",
+	"sourceSettingsCheckFailed": "تعذّر التحقق من إعدادات هذا المصدر. انقر للمحاولة مجددًا.",
+	"nSelected": "{count} محدد",
+	"@nSelected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"linkCopied": "تم نسخ الرابط",
+	"shareIncognitoWarning": "وضع التخفي يعمل — هذا الرابط يغادر التطبيق رغم ذلك.",
+	"bulkMarkAborted": "توقف في المنتصف — تغيّر الملف الشخصي، تم وضع علامة على {count}",
+	"@bulkMarkAborted": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	}
 }

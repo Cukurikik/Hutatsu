@@ -1,3 +1,5 @@
+import 'package:hutatsu/core/aniyomi/aniyomi_source_info.dart'
+    show normalizeCloudflareSolveUrl;
 import 'package:hutatsu/core/types/id_url_types.dart';
 /// Remembers which JS-provider hosts hit a Cloudflare challenge while a
 /// solve was deliberately suppressed — see `_suppressCfSolve` in
@@ -24,13 +26,56 @@ class CfSolveNeeded {
   // for a request made outside any loaded provider's namespace.
   static final Map<String, ({SourceId? sourceId, WebUrl url})> _hosts = {};
 
-  static void needsSolve(HostName host, WebUrl url, {SourceId? sourceId}) =>
-      _hosts[host] = (sourceId: sourceId, url: url);
+  // Siklus78: caller host -> validated latch key, for clear() only.
+  // Solve success clears by the caller host (provider_manager and the
+  // native extension services), which may differ from the validated
+  // URL host the latch is keyed by; without this alias that clear
+  // removed nothing and the latch stayed stale. hostFlagged() never
+  // consults the alias, so a caller host still cannot flag itself.
+  static final Map<String, String> _clearAlias = {};
+
+  static String _key(String host) {
+    var h = host.trim().toLowerCase();
+    if (h.endsWith('.')) h = h.substring(0, h.length - 1);
+    return h;
+  }
+
+  /// Fail-closed (siklus76): only a URL the one S74 definition accepts is
+  /// latched, and the key host is bound to that validated URL's host — a
+  /// caller-supplied host can never point the solver at another origin.
+  static void needsSolve(HostName host, WebUrl url, {SourceId? sourceId}) {
+    final clean = normalizeCloudflareSolveUrl(url, '');
+    if (clean.isEmpty) return;
+    final key = _key(Uri.parse(clean).host);
+    _hosts[HostName(key)] = (sourceId: sourceId, url: clean);
+    final caller = _key(host);
+    if (caller.isNotEmpty && caller != key) {
+      _clearAlias[caller] = key;
+    } else {
+      _clearAlias.remove(caller);
+    }
+  }
 
   /// Clears the flag for [host] — call once a solve for it succeeds.
-  static void clear(HostName host) => _hosts.remove(host);
+  /// [host] may be the validated latch host or the caller host that
+  /// latched it (siklus78 alias); either spelling, any case, with or
+  /// without a trailing dot, removes the latch and its aliases so a
+  /// stale alias can never clear a later latch for the same host.
+  static void clear(HostName host) {
+    final key = _key(host);
+    final removed = _hosts.remove(HostName(key));
+    final target = _clearAlias.remove(key);
+    if (target != null) {
+      _hosts.remove(HostName(target));
+      _clearAlias.removeWhere((_, v) => v == target);
+    }
+    if (removed != null) {
+      _clearAlias.removeWhere((_, v) => v == key);
+    }
+  }
 
-  static bool hostFlagged(HostName host) => _hosts.containsKey(host);
+  static bool hostFlagged(HostName host) =>
+      _hosts.containsKey(HostName(_key(host)));
 
   static bool sourceFlagged(SourceId sourceId) =>
       _hosts.values.any((v) => v.sourceId == sourceId);

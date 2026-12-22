@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'html.dart';
 import 'cloudflare_http.dart';
 import 'models.dart';
+import 'public_host.dart';
 
 class JsSourceRuntime {
   JsSourceRuntime(
@@ -360,20 +361,72 @@ class Client {
           'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36',
     );
     final body = args.length >= 5 ? args[4] : null;
+    // JUNI-SEC2: the plugin chooses this URL and reads the
+    // response body, so every hop must stay on a public
+    // http/https host. Redirects are followed by hand —
+    // the client's automatic following would read a
+    // private/loopback target before any check could run.
+    final parsed = Uri.tryParse(url);
+    if (parsed == null || !isPublicHttpUrl(parsed)) {
+      throw StateError('Extension fetch blocked: non-public URL');
+    }
+    var current = parsed;
+    var currentMethod = method;
+    Object? currentBody = body;
+    var currentHeaders = headers;
     late http.Response response;
-    if (method == 'POST' ||
-        method == 'PUT' ||
-        method == 'PATCH' ||
-        method == 'DELETE') {
-      response = await _client.post(
-        Uri.parse(url),
-        headers: headers,
-        body: body is String ? body : (body is List ? body : jsonEncode(body)),
-      );
-    } else if (method == 'HEAD') {
-      response = await _client.head(Uri.parse(url), headers: headers);
-    } else {
-      response = await _client.get(Uri.parse(url), headers: headers);
+    for (var hop = 0; ; hop++) {
+      final request = http.Request(currentMethod, current)
+        ..followRedirects = false
+        ..headers.addAll(currentHeaders);
+      if (currentMethod == 'POST' ||
+          currentMethod == 'PUT' ||
+          currentMethod == 'PATCH' ||
+          currentMethod == 'DELETE') {
+        if (currentBody is List<int>) {
+          request.bodyBytes = currentBody;
+        } else {
+          request.body = currentBody is String
+              ? currentBody
+              : jsonEncode(currentBody);
+        }
+      }
+      final streamed = await _client.send(request);
+      response = await http.Response.fromStream(streamed);
+      final location = response.headers['location'];
+      final isRedirect =
+          response.statusCode >= 300 &&
+          response.statusCode < 400 &&
+          location != null &&
+          location.isNotEmpty;
+      if (!isRedirect) break;
+      if (hop >= 5) {
+        throw StateError('Extension fetch blocked: too many redirects');
+      }
+      final next = current.resolve(location);
+      if (!isPublicHttpUrl(next)) {
+        throw StateError('Extension fetch blocked: non-public redirect');
+      }
+      if (next.host.toLowerCase() != current.host.toLowerCase()) {
+        currentHeaders = {
+          for (final e in currentHeaders.entries)
+            if (!const {
+              'authorization',
+              'cookie',
+              'proxy-authorization',
+            }.contains(e.key.toLowerCase()))
+              e.key: e.value,
+        };
+      }
+      if (response.statusCode == 303 ||
+          ((response.statusCode == 301 ||
+                  response.statusCode == 302) &&
+              currentMethod != 'GET' &&
+              currentMethod != 'HEAD')) {
+        currentMethod = 'GET';
+        currentBody = null;
+      }
+      current = next;
     }
     return jsonEncode({
       'body': response.body,
@@ -382,7 +435,7 @@ class Client {
       'persistentConnection': response.persistentConnection,
       'reasonPhrase': response.reasonPhrase,
       'statusCode': response.statusCode,
-      'request': {'url': url, 'method': method},
+      'request': {'url': current.toString(), 'method': currentMethod},
     });
   }
 }

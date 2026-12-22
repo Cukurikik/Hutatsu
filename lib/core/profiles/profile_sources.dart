@@ -151,9 +151,16 @@ class ProfileSources {
   Map<String, List<String>> _read(String name) {
     final raw = _box.get(name);
     if (raw is! Map) return <String, List<String>>{};
+    // AY23: a poisoned entry (non-list value, non-string ids) reads
+    // as unrecorded, never a crash — same rule as a corrupt whole
+    // record. Valid string ids in a mixed entry still count.
     return {
       for (final e in raw.entries)
-        '${e.key}': [for (final p in (e.value as List)) '$p'],
+        if (e.value is List)
+          '${e.key}': [
+            for (final id in e.value as List)
+              if (id is String && id.isNotEmpty) id,
+          ],
     };
   }
 
@@ -185,9 +192,50 @@ class ProfileSources {
     return v == null || v.isEmpty ? const [kDefaultProfileId] : v;
   }
 
+  /// AY23: the one door for source identity. Every list/search
+  /// surface asks here who a `sourceId` key belongs to, and gets a
+  /// named verdict instead of re-deriving ownership from a bool.
+  /// An unknown namespace fails closed: it is nobody's source, not
+  /// the main profile's by fallback.
+  SourceOwnershipVerdict resolveSource(
+    String ns,
+    String key, [
+    ProfileId? profileId,
+  ]) {
+    final me = effective(profileId);
+    if (!allNamespaces.contains(ns)) {
+      return SourceOwnershipVerdict(
+        kind: SourceOwnershipKind.unknownNamespace,
+        namespace: ns,
+        key: key,
+        owners: const [],
+        effectiveProfileId: me,
+      );
+    }
+    final recorded = recordedOwners(ns, key);
+    if (recorded.isEmpty) {
+      return SourceOwnershipVerdict(
+        kind: SourceOwnershipKind.unrecordedDefault,
+        namespace: ns,
+        key: key,
+        owners: owners(ns, key),
+        effectiveProfileId: me,
+      );
+    }
+    return SourceOwnershipVerdict(
+      kind: recorded.contains(me)
+          ? SourceOwnershipKind.ownedByEffectiveProfile
+          : SourceOwnershipKind.ownedByOtherProfile,
+      namespace: ns,
+      key: key,
+      owners: recorded,
+      effectiveProfileId: me,
+    );
+  }
+
   /// Whether the active profile (through primary if it uses it) has [key].
   bool isVisible(String ns, String key, [ProfileId? profileId]) =>
-      owners(ns, key).contains(effective(profileId));
+      resolveSource(ns, key, profileId).visible;
 
   /// Owners actually recorded for [key], with no default-profile
   /// fallback: empty when nobody has claimed it yet. Restore
@@ -309,6 +357,7 @@ class ProfileSources {
   /// Whether any owner still has [key] switched on — what decides if the
   /// provider stays loaded in the runtime.
   bool anyOn(String ns, String key) {
+    if (!allNamespaces.contains(ns)) return false;
     final off = _view('off:$ns')[key] ?? const [];
     return owners(ns, key).any((p) => !off.contains(p));
   }
@@ -375,13 +424,42 @@ class ProfileSources {
   /// away: owners and switched-off sets are unioned, and a profile's
   /// "uses primary" choice is only set where this device has none yet. Bad
   /// shapes are skipped, not trusted.
-  Future<void> importLists(Map<dynamic, dynamic> raw) => _serial(() async {
-    if (raw['version'] != 1) return;
+  ///
+  /// AY23: when [knownProfileIds] is given (the profiles that exist
+  /// on this device), records naming a foreign profile are counted
+  /// and quarantined — not applied. A foreign id must not silently
+  /// own sources or hold switches here, or a later local profile
+  /// reusing that id would inherit them with no pin re-verification.
+  /// The caller surfaces the count; activation is the owner's call.
+  /// Without [knownProfileIds] the legacy union applies (the caller
+  /// could not tell foreign from local).
+  Future<ProfileSourcesImportReport> importLists(
+    Map<dynamic, dynamic> raw, {
+    Set<String>? knownProfileIds,
+  }) => _serial(() async {
+    final foreignIds = <String>{};
+    var foreignRecords = 0;
+    bool isForeign(String id) =>
+        knownProfileIds != null &&
+        id != kDefaultProfileId.value &&
+        id != kGuestProfileId.value &&
+        !knownProfileIds.contains(id);
+    if (raw['version'] != 1) {
+      return const ProfileSourcesImportReport(
+        foreignProfileIds: {},
+        foreignRecords: 0,
+      );
+    }
     final uses = raw['uses'];
     if (uses is Map) {
       for (final e in uses.entries) {
         if (e.key is! String || e.value is! bool) continue;
-        if (e.key == kDefaultProfileId) continue;
+        if (e.key == kDefaultProfileId.value) continue;
+        if (isForeign(e.key as String)) {
+          foreignIds.add(e.key as String);
+          foreignRecords++;
+          continue;
+        }
         if (!_box.containsKey('uses:${e.key}')) {
           await _box.put('uses:${e.key}', e.value);
         }
@@ -396,10 +474,16 @@ class ProfileSources {
         final local = _read('$prefix:$ns');
         for (final e in incoming.entries) {
           if (e.key is! String || e.value is! List) continue;
-          final ids = [
-            for (final id in e.value as List)
-              if (id is String && id.isNotEmpty) id,
-          ];
+          final ids = <String>[];
+          for (final id in e.value as List) {
+            if (id is! String || id.isEmpty) continue;
+            if (isForeign(id)) {
+              foreignIds.add(id);
+              foreignRecords++;
+            } else {
+              ids.add(id);
+            }
+          }
           if (ids.isEmpty) continue;
           local[e.key as String] = {
             ...?local[e.key as String],
@@ -410,6 +494,10 @@ class ProfileSources {
       }
     }
     revision.value++;
+    return ProfileSourcesImportReport(
+      foreignProfileIds: foreignIds,
+      foreignRecords: foreignRecords,
+    );
   });
 
   /// A deleted profile must stop counting as an owner, or its sources would
@@ -440,4 +528,60 @@ class SourcesLockedException implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// AY23 named verdicts for [ProfileSources.resolveSource].
+enum SourceOwnershipKind {
+  /// Recorded owner includes the effective (active/primary) profile.
+  ownedByEffectiveProfile,
+
+  /// Recorded owners exist and none is the effective profile: the
+  /// source belongs to another profile and stays out of this
+  /// profile's lists and searches.
+  ownedByOtherProfile,
+
+  /// No owner recorded: a pre-profiles install, read as the main
+  /// profile's so existing users lose nothing.
+  unrecordedDefault,
+
+  /// Namespace this build does not know: fail closed, nobody's.
+  unknownNamespace,
+}
+
+/// AY23: `sourceId -> (namespace, pemilik)` in one named answer.
+class SourceOwnershipVerdict {
+  const SourceOwnershipVerdict({
+    required this.kind,
+    required this.namespace,
+    required this.key,
+    required this.owners,
+    required this.effectiveProfileId,
+  });
+
+  final SourceOwnershipKind kind;
+  final String namespace;
+  final String key;
+  final List<String> owners;
+  final String effectiveProfileId;
+
+  bool get visible =>
+      kind == SourceOwnershipKind.ownedByEffectiveProfile ||
+      (kind == SourceOwnershipKind.unrecordedDefault &&
+          effectiveProfileId == kDefaultProfileId.value);
+}
+
+/// AY23: what a restore skipped as foreign, counted and labelled
+/// instead of silently unioned.
+class ProfileSourcesImportReport {
+  const ProfileSourcesImportReport({
+    required this.foreignProfileIds,
+    required this.foreignRecords,
+  });
+
+  final Set<String> foreignProfileIds;
+
+  /// Skipped owner/off/uses entries naming a foreign profile.
+  final int foreignRecords;
+
+  bool get hasForeign => foreignRecords > 0;
 }

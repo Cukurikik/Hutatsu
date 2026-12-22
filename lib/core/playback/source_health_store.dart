@@ -39,7 +39,10 @@ class SourceHealthRecord {
 
   final SourceHealth status;
 
-  /// A short human reason: "ok" / "slow" / "timeout" / "blocked" / "error".
+  /// A short human reason: "ok" / "empty" / "slow" / "timeout" /
+  /// "blocked" / "error". AY22 gelombang-22: empty is recorded as
+  /// itself so an empty catalogue (markup moved) is never
+  /// indistinguishable from a catalogue with content.
   final String reason;
 
   /// Epoch-ms of the last outcome recorded for this source.
@@ -72,18 +75,32 @@ class SourceHealthRecord {
   static SourceHealthRecord? fromMap(dynamic raw) {
     if (raw is! Map) return null;
     final m = Map<String, dynamic>.from(raw);
-    final status = SourceHealth.values.firstWhere(
-      (s) => s.name == m['status'],
-      orElse: () => SourceHealth.ok,
-    );
+    // AY22 gelombang-22: junk fails closed to unknown. An
+    // unrecognised status used to read as ok — a healthy lie —
+    // and a non-positive timestamp is not a real check.
+    SourceHealth? status;
+    for (final v in SourceHealth.values) {
+      if (v.name == m['status']) status = v;
+    }
+    if (status == null) return null;
     final checkedAtMs = (m['checkedAtMs'] as num?)?.toInt();
-    if (checkedAtMs == null) return null;
+    if (checkedAtMs == null || checkedAtMs <= 0) return null;
+    final responseMs = (m['responseMs'] as num?)?.toInt();
+    final lastSuccessAtMs = (m['lastSuccessAtMs'] as num?)?.toInt();
     return SourceHealthRecord(
       status: status,
       reason: (m['reason'] ?? status.name).toString(),
       checkedAtMs: checkedAtMs,
-      responseMs: (m['responseMs'] as num?)?.toInt(),
-      lastSuccessAtMs: (m['lastSuccessAtMs'] as num?)?.toInt(),
+      responseMs: responseMs == null || responseMs < 0 ? null : responseMs,
+      // AY23 gelombang-23: a last-success after the check
+      // itself is impossible (junk / clock rollback) — read
+      // it as unknown, never as a future success.
+      lastSuccessAtMs:
+          lastSuccessAtMs == null ||
+                  lastSuccessAtMs <= 0 ||
+                  lastSuccessAtMs > checkedAtMs
+              ? null
+              : lastSuccessAtMs,
     );
   }
 }
@@ -146,8 +163,14 @@ class SourceHealthStore extends ChangeNotifier {
     return r != null && r.status == SourceHealth.dead && _isFresh(r);
   }
 
-  bool _isFresh(SourceHealthRecord r) =>
-      _clock.now().difference(r.checkedAt) < recheckWindow;
+  // AY23 gelombang-23: a future checkedAt (clock rollback /
+  // junk record) is NOT fresh — negative age used to keep a
+  // dead mark skippable until the clock caught up, possibly
+  // years. Future reads as stale/retryable, never fresh.
+  bool _isFresh(SourceHealthRecord r) {
+    final age = _clock.now().difference(r.checkedAt);
+    return !age.isNegative && age < recheckWindow;
+  }
 
   /// Records the outcome of one search/probe attempt against [id]. [responseMs]
   /// is the measured round-trip when known (drives the "slow" classification and
@@ -161,9 +184,16 @@ class SourceHealthStore extends ChangeNotifier {
     // Only a hard error is "dead" (and thus skippable in search). slow / timeout
     // (just slow — e.g. Stremio's addon search) / Cloudflare-blocked / empty all
     // mean the source is ALIVE, so they read as ok.
+    // AY22: reason persis outcome supaya dashboard jujur
+    // (timeout/blocked/slow tidak tampil healthy), status dead
+    // tetap hanya error agar isSkippable tidak berubah.
     final (status, reason) = switch (outcome) {
       SourceOutcome.error => (SourceHealth.dead, 'error'),
-      _ => (SourceHealth.ok, 'ok'),
+      SourceOutcome.timeout => (SourceHealth.ok, 'timeout'),
+      SourceOutcome.blocked => (SourceHealth.ok, 'blocked'),
+      SourceOutcome.slow => (SourceHealth.ok, 'slow'),
+      SourceOutcome.empty => (SourceHealth.ok, 'empty'),
+      SourceOutcome.ok => (SourceHealth.ok, 'ok'),
     };
     final nowMs = _clock.now().millisecondsSinceEpoch;
     // Only a real response stamps last-success: timeout/blocked
@@ -180,7 +210,8 @@ class SourceHealthStore extends ChangeNotifier {
         status: status,
         reason: reason,
         checkedAtMs: nowMs,
-        responseMs: responseMs,
+        responseMs:
+            responseMs == null || responseMs < 0 ? null : responseMs,
         lastSuccessAtMs: responded
             ? nowMs
             : recordOf(id)?.lastSuccessAtMs,
@@ -239,7 +270,10 @@ class SourceHealthStore extends ChangeNotifier {
     final titles = <String, int>{
       if (raw is Map)
         for (final e in Map<String, dynamic>.from(raw).entries)
-          if (e.value is num && (e.value as num).toInt() >= cutoff)
+          // AY23: future strikes are junk, pruned like stale.
+          if (e.value is num &&
+              (e.value as num).toInt() >= cutoff &&
+              (e.value as num).toInt() <= now)
             e.key: (e.value as num).toInt(),
     };
     titles[titleKey] = now;
@@ -253,8 +287,11 @@ class SourceHealthStore extends ChangeNotifier {
     if (raw is! Map) return 0;
     final cutoff =
         _clock.now().millisecondsSinceEpoch - playbackWindow.inMilliseconds;
+    final nowMs = _clock.now().millisecondsSinceEpoch;
+    // AY23: a future strike never expires under a plain
+    // >= cutoff check; count only evidence inside the window.
     return Map<String, dynamic>.from(raw).values
-        .where((v) => v is num && v.toInt() >= cutoff)
+        .where((v) => v is num && v.toInt() >= cutoff && v.toInt() <= nowMs)
         .length;
   }
 

@@ -8,12 +8,19 @@ import '../../../core/di/injector.dart';
 import '../../../core/mode/content_mode.dart';
 import '../../../core/mode/content_mode_cubit.dart';
 import '../../../core/models/media_item.dart';
+import '../../../core/models/provider_info.dart';
+import '../../../core/profiles/viewer_profile.dart';
 import '../../../core/playback/search_history.dart';
 import '../../../core/playback/search_prefs.dart';
 import '../../../core/playback/search_source_prefs.dart';
 import '../../../core/playback/source_health_store.dart';
 import '../../../core/repository/catalogue_repository.dart';
+import '../../../core/download/download_manager.dart';
+import '../../../core/playback/my_list.dart';
+import '../../../core/privacy/incognito_mode.dart';
+import '../../../core/search/library_scope_search.dart';
 import '../../../core/search/search_facets.dart';
+import '../../../core/search/search_fanout.dart';
 import '../../../core/search/title_suggestion_service.dart';
 import '../../../core/state/active_source_cubit.dart';
 import '../../../core/stremio/stremio_provider.dart';
@@ -266,6 +273,15 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   // so toggling scope (or any re-run) with the SAME query can't let the previous
   // run keep streaming its (e.g. all-sources) results over the new one.
   int _runGen = 0;
+  // AY31: real cancellation for the fan-out queue. Bumping the
+  // generation only orphaned results; queued source requests still
+  // all ran. Cancelling the token stops unstarted tasks launching.
+  SearchCancelToken? _fanoutToken;
+
+  void _cancelFanout() {
+    _fanoutToken?.cancel();
+    _fanoutToken = null;
+  }
   // Bumped on every pinned-source switch, so Top picks, filter re-fetches and
   // filtered browses still loading for the old source drop their results.
   int _sourceGen = 0;
@@ -301,6 +317,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     if (trimmed.isEmpty) {
       if (pinnedSourceId == stremioSourceId) {
         _runGen++;
+        _cancelFanout();
       }
       // Clearing the field returns to the idle screen and drops suggestions.
       emit(
@@ -503,6 +520,9 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     bool recordHistory = false,
   }) async {
     final gen = ++_runGen; // this run is superseded once a newer one starts
+    _cancelFanout();
+    final fanoutToken = SearchCancelToken();
+    _fanoutToken = fanoutToken;
     _lastRunQuery = q;
     if (recordHistory) _history.add(q);
 
@@ -664,6 +684,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
               sourceId: SourceId(id),
               sourceName: searchProviderName(p),
               items: res.items,
+              provenance: CatalogProvenance.catalogue,
               arrivalIndex: arrived++,
             ),
           );
@@ -689,9 +710,101 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       }
     }
 
-    await Future.wait([
-      ...catalogues.map(searchCatalogue),
-      ...sources.map((s) async {
+    // AY31 library scope: the user's own library + offline titles,
+    // matched locally (no query leaves the device), shown as their
+    // own provenance-tagged groups. Incognito fails closed: own
+    // shelves are not paraded while recording is paused.
+    Future<void> searchLibrary() async {
+      if (IncognitoMode.on || pinnedSourceId != null) return;
+      try {
+        // Offline records are not profile-scoped by DownloadManager,
+        // so filter here: only this profile's completed downloads,
+        // and none at all when identity is not proven loaded.
+        final profiles = sl.isRegistered<ViewerProfileStore>()
+            ? sl<ViewerProfileStore>()
+            : null;
+        final activeProfile = profiles?.isLoadedForCurrentUser ?? false
+            ? profiles!.dataProfileId
+            : null;
+        final offlineByTitle = <String, MediaItem>{};
+        if (activeProfile != null &&
+            sl.isRegistered<DownloadManager>()) {
+          for (final r in sl<DownloadManager>().all) {
+            if (r.profileId != activeProfile) continue;
+            if (r.filePath == null || r.filePath!.isEmpty) continue;
+            offlineByTitle.putIfAbsent(
+              r.showTitle.trim().toLowerCase(),
+              () => MediaItem(
+                id: EntityId(r.showId.value),
+                title: r.showTitle,
+                cover: r.cover,
+                coverHeaders: r.coverHeaders,
+                url: WebUrl(r.showUrl.value),
+                type: ProviderType.anime,
+                sourceId: r.sourceId,
+              ),
+            );
+          }
+        }
+        final hits = searchLibraryScope(
+          q,
+          libraryItems: sl.isRegistered<MyListStore>()
+              ? sl<MyListStore>().all()
+              : const [],
+          offlineTitles: [
+            for (final item in offlineByTitle.values) item.title,
+          ],
+        );
+        if (isClosed || gen != _runGen || hits.isEmpty) return;
+        final libraryItems = [
+          for (final h in hits)
+            if (h.provenance == CatalogProvenance.userLibrary && h.item != null)
+              h.item!,
+        ];
+        if (libraryItems.isNotEmpty) {
+          acc.add(
+            SourceResultGroup(
+              sourceId: const SourceId(kLibraryGroupId),
+              sourceName: 'My library',
+              items: libraryItems,
+              arrivalIndex: arrived++,
+              provenance: CatalogProvenance.userLibrary,
+            ),
+          );
+        }
+        final offlineItems = [
+          for (final h in hits)
+            if (h.provenance == CatalogProvenance.offline)
+              ?offlineByTitle[h.title.trim().toLowerCase()],
+        ];
+        if (offlineItems.isNotEmpty) {
+          acc.add(
+            SourceResultGroup(
+              sourceId: const SourceId(kOfflineGroupId),
+              sourceName: 'Offline',
+              items: offlineItems,
+              arrivalIndex: arrived++,
+              provenance: CatalogProvenance.offline,
+            ),
+          );
+        }
+        if (acc.isEmpty) return;
+        emit(
+          state.copyWith(
+            status: SearchStatus.success,
+            groups: List.of(acc),
+          ),
+        );
+      } catch (_) {
+        // Local shelves are best-effort; never break source search.
+      }
+    }
+
+    await runBoundedFanout(
+      [
+        searchLibrary,
+        ...catalogues.map((p) => () => searchCatalogue(p)),
+        ...sources.map((s) => () async {
         final sw = Stopwatch()..start();
         try {
           final res = await _searchStatus(
@@ -722,6 +835,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
                 sourceId: SourceId(s.id),
                 sourceName: s.name,
                 items: res.items,
+                provenance: CatalogProvenance.source,
                 arrivalIndex: arrived++,
               ),
             );
@@ -757,8 +871,11 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
             );
           }
         }
-      }),
-    ]);
+        }),
+      ],
+      maxConcurrent: 6,
+      token: fanoutToken,
+    );
 
     if (isClosed || gen != _runGen) return;
     // Finalize: if nothing came back, surface error-or-empty appropriately.
@@ -1055,6 +1172,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   /// didn't ask for it by flipping mode.
   void _onModeChanged(SearchModeChanged event, Emitter<SearchState> emit) {
     _runGen++; // orphan any in-flight fan-out from the old mode
+    _cancelFanout();
     emit(
       state.copyWith(
         status: SearchStatus.idle,
@@ -1087,6 +1205,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       return;
     }
     _runGen++; // orphan the old source's run
+    _cancelFanout();
     _sourceGen++; // and its Top picks, filter re-fetches and browses
     emit(
       state.copyWith(
@@ -1119,6 +1238,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
 
   @override
   Future<void> close() {
+    _cancelFanout();
     _modeSub?.cancel();
     MetadataProviderPrefs.revision.removeListener(_onProviderChanged);
     return super.close();

@@ -27,7 +27,8 @@ class TmdbFallbackInterceptor extends Interceptor {
         o.uri.host == Tmdb.host &&
         o.extra['hutatsu.nuvioScraper'] != true &&
         o.extra['hutatsu.seanimeExtension'] != true &&
-        o.extra['hutatsu.shosetsuExtension'] != true) {
+        o.extra['hutatsu.shosetsuExtension'] != true &&
+        o.extra['hutatsu.providerFetch'] != true) {
       try {
         handler.resolve(
           await _dio.fetch<dynamic>(

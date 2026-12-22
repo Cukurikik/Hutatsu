@@ -107,6 +107,8 @@ class HutatsuPluginInstallConfirmation {
     this.sideloadWarningAcknowledged = false,
     this.sideloadExplicitConsent = false,
     this.sideloadExpectedSha256,
+    this.approvedSensitiveCapabilities = const {},
+    this.consentProfileKey,
   });
 
   /// Dari kandidat yang ditampilkan dan disetujui pengguna.
@@ -118,6 +120,9 @@ class HutatsuPluginInstallConfirmation {
     bool sideloadWarningAcknowledged = false,
     bool sideloadExplicitConsent = false,
     String? sideloadExpectedSha256,
+    Set<HutatsuPluginCapability>
+        approvedSensitiveCapabilities = const {},
+    String? consentProfileKey,
   }) {
     return HutatsuPluginInstallConfirmation(
       consentBinding: HutatsuPluginConsentBinding.fromManifest(
@@ -128,6 +133,28 @@ class HutatsuPluginInstallConfirmation {
       sideloadWarningAcknowledged: sideloadWarningAcknowledged,
       sideloadExplicitConsent: sideloadExplicitConsent,
       sideloadExpectedSha256: sideloadExpectedSha256,
+      approvedSensitiveCapabilities:
+          approvedSensitiveCapabilities,
+      consentProfileKey: consentProfileKey,
+    );
+  }
+
+  /// Salinan dengan grant consent sensitif per profil
+  /// dari layar consent (binding/pin tetap persis).
+  HutatsuPluginInstallConfirmation withSensitiveConsent({
+    required Set<HutatsuPluginCapability> approved,
+    required String profileKey,
+  }) {
+    return HutatsuPluginInstallConfirmation(
+      consentBinding: consentBinding,
+      approvedEntrySha256: approvedEntrySha256,
+      unverifiedAcknowledged: unverifiedAcknowledged,
+      sideloadWarningAcknowledged:
+          sideloadWarningAcknowledged,
+      sideloadExplicitConsent: sideloadExplicitConsent,
+      sideloadExpectedSha256: sideloadExpectedSha256,
+      approvedSensitiveCapabilities: approved,
+      consentProfileKey: profileKey,
     );
   }
 
@@ -140,6 +167,15 @@ class HutatsuPluginInstallConfirmation {
   final bool sideloadWarningAcknowledged;
   final bool sideloadExplicitConsent;
   final String? sideloadExpectedSha256;
+
+  /// Izin sensitif yang disetujui satu per satu di
+  /// layar consent untuk manifest persis ini.
+  final Set<HutatsuPluginCapability>
+      approvedSensitiveCapabilities;
+
+  /// Scope akun+profil yang menyetujui; null =
+  /// consent sensitif tidak sah (fail-closed).
+  final String? consentProfileKey;
 }
 
 /// Byte yang diserahkan fetcher host. Wiring/manager
@@ -379,9 +415,21 @@ class HutatsuPluginInstallWiring {
           ? HutatsuPluginInstallPlanDecision.alreadyInstalled
           : HutatsuPluginInstallPlanDecision.republishRejected;
     }
-    if (candidate.manifest.sensitiveCapabilities
-        .difference(context.approvedCapabilities)
-        .isNotEmpty) {
+    final sensitive =
+        candidate.manifest.sensitiveCapabilities;
+    final grantCovers = sensitive.isEmpty ||
+        (confirmation.consentProfileKey != null &&
+            hutatsuPluginIsValidProfileKey(
+              confirmation.consentProfileKey!,
+            ) &&
+            sensitive.every(
+              confirmation
+                  .approvedSensitiveCapabilities.contains,
+            ));
+    if (!grantCovers &&
+        sensitive
+            .difference(context.approvedCapabilities)
+            .isNotEmpty) {
       return HutatsuPluginInstallPlanDecision
           .sensitiveCapabilityNotApproved;
     }
@@ -469,6 +517,9 @@ class HutatsuPluginInstallWiring {
             approved.sideloadWarningAcknowledged,
         sideloadExplicitConsent: approved.sideloadExplicitConsent,
         sideloadExpectedSha256: approved.sideloadExpectedSha256,
+        approvedSensitiveCapabilities:
+            approved.approvedSensitiveCapabilities,
+        consentProfileKey: approved.consentProfileKey,
       ),
     );
     return HutatsuPluginInstallWiringResult(

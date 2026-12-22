@@ -169,22 +169,19 @@ void main() {
   });
 
   testWidgets(
-    'Kids tidak melihat nama/izin sensitif',
+    'gate umur dicabut: profil Kids lama tetap '
+    'melihat nama/izin sensitif',
     (tester) async {
       await tester.pumpWidget(
         _app(context: _context(isKids: true)),
       );
       await _open(tester);
-      expect(find.text('Contoh Resmi'), findsNothing);
+      expect(find.text('Contoh Resmi'), findsOneWidget);
       expect(
         find.text('Mengambil data dari jaringan'),
-        findsNothing,
-      );
-      expect(find.byType(Switch), findsNothing);
-      expect(
-        find.textContaining('profil Kids'),
         findsOneWidget,
       );
+      expect(find.byType(Switch), findsWidgets);
     },
   );
 
@@ -240,13 +237,13 @@ void main() {
         findsOneWidget,
       );
       await tester.ensureVisible(find.byType(Switch).first);
+      await tester.pumpAndSettle();
       await tester.tap(find.byType(Switch).first);
       await tester.ensureVisible(find.byType(Switch).last);
+      await tester.pumpAndSettle();
       await tester.tap(find.byType(Switch).last);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(
-        find.text('Setujui sesi ini'),
-      );
+      // Tombol aksi sticky selalu terlihat.
       await tester.tap(find.text('Setujui sesi ini'));
       await tester.pumpAndSettle();
       expect(outcome!.grant!.sessionOnly, isTrue);

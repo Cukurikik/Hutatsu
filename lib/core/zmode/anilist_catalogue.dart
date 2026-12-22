@@ -90,7 +90,13 @@ class AniListCatalogue implements AnimeCatalogue {
       // the release year smart-collection year rules judge, and the adult
       // mark the kids gate needs — _item already read isAdult, but the
       // list query never asked for it, so every list row claimed safe.
-      'averageScore genres seasonYear startDate{year} isAdult';
+      'averageScore genres seasonYear startDate{year} isAdult '
+      // AY12: the main studio rides the same list request (one
+      // name, already proven in _fields) so Home candidates carry
+      // a creator signal for Because-You without a detail fetch.
+      // Tags stay out: twenty ranked tags per row is the payload
+      // this list deliberately does not pay 210 times.
+      'studios(isMain:true){nodes{name}}';
 
   static String _type(ZKind k) => k == ZKind.anime ? 'ANIME' : 'MANGA';
   static String _format(ZKind k) => switch (k) {
@@ -268,8 +274,14 @@ class AniListCatalogue implements AnimeCatalogue {
       if (_format(kind).isNotEmpty) _format(kind).replaceFirst(',', ''),
       if (f == null) 'isAdult:false',
       if (f != null) ...[
-        if (f.genres.isNotEmpty)
+        // AY12 operator: mode all is AniList's genre_in (AND).
+        // Mode any has no OR clause in the proven schema, so the
+        // clause is omitted and matchesGenres enforces OR locally
+        // on the returned page below — never a fake server OR.
+        if (f.genres.isNotEmpty && f.genreMode == MetaGenreMode.all)
           'genre_in:[${f.genres.map((g) => '"$g"').join(',')}]',
+        if (f.excludedGenres.isNotEmpty)
+          'genre_not_in:[${f.excludedGenres.map((g) => '"$g"').join(',')}]',
         // AniList's own, finer than a genre. Nothing else has them, which is
         // why a tag chip is only offered while AniList is answering.
         if (f.tags.isNotEmpty)
@@ -298,7 +310,16 @@ class AniListCatalogue implements AnimeCatalogue {
     final full =
         'query$decl{ Page(page:$page,perPage:\$n){ '
         'media($args){ $_listFields } } }';
-    return _items(await _gql(full, vars), kind);
+    final items = _items(await _gql(full, vars), kind);
+    if (f != null &&
+        f.genreMode == MetaGenreMode.any &&
+        f.genres.isNotEmpty) {
+      return [
+        for (final item in items)
+          if (f.matchesGenres(item.genres)) item,
+      ];
+    }
+    return items;
   }
 
   static String? _alFormat(MetaFormat? f) => f?.anilist;
@@ -525,6 +546,17 @@ class AniListCatalogue implements AnimeCatalogue {
       // that only appears when idMal is null.
       anilistId: _anilistIdOf(m, c),
       genres: [for (final g in (m['genres'] as List? ?? const [])) '$g'],
+      // AY11/AY12: tag hanya bila payload membawanya (_fields
+      // pencarian/detail); kreator juga dari studio utama list.
+      tags: [
+        for (final t in _tags(m['tags']))
+          if (!t.isSpoiler) t.name,
+      ].take(12).toList(),
+      creators: [
+        for (final n
+            in ((m['studios'] as Map?)?['nodes'] as List? ?? const []))
+          if (n is Map && n['name'] is String) n['name'] as String,
+      ].take(4).toList(),
       // Already 0-100 here; the other three scale theirs to match.
       score: m['averageScore'] as int?,
       // seasonYear is null for plenty of manga/novels; startDate's

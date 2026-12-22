@@ -30,11 +30,33 @@ class HutatsuExtListItem {
     required this.title,
     required this.detailUrl,
     required this.coverUrl,
+    this.rating,
+    this.quality,
   });
 
   final String title;
   final Uri detailUrl;
   final Uri? coverUrl;
+
+  /// Rating yang dinyatakan kartu situs sendiri
+  /// (`.gmr-rating-item` MuviPro, probe nyata isi ulang 25:
+  /// lk21 6.5/6.242, klikxxi.app 8, idlix 8.3, klikxxi.cc 6.8,
+  /// indoxxidlix sama lk21; kitanonton2/drakorid/
+  /// bioskopkeren tanpa rating numerik = null jujur).
+  /// Rating hanya ada di kartu katalog/terkait, halaman
+  /// detail sendiri tidak menyatakannya.
+  final double? rating;
+
+  /// Kualitas yang dinyatakan lencana kartu situs sendiri
+  /// (probe live isi ulang 26, katalog 8 situs): MuviPro
+  /// `.gmr-quality-item` (lk21 HD/HDTS/HDCAM, klikxxi.app
+  /// HD, idlix HD, klikxxi.cc HD, indoxxidlix HD/HDTS/
+  /// HDCAM), bioskopkeren `.bk-lencana` (HD/CAM),
+  /// kitanonton2 `.mli-quality` (HD); drakorid tanpa
+  /// lencana kualitas = null jujur. Hanya token kualitas
+  /// dikenal yang diterima — lencana lain di elemen yang
+  /// sama (klikxxi.cc "17+", bioskopkeren "8 Eps") dibuang.
+  final String? quality;
 }
 
 /// Metadata halaman detail.
@@ -211,6 +233,74 @@ List<HutatsuExtListItem> parseHutatsuExtListPage(String html, Uri base) {
   return _parseListAnchors(document.querySelectorAll('a[href]'), base);
 }
 
+/// Rating kartu MuviPro: hanya `.gmr-rating-item` di dalam
+/// kartu leluhur tautan ini sendiri (`.gmr-box-archive`
+/// cari/genre/terkait, `.gmr-item-modulepost` katalog
+/// beranda — probe live isi ulang 25: klikxxi.app 32
+/// rating semua di modulepost) —
+/// rating kartu lain/sidebar tidak bocor. Nilai di luar
+/// (0, 10] atau non-numerik dibuang (kosong jujur).
+double? _cardRatingOf(Element anchor) {
+  Element? scope = anchor.parent;
+  var hops = 0;
+  while (scope != null && hops < 6) {
+    if (scope.classes.contains('gmr-box-archive') ||
+        scope.classes.contains('gmr-item-modulepost')) {
+      final el = scope.querySelector('.gmr-rating-item');
+      if (el == null) return null;
+      final match =
+          RegExp(r'\d+(?:[.,]\d+)?').firstMatch(_collapse(el.text));
+      final value =
+          match == null ? null : double.tryParse(match.group(0)!.replaceAll(',', '.'));
+      if (value == null || value <= 0 || value > 10) return null;
+      return value;
+    }
+    scope = scope.parent;
+    hops++;
+  }
+  return null;
+}
+
+/// Kualitas kartu: hanya lencana di dalam tautan/kartu
+/// leluhur tautan ini sendiri (MuviPro archive/modulepost,
+/// bioskopkeren `.bk-kartu`, kitanonton2 `.ml-item`) —
+/// lencana kartu lain/sidebar tidak bocor. Whitelist token
+/// kualitas dikenal; teks lain di elemen lencana yang sama
+/// (umur "17+", episode "8 Eps") bukan kualitas.
+String? _cardQualityOf(Element anchor) {
+  const known = <String>{
+    'HD', 'CAM', 'HDCAM', 'HDTS', 'TS', 'SD', 'WEB-DL',
+    'WEBRIP', 'BLURAY', 'HDRIP', 'DVDRIP', '4K',
+  };
+  String? fromScope(Element scope, String selector) {
+    for (final el in scope.querySelectorAll(selector)) {
+      final text = _collapse(el.text).toUpperCase();
+      if (known.contains(text)) return text;
+    }
+    return null;
+  }
+
+  final own = fromScope(anchor, '.mli-quality, .bk-lencana');
+  if (own != null) return own;
+  Element? scope = anchor.parent;
+  var hops = 0;
+  while (scope != null && hops < 6) {
+    if (scope.classes.contains('gmr-box-archive') ||
+        scope.classes.contains('gmr-item-modulepost')) {
+      return fromScope(scope, '.gmr-quality-item');
+    }
+    if (scope.classes.contains('bk-kartu')) {
+      return fromScope(scope, '.bk-lencana');
+    }
+    if (scope.classes.contains('ml-item')) {
+      return fromScope(scope, '.mli-quality');
+    }
+    scope = scope.parent;
+    hops++;
+  }
+  return null;
+}
+
 List<HutatsuExtListItem> _parseListAnchors(
   Iterable<Element> anchors,
   Uri base,
@@ -270,6 +360,8 @@ List<HutatsuExtListItem> _parseListAnchors(
     if (title.toLowerCase().endsWith(' official')) continue;
     if (title.toLowerCase().contains('download apk')) continue;
 
+    final rating = _cardRatingOf(anchor);
+    final quality = _cardQualityOf(anchor);
     final key = detailUrl.toString();
     final existing = byUrl[key];
     if (existing == null) {
@@ -277,6 +369,17 @@ List<HutatsuExtListItem> _parseListAnchors(
         title: title,
         detailUrl: detailUrl,
         coverUrl: coverUrl,
+        rating: rating,
+        quality: quality,
+      );
+    } else if ((existing.rating == null && rating != null) ||
+        (existing.quality == null && quality != null)) {
+      byUrl[key] = HutatsuExtListItem(
+        title: existing.title,
+        detailUrl: existing.detailUrl,
+        coverUrl: existing.coverUrl,
+        rating: existing.rating ?? rating,
+        quality: existing.quality ?? quality,
       );
     }
   }

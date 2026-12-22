@@ -234,7 +234,7 @@ void main() {
       identity = 'owner2:default';
       expect(store.all(), isEmpty);
       // Another profile of the same account sees nothing either.
-      identity = 'owner1:kids-profile';
+      identity = 'owner1:other-profile';
       expect(store.all(), isEmpty);
       identity = 'owner1:default';
       expect(await store.delete(made!.id), isTrue);
@@ -244,7 +244,7 @@ void main() {
 
     test('closed gate: no read, no write, nothing persisted', () async {
       await store.create('Punya dewasa', const SmartListRule());
-      gate = false; // Kids / incognito / identity not loaded
+      gate = false; // incognito / identity not loaded
       expect(store.all(), isEmpty);
       expect(await store.create('Bocor', const SmartListRule()), isNull);
       gate = true;

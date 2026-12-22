@@ -1872,6 +1872,13 @@
 	"typeUpper": "TYPE",
 	"audioUpper": "AUDIO",
 	"genreUpper": "GENRE",
+	"searchGroupMyLibrary": "My library",
+	"searchGroupOffline": "Offline",
+	"genreMatchAny": "Any of these",
+	"genreMatchAll": "All of these",
+	"filterPresets": "Presets",
+	"saveFilterPreset": "Save preset",
+	"presetName": "Preset name",
 	"movieLabel": "Movie",
 	"speakTheTitle": "Speak the title",
 	"signedIn": "Signed in",
@@ -3463,6 +3470,7 @@
 	"danmakuComments": "Danmaku comments",
 	"danmakuCommentsSubtitle": "Scrolling comments over the video. Off by default; never shown for Kids profiles or in incognito.",
 	"danmakuCommentsUnavailableSubtitle": "Unavailable for Kids profiles, in incognito, or before your profile loads.",
+	"danmakuNoSourceSubtitle": "No comment source is available yet, so danmaku cannot be turned on.",
 	"portraitVideoEdgeToEdge": "Edge-to-edge portrait video",
 	"customPosterSection": "Custom Poster Source",
 	"customPosterUse": "Use custom posters",
@@ -4173,6 +4181,9 @@
 	"echoExtensionsEnabled": "Enable Echo extensions",
 	"echoNoRepositories": "No indexes yet. Add one to get started.",
 	"echoRepositoryAdded": "Index added",
+	"repositoryAlreadyInProfile": "This repository is already in your profile.",
+	"removeRepositoryLastOwner": "This is the last profile using this repository, so it will be removed from this device and its installed extensions will be uninstalled.",
+	"removeRepositoryOtherProfilesKeep": "Other profiles still use this repository, so it and its installed extensions stay on this device for them.",
 	"echoRepositoryRemoved": "Index removed",
 	"echoRepositoryRefreshed": "Index refreshed",
 	"echoRequestFailed": "Echo request failed",
@@ -6618,5 +6629,47 @@
 	"translationSourceLanguage": "Source language",
 	"translationTargetLanguage": "Target language",
 	"translationProvider": "Online provider",
-	"translationInvalidInstanceUrl": "Enter a valid instance URL (https://…) or leave it empty."
+	"translationInvalidInstanceUrl": "Enter a valid instance URL (https://…) or leave it empty.",
+	"updateCheckFailed": "Update check failed — try again",
+	"updateReceiptFailed": "Failed: {names}",
+	"@updateReceiptFailed": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"updateReceiptSkipped": "Skipped: {names}",
+	"@updateReceiptSkipped": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"skipThisUpdate": "Skip this update",
+	"updateAllConfirmTitle": "Update extensions",
+	"sourceSettingsScope": "Applies to this source only, for every profile on this device. Reset returns the source's defaults.",
+	"sourcePrefsScope": "Stored by this source itself and shared by every profile on this device.",
+	"couldNotLoadSourceSettings": "Could not load this source's settings. Check that the source is enabled, then try again.",
+	"sourceSettingsSaveFailed": "Could not save this source's settings. Try again.",
+	"sourceSettingsCheckFailed": "Could not check this source's settings. Tap to try again.",
+	"nSelected": "{count} selected",
+	"@nSelected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"linkCopied": "Link copied",
+	"shareIncognitoWarning": "Incognito is on — this link still leaves the app.",
+	"bulkMarkAborted": "Stopped partway — the profile changed, {count} marked",
+	"@bulkMarkAborted": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	}
 }

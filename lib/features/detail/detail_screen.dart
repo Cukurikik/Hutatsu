@@ -23,6 +23,7 @@ import '../../core/ui/adaptive_layout.dart';
 import 'letterbox_detector.dart';
 import '../../core/ui/backdrop_focus.dart';
 import '../../core/ui/data_saver_prefs.dart';
+import '../../core/ui/chapter_list_prefs.dart';
 import '../../core/ui/detail_prefs.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/ui/poster_palette.dart';

@@ -8,9 +8,11 @@
 /// bawaan), tombol lanjut mati sampai semuanya
 /// disetujui, dan Tolak/kembali = tidak ada grant
 /// = tidak terpasang/tidak aktif fail-closed.
-/// Kids/identitas belum termuat/NSFW tanpa toggle
-/// 18+ tidak melihat nama plugin maupun daftar
-/// izin. Komunitas selalu berlabel belum
+/// Gate umur tidak ada; hanya identitas belum
+/// termuat yang tidak melihat nama plugin maupun
+/// daftar izin. Tiap izin menampilkan tujuan,
+/// retensi, dan kuota host nyata. Komunitas selalu
+/// berlabel belum
 /// terverifikasi + karantina ditampilkan apa
 /// adanya. Incognito: persetujuan sesi-saja,
 /// tidak persist. Cabut persetujuan tersedia bila
@@ -71,6 +73,7 @@ Future<SensitiveConsentOutcome> showSensitiveConsent(
   bool initiallyConsented = false,
   Future<bool> Function()? onRevoke,
   int Function()? wallClockMs,
+  bool quarantineSatisfied = false,
 }) async {
   final outcome =
       await Navigator.of(context).push<
@@ -89,6 +92,7 @@ Future<SensitiveConsentOutcome> showSensitiveConsent(
         initiallyConsented: initiallyConsented,
         onRevoke: onRevoke,
         wallClockMs: wallClockMs,
+        quarantineSatisfied: quarantineSatisfied,
       ),
     ),
   );
@@ -110,6 +114,7 @@ class SensitiveConsentScreen extends StatefulWidget {
     this.initiallyConsented = false,
     this.onRevoke,
     this.wallClockMs,
+    this.quarantineSatisfied = false,
   });
 
   final HutatsuPluginManifest manifest;
@@ -142,6 +147,7 @@ class SensitiveConsentScreen extends StatefulWidget {
   final Future<bool> Function()? onRevoke;
 
   final int Function()? wallClockMs;
+  final bool quarantineSatisfied;
 
   @override
   State<SensitiveConsentScreen> createState() =>
@@ -184,6 +190,7 @@ class _SensitiveConsentScreenState
         context: context,
         profileKey: profileKey,
         nowWallClockMs: _now(),
+        quarantineSatisfied: widget.quarantineSatisfied,
       ),
       contextProvider: widget.contextProvider,
       profileKeyProvider: widget.profileKeyProvider,
@@ -266,12 +273,63 @@ class _SensitiveConsentScreenState
   @override
   Widget build(BuildContext context) {
     final presentation = _session.presentation;
+    final blockedIdentity = presentation.block ==
+        HutatsuSensitiveConsentBlock.identityNotLoaded;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         title: const Text('Izin sensitif'),
       ),
       body: _buildBody(presentation),
+      // Aksi selalu terlihat (ponsel + TV) walau
+      // daftar izin panjang.
+      bottomNavigationBar: blockedIdentity
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding:
+                    const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: _busy ? null : _reject,
+                            child: const Text('Tolak'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed:
+                                _session.canConfirm && !_busy
+                                    ? _confirm
+                                    : null,
+                            child: Text(
+                              presentation.sessionOnly
+                                  ? 'Setujui sesi ini'
+                                  : 'Setujui & lanjutkan',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (widget.initiallyConsented &&
+                        widget.onRevoke != null) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: _busy ? null : _revoke,
+                        child: const Text(
+                          'Cabut persetujuan & nonaktifkan',
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
     );
   }
 
@@ -280,28 +338,12 @@ class _SensitiveConsentScreenState
   ) {
     final block = presentation.block;
     if (block ==
-            HutatsuSensitiveConsentBlock.kidsProfile ||
-        block ==
-            HutatsuSensitiveConsentBlock
-                .identityNotLoaded ||
-        block ==
-            HutatsuSensitiveConsentBlock
-                .nsfwNeedsAdultToggle) {
-      // Nama + izin sensitif tidak pernah tampil
-      // untuk gate ini; pesan generik saja.
-      final message = switch (block!) {
-        HutatsuSensitiveConsentBlock.kidsProfile =>
-          'Ekstensi ini tidak tersedia untuk '
-              'profil Kids.',
-        HutatsuSensitiveConsentBlock
-              .nsfwNeedsAdultToggle =>
-          'Konten 18+ butuh toggle 18+ yang '
-              'diaktifkan eksplisit di profil '
-              'dewasa.',
-        _ =>
+        HutatsuSensitiveConsentBlock.identityNotLoaded) {
+      // Nama + izin sensitif tidak tampil sebelum
+      // identitas termuat; pesan generik saja.
+      const message =
           'Profil belum termuat. Coba lagi '
-              'setelah profil siap.',
-      };
+          'setelah profil siap.';
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -340,6 +382,13 @@ class _SensitiveConsentScreenState
         Text(
           'Versi ${widget.manifest.version} · '
           '${presentation.provenanceLabel}',
+          style: AppText.caption,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Persetujuan hanya untuk profil aktif dan '
+          'manifest versi ini; profil lain wajib '
+          'menyetujui sendiri.',
           style: AppText.caption,
         ),
         const SizedBox(height: 12),
@@ -411,6 +460,20 @@ class _SensitiveConsentScreenState
             _permissionRow(permissions[i], i == 0),
           ],
         ],
+        if (permissions.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          // Retensi + kuota nyata sekali untuk semua
+          // izin di atas, bukan diulang per baris.
+          Text(
+            permissions.first.retentionId,
+            style: AppText.caption,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            permissions.first.quotaId,
+            style: AppText.caption,
+          ),
+        ],
         if (presentation
             .nonSensitiveCapabilities.isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -418,41 +481,6 @@ class _SensitiveConsentScreenState
             'Izin lain (tidak sensitif): '
             '${presentation.nonSensitiveCapabilities.map((c) => c.labelId).join(', ')}',
             style: AppText.caption,
-          ),
-        ],
-        const SizedBox(height: 24),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: _busy ? null : _reject,
-                child: const Text('Tolak'),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FilledButton(
-                onPressed:
-                    _session.canConfirm && !_busy
-                        ? _confirm
-                        : null,
-                child: Text(
-                  presentation.sessionOnly
-                      ? 'Setujui sesi ini'
-                      : 'Setujui & lanjutkan',
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (widget.initiallyConsented &&
-            widget.onRevoke != null) ...[
-          const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: _busy ? null : _revoke,
-            child: const Text(
-              'Cabut persetujuan & nonaktifkan',
-            ),
           ),
         ],
       ],
@@ -484,7 +512,10 @@ class _SensitiveConsentScreenState
               children: [
                 Text(info.labelId, style: AppText.headline),
                 const SizedBox(height: 3),
-                Text(info.riskId, style: AppText.caption),
+                Text(
+                  '${info.purposeId} ${info.riskId}',
+                  style: AppText.caption,
+                ),
               ],
             ),
           ),
@@ -507,7 +538,8 @@ class _SensitiveConsentScreenState
       return TvListFocusable(
         autofocus: first,
         semanticLabel:
-            '${info.labelId}. ${info.riskId}',
+            '${info.labelId}. ${info.purposeId} '
+            '${info.riskId}',
         onTap: () =>
             _toggle(info.capability, !approved),
         child: content,

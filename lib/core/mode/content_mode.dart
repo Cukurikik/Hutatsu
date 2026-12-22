@@ -50,6 +50,16 @@ bool sourceIdMatchesContentMode(SourceId sourceId, ContentMode mode) {
       sourceId == 'mgeko' || sourceId == 'comizy') {
     return mode == ContentMode.manga;
   }
+  // Built-in streaming/novel bare IDs (Lucy P0 seed): without this the
+  // novel source falls into Streaming and is absent from Novel mode.
+  if (sourceId == 'samehadaku' ||
+      sourceId == 'anoboy' ||
+      sourceId == 'nimegami') {
+    return mode == ContentMode.anime;
+  }
+  if (sourceId == 'readnovelfull') {
+    return mode == ContentMode.novel;
+  }
   return switch (mode) {
     ContentMode.anime =>
       !sourceId.startsWith('mihon:') &&

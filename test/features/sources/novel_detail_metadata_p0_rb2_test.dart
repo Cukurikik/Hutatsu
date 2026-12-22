@@ -140,4 +140,47 @@ void main() {
     expect(find.text('Judul fantasi-satu'), findsOneWidget);
     expect(find.text('Judul buku-a'), findsNothing);
   });
+
+  test('parser metadata label kosong whitespace tidak lolos string', () {
+    // Siklus 33 jarum #3: elemen ada tapi teks kosong/whitespace
+    // tidak boleh jadi author/status '' (hasMetadata lolos ->
+    // 'Penulis: ' / 'Status: '), termasuk label status casing
+    // beda dari 'Status:' persis.
+    final meta = parseNovelBinDetailMeta(
+      '<html><body><h1>Buku D</h1>'
+      '<ul class="info info-meta">'
+      '<li><h3>Author:</h3> <a href="https://novelbin.com/a/x">   </a></li>'
+      '<li><h3>Genre:</h3> '
+      '<a class="meta-chip" href="https://novelbin.com/genre/x">  </a></li>'
+      '<li><h3>status:</h3>   </li>'
+      '</ul>'
+      '<span itemprop="ratingValue">  </span>'
+      '<div class="desc-text">   </div>'
+      '</body></html>',
+      Uri.parse('https://novelbin.com/b/buku-d'),
+    );
+    expect(meta.author, isNull);
+    expect(meta.status, isNull);
+    expect(meta.genres, isEmpty);
+    expect(meta.rating, isNull);
+    expect(meta.synopsis, isNull);
+
+    final exactCase = parseNovelBinDetailMeta(
+      '<html><body><h1>Buku E</h1>'
+      '<ul class="info info-meta">'
+      '<li><h3>Status:</h3>   </li>'
+      '</ul></body></html>',
+      Uri.parse('https://novelbin.com/b/buku-e'),
+    );
+    expect(exactCase.status, isNull);
+
+    final lowerValue = parseNovelBinDetailMeta(
+      '<html><body><h1>Buku F</h1>'
+      '<ul class="info info-meta">'
+      '<li><h3>status:</h3> Completed</li>'
+      '</ul></body></html>',
+      Uri.parse('https://novelbin.com/b/buku-f'),
+    );
+    expect(lowerValue.status, 'Completed');
+  });
 }

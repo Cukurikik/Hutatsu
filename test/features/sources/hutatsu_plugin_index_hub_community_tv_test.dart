@@ -110,6 +110,7 @@ Widget _app({
       isTv: isTv,
       communityLoader: communityLoader,
       communityInstaller: communityInstaller,
+      profileKeyProvider: () => 'owner:default',
     ),
   );
 }
@@ -164,12 +165,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(installs, 0);
 
-      // Pengakuan eksplisit: installer sekali, pin persis.
+      // Pengakuan eksplisit + consent sensitif per
+      // izin: installer sekali, pin persis, grant
+      // terikat profil.
       await tester.tap(find.text('Pasang'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Saya paham, pasang'));
       await tester.pumpAndSettle();
+      expect(find.text('Izin sensitif'), findsOneWidget);
+      expect(installs, 0);
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Setujui & lanjutkan'));
+      await tester.pumpAndSettle();
       expect(installs, 1);
+      expect(seen?.consentProfileKey, 'owner:default');
+      expect(
+        seen?.approvedSensitiveCapabilities,
+        {HutatsuPluginCapability.networkFetch},
+      );
       expect(seen?.unverifiedAcknowledged, isTrue);
       expect(seen?.approvedEntrySha256, 'b' * 64);
       expect(
@@ -304,6 +318,10 @@ void main() {
       await tester.tap(find.text('Pasang'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Saya paham, pasang'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Setujui & lanjutkan'));
       await tester.pumpAndSettle();
       expect(
         find.textContaining('gagal; belum terpasang'),

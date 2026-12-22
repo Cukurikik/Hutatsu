@@ -356,7 +356,6 @@ class _HubPhoneView extends StatelessWidget {
                 MaterialPageRoute(
                   builder: (_) => HutatsuSiteExtScreen(
                     contextProvider: hutatsuSiteExtRealContext,
-                    onAdultToggleChanged: hutatsuSiteExtSetAdultToggle,
                   ),
                 ),
               ),
@@ -389,6 +388,8 @@ class _HubPhoneView extends StatelessWidget {
                         hutatsuPluginIndexHub().communityLoader,
                     communityInstaller: hutatsuPluginIndexHub()
                         .communityInstaller,
+                    profileKeyProvider:
+                        hutatsuPluginInstallRealProfileKey,
                   ),
                 ),
               ),
@@ -1108,8 +1109,6 @@ class _HubTvViewState extends State<_HubTvView> {
                           MaterialPageRoute(
                             builder: (_) => HutatsuSiteExtScreen(
                               contextProvider: hutatsuSiteExtRealContext,
-                              onAdultToggleChanged:
-                                  hutatsuSiteExtSetAdultToggle,
                             ),
                           ),
                         ),
@@ -1140,6 +1139,8 @@ class _HubTvViewState extends State<_HubTvView> {
                               communityInstaller:
                                   hutatsuPluginIndexHub()
                                       .communityInstaller,
+                              profileKeyProvider:
+                                  hutatsuPluginInstallRealProfileKey,
                             ),
                           ),
                         ),

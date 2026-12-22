@@ -355,7 +355,9 @@ class TvEpisodeListState extends State<TvEpisodeList> {
     if (scrobble != null) widget.onBulkMarked?.call(scrobble);
     showAppToast(
       context,
-      context.l10n.markedEpisodesAsWatched(session.count),
+      session.aborted
+          ? context.l10n.bulkMarkAborted(session.count)
+          : context.l10n.markedEpisodesAsWatched(session.count),
     );
   }
 

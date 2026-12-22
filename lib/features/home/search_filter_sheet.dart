@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/di/injector.dart';
@@ -8,7 +9,9 @@ import '../../core/models/media_item.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/search_source_prefs.dart';
 import '../../core/profiles/viewer_profile.dart';
+import '../../core/privacy/incognito_mode.dart';
 import '../../core/search/search_facets.dart';
+import '../../core/search/search_filter_preset.dart';
 import '../../core/privacy/adult_genre.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -202,6 +205,7 @@ class SearchFilterSheet extends StatelessWidget {
                         context.watch<SearchBloc>().state.hasAnyAudio)
                       _audioSelector(context),
                     _genreSelector(context),
+                    _PresetSection(adultAllowed: _adultAllowed),
                     _statusSelector(context),
                     _facetSections(context),
                     if (!context.read<SearchBloc>().state.currentSourceOnly)
@@ -353,7 +357,7 @@ class SearchFilterSheet extends StatelessWidget {
   }
 
   /// A small uppercase section label used above each filter group.
-  Widget _filterLabel(String text) {
+  static Widget _filterLabel(String text) {
     return Text(
       text,
       style: AppText.caption.copyWith(
@@ -368,13 +372,15 @@ class SearchFilterSheet extends StatelessWidget {
   /// quiet surface fill. Selected: a soft accent TINT (not a solid fill) with
   /// a matching subtle accent border, so the active pill reads as "on" without
   /// shouting.
-  Widget _pill({
+  static Widget _pill({
     required String label,
     required bool selected,
     required VoidCallback onTap,
+    VoidCallback? onLongPress,
   }) {
     return GestureDetector(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
@@ -518,7 +524,8 @@ class SearchFilterSheet extends StatelessWidget {
                   .toList();
         if (available.isEmpty &&
             state.genreFilter == null &&
-            state.facets.genres.isEmpty) {
+            state.facets.genres.isEmpty &&
+            state.facets.excludedGenres.isEmpty) {
           return const SizedBox.shrink();
         }
         final selectedLower = state.genreFilter?.trim().toLowerCase();
@@ -545,6 +552,34 @@ class SearchFilterSheet extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
+              // AY11: AY31 genre operator, finally reachable —
+              // Any = OR, All = AND; NOT is the second tap on a
+              // selected genre chip below.
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _pill(
+                    label: context.l10n.genreMatchAny,
+                    selected: state.facets.genreMode == GenreOperator.or,
+                    onTap: () => context.read<SearchBloc>().add(
+                      SearchFacetsChanged(
+                        state.facets.withGenreMode(GenreOperator.or),
+                      ),
+                    ),
+                  ),
+                  _pill(
+                    label: context.l10n.genreMatchAll,
+                    selected: state.facets.genreMode == GenreOperator.and,
+                    onTap: () => context.read<SearchBloc>().add(
+                      SearchFacetsChanged(
+                        state.facets.withGenreMode(GenreOperator.and),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -553,12 +588,17 @@ class SearchFilterSheet extends StatelessWidget {
                     label: context.l10n.any,
                     selected:
                         state.genreFilter == null &&
-                        state.facets.genres.isEmpty,
+                        state.facets.genres.isEmpty &&
+                        state.facets.excludedGenres.isEmpty,
                     onTap: () => context.read<SearchBloc>()
                       ..add(const SearchGenreFilterChanged(null))
                       ..add(
                         SearchFacetsChanged(
-                          state.facets.copyWith(genres: const {}),
+                          state.facets.copyWith(
+                            genres: const {},
+                            excludedGenres: const {},
+                            genreMode: GenreOperator.or,
+                          ),
                         ),
                       ),
                   ),
@@ -567,12 +607,40 @@ class SearchFilterSheet extends StatelessWidget {
                   // still shows selected and tapping it clears that too.
                   for (final g in available)
                     _pill(
-                      label: g,
-                      selected: isSelected(g),
+                      // AY11 NOT state reads as excluded, never as
+                      // a plain selection.
+                      label: state.facets.excludedGenres.contains(
+                            g.toLowerCase(),
+                          )
+                          ? '\u2212 $g'
+                          : g,
+                      selected:
+                          isSelected(g) ||
+                          state.facets.excludedGenres.contains(
+                            g.toLowerCase(),
+                          ),
                       onTap: () {
-                        if (g.toLowerCase() == selectedLower) {
+                        final lower = g.toLowerCase();
+                        if (lower == selectedLower) {
                           context.read<SearchBloc>().add(
                             const SearchGenreFilterChanged(null),
+                          );
+                        } else if (state.facets.excludedGenres.contains(
+                          lower,
+                        )) {
+                          context.read<SearchBloc>().add(
+                            SearchFacetsChanged(
+                              state.facets.toggleExcludedGenre(g),
+                            ),
+                          );
+                        } else if (state.facets.genres.contains(lower)) {
+                          // Second tap: include -> exclude (NOT).
+                          context.read<SearchBloc>().add(
+                            SearchFacetsChanged(
+                              state.facets
+                                  .toggleGenre(g)
+                                  .toggleExcludedGenre(g),
+                            ),
                           );
                         } else {
                           context.read<SearchBloc>().add(
@@ -1138,3 +1206,198 @@ class SearchActiveFilterChip extends StatelessWidget {
   }
 }
 
+
+/// AY11: named filter presets (AY31 store), per profile.
+///
+/// Fail-closed like the store: incognito, an unregistered profile
+/// store, or identity not yet loaded renders nothing and offers no
+/// save — a preset is the profile's own taste, never shown or
+/// written under an unproven identity. Applying a preset strips
+/// adult genres while the adult gate is closed, so a preset saved
+/// with the gate open cannot filter (or name) adult genres in a
+/// Kids / gate-closed session. Long-press deletes.
+class _PresetSection extends StatefulWidget {
+  const _PresetSection({required this.adultAllowed});
+
+  final bool adultAllowed;
+
+  @override
+  State<_PresetSection> createState() => _PresetSectionState();
+}
+
+class _PresetSectionState extends State<_PresetSection> {
+  final SearchFilterPresetStore _store = SearchFilterPresetStore();
+  late bool _ready = _store.isReady;
+
+  ProfileId? get _profileId {
+    if (IncognitoMode.on) return null;
+    if (!sl.isRegistered<ViewerProfileStore>()) return null;
+    final profiles = sl<ViewerProfileStore>();
+    if (!profiles.isLoadedForCurrentUser) return null;
+    return profiles.dataProfileId;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // The preset box has no boot-time opener yet; open it lazily
+    // here, the first surface that can read or write presets.
+    if (!_ready) {
+      SearchFilterPresetStore.init().then((_) {
+        if (mounted) setState(() => _ready = true);
+      });
+    }
+  }
+
+  SearchFacets _gateAdult(SearchFacets facets) {
+    if (widget.adultAllowed) return facets;
+    return facets.copyWith(
+      genres: {
+        for (final g in facets.genres)
+          if (!isAdultGenreName(g)) g,
+      },
+      excludedGenres: {
+        for (final g in facets.excludedGenres)
+          if (!isAdultGenreName(g)) g,
+      },
+    );
+  }
+
+  Future<void> _saveDialog(
+    BuildContext context,
+    ProfileId profileId,
+    SearchFacets facets,
+  ) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => const _PresetNameDialog(),
+    );
+    if (name == null || name.trim().isEmpty) return;
+    // AY13 identity pin: the dialog awaited, so the profile (or
+    // incognito) may have changed under it. Saving the captured
+    // facets into the captured profile while another identity is
+    // active is a cross-profile write — abort instead.
+    if (!mounted || _profileId != profileId) return;
+    // Optimistic: Hive's keystore reflects the put before the disk
+    // write lands, so the chip appears at once; the refresh on
+    // completion removes it again if the write was refused.
+    final pending = _store.save(profileId, name, facets);
+    if (mounted) setState(() {});
+    unawaited(
+      pending.then((_) {
+        if (mounted) setState(() {});
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profileId = _profileId;
+    if (profileId == null) return const SizedBox.shrink();
+    return BlocBuilder<SearchBloc, SearchState>(
+      buildWhen: (p, c) => p.facets != c.facets,
+      builder: (context, state) {
+        final names = _ready ? _store.names(profileId) : const <String>[];
+        if (names.isEmpty && state.facets.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SearchFilterSheet._filterLabel(context.l10n.filterPresets),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final name in names)
+                    SearchFilterSheet._pill(
+                      label: name,
+                      selected: _store.load(profileId, name) == state.facets,
+                      onTap: () {
+                        // AY13: re-derive identity at tap time; a
+                        // profile/incognito flip since build must
+                        // not apply or delete the old profile's
+                        // preset under the new identity.
+                        if (_profileId != profileId) return;
+                        final stored = _store.load(profileId, name);
+                        if (stored == null) return;
+                        context.read<SearchBloc>()
+                          ..add(const SearchGenreFilterChanged(null))
+                          ..add(
+                            SearchFacetsChanged(_gateAdult(stored)),
+                          );
+                      },
+                      onLongPress: () {
+                        if (_profileId != profileId) return;
+                        final pending = _store.delete(profileId, name);
+                        setState(() {});
+                        unawaited(
+                          pending.then((_) {
+                            if (mounted) setState(() {});
+                          }),
+                        );
+                      },
+                    ),
+                  if (state.facets.isNotEmpty)
+                    SearchFilterSheet._pill(
+                      label: context.l10n.saveFilterPreset,
+                      selected: false,
+                      onTap: () =>
+                          _saveDialog(context, profileId, state.facets),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Preset-name dialog; owns its controller so dispose happens with
+/// the dialog element, never during its exit animation.
+class _PresetNameDialog extends StatefulWidget {
+  const _PresetNameDialog();
+
+  @override
+  State<_PresetNameDialog> createState() => _PresetNameDialogState();
+}
+
+class _PresetNameDialogState extends State<_PresetNameDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(context.l10n.saveFilterPreset),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: SearchFilterPresetStore.maxNameLength,
+        decoration: InputDecoration(labelText: context.l10n.presetName),
+        onSubmitted: (value) => Navigator.of(context).pop(value),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.l10n.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: Text(context.l10n.save),
+        ),
+      ],
+    );
+  }
+}

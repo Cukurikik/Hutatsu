@@ -181,10 +181,10 @@ void main() {
       final counts = countRegistrations(readDiModule());
       expect(
         counts.total,
-        167,
-        reason: '166 + EchoAudioDownloadStore (unduhan audio Echo offline)',
+        168,
+        reason: '167 + SmartListStore (AY16 wiring produksi smart lists)',
       );
-      expect(counts.eager, 151);
+      expect(counts.eager, 152);
       expect(counts.lazy, 16);
       // No factory registration exists in the app today, so there is no
       // factory-lifetime behaviour to pin; if one is ever added, this

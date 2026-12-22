@@ -16,6 +16,7 @@ import '../network/public_https_url.dart';
 import '../profiles/profile_sources.dart';
 import 'builtin_librivox.dart';
 import 'builtin_radio.dart';
+import '../repository/repo_lifecycle.dart';
 import 'echo_catalog.dart';
 import 'echo_extension_service.dart';
 import 'echo_index.dart';
@@ -909,6 +910,23 @@ class EchoManager extends ChangeNotifier {
       if (background) return 0;
       rethrow;
     }
+  }
+
+  /// AY24: impak hapus repo terhadap kepemilikan bersama,
+  /// untuk dialog konfirmasi — pemilik terakhir menghapus
+  /// repo dari perangkat, pemilik lain mempertahankannya.
+  RepoRemoveImpact removeRepoImpact(String repoKey) {
+    final inProfile = repos.any((r) => r.key == repoKey);
+    final otherOwners =
+        profiles
+            ?.recordedOwners(ProfileSources.nsEchoRepo, repoKey)
+            .where((owner) => owner != _profileId)
+            .length ??
+        0;
+    return repoRemoveImpact(
+      inProfile: inProfile,
+      otherOwnerCount: otherOwners,
+    );
   }
 
   Future<void> removeRepo(String repoKey) async {

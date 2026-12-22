@@ -6,6 +6,8 @@ import '../core/playback/search_prefs.dart';
 import '../core/playback/source_health_store.dart' show SourceOutcome;
 import '../core/theme/theme_controller.dart';
 import '../core/ui/nav_prefs.dart';
+import '../core/search/library_scope_search.dart'
+    show CatalogProvenance;
 import 'l10n.dart';
 
 /// Localized dock tab label (phone bottom bar).
@@ -292,3 +294,17 @@ List<(String, String)> closeConfirmPickerOptions(AppLocalizations l10n) => [
   ('confirm', l10n.closeConfirmAskLabel),
   ('direct', l10n.closeConfirmExitImmediatelyLabel),
 ];
+
+/// AY11: display name for a search result group. The bloc stamps
+/// library/offline groups with English fallback names (it has no
+/// BuildContext); the render layer localizes by provenance, and
+/// every other group keeps its source's own name untouched.
+String searchGroupDisplayName(
+  AppLocalizations l10n,
+  CatalogProvenance provenance,
+  String fallback,
+) => switch (provenance) {
+  CatalogProvenance.userLibrary => l10n.searchGroupMyLibrary,
+  CatalogProvenance.offline => l10n.searchGroupOffline,
+  _ => fallback,
+};

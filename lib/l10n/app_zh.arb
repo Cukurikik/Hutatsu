@@ -1571,6 +1571,13 @@
 	"typeUpper": "类型",
 	"audioUpper": "声音的",
 	"genreUpper": "类型",
+	"searchGroupMyLibrary": "我的资料库",
+	"searchGroupOffline": "离线",
+	"genreMatchAny": "任一",
+	"genreMatchAll": "全部",
+	"filterPresets": "预设",
+	"saveFilterPreset": "保存预设",
+	"presetName": "预设名称",
 	"movieLabel": "电影",
 	"speakTheTitle": "说出标题",
 	"signedIn": "登录",
@@ -3314,6 +3321,9 @@
 	"echoExtensionsEnabled": "启用 Echo 扩展",
 	"echoNoRepositories": "尚无索引。添加一个开始使用。",
 	"echoRepositoryAdded": "已添加索引",
+	"repositoryAlreadyInProfile": "此仓库已在您的个人资料中。",
+	"removeRepositoryLastOwner": "这是使用此仓库的最后一个个人资料，因此它将从此设备中删除，其已安装的扩展也将被卸载。",
+	"removeRepositoryOtherProfilesKeep": "其他个人资料仍在使用此仓库，因此它及其已安装的扩展将保留在此设备上供他们使用。",
 	"echoRepositoryRemoved": "已删除索引",
 	"echoRepositoryRefreshed": "已刷新索引",
 	"echoRequestFailed": "Echo 请求失败",
@@ -4291,6 +4301,7 @@
 	"danmakuComments": "弹幕评论",
 	"danmakuCommentsSubtitle": "在视频上滚动的评论。默认关闭；儿童资料或无痕模式下永不显示。",
 	"danmakuCommentsUnavailableSubtitle": "儿童资料、无痕模式或您的资料加载之前不可用。",
+	"danmakuNoSourceSubtitle": "尚无可用的评论来源，因此无法开启弹幕。",
 	"danmakuShortLabel": "弹幕",
 	"communityBlockHashMissing": "缺少包哈希 — 已阻止安装",
 	"communityBlockInstallerUnavailable": "安装程序尚不可用",
@@ -5082,5 +5093,47 @@
 	"translationSourceLanguage": "源语言",
 	"translationTargetLanguage": "目标语言",
 	"translationProvider": "在线提供方",
-	"translationInvalidInstanceUrl": "请输入有效的实例 URL（https://…），或留空。"
+	"translationInvalidInstanceUrl": "请输入有效的实例 URL（https://…），或留空。",
+	"updateCheckFailed": "Update check failed — try again",
+	"updateReceiptFailed": "Failed: {names}",
+	"@updateReceiptFailed": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"updateReceiptSkipped": "Skipped: {names}",
+	"@updateReceiptSkipped": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"skipThisUpdate": "Skip this update",
+	"updateAllConfirmTitle": "Update extensions",
+	"sourceSettingsScope": "仅适用于此来源，对此设备上的每个个人资料都有效。重置将恢复来源的默认值。",
+	"sourcePrefsScope": "由该来源本身存储，并由此设备上的每个个人资料共享。",
+	"couldNotLoadSourceSettings": "无法加载此来源的设置。请确认来源已启用，然后重试。",
+	"sourceSettingsSaveFailed": "无法保存此来源的设置。请重试。",
+	"sourceSettingsCheckFailed": "无法检查此来源的设置。点按重试。",
+	"nSelected": "已选 {count} 项",
+	"@nSelected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"linkCopied": "链接已复制",
+	"shareIncognitoWarning": "无痕模式已开启——此链接仍会离开应用。",
+	"bulkMarkAborted": "中途停止——个人资料已更改，已标记 {count} 项",
+	"@bulkMarkAborted": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	}
 }

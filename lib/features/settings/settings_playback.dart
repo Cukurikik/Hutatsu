@@ -1442,6 +1442,9 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
               DanmakuToggleRow(
                 value: _prefs.danmakuEnabled,
                 canEnable: _canEnableDanmaku,
+                // AY29: declare the empty production registry
+                // honestly instead of an opt-in that shows nothing.
+                sourceAvailable: !sl<DanmakuProviderRegistry>().isEmpty,
                 onChanged: _onDanmakuChanged,
               ),
             ],

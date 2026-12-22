@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../core/di/injector.dart' show sl;
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
+import '../../core/search/search_filter_preset.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/types/id_url_types.dart';
 import '../../core/tv/tv_focusable.dart';
 import '../../core/zmode/metadata_filters.dart';
 import '../../core/zmode/zmode_ids.dart';
@@ -78,6 +83,7 @@ class _MetaFilterPageTvState extends State<_MetaFilterPageTv> {
   /// Filters switched on. Sort counts only when moved off its default.
   int get _count =>
       _f.genres.length +
+      _f.excludedGenres.length +
       _f.tags.length +
       (_f.year != null ? 1 : 0) +
       (_f.season != null ? 1 : 0) +
@@ -89,11 +95,10 @@ class _MetaFilterPageTvState extends State<_MetaFilterPageTv> {
   /// Formats this catalogue can filter by.
   List<MetaFormat> get _formats => metaFormatsFor(widget.kind);
 
-  /// Adds or removes [genre].
+  /// AY12: one OK cycles include -> exclude (NOT) -> off, the
+  /// phone sheet's gesture, so TV teaches the same operator.
   void _toggleGenre(String genre) {
-    final next = [..._f.genres];
-    next.contains(genre) ? next.remove(genre) : next.add(genre);
-    setState(() => _f = _f.copyWith(genres: next));
+    setState(() => _f = _f.cycleGenre(genre));
   }
 
   @override
@@ -201,7 +206,7 @@ class _MetaFilterPageTvState extends State<_MetaFilterPageTv> {
 
   /// Genres as a lazy 4-column grid of colour tiles.
   Widget _genreGrid(BuildContext context) {
-    final picked = _f.genres.length;
+    final picked = _f.genres.length + _f.excludedGenres.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -227,6 +232,7 @@ class _MetaFilterPageTvState extends State<_MetaFilterPageTv> {
               genre: _genres[i],
               colour: _tileColours[i % _tileColours.length],
               picked: _f.genres.contains(_genres[i]),
+              excluded: _f.excludedGenres.contains(_genres[i]),
               autofocus: i == 0,
               onTap: () => _toggleGenre(_genres[i]),
             ),
@@ -240,6 +246,56 @@ class _MetaFilterPageTvState extends State<_MetaFilterPageTv> {
   List<Widget> _optionRows(BuildContext context) {
     final l10n = context.l10n;
     return [
+      // AY12: genre operator (Any=OR / All=AND) as D-pad chips,
+      // same labels the phone sheet uses.
+      Padding(
+        key: const ValueKey('tv-meta-filter-genre-mode'),
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _sectionLabel(l10n.genres),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: [
+                TvGlassPill(
+                  key: const ValueKey('tv-meta-filter-genre-mode-any'),
+                  label: l10n.genreMatchAny,
+                  icon: _f.genreMode == MetaGenreMode.any
+                      ? Icons.check_rounded
+                      : null,
+                  selected: _f.genreMode == MetaGenreMode.any,
+                  height: 32,
+                  fontSize: 13.5,
+                  onTap: () => setState(
+                    () => _f = _f.copyWith(genreMode: MetaGenreMode.any),
+                  ),
+                ),
+                TvGlassPill(
+                  key: const ValueKey('tv-meta-filter-genre-mode-all'),
+                  label: l10n.genreMatchAll,
+                  icon: _f.genreMode == MetaGenreMode.all
+                      ? Icons.check_rounded
+                      : null,
+                  selected: _f.genreMode == MetaGenreMode.all,
+                  height: 32,
+                  fontSize: 13.5,
+                  onTap: () => setState(
+                    () => _f = _f.copyWith(genreMode: MetaGenreMode.all),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      // AY12: named presets per profile (fail-closed section).
+      _PresetRowTv(
+        current: _f,
+        onApply: (filters) => setState(() => _f = filters),
+      ),
       _chipRow<MetaSort>(
         key: 'sort',
         title: l10n.sortBy,
@@ -405,6 +461,7 @@ class _GenreTile extends StatelessWidget {
     required this.genre,
     required this.colour,
     required this.picked,
+    this.excluded = false,
     required this.onTap,
     this.autofocus = false,
   });
@@ -417,6 +474,10 @@ class _GenreTile extends StatelessWidget {
 
   /// Whether the genre is switched on.
   final bool picked;
+
+  /// AY12: whether the genre is excluded (NOT) — shown as
+  /// '− Genre' with a minus badge, never colour alone.
+  final bool excluded;
 
   /// Toggles the genre.
   final VoidCallback onTap;
@@ -433,7 +494,7 @@ class _GenreTile extends StatelessWidget {
       scale: 1.05,
       variant: TvFocusVariant.none,
       borderRadius: 18,
-      semanticLabel: genre,
+      semanticLabel: excluded ? '- $genre' : genre,
       onTap: onTap,
       builder: (focused) => Container(
         padding: const EdgeInsets.fromLTRB(13, 0, 10, 11),
@@ -446,7 +507,9 @@ class _GenreTile extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    picked ? colour : colour.withValues(alpha: 0.6),
+                    (picked || excluded)
+                        ? colour
+                        : colour.withValues(alpha: 0.6),
                     const Color(0x8C14141A),
                   ],
                 ),
@@ -460,20 +523,22 @@ class _GenreTile extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                genre,
+                excluded ? '− $genre' : genre,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: focused
                       ? Colors.black
-                      : (picked ? Colors.white : const Color(0xFFD5D5DD)),
+                      : ((picked || excluded)
+                            ? Colors.white
+                            : const Color(0xFFD5D5DD)),
                   fontSize: 14.5,
                   height: 1,
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-            if (picked)
+            if (picked || excluded)
               Container(
                 width: 20,
                 height: 20,
@@ -482,13 +547,159 @@ class _GenreTile extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.check_rounded,
+                  excluded ? Icons.remove_rounded : Icons.check_rounded,
                   size: 13,
                   color: focused ? Colors.white : Colors.black,
                 ),
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// AY12: named metadata-filter presets on the TV page, per
+/// profile. Fail-closed like the phone sheet: incognito, an
+/// unregistered profile store, or identity not yet loaded shows
+/// nothing and writes nothing. Chips are D-pad pills; OK applies,
+/// held OK deletes; Save names the preset from its own genre
+/// summary (TV has no honest text entry on this page). Applying
+/// never resurrects the adult genre or the adult flag the page
+/// opened without.
+class _PresetRowTv extends StatefulWidget {
+  const _PresetRowTv({required this.current, required this.onApply});
+
+  final MetaFilters current;
+  final void Function(MetaFilters filters) onApply;
+
+  @override
+  State<_PresetRowTv> createState() => _PresetRowTvState();
+}
+
+class _PresetRowTvState extends State<_PresetRowTv> {
+  final SearchFilterPresetStore _store = SearchFilterPresetStore();
+  bool _ready = false;
+
+  ProfileId? get _profileId {
+    // AY13: incognito seals the section itself, like the phone
+    // sheet — before this only the store sealed, so the save pill
+    // rendered in incognito and silently did nothing on tap.
+    if (IncognitoMode.on) return null;
+    if (!sl.isRegistered<ViewerProfileStore>()) return null;
+    final profiles = sl<ViewerProfileStore>();
+    if (!profiles.isLoadedForCurrentUser) return null;
+    return profiles.dataProfileId;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Fail-closed: no loaded profile, no box touched at all.
+    if (_profileId == null) return;
+    SearchFilterPresetStore.init().then((_) {
+      if (mounted) setState(() => _ready = true);
+    }).catchError((_) {
+      // Box unavailable: section stays empty, page still works.
+    });
+  }
+
+  String _summaryName(MetaFilters f, String fallback) {
+    final parts = [
+      ...f.genres,
+      for (final g in f.excludedGenres) '−$g',
+    ];
+    var name = parts.isEmpty ? fallback : parts.join(' · ');
+    if (name.length > SearchFilterPresetStore.maxNameLength) {
+      name = name.substring(0, SearchFilterPresetStore.maxNameLength);
+    }
+    return name;
+  }
+
+  MetaFilters _applied(MetaFilters stored) {
+    final adult = widget.current.adult;
+    return MetaFilters(
+      genres: [
+        for (final g in stored.genres)
+          if (adult || g != kAdultGenre) g,
+      ],
+      excludedGenres: stored.excludedGenres,
+      genreMode: stored.genreMode,
+      tags: stored.tags,
+      year: stored.year,
+      season: stored.season,
+      format: stored.format,
+      status: stored.status,
+      sort: stored.sort,
+      minScore: stored.minScore,
+      adult: adult,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profileId = _profileId;
+    if (profileId == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final names = _ready ? _store.metaNames(profileId) : const <String>[];
+    return Padding(
+      key: const ValueKey('tv-meta-filter-presets'),
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              l10n.filterPresets,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 14,
+                height: 1,
+              ),
+            ),
+          ),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              for (final name in names)
+                TvGlassPill(
+                  key: ValueKey('tv-meta-filter-preset-$name'),
+                  label: name,
+                  height: 32,
+                  fontSize: 13.5,
+                  onTap: () {
+                    // AY13 identity pin at tap time (see phone sheet).
+                    if (_profileId != profileId) return;
+                    final stored = _store.metaLoad(profileId, name);
+                    if (stored != null) widget.onApply(_applied(stored));
+                  },
+                  onLongPress: () async {
+                    if (_profileId != profileId) return;
+                    await _store.metaDelete(profileId, name);
+                    if (mounted) setState(() {});
+                  },
+                ),
+              TvGlassPill(
+                key: const ValueKey('tv-meta-filter-preset-save'),
+                label: l10n.saveFilterPreset,
+                height: 32,
+                fontSize: 13.5,
+                onTap: () async {
+                  if (_profileId != profileId) return;
+                  final name = _summaryName(
+                    widget.current,
+                    l10n.filterPresets,
+                  );
+                  await _store.metaSave(profileId, name, widget.current);
+                  if (mounted) setState(() {});
+                },
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

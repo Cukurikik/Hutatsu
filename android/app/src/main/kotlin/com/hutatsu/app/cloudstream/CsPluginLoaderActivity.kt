@@ -25,8 +25,9 @@ class CsPluginLoaderActivity : AppCompatActivity() {
         overridePendingTransition(0, 0)
         val paths = intent.getStringArrayExtra(EXTRA_PATHS) ?: emptyArray()
         val act = this
-        // Load off the main thread (DexClassLoader + load() can be slow) but keep
-        // this activity alive as the load context until it's done, then finish.
+        // Load off the main thread (PluginHost PathClassLoader + load()
+        // can be slow) but keep this activity alive as the load context
+        // until it's done, then finish.
         Thread {
             for (p in paths) {
                 runCatching { PluginHost.INSTANCE?.loadPlugin(File(p), act) }

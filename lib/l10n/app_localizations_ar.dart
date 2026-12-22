@@ -3981,6 +3981,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get genreUpper => 'التصنيف';
 
   @override
+  String get searchGroupMyLibrary => 'مكتبتي';
+
+  @override
+  String get searchGroupOffline => 'غير متصل';
+
+  @override
+  String get genreMatchAny => 'أيٌّ منها';
+
+  @override
+  String get genreMatchAll => 'كلها';
+
+  @override
+  String get filterPresets => 'قوالب جاهزة';
+
+  @override
+  String get saveFilterPreset => 'حفظ القالب';
+
+  @override
+  String get presetName => 'اسم القالب';
+
+  @override
   String get movieLabel => 'فيلم';
 
   @override
@@ -6191,6 +6212,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'غير متاح لملفات الأطفال، أو في وضع التصفح الخفي، أو قبل تحميل ملفك الشخصي.';
 
   @override
+  String get danmakuNoSourceSubtitle =>
+      'لا يتوفر مصدر تعليقات بعد، لذا لا يمكن تفعيل الدانماكو.';
+
+  @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
 
   @override
@@ -7486,6 +7511,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get echoRepositoryAdded => 'تمت إضافة الفهرس';
+
+  @override
+  String get repositoryAlreadyInProfile =>
+      'هذا المستودع موجود بالفعل في ملفك الشخصي.';
+
+  @override
+  String get removeRepositoryLastOwner =>
+      'هذا آخر ملف شخصي يستخدم هذا المستودع، لذا سيتم حذفه من هذا الجهاز وإلغاء تثبيت إضافاته.';
+
+  @override
+  String get removeRepositoryOtherProfilesKeep =>
+      'ما تزال ملفات شخصية أخرى تستخدم هذا المستودع، لذا سيبقى هو وإضافاته المثبتة على هذا الجهاز من أجلها.';
 
   @override
   String get echoRepositoryRemoved => 'تمت إزالة الفهرس';
@@ -12862,4 +12899,60 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get translationInvalidInstanceUrl =>
       'أدخل عنوان URL صالحًا للمثيل (https://…) أو اتركه فارغًا.';
+
+  @override
+  String get updateCheckFailed => 'Update check failed — try again';
+
+  @override
+  String updateReceiptFailed(String names) {
+    return 'Failed: $names';
+  }
+
+  @override
+  String updateReceiptSkipped(String names) {
+    return 'Skipped: $names';
+  }
+
+  @override
+  String get skipThisUpdate => 'Skip this update';
+
+  @override
+  String get updateAllConfirmTitle => 'Update extensions';
+
+  @override
+  String get sourceSettingsScope =>
+      'ينطبق على هذا المصدر فقط، لكل ملف شخصي على هذا الجهاز. إعادة التعيين تعيد الإعدادات الافتراضية للمصدر.';
+
+  @override
+  String get sourcePrefsScope =>
+      'يخزّنه هذا المصدر نفسه ويشترك فيه كل ملف شخصي على هذا الجهاز.';
+
+  @override
+  String get couldNotLoadSourceSettings =>
+      'تعذّر تحميل إعدادات هذا المصدر. تأكد من تفعيل المصدر ثم حاول مجددًا.';
+
+  @override
+  String get sourceSettingsSaveFailed =>
+      'تعذّر حفظ إعدادات هذا المصدر. حاول مجددًا.';
+
+  @override
+  String get sourceSettingsCheckFailed =>
+      'تعذّر التحقق من إعدادات هذا المصدر. انقر للمحاولة مجددًا.';
+
+  @override
+  String nSelected(int count) {
+    return '$count محدد';
+  }
+
+  @override
+  String get linkCopied => 'تم نسخ الرابط';
+
+  @override
+  String get shareIncognitoWarning =>
+      'وضع التخفي يعمل — هذا الرابط يغادر التطبيق رغم ذلك.';
+
+  @override
+  String bulkMarkAborted(int count) {
+    return 'توقف في المنتصف — تغيّر الملف الشخصي، تم وضع علامة على $count';
+  }
 }

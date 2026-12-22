@@ -1,3 +1,5 @@
+import 'package:hutatsu/core/aniyomi/aniyomi_source_info.dart'
+    show aniyomiBaseUrlUsable;
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import 'kotatsu_repo_url.dart';
@@ -30,6 +32,12 @@ class KotatsuSourceInfo {
   final String name;
   final String lang;
   final BaseUrl baseUrl;
+
+  /// False for non-HTTP/user-configured sources: kept, labelled
+  /// not-usable-by-default, never used as Referer/fallback URL.
+  /// Siklus73 RB2 parity with Aniyomi/MihonSourceInfo (same
+  /// one-definition normalisation, siklus68/70/71/72).
+  bool get hasUsableBaseUrl => aniyomiBaseUrlUsable(baseUrl);
   final String pkg;
 
   /// Effective NSFW flag: union of the index per-source label

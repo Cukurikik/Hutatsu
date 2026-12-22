@@ -73,14 +73,15 @@ class AniListNetworkPolicy extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    // Third-party extension traffic (Nuvio scrapers, Seanime
-    // and Shosetsu extensions) never inherits Hutatsu's
+    // Third-party traffic (Nuvio scrapers, Seanime and
+    // Shosetsu extensions, JS providers) never inherits Hutatsu's
     // AniList conventions: no Referer, no timeout override,
     // no rate-limit rejection borrowed from the app's own
     // AniList budget.
     if (options.extra['hutatsu.nuvioScraper'] == true ||
         options.extra['hutatsu.seanimeExtension'] == true ||
-        options.extra['hutatsu.shosetsuExtension'] == true) {
+        options.extra['hutatsu.shosetsuExtension'] == true ||
+        options.extra['hutatsu.providerFetch'] == true) {
       return handler.next(options);
     }
     if (options.uri.host != host) return handler.next(options);
@@ -108,7 +109,8 @@ class AniListNetworkPolicy extends Interceptor {
     final res = err.response;
     // A Shosetsu extension's own 429 must not spend the app's
     // AniList rate-limit window either.
-    if (err.requestOptions.extra['hutatsu.shosetsuExtension'] == true) {
+    if (err.requestOptions.extra['hutatsu.shosetsuExtension'] == true ||
+        err.requestOptions.extra['hutatsu.providerFetch'] == true) {
       return handler.next(err);
     }
     if (err.requestOptions.uri.host == host && res?.statusCode == 429) {

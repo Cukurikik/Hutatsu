@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "Permukaan web Hutatsu + proxy translator V4 (Vercel).",
-  "engines": { "node": "22.x" },
+  "engines": { "node": "22.14.0" },
   "dependencies": {
     "google-translate-api-x": "10.7.3"
   }

@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Cookie
+import java.io.IOException
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
@@ -165,6 +166,19 @@ object NovelHttp {
         OkHttpClient.Builder()
             .followRedirects(true)
             .followSslRedirects(true)
+            // JUNI-SEC2: a network interceptor runs for the
+            // initial request AND every redirect hop, before
+            // the hop's body is read. The plugin chooses the
+            // URL and reads the response, so private/loopback/
+            // link-local targets are refused here even when a
+            // public source redirects into the LAN.
+            .addNetworkInterceptor { chain ->
+                val host = chain.request().url.host
+                if (isPrivateHostForNovelFetch(host)) {
+                    throw IOException("Fetch blocked: non-public host")
+                }
+                chain.proceed(chain.request())
+            }
             .cookieJar(InMemoryCookieJar())
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
@@ -241,4 +255,68 @@ object NovelHttp {
             )
         }
     }
+}
+
+/**
+ * JUNI-SEC2 literal private-host check, mirroring the Dart
+ * `isPublicHost` boundary: loopback/LAN/link-local/reserved IP
+ * literals (incl. IPv4-mapped IPv6), localhost/mDNS/intranet
+ * suffixes and single-label names are private. OkHttp has
+ * already canonicalised the host spelling. DNS is not pinned,
+ * so rebinding is outside this literal check.
+ */
+internal fun isPrivateHostForNovelFetch(rawHost: String): Boolean {
+    var name = rawHost.lowercase().trim()
+    while (name.endsWith(".")) name = name.dropLast(1)
+    if (name.isEmpty()) return true
+    val suffixes = listOf(
+        ".localhost", ".local", ".internal", ".home.arpa",
+        ".lan", ".home", ".corp", ".intranet", ".localdomain",
+        ".private",
+    )
+    if (name == "localhost" || suffixes.any { name.endsWith(it) }) return true
+    if (!name.contains('.') && !name.contains(':')) return true
+    if (name.contains(':')) {
+        // IPv6 literal (OkHttp strips brackets). Loopback,
+        // unspecified, link/site-local, unique-local, multicast,
+        // documentation and IPv4-mapped private forms.
+        val body = name.substringBefore('%')
+        if (body == "::" || body == "::1") return true
+        val mapped = Regex("^::ffff:(\d+)\.(\d+)\.(\d+)\.(\d+)$")
+            .matchEntire(body)
+        if (mapped != null) {
+            val o = mapped.groupValues.drop(1).map { it.toIntOrNull() ?: return true }
+            return isPrivateIpv4ForNovelFetch(o)
+        }
+        val first = body.split(':').firstOrNull { it.isNotEmpty() }
+            ?.toIntOrNull(16) ?: return true
+        if (first in 0xfe80..0xfeff) return true
+        if (first in 0xfc00..0xfdff) return true
+        if (first >= 0xff00) return true
+        if (body.startsWith("2001:db8:") || body == "2001:db8::") return true
+        if (body.startsWith("64:ff9b:1:")) return true
+        return false
+    }
+    val labels = name.split('.')
+    val numericish = labels.all { it.matches(Regex("^(0x[0-9a-f]+|[0-9]+)$")) }
+    if (!numericish) return false
+    if (labels.size != 4) return true
+    val octets = labels.map { part ->
+        if (part.length > 1 && part.startsWith("0")) return true
+        part.toIntOrNull()?.takeIf { it in 0..255 } ?: return true
+    }
+    return isPrivateIpv4ForNovelFetch(octets)
+}
+
+private fun isPrivateIpv4ForNovelFetch(o: List<Int>): Boolean {
+    val a = o[0]
+    val b = o[1]
+    return a == 0 || a == 10 || a == 127 ||
+        (a == 100 && b in 64..127) ||
+        (a == 169 && b == 254) ||
+        (a == 172 && b in 16..31) ||
+        (a == 192 && (b == 0 || b == 168)) ||
+        (a == 198 && (b == 18 || b == 19 || b == 51)) ||
+        (a == 203 && b == 0) ||
+        a >= 224
 }

@@ -63,6 +63,7 @@ import '../../../core/stats/activity_ledger.dart';
 import '../../../core/tracker/tracker.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../../../core/zmode/zmode_ids.dart';
+import '../because_you_feedback.dart';
 import '../because_you_prefs.dart';
 import 'because_you_scorer.dart';
 
@@ -117,6 +118,8 @@ BecauseYouSeed? _librarySeed(
     key: _seedKey(item),
     title: item.title,
     genres: item.genres,
+    tags: item.tags,
+    creators: item.creators,
     completed: completed,
     weight: completed
         ? becauseYouCompletedWeight
@@ -143,6 +146,8 @@ BecauseYouSeed? _droppedSeed(
     key: _seedKey(item),
     title: item.title,
     genres: item.genres,
+    tags: item.tags,
+    creators: item.creators,
     completed: false,
     weight: becauseYouDroppedWeight,
     reading: _readingKind(kind),
@@ -187,6 +192,8 @@ int _itemFingerprint(MediaItem item) => Object.hashAll([
   item.imdbId,
   item.cover,
   Object.hashAll(item.genres),
+  Object.hashAll(item.tags),
+  Object.hashAll(item.creators),
 ]);
 
 /// Fingerprint of a Hive box's rows for [profileId]: key + stored
@@ -271,6 +278,19 @@ List<BecauseYouPick> becauseYouPicks({
   // must bust the memo, or the veto would arrive one paint late.
   // The fingerprint is an in-memory memo key, never shown or kept.
   final isKids = profiles.activeProfile.isKids;
+  // AY31: "Less like this" was recorded (UX11) but never read back —
+  // the scorer's hidden/penalty inputs had no production caller, so
+  // rejected titles kept returning. Read this profile's feedback
+  // under the same gate that recorded it (Kids/blocked reads empty;
+  // incognito already returned above, so no session feedback here).
+  final feedback = BecauseYouFeedbackStore.read(
+    profileId,
+    becauseYouFeedbackMode(
+      identityLoaded: true,
+      isKids: isKids,
+      incognito: false,
+    ),
+  );
   final tracker = profileId == kDefaultProfileId && !isKids
       ? trackerLibrary
       : null;
@@ -283,6 +303,7 @@ List<BecauseYouPick> becauseYouPicks({
     '${now.year}-${now.month}-${now.day}',
     adultAllowed,
     isKids,
+    feedback.fingerprint,
     Object.hashAll([
       for (final section in sections) ...[
         section.title,
@@ -494,22 +515,63 @@ List<BecauseYouPick> becauseYouPicks({
   }
 
   final type = _typeFor(kind);
+  final candidateItems = [
+    for (final section in sections)
+      for (final item in section.items)
+        if (item.type == type) item,
+  ];
+  final signals = becauseYouCandidateSignals(candidateItems);
   // Audit B9: MMR diversity re-rank over the scorer's already-gated
   // picks (lambda 0.8 keeps taste dominant; top pick stays first).
   // Reorders only — it can never admit a candidate the scorer gated.
   final picks = diversifyBecauseYou(scoreBecauseYou(
-    candidates: [
-      for (final section in sections)
-        for (final item in section.items)
-          if (item.type == type) item,
-    ],
+    candidates: candidateItems,
     seeds: seeds,
     exclusions: exclusions,
     adultAllowed: adultAllowed,
     adultVetoIdentities: adultVeto,
     negativeSeeds: negativeSeeds,
+    // AY11 jarum: AY31 membaca feedback + fingerprint saja;
+    // hidden/penalty tidak pernah dioper, jadi "Less like this"
+    // tetap tidak bekerja. Dioper sekarang, di bawah gate yang
+    // sama yang membacanya di atas.
+    hiddenIdentities: feedback.hiddenIdentities,
+    lessLikeGenrePenalty: feedback.genrePenalty,
+    candidateTags: signals.tags,
+    candidateCreators: signals.creators,
   ));
   _memoKey = memoKey;
   _memoPicks = picks;
   return picks;
+}
+
+/// AY11: candidate tag/creator signals keyed by candidate item id,
+/// from data the catalogue payload already carried onto the row
+/// ([MediaItem.tags]/[MediaItem.creators]) — no request, no detail
+/// fetch. Trimmed, case-insensitively deduped (first spelling
+/// wins), capped; items stating neither are absent, never empty
+/// lists the scorer would have to second-guess.
+({Map<String, List<String>> tags, Map<String, List<String>> creators})
+becauseYouCandidateSignals(Iterable<MediaItem> items) {
+  List<String> clean(List<String> raw, int cap) {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final value in raw) {
+      final trimmed = value.trim();
+      if (trimmed.isEmpty || !seen.add(trimmed.toLowerCase())) continue;
+      out.add(trimmed);
+      if (out.length >= cap) break;
+    }
+    return out;
+  }
+
+  final tags = <String, List<String>>{};
+  final creators = <String, List<String>>{};
+  for (final item in items) {
+    final t = clean(item.tags, 12);
+    if (t.isNotEmpty) tags[item.id.value] = t;
+    final c = clean(item.creators, 4);
+    if (c.isNotEmpty) creators[item.id.value] = c;
+  }
+  return (tags: tags, creators: creators);
 }

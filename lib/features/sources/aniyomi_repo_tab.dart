@@ -8,6 +8,7 @@ import '../../core/aniyomi/aniyomi_provider.dart';
 import '../../core/aniyomi/aniyomi_repo.dart';
 import '../../core/aniyomi/aniyomi_update.dart';
 import '../../core/di/injector.dart';
+import '../../core/repository/repo_update.dart';
 import '../../core/error/human_error.dart';
 import '../../core/i18n/source_languages.dart';
 import '../../core/prefs/source_lang_prefs.dart';
@@ -154,6 +155,7 @@ class AniyomiRepoTab extends StatefulWidget {
   final Future<List<AniyomiRepoEntry>> Function(RepoUrl url)? fetchIndexFn;
   final Future<void> Function(AniyomiRepoEntry entry)? installFn;
   final Future<void> Function(String pkg)? uninstallFn;
+
   final bool Function(String pkg)? installedPkgsFn;
 
   @override
@@ -262,6 +264,9 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
   bool _expanded = true;
   bool _checking = false;
   bool _updating = false;
+  final Set<String> _busyRows = {};
+
+  bool get _headerBusy => _checking || _updating || _busyRows.isNotEmpty;
 
   // Local installed-state cache for instant UI feedback after install/uninstall.
   final Set<String> _installedPkgs = {};
@@ -380,24 +385,23 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _checking = true);
     try {
-      final list = await mgr.checkRepoUpdates(widget.url);
+      await mgr.checkRepoUpdates(widget.url);
       // Re-read after the await: the locale may have changed meanwhile.
       if (mounted) {
         l10n = context.l10n;
       }
+      final pending = mgr.pendingUpdatesFor(widget.url).length;
       messenger
         ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
-            content: Text(
-              list.isEmpty && mgr.checkFailedFor(widget.url)
-                  ? l10n.updateCheckUnknown
-                  : list.isEmpty
-                  ? l10n.alreadyUpToDate
-                  : list.length == 1
-                  ? l10n.oneUpdate
-                  : l10n.nUpdates(list.length),
-            ),
+            content: Text(switch (mgr.checkStateFor(widget.url)) {
+              UpdateCheckState.failed => l10n.updateCheckFailed,
+              UpdateCheckState.unknown => l10n.updateCheckUnknown,
+              UpdateCheckState.upToDate => l10n.alreadyUpToDate,
+              UpdateCheckState.updatesAvailable =>
+                pending == 1 ? l10n.oneUpdate : l10n.nUpdates(pending),
+            }),
           ),
         );
     } finally {
@@ -439,25 +443,81 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
     final messenger = ScaffoldMessenger.of(context);
     final updates = List<AniyomiUpdate>.from(mgr.updatesFor(widget.url));
     if (updates.isEmpty) return;
+    // AY25: daftar stale/gagal tak terinstal diam-diam.
+    if (!updateAllAllowed(mgr.checkStateFor(widget.url))) {
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              mgr.checkStateFor(widget.url) == UpdateCheckState.failed
+                  ? context.l10n.updateCheckFailed
+                  : context.l10n.updateCheckUnknown,
+            ),
+          ),
+        );
+      return;
+    }
     setState(() => _updating = true);
-    var done = 0;
+    final receiptItems = <UpdateReceiptItem>[];
     DexTrustRefused? refusal;
     try {
       for (final u in updates) {
+        if (mgr.isUpdateOptedOut(u.pkg)) {
+          receiptItems.add(
+            UpdateReceiptItem(
+              pkg: u.pkg,
+              name: u.name,
+              outcome: UpdateItemOutcome.skippedOptOut,
+            ),
+          );
+          continue;
+        }
         try {
           if (await _applyOne(u.entry, mgr)) {
             mgr.clearUpdatesForPkg(u.pkg);
-            done++;
+            receiptItems.add(
+              UpdateReceiptItem(
+                pkg: u.pkg,
+                name: u.name,
+                outcome: UpdateItemOutcome.updated,
+              ),
+            );
+          } else {
+            receiptItems.add(
+              UpdateReceiptItem(
+                pkg: u.pkg,
+                name: u.name,
+                outcome: UpdateItemOutcome.failed,
+              ),
+            );
           }
         } on DexTrustRefused catch (e) {
           // A gate refusal is not a silent skip: surface its reason
           // after the loop (R52 review MEDIUM-4).
           refusal ??= e;
-        } catch (_) {}
+          receiptItems.add(
+            UpdateReceiptItem(
+              pkg: u.pkg,
+              name: u.name,
+              outcome: UpdateItemOutcome.refused,
+            ),
+          );
+        } catch (_) {
+          receiptItems.add(
+            UpdateReceiptItem(
+              pkg: u.pkg,
+              name: u.name,
+              outcome: UpdateItemOutcome.failed,
+            ),
+          );
+        }
       }
     } finally {
       if (mounted) setState(() => _updating = false);
     }
+    final receipt = UpdateAllReceipt(receiptItems);
+    final done = receipt.updatedCount;
     // Re-read after the await: the locale may have changed meanwhile.
     if (mounted) {
       l10n = context.l10n;
@@ -467,9 +527,24 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            refusal != null
-                ? dexTrustRefusalMessage(l10n, refusal)
-                : l10n.updatedSourcesCount(done, done == 1 ? '' : 's'),
+            [
+              if (refusal != null)
+                dexTrustRefusalMessage(l10n, refusal)
+              else
+                l10n.updatedSourcesCount(done, done == 1 ? '' : 's'),
+              if (receipt.namesOf(UpdateItemOutcome.failed).isNotEmpty)
+                l10n.updateReceiptFailed(
+                  receipt.namesOf(UpdateItemOutcome.failed).join(', '),
+                ),
+              if (receipt
+                  .namesOf(UpdateItemOutcome.skippedOptOut)
+                  .isNotEmpty)
+                l10n.updateReceiptSkipped(
+                  receipt
+                      .namesOf(UpdateItemOutcome.skippedOptOut)
+                      .join(', '),
+                ),
+            ].join(' \u00b7 '),
           ),
         ),
       );
@@ -538,8 +613,8 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
                                     ? context.l10n.loading
                                     : _fetchErrorKind != null
                                     ? context.l10n.failedToLoad
-                                    : '${_entries?.length ?? 0} extension'
-                                          '${(_entries?.length ?? 0) == 1 ? '' : 's'}',
+                                    : '${headerRowCount(totalRows: _entries?.length ?? 0, filteredRows: _filteredEntries.length)} extension'
+                                          '${headerRowCount(totalRows: _entries?.length ?? 0, filteredRows: _filteredEntries.length) == 1 ? '' : 's'}',
                                 style: AppText.caption.copyWith(
                                   color: _fetchErrorKind != null
                                       ? AppColors.accent
@@ -563,13 +638,18 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
                     return AnimatedBuilder(
                       animation: mgr,
                       builder: (context, _) {
-                        final n = mgr.updatesFor(widget.url).length;
+                        final n = mgr.pendingUpdatesFor(widget.url).length;
                         if (n == 0) return const SizedBox.shrink();
                         return Padding(
                           padding: const EdgeInsetsDirectional.only(end: 2),
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
-                            onTap: _updateAll,
+                            onTap: _headerBusy ||
+                                    !updateAllAllowed(
+                                      mgr.checkStateFor(widget.url),
+                                    )
+                                ? null
+                                : _updateAll,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -600,8 +680,9 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
                   ),
                   color: AppColors.surface2,
                   onSelected: (v) {
+                    if (_headerBusy) return;
                     if (v == 'refresh') _fetchCatalog();
-                    if (v == 'check' && !_checking) _checkForUpdates();
+                    if (v == 'check') _checkForUpdates();
                     if (v == 'update_all') _updateAll();
                     if (v == 'remove') _confirmRemove(context);
                   },
@@ -610,10 +691,18 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
                     // "check" stays available, "update_all" stays hidden.
                     final mgr = _manager;
                     final pendingUpdates =
-                        mgr?.updatesFor(widget.url) ?? const [];
+                        mgr?.pendingUpdatesFor(widget.url) ?? const [];
+                    bool enabled(RepoHeaderAction a) =>
+                        repoHeaderActionEnabled(
+                          action: a,
+                          checking: _checking,
+                          updating: _updating,
+                        ) &&
+                        _busyRows.isEmpty;
                     return [
                       PopupMenuItem(
                         value: 'refresh',
+                        enabled: enabled(RepoHeaderAction.refresh),
                         child: Text(
                           context.l10n.refresh,
                           style: AppText.body.copyWith(
@@ -623,7 +712,7 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
                       ),
                       PopupMenuItem(
                         value: 'check',
-                        enabled: !_checking,
+                        enabled: enabled(RepoHeaderAction.check),
                         child: Text(
                           _checking
                               ? context.l10n.checkingForUpdates
@@ -636,6 +725,12 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
                       if (pendingUpdates.isNotEmpty)
                         PopupMenuItem(
                           value: 'update_all',
+                          enabled:
+                              enabled(RepoHeaderAction.updateAll) &&
+                              mgr != null &&
+                              updateAllAllowed(
+                                mgr.checkStateFor(widget.url),
+                              ),
                           child: Text(
                             context.l10n.updateAllCount(pendingUpdates.length),
                             style: AppText.body.copyWith(
@@ -646,6 +741,7 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
                       if (widget.onRemove != null)
                         PopupMenuItem(
                           value: 'remove',
+                          enabled: enabled(RepoHeaderAction.remove),
                           child: Text(
                             context.l10n.removeRepo2,
                             style: AppText.body.copyWith(
@@ -758,6 +854,29 @@ class _AniyomiRepoSectionState extends State<_AniyomiRepoSection> {
                 key: ValueKey(entry.pkg),
                 entry: entry,
                 installed: _isInstalled(entry.pkg),
+                headerBusy: _headerBusy,
+                hasPendingUpdate:
+                    _manager?.updatesFor(widget.url).any(
+                          (u) => u.pkg == entry.pkg,
+                        ) ??
+                    false,
+                updateOptedOut:
+                    _manager?.isUpdateOptedOut(entry.pkg) ?? false,
+                onToggleOptOut: (v) async {
+                  await _manager?.ensureUpdateOptOutBox();
+                  await _manager?.setUpdateOptedOut(entry.pkg, v);
+                  if (mounted) setState(() {});
+                },
+                onBusyChanged: (busy) {
+                  if (!mounted) return;
+                  setState(() {
+                    if (busy) {
+                      _busyRows.add(entry.pkg);
+                    } else {
+                      _busyRows.remove(entry.pkg);
+                    }
+                  });
+                },
                 installFn: widget.installFn,
                 uninstallFn: widget.uninstallFn,
                 onInstalled: () =>
@@ -786,6 +905,11 @@ class _AniyomiExtensionRow extends StatefulWidget {
     required this.onUninstalled,
     this.installFn,
     this.uninstallFn,
+    this.headerBusy = false,
+    this.hasPendingUpdate = false,
+    this.updateOptedOut = false,
+    this.onToggleOptOut,
+    this.onBusyChanged,
   });
 
   final AniyomiRepoEntry entry;
@@ -794,6 +918,13 @@ class _AniyomiExtensionRow extends StatefulWidget {
   final VoidCallback onUninstalled;
   final Future<void> Function(AniyomiRepoEntry entry)? installFn;
   final Future<void> Function(String pkg)? uninstallFn;
+  /// AY25: kepala sibuk menonaktifkan aksi baris; baris sibuk
+  /// dilaporkan ke kepala; opt-out per item di baris berupdate.
+  final bool headerBusy;
+  final bool hasPendingUpdate;
+  final bool updateOptedOut;
+  final Future<void> Function(bool optedOut)? onToggleOptOut;
+  final void Function(bool busy)? onBusyChanged;
 
   @override
   State<_AniyomiExtensionRow> createState() => _AniyomiExtensionRowState();
@@ -831,6 +962,7 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
     // Re-read after awaits below: the locale may have changed meanwhile.
     var l10n = context.l10n;
     setState(() => _busy = true);
+    widget.onBusyChanged?.call(true);
     try {
       if (widget.installFn != null) {
         await widget.installFn!(_entry);
@@ -879,6 +1011,7 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
           ),
         );
     } finally {
+      widget.onBusyChanged?.call(false);
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -897,6 +1030,7 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
+    widget.onBusyChanged?.call(true);
     try {
       if (widget.uninstallFn != null) {
         await widget.uninstallFn!(_entry.pkg);
@@ -924,6 +1058,7 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
           SnackBar(content: Text(l10n.uninstallFailed(humanErrorMessage(l10n, e)))),
         );
     } finally {
+      widget.onBusyChanged?.call(false);
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -978,10 +1113,36 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
                       const SizedBox(width: 8),
                       _NsfwBadge(),
                     ],
+                    if (_entry.hasNoUsableSourceBaseUrl) ...[
+                      const SizedBox(width: 8),
+                      _NotUsableBadge(),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 2),
                 Text(_meta, style: AppText.caption),
+                if (widget.hasPendingUpdate)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Checkbox(
+                        value: widget.updateOptedOut,
+                        visualDensity: VisualDensity.compact,
+                        onChanged: _busy || widget.headerBusy
+                            ? null
+                            : (v) =>
+                                  widget.onToggleOptOut?.call(v ?? false),
+                      ),
+                      Flexible(
+                        child: Text(
+                          context.l10n.skipThisUpdate,
+                          style: AppText.caption,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -1003,7 +1164,7 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
             )
           else if (installed)
             OutlinedButton(
-              onPressed: _uninstall,
+              onPressed: widget.headerBusy ? null : _uninstall,
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.textSecondary,
                 side: BorderSide(
@@ -1016,7 +1177,7 @@ class _AniyomiExtensionRowState extends State<_AniyomiExtensionRow> {
             )
           else
             FilledButton(
-              onPressed: _install,
+              onPressed: widget.headerBusy ? null : _install,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.accent.withValues(alpha: 0.16),
                 foregroundColor: AppColors.accent,
@@ -1052,6 +1213,37 @@ class _NsfwBadge extends StatelessWidget {
         context.l10n.nsfw,
         style: AppText.overline.copyWith(
           color: AppColors.accent,
+          fontWeight: FontWeight.w700,
+          fontSize: 9,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+}
+
+// Not-usable badge (siklus70 RB2): every listed source lacks a usable
+// base URL. A label, not a filter or gate — Install stays available.
+// ---------------------------------------------------------------------------
+
+class _NotUsableBadge extends StatelessWidget {
+  const _NotUsableBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColors.textSecondary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(
+          color: AppColors.textSecondary.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Text(
+        context.l10n.notUsable,
+        style: AppText.overline.copyWith(
+          color: AppColors.textSecondary,
           fontWeight: FontWeight.w700,
           fontSize: 9,
           letterSpacing: 0.5,

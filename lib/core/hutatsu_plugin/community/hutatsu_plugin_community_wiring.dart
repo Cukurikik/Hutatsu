@@ -456,7 +456,17 @@ class HutatsuCommunityWiring {
               )
             : _contextProvider(),
         candidate: resolved.candidate,
-        confirmation: plan.confirmation,
+        // Grant consent sensitif per profil dari layar
+        // consent dibawa apa adanya; rencana seam hanya
+        // membuktikan ketukan+pengakuan, bukan consent.
+        confirmation: confirmation.consentProfileKey ==
+                null
+            ? plan.confirmation
+            : plan.confirmation!.withSensitiveConsent(
+                approved: confirmation
+                    .approvedSensitiveCapabilities,
+                profileKey: confirmation.consentProfileKey!,
+              ),
       );
     } finally {
       _explicitInstallDepth--;

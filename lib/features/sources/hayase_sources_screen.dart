@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_mode.dart';
+import '../../core/repository/repo_lifecycle.dart';
 import '../../core/di/injector.dart';
 import '../../core/hayase/hayase_manager.dart';
 import '../../core/hayase/hayase_manifest.dart';
@@ -136,10 +137,14 @@ class _HayaseSourcesScreenState extends State<HayaseSourcesScreen> {
 
   /// One add path for the manual field and a suggested tap alike.
   Future<void> _addUrl(String url, {required bool clearField}) {
+    // AY24: duplikat bukan tambahan baru — katakan apa adanya.
+    final alreadyInProfile = _manager.isAdded(url);
     return _run(() async {
       await _manager.addRepo(url);
       if (clearField && mounted) _url.clear();
-    }, context.l10n.hayaseRepositoryAdded);
+    }, alreadyInProfile
+        ? context.l10n.repositoryAlreadyInProfile
+        : context.l10n.hayaseRepositoryAdded);
   }
 
   void _addSuggested(SuggestedRepo repo) {
@@ -148,12 +153,19 @@ class _HayaseSourcesScreenState extends State<HayaseSourcesScreen> {
 
   Future<void> _remove(HayaseRepo repo) async {
     final l10n = context.l10n;
+    // AY24: dialog menyebut dampak kepemilikan bersama.
+    final impactText = switch (_manager.removeRepoImpact(repo.key)) {
+      RepoRemoveImpact.otherProfilesKeepOnDevice =>
+        l10n.removeRepositoryOtherProfilesKeep,
+      _ => l10n.removeRepositoryLastOwner,
+    };
+    final removeBody = '${repo.name}\n\n$impactText';
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog) => _isTv
           ? TvAlertDialog(
               title: l10n.removeRepository2,
-              body: Text(repo.name),
+              body: Text(removeBody),
               actions: [
                 TvAlertAction(
                   label: l10n.cancel,
@@ -169,10 +181,7 @@ class _HayaseSourcesScreenState extends State<HayaseSourcesScreen> {
             )
           : AlertDialog(
               title: Text(l10n.removeRepository2),
-              content: Text(
-                '${repo.name}\n\n'
-                '${l10n.thisRemovesTheSourceFromYourInstalledList}',
-              ),
+              content: Text(removeBody),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialog).pop(false),

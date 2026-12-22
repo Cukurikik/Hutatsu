@@ -187,7 +187,17 @@ class TmdbCatalogue implements VideoCatalogue {
       'with_watch_providers': '$providerId',
       'watch_region': region,
       'sort_by': _sortValue(filters.sort, isTv: isTv),
-      if (ids.isNotEmpty) 'with_genres': ids.join(','),
+      if (ids.isNotEmpty)
+        // AY12 operator: TMDB comma is AND, pipe is OR.
+        'with_genres': ids.join(
+          filters.genreMode == MetaGenreMode.any ? '|' : ',',
+        ),
+      if (filters.excludedGenres.any((g) => tmdbGenreId(g, isTv: isTv) != null))
+        'without_genres': filters.excludedGenres
+            .map((g) => tmdbGenreId(g, isTv: isTv))
+            .whereType<int>()
+            .toSet()
+            .join(','),
       if (filters.year != null)
         (isTv ? 'first_air_date_year' : 'primary_release_year'): filters.year,
       if (filters.sort == MetaSort.score || filters.minScore != null)
@@ -480,7 +490,14 @@ class TmdbCatalogue implements VideoCatalogue {
         MetaSort.title => 'title.asc',
         _ => 'popularity.desc',
       },
-      if (ids.isNotEmpty) 'with_genres': ids.join(','),
+      if (ids.isNotEmpty)
+        'with_genres': ids.join(f.genreMode == MetaGenreMode.any ? '|' : ','),
+      if (f.excludedGenres.any((g) => tmdbGenreId(g, isTv: isTv) != null))
+        'without_genres': f.excludedGenres
+            .map((g) => tmdbGenreId(g, isTv: isTv))
+            .whereType<int>()
+            .toSet()
+            .join(','),
       if (f.year != null)
         (isTv ? 'first_air_date_year' : 'primary_release_year'): f.year,
       // Sorting by score with no vote floor surfaces titles with one 10/10

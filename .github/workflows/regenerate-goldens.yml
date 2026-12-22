@@ -8,46 +8,28 @@ name: Regenerate goldens
 #   test/alchemist_golden_test.dart
 #   test/companion_settings_test.dart
 #   test/core/branding/logo_gate_test.dart
-#   test/download/komik_offline_chain_p0_rb2_test.dart
-#   test/features/auth/auth_error_l10n_test.dart
-#   test/features/auth/auth_sisa_l10n22_test.dart
-#   test/features/auth/auth_sisa_l10n23_test.dart
-#   test/features/backup/backup_screen_test.dart
 #   test/features/detail/detail_golden_a11y_test.dart
-#   test/features/detail/detail_komik_p0_rb2_golden_test.dart
-#   test/features/onboarding/emuly_fresh_install_test.dart
-#   test/features/reader/komik_bookmark_resume_p0_rb2_test.dart
-#   test/features/reader/komik_chapter_nav_p0_rb2_test.dart
-#   test/features/reader/manga_reader_test.dart
-#   test/features/reader/manga_reader_library_chain_test.dart
-#   test/features/reader/manga_offline_reader_chain_test.dart
-#   test/features/reader/local_library_screen_test.dart
+#   test/golden/golden_matrix_test.dart
 #   test/features/sources/film_catalog_pagination_p0_rb2_test.dart
 #   test/features/sources/film_catalog_screen_test.dart
 #   test/features/sources/film_country_p0_rb2_test.dart
 #   test/features/sources/film_genre_p0_rb2_test.dart
 #   test/features/sources/film_metadata_p0_rb2_test.dart
 #   test/features/sources/film_player_wiring_p0_rb2_test.dart
+#   test/features/sources/film_quality_p0_rb2_test.dart
+#   test/features/sources/film_rating_p0_rb2_test.dart
 #   test/features/sources/film_related_p0_rb2_test.dart
 #   test/features/sources/film_search_p0_rb2_test.dart
+#   test/features/sources/film_tv_focus_p0_rb2_test.dart
 #   test/features/sources/film_year_p0_rb2_test.dart
-#   test/features/sources/novel_author_order_status_p0_rb2_test.dart
-#   test/features/sources/novel_author_p0_rb2_test.dart
+#   test/features/sources/novel_catalog_chapter_p0_rb2_test.dart
 #   test/features/sources/novel_catalog_screen_test.dart
-#   test/features/sources/novel_chapter_nav_p0_rb2_test.dart
+#   test/features/sources/novel_detail_cover_p0_rb2_test.dart
 #   test/features/sources/novel_detail_metadata_p0_rb2_test.dart
-#   test/features/sources/novel_genre_order_status_p0_rb2_test.dart
 #   test/features/sources/novel_genre_p0_rb2_test.dart
 #   test/features/sources/novel_offline_p0_rb2_test.dart
 #   test/features/sources/novel_search_pagination_p0_rb2_test.dart
-#   test/features/sources/novel_sort_p0_rb2_test.dart
-#   test/features/sources/novel_sort_status_p0_rb2_test.dart
-#   test/features/backup/backup_foreign_import_l10n24_test.dart
-#   test/features/profiles/sync_collection_l10n25_test.dart
-#   test/features/settings/privacy_gate_umur_rb1_test.dart
-#   test/features/settings/settings_sisa_l10n_test.dart
-#   test/golden/golden_matrix_test.dart
-#   test/provider/manga_flow_golden_test.dart
+#   test/features/sources/novel_tv_search_focus_p0_rb2_test.dart
 # A gate test scans test/ for golden owners and fails the suite if
 # this workflow does not name every one of them, so a new golden
 # owner cannot silently lack a regeneration path: add it to BOTH
@@ -55,18 +37,15 @@ name: Regenerate goldens
 # to the commit guard / artifact paths) in the same change.
 #
 # WHY ON THE RUNNER: regenerating where the test is graded
-# (ubuntu-latest, Flutter 3.44.7) removes every cross-host render
+# (ubuntu-24.04, Flutter 3.44.7) removes every cross-host render
 # doubt by construction. A locally regenerated golden is only proven
 # to pass on CI after a CI run reads it.
 #
 # WHAT IT DOES NOT DO: it never loosens a threshold, never skips or
 # deletes a test, never touches analysis_options.yaml or test
 # expectations. It only rewrites golden PNGs under test/goldens/,
-# test/download/goldens/, test/features/detail/goldens/,
-# test/features/reader/goldens/, test/features/sources/goldens/,
-# test/features/onboarding/goldens/
-# and test/golden/goldens/,
-# test/provider/goldens/, and only
+# test/features/detail/goldens/, test/golden/goldens/ and
+# test/features/sources/goldens/, and only
 # after a plain re-run of every owner file passes against the new
 # goldens in the same job. If that re-run fails, nothing is
 # committed. The commit step also fails if any other tracked file
@@ -119,12 +98,14 @@ jobs:
     # Main only: goldens on any other branch would be committed to
     # that branch and never reach the CI that grades main.
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
@@ -147,46 +128,28 @@ jobs:
           test/alchemist_golden_test.dart
           test/companion_settings_test.dart
           test/core/branding/logo_gate_test.dart
-          test/download/komik_offline_chain_p0_rb2_test.dart
-          test/features/auth/auth_error_l10n_test.dart
-          test/features/auth/auth_sisa_l10n22_test.dart
-          test/features/auth/auth_sisa_l10n23_test.dart
-          test/features/backup/backup_screen_test.dart
           test/features/detail/detail_golden_a11y_test.dart
-          test/features/detail/detail_komik_p0_rb2_golden_test.dart
-          test/features/onboarding/emuly_fresh_install_test.dart
-          test/features/reader/komik_bookmark_resume_p0_rb2_test.dart
-          test/features/reader/komik_chapter_nav_p0_rb2_test.dart
-          test/features/reader/manga_reader_test.dart
-          test/provider/manga_flow_golden_test.dart
-          test/features/reader/manga_reader_library_chain_test.dart
-          test/features/reader/manga_offline_reader_chain_test.dart
-          test/features/reader/local_library_screen_test.dart
+          test/golden/golden_matrix_test.dart
           test/features/sources/film_catalog_pagination_p0_rb2_test.dart
           test/features/sources/film_catalog_screen_test.dart
           test/features/sources/film_country_p0_rb2_test.dart
           test/features/sources/film_genre_p0_rb2_test.dart
           test/features/sources/film_metadata_p0_rb2_test.dart
           test/features/sources/film_player_wiring_p0_rb2_test.dart
+          test/features/sources/film_quality_p0_rb2_test.dart
+          test/features/sources/film_rating_p0_rb2_test.dart
           test/features/sources/film_related_p0_rb2_test.dart
           test/features/sources/film_search_p0_rb2_test.dart
+          test/features/sources/film_tv_focus_p0_rb2_test.dart
           test/features/sources/film_year_p0_rb2_test.dart
-          test/features/sources/novel_author_order_status_p0_rb2_test.dart
-          test/features/sources/novel_author_p0_rb2_test.dart
+          test/features/sources/novel_catalog_chapter_p0_rb2_test.dart
           test/features/sources/novel_catalog_screen_test.dart
-          test/features/sources/novel_chapter_nav_p0_rb2_test.dart
+          test/features/sources/novel_detail_cover_p0_rb2_test.dart
           test/features/sources/novel_detail_metadata_p0_rb2_test.dart
-          test/features/sources/novel_genre_order_status_p0_rb2_test.dart
           test/features/sources/novel_genre_p0_rb2_test.dart
           test/features/sources/novel_offline_p0_rb2_test.dart
           test/features/sources/novel_search_pagination_p0_rb2_test.dart
-          test/features/sources/novel_sort_p0_rb2_test.dart
-          test/features/sources/novel_sort_status_p0_rb2_test.dart
-          test/features/backup/backup_foreign_import_l10n24_test.dart
-          test/features/profiles/sync_collection_l10n25_test.dart
-          test/features/settings/privacy_gate_umur_rb1_test.dart
-          test/features/settings/settings_sisa_l10n_test.dart
-          test/golden/golden_matrix_test.dart
+          test/features/sources/novel_tv_search_focus_p0_rb2_test.dart
 
       - name: Verify the regenerated goldens pass
         # Same files, same runner, WITHOUT --update-goldens.
@@ -197,89 +160,120 @@ jobs:
           test/alchemist_golden_test.dart
           test/companion_settings_test.dart
           test/core/branding/logo_gate_test.dart
-          test/download/komik_offline_chain_p0_rb2_test.dart
-          test/features/auth/auth_error_l10n_test.dart
-          test/features/auth/auth_sisa_l10n22_test.dart
-          test/features/auth/auth_sisa_l10n23_test.dart
-          test/features/backup/backup_screen_test.dart
           test/features/detail/detail_golden_a11y_test.dart
-          test/features/detail/detail_komik_p0_rb2_golden_test.dart
-          test/features/onboarding/emuly_fresh_install_test.dart
-          test/features/reader/komik_bookmark_resume_p0_rb2_test.dart
-          test/features/reader/komik_chapter_nav_p0_rb2_test.dart
-          test/features/reader/manga_reader_test.dart
-          test/provider/manga_flow_golden_test.dart
-          test/features/reader/manga_reader_library_chain_test.dart
-          test/features/reader/manga_offline_reader_chain_test.dart
-          test/features/reader/local_library_screen_test.dart
+          test/golden/golden_matrix_test.dart
           test/features/sources/film_catalog_pagination_p0_rb2_test.dart
           test/features/sources/film_catalog_screen_test.dart
           test/features/sources/film_country_p0_rb2_test.dart
           test/features/sources/film_genre_p0_rb2_test.dart
           test/features/sources/film_metadata_p0_rb2_test.dart
           test/features/sources/film_player_wiring_p0_rb2_test.dart
+          test/features/sources/film_quality_p0_rb2_test.dart
+          test/features/sources/film_rating_p0_rb2_test.dart
           test/features/sources/film_related_p0_rb2_test.dart
           test/features/sources/film_search_p0_rb2_test.dart
+          test/features/sources/film_tv_focus_p0_rb2_test.dart
           test/features/sources/film_year_p0_rb2_test.dart
-          test/features/sources/novel_author_order_status_p0_rb2_test.dart
-          test/features/sources/novel_author_p0_rb2_test.dart
+          test/features/sources/novel_catalog_chapter_p0_rb2_test.dart
           test/features/sources/novel_catalog_screen_test.dart
-          test/features/sources/novel_chapter_nav_p0_rb2_test.dart
+          test/features/sources/novel_detail_cover_p0_rb2_test.dart
           test/features/sources/novel_detail_metadata_p0_rb2_test.dart
-          test/features/sources/novel_genre_order_status_p0_rb2_test.dart
           test/features/sources/novel_genre_p0_rb2_test.dart
           test/features/sources/novel_offline_p0_rb2_test.dart
           test/features/sources/novel_search_pagination_p0_rb2_test.dart
-          test/features/sources/novel_sort_p0_rb2_test.dart
-          test/features/sources/novel_sort_status_p0_rb2_test.dart
-          test/features/backup/backup_foreign_import_l10n24_test.dart
-          test/features/profiles/sync_collection_l10n25_test.dart
-          test/features/settings/privacy_gate_umur_rb1_test.dart
-          test/features/settings/settings_sisa_l10n_test.dart
-          test/golden/golden_matrix_test.dart
+          test/features/sources/novel_tv_search_focus_p0_rb2_test.dart
 
-      - name: Commit regenerated goldens
+      - name: Guard and pack regenerated goldens
+        # Guard yang sama seperti commit lama, dijalankan di job
+        # read sebelum goldens meninggalkan job ini; job commit
+        # mengulang guard sesudah extract.
         run: |
           set -e
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # `flutter pub get` can reflow pubspec.lock; it is not
-          # part of this change, so restore it before the guard.
           git checkout -- pubspec.lock 2>/dev/null || true
-          # Guard: --update-goldens must not have touched anything
-          # outside the golden directories. (test/failures/
-          # artefacts are untracked and ignored here; a tracked
-          # failures/ PNG changing would trip this guard.)
           OTHER=$(git status --porcelain --untracked-files=no | grep -vE 'test/goldens/|test/download/goldens/|test/features/detail/goldens/|test/features/reader/goldens/|test/features/sources/goldens/|test/features/onboarding/goldens/|test/golden/goldens/|test/provider/goldens/|test/features/auth/goldens/|test/features/backup/goldens/|test/features/profiles/goldens/|test/features/settings/goldens/' || true)
           if [ -n "$OTHER" ]; then
             echo "::error::unexpected tracked files changed by --update-goldens"
             echo "$OTHER"
             exit 1
           fi
-          git add test/features/auth/goldens test/features/backup/goldens test/features/profiles/goldens test/features/settings/goldens test/goldens test/download/goldens test/features/detail/goldens test/features/reader/goldens test/features/sources/goldens test/features/onboarding/goldens test/golden/goldens test/provider/goldens
+          tar -cf "$RUNNER_TEMP/regenerated-goldens.tar" test/features/auth/goldens test/features/backup/goldens test/features/profiles/goldens test/features/settings/goldens test/goldens test/download/goldens test/features/detail/goldens test/features/reader/goldens test/features/sources/goldens test/features/onboarding/goldens test/golden/goldens test/provider/goldens
+
+      - name: Upload packed goldens for commit job
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: regenerated-goldens-tar-${{ github.sha }}
+          path: ${{ runner.temp }}/regenerated-goldens.tar
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload regenerated goldens for visual inspection
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: regenerated-goldens-${{ github.sha }}
+          path: |
+            test/goldens/**/*.png
+            test/features/detail/goldens/**/*.png
+            test/golden/goldens/**/*.png
+            test/features/sources/goldens/**/*.png
+          retention-days: 14
+
+  # Job commit: satu-satunya contents:write, tanpa Flutter/pub.
+  commit:
+    needs: regenerate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Download packed goldens
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: regenerated-goldens-tar-${{ github.sha }}
+          path: ${{ runner.temp }}/
+
+      - name: Commit regenerated goldens
+        run: |
+          set -e
+          # Siklus44 warisan review39 #1: validasi member tar
+          # (prefix allowlist, tolak absolut/../) SEBELUM extract
+          # di job write, lalu rm tujuan supaya golden yang
+          # dihapus/rename di job generate tidak basi tertinggal.
+          MEMBERS=$(tar -tf "$RUNNER_TEMP/regenerated-goldens.tar")
+          BAD=$(printf '%s\n' "$MEMBERS" | grep -vE '^(test/goldens(/ci)?|test/features/detail/goldens|test/golden/goldens|test/features/sources/goldens)(/[^/]+\.png|/)?$' || true)
+          if [ -n "$BAD" ]; then
+            echo "::error::member tar goldens di luar allowlist"
+            echo "$BAD"
+            exit 1
+          fi
+          # Siklus45 jarum review44 #4: prefix saja meloloskan
+          # member ../absolut/symlink/hardlink + file asing
+          # (.dart/.xml) di bawah prefix. Tolak eksplisit di
+          # guard, bukan mengandalkan GNU tar saat extract.
+          BAD=$(printf '%s\n' "$MEMBERS" | grep -E '(^/|(^|/)\.\.(/|$))' || true)
+          LINK=$(tar -tvf "$RUNNER_TEMP/regenerated-goldens.tar" | grep -E '^[lh]' || true)
+          if [ -n "$BAD$LINK" ]; then
+            echo "::error::member tar goldens ../absolut/symlink/hardlink ditolak"
+            echo "$BAD$LINK"
+            exit 1
+          fi
+          rm -rf test/goldens test/features/detail/goldens test/golden/goldens test/features/sources/goldens
+          tar -xf "$RUNNER_TEMP/regenerated-goldens.tar"
+          OTHER=$(git status --porcelain | grep -vE 'test/goldens/|test/download/goldens/|test/features/detail/goldens/|test/features/reader/goldens/|test/features/sources/goldens/|test/features/onboarding/goldens/|test/golden/goldens/|test/provider/goldens/|test/features/auth/goldens/|test/features/backup/goldens/|test/features/profiles/goldens/|test/features/settings/goldens/' || true)
+          if [ -n "$OTHER" ]; then
+            echo "::error::unexpected tracked files in goldens artifact"
+            echo "$OTHER"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- test/features/auth/goldens test/features/backup/goldens test/features/profiles/goldens test/features/settings/goldens test/goldens test/download/goldens test/features/detail/goldens test/features/reader/goldens test/features/sources/goldens test/features/onboarding/goldens test/golden/goldens test/provider/goldens
           if git diff --cached --quiet; then
             echo "Goldens unchanged — nothing to commit."
             exit 0
           fi
           git diff --cached --stat
-          git commit -m "Regenerate goldens on CI runner" -m "Regenerated every golden-owner test file with flutter test --update-goldens on the ubuntu-latest runner (Flutter 3.44.7) via the Regenerate goldens workflow, and verified with a plain re-run of the same files in the same job. Full CI verification still required (see workflow header)."
+          git commit -m "Regenerate goldens on CI runner" -m "Regenerated every golden-owner test file with flutter test --update-goldens on the ubuntu-24.04 runner (Flutter 3.44.7) via the Regenerate goldens workflow, and verified with a plain re-run of the same files in the generate job. Full CI verification still required (see workflow header)."
           git push
-
-      - name: Upload regenerated goldens for visual inspection
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: regenerated-goldens
-          path: |
-            test/goldens/**/*.png
-            test/download/goldens/**/*.png
-            test/features/detail/goldens/**/*.png
-            test/features/reader/goldens/**/*.png
-            test/features/sources/goldens/**/*.png
-            test/features/onboarding/goldens/**/*.png
-            test/golden/goldens/**/*.png
-            test/provider/goldens/**/*.png
-            test/features/auth/goldens/**/*.png
-            test/features/backup/goldens/**/*.png
-            test/features/profiles/goldens/**/*.png
-            test/features/settings/goldens/**/*.png
-          retention-days: 14

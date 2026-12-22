@@ -105,6 +105,9 @@ HutatsuPluginInstallRequest request({
     sideloadWarningAcknowledged: warning,
     sideloadExplicitConsent: consent,
     sideloadExpectedSha256: sideloadHash,
+    approvedSensitiveCapabilities:
+        pluginManifest.sensitiveCapabilities.toSet(),
+    consentProfileKey: 'akun:profil1',
   );
 }
 

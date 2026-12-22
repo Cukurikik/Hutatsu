@@ -13,6 +13,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_list_focusable.dart';
 import '../../core/tv/tv_text_field.dart';
+import '../../core/ui/app_toast.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../core/ui/states.dart';
 import '../../l10n/l10n.dart';
@@ -92,10 +93,9 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
         widget.sourceId,
       );
       if (!loaded) {
-        throw StateError(
-          'Could not load ${widget.displayName ?? widget.sourceId}. '
-          'Try again or check that the source is enabled.',
-        );
+        // Internal only: the error state renders localized copy, never
+        // this raw message.
+        throw StateError('source runtime not loaded: ${widget.sourceId}');
       }
     }
     final provider = _manager.get(EntityId(widget.sourceId));
@@ -147,7 +147,16 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
   /// Persist the full map and mirror it into the JS runtime so the next
   /// provider call reads the updated values.
   Future<void> _persist() async {
-    await _repo.setFor(_key, _values);
+    try {
+      await _repo.setFor(_key, _values);
+    } catch (_) {
+      // A failed save must not look saved: say so, keep the form as-is
+      // so the next change (or reset) retries the write.
+      if (mounted) {
+        showAppToast(context, context.l10n.sourceSettingsSaveFailed);
+      }
+      return;
+    }
     _manager.setSettings(widget.sourceId, _values);
   }
 
@@ -170,7 +179,15 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
     final defaults = <String, dynamic>{
       for (final s in schema) s.key: s.defaultValue,
     };
-    await _repo.clearFor(_key);
+    try {
+      await _repo.clearFor(_key);
+    } catch (_) {
+      if (mounted) {
+        showAppToast(context, context.l10n.sourceSettingsSaveFailed);
+      }
+      return;
+    }
+    if (!mounted) return;
     setState(() => _values = defaults);
     _manager.setSettings(widget.sourceId, defaults);
   }
@@ -210,7 +227,12 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                       children: [
                         for (var i = 0; i < schema.options.length; i++)
                           TvListFocusable(
-                            autofocus: schema.options[i].value == current,
+                            autofocus:
+                                schema.options[i].value == current ||
+                                (i == 0 &&
+                                    !schema.options.any(
+                                      (o) => o.value == current,
+                                    )),
                             semanticLabel: schema.options[i].label,
                             onTap: () =>
                                 Navigator.pop(ctx, schema.options[i].value),
@@ -571,7 +593,16 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
           if (snapshot.hasError) {
             return EmptyState(
               icon: Icons.error_outline_rounded,
-              message: 'Could not load settings:\n${snapshot.error}',
+              message: context.l10n.couldNotLoadSourceSettings,
+              actionLabel: context.l10n.retry,
+              autofocus: _isTv,
+              onAction: () => setState(() {
+                _schemaFuture = _loadSchema();
+                final api = _csApiName;
+                _nativeSettingsFuture = api == null
+                    ? Future.value(false)
+                    : csPluginHasSettings(api);
+              }),
             );
           }
           final data = snapshot.data;
@@ -595,6 +626,13 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                   24,
                 ),
                 children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(_isTv ? 28 : 4, 4, 20, 12),
+                    child: Text(
+                      context.l10n.sourceSettingsScope,
+                      style: AppText.caption,
+                    ),
+                  ),
                   if (hasNative) _providerSettingsCard(autofocus: true),
                   if (hasNative && schema != null) const SizedBox(height: 8),
                   if (schema != null) ..._buildSchemaList(schema, hasNative),
@@ -820,7 +858,7 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
           title: schema.label,
           subtitle: selected.isEmpty
               ? null
-              : '${selected.length} selected',
+              : context.l10n.nSelected(selected.length),
           autofocus: autofocus,
           onTap: () => _pickMultiEnum(schema),
         );

@@ -60,12 +60,14 @@ jobs:
     # release artifact may be built. Same analyze ratchet as ci.yml,
     # same SBOM checks as sbom.yml, full test suite. Read-only: this
     # job never sees the signing secrets.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - name: Validate tag matches pubspec version
         # Fail in seconds, not after a 45-minute suite: inputs.tag must
@@ -132,9 +134,10 @@ jobs:
         run: |
           set -e
           PUB_CACHE_DIR="${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev"
-          SO=$(find "$PUB_CACHE_DIR" -path '*/flutter_js-*/linux/shared/libquickjs_c_bridge_plugin.so' -print -quit)
+          FLUTTER_JS_VERSION=$(awk '/^  flutter_js:/{f=1} f && /version:/{gsub(/"/,"",$2); print $2; exit}' pubspec.lock)
+          SO=$(find "$PUB_CACHE_DIR/flutter_js-$FLUTTER_JS_VERSION" -path '*/linux/shared/libquickjs_c_bridge_plugin.so' -print -quit)
           if [ -z "$SO" ]; then
-            SO=$(find "$PUB_CACHE_DIR"/flutter_js-* -name 'libquickjs_c_bridge_plugin.so' -print -quit 2>/dev/null || true)
+            SO=$(find "$PUB_CACHE_DIR/flutter_js-$FLUTTER_JS_VERSION" -name 'libquickjs_c_bridge_plugin.so' -print -quit 2>/dev/null || true)
           fi
           if [ -z "$SO" ]; then
             echo "Not in pub cache; fetching the same prebuilt blob from upstream flutter_js"
@@ -168,9 +171,10 @@ jobs:
 
   release:
     needs: verify
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # 90 (was 60): two release builds (AAB + APK) plus signing checks.
     timeout-minutes: 90
+    environment: release
     permissions:
       contents: write
     steps:
@@ -195,12 +199,14 @@ jobs:
           FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - name: Set up Java
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "17.0.13"
 
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0

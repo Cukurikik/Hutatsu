@@ -88,6 +88,7 @@ HutatsuPluginInstallConfirmation confirmation(
   bool sideloadWarningAcknowledged = false,
   bool sideloadExplicitConsent = false,
   String? sideloadExpectedSha256,
+  bool withGrant = true,
 }) {
   return HutatsuPluginInstallConfirmation.fromDisplayedCandidate(
     item,
@@ -95,6 +96,10 @@ HutatsuPluginInstallConfirmation confirmation(
     sideloadWarningAcknowledged: sideloadWarningAcknowledged,
     sideloadExplicitConsent: sideloadExplicitConsent,
     sideloadExpectedSha256: sideloadExpectedSha256,
+    approvedSensitiveCapabilities: withGrant
+        ? item.manifest.sensitiveCapabilities.toSet()
+        : const {},
+    consentProfileKey: withGrant ? 'akun:p1' : null,
   );
 }
 
@@ -618,7 +623,7 @@ void main() {
         final unapproved = await wiring.install(
           contextProvider: () => context(approved: const {}),
           candidate: item,
-          confirmation: confirmation(item),
+          confirmation: confirmation(item, withGrant: false),
         );
         expect(
           unapproved.decision,

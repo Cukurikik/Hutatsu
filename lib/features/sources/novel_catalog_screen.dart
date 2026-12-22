@@ -1,15 +1,19 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/cache/app_image_cache.dart';
 import '../../core/di/injector.dart';
 import '../../core/hutatsu_ext/hutatsu_ext.dart';
+import '../../core/playback/source_health_store.dart';
+import '../../core/types/id_url_types.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
 import 'film_catalog_screen.dart';
 import 'novel_chapter_offline.dart';
+import 'source_health_line.dart';
 
 /// Katalog novel bawaan satu situs: fresh install nol input
 /// langsung mengambil katalog nyata dari website sumber, ketuk
@@ -65,11 +69,50 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
 
   // Klien dibuat sekali pada akses pertama lalu disimpan:
   // injeksi widget yang berubah sesudah itu tidak mengganti
-  // klien yang sedang dipakai layar ini.
+  // klien yang sedang dipakai layar ini. AY22: kesehatan
+  // sumber bawaan tercatat ke SourceHealthStore (dashboard
+  // kesehatan membaca catatan yang sama); tanpa store
+  // terdaftar, katalog tetap jalan seperti semula.
   HutatsuNovelClient get _client => _clientCache ??=
-      widget.client ?? HutatsuNovelClient(fetch: hutatsuExtDioFetch);
+      widget.client ??
+      HutatsuNovelClient(
+        fetch: hutatsuExtDioFetch,
+        onHealth: (siteId, outcome, responseMs) {
+          if (sl.isRegistered<SourceHealthStore>()) {
+            sl<SourceHealthStore>().record(
+              EntityId(siteId),
+              outcome,
+              responseMs: responseMs,
+            );
+          }
+        },
+      );
   final TextEditingController _search = TextEditingController();
   final ValueNotifier<int> _revision = ValueNotifier<int>(0);
+
+  /// Di TV, D-pad atas/bawah harus keluar dari TextField cari:
+  /// EditableText memakan panah vertikal sebagai gerakan
+  /// kursor sehingga fokus terjebak di field (terbukti test
+  /// isi ulang 24, pola film isi ulang 23; Focus leluhur
+  /// tidak tercapai karena Shortcuts EditableText menangani
+  /// lebih dulu, jadi intercept di FocusNode field sendiri).
+  /// HP tidak berubah.
+  late final FocusNode _searchFocus = FocusNode(
+    onKeyEvent: (node, event) {
+      if (!_novelIsTv || event is! KeyDownEvent) {
+        return KeyEventResult.ignored;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+        node.focusInDirection(TraversalDirection.down);
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+        node.focusInDirection(TraversalDirection.up);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    },
+  );
   HutatsuNovelCatalogResult? _result;
   bool _loading = true;
   bool _loadingMore = false;
@@ -132,6 +175,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
 
   @override
   void dispose() {
+    _searchFocus.dispose();
     _search.dispose();
     _revision.dispose();
     super.dispose();
@@ -421,6 +465,17 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
     );
   }
 
+  // AY21: delegasi helper bersama sourceHealthLine (teks
+  // persis sama, satu pintu dengan film katalog+watch).
+  String _healthLine() => sourceHealthLine(
+        widget.site.name,
+        sl.isRegistered<SourceHealthStore>()
+            ? sl<SourceHealthStore>().recordOf(
+                EntityId(widget.site.id),
+              )
+            : null,
+      );
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
     valueListenable: _revision,
@@ -435,6 +490,7 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: TextField(
               controller: _search,
+              focusNode: _searchFocus,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _runSearch(),
               decoration: InputDecoration(
@@ -557,6 +613,17 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                             style: AppText.body,
                             textAlign: TextAlign.center,
                           ),
+                          // AY22: status kesehatan tercatat terlihat;
+                          // fallback ditawarkan, aplikasi tidak
+                          // berpindah sumber diam-diam.
+                          if (result?.error != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              _healthLine(),
+                              style: AppText.caption,
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                           const SizedBox(height: 12),
                           FilledButton(
                             onPressed: _load,
@@ -588,7 +655,14 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
                                 child: item.coverUrl == null
-                                    ? ColoredBox(color: AppColors.surface2)
+                                    ? ColoredBox(
+                                        color: AppColors.surface2,
+                                        child: const Center(
+                                          child: Icon(
+                                            Icons.menu_book_outlined,
+                                          ),
+                                        ),
+                                      )
                                     : CachedNetworkImage(
                                         imageUrl: item.coverUrl.toString(),
                                         cacheManager:
@@ -611,6 +685,13 @@ class _NovelCatalogScreenState extends State<NovelCatalogScreen> {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
+                            if (item.latestChapter != null)
+                              Text(
+                                item.latestChapter!,
+                                style: AppText.caption,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                           ],
                         );
                       if (_novelIsTv) {
@@ -926,10 +1007,93 @@ class _NovelDetailScreenState extends State<_NovelDetailScreen> {
               itemCount: visible.length + 1,
               itemBuilder: (context, i) {
                 if (i == 0) {
+                  // Cover detail dari og:image halaman detail situs
+                  // (probe siklus 30: div.book > img sama URL),
+                  // fallback cover kartu katalog; keduanya kosong =
+                  // placeholder jujur, bukan gambar karangan.
+                  // Jarum siklus 32: og:image gagal dimuat tapi cover
+                  // katalog beda URL = coba katalog dulu, placeholder
+                  // hanya bila keduanya gagal/null. Tanpa cover sama
+                  // sekali dan metadata kosong/detail error = ruang
+                  // cover 96x144 tidak dirender (bukan ruang kosong).
+                  final detailCoverUrl = detail?.coverUrl;
+                  final catalogCoverUrl = widget.item.coverUrl;
+                  final coverUrl = detailCoverUrl ?? catalogCoverUrl;
+                  final hasMetadata =
+                      detail != null &&
+                      (detail.rating != null ||
+                          detail.status != null ||
+                          detail.author != null ||
+                          detail.genres.isNotEmpty);
+                  final showCover = coverUrl != null || hasMetadata;
+                  final coverPlaceholder = ColoredBox(
+                    color: AppColors.surface2,
+                    child: const Icon(Icons.menu_book_outlined),
+                  );
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (detail != null) ..._detailMeta(context, detail),
+                      if (showCover) ...[
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: SizedBox(
+                                key: const ValueKey('novel-detail-cover'),
+                                width: 96,
+                                height: 144,
+                                child: coverUrl == null
+                                    ? coverPlaceholder
+                                    : CachedNetworkImage(
+                                        imageUrl: coverUrl.toString(),
+                                        cacheManager:
+                                            AppImageCache.cacheManagerOrDefault,
+                                        fit: BoxFit.cover,
+                                        placeholder: (c, u) => ColoredBox(
+                                          color: AppColors.surface2,
+                                        ),
+                                        errorWidget: (c, u, e) {
+                                          final fallback =
+                                              detailCoverUrl != null &&
+                                                  catalogCoverUrl != null &&
+                                                  catalogCoverUrl !=
+                                                      detailCoverUrl
+                                              ? catalogCoverUrl
+                                              : null;
+                                          if (fallback == null) {
+                                            return coverPlaceholder;
+                                          }
+                                          return CachedNetworkImage(
+                                            imageUrl: fallback.toString(),
+                                            cacheManager: AppImageCache
+                                                .cacheManagerOrDefault,
+                                            fit: BoxFit.cover,
+                                            placeholder: (c2, u2) =>
+                                                ColoredBox(
+                                                  color: AppColors.surface2,
+                                                ),
+                                            errorWidget: (c2, u2, e2) =>
+                                                coverPlaceholder,
+                                          );
+                                        },
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (detail != null)
+                                  ..._detailMeta(context, detail),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      ],
+                      const SizedBox(height: 16),
                       if (synopsis != null) ...[
                         Text(synopsis, style: AppText.body),
                         const SizedBox(height: 16),

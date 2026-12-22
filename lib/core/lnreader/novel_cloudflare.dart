@@ -1,3 +1,5 @@
+import 'package:hutatsu/core/aniyomi/aniyomi_source_info.dart'
+    show normalizeCloudflareSolveUrl;
 import 'package:hutatsu/core/types/id_url_types.dart';
 /// Remembers that a novel source's last fetch hit a Cloudflare challenge.
 ///
@@ -20,7 +22,13 @@ class NovelCloudflare {
   /// The page to open in the solver, or null when nothing is waiting.
   static WebUrl? get pendingUrl => _pendingUrl;
 
-  static void needsSolve(WebUrl url) => _pendingUrl = url;
+  /// Fail-closed (siklus76): junk from the native injector is dropped and
+  /// a previously latched valid URL stays pending.
+  static void needsSolve(WebUrl url) {
+    final clean = normalizeCloudflareSolveUrl(url, '');
+    if (clean.isEmpty) return;
+    _pendingUrl = clean;
+  }
 
   static void clear() => _pendingUrl = null;
 }

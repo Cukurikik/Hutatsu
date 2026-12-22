@@ -19,6 +19,7 @@ class DanmakuToggleRow extends StatelessWidget {
     required this.value,
     required this.canEnable,
     required this.onChanged,
+    this.sourceAvailable = true,
   });
 
   /// Current opt-in value.
@@ -29,14 +30,23 @@ class DanmakuToggleRow extends StatelessWidget {
 
   final ValueChanged<bool> onChanged;
 
+  /// Whether a real danmaku source is registered (AY29). While the
+  /// production registry is empty the row declares that honestly
+  /// and cannot be turned on — an opt-in that silently shows
+  /// nothing would claim a feature that does not exist yet. A row
+  /// already on stays tappable so it can always be turned off.
+  final bool sourceAvailable;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final enabled = value || canEnable;
+    final enabled = value || (canEnable && sourceAvailable);
     return SettingsTile(
       icon: Icons.comment_outlined,
       title: l10n.danmakuComments,
-      subtitle: enabled
+      subtitle: !sourceAvailable
+          ? l10n.danmakuNoSourceSubtitle
+          : enabled
           ? l10n.danmakuCommentsSubtitle
           : l10n.danmakuCommentsUnavailableSubtitle,
       subtitleMaxLines: null,

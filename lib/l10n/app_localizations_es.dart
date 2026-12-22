@@ -3970,6 +3970,27 @@ class AppLocalizationsEs extends AppLocalizations {
   String get genreUpper => 'Género';
 
   @override
+  String get searchGroupMyLibrary => 'Mi biblioteca';
+
+  @override
+  String get searchGroupOffline => 'Sin conexión';
+
+  @override
+  String get genreMatchAny => 'Cualquiera de estos';
+
+  @override
+  String get genreMatchAll => 'Todos estos';
+
+  @override
+  String get filterPresets => 'Preajustes';
+
+  @override
+  String get saveFilterPreset => 'Guardar preajuste';
+
+  @override
+  String get presetName => 'Nombre del preajuste';
+
+  @override
   String get movieLabel => 'Película';
 
   @override
@@ -6151,6 +6172,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No disponible en perfiles infantiles, en modo incógnito o antes de que se cargue tu perfil.';
 
   @override
+  String get danmakuNoSourceSubtitle =>
+      'Aún no hay una fuente de comentarios disponible, así que danmaku no se puede activar.';
+
+  @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
 
   @override
@@ -7470,6 +7495,18 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get echoRepositoryAdded => 'Índice añadido';
+
+  @override
+  String get repositoryAlreadyInProfile =>
+      'Este repositorio ya está en tu perfil.';
+
+  @override
+  String get removeRepositoryLastOwner =>
+      'Este es el último perfil que usa este repositorio, así que se eliminará de este dispositivo y sus extensiones instaladas se desinstalarán.';
+
+  @override
+  String get removeRepositoryOtherProfilesKeep =>
+      'Otros perfiles aún usan este repositorio, así que este y sus extensiones instaladas permanecerán en este dispositivo para ellos.';
 
   @override
   String get echoRepositoryRemoved => 'Índice eliminado';
@@ -12964,4 +13001,60 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get translationInvalidInstanceUrl =>
       'Introduce una URL de instancia válida (https://…) o déjala vacía.';
+
+  @override
+  String get updateCheckFailed => 'Update check failed — try again';
+
+  @override
+  String updateReceiptFailed(String names) {
+    return 'Failed: $names';
+  }
+
+  @override
+  String updateReceiptSkipped(String names) {
+    return 'Skipped: $names';
+  }
+
+  @override
+  String get skipThisUpdate => 'Skip this update';
+
+  @override
+  String get updateAllConfirmTitle => 'Update extensions';
+
+  @override
+  String get sourceSettingsScope =>
+      'Se aplica solo a esta fuente, para todos los perfiles de este dispositivo. Restablecer vuelve a los valores predeterminados de la fuente.';
+
+  @override
+  String get sourcePrefsScope =>
+      'Guardado por esta fuente y compartido por todos los perfiles de este dispositivo.';
+
+  @override
+  String get couldNotLoadSourceSettings =>
+      'No se pudieron cargar los ajustes de esta fuente. Comprueba que la fuente esté activada e inténtalo de nuevo.';
+
+  @override
+  String get sourceSettingsSaveFailed =>
+      'No se pudieron guardar los ajustes de esta fuente. Inténtalo de nuevo.';
+
+  @override
+  String get sourceSettingsCheckFailed =>
+      'No se pudieron comprobar los ajustes de esta fuente. Toca para intentarlo de nuevo.';
+
+  @override
+  String nSelected(int count) {
+    return '$count seleccionados';
+  }
+
+  @override
+  String get linkCopied => 'Enlace copiado';
+
+  @override
+  String get shareIncognitoWarning =>
+      'El modo incógnito está activado: este enlace sale de la app igualmente.';
+
+  @override
+  String bulkMarkAborted(int count) {
+    return 'Detenido a mitad: el perfil cambió, $count marcados';
+  }
 }

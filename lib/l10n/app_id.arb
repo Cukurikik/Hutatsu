@@ -635,6 +635,7 @@
 	"danmakuComments": "Komentar danmaku",
 	"danmakuCommentsSubtitle": "Komentar melayang di atas video. Mati secara default; tidak pernah tampil untuk profil Anak atau mode incognito.",
 	"danmakuCommentsUnavailableSubtitle": "Tidak tersedia untuk profil Anak, mode incognito, atau sebelum profilmu termuat.",
+	"danmakuNoSourceSubtitle": "Belum ada sumber komentar yang tersedia, jadi danmaku belum bisa dinyalakan.",
 	"plainQualityTextEG1080pOnTheTopBarRight": "Teks kualitas biasa (mis. 1080p) di kanan bilah atas",
 	"gestureControls": "Kontrol gestur",
 	"swipeLeftForBrightnessRightForVolume": "Geser kiri untuk kecerahan, kanan untuk volume",
@@ -1713,6 +1714,13 @@
 	"typeUpper": "TIPE",
 	"audioUpper": "AUDIO",
 	"genreUpper": "GENRE",
+	"searchGroupMyLibrary": "Pustaka saya",
+	"searchGroupOffline": "Offline",
+	"genreMatchAny": "Salah satu",
+	"genreMatchAll": "Semuanya",
+	"filterPresets": "Preset",
+	"saveFilterPreset": "Simpan preset",
+	"presetName": "Nama preset",
 	"movieLabel": "Film",
 	"speakTheTitle": "Ucapkan judulnya",
 	"signedIn": "Sudah masuk",
@@ -3619,6 +3627,9 @@
 	"echoExtensionsEnabled": "Aktifkan ekstensi Echo",
 	"echoNoRepositories": "Belum ada indeks. Tambahkan satu untuk memulai.",
 	"echoRepositoryAdded": "Indeks ditambahkan",
+	"repositoryAlreadyInProfile": "Repositori ini sudah ada di profil Anda.",
+	"removeRepositoryLastOwner": "Ini profil terakhir yang memakai repositori ini, jadi repositori akan dihapus dari perangkat ini dan ekstensi terpasangnya akan dilepas.",
+	"removeRepositoryOtherProfilesKeep": "Profil lain masih memakai repositori ini, jadi repositori dan ekstensi terpasangnya tetap di perangkat ini untuk mereka.",
 	"echoRepositoryRemoved": "Indeks dihapus",
 	"echoRepositoryRefreshed": "Indeks diperbarui",
 	"echoRequestFailed": "Permintaan Echo gagal",
@@ -5386,5 +5397,47 @@
 	"translationSourceLanguage": "Bahasa sumber",
 	"translationTargetLanguage": "Bahasa target",
 	"translationProvider": "Penyedia online",
-	"translationInvalidInstanceUrl": "Masukkan URL instance yang valid (https://…) atau kosongkan."
+	"translationInvalidInstanceUrl": "Masukkan URL instance yang valid (https://…) atau kosongkan.",
+	"updateCheckFailed": "Update check failed — try again",
+	"updateReceiptFailed": "Failed: {names}",
+	"@updateReceiptFailed": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"updateReceiptSkipped": "Skipped: {names}",
+	"@updateReceiptSkipped": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"skipThisUpdate": "Skip this update",
+	"updateAllConfirmTitle": "Update extensions",
+	"sourceSettingsScope": "Berlaku untuk sumber ini saja, untuk semua profil di perangkat ini. Atur ulang mengembalikan bawaan sumber.",
+	"sourcePrefsScope": "Disimpan oleh sumber ini sendiri dan dipakai bersama semua profil di perangkat ini.",
+	"couldNotLoadSourceSettings": "Tidak dapat memuat pengaturan sumber ini. Pastikan sumber aktif, lalu coba lagi.",
+	"sourceSettingsSaveFailed": "Tidak dapat menyimpan pengaturan sumber ini. Coba lagi.",
+	"sourceSettingsCheckFailed": "Tidak dapat memeriksa pengaturan sumber ini. Ketuk untuk mencoba lagi.",
+	"nSelected": "{count} dipilih",
+	"@nSelected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"linkCopied": "Tautan tersalin",
+	"shareIncognitoWarning": "Mode penyamaran menyala — tautan ini tetap keluar dari aplikasi.",
+	"bulkMarkAborted": "Berhenti di tengah — profil berubah, {count} ditandai",
+	"@bulkMarkAborted": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	}
 }

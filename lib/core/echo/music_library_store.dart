@@ -194,6 +194,30 @@ class MusicLibraryStore extends ChangeNotifier {
 
   String _key(String kind) => '$kind:${_profileId()}';
 
+  /// Profile-deletion purge (AY15): the deleted profile's
+  /// favourites/history/playlists/downloads buckets die with it,
+  /// so a reused profile id never resurrects its music library.
+  /// Exact kind keys only — other profiles (including ids that
+  /// merely share a prefix) and unknown keys are untouched.
+  Future<void> forgetProfile(String profileId) async {
+    final box = _box;
+    if (box == null || profileId.isEmpty) return;
+    var removed = false;
+    for (final kind in const [
+      'favorites',
+      'history',
+      'playlists',
+      'downloads',
+    ]) {
+      final key = '$kind:$profileId';
+      if (box.containsKey(key)) {
+        await box.delete(key);
+        removed = true;
+      }
+    }
+    if (removed) notifyListeners();
+  }
+
   List<MusicTrackRef> _readRefs(String kind) {
     final raw = _box?.get(_key(kind));
     if (raw is! String || raw.isEmpty) return const [];

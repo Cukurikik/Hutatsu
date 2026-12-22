@@ -106,6 +106,7 @@ import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 
 import '../logging/error_reporting.dart';
+import '../playback/source_health_store.dart' show SourceOutcome;
 import 'hutatsu_ext_catalog.dart';
 import 'hutatsu_ext_client.dart';
 
@@ -278,12 +279,18 @@ class HutatsuNovelItem {
     required this.slug,
     required this.detailUrl,
     required this.coverUrl,
+    this.latestChapter,
   });
 
   final String title;
   final String slug;
   final Uri detailUrl;
   final Uri? coverUrl;
+
+  /// Chapter terakhir yang dinyatakan baris katalog situs
+  /// (`.col-chap a span.chr-text`, probe isi 28); seksi top
+  /// tanpa chapter = null jujur, tidak dikarang.
+  final String? latestChapter;
 }
 
 /// Satu chapter dari arsip chapter.
@@ -394,13 +401,17 @@ String? novelBinSlugOf(Uri url) {
 
 /// Parse katalog/cari NovelBin: tautan `/b/<slug>` + judul
 /// (atribut `title`, fallback teks/`alt` cover) + cover `<img>`
-/// di dalam tautan yang sama. Tautan chapter (`/b/<slug>/chapter-…`),
-/// duplikat slug, dan buku sidebar rekomendasi (`.hot-item`,
+/// di dalam tautan yang sama. Tautan chapter baris katalog
+/// (`.col-chap`, isi 28) digabung jadi [HutatsuNovelItem.latestChapter]
+/// buku yang sama (seksi top datang lebih dulu tanpa chapter);
+/// duplikat slug dan buku sidebar rekomendasi (`.hot-item`,
 /// bukan hasil cari) dibuang; urutan halaman dipertahankan.
 List<HutatsuNovelItem> parseNovelBinCatalog(String html, Uri base) {
   final document = html_parser.parse(html);
   final seen = <String>{};
   final items = <HutatsuNovelItem>[];
+  final indexBySlug = <String, int>{};
+  final pendingChapter = <String, String>{};
   for (final anchor in document.querySelectorAll('a[href]')) {
     final href = anchor.attributes['href']?.trim() ?? '';
     if (href.isEmpty) continue;
@@ -417,7 +428,40 @@ List<HutatsuNovelItem> parseNovelBinCatalog(String html, Uri base) {
     if (inHotSidebar) continue;
     final url = base.resolve(href);
     final slug = novelBinSlugOf(url);
-    if (slug == null || !seen.add(slug)) continue;
+    if (slug == null) {
+      // Tautan chapter baris katalog: /b/<slug>/chapter-…
+      final segments = url.pathSegments.where((e) => e.isNotEmpty).toList();
+      if (segments.length == 3 &&
+          segments.first == 'b' &&
+          segments[2].startsWith('chapter')) {
+        var chapter = _collapse(
+          anchor.querySelector('.chr-text')?.text ?? '',
+        );
+        if (chapter.isEmpty) {
+          chapter = _collapse(anchor.attributes['title'] ?? '');
+        }
+        if (chapter.isEmpty) chapter = _collapse(anchor.text);
+        if (chapter.isNotEmpty) {
+          final idx = indexBySlug[segments[1]];
+          if (idx != null) {
+            final old = items[idx];
+            if (old.latestChapter == null) {
+              items[idx] = HutatsuNovelItem(
+                title: old.title,
+                slug: old.slug,
+                detailUrl: old.detailUrl,
+                coverUrl: old.coverUrl,
+                latestChapter: chapter,
+              );
+            }
+          } else {
+            pendingChapter.putIfAbsent(segments[1], () => chapter);
+          }
+        }
+      }
+      continue;
+    }
+    if (!seen.add(slug)) continue;
     var img = anchor.querySelector('img');
     if (img == null) {
       // Baris cari/genre/penulis: cover di kolom sebelah judul,
@@ -452,8 +496,10 @@ List<HutatsuNovelItem> parseNovelBinCatalog(String html, Uri base) {
         coverUrl: (coverRaw == null || coverRaw.isEmpty)
             ? null
             : base.resolve(coverRaw),
+        latestChapter: pendingChapter[slug],
       ),
     );
+    indexBySlug[slug] = items.length - 1;
   }
   return items;
 }
@@ -535,16 +581,22 @@ parseNovelBinDetailMeta(String html, Uri url) {
         }
     }
   }
-  final rating = double.tryParse(
+  final ratingRaw = double.tryParse(
     _collapse(
       document.querySelector('[itemprop="ratingValue"]')?.text ?? '',
     ),
   );
-  final ratingCount = int.tryParse(
+  // Rating di luar skala 10 situs = junk, bukan rating jujur.
+  final rating = (ratingRaw != null && ratingRaw > 0 && ratingRaw <= 10)
+      ? ratingRaw
+      : null;
+  final ratingCountRaw = int.tryParse(
     _collapse(
       document.querySelector('[itemprop="reviewCount"]')?.text ?? '',
     ).replaceAll(RegExp(r'[^0-9]'), ''),
   );
+  final ratingCount =
+      (ratingCountRaw != null && ratingCountRaw > 0) ? ratingCountRaw : null;
   return (
     title: title.isEmpty ? null : title,
     slug: slug,
@@ -634,12 +686,29 @@ bool parseNovelBinHasNext(String html, int currentPage) {
   return false;
 }
 
+/// AY22: pencatat kesehatan sumber bawaan novel. Dipanggil
+/// sekali per pengambilan jaringan nyata (katalog/cari/genre/
+/// detail/chapter): sukses berisi = ok, sukses kosong terbaca =
+/// empty (sumber hidup), HTTP gagal/lempar = error. Blacklist
+/// dan masukan kosong lokal tidak dicatat — bukan kegagalan
+/// sumber. Tanpa callback, klien berperilaku seperti semula.
+typedef HutatsuNovelHealthRecorder =
+    void Function(String siteId, SourceOutcome outcome, int responseMs);
+
 /// Klien novel bawaan: katalog/cari → detail+chapter → teks,
 /// langsung dari website sumber, nol input pengguna.
 class HutatsuNovelClient {
-  HutatsuNovelClient({required HutatsuExtFetcher fetch}) : _fetch = fetch;
+  HutatsuNovelClient({
+    required HutatsuExtFetcher fetch,
+    HutatsuNovelHealthRecorder? onHealth,
+  }) : _fetch = fetch,
+       _onHealth = onHealth;
 
   final HutatsuExtFetcher _fetch;
+  final HutatsuNovelHealthRecorder? _onHealth;
+
+  void _record(String siteId, SourceOutcome outcome, Stopwatch sw) =>
+      _onHealth?.call(siteId, outcome, sw.elapsedMilliseconds);
 
   Future<HutatsuNovelCatalogResult> _catalogPage(
     HutatsuNovelSite site,
@@ -653,15 +722,22 @@ class HutatsuNovelClient {
         error: 'Situs blacklist, tidak diambil.',
       );
     }
+    final sw = Stopwatch()..start();
     try {
       final res = await _fetch(url);
       if (!res.ok) {
+        _record(site.id, SourceOutcome.error, sw);
         return HutatsuNovelCatalogResult(
           items: const [],
           error: '${site.name} menjawab HTTP ${res.statusCode}.',
         );
       }
       final items = parseNovelBinCatalog(res.body, res.finalUrl);
+      _record(
+        site.id,
+        items.isEmpty ? SourceOutcome.empty : SourceOutcome.ok,
+        sw,
+      );
       return HutatsuNovelCatalogResult(
         items: items,
         error: items.isEmpty ? emptyError : null,
@@ -670,6 +746,7 @@ class HutatsuNovelClient {
             parseNovelBinHasNext(res.body, page),
       );
     } catch (e) {
+      _record(site.id, SourceOutcome.error, sw);
       return HutatsuNovelCatalogResult(
         items: const [],
         error: 'Gagal mengambil katalog ${site.name}: $e',
@@ -863,9 +940,11 @@ class HutatsuNovelClient {
         error: 'Situs blacklist, tidak diambil.',
       );
     }
+    final sw = Stopwatch()..start();
     try {
       final res = await _fetch(detailUrl);
       if (!res.ok) {
+        _record(site.id, SourceOutcome.error, sw);
         return HutatsuNovelDetailResult(
           detail: null,
           error: 'Detail menjawab HTTP ${res.statusCode} dari '
@@ -894,6 +973,11 @@ class HutatsuNovelClient {
           );
         }
       }
+      _record(
+        site.id,
+        chapters.isEmpty ? SourceOutcome.empty : SourceOutcome.ok,
+        sw,
+      );
       return HutatsuNovelDetailResult(
         detail: HutatsuNovelDetail(
           title: meta.title,
@@ -913,6 +997,7 @@ class HutatsuNovelClient {
             : null,
       );
     } catch (e) {
+      _record(site.id, SourceOutcome.error, sw);
       return HutatsuNovelDetailResult(
         detail: null,
         error: 'Gagal mengambil detail: $e',
@@ -929,9 +1014,15 @@ class HutatsuNovelClient {
         error: 'Situs blacklist, tidak diambil.',
       );
     }
+    final siteId = hutatsuNovelSites
+        .where((s) => s.baseUrl.host == chapterUrl.host)
+        .map((s) => s.id)
+        .firstOrNull;
+    final sw = Stopwatch()..start();
     try {
       final res = await _fetch(chapterUrl);
       if (!res.ok) {
+        if (siteId != null) _record(siteId, SourceOutcome.error, sw);
         return HutatsuNovelTextResult(
           title: null,
           paragraphs: const [],
@@ -940,6 +1031,15 @@ class HutatsuNovelClient {
         );
       }
       final parsed = parseNovelBinChapterText(res.body);
+      if (siteId != null) {
+        _record(
+          siteId,
+          parsed.paragraphs.isEmpty
+              ? SourceOutcome.empty
+              : SourceOutcome.ok,
+          sw,
+        );
+      }
       return HutatsuNovelTextResult(
         title: parsed.title,
         paragraphs: parsed.paragraphs,
@@ -948,6 +1048,7 @@ class HutatsuNovelClient {
             : null,
       );
     } catch (e) {
+      if (siteId != null) _record(siteId, SourceOutcome.error, sw);
       return HutatsuNovelTextResult(
         title: null,
         paragraphs: const [],

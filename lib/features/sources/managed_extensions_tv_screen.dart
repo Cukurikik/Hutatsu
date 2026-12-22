@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/hutatsu_plugin/hutatsu_plugin.dart';
+import '../../core/repository/repo_lifecycle.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_back_button.dart';
@@ -52,6 +53,21 @@ class ManagedExtensionTvStatus {
   final ManagedExtensionTvHealth health;
   final String? installedVersion;
   final String? availableVersion;
+
+  /// Tahap instal bersama AY24 (satu enum semua permukaan).
+  ExtensionInstallStage get installStage => switch (installState) {
+    ManagedExtensionTvInstallState.notInstalled =>
+      ExtensionInstallStage.notInstalled,
+    ManagedExtensionTvInstallState.installedEnabled =>
+      ExtensionInstallStage.installedEnabled,
+    ManagedExtensionTvInstallState.installedDisabled =>
+      ExtensionInstallStage.installedDisabled,
+    ManagedExtensionTvInstallState.updateAvailable =>
+      ExtensionInstallStage.updateAvailable,
+    ManagedExtensionTvInstallState.installing =>
+      ExtensionInstallStage.installing,
+    ManagedExtensionTvInstallState.failed => ExtensionInstallStage.failed,
+  };
 }
 
 /// Gerbang tampil/aksi, fail-closed secara bawaan:

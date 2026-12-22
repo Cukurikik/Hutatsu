@@ -240,6 +240,7 @@ class MangaReaderSettingsSheet {
                             icon: Icons.view_day_outlined,
                             label: contextOf().l10n.autoWebtoonMode,
                             trailing: Switch(
+                              key: const ValueKey('reader-auto-webtoon'),
                               value: prefs.autoWebtoon,
                               activeTrackColor: AppColors.accent,
                               activeThumbColor: AppColors.textPrimary,

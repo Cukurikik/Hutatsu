@@ -3851,6 +3851,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get genreUpper => '类型';
 
   @override
+  String get searchGroupMyLibrary => '我的资料库';
+
+  @override
+  String get searchGroupOffline => '离线';
+
+  @override
+  String get genreMatchAny => '任一';
+
+  @override
+  String get genreMatchAll => '全部';
+
+  @override
+  String get filterPresets => '预设';
+
+  @override
+  String get saveFilterPreset => '保存预设';
+
+  @override
+  String get presetName => '预设名称';
+
+  @override
   String get movieLabel => '电影';
 
   @override
@@ -5965,6 +5986,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get danmakuCommentsUnavailableSubtitle => '儿童资料、无痕模式或您的资料加载之前不可用。';
 
   @override
+  String get danmakuNoSourceSubtitle => '尚无可用的评论来源，因此无法开启弹幕。';
+
+  @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
 
   @override
@@ -7193,6 +7217,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get echoRepositoryAdded => '已添加索引';
+
+  @override
+  String get repositoryAlreadyInProfile => '此仓库已在您的个人资料中。';
+
+  @override
+  String get removeRepositoryLastOwner =>
+      '这是使用此仓库的最后一个个人资料，因此它将从此设备中删除，其已安装的扩展也将被卸载。';
+
+  @override
+  String get removeRepositoryOtherProfilesKeep =>
+      '其他个人资料仍在使用此仓库，因此它及其已安装的扩展将保留在此设备上供他们使用。';
 
   @override
   String get echoRepositoryRemoved => '已删除索引';
@@ -12284,6 +12319,56 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get translationInvalidInstanceUrl => '请输入有效的实例 URL（https://…），或留空。';
+
+  @override
+  String get updateCheckFailed => 'Update check failed — try again';
+
+  @override
+  String updateReceiptFailed(String names) {
+    return 'Failed: $names';
+  }
+
+  @override
+  String updateReceiptSkipped(String names) {
+    return 'Skipped: $names';
+  }
+
+  @override
+  String get skipThisUpdate => 'Skip this update';
+
+  @override
+  String get updateAllConfirmTitle => 'Update extensions';
+
+  @override
+  String get sourceSettingsScope => '仅适用于此来源，对此设备上的每个个人资料都有效。重置将恢复来源的默认值。';
+
+  @override
+  String get sourcePrefsScope => '由该来源本身存储，并由此设备上的每个个人资料共享。';
+
+  @override
+  String get couldNotLoadSourceSettings => '无法加载此来源的设置。请确认来源已启用，然后重试。';
+
+  @override
+  String get sourceSettingsSaveFailed => '无法保存此来源的设置。请重试。';
+
+  @override
+  String get sourceSettingsCheckFailed => '无法检查此来源的设置。点按重试。';
+
+  @override
+  String nSelected(int count) {
+    return '已选 $count 项';
+  }
+
+  @override
+  String get linkCopied => '链接已复制';
+
+  @override
+  String get shareIncognitoWarning => '无痕模式已开启——此链接仍会离开应用。';
+
+  @override
+  String bulkMarkAborted(int count) {
+    return '中途停止——个人资料已更改，已标记 $count 项';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -15636,6 +15721,27 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get genreUpper => '類型';
 
   @override
+  String get searchGroupMyLibrary => '我的資料庫';
+
+  @override
+  String get searchGroupOffline => '離線';
+
+  @override
+  String get genreMatchAny => '任一';
+
+  @override
+  String get genreMatchAll => '全部';
+
+  @override
+  String get filterPresets => '預設';
+
+  @override
+  String get saveFilterPreset => '儲存預設';
+
+  @override
+  String get presetName => '預設名稱';
+
+  @override
   String get movieLabel => '電影';
 
   @override
@@ -17252,6 +17358,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get danmakuCommentsUnavailableSubtitle => '兒童資料、無痕模式或您的資料載入之前無法使用。';
 
   @override
+  String get danmakuNoSourceSubtitle => '尚無可用的評論來源，因此無法開啟彈幕。';
+
+  @override
   String get bufferSectionPrefetch => '預讀取與預快取';
 
   @override
@@ -18244,6 +18353,17 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get echoRepositoryAdded => '已新增索引';
+
+  @override
+  String get repositoryAlreadyInProfile => '此儲存庫已在您的個人資料中。';
+
+  @override
+  String get removeRepositoryLastOwner =>
+      '這是使用此儲存庫的最後一個個人資料，因此它將從此裝置中刪除，其已安裝的擴充功能也將被解除安裝。';
+
+  @override
+  String get removeRepositoryOtherProfilesKeep =>
+      '其他個人資料仍在使用此儲存庫，因此它及其已安裝的擴充功能將保留在此裝置上供他們使用。';
 
   @override
   String get echoRepositoryRemoved => '已刪除索引';
@@ -23251,4 +23371,54 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get translationInvalidInstanceUrl => '請輸入有效的實例 URL（https://…），或留空。';
+
+  @override
+  String get updateCheckFailed => 'Update check failed — try again';
+
+  @override
+  String updateReceiptFailed(String names) {
+    return 'Failed: $names';
+  }
+
+  @override
+  String updateReceiptSkipped(String names) {
+    return 'Skipped: $names';
+  }
+
+  @override
+  String get skipThisUpdate => 'Skip this update';
+
+  @override
+  String get updateAllConfirmTitle => 'Update extensions';
+
+  @override
+  String get sourceSettingsScope => '僅適用於此來源，對此裝置上的每個個人資料都有效。重設將恢復來源的預設值。';
+
+  @override
+  String get sourcePrefsScope => '由該來源本身儲存，並由此裝置上的每個個人資料共享。';
+
+  @override
+  String get couldNotLoadSourceSettings => '無法載入此來源的設定。請確認來源已啟用，然後重試。';
+
+  @override
+  String get sourceSettingsSaveFailed => '無法儲存此來源的設定。請重試。';
+
+  @override
+  String get sourceSettingsCheckFailed => '無法檢查此來源的設定。點按重試。';
+
+  @override
+  String nSelected(int count) {
+    return '已選 $count 項';
+  }
+
+  @override
+  String get linkCopied => '連結已複製';
+
+  @override
+  String get shareIncognitoWarning => '無痕模式已開啟——此連結仍會離開應用程式。';
+
+  @override
+  String bulkMarkAborted(int count) {
+    return '中途停止——個人資料已變更，已標記 $count 項';
+  }
 }

@@ -299,7 +299,7 @@ class ProviderReposRegistry {
         url: uri,
         ttl: IndexCacheTtl.jsIndex,
         force: force,
-        fetcher: dioIndexFetcher(dio: dio, extra: const {'hutatsu.indexCache': true}),
+        fetcher: dioIndexFetcher(dio: dio, blockPrivateHosts: true, extra: const {'hutatsu.indexCache': true}),
         validate: (bytes) {
           parseManifest(bytes, _indexCache.clock.now());
           return true;

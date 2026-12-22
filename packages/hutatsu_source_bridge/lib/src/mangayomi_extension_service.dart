@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as path;
 
 import 'mangayomi_repo.dart';
+import 'public_host.dart';
 import 'mangayomi_source.dart';
 
 class InstalledMangayomiSource {
@@ -27,8 +28,13 @@ class MangayomiExtensionService {
   List<Uri>? _repositories;
 
   Future<List<MangayomiSource>> fetchIndex(Uri url) async {
-    if (url.scheme != 'https' || url.host.isEmpty || url.userInfo.isNotEmpty) {
-      throw const FormatException('Repository URL must use HTTPS');
+    if (url.scheme != 'https' ||
+        url.host.isEmpty ||
+        url.userInfo.isNotEmpty ||
+        !isPublicHost(url.host)) {
+      throw const FormatException(
+        'Repository URL must use public HTTPS',
+      );
     }
     final response = await _download(url, 5 * 1024 * 1024);
     return MangayomiRepository(url).parseIndex(utf8.decode(response));
@@ -129,6 +135,7 @@ class MangayomiExtensionService {
     if (url.scheme != 'https' ||
         url.host.isEmpty ||
         url.userInfo.isNotEmpty ||
+        !isPublicHost(url.host) ||
         url.hasFragment ||
         url.hasQuery) {
       throw const FormatException(
@@ -268,6 +275,14 @@ class MangayomiExtensionService {
   }
 
   Future<List<int>> _download(Uri url, int limit) async {
+    // JUNI-SEC2: codeUrl comes from a third-party index, so
+    // the initial URL is third-party input too — public
+    // http/https only, never private/loopback/link-local.
+    if (!isPublicHttpUrl(url)) {
+      throw const FormatException(
+        'Download URL must be a public http/https URL',
+      );
+    }
     var current = url;
     http.StreamedResponse? response;
     for (var redirects = 0; redirects <= 3; redirects++) {
@@ -281,7 +296,9 @@ class MangayomiExtensionService {
         throw HttpException('Too many redirects', uri: current);
       }
       current = current.resolve(location);
-      if (current.scheme != 'https' || current.userInfo.isNotEmpty) {
+      if (current.scheme != 'https' ||
+          current.userInfo.isNotEmpty ||
+          !isPublicHost(current.host)) {
         throw HttpException(
           'Download redirected to an unsafe URL',
           uri: current,

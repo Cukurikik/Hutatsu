@@ -32,6 +32,12 @@ MediaItem _$MediaItemFromJson(Map<String, dynamic> json) => MediaItem(
   genres:
       (json['genres'] as List<dynamic>?)?.map((e) => e as String).toList() ??
       const [],
+  tags:
+      (json['tags'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      const [],
+  creators:
+      (json['creators'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      const [],
   status: $enumDecodeNullable(_$MediaStatusEnumMap, json['status']),
   score: (json['score'] as num?)?.toInt(),
   isAdult: json['isAdult'] as bool? ?? false,
@@ -59,6 +65,8 @@ Map<String, dynamic> _$MediaItemToJson(MediaItem instance) => <String, dynamic>{
   'savedAtMs': instance.savedAtMs,
   'releaseYear': instance.releaseYear,
   'genres': instance.genres,
+  'tags': instance.tags,
+  'creators': instance.creators,
   'status': _$MediaStatusEnumMap[instance.status],
   'score': instance.score,
   'isAdult': instance.isAdult,

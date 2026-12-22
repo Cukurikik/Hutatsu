@@ -165,6 +165,7 @@ class Harness {
       indexUrl: indexUrl,
       approvedCapabilities: approved,
       context: gateContext ?? context(),
+      consentProfileId: 'owner:default',
     );
   }
 }
@@ -311,6 +312,7 @@ void main() {
           warningAcknowledged: warning,
           explicitConsent: consent,
           expectedSha256: hash ?? artifactHash,
+          consentProfileId: 'owner:default',
         );
       }
 
@@ -487,6 +489,7 @@ void main() {
         },
         explicitConsent: false,
         context: context(),
+        consentProfileId: 'owner:default',
       );
       expect(
         noConsent.decision,
@@ -502,6 +505,7 @@ void main() {
         },
         explicitConsent: true,
         context: context(),
+        consentProfileId: 'owner:default',
       );
       expect(
         missingCapability.gateDecision,
@@ -524,6 +528,7 @@ void main() {
         },
         explicitConsent: true,
         context: context(),
+        consentProfileId: 'owner:default',
       );
       expect(ok.isOk, isTrue);
       expect(ok.record!.manifest.version, '1.3.0');
@@ -544,6 +549,7 @@ void main() {
         },
         explicitConsent: true,
         context: context(),
+        consentProfileId: 'owner:default',
       );
       expect(same.decision, HutatsuPluginInstallDecision.noChange);
 
@@ -558,6 +564,7 @@ void main() {
         approvedCapabilities: const {},
         explicitConsent: true,
         context: context(),
+        consentProfileId: 'owner:default',
       );
       expect(
         kindChanged.decision,
@@ -1027,6 +1034,7 @@ void main() {
         },
         explicitConsent: false,
         context: context(),
+        consentProfileId: 'owner:default',
       );
       expect(
         refused.decision,
@@ -1045,6 +1053,7 @@ void main() {
         },
         explicitConsent: true,
         context: context(),
+        consentProfileId: 'owner:default',
       );
       expect(ok.isOk, isTrue);
       state = await h.manager.load();
@@ -1061,6 +1070,7 @@ void main() {
         warningAcknowledged: true,
         explicitConsent: false,
         expectedSha256: artifactHash,
+        consentProfileId: 'owner:default',
       );
       expect(
         sideloadRefused.decision,
@@ -1120,6 +1130,7 @@ void main() {
         },
         explicitConsent: true,
         context: context(),
+        consentProfileId: 'owner:default',
       );
       expect(result.decision, HutatsuPluginInstallDecision.storeFailed);
       final state = await h.manager.load();

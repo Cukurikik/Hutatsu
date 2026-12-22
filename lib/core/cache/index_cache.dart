@@ -524,7 +524,11 @@ class IndexCache {
         ttl: ttl,
         force: force,
         validate: validate,
-        fetcher: fetcher ?? _fetcher ?? dioIndexFetcher(),
+        fetcher: fetcher ??
+            _fetcher ??
+            // JUNI-SEC2: even the fallback transport never
+            // follows a redirect into a private host.
+            dioIndexFetcher(blockPrivateRedirects: true),
         cap: maxBodyBytes ?? this.maxBodyBytes,
         generation: generation,
       ),
@@ -780,11 +784,23 @@ class IndexCache {
 /// preserved (a user-added repo may legitimately be http or on
 /// the LAN). [extra] marks the request for shared-client
 /// interceptors, exactly as the bounded fetchers already do.
+///
+/// JUNI-SEC2: [blockPrivateHosts] is the legacy-ecosystem
+/// boundary (Mangayomi/LNReader/DEX/provider repos): the
+/// initial URL and every redirect hop must be a public
+/// http/https host, so a repo or its redirect can never make
+/// the app read a private/loopback/link-local response.
+/// [blockPrivateRedirects] is the Stremio boundary: the
+/// user-configured addon may legitimately live on the LAN,
+/// but a redirect hop to a DIFFERENT private host is refused
+/// before its body is read (same-host hops keep working).
 IndexFetcher dioIndexFetcher({
   Dio? dio,
   int maxBytes = IndexCache.defaultMaxBodyBytes,
   Duration timeout = const Duration(seconds: 20),
   bool publicHttpsOnly = false,
+  bool blockPrivateHosts = false,
+  bool blockPrivateRedirects = false,
   Map<String, Object?>? extra,
   int maxRedirects = 3,
   Clock clock = const SystemClock(),
@@ -797,6 +813,27 @@ IndexFetcher dioIndexFetcher({
       if (publicHttpsOnly && !isPublicHttpsUrl(uri)) {
         throw const IndexCacheException(
           'Only public https URLs can be fetched.',
+        );
+      }
+      if (blockPrivateHosts && !isPublicHttpUrl(uri)) {
+        throw const IndexCacheException(
+          'Only public http/https URLs can be fetched.',
+        );
+      }
+      if (blockPrivateRedirects &&
+          hop > 0 &&
+          uri.host.toLowerCase() != url.host.toLowerCase() &&
+          !isPublicHost(uri.host)) {
+        throw const IndexCacheException(
+          'Redirect to a private host was refused.',
+        );
+      }
+      if ((blockPrivateHosts || blockPrivateRedirects) &&
+          hop > 0 &&
+          uri.scheme != 'http' &&
+          uri.scheme != 'https') {
+        throw const IndexCacheException(
+          'Redirect to a non-http URL was refused.',
         );
       }
       final remaining = deadline.difference(clock.now());

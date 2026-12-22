@@ -60,6 +60,7 @@ class BecauseYouFeedback {
   const BecauseYouFeedback({
     this.hiddenIdentities = const {},
     this.genrePenalty = const {},
+    this.genrePenaltyAt = const {},
   });
 
   /// Identities of titles the user rejected: never picked again
@@ -72,6 +73,49 @@ class BecauseYouFeedback {
   /// genre eventually outweigh even a finished-title seed, while a
   /// single rejection only demotes.
   final Map<String, int> genrePenalty;
+
+  /// AY12: normalized genre -> epoch millis of its last rejection,
+  /// the seam penalty decay hangs on. A genre with no stamp is a
+  /// legacy (v1) penalty: its age is unknown and never invented,
+  /// so it does not decay until a fresh rejection stamps it —
+  /// the same undated-never-decays rule the seed scorer uses.
+  final Map<String, int> genrePenaltyAt;
+
+  /// AY12: this feedback with genre penalties decayed to [now]:
+  /// one rejection's worth ([BecauseYouFeedbackStore
+  /// .penaltyPerRejection]) is forgotten per
+  /// [becauseYouDecayAfterDays] since the genre's last rejection,
+  /// so a genre rejected years ago stops vetoing today's taste.
+  /// Hidden identities never decay — rejecting a title is explicit
+  /// and permanent. The stamp advances by the periods already
+  /// decayed, so re-encoding this value and decoding it later
+  /// cannot decay the same period twice.
+  BecauseYouFeedback decayed(DateTime now) {
+    if (genrePenaltyAt.isEmpty) return this;
+    final penalties = <String, int>{};
+    final stamps = <String, int>{};
+    for (final e in genrePenalty.entries) {
+      final at = genrePenaltyAt[e.key];
+      if (at == null) {
+        penalties[e.key] = e.value;
+        continue;
+      }
+      final ageMs = now.millisecondsSinceEpoch - at;
+      final periodMs =
+          const Duration(days: becauseYouDecayAfterDays).inMilliseconds;
+      final periods = ageMs <= 0 ? 0 : ageMs ~/ periodMs;
+      final value =
+          e.value - periods * BecauseYouFeedbackStore.penaltyPerRejection;
+      if (value <= 0) continue;
+      penalties[e.key] = value;
+      stamps[e.key] = at + periods * periodMs;
+    }
+    return BecauseYouFeedback(
+      hiddenIdentities: hiddenIdentities,
+      genrePenalty: penalties,
+      genrePenaltyAt: stamps,
+    );
+  }
 
   bool get isEmpty => hiddenIdentities.isEmpty && genrePenalty.isEmpty;
 
@@ -119,24 +163,33 @@ class BecauseYouFeedbackStore {
   /// when the profile was neither.
   static BecauseYouFeedback read(
     ProfileId profileId,
-    BecauseYouFeedbackMode mode,
-  ) => switch (mode) {
+    BecauseYouFeedbackMode mode, {
+    DateTime? now,
+  }) => switch (mode) {
     BecauseYouFeedbackMode.blocked => const BecauseYouFeedback(),
     BecauseYouFeedbackMode.sessionOnly =>
-      _session[profileId] ?? const BecauseYouFeedback(),
-    BecauseYouFeedbackMode.persistent => _readPersisted(profileId),
+      (_session[profileId] ?? const BecauseYouFeedback())
+          .decayed(now ?? DateTime.now()),
+    BecauseYouFeedbackMode.persistent =>
+      _readPersisted(profileId, now: now),
   };
 
-  static BecauseYouFeedback _readPersisted(ProfileId profileId) {
+  static BecauseYouFeedback _readPersisted(
+    ProfileId profileId, {
+    DateTime? now,
+  }) {
     if (!Hive.isBoxOpen(HomeRowsPrefs.boxName)) {
       return const BecauseYouFeedback();
     }
-    return decode(Hive.box(HomeRowsPrefs.boxName).get(keyFor(profileId)));
+    return decode(
+      Hive.box(HomeRowsPrefs.boxName).get(keyFor(profileId)),
+      now: now,
+    );
   }
 
   /// Defensive decode: anything that is not exactly the shape
   /// [record] writes reads as empty, never as a partial veto.
-  static BecauseYouFeedback decode(Object? raw) {
+  static BecauseYouFeedback decode(Object? raw, {DateTime? now}) {
     if (raw is! Map) return const BecauseYouFeedback();
     final hiddenRaw = raw['hidden'];
     final genresRaw = raw['genres'];
@@ -161,24 +214,44 @@ class BecauseYouFeedbackStore {
             : value;
       }
     }
+    final kept = Map.fromEntries(penalties.entries.take(maxGenres));
+    final stampsRaw = raw['genreAt'];
+    final stamps = <String, int>{
+      if (stampsRaw is Map)
+        for (final entry in stampsRaw.entries)
+          if (entry.key is String &&
+              entry.value is num &&
+              kept.containsKey(
+                becauseYouNormalizeGenre(entry.key as String),
+              ))
+            becauseYouNormalizeGenre(entry.key as String):
+                (entry.value as num).toInt(),
+    };
     return BecauseYouFeedback(
       hiddenIdentities: hidden.take(maxHiddenIdentities).toSet(),
-      genrePenalty: Map.fromEntries(penalties.entries.take(maxGenres)),
-    );
+      genrePenalty: kept,
+      genrePenaltyAt: stamps,
+    ).decayed(now ?? DateTime.now());
   }
 
-  static Map<String, Object> _encode(BecauseYouFeedback feedback) => {
-    'v': 1,
+  /// Stored shape v2: v1 plus per-genre rejection stamps
+  /// (`genreAt`) for AY12 decay. A v1 reader ignores the extra
+  /// key; a v2 reader treats a missing stamp as undated.
+  static Map<String, Object> encode(BecauseYouFeedback feedback) => {
+    'v': 2,
     'hidden': feedback.hiddenIdentities.toList(),
     'genres': feedback.genrePenalty,
+    if (feedback.genrePenaltyAt.isNotEmpty)
+      'genreAt': feedback.genrePenaltyAt,
   };
 
   /// [feedback] with [item] rejected: its identities hidden and
   /// each of its genres penalized, caps enforced oldest-first.
   static BecauseYouFeedback reject(
     BecauseYouFeedback feedback,
-    MediaItem item,
-  ) {
+    MediaItem item, {
+    DateTime? now,
+  }) {
     final hidden = <String>{
       ...feedback.hiddenIdentities,
       ...becauseYouItemIdentities(item),
@@ -187,6 +260,8 @@ class BecauseYouFeedbackStore {
       hidden.remove(hidden.first);
     }
     final penalties = {...feedback.genrePenalty};
+    final stamps = {...feedback.genrePenaltyAt};
+    final stamp = (now ?? DateTime.now()).millisecondsSinceEpoch;
     for (final genre in item.genres) {
       final normalized = becauseYouNormalizeGenre(genre);
       if (normalized.isEmpty || normalized.length > 40) continue;
@@ -194,13 +269,17 @@ class BecauseYouFeedbackStore {
       penalties[normalized] = next > maxPenaltyPerGenre
           ? maxPenaltyPerGenre
           : next;
+      // AY12: a fresh rejection restarts this genre's decay clock.
+      stamps[normalized] = stamp;
     }
     while (penalties.length > maxGenres) {
+      stamps.remove(penalties.keys.first);
       penalties.remove(penalties.keys.first);
     }
     return BecauseYouFeedback(
       hiddenIdentities: hidden,
       genrePenalty: penalties,
+      genrePenaltyAt: stamps,
     );
   }
 
@@ -225,7 +304,7 @@ class BecauseYouFeedbackStore {
         final next = reject(_readPersisted(profileId), item);
         await Hive.box(
           HomeRowsPrefs.boxName,
-        ).put(keyFor(profileId), _encode(next));
+        ).put(keyFor(profileId), encode(next));
         HomeRowsPrefs.revision.value++;
         return true;
     }

@@ -13,6 +13,7 @@ import '../search/bloc/search_bloc.dart';
 import '../search/bloc/search_state.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../../l10n/l10n.dart';
+import '../../l10n/ui_strings.dart' show searchGroupDisplayName;
 
 /// Max posters shown in a per-source section before it collapses to a "See all"
 /// link. Picked to fill a few grid rows / a comfortable horizontal row without
@@ -243,7 +244,7 @@ class SearchSourceSection extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         SearchSectionHeader(
-          name: g.sourceName,
+          name: searchGroupDisplayName(context.l10n, g.provenance, g.sourceName),
           count: g.items.length,
           compact: stremioSearch,
           onSeeAll: overflows ? () => openSourceSeeAll(g) : null,
@@ -329,7 +330,7 @@ class SearchSourceSection extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         SearchSectionHeader(
-          name: g.sourceName,
+          name: searchGroupDisplayName(context.l10n, g.provenance, g.sourceName),
           count: g.items.length,
           onSeeAll: overflows ? () => openSourceSeeAll(g) : null,
           onFilter: filter.onFilter,

@@ -1,4 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:hive/hive.dart';
+
+import '../hive/safe_box.dart';
+import '../repository/repo_update.dart';
 
 import '../cache/index_cache.dart';
 import '../profiles/profile_sources.dart';
@@ -42,11 +46,68 @@ class MihonManager extends ChangeNotifier {
   final ProfileSources? profiles;
   final Clock _clock;
   final IndexCache _indexCache;
-  final Set<String> _checkFailed = {};
+  final Set<String> _checkStale = {};
+  final Set<String> _checkErrored = {};
 
   /// Ronde 55: true when the last check for [url] failed or was
   /// served stale, so "no updates" must not be read as up to date.
-  bool checkFailedFor(WebUrl url) => _checkFailed.contains(url);
+  bool checkFailedFor(WebUrl url) =>
+      _checkStale.contains(url) || _checkErrored.contains(url);
+
+  /// AY25: empat keadaan cek apa adanya (mutakhir/ada/unknown/
+  /// gagal) — stale dan gagal tak lagi diringkas satu unknown.
+  UpdateCheckState checkStateFor(WebUrl url) => deriveUpdateCheckState(
+        stale: _checkStale.contains(url),
+        errored: _checkErrored.contains(url),
+        updateCount: pendingUpdatesFor(url).length,
+      );
+
+  // AY25 opt-out per item: pkg yang pengguna kecualikan dari
+  // update-all. Persisten Hive box-guarded (dibuka malas saat
+  // toggle pertama), in-memory bila box belum bisa dibuka.
+  static const String _optOutBox = 'update_optout_mihon';
+  final Set<String> _optedOutPkgs = {};
+  bool _optOutLoaded = false;
+
+  void _loadOptOuts() {
+    if (_optOutLoaded || !Hive.isBoxOpen(_optOutBox)) return;
+    _optOutLoaded = true;
+    final raw = Hive.box(_optOutBox).get('pkgs');
+    if (raw is List) _optedOutPkgs.addAll(raw.map((e) => '$e'));
+  }
+
+  /// Buka box opt-out (UI memanggil sebelum toggle pertama).
+  Future<void> ensureUpdateOptOutBox() async {
+    if (!Hive.isBoxOpen(_optOutBox)) await openBoxSafely(_optOutBox);
+    _loadOptOuts();
+  }
+
+  bool isUpdateOptedOut(String pkg) {
+    _loadOptOuts();
+    return _optedOutPkgs.contains(pkg);
+  }
+
+  Future<void> setUpdateOptedOut(String pkg, bool optedOut) async {
+    _loadOptOuts();
+    if (optedOut) {
+      _optedOutPkgs.add(pkg);
+    } else {
+      _optedOutPkgs.remove(pkg);
+    }
+    notifyListeners();
+    // Persist hanya bila box terbuka (pola LangPrefs); pembukaan
+    // box lewat ensureUpdateOptOutBox dari UI saat Hive siap.
+    if (Hive.isBoxOpen(_optOutBox)) {
+      _optOutLoaded = true;
+      await Hive.box(_optOutBox).put('pkgs', _optedOutPkgs.toList());
+    }
+  }
+
+  /// Update pending sesudah opt-out per item dikeluarkan.
+  List<MihonUpdate> pendingUpdatesFor(WebUrl url) => [
+        for (final u in updatesFor(url))
+          if (!isUpdateOptedOut(u.pkg)) u,
+      ];
 
   /// Whether the active profile has the extension [pkg].
   bool owns(String pkg) =>
@@ -110,10 +171,11 @@ class MihonManager extends ChangeNotifier {
       final list = await checker(url, installedCodes);
       if (_indexCache.repoStatus('mihon', url) ==
           IndexCacheFreshness.stale) {
-        _checkFailed.add(url);
+        _checkStale.add(url);
       } else {
-        _checkFailed.remove(url);
+        _checkStale.remove(url);
       }
+      _checkErrored.remove(url);
       if (list.isEmpty) {
         _updates.remove(url);
       } else {
@@ -122,7 +184,7 @@ class MihonManager extends ChangeNotifier {
       notifyListeners();
       return list;
     } catch (_) {
-      _checkFailed.add(url);
+      _checkErrored.add(url);
       notifyListeners();
       return const [];
     }
@@ -140,7 +202,8 @@ class MihonManager extends ChangeNotifier {
     return null;
   }
 
-  int get updateCount => _updates.values.fold(0, (a, l) => a + l.length);
+  int get updateCount => _updates.keys.fold(
+      0, (a, url) => a + pendingUpdatesFor(WebUrl(url)).length);
 
   /// Checks every repo URL. TTL-debounced (30 min) unless [force]. Returns the
   /// total update count. Never throws.

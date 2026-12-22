@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:dio/dio.dart';
 import 'package:hutatsu/core/network/network_client.dart';
+import 'package:hutatsu/core/network/public_https_url.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../di/injector.dart';
@@ -31,6 +32,9 @@ class SubtitleDownloadService {
   final Dio _dio;
 
   static const String _stremioBase = 'https://opensubtitles-v3.strem.io';
+
+  static const int _maxZipBytes = 10 * 1024 * 1024;
+  static const int _maxSubtitleBytes = 4 * 1024 * 1024;
 
   // ── SubDL ──────────────────────────────────────────────────────────────────
   // Free API key from subdl.com. Injected at build time (NOT committed — the
@@ -62,6 +66,13 @@ class SubtitleDownloadService {
     required String iso2,
     String iso1 = '',
   }) async {
+    // Identity fail-closed (AY29): a series request without both
+    // season and episode must never fall back to the movie lookup
+    // with the series id — that returns another title's subtitles.
+    if (isTv && (season == null || episode == null)) return const [];
+    if ((season != null && season < 0) || (episode != null && episode < 0)) {
+      return const [];
+    }
     final resolvedImdb = await _resolveImdbId(
       imdbId: imdbId,
       tmdbId: tmdbId,
@@ -100,8 +111,12 @@ class SubtitleDownloadService {
     String iso2,
   ) async {
     try {
+      // The id is interpolated into the provider path, so only a
+      // clean IMDb id may reach it (no path/query injection).
+      if (!RegExp(r'^tt[0-9]+$').hasMatch(imdb)) return const [];
       final String resourcePath;
-      if (isTv && season != null && episode != null) {
+      if (isTv) {
+        if (season == null || episode == null) return const [];
         resourcePath =
             '$_stremioBase/subtitles/series/$imdb:$season:$episode.json';
       } else {
@@ -117,6 +132,10 @@ class SubtitleDownloadService {
         final lang = (item['lang'] as String?)?.trim() ?? '';
         final url = (item['url'] as String?)?.trim() ?? '';
         if (url.isEmpty) continue;
+        // Provider-chosen URL: public http(s) only, never
+        // loopback/LAN/metadata/file (AY29 anti-SSRF).
+        final uri = Uri.tryParse(url);
+        if (uri == null || !isPublicHttpUrl(uri)) continue;
         if (lang.toLowerCase() == filter) out.add((lang: lang, url: WebUrl(url)));
       }
       return out;
@@ -178,7 +197,9 @@ class SubtitleDownloadService {
             iso1Upper;
         final rel = (item['url'] as String?)?.trim() ?? '';
         if (rel.isEmpty) continue;
-        final path = await _downloadAndExtractSub(DownloadUrl(_subDlUrl(rel)));
+        final zipUrl = _subDlUrl(rel);
+        if (zipUrl.isEmpty) continue;
+        final path = await _downloadAndExtractSub(DownloadUrl(zipUrl));
         if (path != null) return [(lang: lang, url: WebUrl(path))];
       }
       return const [];
@@ -188,8 +209,19 @@ class SubtitleDownloadService {
   }
 
   /// Absolute SubDL download URL ([u] is relative to the SubDL CDN).
-  SubtitleUrl _subDlUrl(String u) =>
-      SubtitleUrl(u.startsWith('http') ? u : '$_subDlCdn${u.startsWith('/') ? '' : '/'}$u');
+  /// Absolute URLs from the provider are accepted only as public
+  /// https; relative paths resolve against the SubDL CDN. Anything
+  /// else (private host, plain http to a stranger, file:) yields an
+  /// empty URL the caller skips.
+  SubtitleUrl _subDlUrl(String u) {
+    if (u.startsWith('http://') || u.startsWith('https://')) {
+      final uri = Uri.tryParse(u);
+      if (uri == null || !isPublicHttpsUrl(uri)) return SubtitleUrl('');
+      return SubtitleUrl(u);
+    }
+    if (u.contains('://')) return SubtitleUrl('');
+    return SubtitleUrl('$_subDlCdn${u.startsWith('/') ? '' : '/'}$u');
+  }
 
   /// Downloads a SubDL subtitle ZIP and extracts the first subtitle file to a
   /// temp file, returning its path (or null on any failure).
@@ -201,6 +233,9 @@ class SubtitleDownloadService {
       );
       final bytes = res.data;
       if (bytes == null || bytes.isEmpty) return null;
+      // Cap the archive and the extracted subtitle (AY29): a
+      // provider-chosen ZIP must not exhaust memory/disk.
+      if (bytes.length > _maxZipBytes) return null;
       final archive = ZipDecoder().decodeBytes(bytes);
       for (final file in archive) {
         if (!file.isFile) continue;
@@ -215,9 +250,11 @@ class SubtitleDownloadService {
           final segs = Uri.tryParse(zipUrl)?.pathSegments ?? const <String>[];
           final token = (segs.isNotEmpty ? segs.last : 'sub')
               .replaceAll(_unsafeTokenChars, '');
+          final content = file.content as List<int>;
+          if (content.length > _maxSubtitleBytes) return null;
           final dir = await getTemporaryDirectory();
           final out = File('${dir.path}/hutatsu-subdl-$token$ext');
-          await out.writeAsBytes(file.content as List<int>);
+          await out.writeAsBytes(content);
           return out.path;
         }
       }
@@ -281,9 +318,31 @@ class SubtitleDownloadService {
       );
       final results = res.data?['results'];
       if (results is! List || results.isEmpty) return null;
-      final first = results.first;
-      if (first is! Map) return null;
-      return (first['id'] as num?)?.toInt();
+      // Identity (AY29): never take the first hit blindly — the
+      // candidate's title must match the query (normalized) and,
+      // when a year is known, its release year must match too.
+      String norm(Object? v) =>
+          (v as String? ?? '').toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+      final wanted = norm(title);
+      for (final item in results) {
+        if (item is! Map) continue;
+        final names = [
+          norm(item['title']),
+          norm(item['name']),
+          norm(item['original_title']),
+          norm(item['original_name']),
+        ];
+        if (!names.contains(wanted)) continue;
+        if (year != null) {
+          final date =
+              (item['release_date'] as String?) ??
+              (item['first_air_date'] as String?) ??
+              '';
+          if (!date.startsWith('$year')) continue;
+        }
+        return (item['id'] as num?)?.toInt();
+      }
+      return null;
     } catch (_) {
       return null;
     }

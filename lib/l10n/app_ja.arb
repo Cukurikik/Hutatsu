@@ -1571,6 +1571,13 @@
 	"typeUpper": "タイプ",
 	"audioUpper": "オーディオ",
 	"genreUpper": "ジャンル",
+	"searchGroupMyLibrary": "マイライブラリ",
+	"searchGroupOffline": "オフライン",
+	"genreMatchAny": "いずれか",
+	"genreMatchAll": "すべて",
+	"filterPresets": "プリセット",
+	"saveFilterPreset": "プリセットを保存",
+	"presetName": "プリセット名",
 	"movieLabel": "映画",
 	"speakTheTitle": "タイトルを言ってください",
 	"signedIn": "ログイン済み",
@@ -3314,6 +3321,9 @@
 	"echoExtensionsEnabled": "Echo 拡張機能を有効化",
 	"echoNoRepositories": "インデックスはまだありません。追加してください。",
 	"echoRepositoryAdded": "インデックスを追加しました",
+	"repositoryAlreadyInProfile": "このリポジトリはすでにプロフィールにあります。",
+	"removeRepositoryLastOwner": "このリポジトリを使う最後のプロフィールなので、デバイスから削除され、インストール済み拡張機能も削除されます。",
+	"removeRepositoryOtherProfilesKeep": "他のプロフィールがまだこのリポジトリを使っているため、リポジトリとインストール済み拡張機能はそのまま残ります。",
 	"echoRepositoryRemoved": "インデックスを削除しました",
 	"echoRepositoryRefreshed": "インデックスを更新しました",
 	"echoRequestFailed": "Echo リクエストに失敗しました",
@@ -4291,6 +4301,7 @@
 	"danmakuComments": "弾幕コメント",
 	"danmakuCommentsSubtitle": "動画の上を流れるコメント。デフォルトではオフ。キッズプロフィールやシークレットモードでは表示されません。",
 	"danmakuCommentsUnavailableSubtitle": "キッズプロフィール、シークレットモード、またはプロフィールが読み込まれる前は利用できません。",
+	"danmakuNoSourceSubtitle": "コメントソースがまだ利用できないため、弾幕は有効にできません。",
 	"danmakuShortLabel": "弾幕",
 	"communityBlockHashMissing": "パッケージのハッシュがありません — インストールをブロックしました",
 	"communityBlockInstallerUnavailable": "インストーラーはまだ利用できません",
@@ -5082,5 +5093,47 @@
 	"translationSourceLanguage": "元の言語",
 	"translationTargetLanguage": "対象言語",
 	"translationProvider": "オンラインプロバイダー",
-	"translationInvalidInstanceUrl": "有効なインスタンスURL（https://…）を入力するか、空欄にしてください。"
+	"translationInvalidInstanceUrl": "有効なインスタンスURL（https://…）を入力するか、空欄にしてください。",
+	"updateCheckFailed": "Update check failed — try again",
+	"updateReceiptFailed": "Failed: {names}",
+	"@updateReceiptFailed": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"updateReceiptSkipped": "Skipped: {names}",
+	"@updateReceiptSkipped": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"skipThisUpdate": "Skip this update",
+	"updateAllConfirmTitle": "Update extensions",
+	"sourceSettingsScope": "このソースのみに適用され、このデバイスのすべてのプロフィールで共有されます。リセットするとソースの既定値に戻ります。",
+	"sourcePrefsScope": "このソース自体に保存され、このデバイスのすべてのプロフィールで共有されます。",
+	"couldNotLoadSourceSettings": "このソースの設定を読み込めませんでした。ソースが有効か確認して、もう一度お試しください。",
+	"sourceSettingsSaveFailed": "このソースの設定を保存できませんでした。もう一度お試しください。",
+	"sourceSettingsCheckFailed": "このソースの設定を確認できませんでした。タップして再試行してください。",
+	"nSelected": "{count} 件選択中",
+	"@nSelected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"linkCopied": "リンクをコピーしました",
+	"shareIncognitoWarning": "シークレットモードがオンです — このリンクはそれでもアプリ外へ出ます。",
+	"bulkMarkAborted": "途中で停止しました — プロフィールが変わり、{count} 件マーク済み",
+	"@bulkMarkAborted": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	}
 }

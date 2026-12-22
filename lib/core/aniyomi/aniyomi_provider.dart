@@ -79,7 +79,7 @@ class AniyomiProvider implements BaseProvider {
   Map<String, String>? get _coverHeaders {
     final h = <String, String>{...info.headers};
     final hasReferer = h.keys.any((k) => k.toLowerCase() == 'referer');
-    if (!hasReferer && info.baseUrl.isNotEmpty) {
+    if (!hasReferer && info.hasUsableBaseUrl) {
       h['Referer'] = info.baseUrl;
     }
     return h.nullIfEmpty;
@@ -91,7 +91,7 @@ class AniyomiProvider implements BaseProvider {
   Future<ProviderInfo> getInfo() async => ProviderInfo(
     name: info.name,
     lang: info.lang,
-    baseUrl: info.baseUrl,
+    baseUrl: info.hasUsableBaseUrl ? info.baseUrl : const BaseUrl(''),
     type: ProviderType.anime,
   );
 
@@ -336,7 +336,7 @@ class AniyomiProvider implements BaseProvider {
     } on PlatformException catch (e) {
       if (surfaceCloudflare && e.code == 'CLOUDFLARE') {
         throw CloudflareRequiredException(
-          WebUrl((e.message?.isNotEmpty ?? false) ? e.message! : info.baseUrl),
+          normalizeCloudflareSolveUrl(e.message, info.baseUrl),
         );
       }
       ErrorReporting.debug('$method(sourceId=${info.id}) failed: $e', context: 'aniyomi');

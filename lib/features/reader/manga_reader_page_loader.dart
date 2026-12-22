@@ -406,9 +406,14 @@ class MangaReaderPageLoader {
       // wrong one shortens the list by half, and a fast scroll then reaches a
       // "bottom" that is nowhere near the end of the chapter.
       setState(() => _chapterAspect = aspect);
-      if (!sl<ReaderPrefs>().autoWebtoon) return;
       if (_looksLikeWebtoon == tall) return;
+      // The measurement is recorded even with auto-webtoon off:
+      // effectiveDirection already gates on the pref, and
+      // _measuredFirstPage blocks re-detection, so skipping the
+      // record here made the settings toggle dead for the rest
+      // of the chapter when it was switched on mid-read.
       setState(() => _looksLikeWebtoon = tall);
+      if (!sl<ReaderPrefs>().autoWebtoon) return;
       // Vertical and paged run off different controllers, so flipping here
       // would otherwise drop the reader back at the top of the chapter.
       _syncControllersAfterDirectionChange();

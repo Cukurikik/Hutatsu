@@ -27,6 +27,8 @@ import 'package:hutatsu/core/lnreader/novel_cloudflare.dart';
 import 'package:dio/dio.dart';
 import 'package:hutatsu/core/network/network_client.dart';
 import 'package:hutatsu/core/network/public_http_cache.dart';
+import 'package:hutatsu/core/network/guarded_http_fetch.dart';
+import 'package:hutatsu/core/network/public_https_url.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:flutter/widgets.dart'
@@ -68,6 +70,7 @@ import '../playback/pinned_sources.dart';
 import '../notify/alert_digest.dart';
 import '../playback/search_history.dart';
 import '../search/saved_search.dart';
+import '../search/search_filter_preset.dart';
 import '../playback/search_prefs.dart';
 import '../ui/home_rows_prefs.dart';
 import '../tracker/tracker_switch_prefs.dart';
@@ -265,6 +268,7 @@ import '../../features/auth/tv_pairing_service.dart';
 import '../../features/home/cubit/home_cache.dart';
 import '../../features/home/cubit/home_cubit.dart';
 import '../../features/watch_together/watch_chat_moderation.dart';
+import '../../features/home/library_bulk_smart.dart';
 import '../../features/watch_together/watch_room_service.dart';
 import '../storage/profile_key_value_store.dart';
 import '../../features/watch_together/watch_together_controller.dart';
@@ -640,6 +644,19 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
         if (sl.isRegistered<EchoManager>()) {
           await sl<EchoManager>().forgetProfile(id.value);
         }
+        // AY23 remainder (AY14): a deleted profile's Seanime
+        // switches/config/$store/master flag must not resurrect
+        // under a reused id. Guarded like its siblings because
+        // SeanimeManager registers after ViewerProfileStore.
+        if (sl.isRegistered<SeanimeManager>()) {
+          await sl<SeanimeManager>().forgetProfile(id.value);
+        }
+        // The session snapshot purge runs through the store's own
+        // queue, so a save enqueued before deletion cannot land
+        // after the box sweep and resurrect the snapshot.
+        if (sl.isRegistered<SessionSnapshotStore>()) {
+          await sl<SessionSnapshotStore>().purgeProfile(id.value);
+        }
         // Smart collection definitions are per-profile local data;
         // a deleted profile's bucket must not resurrect (ronde 70).
         if (sl.isRegistered<SmartCollectionStore>()) {
@@ -705,6 +722,27 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
         if (sl.isRegistered<AnnouncementStore>() &&
             Hive.isBoxOpen(AnnouncementStore.boxName)) {
           await sl<AnnouncementStore>().purgeProfile(id.value);
+        }
+        // AY15: personal titles (`o:owner:profile::` keys) and
+        // the music library (`kind:profileId` keys) are
+        // per-profile stores whose key schemes the prefix sweep
+        // in ViewerProfileStore can never match; purge them here,
+        // guarded like their siblings (both register after
+        // ViewerProfileStore), so a reused id resurrects neither.
+        if (sl.isRegistered<PersonalTitleStore>()) {
+          await sl<PersonalTitleStore>().forgetProfile(owner, id.value);
+        }
+        if (sl.isRegistered<MusicLibraryStore>()) {
+          await sl<MusicLibraryStore>().forgetProfile(id.value);
+        }
+        // AY16: smart lists (box library_smart_lists, kunci
+        // sl:<sha256(owner:profile)>) sama tidak terjangkau
+        // prefix sapuan; purge identitas persis, ter-guard
+        // seperti saudaranya (terdaftar sesudah
+        // ViewerProfileStore), supaya id pakai ulang tidak
+        // membangkitkan daftar profil terhapus.
+        if (sl.isRegistered<SmartListStore>()) {
+          await sl<SmartListStore>().forgetProfile(owner, id.value);
         }
       },
       deleteAvatar: (url) async {
@@ -1008,6 +1046,29 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   sl.registerSingleton<SmartCollectionStore>(
     SmartCollectionStore(currentProfileId: currentProfileId),
   );
+  // Smart lists (UX20/AY16): rule-based Library lists, local
+  // per owner+profile identity (torrentIdentity, hashed into
+  // the Hive key). Registered in production so the box is
+  // opened and profile deletion can purge the bucket; before
+  // the profile loads for the current user the identity is
+  // null and the gate stays closed (fail-closed), and
+  // incognito closes it too. No age/profile-type gate.
+  await SmartListStore.init();
+  sl.registerSingleton<SmartListStore>(
+    SmartListStore(
+      identity: () {
+        final profiles = sl<ViewerProfileStore>();
+        return profiles.isLoadedForCurrentUser
+            ? profiles.torrentIdentity
+            : null;
+      },
+      gateOpen: () => libraryBulkGateOpen(
+        identityLoaded:
+            sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        incognito: IncognitoMode.on,
+      ),
+    ),
+  );
   // Series groups: manual card-merge for My List. Its own box, beside the
   // category store and for the same reason: a cloud pull clears the list
   // box, and a series group must not go with it.
@@ -1188,6 +1249,8 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     ),
   );
   // Audit B9: profile-scoped saved searches (typo-tolerant alerts).
+  // AY11: AY31 preset box finally opened at boot (sheet UI reads it).
+  await SearchFilterPresetStore.init();
   await SavedSearchStore.init();
   sl.registerSingleton<SavedSearchStore>(
     SavedSearchStore(
@@ -1238,7 +1301,19 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   await mangayomiLangPrefs.init();
   sl.registerSingleton<MangayomiLangPrefs>(mangayomiLangPrefs);
   await SearchPrefs.init();
-  sl.registerSingleton<SearchPrefs>(SearchPrefs());
+  // AY13: remembered filter/sort/genre/scope is per profile and
+  // fail-closed while identity is not loaded or incognito is on
+  // (layout/TV style stay device-global inside SearchPrefs).
+  sl.registerSingleton<SearchPrefs>(
+    SearchPrefs(
+      currentProfileId: () => sl.isRegistered<ViewerProfileStore>()
+          ? sl<ViewerProfileStore>().dataProfileId
+          : kDefaultProfileId,
+      identityLoaded: () =>
+          sl.isRegistered<ViewerProfileStore>() &&
+          sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    ),
+  );
   await NavPrefs.init();
   sl.registerSingleton<NavPrefs>(NavPrefs());
   // Per-source reliability: orders search healthy-first, recoverably skips dead
@@ -1271,7 +1346,8 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) {
-        // Nuvio scraper/manifest traffic is third-party: Hutatsu's
+        // Nuvio scraper/manifest and JS provider traffic is
+        // third-party: Hutatsu's
         // TMDB api_key and AniList/Simkl conventions never attach
         // to it, even when a scraper fetches a TMDB host itself.
         if (options.extra['hutatsu.nuvioScraper'] == true ||
@@ -1279,7 +1355,8 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
             options.extra['hutatsu.shosetsuExtension'] == true ||
             options.extra['hutatsu.hayaseExtension'] == true ||
             options.extra['hutatsu.echoExtension'] == true ||
-            options.extra['hutatsu.indexCache'] == true) {
+            options.extra['hutatsu.indexCache'] == true ||
+            options.extra['hutatsu.providerFetch'] == true) {
           handler.next(options);
           return;
         }
@@ -1355,6 +1432,10 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   final indexCache = IndexCache.shared;
   final indexFetcher = dioIndexFetcher(
     dio: dio,
+    // JUNI-SEC2: legacy Mangayomi/LNReader indexes are
+    // third-party URLs whose bodies are read — public hosts
+    // only, initial URL and every redirect hop alike.
+    blockPrivateHosts: true,
     extra: const {'hutatsu.indexCache': true},
   );
   // Sends the diagnostic log when someone taps Settings → Share logs. Falls
@@ -1627,10 +1708,13 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     indexCache: indexCache,
     indexFetcher: indexFetcher,
     httpGet: (url) async {
-      final res = await dio.get<String>(
-        url,
-        options: Options(responseType: ResponseType.plain),
-      );
+      // JUNI-SEC2: index/code URLs are third-party input and
+      // the body is read (code is stored + executed later) —
+      // public hosts only, every redirect hop checked first.
+      final res = await guardedPublicHttpFetch(dio, url);
+      if ((res.statusCode ?? 0) < 200 || (res.statusCode ?? 0) >= 300) {
+        throw StateError('LNReader download failed (${res.statusCode})');
+      }
       return res.data ?? '';
     },
   );
@@ -1638,6 +1722,14 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     profiles: profileSources,
     service: lnrService,
     fetch: (url, init) async {
+      // JUNI-SEC2: the plugin chooses this URL and reads the
+      // body. Refuse non-public targets before any transport
+      // (native or Dio) can read a private response; the
+      // native clients additionally guard redirect hops.
+      final parsedFetchUrl = Uri.tryParse(url);
+      if (parsedFetchUrl == null || !isPublicHttpUrl(parsedFetchUrl)) {
+        throw StateError('LNReader fetch blocked: non-public URL');
+      }
       // Send LNReader's own browser-like header block UNDER the plugin's
       // headers. Some novel hosts (webnovel.com) sit behind Cloudflare's
       // bot-fight, which 403s a bare request that doesn't look like a browser
@@ -1695,18 +1787,17 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
         }
       }
 
-      final res = await dio.request<String>(
+      // JUNI-SEC2: manual redirects with a public-host check
+      // per hop (guardedPublicHttpFetch keeps fetch()'s
+      // never-throw-on-status semantics).
+      final res = await guardedPublicHttpFetch(
+        dio,
         url,
-        data: init['body'],
-        options: Options(
-          method: method,
-          headers: mergedHeaders,
-          responseType: ResponseType.plain,
-          // fetch() never throws on a non-2xx status — it resolves with the
-          // response so the plugin can inspect it. Without this Dio would
-          // throw on e.g. a 404, which the plugin never gets a chance to see.
-          validateStatus: (_) => true,
+        method: method,
+        headers: mergedHeaders.map(
+          (k, v) => MapEntry(k, v.toString()),
         ),
+        body: init['body'],
       );
       return LnReaderHttpResponse(
         status: res.statusCode ?? 0,
@@ -1871,7 +1962,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     await manager.loadExtractor(extractorId: ExtractorId(ex), jsSource: js);
   }
 
-  await seedBuiltinManga(registry);
+  await seedBuiltinSources(registry);
   // Push every saved per-provider settings row into the runtime so the
   // first provider call sees the user's choices. Strip the repoUrl prefix
   // off the composite key → sourceId.
@@ -2267,6 +2358,9 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     indexCache: indexCache,
     indexFetcher: dioIndexFetcher(
       dio: dio,
+      // JUNI-SEC2: configured LAN addon stays reachable, a
+      // redirect to a different private host is refused.
+      blockPrivateRedirects: true,
       extra: const {'hutatsu.indexCache': true},
       timeout: const Duration(seconds: 12),
       maxBytes: 5 * 1024 * 1024,

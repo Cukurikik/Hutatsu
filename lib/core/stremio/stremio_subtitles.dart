@@ -2,6 +2,7 @@ import 'package:hutatsu_source_bridge/stremio.dart';
 
 import '../models/video_source.dart';
 import 'package:hutatsu/core/collections/dedupe.dart';
+import '../network/public_https_url.dart';
 import '../playback/subtitle_language.dart';
 import 'stremio_manager.dart';
 import 'stremio_ref.dart';
@@ -40,6 +41,10 @@ Future<List<Subtitle>> stremioSubtitlesFor(
         );
         if (expired) return;
         for (final subtitle in subtitles) {
+          // Addon-chosen URL: public http(s) only, never
+          // loopback/LAN/metadata/file (AY29 anti-SSRF).
+          final uri = Uri.tryParse(subtitle.url);
+          if (uri == null || !isPublicHttpUrl(uri)) continue;
           if (seen.add(subtitle.url)) {
             results.add(
               Subtitle(

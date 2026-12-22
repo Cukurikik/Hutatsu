@@ -1,3 +1,5 @@
+import 'package:hutatsu/core/aniyomi/aniyomi_source_info.dart'
+    show aniyomiBaseUrlUsable, normalizeAniyomiBaseUrl;
 import 'package:hutatsu/core/types/id_url_types.dart';
 /// A single source entry as returned by the native `listSources` bridge call.
 ///
@@ -26,6 +28,12 @@ class MihonSourceInfo {
 
   /// The source's base URL; empty string for non-HTTP sources.
   final BaseUrl baseUrl;
+
+  /// False for non-HTTP/user-configured sources: kept, labelled
+  /// not-usable-by-default, never used as Referer/fallback URL.
+  /// Siklus72 RB2 parity with AniyomiSourceInfo (same bridge JSON,
+  /// same one-definition normalisation).
+  bool get hasUsableBaseUrl => aniyomiBaseUrlUsable(baseUrl);
 
   /// Package name of the owning extension APK.
   final String pkg;
@@ -69,7 +77,7 @@ class MihonSourceInfo {
         null => '',
         final other => (other as String?) ?? '',
       },
-      baseUrl: BaseUrl(switch (json['baseUrl']) {
+      baseUrl: normalizeAniyomiBaseUrl(switch (json['baseUrl']) {
         String value => value,
         null => '',
         final other => (other as String?) ?? '',

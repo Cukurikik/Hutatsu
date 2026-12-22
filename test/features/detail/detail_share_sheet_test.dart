@@ -61,21 +61,23 @@ void main() {
     url: WebUrl('https://example.com/ep-42'),
   );
 
-  testWidgets('shows QR pinned to the exact episode', (t) async {
+  // AY30: the resume pin is the sender's progress, so it
+  // defaults OFF; including it is an explicit choice.
+  testWidgets('QR defaults title-only, pin is opt-in', (t) async {
     await openSheet(t, episode: ep());
     expect(find.byType(QrImageView), findsOneWidget);
-    expect(find.text('Scan to open on S2 · Episode 7'), findsOneWidget);
+    expect(find.text('Scan to open this title in Hutatsu'), findsOneWidget);
     expect(find.text('Include S2 · Episode 7'), findsOneWidget);
   });
 
-  testWidgets('turning the episode pin off goes title-only', (t) async {
+  testWidgets('turning the episode pin on pins the exact episode', (t) async {
     await openSheet(t, episode: ep());
     await t.ensureVisible(find.byType(Switch));
     await t.pumpAndSettle();
     await t.tap(find.byType(Switch));
     await t.pumpAndSettle();
     expect(find.byType(QrImageView), findsOneWidget);
-    expect(find.text('Scan to open this title in Hutatsu'), findsOneWidget);
+    expect(find.text('Scan to open on S2 · Episode 7'), findsOneWidget);
   });
 
   testWidgets('adult title shows 18+ warning before sharing', (t) async {

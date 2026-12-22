@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../core/models/media_detail.dart' show MediaStatus;
 import '../../../core/models/media_item.dart';
+import '../../../core/search/library_scope_search.dart';
 import '../../../core/search/search_facets.dart';
 import '../../../core/models/provider_info.dart';
 import '../../../core/mangayomi/mangayomi_source_id.dart';
@@ -177,9 +178,15 @@ class SourceResultGroup extends Equatable {
     required this.items,
     this.arrivalIndex = 0,
     this.addonName,
+    this.provenance = CatalogProvenance.source,
   });
 
   final String? addonName;
+
+  /// AY31: where these rows actually came from (catalogue / user
+  /// library / offline / installed source), so a catalogue hit can
+  /// never read as already-in-your-library.
+  final CatalogProvenance provenance;
   final SourceId sourceId;
   final String sourceName;
   final List<MediaItem> items;
@@ -195,6 +202,7 @@ class SourceResultGroup extends Equatable {
     items: items,
     arrivalIndex: arrivalIndex,
     addonName: addonName,
+    provenance: provenance,
   );
 
   @override
@@ -204,6 +212,7 @@ class SourceResultGroup extends Equatable {
     items,
     arrivalIndex,
     addonName,
+    provenance,
   ];
 }
 

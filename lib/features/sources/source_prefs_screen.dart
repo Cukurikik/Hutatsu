@@ -52,12 +52,24 @@ class _SourcePrefsScreenState extends State<SourcePrefsScreen> {
   /// moves once the source has accepted the change. A source that refuses (its
   /// listener returns false) would otherwise leave a switch showing a state it
   /// never took.
+  // Keys with a write in flight: a second tap must not race the first
+  // (the row would move on whichever answer landed last).
+  final Set<String> _busy = {};
+
   Future<void> _set(int i, Object? value) async {
     final p = _prefs[i];
-    final ok = await widget.write(p.key, value);
+    if (_busy.contains(p.key)) return;
+    setState(() => _busy.add(p.key));
+    bool ok;
+    try {
+      ok = await widget.write(p.key, value);
+    } catch (_) {
+      ok = false;
+    }
     if (!mounted) return;
+    setState(() => _busy.remove(p.key));
     if (!ok) {
-      showAppToast(context, context.l10n.somethingWentWrong);
+      showAppToast(context, context.l10n.sourceSettingsSaveFailed);
       return;
     }
     setState(() {
@@ -152,7 +164,9 @@ class _SourcePrefsScreenState extends State<SourcePrefsScreen> {
             _tvRow(
               p.entries[j],
               selected: p.values[j] == p.asText,
-              autofocus: p.values[j] == p.asText,
+              autofocus:
+                  p.values[j] == p.asText ||
+                  (j == 0 && !p.values.contains(p.asText)),
               onTap: () => Navigator.pop(ctx, p.values[j]),
             ),
         ],
@@ -314,6 +328,13 @@ class _SourcePrefsScreenState extends State<SourcePrefsScreen> {
       body: ListView(
         padding: const EdgeInsets.only(top: 8, bottom: 24),
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(28, 4, 20, 12),
+            child: Text(
+              context.l10n.sourcePrefsScope,
+              style: AppText.caption,
+            ),
+          ),
           SettingsCard(
             children: [
               for (var i = 0; i < _prefs.length; i++) _row(i),
@@ -357,9 +378,9 @@ class _SourcePrefsScreenState extends State<SourcePrefsScreen> {
             activeThumbColor: AppColors.textPrimary,
             inactiveTrackColor: AppColors.surface2,
             inactiveThumbColor: AppColors.textSecondary,
-            onChanged: (v) => _set(i, v),
+            onChanged: _busy.contains(p.key) ? null : (v) => _set(i, v),
           ),
-          onTap: () => _set(i, !p.asBool),
+          onTap: _busy.contains(p.key) ? null : () => _set(i, !p.asBool),
         );
       case SourcePrefType.list:
         return SettingsTile(
@@ -377,7 +398,7 @@ class _SourcePrefsScreenState extends State<SourcePrefsScreen> {
           title: p.title,
           subtitle: p.asList.isEmpty
               ? (p.summary.isEmpty ? null : p.summary)
-              : p.asList.length.toString(),
+              : context.l10n.nSelected(p.asList.length),
           autofocus: i == 0,
           onTap: () => _pickMany(i),
         );

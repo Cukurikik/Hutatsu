@@ -10,6 +10,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/models/episode.dart';
+import '../../core/privacy/incognito_mode.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/share/share_link.dart';
@@ -66,7 +67,10 @@ class _DetailShareSheet extends StatefulWidget {
 }
 
 class _DetailShareSheetState extends State<_DetailShareSheet> {
-  bool _includeEpisode = true;
+  // AY30: the resume pin defaults OFF — it is the sender's
+  // progress, and sharing a title must not leak how far they
+  // got unless they explicitly include it.
+  bool _includeEpisode = false;
   bool _sharing = false;
 
   bool get _pinned => _includeEpisode && widget.episode != null;
@@ -125,14 +129,21 @@ class _DetailShareSheetState extends State<_DetailShareSheet> {
           ),
         ),
       );
+    } catch (_) {
+      if (mounted) widget.snack(context.l10n.somethingWentWrong);
     } finally {
       _sharing = false;
     }
   }
 
   Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: _link));
-    if (mounted) widget.snack(context.l10n.copyLink);
+    try {
+      await Clipboard.setData(ClipboardData(text: _link));
+    } catch (_) {
+      if (mounted) widget.snack(context.l10n.somethingWentWrong);
+      return;
+    }
+    if (mounted) widget.snack(context.l10n.linkCopied);
   }
 
   @override
@@ -216,10 +227,22 @@ class _DetailShareSheetState extends State<_DetailShareSheet> {
                 contentPadding: EdgeInsets.zero,
                 title: Text('Include $_episodeLabel'),
                 subtitle: const Text(
-                  'Opens Detail on that exact episode, highlighted.',
+                  'Opens Detail on that exact episode, highlighted. '
+                  'This is where you left off — including it shares '
+                  'your progress.',
                 ),
                 value: _includeEpisode,
                 onChanged: (v) => setState(() => _includeEpisode = v),
+              ),
+            ],
+            if (IncognitoMode.on) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.shareIncognitoWarning,
+                textAlign: TextAlign.center,
+                style: AppText.caption.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
             ],
             const SizedBox(height: 12),

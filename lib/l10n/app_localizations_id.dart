@@ -3962,6 +3962,27 @@ class AppLocalizationsId extends AppLocalizations {
   String get genreUpper => 'GENRE';
 
   @override
+  String get searchGroupMyLibrary => 'Pustaka saya';
+
+  @override
+  String get searchGroupOffline => 'Offline';
+
+  @override
+  String get genreMatchAny => 'Salah satu';
+
+  @override
+  String get genreMatchAll => 'Semuanya';
+
+  @override
+  String get filterPresets => 'Preset';
+
+  @override
+  String get saveFilterPreset => 'Simpan preset';
+
+  @override
+  String get presetName => 'Nama preset';
+
+  @override
   String get movieLabel => 'Film';
 
   @override
@@ -6135,6 +6156,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Tidak tersedia untuk profil Anak, mode incognito, atau sebelum profilmu termuat.';
 
   @override
+  String get danmakuNoSourceSubtitle =>
+      'Belum ada sumber komentar yang tersedia, jadi danmaku belum bisa dinyalakan.';
+
+  @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
 
   @override
@@ -7446,6 +7471,18 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get echoRepositoryAdded => 'Indeks ditambahkan';
+
+  @override
+  String get repositoryAlreadyInProfile =>
+      'Repositori ini sudah ada di profil Anda.';
+
+  @override
+  String get removeRepositoryLastOwner =>
+      'Ini profil terakhir yang memakai repositori ini, jadi repositori akan dihapus dari perangkat ini dan ekstensi terpasangnya akan dilepas.';
+
+  @override
+  String get removeRepositoryOtherProfilesKeep =>
+      'Profil lain masih memakai repositori ini, jadi repositori dan ekstensi terpasangnya tetap di perangkat ini untuk mereka.';
 
   @override
   String get echoRepositoryRemoved => 'Indeks dihapus';
@@ -12877,4 +12914,60 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get translationInvalidInstanceUrl =>
       'Masukkan URL instance yang valid (https://…) atau kosongkan.';
+
+  @override
+  String get updateCheckFailed => 'Update check failed — try again';
+
+  @override
+  String updateReceiptFailed(String names) {
+    return 'Failed: $names';
+  }
+
+  @override
+  String updateReceiptSkipped(String names) {
+    return 'Skipped: $names';
+  }
+
+  @override
+  String get skipThisUpdate => 'Skip this update';
+
+  @override
+  String get updateAllConfirmTitle => 'Update extensions';
+
+  @override
+  String get sourceSettingsScope =>
+      'Berlaku untuk sumber ini saja, untuk semua profil di perangkat ini. Atur ulang mengembalikan bawaan sumber.';
+
+  @override
+  String get sourcePrefsScope =>
+      'Disimpan oleh sumber ini sendiri dan dipakai bersama semua profil di perangkat ini.';
+
+  @override
+  String get couldNotLoadSourceSettings =>
+      'Tidak dapat memuat pengaturan sumber ini. Pastikan sumber aktif, lalu coba lagi.';
+
+  @override
+  String get sourceSettingsSaveFailed =>
+      'Tidak dapat menyimpan pengaturan sumber ini. Coba lagi.';
+
+  @override
+  String get sourceSettingsCheckFailed =>
+      'Tidak dapat memeriksa pengaturan sumber ini. Ketuk untuk mencoba lagi.';
+
+  @override
+  String nSelected(int count) {
+    return '$count dipilih';
+  }
+
+  @override
+  String get linkCopied => 'Tautan tersalin';
+
+  @override
+  String get shareIncognitoWarning =>
+      'Mode penyamaran menyala — tautan ini tetap keluar dari aplikasi.';
+
+  @override
+  String bulkMarkAborted(int count) {
+    return 'Berhenti di tengah — profil berubah, $count ditandai';
+  }
 }

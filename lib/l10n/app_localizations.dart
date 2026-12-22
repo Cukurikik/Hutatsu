@@ -7192,6 +7192,48 @@ abstract class AppLocalizations {
   /// **'GENRE'**
   String get genreUpper;
 
+  /// No description provided for @searchGroupMyLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'My library'**
+  String get searchGroupMyLibrary;
+
+  /// No description provided for @searchGroupOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get searchGroupOffline;
+
+  /// No description provided for @genreMatchAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any of these'**
+  String get genreMatchAny;
+
+  /// No description provided for @genreMatchAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All of these'**
+  String get genreMatchAll;
+
+  /// No description provided for @filterPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get filterPresets;
+
+  /// No description provided for @saveFilterPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Save preset'**
+  String get saveFilterPreset;
+
+  /// No description provided for @presetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset name'**
+  String get presetName;
+
   /// No description provided for @movieLabel.
   ///
   /// In en, this message translates to:
@@ -10630,6 +10672,12 @@ abstract class AppLocalizations {
   /// **'Unavailable for Kids profiles, in incognito, or before your profile loads.'**
   String get danmakuCommentsUnavailableSubtitle;
 
+  /// No description provided for @danmakuNoSourceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No comment source is available yet, so danmaku cannot be turned on.'**
+  String get danmakuNoSourceSubtitle;
+
   /// No description provided for @portraitVideoEdgeToEdge.
   ///
   /// In en, this message translates to:
@@ -12822,6 +12870,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Index added'**
   String get echoRepositoryAdded;
+
+  /// No description provided for @repositoryAlreadyInProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'This repository is already in your profile.'**
+  String get repositoryAlreadyInProfile;
+
+  /// No description provided for @removeRepositoryLastOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the last profile using this repository, so it will be removed from this device and its installed extensions will be uninstalled.'**
+  String get removeRepositoryLastOwner;
+
+  /// No description provided for @removeRepositoryOtherProfilesKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Other profiles still use this repository, so it and its installed extensions stay on this device for them.'**
+  String get removeRepositoryOtherProfilesKeep;
 
   /// No description provided for @echoRepositoryRemoved.
   ///
@@ -22074,6 +22140,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a valid instance URL (https://…) or leave it empty.'**
   String get translationInvalidInstanceUrl;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Update check failed — try again'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateReceiptFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed: {names}'**
+  String updateReceiptFailed(String names);
+
+  /// No description provided for @updateReceiptSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped: {names}'**
+  String updateReceiptSkipped(String names);
+
+  /// No description provided for @skipThisUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this update'**
+  String get skipThisUpdate;
+
+  /// No description provided for @updateAllConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update extensions'**
+  String get updateAllConfirmTitle;
+
+  /// No description provided for @sourceSettingsScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to this source only, for every profile on this device. Reset returns the source\'s defaults.'**
+  String get sourceSettingsScope;
+
+  /// No description provided for @sourcePrefsScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored by this source itself and shared by every profile on this device.'**
+  String get sourcePrefsScope;
+
+  /// No description provided for @couldNotLoadSourceSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this source\'s settings. Check that the source is enabled, then try again.'**
+  String get couldNotLoadSourceSettings;
+
+  /// No description provided for @sourceSettingsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save this source\'s settings. Try again.'**
+  String get sourceSettingsSaveFailed;
+
+  /// No description provided for @sourceSettingsCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check this source\'s settings. Tap to try again.'**
+  String get sourceSettingsCheckFailed;
+
+  /// No description provided for @nSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String nSelected(int count);
+
+  /// No description provided for @linkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get linkCopied;
+
+  /// No description provided for @shareIncognitoWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Incognito is on — this link still leaves the app.'**
+  String get shareIncognitoWarning;
+
+  /// No description provided for @bulkMarkAborted.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped partway — the profile changed, {count} marked'**
+  String bulkMarkAborted(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -1571,6 +1571,13 @@
 	"typeUpper": "類型",
 	"audioUpper": "聲音的",
 	"genreUpper": "類型",
+	"searchGroupMyLibrary": "我的資料庫",
+	"searchGroupOffline": "離線",
+	"genreMatchAny": "任一",
+	"genreMatchAll": "全部",
+	"filterPresets": "預設",
+	"saveFilterPreset": "儲存預設",
+	"presetName": "預設名稱",
 	"movieLabel": "電影",
 	"speakTheTitle": "說出標題",
 	"signedIn": "已登入",
@@ -3314,6 +3321,9 @@
 	"echoExtensionsEnabled": "啟用 Echo 擴充功能",
 	"echoNoRepositories": "尚無索引。新增一個開始使用。",
 	"echoRepositoryAdded": "已新增索引",
+	"repositoryAlreadyInProfile": "此儲存庫已在您的個人資料中。",
+	"removeRepositoryLastOwner": "這是使用此儲存庫的最後一個個人資料，因此它將從此裝置中刪除，其已安裝的擴充功能也將被解除安裝。",
+	"removeRepositoryOtherProfilesKeep": "其他個人資料仍在使用此儲存庫，因此它及其已安裝的擴充功能將保留在此裝置上供他們使用。",
 	"echoRepositoryRemoved": "已刪除索引",
 	"echoRepositoryRefreshed": "已重新整理索引",
 	"echoRequestFailed": "Echo 請求失敗",
@@ -4291,6 +4301,7 @@
 	"danmakuComments": "彈幕評論",
 	"danmakuCommentsSubtitle": "在影片上捲動的評論。預設關閉；兒童資料或無痕模式下永不顯示。",
 	"danmakuCommentsUnavailableSubtitle": "兒童資料、無痕模式或您的資料載入之前無法使用。",
+	"danmakuNoSourceSubtitle": "尚無可用的評論來源，因此無法開啟彈幕。",
 	"danmakuShortLabel": "彈幕",
 	"communityBlockHashMissing": "缺少套件雜湊 — 已封鎖安裝",
 	"communityBlockInstallerUnavailable": "安裝程式尚不可用",
@@ -5082,5 +5093,47 @@
 	"translationSourceLanguage": "來源語言",
 	"translationTargetLanguage": "目標語言",
 	"translationProvider": "線上提供方",
-	"translationInvalidInstanceUrl": "請輸入有效的實例 URL（https://…），或留空。"
+	"translationInvalidInstanceUrl": "請輸入有效的實例 URL（https://…），或留空。",
+	"updateCheckFailed": "Update check failed — try again",
+	"updateReceiptFailed": "Failed: {names}",
+	"@updateReceiptFailed": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"updateReceiptSkipped": "Skipped: {names}",
+	"@updateReceiptSkipped": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"skipThisUpdate": "Skip this update",
+	"updateAllConfirmTitle": "Update extensions",
+	"sourceSettingsScope": "僅適用於此來源，對此裝置上的每個個人資料都有效。重設將恢復來源的預設值。",
+	"sourcePrefsScope": "由該來源本身儲存，並由此裝置上的每個個人資料共享。",
+	"couldNotLoadSourceSettings": "無法載入此來源的設定。請確認來源已啟用，然後重試。",
+	"sourceSettingsSaveFailed": "無法儲存此來源的設定。請重試。",
+	"sourceSettingsCheckFailed": "無法檢查此來源的設定。點按重試。",
+	"nSelected": "已選 {count} 項",
+	"@nSelected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"linkCopied": "連結已複製",
+	"shareIncognitoWarning": "無痕模式已開啟——此連結仍會離開應用程式。",
+	"bulkMarkAborted": "中途停止——個人資料已變更，已標記 {count} 項",
+	"@bulkMarkAborted": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	}
 }

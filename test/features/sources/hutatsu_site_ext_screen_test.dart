@@ -67,42 +67,23 @@ void main() {
     expect(find.textContaining('Profil Anak'), findsOneWidget);
     // Entri belum-dinilai/18+ disembunyikan dari Kids.
     expect(find.text('Samehadaku'), findsNothing);
-    // Sakelar 18+ tampil tetapi tidak bisa dinyalakan Kids.
-    final toggle = tester.widget<Switch>(find.byType(Switch));
-    expect(toggle.value, isFalse);
-    expect(toggle.onChanged, isNull);
+    // Sakelar 18+ dicabut total (gate umur dihapus).
+    expect(find.byType(Switch), findsNothing);
+    expect(find.text('Sumber 18+ / belum dinilai'), findsNothing);
   });
 
-  testWidgets('sakelar 18+ di layar: dewasa bisa menyalakan, '
-      'label belum-dinilai bukan 18+', (tester) async {
+  testWidgets('sakelar 18+ dicabut total dari layar', (tester) async {
     final manager = HutatsuSiteExtManager(store: _MemoryStore());
-    var toggleOn = false;
     await tester.pumpWidget(
       MaterialApp(
         home: HutatsuSiteExtScreen(
           manager: manager,
-          contextProvider: () => HutatsuSiteExtContext(
-            identityLoaded: true,
-            isKids: false,
-            incognito: false,
-            adultToggleEnabled: toggleOn,
-            profileKey: 'owner:adult',
-          ),
-          onAdultToggleChanged: (context, value) async {
-            toggleOn = value;
-          },
+          contextProvider: _adult,
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Sumber 18+ / belum dinilai'), findsOneWidget);
-    expect(
-      find.textContaining('bukan berarti 18+'),
-      findsWidgets,
-    );
-    await tester.tap(find.byType(Switch));
-    await tester.pumpAndSettle();
-    expect(toggleOn, isTrue);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    expect(find.text('Sumber 18+ / belum dinilai'), findsNothing);
+    expect(find.byType(Switch), findsNothing);
   });
 }

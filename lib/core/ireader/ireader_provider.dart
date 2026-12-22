@@ -22,6 +22,8 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/collections/stable_sort.dart';
+import '../aniyomi/aniyomi_source_info.dart'
+    show normalizeCloudflareSolveUrl;
 
 /// Shared channel — matches the name registered in [IReaderBridge.attach].
 const MethodChannel _ireaderChannel = MethodChannel('hutatsu/ireader');
@@ -100,7 +102,7 @@ class IReaderProvider implements BaseProvider, ReadingProvider {
   Map<String, String>? get _coverHeaders {
     final h = <String, String>{...info.headers};
     final hasReferer = h.keys.any((k) => k.toLowerCase() == 'referer');
-    if (!hasReferer && info.baseUrl.isNotEmpty) {
+    if (!hasReferer && info.hasUsableBaseUrl) {
       h['Referer'] = info.baseUrl;
     }
     return h.nullIfEmpty;
@@ -112,7 +114,7 @@ class IReaderProvider implements BaseProvider, ReadingProvider {
   Future<ProviderInfo> getInfo() async => ProviderInfo(
     name: info.name,
     lang: info.lang,
-    baseUrl: info.baseUrl,
+    baseUrl: info.hasUsableBaseUrl ? info.baseUrl : const BaseUrl(''),
     type: ProviderType.novel,
   );
 
@@ -362,7 +364,7 @@ class IReaderProvider implements BaseProvider, ReadingProvider {
     } on PlatformException catch (e) {
       if (surfaceCloudflare && e.code == 'CLOUDFLARE') {
         throw CloudflareRequiredException(
-          WebUrl((e.message?.isNotEmpty ?? false) ? e.message! : info.baseUrl),
+          normalizeCloudflareSolveUrl(e.message, info.baseUrl),
         );
       }
       ErrorReporting.debug('$method(sourceId=${info.id}) failed: $e', context: 'ireader');

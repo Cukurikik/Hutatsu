@@ -14,6 +14,7 @@ import '../models/provider_info.dart';
 import '../network/bounded_stream.dart';
 import '../network/public_https_url.dart';
 import '../profiles/profile_sources.dart';
+import '../repository/repo_lifecycle.dart';
 import 'seanime_marketplace.dart';
 import 'seanime_provider.dart';
 import 'seanime_ref.dart';
@@ -508,6 +509,29 @@ class SeanimeManager extends ChangeNotifier {
       storeByProfile: _sideMap(repo.key, 'storeByProfile')
         ..remove(profileId),
     );
+  }
+
+  /// AY23: a deleted profile's switches, config, `$store` and
+  /// master flag are forgotten, so a later profile reusing the id
+  /// inherits nothing (mirror of EchoManager.forgetProfile; the
+  /// injector sweep wiring is a board remainder while injector is
+  /// claimed by AY15).
+  Future<void> forgetProfile(String profileId) async {
+    await _recordQueue.run(() async {
+      for (final repo in _storedRepos()) {
+        final stripped = _withoutProfileState(repo, profileId);
+        await _box.put(
+          repo.key,
+          _storedMap(
+            stripped.repo,
+            configByProfile: stripped.configByProfile,
+            storeByProfile: stripped.storeByProfile,
+          ),
+        );
+      }
+      await _box.delete('$_masterKey:$profileId');
+    });
+    _changed();
   }
 
   bool isAdded(String url) {
@@ -1041,6 +1065,23 @@ class SeanimeManager extends ChangeNotifier {
     });
     if (refreshed) _changed();
     return refreshed ? changed : 0;
+  }
+
+  /// AY24: impak hapus repo terhadap kepemilikan bersama,
+  /// untuk dialog konfirmasi — pemilik terakhir menghapus
+  /// repo dari perangkat, pemilik lain mempertahankannya.
+  RepoRemoveImpact removeRepoImpact(String repoKey) {
+    final inProfile = repos.any((r) => r.key == repoKey);
+    final otherOwners =
+        profiles
+            ?.recordedOwners(ProfileSources.nsSeanimeRepo, repoKey)
+            .where((owner) => owner != _profileId)
+            .length ??
+        0;
+    return repoRemoveImpact(
+      inProfile: inProfile,
+      otherOwnerCount: otherOwners,
+    );
   }
 
   Future<void> removeRepo(String repoKey) async {

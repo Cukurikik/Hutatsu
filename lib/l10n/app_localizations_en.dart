@@ -3941,6 +3941,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get genreUpper => 'GENRE';
 
   @override
+  String get searchGroupMyLibrary => 'My library';
+
+  @override
+  String get searchGroupOffline => 'Offline';
+
+  @override
+  String get genreMatchAny => 'Any of these';
+
+  @override
+  String get genreMatchAll => 'All of these';
+
+  @override
+  String get filterPresets => 'Presets';
+
+  @override
+  String get saveFilterPreset => 'Save preset';
+
+  @override
+  String get presetName => 'Preset name';
+
+  @override
   String get movieLabel => 'Movie';
 
   @override
@@ -6106,6 +6127,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Unavailable for Kids profiles, in incognito, or before your profile loads.';
 
   @override
+  String get danmakuNoSourceSubtitle =>
+      'No comment source is available yet, so danmaku cannot be turned on.';
+
+  @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
 
   @override
@@ -7412,6 +7437,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get echoRepositoryAdded => 'Index added';
+
+  @override
+  String get repositoryAlreadyInProfile =>
+      'This repository is already in your profile.';
+
+  @override
+  String get removeRepositoryLastOwner =>
+      'This is the last profile using this repository, so it will be removed from this device and its installed extensions will be uninstalled.';
+
+  @override
+  String get removeRepositoryOtherProfilesKeep =>
+      'Other profiles still use this repository, so it and its installed extensions stay on this device for them.';
 
   @override
   String get echoRepositoryRemoved => 'Index removed';
@@ -12824,4 +12861,60 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get translationInvalidInstanceUrl =>
       'Enter a valid instance URL (https://…) or leave it empty.';
+
+  @override
+  String get updateCheckFailed => 'Update check failed — try again';
+
+  @override
+  String updateReceiptFailed(String names) {
+    return 'Failed: $names';
+  }
+
+  @override
+  String updateReceiptSkipped(String names) {
+    return 'Skipped: $names';
+  }
+
+  @override
+  String get skipThisUpdate => 'Skip this update';
+
+  @override
+  String get updateAllConfirmTitle => 'Update extensions';
+
+  @override
+  String get sourceSettingsScope =>
+      'Applies to this source only, for every profile on this device. Reset returns the source\'s defaults.';
+
+  @override
+  String get sourcePrefsScope =>
+      'Stored by this source itself and shared by every profile on this device.';
+
+  @override
+  String get couldNotLoadSourceSettings =>
+      'Could not load this source\'s settings. Check that the source is enabled, then try again.';
+
+  @override
+  String get sourceSettingsSaveFailed =>
+      'Could not save this source\'s settings. Try again.';
+
+  @override
+  String get sourceSettingsCheckFailed =>
+      'Could not check this source\'s settings. Tap to try again.';
+
+  @override
+  String nSelected(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get linkCopied => 'Link copied';
+
+  @override
+  String get shareIncognitoWarning =>
+      'Incognito is on — this link still leaves the app.';
+
+  @override
+  String bulkMarkAborted(int count) {
+    return 'Stopped partway — the profile changed, $count marked';
+  }
 }

@@ -3872,6 +3872,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get genreUpper => 'ジャンル';
 
   @override
+  String get searchGroupMyLibrary => 'マイライブラリ';
+
+  @override
+  String get searchGroupOffline => 'オフライン';
+
+  @override
+  String get genreMatchAny => 'いずれか';
+
+  @override
+  String get genreMatchAll => 'すべて';
+
+  @override
+  String get filterPresets => 'プリセット';
+
+  @override
+  String get saveFilterPreset => 'プリセットを保存';
+
+  @override
+  String get presetName => 'プリセット名';
+
+  @override
   String get movieLabel => '映画';
 
   @override
@@ -6010,6 +6031,9 @@ class AppLocalizationsJa extends AppLocalizations {
       'キッズプロフィール、シークレットモード、またはプロフィールが読み込まれる前は利用できません。';
 
   @override
+  String get danmakuNoSourceSubtitle => 'コメントソースがまだ利用できないため、弾幕は有効にできません。';
+
+  @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
 
   @override
@@ -7273,6 +7297,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get echoRepositoryAdded => 'インデックスを追加しました';
+
+  @override
+  String get repositoryAlreadyInProfile => 'このリポジトリはすでにプロフィールにあります。';
+
+  @override
+  String get removeRepositoryLastOwner =>
+      'このリポジトリを使う最後のプロフィールなので、デバイスから削除され、インストール済み拡張機能も削除されます。';
+
+  @override
+  String get removeRepositoryOtherProfilesKeep =>
+      '他のプロフィールがまだこのリポジトリを使っているため、リポジトリとインストール済み拡張機能はそのまま残ります。';
 
   @override
   String get echoRepositoryRemoved => 'インデックスを削除しました';
@@ -12465,4 +12500,56 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get translationInvalidInstanceUrl =>
       '有効なインスタンスURL（https://…）を入力するか、空欄にしてください。';
+
+  @override
+  String get updateCheckFailed => 'Update check failed — try again';
+
+  @override
+  String updateReceiptFailed(String names) {
+    return 'Failed: $names';
+  }
+
+  @override
+  String updateReceiptSkipped(String names) {
+    return 'Skipped: $names';
+  }
+
+  @override
+  String get skipThisUpdate => 'Skip this update';
+
+  @override
+  String get updateAllConfirmTitle => 'Update extensions';
+
+  @override
+  String get sourceSettingsScope =>
+      'このソースのみに適用され、このデバイスのすべてのプロフィールで共有されます。リセットするとソースの既定値に戻ります。';
+
+  @override
+  String get sourcePrefsScope => 'このソース自体に保存され、このデバイスのすべてのプロフィールで共有されます。';
+
+  @override
+  String get couldNotLoadSourceSettings =>
+      'このソースの設定を読み込めませんでした。ソースが有効か確認して、もう一度お試しください。';
+
+  @override
+  String get sourceSettingsSaveFailed => 'このソースの設定を保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get sourceSettingsCheckFailed => 'このソースの設定を確認できませんでした。タップして再試行してください。';
+
+  @override
+  String nSelected(int count) {
+    return '$count 件選択中';
+  }
+
+  @override
+  String get linkCopied => 'リンクをコピーしました';
+
+  @override
+  String get shareIncognitoWarning => 'シークレットモードがオンです — このリンクはそれでもアプリ外へ出ます。';
+
+  @override
+  String bulkMarkAborted(int count) {
+    return '途中で停止しました — プロフィールが変わり、$count 件マーク済み';
+  }
 }

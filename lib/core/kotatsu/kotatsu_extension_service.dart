@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../dexgate/dex_install.dart';
 import '../dexgate/dex_trust.dart';
+import '../aniyomi/aniyomi_source_info.dart' show normalizeAniyomiBaseUrl;
 import '../di/injector.dart';
 import '../hive/safe_box.dart';
 import '../mihon/mihon_extension_service.dart' show githubMirrors;
@@ -373,7 +374,13 @@ class KotatsuExtensionService {
             runtimeKey: runtimeKey,
             name: '${map['name'] ?? runtimeKey}',
             lang: '${map['lang'] ?? ''}',
-            baseUrl: BaseUrl('${map['baseUrl'] ?? ''}'),
+            // Siklus73 RB2: one-definition normalisation; junk
+            // non-string fail-closed to empty, never stringified
+            // into a Referer/fallback URL. Entry kept, labelled
+            // via hasUsableBaseUrl.
+            baseUrl: normalizeAniyomiBaseUrl(
+              map['baseUrl'] is String ? map['baseUrl'] as String : null,
+            ),
             pkg:
                 parseKotatsuArtifactKey(artifactKey)?.pkg ??
                 '${map['pkg'] ?? ''}',

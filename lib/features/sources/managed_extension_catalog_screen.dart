@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/playback/playback_prefs.dart';
+import '../../core/repository/repo_lifecycle.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
@@ -65,6 +66,21 @@ class ManagedExtensionCatalogEntry {
   /// Release notes for [version] as plain lines (one change per line,
   /// optionally bulleted). Empty hides the changelog affordance entirely.
   final String changelog;
+
+  /// Tahap instal bersama AY24: progress berjalan adalah
+  /// installing; terpasang tanpa info sakelar dinyatakan
+  /// sakelar-tak-diketahui, bukan diklaim menyala.
+  ExtensionInstallStage get installStage => switch (installState) {
+    ManagedExtensionInstallState.unavailable =>
+      ExtensionInstallStage.unavailable,
+    _ when installProgress != null => ExtensionInstallStage.installing,
+    ManagedExtensionInstallState.available =>
+      ExtensionInstallStage.notInstalled,
+    ManagedExtensionInstallState.installed =>
+      ExtensionInstallStage.installedSwitchUnknown,
+    ManagedExtensionInstallState.updateAvailable =>
+      ExtensionInstallStage.updateAvailable,
+  };
 }
 
 /// Trust shown at a glance on every catalog row (UR9): official entries are

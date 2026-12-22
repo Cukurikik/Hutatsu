@@ -186,9 +186,38 @@ class _EpisodesTab extends StatefulWidget {
 class _EpisodesTabState extends State<_EpisodesTab> {
   bool _grid = false;
 
-  /// Starts from the Behaviour setting — newest-first on every detail screen
-  /// when on. The list button still flips it; that only lasts this visit.
+  /// AY30: per-title persisted preference wins; the Behaviour
+  /// setting is only the starting point for a title with no
+  /// stored choice. Loaded in initState, saved on every change.
   bool _reverseList = DetailPrefs.reverseEpisodesDefault;
+
+  ChapterListPrefsStore get _chapterPrefs => ChapterListPrefsStore(
+    currentProfileId: () => sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>().activeId
+        : null,
+  );
+
+  void _loadChapterPrefs() {
+    final prefs = _chapterPrefs.load(widget.sourceId, widget.showId);
+    if (prefs == null) return;
+    _reverseList = prefs.reverse ?? _reverseList;
+    _bookmarkedOnly = prefs.bookmarkedOnly && widget.canBookmarkChapters;
+    _unwatchedOnly = prefs.unfinishedOnly;
+    _scanlator = prefs.scanlator;
+  }
+
+  void _saveChapterPrefs() {
+    _chapterPrefs.save(
+      widget.sourceId,
+      widget.showId,
+      ChapterListPrefs(
+        reverse: _reverseList,
+        bookmarkedOnly: _bookmarkedOnly,
+        unfinishedOnly: _unwatchedOnly,
+        scanlator: _scanlator,
+      ),
+    );
+  }
 
   /// Selected scanlation group, or null for "All". Several groups release the
   /// same chapter number, so an unfiltered list legitimately reads 1, 1, 2, 2
@@ -217,6 +246,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
   @override
   void initState() {
     super.initState();
+    _loadChapterPrefs();
     _highlightEpId = _resolveHighlight();
     _rangeIndex = _initialRange();
     // A live incognito/NSFW flip must pull the matrix and its filter
@@ -288,8 +318,14 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     // undoing them from here would write into the wrong show.
     if (titleOrSourceChanged) {
       _bulkSession = null;
-      _unwatchedOnly = false;
       _subtitleMatrix = null;
+      // AY30: the new title brings its own stored list prefs;
+      // reset to defaults first so nothing leaks across titles.
+      _reverseList = DetailPrefs.reverseEpisodesDefault;
+      _bookmarkedOnly = false;
+      _unwatchedOnly = false;
+      _scanlator = null;
+      _loadChapterPrefs();
     }
     if (categoryChanged) {
       _rangeIndex = 0;
@@ -654,6 +690,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
               }
                 _highlightEpId = null;
               });
+              _saveChapterPrefs();
             },
             unwatchedOnly: _unwatchedOnly,
             onToggleUnwatchedOnly: () {
@@ -663,6 +700,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                 _rangeIndex = 0;
                 _highlightEpId = null;
               });
+              _saveChapterPrefs();
             },
             bookmarkedOnly: _bookmarkedOnly,
             onToggleBookmarkFilter: widget.canBookmarkChapters
@@ -673,6 +711,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                       _rangeIndex = 0;
                       _highlightEpId = null;
                     });
+                    _saveChapterPrefs();
                   }
                 : null,
             grid: _grid,
@@ -701,6 +740,7 @@ class _EpisodesTabState extends State<_EpisodesTab> {
                   _rangeIndex = 0;
                   _highlightEpId = null;
                 });
+                _saveChapterPrefs();
               },
             ),
           if (showRanges) RangeChips(
@@ -1171,9 +1211,13 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     // and none at all when a profile switch aborted the apply.
     final scrobble = session.scrobbleTarget;
     if (scrobble != null) widget.onBulkMarked?.call(scrobble);
+    // AY30: an aborted apply (profile switched mid-write) must
+    // not read as a clean success.
     showAppToast(
       context,
-      isReading
+      session.aborted
+          ? context.l10n.bulkMarkAborted(session.count)
+          : isReading
           ? context.l10n.markedChaptersAsRead(session.count)
           : context.l10n.markedEpisodesAsWatched(session.count),
     );

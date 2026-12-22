@@ -22,7 +22,15 @@ import '../privacy/adult_genre.dart';
 ///
 /// The selection is session-only by construction: nothing here is
 /// persisted, so an incognito/Kids session leaves no trace on disk and a
-/// fresh Search starts unfiltered.
+/// fresh Search starts unfiltered. (AY31 named presets persist only
+/// through SearchFilterPresetStore, per profile, incognito-sealed.)
+///
+/// AY31 genre operators: [GenreOperator.or] is the historical
+/// any-match; [GenreOperator.and] requires every picked genre;
+/// [SearchFacets.excludedGenres] is NOT — an item carrying any
+/// excluded genre never matches, whatever else it carries.
+enum GenreOperator { or, and }
+
 class SearchFacets extends Equatable {
   const SearchFacets({
     this.years = const {},
@@ -30,6 +38,8 @@ class SearchFacets extends Equatable {
     this.formats = const {},
     this.statuses = const {},
     this.genres = const {},
+    this.genreMode = GenreOperator.or,
+    this.excludedGenres = const {},
     this.sourceIds = const {},
     this.minScore,
   }) : assert(
@@ -54,6 +64,12 @@ class SearchFacets extends Equatable {
   /// Genre names, stored lowercase; matched case-insensitively.
   final Set<String> genres;
 
+  /// How [genres] combine: OR (any) or AND (every one).
+  final GenreOperator genreMode;
+
+  /// NOT genres, stored lowercase: carrying any one excludes the item.
+  final Set<String> excludedGenres;
+
   /// Source ids the results may come from.
   final Set<String> sourceIds;
 
@@ -66,6 +82,7 @@ class SearchFacets extends Equatable {
       formats.isEmpty &&
       statuses.isEmpty &&
       genres.isEmpty &&
+      excludedGenres.isEmpty &&
       sourceIds.isEmpty &&
       minScore == null;
 
@@ -78,7 +95,7 @@ class SearchFacets extends Equatable {
       (seasons.isNotEmpty ? 1 : 0) +
       (formats.isNotEmpty ? 1 : 0) +
       (statuses.isNotEmpty ? 1 : 0) +
-      (genres.isNotEmpty ? 1 : 0) +
+      ((genres.isNotEmpty || excludedGenres.isNotEmpty) ? 1 : 0) +
       (sourceIds.isNotEmpty ? 1 : 0) +
       (minScore != null ? 1 : 0);
 
@@ -99,9 +116,19 @@ class SearchFacets extends Equatable {
         (item.status == null || !statuses.contains(item.status))) {
       return false;
     }
-    if (genres.isNotEmpty &&
-        !item.genres.any((g) => genres.contains(g.trim().toLowerCase()))) {
+    final itemGenres = {
+      for (final g in item.genres) g.trim().toLowerCase(),
+    }..remove('');
+    if (excludedGenres.isNotEmpty &&
+        itemGenres.any(excludedGenres.contains)) {
       return false;
+    }
+    if (genres.isNotEmpty) {
+      final ok = switch (genreMode) {
+        GenreOperator.or => itemGenres.any(genres.contains),
+        GenreOperator.and => genres.every(itemGenres.contains),
+      };
+      if (!ok) return false;
     }
     if (sourceIds.isNotEmpty && !sourceIds.contains(item.sourceId)) {
       return false;
@@ -118,6 +145,8 @@ class SearchFacets extends Equatable {
     Set<String>? formats,
     Set<MediaStatus>? statuses,
     Set<String>? genres,
+    GenreOperator? genreMode,
+    Set<String>? excludedGenres,
     Set<String>? sourceIds,
     int? minScore,
     bool clearMinScore = false,
@@ -127,6 +156,8 @@ class SearchFacets extends Equatable {
     formats: formats ?? this.formats,
     statuses: statuses ?? this.statuses,
     genres: genres ?? this.genres,
+    genreMode: genreMode ?? this.genreMode,
+    excludedGenres: excludedGenres ?? this.excludedGenres,
     sourceIds: sourceIds ?? this.sourceIds,
     minScore: clearMinScore ? null : (minScore ?? this.minScore),
   );
@@ -141,8 +172,102 @@ class SearchFacets extends Equatable {
       copyWith(formats: _toggled(formats, format));
   SearchFacets toggleStatus(MediaStatus status) =>
       copyWith(statuses: _toggled(statuses, status));
-  SearchFacets toggleGenre(String genre) =>
-      copyWith(genres: _toggled(genres, genre.trim().toLowerCase()));
+  /// AY13: a genre is never both picked and excluded — picking one
+  /// lifts its NOT and excluding one drops the pick, whichever
+  /// surface toggles it. Before this the two toggles were
+  /// independent, so a stored preset (or a second surface) could
+  /// hold the conflict and [matches] then rejected everything:
+  /// the NOT vetoed the very genre the pick required.
+  SearchFacets toggleGenre(String genre) {
+    final key = genre.trim().toLowerCase();
+    final next = _toggled(genres, key);
+    return copyWith(
+      genres: next,
+      excludedGenres: next.contains(key)
+          ? ({...excludedGenres}..remove(key))
+          : excludedGenres,
+    );
+  }
+
+  SearchFacets toggleExcludedGenre(String genre) {
+    final key = genre.trim().toLowerCase();
+    final next = _toggled(excludedGenres, key);
+    return copyWith(
+      excludedGenres: next,
+      genres: next.contains(key) ? ({...genres}..remove(key)) : genres,
+    );
+  }
+  SearchFacets withGenreMode(GenreOperator mode) =>
+      copyWith(genreMode: mode);
+
+  /// AY31 preset serialization. AY13 fail-closed decode: a genre
+  /// both picked and excluded resolves to NOT (the pick is dropped,
+  /// matching the veto in [matches]); an unknown genreMode narrows
+  /// to AND instead of widening to OR; years outside a sane release
+  /// range and unknown seasons are dropped per entry instead of
+  /// silently matching nothing forever. Statuses ride by enum name
+  /// so indexes may shift.
+  Map<String, Object?> toMap() => {
+    'v': 1,
+    'years': years.toList(),
+    'seasons': seasons.toList(),
+    'formats': formats.toList(),
+    'statuses': [for (final s in statuses) s.name],
+    'genres': genres.toList(),
+    'genreMode': genreMode.name,
+    'excludedGenres': excludedGenres.toList(),
+    'sourceIds': sourceIds.toList(),
+    'minScore': minScore,
+  };
+
+  static SearchFacets fromMap(Object? raw) {
+    if (raw is! Map) return const SearchFacets();
+    Set<String> strings(String key) => {
+      if (raw[key] is List)
+        for (final v in raw[key] as List)
+          if (v is String && v.trim().isNotEmpty) v.trim().toLowerCase(),
+    };
+    final score = raw['minScore'];
+    final excluded = strings('excludedGenres');
+    final mode = raw['genreMode'];
+    return SearchFacets(
+      years: {
+        if (raw['years'] is List)
+          for (final v in raw['years'] as List)
+            if (v is num && v == v.toInt() && v >= 1900 && v <= 2100)
+              v.toInt(),
+      },
+      seasons: {
+        for (final s in strings('seasons'))
+          if (_seasonOrder.contains(s)) s,
+      },
+      formats: strings('formats'),
+      statuses: {
+        for (final name in strings('statuses'))
+          for (final s in MediaStatus.values)
+            if (s.name == name) s,
+      },
+      // NOT wins a stored conflict (see toggleGenre).
+      genres: {
+        for (final g in strings('genres'))
+          if (!excluded.contains(g)) g,
+      },
+      // Absent mode is the legacy OR default; a present but unknown
+      // mode is corruption and narrows to AND, never widens.
+      genreMode: mode == null || mode == GenreOperator.or.name
+          ? GenreOperator.or
+          : GenreOperator.and,
+      excludedGenres: excluded,
+      sourceIds: {
+        if (raw['sourceIds'] is List)
+          for (final v in raw['sourceIds'] as List)
+            if (v is String && v.trim().isNotEmpty) v.trim(),
+      },
+      minScore: score is num && score >= 0 && score <= 100
+          ? score.toInt()
+          : null,
+    );
+  }
   SearchFacets toggleSource(String sourceId) =>
       copyWith(sourceIds: _toggled(sourceIds, sourceId));
 
@@ -153,6 +278,8 @@ class SearchFacets extends Equatable {
     formats,
     statuses,
     genres,
+    genreMode,
+    excludedGenres,
     sourceIds,
     minScore,
   ];

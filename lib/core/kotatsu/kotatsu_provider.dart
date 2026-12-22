@@ -18,6 +18,8 @@ import 'kotatsu_mapping.dart';
 import 'kotatsu_source_info.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+import '../aniyomi/aniyomi_source_info.dart'
+    show normalizeCloudflareSolveUrl;
 
 const MethodChannel kotatsuChannel = MethodChannel('hutatsu/kotatsu');
 
@@ -49,7 +51,7 @@ class KotatsuProvider implements BaseProvider, ReadingProvider {
   Map<String, String>? get _coverHeaders {
     final h = <String, String>{...info.headers};
     final hasReferer = h.keys.any((k) => k.toLowerCase() == 'referer');
-    if (!hasReferer && info.baseUrl.isNotEmpty) {
+    if (!hasReferer && info.hasUsableBaseUrl) {
       h['Referer'] = info.baseUrl;
     }
     h['x-kota-src'] = info.channelKey;
@@ -60,7 +62,7 @@ class KotatsuProvider implements BaseProvider, ReadingProvider {
   Future<ProviderInfo> getInfo() async => ProviderInfo(
     name: info.name,
     lang: info.lang,
-    baseUrl: info.baseUrl,
+    baseUrl: info.hasUsableBaseUrl ? info.baseUrl : const BaseUrl(''),
     type: ProviderType.manga,
   );
 
@@ -245,7 +247,7 @@ class KotatsuProvider implements BaseProvider, ReadingProvider {
     } on PlatformException catch (e) {
       if (surfaceCloudflare && e.code == 'CLOUDFLARE') {
         throw CloudflareRequiredException(
-          WebUrl((e.message?.isNotEmpty ?? false) ? e.message! : info.baseUrl),
+          normalizeCloudflareSolveUrl(e.message, info.baseUrl),
         );
       }
       // No query/url in logs: ecosystem + method only.

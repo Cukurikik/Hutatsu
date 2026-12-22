@@ -14,6 +14,7 @@ import '../cache/index_cache.dart';
 import '../network/bounded_stream.dart';
 import '../network/public_https_url.dart';
 import '../profiles/profile_sources.dart';
+import '../repository/repo_lifecycle.dart';
 import 'shosetsu_index.dart';
 import 'shosetsu_provider.dart';
 import 'shosetsu_repo_url.dart';
@@ -687,6 +688,23 @@ class ShosetsuManager extends ChangeNotifier {
       if (background) return 0;
       rethrow;
     }
+  }
+
+  /// AY24: impak hapus repo terhadap kepemilikan bersama,
+  /// untuk dialog konfirmasi — pemilik terakhir menghapus
+  /// repo dari perangkat, pemilik lain mempertahankannya.
+  RepoRemoveImpact removeRepoImpact(String repoKey) {
+    final inProfile = repos.any((r) => r.key == repoKey);
+    final otherOwners =
+        profiles
+            ?.recordedOwners(ProfileSources.nsShosetsuRepo, repoKey)
+            .where((owner) => owner != _profileId)
+            .length ??
+        0;
+    return repoRemoveImpact(
+      inProfile: inProfile,
+      otherOwnerCount: otherOwners,
+    );
   }
 
   Future<void> removeRepo(String repoKey) async {

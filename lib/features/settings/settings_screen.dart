@@ -85,6 +85,7 @@ import '../profiles/viewer_profiles_screen.dart';
 import '../onboarding/how_it_works.dart';
 import 'player_controls_screen.dart';
 import 'connected_services_screen.dart';
+import '../player/danmaku_provider.dart';
 import 'danmaku_toggle_row.dart';
 import '../player/danmaku_overlay.dart' show danmakuOptInCanEnable;
 import 'plugin_settings_screen.dart';

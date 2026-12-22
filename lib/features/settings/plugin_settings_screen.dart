@@ -4,7 +4,6 @@ import '../../core/app_config.dart';
 import '../../core/di/injector.dart';
 import '../../core/hutatsu_plugin/hutatsu_plugin.dart';
 import '../../core/hutatsu_plugin/install/hutatsu_plugin_install_io.dart';
-import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
@@ -49,19 +48,14 @@ PluginSettingsContext _defaultContext() {
     );
   }
   final store = sl<ViewerProfileStore>();
-  final prefs = sl.isRegistered<PlaybackPrefs>()
-      ? sl<PlaybackPrefs>()
-      : null;
   return PluginSettingsContext(
     gateContext: HutatsuPluginGateContext(
       identityLoaded: store.isLoadedForCurrentUser,
       isKids: false, // gate umur dihapus; identity/incognito tetap
       isIncognito: IncognitoMode.on,
-      // Plugin 18+ butuh kedua sakelar dewasa yang ada:
-      // sumber NSFW dan katalog dewasa. Fail-closed.
-      adultToggle18:
-          (prefs?.nsfwSources ?? false) &&
-          (prefs?.adultMetadata ?? false),
+      // Gate umur dihapus total owner: tidak ada
+      // sakelar 18+ yang mengunci plugin.
+      adultToggle18: true,
       currentAppVersion: kAppVersion,
     ),
     profileKey: '${store.ownerKey}:${store.dataProfileId}',
@@ -742,6 +736,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
               indexUrl: preview.indexUrl!,
               approvedCapabilities: consent.approved,
               context: _context.gateContext,
+              consentProfileId: _context.profileKey,
             )
           : _manager.updateFromIndex(
               manifest: chosen,
@@ -749,6 +744,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
               approvedCapabilities: consent.approved,
               explicitConsent: consent.updateAcknowledged,
               context: _context.gateContext,
+              consentProfileId: _context.profileKey,
             ),
     );
   }
@@ -790,6 +786,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
               warningAcknowledged: acknowledged,
               explicitConsent: true,
               expectedSha256: expectedHash,
+              consentProfileId: _context.profileKey,
             )
           : _manager.updateViaSideload(
               manifest: manifest,
@@ -798,6 +795,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
               warningAcknowledged: acknowledged,
               explicitConsent: consent.updateAcknowledged,
               expectedSha256: expectedHash,
+              consentProfileId: _context.profileKey,
             ),
     );
   }
@@ -886,6 +884,13 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
                         title: Text(
                           '${_capabilityLabel(l10n, capability)} '
                           '(${l10n.pluginSensitive})',
+                        ),
+                        subtitle: Text(
+                          '${HutatsuSensitivePermissionInfo(capability).purposeId} '
+                          '${HutatsuSensitivePermissionInfo(capability).riskId} '
+                          '${HutatsuSensitivePermissionInfo(capability).retentionId} '
+                          '${HutatsuSensitivePermissionInfo(capability).quotaId}',
+                          style: AppText.caption,
                         ),
                         controlAffinity: ListTileControlAffinity.leading,
                         contentPadding: EdgeInsets.zero,

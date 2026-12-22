@@ -5,6 +5,7 @@ import 'package:hutatsu_source_bridge/hutatsu_source_bridge.dart';
 import '../aniyomi/aniyomi_extension_service.dart';
 import '../di/injector.dart' show sl;
 import '../profiles/profile_sources.dart';
+import '../profiles/viewer_profile.dart';
 import '../aniyomi/aniyomi_repo.dart';
 import '../lnreader/lnreader_extension_service.dart';
 import '../lnreader/lnreader_manager.dart';
@@ -263,7 +264,26 @@ class SourcesBackup {
     // handing them to whoever is restoring, then apply the lists themselves.
     final failures = await profiles.restoring(() => _mergeSources(data));
     try {
-      await profiles.importLists(lists);
+      // AY23: foreign profile records are counted and quarantined,
+      // never silently unioned; the count reaches the user so
+      // activation stays an explicit (pin re-verified) choice.
+      final known = sl.isRegistered<ViewerProfileStore>()
+          ? {
+              for (final profile in sl<ViewerProfileStore>().profiles)
+                profile.id.value,
+            }
+          : null;
+      final report = await profiles.importLists(
+        lists,
+        knownProfileIds: known,
+      );
+      if (report.hasForeign) {
+        failures.add(
+          'Profile source lists: ${report.foreignRecords} record(s) '
+          'for ${report.foreignProfileIds.length} foreign profile(s) '
+          'skipped',
+        );
+      }
     } catch (_) {
       failures.add('Profile source lists');
     }

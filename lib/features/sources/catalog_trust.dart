@@ -8,6 +8,8 @@
 /// menaikkan komunitas menjadi resmi dari UI.
 library;
 
+import '../../core/repository/repo_lifecycle.dart';
+
 enum CatalogTrust { official, communityUnverified }
 
 /// Hanya [official] yang terbukti `true` menjadi resmi;
@@ -57,16 +59,24 @@ CatalogInstallProgress catalogInstallProgress({
   required bool installing,
   required bool installed,
 }) {
-  if (installing) {
-    return const CatalogInstallProgress(
+  final stage = extensionInstallStage(
+    installed: installed,
+    installing: installing,
+  );
+  return switch (stage) {
+    ExtensionInstallStage.installing => const CatalogInstallProgress(
       showBar: true,
       label: 'Memasang…',
-    );
-  }
-  return CatalogInstallProgress(
-    showBar: false,
-    label: installed ? 'Terpasang' : 'Pasang',
-  );
+    ),
+    ExtensionInstallStage.installedEnabled ||
+    ExtensionInstallStage.installedDisabled ||
+    ExtensionInstallStage.installedSwitchUnknown ||
+    ExtensionInstallStage.updateAvailable => const CatalogInstallProgress(
+      showBar: false,
+      label: 'Terpasang',
+    ),
+    _ => const CatalogInstallProgress(showBar: false, label: 'Pasang'),
+  };
 }
 
 /// Batas baris changelog yang dirender di sheet: teks

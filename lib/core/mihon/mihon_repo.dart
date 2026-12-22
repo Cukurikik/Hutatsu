@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import '../aniyomi/aniyomi_repo.dart';
+import '../aniyomi/aniyomi_source_info.dart'
+    show normalizeAniyomiBaseUrl;
 import '../cache/dex_index_fetch.dart';
 import '../cache/index_cache.dart';
 import '../hive/source_icon_store.dart';
@@ -144,7 +146,7 @@ class MihonRepo {
             id: EntityNumericId(int.tryParse(_str(s['id'])) ?? 0),
             lang: _str(s['language']),
             name: _str(s['name']),
-            baseUrl: BaseUrl(_str(s['homeUrl'])),
+            baseUrl: normalizeAniyomiBaseUrl(_str(s['homeUrl'])),
           ),
         );
       }

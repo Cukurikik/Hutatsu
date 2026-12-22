@@ -1527,6 +1527,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB2: reader komik sheet chapter/pengaturan, autoWebtoon,
+  sumber bawaan streaming/novel, dan detail film/novel kembali
+  utuh tanpa duplikat union.
 - Gerbang interaksi stack: pencarian pengaturan menemukan
   bagian terjemahan manga, pesan error instalasi sumber tidak
   lagi memakai status/jumlah palsu, purge riwayat terjemahan

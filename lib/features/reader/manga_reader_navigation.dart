@@ -430,10 +430,20 @@ class MangaReaderNavigation {
     // not completion, so it just saves the real position.
     saveProgress(flush: true, complete: newIndex > _index);
     cancelDoubleTapZoom();
-    for (final c in _zoomControllers.values) {
-      c.dispose();
-    }
+    // Jangan dispose sekarang: item halaman lama masih di tree
+    // sampai rebuild setState di bawah, dan InteractiveViewer
+    // yang update dengan controller yang sama akan
+    // addListener ke controller mati (terbukti lompat chapter
+    // non-berurutan via sheet, isi ulang 23). Kosongkan map
+    // agar chapter baru membuat controller baru, dispose yang
+    // lama sesudah frame ketika item lama sudah unmount.
+    final staleZoomControllers = _zoomControllers.values.toList();
     _zoomControllers.clear();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final c in staleZoomControllers) {
+        c.dispose();
+      }
+    });
     _pagedPointerPositions.clear();
     _pagedGestureStartPosition = null;
     _pagedGestureController = null;

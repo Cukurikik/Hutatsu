@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../public_host.dart';
 import 'models.dart';
 
 /// Stateless Stremio addon protocol client.
@@ -252,6 +253,16 @@ class StremioClient {
           redirects++;
           final next = uri.resolve(location);
           _checkScheme(next, operation);
+          // JUNI-SEC2: the configured addon may live on the
+          // LAN, but a redirect to a DIFFERENT private host
+          // is server-chosen SSRF — refuse before reading it.
+          if (next.host.toLowerCase() != url.host.toLowerCase() &&
+              !isPublicHost(next.host)) {
+            throw StremioFailure(
+              operation,
+              StremioFailureCategory.unsupportedScheme,
+            );
+          }
           uri = next;
           continue;
         }

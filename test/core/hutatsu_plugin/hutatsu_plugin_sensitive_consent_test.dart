@@ -72,7 +72,7 @@ void main() {
       expect(risks.length, greaterThan(8));
     });
 
-    test('Kids tidak melihat nama/izin sensitif', () {
+    test('gate umur dicabut: Kids lama melihat nama/izin', () {
       final presentation =
           HutatsuSensitiveConsentPresentation.evaluate(
         manifest: _manifest(nsfw: true),
@@ -82,16 +82,9 @@ void main() {
         profileKey: _profileA,
         nowWallClockMs: _now,
       );
-      expect(
-        presentation.block,
-        HutatsuSensitiveConsentBlock.kidsProfile,
-      );
-      expect(presentation.visibleName, isNull);
-      expect(presentation.sensitivePermissions, isEmpty);
-      expect(
-        presentation.nonSensitiveCapabilities,
-        isEmpty,
-      );
+      expect(presentation.block, isNull);
+      expect(presentation.visibleName, 'Contoh Resmi');
+      expect(presentation.sensitivePermissions, isNotEmpty);
     });
 
     test('identitas belum termuat / kunci profil '
@@ -127,25 +120,8 @@ void main() {
       }
     });
 
-    test('NSFW tanpa toggle 18+ disembunyikan, '
-        'dengan toggle tampil spesifik', () {
-      final hidden =
-          HutatsuSensitiveConsentPresentation.evaluate(
-        manifest: _manifest(nsfw: true),
-        provenance: HutatsuExtensionProvenance.official,
-        quarantineUntilWallClockMs: null,
-        context: _context(),
-        profileKey: _profileA,
-        nowWallClockMs: _now,
-      );
-      expect(
-        hidden.block,
-        HutatsuSensitiveConsentBlock
-            .nsfwNeedsAdultToggle,
-      );
-      expect(hidden.visibleName, isNull);
-      expect(hidden.sensitivePermissions, isEmpty);
-
+    test('NSFW tanpa toggle 18+ tetap tampil spesifik '
+        '(gate umur dicabut)', () {
       final shown =
           HutatsuSensitiveConsentPresentation.evaluate(
         manifest: _manifest(nsfw: true),
@@ -315,8 +291,9 @@ void main() {
       expect(s.confirm(), isNull);
     });
 
-    test('flip Kids / ganti profil di tengah sesi '
-        'membatalkan konfirmasi', () {
+    test('ganti profil di tengah sesi membatalkan '
+        'konfirmasi (flip Kids lama tidak lagi '
+        'memblokir, gate umur dicabut)', () {
       var kids = false;
       final s1 = session(
         context: () => _context(isKids: kids),
@@ -330,7 +307,7 @@ void main() {
         true,
       );
       kids = true;
-      expect(s1.confirm(), isNull);
+      expect(s1.confirm(), isNotNull);
 
       String? key = _profileA;
       final s2 = session(profileKey: () => key);

@@ -135,6 +135,14 @@ abstract final class ProfileKeyRegistry {
       ProfileKeyPatternKind.scopedPrefix,
     ),
     ProfileKeyPattern('session_snapshot', ProfileKeyPatternKind.scopedPrefix),
+    // AY14 RB2: SearchPrefs state, filter presets and smart
+    // download prefs are profileScopedKey-keyed too.
+    ProfileKeyPattern('search_view_prefs', ProfileKeyPatternKind.scopedPrefix),
+    ProfileKeyPattern(
+      'search_filter_presets',
+      ProfileKeyPatternKind.scopedPrefix,
+    ),
+    ProfileKeyPattern('download_prefs', ProfileKeyPatternKind.scopedPrefix),
     // Out-of-schema per-profile keys.
     ProfileKeyPattern(
       'ui_prefs',
@@ -410,9 +418,72 @@ abstract final class ProfileOrphanSweep {
     }
     var deleted = 0;
     for (final boxName in ProfileKeyRegistry.boxNames) {
-      if (!Hive.isBoxOpen(boxName)) continue;
-      final box = _openBox(boxName);
-      if (box == null) continue;
+      // AY18 RB2: one box failing must not cut the sweep of
+      // the boxes after it.
+      try {
+        deleted += await _purgeProfileBox(boxName, profileId);
+      } catch (_) {
+        // Best effort per box; remaining boxes still sweep.
+      }
+    }
+    return deleted;
+  }
+
+  /// AY18 RB2: a closed box used to be skipped silently, so
+  /// its rows resurrected when the profile id was reused. A
+  /// closed box that exists on disk is opened with its
+  /// production type, swept and closed again. Deliberately
+  /// NOT openBoxSafely: quarantining an unreadable box would
+  /// empty every other profile's rows in it. A box that
+  /// never existed is not created.
+  static const Set<String> _mapBoxNames = {
+    'my_list',
+    'watch_history',
+    'read_history',
+    'resume_positions',
+    'read_positions',
+    'activity_ledger',
+    'title_prefs',
+    'foreign_import_library',
+    'session_snapshot',
+  };
+
+  static Future<int> _purgeProfileBox(
+    String boxName,
+    ProfileId profileId,
+  ) async {
+    Box? opened;
+    var wrongTypeRetry = false;
+    dynamic box;
+    if (Hive.isBoxOpen(boxName)) {
+      box = _openBox(boxName);
+    } else {
+      if (!await Hive.boxExists(boxName)) return 0;
+      if (Hive.isBoxOpen(boxName)) {
+        box = _openBox(boxName);
+      } else {
+        try {
+          opened = _mapBoxNames.contains(boxName)
+              ? await Hive.openBox<Map>(boxName)
+              : await Hive.openBox(boxName);
+        } catch (_) {
+          if (Hive.isBoxOpen(boxName)) {
+            box = _openBox(boxName);
+          } else {
+            try {
+              opened = await Hive.openBox(boxName);
+              wrongTypeRetry = _mapBoxNames.contains(boxName);
+            } catch (_) {
+              return 0;
+            }
+          }
+        }
+        box ??= opened;
+      }
+    }
+    if (box == null) return 0;
+    try {
+      var deleted = 0;
       final patterns = ProfileKeyRegistry.patterns
           .where((p) => p.boxName == boxName)
           .toList();
@@ -426,8 +497,16 @@ abstract final class ProfileOrphanSweep {
           }
         }
       }
+      return deleted;
+    } finally {
+      // AY19 RB2: close only a wrong-type dynamic-retry box.
+      // Closing a production-typed box races a concurrent
+      // owner open of the same instance (Hive has no
+      // refcount) and breaks the owner's next write.
+      if (wrongTypeRetry && opened != null && opened.isOpen) {
+        await opened.close();
+      }
     }
-    return deleted;
   }
 
   static ProfileKeyPattern? _orphanPattern(

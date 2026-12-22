@@ -6,11 +6,20 @@
   var __getProtoOf = Object.getPrototypeOf;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
   var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-  var __esm = (fn, res) => function __init() {
-    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  var __esm = (fn, res, err) => function __init() {
+    if (err) throw err[0];
+    try {
+      return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+    } catch (e) {
+      throw err = [e], e;
+    }
   };
   var __commonJS = (cb, mod) => function __require() {
-    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+    try {
+      return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+    } catch (e) {
+      throw mod = 0, e;
+    }
   };
   var __export = (target, all) => {
     for (var name in all)
@@ -1793,7 +1802,7 @@
       function numberIsNaN(obj) {
         return obj !== obj;
       }
-      var hexSliceLookupTable = function() {
+      var hexSliceLookupTable = (function() {
         const alphabet = "0123456789abcdef";
         const table = new Array(256);
         for (let i = 0; i < 16; ++i) {
@@ -1803,7 +1812,7 @@
           }
         }
         return table;
-      }();
+      })();
       function defineBigIntMethod(fn) {
         return typeof BigInt === "undefined" ? BufferBigIntNotDefined : fn;
       }
@@ -1949,9 +1958,9 @@
   var require_dayjs_min = __commonJS({
     "node_modules/dayjs/dayjs.min.js"(exports, module) {
       init_shim();
-      !function(t, e) {
+      !(function(t, e) {
         "object" == typeof exports && "undefined" != typeof module ? module.exports = e() : "function" == typeof define && define.amd ? define(e) : (t = "undefined" != typeof globalThis ? globalThis : t || self).dayjs = e();
-      }(exports, function() {
+      })(exports, (function() {
         "use strict";
         var t = 1e3, e = 6e4, n = 36e5, r = "millisecond", i = "second", s = "minute", u = "hour", a = "day", o = "week", c = "month", f = "quarter", h = "year", d = "date", l = "Invalid Date", $ = /^(\d{4})[-/]?(\d{1,2})?[-/]?(\d{0,2})[Tt\s]*(\d{1,2})?:?(\d{1,2})?:?(\d{1,2})?[.:]?(\d+)?$/, y = /\[([^\]]+)]|YYYY|YY|M{1,4}|D{1,2}|d{1,4}|H{1,2}|h{1,2}|a|A|m{1,2}|s{1,2}|Z{1,2}|SSS/g, M = { name: "en", weekdays: "Sunday_Monday_Tuesday_Wednesday_Thursday_Friday_Saturday".split("_"), months: "January_February_March_April_May_June_July_August_September_October_November_December".split("_"), ordinal: function(t2) {
           var e2 = ["th", "st", "nd", "rd"], n2 = t2 % 100;
@@ -1997,13 +2006,13 @@
         b.l = w, b.i = S, b.w = function(t2, e2) {
           return O(t2, { locale: e2.$L, utc: e2.$u, x: e2.$x, $offset: e2.$offset });
         };
-        var _ = function() {
+        var _ = (function() {
           function M2(t2) {
             this.$L = w(t2.locale, null, true), this.parse(t2), this.$x = this.$x || t2.x || {}, this[p] = true;
           }
           var m2 = M2.prototype;
           return m2.parse = function(t2) {
-            this.$d = function(t3) {
+            this.$d = (function(t3) {
               var e2 = t3.date, n2 = t3.utc;
               if (null === e2) return /* @__PURE__ */ new Date(NaN);
               if (b.u(e2)) return /* @__PURE__ */ new Date();
@@ -2016,7 +2025,7 @@
                 }
               }
               return new Date(e2);
-            }(t2), this.init();
+            })(t2), this.init();
           }, m2.init = function() {
             var t2 = this.$d;
             this.$y = t2.getFullYear(), this.$M = t2.getMonth(), this.$D = t2.getDate(), this.$W = t2.getDay(), this.$H = t2.getHours(), this.$m = t2.getMinutes(), this.$s = t2.getSeconds(), this.$ms = t2.getMilliseconds();
@@ -2103,8 +2112,8 @@
               var r3 = t3 < 12 ? "AM" : "PM";
               return n3 ? r3.toLowerCase() : r3;
             };
-            return r2.replace(y, function(t3, r3) {
-              return r3 || function(t4) {
+            return r2.replace(y, (function(t3, r3) {
+              return r3 || (function(t4) {
                 switch (t4) {
                   case "YY":
                     return String(e2.$y).slice(-2);
@@ -2156,8 +2165,8 @@
                     return i2;
                 }
                 return null;
-              }(t3) || i2.replace(":", "");
-            });
+              })(t3) || i2.replace(":", "");
+            }));
           }, m2.utcOffset = function() {
             return 15 * -Math.round(this.$d.getTimezoneOffset() / 15);
           }, m2.diff = function(r2, d2, l2) {
@@ -2212,17 +2221,17 @@
           }, m2.toString = function() {
             return this.$d.toUTCString();
           }, M2;
-        }(), Y = _.prototype;
-        return O.prototype = Y, [["$ms", r], ["$s", i], ["$m", s], ["$H", u], ["$W", a], ["$M", c], ["$y", h], ["$D", d]].forEach(function(t2) {
+        })(), Y = _.prototype;
+        return O.prototype = Y, [["$ms", r], ["$s", i], ["$m", s], ["$H", u], ["$W", a], ["$M", c], ["$y", h], ["$D", d]].forEach((function(t2) {
           Y[t2[1]] = function(e2) {
             return this.$g(e2, t2[0], t2[1]);
           };
-        }), O.extend = function(t2, e2) {
+        })), O.extend = function(t2, e2) {
           return t2.$i || (t2(e2, _, O), t2.$i = true), O;
         }, O.locale = w, O.isDayjs = S, O.unix = function(t2) {
           return O(1e3 * t2);
         }, O.en = D[g], O.Ls = D, O.p = {}, O;
-      });
+      }));
     }
   });
 
@@ -2230,9 +2239,9 @@
   var require_customParseFormat = __commonJS({
     "node_modules/dayjs/plugin/customParseFormat.js"(exports, module) {
       init_shim();
-      !function(e, t) {
+      !(function(e, t) {
         "object" == typeof exports && "undefined" != typeof module ? module.exports = t() : "function" == typeof define && define.amd ? define(t) : (e = "undefined" != typeof globalThis ? globalThis : e || self).dayjs_plugin_customParseFormat = t();
-      }(exports, function() {
+      })(exports, (function() {
         "use strict";
         var e = { LTS: "h:mm:ss A", LT: "h:mm A", L: "MM/DD/YYYY", LL: "MMMM D, YYYY", LLL: "MMMM D, YYYY h:mm A", LLLL: "dddd, MMMM D, YYYY h:mm A" }, t = /(\[[^[]*\])|([-_:/.,()\s]+)|(A|a|Q|YYYY|YY?|ww?|MM?M?M?|Do|DD?|hh?|HH?|mm?|ss?|S{1,3}|z|ZZ?)/g, n = /\d/, r = /\d\d/, i = /\d\d?/, o = /\d*[^-_:/,()\s\d]+/, s = {}, a = function(e2) {
           return (e2 = +e2) + (e2 > 68 ? 1900 : 2e3);
@@ -2242,12 +2251,12 @@
             this[e2] = +t2;
           };
         }, h = [/[+-]\d\d:?(\d\d)?|Z/, function(e2) {
-          (this.zone || (this.zone = {})).offset = function(e3) {
+          (this.zone || (this.zone = {})).offset = (function(e3) {
             if (!e3) return 0;
             if ("Z" === e3) return 0;
             var t2 = e3.match(/([+-]|\d\d)/g), n2 = 60 * t2[1] + (+t2[2] || 0);
             return 0 === n2 ? 0 : "+" === t2[0] ? -n2 : n2;
-          }(e2);
+          })(e2);
         }], u = function(e2) {
           var t2 = s[e2];
           return t2 && (t2.indexOf ? t2 : t2.s.concat(t2.f));
@@ -2276,9 +2285,9 @@
           var t2 = s.ordinal, n2 = e2.match(/\d+/);
           if (this.day = n2[0], t2) for (var r2 = 1; r2 <= 31; r2 += 1) t2(r2).replace(/\[|\]/g, "") === e2 && (this.day = r2);
         }], w: [i, f("week")], ww: [r, f("week")], M: [i, f("month")], MM: [r, f("month")], MMM: [o, function(e2) {
-          var t2 = u("months"), n2 = (u("monthsShort") || t2.map(function(e3) {
+          var t2 = u("months"), n2 = (u("monthsShort") || t2.map((function(e3) {
             return e3.slice(0, 3);
-          })).indexOf(e2) + 1;
+          }))).indexOf(e2) + 1;
           if (n2 < 1) throw new Error();
           this.month = n2 % 12 || n2;
         }], MMMM: [o, function(e2) {
@@ -2291,12 +2300,12 @@
         function l(n2) {
           var r2, i2;
           r2 = n2, i2 = s && s.formats;
-          for (var o2 = (n2 = r2.replace(/(\[[^\]]+])|(LTS?|l{1,4}|L{1,4})/g, function(t2, n3, r3) {
+          for (var o2 = (n2 = r2.replace(/(\[[^\]]+])|(LTS?|l{1,4}|L{1,4})/g, (function(t2, n3, r3) {
             var o3 = r3 && r3.toUpperCase();
-            return n3 || i2[r3] || e[r3] || i2[o3].replace(/(\[[^\]]+])|(MMMM|MM|DD|dddd)/g, function(e2, t3, n4) {
+            return n3 || i2[r3] || e[r3] || i2[o3].replace(/(\[[^\]]+])|(MMMM|MM|DD|dddd)/g, (function(e2, t3, n4) {
               return t3 || n4.slice(1);
-            });
-          })).match(t), a2 = o2.length, f2 = 0; f2 < a2; f2 += 1) {
+            }));
+          }))).match(t), a2 = o2.length, f2 = 0; f2 < a2; f2 += 1) {
             var h2 = o2[f2], u2 = c[h2], d2 = u2 && u2[0], l2 = u2 && u2[1];
             o2[f2] = l2 ? { regex: d2, parser: l2 } : h2.replace(/^\[|\]$/g, "");
           }
@@ -2309,13 +2318,13 @@
                 f3.call(t2, u3), e2 = e2.replace(u3, "");
               }
             }
-            return function(e3) {
+            return (function(e3) {
               var t3 = e3.afternoon;
               if (void 0 !== t3) {
                 var n4 = e3.hours;
                 t3 ? n4 < 12 && (e3.hours += 12) : 12 === n4 && (e3.hours = 0), delete e3.afternoon;
               }
-            }(t2), t2;
+            })(t2), t2;
           };
         }
         return function(e2, t2, n2) {
@@ -2327,7 +2336,7 @@
             var a2 = o2[1];
             if ("string" == typeof a2) {
               var f2 = true === o2[2], h2 = true === o2[3], u2 = f2 || h2, d2 = o2[2];
-              h2 && (d2 = o2[2]), s = this.$locale(), !f2 && d2 && (s = n2.Ls[d2]), this.$d = function(e4, t4, n3, r4) {
+              h2 && (d2 = o2[2]), s = this.$locale(), !f2 && d2 && (s = n2.Ls[d2]), this.$d = (function(e4, t4, n3, r4) {
                 try {
                   if (["x", "X"].indexOf(t4) > -1) return new Date(("X" === t4 ? 1e3 : 1) * e4);
                   var i3 = l(t4)(e4), o3 = i3.year, s2 = i3.month, a3 = i3.day, f3 = i3.hours, h3 = i3.minutes, u3 = i3.seconds, d3 = i3.milliseconds, c3 = i3.zone, m2 = i3.week, M2 = /* @__PURE__ */ new Date(), Y = a3 || (o3 || s2 ? 1 : M2.getDate()), p = o3 || M2.getFullYear(), v = 0;
@@ -2337,7 +2346,7 @@
                 } catch (e5) {
                   return /* @__PURE__ */ new Date("");
                 }
-              }(t3, a2, r3, n2), this.init(), d2 && true !== d2 && (this.$L = this.locale(d2).$L), u2 && t3 != this.format(a2) && (this.$d = /* @__PURE__ */ new Date("")), s = {};
+              })(t3, a2, r3, n2), this.init(), d2 && true !== d2 && (this.$L = this.locale(d2).$L), u2 && t3 != this.format(a2) && (this.$d = /* @__PURE__ */ new Date("")), s = {};
             } else if (a2 instanceof Array) for (var c2 = a2.length, m = 1; m <= c2; m += 1) {
               o2[1] = a2[m - 1];
               var M = n2.apply(this, o2);
@@ -2350,7 +2359,7 @@
             else i2.call(this, e3);
           };
         };
-      });
+      }));
     }
   });
 
@@ -2358,9 +2367,9 @@
   var require_relativeTime = __commonJS({
     "node_modules/dayjs/plugin/relativeTime.js"(exports, module) {
       init_shim();
-      !function(r, e) {
+      !(function(r, e) {
         "object" == typeof exports && "undefined" != typeof module ? module.exports = e() : "function" == typeof define && define.amd ? define(e) : (r = "undefined" != typeof globalThis ? globalThis : r || self).dayjs_plugin_relativeTime = e();
-      }(exports, function() {
+      })(exports, (function() {
         "use strict";
         return function(r, e, t) {
           r = r || {};
@@ -2397,7 +2406,7 @@
             return this.from(d(this), r2);
           };
         };
-      });
+      }));
     }
   });
 
@@ -2405,9 +2414,9 @@
   var require_utc = __commonJS({
     "node_modules/dayjs/plugin/utc.js"(exports, module) {
       init_shim();
-      !function(t, i) {
+      !(function(t, i) {
         "object" == typeof exports && "undefined" != typeof module ? module.exports = i() : "function" == typeof define && define.amd ? define(i) : (t = "undefined" != typeof globalThis ? globalThis : t || self).dayjs_plugin_utc = i();
-      }(exports, function() {
+      })(exports, (function() {
         "use strict";
         var t = "minute", i = /[+-]\d\d(?::?\d\d)?/g, e = /([+-]|\d\d)/g;
         return function(s, f, n) {
@@ -2436,13 +2445,13 @@
           u.utcOffset = function(s2, f2) {
             var n2 = this.$utils().u;
             if (n2(s2)) return this.$u ? 0 : n2(this.$offset) ? a.call(this) : this.$offset;
-            if ("string" == typeof s2 && (s2 = function(t2) {
+            if ("string" == typeof s2 && (s2 = (function(t2) {
               void 0 === t2 && (t2 = "");
               var s3 = t2.match(i);
               if (!s3) return null;
               var f3 = ("" + s3[0]).match(e) || ["-", 0, 0], n3 = f3[0], u3 = 60 * +f3[1] + +f3[2];
               return 0 === u3 ? 0 : "+" === n3 ? u3 : -u3;
-            }(s2), null === s2)) return this;
+            })(s2), null === s2)) return this;
             var u2 = Math.abs(s2) <= 16 ? 60 * s2 : s2;
             if (0 === u2) return this.utc(f2);
             var r2 = this.clone();
@@ -2475,7 +2484,7 @@
             return c.call(s2, f2, i2, e2);
           };
         };
-      });
+      }));
     }
   });
 
@@ -4520,7 +4529,7 @@
   ]);
   var fromCodePoint2 = (
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, n/no-unsupported-features/es-builtins
-    (_a2 = String.fromCodePoint) !== null && _a2 !== void 0 ? _a2 : (codePoint) => {
+    (_a2 = String.fromCodePoint) !== null && _a2 !== void 0 ? _a2 : ((codePoint) => {
       let output = "";
       if (codePoint > 65535) {
         codePoint -= 65536;
@@ -4529,7 +4538,7 @@
       }
       output += String.fromCharCode(codePoint);
       return output;
-    }
+    })
   );
   function replaceCodePoint2(codePoint) {
     var _a4;
@@ -6119,7 +6128,7 @@
   var _a3;
   var hasOwn = (
     // @ts-expect-error `hasOwn` is a standard object method
-    (_a3 = Object.hasOwn) !== null && _a3 !== void 0 ? _a3 : (object, prop2) => Object.prototype.hasOwnProperty.call(object, prop2)
+    (_a3 = Object.hasOwn) !== null && _a3 !== void 0 ? _a3 : ((object, prop2) => Object.prototype.hasOwnProperty.call(object, prop2))
   );
   var rspace = /\s+/;
   var dataAttrPrefix = "data-";
@@ -6547,10 +6556,13 @@
   // node_modules/cheerio-select/lib/esm/index.js
   init_shim();
 
-  // node_modules/css-what/lib/es/index.js
+  // node_modules/css-what/dist/index.js
   init_shim();
 
-  // node_modules/css-what/lib/es/types.js
+  // node_modules/css-what/dist/parse.js
+  init_shim();
+
+  // node_modules/css-what/dist/types.js
   init_shim();
   var SelectorType;
   (function(SelectorType2) {
@@ -6578,17 +6590,49 @@
     AttributeAction2["Start"] = "start";
   })(AttributeAction || (AttributeAction = {}));
 
-  // node_modules/css-what/lib/es/parse.js
-  init_shim();
-  var reName = /^[^\\#]?(?:\\(?:[\da-f]{1,6}\s?|.)|[\w\-\u00b0-\uFFFF])+/;
+  // node_modules/css-what/dist/parse.js
+  var reName = /^[^#\\{}@(]?(?:\\(?:[\da-f]{1,6}\s?|.)|[\w\u00B0-\uFFFF-])+/;
   var reEscape = /\\([\da-f]{1,6}\s?|(\s)|.)/gi;
+  var CharCode;
+  (function(CharCode2) {
+    CharCode2[CharCode2["LeftParenthesis"] = 40] = "LeftParenthesis";
+    CharCode2[CharCode2["RightParenthesis"] = 41] = "RightParenthesis";
+    CharCode2[CharCode2["LeftSquareBracket"] = 91] = "LeftSquareBracket";
+    CharCode2[CharCode2["RightSquareBracket"] = 93] = "RightSquareBracket";
+    CharCode2[CharCode2["Comma"] = 44] = "Comma";
+    CharCode2[CharCode2["Period"] = 46] = "Period";
+    CharCode2[CharCode2["Colon"] = 58] = "Colon";
+    CharCode2[CharCode2["SingleQuote"] = 39] = "SingleQuote";
+    CharCode2[CharCode2["DoubleQuote"] = 34] = "DoubleQuote";
+    CharCode2[CharCode2["Plus"] = 43] = "Plus";
+    CharCode2[CharCode2["Tilde"] = 126] = "Tilde";
+    CharCode2[CharCode2["QuestionMark"] = 63] = "QuestionMark";
+    CharCode2[CharCode2["ExclamationMark"] = 33] = "ExclamationMark";
+    CharCode2[CharCode2["Slash"] = 47] = "Slash";
+    CharCode2[CharCode2["Equal"] = 61] = "Equal";
+    CharCode2[CharCode2["Dollar"] = 36] = "Dollar";
+    CharCode2[CharCode2["Pipe"] = 124] = "Pipe";
+    CharCode2[CharCode2["Circumflex"] = 94] = "Circumflex";
+    CharCode2[CharCode2["Asterisk"] = 42] = "Asterisk";
+    CharCode2[CharCode2["GreaterThan"] = 62] = "GreaterThan";
+    CharCode2[CharCode2["LessThan"] = 60] = "LessThan";
+    CharCode2[CharCode2["Hash"] = 35] = "Hash";
+    CharCode2[CharCode2["LowerI"] = 105] = "LowerI";
+    CharCode2[CharCode2["LowerS"] = 115] = "LowerS";
+    CharCode2[CharCode2["BackSlash"] = 92] = "BackSlash";
+    CharCode2[CharCode2["Space"] = 32] = "Space";
+    CharCode2[CharCode2["Tab"] = 9] = "Tab";
+    CharCode2[CharCode2["NewLine"] = 10] = "NewLine";
+    CharCode2[CharCode2["FormFeed"] = 12] = "FormFeed";
+    CharCode2[CharCode2["CarriageReturn"] = 13] = "CarriageReturn";
+  })(CharCode || (CharCode = {}));
   var actionTypes = /* @__PURE__ */ new Map([
-    [126, AttributeAction.Element],
-    [94, AttributeAction.Start],
-    [36, AttributeAction.End],
-    [42, AttributeAction.Any],
-    [33, AttributeAction.Not],
-    [124, AttributeAction.Hyphen]
+    [CharCode.Tilde, AttributeAction.Element],
+    [CharCode.Circumflex, AttributeAction.Start],
+    [CharCode.Dollar, AttributeAction.End],
+    [CharCode.Asterisk, AttributeAction.Any],
+    [CharCode.ExclamationMark, AttributeAction.Not],
+    [CharCode.Pipe, AttributeAction.Hyphen]
   ]);
   var unpackPseudos = /* @__PURE__ */ new Set([
     "has",
@@ -6599,6 +6643,12 @@
     "host",
     "host-context"
   ]);
+  var pseudosToPseudoElements = /* @__PURE__ */ new Set([
+    "before",
+    "after",
+    "first-line",
+    "first-letter"
+  ]);
   function isTraversal(selector) {
     switch (selector.type) {
       case SelectorType.Adjacent:
@@ -6606,35 +6656,44 @@
       case SelectorType.Descendant:
       case SelectorType.Parent:
       case SelectorType.Sibling:
-      case SelectorType.ColumnCombinator:
+      case SelectorType.ColumnCombinator: {
         return true;
-      default:
+      }
+      case SelectorType.Attribute:
+      case SelectorType.Pseudo:
+      case SelectorType.PseudoElement:
+      case SelectorType.Tag:
+      case SelectorType.Universal: {
         return false;
+      }
     }
   }
   var stripQuotesFromPseudos = /* @__PURE__ */ new Set(["contains", "icontains"]);
   function funescape(_, escaped, escapedWhitespace) {
-    const high = parseInt(escaped, 16) - 65536;
-    return high !== high || escapedWhitespace ? escaped : high < 0 ? (
-      // BMP codepoint
-      String.fromCharCode(high + 65536)
-    ) : (
-      // Supplemental Plane codepoint (surrogate pair)
-      String.fromCharCode(high >> 10 | 55296, high & 1023 | 56320)
-    );
+    const codePoint = Number.parseInt(escaped, 16);
+    if (Number.isNaN(codePoint) || escapedWhitespace) {
+      return escaped;
+    }
+    if (codePoint === 0 || codePoint > 1114111) {
+      return "\uFFFD";
+    }
+    return String.fromCodePoint(codePoint);
   }
-  function unescapeCSS(str) {
-    return str.replace(reEscape, funescape);
+  function unescapeCSS(cssString) {
+    return cssString.replace(reEscape, funescape);
   }
   function isQuote(c) {
-    return c === 39 || c === 34;
+    return c === CharCode.SingleQuote || c === CharCode.DoubleQuote;
   }
   function isWhitespace2(c) {
-    return c === 32 || c === 9 || c === 10 || c === 12 || c === 13;
+    return (
+      // eslint-disable-next-line unicorn/prefer-includes-over-repeated-comparisons -- hot-path parser predicate; `.includes()` allocates an array per call
+      c === CharCode.Space || c === CharCode.Tab || c === CharCode.NewLine || c === CharCode.FormFeed || c === CharCode.CarriageReturn
+    );
   }
   function parse(selector) {
     const subselects2 = [];
-    const endIndex = parseSelector(subselects2, `${selector}`, 0);
+    const endIndex = parseSelector(subselects2, selector, 0);
     if (endIndex < selector.length) {
       throw new Error(`Unmatched selector: ${selector.slice(endIndex)}`);
     }
@@ -6660,24 +6719,26 @@
     function readValueWithParenthesis() {
       selectorIndex += 1;
       const start = selectorIndex;
-      let counter = 1;
-      for (; counter > 0 && selectorIndex < selector.length; selectorIndex++) {
-        if (selector.charCodeAt(selectorIndex) === 40 && !isEscaped(selectorIndex)) {
-          counter++;
-        } else if (selector.charCodeAt(selectorIndex) === 41 && !isEscaped(selectorIndex)) {
-          counter--;
+      for (let counter = 1; selectorIndex < selector.length; selectorIndex++) {
+        switch (selector.charCodeAt(selectorIndex)) {
+          case CharCode.BackSlash: {
+            selectorIndex += 1;
+            break;
+          }
+          case CharCode.LeftParenthesis: {
+            counter += 1;
+            break;
+          }
+          case CharCode.RightParenthesis: {
+            counter -= 1;
+            if (counter === 0) {
+              return unescapeCSS(selector.slice(start, selectorIndex++));
+            }
+            break;
+          }
         }
       }
-      if (counter) {
-        throw new Error("Parenthesis not matched");
-      }
-      return unescapeCSS(selector.slice(start, selectorIndex - 1));
-    }
-    function isEscaped(pos) {
-      let slashCount = 0;
-      while (selector.charCodeAt(--pos) === 92)
-        slashCount++;
-      return (slashCount & 1) === 1;
+      throw new Error("Parenthesis not matched");
     }
     function ensureNotTraversal() {
       if (tokens.length > 0 && isTraversal(tokens[tokens.length - 1])) {
@@ -6703,7 +6764,7 @@
       });
     }
     function finalizeSubselector() {
-      if (tokens.length && tokens[tokens.length - 1].type === SelectorType.Descendant) {
+      if (tokens.length > 0 && tokens[tokens.length - 1].type === SelectorType.Descendant) {
         tokens.pop();
       }
       if (tokens.length === 0) {
@@ -6715,15 +6776,16 @@
     if (selector.length === selectorIndex) {
       return selectorIndex;
     }
+    const stack = [];
     loop: while (selectorIndex < selector.length) {
       const firstChar = selector.charCodeAt(selectorIndex);
       switch (firstChar) {
         // Whitespace
-        case 32:
-        case 9:
-        case 10:
-        case 12:
-        case 13: {
+        case CharCode.Space:
+        case CharCode.Tab:
+        case CharCode.NewLine:
+        case CharCode.FormFeed:
+        case CharCode.CarriageReturn: {
           if (tokens.length === 0 || tokens[0].type !== SelectorType.Descendant) {
             ensureNotTraversal();
             tokens.push({ type: SelectorType.Descendant });
@@ -6732,61 +6794,64 @@
           break;
         }
         // Traversals
-        case 62: {
+        case CharCode.GreaterThan: {
           addTraversal(SelectorType.Child);
           stripWhitespace(1);
           break;
         }
-        case 60: {
+        case CharCode.LessThan: {
           addTraversal(SelectorType.Parent);
           stripWhitespace(1);
           break;
         }
-        case 126: {
+        case CharCode.Tilde: {
           addTraversal(SelectorType.Sibling);
           stripWhitespace(1);
           break;
         }
-        case 43: {
+        case CharCode.Plus: {
           addTraversal(SelectorType.Adjacent);
           stripWhitespace(1);
           break;
         }
         // Special attribute selectors: .class, #id
-        case 46: {
+        case CharCode.Period: {
           addSpecialAttribute("class", AttributeAction.Element);
           break;
         }
-        case 35: {
+        case CharCode.Hash: {
           addSpecialAttribute("id", AttributeAction.Equals);
           break;
         }
-        case 91: {
+        case CharCode.LeftSquareBracket: {
           stripWhitespace(1);
           let name;
           let namespace = null;
-          if (selector.charCodeAt(selectorIndex) === 124) {
+          if (selector.charCodeAt(selectorIndex) === CharCode.Pipe) {
             name = getName2(1);
           } else if (selector.startsWith("*|", selectorIndex)) {
             namespace = "*";
             name = getName2(2);
           } else {
             name = getName2(0);
-            if (selector.charCodeAt(selectorIndex) === 124 && selector.charCodeAt(selectorIndex + 1) !== 61) {
+            if (selector.charCodeAt(selectorIndex) === CharCode.Pipe && selector.charCodeAt(selectorIndex + 1) !== CharCode.Equal) {
               namespace = name;
               name = getName2(1);
             }
+          }
+          while (selector.charCodeAt(selectorIndex) === CharCode.Colon) {
+            name += `:${getName2(1)}`;
           }
           stripWhitespace(0);
           let action = AttributeAction.Exists;
           const possibleAction = actionTypes.get(selector.charCodeAt(selectorIndex));
           if (possibleAction) {
             action = possibleAction;
-            if (selector.charCodeAt(selectorIndex + 1) !== 61) {
+            if (selector.charCodeAt(selectorIndex + 1) !== CharCode.Equal) {
               throw new Error("Expected `=`");
             }
             stripWhitespace(2);
-          } else if (selector.charCodeAt(selectorIndex) === 61) {
+          } else if (selector.charCodeAt(selectorIndex) === CharCode.Equal) {
             action = AttributeAction.Equals;
             stripWhitespace(1);
           }
@@ -6795,33 +6860,41 @@
           if (action !== "exists") {
             if (isQuote(selector.charCodeAt(selectorIndex))) {
               const quote = selector.charCodeAt(selectorIndex);
-              let sectionEnd = selectorIndex + 1;
-              while (sectionEnd < selector.length && (selector.charCodeAt(sectionEnd) !== quote || isEscaped(sectionEnd))) {
-                sectionEnd += 1;
+              selectorIndex += 1;
+              const sectionStart = selectorIndex;
+              while (selectorIndex < selector.length && selector.charCodeAt(selectorIndex) !== quote) {
+                selectorIndex += // Skip next character if it is escaped
+                selector.charCodeAt(selectorIndex) === CharCode.BackSlash ? 2 : 1;
               }
-              if (selector.charCodeAt(sectionEnd) !== quote) {
+              if (selector.charCodeAt(selectorIndex) !== quote) {
                 throw new Error("Attribute value didn't end");
               }
-              value = unescapeCSS(selector.slice(selectorIndex + 1, sectionEnd));
-              selectorIndex = sectionEnd + 1;
+              value = unescapeCSS(selector.slice(sectionStart, selectorIndex));
+              selectorIndex += 1;
             } else {
               const valueStart = selectorIndex;
-              while (selectorIndex < selector.length && (!isWhitespace2(selector.charCodeAt(selectorIndex)) && selector.charCodeAt(selectorIndex) !== 93 || isEscaped(selectorIndex))) {
-                selectorIndex += 1;
+              while (selectorIndex < selector.length && !isWhitespace2(selector.charCodeAt(selectorIndex)) && selector.charCodeAt(selectorIndex) !== CharCode.RightSquareBracket) {
+                selectorIndex += // Skip next character if it is escaped
+                selector.charCodeAt(selectorIndex) === CharCode.BackSlash ? 2 : 1;
               }
               value = unescapeCSS(selector.slice(valueStart, selectorIndex));
             }
             stripWhitespace(0);
-            const forceIgnore = selector.charCodeAt(selectorIndex) | 32;
-            if (forceIgnore === 115) {
-              ignoreCase = false;
-              stripWhitespace(1);
-            } else if (forceIgnore === 105) {
-              ignoreCase = true;
-              stripWhitespace(1);
+            switch (selector.charCodeAt(selectorIndex) | 32) {
+              // If the forceIgnore flag is set (either `i` or `s`), use that value
+              case CharCode.LowerI: {
+                ignoreCase = true;
+                stripWhitespace(1);
+                break;
+              }
+              case CharCode.LowerS: {
+                ignoreCase = false;
+                stripWhitespace(1);
+                break;
+              }
             }
           }
-          if (selector.charCodeAt(selectorIndex) !== 93) {
+          if (selector.charCodeAt(selectorIndex) !== CharCode.RightSquareBracket) {
             throw new Error("Attribute selector didn't terminate");
           }
           selectorIndex += 1;
@@ -6836,28 +6909,35 @@
           tokens.push(attributeSelector);
           break;
         }
-        case 58: {
-          if (selector.charCodeAt(selectorIndex + 1) === 58) {
+        case CharCode.Colon: {
+          if (selector.charCodeAt(selectorIndex + 1) === CharCode.Colon) {
             tokens.push({
               type: SelectorType.PseudoElement,
               name: getName2(2).toLowerCase(),
-              data: selector.charCodeAt(selectorIndex) === 40 ? readValueWithParenthesis() : null
+              data: selector.charCodeAt(selectorIndex) === CharCode.LeftParenthesis ? readValueWithParenthesis() : null
             });
-            continue;
+            break;
           }
           const name = getName2(1).toLowerCase();
+          if (pseudosToPseudoElements.has(name)) {
+            tokens.push({
+              type: SelectorType.PseudoElement,
+              name,
+              data: null
+            });
+            break;
+          }
           let data2 = null;
-          if (selector.charCodeAt(selectorIndex) === 40) {
+          if (selector.charCodeAt(selectorIndex) === CharCode.LeftParenthesis) {
             if (unpackPseudos.has(name)) {
               if (isQuote(selector.charCodeAt(selectorIndex + 1))) {
                 throw new Error(`Pseudo-selector ${name} cannot be quoted`);
               }
               data2 = [];
-              selectorIndex = parseSelector(data2, selector, selectorIndex + 1);
-              if (selector.charCodeAt(selectorIndex) !== 41) {
+              stripWhitespace(1);
+              if (selectorIndex === selector.length) {
                 throw new Error(`Missing closing parenthesis in :${name} (${selector})`);
               }
-              selectorIndex += 1;
             } else {
               data2 = readValueWithParenthesis();
               if (stripQuotesFromPseudos.has(name)) {
@@ -6870,9 +6950,14 @@
             }
           }
           tokens.push({ type: SelectorType.Pseudo, name, data: data2 });
+          if (Array.isArray(data2)) {
+            stack.push({ subselects: subselects2, tokens, name });
+            subselects2 = data2;
+            tokens = [];
+          }
           break;
         }
-        case 44: {
+        case CharCode.Comma: {
           finalizeSubselector();
           tokens = [];
           stripWhitespace(1);
@@ -6881,7 +6966,7 @@
         default: {
           if (selector.startsWith("/*", selectorIndex)) {
             const endIndex = selector.indexOf("*/", selectorIndex + 2);
-            if (endIndex < 0) {
+            if (endIndex === -1) {
               throw new Error("Comment was not terminated");
             }
             selectorIndex = endIndex + 2;
@@ -6892,24 +6977,30 @@
           }
           let namespace = null;
           let name;
-          if (firstChar === 42) {
+          if (firstChar === CharCode.Asterisk) {
             selectorIndex += 1;
             name = "*";
-          } else if (firstChar === 124) {
+          } else if (firstChar === CharCode.Pipe) {
             name = "";
-            if (selector.charCodeAt(selectorIndex + 1) === 124) {
+            if (selector.charCodeAt(selectorIndex + 1) === CharCode.Pipe) {
               addTraversal(SelectorType.ColumnCombinator);
               stripWhitespace(2);
               break;
             }
           } else if (reName.test(selector.slice(selectorIndex))) {
             name = getName2(0);
+          } else if (stack.length > 0 && firstChar === CharCode.RightParenthesis) {
+            finalizeSubselector();
+            ({ subselects: subselects2, tokens } = stack[stack.length - 1]);
+            stack.pop();
+            selectorIndex += 1;
+            break;
           } else {
             break loop;
           }
-          if (selector.charCodeAt(selectorIndex) === 124 && selector.charCodeAt(selectorIndex + 1) !== 124) {
+          if (selector.charCodeAt(selectorIndex) === CharCode.Pipe && selector.charCodeAt(selectorIndex + 1) !== CharCode.Pipe) {
             namespace = name;
-            if (selector.charCodeAt(selectorIndex + 1) === 42) {
+            if (selector.charCodeAt(selectorIndex + 1) === CharCode.Asterisk) {
               name = "*";
               selectorIndex += 2;
             } else {
@@ -6921,6 +7012,9 @@
       }
     }
     finalizeSubselector();
+    if (stack.length > 0) {
+      throw new Error(`Missing closing parenthesis in :${stack[stack.length - 1].name} (${selector})`);
+    }
     return selectorIndex;
   }
 

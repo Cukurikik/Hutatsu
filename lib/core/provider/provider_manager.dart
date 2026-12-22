@@ -4,6 +4,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:hive/hive.dart';
+
+import '../hive/safe_box.dart';
+import '../repository/repo_update.dart';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
@@ -853,7 +857,9 @@ class _JsHost {
       // expired) and must be dropped rather than reused.
       // OWNER-DISABLED 2026-10-03 (see above): nothing is ever attached now.
       // final sentClearance = _cfCookie.containsKey(host);
-      ErrorReporting.debug('[fetch] $method $url${wantCf ? ' (cf)' : ''}');
+      // No URL in the log line: a provider URL can carry a
+      // session token (AY28). Method + cf flag only.
+      ErrorReporting.debug('[fetch] $method${wantCf ? ' (cf)' : ''}');
       var resp = await _request(WebUrl(url), method, hdr, body, follow, tMs);
       // OWNER-DISABLED 2026-10-03 (see above): no blocked-lane retry, no
       // challenge solve + replay, no needs-solve recording. The raw response
@@ -895,7 +901,7 @@ class _JsHost {
       //   CfSolveNeeded.needsSolve(host, url, sourceId: srcId);
       // }
       ErrorReporting.debug(
-        '[fetch] <- ${resp.statusCode} ${(resp.data?.toString().length ?? 0)}B $url',
+        '[fetch] <- ${resp.statusCode} ${(resp.data?.toString().length ?? 0)}B',
       );
       final responseHeaders = <String, String>{};
       resp.headers.forEach((k, v) => responseHeaders[k] = v.join(', '));
@@ -910,7 +916,9 @@ class _JsHost {
         '__resolveFetch(${jsonEncode(id)}, ${jsonEncode(responseJson)});',
       );
     } catch (e) {
-      ErrorReporting.debug('[fetch] FAILED $e');
+      // Runtime type only: the raw error (DioException) embeds
+      // the provider URL, token and all (AY28).
+      ErrorReporting.debug('[fetch] FAILED ${e.runtimeType}');
       if (id != null) {
         _engine.post(
           '__rejectFetch(${jsonEncode(id)}, ${jsonEncode(e.toString())});',
@@ -1113,7 +1121,7 @@ class _JsHost {
     dynamic body,
     bool follow,
     int tMs,
-  ) {
+  ) async {
     // `null` in Dio means "wait forever", which is what a provider fetch got
     // whenever the source didn't ask for a timeout — and WCCCNF shows the cost:
     // one title took 71.8s while every other request queued behind it. A
@@ -1129,32 +1137,75 @@ class _JsHost {
     final ms = tMs > 0 && tMs < maxProviderFetchTimeoutMs
         ? tMs
         : maxProviderFetchTimeoutMs;
-    return dio.requestUri<dynamic>(
-      Uri.parse(url),
-      data: body,
-      // `null` here means "wait forever" in Dio, which is what a provider fetch
-      // got whenever the source didn't ask for a timeout — and WCCCNF shows what
-      // that costs: a title took 71.8s while every other request queued behind
-      // it. A source's requested timeout is a FLOOR, not a ceiling: these
-      // sources ask for 30s, and those 30s are spent inside one call that owns
-      // the shared JS bridge, so a hostile host stalls every source in the app
-      // (5YD3QD: `vegamovies.getDetail waited 20s in the queue`).
-      //
-      // 25s is the hand-picked source's existing budget, so this changes
-      // nothing about how long a source the viewer chose gets; it only stops
-      // unbounded and 30s requests from holding everyone else hostage. A
-      // request asking for less still gets less.
-      options: Options(
-        method: method,
-        headers: headers,
-        responseType: ResponseType.plain,
-        followRedirects: follow,
-        maxRedirects: follow ? 5 : 0,
-        validateStatus: (_) => true,
-        receiveTimeout: Duration(milliseconds: ms),
-        sendTimeout: Duration(milliseconds: ms),
-      ),
-    );
+    // AY28: the provider chose this URL, so it crosses the same
+    // anti-SSRF boundary as a scraper fetch — public http/https
+    // only, re-validated on every redirect hop (an open redirect
+    // on a public host must not land on loopback/LAN/metadata).
+    // Redirects are therefore followed by hand; Dio-internal
+    // following cannot re-validate a hop. The request is marked
+    // in `extra` so the shared Dio interceptors never attach
+    // Hutatsu's own credentials (TMDB api_key, AniList/Simkl
+    // conventions) to third-party provider traffic — the old
+    // unmarked path returned resp.realUri to the JS, api_key
+    // and all.
+    var current = Uri.tryParse(url);
+    var currentMethod = method;
+    var currentBody = body;
+    var currentHeaders = headers;
+    for (var hop = 0; hop <= 5; hop++) {
+      if (current == null || !isPublicHttpUrl(current)) {
+        throw JsRuntimeException(
+          'Provider fetch blocked: only public http/https URLs',
+        );
+      }
+      final resp = await dio.requestUri<dynamic>(
+        current,
+        data: currentBody,
+        options: Options(
+          method: currentMethod,
+          headers: currentHeaders,
+          responseType: ResponseType.plain,
+          followRedirects: false,
+          validateStatus: (_) => true,
+          receiveTimeout: Duration(milliseconds: ms),
+          sendTimeout: Duration(milliseconds: ms),
+          extra: const {'hutatsu.providerFetch': true},
+        ),
+      );
+      final status = resp.statusCode ?? 0;
+      final location = resp.headers.value('location');
+      if (!follow ||
+          status < 300 ||
+          status >= 400 ||
+          location == null ||
+          location.isEmpty) {
+        return resp;
+      }
+      if (hop == 5) {
+        throw JsRuntimeException(
+          'Provider fetch: too many redirects',
+        );
+      }
+      final next = current.resolve(location);
+      if (next.host != current.host || next.port != current.port) {
+        // A provider's own credentials for site A are not site
+        // B's to receive just because A redirected there.
+        currentHeaders = {
+          for (final e in currentHeaders.entries)
+            if (!_nuvioSensitiveHeaders.contains(e.key.toLowerCase()))
+              e.key: e.value,
+        };
+      }
+      if (status == 303 ||
+          ((status == 301 || status == 302) &&
+              currentMethod != 'GET' &&
+              currentMethod != 'HEAD')) {
+        currentMethod = 'GET';
+        currentBody = null;
+      }
+      current = next;
+    }
+    throw JsRuntimeException('Provider fetch: too many redirects');
   }
 
   /// Solve Cloudflare for [host] via the native WebView solver and cache the
@@ -1764,11 +1815,68 @@ class AniyomiManager extends ChangeNotifier {
   final ProfileSources? profiles;
   final Clock _clock;
   final IndexCache _indexCache;
-  final Set<String> _checkFailed = {};
+  final Set<String> _checkStale = {};
+  final Set<String> _checkErrored = {};
 
   /// Ronde 55: true when the last check for [url] failed or was
   /// served stale, so "no updates" must not be read as up to date.
-  bool checkFailedFor(WebUrl url) => _checkFailed.contains(url);
+  bool checkFailedFor(WebUrl url) =>
+      _checkStale.contains(url) || _checkErrored.contains(url);
+
+  /// AY25: empat keadaan cek apa adanya (mutakhir/ada/unknown/
+  /// gagal) — stale dan gagal tak lagi diringkas satu unknown.
+  UpdateCheckState checkStateFor(WebUrl url) => deriveUpdateCheckState(
+        stale: _checkStale.contains(url),
+        errored: _checkErrored.contains(url),
+        updateCount: pendingUpdatesFor(url).length,
+      );
+
+  // AY25 opt-out per item: pkg yang pengguna kecualikan dari
+  // update-all. Persisten Hive box-guarded (dibuka malas saat
+  // toggle pertama), in-memory bila box belum bisa dibuka.
+  static const String _optOutBox = 'update_optout_aniyomi';
+  final Set<String> _optedOutPkgs = {};
+  bool _optOutLoaded = false;
+
+  void _loadOptOuts() {
+    if (_optOutLoaded || !Hive.isBoxOpen(_optOutBox)) return;
+    _optOutLoaded = true;
+    final raw = Hive.box(_optOutBox).get('pkgs');
+    if (raw is List) _optedOutPkgs.addAll(raw.map((e) => '$e'));
+  }
+
+  /// Buka box opt-out (UI memanggil sebelum toggle pertama).
+  Future<void> ensureUpdateOptOutBox() async {
+    if (!Hive.isBoxOpen(_optOutBox)) await openBoxSafely(_optOutBox);
+    _loadOptOuts();
+  }
+
+  bool isUpdateOptedOut(String pkg) {
+    _loadOptOuts();
+    return _optedOutPkgs.contains(pkg);
+  }
+
+  Future<void> setUpdateOptedOut(String pkg, bool optedOut) async {
+    _loadOptOuts();
+    if (optedOut) {
+      _optedOutPkgs.add(pkg);
+    } else {
+      _optedOutPkgs.remove(pkg);
+    }
+    notifyListeners();
+    // Persist hanya bila box terbuka (pola LangPrefs); pembukaan
+    // box lewat ensureUpdateOptOutBox dari UI saat Hive siap.
+    if (Hive.isBoxOpen(_optOutBox)) {
+      _optOutLoaded = true;
+      await Hive.box(_optOutBox).put('pkgs', _optedOutPkgs.toList());
+    }
+  }
+
+  /// Update pending sesudah opt-out per item dikeluarkan.
+  List<AniyomiUpdate> pendingUpdatesFor(WebUrl url) => [
+        for (final u in updatesFor(url))
+          if (!isUpdateOptedOut(u.pkg)) u,
+      ];
 
   /// Whether the active profile has the extension [pkg].
   bool owns(String pkg) =>
@@ -1831,10 +1939,11 @@ class AniyomiManager extends ChangeNotifier {
       final list = await checker(url, installedCodes);
       if (_indexCache.repoStatus('aniyomi', url) ==
           IndexCacheFreshness.stale) {
-        _checkFailed.add(url);
+        _checkStale.add(url);
       } else {
-        _checkFailed.remove(url);
+        _checkStale.remove(url);
       }
+      _checkErrored.remove(url);
       if (list.isEmpty) {
         _updates.remove(url);
       } else {
@@ -1843,7 +1952,7 @@ class AniyomiManager extends ChangeNotifier {
       notifyListeners();
       return list;
     } catch (_) {
-      _checkFailed.add(url);
+      _checkErrored.add(url);
       notifyListeners();
       return const [];
     }
@@ -1861,7 +1970,8 @@ class AniyomiManager extends ChangeNotifier {
     return null;
   }
 
-  int get updateCount => _updates.values.fold(0, (a, l) => a + l.length);
+  int get updateCount => _updates.keys.fold(
+      0, (a, url) => a + pendingUpdatesFor(WebUrl(url)).length);
 
   /// Checks every repo URL. TTL-debounced (30 min) unless [force]. Returns the
   /// total update count. Never throws.

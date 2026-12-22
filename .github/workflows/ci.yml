@@ -24,19 +24,21 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # 90 (was 60): suite is >13k tests and growing; Analyze+Test+Build
     # run sequentially in this one job, so the job guard must leave
     # headroom above the sum of healthy step times, not squeeze them.
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - name: Set up Java
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "17.0.13"
 
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
@@ -115,18 +117,21 @@ jobs:
           set -e
           PUB_CACHE_DIR="${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev"
           echo "Pub cache: $PUB_CACHE_DIR"
-          ls -d "$PUB_CACHE_DIR"/flutter_js-* 2>/dev/null || true
-          SO=$(find "$PUB_CACHE_DIR" -path '*/flutter_js-*/linux/shared/libquickjs_c_bridge_plugin.so' -print -quit)
+          FLUTTER_JS_VERSION=$(awk '/^  flutter_js:/{f=1} f && /version:/{gsub(/"/,"",$2); print $2; exit}' pubspec.lock)
+          ls -d "$PUB_CACHE_DIR"/flutter_js-"$FLUTTER_JS_VERSION" 2>/dev/null || true
+          SO=$(find "$PUB_CACHE_DIR/flutter_js-$FLUTTER_JS_VERSION" -path '*/linux/shared/libquickjs_c_bridge_plugin.so' -print -quit)
           if [ -z "$SO" ]; then
-            SO=$(find "$PUB_CACHE_DIR"/flutter_js-* -name 'libquickjs_c_bridge_plugin.so' -print -quit 2>/dev/null || true)
+            SO=$(find "$PUB_CACHE_DIR/flutter_js-$FLUTTER_JS_VERSION" -name 'libquickjs_c_bridge_plugin.so' -print -quit 2>/dev/null || true)
           fi
           if [ -z "$SO" ]; then
             echo "Not in pub cache; fetching the same prebuilt blob from upstream flutter_js"
             mkdir -p "$RUNNER_TEMP/quickjs"
             SO="$RUNNER_TEMP/quickjs/libquickjs_c_bridge_plugin.so"
             curl -fsSL -o "$SO" "https://raw.githubusercontent.com/abner/flutter_js/c3d4bba92278577c6cc73e7b10a69b358f23768b/linux/shared/libquickjs_c_bridge_plugin.so"
-            echo "38e8e9fd71bb040ef3bfb26b32b8866687be20492c1f03ed0c31578abeecf9da  $SO" | sha256sum -c -
           fi
+          # Hash dicek KEDUA jalur (pub cache maupun fallback unduhan),
+          # sama seperti release.yml: .so tertukar harus gagal gate.
+          echo "38e8e9fd71bb040ef3bfb26b32b8866687be20492c1f03ed0c31578abeecf9da  $SO" | sha256sum -c -
           if [ ! -f "$SO" ]; then
             echo "::error::libquickjs_c_bridge_plugin.so not found (pub cache or upstream fallback)"
             exit 1
@@ -221,9 +226,17 @@ jobs:
           fi
           echo "Debug APK ABI check passed: armeabi-v7a + arm64-v8a + x86_64, no x86 folder."
 
+      - name: Checksum APK
+        run: |
+          cd build/app/outputs/flutter-apk
+          sha256sum app-debug.apk > app-debug.apk.sha256
+          cat app-debug.apk.sha256
+
       - name: Upload APK
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: hutatsu-ci-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: hutatsu-ci-debug-${{ github.sha }}
+          path: |
+            build/app/outputs/flutter-apk/app-debug.apk
+            build/app/outputs/flutter-apk/app-debug.apk.sha256
           retention-days: 14

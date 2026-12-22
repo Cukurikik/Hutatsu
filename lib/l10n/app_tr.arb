@@ -1648,6 +1648,13 @@
 	"typeUpper": "TÜR",
 	"audioUpper": "SES",
 	"genreUpper": "TÜR",
+	"searchGroupMyLibrary": "Kitaplığım",
+	"searchGroupOffline": "Çevrimdışı",
+	"genreMatchAny": "Bunlardan biri",
+	"genreMatchAll": "Bunların tümü",
+	"filterPresets": "Ön ayarlar",
+	"saveFilterPreset": "Ön ayarı kaydet",
+	"presetName": "Ön ayar adı",
 	"movieLabel": "Film",
 	"speakTheTitle": "Başlığı oku",
 	"signedIn": "Oturum açıldı",
@@ -3532,6 +3539,9 @@
 	"echoExtensionsEnabled": "Echo uzantılarını etkinleştir",
 	"echoNoRepositories": "Henüz dizin yok. Başlamak için bir tane ekleyin.",
 	"echoRepositoryAdded": "Dizin eklendi",
+	"repositoryAlreadyInProfile": "Bu depo zaten profilinizde.",
+	"removeRepositoryLastOwner": "Bu depoyu kullanan son profil bu olduğundan, depo bu cihazdan kaldırılacak ve yüklü uzantıları kaldırılacaktır.",
+	"removeRepositoryOtherProfilesKeep": "Diğer profiller bu depoyu hâlâ kullanıyor; bu nedenle depo ve yüklü uzantıları onlar için bu cihazda kalacak.",
 	"echoRepositoryRemoved": "Dizin kaldırıldı",
 	"echoRepositoryRefreshed": "Dizin yenilendi",
 	"echoRequestFailed": "Echo isteği başarısız",
@@ -4509,6 +4519,7 @@
 	"danmakuComments": "Danmaku yorumları",
 	"danmakuCommentsSubtitle": "Videonun üzerinde kayan yorumlar. Varsayılan olarak kapalı; Çocuk profillerinde veya gizli modda asla gösterilmez.",
 	"danmakuCommentsUnavailableSubtitle": "Çocuk profillerinde, gizli modda veya profiliniz yüklenmeden önce kullanılamaz.",
+	"danmakuNoSourceSubtitle": "Henüz bir yorum kaynağı yok, bu yüzden danmaku açılamıyor.",
 	"danmakuShortLabel": "Danmaku",
 	"communityBlockHashMissing": "Paket karması eksik — kurulum engellendi",
 	"communityBlockInstallerUnavailable": "Yükleyici henüz kullanılamıyor",
@@ -5300,5 +5311,47 @@
 	"translationSourceLanguage": "Kaynak dil",
 	"translationTargetLanguage": "Hedef dil",
 	"translationProvider": "Çevrimiçi sağlayıcı",
-	"translationInvalidInstanceUrl": "Geçerli bir örnek URL'si (https://…) gir veya boş bırak."
+	"translationInvalidInstanceUrl": "Geçerli bir örnek URL'si (https://…) gir veya boş bırak.",
+	"updateCheckFailed": "Update check failed — try again",
+	"updateReceiptFailed": "Failed: {names}",
+	"@updateReceiptFailed": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"updateReceiptSkipped": "Skipped: {names}",
+	"@updateReceiptSkipped": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"skipThisUpdate": "Skip this update",
+	"updateAllConfirmTitle": "Update extensions",
+	"sourceSettingsScope": "Yalnızca bu kaynağa uygulanır, bu cihazdaki her profil için geçerlidir. Sıfırlama, kaynağın varsayılanlarına döner.",
+	"sourcePrefsScope": "Bu kaynağın kendisi tarafından saklanır ve bu cihazdaki her profille paylaşılır.",
+	"couldNotLoadSourceSettings": "Bu kaynağın ayarları yüklenemedi. Kaynağın etkin olduğunu kontrol edip tekrar deneyin.",
+	"sourceSettingsSaveFailed": "Bu kaynağın ayarları kaydedilemedi. Tekrar deneyin.",
+	"sourceSettingsCheckFailed": "Bu kaynağın ayarları kontrol edilemedi. Tekrar denemek için dokunun.",
+	"nSelected": "{count} seçili",
+	"@nSelected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"linkCopied": "Bağlantı kopyalandı",
+	"shareIncognitoWarning": "Gizli mod açık — bu bağlantı yine de uygulamadan çıkıyor.",
+	"bulkMarkAborted": "Yarıda durdu — profil değişti, {count} işaretlendi",
+	"@bulkMarkAborted": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	}
 }

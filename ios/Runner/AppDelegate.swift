@@ -116,10 +116,20 @@ import UIKit
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
         if let body = body { req.httpBody = body.data(using: .utf8) }
 
-        // Default session: system cookie storage persists a session/CF cookie
-        // between requests, mirroring the Android in-memory jar. HTTPS + follow
-        // redirects are the URLSession defaults.
-        let task = URLSession.shared.dataTask(with: req) { data, response, error in
+        // JUNI-SEC2: refuse non-public initial hosts here too
+        // (Dart already checks), and guard every redirect hop
+        // through the session delegate below, so a public
+        // source can never redirect the plugin's body-reading
+        // fetch into the LAN. Default configuration: system
+        // cookie storage persists a session/CF cookie between
+        // requests, mirroring the Android in-memory jar.
+        if NovelHttpGuard.isPrivateHost(url.host ?? "") {
+          result(FlutterError(code: "novel_http_failed",
+                              message: "Fetch blocked: non-public host",
+                              details: nil))
+          return
+        }
+        let task = NovelHttpGuard.session.dataTask(with: req) { data, response, error in
           if let error = error {
             DispatchQueue.main.async {
               result(FlutterError(code: "novel_http_failed",
@@ -147,5 +157,89 @@ import UIKit
         task.resume()
       }
     }
+  }
+}
+
+/// JUNI-SEC2 redirect guard for the LNReader novel fetch: the
+/// plugin chooses the URL and reads the body, so a redirect to
+/// a private/loopback/link-local host is refused (nil request)
+/// before its body is read. Literal check mirroring the Dart
+/// `isPublicHost` boundary; DNS rebinding is outside it.
+final class NovelHttpGuard: NSObject, URLSessionTaskDelegate {
+  static let shared = NovelHttpGuard()
+  static let session = URLSession(
+    configuration: .default, delegate: shared, delegateQueue: nil)
+
+  func urlSession(
+    _ session: URLSession, task: URLSessionTask,
+    willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest,
+    completionHandler: @escaping (URLRequest?) -> Void
+  ) {
+    if let host = request.url?.host, NovelHttpGuard.isPrivateHost(host) {
+      completionHandler(nil)
+    } else {
+      completionHandler(request)
+    }
+  }
+
+  static func isPrivateHost(_ rawHost: String) -> Bool {
+    var name = rawHost.lowercased()
+    while name.hasSuffix(".") { name.removeLast() }
+    if name.isEmpty { return true }
+    let suffixes = [".localhost", ".local", ".internal", ".home.arpa",
+                    ".lan", ".home", ".corp", ".intranet",
+                    ".localdomain", ".private"]
+    if name == "localhost" || suffixes.contains(where: name.hasSuffix) {
+      return true
+    }
+    if !name.contains(".") && !name.contains(":") { return true }
+    if name.contains(":") {
+      if name == "::" || name == "::1" { return true }
+      if name.hasPrefix("::ffff:") {
+        let tail = String(name.dropFirst("::ffff:".count))
+        let parts = tail.split(separator: ".").map { Int($0) }
+        if parts.count == 4, parts.allSatisfy({ $0 != nil }) {
+          return isPrivateIpv4(parts.map { $0! })
+        }
+        return true
+      }
+      let first = name.split(separator: ":").first
+        .flatMap { Int($0, radix: 16) } ?? 0
+      if (0xfe80...0xfeff).contains(first) { return true }
+      if (0xfc00...0xfdff).contains(first) { return true }
+      if first >= 0xff00 { return true }
+      if name.hasPrefix("2001:db8:") || name.hasPrefix("64:ff9b:1:") {
+        return true
+      }
+      return false
+    }
+    let labels = name.split(separator: ".").map(String.init)
+    let numericish = labels.allSatisfy {
+      $0.allSatisfy { $0.isNumber } || $0.hasPrefix("0x")
+    }
+    if !numericish { return false }
+    if labels.count != 4 { return true }
+    var octets: [Int] = []
+    for part in labels {
+      if part.count > 1 && part.hasPrefix("0") { return true }
+      guard let value = Int(part), (0...255).contains(value) else {
+        return true
+      }
+      octets.append(value)
+    }
+    return isPrivateIpv4(octets)
+  }
+
+  private static func isPrivateIpv4(_ o: [Int]) -> Bool {
+    let a = o[0], b = o[1]
+    return a == 0 || a == 10 || a == 127
+      || (a == 100 && (64...127).contains(b))
+      || (a == 169 && b == 254)
+      || (a == 172 && (16...31).contains(b))
+      || (a == 192 && (b == 0 || b == 168))
+      || (a == 198 && (b == 18 || b == 19 || b == 51))
+      || (a == 203 && b == 0)
+      || a >= 224
   }
 }

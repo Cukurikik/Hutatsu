@@ -280,6 +280,18 @@ final class MediaItem extends Equatable {
   /// the on-demand detail equivalent.
   final List<String> genres;
 
+  /// AY11: catalogue tags (AniList ranked tags) when the payload
+  /// already carried them, serialized like [genres] so a saved row
+  /// keeps the signal the Because-You scorer ranks on. Empty on
+  /// source rows and payloads that never stated tags — never
+  /// invented, never fetched extra for this.
+  final List<String> tags;
+
+  /// AY11: creators (main studios / authors) under the same rule
+  /// as [tags]: carried only when the catalogue payload already
+  /// stated them, serialized with the saved row.
+  final List<String> creators;
+
   /// Publication status, when the source provides it on the search/browse item
   /// itself (Mihon/Aniyomi carry it — same `status` field already parsed for
   /// [MediaDetail.status], now also carried on the list item). Null — NOT
@@ -355,6 +367,8 @@ final class MediaItem extends Equatable {
     this.tmdbIsTv = false,
     this.imdbId,
     this.genres = const [],
+    this.tags = const [],
+    this.creators = const [],
     this.status,
     this.score,
     this.releaseYear,
@@ -397,6 +411,8 @@ final class MediaItem extends Equatable {
     int? releaseYear,
     bool? isAdult,
     bool? tmdbIsTv,
+    List<String>? tags,
+    List<String>? creators,
   }) => MediaItem(
     id: id,
     title: title ?? this.title,
@@ -426,6 +442,8 @@ final class MediaItem extends Equatable {
     // is silently lost by every caller — and copyWith is how a row gets
     // re-pointed at another source.
     genres: genres,
+    tags: tags ?? this.tags,
+    creators: creators ?? this.creators,
     status: status,
     score: score,
     releaseYear: releaseYear ?? this.releaseYear,
@@ -452,8 +470,34 @@ final class MediaItem extends Equatable {
         validReleaseYear(releaseYear) ??
         parseReleaseYear(year: detail.year, startDate: detail.startDate);
     final adult = isAdult || detail.isAdult;
-    if (year == releaseYear && adult == isAdult) return this;
-    return copyWith(releaseYear: year, isAdult: adult);
+    // AY11: a row saved from a list payload that stated no
+    // tags/creators learns them from its detail page (non-spoiler
+    // tags only, capped), so the saved seed can rank on them.
+    // A row that already states its own keeps them.
+    final learnedTags = tags.isEmpty
+        ? [
+            for (final t in detail.tags)
+              if (!t.isSpoiler && t.name.trim().isNotEmpty) t.name.trim(),
+          ].take(12).toList()
+        : tags;
+    final learnedCreators = creators.isEmpty
+        ? [
+            for (final s in detail.studios)
+              if (s.trim().isNotEmpty) s.trim(),
+          ].take(4).toList()
+        : creators;
+    if (year == releaseYear &&
+        adult == isAdult &&
+        learnedTags.length == tags.length &&
+        learnedCreators.length == creators.length) {
+      return this;
+    }
+    return copyWith(
+      releaseYear: year,
+      isAdult: adult,
+      tags: learnedTags,
+      creators: learnedCreators,
+    );
   }
 
   /// The one official dedupe identity of a [MediaItem] (round 63).
@@ -548,6 +592,8 @@ final class MediaItem extends Equatable {
     tmdbIsTv,
     imdbId,
     genres,
+    tags,
+    creators,
     status,
     score,
     releaseYear,

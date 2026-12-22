@@ -17,14 +17,13 @@
 /// 2. Consent terikat scope akun+profil aktif
 ///    (`owner:profileId`) dan manifest persis lewat
 ///    [HutatsuPluginConsentBinding]: ganti profil/
-///    akun, flip Kids, toggle 18+ mati untuk NSFW,
-///    atau manifest berubah sesudah persetujuan =
-///    grant tidak berlaku.
-/// 3. Kids tidak pernah melihat/menyetujui izin
-///    sensitif dewasa: presentasi Kids (dan
-///    identitas belum termuat, dan NSFW tanpa
-///    toggle 18+ eksplisit) menyembunyikan nama
-///    plugin dan seluruh daftar izin.
+///    akun atau manifest berubah sesudah
+///    persetujuan = grant tidak berlaku; profil
+///    lain wajib consent sendiri.
+/// 3. Gate umur tidak ada (dihapus total owner):
+///    tidak ada blok Kids/toggle 18+ di consent.
+///    Hanya identitas belum termuat yang
+///    menyembunyikan nama plugin dan daftar izin.
 /// 4. Incognito sesi-saja: grant bertanda
 ///    [HutatsuSensitiveConsentGrant.sessionOnly],
 ///    hanya hidup di memori
@@ -123,8 +122,51 @@ extension HutatsuSensitiveCapabilityRisk
       };
 }
 
-/// Satu izin sensitif siap render: label + risiko
-/// spesifik, tanpa URL/hash/kredensial.
+/// Tujuan nyata per kemampuan sensitif: untuk apa
+/// izin ini dipakai host deklaratif.
+extension HutatsuSensitiveCapabilityPurpose
+    on HutatsuPluginCapability {
+  String get sensitivePurposeId => switch (this) {
+        HutatsuPluginCapability.ttsProvide =>
+          'Tujuan: membacakan teks yang kamu buka.',
+        HutatsuPluginCapability.dictionaryProvide =>
+          'Tujuan: mencari arti kata yang kamu pilih.',
+        HutatsuPluginCapability.readingModeProvide =>
+          'Tujuan: tampilan mode baca teksmu.',
+        HutatsuPluginCapability.mediaResolve =>
+          'Tujuan: menguraikan URL media yang kamu putar.',
+        HutatsuPluginCapability.syncRead =>
+          'Tujuan: membaca sinkronisasi profil aktif.',
+        HutatsuPluginCapability.syncWrite =>
+          'Tujuan: menulis sinkronisasi profil aktif.',
+        HutatsuPluginCapability.trackerSyncProvide =>
+          'Tujuan: mengirim status ke tracker pilihanmu.',
+        HutatsuPluginCapability.backupProvide =>
+          'Tujuan: ekspor/impor backup yang kamu setujui.',
+        HutatsuPluginCapability.networkFetch =>
+          'Tujuan: mengambil data dari jaringan untuk '
+              'konten yang kamu minta.',
+        HutatsuPluginCapability.downloadWrite =>
+          'Tujuan: menyimpan berkas unduhanmu.',
+        HutatsuPluginCapability.downloadPolicyProvide =>
+          'Tujuan: mengatur antrean unduhanmu.',
+        HutatsuPluginCapability.notificationPolicyProvide =>
+          'Tujuan: mengatur notifikasi rilis untukmu.',
+        HutatsuPluginCapability.notificationShow =>
+          'Tujuan: menampilkan notifikasi rilis untukmu.',
+        HutatsuPluginCapability.searchProvide =>
+          'Tujuan: membantu pencarian yang kamu kirim.',
+        HutatsuPluginCapability.castProvide =>
+          'Tujuan: mengirim media ke perangkat pilihanmu.',
+        HutatsuPluginCapability.lockPolicyProvide =>
+          'Tujuan: memperketat kunci profilmu.',
+        _ => '',
+      };
+}
+
+/// Satu izin sensitif siap render: label + risiko +
+/// tujuan + retensi + kuota nyata, tanpa
+/// URL/hash/kredensial.
 class HutatsuSensitivePermissionInfo {
   const HutatsuSensitivePermissionInfo(this.capability);
 
@@ -132,6 +174,32 @@ class HutatsuSensitivePermissionInfo {
 
   String get labelId => capability.labelId;
   String get riskId => capability.sensitiveRiskId;
+  String get purposeId => capability.sensitivePurposeId;
+
+  /// Retensi persetujuan apa adanya: tercatat per
+  /// profil + manifest persis ini sampai kamu cabut
+  /// atau update mengubah binding (wajib consent
+  /// ulang, mulai nonaktif). Incognito sesi-saja,
+  /// tidak disimpan.
+  String get retentionId =>
+      'Persetujuan tercatat untuk profil aktif dan '
+      'versi manifest ini saja, sampai kamu cabut '
+      'atau update mengubah izin (consent ulang, '
+      'mulai nonaktif). Profil lain tidak mewarisi.';
+
+  /// Kuota runtime nyata dari plafon host
+  /// [HutatsuRuntimeQuotaPolicy] yang ditegakkan
+  /// executor deklaratif; bukan angka karangan UI.
+  String get quotaId {
+    const policy = HutatsuRuntimeQuotaPolicy();
+    final mib = policy.maxResponseBytes ~/ (1024 * 1024);
+    return 'Kuota host: maks '
+        '${policy.maxCallsPerWindow} panggilan per '
+        '${policy.windowMs ~/ 1000} detik, respons '
+        'maks $mib MiB, timeout '
+        '${policy.timeoutMs ~/ 1000} detik, '
+        '${policy.maxConcurrent} panggilan bersamaan.';
+  }
 }
 
 /// Alasan layar consent diblokir fail-closed.
@@ -139,14 +207,6 @@ enum HutatsuSensitiveConsentBlock {
   /// Identitas profil belum termuat / kunci profil
   /// tidak terbaca: nama + izin disembunyikan.
   identityNotLoaded,
-
-  /// Profil Kids: nama + izin sensitif dewasa
-  /// tidak pernah ditampilkan.
-  kidsProfile,
-
-  /// Manifest NSFW tanpa toggle 18+ eksplisit:
-  /// nama + izin disembunyikan.
-  nsfwNeedsAdultToggle,
 
   /// Komunitas tanpa karantina masa depan:
   /// label + izin tampil, konfirmasi diblokir.
@@ -164,6 +224,7 @@ class HutatsuSensitiveConsentPresentation {
     required this.block,
     required this.sessionOnly,
     required this.profileKey,
+    required this.quarantineSatisfied,
   });
 
   factory HutatsuSensitiveConsentPresentation.evaluate({
@@ -173,19 +234,16 @@ class HutatsuSensitiveConsentPresentation {
     required HutatsuPluginGateContext context,
     required String? profileKey,
     required int nowWallClockMs,
+    bool quarantineSatisfied = false,
   }) {
     final key = _validProfileKey(profileKey);
     HutatsuSensitiveConsentBlock? block;
     if (!context.identityLoaded || key == null) {
       block = HutatsuSensitiveConsentBlock.identityNotLoaded;
-    } else if (context.isKids) {
-      block = HutatsuSensitiveConsentBlock.kidsProfile;
-    } else if (manifest.nsfw && !context.adultToggle18) {
-      block =
-          HutatsuSensitiveConsentBlock.nsfwNeedsAdultToggle;
     } else if (provenance ==
             HutatsuExtensionProvenance
                 .communityUnverified &&
+        !quarantineSatisfied &&
         (quarantineUntilWallClockMs == null ||
             quarantineUntilWallClockMs <= nowWallClockMs)) {
       block = HutatsuSensitiveConsentBlock
@@ -199,6 +257,7 @@ class HutatsuSensitiveConsentPresentation {
       block: block,
       sessionOnly: context.isIncognito,
       profileKey: key,
+      quarantineSatisfied: quarantineSatisfied,
     );
   }
 
@@ -215,6 +274,11 @@ class HutatsuSensitiveConsentPresentation {
   /// null = tidak terbaca = fail-closed.
   final String? profileKey;
 
+  /// Karantina komunitas sudah terbukti lewat oleh
+  /// seam katalog pemanggil (hub); label belum
+  /// terverifikasi tetap tampil.
+  final bool quarantineSatisfied;
+
   bool get isBlocked => block != null;
 
   bool get isCommunityUnverified =>
@@ -226,16 +290,12 @@ class HutatsuSensitiveConsentPresentation {
       ? 'Belum terverifikasi'
       : 'Resmi · dikelola otomatis';
 
-  /// Nama hanya tampil bila gate mengizinkan
-  /// melihatnya; Kids/identitas/NSFW-tertutup
-  /// tidak melihat nama plugin sama sekali.
+  /// Nama hanya tampil bila identitas termuat;
+  /// identitas belum termuat tidak melihat nama
+  /// plugin sama sekali.
   bool get _hidesDetails =>
-      block == HutatsuSensitiveConsentBlock.kidsProfile ||
       block ==
-          HutatsuSensitiveConsentBlock.identityNotLoaded ||
-      block ==
-          HutatsuSensitiveConsentBlock
-              .nsfwNeedsAdultToggle;
+      HutatsuSensitiveConsentBlock.identityNotLoaded;
 
   String? get visibleName =>
       _hidesDetails ? null : manifest.name;
@@ -395,8 +455,8 @@ class HutatsuSensitiveConsentSession {
   }
 
   /// Konfirmasi eksplisit. Konteks diperiksa ulang
-  /// segar: flip Kids/identitas/toggle NSFW,
-  /// ganti profil/akun, karantina komunitas yang
+  /// segar: identitas lepas, ganti profil/akun,
+  /// karantina komunitas yang
   /// kedaluwarsa, atau keluar incognito (grant
   /// sesi tidak boleh jadi persisten) semuanya
   /// membatalkan grant (null, fail-closed).
@@ -430,6 +490,8 @@ class HutatsuSensitiveConsentSession {
       context: fresh,
       profileKey: freshKey,
       nowWallClockMs: _wallClockMs(),
+      quarantineSatisfied:
+          presentation.quarantineSatisfied,
     );
     if (reevaluated.isBlocked) return null;
     _closed = true;
@@ -495,8 +557,8 @@ class HutatsuSensitiveConsentSessionStore {
         null;
   }
 
-  /// Ganti profil / flip Kids-incognito: seluruh
-  /// grant profil itu dibuang.
+  /// Ganti profil / flip incognito: seluruh grant
+  /// profil itu dibuang.
   void clearProfile(String? profileKey) {
     if (profileKey == null) return;
     _grants.removeWhere(

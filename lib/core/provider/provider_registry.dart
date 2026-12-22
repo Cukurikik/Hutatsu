@@ -46,6 +46,10 @@ const Map<String, String> kBundledProviderTypes = {
   'mangafreak': 'manga',
   'mgeko': 'manga',
   'comizy': 'manga',
+  'samehadaku': 'anime',
+  'anoboy': 'anime',
+  'nimegami': 'anime',
+  'readnovelfull': 'novel',
 };
 
 /// True if [candidate] is a newer version than [current] (numeric, dot-split

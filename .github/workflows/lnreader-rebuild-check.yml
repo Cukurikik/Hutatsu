@@ -1,0 +1,42 @@
+name: LNReader bundle rebuild check
+
+# AY9 (22 Des 2026): bundle QuickJS assets/js/lnreader_cheerio.js
+# ter-commit harus persis hasil rebuild dari lockfile tools/lnreader.
+# Drift = merah keras, bukan hijau-diam. Read-only, tanpa secret.
+on:
+  push:
+    paths:
+      - "tools/lnreader/**"
+      - "assets/js/lnreader_cheerio.js"
+      - ".github/workflows/lnreader-rebuild-check.yml"
+  pull_request:
+    paths:
+      - "tools/lnreader/**"
+      - "assets/js/lnreader_cheerio.js"
+      - ".github/workflows/lnreader-rebuild-check.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: lnreader-rebuild-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "22.14.0"
+      - name: Rebuild bundle lnreader dari lockfile (npm ci)
+        run: bash tools/lnreader/build.sh
+      - name: Bundle ter-commit harus identik hasil rebuild
+        run: git diff --exit-code -- assets/js/lnreader_cheerio.js
+      - name: Tidak ada drift file lain sesudah rebuild
+        run: test -z "$(git status --porcelain)"

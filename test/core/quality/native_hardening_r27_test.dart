@@ -312,13 +312,15 @@ void main() {
       }
     });
 
-    test('widgets use their allowlists, JS stays exactly two files', () {
+    test('widget uses the allowlist, JS stays named exceptions only', () {
       final widget = read('lib/features/auth/turnstile_widget.dart');
       expect(widget, contains('turnstileNavigationAllowed(request.url)'));
-      // Film embed pages are third-party player pages: JS is the
-      // playback mechanism, so the navigation allowlist is the
-      // containment (http(s) + non-blacklisted host only).
+      // Pengecualian kedua bernama (AY13 siklus41): embed player film
+      // e78555ce wajib NavigationDelegate + allowlist navigasi sendiri;
+      // permukaan unrestricted lain tetap merah. Peta persis juga
+      // digate extension_permission_surface_gate_test.dart.
       final embed = read('lib/features/sources/film_embed_player_screen.dart');
+      expect(embed, contains('setNavigationDelegate'));
       expect(embed, contains('filmEmbedNavigationAllowed(request.url)'));
       final unrestricted = dartFiles()
           .where(

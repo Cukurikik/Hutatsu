@@ -38,6 +38,7 @@
 library;
 
 import '../logging/error_reporting.dart';
+import '../playback/source_health_store.dart' show SourceOutcome;
 import 'hutatsu_ext_catalog.dart';
 import 'hutatsu_ext_html.dart';
 
@@ -322,10 +323,31 @@ List<int> hutatsuFilmYearsFor(HutatsuExtCatalogEntry entry) =>
         .where((y) => hutatsuFilmYearPath(entry, y) != null)
         .toList(growable: false);
 
+/// AY20: pencatat kesehatan sumber bawaan film, pola yang
+/// sama dengan novel AY22. Dipanggil sekali per pengambilan
+/// jaringan nyata (katalog/cari/genre/negara/tahun/watch):
+/// sukses berisi = ok, sukses kosong terbaca = empty
+/// (sumber hidup), HTTP gagal/lempar = error. Blacklist,
+/// kata kunci kosong, dan path jelajah tak tersedia lokal
+/// tidak dicatat — bukan kegagalan sumber. Satu POST tab
+/// watch yang gagal tidak dicatat terpisah: verdict watch
+/// adalah sumber terbaca atau tidak. Tanpa callback,
+/// klien berperilaku seperti semula.
+typedef HutatsuFilmHealthRecorder =
+    void Function(String siteId, SourceOutcome outcome, int responseMs);
+
 class HutatsuExtClient {
-  HutatsuExtClient({required HutatsuExtFetcher fetch}) : _fetch = fetch;
+  HutatsuExtClient({
+    required HutatsuExtFetcher fetch,
+    HutatsuFilmHealthRecorder? onHealth,
+  }) : _fetch = fetch,
+       _onHealth = onHealth;
 
   final HutatsuExtFetcher _fetch;
+  final HutatsuFilmHealthRecorder? _onHealth;
+
+  void _record(String siteId, SourceOutcome outcome, Stopwatch sw) =>
+      _onHealth?.call(siteId, outcome, sw.elapsedMilliseconds);
 
   static const String userAgent =
       'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 '
@@ -356,9 +378,11 @@ class HutatsuExtClient {
       );
     }
     final url = pageNo <= 1 ? base : base.resolve('/page/$pageNo/');
+    final sw = Stopwatch()..start();
     try {
       final res = await _fetch(url);
       if (!res.ok) {
+        _record(entry.id, SourceOutcome.error, sw);
         return HutatsuExtCatalogResult(
           entry: entry,
           items: const [],
@@ -367,6 +391,11 @@ class HutatsuExtClient {
         );
       }
       final items = parseHutatsuExtListPage(res.body, res.finalUrl);
+      _record(
+        entry.id,
+        items.isEmpty ? SourceOutcome.empty : SourceOutcome.ok,
+        sw,
+      );
       return HutatsuExtCatalogResult(
         entry: entry,
         items: items,
@@ -380,6 +409,7 @@ class HutatsuExtClient {
             hutatsuExtListHasNext(res.body, pageNo),
       );
     } catch (e) {
+      _record(entry.id, SourceOutcome.error, sw);
       return HutatsuExtCatalogResult(
         entry: entry,
         items: const [],
@@ -423,9 +453,11 @@ class HutatsuExtClient {
         : base.resolve(
             '/page/$pageNo/?s=${Uri.encodeQueryComponent(keyword)}',
           );
+    final sw = Stopwatch()..start();
     try {
       final res = await _fetch(url);
       if (!res.ok) {
+        _record(entry.id, SourceOutcome.error, sw);
         return HutatsuExtCatalogResult(
           entry: entry,
           items: const [],
@@ -435,6 +467,11 @@ class HutatsuExtClient {
         );
       }
       final items = parseHutatsuExtSearchPage(res.body, res.finalUrl, keyword);
+      _record(
+        entry.id,
+        items.isEmpty ? SourceOutcome.empty : SourceOutcome.ok,
+        sw,
+      );
       return HutatsuExtCatalogResult(
         entry: entry,
         items: items,
@@ -449,6 +486,7 @@ class HutatsuExtClient {
             hutatsuExtListHasNext(res.body, pageNo),
       );
     } catch (e) {
+      _record(entry.id, SourceOutcome.error, sw);
       return HutatsuExtCatalogResult(
         entry: entry,
         items: const [],
@@ -492,9 +530,11 @@ class HutatsuExtClient {
         page: pageNo,
       );
     }
+    final sw = Stopwatch()..start();
     try {
       final res = await _fetch(base.resolve(path));
       if (!res.ok) {
+        _record(entry.id, SourceOutcome.error, sw);
         return HutatsuExtCatalogResult(
           entry: entry,
           items: const [],
@@ -504,6 +544,11 @@ class HutatsuExtClient {
         );
       }
       final items = parseHutatsuExtGenrePage(res.body, res.finalUrl);
+      _record(
+        entry.id,
+        items.isEmpty ? SourceOutcome.empty : SourceOutcome.ok,
+        sw,
+      );
       return HutatsuExtCatalogResult(
         entry: entry,
         items: items,
@@ -519,6 +564,7 @@ class HutatsuExtClient {
             hutatsuExtListHasNext(res.body, pageNo),
       );
     } catch (e) {
+      _record(entry.id, SourceOutcome.error, sw);
       return HutatsuExtCatalogResult(
         entry: entry,
         items: const [],
@@ -564,9 +610,11 @@ class HutatsuExtClient {
         page: pageNo,
       );
     }
+    final sw = Stopwatch()..start();
     try {
       final res = await _fetch(base.resolve(path));
       if (!res.ok) {
+        _record(entry.id, SourceOutcome.error, sw);
         return HutatsuExtCatalogResult(
           entry: entry,
           items: const [],
@@ -576,6 +624,11 @@ class HutatsuExtClient {
         );
       }
       final items = parseHutatsuExtGenrePage(res.body, res.finalUrl);
+      _record(
+        entry.id,
+        items.isEmpty ? SourceOutcome.empty : SourceOutcome.ok,
+        sw,
+      );
       return HutatsuExtCatalogResult(
         entry: entry,
         items: items,
@@ -591,6 +644,7 @@ class HutatsuExtClient {
             hutatsuExtListHasNext(res.body, pageNo),
       );
     } catch (e) {
+      _record(entry.id, SourceOutcome.error, sw);
       return HutatsuExtCatalogResult(
         entry: entry,
         items: const [],
@@ -631,9 +685,11 @@ class HutatsuExtClient {
         page: pageNo,
       );
     }
+    final sw = Stopwatch()..start();
     try {
       final res = await _fetch(base.resolve(path));
       if (!res.ok) {
+        _record(entry.id, SourceOutcome.error, sw);
         return HutatsuExtCatalogResult(
           entry: entry,
           items: const [],
@@ -643,6 +699,11 @@ class HutatsuExtClient {
         );
       }
       final items = parseHutatsuExtGenrePage(res.body, res.finalUrl);
+      _record(
+        entry.id,
+        items.isEmpty ? SourceOutcome.empty : SourceOutcome.ok,
+        sw,
+      );
       return HutatsuExtCatalogResult(
         entry: entry,
         items: items,
@@ -658,6 +719,7 @@ class HutatsuExtClient {
             hutatsuExtListHasNext(res.body, pageNo),
       );
     } catch (e) {
+      _record(entry.id, SourceOutcome.error, sw);
       return HutatsuExtCatalogResult(
         entry: entry,
         items: const [],
@@ -681,9 +743,11 @@ class HutatsuExtClient {
         error: 'Situs blacklist, tidak diambil.',
       );
     }
+    final sw = Stopwatch()..start();
     try {
       final res = await _fetch(detailUrl);
       if (!res.ok) {
+        _record(entry.id, SourceOutcome.error, sw);
         return HutatsuExtWatchResult(
           detail: null,
           sources: const [],
@@ -731,6 +795,11 @@ class HutatsuExtClient {
         for (final s in sources)
           if (seen.add(s.url.toString())) s,
       ];
+      _record(
+        entry.id,
+        unique.isEmpty ? SourceOutcome.empty : SourceOutcome.ok,
+        sw,
+      );
       return HutatsuExtWatchResult(
         detail: detail,
         sources: List.unmodifiable(unique),
@@ -740,6 +809,7 @@ class HutatsuExtClient {
             : null,
       );
     } catch (e) {
+      _record(entry.id, SourceOutcome.error, sw);
       return HutatsuExtWatchResult(
         detail: null,
         sources: const [],

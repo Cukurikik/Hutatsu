@@ -23,13 +23,15 @@ permissions:
 
 jobs:
   republish:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
-          node-version: "22"
+          node-version: "22.14.0"
       - name: Cek prasyarat server (tanpa mencetak nilai secret)
         id: gate
         env:
@@ -37,12 +39,18 @@ jobs:
           HAS_CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
           HAS_SIGNING_KEY: ${{ secrets.EXT_INDEX_SIGNING_KEY_PEM != '' }}
         run: |
+          NOT_READY=""
           if [ ! -f cloudflare/ext-packages/manifest.official.json ]; then
-            echo "manifest.official.json belum ada; republish dilewati jujur."
-            echo "ready=false" >> "$GITHUB_OUTPUT"; exit 0
+            NOT_READY="manifest.official.json belum ada"
+          elif [ "$HAS_CF_TOKEN" != "true" ] || [ "$HAS_CF_ACCOUNT" != "true" ] || [ "$HAS_SIGNING_KEY" != "true" ]; then
+            NOT_READY="secret server belum lengkap"
           fi
-          if [ "$HAS_CF_TOKEN" != "true" ] || [ "$HAS_CF_ACCOUNT" != "true" ] || [ "$HAS_SIGNING_KEY" != "true" ]; then
-            echo "secret server belum lengkap; dry-run saja, tidak deploy."
+          if [ -n "$NOT_READY" ]; then
+            if [ "${{ github.event_name }}" = "schedule" ]; then
+              echo "::error::ext-index republish terjadwal gagal: $NOT_READY"
+              exit 1
+            fi
+            echo "::warning::ext-index republish dilewati: $NOT_READY"
             echo "ready=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"

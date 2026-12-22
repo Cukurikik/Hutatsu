@@ -49,7 +49,7 @@ Future<List<T>> fetchDexIndex<T>({
   IndexFetcher? fetcher,
 }) async {
   final cache = indexCache ?? IndexCache.shared;
-  final transport = fetcher ?? dioIndexFetcher(dio: sl<Dio>(), extra: const {'hutatsu.indexCache': true});
+  final transport = fetcher ?? dioIndexFetcher(dio: sl<Dio>(), blockPrivateHosts: true, extra: const {'hutatsu.indexCache': true});
   Object? lastError;
   List<T>? staleFallback;
 

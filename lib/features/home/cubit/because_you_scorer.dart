@@ -93,6 +93,8 @@ class BecauseYouSeed {
     this.identityKeys = const {},
     this.ageDays,
     this.signal,
+    this.tags = const [],
+    this.creators = const [],
   });
 
   /// Stable identity for tie-breaks (exact source+id, or an external
@@ -124,6 +126,13 @@ class BecauseYouSeed {
   /// knows it (a ledger unit finished is [BecauseYouSignal.watched],
   /// not finished). Null derives from [completed]/[reading].
   final BecauseYouSignal? signal;
+
+  /// AY31 tag/creator signals (detail metadata: AniList tags,
+  /// studios/authors). Ranking only — never quoted in the reason,
+  /// so a tag can lift a pick without naming taste the user did
+  /// not state. Empty when the seed source carries none.
+  final List<String> tags;
+  final List<String> creators;
 
   /// [weight] after decay: a dated seed older than
   /// [becauseYouDecayAfterDays] counts one step less, never below
@@ -593,6 +602,14 @@ List<BecauseYouPick> scoreBecauseYou({
   List<BecauseYouSeed> negativeSeeds = const [],
   Set<String> hiddenIdentities = const {},
   Map<String, int> lessLikeGenrePenalty = const {},
+
+  /// AY31 candidate tag/creator signals keyed by candidate item id.
+  /// A shared tag or creator with a seed adds a bounded bonus on
+  /// top of genre affinity; it can never admit a candidate whose
+  /// genres do not already carry it (score gate below runs on the
+  /// genre score first), and adult-gated seeds contribute nothing.
+  Map<String, List<String>> candidateTags = const {},
+  Map<String, List<String>> candidateCreators = const {},
 }) {
   // Seeds: genre-bearing only, adult-gated, deduped by identity key
   // and by folded title (the same finished title arriving from both
@@ -792,6 +809,31 @@ List<BecauseYouPick> scoreBecauseYou({
     deduped.add(candidate);
   }
 
+  // AY31 tag/creator affinity from the same usable (adult-gated,
+  // deduped) seeds that carry genre affinity — a seed that may not
+  // seed genres may not seed tags either.
+  Set<String> folded(Iterable<String> values) => {
+    for (final v in values) becauseYouNormalizeGenre(v),
+  }..remove('');
+  final seedTags = <String>{
+    for (final entry in usableSeeds) ...folded(entry.seed.tags),
+  };
+  final seedCreators = <String>{
+    for (final entry in usableSeeds) ...folded(entry.seed.creators),
+  };
+  int signalBonus(MediaItem item) {
+    var bonus = 0;
+    for (final tag in folded(candidateTags[item.id.value] ?? const [])) {
+      if (seedTags.contains(tag) && bonus < 4) bonus += 1;
+    }
+    for (final creator in folded(
+      candidateCreators[item.id.value] ?? const [],
+    )) {
+      if (seedCreators.contains(creator) && bonus < 6) bonus += 2;
+    }
+    return bonus;
+  }
+
   final picks = <(BecauseYouPick, String, String)>[];
   for (final candidate in deduped) {
     // Net score counts dropped genres against the pick; the
@@ -806,6 +848,7 @@ List<BecauseYouPick> scoreBecauseYou({
           (sum, g) => sum + (lessLikeGenrePenalty[g] ?? 0),
         );
     if (score <= 0) continue;
+    final totalScore = score + signalBonus(candidate.item);
     final matched = [
       for (final genre in candidate.genres.keys)
         if ((affinity[genre] ?? 0) > 0) genre,
@@ -854,7 +897,7 @@ List<BecauseYouPick> scoreBecauseYou({
     picks.add((
       BecauseYouPick(
         item: candidate.item,
-        score: score,
+        score: totalScore,
         reason: BecauseYouReason(
           seedTitle: becauseYouSafeText(best.seed.title),
           seedCompleted: best.seed.completed,

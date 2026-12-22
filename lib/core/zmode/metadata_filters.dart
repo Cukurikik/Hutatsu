@@ -13,9 +13,17 @@ const Object _unset = Object();
 /// accept the parameters and return unfiltered results — verified against both
 /// APIs — so the UI must not offer filters while one of those is the active
 /// provider rather than showing results that only look filtered.
+/// AY12: how picked genres combine. [all] is the historical
+/// server behaviour (AniList `genre_in`, TMDB comma `with_genres`);
+/// [any] is OR (TMDB pipe; AniList has no OR clause in its proven
+/// schema, so the catalogue enforces it locally on the page).
+enum MetaGenreMode { all, any }
+
 class MetaFilters {
   const MetaFilters({
     this.genres = const [],
+    this.excludedGenres = const [],
+    this.genreMode = MetaGenreMode.all,
     this.tags = const [],
     this.year,
     this.season,
@@ -30,6 +38,14 @@ class MetaFilters {
   /// Genre names as the provider spells them, e.g. `Action`. Translated to
   /// TMDB's numeric ids on the way out; AniList takes the names directly.
   final List<String> genres;
+
+  /// AY12: genres that must NOT appear (NOT). AniList
+  /// `genre_not_in`, TMDB `without_genres`; a genre is never both
+  /// picked and excluded — [cycleGenre] moves it between the two.
+  final List<String> excludedGenres;
+
+  /// AY12: AND/OR over [genres]; see [MetaGenreMode].
+  final MetaGenreMode genreMode;
 
   /// AniList tags — finer than a genre ("Time Skip" against "Action"), and
   /// AniList's alone. Nothing else exposes them, so a tag chip is only
@@ -54,6 +70,7 @@ class MetaFilters {
   /// a search into a filtered browse.
   bool get isEmpty =>
       genres.isEmpty &&
+      excludedGenres.isEmpty &&
       tags.isEmpty &&
       year == null &&
       season == null &&
@@ -74,6 +91,7 @@ class MetaFilters {
   /// finds almost nothing.
   bool get narrowsCatalogue =>
       genres.isNotEmpty ||
+      excludedGenres.isNotEmpty ||
       tags.isNotEmpty ||
       year != null ||
       season != null ||
@@ -89,6 +107,8 @@ class MetaFilters {
   /// mean "keep on null" must omit the argument instead.
   MetaFilters copyWith({
     List<String>? genres,
+    List<String>? excludedGenres,
+    MetaGenreMode? genreMode,
     List<String>? tags,
     Object? year = _unset,
     Object? season = _unset,
@@ -99,6 +119,8 @@ class MetaFilters {
     bool? adult,
   }) => MetaFilters(
     genres: genres ?? this.genres,
+    excludedGenres: excludedGenres ?? this.excludedGenres,
+    genreMode: genreMode ?? this.genreMode,
     tags: tags ?? this.tags,
     year: identical(year, _unset) ? this.year : year as int?,
     season: identical(season, _unset) ? this.season : season as MetaSeason?,
@@ -114,6 +136,8 @@ class MetaFilters {
   /// parallel channel keeps one path for "filters were applied".
   String toJson() => jsonEncode({
     if (genres.isNotEmpty) 'g': genres,
+    if (excludedGenres.isNotEmpty) 'x': excludedGenres,
+    if (genreMode != MetaGenreMode.all) 'gm': genreMode.name,
     if (tags.isNotEmpty) 't': tags,
     if (year != null) 'y': year,
     if (season != null) 's': season!.name,
@@ -124,27 +148,106 @@ class MetaFilters {
     'so': sort.name,
   });
 
+  /// AY13 fail-closed decode. Before this, one malformed entry (a
+  /// non-string genre, a string year) threw inside the casts and
+  /// the whole filter silently became null — an unfiltered search
+  /// the user never asked for — and a stored preset could hold a
+  /// genre both picked and excluded, which the server reads as
+  /// genre_in + genre_not_in on the same name. Now entries are
+  /// dropped per entry, names are trimmed and deduped
+  /// case-insensitively (first spelling kept for display), NOT
+  /// wins a conflict, an unknown genreMode narrows to
+  /// [MetaGenreMode.all], and out-of-range year/minScore are
+  /// dropped instead of reaching the provider (or tripping the
+  /// constructor assert in debug).
   static MetaFilters? fromJson(String? raw) {
     if (raw == null || raw.isEmpty) return null;
     try {
-      final m = jsonDecode(raw) as Map<String, dynamic>;
-      T? pick<T extends Enum>(List<T> values, String? name) =>
-          name == null ? null : values.where((v) => v.name == name).firstOrNull;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return null;
+      final m = decoded.cast<String, dynamic>();
+      T? pick<T extends Enum>(List<T> values, Object? name) => name is String
+          ? values.where((v) => v.name == name).firstOrNull
+          : null;
+      List<String> names(Object? value) {
+        if (value is! List) return const [];
+        final seen = <String>{};
+        return [
+          for (final v in value)
+            if (v is String && v.trim().isNotEmpty)
+              if (seen.add(v.trim().toLowerCase())) v.trim(),
+        ];
+      }
+
+      int? saneInt(Object? value, int min, int max) =>
+          value is num && value == value.toInt() && value >= min && value <= max
+              ? value.toInt()
+              : null;
+      final excluded = names(m['x']);
+      final excludedKeys = {for (final g in excluded) g.toLowerCase()};
       return MetaFilters(
-        genres: [...?(m['g'] as List?)?.cast<String>()],
-        tags: [...?(m['t'] as List?)?.cast<String>()],
-        year: m['y'] as int?,
-        season: pick(MetaSeason.values, m['s'] as String?),
-        format: pick(MetaFormat.values, m['f'] as String?),
-        status: pick(MetaStatus.values, m['st'] as String?),
-        minScore: m['ms'] as int?,
+        genres: [
+          for (final g in names(m['g']))
+            if (!excludedKeys.contains(g.toLowerCase())) g,
+        ],
+        excludedGenres: excluded,
+        genreMode: pick(MetaGenreMode.values, m['gm']) ?? MetaGenreMode.all,
+        tags: names(m['t']),
+        year: saneInt(m['y'], 1900, 2100),
+        season: pick(MetaSeason.values, m['s']),
+        format: pick(MetaFormat.values, m['f']),
+        status: pick(MetaStatus.values, m['st']),
+        minScore: saneInt(m['ms'], 0, 100),
         adult: m['a'] == true,
-        sort: pick(MetaSort.values, m['so'] as String?) ?? MetaSort.popularity,
+        sort: pick(MetaSort.values, m['so']) ?? MetaSort.popularity,
       );
     } catch (_) {
       // A malformed string means an unfiltered search, never a crash.
       return null;
     }
+  }
+
+  /// AY12: one tap cycles a genre include -> exclude (NOT) -> off,
+  /// the same cycle the phone filter sheet uses, so TV and phone
+  /// teach one gesture. A genre never sits in both lists.
+  MetaFilters cycleGenre(String genre) {
+    // AY13: compare case/space-insensitively like matchesGenres, so
+    // cycling 'action' against a stored 'Action' moves the same
+    // genre instead of stacking a duplicate beside it.
+    final key = genre.trim().toLowerCase();
+    bool same(String g) => g.trim().toLowerCase() == key;
+    if (genres.any(same)) {
+      return copyWith(
+        genres: [for (final g in genres) if (!same(g)) g],
+        excludedGenres: [
+          for (final g in excludedGenres)
+            if (!same(g)) g,
+          genre.trim(),
+        ],
+      );
+    }
+    if (excludedGenres.any(same)) {
+      return copyWith(
+        excludedGenres: [for (final g in excludedGenres) if (!same(g)) g],
+      );
+    }
+    return copyWith(genres: [...genres, genre.trim()]);
+  }
+
+  /// AY12: whether an item carrying [itemGenres] passes the genre
+  /// operator: NOT first (any excluded genre vetoes), then AND/OR
+  /// over the picked genres. No picked genres passes everything
+  /// the NOT side allows. Case-insensitive, like the facet match.
+  bool matchesGenres(Iterable<String> itemGenres) {
+    final have = {for (final g in itemGenres) g.trim().toLowerCase()};
+    for (final g in excludedGenres) {
+      if (have.contains(g.trim().toLowerCase())) return false;
+    }
+    if (genres.isEmpty) return true;
+    final picked = [for (final g in genres) g.trim().toLowerCase()];
+    return genreMode == MetaGenreMode.any
+        ? picked.any(have.contains)
+        : picked.every(have.contains);
   }
 }
 

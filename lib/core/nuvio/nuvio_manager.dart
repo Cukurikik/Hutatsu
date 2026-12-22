@@ -17,6 +17,7 @@ import '../network/bounded_stream.dart';
 import '../network/public_https_url.dart';
 import '../platform/platform_info.dart';
 import '../profiles/profile_sources.dart';
+import '../repository/repo_lifecycle.dart';
 import '../provider/provider_manager.dart';
 import '../zmode/video_catalogue.dart';
 import 'nuvio_manifest.dart';
@@ -481,6 +482,23 @@ class NuvioManager extends ChangeNotifier {
     await _box.put(repoKey, _storedMap(updated, code: code));
     _changed();
     return changed;
+  }
+
+  /// AY24: impak hapus repo terhadap kepemilikan bersama,
+  /// untuk dialog konfirmasi — pemilik terakhir menghapus
+  /// repo dari perangkat, pemilik lain mempertahankannya.
+  RepoRemoveImpact removeRepoImpact(String repoKey) {
+    final inProfile = repos.any((r) => r.key == repoKey);
+    final otherOwners =
+        profiles
+            ?.recordedOwners(ProfileSources.nsNuvioRepo, repoKey)
+            .where((owner) => owner != _profileId)
+            .length ??
+        0;
+    return repoRemoveImpact(
+      inProfile: inProfile,
+      otherOwnerCount: otherOwners,
+    );
   }
 
   Future<void> removeRepo(String repoKey) async {

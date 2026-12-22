@@ -13,7 +13,10 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_back_button.dart';
 import '../../core/tv/tv_list_focusable.dart';
+import '../../core/hutatsu_plugin/runtime_quota/'
+    'hutatsu_plugin_runtime_quota.dart';
 import 'catalog_trust.dart';
+import 'sensitive_consent_screen.dart';
 
 /// Pemuatan index untuk layar hub; produksi diserahkan
 /// wiring hub (fetcher bersama + cache device-local),
@@ -96,6 +99,7 @@ class HutatsuPluginIndexHubScreen extends StatefulWidget {
     this.isTv = false,
     this.communityLoader,
     this.communityInstaller,
+    this.profileKeyProvider,
   });
 
   /// Injeksi untuk test/produksi; tanpa loader layar jujur
@@ -128,6 +132,11 @@ class HutatsuPluginIndexHubScreen extends StatefulWidget {
   /// tampil berlabel belum terverifikasi tetapi aksi
   /// pasang ditahan jujur, tidak dikarang berhasil.
   final HutatsuPluginCommunityInstaller? communityInstaller;
+
+  /// Scope akun+profil aktif untuk grant consent
+  /// sensitif; tanpa provider consent sensitif
+  /// ditolak fail-closed (tidak dikarang).
+  final String? Function()? profileKeyProvider;
 
   @override
   State<HutatsuPluginIndexHubScreen> createState() =>
@@ -620,6 +629,47 @@ class _HutatsuPluginIndexHubScreenState
       });
       return;
     }
+    var confirmation = plan.confirmation!;
+    if (plugin.sensitiveCapabilities.isNotEmpty) {
+      // Consent terkuat di jalur produksi: izin
+      // sensitif disetujui satu per satu di layar
+      // consent (tujuan/retensi/kuota nyata), terikat
+      // profil+manifest persis. Tolak/batal = nol
+      // install; dialog pengakuan saja tidak cukup.
+      final outcome = await showSensitiveConsent(
+        context,
+        manifest: plugin,
+        provenance:
+            HutatsuExtensionProvenance.communityUnverified,
+        quarantineUntilWallClockMs:
+            entry.quarantineUntil?.millisecondsSinceEpoch,
+        contextProvider: _context,
+        profileKeyProvider:
+            widget.profileKeyProvider ?? () => null,
+        isTv: widget.isTv,
+        // Seam katalog sudah membuktikan karantina
+        // lewat sebelum tombol pasang ditawarkan.
+        quarantineSatisfied: true,
+      );
+      if (!mounted) return;
+      final grant = outcome.grant;
+      if (grant == null ||
+          grant.sessionOnly ||
+          !grant.binding.matches(plugin) ||
+          grant.profileKey !=
+              widget.profileKeyProvider?.call()) {
+        setState(() {
+          _installStatus =
+              'Izin sensitif tidak disetujui; '
+              '${plugin.name} tidak dipasang.';
+        });
+        return;
+      }
+      confirmation = confirmation.withSensitiveConsent(
+        approved: grant.approvedCapabilities,
+        profileKey: grant.profileKey,
+      );
+    }
     setState(() {
       _installingId = plugin.id;
       _installStatus = null;
@@ -629,7 +679,7 @@ class _HutatsuPluginIndexHubScreenState
     try {
       result = await installer(
         candidate,
-        plan.confirmation!,
+        confirmation,
       );
     } catch (_) {
       threw = true;

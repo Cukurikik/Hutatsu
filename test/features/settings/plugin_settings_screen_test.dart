@@ -346,6 +346,7 @@ void main() {
         HutatsuPluginCapability.networkFetch,
       },
       context: settingsContext().gateContext,
+      consentProfileId: 'owner:default',
     );
     await pumpScreen(tester, manager: manager);
     expect(find.text('Contoh Player'), findsOneWidget);

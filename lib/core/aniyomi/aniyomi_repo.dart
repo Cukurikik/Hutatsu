@@ -11,6 +11,8 @@ import '../mihon/mihon_repo.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import '../dexgate/dex_trust.dart' show IntegrityField;
+import 'aniyomi_source_info.dart'
+    show aniyomiBaseUrlUsable, normalizeAniyomiBaseUrl;
 
 /// A single anime source entry within a repo index entry.
 class AniyomiRepoSource {
@@ -25,6 +27,10 @@ class AniyomiRepoSource {
   final String lang;
   final String name;
   final BaseUrl baseUrl;
+
+  /// False for non-HTTP/user-configured sources: kept, labelled
+  /// not-usable-by-default (see normalizeAniyomiBaseUrl).
+  bool get hasUsableBaseUrl => aniyomiBaseUrlUsable(baseUrl);
 
   factory AniyomiRepoSource.fromJson(Map<String, dynamic> json) {
     // Present value versus missing/null fallback per field; a
@@ -46,7 +52,7 @@ class AniyomiRepoSource {
         null => '',
         final other => (other as String?) ?? '',
       },
-      baseUrl: BaseUrl(switch (json['baseUrl']) {
+      baseUrl: normalizeAniyomiBaseUrl(switch (json['baseUrl']) {
         String value => value,
         null => '',
         final other => (other as String?) ?? '',
@@ -96,6 +102,15 @@ class AniyomiRepoEntry {
   /// [nsfw] is stored as 0/1 int in `index.min.json`; mapped to bool here.
   final bool nsfw;
   final List<AniyomiRepoSource> sources;
+
+  /// True only when the index lists sources and none of them carries a
+  /// usable base URL (siklus70 RB2): non-HTTP/user-configured entries
+  /// (Jellyfin-like) or junk baseUrls normalised away in siklus68.
+  /// The entry stays listed and installable — this only drives the
+  /// visible not-usable label. An entry with no listed sources is
+  /// unknown, not unusable, and a mixed entry has a usable source.
+  bool get hasNoUsableSourceBaseUrl =>
+      sources.isNotEmpty && sources.every((s) => !s.hasUsableBaseUrl);
 
   /// Full URL to download the extension APK.
   ///

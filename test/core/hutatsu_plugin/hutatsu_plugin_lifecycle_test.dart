@@ -91,6 +91,9 @@ void installAndEnable(
           source == HutatsuPluginSource.manualSideload
           ? artifactHash
           : null,
+      approvedSensitiveCapabilities:
+          plugin.sensitiveCapabilities.toSet(),
+      consentProfileKey: profile,
     ),
   );
   expect(result.isInstalled, isTrue, reason: '${result.decision}');

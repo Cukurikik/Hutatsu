@@ -1,18 +1,23 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../core/app_mode.dart';
 import '../../core/cache/app_image_cache.dart';
 import '../../core/di/injector.dart';
 import '../../core/hutatsu_ext/hutatsu_ext.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/video_source.dart';
 import '../../core/playback/resume_store.dart';
+import '../../core/playback/source_health_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/tv/tv_focusable.dart';
 import '../../core/types/id_url_types.dart';
 import '../player/player_screen.dart';
 import 'film_embed_player_screen.dart';
+import 'source_health_line.dart';
 
 /// Pembuka satu server film terpilih. Produksi: embed ke
 /// [FilmEmbedPlayerScreen], stream langsung ke player internal.
@@ -23,6 +28,18 @@ typedef FilmSourceOpener =
       HutatsuExtSource source,
       List<HutatsuExtSource> allSources,
     );
+
+/// Baris meta kartu film: rating dan/atau kualitas yang
+/// dinyatakan kartu situs sendiri (isi ulang 25/26), satu
+/// baris supaya tinggi kartu tidak berubah. Keduanya
+/// kosong = null, tidak ada teks kosong.
+String? filmCardMetaLabel(HutatsuExtListItem item) {
+  final parts = <String>[
+    if (item.rating != null) '★ ${item.rating!.toStringAsFixed(1)}',
+    if (item.quality != null) item.quality!,
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
 
 /// Petakan sumber langsung (HLS/file) ke [VideoSource] player
 /// internal. Embed sengaja tidak ikut: URL-nya halaman HTML,
@@ -86,6 +103,21 @@ Future<HutatsuExtHttpResponse> hutatsuExtDioFetch(
 /// Katalog film/drakor bawaan satu situs: fresh install nol input
 /// langsung mengambil katalog nyata dari website sumber, ketuk
 /// judul membuka detail + daftar server embed nyata.
+///
+/// TV: item katalog, baris server, dan kartu Film terkait
+/// dibungkus [TvFocusable] (autofocus item/server pertama,
+/// highlight D-pad terlihat, OK membuka) — InkWell/ListTile
+/// polos tidak punya pendaratan fokus di TV, sama seperti
+/// katalog novel (isi ulang 4). Chip genre/negara/tahun dan
+/// TextField cari memakai FocusNode D-pad (atas/bawah keluar
+/// field, bukan terjebak gerakan kursor EditableText).
+/// Metadata
+/// sutradara/pemeran/durasi/negara adalah teks, bukan target
+/// fokus. HP tidak berubah.
+bool get _filmIsTv =>
+    sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
+
+
 class FilmCatalogScreen extends StatefulWidget {
   const FilmCatalogScreen({
     super.key,
@@ -111,11 +143,49 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
 
   // Klien dibuat sekali pada akses pertama lalu disimpan:
   // injeksi widget yang berubah sesudah itu tidak mengganti
-  // klien yang sedang dipakai layar ini.
+  // klien yang sedang dipakai layar ini. AY20: kesehatan
+  // sumber bawaan film tercatat ke SourceHealthStore
+  // (dashboard membaca catatan yang sama, pola novel AY22);
+  // tanpa store terdaftar, katalog tetap jalan.
   HutatsuExtClient get _client => _clientCache ??=
-      widget.client ?? HutatsuExtClient(fetch: hutatsuExtDioFetch);
+      widget.client ??
+      HutatsuExtClient(
+        fetch: hutatsuExtDioFetch,
+        onHealth: (siteId, outcome, responseMs) {
+          if (sl.isRegistered<SourceHealthStore>()) {
+            sl<SourceHealthStore>().record(
+              EntityId(siteId),
+              outcome,
+              responseMs: responseMs,
+            );
+          }
+        },
+      );
   final TextEditingController _search = TextEditingController();
   final ValueNotifier<int> _revision = ValueNotifier<int>(0);
+
+  /// Di TV, D-pad atas/bawah harus keluar dari TextField cari:
+  /// EditableText memakan panah vertikal sebagai gerakan
+  /// kursor sehingga fokus terjebak di field (terbukti test
+  /// isi ulang 23; Focus leluhur tidak tercapai karena
+  /// Shortcuts EditableText menangani lebih dulu, jadi
+  /// intercept di FocusNode field sendiri). HP tidak berubah.
+  late final FocusNode _searchFocus = FocusNode(
+    onKeyEvent: (node, event) {
+      if (!_filmIsTv || event is! KeyDownEvent) {
+        return KeyEventResult.ignored;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+        node.focusInDirection(TraversalDirection.down);
+        return KeyEventResult.handled;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+        node.focusInDirection(TraversalDirection.up);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    },
+  );
   HutatsuExtCatalogResult? _result;
   bool _loading = true;
   bool _loadingMore = false;
@@ -133,6 +203,7 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
 
   @override
   void dispose() {
+    _searchFocus.dispose();
     _search.dispose();
     _revision.dispose();
     super.dispose();
@@ -148,6 +219,17 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
     fn();
     _revision.value++;
   }
+  // AY21: baris kesehatan tercatat layar katalog kosong/error
+  // (helper bersama pola novel); fallback ditawarkan,
+  // aplikasi tidak berpindah sendiri.
+  String _healthLine() => sourceHealthLine(
+        widget.entry.name,
+        sl.isRegistered<SourceHealthStore>()
+            ? sl<SourceHealthStore>().recordOf(
+                EntityId(widget.entry.id),
+              )
+            : null,
+      );
 
   Future<void> _load() async {
     _update(() => _loading = true);
@@ -398,6 +480,7 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: TextField(
               controller: _search,
+              focusNode: _searchFocus,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _runSearch(),
               decoration: InputDecoration(
@@ -495,6 +578,14 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
                       style: AppText.body,
                       textAlign: TextAlign.center,
                     ),
+                    if (result?.error != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _healthLine(),
+                        style: AppText.caption,
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: switch ((_year, _countrySlug)) {
@@ -529,40 +620,57 @@ class _FilmCatalogScreenState extends State<FilmCatalogScreen> {
               itemCount: result.items.length,
               itemBuilder: (context, i) {
                 final item = result.items[i];
+                final tile = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: item.coverUrl == null
+                            ? ColoredBox(color: AppColors.surface2)
+                            : CachedNetworkImage(
+                                imageUrl: item.coverUrl.toString(),
+                                cacheManager:
+                                    AppImageCache.cacheManagerOrDefault,
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                placeholder: (c, u) => ColoredBox(
+                                  color: AppColors.surface2,
+                                ),
+                                errorWidget: (c, u, e) => ColoredBox(
+                                  color: AppColors.surface2,
+                                ),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      item.title,
+                      style: AppText.body,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (filmCardMetaLabel(item) != null)
+                      Text(
+                        filmCardMetaLabel(item)!,
+                        style: AppText.caption,
+                      ),
+                  ],
+                );
+                if (_filmIsTv) {
+                  return TvFocusable(
+                    autofocus: i == 0,
+                    waitForKeyUp: true,
+                    variant: TvFocusVariant.float,
+                    borderRadius: 12,
+                    semanticLabel: item.title,
+                    onTap: () => _open(item),
+                    child: tile,
+                  );
+                }
                 return InkWell(
                   onTap: () => _open(item),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: item.coverUrl == null
-                              ? ColoredBox(color: AppColors.surface2)
-                              : CachedNetworkImage(
-                                  imageUrl: item.coverUrl.toString(),
-                                  cacheManager:
-                                      AppImageCache.cacheManagerOrDefault,
-                                  fit: BoxFit.cover,
-                                  width: double.infinity,
-                                  placeholder: (c, u) => ColoredBox(
-                                    color: AppColors.surface2,
-                                  ),
-                                  errorWidget: (c, u, e) => ColoredBox(
-                                    color: AppColors.surface2,
-                                  ),
-                                ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        item.title,
-                        style: AppText.body,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
+                  child: tile,
                 );
               },
             ),
@@ -641,6 +749,16 @@ class _FilmWatchScreenState extends State<_FilmWatchScreen> {
       _loading = false;
     });
   }
+
+  // AY21: baris kesehatan tercatat saat server kosong/error.
+  String _healthLine() => sourceHealthLine(
+        widget.entry.name,
+        sl.isRegistered<SourceHealthStore>()
+            ? sl<SourceHealthStore>().recordOf(
+                EntityId(widget.entry.id),
+              )
+            : null,
+      );
 
   void _openRelated(HutatsuExtListItem item) {
     Navigator.of(context).push(
@@ -767,29 +885,54 @@ class _FilmWatchScreenState extends State<_FilmWatchScreen> {
                 ],
                 Text('Server putar', style: AppText.headline),
                 const SizedBox(height: 8),
-                if (result == null || result.sources.isEmpty)
+                if (result == null || result.sources.isEmpty) ...[
                   Text(
                     result?.error ?? 'Server belum terbaca.',
                     style: AppText.caption,
                   ),
-                for (final source in sources)
-                  ListTile(
-                    leading: const Icon(Icons.play_circle_outline),
-                    title: Text(source.label, style: AppText.body),
-                    subtitle: Text(
-                      '${source.url.host} · '
-                      '${source.kind == HutatsuExtSourceKind.embed ? 'embed' : 'stream langsung'}',
-                      style: AppText.caption,
+                  if (result?.error != null) ...[
+                    const SizedBox(height: 4),
+                    Text(_healthLine(), style: AppText.caption),
+                  ],
+                ],
+                for (final (i, source)
+                    in sources.indexed)
+                  if (_filmIsTv)
+                    TvFocusable(
+                      autofocus: i == 0,
+                      waitForKeyUp: true,
+                      variant: TvFocusVariant.row,
+                      semanticLabel: source.label,
+                      onTap: () => _openSource(source, sources),
+                      child: ListTile(
+                        leading: const Icon(Icons.play_circle_outline),
+                        title: Text(source.label, style: AppText.body),
+                        subtitle: Text(
+                          '${source.url.host} · '
+                          '${source.kind == HutatsuExtSourceKind.embed ? 'embed' : 'stream langsung'}',
+                          style: AppText.caption,
+                        ),
+                        trailing: const Icon(Icons.play_arrow_rounded),
+                      ),
+                    )
+                  else
+                    ListTile(
+                      leading: const Icon(Icons.play_circle_outline),
+                      title: Text(source.label, style: AppText.body),
+                      subtitle: Text(
+                        '${source.url.host} · '
+                        '${source.kind == HutatsuExtSourceKind.embed ? 'embed' : 'stream langsung'}',
+                        style: AppText.caption,
+                      ),
+                      trailing: const Icon(Icons.play_arrow_rounded),
+                      onTap: () => _openSource(source, sources),
                     ),
-                    trailing: const Icon(Icons.play_arrow_rounded),
-                    onTap: () => _openSource(source, sources),
-                  ),
                 if (related.isNotEmpty) ...[
                   const SizedBox(height: 24),
                   Text('Film terkait', style: AppText.headline),
                   const SizedBox(height: 8),
                   SizedBox(
-                    height: 196,
+                    height: 218,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: related.length,
@@ -797,53 +940,69 @@ class _FilmWatchScreenState extends State<_FilmWatchScreen> {
                           const SizedBox(width: 12),
                       itemBuilder: (context, i) {
                         final item = related[i];
-                        return InkWell(
-                          onTap: () => _openRelated(item),
-                          child: SizedBox(
-                            width: 104,
-                            child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                              children: [
-                                ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(12),
-                                  child: item.coverUrl == null
-                                      ? ColoredBox(
-                                          color: AppColors.surface2,
-                                          child: const SizedBox(
-                                            width: 104,
-                                            height: 140,
-                                          ),
-                                        )
-                                      : CachedNetworkImage(
-                                          imageUrl:
-                                              item.coverUrl.toString(),
-                                          cacheManager: AppImageCache
-                                              .cacheManagerOrDefault,
-                                          fit: BoxFit.cover,
+                        final card = SizedBox(
+                          width: 104,
+                          child: Column(
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            children: [
+                              ClipRRect(
+                                borderRadius:
+                                    BorderRadius.circular(12),
+                                child: item.coverUrl == null
+                                    ? ColoredBox(
+                                        color: AppColors.surface2,
+                                        child: const SizedBox(
                                           width: 104,
                                           height: 140,
-                                          placeholder: (c, u) =>
-                                              ColoredBox(
-                                            color: AppColors.surface2,
-                                          ),
-                                          errorWidget: (c, u, e) =>
-                                              ColoredBox(
-                                            color: AppColors.surface2,
-                                          ),
                                         ),
-                                ),
-                                const SizedBox(height: 6),
+                                      )
+                                    : CachedNetworkImage(
+                                        imageUrl:
+                                            item.coverUrl.toString(),
+                                        cacheManager: AppImageCache
+                                            .cacheManagerOrDefault,
+                                        fit: BoxFit.cover,
+                                        width: 104,
+                                        height: 140,
+                                        placeholder: (c, u) =>
+                                            ColoredBox(
+                                          color: AppColors.surface2,
+                                        ),
+                                        errorWidget: (c, u, e) =>
+                                            ColoredBox(
+                                          color: AppColors.surface2,
+                                        ),
+                                      ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                item.title,
+                                style: AppText.body,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (filmCardMetaLabel(item) != null)
                                 Text(
-                                  item.title,
-                                  style: AppText.body,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                                  filmCardMetaLabel(item)!,
+                                  style: AppText.caption,
                                 ),
-                              ],
-                            ),
+                            ],
                           ),
+                        );
+                        if (_filmIsTv) {
+                          return TvFocusable(
+                            waitForKeyUp: true,
+                            variant: TvFocusVariant.float,
+                            borderRadius: 12,
+                            semanticLabel: item.title,
+                            onTap: () => _openRelated(item),
+                            child: card,
+                          );
+                        }
+                        return InkWell(
+                          onTap: () => _openRelated(item),
+                          child: card,
                         );
                       },
                     ),

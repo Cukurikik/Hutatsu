@@ -3956,6 +3956,27 @@ class AppLocalizationsTr extends AppLocalizations {
   String get genreUpper => 'TÜR';
 
   @override
+  String get searchGroupMyLibrary => 'Kitaplığım';
+
+  @override
+  String get searchGroupOffline => 'Çevrimdışı';
+
+  @override
+  String get genreMatchAny => 'Bunlardan biri';
+
+  @override
+  String get genreMatchAll => 'Bunların tümü';
+
+  @override
+  String get filterPresets => 'Ön ayarlar';
+
+  @override
+  String get saveFilterPreset => 'Ön ayarı kaydet';
+
+  @override
+  String get presetName => 'Ön ayar adı';
+
+  @override
   String get movieLabel => 'Film';
 
   @override
@@ -6128,6 +6149,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Çocuk profillerinde, gizli modda veya profiliniz yüklenmeden önce kullanılamaz.';
 
   @override
+  String get danmakuNoSourceSubtitle =>
+      'Henüz bir yorum kaynağı yok, bu yüzden danmaku açılamıyor.';
+
+  @override
   String get portraitVideoEdgeToEdge => 'Edge-to-edge portrait video';
 
   @override
@@ -7434,6 +7459,17 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get echoRepositoryAdded => 'Dizin eklendi';
+
+  @override
+  String get repositoryAlreadyInProfile => 'Bu depo zaten profilinizde.';
+
+  @override
+  String get removeRepositoryLastOwner =>
+      'Bu depoyu kullanan son profil bu olduğundan, depo bu cihazdan kaldırılacak ve yüklü uzantıları kaldırılacaktır.';
+
+  @override
+  String get removeRepositoryOtherProfilesKeep =>
+      'Diğer profiller bu depoyu hâlâ kullanıyor; bu nedenle depo ve yüklü uzantıları onlar için bu cihazda kalacak.';
 
   @override
   String get echoRepositoryRemoved => 'Dizin kaldırıldı';
@@ -12855,4 +12891,60 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get translationInvalidInstanceUrl =>
       'Geçerli bir örnek URL\'si (https://…) gir veya boş bırak.';
+
+  @override
+  String get updateCheckFailed => 'Update check failed — try again';
+
+  @override
+  String updateReceiptFailed(String names) {
+    return 'Failed: $names';
+  }
+
+  @override
+  String updateReceiptSkipped(String names) {
+    return 'Skipped: $names';
+  }
+
+  @override
+  String get skipThisUpdate => 'Skip this update';
+
+  @override
+  String get updateAllConfirmTitle => 'Update extensions';
+
+  @override
+  String get sourceSettingsScope =>
+      'Yalnızca bu kaynağa uygulanır, bu cihazdaki her profil için geçerlidir. Sıfırlama, kaynağın varsayılanlarına döner.';
+
+  @override
+  String get sourcePrefsScope =>
+      'Bu kaynağın kendisi tarafından saklanır ve bu cihazdaki her profille paylaşılır.';
+
+  @override
+  String get couldNotLoadSourceSettings =>
+      'Bu kaynağın ayarları yüklenemedi. Kaynağın etkin olduğunu kontrol edip tekrar deneyin.';
+
+  @override
+  String get sourceSettingsSaveFailed =>
+      'Bu kaynağın ayarları kaydedilemedi. Tekrar deneyin.';
+
+  @override
+  String get sourceSettingsCheckFailed =>
+      'Bu kaynağın ayarları kontrol edilemedi. Tekrar denemek için dokunun.';
+
+  @override
+  String nSelected(int count) {
+    return '$count seçili';
+  }
+
+  @override
+  String get linkCopied => 'Bağlantı kopyalandı';
+
+  @override
+  String get shareIncognitoWarning =>
+      'Gizli mod açık — bu bağlantı yine de uygulamadan çıkıyor.';
+
+  @override
+  String bulkMarkAborted(int count) {
+    return 'Yarıda durdu — profil değişti, $count işaretlendi';
+  }
 }

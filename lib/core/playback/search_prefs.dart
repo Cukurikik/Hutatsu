@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
+import 'package:hutatsu/core/profiles/profile_scope.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hive/hive.dart';
 
 /// How cross-source search results are laid out.
@@ -21,7 +24,33 @@ enum SearchLayout {
 ///
 /// Backed by a tiny Hive box (same pattern as [SearchSourcePrefs]). A
 /// [ChangeNotifier] so the layout toggle in Settings rebuilds live.
+///
+/// AY13 per-profile scope: the remembered FILTER/SORT/GENRE/SCOPE
+/// state is per profile ([profileScopedKey]; the default profile
+/// keeps the legacy keys, so existing state survives untouched and
+/// no migration runs). Before this it was global, so one profile's
+/// genre/sort/scope leaked into every other profile and into
+/// incognito. Identity fails closed: while incognito is on, the
+/// identity is not loaded yet, or the profile id is blank/padded/
+/// invalid, filter reads return defaults and writes go nowhere —
+/// an incognito session neither sees nor leaves filter state. The
+/// guest bucket keeps its own scoped keys, like search history.
+/// LAYOUT and TV search style stay device-global on purpose: they
+/// are display/input choices Settings exposes for the device, not
+/// per-profile taste, and incognito must not flip the keyboard.
 class SearchPrefs extends ChangeNotifier {
+  SearchPrefs({
+    ProfileId Function()? currentProfileId,
+    bool Function()? identityLoaded,
+    bool Function()? incognito,
+  }) : _currentProfileId = currentProfileId,
+       _identityLoaded = identityLoaded,
+       _incognito = incognito ?? (() => IncognitoMode.on);
+
+  final ProfileId Function()? _currentProfileId;
+  final bool Function()? _identityLoaded;
+  final bool Function() _incognito;
+
   static const String boxName = 'search_view_prefs';
   static const String _layoutKey = 'layout';
   static const String _contentFilterKey = 'contentFilter';
@@ -41,6 +70,35 @@ class SearchPrefs extends ChangeNotifier {
   }
 
   Box get _box => Hive.box(boxName);
+
+  ProfileId get _profileId =>
+      _currentProfileId?.call() ?? kDefaultProfileId;
+
+  /// Sealed = filter state neither read nor written (incognito,
+  /// identity not loaded, unusable profile id). Device display
+  /// prefs (layout, TV style) are not sealed.
+  bool get _sealed {
+    if (_incognito()) return true;
+    if (!(_identityLoaded?.call() ?? true)) return true;
+    final id = _profileId;
+    if (id.value.trim() != id.value) return true;
+    return id != kGuestProfileId && !isValidProfileId(id.value);
+  }
+
+  String _key(String legacyKey) => profileScopedKey(_profileId, legacyKey);
+
+  /// Corrupt box values read as absent, never as a cast crash in
+  /// the search bloc's restored state.
+  String? _string(String legacyKey) {
+    if (_sealed || !Hive.isBoxOpen(boxName)) return null;
+    final raw = _box.get(_key(legacyKey));
+    return raw is String && raw.isNotEmpty ? raw : null;
+  }
+
+  Future<void> _put(String legacyKey, Object value) async {
+    if (_sealed || !Hive.isBoxOpen(boxName)) return;
+    await _box.put(_key(legacyKey), value);
+  }
 
   /// Classic retains the original system keyboard; New uses the compact grid.
   /// New is the default; Classic only when the user picked it.
@@ -78,50 +136,47 @@ class SearchPrefs extends ChangeNotifier {
   // ── Search scope (CloudStream-style "current source only") ────────────────
   /// When true, search queries ONLY the currently-active Home source instead of
   /// fanning out to every enabled source. Defaults to true — the product pick.
-  bool get currentSourceOnly =>
-      _box.get(_currentSourceOnlyKey, defaultValue: true) as bool;
+  bool get currentSourceOnly {
+    if (_sealed || !Hive.isBoxOpen(boxName)) return true;
+    final raw = _box.get(_key(_currentSourceOnlyKey));
+    return raw is bool ? raw : true;
+  }
 
   Future<void> setCurrentSourceOnly(bool value) async {
     if (value == currentSourceOnly) return;
-    await _box.put(_currentSourceOnlyKey, value);
-    notifyListeners();
+    await _put(_currentSourceOnlyKey, value);
+    if (!_sealed) notifyListeners();
   }
 
   // ── Remembered filter/sort state (read once when a search runs) ───────────
   /// Stored by enum NAME so the index can shift without breaking persistence.
-  String? get contentFilterName => _box.get(_contentFilterKey) as String?;
+  String? get contentFilterName => _string(_contentFilterKey);
   Future<void> setContentFilterName(String name) =>
-      _box.put(_contentFilterKey, name);
+      _put(_contentFilterKey, name);
 
   /// Stored by enum name, same pattern as [contentFilterName].
-  String? get audioFilterName => _box.get(_audioFilterKey) as String?;
-  Future<void> setAudioFilterName(String name) =>
-      _box.put(_audioFilterKey, name);
+  String? get audioFilterName => _string(_audioFilterKey);
+  Future<void> setAudioFilterName(String name) => _put(_audioFilterKey, name);
 
   /// Stored by enum name, same pattern as [contentFilterName].
-  String? get statusFilterName => _box.get(_statusFilterKey) as String?;
+  String? get statusFilterName => _string(_statusFilterKey);
   Future<void> setStatusFilterName(String name) =>
-      _box.put(_statusFilterKey, name);
+      _put(_statusFilterKey, name);
 
-  String? get sortName => _box.get(_sortKey) as String?;
-  Future<void> setSortName(String name) => _box.put(_sortKey, name);
+  String? get sortName => _string(_sortKey);
+  Future<void> setSortName(String name) => _put(_sortKey, name);
 
   /// A genre keyword (e.g. "Action") or null for "Any".
-  String? get genre {
-    final g = _box.get(_genreKey) as String?;
-    return (g == null || g.isEmpty) ? null : g;
-  }
+  String? get genre => _string(_genreKey);
 
-  Future<void> setGenre(String? genre) => _box.put(_genreKey, genre ?? '');
+  Future<void> setGenre(String? genre) => _put(_genreKey, genre ?? '');
 
   /// Stored by enum name, same pattern as [contentFilterName].
   // Box-open guard: older test doubles subclass SearchPrefs without
   // overriding this newer getter and never open the Hive box.
-  String? get ratingFilterName =>
-      Hive.isBoxOpen(boxName) ? _box.get(_ratingFilterKey) as String? : null;
-  Future<void> setRatingFilterName(String name) async {
-    if (Hive.isBoxOpen(boxName)) await _box.put(_ratingFilterKey, name);
-  }
+  String? get ratingFilterName => _string(_ratingFilterKey);
+  Future<void> setRatingFilterName(String name) =>
+      _put(_ratingFilterKey, name);
 
   /// A decade start year (e.g. 2020 means 2020–2029) or null for "Any".
   ///
@@ -130,12 +185,18 @@ class SearchPrefs extends ChangeNotifier {
   /// it filtered close to nothing). Kept only so a value written by an older
   /// build stays inert rather than needing an explicit migration, and so
   /// existing test doubles that still override this don't need touching.
-  int? get decade => _box.get(_decadeKey) as int?;
+  int? get decade {
+    if (_sealed || !Hive.isBoxOpen(boxName)) return null;
+    final raw = _box.get(_key(_decadeKey));
+    return raw is int ? raw : null;
+  }
+
   Future<void> setDecade(int? decade) async {
+    if (_sealed || !Hive.isBoxOpen(boxName)) return;
     if (decade == null) {
-      await _box.delete(_decadeKey);
+      await _box.delete(_key(_decadeKey));
     } else {
-      await _box.put(_decadeKey, decade);
+      await _box.put(_key(_decadeKey), decade);
     }
   }
 }

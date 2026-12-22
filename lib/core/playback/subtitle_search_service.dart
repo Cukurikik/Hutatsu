@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:hutatsu/core/network/network_client.dart';
+import 'package:hutatsu/core/network/public_https_url.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../di/injector.dart';
@@ -55,12 +56,29 @@ class SubtitleSearchException implements Exception {
 /// `POST /download` with the chosen `file_id` to obtain a temporary link, then
 /// fetch that link to a temp file and return its local path.
 class SubtitleSearchService {
-  SubtitleSearchService({Dio? dio})
+  SubtitleSearchService({Dio? dio, String? apiKey})
     : _dio =
           dio ??
-          NetworkClientProfile.subtitleSearch.create();
+          NetworkClientProfile.subtitleSearch.create(),
+      _apiKeyOverride = apiKey;
 
   final Dio _dio;
+  final String? _apiKeyOverride;
+
+  /// Downloads left in the current quota window, as reported by the
+  /// last successful `/download` response (`remaining`). Null until
+  /// a download succeeds or when the API omits the field — the UI
+  /// can state the quota honestly instead of guessing (AY29).
+  int? lastRemainingDownloads;
+
+  static const int _maxSubtitleBytes = 4 * 1024 * 1024;
+  static const Set<String> _allowedFormats = {
+    'srt',
+    'vtt',
+    'ass',
+    'ssa',
+    'sub',
+  };
 
   static const String _base = 'https://api.opensubtitles.com/api/v1';
 
@@ -70,7 +88,7 @@ class SubtitleSearchService {
   PlaybackPrefs get _prefs => sl<PlaybackPrefs>();
 
   String get _apiKey {
-    final key = _prefs.subtitleApiKey.trim();
+    final key = (_apiKeyOverride ?? _prefs.subtitleApiKey).trim();
     if (key.isEmpty) {
       throw const SubtitleSearchException(
         'Add an OpenSubtitles API key in Settings',
@@ -94,6 +112,8 @@ class SubtitleSearchService {
     String language = 'en',
     ImdbId? imdbId,
     TmdbId? tmdbId,
+    int? season,
+    int? episode,
   }) async {
     final q = query.trim();
     if (q.isEmpty) return const [];
@@ -107,6 +127,12 @@ class SubtitleSearchService {
           if (imdbId != null && imdbId.trim().isNotEmpty) 'imdb_id': imdbId.trim(),
           // ignore: use_null_aware_elements
           if (tmdbId != null) 'tmdb_id': tmdbId,
+          // Episode identity (AY29): without these the API returns
+          // every episode of the show mixed together.
+          // ignore: use_null_aware_elements
+          if (season != null) 'season_number': season,
+          // ignore: use_null_aware_elements
+          if (episode != null) 'episode_number': episode,
         },
         options: Options(headers: headers),
       );
@@ -116,6 +142,17 @@ class SubtitleSearchService {
         if (item is! Map) continue;
         final attrs = item['attributes'];
         if (attrs is! Map) continue;
+        // Drop results whose own feature_details contradict the
+        // requested episode identity (AY29).
+        if (season != null || episode != null) {
+          final details = attrs['feature_details'];
+          if (details is Map) {
+            final s = (details['season_number'] as num?)?.toInt();
+            final e = (details['episode_number'] as num?)?.toInt();
+            if (season != null && s != null && s != season) continue;
+            if (episode != null && e != null && e != episode) continue;
+          }
+        }
         final files = attrs['files'];
         if (files is! List || files.isEmpty) continue;
         final first = files.first;
@@ -168,16 +205,29 @@ class SubtitleSearchService {
       if (url == null || url.isEmpty) {
         throw const SubtitleSearchException('No download link returned');
       }
+      // Provider-chosen link: public https only, never
+      // loopback/LAN/metadata (AY29 anti-SSRF).
+      final uri = Uri.tryParse(url);
+      if (uri == null || !isPublicHttpsUrl(uri)) {
+        throw const SubtitleSearchException(
+          'Subtitle download link was not a public https URL',
+        );
+      }
+      lastRemainingDownloads =
+          (res.data?['remaining'] as num?)?.toInt() ??
+          lastRemainingDownloads;
       link = WebUrl(url);
     } on DioException catch (e) {
       throw SubtitleSearchException(_dioMessage(e, 'download'));
     }
 
     try {
-      final ext = (result.format?.isNotEmpty ?? false) ? result.format! : 'srt';
+      // Extension comes from the API: whitelist it so it can never
+      // smuggle a path separator into the temp file name (AY29).
+      final rawExt = (result.format ?? '').toLowerCase().replaceAll('.', '');
+      final ext = _allowedFormats.contains(rawExt) ? rawExt : 'srt';
       final dir = await getTemporaryDirectory();
-      final path =
-          '${dir.path}/os_sub_${result.fileId}.${ext.replaceAll('.', '')}';
+      final path = '${dir.path}/os_sub_${result.fileId}.$ext';
       final bytes = await _dio.get<List<int>>(
         link,
         options: Options(
@@ -188,6 +238,11 @@ class SubtitleSearchService {
       final body = bytes.data;
       if (body == null || body.isEmpty) {
         throw const SubtitleSearchException('Downloaded subtitle was empty');
+      }
+      if (body.length > _maxSubtitleBytes) {
+        throw const SubtitleSearchException(
+          'Downloaded subtitle was too large',
+        );
       }
       await File(path).writeAsBytes(body, flush: true);
       return path;

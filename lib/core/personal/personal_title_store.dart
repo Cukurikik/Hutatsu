@@ -440,6 +440,31 @@ class PersonalTitleStore {
   String _prefixFor(String identity) =>
       'o:${hiveKey(identity, maxBytes: 96)}::';
 
+  /// Profile-deletion purge (AY15): every personal-title row of
+  /// the deleted owner+profile identity dies with the profile, so
+  /// a reused profile id never resurrects its titles. Runs
+  /// through the per-key queue (and bumps each key generation) so
+  /// a save queued before deletion cannot land after the purge.
+  /// Other profiles, other owners sharing the profile id, and
+  /// legacy ownerless rows are untouched.
+  Future<void> forgetProfile(String owner, String profileId) async {
+    final box = _boxOrNull;
+    if (box == null || owner.isEmpty || profileId.isEmpty) return;
+    final prefix = _prefixFor('$owner:$profileId');
+    final doomed = [
+      for (final key in box.keys)
+        if (key is String && key.startsWith(prefix)) key,
+    ];
+    for (final key in doomed) {
+      await _serialized(key, () async {
+        _nextGeneration(key);
+        await box.delete(key);
+        return true;
+      });
+    }
+    if (doomed.isNotEmpty) revision.value++;
+  }
+
   String _keyFor(String identity, SourceId sourceId, EntityId id) {
     final prefix = _prefixFor(identity);
     return '$prefix${hiveKey('$sourceId::$id', maxBytes: 255 - utf8.encode(prefix).length)}';

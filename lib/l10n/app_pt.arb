@@ -1648,6 +1648,13 @@
 	"typeUpper": "TIPO",
 	"audioUpper": "ÁUDIO",
 	"genreUpper": "GÊNERO",
+	"searchGroupMyLibrary": "Minha biblioteca",
+	"searchGroupOffline": "Offline",
+	"genreMatchAny": "Qualquer um destes",
+	"genreMatchAll": "Todos estes",
+	"filterPresets": "Predefinições",
+	"saveFilterPreset": "Salvar predefinição",
+	"presetName": "Nome da predefinição",
 	"movieLabel": "Filme",
 	"speakTheTitle": "Diga o título em voz alta",
 	"signedIn": "Conectado",
@@ -3532,6 +3539,9 @@
 	"echoExtensionsEnabled": "Ativar extensões Echo",
 	"echoNoRepositories": "Nenhum índice ainda. Adicione um para começar.",
 	"echoRepositoryAdded": "Índice adicionado",
+	"repositoryAlreadyInProfile": "Este repositório já está no seu perfil.",
+	"removeRepositoryLastOwner": "Este é o último perfil que usa este repositório, então ele será removido deste dispositivo e suas extensões instaladas serão desinstaladas.",
+	"removeRepositoryOtherProfilesKeep": "Outros perfis ainda usam este repositório, então ele e suas extensões instaladas permanecem neste dispositivo para eles.",
 	"echoRepositoryRemoved": "Índice removido",
 	"echoRepositoryRefreshed": "Índice atualizado",
 	"echoRequestFailed": "Falha na solicitação Echo",
@@ -4509,6 +4519,7 @@
 	"danmakuComments": "Comentários danmaku",
 	"danmakuCommentsSubtitle": "Comentários rolando sobre o vídeo. Desligado por padrão; nunca exibido para perfis Infantis ou no modo incógnito.",
 	"danmakuCommentsUnavailableSubtitle": "Indisponível para perfis Infantis, no modo incógnito ou antes de o seu perfil carregar.",
+	"danmakuNoSourceSubtitle": "Ainda não há uma fonte de comentários disponível, então o danmaku não pode ser ativado.",
 	"danmakuShortLabel": "Danmaku",
 	"communityBlockHashMissing": "Hash do pacote ausente — instalação bloqueada",
 	"communityBlockInstallerUnavailable": "Instalador ainda não disponível",
@@ -5300,5 +5311,47 @@
 	"translationSourceLanguage": "Idioma de origem",
 	"translationTargetLanguage": "Idioma de destino",
 	"translationProvider": "Provedor online",
-	"translationInvalidInstanceUrl": "Insira uma URL de instância válida (https://…) ou deixe-a vazia."
+	"translationInvalidInstanceUrl": "Insira uma URL de instância válida (https://…) ou deixe-a vazia.",
+	"updateCheckFailed": "Update check failed — try again",
+	"updateReceiptFailed": "Failed: {names}",
+	"@updateReceiptFailed": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"updateReceiptSkipped": "Skipped: {names}",
+	"@updateReceiptSkipped": {
+		"placeholders": {
+			"names": {
+				"type": "String"
+			}
+		}
+	},
+	"skipThisUpdate": "Skip this update",
+	"updateAllConfirmTitle": "Update extensions",
+	"sourceSettingsScope": "Aplica-se apenas a esta fonte, para todos os perfis neste dispositivo. Repor volta aos padrões da fonte.",
+	"sourcePrefsScope": "Guardado por esta fonte e partilhado por todos os perfis neste dispositivo.",
+	"couldNotLoadSourceSettings": "Não foi possível carregar as definições desta fonte. Verifique se a fonte está ativada e tente novamente.",
+	"sourceSettingsSaveFailed": "Não foi possível guardar as definições desta fonte. Tente novamente.",
+	"sourceSettingsCheckFailed": "Não foi possível verificar as definições desta fonte. Toque para tentar novamente.",
+	"nSelected": "{count} selecionados",
+	"@nSelected": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"linkCopied": "Link copiado",
+	"shareIncognitoWarning": "O modo anônimo está ativado — este link sai do app mesmo assim.",
+	"bulkMarkAborted": "Parou no meio — o perfil mudou, {count} marcados",
+	"@bulkMarkAborted": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	}
 }

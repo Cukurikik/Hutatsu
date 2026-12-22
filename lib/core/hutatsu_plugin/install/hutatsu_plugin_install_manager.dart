@@ -236,6 +236,8 @@ class HutatsuPluginInstallRequest {
     this.sideloadWarningAcknowledged = false,
     this.sideloadExplicitConsent = false,
     this.sideloadExpectedSha256,
+    this.approvedSensitiveCapabilities = const {},
+    this.consentProfileKey,
   }) : artifactBytes = List<int>.unmodifiable(artifactBytes),
        entryBytes = List<int>.unmodifiable(entryBytes);
 
@@ -255,6 +257,12 @@ class HutatsuPluginInstallRequest {
   final bool sideloadWarningAcknowledged;
   final bool sideloadExplicitConsent;
   final String? sideloadExpectedSha256;
+
+  /// Grant consent sensitif per izin + scope profil
+  /// dari layar consent; tercatat per profil di record.
+  final Set<HutatsuPluginCapability>
+      approvedSensitiveCapabilities;
+  final String? consentProfileKey;
 }
 
 class HutatsuPluginInstallRecord {
@@ -266,6 +274,8 @@ class HutatsuPluginInstallRecord {
     required List<int> entryBytes,
     Set<String> enabledProfileKeys = const {},
     Set<HutatsuPluginCapability> approvedCapabilities = const {},
+    Map<String, Set<HutatsuPluginCapability>>
+        consentByProfile = const {},
     this.sideloadWarningAcknowledged = false,
     this.sideloadExplicitConsent = false,
     this.sideloadExpectedSha256,
@@ -277,7 +287,17 @@ class HutatsuPluginInstallRecord {
        approvedCapabilities =
            Set<HutatsuPluginCapability>.unmodifiable(
              approvedCapabilities,
-           );
+           ),
+       consentByProfile =
+           Map<String, Set<HutatsuPluginCapability>>.unmodifiable(
+        {
+          for (final entry in consentByProfile.entries)
+            entry.key:
+                Set<HutatsuPluginCapability>.unmodifiable(
+              entry.value,
+            ),
+        },
+      );
 
   final HutatsuPluginManifest manifest;
   final HutatsuPluginSource source;
@@ -286,6 +306,19 @@ class HutatsuPluginInstallRecord {
   final List<int> entryBytes;
   final Set<String> enabledProfileKeys;
   final Set<HutatsuPluginCapability> approvedCapabilities;
+
+  /// Consent sensitif per profil untuk manifest
+  /// persis ini; profil lain tidak mewarisi.
+  final Map<String, Set<HutatsuPluginCapability>>
+      consentByProfile;
+
+  bool consentCoversProfile(String profileKey) {
+    final sensitive = manifest.sensitiveCapabilities;
+    if (sensitive.isEmpty) return true;
+    final approved = consentByProfile[profileKey];
+    return approved != null &&
+        sensitive.every(approved.contains);
+  }
   final bool sideloadWarningAcknowledged;
   final bool sideloadExplicitConsent;
   final String? sideloadExpectedSha256;
@@ -294,6 +327,9 @@ class HutatsuPluginInstallRecord {
 
   HutatsuPluginInstallRecord copyWith({
     Set<String>? enabledProfileKeys,
+    Map<String, Set<HutatsuPluginCapability>>?
+        consentByProfile,
+    Set<HutatsuPluginCapability>? approvedCapabilities,
   }) {
     return HutatsuPluginInstallRecord(
       manifest: manifest,
@@ -302,7 +338,10 @@ class HutatsuPluginInstallRecord {
       artifactBytes: artifactBytes,
       entryBytes: entryBytes,
       enabledProfileKeys: enabledProfileKeys ?? this.enabledProfileKeys,
-      approvedCapabilities: approvedCapabilities,
+      approvedCapabilities:
+          approvedCapabilities ?? this.approvedCapabilities,
+      consentByProfile:
+          consentByProfile ?? this.consentByProfile,
       sideloadWarningAcknowledged: sideloadWarningAcknowledged,
       sideloadExplicitConsent: sideloadExplicitConsent,
       sideloadExpectedSha256: sideloadExpectedSha256,
@@ -563,9 +602,32 @@ class HutatsuManagedInstallManager {
       );
     }
     if (existing != null) {
+      // Reinstall identik dengan grant profil baru:
+      // consent profil itu dicatat (profil lain wajib
+      // consent sendiri sebelum aktivasi sensitif).
+      var record = existing;
+      final key = request.consentProfileKey;
+      if (key != null &&
+          hutatsuPluginIsValidProfileKey(key) &&
+          request.approvedSensitiveCapabilities.isNotEmpty) {
+        record = existing.copyWith(
+          approvedCapabilities: {
+            ...existing.approvedCapabilities,
+            ...request.approvedSensitiveCapabilities,
+          }.intersection(manifest.capabilities.toSet()),
+          consentByProfile: {
+            ...existing.consentByProfile,
+            key: request.approvedSensitiveCapabilities
+                .intersection(
+              manifest.capabilities.toSet(),
+            ),
+          },
+        );
+        _replace(record);
+      }
       return HutatsuManagedInstallResult(
         HutatsuManagedInstallDecision.alreadyInstalled,
-        record: existing,
+        record: record,
         seamResult: seam,
       );
     }
@@ -575,8 +637,23 @@ class HutatsuManagedInstallManager {
       entrySha256: request.entrySha256Pin,
       artifactBytes: request.artifactBytes,
       entryBytes: request.entryBytes,
-      approvedCapabilities: context.approvedCapabilities
-          .intersection(manifest.capabilities.toSet()),
+      approvedCapabilities: {
+        ...context.approvedCapabilities,
+        ...request.approvedSensitiveCapabilities,
+      }.intersection(manifest.capabilities.toSet()),
+      consentByProfile:
+          request.consentProfileKey == null ||
+                  !hutatsuPluginIsValidProfileKey(
+                    request.consentProfileKey!,
+                  )
+              ? const {}
+              : {
+                  request.consentProfileKey!:
+                      request.approvedSensitiveCapabilities
+                          .intersection(
+                    manifest.capabilities.toSet(),
+                  ),
+                },
       sideloadWarningAcknowledged:
           isSideload && request.sideloadWarningAcknowledged,
       sideloadExplicitConsent:
@@ -884,8 +961,23 @@ class HutatsuManagedInstallManager {
     }
     final isSideload =
         record.source == HutatsuPluginSource.manualSideload;
+    // Aktivasi sensitif memakai consent profil ini
+    // sendiri; consent profil lain tidak diwarisi dan
+    // konteks pemanggil tidak bisa mengarangnya.
     final gate = hutatsuPluginGate(
-      context,
+      HutatsuPluginGateContext(
+        identityLoaded: context.identityLoaded,
+        isKids: context.isKids,
+        isIncognito: context.isIncognito,
+        adultToggle18: context.adultToggle18,
+        currentAppVersion: context.currentAppVersion,
+        approvedCapabilities:
+            record.consentByProfile[profileKey] ??
+                const <HutatsuPluginCapability>{},
+        installedVersion: context.installedVersion,
+        installedSha256: context.installedSha256,
+        allowRollback: context.allowRollback,
+      ),
       HutatsuPluginGateRequest(
         manifest: record.manifest,
         action: isSideload
@@ -1014,6 +1106,12 @@ class HutatsuManagedInstallManager {
       'approvedCapabilities': [
         for (final c in record.approvedCapabilities) c.wireName,
       ]..sort(),
+      'consentByProfile': {
+        for (final entry in record.consentByProfile.entries)
+          entry.key: [
+            for (final c in entry.value) c.wireName,
+          ]..sort(),
+      },
       'sideloadWarningAcknowledged':
           record.sideloadWarningAcknowledged,
       'sideloadExplicitConsent': record.sideloadExplicitConsent,
@@ -1038,8 +1136,13 @@ class HutatsuManagedInstallManager {
       'sideloadExplicitConsent',
       'sideloadExpectedSha256',
     };
-    if (raw.keys.length != fields.length ||
-        raw.keys.toSet().difference(fields).isNotEmpty) {
+    final keys = raw.keys.toSet();
+    final legacy = keys.length == fields.length &&
+        keys.containsAll(fields);
+    final current = keys.length == fields.length + 1 &&
+        keys.containsAll(fields) &&
+        keys.contains('consentByProfile');
+    if (!legacy && !current) {
       return null;
     }
     final manifestRaw = raw['manifest'];
@@ -1098,6 +1201,36 @@ class HutatsuManagedInstallManager {
         return null;
       }
     }
+    final consentByProfile =
+        <String, Set<HutatsuPluginCapability>>{};
+    if (current) {
+      final consentRaw = raw['consentByProfile'];
+      if (consentRaw is! Map<String, dynamic> ||
+          consentRaw.length >
+              hutatsuPluginInstallMaxProfileKeys) {
+        return null;
+      }
+      for (final entry in consentRaw.entries) {
+        if (!hutatsuPluginIsValidProfileKey(entry.key)) {
+          return null;
+        }
+        final wires = entry.value;
+        if (wires is! List ||
+            wires.length > hutatsuPluginMaxCapabilities) {
+          return null;
+        }
+        final caps = <HutatsuPluginCapability>{};
+        for (final wire in wires) {
+          if (wire is! String) return null;
+          final capability =
+              hutatsuPluginCapabilityFromWire(wire);
+          if (capability == null || !caps.add(capability)) {
+            return null;
+          }
+        }
+        consentByProfile[entry.key] = caps;
+      }
+    }
     final warning = raw['sideloadWarningAcknowledged'];
     final consent = raw['sideloadExplicitConsent'];
     final sideloadHash = raw['sideloadExpectedSha256'];
@@ -1114,6 +1247,7 @@ class HutatsuManagedInstallManager {
       entryBytes: entryBytes,
       enabledProfileKeys: enabled,
       approvedCapabilities: approved,
+      consentByProfile: consentByProfile,
       sideloadWarningAcknowledged: warning,
       sideloadExplicitConsent: consent,
       sideloadExpectedSha256: sideloadHash as String?,

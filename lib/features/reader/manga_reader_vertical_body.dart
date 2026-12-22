@@ -430,7 +430,16 @@ class MangaReaderVerticalBody {
       final controller = _zoomControllers.remove(k);
       if (controller == null) continue;
       _cancelDoubleTapZoom(controller);
-      controller.dispose();
+      // Jangan dispose di tengah build pagedItem: item halaman
+      // itu (atau cache PageView) masih memegang controller
+      // ini dan rebuild berikutnya addListener ke controller
+      // mati (terbukti lompat chapter via sheet ke chapter
+      // 5 halaman, isi ulang 23). Keluarkan dari map sekarang
+      // agar rebuild membuat controller baru, dispose yang
+      // lama sesudah frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        controller.dispose();
+      });
     }
   }
 }

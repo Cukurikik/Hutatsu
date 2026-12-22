@@ -270,8 +270,8 @@ void main() {
   });
 
   testWidgets(
-      'Kids: layar generik tanpa nama/izin, tutup = '
-      'nol terpasang', (tester) async {
+      'Kids lama: gate umur dicabut, layar consent '
+      'tampil; tolak = nol terpasang', (tester) async {
     isKids = true;
     HutatsuInstallManagerResult? result;
     await tester.pumpWidget(
@@ -282,12 +282,12 @@ void main() {
     );
     await tester.tap(find.text('Pasang'));
     await tester.pumpAndSettle();
-    expect(find.text('Contoh Resmi'), findsNothing);
+    expect(find.text('Contoh Resmi'), findsOneWidget);
     expect(
       find.text('Mengambil data dari jaringan'),
-      findsNothing,
+      findsOneWidget,
     );
-    await tester.tap(find.text('Tutup'));
+    await tester.tap(find.text('Tolak'));
     await tester.pumpAndSettle();
     expect(result, isNotNull);
     expect(

@@ -42,7 +42,10 @@ class MalCatalogue implements AnimeCatalogue {
       // nsfw rides the LIST fields too: a list row saved without
       // opening detail must still carry its adult mark for the
       // kids gate, not claim safe by omission.
-      'start_season,start_date,mean,media_type,nsfw';
+      // AY12: studios rides the same list request (already proven
+      // in _detailFields) so Home candidates carry a creator
+      // signal without a detail fetch per candidate.
+      'start_season,start_date,mean,media_type,nsfw,studios';
   static const String _detailFields =
       '$_listFields,synopsis,studios,media_type,num_chapters,'
       'mean,num_list_users,average_episode_duration,source,'
@@ -521,6 +524,11 @@ class MalCatalogue implements AnimeCatalogue {
             for (final g in (m['genres'] as List? ?? const []))
               if (g is Map && g['name'] is String) g['name'] as String,
           ],
+          // AY11/AY12: kreator dari studios payload list/detail.
+          creators: [
+            for (final s in (m['studios'] as List? ?? const []))
+              if (s is Map && s['name'] is String) s['name'] as String,
+          ].take(4).toList(),
           score: _score(m['mean']),
           // _listFields already asks for both; start_season is
           // anime-only, so manga/novels state their year through

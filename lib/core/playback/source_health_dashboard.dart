@@ -104,15 +104,30 @@ class SourceHealthDashboard {
       entries.where((e) => e.status == s).length;
 }
 
+/// AY22 gelombang-22: how long a responded record still counts
+/// as "recently responded" for switching. Older than this the
+/// row reads [SourceDashboardStatus.notChecked] — unknown again,
+/// never a stale healthy lie. A failed record goes stale after
+/// [SourceHealthStore.recheckWindow], matching isSkippable: the
+/// source may be retried, so the dashboard must not brand it
+/// failed forever.
+const Duration sourceDashboardRespondedWindow = Duration(hours: 24);
+
 /// Builds the dashboard from already-loaded sources and their
 /// stored records. [trustById] carries proven provenance; a
 /// missing id reads as [SourceTrustLabel.unverified].
+///
+/// [now] enables freshness: stale failed/responded records read
+/// as notChecked (last-checked/last-success still shown, latency
+/// and switching withdrawn). Without [now] the legacy behaviour
+/// is exact, so pure callers/tests keep their meaning.
 SourceHealthDashboard buildSourceHealthDashboard({
   required List<({EntityId id, String name})> sources,
   required SourceHealthRecord? Function(EntityId id) recordOf,
   required Map<EntityId, SourceTrustLabel> trustById,
   required EntityId? activeId,
   required SourceTransparencyBlock? block,
+  DateTime? now,
 }) {
   if (block != null) {
     return SourceHealthDashboard(entries: const [], block: block);
@@ -123,7 +138,7 @@ SourceHealthDashboard buildSourceHealthDashboard({
     if (!seen.add(s.id)) continue;
     final record = recordOf(s.id);
     final trust = trustById[s.id] ?? SourceTrustLabel.unverified;
-    final status = _statusOf(record);
+    final status = _statusOf(record, now: now);
     final responded =
         status == SourceDashboardStatus.healthy ||
         status == SourceDashboardStatus.slow;
@@ -162,11 +177,36 @@ int _rank(SourceDashboardStatus s) => switch (s) {
   SourceDashboardStatus.failed => 3,
 };
 
-SourceDashboardStatus _statusOf(SourceHealthRecord? record) {
+SourceDashboardStatus _statusOf(
+  SourceHealthRecord? record, {
+  DateTime? now,
+}) {
   if (record == null) return SourceDashboardStatus.notChecked;
-  if (record.status == SourceHealth.dead) {
+  final failed = record.status == SourceHealth.dead ||
+      record.reason == 'timeout' ||
+      record.reason == 'blocked';
+  if (now != null) {
+    final age = now.difference(record.checkedAt);
+    // AY23 gelombang-23: a future record (clock rollback /
+    // junk) is unknown again, not fresh forever — latency
+    // and switching are withdrawn like a stale record.
+    if (age.isNegative) return SourceDashboardStatus.notChecked;
+    if (failed && age >= SourceHealthStore.recheckWindow) {
+      return SourceDashboardStatus.notChecked;
+    }
+    if (!failed && age >= sourceDashboardRespondedWindow) {
+      return SourceDashboardStatus.notChecked;
+    }
+  }
+  if (failed) {
     return SourceDashboardStatus.failed;
   }
+  // AY22: timeout/blocked tercatat status ok (tidak di-skip di
+  // search) tapi BUKAN healthy di dashboard; slow tetap slow
+  // walau responseMs di bawah ambang. Reason 'empty' hidup
+  // (merespons tanpa isi) dan jatuh ke healthy di bawah,
+  // dibedakan lewat record.reason, bukan disembunyikan.
+  if (record.reason == 'slow') return SourceDashboardStatus.slow;
   final ms = record.responseMs;
   if (ms != null && ms > SourceHealthStore.slowThreshold.inMilliseconds) {
     return SourceDashboardStatus.slow;

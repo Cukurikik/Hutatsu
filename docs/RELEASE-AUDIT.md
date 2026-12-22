@@ -17,7 +17,7 @@ kanal rilis (Play Store vs APK langsung) belum diputuskan, dan
 push/merge
 final menunggu perintah owner. Debug-signed bukan rilis.
 
-Seluruh `uses:` workflow (24 titik, 7 action) sudah pin SHA commit
+Seluruh `uses:` workflow (56 titik, 8 action) sudah pin SHA commit
 penuh terverifikasi dari repo resmi masing-masing, dijaga test
 `final_release_gate_test.dart` yang gagal bila ada tag/branch/SHA
 pendek kembali masuk. Pin SHA bukan bukti workflow pernah jalan
