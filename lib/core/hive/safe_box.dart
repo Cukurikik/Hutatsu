@@ -52,7 +52,7 @@ void resetHiveInitForTest() {
 /// shape invited exactly that on a cold, slow device: TWO sequential
 /// path_provider calls (initFlutter's own, then a second documents lookup
 /// just to record [hiveBoxDir]), each abandoned after 3s — and a timeout
-/// does not cancel the plugin call, so a late completion raced the Retry
+/// does not cancel the plugin call, so a delayed completion raced the Retry
 /// and initDependencies re-entries, while a second-call timeout left
 /// [hiveBoxDir] null even though Hive was initialized, which turns
 /// quarantine into delete. Now: the directory is resolved ONCE, recorded
@@ -101,7 +101,7 @@ Future<String> _resolveHiveDir() async {
 /// therefore drop a write the app already awaited — which is how a
 /// completed guest onboarding came back as a fresh login. First-run and
 /// identity state must use this; bulk data can keep plain puts.
-Future<void> putDurably(Box<dynamic> box, Object key, dynamic value) async {
+Future<void> putDurably<E>(Box<E> box, Object key, E value) async {
   await box.put(key, value);
   await box.flush();
 }
@@ -131,14 +131,14 @@ Future<void> putDurably(Box<dynamic> box, Object key, dynamic value) async {
 /// not: two callers racing a corrupt box both caught, both quarantined,
 /// and the second rename could move the first caller's freshly reopened
 /// file aside. One flight per box closes that race.
-final Map<String, Future<Box<dynamic>>> _openingSafely = {};
+final Map<String, Future<Box<Object?>>> _openingSafely = {};
 
 Future<Box<E>> openBoxSafely<E>(String name) {
   final key = name.toLowerCase();
   final existing = _openingSafely[key];
   if (existing != null) return existing.then((box) => box as Box<E>);
   final run = _openBoxSafelyOnce<E>(name);
-  final stored = run.then<Box<dynamic>>((box) => box);
+  final stored = run.then<Box<Object?>>((box) => box);
   _openingSafely[key] = stored;
   void clear() {
     if (identical(_openingSafely[key], stored)) _openingSafely.remove(key);

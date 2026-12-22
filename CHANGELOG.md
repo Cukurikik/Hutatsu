@@ -1518,6 +1518,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Gate ratchet analyzer CI hijau lagi tanpa menaikkan baseline:
+  penulisan durable dan single-flight box penyimpanan lokal
+  kini bertipe generik eksplisit.
 - Boot dan penyimpanan lokal lebih tahan: inisialisasi storage
   single-flight dengan batas waktu, flag selesai onboarding
   ditulis durable (flush) tetap berbatas waktu, jadi restart
