@@ -43,7 +43,7 @@ void main() {
       ).readAsStringSync();
       expect(
         source,
-        contains('context.l10n.restoreSourcesLockedFailed'),
+        contains('l10n.restoreSourcesLockedFailed'),
         reason: '$name screen must localize the locked message',
       );
       expect(

@@ -36,7 +36,7 @@ void main() {
     final screen = File(
       'lib/features/sources/stremio_sources_screen.dart',
     ).readAsStringSync();
-    expect(screen, contains('context.l10n.stremioRequestFailed'));
+    expect(screen, contains('l10n.stremioRequestFailed'));
     expect(screen, isNot(contains("'Addon request failed'")));
     // Same shape as the five sibling screens' ...RequestFailed keys:
     // resolves non-empty in every shipped locale.

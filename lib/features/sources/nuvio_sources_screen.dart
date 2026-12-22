@@ -77,8 +77,7 @@ class _NuvioSourcesScreenState extends State<NuvioSourcesScreen> {
     final l10n = context.l10n;
     if (error is NuvioInstallException) {
       return switch (error.kind) {
-        NuvioInstallErrorKind.invalidManifestUrl =>
-          l10n.nuvioInstallInvalidUrl,
+        NuvioInstallErrorKind.invalidManifestUrl => l10n.nuvioInstallInvalidUrl,
         NuvioInstallErrorKind.noUsableScrapers =>
           l10n.nuvioInstallNoUsableScrapers,
         NuvioInstallErrorKind.scraperDisabled =>
@@ -93,11 +92,11 @@ class _NuvioSourcesScreenState extends State<NuvioSourcesScreen> {
         NuvioInstallErrorKind.rateLimited => l10n.nuvioInstallRateLimited,
         NuvioInstallErrorKind.timedOut => l10n.nuvioInstallTimedOut,
         NuvioInstallErrorKind.fileTooLarge => l10n.nuvioInstallFileTooLarge,
-        NuvioInstallErrorKind.httpStatus => error.status == null
-            ? l10n.nuvioInstallRequestFailed
-            : l10n.nuvioInstallHttpStatus(error.status ?? 0),
-        NuvioInstallErrorKind.requestFailed =>
-          l10n.nuvioInstallRequestFailed,
+        NuvioInstallErrorKind.httpStatus => switch (error.status) {
+          final status? => l10n.nuvioInstallHttpStatus(status),
+          null => l10n.nuvioInstallRequestFailed,
+        },
+        NuvioInstallErrorKind.requestFailed => l10n.nuvioInstallRequestFailed,
         NuvioInstallErrorKind.tooManyRedirects =>
           l10n.nuvioInstallTooManyRedirects,
       };
@@ -249,9 +248,7 @@ class _NuvioSourcesScreenState extends State<NuvioSourcesScreen> {
                             borderRadius: BorderRadius.circular(18),
                           ),
                         ),
-                        child: Text(
-                          _busy ? '…' : l10n.nuvioAddRepository,
-                        ),
+                        child: Text(_busy ? '…' : l10n.nuvioAddRepository),
                       ),
                     ),
                     // Suggestions below the manual field, so pasting
@@ -374,8 +371,7 @@ class _NuvioSourcesScreenState extends State<NuvioSourcesScreen> {
     final l10n = context.l10n;
     final allowed = _manager.scraperAllowed(scraper);
     final notes = <String>[
-      if (scraper.supportedTypes.isNotEmpty)
-        scraper.supportedTypes.join(' · '),
+      if (scraper.supportedTypes.isNotEmpty) scraper.supportedTypes.join(' · '),
       if (scraper.contentLanguages.isNotEmpty)
         scraper.contentLanguages.join(', '),
       if (!allowed) l10n.nuvioDisabledByRepository,

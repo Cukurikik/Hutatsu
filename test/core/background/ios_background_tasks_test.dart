@@ -81,7 +81,10 @@ class _Repo implements CatalogueRepository {
   }
 
   @override
-  Future<List<HomeSection>> home({String category = 'sub', SourceId? sourceId}) async => const [];
+  Future<List<HomeSection>> home({
+    String category = 'sub',
+    SourceId? sourceId,
+  }) async => const [];
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -205,11 +208,7 @@ void main() {
         reason: 'unknown network fails closed for downloads',
       );
       expect(
-        iosBgHold(
-          IosBgTaskKind.processing,
-          _gate(wifiOnly: false),
-          _cellular,
-        ),
+        iosBgHold(IosBgTaskKind.processing, _gate(wifiOnly: false), _cellular),
         IosBgHold.none,
       );
     });
@@ -389,9 +388,7 @@ void main() {
               'networkExpensive': false,
             },
             'bgTaskTakePending' =>
-              takes++ == 0
-                  ? {'kind': 'processing', 'token': 'tok-1'}
-                  : null,
+              takes++ == 0 ? {'kind': 'processing', 'token': 'tok-1'} : null,
             _ => null,
           };
         },
@@ -528,8 +525,18 @@ void main() {
 
     test('settings copy states timing is not guaranteed, 12 locales', () {
       for (final loc in [
-        'en', 'id', 'ja', 'zh', 'zh_TW', 'es',
-        'de', 'fr', 'it', 'pt', 'tr', 'ar',
+        'en',
+        'id',
+        'ja',
+        'zh',
+        'zh_TW',
+        'es',
+        'de',
+        'fr',
+        'it',
+        'pt',
+        'tr',
+        'ar',
       ]) {
         final arb = File('lib/l10n/app_$loc.arb').readAsStringSync();
         expect(arb, contains('"bgTasksTitle"'), reason: loc);
@@ -581,8 +588,7 @@ void main() {
         sent: sent,
         gate: () => _gate(identityLoaded: identityLoaded),
         onRefresh: (_) async => refreshed++,
-        pending: () =>
-            takes++ == 0 ? {'kind': 'refresh', 'token': 't1'} : null,
+        pending: () => takes++ == 0 ? {'kind': 'refresh', 'token': 't1'} : null,
       );
       await s.start();
       expect(refreshed, 0);
@@ -594,8 +600,8 @@ void main() {
       identityLoaded = true;
       await s.onContextChanged();
       expect(refreshed, 1);
-      final complete = sent.lastWhere((e) => e.$1 == 'bgTaskComplete').$2
-          as Map;
+      final complete =
+          sent.lastWhere((e) => e.$1 == 'bgTaskComplete').$2 as Map;
       expect(complete['token'], 't1');
       expect(complete['success'], isTrue);
     });
@@ -684,9 +690,10 @@ void main() {
       expect(smartCalls, 0, reason: 'refresh must not enqueue downloads');
       // Already-expired deadline: nothing fetched, nothing counted.
       final repo = _Repo();
-      await SubscriptionChecker(repo, store).checkAll(
-        deadline: DateTime.now().subtract(const Duration(seconds: 1)),
-      );
+      await SubscriptionChecker(
+        repo,
+        store,
+      ).checkAll(deadline: DateTime.now().subtract(const Duration(seconds: 1)));
       expect(repo.asked, isEmpty);
       await Hive.close();
       await dir.delete(recursive: true);
@@ -727,12 +734,13 @@ void main() {
       );
     });
 
-    test('LOW: Kids profile gets no background tiles', () {
+    test('LOW: background tiles need loaded identity, no age gate', () {
       final privacy = File(
         'lib/features/settings/settings_privacy.dart',
       ).readAsStringSync();
       expect(privacy, contains('_bgTilesVisible'));
-      expect(privacy, contains('activeProfile.isKids'));
+      expect(privacy, contains('isLoadedForCurrentUser'));
+      expect(privacy, isNot(contains('activeProfile.isKids')));
     });
   });
 
@@ -764,62 +772,53 @@ void main() {
       supported: () => true,
     );
 
-    test(
-      'F1 HIGH boot production order: start before first load, '
-      'pickup after loadForUser despite no contextRevision bump',
-      () async {
-        final dir = await Directory.systemTemp.createTemp('bgboot');
-        Hive.init(dir.path);
-        await ViewerProfileStore.init();
-        final store = ViewerProfileStore(
-          themeApplier: (_) async {},
-        );
-        final sent = <(String, Object?)>[];
-        var refreshed = 0;
-        var takes = 0;
-        final s = svc2(
-          sent: sent,
-          gate: () => _gate(
-            identityLoaded: store.isLoadedForCurrentUser,
-            identityKey: '${store.ownerKey}:${store.dataProfileId}',
-          ),
-          onRefresh: (_) async => refreshed++,
-          pending: () =>
-              takes++ == 0 ? {'kind': 'refresh', 'token': 'boot1'} : null,
-        );
-        // Injector wiring (production order): listeners first,
-        // start() inside initDependencies, loadForUser after.
-        store.contextRevision.addListener(
-          () => unawaited(s.onContextChanged()),
-        );
-        store.identityRevision.addListener(
-          () => unawaited(s.onContextChanged()),
-        );
-        await s.start();
-        expect(refreshed, 0);
-        expect(
-          sent.where((e) => e.$1 == 'bgTaskTakePending'),
-          isEmpty,
-          reason: 'identity not loaded yet',
-        );
-        await store.loadForUser(attemptRemote: false);
-        expect(
-          store.contextRevision.value,
-          0,
-          reason: 'first load deliberately does not bump it',
-        );
-        for (var i = 0; i < 50 && refreshed == 0; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 10));
-        }
-        expect(refreshed, 1, reason: 'pickup released by first load');
-        final complete =
-            sent.lastWhere((e) => e.$1 == 'bgTaskComplete').$2 as Map;
-        expect(complete['token'], 'boot1');
-        expect(complete['success'], isTrue);
-        await Hive.close();
-        await dir.delete(recursive: true);
-      },
-    );
+    test('F1 HIGH boot production order: start before first load, '
+        'pickup after loadForUser despite no contextRevision bump', () async {
+      final dir = await Directory.systemTemp.createTemp('bgboot');
+      Hive.init(dir.path);
+      await ViewerProfileStore.init();
+      final store = ViewerProfileStore(themeApplier: (_) async {});
+      final sent = <(String, Object?)>[];
+      var refreshed = 0;
+      var takes = 0;
+      final s = svc2(
+        sent: sent,
+        gate: () => _gate(
+          identityLoaded: store.isLoadedForCurrentUser,
+          identityKey: '${store.ownerKey}:${store.dataProfileId}',
+        ),
+        onRefresh: (_) async => refreshed++,
+        pending: () =>
+            takes++ == 0 ? {'kind': 'refresh', 'token': 'boot1'} : null,
+      );
+      // Injector wiring (production order): listeners first,
+      // start() inside initDependencies, loadForUser after.
+      store.contextRevision.addListener(() => unawaited(s.onContextChanged()));
+      store.identityRevision.addListener(() => unawaited(s.onContextChanged()));
+      await s.start();
+      expect(refreshed, 0);
+      expect(
+        sent.where((e) => e.$1 == 'bgTaskTakePending'),
+        isEmpty,
+        reason: 'identity not loaded yet',
+      );
+      await store.loadForUser(attemptRemote: false);
+      expect(
+        store.contextRevision.value,
+        0,
+        reason: 'first load deliberately does not bump it',
+      );
+      for (var i = 0; i < 50 && refreshed == 0; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(refreshed, 1, reason: 'pickup released by first load');
+      final complete =
+          sent.lastWhere((e) => e.$1 == 'bgTaskComplete').$2 as Map;
+      expect(complete['token'], 'boot1');
+      expect(complete['success'], isTrue);
+      await Hive.close();
+      await dir.delete(recursive: true);
+    });
 
     test('F5 profile change mid-run cancels + disarms', () async {
       final sent = <(String, Object?)>[];
@@ -891,12 +890,8 @@ void main() {
       expect(await running, isFalse);
     });
 
-    test('F6 dispatch into unloaded identity defers, not consumes',
-        () async {
-      final s = svc2(
-        sent: [],
-        gate: () => _gate(identityLoaded: false),
-      );
+    test('F6 dispatch into unloaded identity defers, not consumes', () async {
+      final s = svc2(sent: [], gate: () => _gate(identityLoaded: false));
       expect(
         await s.handleNativeCall(
           const MethodCall('bgTaskRun', {'kind': 'refresh', 'token': 't'}),
@@ -905,8 +900,7 @@ void main() {
       );
     });
 
-    test('F4 wait pauses on deadline/cancel, not only gate hold',
-        () async {
+    test('F4 wait pauses on deadline/cancel, not only gate hold', () async {
       var paused = 0;
       final context = IosBgRunContext(
         deadline: DateTime.now().add(const Duration(seconds: 5)),
@@ -923,8 +917,7 @@ void main() {
       expect(paused, 1);
     });
 
-    test('F3 journal marker fail-closed + clear only-if-mine',
-        () async {
+    test('F3 journal marker fail-closed + clear only-if-mine', () async {
       final dir = await Directory.systemTemp.createTemp('bgjournal');
       final journal = HlsDownloadJournal(dir);
       expect(await journal.allowedProfile(), isNull);
@@ -939,18 +932,14 @@ void main() {
       await File('${dir.path}/allowed-profile.txt').writeAsString('');
       expect(await journal.allowedProfile(), hlsJournalDenyAllProfile);
       expect(
-        hlsJobAllowedForProfile(
-          {'profileId': null},
-          hlsJournalDenyAllProfile,
-        ),
+        hlsJobAllowedForProfile({'profileId': null}, hlsJournalDenyAllProfile),
         isFalse,
       );
       expect(await journal.setAllowedProfile(''), isFalse);
       await dir.delete(recursive: true);
     });
 
-    test('F4 checker: cancel during fetch, no count/smart after',
-        () async {
+    test('F4 checker: cancel during fetch, no count/smart after', () async {
       final dir = await Directory.systemTemp.createTemp('bgcheck2');
       Hive.init(dir.path);
       await SubscriptionStore.init();
@@ -984,17 +973,18 @@ void main() {
       final watch = Stopwatch()..start();
       expect(await s.run(IosBgTaskKind.refresh), isFalse);
       expect(ran, isFalse, reason: 'work must not start post-deadline');
-      expect(watch.elapsed, lessThan(const Duration(seconds: 2)),
-          reason: 'run must not park on a hanging environment read');
+      expect(
+        watch.elapsed,
+        lessThan(const Duration(seconds: 2)),
+        reason: 'run must not park on a hanging environment read',
+      );
     });
 
-    test('MEDIUM wait: hanging hold read pauses at the deadline',
-        () async {
+    test('MEDIUM wait: hanging hold read pauses at the deadline', () async {
       var paused = 0;
       final held = await iosBgWaitForDownloads(
         context: IosBgRunContext(
-          deadline:
-              DateTime.now().add(const Duration(milliseconds: 50)),
+          deadline: DateTime.now().add(const Duration(milliseconds: 50)),
         ),
         hasActiveDownloads: () => true,
         currentHold: () => Completer<IosBgHold>().future,
@@ -1018,15 +1008,13 @@ void main() {
       final hold = await s.currentHold(
         IosBgTaskKind.processing,
         context: IosBgRunContext(
-          deadline:
-              DateTime.now().add(const Duration(milliseconds: 50)),
+          deadline: DateTime.now().add(const Duration(milliseconds: 50)),
         ),
       );
       expect(hold, IosBgHold.environmentUnknown);
     });
 
-    test('MEDIUM processing window flag only inside the worker',
-        () async {
+    test('MEDIUM processing window flag only inside the worker', () async {
       late IosBackgroundTaskService s;
       bool? duringProcessing;
       bool? duringRefresh;
@@ -1039,8 +1027,7 @@ void main() {
           'networkExpensive': false,
         },
         gate: _gate,
-        onRefresh: (_) async =>
-            duringRefresh = s.isProcessingWindowActive,
+        onRefresh: (_) async => duringRefresh = s.isProcessingWindowActive,
         onProcessing: (_) async =>
             duringProcessing = s.isProcessingWindowActive,
         supported: () => true,
@@ -1050,11 +1037,13 @@ void main() {
       expect(duringProcessing, isTrue);
       expect(s.isProcessingWindowActive, isFalse);
       await s.run(IosBgTaskKind.refresh);
-      expect(duringRefresh, isFalse,
-          reason: 'refresh is not a download window');
+      expect(
+        duringRefresh,
+        isFalse,
+        reason: 'refresh is not a download window',
+      );
       // Injector gate reads the window, not mere opt-in.
-      final injector =
-          File('lib/core/di/injector.dart').readAsStringSync();
+      final injector = File('lib/core/di/injector.dart').readAsStringSync();
       expect(injector, contains('isProcessingWindowActive'));
       expect(
         injector,
@@ -1062,8 +1051,7 @@ void main() {
       );
     });
 
-    test('LOW identity+context double bump coalesces to one pass',
-        () async {
+    test('LOW identity+context double bump coalesces to one pass', () async {
       final sent = <(String, Object?)>[];
       final s = IosBackgroundTaskService(
         sender: (method, args) async {

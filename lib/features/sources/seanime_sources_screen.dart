@@ -82,18 +82,17 @@ class _SeanimeSourcesScreenState extends State<SeanimeSourcesScreen> {
     final l10n = context.l10n;
     if (error is SeanimeInstallException) {
       return switch (error.kind) {
-        SeanimeInstallErrorKind.invalidUrl =>
-          l10n.seanimeInstallInvalidUrl,
+        SeanimeInstallErrorKind.invalidUrl => l10n.seanimeInstallInvalidUrl,
         SeanimeInstallErrorKind.notMarketplace =>
           l10n.seanimeInstallNotMarketplace,
         SeanimeInstallErrorKind.noSupportedExtensionsFiltered =>
-          error.count == null
-              ? l10n.seanimeInstallNoSupported
-              : l10n.seanimeInstallNoSupportedFiltered(error.count ?? 0),
+          switch (error.count) {
+            final count? => l10n.seanimeInstallNoSupportedFiltered(count),
+            null => l10n.seanimeInstallNoSupported,
+          },
         SeanimeInstallErrorKind.noSupportedExtensions =>
           l10n.seanimeInstallNoSupported,
-        SeanimeInstallErrorKind.notManifest =>
-          l10n.seanimeInstallNotManifest,
+        SeanimeInstallErrorKind.notManifest => l10n.seanimeInstallNotManifest,
         SeanimeInstallErrorKind.manifestRefreshKeptInstalled =>
           l10n.seanimeInstallManifestRefreshKept,
         SeanimeInstallErrorKind.marketplaceRefreshKeptInstalled =>
@@ -103,24 +102,24 @@ class _SeanimeSourcesScreenState extends State<SeanimeSourcesScreen> {
         SeanimeInstallErrorKind.extensionNoLongerInRepository =>
           l10n.seanimeInstallExtensionGone,
         SeanimeInstallErrorKind.unsupportedLanguage =>
-          l10n.seanimeInstallUnsupportedLanguage(
-            error.detail ?? 'unknown',
-          ),
+          l10n.seanimeInstallUnsupportedLanguage(switch (error.detail) {
+            final detail? => detail,
+            null => 'unknown',
+          }),
         SeanimeInstallErrorKind.flaggedSourcesToggleOff =>
           l10n.seanimeInstallFlaggedToggleOff,
         SeanimeInstallErrorKind.manifestNotJson =>
           l10n.seanimeInstallManifestNotJson,
-        SeanimeInstallErrorKind.codeTooLarge =>
-          l10n.seanimeInstallCodeTooLarge,
-        SeanimeInstallErrorKind.unsupportedType => error.detail == null
-            ? l10n.seanimeInstallUnsupportedTypeUnknown
-            : l10n.seanimeInstallUnsupportedType(error.detail ?? ''),
+        SeanimeInstallErrorKind.codeTooLarge => l10n.seanimeInstallCodeTooLarge,
+        SeanimeInstallErrorKind.unsupportedType => switch (error.detail) {
+          final detail? => l10n.seanimeInstallUnsupportedType(detail),
+          null => l10n.seanimeInstallUnsupportedTypeUnknown,
+        },
         SeanimeInstallErrorKind.unsupportedTypeUnknown =>
           l10n.seanimeInstallUnsupportedTypeUnknown,
         SeanimeInstallErrorKind.manifestTypeMismatch =>
           l10n.seanimeInstallManifestTypeMismatch,
-        SeanimeInstallErrorKind.manifestNoId =>
-          l10n.seanimeInstallManifestNoId,
+        SeanimeInstallErrorKind.manifestNoId => l10n.seanimeInstallManifestNoId,
         SeanimeInstallErrorKind.manifestIdMismatch =>
           l10n.seanimeInstallManifestIdMismatch,
         SeanimeInstallErrorKind.manifestNoCode =>
@@ -129,14 +128,13 @@ class _SeanimeSourcesScreenState extends State<SeanimeSourcesScreen> {
           l10n.seanimeInstallCodeUrlNotPublicHttps,
         SeanimeInstallErrorKind.onlyPublicHttps =>
           l10n.seanimeInstallOnlyPublicHttps,
-        SeanimeInstallErrorKind.rateLimited =>
-          l10n.seanimeInstallRateLimited,
+        SeanimeInstallErrorKind.rateLimited => l10n.seanimeInstallRateLimited,
         SeanimeInstallErrorKind.timedOut => l10n.seanimeInstallTimedOut,
-        SeanimeInstallErrorKind.fileTooLarge =>
-          l10n.seanimeInstallFileTooLarge,
-        SeanimeInstallErrorKind.httpStatus => error.status == null
-            ? l10n.seanimeInstallRequestFailed
-            : l10n.seanimeInstallHttpStatus(error.status ?? 0),
+        SeanimeInstallErrorKind.fileTooLarge => l10n.seanimeInstallFileTooLarge,
+        SeanimeInstallErrorKind.httpStatus => switch (error.status) {
+          final status? => l10n.seanimeInstallHttpStatus(status),
+          null => l10n.seanimeInstallRequestFailed,
+        },
         SeanimeInstallErrorKind.requestFailed =>
           l10n.seanimeInstallRequestFailed,
         SeanimeInstallErrorKind.tooManyRedirects =>
@@ -281,11 +279,12 @@ class _SeanimeSourcesScreenState extends State<SeanimeSourcesScreen> {
                         () => values[field.name] = v ? 'true' : 'false',
                       ),
                     )
-                  else if (field.type == 'select' &&
-                      field.options.isNotEmpty)
+                  else if (field.type == 'select' && field.options.isNotEmpty)
                     DropdownButtonFormField<String>(
                       initialValue:
-                          field.options.any((o) => o.value == values[field.name])
+                          field.options.any(
+                            (o) => o.value == values[field.name],
+                          )
                           ? values[field.name]
                           : field.options.first.value,
                       decoration: InputDecoration(labelText: field.label),
@@ -296,9 +295,8 @@ class _SeanimeSourcesScreenState extends State<SeanimeSourcesScreen> {
                             child: Text(option.label),
                           ),
                       ],
-                      onChanged: (v) => setDialogState(
-                        () => values[field.name] = v ?? '',
-                      ),
+                      onChanged: (v) =>
+                          setDialogState(() => values[field.name] = v ?? ''),
                     )
                   else
                     TextField(
@@ -410,9 +408,7 @@ class _SeanimeSourcesScreenState extends State<SeanimeSourcesScreen> {
                             borderRadius: BorderRadius.circular(18),
                           ),
                         ),
-                        child: Text(
-                          _busy ? '…' : l10n.seanimeAddMarketplace,
-                        ),
+                        child: Text(_busy ? '…' : l10n.seanimeAddMarketplace),
                       ),
                     ),
                     const SizedBox(height: 20),

@@ -98,10 +98,9 @@ void main() {
       'lib/core/stats/activity_ledger.dart',
       'lib/features/statistics/statistics_screen.dart',
     ]) {
-      final source = File(path)
-          .readAsLinesSync()
-          .where((l) => l.startsWith('import'))
-          .join('\n');
+      final source = File(
+        path,
+      ).readAsLinesSync().where((l) => l.startsWith('import')).join('\n');
       for (final banned in [
         'package:dio',
         'package:http',
@@ -120,7 +119,7 @@ void main() {
 
   test('ledger box is in the profile-delete purge list', () {
     final source = File(
-      'lib/core/profiles/viewer_profile.dart',
+      'lib/core/profiles/profile_orphan_sweep.dart',
     ).readAsStringSync();
     expect(source.contains("'activity_ledger'"), isTrue);
   });

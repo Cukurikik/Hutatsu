@@ -82,8 +82,7 @@ class _ShosetsuSourcesScreenState extends State<ShosetsuSourcesScreen> {
     final l10n = context.l10n;
     if (error is ShosetsuInstallException) {
       return switch (error.kind) {
-        ShosetsuInstallErrorKind.invalidUrl =>
-          l10n.shosetsuInstallInvalidUrl,
+        ShosetsuInstallErrorKind.invalidUrl => l10n.shosetsuInstallInvalidUrl,
         ShosetsuInstallErrorKind.noUsableExtensions =>
           l10n.shosetsuInstallNoUsable,
         ShosetsuInstallErrorKind.refreshKeptInstalled =>
@@ -93,10 +92,10 @@ class _ShosetsuSourcesScreenState extends State<ShosetsuSourcesScreen> {
         ShosetsuInstallErrorKind.extensionNoLongerInRepository =>
           l10n.shosetsuInstallExtensionGone,
         ShosetsuInstallErrorKind.libraryVersionUnsupported =>
-          l10n.shosetsuInstallLibraryVersionUnsupported(
-            error.detail ?? '',
-            shosetsuSupportedLibVer,
-          ),
+          l10n.shosetsuInstallLibraryVersionUnsupported(switch (error.detail) {
+            final detail? => detail,
+            null => 'unknown',
+          }, shosetsuSupportedLibVer),
         ShosetsuInstallErrorKind.flaggedSourcesToggleOff =>
           l10n.shosetsuInstallFlaggedToggleOff,
         ShosetsuInstallErrorKind.extensionHashMismatch =>
@@ -116,18 +115,21 @@ class _ShosetsuSourcesScreenState extends State<ShosetsuSourcesScreen> {
         ShosetsuInstallErrorKind.headerLibraryVersionMismatch =>
           l10n.shosetsuInstallHeaderLibraryVersionMismatch,
         ShosetsuInstallErrorKind.missingExtensionLibrary =>
-          l10n.shosetsuInstallMissingLibrary(error.detail ?? ''),
+          switch (error.detail) {
+            final detail? => l10n.shosetsuInstallMissingLibrary(detail),
+            null => l10n.shosetsuInstallNoUsable,
+          },
         ShosetsuInstallErrorKind.notIndex => l10n.shosetsuInstallNotIndex,
         ShosetsuInstallErrorKind.onlyPublicHttps =>
           l10n.shosetsuInstallOnlyPublicHttps,
-        ShosetsuInstallErrorKind.rateLimited =>
-          l10n.shosetsuInstallRateLimited,
+        ShosetsuInstallErrorKind.rateLimited => l10n.shosetsuInstallRateLimited,
         ShosetsuInstallErrorKind.timedOut => l10n.shosetsuInstallTimedOut,
         ShosetsuInstallErrorKind.fileTooLarge =>
           l10n.shosetsuInstallFileTooLarge,
-        ShosetsuInstallErrorKind.httpStatus => error.status == null
-            ? l10n.shosetsuInstallRequestFailed
-            : l10n.shosetsuInstallHttpStatus(error.status ?? 0),
+        ShosetsuInstallErrorKind.httpStatus => switch (error.status) {
+          final status? => l10n.shosetsuInstallHttpStatus(status),
+          null => l10n.shosetsuInstallRequestFailed,
+        },
         ShosetsuInstallErrorKind.requestFailed =>
           l10n.shosetsuInstallRequestFailed,
         ShosetsuInstallErrorKind.tooManyRedirects =>
@@ -245,8 +247,7 @@ class _ShosetsuSourcesScreenState extends State<ShosetsuSourcesScreen> {
                 Text(script.name, style: AppText.caption),
                 const SizedBox(height: 12),
                 for (final field in schema) ...[
-                  if (field['type'] == 'checkbox' ||
-                      field['type'] == 'switch')
+                  if (field['type'] == 'checkbox' || field['type'] == 'switch')
                     SwitchListTile(
                       title: Text('${field['name'] ?? field['id']}'),
                       value: values['${field['id']}'] == true,
@@ -263,9 +264,7 @@ class _ShosetsuSourcesScreenState extends State<ShosetsuSourcesScreen> {
                         final index = current is num
                             ? current.toInt()
                             : options.indexOf(current);
-                        return index >= 0 && index < options.length
-                            ? index
-                            : 0;
+                        return index >= 0 && index < options.length ? index : 0;
                       }(),
                       decoration: InputDecoration(
                         labelText: '${field['name'] ?? field['id']}',
@@ -397,9 +396,7 @@ class _ShosetsuSourcesScreenState extends State<ShosetsuSourcesScreen> {
                             borderRadius: BorderRadius.circular(18),
                           ),
                         ),
-                        child: Text(
-                          _busy ? '…' : l10n.shosetsuAddRepository,
-                        ),
+                        child: Text(_busy ? '…' : l10n.shosetsuAddRepository),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -540,8 +537,7 @@ class _ShosetsuSourcesScreenState extends State<ShosetsuSourcesScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            for (final script in visible)
-              _extensionRow(context, repo, script),
+            for (final script in visible) _extensionRow(context, repo, script),
           ],
         ),
       ),

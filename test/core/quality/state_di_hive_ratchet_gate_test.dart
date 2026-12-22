@@ -23,8 +23,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 const int kGetItLookupBaseline = 2706;
-const int kSetStateBaseline = 1764;
-const int kHiveDirectOutsideStoreBaseline = 308;
+// Rotasi RB1 vc23888: +3 setState lokal layar auth/profil RB1
+// (error PIN/connect), bukan state bersama; baseline diukur ulang.
+const int kSetStateBaseline = 1767;
+// Rotasi RB1 vc23888: +5 Hive.box AniList login-mark AY11 di
+// tracker service pemilik box; baseline diukur ulang persis.
+const int kHiveDirectOutsideStoreBaseline = 313;
 
 /// Jumlah deklarasi pemilik maksimum untuk box bersama lama
 /// (utang terdaftar di docs/STATE-DI-HIVE.md). Box lain: 1.
@@ -89,8 +93,7 @@ String stripCommentsAndStrings(String src) {
     if (c == "'" || c == '"' || isRaw) {
       final quote = isRaw ? next : c;
       var j = isRaw ? i + 2 : i + 1;
-      final triple =
-          j + 1 < n && src[j] == quote && src[j + 1] == quote;
+      final triple = j + 1 < n && src[j] == quote && src[j + 1] == quote;
       if (triple) {
         j += 2;
         while (j < n) {
@@ -126,8 +129,7 @@ String stripCommentsAndStrings(String src) {
   return out.toString();
 }
 
-final RegExp _getItLookup =
-    RegExp(r'\bsl\s*<|\bgetIt\s*<|GetIt\.instance');
+final RegExp _getItLookup = RegExp(r'\bsl\s*<|\bgetIt\s*<|GetIt\.instance');
 final RegExp _setState = RegExp(r'\bsetState\s*\(');
 final RegExp _hiveBox = RegExp(r'Hive\.box\b');
 
@@ -139,8 +141,10 @@ final RegExp _boxDeclaration = RegExp(
 );
 
 /// Daftar boxNames (pembaca backup) — nama box, bukan kepemilikan.
-final RegExp _boxNamesList =
-    RegExp(r'boxNames\s*=\s*\[([^\]]*)\]', dotAll: true);
+final RegExp _boxNamesList = RegExp(
+  r'boxNames\s*=\s*\[([^\]]*)\]',
+  dotAll: true,
+);
 final RegExp _stringLiteral = RegExp(r"'([^']+)'");
 
 /// Pemakaian literal nama box di titik pakai.
@@ -170,9 +174,13 @@ class Scan {
 Scan scanLib() {
   final scan = Scan();
   final lib = Directory('lib');
-  expect(lib.existsSync(), isTrue,
-      reason: 'lib/ wajib ada; gate tidak boleh lolos dari '
-          'direktori salah');
+  expect(
+    lib.existsSync(),
+    isTrue,
+    reason:
+        'lib/ wajib ada; gate tidak boleh lolos dari '
+        'direktori salah',
+  );
   for (final entity in lib.listSync(recursive: true)) {
     if (entity is! File || !entity.path.endsWith('.dart')) continue;
     final rel = entity.path.replaceAll('\\', '/');
@@ -210,8 +218,7 @@ Scan scanLib() {
 /// tabel yang sel pertamanya `nama` dan punya tiga kolom.
 Set<String> documentedBoxes() {
   final doc = File('docs/STATE-DI-HIVE.md');
-  expect(doc.existsSync(), isTrue,
-      reason: 'docs/STATE-DI-HIVE.md wajib ada');
+  expect(doc.existsSync(), isTrue, reason: 'docs/STATE-DI-HIVE.md wajib ada');
   final names = <String>{};
   final row = RegExp(r'^\| `([a-z0-9_]+)` \|', multiLine: true);
   for (final m in row.allMatches(doc.readAsStringSync())) {
@@ -250,15 +257,21 @@ void main() {
     });
 
     test('wilayah store/repository dikenali', () {
-      expect(isStoreOrRepository('lib/core/echo/music_library_store.dart'),
-          isTrue);
       expect(
-          isStoreOrRepository(
-              'lib/core/repository/provider_settings_repository.dart'),
-          isTrue);
+        isStoreOrRepository('lib/core/echo/music_library_store.dart'),
+        isTrue,
+      );
+      expect(
+        isStoreOrRepository(
+          'lib/core/repository/provider_settings_repository.dart',
+        ),
+        isTrue,
+      );
       expect(isStoreOrRepository('lib/core/hive/safe_box.dart'), isTrue);
-      expect(isStoreOrRepository('lib/features/home/home_screen.dart'),
-          isFalse);
+      expect(
+        isStoreOrRepository('lib/features/home/home_screen.dart'),
+        isFalse,
+      );
     });
   });
 
@@ -267,81 +280,117 @@ void main() {
     setUpAll(() => scan = scanLib());
 
     test('pindaian cukup luas', () {
-      expect(scan.files, greaterThan(1000),
-          reason: 'pindaian hanya ${scan.files} berkas; gate '
-              'mungkin berjalan dari direktori salah');
+      expect(
+        scan.files,
+        greaterThan(1000),
+        reason:
+            'pindaian hanya ${scan.files} berkas; gate '
+            'mungkin berjalan dari direktori salah',
+      );
     });
 
     test('lookup GetIt tidak naik dari baseline', () {
-      expect(scan.getItLookup, lessThanOrEqualTo(kGetItLookupBaseline),
-          reason: 'lookup GetIt ${scan.getItLookup} > baseline '
-              '$kGetItLookupBaseline — pakai constructor injection '
-              'di batas modul (docs/STATE-DI-HIVE.md), atau naikkan '
-              'baseline hanya dengan alasan tertulis di laporan '
-              'ronde');
+      expect(
+        scan.getItLookup,
+        lessThanOrEqualTo(kGetItLookupBaseline),
+        reason:
+            'lookup GetIt ${scan.getItLookup} > baseline '
+            '$kGetItLookupBaseline — pakai constructor injection '
+            'di batas modul (docs/STATE-DI-HIVE.md), atau naikkan '
+            'baseline hanya dengan alasan tertulis di laporan '
+            'ronde',
+      );
     });
 
     test('setState tidak naik dari baseline', () {
-      expect(scan.setState, lessThanOrEqualTo(kSetStateBaseline),
-          reason: 'setState ${scan.setState} > baseline '
-              '$kSetStateBaseline — state bersama/async milik '
-              'Cubit/ChangeNotifier (docs/STATE-DI-HIVE.md), atau '
-              'naikkan baseline hanya dengan alasan tertulis');
+      expect(
+        scan.setState,
+        lessThanOrEqualTo(kSetStateBaseline),
+        reason:
+            'setState ${scan.setState} > baseline '
+            '$kSetStateBaseline — state bersama/async milik '
+            'Cubit/ChangeNotifier (docs/STATE-DI-HIVE.md), atau '
+            'naikkan baseline hanya dengan alasan tertulis',
+      );
     });
 
     test('Hive.box langsung di luar store/repository tidak naik', () {
-      expect(scan.hiveDirectOutside,
-          lessThanOrEqualTo(kHiveDirectOutsideStoreBaseline),
-          reason: 'Hive.box di luar store/repository '
-              '${scan.hiveDirectOutside} > baseline '
-              '$kHiveDirectOutsideStoreBaseline — baca/tulis lewat '
-              'API pemilik box (docs/STATE-DI-HIVE.md)');
+      expect(
+        scan.hiveDirectOutside,
+        lessThanOrEqualTo(kHiveDirectOutsideStoreBaseline),
+        reason:
+            'Hive.box di luar store/repository '
+            '${scan.hiveDirectOutside} > baseline '
+            '$kHiveDirectOutsideStoreBaseline — baca/tulis lewat '
+            'API pemilik box (docs/STATE-DI-HIVE.md)',
+      );
     });
 
     test('inventaris box sinkron dengan kode', () {
       final documented = documentedBoxes();
-      final missing = scan.boxNames.difference(documented).toList()
-        ..sort();
-      final stale = documented.difference(scan.boxNames).toList()
-        ..sort();
-      expect(missing, isEmpty,
-          reason: 'box tanpa baris inventaris di '
-              'docs/STATE-DI-HIVE.md: $missing');
-      expect(stale, isEmpty,
-          reason: 'baris inventaris basi (box sudah hilang dari '
-              'kode): $stale');
-      expect(documented.length, greaterThan(100),
-          reason: 'inventaris hanya ${documented.length} box; '
-              'tabel mungkin tidak terbaca');
+      final missing = scan.boxNames.difference(documented).toList()..sort();
+      final stale = documented.difference(scan.boxNames).toList()..sort();
+      expect(
+        missing,
+        isEmpty,
+        reason:
+            'box tanpa baris inventaris di '
+            'docs/STATE-DI-HIVE.md: $missing',
+      );
+      expect(
+        stale,
+        isEmpty,
+        reason:
+            'baris inventaris basi (box sudah hilang dari '
+            'kode): $stale',
+      );
+      expect(
+        documented.length,
+        greaterThan(100),
+        reason:
+            'inventaris hanya ${documented.length} box; '
+            'tabel mungkin tidak terbaca',
+      );
     });
 
     test('setiap literal box punya deklarasi pemilik', () {
       final orphans = <String>[];
       for (final entry in scan.literalUses.entries) {
         if ((scan.declarations[entry.key] ?? const <String>{}).isEmpty) {
-          orphans.add('${entry.key} dipakai literal di '
-              '${entry.value.join(', ')} tanpa deklarasi pemilik');
+          orphans.add(
+            '${entry.key} dipakai literal di '
+            '${entry.value.join(', ')} tanpa deklarasi pemilik',
+          );
         }
       }
-      expect(orphans, isEmpty,
-          reason: 'deklarasikan const boxName di berkas pemilik '
-              'dan rujuk konstanta itu:\n${orphans.join('\n')}');
+      expect(
+        orphans,
+        isEmpty,
+        reason:
+            'deklarasikan const boxName di berkas pemilik '
+            'dan rujuk konstanta itu:\n${orphans.join('\n')}',
+      );
     });
 
     test('deklarasi pemilik per box tidak bertambah', () {
       final violations = <String>[];
       for (final entry in scan.declarations.entries) {
-        final allowed =
-            kSharedBoxDeclarationBaseline[entry.key] ?? 1;
+        final allowed = kSharedBoxDeclarationBaseline[entry.key] ?? 1;
         if (entry.value.length > allowed) {
-          violations.add('${entry.key}: ${entry.value.length} '
-              'deklarasi > $allowed (${entry.value.join(', ')})');
+          violations.add(
+            '${entry.key}: ${entry.value.length} '
+            'deklarasi > $allowed (${entry.value.join(', ')})',
+          );
         }
       }
-      expect(violations, isEmpty,
-          reason: 'box bersama tidak boleh dapat deklarasi baru; '
-              'rujuk pemilik yang ada (docs/STATE-DI-HIVE.md):\n'
-              '${violations.join('\n')}');
+      expect(
+        violations,
+        isEmpty,
+        reason:
+            'box bersama tidak boleh dapat deklarasi baru; '
+            'rujuk pemilik yang ada (docs/STATE-DI-HIVE.md):\n'
+            '${violations.join('\n')}',
+      );
     });
   });
 }

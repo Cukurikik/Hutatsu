@@ -8,36 +8,35 @@ import 'package:hutatsu/core/platform/final_release_gate.dart';
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23887;
-
+const int vc = 23888;
 
 FinalReleaseSnapshot ready() => const FinalReleaseSnapshot(
-      plannedVersionCode: vc,
-      artifactVersionCode: vc,
-      artifactVersionName: '2.4.0',
-      releaseVersionName: '2.4.0',
-      applicationId: finalReleaseApplicationId,
-      artifactAbis: finalReleaseUniversalAbis,
-      hasAbiSplits: false,
-      ownerKeystorePresent: true,
-      releaseSigningSecretsPresent: true,
-      signerFingerprintMatchesOwner: true,
-      signerIsDebugKey: false,
-      releaseChannelDecided: true,
-      fullSuiteGreenOnArtifactHead: true,
-      analyzeCleanOnArtifactHead: true,
-      legacyTraceGateGreen: true,
-      deviceGreenOnArtifactVersionCode: true,
-      platformCutoverReady: true,
-      changelogInRepoWithDatedRelease: true,
-      changelogHistoryIntact: true,
-      workflowActionsPinnedToSha: true,
-      noTrackedSecrets: true,
-      sensitivePermissionsJustified: true,
-      publicClaimsVerified: true,
-      previousReleaseRetainedForRollback: true,
-      ownerExplicitlyOrderedRelease: true,
-    );
+  plannedVersionCode: vc,
+  artifactVersionCode: vc,
+  artifactVersionName: '2.4.0',
+  releaseVersionName: '2.4.0',
+  applicationId: finalReleaseApplicationId,
+  artifactAbis: finalReleaseUniversalAbis,
+  hasAbiSplits: false,
+  ownerKeystorePresent: true,
+  releaseSigningSecretsPresent: true,
+  signerFingerprintMatchesOwner: true,
+  signerIsDebugKey: false,
+  releaseChannelDecided: true,
+  fullSuiteGreenOnArtifactHead: true,
+  analyzeCleanOnArtifactHead: true,
+  legacyTraceGateGreen: true,
+  deviceGreenOnArtifactVersionCode: true,
+  platformCutoverReady: true,
+  changelogInRepoWithDatedRelease: true,
+  changelogHistoryIntact: true,
+  workflowActionsPinnedToSha: true,
+  noTrackedSecrets: true,
+  sensitivePermissionsJustified: true,
+  publicClaimsVerified: true,
+  previousReleaseRetainedForRollback: true,
+  ownerExplicitlyOrderedRelease: true,
+);
 
 void main() {
   group('verdict rilis fail-closed', () {
@@ -167,8 +166,7 @@ void main() {
   });
 
   group('fakta repo hari ini (jujur, bukan klaim siap)', () {
-    test('pubspec version code ronde ini, version name masih internal',
-        () {
+    test('pubspec version code ronde ini, version name masih internal', () {
       final pubspec = read('pubspec.yaml');
       expect(pubspec, contains('version: 2.3.7+$vc'));
     });
@@ -203,9 +201,9 @@ void main() {
       final uses = <String>[];
       for (final file in files) {
         uses.addAll(
-          RegExp(r'uses:\s*(\S+)')
-              .allMatches(file.readAsStringSync())
-              .map((m) => m.group(1)!),
+          RegExp(
+            r'uses:\s*(\S+)',
+          ).allMatches(file.readAsStringSync()).map((m) => m.group(1)!),
         );
       }
       expect(uses.length, greaterThanOrEqualTo(24));
@@ -214,8 +212,9 @@ void main() {
       // action lokal tanpa review pin semuanya gagal di sini.
       for (final use in uses) {
         expect(
-          RegExp(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$')
-              .hasMatch(use),
+          RegExp(
+            r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$',
+          ).hasMatch(use),
           isTrue,
           reason: 'uses tidak pin SHA penuh: $use',
         );
@@ -225,9 +224,7 @@ void main() {
       );
       expect(
         verdict.blockers,
-        isNot(
-          contains(FinalReleaseBlocker.workflowActionsNotPinnedToSha),
-        ),
+        isNot(contains(FinalReleaseBlocker.workflowActionsNotPinnedToSha)),
       );
     });
 

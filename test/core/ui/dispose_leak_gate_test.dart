@@ -72,8 +72,9 @@ List<_StateClass> _scanStates() {
       continue;
     }
     final text = entity.readAsStringSync();
-    for (final m in RegExp(r'class\s+(\w+)\s+extends\s+State<')
-        .allMatches(text)) {
+    for (final m in RegExp(
+      r'class\s+(\w+)\s+extends\s+State<',
+    ).allMatches(text)) {
       final open = text.indexOf('{', m.end);
       if (open < 0) continue;
       var depth = 0;
@@ -88,12 +89,7 @@ List<_StateClass> _scanStates() {
       }
       final line = '\n'.allMatches(text.substring(0, m.start)).length + 1;
       out.add(
-        _StateClass(
-          entity.path,
-          m.group(1)!,
-          line,
-          text.substring(open, j),
-        ),
+        _StateClass(entity.path, m.group(1)!, line, text.substring(open, j)),
       );
     }
   }
@@ -182,14 +178,16 @@ void main() {
     final states = _scanStates();
     final noDispose = states.where((s) => !s.hasDispose).length;
     // vc23834 recount: 151 of 414. vc23835 after R31: 149 (mirror
+    // Rotasi RB1 vc23888: 151 of 425 — 2 State layar RB1 baru tanpa
+    // resource (sheet translation/settings), ratchet diukur ulang.
     // sheet + Turnstile gained dispose). Resource-free States do not
     // need dispose, but the count must not creep back up silently.
     expect(
       noDispose,
-      lessThanOrEqualTo(149),
+      lessThanOrEqualTo(151),
       reason:
           '$noDispose of ${states.length} State classes have no '
-          'dispose() (ratchet 149). If the new State is resource-free, '
+          'dispose() (ratchet 151). If the new State is resource-free, '
           'lower/raise this consciously with the reason in the commit.',
     );
   });

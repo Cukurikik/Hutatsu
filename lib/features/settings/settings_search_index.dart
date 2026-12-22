@@ -63,9 +63,8 @@ List<String> _settingsSearchTokens(String s) {
   final cached = _settingsTokenCache[s];
   if (cached != null) return cached;
   final tokens = [
-    for (final piece in s
-        .replaceAll(_settingsAmpersand, ' and ')
-        .split(_settingsTokenSplit))
+    for (final piece
+        in s.replaceAll(_settingsAmpersand, ' and ').split(_settingsTokenSplit))
       if (piece.isNotEmpty) normalizeTitle(piece),
   ].where((t) => t.isNotEmpty).toList(growable: false);
   if (_settingsTokenCache.length >= 512) _settingsTokenCache.clear();
@@ -99,7 +98,9 @@ bool _withinOneEdit(List<int> a, List<int> b) {
       }
     }
     if (second < 0) return true;
-    return second == first + 1 && a[first] == b[second] && a[second] == b[first];
+    return second == first + 1 &&
+        a[first] == b[second] &&
+        a[second] == b[first];
   }
   final short = a.length < b.length ? a : b;
   final long = a.length < b.length ? b : a;
@@ -428,7 +429,8 @@ final settingsLeaves = <SettingsLeaf>[
   SettingsLeaf(
     EntityId(LeafParent.playback),
     (l) => l.bufferAndCache,
-    keywords: 'buffer cache memory disk mb seconds minutes length size stall android player custom',
+    keywords:
+        'buffer cache memory disk mb seconds minutes length size stall android player custom',
   ),
   SettingsLeaf(
     EntityId(LeafParent.playback),
@@ -557,6 +559,11 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     EntityId(LeafParent.reader),
+    (l) => l.mangaTranslationSection,
+    keywords: 'translation terjemahan manga',
+  ),
+  SettingsLeaf(
+    EntityId(LeafParent.reader),
     (l) => l.fontSize,
     keywords: 'novel text bigger smaller',
   ),
@@ -601,7 +608,10 @@ final settingsLeaves = <SettingsLeaf>[
     keywords: 'paper turn flip page curl animation single-page',
   ),
   SettingsLeaf(EntityId(LeafParent.reader), (l) => l.mangaTranslationSettings),
-  SettingsLeaf(EntityId(LeafParent.reader), (l) => l.mangaTranslationAppearance),
+  SettingsLeaf(
+    EntityId(LeafParent.reader),
+    (l) => l.mangaTranslationAppearance,
+  ),
 
   // Interface → AppearanceScreen
   SettingsLeaf(EntityId(LeafParent.appearance), (l) => l.customColour),
@@ -779,7 +789,8 @@ final settingsLeaves = <SettingsLeaf>[
   SettingsLeaf(
     EntityId(LeafParent.privacy),
     (l) => l.remoteConfigTitle,
-    keywords: 'remote config firebase feature flag kill switch maintenance opt out',
+    keywords:
+        'remote config firebase feature flag kill switch maintenance opt out',
   ),
   SettingsLeaf(
     EntityId(LeafParent.privacy),
@@ -829,7 +840,8 @@ final settingsLeaves = <SettingsLeaf>[
   SettingsLeaf(
     EntityId(LeafParent.privacy),
     (l) => l.bgTasksTitle,
-    keywords: 'background bgtask refresh processing ios episode download schedule',
+    keywords:
+        'background bgtask refresh processing ios episode download schedule',
     iosOnly: true,
   ),
   SettingsLeaf(
@@ -911,7 +923,8 @@ final settingsLeaves = <SettingsLeaf>[
   SettingsLeaf(
     EntityId(LeafParent.downloads),
     (l) => l.smartDownloads,
-    keywords: 'smart auto next episodes wifi storage limit gb delete finished pin',
+    keywords:
+        'smart auto next episodes wifi storage limit gb delete finished pin',
   ),
   // Advanced → PluginSettingsScreen
   SettingsLeaf(

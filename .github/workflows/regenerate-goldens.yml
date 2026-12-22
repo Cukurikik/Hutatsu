@@ -9,6 +9,9 @@ name: Regenerate goldens
 #   test/companion_settings_test.dart
 #   test/core/branding/logo_gate_test.dart
 #   test/download/komik_offline_chain_p0_rb2_test.dart
+#   test/features/auth/auth_error_l10n_test.dart
+#   test/features/auth/auth_sisa_l10n22_test.dart
+#   test/features/auth/auth_sisa_l10n23_test.dart
 #   test/features/backup/backup_screen_test.dart
 #   test/features/detail/detail_golden_a11y_test.dart
 #   test/features/detail/detail_komik_p0_rb2_golden_test.dart
@@ -39,6 +42,10 @@ name: Regenerate goldens
 #   test/features/sources/novel_search_pagination_p0_rb2_test.dart
 #   test/features/sources/novel_sort_p0_rb2_test.dart
 #   test/features/sources/novel_sort_status_p0_rb2_test.dart
+#   test/features/backup/backup_foreign_import_l10n24_test.dart
+#   test/features/profiles/sync_collection_l10n25_test.dart
+#   test/features/settings/privacy_gate_umur_rb1_test.dart
+#   test/features/settings/settings_sisa_l10n_test.dart
 #   test/golden/golden_matrix_test.dart
 #   test/provider/manga_flow_golden_test.dart
 # A gate test scans test/ for golden owners and fails the suite if
@@ -141,6 +148,9 @@ jobs:
           test/companion_settings_test.dart
           test/core/branding/logo_gate_test.dart
           test/download/komik_offline_chain_p0_rb2_test.dart
+          test/features/auth/auth_error_l10n_test.dart
+          test/features/auth/auth_sisa_l10n22_test.dart
+          test/features/auth/auth_sisa_l10n23_test.dart
           test/features/backup/backup_screen_test.dart
           test/features/detail/detail_golden_a11y_test.dart
           test/features/detail/detail_komik_p0_rb2_golden_test.dart
@@ -172,6 +182,10 @@ jobs:
           test/features/sources/novel_search_pagination_p0_rb2_test.dart
           test/features/sources/novel_sort_p0_rb2_test.dart
           test/features/sources/novel_sort_status_p0_rb2_test.dart
+          test/features/backup/backup_foreign_import_l10n24_test.dart
+          test/features/profiles/sync_collection_l10n25_test.dart
+          test/features/settings/privacy_gate_umur_rb1_test.dart
+          test/features/settings/settings_sisa_l10n_test.dart
           test/golden/golden_matrix_test.dart
 
       - name: Verify the regenerated goldens pass
@@ -184,6 +198,9 @@ jobs:
           test/companion_settings_test.dart
           test/core/branding/logo_gate_test.dart
           test/download/komik_offline_chain_p0_rb2_test.dart
+          test/features/auth/auth_error_l10n_test.dart
+          test/features/auth/auth_sisa_l10n22_test.dart
+          test/features/auth/auth_sisa_l10n23_test.dart
           test/features/backup/backup_screen_test.dart
           test/features/detail/detail_golden_a11y_test.dart
           test/features/detail/detail_komik_p0_rb2_golden_test.dart
@@ -215,6 +232,10 @@ jobs:
           test/features/sources/novel_search_pagination_p0_rb2_test.dart
           test/features/sources/novel_sort_p0_rb2_test.dart
           test/features/sources/novel_sort_status_p0_rb2_test.dart
+          test/features/backup/backup_foreign_import_l10n24_test.dart
+          test/features/profiles/sync_collection_l10n25_test.dart
+          test/features/settings/privacy_gate_umur_rb1_test.dart
+          test/features/settings/settings_sisa_l10n_test.dart
           test/golden/golden_matrix_test.dart
 
       - name: Commit regenerated goldens
@@ -229,13 +250,13 @@ jobs:
           # outside the golden directories. (test/failures/
           # artefacts are untracked and ignored here; a tracked
           # failures/ PNG changing would trip this guard.)
-          OTHER=$(git status --porcelain --untracked-files=no | grep -vE 'test/goldens/|test/download/goldens/|test/features/detail/goldens/|test/features/reader/goldens/|test/features/sources/goldens/|test/features/onboarding/goldens/|test/golden/goldens/|test/provider/goldens/' || true)
+          OTHER=$(git status --porcelain --untracked-files=no | grep -vE 'test/goldens/|test/download/goldens/|test/features/detail/goldens/|test/features/reader/goldens/|test/features/sources/goldens/|test/features/onboarding/goldens/|test/golden/goldens/|test/provider/goldens/|test/features/auth/goldens/|test/features/backup/goldens/|test/features/profiles/goldens/|test/features/settings/goldens/' || true)
           if [ -n "$OTHER" ]; then
             echo "::error::unexpected tracked files changed by --update-goldens"
             echo "$OTHER"
             exit 1
           fi
-          git add test/goldens test/download/goldens test/features/detail/goldens test/features/reader/goldens test/features/sources/goldens test/features/onboarding/goldens test/golden/goldens test/provider/goldens
+          git add test/features/auth/goldens test/features/backup/goldens test/features/profiles/goldens test/features/settings/goldens test/goldens test/download/goldens test/features/detail/goldens test/features/reader/goldens test/features/sources/goldens test/features/onboarding/goldens test/golden/goldens test/provider/goldens
           if git diff --cached --quiet; then
             echo "Goldens unchanged — nothing to commit."
             exit 0
@@ -257,4 +278,8 @@ jobs:
             test/features/onboarding/goldens/**/*.png
             test/golden/goldens/**/*.png
             test/provider/goldens/**/*.png
+            test/features/auth/goldens/**/*.png
+            test/features/backup/goldens/**/*.png
+            test/features/profiles/goldens/**/*.png
+            test/features/settings/goldens/**/*.png
           retention-days: 14

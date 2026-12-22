@@ -1,7 +1,6 @@
-import 'package:flutter/foundation.dart';
-
 import '../di/injector_init_once.dart';
 import '../hive/safe_box.dart';
+import '../logging/error_reporting.dart';
 import '../privacy/incognito_mode.dart';
 import '../profiles/profile_scope.dart';
 import '../profiles/viewer_profile.dart';
@@ -47,16 +46,23 @@ Future<bool> purgeTranslationHistoryForProfile(
   if (ownerKey.trim().isEmpty || profileId.trim().isEmpty) return false;
   try {
     final box = await openBoxSafely<dynamic>('translation_history');
-    final purged = await TranslationHistoryStore(HiveProfileKeyValueStore(box))
-        .purgeProfile(ownerKey: ownerKey, profileId: profileId);
+    final purged = await TranslationHistoryStore(
+      HiveProfileKeyValueStore(box),
+    ).purgeProfile(ownerKey: ownerKey, profileId: profileId);
     if (!purged) {
-      debugPrint('translation history purge failed for deleted profile');
+      ErrorReporting.error(
+        'translation history purge failed for deleted profile',
+        context: 'translation',
+      );
     }
     return purged;
   } catch (_) {
     // Delete must not fail because history could not be purged,
     // but the failure is reported, not swallowed.
-    debugPrint('translation history purge failed for deleted profile');
+    ErrorReporting.error(
+      'translation history purge failed for deleted profile',
+      context: 'translation',
+    );
     return false;
   }
 }
@@ -96,8 +102,7 @@ TranslationRuntime productionTranslationRuntime() =>
           // strictly increases on any transition. An
           // unregistered profile store reads 0; registration
           // later moves the epoch once, failing closed.
-          epoch:
-              (profileStore?.contextRevision.value ?? 0) + _incognitoFlips,
+          epoch: (profileStore?.contextRevision.value ?? 0) + _incognitoFlips,
         );
       },
       historyStoreLoader: () async {

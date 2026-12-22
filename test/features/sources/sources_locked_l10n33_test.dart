@@ -29,7 +29,10 @@ void main() {
     final main = File(
       'lib/features/sources/cloudstream_sources_screen.dart',
     ).readAsStringSync();
-    expect(main, contains("import '../../core/profiles/profile_sources.dart';"));
+    expect(
+      main,
+      contains("import '../../core/profiles/profile_sources.dart';"),
+    );
   });
 
   test('stremio locked refusal is typed and localized on screen', () {
@@ -45,6 +48,6 @@ void main() {
       'lib/features/sources/stremio_sources_screen.dart',
     ).readAsStringSync();
     expect(screen, contains('error is SourcesLockedException'));
-    expect(screen, contains('context.l10n.restoreSourcesLockedFailed'));
+    expect(screen, contains('l10n.restoreSourcesLockedFailed'));
   });
 }

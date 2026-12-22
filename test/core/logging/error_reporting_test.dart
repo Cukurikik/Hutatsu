@@ -314,12 +314,18 @@ void main() {
       // kosong tersisa, jadi 156. RB3 vc23877: guest My List toggle
       // menghapus 1 situs warning 'cloud remove skipped', jadi 155;
       // fix CI vc23880 +11 catch kosong RB5 jadi warning, jadi 166.
-      expect(warning, 166, reason: 'warning sites (R29 +113, vc23875 +4, RB3 -1, vc23880 +11)');
+      expect(
+        warning,
+        166,
+        reason: 'warning sites (R29 +113, vc23875 +4, RB3 -1, vc23880 +11)',
+      );
       // Release-year backfill: +1 error site (cloud year-fill push
       // failure line, no title/user data), so 15.
       // W12 fix audit: +1 error site sah dari stack merge gelombang
       // 12 (tanpa payload pengguna), jadi 16.
-      expect(error, 16, reason: 'error sites');
+      // Rotasi RB1 vc23888: +2 error sites (translation history purge
+      // failure lines, context: 'translation', no profile id), so 18.
+      expect(error, 18, reason: 'error sites (RB1 purge +2)');
       expect(log, 4, reason: 'dynamic-level sites');
       // Firebase F3: +4 logError sites in remote_config_service
       // (opt-out init/persist, sync guard, fetch failure; all
@@ -334,7 +340,9 @@ void main() {
       expect(reportError, 3, reason: 'zone-handler pairs');
       // Fix39: +2 toast error 'Could not remove from <tracker>' (R11)
       // dialihkan dari showGlobalSnack ke showError, jadi 26.
-      expect(showError, 26, reason: 'error toast sites (fix39 tracker remove +2)');
+      // Rotasi RB1 vc23888: +1 toast error (sources locked restore
+      // failure localized), so 27.
+      expect(showError, 27, reason: 'error toast sites (fix39 +2, RB1 +1)');
     });
 
     test('showGlobalSnack keeps only success/info toasts', () {
@@ -387,7 +395,11 @@ void main() {
       // Audit R11: +2 queued-for-retry info toasts (tracker entry/list
       // sheets); its 2 could-not-remove error toasts are showError
       // sites (fix39), not counted here, so 35.
-      expect(sites, 35, reason: 'success/info toast sites (audit R11 queued +2)');
+      expect(
+        sites,
+        35,
+        reason: 'success/info toast sites (audit R11 queued +2)',
+      );
     });
 
     test('showError is used by exactly the error-toast files', () {

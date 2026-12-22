@@ -8,29 +8,27 @@ import "package:hutatsu/core/platform/device_test_gate.dart";
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23887;
-
+const int vc = 23888;
 
 DeviceTestSnapshot ready({
   DeviceTestSigning signing = DeviceTestSigning.debug,
   bool claimedAsRelease = false,
   bool serverSuiteGreen = false,
   List<DeviceCheckResult> results = const <DeviceCheckResult>[],
-}) =>
-    DeviceTestSnapshot(
-      expectedVersionCode: vc,
-      artifactVersionCode: vc,
-      applicationId: deviceTestApplicationId,
-      artifactAbis: deviceTestUniversalAbis,
-      signing: signing,
-      claimedAsRelease: claimedAsRelease,
-      bootTapGatePresent: true,
-      kidsGateFailClosed: true,
-      incognitoGateFailClosed: true,
-      nsfwGateFailClosed: true,
-      serverSuiteGreen: serverSuiteGreen,
-      results: results,
-    );
+}) => DeviceTestSnapshot(
+  expectedVersionCode: vc,
+  artifactVersionCode: vc,
+  applicationId: deviceTestApplicationId,
+  artifactAbis: deviceTestUniversalAbis,
+  signing: signing,
+  claimedAsRelease: claimedAsRelease,
+  bootTapGatePresent: true,
+  kidsGateFailClosed: true,
+  incognitoGateFailClosed: true,
+  nsfwGateFailClosed: true,
+  serverSuiteGreen: serverSuiteGreen,
+  results: results,
+);
 
 List<DeviceCheckResult> allPassed({int artifactVersionCode = vc}) =>
     <DeviceCheckResult>[
@@ -113,8 +111,9 @@ void main() {
             nsfwGateFailClosed: true,
           );
       expect(
-        evaluateDeviceTest(withAbis(deviceTestUniversalAbis, splits: true))
-            .readinessBlockers,
+        evaluateDeviceTest(
+          withAbis(deviceTestUniversalAbis, splits: true),
+        ).readinessBlockers,
         contains(DeviceTestBlocker.abiSplitsPresent),
       );
       final withX86 = evaluateDeviceTest(
@@ -128,8 +127,7 @@ void main() {
         ]),
       );
       expect(
-        evaluateDeviceTest(withAbis(<String>{"arm64-v8a"}))
-            .readinessBlockers,
+        evaluateDeviceTest(withAbis(<String>{"arm64-v8a"})).readinessBlockers,
         contains(DeviceTestBlocker.universalAbisIncomplete),
       );
     });
@@ -141,45 +139,40 @@ void main() {
       );
       expect(
         evaluateDeviceTest(
-          ready(
-            signing: DeviceTestSigning.release,
-            claimedAsRelease: true,
-          ),
+          ready(signing: DeviceTestSigning.release, claimedAsRelease: true),
         ).mayStartDeviceTest,
         isTrue,
       );
     });
 
-    test("aplikasi lama: klaim tertimpa dan masih terpasang memblokir",
-        () {
+    test("aplikasi lama: klaim tertimpa dan masih terpasang memblokir", () {
       DeviceTestSnapshot legacy({
         bool installed = false,
         bool uninstalled = false,
         bool claimedOverwritten = false,
-      }) =>
-          DeviceTestSnapshot(
-            expectedVersionCode: vc,
-            artifactVersionCode: vc,
-            applicationId: deviceTestApplicationId,
-            artifactAbis: deviceTestUniversalAbis,
-            signing: DeviceTestSigning.debug,
-            legacyAppInstalled: installed,
-            legacyManuallyUninstalled: uninstalled,
-            claimedLegacyOverwritten: claimedOverwritten,
-            bootTapGatePresent: true,
-            kidsGateFailClosed: true,
-            incognitoGateFailClosed: true,
-            nsfwGateFailClosed: true,
-          );
+      }) => DeviceTestSnapshot(
+        expectedVersionCode: vc,
+        artifactVersionCode: vc,
+        applicationId: deviceTestApplicationId,
+        artifactAbis: deviceTestUniversalAbis,
+        signing: DeviceTestSigning.debug,
+        legacyAppInstalled: installed,
+        legacyManuallyUninstalled: uninstalled,
+        claimedLegacyOverwritten: claimedOverwritten,
+        bootTapGatePresent: true,
+        kidsGateFailClosed: true,
+        incognitoGateFailClosed: true,
+        nsfwGateFailClosed: true,
+      );
       expect(
-        evaluateDeviceTest(legacy(claimedOverwritten: true))
-            .readinessBlockers,
+        evaluateDeviceTest(legacy(claimedOverwritten: true)).readinessBlockers,
         contains(DeviceTestBlocker.legacyClaimedOverwritten),
       );
       // Klaim sudah uninstall tidak mengalahkan fakta masih ada.
       expect(
-        evaluateDeviceTest(legacy(installed: true, uninstalled: true))
-            .readinessBlockers,
+        evaluateDeviceTest(
+          legacy(installed: true, uninstalled: true),
+        ).readinessBlockers,
         contains(DeviceTestBlocker.legacyStillInstalled),
       );
       expect(
@@ -223,8 +216,7 @@ void main() {
       );
     });
 
-    test("semua cek wajib lulus berbukti artefak sama = device-green",
-        () {
+    test("semua cek wajib lulus berbukti artefak sama = device-green", () {
       final verdict = evaluateDeviceTest(ready(results: allPassed()));
       expect(verdict.outcomeBlockers, isEmpty);
       expect(verdict.deviceGreen, isTrue);
@@ -241,10 +233,7 @@ void main() {
       );
       final verdict = evaluateDeviceTest(ready(results: results));
       expect(verdict.deviceGreen, isFalse);
-      expect(
-        verdict.outcomeBlockers,
-        contains(DeviceTestBlocker.checkFailed),
-      );
+      expect(verdict.outcomeBlockers, contains(DeviceTestBlocker.checkFailed));
     });
 
     test("kegagalan tidak bisa dicuci dengan hasil ganda lulus", () {
@@ -288,8 +277,7 @@ void main() {
       );
     });
 
-    test("cek permukaan salah ditolak (D-pad di HP, ekstensi auto iOS)",
-        () {
+    test("cek permukaan salah ditolak (D-pad di HP, ekstensi auto iOS)", () {
       final results = allPassed()
         ..addAll(const <DeviceCheckResult>[
           DeviceCheckResult(
@@ -391,8 +379,8 @@ void main() {
       expect(runbook, contains("device_test_gate.dart"));
     });
 
-    test("version code ronde ini 23887", () {
-      expect(read("pubspec.yaml"), contains("version: 2.3.7+23887"));
+    test("version code ronde ini 23888", () {
+      expect(read("pubspec.yaml"), contains("version: 2.3.7+23888"));
     });
   });
 }

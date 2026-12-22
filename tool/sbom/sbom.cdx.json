@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:3b581503-fc3f-5cc7-a66d-3e642b2e386f",
+  "serialNumber": "urn:uuid:ce35c58b-a179-5c83-a85b-975d36ffe92c",
   "version": 1,
   "metadata": {
     "component": {
@@ -12890,6 +12890,40 @@
         {
           "alg": "SHA-256",
           "content": "7a3f37b05d989967cdddcbb571f1ea834867ae2faa29725fd085180e0883aa15"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pub/xml@6.6.1",
+      "name": "xml",
+      "version": "6.6.1",
+      "purl": "pkg:pub/xml@6.6.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "hutatsu:dependency",
+          "value": "direct main"
+        },
+        {
+          "name": "hutatsu:source",
+          "value": "hosted"
+        },
+        {
+          "name": "hutatsu:license-evidence",
+          "value": "LICENSE"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "971043b3a0d3da28727e40ed3e0b5d18b742fa5a68665cca88e74b7876d5e025"
         }
       ]
     },

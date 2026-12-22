@@ -9,7 +9,8 @@
 // best-of, jendela longgar), bukan menyembunyikan kegagalan.
 //
 // Sumber nondeterminisme terukur di test/ (berkas *_test.dart):
-// - DateTime.now(): 84 kemunculan di 51 berkas (inventaris per berkas).
+// - DateTime.now(): 127 kemunculan di 66 berkas (inventaris per berkas;
+//   diukur ulang rotasi RB1 vc23888, test tracker AY11/S62-S65 masuk).
 // - Stopwatch(: 28 kemunculan di 17 berkas (anggaran wall-clock).
 // - Random() tanpa seed / Random.secure(): 0 — semua Random ber-seed.
 // - Future.delayed nyata >= 1 detik: 1 baris terinventaris.
@@ -28,14 +29,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-const String _selfPath =
-    'test/core/quality/flake_determinism_gate_test.dart';
+const String _selfPath = 'test/core/quality/flake_determinism_gate_test.dart';
 
 /// Flake terbukti dari laporan ronde sebelumnya. Berkasnya wajib ada,
 /// penanda testnya wajib masih ada, dan berkasnya tidak boleh
 /// mengandung skip — flake tetap jalan sampai akarnya diperbaiki.
-const List<(String, String, String)> _knownFlakes =
-    <(String, String, String)>[
+const List<(String, String, String)> _knownFlakes = <(String, String, String)>[
   (
     'test/core/echo/echo_library_test.dart',
     'stopForExtension',
@@ -89,8 +88,7 @@ List<String> _linesMatching(RegExp pattern) {
 
 void main() {
   group('P3 flake determinism gate', () {
-    test('CI test step cannot mask flakes (no retry/exclude/continue)',
-        () {
+    test('CI test step cannot mask flakes (no retry/exclude/continue)', () {
       final ci = File('.github/workflows/ci.yml')
           .readAsLinesSync()
           .where((l) => !l.trimLeft().startsWith('#'))
@@ -103,8 +101,11 @@ void main() {
         'retry-action',
         '--test-randomize-ordering-seed=random',
       ]) {
-        expect(ci, isNot(contains(banned)),
-            reason: 'CI must not mask flakes via $banned');
+        expect(
+          ci,
+          isNot(contains(banned)),
+          reason: 'CI must not mask flakes via $banned',
+        );
       }
     });
 
@@ -114,40 +115,44 @@ void main() {
       expect(_linesMatching(RegExp(r'^\s*sleep\(')), isEmpty);
     });
 
-    test('known flakes stay running: file, marker present, no skip',
-        () {
+    test('known flakes stay running: file, marker present, no skip', () {
       for (final (path, marker, _) in _knownFlakes) {
         final file = File(path);
         expect(file.existsSync(), isTrue, reason: '$path must exist');
         final text = file.readAsStringSync();
-        expect(text, contains(marker),
-            reason: '$path must still contain $marker');
-        expect(RegExp(r'^\s*skip\s*:', multiLine: true).hasMatch(text),
-            isFalse,
-            reason: '$path must not quarantine flakes with skip');
+        expect(
+          text,
+          contains(marker),
+          reason: '$path must still contain $marker',
+        );
+        expect(
+          RegExp(r'^\s*skip\s*:', multiLine: true).hasMatch(text),
+          isFalse,
+          reason: '$path must not quarantine flakes with skip',
+        );
       }
     });
 
     test('real Future.delayed >= 1s inventory is exact', () {
       expect(
-        _linesMatching(RegExp(
-            r'Future\.delayed\(const Duration\((seconds|minutes):\s*[1-9]')),
+        _linesMatching(
+          RegExp(
+            r'Future\.delayed\(const Duration\((seconds|minutes):\s*[1-9]',
+          ),
+        ),
         _expectedRealDelays,
       );
     });
 
     test('DateTime.now per-file inventory is exact ratchet', () {
-      expect(_countPerFile(RegExp(r'DateTime\.now\(')),
-          _expectedDateTimeNow);
+      expect(_countPerFile(RegExp(r'DateTime\.now\(')), _expectedDateTimeNow);
     });
 
     test('Stopwatch per-file inventory is exact ratchet', () {
-      expect(
-          _countPerFile(RegExp(r'Stopwatch\(')), _expectedStopwatch);
+      expect(_countPerFile(RegExp(r'Stopwatch\(')), _expectedStopwatch);
     });
   });
 }
-
 
 const List<String> _expectedRealDelays = <String>[
   'test/features/player/player_watch_page_test.dart :: await tester.runAsync(() => Future.delayed(const Duration(seconds: 1)));',
@@ -183,7 +188,12 @@ const Map<String, int> _expectedDateTimeNow = <String, int>{
   'test/core/stremio/stremio_subtitles_test.dart': 2,
   'test/core/sync/personal_annotation_sync_test.dart': 3,
   'test/core/time/clock_test.dart': 7,
-  'test/core/tracker/betaseries_service_test.dart': 1,
+  'test/core/tracker/betaseries_service_test.dart': 8,
+  'test/core/tracker/fetch_entry_stale_s62_test.dart': 3,
+  'test/core/tracker/fetch_list_write_s63_test.dart': 2,
+  'test/core/tracker/jarum64_s64_test.dart': 4,
+  'test/core/tracker/jarum65_s65_test.dart': 2,
+  'test/core/tracker/oauth_callback_ay11_test.dart': 8,
   'test/core/ui/source_picker_icons_test.dart': 1,
   'test/core/ui/source_picker_test.dart': 2,
   'test/core/ui/source_switcher_lnreader_test.dart': 1,

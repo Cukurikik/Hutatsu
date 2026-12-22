@@ -85,10 +85,12 @@ class _HayaseSourcesScreenState extends State<HayaseSourcesScreen> {
     if (error is HayaseInstallException) {
       return switch (error.kind) {
         HayaseInstallErrorKind.notIndex => l10n.hayaseInstallNotIndex,
-        HayaseInstallErrorKind.invalidIndexUrl =>
-          l10n.hayaseInstallInvalidUrl,
+        HayaseInstallErrorKind.invalidIndexUrl => l10n.hayaseInstallInvalidUrl,
         HayaseInstallErrorKind.noSupportedExtensionsFiltered =>
-          l10n.hayaseInstallNoSupportedFiltered(error.count ?? 0),
+          switch (error.count) {
+            final count? => l10n.hayaseInstallNoSupportedFiltered(count),
+            null => l10n.hayaseInstallNoSupported,
+          },
         HayaseInstallErrorKind.noSupportedExtensions =>
           l10n.hayaseInstallNoSupported,
         HayaseInstallErrorKind.refreshKeptInstalled =>
@@ -99,22 +101,19 @@ class _HayaseSourcesScreenState extends State<HayaseSourcesScreen> {
           l10n.hayaseInstallExtensionGone,
         HayaseInstallErrorKind.flaggedSourcesToggleOff =>
           l10n.hayaseInstallFlaggedToggleOff,
-        HayaseInstallErrorKind.codeTooLarge =>
-          l10n.hayaseInstallCodeTooLarge,
+        HayaseInstallErrorKind.codeTooLarge => l10n.hayaseInstallCodeTooLarge,
         HayaseInstallErrorKind.noHayaseSourceExport =>
           l10n.hayaseInstallNoSourceExport,
         HayaseInstallErrorKind.onlyPublicHttps =>
           l10n.hayaseInstallOnlyPublicHttps,
-        HayaseInstallErrorKind.rateLimited =>
-          l10n.hayaseInstallRateLimited,
+        HayaseInstallErrorKind.rateLimited => l10n.hayaseInstallRateLimited,
         HayaseInstallErrorKind.timedOut => l10n.hayaseInstallTimedOut,
-        HayaseInstallErrorKind.fileTooLarge =>
-          l10n.hayaseInstallFileTooLarge,
-        HayaseInstallErrorKind.httpStatus => error.status == null
-            ? l10n.hayaseInstallRequestFailed
-            : l10n.hayaseInstallHttpStatus(error.status ?? 0),
-        HayaseInstallErrorKind.requestFailed =>
-          l10n.hayaseInstallRequestFailed,
+        HayaseInstallErrorKind.fileTooLarge => l10n.hayaseInstallFileTooLarge,
+        HayaseInstallErrorKind.httpStatus => switch (error.status) {
+          final status? => l10n.hayaseInstallHttpStatus(status),
+          null => l10n.hayaseInstallRequestFailed,
+        },
+        HayaseInstallErrorKind.requestFailed => l10n.hayaseInstallRequestFailed,
         HayaseInstallErrorKind.tooManyRedirects =>
           l10n.hayaseInstallTooManyRedirects,
       };
@@ -223,8 +222,7 @@ class _HayaseSourcesScreenState extends State<HayaseSourcesScreen> {
     final allSuggested = suggestedReposFor(SuggestedRepoFormat.hayase);
     final suggested = [
       for (final repo in allSuggested)
-        if (_manager.nsfwAllowed || repo.nsfw != SuggestedRepoNsfw.mixed)
-          repo,
+        if (_manager.nsfwAllowed || repo.nsfw != SuggestedRepoNsfw.mixed) repo,
     ];
     final hiddenSuggested = allSuggested.length - suggested.length;
     final screen = Scaffold(
@@ -487,9 +485,7 @@ class _HayaseSourcesScreenState extends State<HayaseSourcesScreen> {
             activeThumbColor: AppColors.textPrimary,
             inactiveTrackColor: AppColors.surface2,
             inactiveThumbColor: AppColors.textSecondary,
-            onChanged: _busy
-                ? null
-                : (enabled) => _toggle(repo, ext, enabled),
+            onChanged: _busy ? null : (enabled) => _toggle(repo, ext, enabled),
           ),
         ],
       ),

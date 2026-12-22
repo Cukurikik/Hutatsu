@@ -52,7 +52,10 @@ const Set<String> _exceptions = <String>{
 const int _coreToFeaturesBaseline = 104;
 
 /// Ratchet pasangan modul bidirectional.
-const int _bidirectionalBaseline = 103;
+// Rotasi RB1 vc23888: +2 pasangan bidirectional dari wiring
+// translation/profiles RB1; baseline diukur ulang persis, ratchet
+// tetap hanya turun sesudah ini.
+const int _bidirectionalBaseline = 105;
 
 final RegExp _uriRe = RegExp(
   r"""(?:import|export)\s+'([^']+)'|if\s*\([^)]*\)\s*'([^']+)'""",
@@ -123,7 +126,8 @@ void main() {
     expect(
       leaks,
       isEmpty,
-      reason: 'import core->features di luar composition root '
+      reason:
+          'import core->features di luar composition root '
           '(boot/routing/di) dan pengecualian terdaftar:\n'
           '${leaks.join('\n')}\n'
           'Pindah tipe/fungsi bersama turun ke core, atau file UI '
@@ -147,7 +151,8 @@ void main() {
     expect(
       coreToFeatures,
       lessThanOrEqualTo(_coreToFeaturesBaseline),
-      reason: 'total core->features $coreToFeatures melewati '
+      reason:
+          'total core->features $coreToFeatures melewati '
           'baseline $_coreToFeaturesBaseline; ratchet hanya turun '
           '(turunkan baseline bila hitungan nyata lebih kecil).',
     );
@@ -163,7 +168,8 @@ void main() {
     expect(
       bidirectional,
       lessThanOrEqualTo(_bidirectionalBaseline),
-      reason: 'pasangan modul bidirectional $bidirectional '
+      reason:
+          'pasangan modul bidirectional $bidirectional '
           'melewati baseline $_bidirectionalBaseline; ratchet '
           'hanya turun (ronde 25 memutus klaster terbesar).',
     );

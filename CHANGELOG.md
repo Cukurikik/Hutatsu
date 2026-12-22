@@ -21,6 +21,12 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 
+### Fixed
+- Gerbang interaksi stack: pencarian pengaturan menemukan
+  bagian terjemahan manga, pesan error instalasi sumber tidak
+  lagi memakai status/jumlah palsu, purge riwayat terjemahan
+  tercatat di log error, dan inventaris ratchet diukur ulang.
+
 ### Added
 - Pengaturan terjemahan satu pintu: instance translator milik
   pengguna, riwayat terjemahan per profil, terjemahan bab novel,
