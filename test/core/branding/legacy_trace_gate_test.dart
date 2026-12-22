@@ -255,7 +255,6 @@ List<String> _listAllPaths() {
 const _rootAllowlist = <String, List<String>>{
   "LICENSE": [
     "This License does not grant any right to use the name \"Zangetsu\",",
-    "advertised under the name \"Zangetsu\" or any confusingly similar name",
     "You may not use the name of the original author(s) of Zangetsu to",
   ],
   "NOTICE.md": [
@@ -954,7 +953,7 @@ void main() {
     // skipped (see _generatedRoots); this gate file is excluded.
     test('legacy pattern lines per root do not move (ratchet 10)', () {
       const expected = <String, int>{
-        '(root)': 6,
+        '(root)': 4,
         'lib': 0,
         'test': 0,
         'android/app/src/main': 0,

@@ -1527,6 +1527,7 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- vc23893: allowlist legacy-trace diselaraskan ke LICENSE hasil Update LICENSE (2 baris nama lama hilang, ratchet root 6 ke 4, pengetatan).
 - Rotasi RB2 vc23892: perbaikan build debug APK CI — regex
   host IPv4-mapped IPv6 pada fetch novel native memakai escape
   Kotlin yang sah (`\\d`, `\\.`), semantik pemeriksaan host
