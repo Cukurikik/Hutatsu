@@ -12833,4 +12833,48 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get stremioInstallRequestFailed => 'Permintaan addon gagal';
+
+  @override
+  String get novelTranslationTitle => 'Terjemahan novel';
+
+  @override
+  String get novelTranslationChapterAction => 'Terjemahkan bab';
+
+  @override
+  String get novelTranslationSelectionAction => 'Terjemahkan pilihan';
+
+  @override
+  String get novelTranslationNoTargetLanguage =>
+      'Pilih bahasa target di pengaturan terjemahan terlebih dahulu.';
+
+  @override
+  String get novelTranslationSurfaceDisabled =>
+      'Terjemahan novel dimatikan di pengaturan terjemahan.';
+
+  @override
+  String get novelTranslationEmptyText => 'Tidak ada teks untuk diterjemahkan.';
+
+  @override
+  String get novelTranslationProviderError =>
+      'Penyedia tidak dapat menerjemahkan teks ini. Periksa koneksi dan pengaturan penyedia.';
+
+  @override
+  String get novelTranslationTruncated =>
+      'Hanya awal bab ini yang diterjemahkan karena babnya sangat panjang.';
+
+  @override
+  String get translationSection => 'Terjemahan';
+
+  @override
+  String get translationSourceLanguage => 'Bahasa sumber';
+
+  @override
+  String get translationTargetLanguage => 'Bahasa target';
+
+  @override
+  String get translationProvider => 'Penyedia online';
+
+  @override
+  String get translationInvalidInstanceUrl =>
+      'Masukkan URL instance yang valid (https://…) atau kosongkan.';
 }

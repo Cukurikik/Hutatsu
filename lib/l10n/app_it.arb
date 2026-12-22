@@ -5069,5 +5069,18 @@
 	"stremioInstallConfigurationChangedRetry": "La configurazione del componente aggiuntivo è cambiata; riprova",
 	"stremioInstallInvalidConfiguration": "Configurazione del componente aggiuntivo non valida",
 	"stremioInstallConfigurationSaveFailed": "Impossibile salvare la configurazione del componente aggiuntivo",
-	"stremioInstallRequestFailed": "Richiesta del componente aggiuntivo non riuscita"
+	"stremioInstallRequestFailed": "Richiesta del componente aggiuntivo non riuscita",
+	"novelTranslationTitle": "Traduzione del romanzo",
+	"novelTranslationChapterAction": "Traduci il capitolo",
+	"novelTranslationSelectionAction": "Traduci la selezione",
+	"novelTranslationNoTargetLanguage": "Scegli prima una lingua di destinazione nelle impostazioni di traduzione.",
+	"novelTranslationSurfaceDisabled": "La traduzione del romanzo è disattivata nelle impostazioni di traduzione.",
+	"novelTranslationEmptyText": "Non c'è testo da tradurre.",
+	"novelTranslationProviderError": "Il fornitore non è riuscito a tradurre questo testo. Controlla la connessione e la configurazione del fornitore.",
+	"novelTranslationTruncated": "È stato tradotto solo l'inizio di questo capitolo perché è molto lungo.",
+	"translationSection": "Traduzione",
+	"translationSourceLanguage": "Lingua di origine",
+	"translationTargetLanguage": "Lingua di destinazione",
+	"translationProvider": "Fornitore online",
+	"translationInvalidInstanceUrl": "Inserisci un URL di istanza valido (https://…) o lascialo vuoto."
 }

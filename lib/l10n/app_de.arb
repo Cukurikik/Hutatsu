@@ -5069,5 +5069,18 @@
 	"stremioInstallConfigurationChangedRetry": "Addon-Konfiguration hat sich geändert; erneut versuchen",
 	"stremioInstallInvalidConfiguration": "Ungültige Addon-Konfiguration",
 	"stremioInstallConfigurationSaveFailed": "Addon-Konfiguration konnte nicht gespeichert werden",
-	"stremioInstallRequestFailed": "Addon-Anfrage fehlgeschlagen"
+	"stremioInstallRequestFailed": "Addon-Anfrage fehlgeschlagen",
+	"novelTranslationTitle": "Romanübersetzung",
+	"novelTranslationChapterAction": "Kapitel übersetzen",
+	"novelTranslationSelectionAction": "Auswahl übersetzen",
+	"novelTranslationNoTargetLanguage": "Wähle zuerst eine Zielsprache in den Übersetzungseinstellungen.",
+	"novelTranslationSurfaceDisabled": "Romanübersetzung ist in den Übersetzungseinstellungen ausgeschaltet.",
+	"novelTranslationEmptyText": "Es gibt keinen Text zum Übersetzen.",
+	"novelTranslationProviderError": "Der Anbieter konnte diesen Text nicht übersetzen. Prüfe Verbindung und Anbietereinrichtung.",
+	"novelTranslationTruncated": "Nur der Anfang dieses Kapitels wurde übersetzt, weil es sehr lang ist.",
+	"translationSection": "Übersetzung",
+	"translationSourceLanguage": "Ausgangssprache",
+	"translationTargetLanguage": "Zielsprache",
+	"translationProvider": "Online-Anbieter",
+	"translationInvalidInstanceUrl": "Gib eine gültige Instanz-URL (https://…) ein oder lasse sie leer."
 }

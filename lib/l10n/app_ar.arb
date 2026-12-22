@@ -5287,5 +5287,18 @@
 	"stremioInstallConfigurationChangedRetry": "تغيّر تكوين الإضافة؛ حاول مرة أخرى",
 	"stremioInstallInvalidConfiguration": "تكوين الإضافة غير صالح",
 	"stremioInstallConfigurationSaveFailed": "تعذّر حفظ تكوين الإضافة",
-	"stremioInstallRequestFailed": "فشل طلب الإضافة"
+	"stremioInstallRequestFailed": "فشل طلب الإضافة",
+	"novelTranslationTitle": "ترجمة الرواية",
+	"novelTranslationChapterAction": "ترجمة الفصل",
+	"novelTranslationSelectionAction": "ترجمة التحديد",
+	"novelTranslationNoTargetLanguage": "اختر لغة الهدف أولاً من إعدادات الترجمة.",
+	"novelTranslationSurfaceDisabled": "ترجمة الرواية متوقفة في إعدادات الترجمة.",
+	"novelTranslationEmptyText": "لا يوجد نص للترجمة.",
+	"novelTranslationProviderError": "لم يتمكن المزود من ترجمة هذا النص. تحقق من الاتصال وإعدادات المزود.",
+	"novelTranslationTruncated": "تُرجم بداية هذا الفصل فقط لأنه طويل جدًا.",
+	"translationSection": "الترجمة",
+	"translationSourceLanguage": "لغة المصدر",
+	"translationTargetLanguage": "لغة الهدف",
+	"translationProvider": "المزود عبر الإنترنت",
+	"translationInvalidInstanceUrl": "أدخل عنوان URL صالحًا للمثيل (https://…) أو اتركه فارغًا."
 }

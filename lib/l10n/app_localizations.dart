@@ -21996,6 +21996,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Addon request failed'**
   String get stremioInstallRequestFailed;
+
+  /// No description provided for @novelTranslationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Novel translation'**
+  String get novelTranslationTitle;
+
+  /// No description provided for @novelTranslationChapterAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate chapter'**
+  String get novelTranslationChapterAction;
+
+  /// No description provided for @novelTranslationSelectionAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate selection'**
+  String get novelTranslationSelectionAction;
+
+  /// No description provided for @novelTranslationNoTargetLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a target language in translation settings first.'**
+  String get novelTranslationNoTargetLanguage;
+
+  /// No description provided for @novelTranslationSurfaceDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Novel translation is turned off in translation settings.'**
+  String get novelTranslationSurfaceDisabled;
+
+  /// No description provided for @novelTranslationEmptyText.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no text to translate.'**
+  String get novelTranslationEmptyText;
+
+  /// No description provided for @novelTranslationProviderError.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider could not translate this text. Check your connection and provider setup.'**
+  String get novelTranslationProviderError;
+
+  /// No description provided for @novelTranslationTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the beginning of this chapter was translated because it is very long.'**
+  String get novelTranslationTruncated;
+
+  /// No description provided for @translationSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get translationSection;
+
+  /// No description provided for @translationSourceLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Source language'**
+  String get translationSourceLanguage;
+
+  /// No description provided for @translationTargetLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Target language'**
+  String get translationTargetLanguage;
+
+  /// No description provided for @translationProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Online provider'**
+  String get translationProvider;
+
+  /// No description provided for @translationInvalidInstanceUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid instance URL (https://…) or leave it empty.'**
+  String get translationInvalidInstanceUrl;
 }
 
 class _AppLocalizationsDelegate

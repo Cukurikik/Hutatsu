@@ -170,7 +170,7 @@ class NovelReaderChrome {
                     const SizedBox(width: 9),
                     ReaderPillIconButton(
                       icon: Icons.translate_rounded,
-                      tooltip: contextOf().l10n.mangaTranslationSection,
+                      tooltip: contextOf().l10n.novelTranslationChapterAction,
                       onTap: openTranslateSheet,
                     ),
                   ],

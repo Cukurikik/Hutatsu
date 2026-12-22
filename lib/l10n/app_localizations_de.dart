@@ -12929,4 +12929,48 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get stremioInstallRequestFailed => 'Addon-Anfrage fehlgeschlagen';
+
+  @override
+  String get novelTranslationTitle => 'Romanübersetzung';
+
+  @override
+  String get novelTranslationChapterAction => 'Kapitel übersetzen';
+
+  @override
+  String get novelTranslationSelectionAction => 'Auswahl übersetzen';
+
+  @override
+  String get novelTranslationNoTargetLanguage =>
+      'Wähle zuerst eine Zielsprache in den Übersetzungseinstellungen.';
+
+  @override
+  String get novelTranslationSurfaceDisabled =>
+      'Romanübersetzung ist in den Übersetzungseinstellungen ausgeschaltet.';
+
+  @override
+  String get novelTranslationEmptyText => 'Es gibt keinen Text zum Übersetzen.';
+
+  @override
+  String get novelTranslationProviderError =>
+      'Der Anbieter konnte diesen Text nicht übersetzen. Prüfe Verbindung und Anbietereinrichtung.';
+
+  @override
+  String get novelTranslationTruncated =>
+      'Nur der Anfang dieses Kapitels wurde übersetzt, weil es sehr lang ist.';
+
+  @override
+  String get translationSection => 'Übersetzung';
+
+  @override
+  String get translationSourceLanguage => 'Ausgangssprache';
+
+  @override
+  String get translationTargetLanguage => 'Zielsprache';
+
+  @override
+  String get translationProvider => 'Online-Anbieter';
+
+  @override
+  String get translationInvalidInstanceUrl =>
+      'Gib eine gültige Instanz-URL (https://…) ein oder lasse sie leer.';
 }

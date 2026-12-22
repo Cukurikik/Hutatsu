@@ -8,8 +8,7 @@ import '../../l10n/l10n.dart';
 /// so translating a passage meant translating the whole
 /// chapter. The selected plain text is handed to
 /// [onTranslateSelection]; empty/whitespace selections never
-/// fire it. Label reuses the existing translation string —
-/// a dedicated selection label waits for the l10n territory.
+/// fire it. AY13: dedicated selection label in all locales.
 class NovelSelectionTranslateArea extends StatefulWidget {
   const NovelSelectionTranslateArea({
     super.key,
@@ -54,7 +53,7 @@ class _NovelSelectionTranslateAreaState
           buttonItems: [
             if (selected.isNotEmpty)
               ContextMenuButtonItem(
-                label: context.l10n.mangaTranslationSection,
+                label: context.l10n.novelTranslationSelectionAction,
                 onPressed: () {
                   selectableRegionState.hideToolbar();
                   widget.onTranslateSelection(selected);

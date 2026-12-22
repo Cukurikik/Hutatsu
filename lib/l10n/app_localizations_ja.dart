@@ -12424,4 +12424,45 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get stremioInstallRequestFailed => 'アドオンのリクエストに失敗しました';
+
+  @override
+  String get novelTranslationTitle => '小説の翻訳';
+
+  @override
+  String get novelTranslationChapterAction => '章を翻訳';
+
+  @override
+  String get novelTranslationSelectionAction => '選択範囲を翻訳';
+
+  @override
+  String get novelTranslationNoTargetLanguage => 'まず翻訳設定で対象言語を選択してください。';
+
+  @override
+  String get novelTranslationSurfaceDisabled => '小説の翻訳は翻訳設定でオフになっています。';
+
+  @override
+  String get novelTranslationEmptyText => '翻訳するテキストがありません。';
+
+  @override
+  String get novelTranslationProviderError =>
+      'プロバイダーがこのテキストを翻訳できませんでした。接続とプロバイダー設定を確認してください。';
+
+  @override
+  String get novelTranslationTruncated => 'この章は非常に長いため、冒頭のみ翻訳されました。';
+
+  @override
+  String get translationSection => '翻訳';
+
+  @override
+  String get translationSourceLanguage => '元の言語';
+
+  @override
+  String get translationTargetLanguage => '対象言語';
+
+  @override
+  String get translationProvider => 'オンラインプロバイダー';
+
+  @override
+  String get translationInvalidInstanceUrl =>
+      '有効なインスタンスURL（https://…）を入力するか、空欄にしてください。';
 }

@@ -5373,5 +5373,18 @@
 	"stremioInstallConfigurationChangedRetry": "konfigurasi addon berubah; coba lagi",
 	"stremioInstallInvalidConfiguration": "konfigurasi addon tidak valid",
 	"stremioInstallConfigurationSaveFailed": "tidak dapat menyimpan konfigurasi addon",
-	"stremioInstallRequestFailed": "Permintaan addon gagal"
+	"stremioInstallRequestFailed": "Permintaan addon gagal",
+	"novelTranslationTitle": "Terjemahan novel",
+	"novelTranslationChapterAction": "Terjemahkan bab",
+	"novelTranslationSelectionAction": "Terjemahkan pilihan",
+	"novelTranslationNoTargetLanguage": "Pilih bahasa target di pengaturan terjemahan terlebih dahulu.",
+	"novelTranslationSurfaceDisabled": "Terjemahan novel dimatikan di pengaturan terjemahan.",
+	"novelTranslationEmptyText": "Tidak ada teks untuk diterjemahkan.",
+	"novelTranslationProviderError": "Penyedia tidak dapat menerjemahkan teks ini. Periksa koneksi dan pengaturan penyedia.",
+	"novelTranslationTruncated": "Hanya awal bab ini yang diterjemahkan karena babnya sangat panjang.",
+	"translationSection": "Terjemahan",
+	"translationSourceLanguage": "Bahasa sumber",
+	"translationTargetLanguage": "Bahasa target",
+	"translationProvider": "Penyedia online",
+	"translationInvalidInstanceUrl": "Masukkan URL instance yang valid (https://…) atau kosongkan."
 }

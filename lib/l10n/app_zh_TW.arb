@@ -5069,5 +5069,18 @@
 	"stremioInstallConfigurationChangedRetry": "外掛設定已變更；請重試",
 	"stremioInstallInvalidConfiguration": "外掛設定無效",
 	"stremioInstallConfigurationSaveFailed": "無法儲存外掛設定",
-	"stremioInstallRequestFailed": "外掛請求失敗"
+	"stremioInstallRequestFailed": "外掛請求失敗",
+	"novelTranslationTitle": "小說翻譯",
+	"novelTranslationChapterAction": "翻譯本章",
+	"novelTranslationSelectionAction": "翻譯所選文字",
+	"novelTranslationNoTargetLanguage": "請先在翻譯設定中選擇目標語言。",
+	"novelTranslationSurfaceDisabled": "小說翻譯已在翻譯設定中關閉。",
+	"novelTranslationEmptyText": "沒有可翻譯的文字。",
+	"novelTranslationProviderError": "提供方無法翻譯此文字。請檢查連線和提供方設定。",
+	"novelTranslationTruncated": "本章很長，因此只翻譯了開頭部分。",
+	"translationSection": "翻譯",
+	"translationSourceLanguage": "來源語言",
+	"translationTargetLanguage": "目標語言",
+	"translationProvider": "線上提供方",
+	"translationInvalidInstanceUrl": "請輸入有效的實例 URL（https://…），或留空。"
 }

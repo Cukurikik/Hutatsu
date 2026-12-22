@@ -7,9 +7,10 @@ import '../../l10n/l10n.dart';
 /// AY10: translated-chapter sheet for the novel reader. The
 /// chapter plain text is translated through the one-door
 /// translation setting (novel surface); the result is
-/// selectable so the reader can copy a passage. Labels reuse
-/// existing l10n keys — dedicated novel-translation strings
-/// wait for the l10n territory to free up.
+/// selectable so the reader can copy a passage. AY13:
+/// dedicated novel-translation strings in all 12 locales —
+/// refusals name their cause and a truncated chapter says so,
+/// instead of reusing manga page labels.
 Future<void> showNovelTranslateSheet(
   BuildContext context, {
   required String plainText,
@@ -78,13 +79,14 @@ class _NovelTranslateSheetState extends State<NovelTranslateSheet> {
     if (error is NovelTranslationException) {
       return switch (error.refusal) {
         NovelTranslationRefusal.noTargetLanguage =>
-          l10n.mangaTranslationTargetLanguage,
-        NovelTranslationRefusal.surfaceDisabled ||
+          l10n.novelTranslationNoTargetLanguage,
+        NovelTranslationRefusal.surfaceDisabled =>
+          l10n.novelTranslationSurfaceDisabled,
         NovelTranslationRefusal.emptyText =>
-          l10n.mangaTranslationSection,
+          l10n.novelTranslationEmptyText,
       };
     }
-    return l10n.mangaTranslationProviderError;
+    return l10n.novelTranslationProviderError;
   }
 
   @override
@@ -104,7 +106,7 @@ class _NovelTranslateSheetState extends State<NovelTranslateSheet> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    l10n.mangaTranslationSection,
+                    l10n.novelTranslationTitle,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
@@ -123,12 +125,21 @@ class _NovelTranslateSheetState extends State<NovelTranslateSheet> {
               )
             else if (_error != null)
               Text(_errorText(context))
-            else if (result != null)
+            else if (result != null) ...[
+              if (result.truncated) ...[
+                Text(
+                  l10n.novelTranslationTruncated,
+                  key: const Key('novel-translation-truncated'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+              ],
               Flexible(
                 child: SingleChildScrollView(
                   child: SelectableText(result.translatedText),
                 ),
               ),
+            ],
           ],
         ),
       ),

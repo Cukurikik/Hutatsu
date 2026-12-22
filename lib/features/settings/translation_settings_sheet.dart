@@ -12,8 +12,9 @@ import '../../l10n/l10n.dart';
 /// instance URL, history on/off, which surfaces it governs —
 /// plus the per-profile history itself. Before this sheet the
 /// setting existed only in code: no user could fill in their
-/// own instance and history was never shown. All labels reuse
-/// existing l10n strings; no new ARB keys.
+/// own instance and history was never shown. AY13: generic
+/// translation labels (not manga-named keys) in all 12
+/// locales; an invalid instance URL names that problem.
 class TranslationSettingsSheet extends StatefulWidget {
   const TranslationSettingsSheet({
     super.key,
@@ -143,13 +144,13 @@ class _TranslationSettingsSheetState extends State<TranslationSettingsSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l10n.mangaTranslationSection, style: AppText.headline),
+            Text(l10n.translationSection, style: AppText.headline),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               key: const Key('translation-source-field'),
               initialValue: _source,
               decoration: InputDecoration(
-                labelText: l10n.mangaTranslationSourceLanguage,
+                labelText: l10n.translationSourceLanguage,
               ),
               items: _languageItems(
                 l10n,
@@ -165,7 +166,7 @@ class _TranslationSettingsSheetState extends State<TranslationSettingsSheet> {
               key: const Key('translation-target-field'),
               initialValue: _target,
               decoration: InputDecoration(
-                labelText: l10n.mangaTranslationTargetLanguage,
+                labelText: l10n.translationTargetLanguage,
               ),
               items: _languageItems(
                 l10n,
@@ -180,7 +181,7 @@ class _TranslationSettingsSheetState extends State<TranslationSettingsSheet> {
               key: const Key('translation-provider-field'),
               initialValue: _kind,
               decoration: InputDecoration(
-                labelText: l10n.mangaTranslationProvider,
+                labelText: l10n.translationProvider,
               ),
               items: [
                 for (final kind in TranslatorProviderKind.values)
@@ -200,7 +201,7 @@ class _TranslationSettingsSheetState extends State<TranslationSettingsSheet> {
                 labelText: l10n.providers,
                 hintText: 'https://…',
                 errorText: _instanceInvalid
-                    ? l10n.mangaTranslationError
+                    ? l10n.translationInvalidInstanceUrl
                     : null,
               ),
               onChanged: (_) {

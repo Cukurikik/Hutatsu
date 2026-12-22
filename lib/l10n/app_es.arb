@@ -5069,5 +5069,18 @@
 	"stremioInstallConfigurationChangedRetry": "La configuración del complemento cambió; inténtalo de nuevo",
 	"stremioInstallInvalidConfiguration": "Configuración de complemento no válida",
 	"stremioInstallConfigurationSaveFailed": "No se pudo guardar la configuración del complemento",
-	"stremioInstallRequestFailed": "La solicitud del complemento falló"
+	"stremioInstallRequestFailed": "La solicitud del complemento falló",
+	"novelTranslationTitle": "Traducción de novela",
+	"novelTranslationChapterAction": "Traducir capítulo",
+	"novelTranslationSelectionAction": "Traducir selección",
+	"novelTranslationNoTargetLanguage": "Elige primero un idioma de destino en los ajustes de traducción.",
+	"novelTranslationSurfaceDisabled": "La traducción de novela está desactivada en los ajustes de traducción.",
+	"novelTranslationEmptyText": "No hay texto para traducir.",
+	"novelTranslationProviderError": "El proveedor no pudo traducir este texto. Revisa tu conexión y la configuración del proveedor.",
+	"novelTranslationTruncated": "Solo se tradujo el principio de este capítulo porque es muy largo.",
+	"translationSection": "Traducción",
+	"translationSourceLanguage": "Idioma de origen",
+	"translationTargetLanguage": "Idioma de destino",
+	"translationProvider": "Proveedor en línea",
+	"translationInvalidInstanceUrl": "Introduce una URL de instancia válida (https://…) o déjala vacía."
 }

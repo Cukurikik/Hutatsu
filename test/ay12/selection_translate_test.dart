@@ -60,8 +60,8 @@ void main() {
     // Long-press to select a word and open the toolbar.
     await tester.longPress(find.text('bab satu rahasia novel'));
     await tester.pumpAndSettle();
-    expect(find.text('Translation'), findsOneWidget);
-    await tester.tap(find.text('Translation'));
+    expect(find.text('Translate selection'), findsOneWidget);
+    await tester.tap(find.text('Translate selection'));
     await tester.pumpAndSettle();
     expect(translated, isNotNull);
     expect(translated!.trim(), isNotEmpty);

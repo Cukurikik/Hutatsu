@@ -12818,4 +12818,48 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get stremioInstallRequestFailed => 'فشل طلب الإضافة';
+
+  @override
+  String get novelTranslationTitle => 'ترجمة الرواية';
+
+  @override
+  String get novelTranslationChapterAction => 'ترجمة الفصل';
+
+  @override
+  String get novelTranslationSelectionAction => 'ترجمة التحديد';
+
+  @override
+  String get novelTranslationNoTargetLanguage =>
+      'اختر لغة الهدف أولاً من إعدادات الترجمة.';
+
+  @override
+  String get novelTranslationSurfaceDisabled =>
+      'ترجمة الرواية متوقفة في إعدادات الترجمة.';
+
+  @override
+  String get novelTranslationEmptyText => 'لا يوجد نص للترجمة.';
+
+  @override
+  String get novelTranslationProviderError =>
+      'لم يتمكن المزود من ترجمة هذا النص. تحقق من الاتصال وإعدادات المزود.';
+
+  @override
+  String get novelTranslationTruncated =>
+      'تُرجم بداية هذا الفصل فقط لأنه طويل جدًا.';
+
+  @override
+  String get translationSection => 'الترجمة';
+
+  @override
+  String get translationSourceLanguage => 'لغة المصدر';
+
+  @override
+  String get translationTargetLanguage => 'لغة الهدف';
+
+  @override
+  String get translationProvider => 'المزود عبر الإنترنت';
+
+  @override
+  String get translationInvalidInstanceUrl =>
+      'أدخل عنوان URL صالحًا للمثيل (https://…) أو اتركه فارغًا.';
 }

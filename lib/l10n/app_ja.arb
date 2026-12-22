@@ -5069,5 +5069,18 @@
 	"stremioInstallConfigurationChangedRetry": "アドオン設定が変わりました。再試行してください",
 	"stremioInstallInvalidConfiguration": "無効なアドオン設定です",
 	"stremioInstallConfigurationSaveFailed": "アドオン設定を保存できませんでした",
-	"stremioInstallRequestFailed": "アドオンのリクエストに失敗しました"
+	"stremioInstallRequestFailed": "アドオンのリクエストに失敗しました",
+	"novelTranslationTitle": "小説の翻訳",
+	"novelTranslationChapterAction": "章を翻訳",
+	"novelTranslationSelectionAction": "選択範囲を翻訳",
+	"novelTranslationNoTargetLanguage": "まず翻訳設定で対象言語を選択してください。",
+	"novelTranslationSurfaceDisabled": "小説の翻訳は翻訳設定でオフになっています。",
+	"novelTranslationEmptyText": "翻訳するテキストがありません。",
+	"novelTranslationProviderError": "プロバイダーがこのテキストを翻訳できませんでした。接続とプロバイダー設定を確認してください。",
+	"novelTranslationTruncated": "この章は非常に長いため、冒頭のみ翻訳されました。",
+	"translationSection": "翻訳",
+	"translationSourceLanguage": "元の言語",
+	"translationTargetLanguage": "対象言語",
+	"translationProvider": "オンラインプロバイダー",
+	"translationInvalidInstanceUrl": "有効なインスタンスURL（https://…）を入力するか、空欄にしてください。"
 }

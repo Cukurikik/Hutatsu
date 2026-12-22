@@ -5069,5 +5069,18 @@
 	"stremioInstallConfigurationChangedRetry": "插件配置已更改；请重试",
 	"stremioInstallInvalidConfiguration": "插件配置无效",
 	"stremioInstallConfigurationSaveFailed": "无法保存插件配置",
-	"stremioInstallRequestFailed": "插件请求失败"
+	"stremioInstallRequestFailed": "插件请求失败",
+	"novelTranslationTitle": "小说翻译",
+	"novelTranslationChapterAction": "翻译本章",
+	"novelTranslationSelectionAction": "翻译所选文本",
+	"novelTranslationNoTargetLanguage": "请先在翻译设置中选择目标语言。",
+	"novelTranslationSurfaceDisabled": "小说翻译已在翻译设置中关闭。",
+	"novelTranslationEmptyText": "没有可翻译的文本。",
+	"novelTranslationProviderError": "提供方无法翻译此文本。请检查连接和提供方设置。",
+	"novelTranslationTruncated": "本章很长，因此只翻译了开头部分。",
+	"translationSection": "翻译",
+	"translationSourceLanguage": "源语言",
+	"translationTargetLanguage": "目标语言",
+	"translationProvider": "在线提供方",
+	"translationInvalidInstanceUrl": "请输入有效的实例 URL（https://…），或留空。"
 }

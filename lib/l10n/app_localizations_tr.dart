@@ -12811,4 +12811,48 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get stremioInstallRequestFailed => 'Eklenti isteği başarısız oldu';
+
+  @override
+  String get novelTranslationTitle => 'Roman çevirisi';
+
+  @override
+  String get novelTranslationChapterAction => 'Bölümü çevir';
+
+  @override
+  String get novelTranslationSelectionAction => 'Seçimi çevir';
+
+  @override
+  String get novelTranslationNoTargetLanguage =>
+      'Önce çeviri ayarlarından bir hedef dil seç.';
+
+  @override
+  String get novelTranslationSurfaceDisabled =>
+      'Roman çevirisi, çeviri ayarlarında kapalı.';
+
+  @override
+  String get novelTranslationEmptyText => 'Çevrilecek metin yok.';
+
+  @override
+  String get novelTranslationProviderError =>
+      'Sağlayıcı bu metni çeviremedi. Bağlantını ve sağlayıcı ayarını kontrol et.';
+
+  @override
+  String get novelTranslationTruncated =>
+      'Bu bölüm çok uzun olduğu için yalnızca başı çevrildi.';
+
+  @override
+  String get translationSection => 'Çeviri';
+
+  @override
+  String get translationSourceLanguage => 'Kaynak dil';
+
+  @override
+  String get translationTargetLanguage => 'Hedef dil';
+
+  @override
+  String get translationProvider => 'Çevrimiçi sağlayıcı';
+
+  @override
+  String get translationInvalidInstanceUrl =>
+      'Geçerli bir örnek URL\'si (https://…) gir veya boş bırak.';
 }

@@ -5069,5 +5069,18 @@
 	"stremioInstallConfigurationChangedRetry": "La configuration de l'extension a changé ; réessayez",
 	"stremioInstallInvalidConfiguration": "Configuration d'extension invalide",
 	"stremioInstallConfigurationSaveFailed": "Impossible d'enregistrer la configuration de l'extension",
-	"stremioInstallRequestFailed": "Échec de la demande d'extension"
+	"stremioInstallRequestFailed": "Échec de la demande d'extension",
+	"novelTranslationTitle": "Traduction du roman",
+	"novelTranslationChapterAction": "Traduire le chapitre",
+	"novelTranslationSelectionAction": "Traduire la sélection",
+	"novelTranslationNoTargetLanguage": "Choisissez d'abord une langue cible dans les paramètres de traduction.",
+	"novelTranslationSurfaceDisabled": "La traduction du roman est désactivée dans les paramètres de traduction.",
+	"novelTranslationEmptyText": "Il n'y a aucun texte à traduire.",
+	"novelTranslationProviderError": "Le fournisseur n'a pas pu traduire ce texte. Vérifiez votre connexion et la configuration du fournisseur.",
+	"novelTranslationTruncated": "Seul le début de ce chapitre a été traduit car il est très long.",
+	"translationSection": "Traduction",
+	"translationSourceLanguage": "Langue source",
+	"translationTargetLanguage": "Langue cible",
+	"translationProvider": "Fournisseur en ligne",
+	"translationInvalidInstanceUrl": "Saisissez une URL d'instance valide (https://…) ou laissez-la vide."
 }

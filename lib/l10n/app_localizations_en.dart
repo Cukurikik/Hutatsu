@@ -12780,4 +12780,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stremioInstallRequestFailed => 'Addon request failed';
+
+  @override
+  String get novelTranslationTitle => 'Novel translation';
+
+  @override
+  String get novelTranslationChapterAction => 'Translate chapter';
+
+  @override
+  String get novelTranslationSelectionAction => 'Translate selection';
+
+  @override
+  String get novelTranslationNoTargetLanguage =>
+      'Choose a target language in translation settings first.';
+
+  @override
+  String get novelTranslationSurfaceDisabled =>
+      'Novel translation is turned off in translation settings.';
+
+  @override
+  String get novelTranslationEmptyText => 'There is no text to translate.';
+
+  @override
+  String get novelTranslationProviderError =>
+      'The provider could not translate this text. Check your connection and provider setup.';
+
+  @override
+  String get novelTranslationTruncated =>
+      'Only the beginning of this chapter was translated because it is very long.';
+
+  @override
+  String get translationSection => 'Translation';
+
+  @override
+  String get translationSourceLanguage => 'Source language';
+
+  @override
+  String get translationTargetLanguage => 'Target language';
+
+  @override
+  String get translationProvider => 'Online provider';
+
+  @override
+  String get translationInvalidInstanceUrl =>
+      'Enter a valid instance URL (https://…) or leave it empty.';
 }

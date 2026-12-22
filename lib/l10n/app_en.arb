@@ -6605,5 +6605,18 @@
 	"stremioInstallConfigurationChangedRetry": "addon configuration changed; retry",
 	"stremioInstallInvalidConfiguration": "invalid addon configuration",
 	"stremioInstallConfigurationSaveFailed": "could not save addon configuration",
-	"stremioInstallRequestFailed": "Addon request failed"
+	"stremioInstallRequestFailed": "Addon request failed",
+	"novelTranslationTitle": "Novel translation",
+	"novelTranslationChapterAction": "Translate chapter",
+	"novelTranslationSelectionAction": "Translate selection",
+	"novelTranslationNoTargetLanguage": "Choose a target language in translation settings first.",
+	"novelTranslationSurfaceDisabled": "Novel translation is turned off in translation settings.",
+	"novelTranslationEmptyText": "There is no text to translate.",
+	"novelTranslationProviderError": "The provider could not translate this text. Check your connection and provider setup.",
+	"novelTranslationTruncated": "Only the beginning of this chapter was translated because it is very long.",
+	"translationSection": "Translation",
+	"translationSourceLanguage": "Source language",
+	"translationTargetLanguage": "Target language",
+	"translationProvider": "Online provider",
+	"translationInvalidInstanceUrl": "Enter a valid instance URL (https://…) or leave it empty."
 }

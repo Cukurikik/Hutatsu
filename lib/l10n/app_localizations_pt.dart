@@ -12922,4 +12922,48 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get stremioInstallRequestFailed =>
       'Falha na solicitação do complemento';
+
+  @override
+  String get novelTranslationTitle => 'Tradução do romance';
+
+  @override
+  String get novelTranslationChapterAction => 'Traduzir capítulo';
+
+  @override
+  String get novelTranslationSelectionAction => 'Traduzir seleção';
+
+  @override
+  String get novelTranslationNoTargetLanguage =>
+      'Escolha primeiro um idioma de destino nas configurações de tradução.';
+
+  @override
+  String get novelTranslationSurfaceDisabled =>
+      'A tradução do romance está desativada nas configurações de tradução.';
+
+  @override
+  String get novelTranslationEmptyText => 'Não há texto para traduzir.';
+
+  @override
+  String get novelTranslationProviderError =>
+      'O provedor não conseguiu traduzir este texto. Verifique sua conexão e a configuração do provedor.';
+
+  @override
+  String get novelTranslationTruncated =>
+      'Apenas o início deste capítulo foi traduzido porque ele é muito longo.';
+
+  @override
+  String get translationSection => 'Tradução';
+
+  @override
+  String get translationSourceLanguage => 'Idioma de origem';
+
+  @override
+  String get translationTargetLanguage => 'Idioma de destino';
+
+  @override
+  String get translationProvider => 'Provedor online';
+
+  @override
+  String get translationInvalidInstanceUrl =>
+      'Insira uma URL de instância válida (https://…) ou deixe-a vazia.';
 }
