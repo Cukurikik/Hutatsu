@@ -83,8 +83,8 @@ class SupportReportDraft {
   final String note;
 
   /// Explicit consent to attach the diagnostic log and the context
-  /// above. Without it the report may only leave the device as text the
-  /// user shares or copies themselves — never as an upload.
+  /// above. Without it only the user's own note may upload (the
+  /// note-only path); the log and context stay on the device.
   final bool includeLogs;
 
   final SupportContext context;
@@ -93,9 +93,21 @@ class SupportReportDraft {
   /// length cap. This — never the raw field — is what may be sent.
   String get sanitizedNote => _clean(note, supportNoteMaxLength);
 
-  /// Upload is allowed only with explicit log consent. The note itself
-  /// is optional: a category plus a log is still a useful report.
-  bool get canUpload => includeLogs;
+  /// Upload is allowed with explicit log consent (a category plus a
+  /// log is a useful report even with no note), or note-only: the
+  /// user's own words with no log and no context attached. An empty
+  /// note without consent would send nothing but a category, so it
+  /// stays blocked.
+  bool get canUpload => includeLogs || sanitizedNote.isNotEmpty;
+
+  /// Exactly what rides the wire, matching the consent switch text
+  /// ("attach the in-app log and the context above"): both follow
+  /// [includeLogs], never one without the other, never silently on.
+  /// The screen must pass these to the upload service as-is; the
+  /// service redacts the log and note before sending (scrubbed wire
+  /// payload = previewed payload).
+  bool get wireIncludeLog => includeLogs;
+  bool get wireIncludeContext => includeLogs;
 
   /// Note as it reaches the intake Worker, category-prefixed for triage.
   String get noteForWorker {
@@ -152,3 +164,15 @@ String _clean(String value, int maxLength) {
   if (out.length > maxLength) out = out.substring(0, maxLength).trim();
   return out;
 }
+
+/// Fail-closed send gate (AY19): incognito on, or identity not loaded
+/// for the current user, blocks uploading a report outright — the
+/// note is the user's own words about what they were watching, so it
+/// must not leave the device from a private or unloaded-identity
+/// session. Sharing text the user picks a destination for stays
+/// available; only the upload is gated.
+bool supportSendBlocked({
+  required bool incognitoOn,
+  required bool identityLoaded,
+}) =>
+    incognitoOn || !identityLoaded;

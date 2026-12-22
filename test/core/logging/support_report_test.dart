@@ -24,8 +24,14 @@ void main() {
     await dir.delete(recursive: true);
   });
   group('SupportReportDraft', () {
-    test('upload requires explicit log consent', () {
+    test('upload needs log consent or a note (AY19 note-only path)', () {
       final without = SupportReportDraft(
+        category: SupportCategory.bug,
+        note: '',
+        includeLogs: false,
+        context: _context(),
+      );
+      final noteOnly = SupportReportDraft(
         category: SupportCategory.bug,
         note: 'player freezes',
         includeLogs: false,
@@ -38,7 +44,11 @@ void main() {
         context: _context(),
       );
       expect(without.canUpload, isFalse);
+      expect(noteOnly.canUpload, isTrue);
+      expect(noteOnly.wireIncludeLog, isFalse);
       expect(withConsent.canUpload, isTrue);
+      expect(withConsent.wireIncludeLog, isTrue);
+      expect(withConsent.wireIncludeContext, isTrue);
     });
 
     test('note is redacted, flattened, and capped before sending', () {

@@ -39,7 +39,6 @@ const Map<String, (int, int, int, int)> kStrictModules =
   'core/schedule': (3, 0, 7, 0),
   'core/shader': (0, 0, 0, 0),
   'core/store_review': (0, 0, 3, 0),
-  'core/support': (1, 0, 0, 0),
   'core/time': (0, 0, 3, 0),
   'core/types': (0, 0, 0, 0),
 };
@@ -53,7 +52,10 @@ const Map<String, (int, int, int, int)> kStrictModules =
 /// Fix CI vc23875: dynamic/late/force-unwrap stack RB2
 /// diturunkan di akar (tipe Object?, getter tanpa late,
 /// promosi lokal/if-case) sampai (2256, 503, 2250).
-const (int, int, int, int) kGlobalBaseline = (2256, 503, 2250, 296);
+/// AY19: modul mati core/support dihapus (SupportScreen kanonik
+/// tunggal di settings), dynamic global turun 1 lagi di atas
+/// baseline main; entri modul strict core/support ikut dihapus.
+const (int, int, int, int) kGlobalBaseline = (2255, 503, 2250, 296);
 
 final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
 final RegExp _lateWord = RegExp(r'\blate\b');

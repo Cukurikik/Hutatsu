@@ -8,6 +8,8 @@ import '../../core/di/injector.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/logging/log_report_service.dart';
 import '../../core/logging/support_report.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -15,18 +17,23 @@ import '../../core/ui/app_dialog.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
 
-/// Support channel (D12): write a bug report, preview exactly what
-/// context would ride along, and explicitly consent before any log
-/// leaves the device. Without consent the report is text-only and the
-/// user shares or copies it themselves. Upload reuses the existing
+/// Support channel (D12, AY19 canonical — the only SupportScreen):
+/// write a bug report, preview exactly what context would ride
+/// along, and explicitly consent before any log leaves the device.
+/// The consent switch is the wire payload: on = scrubbed log +
+/// previewed context upload, off = the note alone uploads (or the
+/// user shares/copies text themselves). Upload reuses the existing
 /// log-intake Worker through [LogReportService]; a failed or
-/// unconfigured upload falls back to sharing the log file, as before.
+/// unconfigured upload falls back to sharing — the log file only
+/// with consent, otherwise the report text. Incognito on or
+/// identity not loaded blocks uploading fail-closed.
 class SupportScreen extends StatefulWidget {
   const SupportScreen({
     super.key,
     this.sendOverride,
     this.initialContext,
     this.nowMsOverride,
+    this.sendBlockedOverride,
   });
 
   /// Test seam: replaces the Worker upload.
@@ -37,6 +44,9 @@ class SupportScreen extends StatefulWidget {
 
   /// Test seam: replaces the wall clock for the cooldown gate.
   final int Function()? nowMsOverride;
+
+  /// Test seam: replaces the incognito/identity send gate.
+  final bool? sendBlockedOverride;
 
   @override
   State<SupportScreen> createState() => _SupportScreenState();
@@ -58,10 +68,16 @@ class _SupportScreenState extends State<SupportScreen> {
     _context = widget.initialContext;
     if (_context == null) _loadContext();
     _loadLastSent();
+    IncognitoMode.notifier.addListener(_onIncognitoChanged);
+  }
+
+  void _onIncognitoChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    IncognitoMode.notifier.removeListener(_onIncognitoChanged);
     _note.dispose();
     super.dispose();
   }
@@ -108,8 +124,19 @@ class _SupportScreenState extends State<SupportScreen> {
 
   int? _lastSentMs;
 
+  /// Fail-closed: incognito on, or the profile store unregistered /
+  /// not loaded for the current user, blocks uploading.
+  bool get _sendBlocked =>
+      widget.sendBlockedOverride ??
+      supportSendBlocked(
+        incognitoOn: IncognitoMode.on,
+        identityLoaded: sl.isRegistered<ViewerProfileStore>() &&
+            sl<ViewerProfileStore>().isLoadedForCurrentUser,
+      );
+
   bool get _canSend =>
       !_sending &&
+      !_sendBlocked &&
       _draft.canUpload &&
       SupportSendGate.canSendAt(lastSentMs: _lastSentMs, nowMs: _nowMs);
 
@@ -126,7 +153,7 @@ class _SupportScreenState extends State<SupportScreen> {
 
   Future<void> _send() async {
     final draft = _draft;
-    if (!draft.canUpload || _sending) return;
+    if (!draft.canUpload || _sending || _sendBlocked) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _sending = true);
     messenger
@@ -136,7 +163,11 @@ class _SupportScreenState extends State<SupportScreen> {
     try {
       ref = widget.sendOverride != null
           ? await widget.sendOverride!(draft)
-          : await sl<LogReportService>().send(note: draft.noteForWorker);
+          : await sl<LogReportService>().send(
+              note: draft.noteForWorker,
+              includeContext: draft.wireIncludeContext,
+              includeLog: draft.wireIncludeLog,
+            );
     } catch (_) {
       ref = null;
     }
@@ -145,9 +176,14 @@ class _SupportScreenState extends State<SupportScreen> {
     messenger.clearSnackBars();
     if (ref == null) {
       // Upload unavailable (unconfigured build, offline, blocked
-      // network): the old share-sheet path, with the note attached as
-      // the share subject text so the report is not lost.
-      await _shareLogFile(draft);
+      // network): the share-sheet path so the report is not lost.
+      // The log FILE only rides with consent; a note-only report
+      // falls back to sharing its text, never the log.
+      if (draft.includeLogs) {
+        await _shareLogFile(draft);
+      } else {
+        await _shareText();
+      }
       return;
     }
     _lastSentMs = _nowMs;

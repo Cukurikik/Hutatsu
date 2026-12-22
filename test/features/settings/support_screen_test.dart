@@ -26,7 +26,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('send stays disabled until log consent is given',
+  testWidgets('empty note: send stays disabled until log consent',
       (tester) async {
     tester.view.physicalSize = const Size(800, 2600);
     tester.view.devicePixelRatio = 1;
@@ -34,6 +34,7 @@ void main() {
     var sent = 0;
     await tester.pumpWidget(_app(SupportScreen(
       initialContext: _context,
+      sendBlockedOverride: false,
       sendOverride: (_) async {
         sent++;
         return 'ABC123';
@@ -70,6 +71,7 @@ void main() {
     });
     await tester.pumpWidget(_app(SupportScreen(
       initialContext: _context,
+      sendBlockedOverride: false,
       nowMsOverride: () => now,
       sendOverride: (_) async => 'ABC123',
     )));
