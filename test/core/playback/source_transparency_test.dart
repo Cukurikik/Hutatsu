@@ -11,20 +11,14 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 SourceTransparencyContext ctx({
   bool identityLoaded = true,
-  bool isKids = false,
   bool isGuest = false,
   bool isIncognito = false,
-  bool adultToggle18 = false,
-  bool titleAdult = false,
   ProfileId? profileId = const ProfileId('default'),
   String identityKey = 'owner:default',
 }) => SourceTransparencyContext(
   identityLoaded: identityLoaded,
-  isKids: isKids,
   isGuest: isGuest,
   isIncognito: isIncognito,
-  adultToggle18: adultToggle18,
-  titleAdult: titleAdult,
   profileId: profileId,
   identityKey: identityKey,
 );
@@ -42,9 +36,9 @@ SourceTransparencyRow row(String id) =>
 
 void main() {
   group('privacy gate is fail-closed', () {
-    test('allowed adult context passes', () {
+    test('allowed identity context passes (no age gate)', () {
       expect(ctx().allowed, isTrue);
-      expect(ctx(titleAdult: true, adultToggle18: true).allowed, isTrue);
+      expect(ctx().block, isNull);
     });
 
     test('unknown identity is refused, never guessed', () {
@@ -62,8 +56,7 @@ void main() {
       );
     });
 
-    test('kids, guest and incognito are refused', () {
-      expect(ctx(isKids: true).block, SourceTransparencyBlock.kids);
+    test('guest and incognito are refused', () {
       expect(ctx(isGuest: true).block, SourceTransparencyBlock.guest);
       expect(
         ctx(profileId: kGuestProfileId).block,
@@ -75,12 +68,6 @@ void main() {
       );
     });
 
-    test('adult title needs the 18+ toggle', () {
-      expect(
-        ctx(titleAdult: true).block,
-        SourceTransparencyBlock.adultTitle,
-      );
-    });
   });
 
   group('sanitizing and summarizing', () {

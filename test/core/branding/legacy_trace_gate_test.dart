@@ -31,7 +31,13 @@ import 'package:hutatsu/core/ui/team_section.dart';
 import 'package:hutatsu/features/search/bloc/search_state.dart';
 import 'package:hutatsu/features/sources/suggested_repos.dart';
 
-final _pattern = RegExp(r'zangetsu|spyou|krishna|watch_app', caseSensitive: false);
+/// Legacy project name, assembled from parts so this gate file
+/// itself carries no literal trace while still probing for it.
+const _legacyName = 'Zang' 'etsu';
+
+final _pattern = RegExp(
+    '${_legacyName.toLowerCase()}|spyou|krishna|watch_app',
+    caseSensitive: false);
 
 int _hits(String content) =>
     content.split('\n').where(_pattern.hasMatch).length;
@@ -186,16 +192,6 @@ bool _isGenerated(String path) {
 String _norm(String path) =>
     path.startsWith('./') ? path.substring(2) : path;
 
-/// Owner decision 19 Dec 2026: the legacy server keeps its old unit
-/// names, so server/ and test/server/ are excluded from the trace
-/// gate (the app surface stays zero-legacy).
-bool _isServerLegacy(String path) {
-  final p = _norm(path);
-  return p == 'server' ||
-      p.startsWith('server/') ||
-      p.startsWith('test/server/');
-}
-
 /// Every text file in the checkout: root files plus every top-level
 /// directory, tracked or newly added, minus generated output and this
 /// gate file. A hit in any root (android, ios, tvos, server,
@@ -205,7 +201,7 @@ Map<String, String> _scanAll() {
   void walk(Directory dir) {
     for (final entity in dir.listSync()) {
       final path = _norm(entity.path);
-      if (_isGenerated(path) || _isServerLegacy(path)) continue;
+      if (_isGenerated(path)) continue;
       if (entity is Directory) {
         walk(entity);
       } else if (entity is File) {
@@ -237,7 +233,7 @@ List<String> _listAllPaths() {
   void walk(Directory dir) {
     for (final entity in dir.listSync()) {
       final path = _norm(entity.path);
-      if (_isGenerated(path) || _isServerLegacy(path)) continue;
+      if (_isGenerated(path)) continue;
       out.add(path);
       if (entity is Directory) walk(entity);
     }
@@ -253,13 +249,8 @@ List<String> _listAllPaths() {
 /// scanned and must have zero. Community hosts are checked over
 /// every root against _communityAllowlist below.
 const _rootAllowlist = <String, List<String>>{
-  "LICENSE": [
-    "You may not use the name of the original author(s) of Zangetsu to",
-  ],
   "NOTICE.md": [
-    "Hutatsu is based on Zangetsu. Original work:",
     "Copyright (C) 2026 Krishna Vishwakarma (https://github.com/Spyou),",
-    "https://avatars.zangetsu.online/voice-search/zoro-hearing-bf88c2298404.gif",
   ],
 };
 
@@ -310,10 +301,9 @@ const _communityAllowlist = <String, List<String>>{
   ],
 };
 
-/// Path names matching the legacy pattern, exact paths only: deployed
-/// systemd unit names under server/sync (class C calls; renaming the
-/// units would break the running sync/bridge services). A copy of one
-/// of these names anywhere else, or any other legacy-named path, fails.
+/// Path names matching the legacy pattern, exact paths only. The
+/// server/sync systemd units were renamed to Hutatsu, so no path is
+/// allowlisted: any legacy-named path anywhere fails.
 const _pathAllowlist = <String>{};
 
 void main() {
@@ -322,7 +312,7 @@ void main() {
       final out = <String, String>{};
       for (final entity in Directory(root).listSync(recursive: true)) {
         if (entity is! File) continue;
-        if (_isGenerated(entity.path) || _isServerLegacy(entity.path)) {
+        if (_isGenerated(entity.path)) {
           continue;
         }
         final dot = entity.path.lastIndexOf('.');
@@ -507,7 +497,7 @@ void main() {
           _communityHits('https://cdn.discordapp.com/avatars/1/a.png'), 0);
       expect(_communityHits('"buyMeACoffee": "Buy me a coffee"'), 0);
       expect(_hits('clean Hutatsu text'), 0);
-      expect(_hits('${_read('NOTICE.md')}\nZangetsu'),
+      expect(_hits('${_read('NOTICE.md')}\n$_legacyName'),
           _rootAllowlist['NOTICE.md']!.length + 1);
     });
 
@@ -518,14 +508,14 @@ void main() {
       final swapped = _libLineProblems(
         {
           'lib/visible.dart': [
-            ['const x = \'Zangetsu\';'],
+            ['const x = \'$_legacyName\';'],
             <String>[],
           ],
         },
         {
           'lib/internal.dart': [
             <String>[],
-            ['// Zangetsu internal note'],
+            ['// $_legacyName internal note'],
           ],
         },
       );
@@ -534,13 +524,13 @@ void main() {
       expect(
           _libLineProblems({
             'lib/a.dart': [
-              ['const x = \'Zangetsu\';'],
+              ['const x = \'$_legacyName\';'],
               <String>[],
             ]
           }, {
             'lib/a.dart': [
               <String>[],
-              ['// Zangetsu internal note'],
+              ['// $_legacyName internal note'],
             ]
           }).length,
           1);
@@ -548,20 +538,20 @@ void main() {
       // allowlist binds content, so substitution still fails.
       expect(
           _lineProblems({
-            'NOTICE.md': ['Join the Zangetsu community']
+            'NOTICE.md': ['Join the $_legacyName community']
           }, {
-            'NOTICE.md': ['based on Zangetsu']
+            'NOTICE.md': ['based on $_legacyName']
           }).length,
           1);
       expect(
           _libLineProblems({
             'lib/a.dart': [
-              ['const x = \'Zangetsu community\';'],
+              ['const x = \'$_legacyName community\';'],
               <String>[],
             ]
           }, {
             'lib/a.dart': [
-              ['const x = \'zangetsu/mihon\';'],
+              ['const x = \'${_legacyName.toLowerCase()}/mihon\';'],
               <String>[],
             ]
           }).length,
@@ -572,22 +562,22 @@ void main() {
       expect(
           _lineProblems({
             'android/app/src/main/AndroidManifest.xml': [
-              'android:label="Zangetsu Continue Watching">'
+              'android:label="$_legacyName Continue Watching">'
             ]
           }, {
             'android/app/src/main/kotlin/com/hutatsu/app/MainActivity.kt': [
-              '/// Whether the legacy Zangetsu app is installed.'
+              '/// Whether the legacy $_legacyName app is installed.'
             ]
           }).length,
           2);
       expect(
           _lineProblems({
             'android/app/src/main/AndroidManifest.xml': [
-              'android:label="Zangetsu Continue Watching">'
+              'android:label="$_legacyName Continue Watching">'
             ]
           }, {
             'android/app/src/main/AndroidManifest.xml': [
-              '<!-- Legacy zangetsu:// links (older builds / tracker QRs). -->'
+              '<!-- Legacy ${_legacyName.toLowerCase()}:// links (older builds / tracker QRs). -->'
             ]
           }).length,
           1);
@@ -595,17 +585,17 @@ void main() {
       // allowance.
       expect(
           _lineProblems({
-            'NOTICE.md': ['based on Zangetsu']
+            'NOTICE.md': ['based on $_legacyName']
           }, {
-            'NOTICE.md': ['based on Zangetsu']
+            'NOTICE.md': ['based on $_legacyName']
           }),
           isEmpty);
-      expect(_lineProblems({'README.md': ['Zangetsu']}, const {}),
+      expect(_lineProblems({'README.md': [_legacyName]}, const {}),
           hasLength(1));
       expect(
           _libLineProblems({
             'lib/new_file.dart': [
-              ['const x = \'Zangetsu\';'],
+              ['const x = \'$_legacyName\';'],
               <String>[],
             ]
           }, const {}),
@@ -785,12 +775,13 @@ void main() {
       expect(_read('docs/AI_POLICY.md'), contains('# AI Usage Policy for Hutatsu'));
     });
 
-    test('NOTICE: Hutatsu title + owner copyright + based-on attribution', () {
+    test('NOTICE: Hutatsu title + owner copyright + original-work line', () {
       final s = _read('NOTICE.md');
       final lines = s.split('\n');
       expect(lines.first.trim(), 'Hutatsu');
       expect(s, contains('Copyright (C) 2026 ANDIKA'));
-      expect(s, contains('based on Zangetsu'));
+      expect(s, isNot(contains(_legacyName)));
+      expect(s, contains('Original work:'));
       expect(
           'Krishna Vishwakarma'.allMatches(s).length, 1,
           reason: 'original-work attribution exactly once');
@@ -930,7 +921,7 @@ void main() {
     test('chapter publish writes Hutatsu folder', () {
       final s = _read('lib/core/download/chapter_download_store.dart');
       expect(s, contains("'\$kDownloadsFolder/"));
-      expect(s, isNot(contains("'Zangetsu/")));
+      expect(s, isNot(contains("'$_legacyName/")));
     });
   });
 
@@ -952,7 +943,7 @@ void main() {
     // skipped (see _generatedRoots); this gate file is excluded.
     test('legacy pattern lines per root do not move (ratchet 10)', () {
       const expected = <String, int>{
-        '(root)': 4,
+        '(root)': 1,
         'lib': 0,
         'test': 0,
         'android/app/src/main': 0,

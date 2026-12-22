@@ -8,14 +8,15 @@
 
 **Track. Search. Sync. Organize.**
 
-### A modern, open-source app for anime, movies, manga & light novels — on Android, TV and iOS
+### A modern, open-source app for anime, movies, manga & light novels — on Android and Android TV
+
+> [!WARNING]
+> **Pre-release, not for general use.** Hutatsu has no stable release yet. Builds published so far are **debug-signed pre-releases for testing** — they are not signed with a release key, may not update over an install signed with a different key, and should not be treated as a finished product for general users. See [Download](#-download).
 
 <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=22&pause=1200&color=FF4D57&center=true&vCenter=true&width=640&lines=Track+your+watch+history+%F0%9F%93%88;Read+manga+%26+light+novels+%F0%9F%93%9A;Sync+progress+across+devices+%F0%9F%94%84;Extend+with+your+favorite+sources+%F0%9F%A7%A9;100%25+open+source+%E2%9D%A4%EF%B8%8F" alt="Typing SVG" />
 
 <br/>
 
-[![Latest Release](https://img.shields.io/github/v/release/Cukurikik/Hutatsu?style=for-the-badge&label=Release&color=FF4D57&logo=github)](https://github.com/Cukurikik/Hutatsu/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Cukurikik/Hutatsu/total?style=for-the-badge&color=FF4D57&logo=android&logoColor=white)](https://github.com/Cukurikik/Hutatsu/releases)
 [![Stars](https://img.shields.io/github/stars/Cukurikik/Hutatsu?style=for-the-badge&color=FF4D57&logo=github)](https://github.com/Cukurikik/Hutatsu/stargazers)
 [![Forks](https://img.shields.io/github/forks/Cukurikik/Hutatsu?style=for-the-badge&color=FF4D57&logo=github)](https://github.com/Cukurikik/Hutatsu/network/members)
 [![License](https://img.shields.io/github/license/Cukurikik/Hutatsu?style=for-the-badge&color=FF4D57)](LICENSE)
@@ -25,15 +26,14 @@
 
 ![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Android TV](https://img.shields.io/badge/Android_TV-FF4D57?style=for-the-badge&logo=youtube&logoColor=white)
-![iOS](https://img.shields.io/badge/iOS-000000?style=for-the-badge&logo=apple&logoColor=white)
-![tvOS](https://img.shields.io/badge/tvOS-000000?style=for-the-badge&logo=apple&logoColor=white)
+![Pre-release](https://img.shields.io/badge/Pre--release-debug--signed-FF4D57?style=for-the-badge)
 ![Flutter](https://img.shields.io/badge/Built%20with-Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)
 
 <br/>
 
-<a href="https://github.com/Cukurikik/Hutatsu/releases/latest">
-  <img src="https://img.shields.io/badge/⬇️_DOWNLOAD_HUTATSU-FF4D57?style=for-the-badge&logo=android&logoColor=white&labelColor=1a1a2e" alt="Download Hutatsu" height="42"/>
+<a href="https://github.com/Cukurikik/Hutatsu/releases">
+  <img src="https://img.shields.io/badge/⬇️_PRE--RELEASE_BUILDS-FF4D57?style=for-the-badge&logo=android&logoColor=white&labelColor=1a1a2e" alt="Download Hutatsu" height="42"/>
 </a>
 
 <br/><br/>
@@ -56,7 +56,7 @@
 
 ## 🎬 Overview
 
-**Hutatsu** is a modern, open-source app that keeps your anime, movies, series, manga and light novels together in one place — beautifully organized, always in sync, and ready on every screen you own.
+**Hutatsu** is a modern, open-source app that keeps your anime, movies, series, manga and light novels together in one place — beautifully organized and always in sync.
 
 It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each with its own sources and its own player or reader, plus a full **Android TV** interface designed for a remote instead of a touchscreen. Discovery, tracking, syncing and personal library management are wrapped in a clean interface that stays out of your way.
 
@@ -85,7 +85,7 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 
 - **A player that just plays** — powered by mpv, with an episode panel, mini-player, automatic source failover, and external-player support.
 - **Subtitles your way** — pick fonts and styles, download subtitles, and fine-tune them while you watch.
-- **Comfort controls** — brightness and volume gestures, skip and filler awareness, parental guide information, and casting to the big screen.
+- **Comfort controls** — brightness and volume gestures, skip and filler awareness, and casting to the big screen.
 - **Trailers built in** — watch native trailers right from the detail page before you commit.
 
 ### 📚 Read
@@ -121,19 +121,19 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 
 - **12 interface languages**, including English, Indonesian, Japanese, Spanish, German, French and more.
 - **Dynamic color**, appearance options, font choices and alternative launcher icons.
-- **In-app updates** — Hutatsu checks for new releases and updates itself.
+- **In-app update checks** — Hutatsu checks GitHub for newer pre-releases; an update installs only when signed with the same key as your current install.
 
 ---
 
 ## 🧩 Extension Ecosystems
 
-Hutatsu does not lock you into a single source. It speaks the language of the extension ecosystems you already know — bring your favorite repositories, or start from **87 curated one-tap suggestions** that are never enabled without your say-so.
+Hutatsu does not lock you into a single source. It speaks the language of the extension ecosystems you already know — bring your favorite repositories, or start from **87 curated one-tap suggestions** that stay off until you enable them. Separately, nine built-in manga sources ship enabled by default so a fresh install already has readable manga; you can turn any of them off.
 
 <div align="center">
 
 | Ecosystem | Content | Highlights |
 | :-------- | :------ | :--------- |
-| 🟢 **Hutatsu sources** | Anime, movies, manga, novels | Built-in JavaScript sources that work on every platform |
+| 🟢 **Hutatsu sources** | Manga (built in); more via repositories | Nine built-in manga sources ship enabled and can be turned off; further Hutatsu sources come from repositories you add |
 | 📺 **Aniyomi / Mihon** | Anime & manga | The huge community extension catalog, guarded by signer verification |
 | ☁️ **CloudStream** | Movies, series & anime | Suggestions grouped by language and region |
 | 🎞️ **Stremio add-ons** | Movies & series | A searchable directory of **557 add-ons** with health badges |
@@ -150,7 +150,7 @@ Hutatsu does not lock you into a single source. It speaks the language of the ex
 </div>
 
 > [!IMPORTANT]
-> **You stay in control.** Sources marked 18+ are labeled as such so you can decide for yourself what to add. Suggested repositories are checked for health when you open them, and nothing is installed or activated behind your back.
+> **You stay in control.** Sources marked 18+ are labeled as such so you can decide for yourself what to add. Suggested repositories are checked for health when you open them, and nothing from a suggested repository is installed or activated until you enable it. The nine built-in manga sources above are the stated exception: they ship enabled by default and can be turned off.
 
 ### 🛡️ Extension trust gate
 
@@ -169,28 +169,29 @@ Android extensions are powerful, so Hutatsu verifies them before they run:
 
 | Platform | Experience |
 | :------- | :--------- |
-| 🤖 **Android** | The full Hutatsu — every mode, every extension ecosystem |
-| 📺 **Android TV** | A complete remote-first interface for the living room |
-| 🍎 **iOS** | Player, reader, downloads, trackers and built-in sources |
-| 🍏 **tvOS** | Hutatsu on the big screen, Apple style |
+| 🤖 **Android** | The full Hutatsu — every mode, every extension ecosystem (pre-release, debug-signed builds) |
+| 📺 **Android TV** | A complete remote-first interface for the living room, in the same Android build |
+| 🍎 **iOS** | In development — CI checks that it compiles (unsigned, nightly); no installable iOS build is published |
+| 🍏 **tvOS** | Experimental — a manual CI probe only; the toolchain is not pinned yet and no tvOS build is published |
+| 🪟 **Windows** | Not supported — there is no Windows build |
 
 </div>
 
-> On iOS and tvOS, Android-style extensions (Aniyomi, Mihon, CloudStream and friends) cannot be loaded — Apple platforms do not allow that kind of plugin. Hutatsu's own JavaScript sources, the player, the reader, downloads and trackers all work.
+> iOS and tvOS are not released platforms yet: the table above states what is actually built and published today, and it will be updated when that changes. When Apple builds do ship, Android-style extensions (Aniyomi, Mihon, CloudStream and friends) will not be loadable there — Apple platforms do not allow that kind of plugin.
 
 ---
 
 ## ⬇️ Download
 
-Get the latest version from the **[GitHub Releases](https://github.com/Cukurikik/Hutatsu/releases/latest)** page, pick the build that matches your device, and you are ready in under a minute:
+There is **no stable release for general users yet**. What is published on the **[GitHub Releases](https://github.com/Cukurikik/Hutatsu/releases)** page are **debug-signed pre-releases for testing**: they are not signed with a release key, a future properly signed build may not install over them, and a pre-release may ship with no downloadable assets at all. If you are testing anyway:
 
-1. **Download** the latest Hutatsu release for your device.
-2. **Install** it — on Android TV, sideload it the way you would any TV app.
-3. **Sign in** to sync your library, or start right away and add sources as you go.
-4. **Pick your sources** from the one-tap suggestions, or bring your own repositories.
+1. **Check the assets** on the newest pre-release; if none are attached, build from source instead (below).
+2. **Install** the Android build — on Android TV, sideload it the way you would any TV app. There are no iOS, tvOS or Windows builds to download.
+3. **Sign in** to sync your library, or start right away — nine built-in manga sources are already there.
+4. **Pick more sources** from the one-tap suggestions, or bring your own repositories.
 
 > [!TIP]
-> Hutatsu checks for new versions and can update itself directly from Settings — no need to hunt for downloads again.
+> Hutatsu can check GitHub for newer pre-releases from Settings. An update only installs if it is signed with the same key as your current install.
 
 ---
 
@@ -254,7 +255,7 @@ Hutatsu/
 
 | Layer | Technology |
 | :---- | :--------- |
-| 🎨 Interface | Flutter & Dart, one codebase for phone, TV and Apple platforms |
+| 🎨 Interface | Flutter & Dart, one codebase for phone and TV (Apple platforms in development) |
 | 🧠 State | BLoC architecture with dependency injection |
 | 💾 Storage | Hive local database with secure credential storage |
 | 🎬 Playback | mpv-based player with subtitle, casting and offline support |
@@ -271,25 +272,25 @@ Hutatsu/
 <details>
 <summary><b>Does Hutatsu host or stream any content?</b></summary>
 <br/>
-No. Hutatsu is a tracking, reading and management tool only — it does not host, provide, distribute, or maintain streaming content or extensions. Sources are added by you.
+No. Hutatsu does not host any content. It ships nine built-in manga source adapters (MangaDex, MangaKatana, MangaGoku, MangaPill, MangaSushi, MangaRead, MangaFreak, Mgeko and Comizy) that fetch from those third-party sites, and you can add further sources and extensions from repositories you choose. The content itself always comes from the third-party sites.
 </details>
 
 <details>
 <summary><b>Which download should I pick?</b></summary>
 <br/>
-Pick the build that matches your device on the releases page. If you are unsure, the universal Android build works everywhere — it is simply a little larger.
+There is no stable release yet — only debug-signed pre-releases for testing, and a pre-release may have no assets attached. If a universal Android build is attached, it works on phones and Android TV; there are no iOS, tvOS or Windows builds.
 </details>
 
 <details>
 <summary><b>Why do some extensions not work on iOS?</b></summary>
 <br/>
-Android-style extensions are compiled Android plugins, and Apple platforms do not allow apps to load them. Hutatsu's built-in JavaScript sources, player, reader, downloads and trackers work on iOS and tvOS.
+There is no published iOS build yet — iOS is in development and CI only checks that it compiles unsigned. Android-style extensions are compiled Android plugins, and Apple platforms do not allow apps to load them, so they will not be available if and when an iOS build ships.
 </details>
 
 <details>
 <summary><b>How are adult sources handled?</b></summary>
 <br/>
-Hutatsu hosts no content of its own. Sources you add may include adult material; where a source is marked 18+, Hutatsu labels it so the choice of what to add and open stays yours.
+Hutatsu hosts no content of its own. Built-in and user-added sources may include adult material; where a source is marked 18+, Hutatsu labels it so the choice of what to add and open stays yours. Nothing is locked by age.
 </details>
 
 <details>
@@ -309,11 +310,11 @@ Open an <a href="https://github.com/Cukurikik/Hutatsu/issues">issue on GitHub</a
 ## ⚠️ Disclaimer
 
 > [!IMPORTANT]
-> **Hutatsu is a tracking and management tool only.** It does not host, provide, distribute, or maintain streaming content or extensions.
+> **Hutatsu does not host content.** It is a tracking, reading and management tool that ships nine built-in manga source adapters and can load further sources and extensions you choose; all content comes from third-party sites.
 
 - **User Responsibility** — Users are solely responsible for how they use the app and any third-party services or extensions they choose to interact with, and must comply with all applicable laws, copyright, and intellectual property rights.
 - **No Liability** — The developer of Hutatsu disclaims all liability for misuse, legal issues, or violations arising from user actions. Legal concerns related to third-party services or extensions must be directed to their creators, not Hutatsu.
-- **Services** — Hutatsu integrates only with official APIs of supported services. Third-party extensions are the responsibility of their creators, not the Hutatsu developer.
+- **Services** — The built-in manga adapters and any extensions you add fetch from third-party sites that Hutatsu does not operate or control. Third-party extensions and sites are the responsibility of their creators, not the Hutatsu developer.
 
 ---
 
@@ -351,7 +352,7 @@ _Made with ❤️ for anime, movie & manga fans._
 
 [⭐ Star the repository](https://github.com/Cukurikik/Hutatsu)
 &nbsp;&nbsp;•&nbsp;&nbsp;
-[⬇️ Download](https://github.com/Cukurikik/Hutatsu/releases/latest)
+[⬇️ Download](https://github.com/Cukurikik/Hutatsu/releases)
 &nbsp;&nbsp;•&nbsp;&nbsp;
 [🐛 Report an issue](https://github.com/Cukurikik/Hutatsu/issues)
 

@@ -4977,6 +4977,7 @@
 	"scheduleCalendarEmptyDay": "Takip edilen bölüm yok",
 	"scheduleCalendarEmptyWeek": "Bu hafta takip edilen bölüm yok",
 	"scheduleCalendarHidden": "Haftalık takvim Çocuk ve gizli profillerde gizlidir.",
+	"schedulePartialAiring": "Bazı yayınlar yüklenemedi — bu liste eksik olabilir.",
 	"modeIndicatorKids": "Çocuk",
 	"emailRequired": "E-posta gerekli",
 	"invalidEmail": "Geçerli bir e-posta adresi girin",

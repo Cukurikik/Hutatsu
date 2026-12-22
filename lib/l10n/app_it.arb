@@ -4759,6 +4759,7 @@
 	"scheduleCalendarEmptyDay": "Nessun episodio seguito",
 	"scheduleCalendarEmptyWeek": "Nessun episodio seguito questa settimana",
 	"scheduleCalendarHidden": "Il calendario settimanale è nascosto per i profili Bambini e in incognito.",
+	"schedulePartialAiring": "Alcune messe in onda non sono state caricate: questo elenco potrebbe essere incompleto.",
 	"modeIndicatorKids": "Bambini",
 	"emailRequired": "L'email è obbligatoria",
 	"invalidEmail": "Inserisci un indirizzo email valido",

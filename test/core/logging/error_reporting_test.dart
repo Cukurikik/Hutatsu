@@ -314,10 +314,12 @@ void main() {
       // kosong tersisa, jadi 156. RB3 vc23877: guest My List toggle
       // menghapus 1 situs warning 'cloud remove skipped', jadi 155;
       // fix CI vc23880 +11 catch kosong RB5 jadi warning, jadi 166.
+      // Rotasi RB3 vc23895: +2 situs warning context: 'sync' stack
+      // plantain (catch kosong jadi warning), jadi 168.
       expect(
         warning,
-        166,
-        reason: 'warning sites (R29 +113, vc23875 +4, RB3 -1, vc23880 +11)',
+        168,
+        reason: 'warning sites (R29 +113, vc23875 +4, RB3 -1, vc23880 +11, rotasi RB3 +2)',
       );
       // Release-year backfill: +1 error site (cloud year-fill push
       // failure line, no title/user data), so 15.

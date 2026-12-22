@@ -21,58 +21,31 @@ const _item = MediaItem(
 
 void main() {
   group('personalTitleAllowed (fail-closed)', () {
-    test('non-adult needs loaded profile and incognito off', () {
+    test('needs loaded profile and incognito off, adult or not', () {
       expect(
-        personalTitleAllowed(
-          isAdult: false,
-          adultMetadata: false,
-          profileLoaded: true,
-          isKids: true,
-          incognito: false,
-        ),
+        personalTitleAllowed(profileLoaded: true, incognito: false),
         isTrue,
-        reason: 'a Kids profile may keep notes on its own titles',
+        reason: 'a loaded profile may keep notes on its own titles',
       );
       expect(
-        personalTitleAllowed(
-          isAdult: false,
-          adultMetadata: true,
-          profileLoaded: false,
-          isKids: false,
-          incognito: false,
-        ),
+        personalTitleAllowed(profileLoaded: false, incognito: false),
         isFalse,
         reason: 'identity not loaded must not read the default bucket',
       );
       expect(
-        personalTitleAllowed(
-          isAdult: false,
-          adultMetadata: true,
-          profileLoaded: true,
-          isKids: false,
-          incognito: true,
-        ),
+        personalTitleAllowed(profileLoaded: true, incognito: true),
         isFalse,
       );
     });
 
-    test('adult needs adultMetadata, non-Kids, incognito off, loaded', () {
-      bool gate({
-        bool adultMetadata = true,
-        bool profileLoaded = true,
-        bool isKids = false,
-        bool incognito = false,
-      }) => personalTitleAllowed(
-        isAdult: true,
-        adultMetadata: adultMetadata,
-        profileLoaded: profileLoaded,
-        isKids: isKids,
-        incognito: incognito,
-      );
+    test('no age or adult-toggle leg remains', () {
+      bool gate({bool profileLoaded = true, bool incognito = false}) =>
+          personalTitleAllowed(
+            profileLoaded: profileLoaded,
+            incognito: incognito,
+          );
       expect(gate(), isTrue);
-      expect(gate(adultMetadata: false), isFalse);
       expect(gate(profileLoaded: false), isFalse);
-      expect(gate(isKids: true), isFalse);
       expect(gate(incognito: true), isFalse);
     });
   });
@@ -193,46 +166,22 @@ void main() {
   });
 
   group('summarizePersonalTitles', () {
-    test('adult entries excluded unless gate open; average honest', () {
-      final summary = summarizePersonalTitles(
-        const [
-          PersonalTitleEntry(rating: 8, note: 'a', tags: ['fav']),
-          PersonalTitleEntry(rating: 6, tags: ['fav', 'rewatch']),
-          PersonalTitleEntry(
-            rating: 10,
-            note: 'secret',
-            tags: ['adult-tag'],
-            isAdult: true,
-          ),
-        ],
-        includeAdult: false,
-      );
-      expect(summary.ratedCount, 2);
-      expect(summary.averageRating, 7.0);
-      expect(summary.noteCount, 1);
-      expect(summary.topTags.first, (tag: 'fav', count: 2));
-      expect(
-        summarizePersonalTitles(const [], includeAdult: true).averageRating,
-        isNull,
-      );
-    });
-
-    test('current adult classification overrides stale snapshot', () {
-      const entries = [
+    test('every entry counts, adult or not; average honest', () {
+      final summary = summarizePersonalTitles(const [
+        PersonalTitleEntry(rating: 8, note: 'a', tags: ['fav']),
+        PersonalTitleEntry(rating: 6, tags: ['fav', 'rewatch']),
         PersonalTitleEntry(
-          rating: 9,
-          note: 'saved before it was marked adult',
-          sourceId: SourceId('test'),
-          titleId: EntityId('show-1'),
+          rating: 10,
+          note: 'secret',
+          tags: ['adult-tag'],
+          isAdult: true,
         ),
-      ];
-      final summary = summarizePersonalTitles(
-        entries,
-        includeAdult: false,
-        isAdultNow: (_) => true,
-      );
-      expect(summary.ratedCount, 0);
-      expect(summary.noteCount, 0);
+      ]);
+      expect(summary.ratedCount, 3);
+      expect(summary.averageRating, 8.0);
+      expect(summary.noteCount, 2);
+      expect(summary.topTags.first, (tag: 'fav', count: 2));
+      expect(summarizePersonalTitles(const []).averageRating, isNull);
     });
   });
 

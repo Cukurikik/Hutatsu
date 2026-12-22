@@ -5,7 +5,6 @@ WatchPartyGateState _gate({
   String? userId = 'u1',
   bool hasAccessToken = true,
   bool identityLoaded = true,
-  bool isKids = false,
   bool incognito = false,
   bool isGuest = false,
   bool presenceOptIn = false,
@@ -13,7 +12,6 @@ WatchPartyGateState _gate({
   userId: userId,
   hasAccessToken: hasAccessToken,
   identityLoaded: identityLoaded,
-  isKids: isKids,
   incognito: incognito,
   isGuest: isGuest,
   presenceOptIn: presenceOptIn,
@@ -37,9 +35,8 @@ void main() {
       expect(_gate(presenceOptIn: true).canPresence, isTrue);
     });
 
-    test('Kids/incognito/guest/unloaded/signed-out fail closed', () {
+    test('incognito/guest/unloaded/signed-out fail closed', () {
       for (final g in [
-        _gate(isKids: true, presenceOptIn: true),
         _gate(incognito: true, presenceOptIn: true),
         _gate(isGuest: true, presenceOptIn: true),
         _gate(identityLoaded: false, presenceOptIn: true),
@@ -58,7 +55,11 @@ void main() {
         _gate(identityLoaded: false).partyBlock,
         WatchPartyBlock.identityNotLoaded,
       );
-      expect(_gate(isKids: true).partyBlock, WatchPartyBlock.kidsProfile);
+      // Unregistered profile store in the injector reads as
+      // identityLoaded=false + isGuest=true: identity wins first.
+      expect(_gate(identityLoaded: false, isGuest: true).partyBlock,
+          WatchPartyBlock.identityNotLoaded);
+      expect(_gate(isGuest: true).partyBlock, WatchPartyBlock.guest);
       expect(_gate(incognito: true).partyBlock, WatchPartyBlock.incognito);
     });
   });

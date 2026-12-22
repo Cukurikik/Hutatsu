@@ -20238,6 +20238,12 @@ abstract class AppLocalizations {
   /// **'The weekly calendar is hidden for Kids and incognito profiles.'**
   String get scheduleCalendarHidden;
 
+  /// No description provided for @schedulePartialAiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Some airings could not be loaded — this list may be incomplete.'**
+  String get schedulePartialAiring;
+
   /// No description provided for @modeIndicatorKids.
   ///
   /// In en, this message translates to:

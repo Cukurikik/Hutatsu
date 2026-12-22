@@ -15,6 +15,8 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 class _FakeAiring implements AiringService {
   @override
   bool lastFailureOffline = false;
+  @override
+  bool lastFetchPartial = false;
 
   _FakeAiring(this._out);
   final List<AiringEntry> _out;
@@ -29,6 +31,8 @@ class _FakeAiring implements AiringService {
 class _FlakyAiring implements AiringService {
   @override
   bool lastFailureOffline = false;
+  @override
+  bool lastFetchPartial = false;
 
   _FlakyAiring(this._out, this.emptyFirst);
   final List<AiringEntry> _out;

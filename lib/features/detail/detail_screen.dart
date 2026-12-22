@@ -601,15 +601,15 @@ class _DetailViewState extends State<_DetailView>
   final Map<String, String> _tmdbBanners = {};
 
   /// Fail-closed gate for adult trailer/gallery media (see
-  /// detail_media_gallery.dart). Unregistered prefs/profile count as a
-  /// closed gate, never as permission.
+  /// detail_media_gallery.dart). An unregistered/unloaded profile
+  /// counts as a closed gate, never as permission.
   bool _sensitiveMediaAllowed(MediaDetail detail) =>
       detailSensitiveMediaAllowedNow(
         isAdult: detail.isAdult || widget.item.isAdult,
       );
 
   /// Rebuilds gated media the moment a gate flips (incognito,
-  /// adult-metadata toggle, profile switch/load) instead of at the next
+  /// profile switch/load) instead of at the next
   /// unrelated rebuild.
   Listenable get _mediaGateChanges => detailSensitiveMediaGateChanges();
 
@@ -759,8 +759,8 @@ class _DetailViewState extends State<_DetailView>
 
   /// Artwork gallery (pub.dev Top10 #9): poster + banner enlarged with
   /// zoom/pan. Fail-closed — adult or unknown-status artwork needs a
-  /// loaded non-Kids identity, incognito off, and an 18+ toggle on, and
-  /// the open gallery closes itself if that gate flips.
+  /// loaded identity and incognito off, and the open gallery closes
+  /// itself if that gate flips.
   void _openArtworkGallery(MediaDetail detail, MediaItem item) {
     final images = dedupeGalleryImages(
       [
@@ -779,12 +779,9 @@ class _DetailViewState extends State<_DetailView>
       final store = sl.isRegistered<ViewerProfileStore>()
           ? sl<ViewerProfileStore>()
           : null;
-      final prefs = sl<PlaybackPrefs>();
       return ImageGalleryGate(
         identityLoaded: store?.isLoadedForCurrentUser ?? false,
-        isKids: store?.activeProfile.isKids ?? true,
         incognito: IncognitoMode.on,
-        adultToggleOn: prefs.adultMetadata || prefs.nsfwSources,
       );
     }
 
@@ -797,9 +794,11 @@ class _DetailViewState extends State<_DetailView>
       gate: gate(),
       gateListenable: Listenable.merge([
         IncognitoMode.notifier,
-        PlaybackPrefs.nsfwSourcesChanges,
-        if (sl.isRegistered<ViewerProfileStore>())
+        if (sl.isRegistered<ViewerProfileStore>()) ...[
           sl<ViewerProfileStore>().active,
+          sl<ViewerProfileStore>().contextRevision,
+          sl<ViewerProfileStore>().identityRevision,
+        ],
       ]),
       gateBuilder: gate,
     );

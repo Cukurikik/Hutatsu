@@ -1,37 +1,32 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive/hive.dart';
-import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/features/detail/detail_media_gallery.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
 void main() {
   group('detailSensitiveMediaAllowed (fail-closed)', () {
     test('non-adult media stays available under every gate', () {
-      for (final adultMeta in [true, false]) {
-        for (final loaded in [true, false]) {
-          for (final incognito in [true, false]) {
-            expect(
-              detailSensitiveMediaAllowed(
-                isAdult: false,
-                adultMetadata: adultMeta,
-                profileLoaded: loaded,
-                incognito: incognito,
-              ),
-              isTrue,
-            );
-          }
+      for (final loaded in [true, false]) {
+        for (final incognito in [true, false]) {
+          expect(
+            detailSensitiveMediaAllowed(
+              isAdult: false,
+              profileLoaded: loaded,
+              incognito: incognito,
+            ),
+            isTrue,
+          );
         }
       }
     });
 
-    test('adult media needs adult-metadata on, identity loaded, incognito off', () {
+    test('adult media needs identity loaded and incognito off, no '
+        'toggle leg', () {
+      // No age/Kids leg and no 18+ toggle leg: loaded identity with
+      // incognito off opens adult media outright.
       expect(
         detailSensitiveMediaAllowed(
           isAdult: true,
-          adultMetadata: true,
           profileLoaded: true,
           incognito: false,
         ),
@@ -41,16 +36,6 @@ void main() {
       expect(
         detailSensitiveMediaAllowed(
           isAdult: true,
-          adultMetadata: false,
-          profileLoaded: true,
-          incognito: false,
-        ),
-        isFalse,
-      );
-      expect(
-        detailSensitiveMediaAllowed(
-          isAdult: true,
-          adultMetadata: true,
           profileLoaded: false,
           incognito: false,
         ),
@@ -59,73 +44,11 @@ void main() {
       expect(
         detailSensitiveMediaAllowed(
           isAdult: true,
-          adultMetadata: true,
           profileLoaded: true,
           incognito: true,
         ),
         isFalse,
       );
-    });
-  });
-
-  group('detailSensitiveMediaAllowedForPrefs (toggle wiring)', () {
-    late Directory dir;
-    late PlaybackPrefs prefs;
-
-    setUp(() async {
-      dir = await Directory.systemTemp.createTemp('detail_gate');
-      Hive.init(dir.path);
-      await Hive.openBox(PlaybackPrefs.boxName);
-      prefs = PlaybackPrefs();
-    });
-
-    tearDown(() async {
-      await Hive.close();
-      await dir.delete(recursive: true);
-    });
-
-    bool allowed({
-      PlaybackPrefs? withPrefs,
-      bool nullPrefs = false,
-      bool profileLoaded = true,
-      bool incognito = false,
-    }) => detailSensitiveMediaAllowedForPrefs(
-      isAdult: true,
-      prefs: nullPrefs ? null : (withPrefs ?? prefs),
-      profileLoaded: profileLoaded,
-      incognito: incognito,
-    );
-
-    test('catalogue off + NSFW sources on stays closed', () async {
-      await prefs.setAdultMetadata(false);
-      await prefs.setNsfwSources(true);
-      expect(allowed(), isFalse);
-    });
-
-    test('catalogue on + NSFW sources off opens (identity loaded, no incognito)',
-        () async {
-      await prefs.setAdultMetadata(true);
-      await prefs.setNsfwSources(false);
-      expect(allowed(), isTrue);
-      // Unloaded identity / incognito still close it.
-      expect(allowed(profileLoaded: false), isFalse);
-      expect(allowed(incognito: true), isFalse);
-    });
-
-    test('setAdultMetadata bumps adultMetadataChanges for live flip',
-        () async {
-      final before = PlaybackPrefs.adultMetadataChanges.value;
-      await prefs.setAdultMetadata(true);
-      expect(PlaybackPrefs.adultMetadataChanges.value, before + 1);
-      await prefs.setAdultMetadata(false);
-      expect(PlaybackPrefs.adultMetadataChanges.value, before + 2);
-    });
-
-    test('unloaded profile and missing prefs count as closed', () async {
-      await prefs.setAdultMetadata(true);
-      // Until identity load lands the gate must not open.
-      expect(allowed(profileLoaded: false), isFalse);
-      expect(allowed(nullPrefs: true), isFalse);
     });
   });
 
@@ -288,8 +211,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(InteractiveViewer), findsWidgets);
 
-      // Async flip while the route is already pushed (profile merge
-      // landing as Kids, toggle): no swipe/rebuild needed.
+      // Async flip while the route is already pushed (profile/
+      // identity flip, incognito): no swipe/rebuild needed.
       allowed = false;
       changes.value++;
       await tester.pump();

@@ -24,6 +24,7 @@ class ScheduleState extends Equatable {
     this.loadingSoon = true,
     this.errorAiring = false,
     this.offline = false,
+    this.partialAiring = false,
     this.errorSoon = false,
     // ── redesign additions (phone) ──
     this.selectedDay,
@@ -60,6 +61,12 @@ class ScheduleState extends Equatable {
   /// schedule: "nothing airing this week" is a claim, and it should not be
   /// made on a dropped connection.
   final bool offline;
+
+  /// Page 1 arrived but a rest page failed (siklus79
+  /// lastFetchPartial): entries shown are a truncated
+  /// week, not a complete one. Screen banner is the
+  /// next needle; the signal no longer dies in service.
+  final bool partialAiring;
   final bool errorSoon;
 
   // ── redesign additions ──
@@ -122,6 +129,7 @@ class ScheduleState extends Equatable {
     bool? loadingSoon,
     bool? errorAiring,
     bool? offline,
+    bool? partialAiring,
     bool? errorSoon,
     DateTime? selectedDay,
     bool? myListOnly,
@@ -146,6 +154,7 @@ class ScheduleState extends Equatable {
     loadingSoon: loadingSoon ?? this.loadingSoon,
     errorAiring: errorAiring ?? this.errorAiring,
     offline: offline ?? this.offline,
+    partialAiring: partialAiring ?? this.partialAiring,
     errorSoon: errorSoon ?? this.errorSoon,
     selectedDay: selectedDay ?? this.selectedDay,
     myListOnly: myListOnly ?? this.myListOnly,
@@ -176,6 +185,7 @@ class ScheduleState extends Equatable {
     errorAiring,
     errorSoon,
     offline,
+    partialAiring,
     selectedDay,
     myListOnly,
     followed,
@@ -341,6 +351,7 @@ class ScheduleCubit extends Cubit<ScheduleState> {
         calendarByWeek: cache,
         calendarLoading: _fetchingCalendarWeeks.isNotEmpty,
         offline: failed && _airing.lastFailureOffline,
+        partialAiring: !failed && _airing.lastFetchPartial,
       ),
     );
   }
@@ -523,6 +534,7 @@ class ScheduleCubit extends Cubit<ScheduleState> {
         errorAiring:
             entries.isEmpty, // still empty after retries → genuine miss
         offline: entries.isEmpty && _airing.lastFailureOffline,
+        partialAiring: entries.isNotEmpty && _airing.lastFetchPartial,
       ),
     );
   }

@@ -22,7 +22,7 @@ import 'sync_types.dart';
 /// * A payload carrying personal fields is stripped before enqueue
 ///   unless that collection is opted in for the current
 ///   account+profile (see SyncEngine).
-/// * Kids / incognito / guest / identity-not-loaded / signed-out
+/// * Incognito / guest / identity-not-loaded / signed-out
 ///   all fail closed through the same [SyncGateState] the engine
 ///   uses; incognito edits are never persisted here.
 /// * Note/tag content is never logged. Errors carry stable codes
@@ -563,7 +563,7 @@ class PersonalAnnotationStore {
 
   /// Turns sync of personal fields on/off for one collection.
   /// Enabling requires a fully allowed gate (signed in, identity
-  /// loaded, not Kids/incognito/guest). Disabling is always
+  /// loaded, not incognito/guest). Disabling is always
   /// allowed — withdrawing consent must never be gated — and
   /// strips queued personal fields for the collection via the
   /// engine callback so nothing already queued can still leave.
@@ -622,7 +622,7 @@ class PersonalAnnotationStore {
   }
 
   /// Current annotation for one item, or null. Reading requires
-  /// the allowed gate too: notes must not surface under Kids,
+  /// the allowed gate too: notes must not surface under
   /// incognito, guest or an unloaded identity.
   Future<PersonalAnnotation?> annotation(
     String collection,

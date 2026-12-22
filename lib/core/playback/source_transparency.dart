@@ -2,12 +2,11 @@
 /// episode — availability, quality and subtitle languages — plus
 /// the last source that returned playable links for the title.
 ///
-/// Fail-closed by construction, following the plugin/Echo gate
-/// pattern: an unloaded identity, a Kids profile, the isolated
-/// guest bucket, incognito, or an adult title without the 18+
-/// source toggle all mean NO probe and NO rows. NSFW sources are
-/// filtered out of the candidate list itself, so they are never
-/// probed and never named while the toggle is off.
+/// Fail-closed by construction on identity only: an unloaded
+/// identity, the isolated guest bucket, or incognito all mean
+/// NO probe and NO rows. There is no age gate and no adult
+/// toggle here: adult-marked titles and NSFW-flagged sources
+/// are named and probed like any other.
 ///
 /// Probing is rate-limited here, not by callers: results are
 /// cached per profile/title/episode for [SourceProbeGate.ttl],
@@ -69,10 +68,8 @@ enum SourceTransparencyHealth {
 /// Why the whole section is refused. Null means allowed.
 enum SourceTransparencyBlock {
   unknownContext,
-  kids,
   guest,
   incognito,
-  adultTitle,
 }
 
 /// The privacy context a check runs under, captured live at the
@@ -82,25 +79,15 @@ enum SourceTransparencyBlock {
 class SourceTransparencyContext {
   const SourceTransparencyContext({
     required this.identityLoaded,
-    required this.isKids,
     required this.isGuest,
     required this.isIncognito,
-    required this.adultToggle18,
-    required this.titleAdult,
     required this.profileId,
     required this.identityKey,
   });
 
   final bool identityLoaded;
-  final bool isKids;
   final bool isGuest;
   final bool isIncognito;
-
-  /// The explicit 18+ source toggle.
-  final bool adultToggle18;
-
-  /// The title itself is adult-marked (flag or adult genre).
-  final bool titleAdult;
 
   /// Data profile the result belongs to; null when unknown.
   final ProfileId? profileId;
@@ -112,30 +99,14 @@ class SourceTransparencyContext {
     if (!identityLoaded || profileId == null || identityKey.isEmpty) {
       return SourceTransparencyBlock.unknownContext;
     }
-    if (isKids) return SourceTransparencyBlock.kids;
     if (isGuest || profileId == kGuestProfileId) {
       return SourceTransparencyBlock.guest;
     }
     if (isIncognito) return SourceTransparencyBlock.incognito;
-    if (titleAdult && !adultToggle18) {
-      return SourceTransparencyBlock.adultTitle;
-    }
     return null;
   }
 
   bool get allowed => block == null;
-
-  SourceTransparencyContext copyWith({bool? titleAdult}) =>
-      SourceTransparencyContext(
-        identityLoaded: identityLoaded,
-        isKids: isKids,
-        isGuest: isGuest,
-        isIncognito: isIncognito,
-        adultToggle18: adultToggle18,
-        titleAdult: titleAdult ?? this.titleAdult,
-        profileId: profileId,
-        identityKey: identityKey,
-      );
 }
 
 /// Zero-width / format characters (ZWSP, ZWNJ, ZWJ, word
@@ -1102,7 +1073,7 @@ class SourceTransparencyRunner {
         // probeEach keeps scraping sources until its stream
         // is cancelled (its onCancel stops the walk), so a
         // viewer who left Detail — or a context that turned
-        // Kids/incognito/adult mid-sweep — would otherwise
+        // Identity/incognito mid-sweep — would otherwise
         // keep probing every candidate to the timeout.
         Timer? cancelWatch;
         void stopSweep() {

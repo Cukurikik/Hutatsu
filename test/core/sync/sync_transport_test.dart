@@ -228,4 +228,143 @@ void main() {
       ),
     );
   });
+
+  // AY1: the deployed Worker wraps the RPC object in
+  // {ok:true, data:{...}}. A 200 in that shape must ack, not
+  // die as invalid_response with the queue stuck.
+  test('legacy Worker envelope push acks the applied result', () async {
+    responseBody = {
+      'ok': true,
+      'data': {
+        'ok': true,
+        'latest_seq': 7,
+        'results': [
+          {
+            'client_mutation_id': 'mut-1',
+            'status': 'applied',
+            'version': 1,
+            'server_seq': 7,
+          },
+        ],
+      },
+    };
+    final response = await transport().push([mutation()]);
+    expect(response.latestSeq, 7);
+    expect(response.results.single.clientMutationId, 'mut-1');
+    expect(response.results.single.applied, isTrue);
+  });
+
+  test('legacy Worker envelope pull returns items and cursor', () async {
+    responseBody = {
+      'ok': true,
+      'data': {
+        'ok': true,
+        'next_cursor': 9,
+        'has_more': false,
+        'items': [
+          {
+            'collection': 'mylist',
+            'item_id': 'a',
+            'payload': null,
+            'version': 2,
+            'server_seq': 9,
+            'deleted': true,
+          },
+        ],
+      },
+    };
+    final response = await transport().pull(sinceSeq: 4, limit: 100);
+    expect(response.nextCursor, 9);
+    expect(response.hasMore, isFalse);
+    expect(response.items.single.deleted, isTrue);
+  });
+
+  test('legacy Worker envelope refusal maps, not invalid_response',
+      () async {
+    responseBody = {
+      'ok': true,
+      'data': {'ok': false, 'error': 'sign_in_required'},
+    };
+    await expectLater(
+      transport().push([mutation()]),
+      throwsA(
+        isA<SyncException>().having(
+          (e) => e.code,
+          'code',
+          'sign_in_required',
+        ),
+      ),
+    );
+  });
+
+  test('malformed legacy envelope is invalid_response, not a fake ack',
+      () async {
+    responseBody = {'ok': true, 'data': 'nope'};
+    await expectLater(
+      transport().push([mutation()]),
+      throwsA(
+        isA<SyncException>().having(
+          (e) => e.code,
+          'code',
+          'invalid_response',
+        ),
+      ),
+    );
+  });
+
+  test('non-Map push result entry is invalid_response, not dropped',
+      () async {
+    responseBody = {
+      'ok': true,
+      'latest_seq': 7,
+      'results': [
+        {
+          'client_mutation_id': 'mut-1',
+          'status': 'applied',
+          'version': 1,
+          'server_seq': 7,
+        },
+        'junk',
+      ],
+    };
+    await expectLater(
+      transport().push([mutation()]),
+      throwsA(
+        isA<SyncException>().having(
+          (e) => e.code,
+          'code',
+          'invalid_response',
+        ),
+      ),
+    );
+  });
+
+  test('non-Map pull item entry is invalid_response, cursor not returned',
+      () async {
+    responseBody = {
+      'ok': true,
+      'next_cursor': 9,
+      'has_more': false,
+      'items': ['junk'],
+    };
+    await expectLater(
+      transport().pull(sinceSeq: 4, limit: 100),
+      throwsA(
+        isA<SyncException>().having(
+          (e) => e.code,
+          'code',
+          'invalid_response',
+        ),
+      ),
+    );
+  });
+
+  test('invalid_response message does not promise automatic retry', () {
+    // invalid_response is not retryable in-run (sync_engine
+    // _retryable); the next trigger retries the same chunk, so the
+    // message must not claim an automatic retry is already coming.
+    const e = SyncException('invalid_response');
+    expect(e.message, isNot(contains('retry automatically')));
+    expect(e.message, contains('still saved on this device'));
+  });
 }

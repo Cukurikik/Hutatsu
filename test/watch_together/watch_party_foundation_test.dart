@@ -3,7 +3,6 @@ import 'package:hutatsu/features/watch_together/watch_party_foundation.dart';
 
 WatchPartyIdentity _id({
   bool loaded = true,
-  bool kids = false,
   bool incognito = false,
   String account = 'acc1',
   String profile = 'prof1',
@@ -11,7 +10,6 @@ WatchPartyIdentity _id({
 }) =>
     WatchPartyIdentity(
       identityLoaded: loaded,
-      isKids: kids,
       incognito: incognito,
       accountId: account,
       profileId: profile,
@@ -95,9 +93,8 @@ void main() {
       );
     });
 
-    test('Kids, incognito and unloaded identity cannot even grant', () {
+    test('incognito and unloaded identity cannot even grant', () {
       for (final identity in [
-        _id(kids: true),
         _id(incognito: true),
         _id(loaded: false),
         _id(profile: ''),
@@ -119,10 +116,9 @@ void main() {
       }
     });
 
-    test('identity turning Kids/incognito after grant closes the gate', () {
+    test('identity turning incognito after grant closes the gate', () {
       final g = _guard();
       expect(g.canEnterRoom(_id()), isTrue);
-      expect(g.blockFor(_id(kids: true)), WatchPartyBlock.kids);
       expect(g.blockFor(_id(incognito: true)), WatchPartyBlock.incognito);
       expect(
           g.blockFor(_id(loaded: false)), WatchPartyBlock.identityNotLoaded);
@@ -483,9 +479,9 @@ void main() {
       );
     });
 
-    test('Kids/incognito/no-consent guest never evaluates peer commands', () {
+    test('incognito/no-consent guest never evaluates peer commands', () {
       final g = _guard();
-      for (final identity in [_id(kids: true), _id(incognito: true)]) {
+      for (final identity in [_id(incognito: true), _id(incognito: true)]) {
         final d = g.decideInbound(
           identity: identity,
           expectedHostId: 'host1',

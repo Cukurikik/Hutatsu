@@ -8,7 +8,7 @@
 /// sender-asserted with only an empty/500-char check, any member
 /// could spoof another user's id/name/avatar, there was no rate
 /// limit or dedupe, no payload size cap, no forbidden-key guard,
-/// and the service layer itself never re-checked the Kids /
+/// and the service layer itself never re-checked the
 /// incognito / identity gate before sending (only the controller
 /// did). This module is the pure, tested policy the service now
 /// enforces on every send and receive.

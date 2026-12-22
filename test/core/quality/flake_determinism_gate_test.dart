@@ -9,8 +9,8 @@
 // best-of, jendela longgar), bukan menyembunyikan kegagalan.
 //
 // Sumber nondeterminisme terukur di test/ (berkas *_test.dart):
-// - DateTime.now(): 127 kemunculan di 66 berkas (inventaris per berkas;
-//   diukur ulang rotasi RB1 vc23888, test tracker AY11/S62-S65 masuk).
+// - DateTime.now(): 128 kemunculan di 67 berkas (inventaris per berkas;
+//   diukur ulang rotasi RB3 vc23895, test banner partial siklus81 masuk).
 // - Stopwatch(: 28 kemunculan di 17 berkas (anggaran wall-clock).
 // - Random() tanpa seed / Random.secure(): 0 — semua Random ber-seed.
 // - Future.delayed nyata >= 1 detik: 1 baris terinventaris.
@@ -159,6 +159,7 @@ const List<String> _expectedRealDelays = <String>[
 ];
 
 const Map<String, int> _expectedDateTimeNow = <String, int>{
+  'test/siklus81_rb3/schedule_partial_banner_test.dart': 1,
   'test/aniyomi/nsfw_aniyomi_filter_test.dart': 1,
   'test/aniyomi/source_switcher_aniyomi_test.dart': 1,
   'test/core/background/ios_background_tasks_test.dart': 7,

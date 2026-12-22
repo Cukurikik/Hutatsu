@@ -4759,6 +4759,7 @@
 	"scheduleCalendarEmptyDay": "没有关注的剧集",
 	"scheduleCalendarEmptyWeek": "本周没有关注的剧集",
 	"scheduleCalendarHidden": "儿童和无痕模式下不显示周历。",
+	"schedulePartialAiring": "部分播出信息未能加载 — 此列表可能不完整。",
 	"modeIndicatorKids": "儿童",
 	"emailRequired": "邮箱为必填项",
 	"invalidEmail": "请输入有效的邮箱地址",

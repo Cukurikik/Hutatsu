@@ -381,9 +381,7 @@ extension DetailScreenTvStage on DetailScreenTvState {
 
     // The sections behind the pills under the first screen. Cast and
     // Relations only appear when the title has them.
-    final personalAllowed = detailPersonalAllowedNow(
-      isAdult: detail.isAdult || widget.item.isAdult,
-    );
+    final personalAllowed = detailPersonalAllowedNow();
     final sections = <(String, Widget Function())>[
       (
         context.l10n.episodes,

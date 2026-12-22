@@ -11829,6 +11829,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Il calendario settimanale è nascosto per i profili Bambini e in incognito.';
 
   @override
+  String get schedulePartialAiring =>
+      'Alcune messe in onda non sono state caricate: questo elenco potrebbe essere incompleto.';
+
+  @override
   String get modeIndicatorKids => 'Bambini';
 
   @override

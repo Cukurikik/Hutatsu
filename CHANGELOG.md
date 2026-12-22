@@ -1527,6 +1527,11 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB3 vc23895: stack plantain+luna siklus75-95 mendarat di
+  atas vc23894 (detail/sync tanpa gate umur, gate CSS fail-closed,
+  jadwal airing partial fail-closed) + sapuan nama lama main+server
+  sampai grep nol; gate umur dan Google tidak kembali, l10n dan
+  SBOM regenerasi nol diff.
 - vc23894: entri allowlist LICENSE basi terakhir dihapus (sisa 1 hit-line sesuai LICENSE aktual).
 - vc23893: allowlist legacy-trace diselaraskan ke LICENSE hasil Update LICENSE (2 baris nama lama hilang, ratchet root 6 ke 4, pengetatan).
 - Rotasi RB2 vc23892: perbaikan build debug APK CI — regex

@@ -11846,6 +11846,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Wochenkalender ist für Kinder- und Inkognito-Profile ausgeblendet.';
 
   @override
+  String get schedulePartialAiring =>
+      'Einige Ausstrahlungen konnten nicht geladen werden — diese Liste ist möglicherweise unvollständig.';
+
+  @override
   String get modeIndicatorKids => 'Kinder';
 
   @override

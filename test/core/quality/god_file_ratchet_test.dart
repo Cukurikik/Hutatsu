@@ -41,7 +41,9 @@ const Map<String, int> _baseline = <String, int>{
   'lib/core/tracker/betaseries_service.dart': 1585,
   'lib/core/tracker/mal_service.dart': 1577,
   'lib/core/tracker/mangabaka_service.dart': 1501,
-  'lib/core/di/injector.dart': 4131,
+  // Rotasi RB3 vc23895: wiring sync live-engine stack plantain
+  // menumbuhkan injector 4131 -> 4188; baseline diukur ulang persis.
+  'lib/core/di/injector.dart': 4188,
   'lib/core/download/download_manager.dart': 2882,
   'lib/core/download/smart_download_service.dart': 1641,
   'lib/core/echo/echo_library.dart': 3094,
@@ -137,7 +139,7 @@ void main() {
   test('baseline sehat: 44 entri, semua di atas ambang', () {
     expect(_baseline.length, 44);
     expect(_baseline.values.every((lines) => lines > _threshold), isTrue);
-    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 95263);
+    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 95320);
   });
 
   group('aturan ratchet (sintetis)', () {

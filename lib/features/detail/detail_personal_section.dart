@@ -2,20 +2,18 @@
 //
 // The data is the viewer's own, per profile and local only (see
 // PersonalTitleStore): no sync, no tracker write, no analytics.
-// Privacy is fail-closed and live: incognito hides the section,
+// Privacy is fail-closed and live: incognito hides the section and
 // a profile that has not loaded yet hides it (identity unknown must
-// not read the default bucket), and an adult title additionally
-// needs the same adultMetadata && !Kids gate as cast/trailer.
+// not read the default bucket). Adult titles follow the same rule;
+// there is no age or adult-toggle leg.
 // Opening the editor and saving both re-check the gate, and the
 // store rolls back if the gate closes mid-write.
 import 'package:flutter/material.dart';
-import 'package:hive/hive.dart';
 
 import '../../core/di/injector.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/media_item.dart';
 import '../../core/personal/personal_title_store.dart';
-import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
@@ -26,25 +24,15 @@ import '../../core/ui/app_toast.dart';
 import '../../l10n/l10n.dart';
 import 'detail_media_gallery.dart';
 
-/// Production gate, read live. Unregistered prefs/profile and a
+/// Production gate, read live. An unregistered profile and a
 /// profile that has not loaded for the current user all count as
 /// closed, never as permission.
-bool detailPersonalAllowedNow({required bool isAdult}) =>
-    personalTitleAllowed(
-      isAdult: isAdult,
-      adultMetadata:
-          sl.isRegistered<PlaybackPrefs>() &&
-              Hive.isBoxOpen(PlaybackPrefs.boxName)
-          ? sl<PlaybackPrefs>().adultMetadata
-          : false,
-      profileLoaded:
-          sl.isRegistered<ViewerProfileStore>() &&
-          sl<ViewerProfileStore>().isLoadedForCurrentUser,
-      isKids: sl.isRegistered<ViewerProfileStore>()
-          ? sl<ViewerProfileStore>().activeProfile.isKids
-          : true,
-      incognito: IncognitoMode.on,
-    );
+bool detailPersonalAllowedNow() => personalTitleAllowed(
+  profileLoaded:
+      sl.isRegistered<ViewerProfileStore>() &&
+      sl<ViewerProfileStore>().isLoadedForCurrentUser,
+  incognito: IncognitoMode.on,
+);
 
 class DetailPersonalSection extends StatelessWidget {
   const DetailPersonalSection({
@@ -80,7 +68,7 @@ class DetailPersonalSection extends StatelessWidget {
           : null);
 
   bool get _allowed =>
-      allowedOverride?.call() ?? detailPersonalAllowedNow(isAdult: isAdult);
+      allowedOverride?.call() ?? detailPersonalAllowedNow();
 
   @override
   Widget build(BuildContext context) {

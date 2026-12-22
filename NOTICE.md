@@ -1,7 +1,7 @@
 Hutatsu
 Copyright (C) 2026 ANDIKA
 
-Hutatsu is based on Zangetsu. Original work:
+Original work:
 Copyright (C) 2026 Krishna Vishwakarma (https://github.com/Spyou),
 licensed under GPL-3.0.
 
@@ -127,8 +127,6 @@ Runtime-loaded voice-search GIF (not bundled)
 
 Runtime-loaded Zoro voice-search GIF (not bundled)
   Source: https://media1.tenor.com/m/9Y5b3kVpNzsAAAAC/zoro-baron-omatsuri.gif
-  Transparent redraw hosted at:
-  https://avatars.zangetsu.online/voice-search/zoro-hearing-bf88c2298404.gif
   Fetched when selected for phone voice search and cached on the device.
   Not included in the repository or app package.
 

@@ -23,6 +23,8 @@ class _FA implements AiringService {
   @override
   bool lastFailureOffline = false;
   @override
+  bool lastFetchPartial = false;
+  @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 

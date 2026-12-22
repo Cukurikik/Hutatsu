@@ -85,6 +85,14 @@ sync_pull(p_since_seq bigint, p_limit int, p_collection text)
   --      next_cursor, has_more }
 ```
 
+The Worker returns that RPC object **flat** as the HTTP 200 body
+(`{ok, results|items, ...}`, refusal `{ok:false, error}`) — no
+`{ok:true, data}` envelope (AY1: the envelope made every client
+200 an `invalid_response` and the mutation queue never acked).
+An RPC body outside the contract is a retryable
+`502 upstream_error`. Clients also unwrap the legacy envelope
+during the transition, so deploy order does not matter.
+
 Identity inside the RPC is `auth.uid()` from the forwarded JWT; no
 user id inside `p_batch` is trusted. Collections are allowlisted to
 the 8 sync remotes (9 names: `mylist`, `history`, `reading_history`,

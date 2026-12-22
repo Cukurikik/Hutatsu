@@ -7,7 +7,6 @@
 // is ever invented here: no resolved id means no trailer button.
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:hive/hive.dart';
 
 import '../../core/di/injector.dart';
 import '../../core/privacy/incognito_mode.dart';
@@ -16,7 +15,6 @@ import '../../core/profiles/viewer_profile.dart';
 import '../../core/aniyomi/aniyomi_image_provider.dart';
 import '../../core/kotatsu/kotatsu_image_provider.dart';
 import '../../core/mihon/mihon_image_provider.dart';
-import '../../core/playback/playback_prefs.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/types/id_url_types.dart';
@@ -25,60 +23,36 @@ import '../../l10n/l10n.dart';
 /// Fail-closed gate for sensitive (adult) trailer/gallery media.
 ///
 /// Non-adult media is not sensitive and stays available in incognito.
-/// Adult media needs every gate open at once: the adult-metadata (18+
-/// catalogue) toggle on, a loaded viewer identity, and incognito
-/// off. There is no age/Kids leg (owner deleted the age gate
-/// totally; ViewerProfile.isKids is constant false). Any single
-/// closed gate hides it entirely. This is the catalogue toggle
-/// ([PlaybackPrefs.adultMetadata]), NOT the NSFW-sources toggle.
+/// Adult media needs a loaded viewer identity and incognito off.
+/// There is no age/Kids leg and no 18+ toggle leg (owner deleted the
+/// age gate totally); identity/incognito stay fail-closed privacy
+/// controls that apply to every profile. Any single closed gate
+/// hides it entirely.
 bool detailSensitiveMediaAllowed({
   required bool isAdult,
-  required bool adultMetadata,
   required bool profileLoaded,
   required bool incognito,
-}) => !isAdult || (adultMetadata && profileLoaded && !incognito);
+}) => !isAdult || (profileLoaded && !incognito);
 
-/// Production wiring of [detailSensitiveMediaAllowed]: reads the
-/// adult-metadata toggle off the real [PlaybackPrefs] (a null [prefs]
-/// counts as closed, never as permission; the NSFW-sources toggle is
-/// deliberately not consulted). An identity that has not loaded for
-/// the current user yet also counts as closed.
-bool detailSensitiveMediaAllowedForPrefs({
-  required bool isAdult,
-  required PlaybackPrefs? prefs,
-  required bool profileLoaded,
-  required bool incognito,
-}) => detailSensitiveMediaAllowed(
-  isAdult: isAdult,
-  adultMetadata: prefs?.adultMetadata ?? false,
-  profileLoaded: profileLoaded,
-  incognito: incognito,
-);
-
-/// Production gate, read live: unregistered prefs/profile and a profile
-/// that has not loaded yet all count as closed. Shared by the trailer/
-/// gallery, the cast/relations rows (phone + TV) and the extras fetch, so
-/// every sensitive-metadata surface keys on exactly the same rule.
+/// Production gate, read live: an unregistered profile store and a
+/// profile that has not loaded yet both count as closed, never as
+/// permission. Shared by the trailer/gallery, the cast/relations
+/// rows (phone + TV) and the extras fetch, so every
+/// sensitive-metadata surface keys on exactly the same rule.
 bool detailSensitiveMediaAllowedNow({required bool isAdult}) =>
-    detailSensitiveMediaAllowedForPrefs(
+    detailSensitiveMediaAllowed(
       isAdult: isAdult,
-      prefs:
-          sl.isRegistered<PlaybackPrefs>() &&
-              Hive.isBoxOpen(PlaybackPrefs.boxName)
-          ? sl<PlaybackPrefs>()
-          : null,
       profileLoaded:
           sl.isRegistered<ViewerProfileStore>() &&
           sl<ViewerProfileStore>().isLoadedForCurrentUser,
       incognito: IncognitoMode.on,
     );
 
-/// Fires the moment any gate input flips (incognito, adult-metadata
-/// toggle, profile switch/load), so gated rows hide/show live instead of
+/// Fires the moment any gate input flips (incognito, profile
+/// switch/load), so gated rows hide/show live instead of
 /// at the next unrelated rebuild.
 Listenable detailSensitiveMediaGateChanges() => Listenable.merge([
   IncognitoMode.notifier,
-  PlaybackPrefs.adultMetadataChanges,
   if (sl.isRegistered<ViewerProfileStore>()) ...[
     sl<ViewerProfileStore>().active,
     // Owner/profile identity can land or switch without the active
@@ -288,7 +262,7 @@ class _DetailArtViewerState extends State<_DetailArtViewer> {
   Widget build(BuildContext context) {
     // The pushed route is not rebuilt by the parent section's
     // AnimatedBuilder, so listen here: a gate flip while the viewer is
-    // open (async profile merge landing as Kids, incognito/adult toggle)
+    // open (async profile/identity flip, incognito)
     // withdraws the art immediately.
     final changes = widget.gateChanges;
     if (changes == null) return _buildViewer(context);

@@ -1,13 +1,11 @@
 import '../../core/di/injector.dart';
-import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/source_health_dashboard.dart';
 import '../../core/playback/source_health_store.dart';
 import '../../core/playback/source_transparency.dart'
-    show SourceTransparencyBlock, SourceTransparencyContext;
+    show SourceTransparencyContext;
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/profile_scope.dart';
 import '../../core/profiles/viewer_profile.dart';
-import '../../core/provider/provider_registry.dart';
 import '../../core/repository/source_repository.dart';
 import '../../core/state/active_source_cubit.dart';
 import '../../core/ui/source_switcher.dart' show categorizedSources;
@@ -19,7 +17,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// dashboard build — so the two screens cannot drift into
 /// disagreeing about what may be named or switched to.
 
-/// The fail-closed privacy context: Kids / guest / incognito /
+/// The fail-closed privacy context: guest / incognito /
 /// an identity that has not loaded yet refuse the whole
 /// surface. Missing registrations read as an unloaded
 /// identity, never as permission. Read it fresh at build time
@@ -29,28 +27,19 @@ SourceTransparencyContext readSourceGateContext() {
   final profiles = sl.isRegistered<ViewerProfileStore>()
       ? sl<ViewerProfileStore>()
       : null;
-  final prefs = sl.isRegistered<PlaybackPrefs>()
-      ? sl<PlaybackPrefs>()
-      : null;
-  if (profiles == null || prefs == null) {
+  if (profiles == null) {
     return SourceTransparencyContext(
       identityLoaded: false,
-      isKids: false,
       isGuest: false,
       isIncognito: IncognitoMode.on,
-      adultToggle18: false,
-      titleAdult: false,
       profileId: null,
       identityKey: '',
     );
   }
   return SourceTransparencyContext(
     identityLoaded: profiles.isLoadedForCurrentUser,
-    isKids: profiles.activeProfile.isKids,
     isGuest: profiles.dataProfileId == kGuestProfileId,
     isIncognito: IncognitoMode.on,
-    adultToggle18: prefs.nsfwSources,
-    titleAdult: false,
     profileId: profiles.dataProfileId,
     identityKey: profiles.torrentIdentity,
   );
@@ -84,40 +73,14 @@ Map<EntityId, SourceTrustLabel> sourceTrustById() {
   return trust;
 }
 
-/// NSFW-flagged source ids that must not be named while the
-/// 18+ toggle is off. Null when the registry cannot be read —
-/// callers fail closed and name nothing.
-Set<EntityId>? nsfwHiddenSourceIds(SourceTransparencyContext ctx) {
-  if (ctx.adultToggle18) return const {};
-  try {
-    return {
-      for (final id in sl<ProviderRegistry>().nsfwSourceIds())
-        EntityId(id),
-    };
-  } catch (_) {
-    return null;
-  }
-}
-
 /// The UX5 dashboard over the registered repository and health
 /// records. Reads stored records only: probes nothing,
-/// downloads nothing, installs nothing. An unreadable registry
-/// (while NSFW sources must be filtered) fails closed.
+/// downloads nothing, installs nothing.
 SourceHealthDashboard buildRegisteredSourceDashboard(
   SourceTransparencyContext ctx, {
   required Map<EntityId, SourceTrustLabel> trust,
 }) {
-  final hidden = nsfwHiddenSourceIds(ctx);
-  if (hidden == null) {
-    return const SourceHealthDashboard(
-      entries: [],
-      block: SourceTransparencyBlock.unknownContext,
-    );
-  }
-  final sources = [
-    for (final s in sl<SourceRepository>().loadedSources)
-      if (!hidden.contains(s.id)) s,
-  ];
+  final sources = sl<SourceRepository>().loadedSources;
   return buildSourceHealthDashboard(
     sources: sources,
     recordOf: sl<SourceHealthStore>().recordOf,

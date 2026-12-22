@@ -113,6 +113,10 @@ class SyncException implements Exception {
     'sync_unavailable' => 'Cloud sync is unavailable right now.',
     'online_required' => 'Connect to the internet to sync.',
     'lease_held' => 'This profile is in use on another device.',
+    // Not retryable in-run: the next trigger retries the same chunk,
+    // so do not promise an automatic retry is already coming.
+    'invalid_response' =>
+      'Cloud sync failed. Your changes are still saved on this device.',
     _ => 'Cloud sync failed. It will retry automatically.',
   };
 

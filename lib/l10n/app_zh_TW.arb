@@ -4759,6 +4759,7 @@
 	"scheduleCalendarEmptyDay": "沒有追蹤的集數",
 	"scheduleCalendarEmptyWeek": "本週沒有追蹤的集數",
 	"scheduleCalendarHidden": "兒童與無痕模式下不顯示週曆。",
+	"schedulePartialAiring": "部分播出資訊未能載入 — 此清單可能不完整。",
 	"modeIndicatorKids": "兒童",
 	"emailRequired": "電子郵件為必填",
 	"invalidEmail": "請輸入有效的電子郵件地址",

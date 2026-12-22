@@ -96,6 +96,7 @@ import '../sync/personal_annotation_sync.dart';
 import '../sync/sync_collection_prefs.dart';
 import '../sync/sync_engine.dart';
 import '../sync/sync_lease.dart';
+import '../sync/sync_rows.dart';
 import '../sync/sync_store.dart';
 import '../sync/sync_transport.dart';
 import '../sync/sync_trigger.dart';
@@ -483,6 +484,39 @@ String? managedExtensionProfileKey() {
   return profileStore.torrentIdentity;
 }
 
+/// Re-register a fresh [SyncEngine] after the previous one
+/// was disposed (jarum review58 #2): installs it as
+/// [SyncEngine.shared] and replaces the GetIt singleton, so
+/// `sl<SyncEngine>()` never hands out the dead instance
+/// forever. Holders of the old instance (remotes, sink,
+/// trigger closures) revive through `requireSyncEngine`.
+/// Merge order: AY21 -> AYWIRING3 -> AY8 -> this hunk; one
+/// injector writer at a time. Production never disposes the
+/// shared engine in normal operation — this is the explicit
+/// lifecycle/teardown revive path, not a hot swap.
+/// Hook satu pintu (jarum review59 #2): setiap install
+/// shared — langsung maupun lewat [reregisterSyncEngine] —
+/// menyelaraskan singleton GetIt ke instance yang sama.
+/// Penghapusan registrasi lama GetIt berjalan sinkron
+/// sebelum future-nya selesai (tanpa disposing function),
+/// jadi pembaca langsung sesudah install tidak melihat
+/// instance lama.
+void _syncEngineSharedInstallHook(SyncEngine fresh) {
+  if (sl.isRegistered<SyncEngine>()) {
+    final old = sl<SyncEngine>();
+    if (identical(old, fresh)) return;
+    unawaited(Future<void>.sync(
+      () => sl.unregister<SyncEngine>(instance: old),
+    ));
+  }
+  sl.registerSingleton<SyncEngine>(fresh);
+}
+
+Future<SyncEngine> reregisterSyncEngine(SyncEngine fresh) async {
+  registerSharedSyncInstallHook(_syncEngineSharedInstallHook);
+  return installSharedSyncEngine(fresh);
+}
+
 Future<void> initDependencies({bool Function()? isOffline}) =>
     runDependencyInitOnce(() => _initDependenciesOnce(isOffline: isOffline));
 
@@ -612,10 +646,17 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     personalSyncOptIn: personalAnnotations.isOptedIn,
   );
   // Opt-out / identity change strips queued personal fields.
-  personalAnnotations.onIdentityChanged = (collection) =>
-      syncEngine.stripQueuedPersonalFields(collection: collection);
-  SyncEngine.shared = syncEngine;
-  sl.registerSingleton<SyncEngine>(syncEngine);
+  personalAnnotations.onIdentityChanged = (collection) async {
+    // Jarum review58 #2: resolve hidup; tanpa engine hidup
+    // antrean persisten tetap di store bersama dan strip
+    // berikutnya pada engine revive yang sama store-nya.
+    final live = liveSyncEngineOrNull(syncEngine);
+    if (live != null) {
+      await live.stripQueuedPersonalFields(collection: collection);
+    }
+  };
+  registerSharedSyncInstallHook(_syncEngineSharedInstallHook);
+  installSharedSyncEngine(syncEngine);
   // Audit R12: flush antrean saat connectivity kembali (stream
   // verdict gerbang yang sama dengan probe Home) dan saat resume
   // (dipanggil app_sync_controller), ter-debounce satu flush.
@@ -623,8 +664,26 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // titik flush, lease tetap urusan engine, tidak diterobos.
   final syncTrigger = SyncTriggerController(
     connectivityChanges: ConnectivityGate.production().changes,
-    syncNow: syncEngine.syncNow,
-    gateBlock: () => syncEngine.gateBlock,
+    // Jarum review58 #2: closure trigger resolve engine
+    // hidup tiap flush — instance awal ter-dispose revive
+    // ke shared hasil re-register, tanpa shared hidup
+    // hasil sync_unavailable eksplisit (kontrak never-throws).
+    syncNow: () async {
+      final live = liveSyncEngineOrNull(syncEngine);
+      if (live == null) {
+        return const SyncRunResult(
+          pushed: 0,
+          pulled: 0,
+          conflicts: 0,
+          pending: 0,
+          errorCode: 'sync_unavailable',
+        );
+      }
+      return live.syncNow();
+    },
+    gateBlock: () =>
+        liveSyncEngineOrNull(syncEngine)?.gateBlock ??
+        SyncGateBlock.signInRequired,
   );
   sl.registerSingleton<SyncTriggerController>(syncTrigger);
   syncTrigger.start();
@@ -1008,8 +1067,6 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
           userId: g.userId,
           hasAccessToken: g.hasAccessToken,
           identityLoaded: g.identityLoaded,
-          isKids: !sl.isRegistered<ViewerProfileStore>() ||
-              sl<ViewerProfileStore>().activeProfile.isKids,
           incognito: g.incognito,
           isGuest: g.isGuest,
           presenceOptIn: WatchPresencePrefs.optedIn,

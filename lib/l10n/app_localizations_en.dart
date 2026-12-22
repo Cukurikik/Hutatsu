@@ -11718,6 +11718,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The weekly calendar is hidden for Kids and incognito profiles.';
 
   @override
+  String get schedulePartialAiring =>
+      'Some airings could not be loaded — this list may be incomplete.';
+
+  @override
   String get modeIndicatorKids => 'Kids';
 
   @override

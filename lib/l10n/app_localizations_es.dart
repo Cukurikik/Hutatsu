@@ -11839,6 +11839,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'El calendario semanal está oculto para perfiles infantiles e incógnito.';
 
   @override
+  String get schedulePartialAiring =>
+      'Algunas emisiones no se pudieron cargar: esta lista puede estar incompleta.';
+
+  @override
   String get modeIndicatorKids => 'Infantil';
 
   @override

@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/media_detail.dart';
 import '../../core/notify/notification_service.dart';
-import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/models/release_schedule.dart';
@@ -29,10 +28,10 @@ import '../auth/auth_cubit.dart';
 /// or clock change can never leave a stale or negative countdown.
 ///
 /// The per-title notification opt-in is local and stored per
-/// account+profile. It is fail-closed: guest, Kids, incognito, an
-/// unloaded profile, and (for adult titles) the adult switch being off
-/// all block subscribing, and an adult title's schedule is hidden
-/// entirely under the same gate. TV shows the schedule without the
+/// account+profile. It is fail-closed on identity only: guest,
+/// incognito, or an unloaded profile block subscribing, and an adult
+/// title's schedule is hidden entirely under the same gate. No age or
+/// adult-toggle leg (age gate deleted). TV shows the schedule without the
 /// toggle — tvOS/Android TV has no local-notification surface here, and
 /// a toggle that cannot fire would be a lie.
 class DetailReleaseScheduleSection extends StatefulWidget {
@@ -78,8 +77,6 @@ class DetailReleaseScheduleSection extends StatefulWidget {
   static ReleaseGate resolveGate(bool isAdult) {
     var signedIn = false;
     var profileLoaded = false;
-    var isKids = true;
-    var adultMetadataEnabled = false;
     try {
       signedIn =
           sl.isRegistered<AuthCubit>() && sl<AuthCubit>().state.isLoggedIn;
@@ -91,26 +88,15 @@ class DetailReleaseScheduleSection extends StatefulWidget {
       if (sl.isRegistered<ViewerProfileStore>()) {
         final profiles = sl<ViewerProfileStore>();
         profileLoaded = profiles.isLoadedForCurrentUser;
-        isKids = profiles.activeProfile.isKids;
       }
     } catch (_) {
       profileLoaded = false;
-      isKids = true;
-    }
-    try {
-      adultMetadataEnabled =
-          sl.isRegistered<PlaybackPrefs>() &&
-          sl<PlaybackPrefs>().adultMetadata;
-    } catch (_) {
-      adultMetadataEnabled = false;
     }
     return ReleaseGate(
       signedIn: signedIn,
       profileLoaded: profileLoaded,
-      isKids: isKids,
       incognito: IncognitoMode.on,
       isAdult: isAdult,
-      adultMetadataEnabled: adultMetadataEnabled,
     );
   }
 
@@ -403,8 +389,13 @@ class _DetailReleaseScheduleSectionState
                 label: l10n.releaseScheduleNotify,
                 onTap: _toggle,
               )
-            else if (!gate.canSubscribe)
-              _line(l10n.releaseScheduleNotifyUnavailable),
+            else if (!gate.canSubscribe &&
+                !gate.signedIn &&
+                !gate.incognito)
+              // Guest only: name the fix. Incognito/unloaded say
+              // nothing — never announce incognito, and an unloaded
+              // profile may still resolve to a signed-in account.
+              _line(l10n.signInFirst),
           ],
         ],
       ),

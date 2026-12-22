@@ -5,60 +5,46 @@ import 'package:photo_view_pro/photo_view_pro.dart';
 
 ImageGalleryGate gate({
   bool identityLoaded = true,
-  bool isKids = false,
   bool incognito = false,
-  bool adultToggleOn = false,
 }) => ImageGalleryGate(
   identityLoaded: identityLoaded,
-  isKids: isKids,
   incognito: incognito,
-  adultToggleOn: adultToggleOn,
 );
 
 void main() {
   group('ImageGalleryGate', () {
-    test('proven non-adult opens for anyone, Kids included', () {
-      final g = gate(isKids: true, incognito: true, identityLoaded: false);
+    test('proven non-adult opens for anyone', () {
+      final g = gate(incognito: true, identityLoaded: false);
       expect(g.blockFor(isAdult: false, adultKnown: true), isNull);
     });
 
-    test('adult needs identity, non-Kids, no incognito, toggle on', () {
+    test('adult needs loaded identity and incognito off, no toggle leg',
+        () {
       expect(
-        gate(identityLoaded: false, adultToggleOn: true)
-            .blockFor(isAdult: true, adultKnown: true),
+        gate(identityLoaded: false).blockFor(isAdult: true, adultKnown: true),
         GalleryBlock.identityUnknown,
       );
       expect(
-        gate(isKids: true, adultToggleOn: true)
-            .blockFor(isAdult: true, adultKnown: true),
-        GalleryBlock.kids,
-      );
-      expect(
-        gate(incognito: true, adultToggleOn: true)
-            .blockFor(isAdult: true, adultKnown: true),
+        gate(incognito: true).blockFor(isAdult: true, adultKnown: true),
         GalleryBlock.incognito,
       );
-      expect(
-        gate().blockFor(isAdult: true, adultKnown: true),
-        GalleryBlock.adultToggleOff,
-      );
-      expect(
-        gate(adultToggleOn: true).blockFor(isAdult: true, adultKnown: true),
-        isNull,
-      );
+      // No age/Kids leg and no 18+ toggle leg: a loaded identity with
+      // incognito off opens adult artwork outright.
+      expect(gate().blockFor(isAdult: true, adultKnown: true), isNull);
     });
 
     test('unknown adult status is treated as adult, never opens by default',
         () {
       expect(
-        gate().blockFor(isAdult: false, adultKnown: false),
-        GalleryBlock.adultToggleOff,
+        gate(identityLoaded: false)
+            .blockFor(isAdult: false, adultKnown: false),
+        GalleryBlock.identityUnknown,
       );
       expect(
-        gate(isKids: true, adultToggleOn: true)
-            .blockFor(isAdult: false, adultKnown: false),
-        GalleryBlock.kids,
+        gate(incognito: true).blockFor(isAdult: false, adultKnown: false),
+        GalleryBlock.incognito,
       );
+      expect(gate().blockFor(isAdult: false, adultKnown: false), isNull);
     });
   });
 
@@ -124,7 +110,7 @@ void main() {
         title: 'T',
         isAdult: true,
         adultKnown: true,
-        gate: gate(),
+        gate: gate(incognito: true),
       );
       await tester.pump();
       expect(opened, isFalse);
@@ -159,7 +145,7 @@ void main() {
         title: 'T',
         isAdult: false,
         adultKnown: true,
-        gate: gate(isKids: true),
+        gate: gate(),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -172,7 +158,7 @@ void main() {
         (tester) async {
       final host = await pumpHost(tester);
       final flip = ValueNotifier<int>(0);
-      var current = gate(adultToggleOn: true);
+      var current = gate();
       final opened = openImageGallery(
         host,
         images: const [GalleryImage(url: 'https://x/a.jpg')],
@@ -188,8 +174,8 @@ void main() {
       expect(opened, isTrue);
       expect(find.byType(PhotoViewGallery), findsOneWidget);
 
-      // 18+ toggle flipped off under the open gallery.
-      current = gate(adultToggleOn: false);
+      // Incognito flipped on under the open gallery.
+      current = gate(incognito: true);
       flip.value++;
       await tester.pump();
       // No image renders while blocked, even before the pop lands.

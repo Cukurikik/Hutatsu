@@ -335,8 +335,9 @@ class SyncPluginPlan {
 ///
 /// The gate is checked before any entry is parsed: identity not
 /// loaded, incognito, signed-out, or the sync capability
-/// unapproved blocks everything (gate umur dihapus owner
-/// 20 Des: tidak ada input umur di gate ini). Per collection, the winning
+/// unapproved blocks everything. There is no age/Kids leg: the
+/// owner removed the age gate entirely, so identity, incognito,
+/// sign-in and consent are the only blocks. Per collection, the winning
 /// rule is the highest priority, ties broken by pluginId, so
 /// the plan is deterministic. A pluginId is reserved on first
 /// sight, including by an invalid entry, so a later valid entry

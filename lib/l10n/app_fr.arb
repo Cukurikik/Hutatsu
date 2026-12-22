@@ -4759,6 +4759,7 @@
 	"scheduleCalendarEmptyDay": "Aucun épisode suivi",
 	"scheduleCalendarEmptyWeek": "Aucun épisode suivi cette semaine",
 	"scheduleCalendarHidden": "Le calendrier hebdomadaire est masqué pour les profils Enfant et navigation privée.",
+	"schedulePartialAiring": "Certaines diffusions n'ont pas pu être chargées — cette liste est peut-être incomplète.",
 	"modeIndicatorKids": "Enfant",
 	"emailRequired": "L'e-mail est requis",
 	"invalidEmail": "Saisissez une adresse e-mail valide",

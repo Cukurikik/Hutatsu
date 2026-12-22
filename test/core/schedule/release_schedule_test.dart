@@ -128,54 +128,31 @@ void main() {
     ReleaseGate gate({
       bool signedIn = true,
       bool profileLoaded = true,
-      bool isKids = false,
       bool incognito = false,
       bool isAdult = false,
-      bool adultMetadataEnabled = false,
     }) => ReleaseGate(
       signedIn: signedIn,
       profileLoaded: profileLoaded,
-      isKids: isKids,
       incognito: incognito,
       isAdult: isAdult,
-      adultMetadataEnabled: adultMetadataEnabled,
     );
 
-    test('non-adult: visible to guest, subscribable only signed-in adult '
-        'profile with incognito off', () {
+    test('non-adult: visible to guest, subscribable only signed-in '
+        'loaded profile with incognito off', () {
       expect(gate(signedIn: false).canShow, isTrue);
       expect(gate(signedIn: false).canSubscribe, isFalse);
-      expect(gate(isKids: true).canSubscribe, isFalse);
       expect(gate(incognito: true).canSubscribe, isFalse);
       expect(gate(profileLoaded: false).canSubscribe, isFalse);
       expect(gate().canSubscribe, isTrue);
     });
 
-    test('adult: hidden unless every adult condition holds', () {
-      expect(gate(isAdult: true).canShow, isFalse);
-      expect(
-        gate(isAdult: true, adultMetadataEnabled: true).canShow,
-        isTrue,
-      );
-      expect(
-        gate(isAdult: true, adultMetadataEnabled: true, isKids: true)
-            .canShow,
-        isFalse,
-      );
-      expect(
-        gate(isAdult: true, adultMetadataEnabled: true, incognito: true)
-            .canShow,
-        isFalse,
-      );
-      expect(
-        gate(isAdult: true, adultMetadataEnabled: true, signedIn: false)
-            .canShow,
-        isFalse,
-      );
-      expect(
-        gate(isAdult: true, adultMetadataEnabled: true).canSubscribe,
-        isTrue,
-      );
+    test('adult: identity/incognito privacy gate only, no age or '
+        'adult-toggle leg', () {
+      expect(gate(isAdult: true).canShow, isTrue);
+      expect(gate(isAdult: true).canSubscribe, isTrue);
+      expect(gate(isAdult: true, incognito: true).canShow, isFalse);
+      expect(gate(isAdult: true, signedIn: false).canShow, isFalse);
+      expect(gate(isAdult: true, profileLoaded: false).canShow, isFalse);
     });
 
     test('adult titles are never named in a notification', () {

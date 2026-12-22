@@ -265,31 +265,26 @@ List<String> sanitizePersonalTags(Iterable<String> raw) {
 List<String> parsePersonalTags(String raw) =>
     sanitizePersonalTags(raw.split(','));
 
-/// Fail-closed gate for personal data on an adult title — the same
-/// rule as the cast/trailer gate (`adultMetadata && !Kids &&
-/// !incognito`, profile not loaded yet = closed). Non-adult titles
-/// still need a loaded profile (identity unknown must not read the
+/// Fail-closed gate for personal data, adult titles included: a
+/// loaded profile is required (identity unknown must not read the
 /// default bucket) and incognito hides personal notes entirely:
 /// incognito is the "pause recording me" switch, and a private note
-/// is exactly what it should not surface or write.
+/// is exactly what it should not surface or write. No age or
+/// adult-toggle leg: the age gate is deleted, so an adult title is
+/// treated exactly like any other title here.
 bool personalTitleAllowed({
-  required bool isAdult,
-  required bool adultMetadata,
   required bool profileLoaded,
-  required bool isKids,
   required bool incognito,
 }) {
-  if (!profileLoaded || incognito) return false;
-  if (!isAdult) return true;
-  return adultMetadata && !isKids;
+  return profileLoaded && !incognito;
 }
 
 /// Aggregate over one profile's personal entries, for statistics.
-/// Computed on-device from the local box only. Adult entries are
-/// excluded unless [includeAdult] — the caller passes the same
-/// fail-closed adult gate Detail uses, so a Kids profile (or
-/// incognito, or the adult toggle off) never sees adult personal
-/// data counted, even if the same profile rated it before flipping.
+/// Computed on-device from the local box only. Every entry counts,
+/// adult or not (age gate deleted); the caller owns the fail-closed
+/// identity/incognito gate and returns an empty summary itself when
+/// that gate is closed, so nothing is counted for an unloaded profile
+/// or under incognito.
 class PersonalTitleSummary {
   const PersonalTitleSummary({
     this.ratedCount = 0,
@@ -315,25 +310,14 @@ class PersonalTitleSummary {
 }
 
 PersonalTitleSummary summarizePersonalTitles(
-  Iterable<PersonalTitleEntry> entries, {
-  required bool includeAdult,
-
-  /// Current adult classification, when the caller can look the
-  /// title up (statistics checks My List). OR-ed with the entry's
-  /// save-time snapshot: a title marked adult after the note was
-  /// saved still fails closed, never the reverse.
-  bool Function(PersonalTitleEntry entry)? isAdultNow,
-}) {
+  Iterable<PersonalTitleEntry> entries,
+) {
   var rated = 0;
   var ratingSum = 0;
   var notes = 0;
   var episodeNotes = 0;
   final tagCounts = <String, int>{};
   for (final entry in entries) {
-    if ((entry.isAdult || (isAdultNow?.call(entry) ?? false)) &&
-        !includeAdult) {
-      continue;
-    }
     final rating = entry.rating;
     if (rating != null) {
       rated++;

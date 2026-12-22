@@ -32,19 +32,13 @@ import 'package:hutatsu/features/detail/detail_source_transparency.dart';
 
 SourceTransparencyContext ctx({
   String identityKey = 'owner:default',
-  bool isKids = false,
   bool isGuest = false,
   bool isIncognito = false,
   bool identityLoaded = true,
-  bool titleAdult = false,
-  bool adultToggle18 = false,
 }) => SourceTransparencyContext(
   identityLoaded: identityLoaded,
-  isKids: isKids,
   isGuest: isGuest,
   isIncognito: isIncognito,
-  adultToggle18: adultToggle18,
-  titleAdult: titleAdult,
   profileId: const ProfileId('default'),
   identityKey: identityKey,
 );
@@ -62,7 +56,6 @@ Widget harness({
   SourceId itemSourceId = const SourceId('src-a'),
   SourceId detailSourceId = const SourceId('src-a'),
   bool noCandidatesOverride = false,
-  Set<EntityId>? nsfwIds,
   List<({EntityId id, String name})>? candidates,
   SourceProbeGate? gate,
   EntityId? autoSource,
@@ -109,7 +102,6 @@ Widget harness({
                       (id: EntityId('src-a'), name: 'Source A'),
                       (id: EntityId('src-b'), name: 'Source B'),
                     ],
-          nsfwSourceIdsOverride: nsfwIds,
           autoSourceOverride: autoSource ?? EntityId('src-a'),
           resolveOverride: resolve,
           probeOverride: probe,
@@ -184,11 +176,9 @@ void main() {
   });
 
   for (final (name, context) in [
-    ('kids', ctx(isKids: true)),
     ('guest', ctx(isGuest: true)),
     ('incognito', ctx(isIncognito: true)),
     ('unknown identity', ctx(identityLoaded: false)),
-    ('adult title without toggle', ctx(titleAdult: true)),
   ]) {
     testWidgets('$name: renders nothing and probes nothing', (tester) async {
       var resolves = 0;
@@ -221,13 +211,12 @@ void main() {
     expect(find.byType(TvFocusable), findsNWidgets(3));
   });
 
-  testWidgets('M1: NSFW source filtered while toggle off, never resolved',
+  testWidgets('M1: NSFW-flagged source shown like any other (no age gate)',
       (tester) async {
     final resolved = <String>[];
     await tester.pumpWidget(
       harness(
         context: ctx(),
-        nsfwIds: {EntityId('cs:AdultPlug')},
         candidates: const [
           (id: EntityId('src-a'), name: 'Source A'),
           (id: EntityId('cs:AdultPlug'), name: 'AdultPlug'),
@@ -239,11 +228,11 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.textContaining('AdultPlug'), findsNothing);
-    expect(resolved, ['src-a']);
+    expect(find.textContaining('AdultPlug'), findsWidgets);
+    expect(resolved, ['src-a'], reason: 'auto-check is one source only');
   });
 
-  testWidgets('M5: adult metadata arriving after mount closes section',
+  testWidgets('M5: adult metadata arriving after mount keeps section',
       (tester) async {
     var resolves = 0;
     Future<List<VideoSource>> resolve(EntityId id) async {
@@ -254,14 +243,14 @@ void main() {
     await tester.pumpWidget(harness(context: ctx(), resolve: resolve));
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Sources & quality'), findsOneWidget);
-    // Same title, now adult-marked; toggle still off.
+    // Same title, now adult-marked: no age gate closes it.
     await tester.pumpWidget(
-      harness(context: ctx(titleAdult: true), resolve: resolve, detailAdult: true),
+      harness(context: ctx(), resolve: resolve, detailAdult: true),
     );
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('Sources & quality'), findsNothing);
-    expect(find.textContaining('Source A'), findsNothing);
-    expect(resolves, 1, reason: 'no probe after adult metadata');
+    expect(find.text('Sources & quality'), findsOneWidget);
+    expect(find.textContaining('Source A'), findsWidgets);
+    expect(resolves, 1, reason: 'no redundant re-probe');
   });
 
   testWidgets('M4: host-shaped candidate name/id never displayed',
@@ -503,8 +492,8 @@ void main() {
   });
 
   group('fixer-4 regressions', () {
-    testWidgets('M1: adult item genres/tags/title close the '
-        'section without the toggle', (tester) async {
+    testWidgets('M1: adult item genres/tags/title keep the '
+        'section (no age gate)', (tester) async {
       for (final variant in [
         (itemGenres: ['Hentai'], detailTags: <MediaTag>[], itemTitle: 'Show'),
         (
@@ -528,8 +517,8 @@ void main() {
           ),
         );
         await tester.pump(const Duration(milliseconds: 50));
-        expect(find.text('Sources & quality'), findsNothing);
-        expect(resolves, 0);
+        expect(find.text('Sources & quality'), findsOneWidget);
+        expect(resolves, 1);
         await tester.pumpWidget(const SizedBox());
       }
     });
@@ -539,7 +528,7 @@ void main() {
       final resolved = <String>[];
       await tester.pumpWidget(
         harness(
-          context: ctx(adultToggle18: true),
+          context: ctx(),
           candidates: const [
             (id: EntityId('stremio'), name: 'Stremio'),
             (id: EntityId('src-a'), name: 'Source A'),
@@ -556,7 +545,7 @@ void main() {
       // Direct: detail names stremio even when the item does not.
       await tester.pumpWidget(
         harness(
-          context: ctx(adultToggle18: true),
+          context: ctx(),
           detailSourceId: const SourceId('stremio'),
           noCandidatesOverride: true,
           resolve: (id) async {
@@ -570,8 +559,8 @@ void main() {
       expect(resolved, ['src-a'], reason: 'no stremio probe');
     });
 
-    testWidgets('H1: direct source unproven non-NSFW fails '
-        'closed while toggle off, shown when on', (tester) async {
+    testWidgets('H1: direct source shown without non-NSFW proof',
+        (tester) async {
       var resolves = 0;
       Future<List<VideoSource>> resolve(EntityId id) async {
         resolves++;
@@ -579,21 +568,11 @@ void main() {
       }
 
       // src-a is a bare JS id with no repo manifest proving it
-      // non-NSFW (no registry registered here): toggle off
-      // must neither name nor probe it.
+      // non-NSFW (no registry registered here): shown anyway,
+      // there is no proof gate.
       await tester.pumpWidget(
         harness(
           context: ctx(),
-          noCandidatesOverride: true,
-          resolve: resolve,
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(find.textContaining('src-a'), findsNothing);
-      expect(resolves, 0);
-      await tester.pumpWidget(
-        harness(
-          context: ctx(adultToggle18: true),
           noCandidatesOverride: true,
           resolve: resolve,
         ),
@@ -603,7 +582,7 @@ void main() {
       expect(find.textContaining('Quality: 720p'), findsOneWidget);
     });
 
-    group('H1/M4 aniyomi allInstalled + flag refresh', () {
+    group('H1/M4 aniyomi candidates + manager refresh', () {
       late Directory dir;
       late AniyomiManager manager;
       var activeProfile = 'a';
@@ -654,9 +633,9 @@ void main() {
       });
 
       testWidgets('H1: NSFW source owned by another profile is '
-          'filtered (allInstalled, not all)', (tester) async {
-        // The active profile does not own ani:1, so the old
-        // .all enumeration never saw its NSFW flag.
+          'shown (no age gate)', (tester) async {
+        // The active profile does not own ani:1; its NSFW flag
+        // no longer filters it out of the candidate rows.
         expect(manager.all, isEmpty);
         expect(manager.allInstalled, hasLength(1));
         final resolved = <String>[];
@@ -674,11 +653,11 @@ void main() {
           ),
         );
         await tester.pump(const Duration(milliseconds: 50));
-        expect(find.textContaining('Ani 1'), findsNothing);
+        expect(find.textContaining('Ani 1'), findsWidgets);
         expect(resolved, ['src-a']);
       });
 
-      testWidgets('M4: NSFW flag learned while open refreshes '
+      testWidgets('M4: NSFW flag learned while open keeps '
           'candidates', (tester) async {
         final resolved = <String>[];
         await tester.pumpWidget(
@@ -696,16 +675,13 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 50));
         expect(find.textContaining('Ani 2'), findsWidgets);
-        // The extension registers late, flagged NSFW: the
-        // manager notification must re-filter the rows.
+        // The extension registers late, flagged NSFW: no age
+        // gate re-filters the rows.
         manager.register(aniProvider(2, nsfw: true));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
-        expect(find.textContaining('Ani 2'), findsNothing);
-        // The candidate set changed, so the refreshed section
-        // re-checks the current source under its new cache
-        // key; ani:2 itself is never probed.
-        expect(resolved, ['src-a', 'src-a']);
+        expect(find.textContaining('Ani 2'), findsWidgets);
+        expect(resolved, ['src-a']);
       });
     });
   });
@@ -720,8 +696,8 @@ void main() {
       if (sl.isRegistered<T>()) sl.unregister<T>();
     }
 
-    testWidgets('CS proof fails closed when nsfwSourceIds '
-        'throws, shown when toggle on', (tester) async {
+    testWidgets('CS source shown even when nsfwSourceIds throws',
+        (tester) async {
       final cs = _FakeCsManager(
         providers: [
           CloudStreamProvider(
@@ -745,25 +721,11 @@ void main() {
         ];
       }
 
-      // The provider itself is clean-typed, but the catalog
-      // enumeration that could flag it throws: no proof, so
-      // toggle-off neither names nor probes it.
+      // The catalog enumeration that could flag it throws:
+      // no proof gate, so it is named and probed anyway.
       await tester.pumpWidget(
         harness(
           context: ctx(),
-          itemSourceId: const SourceId('cs:CleanPlug'),
-          detailSourceId: const SourceId('cs:CleanPlug'),
-          autoSource: const EntityId('cs:CleanPlug'),
-          noCandidatesOverride: true,
-          resolve: resolve,
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(find.textContaining('CleanPlug'), findsNothing);
-      expect(resolves, 0);
-      await tester.pumpWidget(
-        harness(
-          context: ctx(adultToggle18: true),
           itemSourceId: const SourceId('cs:CleanPlug'),
           detailSourceId: const SourceId('cs:CleanPlug'),
           autoSource: const EntityId('cs:CleanPlug'),
@@ -776,8 +738,8 @@ void main() {
       expect(find.textContaining('Quality: 720p'), findsOneWidget);
     });
 
-    testWidgets('shosetsu clean signal is not proof: fails '
-        'closed while toggle off', (tester) async {
+    testWidgets('shosetsu source shown without proof gate',
+        (tester) async {
       const repo = ShosetsuRepo(
         key: 'https://example.com/shosetsu',
         url: 'https://example.com/shosetsu',
@@ -809,8 +771,6 @@ void main() {
         ];
       }
 
-      // isNsfw=false is only a missing name signal (the index
-      // has no flag): not authoritative, so no proof.
       await tester.pumpWidget(
         harness(
           context: ctx(),
@@ -822,20 +782,8 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 50));
-      expect(resolves, 0);
-      expect(find.textContaining('Quality: 720p'), findsNothing);
-      await tester.pumpWidget(
-        harness(
-          context: ctx(adultToggle18: true),
-          itemSourceId: sourceId,
-          detailSourceId: sourceId,
-          autoSource: EntityId(sourceId),
-          noCandidatesOverride: true,
-          resolve: resolve,
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
       expect(resolves, 1);
+      expect(find.textContaining('Quality: 720p'), findsOneWidget);
     });
 
     testWidgets('ani direct label guarded when SourceRepository '
@@ -889,8 +837,8 @@ void main() {
       expect(find.textContaining('Quality: 720p'), findsOneWidget);
     });
 
-    testWidgets('knownSafe/allRepos read once per candidates, '
-        'not per candidate', (tester) async {
+    testWidgets('candidates need no knownSafe/allRepos proof reads',
+        (tester) async {
       final registry = _FakeRegistry(
         knownSafe: {
           const SourceId('src-a'),
@@ -948,8 +896,8 @@ void main() {
       await tester.pump();
       expect(find.textContaining('Source A'), findsWidgets);
       expect(find.textContaining('Ext 2'), findsWidgets);
-      expect(registry.knownSafeCalls, 1);
-      expect(hayase.allReposCalls, 1);
+      expect(registry.knownSafeCalls, 0);
+      expect(hayase.allReposCalls, 0);
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -985,7 +933,7 @@ void main() {
         });
         await tester.pumpWidget(
           _zmWidget(
-            context: ctx(adultToggle18: true),
+            context: ctx(),
             resolve: (_) async => const [],
           ),
         );

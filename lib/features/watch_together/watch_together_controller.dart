@@ -34,7 +34,7 @@ class WatchTogetherController extends ChangeNotifier {
   // Presence track, or sync broadcast happens without an explicit
   // per-session opt-in guard plus a live identity snapshot. Both are
   // installed by the UI integration after the owner privacy gate; until
-  // then every path below is fail-closed (Kids/incognito/unloaded
+  // then every path below is fail-closed (incognito/unloaded
   // identity included, via the guard).
   WatchPartySessionGuard? _partyGuard;
   WatchPartyIdentity Function()? _partyIdentity;
@@ -156,7 +156,7 @@ class WatchTogetherController extends ChangeNotifier {
 
   Future<void> host(RoomState initial) async {
     if (!isEnabled || !partyOptedIn) return;
-    if (!gateState.canParty) return; // Kids/incognito/guest/unloaded
+    if (!gateState.canParty) return; // incognito/guest/unloaded
     if (room != null) return;
     final created = await _svc.createRoom(initial.copyWith(
         hostId: HostId(_uid), hostName: _uname, updatedAt: _now, status: 'active'));
@@ -263,7 +263,7 @@ class WatchTogetherController extends ChangeNotifier {
     }
     _gateWatch ??= Timer.periodic(const Duration(seconds: 10), (_) {
       // Gate closing mid-party (incognito on, profile switch to
-      // Kids, sign-out) ends participation; presence opt-out only
+      // sign-out) ends participation; presence opt-out only
       // untracks. Checked periodically because toggles live outside.
       if (room == null) return;
       if (!gateState.canParty) {

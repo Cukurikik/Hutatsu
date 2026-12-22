@@ -230,7 +230,52 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
         header: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Spacer(),
+            // Siklus81: partial airing banner (phone parity),
+            // non-focusable so arrival focus is unchanged.
+            if (state.partialAiring && showDays)
+              Flexible(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Container(
+                    key: const ValueKey('schedule-partial-airing-tv'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.warning.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.warning.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.cloud_off_rounded,
+                          size: 18,
+                          color: AppColors.warning,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            l10n.schedulePartialAiring,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.caption.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            else
+              const Spacer(),
+            if (state.partialAiring && showDays) const Spacer(),
             // Calendar export sits left of the tabs, on the two airing
             // tabs only (Movies & TV has no airing episodes to export).
             // It never autofocuses, so arrival focus stays on the first

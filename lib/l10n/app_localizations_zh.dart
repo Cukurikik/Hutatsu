@@ -11252,6 +11252,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scheduleCalendarHidden => '儿童和无痕模式下不显示周历。';
 
   @override
+  String get schedulePartialAiring => '部分播出信息未能加载 — 此列表可能不完整。';
+
+  @override
   String get modeIndicatorKids => '儿童';
 
   @override
@@ -22386,6 +22389,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get scheduleCalendarHidden => '兒童與無痕模式下不顯示週曆。';
+
+  @override
+  String get schedulePartialAiring => '部分播出資訊未能載入 — 此清單可能不完整。';
 
   @override
   String get modeIndicatorKids => '兒童';

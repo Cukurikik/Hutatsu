@@ -338,7 +338,7 @@ function validMutation(m, sub) {
 
 /** Forward to the C3 RPC with the caller's JWT. Upstream bodies are never
  * echoed or logged: only a mapped, structured error reaches the client. */
-async function callRpc(env, name, args, token, fetchImpl) {
+async function callRpc(env, name, args, token, fetchImpl, which) {
   let res;
   try {
     res = await fetchImpl(`${baseUrl(env)}/rest/v1/rpc/${name}`, {
@@ -380,7 +380,34 @@ async function callRpc(env, name, args, token, fetchImpl) {
   } catch {
     return errorJson(502, 'upstream_error');
   }
-  return json(200, { ok: true, data });
+  // AY1 contract: the RPC object already is the wire shape
+  // ({ok:true, results|items, ...} or a structured {ok:false,
+  // error} refusal) and the client reads it flat. Wrapping it in
+  // {ok:true, data} made every 200 an invalid_response on the
+  // client, so the mutation queue never acked. A body outside
+  // the contract is an honest, retryable 502 — never a fake ok.
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    Array.isArray(data) ||
+    typeof data.ok !== 'boolean' ||
+    // ok:true must carry the endpoint payload (push results /
+    // pull items); ok:false must carry a string error. Anything
+    // else is outside the contract: an honest, retryable 502 the
+    // client maps to upstream_error, never a fake 200 it can only
+    // reject as invalid_response (or worse, ack against).
+    (data.ok && which === 'push' && !Array.isArray(data.results)) ||
+    (data.ok && which === 'pull' && !Array.isArray(data.items)) ||
+    (!data.ok && (typeof data.error !== 'string' || data.error === '')) ||
+    // Contradictory shapes the RPC never returns: ok:true carrying an
+    // error, or ok:false carrying a payload. Forwarding either lets
+    // the client read success and failure at once (jarum review42).
+    (data.ok && 'error' in data) ||
+    (!data.ok && ('results' in data || 'items' in data))
+  ) {
+    return errorJson(502, 'upstream_error');
+  }
+  return json(200, data);
 }
 
 export async function handleRequest(request, env, deps) {
@@ -464,7 +491,7 @@ export async function handleRequest(request, env, deps) {
     if (ids.size !== mutations.length) {
       return errorJson(400, 'duplicate_mutation_id');
     }
-    return callRpc(env, name, { p_batch: { mutations } }, token, fetchImpl);
+    return callRpc(env, name, { p_batch: { mutations } }, token, fetchImpl, which);
   }
 
   const since = body.since_seq;
@@ -488,6 +515,7 @@ export async function handleRequest(request, env, deps) {
     { p_since_seq: since, p_limit: limit, p_collection: collection },
     token,
     fetchImpl,
+    which,
   );
 }
 

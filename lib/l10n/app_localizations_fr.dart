@@ -11844,6 +11844,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le calendrier hebdomadaire est masqué pour les profils Enfant et navigation privée.';
 
   @override
+  String get schedulePartialAiring =>
+      'Certaines diffusions n\'ont pas pu être chargées — cette liste est peut-être incomplète.';
+
+  @override
   String get modeIndicatorKids => 'Enfant';
 
   @override

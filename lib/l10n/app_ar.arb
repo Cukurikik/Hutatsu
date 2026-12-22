@@ -4977,6 +4977,7 @@
 	"scheduleCalendarEmptyDay": "لا حلقات متابَعة",
 	"scheduleCalendarEmptyWeek": "لا حلقات متابَعة هذا الأسبوع",
 	"scheduleCalendarHidden": "التقويم الأسبوعي مخفي لملفات الأطفال ووضع التصفح المتخفي.",
+	"schedulePartialAiring": "تعذّر تحميل بعض مواعيد البث — قد تكون هذه القائمة غير مكتملة.",
 	"modeIndicatorKids": "الأطفال",
 	"emailRequired": "البريد الإلكتروني مطلوب",
 	"invalidEmail": "أدخل عنوان بريد إلكتروني صالحًا",

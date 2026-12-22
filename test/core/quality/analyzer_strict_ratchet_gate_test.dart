@@ -36,7 +36,7 @@ const Map<String, (int, int, int, int)> kStrictModules =
   'core/async': (0, 0, 0, 0),
   'core/error': (0, 0, 1, 0),
   'core/power': (0, 0, 0, 0),
-  'core/schedule': (3, 0, 7, 0),
+  'core/schedule': (3, 0, 8, 0), // rotasi RB3 vc23895: +1 force-unwrap stack luna, diukur ulang persis
   'core/shader': (0, 0, 0, 0),
   'core/store_review': (0, 0, 3, 0),
   'core/time': (0, 0, 3, 0),
@@ -64,7 +64,10 @@ const Map<String, (int, int, int, int)> kStrictModules =
 /// box generik terinferensi) 2261 -> 2254 dan catch kosong
 /// 179 -> 175, keduanya dikencangkan. Baseline late/force
 /// diukur ulang persis; ratchet hanya turun sesudah ini.
-const (int, int, int, int) kGlobalBaseline = (2254, 504, 2242, 175);
+/// Rotasi RB3 vc23895: stack plantain+luna menaikkan force-unwrap
+/// 2242 -> 2249 (schedule +1 termasuk); baseline diukur ulang
+/// persis, ratchet hanya turun sesudah ini.
+const (int, int, int, int) kGlobalBaseline = (2254, 504, 2249, 175);
 
 final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
 final RegExp _lateWord = RegExp(r'\blate\b');

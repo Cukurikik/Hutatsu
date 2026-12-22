@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../time/calendar_day.dart';
 import 'schedule_models.dart';
 
 /// Why a schedule calendar export is closed. Fail-closed: anything but
@@ -74,7 +75,10 @@ IcsExportResult buildScheduleIcs({
     ));
   }
 
-  final today = DateTime(now.year, now.month, now.day);
+  // Siklus75 RB3 luna: now adalah instant; hari lokalnya
+  // lewat localDayOf, bukan field y/m/d mentah (instant
+  // UTC dekat tengah malam salah hari).
+  final today = localDayOf(now);
   final soonSorted = [...comingSoon]
     ..sort((a, b) => (a.releaseDate ?? today).compareTo(b.releaseDate ?? today));
   for (final e in soonSorted) {
@@ -105,7 +109,7 @@ IcsExportResult buildScheduleIcs({
           'DTEND:${_utcStamp(date.add(const Duration(hours: 1)))}',
         ] else ...[
           'DTSTART;VALUE=DATE:${_dateStamp(day)}',
-          'DTEND;VALUE=DATE:${_dateStamp(day.add(const Duration(days: 1)))}',
+          'DTEND;VALUE=DATE:${_dateStamp(addCalendarDays(day, 1))}',
         ],
         'SUMMARY:${_escapeText(summary)}',
         'END:VEVENT',

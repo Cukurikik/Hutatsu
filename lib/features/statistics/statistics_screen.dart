@@ -16,10 +16,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/di/injector.dart';
 import '../../core/models/provider_info.dart';
 import '../../core/personal/personal_title_store.dart';
-import '../../core/playback/my_list.dart';
-import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
-import 'package:hive/hive.dart';
 import '../../core/playback/watch_history.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/reading/read_history.dart';
@@ -429,10 +426,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   }
 
   /// Personal ratings/notes aggregate for the active profile,
-  /// read live from the local store. Adult entries count only
-  /// while the same fail-closed gate Detail uses is open
-  /// (adultMetadata && loaded non-Kids profile && !incognito);
-  /// a profile that has not loaded yet counts nothing at all,
+  /// read live from the local store. Entries count only while
+  /// the same fail-closed identity/incognito gate Detail uses
+  /// is open; a profile that has not loaded yet counts nothing,
   /// so another profile's bucket is never quoted. Never part of
   /// the Wrapped share text.
   PersonalTitleSummary get _personalSummary {
@@ -452,34 +448,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         named != sl<ViewerProfileStore>().dataProfileId) {
       return const PersonalTitleSummary();
     }
-    final includeAdult = personalTitleAllowed(
-      isAdult: true,
-      adultMetadata:
-          sl.isRegistered<PlaybackPrefs>() &&
-              Hive.isBoxOpen(PlaybackPrefs.boxName)
-          ? sl<PlaybackPrefs>().adultMetadata
-          : false,
-      profileLoaded: profileLoaded,
-      isKids: sl<ViewerProfileStore>().activeProfile.isKids,
-      incognito: IncognitoMode.on,
-    );
-    // Re-check adult classification against My List's current
-    // flag when the title is saved there: the entry's save-time
-    // snapshot may predate the title being marked adult, and the
-    // stale snapshot must not let it count under a closed gate.
-    final adultNow = <String>{
-      if (sl.isRegistered<MyListStore>())
-        for (final item in sl<MyListStore>().all())
-          if (item.isAdult) '${item.sourceId}::${item.id}',
-    };
-    return summarizePersonalTitles(
-      sl<PersonalTitleStore>().all(),
-      includeAdult: includeAdult,
-      isAdultNow: (entry) =>
-          entry.sourceId != null &&
-          entry.titleId != null &&
-          adultNow.contains('${entry.sourceId}::${entry.titleId}'),
-    );
+    // The guard above already returned empty for an unloaded profile
+    // or incognito; past it every entry counts, adult or not.
+    return summarizePersonalTitles(sl<PersonalTitleStore>().all());
   }
 
   @override

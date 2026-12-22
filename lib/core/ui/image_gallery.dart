@@ -13,39 +13,32 @@ import '../cache/app_image_cache.dart';
 /// the app image cache instead of fetching originals a second time.
 
 /// Why the gallery must not show an image. Ordered most-closed first.
-enum GalleryBlock { identityUnknown, kids, incognito, adultToggleOff }
+enum GalleryBlock { identityUnknown, incognito }
 
 /// Fail-closed gate for enlarging artwork.
 ///
 /// A proven non-adult title ([isAdult] false with [adultKnown] true) may
-/// be enlarged by anyone, Kids included — the poster is already on the
-/// Detail page. Anything adult, and anything whose adult status is
-/// *unknown* (catalogue never reported a flag and no genres prove it),
-/// is treated as adult: it needs a loaded identity, a non-Kids profile,
-/// incognito off, and an explicit 18+ toggle on. Unknown never opens.
+/// be enlarged by anyone — the poster is already on the Detail page.
+/// Anything adult, and anything whose adult status is *unknown*
+/// (catalogue never reported a flag and no genres prove it), is treated
+/// as adult: it needs a loaded identity and incognito off. There is no
+/// age/Kids leg and no 18+ toggle leg (owner deleted the age gate
+/// totally); identity/incognito stay fail-closed privacy controls that
+/// apply to every profile. Unknown never opens by default.
 class ImageGalleryGate {
   const ImageGalleryGate({
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
-    required this.adultToggleOn,
   });
 
-  /// The active profile is loaded for the current account, so [isKids]
-  /// is evidence rather than a default.
+  /// The active profile is loaded for the current account.
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
-
-  /// An explicit 18+ toggle (adult catalogue or NSFW sources) is on.
-  final bool adultToggleOn;
 
   GalleryBlock? blockFor({required bool isAdult, required bool adultKnown}) {
     if (!isAdult && adultKnown) return null;
     if (!identityLoaded) return GalleryBlock.identityUnknown;
-    if (isKids) return GalleryBlock.kids;
     if (incognito) return GalleryBlock.incognito;
-    if (!adultToggleOn) return GalleryBlock.adultToggleOff;
     return null;
   }
 }
@@ -100,7 +93,7 @@ List<GalleryImage> dedupeGalleryImages(
 /// A blocked or empty gallery opens nothing and fetches nothing.
 ///
 /// [gateListenable] + [gateBuilder] let the open gallery re-check the
-/// gate live: flipping Kids/incognito/the 18+ toggle (or switching
+/// gate live: flipping incognito (or switching
 /// profile) while it is open closes it instead of leaving an adult
 /// image on screen.
 bool openImageGallery(

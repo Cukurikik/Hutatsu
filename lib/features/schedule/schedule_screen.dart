@@ -120,6 +120,16 @@ DateTime _dayOf(DateTime d) => localDay(d);
 StartingDayOfWeek scheduleWeekStart(DateTime today) =>
     StartingDayOfWeek.values[today.weekday - 1];
 
+/// Last day of the loaded schedule: local midnight of the sixth
+/// calendar day after [today] (the strip covers today..today+6).
+/// Calendar arithmetic, not `today.add(Duration(days: 6))`: across a
+/// fall-back DST transition that 144-hour span lands at 23:00 on
+/// day +5, so day +6 fell outside the TableCalendar range/clamp and
+/// vanished from the strip; across spring-forward it lands at 01:00
+/// on day +6, off the midnight key the grouped counts use.
+@visibleForTesting
+DateTime scheduleLastDay(DateTime today) => addCalendarDays(today, 6);
+
 /// "6:30" + separate "PM" — split so the rail can stack them.
 ({String hm, String ap}) _timeParts(DateTime d, String locale) {
   final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
@@ -286,6 +296,48 @@ class _ScheduleBodyState extends State<ScheduleBody>
                     onChanged: cubit.setViewMode,
                   ),
                 ),
+                // Siklus81: partial airing (a rest page failed
+                // and was dropped) must not look like a
+                // complete week — banner above both views.
+                if (state.partialAiring)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Container(
+                        key: const ValueKey('schedule-partial-airing'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.warning.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: AppColors.warning.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.cloud_off_rounded,
+                              size: 18,
+                              color: AppColors.warning,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                context.l10n.schedulePartialAiring,
+                                style: AppText.caption.copyWith(
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 if (state.viewMode == ScheduleViewMode.calendar)
                   Expanded(
                     child: ScheduleCalendarGateBuilder(
@@ -793,7 +845,7 @@ class _ScheduleBodyState extends State<ScheduleBody>
     final locale = Localizations.localeOf(context).toString();
     // A selection left over from before midnight can sit outside the
     // loaded week; clamp the calendar's focus/selection into range.
-    final lastDay = today.add(const Duration(days: 6));
+    final lastDay = scheduleLastDay(today);
     final effectiveSelected = selected.isBefore(today)
         ? today
         : selected.isAfter(lastDay)

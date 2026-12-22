@@ -28,6 +28,8 @@ class _FakeAiring implements AiringService {
   @override
   bool lastFailureOffline = false;
   @override
+  bool lastFetchPartial = false;
+  @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
   @override
   Future<List<AiringEntry>> weekAiring({DateTime? now}) async => const [];

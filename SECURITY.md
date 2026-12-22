@@ -1,6 +1,6 @@
 # Security Policy
 
-**Last Updated: December 16, 2026**
+**Last Updated: December 22, 2026**
 
 Thanks for looking. If you've found a security problem in Hutatsu, please report it privately first — a public issue makes it exploitable before there's a fix.
 
@@ -26,7 +26,7 @@ The more of this you have, the faster it gets fixed:
 
 - What the problem is, and what an attacker gets out of it
 - Steps to reproduce — a minimal case beats a long description
-- App version, platform (Android / TV / iOS), and the source or extension involved, if any
+- App version, platform (Android / Android TV; iOS is in development with no published build), and the source or extension involved, if any
 - A fix, if you have one. A failing test that passes after the fix is ideal.
 
 ---
@@ -35,7 +35,7 @@ The more of this you have, the faster it gets fixed:
 
 **In scope** — anything in this repository:
 
-- The Flutter app and its Android/iOS native code
+- The Flutter app and its Android native code (the in-development iOS code and the experimental tvOS probe code in this repository are in scope too; there is no published iOS build and no published tvOS build)
 - The extension bridges (CloudStream, Aniyomi, Mihon, LNReader, and the other supported ecosystems) and the JS runtime that hosts them
 - Supabase Edge Functions under `supabase/functions/`
 - Backup, sync, tracker and account-migration flows
@@ -43,7 +43,7 @@ The more of this you have, the faster it gets fixed:
 
 **Out of scope:**
 
-- **Third-party extensions and the sites they scrape.** Hutatsu ships no sources — extensions are installed by the user from repositories they choose. Bugs in someone else's extension belong to that extension's author. A bug in *how this app loads or sandboxes* an extension is very much in scope.
+- **Third-party extensions and the sites they scrape.** Hutatsu ships nine built-in manga source adapters; bugs in those adapters are in scope, but the third-party sites they fetch from are not operated by Hutatsu. Further extensions are installed by the user from repositories they choose, and bugs in someone else's extension belong to that extension's author. A bug in *how this app loads or sandboxes* an extension is very much in scope.
 - Anything requiring a rooted device, a malicious build, or physical access to an unlocked phone
 - Missing hardening that isn't exploitable on its own (no HSTS, no certificate pinning, and so on) — still worth mentioning, just not treated as urgent
 - Reports from automated scanners with no demonstrated impact

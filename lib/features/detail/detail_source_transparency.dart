@@ -9,13 +9,10 @@
 // button's job. All probing goes through SourceProbeGate
 // (cache TTL, single-flight, concurrency cap, backoff, 429
 // cooldown) and the fail-closed privacy gate in
-// core/playback/source_transparency.dart: Kids / guest / incognito / unknown
-// identity / adult title without the 18+ toggle render nothing
-// and probe nothing. While the toggle is off every production
-// candidate — direct or sweep — must be proven non-NSFW by its
-// own ecosystem over everything installed on the device
-// (allInstalled/allRepos, never the active profile's view);
-// unknown or unflagged-ecosystem sources fail closed. Stremio
+// core/playback/source_transparency.dart: guest / incognito /
+// unknown identity render nothing and probe nothing. There is
+// no age gate: adult-marked titles and NSFW-flagged sources
+// are candidates like any other. Stremio
 // is never a candidate: its addons sit behind credential-
 // bearing manifest URLs collapsed into one pseudo-source.
 import 'dart:async';
@@ -23,10 +20,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
 
-import '../../core/aniyomi/aniyomi_provider.dart';
 import '../../core/di/injector.dart';
 import '../../core/hayase/hayase_manager.dart';
-import '../../core/hayase/hayase_ref.dart';
 import '../../core/ireader/ireader_manager.dart';
 import '../../core/kotatsu/kotatsu_manager.dart';
 import '../../core/lnreader/lnreader_extension_service.dart';
@@ -34,17 +29,13 @@ import '../../core/mangayomi/mangayomi_manager.dart';
 import '../../core/mihon/mihon_manager.dart';
 import '../../core/nuvio/nuvio_manager.dart';
 import '../../core/seanime/seanime_manager.dart';
-import '../../core/seanime/seanime_ref.dart';
 import '../../core/shosetsu/shosetsu_manager.dart';
-import '../../core/shosetsu/shosetsu_repo_url.dart';
 import '../../core/tsundoku/tsundoku_manager.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/media_detail.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/video_source.dart';
-import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/source_health_store.dart';
-import '../../core/privacy/adult_genre.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/profile_scope.dart';
 import '../../core/profiles/viewer_profile.dart';
@@ -84,7 +75,6 @@ class DetailSourceTransparency extends StatefulWidget {
     this.autoSourceOverride,
     this.gateOverride,
     this.storeOverride,
-    this.nsfwSourceIdsOverride,
     this.autoDelay = const Duration(milliseconds: 700),
   });
 
@@ -108,9 +98,6 @@ class DetailSourceTransparency extends StatefulWidget {
   final SourceProbeGate? gateOverride;
   final LastSuccessfulSourceStore? storeOverride;
 
-  /// Test seam: NSFW source ids to filter when the 18+ toggle
-  /// is off. Production reads every ecosystem manager instead.
-  final Set<EntityId>? nsfwSourceIdsOverride;
   final Duration autoDelay;
 
   @override
@@ -155,8 +142,8 @@ class _DetailSourceTransparencyState
         ? 'unknown'
         : sourceTransparencyIdentityHash(ctx.identityKey, ctx.profileId!);
     // The visible candidate set is part of the key: a source
-    // installed/uninstalled or an NSFW flag learned late
-    // changes the set, and a snapshot cached for the old set
+    // installed/uninstalled changes the set, and a snapshot
+    // cached for the old set
     // must neither suppress the new set's auto-check nor
     // resurrect its rows.
     final candHash = sourceTransparencyCandidatesHash([
@@ -165,217 +152,29 @@ class _DetailSourceTransparencyState
     return '$who|$_titleKey|$epHash|${widget.category}|$candHash';
   }
 
-  /// Adult marking from every metadata surface the title
-  /// carries: explicit flags, detail AND item genres, detail
-  /// tags, and adult markers in any title spelling (the
-  /// spotlight rule). A source that only marks the listing
-  /// item — or only a tag/title — must close the section
-  /// exactly like an explicit flag does.
-  bool _metadataAdult() {
-    final detail = widget.detail;
-    final item = widget.item;
-    bool adultName(String? name) =>
-        name != null && name.isNotEmpty && isAdultGenreName(name);
-    return detail.isAdult ||
-        item.isAdult ||
-        detail.genres.any(isAdultGenreName) ||
-        item.genres.any(isAdultGenreName) ||
-        detail.tags.any((t) => isAdultGenreName(t.name)) ||
-        adultName(item.title) ||
-        adultName(item.englishTitle) ||
-        adultName(detail.title) ||
-        adultName(detail.englishTitle) ||
-        adultName(detail.nativeTitle) ||
-        detail.synonyms.any(adultName);
-  }
-
   SourceTransparencyContext _readContext() {
     final override = widget.contextOverride;
-    if (override != null) {
-      // The test seam may narrow the context, never widen it
-      // past the title's own adult marking.
-      return override.copyWith(
-        titleAdult: override.titleAdult || _metadataAdult(),
-      );
-    }
+    if (override != null) return override;
     final profiles = sl.isRegistered<ViewerProfileStore>()
         ? sl<ViewerProfileStore>()
         : null;
-    final prefs = sl.isRegistered<PlaybackPrefs>()
-        ? sl<PlaybackPrefs>()
-        : null;
-    final titleAdult = _metadataAdult();
-    if (profiles == null || prefs == null) {
+    if (profiles == null) {
       // Unknown context is a refusal, never a guess.
       return SourceTransparencyContext(
         identityLoaded: false,
-        isKids: false,
         isGuest: false,
         isIncognito: IncognitoMode.on,
-        adultToggle18: false,
-        titleAdult: titleAdult,
         profileId: null,
         identityKey: '',
       );
     }
     return SourceTransparencyContext(
       identityLoaded: profiles.isLoadedForCurrentUser,
-      isKids: profiles.activeProfile.isKids,
       isGuest: profiles.dataProfileId == kGuestProfileId,
       isIncognito: IncognitoMode.on,
-      adultToggle18: prefs.nsfwSources,
-      titleAdult: titleAdult,
       profileId: profiles.dataProfileId,
       identityKey: profiles.torrentIdentity,
     );
-  }
-
-  /// One pass over every ecosystem that carries an NSFW
-  /// flag, enumerated over everything installed on the device
-  /// (allInstalled / allRepos / known-safe manifests, never
-  /// the active profile's view): an NSFW flag is a safety
-  /// property, not a visibility one, and a direct title opened
-  /// from another profile's source must be filtered exactly
-  /// like a candidate. Each ecosystem is read ONCE per
-  /// candidate computation — knownSafe/allRepos/allInstalled
-  /// are never re-walked per candidate.
-  ///
-  /// Returns the flagged ids plus the ids PROVEN non-NSFW by
-  /// their own ecosystem. While the 18+ toggle is off that
-  /// proof is required of every production candidate, direct
-  /// or sweep: an uninstalled, unknown, unreadable or
-  /// unflagged-ecosystem source cannot be proven safe, so it
-  /// is neither named nor probed (fail-closed, the iOS
-  /// known-safe allowlist rule). LNReader/Nuvio carry no NSFW
-  /// flag at all, and Shosetsu's is only a name/file-name
-  /// signal (its index has no flag, so false never means
-  /// clean) — none of the three can prove a source, however
-  /// clean it looks; Shosetsu's flagged ids are still
-  /// collected so a signalled script stays hidden. A manager
-  /// whose store cannot be read right now contributes
-  /// neither flags nor proof: its candidates fail closed.
-  ({Set<EntityId> nsfw, Set<EntityId> proven}) _proofSnapshot() {
-    final nsfw = <EntityId>{};
-    final proven = <EntityId>{};
-    void collect(void Function() read) {
-      try {
-        read();
-      } catch (_) {
-        // Unreadable ecosystem: no flags learned and no proof
-        // granted; its candidates fail closed instead.
-      }
-    }
-
-    if (sl.isRegistered<ProviderRegistry>()) {
-      collect(() {
-        final registry = sl<ProviderRegistry>();
-        // Flags first: if reading them throws, the known-safe
-        // set is never granted either.
-        nsfw.addAll(registry.nsfwSourceIds().map(EntityId.new));
-        proven.addAll(registry.knownSafeSourceIds().map(EntityId.new));
-      });
-    }
-    if (sl.isRegistered<AniyomiManager>()) {
-      collect(() {
-        for (final p in sl<AniyomiManager>().allInstalled) {
-          if (p is! AniyomiProvider) continue;
-          (p.info.nsfw ? nsfw : proven).add(EntityId(p.sourceId));
-        }
-      });
-    }
-    // CloudStream: a plugin flagged NSFW in its repo catalog
-    // (or advertising the NSFW TvType) is filtered exactly
-    // like the JS/Aniyomi ones. The loaded provider's own
-    // isNsfw is NOT the whole proof — catalog-flagged plugins
-    // can load clean-typed — so proof requires the catalog
-    // enumeration too, and if nsfwSourceIds() throws, no CS
-    // source is proven at all (fail-closed, never fail-open
-    // on the provider flag alone).
-    if (sl.isRegistered<CloudStreamManager>()) {
-      collect(() {
-        final manager = sl<CloudStreamManager>();
-        final flagged = manager.nsfwSourceIds().map(EntityId.new).toSet();
-        nsfw.addAll(flagged);
-        for (final p in manager.all) {
-          final id = EntityId(p.sourceId);
-          if (!p.isNsfw && !flagged.contains(id)) proven.add(id);
-        }
-      });
-    }
-    if (sl.isRegistered<MihonManager>()) {
-      collect(() {
-        for (final p in sl<MihonManager>().allInstalled) {
-          (p.info.nsfw ? nsfw : proven).add(EntityId(p.sourceId));
-        }
-      });
-    }
-    if (sl.isRegistered<TsundokuManager>()) {
-      collect(() {
-        for (final p in sl<TsundokuManager>().allInstalled) {
-          (p.info.nsfw ? nsfw : proven).add(EntityId(p.sourceId));
-        }
-      });
-    }
-    if (sl.isRegistered<IReaderManager>()) {
-      collect(() {
-        for (final p in sl<IReaderManager>().allInstalled) {
-          (p.info.nsfw ? nsfw : proven).add(EntityId(p.sourceId));
-        }
-      });
-    }
-    if (sl.isRegistered<KotatsuManager>()) {
-      collect(() {
-        for (final p in sl<KotatsuManager>().allInstalled) {
-          (p.info.nsfw ? nsfw : proven).add(EntityId(p.sourceId));
-        }
-      });
-    }
-    if (sl.isRegistered<MangayomiManager>()) {
-      collect(() {
-        for (final i in sl<MangayomiManager>().allInstalled) {
-          (i.source.isNsfw ? nsfw : proven).add(EntityId(i.source.key));
-        }
-      });
-    }
-    if (sl.isRegistered<HayaseManager>()) {
-      collect(() {
-        for (final repo in sl<HayaseManager>().allRepos) {
-          for (final ext in repo.extensions) {
-            (ext.isNsfw ? nsfw : proven).add(
-              EntityId(hayaseSourceId(repo.tag, ext.id)),
-            );
-          }
-        }
-      });
-    }
-    if (sl.isRegistered<SeanimeManager>()) {
-      collect(() {
-        for (final repo in sl<SeanimeManager>().allRepos) {
-          for (final ext in repo.extensions) {
-            (ext.isNsfw ? nsfw : proven).add(
-              EntityId(seanimeSourceId(repo.tag, ext.id)),
-            );
-          }
-        }
-      });
-    }
-    if (sl.isRegistered<ShosetsuManager>()) {
-      collect(() {
-        for (final repo in sl<ShosetsuManager>().allRepos) {
-          for (final script in repo.scripts) {
-            // Flagged ids only: !isNsfw is a missing name
-            // signal, not authoritative proof (see above).
-            if (script.isNsfw) {
-              nsfw.add(EntityId(shosetsuSourceId(repo.tag, script.id)));
-            }
-          }
-        }
-      });
-    }
-    final override = widget.nsfwSourceIdsOverride;
-    if (override != null) nsfw.addAll(override);
-    proven.removeAll(nsfw);
-    return (nsfw: nsfw, proven: proven);
   }
 
   /// Label for the direct candidate. detailSourceLabel reads
@@ -397,9 +196,7 @@ class _DetailSourceTransparencyState
     }
   }
 
-  List<({EntityId id, String name})> _candidates(
-    SourceTransparencyContext ctx,
-  ) {
+  List<({EntityId id, String name})> _candidates() {
     final override = widget.candidatesOverride;
     final List<({EntityId id, String name})> all;
     if (override != null) {
@@ -429,27 +226,9 @@ class _DetailSourceTransparencyState
     // probing them from Detail (auto-check included) would
     // fan out to every configured addon, and a row could not
     // honestly name which one answered.
-    final visible = [
+    return [
       for (final c in all)
         if (c.id != EntityId(stremioSourceId)) c,
-    ];
-    if (ctx.adultToggle18) return visible;
-    // One snapshot per candidate computation: every
-    // ecosystem read once, however many candidates follow.
-    final snapshot = _proofSnapshot();
-    if (override != null) {
-      // Test seam: fake ids have no ecosystem to prove
-      // themselves through; the NSFW set still filters them.
-      return [
-        for (final c in visible)
-          if (!snapshot.nsfw.contains(c.id)) c,
-      ];
-    }
-    // Production, toggle off: proof required of every
-    // candidate, direct and sweep alike (fail-closed).
-    return [
-      for (final c in visible)
-        if (snapshot.proven.contains(c.id)) c,
     ];
   }
 
@@ -582,7 +361,7 @@ class _DetailSourceTransparencyState
     if (profileId == null) return null;
     final stored = _store.read(ctx.identityKey, profileId, _titleKey);
     if (stored == null) return null;
-    // A source that is no longer visible (NSFW toggle off,
+    // A source that is no longer visible (uninstalled,
     // uninstalled) is not named again.
     return candidates.any((c) => c.id == stored.sourceId) ? stored : null;
     // Deliberately NO legacy MatchStore.lastPlayed fallback:
@@ -603,7 +382,7 @@ class _DetailSourceTransparencyState
       _candidateFingerprint = '';
       return;
     }
-    final candidates = _candidates(ctx);
+    final candidates = _candidates();
     _candidateFingerprint = _fingerprintOf(candidates);
     _last = _readLast(ctx, candidates);
     var rows = [for (final c in candidates) _initialRow(c)];
@@ -636,7 +415,7 @@ class _DetailSourceTransparencyState
 
   void _onContextChanged() {
     if (!mounted) return;
-    // Profile / incognito / 18+ toggle changed: cancel any
+    // Profile / incognito changed: cancel any
     // running check and discard everything captured under the
     // old context before re-evaluating the gate.
     _generation++;
@@ -646,10 +425,10 @@ class _DetailSourceTransparencyState
     });
   }
 
-  /// Ecosystem managers whose install/flag changes must
-  /// refresh the candidate set: a source installed,
-  /// uninstalled or newly flagged NSFW while Detail is open
-  /// re-filters the rows and cancels any running check,
+  /// Ecosystem managers whose install changes must refresh
+  /// the candidate set: a source installed or uninstalled
+  /// while Detail is open refreshes the rows and cancels
+  /// any running check,
   /// instead of leaving the mount-time candidate set on
   /// screen until the page is reopened.
   final List<Listenable> _managerListeners = [];
@@ -667,7 +446,7 @@ class _DetailSourceTransparencyState
     if (!mounted) return;
     final ctx = _readContext();
     final fingerprint = ctx.allowed && !_isStremioTitle
-        ? _fingerprintOf(_candidates(ctx))
+        ? _fingerprintOf(_candidates())
         : '';
     if (fingerprint == _candidateFingerprint) return;
     _onContextChanged();
@@ -693,10 +472,10 @@ class _DetailSourceTransparencyState
     add<SeanimeManager>();
     add<ShosetsuManager>();
     add<NuvioManager>();
-    // JS NSFW flags live in the repo-manifest cache, which has
+    // JS sources live in the repo-manifest cache, which has
     // no ChangeNotifier: watch both Hive boxes so a manifest
-    // landing (or a source install) refreshes candidates and
-    // flags the same way a manager notification does.
+    // landing (or a source install) refreshes candidates the
+    // same way a manager notification does.
     for (final boxName in [
       ProviderRegistry.boxName,
       ProviderReposRegistry.boxName,
@@ -743,43 +522,21 @@ class _DetailSourceTransparencyState
             .addListener(_onContextChanged);
       }
       IncognitoMode.notifier.addListener(_onContextChanged);
-      PlaybackPrefs.nsfwSourcesChanges.addListener(_onContextChanged);
     }
   }
 
   @override
   void didUpdateWidget(DetailSourceTransparency old) {
     super.didUpdateWidget(old);
-    // Adult context arriving after mount (metadata loads late)
-    // must close the section and cancel any running check, not
-    // leave rows/probes from the pre-adult context on screen.
-    // Every metadata surface _metadataAdult reads is compared,
-    // plus the direct source, the candidate seam and the full
-    // context seam: any of them changing re-evaluates the gate
-    // and the candidate set instead of showing mount-time rows.
-    String join(List<String> xs) => xs.join('\u0001');
-    final adultChanged =
-        old.detail.isAdult != widget.detail.isAdult ||
-        old.item.isAdult != widget.item.isAdult ||
-        join(old.detail.genres) != join(widget.detail.genres) ||
-        join(old.item.genres) != join(widget.item.genres) ||
-        join([for (final t in old.detail.tags) t.name]) !=
-            join([for (final t in widget.detail.tags) t.name]) ||
-        old.item.title != widget.item.title ||
-        old.item.englishTitle != widget.item.englishTitle ||
-        old.detail.title != widget.detail.title ||
-        old.detail.englishTitle != widget.detail.englishTitle ||
-        old.detail.nativeTitle != widget.detail.nativeTitle ||
-        join(old.detail.synonyms) != join(widget.detail.synonyms);
+    // A changed direct source, candidate seam or full context
+    // seam re-evaluates the gate and the candidate set instead
+    // of showing mount-time rows.
     final oc = old.contextOverride;
     final nc = widget.contextOverride;
     final contextChanged =
         oc?.identityLoaded != nc?.identityLoaded ||
-        oc?.isKids != nc?.isKids ||
         oc?.isGuest != nc?.isGuest ||
         oc?.isIncognito != nc?.isIncognito ||
-        oc?.titleAdult != nc?.titleAdult ||
-        oc?.adultToggle18 != nc?.adultToggle18 ||
         oc?.profileId != nc?.profileId ||
         oc?.identityKey != nc?.identityKey;
     String candKey(List<({EntityId id, String name})>? xs) => xs == null
@@ -788,18 +545,8 @@ class _DetailSourceTransparencyState
     final candidatesChanged =
         candKey(old.candidatesOverride) !=
             candKey(widget.candidatesOverride) ||
-        join([
-              for (final id in old.nsfwSourceIdsOverride ?? const <EntityId>{})
-                '$id',
-            ]) !=
-            join([
-              for (final id
-                  in widget.nsfwSourceIdsOverride ?? const <EntityId>{})
-                '$id',
-            ]) ||
         old.autoSourceOverride != widget.autoSourceOverride;
-    if (adultChanged ||
-        contextChanged ||
+    if (contextChanged ||
         candidatesChanged ||
         old.item.url != widget.item.url ||
         old.item.sourceId != widget.item.sourceId ||
@@ -833,7 +580,6 @@ class _DetailSourceTransparencyState
             .removeListener(_onContextChanged);
       }
       IncognitoMode.notifier.removeListener(_onContextChanged);
-      PlaybackPrefs.nsfwSourcesChanges.removeListener(_onContextChanged);
     }
     super.dispose();
   }
@@ -866,10 +612,9 @@ class _DetailSourceTransparencyState
     final resolver = sl<PlaybackResolver>();
     final epUrl = EpisodeUrl(widget.episode!.url);
     // probeEach walks its own candidate list; skip everything
-    // this section filtered out (NSFW with the toggle off) AND
-    // every source in 429 cooldown, so a forbidden or cooling
-    // source is never even asked — however often the check
-    // button is tapped.
+    // outside this section's candidate set AND every source in
+    // 429 cooldown, so a cooling source is never even asked —
+    // however often the check button is tapped.
     final visible = {for (final c in candidates) c.id};
     final skip = {
       for (final c in resolver.candidatesForEpisode(epUrl))
@@ -899,10 +644,10 @@ class _DetailSourceTransparencyState
       return;
     }
     final generation = _generation;
-    final candidates = _candidates(ctx);
+    final candidates = _candidates();
     if (candidates.isEmpty) {
-      // Every candidate was filtered out since the rows were
-      // built (flag learned, uninstall, toggle): clear them
+      // Every candidate vanished since the rows were built
+      // (uninstall): clear them
       // instead of leaving stale rows named on screen.
       if (mounted && (_rows.isNotEmpty || _last != null)) {
         setState(() {
@@ -916,10 +661,7 @@ class _DetailSourceTransparencyState
     bool cancelled() {
       if (!mounted || generation != _generation) return true;
       final now = _readContext();
-      return !now.allowed ||
-          now.identityKey != ctx.identityKey ||
-          now.titleAdult != ctx.titleAdult ||
-          now.adultToggle18 != ctx.adultToggle18;
+      return !now.allowed || now.identityKey != ctx.identityKey;
     }
 
     setState(() {

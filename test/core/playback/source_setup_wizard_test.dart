@@ -180,6 +180,26 @@ void main() {
     });
   });
 
+  test('NSFW source is named in dashboard and wizard fallback '
+      '(no age filter)', () {
+    // Slice3 removed nsfwHiddenSourceIds from the dashboard/wizard
+    // wiring; the builders take no age/toggle filter, so an NSFW
+    // source that is loaded is named like any other. Only the
+    // identity/guest/incognito privacy block hides sources.
+    const sources = [
+      (id: EntityId('a'), name: 'Alpha'),
+      (id: EntityId('nsfw'), name: 'AdultApi'),
+    ];
+    final dash = dashboard(
+      sources: sources,
+      records: {'nsfw': rec()},
+    );
+    expect(dash.entries.map((e) => e.name), ['AdultApi', 'Alpha']);
+    final w = wizard(dash: dash, sweep: sources);
+    expect(w.fallback.map((e) => e.name), ['Alpha', 'AdultApi']);
+    expect(w.installedCount, 2);
+  });
+
   group('privacy gate', () {
     for (final block in SourceTransparencyBlock.values) {
       test('$block names no sources and blocks every step', () {

@@ -6258,6 +6258,7 @@
 	"scheduleCalendarEmptyDay": "No followed episodes",
 	"scheduleCalendarEmptyWeek": "No followed episodes this week",
 	"scheduleCalendarHidden": "The weekly calendar is hidden for Kids and incognito profiles.",
+	"schedulePartialAiring": "Some airings could not be loaded — this list may be incomplete.",
 	"modeIndicatorKids": "Kids",
 	"emailRequired": "Email is required",
 	"invalidEmail": "Enter a valid email address",

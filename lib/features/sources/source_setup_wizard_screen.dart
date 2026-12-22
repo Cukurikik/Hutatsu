@@ -94,15 +94,12 @@ class _SourceSetupWizardScreenState extends State<SourceSetupWizardScreen> {
         !sl.isRegistered<SourceRepository>()) {
       return blocked();
     }
-    final hidden = nsfwHiddenSourceIds(ctx);
-    if (hidden == null) return blocked();
     try {
       return buildSourceSetupWizard(
         dashboard: buildRegisteredSourceDashboard(ctx, trust: _trust),
         // The sweep's own list, in the order it walks them.
         sweepCandidates: sweepCandidates(ZKind.anime),
         cap: sl<SourceOrderPrefs>().cap(ZKind.anime),
-        hiddenIds: hidden,
       );
     } catch (_) {
       return blocked();

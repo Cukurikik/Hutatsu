@@ -4977,6 +4977,7 @@
 	"scheduleCalendarEmptyDay": "Sem episódios seguidos",
 	"scheduleCalendarEmptyWeek": "Sem episódios seguidos esta semana",
 	"scheduleCalendarHidden": "O calendário semanal está oculto para perfis infantis e anônimos.",
+	"schedulePartialAiring": "Algumas exibições não puderam ser carregadas — esta lista pode estar incompleta.",
 	"modeIndicatorKids": "Infantil",
 	"emailRequired": "O e-mail é obrigatório",
 	"invalidEmail": "Insira um e-mail válido",

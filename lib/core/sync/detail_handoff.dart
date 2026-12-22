@@ -318,11 +318,10 @@ String detailHandoffItemId(String? profileId) =>
 /// Gate snapshot for the handoff layer, read fresh on every
 /// publish/fetch. The engine re-checks its own gate (signed-in,
 /// identity loaded, incognito, guest) at enqueue/push/pull;
-/// this layer adds the profile match and the adult rule so a
-/// handoff fetched before a profile switch can never render
-/// under the new profile. Age gate deleted by owner order:
-/// no Kids leg here (ViewerProfile.isKids is constant false);
-/// identity/incognito/guest stay fail-closed.
+/// this layer adds the profile match so a handoff fetched
+/// before a profile switch can never render under the new
+/// profile. Age gate deleted by owner order: no age leg
+/// here; identity/incognito/guest stay fail-closed.
 class DetailHandoffGate {
   const DetailHandoffGate({
     required this.profileId,
@@ -527,7 +526,7 @@ class DetailHandoffService {
       _dismissals.dismiss(handoff);
 
   /// Re-gate at the moment the viewer taps Open: the gate may
-  /// have closed (Kids, incognito, guest, profile switch) since
+  /// have closed (incognito, guest, profile switch) since
   /// the offer rendered, and a stale banner must never navigate.
   bool allowsNow(DetailHandoff handoff) => _gate().allows(handoff);
 

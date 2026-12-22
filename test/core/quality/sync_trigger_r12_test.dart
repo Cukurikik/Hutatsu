@@ -21,8 +21,11 @@ void main() {
     expect(injector, contains('syncTrigger.start()'));
     // Gate pemicu = gate engine yang sama (incognito/guest/lease
     // tidak punya jalur kedua yang bisa menyimpang).
-    expect(injector, contains('gateBlock: () => syncEngine.gateBlock'));
-    expect(injector, contains('syncNow: syncEngine.syncNow'));
+    // Rotasi RB3 vc23895: gate/syncNow lewat engine hidup
+    // (liveSyncEngineOrNull) + fallback signInRequired fail-closed.
+    expect(injector, contains('liveSyncEngineOrNull(syncEngine)?.gateBlock'));
+    expect(injector, contains('SyncGateBlock.signInRequired'));
+    expect(injector, contains('return live.syncNow();'));
   });
 
   test('resume aplikasi memicu flush engine ter-debounce', () {

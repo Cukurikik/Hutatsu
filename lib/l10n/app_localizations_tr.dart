@@ -11748,6 +11748,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Haftalık takvim Çocuk ve gizli profillerde gizlidir.';
 
   @override
+  String get schedulePartialAiring =>
+      'Bazı yayınlar yüklenemedi — bu liste eksik olabilir.';
+
+  @override
   String get modeIndicatorKids => 'Çocuk';
 
   @override

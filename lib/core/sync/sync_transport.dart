@@ -139,9 +139,15 @@ class HttpSyncTransport implements SyncTransport {
     }
     return SyncPushResponse(
       latestSeq: (body['latest_seq'] as num?)?.toInt() ?? 0,
+      // A non-Map entry is a contract break, not a row to drop:
+      // silently dropping it would leave that mutation unacked
+      // with no error anywhere. Fail closed instead.
       results: [
         for (final raw in results)
-          if (raw is Map) _parseResult(raw),
+          if (raw is Map)
+            _parseResult(raw)
+          else
+            throw const SyncException('invalid_response'),
       ],
     );
   }
@@ -188,9 +194,16 @@ class HttpSyncTransport implements SyncTransport {
     return SyncPullResponse(
       nextCursor: nextCursor.toInt(),
       hasMore: body['has_more'] == true,
+      // A non-Map entry is a contract break, not a row to drop:
+      // dropping it while returning nextCursor would advance the
+      // cursor past data that was never applied. Fail closed so
+      // the cursor stays put and the pull retries.
       items: [
         for (final raw in items)
-          if (raw is Map) _parseItem(raw),
+          if (raw is Map)
+            _parseItem(raw)
+          else
+            throw const SyncException('invalid_response'),
       ],
     );
   }
@@ -268,7 +281,21 @@ class HttpSyncTransport implements SyncTransport {
       throw const SyncException('invalid_response');
     }
     if (decoded is! Map) throw const SyncException('invalid_response');
-    final map = decoded.map((k, v) => MapEntry('$k', v));
+    var map = decoded.map((k, v) => MapEntry('$k', v));
+    // AY1: the canonical wire shape is the flat RPC object
+    // ({ok, results|items, ...}). Workers deployed before the
+    // flat-contract fix wrap it as {ok:true, data:{...}}; unwrap
+    // that legacy envelope so a successful push still acks the
+    // queue (and a refusal inside it still maps below) until
+    // the Worker deploy lands. A non-Map data is malformed.
+    if (map['ok'] == true &&
+        map.containsKey('data') &&
+        !map.containsKey('results') &&
+        !map.containsKey('items')) {
+      final data = map['data'];
+      if (data is! Map) throw const SyncException('invalid_response');
+      map = data.map((k, v) => MapEntry('$k', v));
+    }
     if (map['ok'] == false) {
       // The RPC answered a structured refusal through the Worker.
       throw SyncException(switch (map['error']) {

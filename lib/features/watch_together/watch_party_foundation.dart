@@ -12,7 +12,7 @@
 /// * Nothing is shared without an explicit opt-in granted for THIS
 ///   session, account, and profile. Consent is never persisted here and
 ///   dies on revoke, session end, or profile/account switch.
-/// * Kids profiles, incognito, and unloaded identity are fail-closed:
+/// * Incognito and unloaded identity are fail-closed:
 ///   no room entry, no Presence track, no sync event in or out.
 /// * Presence ("sedang menonton") carries title and/or position ONLY
 ///   when those exact scopes were opted into; otherwise the keys are
@@ -24,12 +24,11 @@
 ///   replayed/stale events inert.
 library;
 
-/// Why watch party is closed, in check order. Identity/Kids/incognito
+/// Why watch party is closed, in check order. Identity/incognito
 /// are decided before consent so a blocked profile is never even asked
 /// to opt in.
 enum WatchPartyBlock {
   identityNotLoaded,
-  kids,
   incognito,
   noExplicitOptIn,
   consentRevoked,
@@ -48,7 +47,6 @@ enum WatchPartyBlock {
 class WatchPartyIdentity {
   const WatchPartyIdentity({
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
     required this.accountId,
     required this.profileId,
@@ -56,7 +54,6 @@ class WatchPartyIdentity {
   });
 
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
   final String accountId;
   final String profileId;
@@ -71,7 +68,6 @@ class WatchPartyIdentity {
     if (!identityLoaded || !_idsPresent) {
       return WatchPartyBlock.identityNotLoaded;
     }
-    if (isKids) return WatchPartyBlock.kids;
     if (incognito) return WatchPartyBlock.incognito;
     return null;
   }
@@ -401,7 +397,7 @@ class WatchPartySyncDecision {
 }
 
 /// Decides an inbound sync event for a guest. Fail-closed order:
-/// identity/consent first (a Kids/incognito/unconsented device does
+/// identity/consent first (an incognito/unconsented device does
 /// not even evaluate peer commands), then host-only, sequence, clock.
 WatchPartySyncDecision decideWatchPartySync({
   required WatchPartyIdentity identity,
@@ -533,7 +529,7 @@ class WatchPartySessionGuard {
     _consent = _consent?.revoke();
   }
 
-  /// Session end / profile or account switch / Kids or incognito
+  /// Session end / profile or account switch / incognito
   /// turned on: consent and sequence state are destroyed, not parked.
   void endSession() {
     _consent = null;

@@ -56,7 +56,10 @@ function mockFetch(rpcResponder) {
     }
     rpcCalls.push({ url, init });
     if (rpcResponder) return rpcResponder(url, init);
-    return Response.json({ accepted: 1 });
+    // Real RPC shapes (sync_merge.sql): flat {ok, results|items, ...}.
+    return url.endsWith('/rpc/sync_pull')
+      ? Response.json({ ok: true, items: [], next_cursor: 0, has_more: false })
+      : Response.json({ ok: true, results: [], latest_seq: 0 });
   };
 }
 
@@ -347,3 +350,196 @@ test('oversized body is rejected without forwarding', async () => {
   assert.equal(res.status, 400);
   assert.equal(rpcCalls.length, 0);
 });
+
+// AY1 contract: the RPC object is already {ok, results|items, ...}
+// (sync_merge.sql) and the client reads it flat. The Worker must
+// not wrap it in {ok:true, data:{...}} — that made every 200 an
+// invalid_response on the client and the queue never acked.
+test('AY1 contract: push RPC result returns flat, no data envelope', async () => {
+  const full = { ...env, SYNC_RPC_PUSH: 'sync_push', SYNC_RPC_PULL: 'sync_pull' };
+  const token = await makeToken();
+  const rpcBody = {
+    ok: true,
+    latest_seq: 7,
+    results: [
+      { client_mutation_id: 'm-1', status: 'applied', version: 1, server_seq: 7 },
+    ],
+  };
+  const res = await handleRequest(
+    req('/sync/push', { token, body: { mutations: [goodMutation] } }),
+    full,
+    { fetch: mockFetch(() => Response.json(rpcBody)), now: NOW },
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.deepEqual(body, rpcBody);
+  assert.equal('data' in body, false);
+});
+
+test('AY1 contract: pull RPC result returns flat, no data envelope', async () => {
+  const full = { ...env, SYNC_RPC_PUSH: 'sync_push', SYNC_RPC_PULL: 'sync_pull' };
+  const token = await makeToken();
+  const rpcBody = {
+    ok: true,
+    next_cursor: 9,
+    has_more: false,
+    items: [
+      { collection: 'mylist', item_id: 'a', payload: null, version: 2, server_seq: 9, deleted: true },
+    ],
+  };
+  const res = await handleRequest(
+    req('/sync/pull', { token, body: { since_seq: 4, limit: 100 } }),
+    full,
+    { fetch: mockFetch(() => Response.json(rpcBody)), now: NOW },
+  );
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), rpcBody);
+});
+
+test('AY1 contract: structured RPC refusal stays flat ok:false', async () => {
+  const full = { ...env, SYNC_RPC_PUSH: 'sync_push', SYNC_RPC_PULL: 'sync_pull' };
+  const token = await makeToken();
+  const res = await handleRequest(
+    req('/sync/push', { token, body: { mutations: [goodMutation] } }),
+    full,
+    {
+      fetch: mockFetch(() =>
+        Response.json({ ok: false, error: 'invalid_request' }),
+      ),
+      now: NOW,
+    },
+  );
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { ok: false, error: 'invalid_request' });
+});
+
+test('AY1 contract: non-contract RPC body is 502, never a fake ok', async () => {
+  const full = { ...env, SYNC_RPC_PUSH: 'sync_push', SYNC_RPC_PULL: 'sync_pull' };
+  const token = await makeToken();
+  for (const rpcBody of [{ accepted: 1 }, null, [1, 2], 'ok']) {
+    const res = await handleRequest(
+      req('/sync/push', { token, body: { mutations: [goodMutation] } }),
+      full,
+      { fetch: mockFetch(() => Response.json(rpcBody)), now: NOW },
+    );
+    assert.equal(res.status, 502, JSON.stringify(rpcBody));
+    assert.deepEqual(await res.json(), { ok: false, error: 'upstream_error' });
+  }
+});
+
+test('AY1 contract: ok:true without results/items is 502, not a fake ok', async () => {
+  const full = { ...env, SYNC_RPC_PUSH: 'sync_push', SYNC_RPC_PULL: 'sync_pull' };
+  const token = await makeToken();
+  for (const rpcBody of [{ ok: true }, { ok: true, results: 'x' }, { ok: true, items: [] }]) {
+    const res = await handleRequest(
+      req('/sync/push', { token, body: { mutations: [goodMutation] } }),
+      full,
+      { fetch: mockFetch(() => Response.json(rpcBody)), now: NOW },
+    );
+    assert.equal(res.status, 502, JSON.stringify(rpcBody));
+    assert.deepEqual(await res.json(), { ok: false, error: 'upstream_error' });
+  }
+  for (const rpcBody of [{ ok: true }, { ok: true, items: 'x' }, { ok: true, results: [] }]) {
+    const res = await handleRequest(
+      req('/sync/pull', { token, body: { since_seq: 4, limit: 100 } }),
+      full,
+      { fetch: mockFetch(() => Response.json(rpcBody)), now: NOW },
+    );
+    assert.equal(res.status, 502, JSON.stringify(rpcBody));
+    assert.deepEqual(await res.json(), { ok: false, error: 'upstream_error' });
+  }
+});
+
+// Jarum review44 #2: uraian hitungan 30 lama = 24 deklarasi
+// statis + 6 loop kontradiktif; ok:false tanpa/non-string/kosong
+// error dulu loop dalam 1 deklarasi di sini, merahnya tidak
+// menamai bentuk. Kini 1 deklarasi per bentuk (2 path x 3
+// bentuk = 6; total 35).
+for (const path of ['/sync/push', '/sync/pull']) {
+  for (const rpcBody of [{ ok: false }, { ok: false, error: 7 }, { ok: false, error: '' }]) {
+    test(`AY1 contract: ${path} ${JSON.stringify(rpcBody)} is 502`, async () => {
+      const full = { ...env, SYNC_RPC_PUSH: 'sync_push', SYNC_RPC_PULL: 'sync_pull' };
+      const token = await makeToken();
+      const res = await handleRequest(
+        req(path, {
+          token,
+          body: path.endsWith('push')
+            ? { mutations: [goodMutation] }
+            : { since_seq: 4, limit: 100 },
+        }),
+        full,
+        { fetch: mockFetch(() => Response.json(rpcBody)), now: NOW },
+      );
+      assert.equal(res.status, 502, `${path} ${JSON.stringify(rpcBody)}`);
+      assert.deepEqual(await res.json(), { ok: false, error: 'upstream_error' });
+    });
+  }
+}
+
+test('AY1 contract: ok missing or non-boolean is 502, not a fake ok', async () => {
+  const full = { ...env, SYNC_RPC_PUSH: 'sync_push', SYNC_RPC_PULL: 'sync_pull' };
+  const token = await makeToken();
+  // 'true'/1 with a well-shaped payload would pass a truthiness-only
+  // check; only the typeof guard keeps these an honest 502.
+  for (const rpcBody of [
+    { results: [] },
+    { ok: 'true', results: [] },
+    { ok: 1, results: [] },
+    { ok: null, results: [] },
+  ]) {
+    const res = await handleRequest(
+      req('/sync/push', { token, body: { mutations: [goodMutation] } }),
+      full,
+      { fetch: mockFetch(() => Response.json(rpcBody)), now: NOW },
+    );
+    assert.equal(res.status, 502, JSON.stringify(rpcBody));
+    assert.deepEqual(await res.json(), { ok: false, error: 'upstream_error' });
+  }
+  for (const rpcBody of [
+    { items: [] },
+    { ok: 'true', items: [] },
+    { ok: 1, items: [] },
+    { ok: null, items: [] },
+  ]) {
+    const res = await handleRequest(
+      req('/sync/pull', { token, body: { since_seq: 4, limit: 100 } }),
+      full,
+      { fetch: mockFetch(() => Response.json(rpcBody)), now: NOW },
+    );
+    assert.equal(res.status, 502, JSON.stringify(rpcBody));
+    assert.deepEqual(await res.json(), { ok: false, error: 'upstream_error' });
+  }
+});
+
+// Jarum review43 #2: one test per contradictory shape, so a red
+// names the exact shape instead of masking the rest. Retryability
+// (jarum #3): 502 upstream_error maps client-side to
+// sync_unavailable, retryable in-run with bounded backoff; the
+// Worker cannot distinguish a transient RPC fault from a
+// deterministic bad shape, and the queue stays persisted either
+// way. Message: 'Cloud sync is unavailable right now.'
+for (const [path, rpcBody] of [
+  ['/sync/push', { ok: true, results: [], error: 'invalid_request' }],
+  ['/sync/push', { ok: false, error: 'invalid_request', results: [] }],
+  ['/sync/push', { ok: false, error: 'invalid_request', items: [] }],
+  ['/sync/pull', { ok: true, items: [], error: 'invalid_request' }],
+  ['/sync/pull', { ok: false, items: [] }],
+  ['/sync/pull', { ok: false, error: 7, items: [] }],
+]) {
+  test(`AY1 contract: contradictory ${path} ${JSON.stringify(rpcBody)} is 502`, async () => {
+    const full = { ...env, SYNC_RPC_PUSH: 'sync_push', SYNC_RPC_PULL: 'sync_pull' };
+    const token = await makeToken();
+    const res = await handleRequest(
+      req(path, {
+        token,
+        body: path.endsWith('push')
+          ? { mutations: [goodMutation] }
+          : { since_seq: 4, limit: 100 },
+      }),
+      full,
+      { fetch: mockFetch(() => Response.json(rpcBody)), now: NOW },
+    );
+    assert.equal(res.status, 502, JSON.stringify(rpcBody));
+    assert.deepEqual(await res.json(), { ok: false, error: 'upstream_error' });
+  });
+}

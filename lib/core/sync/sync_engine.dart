@@ -64,7 +64,7 @@ class SyncEffectiveItem {
 /// Cloudflare C5 sync client engine: persistent mutation queue,
 /// chunked idempotent push to the `hutatsu-sync` Worker, cursor
 /// pull with tombstones, explicit conflicts, backoff with jitter,
-/// and fail-closed gates (signed-in / Kids / incognito / guest).
+/// and fail-closed gates (signed-in / identity / incognito / guest).
 ///
 /// Invariants:
 /// * A mutation is persisted before any network attempt and, once
@@ -139,14 +139,82 @@ class SyncEngine {
 
   /// Why sync may not run right now, re-read fresh from the gate on
   /// every call (null = allowed). The sync center checks this before
-  /// showing any count, timestamp, or conflict, so a Kids/incognito/
+  /// showing any count, timestamp, or conflict, so an incognito/
   /// guest/unloaded-identity session never sees another mode's sync
   /// state — [status] alone may still hold the previous mode's counts.
   SyncGateBlock? get gateBlock => _gate().block;
 
   SyncPersistedState? _state;
   String? _loadedUserId;
-  Future<void> _tail = Future.value();
+
+  // Consecutive run-stopped counts live in the persisted state
+  // (SyncPersistedState.stopCounts, per error code): a
+  // deterministic poison shape keeps returning retryable 502 ->
+  // sync_unavailable, so info-only logging hid it forever
+  // (jarum review44 #3/#4), and an in-memory single-code counter
+  // reset on restart and when two codes alternated, so the
+  // warning could still never fire (jarum review45 #2). A run
+  // that reaches the server clears the counts: the clear sits
+  // after push (a push error is rethrown first) and pull both
+  // succeed, so a stop in any later phase of the same run
+  // cannot be erased by an earlier phase (jarum review46 #2);
+  // a lease-held run still clears, it did reach the server.
+  // Keys are a closed set of literal/allowlisted error codes,
+  // never raw server strings; the persisted loader bounds
+  // what it trusts back. Two engines over the same store
+  // object are cross-locked (jarum review54 #4): one shared
+  // serialization tail per store plus a generation counter
+  // that invalidates a peer engine's state cache after any
+  // persist/clear, so counts and the queue cannot regress
+  // last-writer-wins. Distinct HiveSyncStateStore
+  // constructions are the same singleton instance over the
+  // one Hive box, so they share this lock too (jarum
+  // review55 #3); distinct custom store instances over a
+  // shared backing are NOT covered. Production installs
+  // one shared engine over one store (injector). A Hive
+  // write failure in
+  // _persist propagates, never swallowed.
+  // In-run retries
+  // stay bounded by [_maxAttempts] and the queue stays
+  // persisted — no queue TTL, silently dropping user mutations
+  // would be data loss.
+  // Jarum review54 #4: kunci lintas-engine per objek store.
+  static final Expando<_SyncStoreLock> _storeLocks =
+      Expando<_SyncStoreLock>('syncEngineStoreLock');
+  _SyncStoreLock get _lock =>
+      _storeLocks[_store] ??= _SyncStoreLock();
+  int _seenGeneration = 0;
+  bool _disposed = false;
+
+  /// True after [dispose]. Remotes resolve engines through
+  /// `requireSyncEngine`, which fail-closes on a disposed
+  /// engine instead of handing out a dead one forever
+  /// (jarum review56 #3).
+  bool get isDisposed => _disposed;
+
+  /// Releases the status notifier (jarum review55 #3).
+  /// Ops already serialized before dispose run to
+  /// completion and still persist — including a sync run
+  /// already inside the remote push/pull (jarum review56
+  /// #3b); new ops after dispose are rejected explicitly
+  /// with [StateError] instead of silently writing through
+  /// a dead engine, so a non-trigger enqueue caller sees
+  /// the failure and owns handling it. [syncNow] is the
+  /// exception: its never-throws contract returns an
+  /// explicit `sync_unavailable` result, keeping
+  /// unawaited flush callers safe. A peer engine over the
+  /// same store is unaffected. Idempotent. Disposing the
+  /// shared engine clears [shared] (jarum review56 #3a):
+  /// revive is DI installing a fresh engine, never
+  /// resurrecting this one. The production shared engine
+  /// is never disposed in normal operation; this is for
+  /// lifecycle teardown/tests.
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    if (identical(shared, this)) shared = null;
+    status.dispose();
+  }
   Future<SyncRunResult>? _syncFuture;
   int _idCounter = 0;
 
@@ -334,10 +402,14 @@ class SyncEngine {
     final state = _state;
     if (userId == null || state == null) return;
     await _store.save(userId, state);
+    // Peer engines over this store must reload, not persist
+    // their stale cache over this write.
+    _seenGeneration = ++_lock.generation;
     _publish();
   }
 
   void _publish({String? errorCode, SyncGateBlock? block, bool? running}) {
+    if (_disposed) return;
     final state = _state;
     final prev = status.value;
     status.value = SyncStatus(
@@ -357,8 +429,22 @@ class SyncEngine {
   }
 
   Future<T> _serialized<T>(Future<T> Function() op) {
-    final run = _tail.then((_) => op());
-    _tail = run.then((_) {}, onError: (_) {});
+    if (_disposed) {
+      return Future<T>.error(StateError('SyncEngine disposed'));
+    }
+    final lock = _lock;
+    final run = lock.tail.then((_) {
+      if (_seenGeneration != lock.generation) {
+        // A peer engine persisted/cleared since this engine
+        // last ran: drop the stale cache (keep _loadedUserId
+        // so clearLoadedUser still knows its account) and
+        // let _ensureState reload from the store.
+        _state = null;
+        _seenGeneration = lock.generation;
+      }
+      return op();
+    });
+    lock.tail = run.then((_) {}, onError: (_) {});
     return run;
   }
 
@@ -611,7 +697,7 @@ class SyncEngine {
   Future<List<SyncConflict>> conflicts() {
     return _serialized(() async {
       final gate = _gate();
-      // Fail-closed like every other read: a Kids, incognito, guest,
+      // Fail-closed like every other read: an incognito, guest,
       // or not-yet-loaded identity must not learn that conflicts (or
       // their payloads) exist at all.
       if (gate.block != null) return const [];
@@ -780,6 +866,7 @@ class SyncEngine {
       _state = null;
       _loadedUserId = null;
       if (userId != null) await _store.clear(userId);
+      _seenGeneration = ++_lock.generation;
       _publish();
     });
   }
@@ -795,6 +882,21 @@ class SyncEngine {
   Future<SyncRunResult> syncNow() {
     final existing = _syncFuture;
     if (existing != null) return existing;
+    if (_disposed) {
+      // Jarum review56 #3c: never-throws contract — an
+      // explicit error result, not a StateError escaping
+      // into unawaited flush callers. The queue persists
+      // for the revived engine.
+      return Future<SyncRunResult>.value(
+        SyncRunResult(
+          pushed: 0,
+          pulled: 0,
+          conflicts: _state?.conflicts.length ?? 0,
+          pending: _state?.queue.length ?? 0,
+          errorCode: 'sync_unavailable',
+        ),
+      );
+    }
     final future = _serialized(_syncOnce);
     _syncFuture = future;
     return future.whenComplete(() {
@@ -854,10 +956,43 @@ class SyncEngine {
         errorCode = 'lease_held';
         _publish(errorCode: errorCode);
       }
+      // A run that reached the server resets the repeated-stop
+      // counters (jarum review44 #3).
+      state.stopCounts.clear();
     } on SyncException catch (e) {
       errorCode = e.code;
       runBlock = e.block;
-      ErrorReporting.info('run stopped: ${e.code}', context: 'sync');
+      // Non-retryable stops (poison batch: invalid_response etc.)
+      // are operator-visible warnings, not info noise (jarum
+      // review43 #5). Retryable stops start as info, but the
+      // same code stopping run after run is a deterministic
+      // poison shape, not weather: escalate to warning at the
+      // 3rd consecutive stop and every 10th after that (dedupe,
+      // not one warning per run — jarum review44 #3/#4). Every
+      // line carries the consecutive count and pending queue
+      // size so one poison batch is distinguishable from many.
+      // No server metric/alert exists for app logs — that stays
+      // a deploy/owner decision. Both info and warning here go
+      // only to the on-device AppLogger file (ErrorReporting
+      // info/warning); neither reaches Crashlytics or a server —
+      // only ErrorReporting.reportError does, with type+stack
+      // and no message (jarum review45 #5).
+      final consecutive = (state.stopCounts[e.code] ?? 0) + 1;
+      state.stopCounts[e.code] = consecutive;
+      final detail =
+          'consecutive=$consecutive pending=${state.queue.length}';
+      if (!_retryable(e)) {
+        ErrorReporting.warning(
+            'run stopped (non-retryable): ${e.code} $detail',
+            context: 'sync');
+      } else if (consecutive == 3 || consecutive % 10 == 0) {
+        ErrorReporting.warning(
+            'run stopped (retryable, repeated): ${e.code} $detail',
+            context: 'sync');
+      } else {
+        ErrorReporting.info('run stopped: ${e.code} $detail',
+            context: 'sync');
+      }
     } finally {
       await _persist();
       _publish(running: false, errorCode: errorCode, block: runBlock);
@@ -1351,4 +1486,11 @@ class SyncEngine {
   /// Canonical JSON for diagnostics/tests; never logged with
   /// payload content in production paths.
   static String debugEncode(Object? value) => jsonEncode(value);
+}
+
+/// Shared serialization + cache-invalidation generation for
+/// every engine over one store object (jarum review54 #4).
+class _SyncStoreLock {
+  Future<void> tail = Future.value();
+  int generation = 0;
 }

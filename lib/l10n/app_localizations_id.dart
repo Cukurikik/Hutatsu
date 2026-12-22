@@ -11769,6 +11769,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Kalender mingguan disembunyikan untuk profil Anak dan mode samaran.';
 
   @override
+  String get schedulePartialAiring =>
+      'Sebagian jadwal tayang gagal dimuat — daftar ini mungkin tidak lengkap.';
+
+  @override
   String get modeIndicatorKids => 'Anak';
 
   @override

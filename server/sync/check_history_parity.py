@@ -28,7 +28,7 @@ def compare(source, ssh_key, host, table):
         source_rows = dict(cursor.fetchall())
     result = subprocess.run(
         ["ssh", "-i", ssh_key, "-o", "BatchMode=yes", host,
-         "sudo -u zangetsu_bridge psql -d zangetsu_sync_stage -At -F ' ' -c "
+         "sudo -u hutatsu_bridge psql -d hutatsu_sync_stage -At -F ' ' -c "
          + "'" + query.format(schema="sync_api") + "'"],
         capture_output=True,
         text=True,
@@ -56,8 +56,8 @@ def main():
     try:
         for table in ("history", "profile_history"):
             result = compare(
-                source, os.environ["ZANGETSU_SSH_KEY"],
-                os.environ["ZANGETSU_VPS_HOST"], table,
+                source, os.environ["HUTATSU_SSH_KEY"],
+                os.environ["HUTATSU_VPS_HOST"], table,
             )
             print(table, result)
             if (result["source_only"] or result["stage_only"]

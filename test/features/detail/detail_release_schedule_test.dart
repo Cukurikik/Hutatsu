@@ -33,17 +33,14 @@ MediaDetail detail({
 
 ReleaseGate gate({
   bool signedIn = true,
-  bool isKids = false,
+  bool profileLoaded = true,
   bool incognito = false,
   bool isAdult = false,
-  bool adultMetadataEnabled = false,
 }) => ReleaseGate(
   signedIn: signedIn,
-  profileLoaded: true,
-  isKids: isKids,
+  profileLoaded: profileLoaded,
   incognito: incognito,
   isAdult: isAdult,
-  adultMetadataEnabled: adultMetadataEnabled,
 );
 
 void main() {
@@ -153,32 +150,42 @@ void main() {
     expect(find.textContaining('in -'), findsNothing);
   });
 
-  testWidgets('adult schedule hidden when adult gate closed; Kids and '
-      'guest cannot subscribe', (tester) async {
+  testWidgets('adult schedule behind identity gate only; guest told '
+      'sign in first, incognito/unloaded told nothing', (tester) async {
     final d = detail(
       airingAt: DateTime.utc(2027, 1, 8, 15),
       nextEpisode: 5,
       source: 'AniList',
       isAdult: true,
     );
+    // Signed-in loaded profile: adult schedule + toggle, no toggle leg.
     await pump(tester, d, gate(isAdult: true));
+    expect(find.text('Release schedule'), findsOneWidget);
+    expect(find.text('Notify me at release'), findsOneWidget);
+    // Guest: adult schedule hidden entirely.
+    await pump(tester, d, gate(isAdult: true, signedIn: false));
     expect(find.text('Release schedule'), findsNothing);
 
-    await pump(tester, detail(
+    final plain = detail(
       airingAt: DateTime.utc(2027, 1, 8, 15),
       nextEpisode: 5,
       source: 'AniList',
-    ), gate(isKids: true));
-    expect(find.text('Release schedule'), findsOneWidget);
+    );
+    await pump(tester, plain, gate(signedIn: false));
     expect(find.text('Notify me at release'), findsNothing);
-    expect(find.textContaining('non-Kids profile'), findsOneWidget);
+    expect(find.text('Sign in first'), findsOneWidget);
 
-    await pump(tester, detail(
-      airingAt: DateTime.utc(2027, 1, 8, 15),
-      nextEpisode: 5,
-      source: 'AniList',
-    ), gate(signedIn: false));
+    await pump(tester, plain, gate(incognito: true));
     expect(find.text('Notify me at release'), findsNothing);
+    expect(find.text('Sign in first'), findsNothing);
+
+    await pump(tester, plain, gate(profileLoaded: false));
+    expect(find.text('Notify me at release'), findsNothing);
+    expect(find.text('Sign in first'), findsNothing);
+
+    // Guest under incognito: incognito is never announced.
+    await pump(tester, plain, gate(signedIn: false, incognito: true));
+    expect(find.text('Sign in first'), findsNothing);
   });
 
   testWidgets('TV shows schedule without a notification toggle',

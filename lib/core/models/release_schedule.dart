@@ -159,38 +159,31 @@ class ReleaseSchedule {
 }
 
 /// Fail-closed privacy gate for showing a schedule and for subscribing to
-/// its local notification, mirroring the repo's adult-metadata rule:
-/// an adult title's schedule needs the adult switch on, a loaded adult
-/// (non-Kids) profile, incognito off, and a signed-in account. Subscribing
-/// additionally always needs a signed-in, loaded, non-Kids profile with
-/// incognito off, because the subscription is stored per account+profile.
+/// its local notification. No age or adult-toggle leg: the age gate is
+/// deleted, so an adult title is treated exactly like any other title
+/// except that its schedule stays behind the identity/incognito privacy
+/// gate (signed-in, loaded profile, incognito off). Subscribing always
+/// needs that same gate, because the subscription is stored per
+/// account+profile. The fields stay separate so the UI can tell a guest
+/// (sign in first) from incognito/unloaded (say nothing).
 class ReleaseGate {
   const ReleaseGate({
     required this.signedIn,
     required this.profileLoaded,
-    required this.isKids,
     required this.incognito,
     required this.isAdult,
-    required this.adultMetadataEnabled,
   });
 
   final bool signedIn;
   final bool profileLoaded;
-  final bool isKids;
   final bool incognito;
   final bool isAdult;
-  final bool adultMetadataEnabled;
 
-  bool get canShow =>
-      !isAdult ||
-      (signedIn &&
-          profileLoaded &&
-          !isKids &&
-          !incognito &&
-          adultMetadataEnabled);
+  bool get _identityOpen => signedIn && profileLoaded && !incognito;
 
-  bool get canSubscribe =>
-      canShow && signedIn && profileLoaded && !isKids && !incognito;
+  bool get canShow => !isAdult || _identityOpen;
+
+  bool get canSubscribe => _identityOpen;
 }
 
 /// The title a local release notification may carry. An adult title is

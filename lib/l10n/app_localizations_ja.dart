@@ -11408,6 +11408,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get scheduleCalendarHidden => '週間カレンダーはキッズ・シークレットプロフィールでは非表示です。';
 
   @override
+  String get schedulePartialAiring => '一部の放送予定を読み込めませんでした — この一覧は不完全な場合があります。';
+
+  @override
   String get modeIndicatorKids => 'キッズ';
 
   @override

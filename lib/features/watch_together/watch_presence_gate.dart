@@ -4,7 +4,7 @@
 /// - Presence ("sedang menonton") is OPT-IN and defaults OFF. Joining
 ///   a room you were explicitly invited to is a deliberate act, but
 ///   broadcasting that you are watching is not implied by it.
-/// - Kids profile, incognito, guest, signed-out, or an identity that
+/// - Incognito, guest, signed-out, or an identity that
 ///   has not loaded for the current account blocks BOTH the party
 ///   and presence. Unknown state blocks; it never defaults open.
 /// - Presence payloads carry identity + a generic state only. Title,
@@ -16,7 +16,6 @@ enum WatchPartyBlock {
   signedOut,
   identityNotLoaded,
   guest,
-  kidsProfile,
   incognito,
   presenceOptedOut,
 }
@@ -28,7 +27,6 @@ class WatchPartyGateState {
     required this.userId,
     required this.hasAccessToken,
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
     required this.isGuest,
     required this.presenceOptIn,
@@ -39,7 +37,6 @@ class WatchPartyGateState {
     userId: null,
     hasAccessToken: false,
     identityLoaded: false,
-    isKids: true,
     incognito: true,
     isGuest: true,
     presenceOptIn: false,
@@ -48,7 +45,6 @@ class WatchPartyGateState {
   final String? userId;
   final bool hasAccessToken;
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
   final bool isGuest;
 
@@ -65,7 +61,6 @@ class WatchPartyGateState {
     }
     if (!identityLoaded) return WatchPartyBlock.identityNotLoaded;
     if (isGuest) return WatchPartyBlock.guest;
-    if (isKids) return WatchPartyBlock.kidsProfile;
     if (incognito) return WatchPartyBlock.incognito;
     return null;
   }

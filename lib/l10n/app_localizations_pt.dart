@@ -11838,6 +11838,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'O calendário semanal está oculto para perfis infantis e anônimos.';
 
   @override
+  String get schedulePartialAiring =>
+      'Algumas exibições não puderam ser carregadas — esta lista pode estar incompleta.';
+
+  @override
   String get modeIndicatorKids => 'Infantil';
 
   @override

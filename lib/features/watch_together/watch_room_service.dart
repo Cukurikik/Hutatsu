@@ -462,7 +462,7 @@ class WatchRoomService {
           event: 'chat',
           callback: (payload) {
             if (controller.isClosed) return;
-            // Kids/incognito/guest/unloaded identity receive no
+            // Incognito/guest/unloaded identity receive no
             // room chat either; re-checked per message so a mode
             // switch mid-room stops delivery immediately.
             if (_gateUserId == null) return;
