@@ -7,6 +7,80 @@ import 'package:hutatsu/core/models/media_item.dart';
 import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+/// Satu definisi akses box library: box yang sama bisa sudah
+/// terbuka `Box<Map>` (jalur store) atau `Box<dynamic>` (jalur lain
+/// membuka tanpa tipe) — `Hive.box<Map>` pada yang kedua throw
+/// HiveError dan abort SELURUH build()/merge backup (akar sama
+/// siklus77-91). Baca/tulis lewat tipe yang benar-benar terbuka;
+/// nilai bukan Map di box dynamic dilewati fail-closed, tipe
+/// lain tetap throw HiveError jujur.
+class _LibraryMapBox {
+  _LibraryMapBox._(this._keys, this._get, this._contains, this._put,
+      this._delete);
+
+  final Iterable<dynamic> Function() _keys;
+  final Object? Function(String key) _get;
+  final bool Function(String key) _contains;
+  final Future<void> Function(String key, Map<dynamic, dynamic> value) _put;
+  final Future<void> Function(String key) _delete;
+
+  static _LibraryMapBox open(String name) {
+    for (final open in <_LibraryMapBox Function()>[
+      () {
+        final box = Hive.box<Map>(name);
+        return _LibraryMapBox._(
+          () => box.keys,
+          box.get,
+          box.containsKey,
+          (key, value) => box.put(key, value),
+          box.delete,
+        );
+      },
+      () {
+        final box = Hive.box<dynamic>(name);
+        return _LibraryMapBox._(
+          () => box.keys,
+          box.get,
+          box.containsKey,
+          (key, value) => box.put(key, value),
+          box.delete,
+        );
+      },
+      // Siklus118: box library terbuka Box<Object?> oleh
+      // jalur lain membuat Map/dynamic mismatch HiveError
+      // abort build()/merge backup walau Map terbaca.
+      () {
+        final box = Hive.box<Object?>(name);
+        return _LibraryMapBox._(
+          () => box.keys,
+          box.get,
+          box.containsKey,
+          (key, value) => box.put(key, value),
+          box.delete,
+        );
+      },
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    throw HiveError('box $name terbuka tipe tak dikenal');
+  }
+
+  Iterable<dynamic> get keys => _keys();
+  Map? get(String key) {
+    final value = _get(key);
+    return value is Map ? value : null;
+  }
+
+  bool containsKey(String key) => _contains(key);
+  Future<void> put(String key, Map<dynamic, dynamic> value) =>
+      _put(key, value);
+  Future<void> delete(String key) => _delete(key);
+}
+
 /// Backs up the user's library — My List, watch history, and manga/novel
 /// reading progress — and merges it back in on restore. Never deletes:
 /// My List and the reading boxes merge by union (existing entries win),
@@ -79,7 +153,7 @@ class LibraryBackup {
 
   List<Map<String, dynamic>> _dump(String box) {
     if (!Hive.isBoxOpen(box)) return const [];
-    final b = Hive.box<Map>(box);
+    final b = _LibraryMapBox.open(box);
     return [
       for (final key in b.keys)
         if (!key.toString().startsWith('p:'))
@@ -92,7 +166,7 @@ class LibraryBackup {
   /// restore cannot accidentally merge a private profile into the default.
   Map<String, dynamic> _dumpProfileRows(String box) {
     if (!Hive.isBoxOpen(box)) return const {};
-    final b = Hive.box<Map>(box);
+    final b = _LibraryMapBox.open(box);
     return {
       for (final key in b.keys)
         if (key.toString().startsWith('p:'))
@@ -110,14 +184,22 @@ class LibraryBackup {
   Map<String, dynamic> _dumpKeyed(String box, {required bool asMap}) {
     if (!Hive.isBoxOpen(box)) return const {};
     if (asMap) {
-      final b = Hive.box<Map>(box);
+      final b = _LibraryMapBox.open(box);
       return {
         for (final k in b.keys)
           k.toString(): Map<String, dynamic>.from(b.get(k) ?? const {}),
       };
     }
-    final b = Hive.box(box);
-    return {for (final k in b.keys) k.toString(): b.get(k)};
+    // list_status bisa terbuka Box<dynamic> (store) atau
+    // Box<String> (jalur lain): Hive.box polos pada yang
+    // kedua throw dan abort backup. Baca lewat tipe terbuka.
+    try {
+      final b = Hive.box<dynamic>(box);
+      return {for (final k in b.keys) k.toString(): b.get(k)};
+    } on HiveError {
+      final b = Hive.box<String>(box);
+      return {for (final k in b.keys) k.toString(): b.get(k)};
+    }
   }
 
   Map<String, dynamic> _dumpSmartCollections() {
@@ -139,7 +221,7 @@ class LibraryBackup {
   Future<SmartImportReport> merge(Map<String, Object?> rawData) async {
     final data = _stripIncoming(rawData);
     if (Hive.isBoxOpen(_myListBox)) {
-      final box = Hive.box<Map>(_myListBox);
+      final box = _LibraryMapBox.open(_myListBox);
       for (final raw in (data['myList'] as List? ?? const [])) {
         final m = Map<String, dynamic>.from(raw as Map);
         final sourceId = m['sourceId'];
@@ -155,7 +237,7 @@ class LibraryBackup {
       }
     }
     if (Hive.isBoxOpen(_historyBox)) {
-      final box = Hive.box<Map>(_historyBox);
+      final box = _LibraryMapBox.open(_historyBox);
       for (final raw in (data['history'] as List? ?? const [])) {
         final h = Map<String, dynamic>.from(raw as Map);
         final key = hiveKey('${h['sourceId']}::${h['showId']}');
@@ -238,7 +320,7 @@ class LibraryBackup {
     bool isMyList = false,
   }) async {
     if (!Hive.isBoxOpen(boxName) || raw is! Map) return;
-    final box = Hive.box<Map>(boxName);
+    final box = _LibraryMapBox.open(boxName);
     for (final entry in raw.entries) {
       final key = hiveKey(entry.key.toString());
       final value = entry.value;
@@ -287,7 +369,7 @@ class LibraryBackup {
   /// backup year fills nothing. A stored valid year is never
   /// replaced, matching every other year path.
   Future<void> _fillReleaseYear(
-    Box<Map> box,
+    _LibraryMapBox box,
     String key,
     Map<String, dynamic> incoming,
   ) async {
@@ -404,7 +486,7 @@ class LibraryBackup {
   /// absorbs its evidence, cycles/identity-less rows
   /// quarantine, nothing is overwritten.
   Future<void> _relocateOccupant(
-    Box<Map> box,
+    _LibraryMapBox box,
     String key,
     String sourceId,
     String itemId,
@@ -491,7 +573,7 @@ class LibraryBackup {
   /// occupant there first and merging into an exact row
   /// already home. False when the occupant could not move.
   Future<bool> _landExactRestore(
-    Box<Map> box,
+    _LibraryMapBox box,
     Map<String, dynamic> row,
     String sourceId,
     String itemId,
@@ -521,7 +603,7 @@ class LibraryBackup {
   /// unless that spelling is occupied by the forge twin —
   /// then it lands on the exact key so neither title is lost.
   Future<void> _restoreMyListRow(
-    Box<Map> box,
+    _LibraryMapBox box,
     Map<String, dynamic> row,
     String sourceId,
     String itemId, {
@@ -641,7 +723,7 @@ class LibraryBackup {
   }) async {
     if (!Hive.isBoxOpen(box) || raw is! Map) return;
     if (asMap) {
-      final b = Hive.box<Map>(box);
+      final b = _LibraryMapBox.open(box);
       for (final e in raw.entries) {
         final key = hiveKey(e.key.toString());
         if (b.containsKey(key)) continue;
@@ -650,10 +732,22 @@ class LibraryBackup {
       }
       return;
     }
-    final b = Hive.box(box);
-    for (final e in raw.entries) {
-      final key = hiveKey(e.key.toString());
-      if (!b.containsKey(key)) await b.put(key, e.value);
+    // Sama akar _dumpKeyed: tulis lewat tipe yang terbuka;
+    // nilai bukan String ke Box<String> dilewati fail-closed.
+    try {
+      final b = Hive.box<dynamic>(box);
+      for (final e in raw.entries) {
+        final key = hiveKey(e.key.toString());
+        if (!b.containsKey(key)) await b.put(key, e.value);
+      }
+    } on HiveError {
+      final b = Hive.box<String>(box);
+      for (final e in raw.entries) {
+        final key = hiveKey(e.key.toString());
+        if (!b.containsKey(key) && e.value is String) {
+          await b.put(key, e.value as String);
+        }
+      }
     }
   }
 }

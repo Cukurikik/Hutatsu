@@ -104,7 +104,42 @@ class SmartCollectionStore {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box get _box => Hive.box(boxName);
+  /// Siklus93: box bisa terbuka bertipe lain oleh jalur lain
+  /// (`Box<Map>`/`Box<String>`); Hive.box polos lama throw HiveError
+  /// di _read dan seluruh smart collections crash. Adapter satu
+  /// definisi ini membaca/menulis lewat tipe yang benar-benar
+  /// terbuka; tipe asing lain = null (fail-closed, payload tidak
+  /// ditimpa), `Box<String>` hanya terbaca sebagai payload asing
+  /// unreadable dan tulisnya ditolak.
+  _SmartCollectionBox? get _box {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return _SmartCollectionBox.dynamicBox(Hive.box<dynamic>(boxName));
+    } on HiveError {
+      // Bukan Box<dynamic>; coba tipe berikutnya.
+    }
+    try {
+      return _SmartCollectionBox.mapBox(Hive.box<Map>(boxName));
+    } on HiveError {
+      // Bukan Box<Map>; coba tipe berikutnya.
+    }
+    try {
+      // Siklus109 jarum108: Box<Object> juga bisa membawa
+      // payload Map bentuk alami; tanpa attempt ini null dan
+      // payload unreadable palsu, save ditolak (pola
+      // provider_settings/list_categories Box<Object>
+      // siklus107/108). Tipe skalar tidak bisa membawa Map,
+      // tetap null jujur.
+      return _SmartCollectionBox.objectBox(Hive.box<Object>(boxName));
+    } on HiveError {
+      // Bukan Box<Object>; coba tipe berikutnya.
+    }
+    try {
+      return _SmartCollectionBox.stringBox(Hive.box<String>(boxName));
+    } on HiveError {
+      return null;
+    }
+  }
 
   /// Bumped once per save/delete/reorder/import so My List rebuilds.
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
@@ -141,7 +176,11 @@ class SmartCollectionStore {
     if (!Hive.isBoxOpen(boxName)) {
       return (collections: const [], unreadable: false, preservedRaw: const []);
     }
-    final raw = _box.get(_scopedKey(profileId));
+    final box = _box;
+    if (box == null) {
+      return (collections: const [], unreadable: true, preservedRaw: const []);
+    }
+    final raw = box.get(_scopedKey(profileId));
     if (raw == null) {
       return (collections: const [], unreadable: false, preservedRaw: const []);
     }
@@ -197,14 +236,17 @@ class SmartCollectionStore {
     List<Object?> preservedRaw,
   ) async {
     if (!Hive.isBoxOpen(boxName)) return false;
+    final box = _box;
+    if (box == null) return false;
     try {
-      await _box.put(_scopedKey(profileId), {
+      final ok = await box.put(_scopedKey(profileId), {
         'v': payloadVersion,
         'collections': [
           for (final c in collections) c.toMap(),
           ...preservedRaw,
         ],
       });
+      if (!ok) return false;
     } on HiveError {
       return false;
     }
@@ -217,19 +259,40 @@ class SmartCollectionStore {
   /// A smart collection must never reuse one — tabs are namespaced,
   /// but the contract is a fresh id on collision.
   Set<String> _manualCategoryIds(ProfileId profileId) {
-    try {
-      if (!Hive.isBoxOpen('list_categories')) return const {};
-      final raw = Hive.box(
-        'list_categories',
-      ).get(profileScopedKey(profileId, '__categories__'));
-      if (raw is! List) return const {};
-      return {
-        for (final e in raw)
-          if (e is Map && e['id'] is String) e['id'] as String,
-      };
-    } catch (_) {
-      return const {};
+    if (!Hive.isBoxOpen('list_categories')) return const {};
+    final key = profileScopedKey(profileId, '__categories__');
+    // Siklus94: box bisa terbuka bertipe lain oleh jalur lain
+    // (mis. Box<List>); Hive.box polos lama throw, catch senyap
+    // mengembalikan {} dan id kategori manual dipakai ulang.
+    // Baca lewat tipe yang benar-benar terbuka, satu loop;
+    // tipe asing lain = tidak terbaca ({} jujur, bukan crash).
+    Object? raw;
+    var read = false;
+    for (final attempt in <Object? Function()>[
+      () => Hive.box<dynamic>('list_categories').get(key),
+      () => Hive.box<List>('list_categories').get(key),
+      () => Hive.box<Map>('list_categories').get(key),
+      () => Hive.box<String>('list_categories').get(key),
+      // Siklus108 jarum107: Box<Object> juga bisa membawa List
+      // kategori manual bentuk alami; tanpa attempt ini {}
+      // senyap dan id manual dipakai ulang (pola
+      // provider_settings Box<Object> siklus107). Tipe skalar
+      // tidak bisa membawa List, tetap {} jujur.
+      () => Hive.box<Object>('list_categories').get(key),
+    ]) {
+      try {
+        raw = attempt();
+        read = true;
+        break;
+      } on HiveError {
+        // Bukan tipe ini; coba tipe berikutnya.
+      }
     }
+    if (!read || raw is! List) return const {};
+    return {
+      for (final e in raw)
+        if (e is Map && e['id'] is String) e['id'] as String,
+    };
   }
 
   /// [fresh] order first, then previously known keys [fresh] does
@@ -575,13 +638,72 @@ class SmartCollectionStore {
     // definitions is a no-op (no revision bump, no rebuild storm).
     if (profileId == kDefaultProfileId) return;
     if (!Hive.isBoxOpen(boxName)) return;
+    final box = _box;
+    if (box == null) return;
     final key = _scopedKey(profileId);
-    if (!_box.containsKey(key)) return;
+    if (!box.containsKey(key)) return;
     try {
-      await _box.delete(key);
+      await box.delete(key);
     } on HiveError {
       return;
     }
     revision.value++;
   }
+}
+
+/// Adapter tipe box smart_collections (siklus93). Payload selalu
+/// Map; `Box<String>` tidak pernah ditimpa payload Map.
+class _SmartCollectionBox {
+  _SmartCollectionBox._(this._get, this._put, this._containsKey, this._delete);
+
+  factory _SmartCollectionBox.dynamicBox(Box<dynamic> box) =>
+      _SmartCollectionBox._(
+        box.get,
+        (key, value) async {
+          await box.put(key, value);
+          return true;
+        },
+        box.containsKey,
+        box.delete,
+      );
+
+  factory _SmartCollectionBox.mapBox(Box<Map> box) => _SmartCollectionBox._(
+    box.get,
+    (key, value) async {
+      await box.put(key, value);
+      return true;
+    },
+    box.containsKey,
+    box.delete,
+  );
+
+  factory _SmartCollectionBox.objectBox(Box<Object> box) =>
+      _SmartCollectionBox._(
+        box.get,
+        (key, value) async {
+          await box.put(key, value);
+          return true;
+        },
+        box.containsKey,
+        box.delete,
+      );
+
+  factory _SmartCollectionBox.stringBox(Box<String> box) =>
+      _SmartCollectionBox._(
+        box.get,
+        (key, value) async => false,
+        box.containsKey,
+        box.delete,
+      );
+
+  final Object? Function(String key) _get;
+  final Future<bool> Function(String key, Map<String, Object?> value) _put;
+  final bool Function(String key) _containsKey;
+  final Future<void> Function(String key) _delete;
+
+  Object? get(String key) => _get(key);
+  Future<bool> put(String key, Map<String, Object?> value) =>
+      _put(key, value);
+  bool containsKey(String key) => _containsKey(key);
+  Future<void> delete(String key) => _delete(key);
 }

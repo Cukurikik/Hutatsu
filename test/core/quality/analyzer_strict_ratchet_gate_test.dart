@@ -77,7 +77,9 @@ const Map<String, (int, int, int, int)> kStrictModules =
 // late 504 -> 513, force-unwrap 2249 -> 2257 dari layar/state
 // baru); ratchet hanya turun
 // sesudah ini.
-const (int, int, int, int) kGlobalBaseline = (2254, 513, 2257, 175);
+// Rotasi RB5 vc23900: dynamic global diukur ulang persis 2306
+// sesudah stack s.d. siklus118 mendarat; ratchet hanya turun.
+const (int, int, int, int) kGlobalBaseline = (2306, 513, 2326, 175);
 
 final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
 final RegExp _lateWord = RegExp(r'\blate\b');

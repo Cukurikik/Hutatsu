@@ -23,11 +23,10 @@ CatalogRef ref(CatalogKind kind, Object raw) =>
 const adultGate = CatalogGateContext(
   identityLoaded: true,
   isIncognito: false,
-  adultToggle18: true,
 );
-const toggleOffGate = CatalogGateContext(
+const incognitoGate = CatalogGateContext(
   identityLoaded: true,
-  isIncognito: false,
+  isIncognito: true,
 );
 
 void main() {
@@ -219,16 +218,11 @@ void main() {
   group('gate fail-closed', () {
     test('konteks bawaan tertutup total', () {
       const gate = CatalogGateContext();
-      expect(gate.allows(CatalogAdultStatus.safe), isFalse);
-      expect(gate.allows(CatalogAdultStatus.adult), isFalse);
-      expect(gate.allows(CatalogAdultStatus.unknown), isFalse);
+      expect(gate.blockReason, CatalogBlockReason.identityNotLoaded);
     });
 
     test('identitas belum termuat memblokir', () {
-      const gate = CatalogGateContext(
-              isIncognito: false,
-        adultToggle18: true,
-      );
+      const gate = CatalogGateContext(isIncognito: false);
       final d = mapper.resolve(
         id('Contoh', year: 2020),
         [id('Contoh', year: 2020)],
@@ -242,8 +236,7 @@ void main() {
     test('incognito memblokir', () {
       const gate = CatalogGateContext(
         identityLoaded: true,
-              isIncognito: true,
-        adultToggle18: true,
+        isIncognito: true,
       );
       final d = mapper.resolve(
         id('Contoh', year: 2020),
@@ -254,54 +247,43 @@ void main() {
       expect(d.blockReason, CatalogBlockReason.incognito);
     });
 
-    test('tanpa gate umur, toggle 18+ mati: kandidat dewasa dan tidak diketahui terblokir', () {
+    test('status dewasa/tidak diketahui tidak terblokir gate umur', () {
       for (final status in [
         CatalogAdultStatus.adult,
         CatalogAdultStatus.unknown,
+        CatalogAdultStatus.safe,
       ]) {
         final d = mapper.resolve(
-          id('Contoh', year: 2020),
+          id('Contoh', year: 2020, adult: status),
           [id('Contoh', year: 2020, adult: status)],
-          gate: toggleOffGate,
+          gate: adultGate,
         );
-        expect(d.playable, isFalse, reason: '$status');
-        expect(d.status, CatalogMappingStatus.blocked);
+        expect(d.playable, isTrue, reason: '$status');
+        expect(d.blockReason, isNull, reason: '$status');
       }
     });
 
-    test('toggle 18+ mati: kandidat terbukti aman boleh tayang', () {
+    test('incognito: kandidat apa pun terblokir', () {
       final d = mapper.resolve(
         id('Contoh', year: 2020),
         [id('Contoh', year: 2020)],
-        gate: toggleOffGate,
+        gate: incognitoGate,
       );
-      expect(d.playable, isTrue);
-    });
-
-    test('tanpa toggle 18+: entri tidak diketahui terblokir adultToggleOff', () {
-      const gate = CatalogGateContext(
-        identityLoaded: true,
-              isIncognito: false,
-      );
-      final d = mapper.resolve(
-        id('Contoh', year: 2020, adult: CatalogAdultStatus.unknown),
-        [id('Contoh', year: 2020, adult: CatalogAdultStatus.unknown)],
-        gate: gate,
-      );
+      expect(d.playable, isFalse);
       expect(d.status, CatalogMappingStatus.blocked);
-      expect(d.blockReason, CatalogBlockReason.adultToggleOff);
+      expect(d.blockReason, CatalogBlockReason.incognito);
     });
   });
 
   group('review adversarial', () {
-    test('kandidat terblokir yang padanan sebenarnya mencegah tayang', () {
+    test('gate tertutup mencegah tayang walau padanan persis ada', () {
       final d = mapper.resolve(
         id('Contoh', year: 2020),
         [
           id('Contoh', year: 2020, adult: CatalogAdultStatus.adult),
           id('Contoh', year: 2020),
         ],
-        gate: toggleOffGate,
+        gate: incognitoGate,
       );
       expect(d.playable, isFalse);
       expect(d.status, CatalogMappingStatus.blocked);

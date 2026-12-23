@@ -114,7 +114,6 @@
 	"selected": "selecionado",
 	"loading": "Carregando…",
 	"searching": "Pesquisando",
-	"searchingEllipsis": "pesquisando…",
 	"downloading": "Baixando…",
 	"updating": "Atualizando…",
 	"testing": "Testando…",
@@ -144,7 +143,6 @@
 			}
 		}
 	},
-	"settingsSectionAccount": "Conta e sincronização",
 	"settingsSectionSources": "Fontes",
 	"settingsSectionPlayback": "Reprodução",
 	"settingsSectionReading": "Leitura",
@@ -154,7 +152,6 @@
 	"settingsSectionNotifications": "Notificações",
 	"settingsSectionAdvanced": "Avançado",
 	"settingsSectionAbout": "Sobre",
-	"settingsSectionAccountSummary": "Rastreadores, Discord, backup, sincronização",
 	"settingsSectionSourcesSummary": "Provedores, fonte ativa, atualizações",
 	"settingsSectionPlaybackSummary": "Qualidade, reprodução automática, velocidade",
 	"settingsSectionReadingSummary": "Padrões de leitura de mangá e novelas",
@@ -165,12 +162,9 @@
 	"settingsSectionAdvancedSummary": "DNS, privacidade, logs",
 	"settingsSectionAboutSummary": "Atualizações, suporte, versão",
 	"couldNotExportLogs": "Não foi possível exportar os logs",
-	"logsShareSubject": "Logs do Hutatsu",
 	"signInSubtitle": "Sincronize sua lista, histórico e continuar assistindo",
-	"signInSubtitleTv": "Sincronize sua lista e continuar assistindo",
 	"connections": "Conexões",
 	"discord": "Discord",
-	"discordSubtitle": "Rich Presence — mostre seu status",
 	"watchParty": "Assistir juntos",
 	"watchPartySubtitle": "Crie ou entre em uma sessão com amigos",
 	"signInToWatchTogether": "Entre para ver juntos",
@@ -195,16 +189,6 @@
 	"streamingServicesSubtitle": "Veja o que cada serviço oferece onde você está",
 	"streamingServicesEmpty": "Nenhum serviço listado para este país",
 	"streamingServicesMetadataNote": "Apenas navegação — os títulos continuam sendo reproduzidos pelas suas próprias fontes",
-	"pinAsHomeRow": "Fixar como linha do início",
-	"unpinHomeRow": "Desafixar",
-	"pinLimitReached": "Você pode fixar até {count} serviços",
-	"@pinLimitReached": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
 	"streamingRegion": "Região de streaming",
 	"streamingRegionSubtitle": "Catálogo de qual país exibir",
 	"sourceHealth": "Estado das fontes",
@@ -227,14 +211,11 @@
 	"torrents": "Torrents",
 	"torrentsSubtitle": "Configurações de streaming e dados",
 	"appearance": "Aparência",
-	"appearanceSubtitle": "Cor de destaque, selos nos pôsteres",
 	"searchLayout": "Layout da pesquisa",
-	"searchLayoutSubtitle": "Como os resultados entre fontes são exibidos",
 	"searchLayoutBlurb": "Como os resultados entre fontes são exibidos. Vertical = uma grade por fonte; Horizontal = uma linha rolável por fonte.",
 	"searchLayoutVertical": "Vertical (grade)",
 	"searchLayoutHorizontal": "Horizontal (linhas)",
 	"batchDownloadStyle": "Estilo do download em lote",
-	"batchDownloadStyleSubtitle": "Como fica a tela de vários episódios",
 	"batchDownloadStyleBlurb": "A tela mostrada quando você baixa uma temporada inteira. Os dois baixam exatamente o mesmo — só o seletor tem um visual diferente.",
 	"batchDownloadClassic": "Clássico",
 	"batchDownloadClassicBlurb": "A tela completa com uma grade de miniaturas por episódio.",
@@ -271,7 +252,6 @@
 	},
 	"contributors": "Colaboradores",
 	"website": "Site",
-	"communityChat": "Chat da comunidade",
 	"joinTheServer": "Entrar no servidor",
 	"viewTheSourceCode": "Ver o código-fonte",
 	"howItWorks": "Como funciona",
@@ -281,7 +261,6 @@
 	"checkingForUpdates": "Verificando atualizações…",
 	"betaUpdates": "Atualizações beta",
 	"betaUpdatesSubtitle": "Receba versões preliminares antes — podem ser instáveis",
-	"supportTheApp": "Apoie o app",
 	"buyMeACoffee": "Me pague um café",
 	"leadDeveloper": "Desenvolvedor principal",
 	"addCloudStreamRepository": "Adicionar repositório CloudStream",
@@ -296,9 +275,6 @@
 	"browseTab": "EXPLORAR",
 	"schedule": "Agenda",
 	"scheduleExportIcs": "Exportar calendário (.ics)",
-	"scheduleExportIcsBlocked": "A exportação do calendário não está disponível para perfis infantis, no modo anônimo ou antes de o perfil carregar.",
-	"scheduleExportIcsEmpty": "Ainda não há nada próximo para exportar.",
-	"scheduleExportIcsFailed": "A exportação do calendário falhou.",
 	"scheduleExportBlocked": "A exportação do calendário está indisponível agora para proteger a privacidade deste perfil.",
 	"scheduleExportEmpty": "Ainda não há episódios seguidos para exportar.",
 	"pressBackAgainToExit": "Pressione VOLTAR novamente para sair",
@@ -314,31 +290,8 @@
 	"accentCyan": "Ciano",
 	"accentCrimson": "Carmesim",
 	"shaderOff": "Desligado",
-	"shaderOffDesc": "Sem realce",
-	"shaderSharpen": "Nitidez",
-	"shaderSharpenDesc": "Recupera detalhes — melhor para fontes limpas",
-	"shaderDeblur": "Desfocar",
-	"shaderDeblurDesc": "Recuperação suave — para fontes desfocadas",
-	"shaderDenoise": "Reduzir ruído",
-	"shaderDenoiseDesc": "Limpa o granulado — para fontes comprimidas",
-	"shaderTierHigh": "GPU de alto desempenho",
-	"shaderTierHighDesc": "Upscalers VL pesados + escala HQ — exige uma GPU forte",
-	"shaderTierMid": "GPU intermediária",
-	"shaderTierMidDesc": "Upscalers leves + deband — suave na maioria dos celulares",
-	"playerInfoResolution": "Resolução",
 	"playerInfoSource": "Fonte",
-	"playerInfoQuality": "Qualidade",
-	"playerInfoVideoCodec": "Codec de vídeo",
-	"playerInfoAudioCodec": "Codec de áudio",
-	"playerInfoFrameRate": "Taxa de quadros",
-	"playerInfoVideoBitrate": "Taxa de bits do vídeo",
-	"playerInfoBuffer": "Buffer",
-	"playerInfoDroppedFrames": "Quadros perdidos",
 	"playerInfoDecoder": "Decodificador",
-	"playerInfoSpeed": "Velocidade",
-	"playerInfoAudioTrack": "Faixa de áudio",
-	"playerInfoSubtitleTrack": "Faixa de legenda",
-	"playerInfoAudioBoost": "Reforço de áudio",
 	"statusPlanToWatch": "Planejar assistir",
 	"statusWatching": "Assistindo",
 	"statusCompleted": "Concluído",
@@ -387,7 +340,6 @@
 	"titleLanguageNative": "Original",
 	"homeRowsLayout": "Editando",
 	"homeRows": "Personalizar o Início",
-	"homeRowsSubtitle": "Escolha o que aparece no Início",
 	"homeRowsFromYourLists": "Das suas listas",
 	"homeRowsDiscover": "Descobrir",
 	"homeRowsHelp": "Arraste para reordenar. Desligue uma linha para ocultá-la.",
@@ -446,15 +398,7 @@
 	"resetAppDataDone": "Feche o Hutatsu completamente e abra de novo.",
 	"detailsCopied": "Detalhes copiados — envie para nós",
 	"copyDetails": "Copiar detalhes",
-	"goodToHaveYouHere": "Que bom ter você aqui.",
-	"onboardingIntro": "Anime, mangá e novelas — tudo em um app, do seu jeito.",
-	"youChooseWhatsInside": "Você escolhe o que tem dentro",
-	"addTheSourcesYouWant": "Adicione as fontes que quiser — veja como.",
 	"openProviders": "Abrir Provedores",
-	"pickStreamingMangaOrNovels": "Escolha streaming, mangá ou novelas",
-	"pasteInARepositoryLink": "Cole um link de repositório",
-	"browseAndGrab": "Navegue e escolha o que quiser",
-	"readyWhenYouAre": "Pronto quando você estiver.",
 	"addSourcesNow": "Adicionar fontes agora",
 	"illDoItLater": "Vou fazer depois",
 	"howToUseTheApp": "Como usar o app",
@@ -468,10 +412,6 @@
 	"paged": "Paginado",
 	"vertical": "Vertical",
 	"tapZonesReset": "Zonas de toque redefinidas",
-	"noUPIAppFoundUPIIDCopiedPasteItInYourUPIApp": "Nenhum app UPI encontrado — ID UPI copiado, cole no seu app UPI",
-	"donateWithPayPal": "Doar com PayPal",
-	"payViaUPI": "Pagar via UPI",
-	"copyUPIID": "Copiar ID UPI",
 	"readingMode": "Modo de leitura",
 	"fit": "Ajustar",
 	"background": "Fundo",
@@ -532,7 +472,6 @@
 	"defaultSpeed": "Velocidade padrão",
 	"doubleTapSkip": "Pular com dois toques",
 	"closeConfirmation": "Confirmação de saída",
-	"megaskipDuration": "Duração do MegaSkip",
 	"defaultPlayer": "Player padrão",
 	"defaultAudioAnimeSubDub": "Áudio padrão (legendado/dublado de anime)",
 	"builtIn": "Integrado",
@@ -563,11 +502,8 @@
 	"seekButton": "Mostrar botões de avanço do vídeo",
 	"seekButtonDescription": "Mostrar botões de avançar e voltar no player",
 	"seekButtonDuration": "Duração do avanço",
-	"selectSeekButtonDurationDescription": "Escolha a duração do avanço para os botões",
 	"nativeTVPlayer": "Player nativo da TV",
 	"softwareAudioDolbyDTS": "Áudio por software (Dolby/DTS)",
-	"seekPreviewOnline": "Prévia do avanço (online)",
-	"thumbnailsWhileScrubbingStreamsCostsExtraData": "Miniaturas ao arrastar a reprodução — gasta mais dados",
 	"autoPictureInPicture": "Picture-in-picture automático",
 	"shrinkToAFloatingWindowWhenYouLeaveTheApp": "Reduzir a uma janela flutuante quando você sair do app",
 	"showQualityLabel": "Mostrar rótulo de qualidade",
@@ -594,8 +530,6 @@
 	"coloursFromYourWallpaper": "Cores do seu papel de parede",
 	"pureBlackBackground": "Fundo totalmente preto",
 	"trueBlackForOLED": "Preto puro para OLED",
-	"posterBadges": "Selos nos pôsteres",
-	"qualityAndSubDubBadges": "Selos de nota, qualidade e Legendado/Dublado",
 	"animateLists": "Animar listas",
 	"cardsFadeInAsYouScroll": "Os cartões aparecem suavemente ao rolar",
 	"animationStyle": "Estilo de animação",
@@ -628,7 +562,6 @@
 	"continueWatching": "Continuar assistindo",
 	"continueReading": "Continuar lendo",
 	"seeAll": "Ver tudo",
-	"libraryLabel": "Biblioteca",
 	"sortBy": "Ordenar por",
 	"newCategory": "Nova categoria",
 	"personaGym": "Persona, Gym, …",
@@ -662,7 +595,6 @@
 	"anime": "Anime",
 	"moviesSeries": "Filmes e séries",
 	"noSourcesInstalled": "Nenhuma fonte instalada",
-	"fromYourResults": "· dos seus resultados",
 	"any": "Qualquer",
 	"someSourcesDonTProvideGenres": "algumas fontes não informam gêneros",
 	"searchInSources": "Pesquisar nas fontes",
@@ -712,10 +644,8 @@
 	"previousEpisode": "Episódio anterior",
 	"nextEpisode2": "Próximo episódio",
 	"translated": "Traduzido",
-	"thisSourceCanTBeCastTryAnotherSource": "Não é possível transmitir esta fonte — tente outra.",
 	"rewind10Seconds": "Voltar 10 segundos",
 	"forward10Seconds": "Avançar 10 segundos",
-	"stopCasting": "Parar transmissão",
 	"usingTheBuiltInPlayerForThisSource": "Usando o player integrado para esta fonte.",
 	"closeVideo": "Fechar o vídeo?",
 	"areYouSureYouWantToCloseTheVideo": "Tem certeza de que deseja fechar o vídeo?",
@@ -727,8 +657,6 @@
 	"exitTheAppToSaveBattery": "Saia do app para economizar bateria",
 	"playNow": "Assistir agora",
 	"skipRecap": "Pular resumo",
-	"unlockControls": "Desbloquear controles",
-	"tapToUnlock": "Toque para desbloquear",
 	"subtitleDelay": "Atraso da legenda",
 	"audioDelay": "Atraso do áudio",
 	"androidPlayer": "Player do Android (experimental)",
@@ -761,7 +689,6 @@
 	"thisTitle": "Este título",
 	"nextChapter2": "Próximo capítulo →",
 	"textSize": "Tamanho do texto",
-	"appliesStraightAway": "Aplicado na hora",
 	"left": "Esquerda",
 	"justify": "Justificar",
 	"ltr": "LTR",
@@ -785,7 +712,6 @@
 	"findEpisode": "Encontrar episódio",
 	"refreshChapters": "Atualizar capítulos",
 	"refreshEpisodes": "Atualizar episódios",
-	"reverseList": "Inverter lista",
 	"seasons": "Temporadas",
 	"goToEpisode": "Ir para o episódio",
 	"episodeNumber": "Número do episódio",
@@ -813,7 +739,6 @@
 	"autoBestAvailable": "Automático · melhor disponível",
 	"linksReloaded": "Links recarregados",
 	"noSourcesFoundForThisEpisode": "Nenhuma fonte encontrada para este episódio",
-	"starring": "Elenco",
 	"creators": "Criadores",
 	"notify": "Avisar",
 	"stopAlerts": "Parar alertas",
@@ -866,8 +791,6 @@
 	"pickABackup": "Escolha um backup",
 	"couldnTReadThatBackupFile": "Não foi possível ler esse arquivo de backup.",
 	"restoreComplete": "Restauração concluída",
-	"saveToAFile": "Salvar em um arquivo",
-	"saveABackupFileToYourDownloadsFolder": "Salve um arquivo de backup na sua pasta Downloads",
 	"backUpToCloud": "Fazer backup na nuvem",
 	"saveACopyToYourAccountNeedsSignIn": "Salvar uma cópia na sua conta · precisa entrar",
 	"restoreFromAFile": "Restaurar de um arquivo",
@@ -875,7 +798,6 @@
 	"restoreFromCloud": "Restaurar da nuvem",
 	"bringBackYourLatestCloudBackup": "Recupere seu backup mais recente da nuvem",
 	"episodesYouDownloadAppearHere": "Os episódios que você baixar aparecem aqui",
-	"deleteAllEpisodes": "Excluir todos os episódios",
 	"deleteAllDownloads": "Excluir todos os downloads?",
 	"deleteAll": "Excluir tudo",
 	"changeDownloadFolder": "Mudar a pasta de download",
@@ -887,7 +809,6 @@
 	"keepGoing": "Continuar",
 	"stopAll": "Parar tudo",
 	"searchDownloads": "Pesquisar downloads",
-	"deleteAllChapters": "Excluir todos os capítulos",
 	"deleteAllChapters2": "Excluir todos os capítulos?",
 	"chapter": "Capítulo",
 	"downloadSettings": "Configurações de download",
@@ -895,7 +816,6 @@
 	"connectionsPerDownload": "Conexões por download",
 	"novels": "Novelas",
 	"noDownloadsMatchYourSearch": "Nenhum download corresponde à sua pesquisa",
-	"collapseAll": "Recolher tudo",
 	"requestedControl": "Controle solicitado",
 	"noParticipantsYet": "Nenhum participante ainda",
 	"guest": "Convidado",
@@ -980,7 +900,6 @@
 	"noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne": "Ainda não há repos do Tsundoku.\\nToque em \"Adicionar repo do Tsundoku\".",
 	"noIReaderReposAddedYetNTapAddIReaderRepoToAddOne": "Ainda não há repos do IReader.\\nToque em \"Adicionar repo do IReader\".",
 	"noMihonReposAddedYetNTapAddMihonRepoToAddOne": "Nenhum repo do Mihon adicionado ainda.\\nToque em \"Adicionar repo do Mihon\" para adicionar um.",
-	"n1Update": "1 atualização",
 	"noExtensionsFoundInThisRepo": "Nenhuma extensão encontrada neste repo.",
 	"thisRemovesTheExtensionFromYourInstalledSources": "Isso remove a extensão das suas fontes instaladas.",
 	"noMihonSourcesInstalled": "Nenhuma fonte do Mihon instalada.",
@@ -997,11 +916,8 @@
 	"joinBeta": "Entrar no beta",
 	"whatSNew": "Novidades",
 	"categories": "Categorias",
-	"moviesSeries2": "Filmes/Séries",
 	"longPressASourceToPinItToTheTop": "Toque e segure uma fonte para fixá-la no topo",
 	"searchSources": "Pesquisar fontes",
-	"justLook": "Só olhar",
-	"moveProgressHere": "Mover o progresso para cá",
 	"newAniListList": "Nova lista do AniList",
 	"rewatchingFavourites": "Revendo, Favoritos, …",
 	"anilistCustomLists": "Listas personalizadas do AniList",
@@ -1009,23 +925,16 @@
 	"newList": "Nova lista",
 	"createsItOnAniList": "Cria no AniList",
 	"yourTrackersDisagree": "Seus rastreadores discordam",
-	"applyingSetsThemAllToTheNumberBelow": "Aplicar define todos com o número abaixo.",
 	"wrongTitleChangeMatch": "Título errado? Mude a correspondência",
 	"searchTheCorrectTitle": "Pesquisar o título correto…",
 	"noMatchesFound": "Nenhuma correspondência encontrada",
 	"removeFromMyList": "Remover da Minha lista",
 	"details": "Detalhes",
 	"noDescriptionAvailable": "Nenhuma descrição disponível.",
-	"playWith": "Reproduzir com…",
 	"playMirror": "Reproduzir pelo espelho",
 	"chooseTheSourceBeforeItStarts": "Escolha a fonte antes de iniciar",
 	"reloadLinks": "Recarregar links",
-	"fetchFreshStreamsIfPlaybackKeepsFailing": "Buscar streams novos se a reprodução continuar falhando",
 	"alsoUpdatesYourConnectedTrackers": "Também atualiza seus rastreadores conectados",
-	"markThisAndAllAboveAsWatched": "Marcar este e todos acima como assistido",
-	"playThisEpisodeWith": "Reproduzir este episódio com",
-	"builtInPlayer": "Player integrado",
-	"otherApps": "Outros apps",
 	"seeAll2": "Ver tudo",
 	"webView": "WebView",
 	"openInBrowser": "Abrir no navegador",
@@ -1038,9 +947,7 @@
 	"addToYourList": "Adicionar à sua lista",
 	"removeFromList": "Remover da lista",
 	"customLists": "Listas personalizadas",
-	"notInAny": "Em nenhuma",
 	"status2": "STATUS",
-	"applyChanges": "Aplicar alterações",
 	"navigationBar": "Barra de navegação",
 	"navigationBarSubtitle": "Quais abas aparecem e em que ordem",
 	"connectedCount": "{count} conectados",
@@ -1119,7 +1026,6 @@
 			}
 		}
 	},
-	"navTabsStreamingOnly": "Somente Streaming",
 	"navTabsRemove": "Remover",
 	"navTabsKeepMinTabs": "Mantenha pelo menos {min} abas",
 	"@navTabsKeepMinTabs": {
@@ -1187,7 +1093,6 @@
 			}
 		}
 	},
-	"allTypes": "Todos os tipos",
 	"nothingHereInThisFilter": "Nada aqui neste filtro",
 	"noMangaHereInThisFilter": "Nenhum mangá neste filtro",
 	"noNovelsHereInThisFilter": "Nenhuma novela neste filtro",
@@ -1195,7 +1100,6 @@
 	"novelsYouAddAppearHere": "As novelas que você adicionar aparecem aqui",
 	"relations": "Relacionados",
 	"characters": "Personagens",
-	"noCastInformation": "Nenhuma informação sobre o elenco",
 	"noRelatedTitles": "Nenhum título relacionado",
 	"markedAsWatched": "Marcado como assistido",
 	"markedUnwatched": "Marcado como não assistido",
@@ -1394,14 +1298,6 @@
 			}
 		}
 	},
-	"chapterCount": "{count, plural, one{1 capítulo} other{{count} capítulos}}",
-	"@chapterCount": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
 	"thisSourceNeedsSpecialHeadersUsingBuiltIn": "Esta fonte precisa de cabeçalhos especiais que seu player externo não consegue enviar — usando o player integrado.",
 	"timerMinutes": "{count} minutos",
 	"@timerMinutes": {
@@ -1539,17 +1435,6 @@
 		"placeholders": {
 			"episode": {
 				"type": "int"
-			}
-		}
-	},
-	"episodeWithTitle": "E{number}  ·  {title}",
-	"@episodeWithTitle": {
-		"placeholders": {
-			"number": {
-				"type": "int"
-			},
-			"title": {
-				"type": "String"
 			}
 		}
 	},
@@ -1740,7 +1625,6 @@
 			}
 		}
 	},
-	"logOutQuestion": "Sair?",
 	"contentShows": "séries",
 	"contentManga": "mangás",
 	"contentNovels": "novelas",
@@ -1771,24 +1655,6 @@
 	"modeLabel": "Modo",
 	"tapAZoneToChangeIt": "Toque em uma zona para mudá-la",
 	"supportTitle": "Suporte",
-	"enjoyingApp": "Curtindo o {appName}?",
-	"@enjoyingApp": {
-		"placeholders": {
-			"appName": {
-				"type": "String"
-			}
-		}
-	},
-	"donateBlurb": "{appName} é gratuito e sem anúncios. Se ele ganhou um lugar na sua tela inicial, uma pequena gorjeta o mantém crescendo — recursos novos, correções e atualizações mais rápidas. Toda ajuda ajuda. Obrigado! ♥",
-	"@donateBlurb": {
-		"placeholders": {
-			"appName": {
-				"type": "String"
-			}
-		}
-	},
-	"upiIdCopied": "ID UPI copiado",
-	"upiIndia": "UPI · Índia",
 	"askBeforeJumpingSubtitle": "Abrir algo diferente de onde você parou oferece uma busca sem mexer no seu progresso",
 	"autoTrackSubtitle": "Atualiza AniList, MyAnimeList e Simkl enquanto você assiste. Desligado, você ainda pode rastrear um título à mão",
 	"closeConfirmationAsk": "Perguntar antes de sair do player",
@@ -1797,7 +1663,6 @@
 	"autoSkipFillerSubtitle": "Pula o filler ao ir para o próximo episódio (somente anime)",
 	"playTrailersInHDSubtitle": "Até 1080p quando disponível — volta ao padrão se não houver. Usa mais dados",
 	"nativeTvPlayerSubtitle": "Recomendado. Desligue só se preferir o player antigo",
-	"softwareAudioSubtitle": "Ligue apenas se o áudio Dolby/DTS ficar mudo — pode ser instável em algumas TVs",
 	"playerInfoOff": "Desligado",
 	"playerInfoFieldsCount": "{count} campos (botão ⓘ)",
 	"@playerInfoFieldsCount": {
@@ -1985,7 +1850,6 @@
 			}
 		}
 	},
-	"youReTheHost": "Você é o anfitrião",
 	"couldnTCreateParty": "Não foi possível criar a sessão: {error}",
 	"@couldnTCreateParty": {
 		"placeholders": {
@@ -1996,39 +1860,6 @@
 	},
 	"series": "Série",
 	"movie": "Filme",
-	"epWithTime": "Ep {episode} · {time}",
-	"@epWithTime": {
-		"placeholders": {
-			"episode": {
-				"type": "String"
-			},
-			"time": {
-				"type": "String"
-			}
-		}
-	},
-	"chooseChapterSemantic": "{title}, {subtitle}. Escolher capítulo",
-	"@chooseChapterSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"subtitle": {
-				"type": "String"
-			}
-		}
-	},
-	"chapterProgress": "Capítulo {current} / {total}",
-	"@chapterProgress": {
-		"placeholders": {
-			"current": {
-				"type": "int"
-			},
-			"total": {
-				"type": "int"
-			}
-		}
-	},
 	"chapterNumber": "Capítulo {number}",
 	"@chapterNumber": {
 		"placeholders": {
@@ -2066,8 +1897,6 @@
 	"faqSubOrDubA": "Use o botão Legendado / Dublado no título de um anime.",
 	"faqDownloadsQ": "Onde estão meus downloads?",
 	"faqDownloadsA": "Configurações → Downloads — assista offline quando quiser.",
-	"resetPasswordBody": "Digite o e-mail da sua conta e enviaremos um link para definir uma nova senha.",
-	"couldnTSignIn": "Não foi possível entrar",
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihon",
 	"tsundoku": "Tsundoku",
@@ -2234,14 +2063,6 @@
 	"blocked": "Bloqueado",
 	"notUsable": "Inutilizável",
 	"openThisSource": "Abrir esta fonte",
-	"nameRemovedFromSearch": "{name} removido da pesquisa",
-	"@nameRemovedFromSearch": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
 	"connectLabel": "Conectar {label}",
 	"@connectLabel": {
 		"placeholders": {
@@ -2272,71 +2093,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"removeRepoSemantic": "{name}, remover repo",
-	"@removeRepoSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"repoDisplaySemantic": "{name}, ",
-	"@repoDisplaySemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"entryInstalledSemantic": "{name}, {state}",
-	"@entryInstalledSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"state": {
-				"type": "String"
-			}
-		}
-	},
-	"repoSourcesCount": "{name}, {count} fontes",
-	"@repoSourcesCount": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"repoRefreshSemantic": "{name}, atualizar",
-	"@repoRefreshSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"repoUpdateAllSemantic": "{name}, atualizar tudo ({count})",
-	"@repoUpdateAllSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"repoRemoveSemantic": "{name}, remover",
-	"@repoRemoveSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
 			}
 		}
 	},
@@ -2546,7 +2302,6 @@
 	"hue": "Matiz",
 	"drm": "DRM",
 	"sourceFallback": "Fonte",
-	"expandAll": "Expandir tudo",
 	"downloadedSummary": "{count} baixados · {size}",
 	"@downloadedSummary": {
 		"placeholders": {
@@ -2819,14 +2574,6 @@
 			}
 		}
 	},
-	"todayWithDate": "Hoje, {date}",
-	"@todayWithDate": {
-		"placeholders": {
-			"date": {
-				"type": "String"
-			}
-		}
-	},
 	"extensionCount": "{count, plural, one{1 extensão} other{{count} extensões}}",
 	"@extensionCount": {
 		"placeholders": {
@@ -2919,13 +2666,6 @@
 	"onboardingAddMoreAnytime": "Adicione mais repositórios quando quiser",
 	"onboardingManageProviders": "Gerencie as fontes quando quiser em Configurações → Provedores",
 	"providersWaitingInSettings": "Adicione uma fonte agora, ou dê uma volta primeiro — Provedores está sempre esperando nas Configurações.",
-	"bufferSizeLow": "Baixo (32 MB) — pouca RAM / TV",
-	"bufferSizeDefault": "Padrão (128 MB)",
-	"bufferSizeHigh": "Alto (512 MB) — mais suave",
-	"bufferLengthLow": "Baixo (15s) — pouca RAM / TV",
-	"bufferLengthDefault": "Padrão (60s)",
-	"bufferLengthHigh": "Alto (120s) — mais suave",
-	"bufferLengthMax": "Máximo (300s) — o maior",
 	"nUpdatesAvailable": "{count, plural, one{1 atualização disponível} other{{count} atualizações disponíveis}}",
 	"@nUpdatesAvailable": {
 		"placeholders": {
@@ -3122,7 +2862,6 @@
 	"adultCatalogueSubtitle": "Deixar o AniList, MyAnimeList e TMDB retornarem resultados 18+",
 	"enableAdultCatalogue": "Mostrar títulos adultos?",
 	"enableAdultCatalogueBody": "A pesquisa e a navegação podem retornar títulos 18+ do seu provedor de metadados. O Simkl não tem essa opção e não é afetado.",
-	"adultOnly": "Adulto",
 	"yourSavedAnimeList": "Sua lista de anime salva",
 	"yourSavedMangaList": "Sua lista de mangá salva",
 	"yourSavedNovelList": "Sua lista de novelas salva",
@@ -4163,9 +3902,6 @@
 			}
 		}
 	},
-	"ratingUpper": "AVALIAÇÃO",
-	"sortHighestRated": "Melhor avaliados",
-	"searchRatingUnknownNote": "alguns resultados não têm avaliação",
 	"profileEditProfile": "Editar perfil",
 	"profileKidsProfile": "Perfil infantil",
 	"profileAddBio": "Adicionar uma bio",
@@ -4211,11 +3947,9 @@
 	"profileAddCover": "Adicionar capa",
 	"profileChangeCover": "Alterar capa",
 	"profileRemoveCover": "Remover capa",
-	"profileKidsSubtitle": "Ocultar títulos do catálogo classificados para adultos",
 	"profileUsePrimarySources": "Usar fontes principais",
 	"profileUsePrimarySourcesOnSubtitle": "Compartilha as fontes do perfil principal. Somente ele pode adicioná-las ou removê-las.",
 	"profileUsePrimarySourcesOffSubtitle": "Este perfil mantém sua própria lista de fontes, começando vazia.",
-	"profileKidsDisclaimer": "Perfis infantis ocultam títulos do catálogo classificados para adultos apenas quando as classificações estão disponíveis. Isto não é um bloqueio parental.",
 	"profileDeleteProfile": "Excluir perfil",
 	"profileLockRequiredSubtitle": "PIN necessário para abrir este perfil",
 	"profileCouldNotUpdateAccountName": "Não foi possível atualizar o nome da conta",
@@ -4496,7 +4230,6 @@
 	"echoVisualizer": "Visualizador",
 	"echoSmartQueue": "Fila inteligente",
 	"continueWithProvider": "Continuar com {provider}",
-	"orDivider": "ou",
 	"providerSignInUnavailable": "Essa opção de entrada não está disponível. Use o e-mail.",
 	"providerSignInFailed": "Não foi possível iniciar essa entrada. Tente de novo ou use o e-mail.",
 	"completeVerification": "Conclua a verificação abaixo",
@@ -4624,7 +4357,6 @@
 	"echoLyricsNotSaved": "Não guardado neste modo: a letra importada fica só em memória.",
 	"spoilerShield": "Escudo antispoiler",
 	"spoilerShieldSubtitle": "Desfocar sinopses e imagens de episódios ainda não vistos; toque para revelar",
-	"spoilerHiddenTapToReveal": "Spoiler oculto — toque para revelar",
 	"echoPersonalRadio": "Rádio pessoal",
 	"portableExportFile": "Exportar formato aberto (JSON + CSV)",
 	"portableExportSubtitle": "Os seus dados como tabelas simples que qualquer app pode ler",
@@ -4661,14 +4393,6 @@
 	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
 	"detailOfflineDaysAgo": "há {days} d",
 	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
-	"bulkSelect": "Seleção múltipla",
-	"newSmartList": "Nova lista inteligente",
-	"smartListName": "Nome da lista inteligente",
-	"addToCategory": "Adicionar à categoria",
-	"bulkRemoveConfirm": "Remover {count} títulos da sua lista?",
-	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
-	"deleteSmartListConfirm": "Excluir esta lista inteligente? Seus títulos permanecem na lista."
-,
 	"music": "Música",
 	"musicContinueListening": "Continuar ouvindo",
 	"musicFavorites": "Favoritos",
@@ -4687,54 +4411,6 @@
 	"musicDownloadsNote": "Ainda sem downloads. Baixe um audiolivro LibriVox pelo menu e seus capítulos viverão aqui para ouvir offline.",
 	"musicDownloadUnavailable": "Baixar (ainda não ativo)",
 	"musicClearHistory": "Limpar",
-	"parentalControlsTitle": "Parental controls",
-	"parentalControlsSubtitle": "Local limits per profile, off until a parent turns them on",
-	"parentalControlsBlurb": "Stored only on this device and off until a parent turns them on for a profile. Downloads and extension installs are enforced now; watch-time enforcement in the player and reader is not wired yet.",
-	"parentalAdminBlocked": "Only a loaded adult profile can change parental controls. Kids profiles, incognito, the guest bucket, and a profile that has not loaded yet are blocked.",
-	"parentalKidsProfile": "Kids profile",
-	"parentalNoPinWarning": "No parent PIN is set for this profile yet. Anyone on an adult profile could change these settings.",
-	"parentalDailyLimit": "Daily limit",
-	"parentalDailyLimitHint": "Minutes per day. Zero is a real cap: nothing today. Removing the limit means no cap.",
-	"parentalMinutesPerDay": "minutes per day",
-	"parentalNoLimit": "No limit",
-	"parentalRemoveLimit": "Remove limit",
-	"parentalWindow": "Allowed hours",
-	"parentalWindowHint": "Start and end as HH:MM. A window may wrap past midnight. Start and end cannot be the same.",
-	"parentalWindowStart": "Start",
-	"parentalWindowEnd": "End",
-	"parentalWindowAnyTime": "Any time",
-	"parentalRemoveWindow": "Remove window",
-	"parentalWhitelist": "Whitelist only",
-	"parentalWhitelistSubtitle": "Only whitelisted titles may be watched or downloaded. An empty whitelist blocks everything.",
-	"parentalWhitelistTitles": "Titles",
-	"parentalWhitelistSources": "Sources",
-	"parentalAgeGate": "Age gate",
-	"parentalNoAgeGate": "No age gate",
-	"parentalAgeAll": "All ages only",
-	"parentalAgeUpTo": "Up to age",
-	"parentalBlockDownloads": "Block downloads",
-	"parentalBlockExtensions": "Block extension installs",
-	"parentalReport": "Local activity report",
-	"parentalReportSubtitle": "Counts only, stored on this device. No titles, nothing sent anywhere.",
-	"parentalReportEmpty": "No report days yet.",
-	"parentalReportSessions": "sessions",
-	"parentalReportBlocked": "blocked",
-	"parentalPin": "Parent PIN",
-	"parentalPinSet": "Set parent PIN",
-	"parentalPinChange": "Change parent PIN",
-	"parentalPinEnter": "Enter parent PIN",
-	"parentalPinUnlock": "Unlock",
-	"parentalPinRequired": "A parent PIN protects this profile's settings. Enter it to view or change them.",
-	"parentalPinFormat": "Use a 4- or 6-digit PIN.",
-	"parentalPinLocked": "The parent PIN is locked or unreadable. These settings stay locked.",
-	"parentalInvalidValue": "That value is not valid. Nothing was changed.",
-	"parentalReasonIdentity": "profile not loaded",
-	"parentalReasonWindow": "outside allowed hours",
-	"parentalReasonDailyLimit": "daily limit reached",
-	"parentalReasonAgeGate": "age gate",
-	"parentalReasonWhitelist": "not whitelisted",
-	"parentalReasonDownloads": "downloads blocked",
-	"parentalReasonExtensions": "extensions blocked",
 	"notificationsUnread": "Notificações, {count} não lidas",
 	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
 	"markRead": "Marcar como lido",
@@ -4831,7 +4507,6 @@
 	"hapticIntensityLight": "Leve",
 	"hapticIntensityFull": "Completo",
 	"spoilerShieldUnavailableSubtitle": "Indisponível antes de o perfil carregar.",
-	"spoilerShieldReveal": "Toque para revelar o spoiler",
 	"modeIndicatorOffline": "Offline"
 ,
 	"themeAndColour": "Tema e cor",
@@ -4901,10 +4576,6 @@
 	"posterWatchProgressBadgeSubtitle": "Apenas quando seu rastreador fornece uma contagem assistida",
 	"posterCardSizeSmall": "Pequeno",
 	"posterCardSizeLarge": "Grande",
-	"modeKids": "Crianças",
-	"modeKidsActive": "O modo crianças está ativado",
-	"modeOffline": "Offline",
-	"modeOfflineActive": "Offline, sem conexão com a internet",
 	"coachMarkGotIt": "Entendi",
 	"coachMarksSetting": "Dicas de recursos",
 	"coachMarksSettingSubtitle": "Mostrar dicas únicas quando um recurso aparece pela primeira vez",
@@ -4963,10 +4634,7 @@
 			"seconds": { "type": "int" }
 		}
 	},
-	"crashReportsBody": "Enviar relatórios de falha anônimos"
-,
 	"statsStreakToggle": "Mostrar sequência",
-	"statsStreakToggleHint": "Ocultar a sequência não para o registo nem apaga o histórico. Volte a ativá-la para ver a contagem verdadeira.",
 	"becauseYouLessLikeThis": "Menos como isto",
 	"becauseYouLessLikeThisDone": "Entendido — mostraremos menos como isto.",
 	"scheduleViewList": "Lista",
@@ -4978,7 +4646,6 @@
 	"scheduleCalendarEmptyWeek": "Sem episódios seguidos esta semana",
 	"scheduleCalendarHidden": "O calendário semanal está oculto para perfis infantis e anônimos.",
 	"schedulePartialAiring": "Algumas exibições não puderam ser carregadas — esta lista pode estar incompleta.",
-	"modeIndicatorKids": "Infantil",
 	"emailRequired": "O e-mail é obrigatório",
 	"invalidEmail": "Insira um e-mail válido",
 	"passwordRequired": "A senha é obrigatória",
@@ -5239,6 +4906,7 @@
 	"authCompleteSignInFailed": "Não foi possível concluir o login. Obtenha um novo código e tente novamente.",
 	"foreignImportUnavailableNoProfile": "Indisponível até um perfil ser carregado; perfis de convidado não podem importar",
 	"foreignImportUnavailableIncognito": "Indisponível enquanto o modo incógnito estiver ativado",
+	"foreignImportSubtitleOpen": "Preview first; entries can be added to your library",
 	"foreignImportSubtitleKidsBlocked": "Pré-visualização primeiro; entradas para adultos ou sem classificação permanecem bloqueadas em perfis infantis",
 	"foreignImportSubtitleToggleOff": "Pré-visualização primeiro; entradas para adultos ou sem classificação permanecem bloqueadas até um interruptor 18+ em Privacidade estar ativado",
 	"foreignImportSubtitleToggleOn": "Pré-visualização primeiro; entradas para adultos podem ser adicionadas porque um interruptor 18+ está ativado",
@@ -5354,5 +5022,57 @@
 				"type": "int"
 			}
 		}
-	}
+	},
+	"echoInstallNotIndex": "Esse URL não retornou um índice de extensões Echo.",
+	"echoInstallEnterPublicHttpsUrl": "Insira um URL https público de índice Echo.",
+	"echoInstallNoSupportedExtensionsFiltered": "Esse índice não lista extensões compatíveis ({count} filtradas: só extensões de música e letras são compatíveis; rastreadores e miscelânea não).",
+	"@echoInstallNoSupportedExtensionsFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"echoInstallNoSupportedExtensions": "Esse índice não lista extensões compatíveis.",
+	"echoInstallRefreshKeptInstalled": "Não foi possível atualizar esse índice; a cópia instalada foi mantida.",
+	"echoInstallRepositoryRemoved": "Este repositório foi removido.",
+	"echoInstallExtensionNotInRepository": "Esta extensão não está mais no repositório.",
+	"echoInstallNeedAndroid": "As extensões Echo precisam do Android; não podem funcionar nesta plataforma.",
+	"echoInstallSwitchedOff": "As extensões Echo estão desativadas.",
+	"echoInstallProfileChangedCancelled": "O perfil ativo mudou, então isto foi cancelado. Tente novamente.",
+	"echoInstallNotInstalledEnableFirst": "Esta extensão não está instalada; ative-a primeiro.",
+	"echoInstallProfileChangedTrustNotRecorded": "O perfil ativo mudou, então a confiança não foi registrada. Tente novamente.",
+	"echoInstallCannotBeVerified": "Esta extensão não pode ser verificada.",
+	"echoInstallNotInAnyRepository": "Esta extensão não está mais em nenhum repositório, então não pode ser aceita.",
+	"echoInstallNotInstalled": "Esta extensão não está instalada.",
+	"echoInstallCouldNotBeLoaded": "Esta extensão não pôde ser carregada. Ela pode ter sido colocada em quarentena pelo portão de confiança.",
+	"echoInstallNoLongerActive": "Esta extensão não está mais ativa.",
+	"echoInstallTrackBeforeProfile": "Esta faixa não pode tocar antes de um perfil carregar.",
+	"echoInstallCatalogNotAvailable": "O catálogo não está disponível para este perfil.",
+	"echoInstallStationNoStream": "Esta estação não tem transmissão reproduzível.",
+	"echoInstallChapterFileMissing": "Este arquivo de capítulo baixado está faltando.",
+	"echoInstallAudiobookNoChapter": "Este audiolivro não tem capítulo reproduzível.",
+	"echoInstallNotAvailableForProfile": "Isto não está disponível para este perfil.",
+	"echoInstallCouldNotBeOpened": "Isto não pôde ser aberto.",
+	"echoInstallRadioNotAvailable": "O rádio não está disponível para este perfil.",
+	"echoInstallRadioCouldNotStart": "Não foi possível iniciar o rádio.",
+	"echoInstallOnlyPublicHttps": "Só é possível adicionar URLs https públicos.",
+	"echoInstallRateLimited": "O host está limitando as solicitações. Tente novamente mais tarde.",
+	"echoInstallRequestTimedOut": "A solicitação expirou.",
+	"echoInstallFileTooLarge": "Esse arquivo é muito grande.",
+	"echoInstallRequestFailed": "A solicitação falhou.",
+	"echoInstallTooManyRedirects": "Redirecionamentos demais.",
+	"echoInstallHostHttp": "O host respondeu HTTP {status}.",
+	"@echoInstallHostHttp": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"resetPasswordBody": "Digite o e-mail da sua conta e enviaremos um link para definir uma nova senha.",
+	"addToCategory": "Adicionar à categoria",
+	"bulkRemoveConfirm": "Remover {count} títulos da sua lista?",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"libraryLabel": "Biblioteca"
 }

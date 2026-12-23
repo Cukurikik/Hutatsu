@@ -169,6 +169,630 @@ void main() {
     ]));
   });
 
+  test(
+      'build siklus77: box terbuka tipe beda tidak crash backup '
+      '(pola HiveError Detail)', () async {
+    // Box installed dibuka Box<String> oleh jalur lain:
+    // Hive.box<dynamic> di _readAniyomiPkgs throw HiveError
+    // "already open and of type Box<String>" dan seluruh
+    // build() backup gagal, bukan cuma keluarga itu kosong.
+    await Hive.openBox<String>('aniyomi_installed');
+    final backup = SourcesBackup(_StubRepos([]), _StubProviderRegistry([]),
+        null);
+    final data = backup.build();
+    expect(data['aniyomiPkgs'], isEmpty);
+    expect(data['jsRepoUrls'], isEmpty);
+    expect(data['settings'], isA<Map>());
+  });
+
+  test(
+      'merge siklus78: provider_settings terbuka tipe beda tidak '
+      'crash merge, tercatat failure', () async {
+    // Jalur tulis merge: Hive.box<Map> putAll tanpa try; box
+    // terbuka Box<String> oleh jalur lain -> HiveError abort
+    // seluruh merge, bukan cuma settings gagal.
+    await Hive.box<Map>('provider_settings').close();
+    await Hive.openBox<String>('provider_settings');
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final failures = await backup.merge({
+      'settings': {
+        'src1': {'quality': '720p'},
+      },
+    });
+    expect(failures, contains('Provider settings'));
+  });
+
+  test(
+      'siklus84 jarum83: provider_settings Box<dynamic> tidak '
+      'senyap di build dan tidak gagal di merge', () async {
+    // Box provider_settings terbuka Box<dynamic> oleh jalur
+    // lain (bukan Box<Map> codec): Hive.box<Map> throw
+    // HiveError, _safeRead build senyap {} (settings hilang
+    // dari backup) dan merge tercatat 'Provider settings'
+    // walau box dynamic bisa menampung Map. Baca/tulis lewat
+    // tipe yang benar-benar terbuka; Box<String> siklus78
+    // tetap gagal jujur (tidak bisa menampung Map).
+    await Hive.box<Map>('provider_settings').close();
+    final dyn = await Hive.openBox<dynamic>('provider_settings');
+    await dyn.put('repoUrl::src1', {'domain': 'alt.example.com'});
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect((data['settings'] as Map)['repoUrl::src1'],
+        {'domain': 'alt.example.com'});
+    final failures = await backup.merge({
+      'settings': {
+        'src2': {'quality': '720p'},
+      },
+    });
+    expect(failures, isNot(contains('Provider settings')));
+    expect(dyn.get('src2'), {'quality': '720p'});
+  });
+
+  test(
+      'siklus85 jarum84: cs_repos Box<List> tidak senyap di build',
+      () async {
+    // Box cs_repos terbuka Box<List> oleh jalur lain
+    // (pola Box<List> SourceOrderPrefs): Hive.box<dynamic>
+    // di _readCsRepoUrlsRaw throw HiveError lalu _safeRead
+    // senyap [] — csRepoUrls hilang dari backup walau
+    // List repos terbaca lewat tipe yang benar-benar
+    // terbuka. Entri url bukan String rusak jangan
+    // di-toString jadi RepoUrl palsu (fail-closed).
+    final box = await Hive.openBox<List>('cs_repos');
+    await box.put('repos', [
+      {'url': 'https://cs.example.com/repo.json'},
+      {'url': 123},
+      {'url': ['https://bogus.example.com']},
+      {'name': 'tanpa url'},
+    ]);
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['csRepoUrls'],
+        ['https://cs.example.com/repo.json']);
+  });
+
+  test(
+      'siklus86 jarum85: aniyomi_installed Box<List> tidak '
+      'senyap di build', () async {
+    // Box installed terbuka Box<List> oleh jalur lain:
+    // _installedKeys mencoba dynamic/String/Map, semua
+    // throw HiveError, lalu _safeRead senyap [] — pkg
+    // terpasang hilang dari backup walau keys (nama pkg)
+    // terbaca lewat tipe yang benar-benar terbuka.
+    final box = await Hive.openBox<List>('aniyomi_installed');
+    await box.put('com.example.pkg', ['1.0']);
+    await box.put('com.example.other', ['2.0']);
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['aniyomiPkgs'],
+        containsAll(['com.example.pkg', 'com.example.other']));
+  });
+
+  test(
+      'siklus87 jarum86: installed Box<int>/Box<bool> tidak '
+      'senyap di build', () async {
+    // Keluarga berikutnya sesudah Box<List> siklus86:
+    // box installed terbuka Box<int> (aniyomi) /
+    // Box<bool> (mihon) oleh jalur lain membuat
+    // _installedKeys (dynamic/String/Map/List) semua
+    // throw HiveError lalu _safeRead senyap [] — pkg
+    // terpasang hilang dari backup walau keys (nama
+    // pkg) tidak bergantung tipe nilai.
+    final ani = await Hive.openBox<int>('aniyomi_installed');
+    await ani.put('com.example.pkg', 1);
+    await ani.put('com.example.other', 2);
+    final mihon = await Hive.openBox<bool>('mihon_installed');
+    await mihon.put('com.example.mihon', true);
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['aniyomiPkgs'],
+        containsAll(['com.example.pkg', 'com.example.other']));
+    expect(data['mihonPkgs'], containsAll(['com.example.mihon']));
+  });
+
+  test(
+      'siklus88 jarum87: repo Box<List>/Box<Map> tidak '
+      'senyap di build+restore', () async {
+    // Box repos terbuka Box<List> (aniyomi) / Box<Map>
+    // (mihon) oleh jalur lain: _repoBoxValues hanya
+    // mencoba String/dynamic, semua throw HiveError
+    // lalu _safeRead senyap [] — repo lama hilang dari
+    // backup; _unionRepoUrls sama akar, restore
+    // mencatat failure repos dan url baru tidak masuk.
+    // Baca/union lewat tipe yang benar-benar terbuka;
+    // entri bukan String rusak dilewati fail-closed.
+    final ani = await Hive.openBox<List>('aniyomi_repos');
+    await ani.put('urls', [
+      'https://ani.example.com/index.json',
+      123,
+    ]);
+    final mihon = await Hive.openBox<Map>('mihon_repos');
+    await mihon.put('a', {'url': 'https://mihon.example.com/index.json'});
+    await mihon.put('rusak', {'url': 123});
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['aniyomiRepoUrls'],
+        containsAll(['https://ani.example.com/index.json']));
+    expect(data['mihonRepoUrls'],
+        containsAll(['https://mihon.example.com/index.json']));
+    final failures = await backup.merge({
+      'aniyomiRepoUrls': ['https://ani2.example.com/index.json'],
+      'mihonRepoUrls': ['https://mihon2.example.com/index.json'],
+    });
+    expect(failures, isNot(contains('Aniyomi repos')));
+    expect(failures, isNot(contains('Mihon repos')));
+    final data2 = backup.build();
+    expect(data2['aniyomiRepoUrls'],
+        containsAll(['https://ani2.example.com/index.json']));
+    expect(data2['mihonRepoUrls'],
+        containsAll(['https://mihon2.example.com/index.json']));
+  });
+
+  test(
+      'siklus89 jarum88: installed Box<double> tidak senyap '
+      'di build', () async {
+    // Keluarga berikutnya sesudah Box<int>/Box<bool>
+    // siklus87: box installed terbuka Box<double>
+    // (aniyomi) / Box<double> (mihon) oleh jalur lain
+    // membuat _installedKeys (dynamic/String/Map/List/
+    // int/bool) semua throw HiveError lalu _safeRead
+    // senyap [] — pkg terpasang hilang dari backup
+    // walau keys (nama pkg) tidak bergantung tipe
+    // nilai. Kandidat cs_repos Box<String>/Box<Map>
+    // dan repo Box tipe lain belum dipilih: bentuk
+    // nilainya tidak terbukti bisa membawa url.
+    final ani = await Hive.openBox<double>('aniyomi_installed');
+    await ani.put('com.example.pkg', 1.0);
+    await ani.put('com.example.other', 2.5);
+    final mihon = await Hive.openBox<double>('mihon_installed');
+    await mihon.put('com.example.mihon', 3.0);
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['aniyomiPkgs'],
+        containsAll(['com.example.pkg', 'com.example.other']));
+    expect(data['mihonPkgs'], containsAll(['com.example.mihon']));
+  });
+
+  test(
+      'siklus90 jarum89: installed Box<DateTime> tidak senyap '
+      'di build', () async {
+    // Keluarga berikutnya sesudah Box<double> siklus89:
+    // box installed terbuka Box<DateTime> oleh jalur lain
+    // membuat _installedKeys (dynamic/String/Map/List/
+    // int/bool/double) semua throw HiveError lalu
+    // _safeRead senyap [] — pkg terpasang hilang dari
+    // backup walau keys (nama pkg) tidak bergantung tipe
+    // nilai. Kandidat cs_repos Box<String>/Box<Map> dan
+    // repo Box tipe lain belum dipilih: bentuk nilainya
+    // tidak terbukti bisa membawa url. Teks Kids di
+    // encrypted_backup hanya komentar basi, enum/context
+    // sudah tanpa gate umur.
+    final ani = await Hive.openBox<DateTime>('aniyomi_installed');
+    await ani.put('com.example.pkg', DateTime.utc(2026));
+    await ani.put('com.example.other', DateTime.utc(2026, 1, 2));
+    final mihon = await Hive.openBox<DateTime>('mihon_installed');
+    await mihon.put('com.example.mihon', DateTime.utc(2026, 1, 3));
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['aniyomiPkgs'],
+        containsAll(['com.example.pkg', 'com.example.other']));
+    expect(data['mihonPkgs'], containsAll(['com.example.mihon']));
+  });
+
+  test(
+      'siklus95 jarum94: cs_repos Box<Map>/Box<String> tidak senyap '
+      'di build', () async {
+    // Keluarga berikutnya sesudah cs_repos Box<List> siklus85:
+    // box cs_repos terbuka Box<Map> oleh jalur lain, nilai
+    // 'repos' = {'url': ...} terbaca; _readCsRepoUrlsRaw hanya
+    // mencoba dynamic lalu List, dua-duanya throw HiveError,
+    // _safeRead senyap [] — csRepoUrls hilang dari backup.
+    // Entri url bukan String rusak jangan di-toString jadi
+    // RepoUrl palsu (fail-closed).
+    final box = await Hive.openBox<Map>('cs_repos');
+    await box.put('repos', {'url': 'https://cs.example.com/repo.json'});
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['csRepoUrls'], ['https://cs.example.com/repo.json']);
+  });
+
+  test(
+      'siklus95 jarum94b: cs_repos Box<String> tidak senyap di build',
+      () async {
+    // Sama akar: Box<String>, nilai 'repos' = url String
+    // langsung terbaca, tapi dynamic/List throw HiveError
+    // lalu _safeRead senyap [].
+    final box = await Hive.openBox<String>('cs_repos');
+    await box.put('repos', 'https://cs2.example.com/repo.json');
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['csRepoUrls'], ['https://cs2.example.com/repo.json']);
+  });
+
+  test(
+      'siklus96 jarum95: repo Box<int>/Box<bool> keys url tidak senyap '
+      'di build', () async {
+    // Keluarga berikutnya sesudah installed Box<int>/Box<bool>
+    // siklus87 + cs_repos Box<Map>/Box<String> siklus95: box
+    // repos terbuka Box<int>/Box<bool> oleh jalur lain dengan
+    // url sebagai key (gaya key installed) membuat
+    // _repoBoxValues (String/dynamic/List/Map) semua throw
+    // HiveError lalu _safeRead senyap [] — repo lama hilang
+    // dari backup walau keys url terbaca. Key bukan url
+    // (angka polos) jangan jadi url palsu (fail-closed).
+    final ani = await Hive.openBox<int>('aniyomi_repos');
+    await ani.put('https://ani.example.com/index.json', 1);
+    await ani.put('bukan-url', 2);
+    final mihon = await Hive.openBox<bool>('mihon_repos');
+    await mihon.put('https://mihon.example.com/index.json', true);
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['aniyomiRepoUrls'], ['https://ani.example.com/index.json']);
+    expect(data['mihonRepoUrls'], ['https://mihon.example.com/index.json']);
+  });
+
+  test(
+      'siklus96 jarum95b: repo Box<double>/Box<DateTime> keys url tidak '
+      'senyap di build', () async {
+    // Sama akar int/bool: nilai skalar tidak bisa membawa
+    // url, keys yang membawanya.
+    final ani = await Hive.openBox<double>('aniyomi_repos');
+    await ani.put('https://ani2.example.com/index.json', 1.5);
+    final mihon = await Hive.openBox<DateTime>('mihon_repos');
+    await mihon.put(
+        'https://mihon2.example.com/index.json', DateTime.utc(2026));
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['aniyomiRepoUrls'], ['https://ani2.example.com/index.json']);
+    expect(
+        data['mihonRepoUrls'], ['https://mihon2.example.com/index.json']);
+  });
+
+  test(
+      'siklus97 jarum96: cs_repos Box<int> keys url tidak senyap '
+      'di build', () async {
+    // Keluarga berikutnya sesudah repo skalar siklus96 +
+    // cs_repos Box<Map>/Box<String> siklus95: box cs_repos
+    // terbuka Box<int> (keluarga skalar int/bool/double/
+    // DateTime) oleh jalur lain dengan url
+    // sebagai key (gaya key installed/repo skalar) membuat
+    // _readCsRepoUrlsRaw (dynamic/List/Map/String) semua
+    // throw HiveError lalu _safeRead senyap [] — csRepoUrls
+    // hilang dari backup walau keys url terbaca. Key bukan
+    // url jangan jadi url palsu (fail-closed).
+    final box = await Hive.openBox<int>('cs_repos');
+    await box.put('https://cs.example.com/repo.json', 1);
+    await box.put('bukan-url', 2);
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['csRepoUrls'], ['https://cs.example.com/repo.json']);
+  });
+
+  test(
+      'siklus97 jarum96b: cs_repos Box<double> keys url tidak '
+      'senyap di build', () async {
+    // Sama akar int/bool: nilai skalar tidak bisa membawa
+    // url, keys yang membawanya.
+    final box = await Hive.openBox<double>('cs_repos');
+    await box.put('https://cs2.example.com/repo.json', 1.5);
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['csRepoUrls'], ['https://cs2.example.com/repo.json']);
+  });
+
+  test(
+      'siklus98 jarum97: provider_settings Box<String> JSON tidak senyap '
+      'di build', () async {
+    // Keluarga berikutnya sesudah provider_settings
+    // Box<Map>/Box<dynamic> siklus84: box terbuka
+    // Box<String> oleh jalur lain dengan nilai JSON map
+    // membuat _readProviderSettingsRaw (Map/dynamic) throw
+    // HiveError lalu _safeRead senyap {} — settings hilang
+    // dari backup walau terbaca. String bukan JSON map
+    // dilewati fail-closed, jangan jadi settings palsu.
+    // Merge tulis ke Box<String> tetap gagal jujur
+    // (siklus78, tidak bisa menampung Map).
+    await Hive.box<Map>('provider_settings').close();
+    final box = await Hive.openBox<String>('provider_settings');
+    await box.put('repoUrl::src1', '{"domain":"alt.example.com"}');
+    await box.put('repoUrl::rusak', 'bukan-json');
+    await box.put('repoUrl::daftar', '["bukan","map"]');
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['settings'], {
+      'repoUrl::src1': {'domain': 'alt.example.com'},
+    });
+  });
+
+  test(
+      'siklus98 jarum97b: provider_settings Box<List> tidak senyap '
+      'di build', () async {
+    // Sama akar Box<String>: nilai List berisi Map
+    // settings (bentuk defensif cs_repos siklus95);
+    // entri List bukan Map dilewati fail-closed.
+    await Hive.box<Map>('provider_settings').close();
+    final box = await Hive.openBox<List>('provider_settings');
+    await box.put('repoUrl::src1', [
+      {'quality': '720p'},
+      'sampah',
+    ]);
+    await box.put('repoUrl::kosong', ['sampah']);
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['settings'], {
+      'repoUrl::src1': {'quality': '720p'},
+    });
+  });
+
+  test(
+      'siklus99 jarum98: provider_settings Map kunci non-String '
+      'tidak meracuni build', () async {
+    // _settingsMap Map.from melempar TypeError (bukan
+    // HiveError) untuk kunci non-String di Box<dynamic>,
+    // lolos _safeRead dan build() crash utuh — semua
+    // settings hilang, bukan cuma baris rusak. Baris sah
+    // harus utuh, entri kunci non-String dilewati
+    // fail-closed, nol settings palsu.
+    await Hive.box<Map>('provider_settings').close();
+    final box = await Hive.openBox<dynamic>('provider_settings');
+    await box.put('repoUrl::src1', {'domain': 'alt.example.com'});
+    await box.put('repoUrl::campur', {1: 'satu', 'quality': '720p'});
+    await box.put('repoUrl::rusak', {2: 'dua'});
+    await box.put('repoUrl::daftar', [
+      {3: 'tiga', 'lang': 'id'},
+    ]);
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['settings'], {
+      'repoUrl::src1': {'domain': 'alt.example.com'},
+      'repoUrl::campur': {'quality': '720p'},
+      'repoUrl::daftar': {'lang': 'id'},
+    });
+  });
+
+  test(
+      'siklus100 jarum99: provider_settings nested Map kunci '
+      'non-String tidak meracuni encode backup', () async {
+    // Sisa siklus99: _stringKeyedMap hanya menyaring kunci
+    // tingkat atas; nested Map/list-Map kunci non-String di
+    // dalam settings sah lolos mentah lalu jsonEncode
+    // backup melempar JsonUnsupportedObjectError — ekspor
+    // crash utuh. Entri nested kunci non-String dilewati
+    // fail-closed, sah utuh, nol settings palsu.
+    await Hive.box<Map>('provider_settings').close();
+    final box = await Hive.openBox<dynamic>('provider_settings');
+    await box.put('repoUrl::src1', {
+      'domain': 'alt.example.com',
+      'nested': {1: 'satu', 'quality': '720p'},
+      'daftar': [
+        {2: 'dua', 'lang': 'id'},
+        'tetap',
+      ],
+      'rusak': {3: 'tiga'},
+    });
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(() => jsonEncode(data), returnsNormally);
+    expect(data['settings'], {
+      'repoUrl::src1': {
+        'domain': 'alt.example.com',
+        'nested': {'quality': '720p'},
+        'daftar': [
+          {'lang': 'id'},
+          'tetap',
+        ],
+      },
+    });
+  });
+
+  test(
+      'siklus101 jarum100: provider_settings nilai non-JSON '
+      'tidak meracuni encode backup', () async {
+    // Sisa siklus100: _deepSettingsValue default meloloskan
+    // skalar apa pun; DateTime/NaN/Infinity (nilai Hive
+    // sah) di dalam
+    // settings sah (nilai Hive) lolos mentah lalu
+    // jsonEncode backup melempar JsonUnsupportedObjectError
+    // — ekspor crash utuh. Nilai non-JSON dilewati
+    // fail-closed, sah JSON utuh, nol settings palsu.
+    await Hive.box<Map>('provider_settings').close();
+    final box = await Hive.openBox<dynamic>('provider_settings');
+    await box.put('repoUrl::src1', {
+      'domain': 'alt.example.com',
+      'diperbarui': DateTime.utc(2026, 12, 23),
+      'skor': double.nan,
+      'batas': double.infinity,
+      'daftar': ['tetap', DateTime.utc(2026), 720],
+      'nested': {'quality': '720p', 'kapan': DateTime.utc(2026)},
+      'aktif': true,
+      'rasio': 1.5,
+      'kosong': null,
+    });
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(() => jsonEncode(data), returnsNormally);
+    expect(data['settings'], {
+      'repoUrl::src1': {
+        'domain': 'alt.example.com',
+        'daftar': ['tetap', 720],
+        'nested': {'quality': '720p'},
+        'aktif': true,
+        'rasio': 1.5,
+        'kosong': null,
+      },
+    });
+  });
+
+  test(
+      'siklus102 jarum101: provider_settings Box skalar kunci '
+      'composite tidak senyap di build', () async {
+    // Sisa siklus101: box provider_settings terbuka
+    // Box<int>/Box<bool>/Box<double>/Box<DateTime> oleh
+    // jalur lain membuat Map/dynamic/String/List semua
+    // throw HiveError lalu _safeRead senyap {} — settings
+    // hilang dari backup walau terbaca. Nilai skalar hanya
+    // bisa membawa settings lewat kunci composite
+    // repoUrl::src::field; kunci bukan composite dan nilai
+    // non-JSON (DateTime/Infinity) dilewati fail-closed,
+    // jangan jadi settings palsu.
+    await Hive.box<Map>('provider_settings').close();
+    final ints = await Hive.openBox<int>('provider_settings');
+    await ints.put('repoUrl::src1::retries', 3);
+    await ints.put('repoUrl::src1::timeout', 30);
+    await ints.put('repoUrl::src2', 5);
+    await ints.put('rusak', 7);
+    var backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    expect(backup.build()['settings'], {
+      'repoUrl::src1': {'retries': 3, 'timeout': 30},
+    });
+    await ints.deleteFromDisk();
+    final bools = await Hive.openBox<bool>('provider_settings');
+    await bools.put('repoUrl::src1::aktif', true);
+    await bools.put('repoUrl::src2', false);
+    backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    expect(backup.build()['settings'], {
+      'repoUrl::src1': {'aktif': true},
+    });
+    await bools.deleteFromDisk();
+    final doubles = await Hive.openBox<double>('provider_settings');
+    await doubles.put('repoUrl::src1::rasio', 1.5);
+    await doubles.put('repoUrl::src1::batas', double.infinity);
+    backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    expect(backup.build()['settings'], {
+      'repoUrl::src1': {'rasio': 1.5},
+    });
+    await doubles.deleteFromDisk();
+    final dates = await Hive.openBox<DateTime>('provider_settings');
+    await dates.put('repoUrl::src1::kapan', DateTime.utc(2026, 12, 23));
+    backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    expect(backup.build()['settings'], isEmpty);
+  });
+
+  test(
+      'siklus103 jarum102: provider_settings Box num/Object kunci '
+      'composite tidak senyap di build', () async {
+    // Sisa siklus102: box provider_settings terbuka
+    // Box<num>/Box<Object> oleh jalur lain membuat
+    // Map/dynamic/String/List/skalar semua throw HiveError
+    // lalu _safeRead senyap {} — settings hilang dari backup
+    // walau terbaca. Nilai hanya bisa membawa settings lewat
+    // kunci composite repoUrl::src::field; kunci bukan
+    // composite dilewati fail-closed, jangan jadi palsu.
+    await Hive.box<Map>('provider_settings').close();
+    final nums = await Hive.openBox<num>('provider_settings');
+    await nums.put('repoUrl::src1::retries', 3);
+    await nums.put('repoUrl::src1::rasio', 1.5);
+    await nums.put('repoUrl::src2', 5);
+    var backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    expect(backup.build()['settings'], {
+      'repoUrl::src1': {'retries': 3, 'rasio': 1.5},
+    });
+    await nums.deleteFromDisk();
+    final objects = await Hive.openBox<Object>('provider_settings');
+    await objects.put('repoUrl::src1::aktif', true);
+    await objects.put('rusak', 'x');
+    backup = SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    expect(backup.build()['settings'], {
+      'repoUrl::src1': {'aktif': true},
+    });
+  });
+
+  test(
+      'siklus104 jarum103: installed Box<num>/Box<Object> tidak '
+      'senyap di build', () async {
+    // Sisa siklus103: box installed terbuka Box<num>
+    // (aniyomi) / Box<Object> (mihon) oleh jalur lain
+    // membuat _installedKeys (dynamic/String/Map/List/
+    // int/bool/double/DateTime) semua throw HiveError
+    // lalu _safeRead senyap [] — pkg terpasang hilang
+    // dari backup walau keys (nama pkg) tidak bergantung
+    // tipe nilai, pola provider_settings num/Object
+    // siklus103.
+    final ani = await Hive.openBox<num>('aniyomi_installed');
+    await ani.put('com.example.pkg', 1);
+    await ani.put('com.example.other', 2.5);
+    final mihon = await Hive.openBox<Object>('mihon_installed');
+    await mihon.put('com.example.mihon', '1.0');
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['aniyomiPkgs'],
+        containsAll(['com.example.pkg', 'com.example.other']));
+    expect(data['mihonPkgs'], containsAll(['com.example.mihon']));
+  });
+
+  test(
+      'siklus105 jarum104: repo Box<num>/Box<Object> keys url tidak senyap '
+      'di build', () async {
+    // Sisa siklus104: box repos terbuka Box<num> (aniyomi) /
+    // Box<Object> (mihon) oleh jalur lain dengan url sebagai
+    // key membuat _repoBoxValues (String/dynamic/List/Map/
+    // int/bool/double/DateTime) semua throw HiveError lalu
+    // _safeRead senyap [] — repo lama hilang dari backup
+    // walau keys url terbaca, pola installed num/Object
+    // siklus104. Key bukan url jangan jadi url palsu.
+    final ani = await Hive.openBox<num>('aniyomi_repos');
+    await ani.put('https://ani105.example.com/index.json', 1);
+    await ani.put('bukan-url', 2.5);
+    final mihon = await Hive.openBox<Object>('mihon_repos');
+    await mihon.put('https://mihon105.example.com/index.json', '1');
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['aniyomiRepoUrls'], ['https://ani105.example.com/index.json']);
+    expect(data['mihonRepoUrls'], ['https://mihon105.example.com/index.json']);
+  });
+
+  test(
+      'siklus105 jarum104b: cs_repos Box<num> keys url tidak senyap '
+      'di build', () async {
+    // Sama akar repo num/Object: _readCsRepoUrlsRaw belum
+    // membaca Box<num>, _safeRead senyap [].
+    final box = await Hive.openBox<num>('cs_repos');
+    await box.put('https://cs105.example.com/repo.json', 1);
+    await box.put('bukan-url', 2.5);
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['csRepoUrls'], ['https://cs105.example.com/repo.json']);
+  });
+
+  test(
+      'siklus105 jarum104c: cs_repos Box<Object> keys url tidak senyap '
+      'di build', () async {
+    final box = await Hive.openBox<Object>('cs_repos');
+    await box.put('https://cs105b.example.com/repo.json', '1');
+    await box.put('bukan-url', 'x');
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    final data = backup.build();
+    expect(data['csRepoUrls'], ['https://cs105b.example.com/repo.json']);
+  });
+
   test('build: collects providers from registry as toJson maps', () {
     final repos = _StubRepos([]);
     final registry = _StubProviderRegistry([
@@ -873,6 +1497,166 @@ void main() {
     expect(fetchedIndex, isFalse); // already installed — no network call
   });
 
+  test('merge siklus79: entri non-string/bukan List tidak abort merge',
+      () async {
+    // Backup rusak/asing: cast<String> lama throw TypeError
+    // di luar try per-keluarga dan abort SELURUH merge.
+    // Entri sah tetap jalan, entri rusak dilewati.
+    final repos = _StubRepos([]);
+    final backup =
+        SourcesBackup(repos, _StubProviderRegistry([]), null);
+    final failures = await backup.merge({
+      'jsRepoUrls': [123, null, 'https://repo.example.com/index.json'],
+      'aniyomiRepoUrls': 'bukan-list',
+      'mihonPkgs': [42],
+      'settings': {},
+    });
+    expect(failures, isEmpty);
+    expect(repos.fetchedUrls.map((u) => u.toString()),
+        ['https://repo.example.com/index.json']);
+  });
+
+  test('merge siklus80: nilai bukan List/name bukan String tidak abort',
+      () async {
+    // Sisa pola siklus79: cast `as List?` csPlugins/
+    // nuvio/seanime/shosetsu/hayase/echo/providers dan
+    // providers name `as String?` di luar try throw
+    // TypeError dan abort SELURUH merge restore.
+    final repos = _StubRepos([]);
+    final backup =
+        SourcesBackup(repos, _StubProviderRegistry([]), null);
+    final failures = await backup.merge({
+      'jsRepoUrls': ['https://repo.example.com/index.json'],
+      'csPlugins': 'bukan-list',
+      'nuvioRepos': 42,
+      'seanimeRepos': {'x': 1},
+      'shosetsuRepos': 'bukan-list',
+      'hayaseRepos': 42,
+      'echoRepos': 'bukan-list',
+      'providers': [
+        {'name': 123, 'url': 42},
+        'bukan-map',
+      ],
+      'settings': {},
+    });
+    expect(failures, isEmpty);
+    expect(repos.fetchedUrls.map((u) => u.toString()),
+        ['https://repo.example.com/index.json']);
+  });
+
+  test('merge siklus81: field provider bukan String tidak gagalkan provider',
+      () async {
+    // url/originRepoUrl/displayName/version/logoUrl rusak
+    // (bukan String) cast di dalam try tercatat failures
+    // 'Provider: x' walau name sah; guard is String seperti
+    // name siklus80, provider tetap terpasang default.
+    final registry = _StubProviderRegistry([]);
+    final backup = SourcesBackup(_StubRepos([]), registry, null);
+    final failures = await backup.merge({
+      'providers': [
+        {
+          'name': 'prov-rusak-field',
+          'url': 42,
+          'originRepoUrl': true,
+          'displayName': 7,
+          'version': 1.5,
+          'logoUrl': ['x'],
+        },
+      ],
+      'settings': {},
+    });
+    expect(failures, isEmpty);
+    expect(registry.installedIds.map((e) => e.toString()),
+        contains('prov-rusak-field'));
+  });
+
+  test('merge siklus82: box repos terbuka tipe beda tidak senyap/gagal',
+      () async {
+    // Box aniyomi_repos terbuka sebagai Box<dynamic> (tipe
+    // beda dari Box<String>): union repo gagal 'Aniyomi
+    // repos' dan _safeRead repoUrls senyap [] sehingga repo
+    // lama tidak dicari index-nya, pkg tercatat gagal.
+    final repoBox = await Hive.openBox<dynamic>('aniyomi_repos');
+    await repoBox.add('https://existing.example/main');
+    await repoBox.add(42);
+    await Hive.openBox<dynamic>(AniyomiExtensionService.installedBoxName);
+    final ani = _StubAniyomiService();
+    final entry = AniyomiRepoEntry(
+      name: 'AnimeWorld',
+      pkg: 'eu.kanade.ext.animeworld',
+      apk: 'animeworld.apk',
+      lang: 'it',
+      version: '1.0',
+      code: 1,
+      nsfw: false,
+      sources: const [],
+      repoBaseUrl: RepoUrl('https://existing.example/main'),
+    );
+    final fetched = <String>[];
+    final backup = SourcesBackup(
+      _StubRepos([]),
+      _StubProviderRegistry([]),
+      null,
+      aniyomi: ani,
+      fetchAniyomiIndex: (url) async {
+        fetched.add(url.toString());
+        return url.toString() == 'https://existing.example/main'
+            ? [entry]
+            : const [];
+      },
+    );
+    final failures = await backup.merge({
+      'aniyomiRepoUrls': ['https://new.example/main'],
+      'aniyomiPkgs': ['eu.kanade.ext.animeworld'],
+    });
+    expect(failures, isEmpty);
+    expect(repoBox.values, contains('https://new.example/main'));
+    expect(fetched, contains('https://existing.example/main'));
+    expect(ani.installedPkgs, ['eu.kanade.ext.animeworld']);
+    // Build juga membaca repo lama dari box tipe beda.
+    expect(backup.build()['aniyomiRepoUrls'],
+        contains('https://existing.example/main'));
+  });
+
+  test('merge siklus83: box installed terbuka tipe beda tidak senyap',
+      () async {
+    // Box aniyomi_installed terbuka Box<String> (bukan
+    // Box<dynamic> service): _readAniyomiPkgs throw HiveError
+    // lalu _safeRead senyap [] — pkg sudah terpasang dianggap
+    // hilang, dicari+diinstall ulang; build omit pkg. Box
+    // lnreader_plugins terbuka Box<dynamic> (bukan Box<Map>)
+    // sama akar untuk lnreaderPkgs.
+    final aniBox =
+        await Hive.openBox<String>(AniyomiExtensionService.installedBoxName);
+    await aniBox.put('eu.kanade.ext.animeworld', '/tmp/animeworld.apk');
+    final repoBox = await Hive.openBox<String>('aniyomi_repos');
+    await repoBox.add('https://existing.example/main');
+    final lnrBox = await Hive.openBox<dynamic>('lnreader_plugins');
+    await lnrBox.put('novelsite', {'id': 'novelsite'});
+    final ani = _StubAniyomiService();
+    var fetched = false;
+    final backup = SourcesBackup(
+      _StubRepos([]),
+      _StubProviderRegistry([]),
+      null,
+      aniyomi: ani,
+      fetchAniyomiIndex: (url) async {
+        fetched = true;
+        return const [];
+      },
+    );
+    final failures = await backup.merge({
+      'aniyomiPkgs': ['eu.kanade.ext.animeworld'],
+      'lnreaderPkgs': ['novelsite'],
+    });
+    expect(failures, isEmpty);
+    expect(ani.installedPkgs, isEmpty);
+    expect(fetched, isFalse);
+    expect(backup.build()['aniyomiPkgs'],
+        contains('eu.kanade.ext.animeworld'));
+    expect(backup.build()['lnreaderPkgs'], contains('novelsite'));
+  });
+
   // ── back-compat: an OLD backup with no manga/novel keys still imports ──────
 
   test('merge: an OLD-shaped payload (no mihon/lnreader keys) imports fine',
@@ -892,6 +1676,34 @@ void main() {
     });
 
     expect(failures, isEmpty);
+  });
+
+  test(
+      'siklus107 jarum106: provider_settings Box<Object> bentuk Map '
+      'tidak senyap di build dan tidak gagal di merge', () async {
+    // Sisa siklus103/106: reader Box<Object> hanya kunci composite
+    // skalar; nilai Map bentuk alami provider_settings di box
+    // Object dilewati senyap {} walau terbaca, dan merge tulis
+    // hanya Map/dynamic sehingga tercatat gagal walau Box<Object>
+    // bisa menampung Map. Bentuk composite skalar siklus103 utuh.
+    await Hive.box<Map>('provider_settings').close();
+    final objects = await Hive.openBox<Object>('provider_settings');
+    await objects.put('repoUrl::src1', {'domain': 'alt.example.com'});
+    await objects.put('repoUrl::src2::aktif', true);
+    await objects.put('rusak', 'x');
+    final backup =
+        SourcesBackup(_StubRepos([]), _StubProviderRegistry([]), null);
+    expect(backup.build()['settings'], {
+      'repoUrl::src1': {'domain': 'alt.example.com'},
+      'repoUrl::src2': {'aktif': true},
+    });
+    final failures = await backup.merge({
+      'settings': {
+        'src3': {'quality': '720p'},
+      },
+    });
+    expect(failures, isNot(contains('Provider settings')));
+    expect(objects.get('src3'), {'quality': '720p'});
   });
 }
 

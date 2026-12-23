@@ -21,11 +21,10 @@ ForeignBackupEntry entry(
 const adultGate = CatalogGateContext(
   identityLoaded: true,
   isIncognito: false,
-  adultToggle18: true,
 );
-const toggleOffGate = CatalogGateContext(
+const incognitoGate = CatalogGateContext(
   identityLoaded: true,
-  isIncognito: false,
+  isIncognito: true,
 );
 
 void main() {
@@ -77,14 +76,14 @@ void main() {
     expect(await sink.purgeProfile(kGuestProfileId), 0);
   });
 
-  test('read gate hides adult/unknown when 18+ toggle off and closed gates', () async {
+  test('read gate open shows adult/unknown, closed gates hide all', () async {
     await sink.add(entry('Safe', tmdb: 3));
     await sink.add(entry('Spicy', tmdb: 4, adult: CatalogAdultStatus.adult));
     await sink.add(
       entry('Mystery', tmdb: 5, adult: CatalogAdultStatus.unknown),
     );
-    final toggleOff = await sink.listForActiveProfile(gate: toggleOffGate);
-    expect(toggleOff.map((e) => e['title']), ['Safe']);
+    final open = await sink.listForActiveProfile(gate: adultGate);
+    expect(open.map((e) => e['title']), ['Mystery', 'Safe', 'Spicy']);
     expect(
       await sink.listForActiveProfile(gate: const CatalogGateContext()),
       isEmpty,
@@ -94,8 +93,6 @@ void main() {
         gate: catalogGateForProfile(
           identityLoaded: true,
           isIncognito: true,
-          adultCatalogueToggle: true,
-          nsfwSourcesToggle: true,
         ),
       ),
       isEmpty,
@@ -143,76 +140,66 @@ void main() {
       identityLoaded: false,
       isIncognito: true,
     );
-    expect(gate.allows(CatalogAdultStatus.safe), isFalse);
+    expect(gate.blockReason, isNotNull);
     final open = catalogGateForProfile(
       identityLoaded: true,
       isIncognito: false,
     );
-    expect(open.allows(CatalogAdultStatus.safe), isTrue);
-    expect(open.allows(CatalogAdultStatus.unknown), isFalse);
-    expect(open.allows(CatalogAdultStatus.adult), isFalse);
+    expect(open.blockReason, isNull);
+    expect(open.blockReason, isNull);
+    expect(open.blockReason, isNull);
   });
 
-  test('either existing 18+ toggle opens adult/unknown for adults', () {
+  test('open gate allows adult/unknown without any toggle', () {
     for (final gate in [
       catalogGateForProfile(
         identityLoaded: true,
         isIncognito: false,
-        adultCatalogueToggle: true,
       ),
       catalogGateForProfile(
         identityLoaded: true,
         isIncognito: false,
-        nsfwSourcesToggle: true,
       ),
     ]) {
-      expect(gate.allows(CatalogAdultStatus.safe), isTrue);
-      expect(gate.allows(CatalogAdultStatus.unknown), isTrue);
-      expect(gate.allows(CatalogAdultStatus.adult), isTrue);
+      expect(gate.blockReason, isNull);
+      expect(gate.blockReason, isNull);
+      expect(gate.blockReason, isNull);
     }
   });
 
-  test('no age gate: toggle on opens unknown; incognito/guest/unloaded still block', () {
-    final noAgeGate = catalogGateForProfile(
+  test('open gate never overrides incognito, guest, unloaded', () {
+    final open = catalogGateForProfile(
       identityLoaded: true,
       isIncognito: false,
-      adultCatalogueToggle: true,
-      nsfwSourcesToggle: true,
     );
-    expect(noAgeGate.allows(CatalogAdultStatus.safe), isTrue);
-    expect(noAgeGate.allows(CatalogAdultStatus.unknown), isTrue); // no age gate
-    expect(noAgeGate.allows(CatalogAdultStatus.adult), isTrue);
+    expect(open.blockReason, isNull);
+    expect(open.blockReason, isNull);
+    expect(open.blockReason, isNull);
 
     for (final gate in [
       catalogGateForProfile(
         identityLoaded: true,
         isIncognito: true,
-        adultCatalogueToggle: true,
-        nsfwSourcesToggle: true,
       ),
       catalogGateForProfile(
         identityLoaded: true,
         isIncognito: false,
         isGuest: true,
-        adultCatalogueToggle: true,
-        nsfwSourcesToggle: true,
       ),
       catalogGateForProfile(
         identityLoaded: false,
         isIncognito: false,
-        adultCatalogueToggle: true,
-        nsfwSourcesToggle: true,
       ),
     ]) {
-      expect(gate.allows(CatalogAdultStatus.safe), isFalse);
-      expect(gate.allows(CatalogAdultStatus.unknown), isFalse);
-      expect(gate.allows(CatalogAdultStatus.adult), isFalse);
+      expect(gate.blockReason, isNotNull);
+      expect(gate.blockReason, isNotNull);
+      expect(gate.blockReason, isNotNull);
     }
   });
 
   test(
-    'preview honours toggle; turning it off before apply refuses '
-    'adult/unknown but keeps safe',
+    'preview and apply allow adult/unknown; incognito at apply '
+    'refuses all',
     () async {
       const importer = ForeignBackupImporter();
       final file = [
@@ -220,37 +207,34 @@ void main() {
         {'title': 'Spicy', 'tmdbId': 22, 'adult': true},
         {'title': 'Mystery', 'tmdbId': 23},
       ];
-      final toggleOn = catalogGateForProfile(
+      final openGate = catalogGateForProfile(
         identityLoaded: true,
         isIncognito: false,
-        adultCatalogueToggle: true,
       );
-      final preview = importer.preview(file, gate: toggleOn);
+      final preview = importer.preview(file, gate: openGate);
       expect(preview.entries, hasLength(3));
       expect(preview.blockedByGate, 0);
 
-      final toggleOff = catalogGateForProfile(
+      final incognitoGate = catalogGateForProfile(
         identityLoaded: true,
-        isIncognito: false,
+        isIncognito: true,
       );
-      final offPreview = importer.preview(file, gate: toggleOff);
-      expect(offPreview.entries.map((e) => e.title), ['Safe']);
-      expect(offPreview.blockedByGate, 2);
+      final closedPreview = importer.preview(file, gate: incognitoGate);
+      expect(closedPreview.entries, isEmpty);
+      expect(closedPreview.blockedByGate, 3);
 
-      // Toggle dimatikan di antara pratinjau dan terapkan: gate
-      // dibaca ulang saat apply, entri dewasa/tidak diketahui
-      // ditolak dan dihitung, yang aman tetap masuk.
+      // Incognito menyala di antara pratinjau dan terapkan: gate
+      // dibaca ulang saat apply, semua entri ditolak dan dihitung.
       final report = await importer.apply(
         preview,
         confirmedFingerprint: preview.fingerprint,
-        gate: toggleOff,
+        gate: incognitoGate,
         sink: sink,
       );
-      expect(report.rejected, isFalse);
-      expect(report.added, 1);
-      expect(report.refusedByGate, 2);
+      expect(report.rejected, isTrue);
+      expect(report.added, 0);
       final stored = await sink.listForActiveProfile(gate: adultGate);
-      expect(stored.map((e) => e['title']), ['Safe']);
+      expect(stored, isEmpty);
     },
   );
 
@@ -266,8 +250,6 @@ void main() {
       identityLoaded: true,
       isIncognito: false,
       isGuest: true,
-      adultCatalogueToggle: true,
-      nsfwSourcesToggle: true,
     );
     final report = await importer.apply(
       preview,

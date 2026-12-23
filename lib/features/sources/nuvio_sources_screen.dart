@@ -103,7 +103,7 @@ class _NuvioSourcesScreenState extends State<NuvioSourcesScreen> {
       };
     }
     if (error is SourcesLockedException) {
-      return l10n.restoreSourcesLockedFailed;
+      return l10n.profileUsePrimarySourcesOnSubtitle;
     }
     return l10n.nuvioRequestFailed;
   }

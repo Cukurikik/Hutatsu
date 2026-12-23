@@ -328,7 +328,7 @@ class _ArtifactGroup extends StatelessWidget {
                     ? null
                     : (v) async {
                         final lockedMessage =
-                            context.l10n.restoreSourcesLockedFailed;
+                            context.l10n.profileUsePrimarySourcesOnSubtitle;
                         try {
                           await manager.setEnabled(p, v);
                         } on SourcesLockedException {

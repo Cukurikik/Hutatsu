@@ -688,12 +688,39 @@ void main() {
       ('root', 'app_flutter/detail_offline_cache.hive.corrupt'),
     ];
 
+    // Rotasi RB5 vc23900: main (AY3) menambah eksklusi kredensial
+    // tracker/discord/cf_clearance + sesi Supabase; pin union persis.
+    const credentials = [
+      ('sharedpref', 'FlutterSharedPreferences.xml'),
+      ('root', 'app_flutter/anilist.hive'),
+      ('root', 'app_flutter/anilist.lock'),
+      ('root', 'app_flutter/anilist.hive.corrupt'),
+      ('root', 'app_flutter/mangabaka.hive'),
+      ('root', 'app_flutter/mangabaka.lock'),
+      ('root', 'app_flutter/mangabaka.hive.corrupt'),
+      ('root', 'app_flutter/simkl.hive'),
+      ('root', 'app_flutter/simkl.lock'),
+      ('root', 'app_flutter/simkl.hive.corrupt'),
+      ('root', 'app_flutter/mal.hive'),
+      ('root', 'app_flutter/mal.lock'),
+      ('root', 'app_flutter/mal.hive.corrupt'),
+      ('root', 'app_flutter/betaseries.hive'),
+      ('root', 'app_flutter/betaseries.lock'),
+      ('root', 'app_flutter/betaseries.hive.corrupt'),
+      ('root', 'app_flutter/discord.hive'),
+      ('root', 'app_flutter/discord.lock'),
+      ('root', 'app_flutter/discord.hive.corrupt'),
+      ('root', 'app_flutter/cf_clearance.hive'),
+      ('root', 'app_flutter/cf_clearance.lock'),
+      ('root', 'app_flutter/cf_clearance.hive.corrupt'),
+    ];
+
     test('backup rules: exact domains and paths', () {
       expect(
         excludesOf(
           'android/app/src/main/res/xml/companion_backup_rules.xml',
         ).toSet(),
-        {companion, ...personal, ...release, ...offline},
+        {companion, ...personal, ...release, ...offline, ...credentials},
       );
     });
 
@@ -703,10 +730,16 @@ void main() {
       );
       // Each exclude appears once per section (cloud-backup and
       // device-transfer), companion included, nothing else.
-      for (final pair in [companion, ...personal, ...release, ...offline]) {
+      for (final pair in [
+        companion,
+        ...personal,
+        ...release,
+        ...offline,
+        ...credentials,
+      ]) {
         expect(excludes.where((e) => e == pair).length, 2, reason: '$pair');
       }
-      expect(excludes.length, 18);
+      expect(excludes.length, 62);
     });
   });
 }

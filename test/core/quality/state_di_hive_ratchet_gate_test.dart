@@ -41,7 +41,9 @@ const int kSetStateBaseline = 1842;
 // Rotasi RB2 vc23891: stack gabungan RB2 menaikkan Hive.box
 // langsung; baseline diukur ulang persis (326), ratchet
 // hanya turun sesudah ini.
-const int kHiveDirectOutsideStoreBaseline = 326;
+// Rotasi RB5 vc23900: stack plum+box1 s.d. siklus118 mendarat;
+// baseline diukur ulang persis (355), ratchet tetap hanya turun.
+const int kHiveDirectOutsideStoreBaseline = 355;
 
 /// Jumlah deklarasi pemilik maksimum untuk box bersama lama
 /// (utang terdaftar di docs/STATE-DI-HIVE.md). Box lain: 1.

@@ -177,9 +177,96 @@ class EchoContextSnapshot {
   }
 }
 
+/// Why an Echo install/catalog/playback action failed, as a
+/// kind the UI localizes (siklus39). The exception carries no
+/// free-form detail: only a numeric [count]/[status] where the
+/// baseline message had one, so no URL or token can leak into
+/// a snack bar. [message] is the exact English baseline.
+enum EchoInstallErrorKind {
+  notIndex,
+  enterPublicHttpsUrl,
+  noSupportedExtensionsFiltered,
+  noSupportedExtensions,
+  refreshKeptInstalled,
+  repositoryRemoved,
+  extensionNotInRepository,
+  needAndroid,
+  switchedOff,
+  profileChangedCancelled,
+  notInstalledEnableFirst,
+  profileChangedTrustNotRecorded,
+  cannotBeVerified,
+  notInAnyRepository,
+  notInstalled,
+  couldNotBeLoaded,
+  noLongerActive,
+  trackBeforeProfile,
+  catalogNotAvailable,
+  stationNoStream,
+  chapterFileMissing,
+  audiobookNoChapter,
+  notAvailableForProfile,
+  couldNotBeOpened,
+  radioNotAvailable,
+  radioCouldNotStart,
+  onlyPublicHttps,
+  rateLimited,
+  requestTimedOut,
+  fileTooLarge,
+  requestFailed,
+  tooManyRedirects,
+  hostHttp,
+}
+
 class EchoInstallException implements Exception {
-  const EchoInstallException(this.message);
-  final String message;
+  const EchoInstallException(this.kind, {this.count, this.status});
+  final EchoInstallErrorKind kind;
+  final int? count;
+  final int? status;
+  String get message => switch (kind) {
+      EchoInstallErrorKind.notIndex => 'That URL did not return an Echo extension index.',
+      EchoInstallErrorKind.enterPublicHttpsUrl => 'Enter a public https Echo index URL.',
+      EchoInstallErrorKind.noSupportedExtensionsFiltered =>
+          'That index lists no supported extensions '
+          '(${count ?? 0} filtered out: only music and lyrics extensions '
+          'are supported; tracker and misc are not).',
+      EchoInstallErrorKind.noSupportedExtensions => 'That index lists no supported extensions.',
+      EchoInstallErrorKind.refreshKeptInstalled =>
+          'That index could not be refreshed; the installed copy was kept.',
+      EchoInstallErrorKind.repositoryRemoved => 'This repository was removed.',
+      EchoInstallErrorKind.extensionNotInRepository => 'This extension is no longer in the repository.',
+      EchoInstallErrorKind.needAndroid =>
+          'Echo extensions need Android; they cannot run on this platform.',
+      EchoInstallErrorKind.switchedOff => 'Echo extensions are switched off.',
+      EchoInstallErrorKind.profileChangedCancelled => 'The active profile changed, so this was cancelled. Try again.',
+      EchoInstallErrorKind.notInstalledEnableFirst => 'This extension is not installed; enable it first.',
+      EchoInstallErrorKind.profileChangedTrustNotRecorded =>
+          'The active profile changed, so trust was not recorded. Try again.',
+      EchoInstallErrorKind.cannotBeVerified => 'This extension cannot be verified.',
+      EchoInstallErrorKind.notInAnyRepository =>
+          'This extension is no longer in a repository, so it cannot be accepted.',
+      EchoInstallErrorKind.notInstalled => 'This extension is not installed.',
+      EchoInstallErrorKind.couldNotBeLoaded =>
+          'This extension could not be loaded. It may have been quarantined by the trust gate.',
+      EchoInstallErrorKind.noLongerActive => 'This extension is no longer active.',
+      EchoInstallErrorKind.trackBeforeProfile => 'This track cannot play before a profile loads.',
+      EchoInstallErrorKind.catalogNotAvailable => 'The catalog is not available for this profile.',
+      EchoInstallErrorKind.stationNoStream => 'This station has no playable stream.',
+      EchoInstallErrorKind.chapterFileMissing => 'This downloaded chapter file is missing.',
+      EchoInstallErrorKind.audiobookNoChapter => 'This audiobook has no playable chapter.',
+      EchoInstallErrorKind.notAvailableForProfile => 'This is not available for this profile.',
+      EchoInstallErrorKind.couldNotBeOpened => 'This could not be opened.',
+      EchoInstallErrorKind.radioNotAvailable => 'Radio is not available for this profile.',
+      EchoInstallErrorKind.radioCouldNotStart => 'Radio could not be started.',
+      EchoInstallErrorKind.onlyPublicHttps => 'Only public https URLs can be added.',
+      EchoInstallErrorKind.rateLimited => 'The host is rate-limiting requests. Try again later.',
+      EchoInstallErrorKind.requestTimedOut => 'The request timed out.',
+      EchoInstallErrorKind.fileTooLarge => 'That file is too large.',
+      EchoInstallErrorKind.requestFailed => 'The request failed.',
+      EchoInstallErrorKind.tooManyRedirects => 'Too many redirects.',
+      EchoInstallErrorKind.hostHttp =>
+          'The host answered HTTP ${status ?? 0}.',
+      };
   @override
   String toString() => message;
 }
@@ -747,14 +834,12 @@ class EchoManager extends ChangeNotifier {
     try {
       decoded = jsonDecode(text);
     } on FormatException {
-      throw const EchoInstallException(
-        'That URL did not return an Echo extension index.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.notIndex);
     }
     try {
       return parseEchoIndex(decoded);
-    } on EchoFormatException catch (e) {
-      throw EchoInstallException(e.message);
+    } on EchoFormatException {
+      throw const EchoInstallException(EchoInstallErrorKind.notIndex);
     }
   }
 
@@ -776,9 +861,7 @@ class EchoManager extends ChangeNotifier {
     }
     final uri = Uri.tryParse(trimmed);
     if (uri == null || !isPublicHttpsUrl(uri)) {
-      throw const EchoInstallException(
-        'Enter a public https Echo index URL.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.enterPublicHttpsUrl);
     }
     final fetched = await _fetchIndexText(
       trimmed,
@@ -786,10 +869,8 @@ class EchoManager extends ChangeNotifier {
         final parsed = _parseIndexText(body);
         if (parsed.extensions.isEmpty) {
           throw EchoInstallException(
-            'That index lists no supported extensions '
-            '(${parsed.filteredCounts.values.fold(0, (a, b) => a + b)} '
-            'filtered out: only music and lyrics extensions '
-            'are supported; tracker and misc are not).',
+            EchoInstallErrorKind.noSupportedExtensionsFiltered,
+            count: parsed.filteredCounts.values.fold<int>(0, (a, b) => a + b),
           );
         }
         return true;
@@ -797,9 +878,7 @@ class EchoManager extends ChangeNotifier {
     );
     final parsed = _parseIndexText(fetched.text);
     if (parsed.extensions.isEmpty) {
-      throw const EchoInstallException(
-        'That index lists no supported extensions.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.noSupportedExtensions);
     }
     final repo = EchoRepo(
       key: key,
@@ -832,25 +911,18 @@ class EchoManager extends ChangeNotifier {
         validate: (body) {
           final parsed = _parseIndexText(body);
           if (parsed.extensions.isEmpty) {
-            throw const EchoInstallException(
-              'That index lists no supported extensions.',
-            );
+            throw const EchoInstallException(EchoInstallErrorKind.noSupportedExtensions);
           }
           return true;
         },
       );
       if (fetched.freshness == IndexCacheFreshness.stale) {
         if (background) return 0;
-        throw const EchoInstallException(
-          'That index could not be refreshed; '
-          'the installed copy was kept.',
-        );
+        throw const EchoInstallException(EchoInstallErrorKind.refreshKeptInstalled);
       }
       final parsed = _parseIndexText(fetched.text);
       if (parsed.extensions.isEmpty) {
-        throw const EchoInstallException(
-          'That index lists no supported extensions.',
-        );
+        throw const EchoInstallException(EchoInstallErrorKind.noSupportedExtensions);
       }
       final newById = {for (final e in parsed.extensions) e.id: e};
       bool mustStop(EchoExtensionInfo old) {
@@ -1098,8 +1170,8 @@ class EchoManager extends ChangeNotifier {
       if (enabled) {
         throw EchoInstallException(
           freshRepo == null
-              ? 'This repository was removed.'
-              : 'This extension is no longer in the repository.',
+              ? EchoInstallErrorKind.repositoryRemoved
+              : EchoInstallErrorKind.extensionNotInRepository,
         );
       }
       return;
@@ -1145,9 +1217,7 @@ class EchoManager extends ChangeNotifier {
         await _recordQueue.run(() async {
           final current = _storedRepo(repo.key);
           if (current == null) {
-            throw const EchoInstallException(
-              'This repository was removed.',
-            );
+            throw const EchoInstallException(EchoInstallErrorKind.repositoryRemoved);
           }
           final map = _storedMap(current);
           final installed = Map<String, dynamic>.from(
@@ -1194,7 +1264,7 @@ class EchoManager extends ChangeNotifier {
     });
     if (!written) {
       if (enabled) {
-        throw const EchoInstallException('This repository was removed.');
+        throw const EchoInstallException(EchoInstallErrorKind.repositoryRemoved);
       }
       return;
     }
@@ -1210,15 +1280,10 @@ class EchoManager extends ChangeNotifier {
   /// 2026-12-20; was R59 review MEDIUM-3).
   void _requireLoadable(EchoExtensionInfo ext, {String? profileId}) {
     if (!androidSupported) {
-      throw const EchoInstallException(
-        'Echo extensions need Android; they cannot run on '
-        'this platform.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.needAndroid);
     }
     if (!_masterEnabledFor(profileId ?? _profileId)) {
-      throw const EchoInstallException(
-        'Echo extensions are switched off.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.switchedOff);
     }
   }
 
@@ -1240,10 +1305,7 @@ class EchoManager extends ChangeNotifier {
     required String guardProfileId,
   }) {
     if (guardProfileId != _profileId) {
-      throw const EchoInstallException(
-        'The active profile changed, so this was cancelled. '
-        'Try again.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.profileChangedCancelled);
     }
     _requireLoadable(ext, profileId: targetProfileId);
   }
@@ -1306,9 +1368,7 @@ class EchoManager extends ChangeNotifier {
     final profileId = _profileId;
     _requireLoadable(ext, profileId: profileId);
     if (!repo.isInstalled(ext)) {
-      throw const EchoInstallException(
-        'This extension is not installed; enable it first.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.notInstalledEnableFirst);
     }
     await _switchQueue.run(() async {
       final freshRepo = _storedRepo(repoKey);
@@ -1316,9 +1376,7 @@ class EchoManager extends ChangeNotifier {
           .where((e) => e.id == extensionId)
           .firstOrNull;
       if (freshRepo == null || freshExt == null) {
-        throw const EchoInstallException(
-          'This extension is no longer in the repository.',
-        );
+        throw const EchoInstallException(EchoInstallErrorKind.extensionNotInRepository);
       }
       _requireLoadableForCaptured(
         freshExt,
@@ -1372,10 +1430,7 @@ class EchoManager extends ChangeNotifier {
         await _box.put(repoKey, map);
       });
       if (!stillLoadable) {
-        throw const EchoInstallException(
-          'The active profile changed, so trust was not '
-          'recorded. Try again.',
-        );
+        throw const EchoInstallException(EchoInstallErrorKind.profileChangedTrustNotRecorded);
       }
       _loadedArtifacts[freshRepo.artifactKey(freshExt)] =
           _recordStamp(record);
@@ -1394,9 +1449,7 @@ class EchoManager extends ChangeNotifier {
         : '';
     final colon = rest.indexOf(':');
     if (colon <= 0) {
-      throw const EchoInstallException(
-        'This extension cannot be verified.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.cannotBeVerified);
     }
     final tag = rest.substring(0, colon);
     final extId = rest.substring(colon + 1);
@@ -1412,10 +1465,7 @@ class EchoManager extends ChangeNotifier {
       }
     }
     if (repo == null || ext == null) {
-      throw const EchoInstallException(
-        'This extension is no longer in a repository, so it '
-        'cannot be accepted.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.notInAnyRepository);
     }
     // Accept loads and initialises code, so it honours the
     // same NSFW/Android/master gates as enable (R59 review
@@ -1435,10 +1485,7 @@ class EchoManager extends ChangeNotifier {
       if (freshRepo == null ||
           freshExt == null ||
           !_ownsFor(freshRepo.key, profileId)) {
-        throw const EchoInstallException(
-          'This extension is no longer in a repository, so '
-          'it cannot be accepted.',
-        );
+        throw const EchoInstallException(EchoInstallErrorKind.notInAnyRepository);
       }
       _requireLoadableForCaptured(
         freshExt,
@@ -1470,10 +1517,7 @@ class EchoManager extends ChangeNotifier {
         await _box.put(acceptedRepo.key, map);
       });
       if (!stillLoadable) {
-        throw const EchoInstallException(
-          'The active profile changed, so trust was not '
-          'recorded. Try again.',
-        );
+        throw const EchoInstallException(EchoInstallErrorKind.profileChangedTrustNotRecorded);
       }
       _loadedArtifacts[artifactKey] = _recordStamp(record);
     });
@@ -1543,7 +1587,7 @@ class EchoManager extends ChangeNotifier {
     }
     final path = record?['path'] as String?;
     if (path == null || path.isEmpty) {
-      throw const EchoInstallException('This extension is not installed.');
+      throw const EchoInstallException(EchoInstallErrorKind.notInstalled);
     }
     final capabilities = await _service.loadInstalled(
       artifactKey,
@@ -1552,10 +1596,7 @@ class EchoManager extends ChangeNotifier {
       type: ext.type,
     );
     if (capabilities == null) {
-      throw const EchoInstallException(
-        'This extension could not be loaded. It may have been '
-        'quarantined by the trust gate.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.couldNotBeLoaded);
     }
     // Stamp the version that was loaded, not whatever the
     // record says now: if an update replaced the record
@@ -1697,24 +1738,16 @@ class EchoManager extends ChangeNotifier {
     void requirePlayable() {
       if (viewerIdentity != null &&
           viewerIdentity != captureContext().viewerIdentity) {
-        throw const EchoInstallException(
-          'This extension is no longer active.',
-        );
+        throw const EchoInstallException(EchoInstallErrorKind.noLongerActive);
       }
       if (captured != _profileId) {
-        throw const EchoInstallException(
-          'This extension is no longer active.',
-        );
+        throw const EchoInstallException(EchoInstallErrorKind.noLongerActive);
       }
       if (track.explicitUnknown && !identityLoaded) {
-        throw const EchoInstallException(
-          'This track cannot play before a profile loads.',
-        );
+        throw const EchoInstallException(EchoInstallErrorKind.trackBeforeProfile);
       }
       if (track.fromCatalog && !catalogAvailable) {
-        throw const EchoInstallException(
-          'The catalog is not available for this profile.',
-        );
+        throw const EchoInstallException(EchoInstallErrorKind.catalogNotAvailable);
       }
     }
 
@@ -1724,9 +1757,7 @@ class EchoManager extends ChangeNotifier {
     if (isBuiltinRadioTrack(track)) {
       final url = builtinRadioStreamUrl(track);
       if (url == null) {
-        throw const EchoInstallException(
-          'This station has no playable stream.',
-        );
+        throw const EchoInstallException(EchoInstallErrorKind.stationNoStream);
       }
       return [EchoStream(url: url, isLive: true)];
     }
@@ -1739,9 +1770,7 @@ class EchoManager extends ChangeNotifier {
       final offline = builtinLibrivoxOfflineFile(track);
       if (offline != null) {
         if (!File(offline).existsSync()) {
-          throw const EchoInstallException(
-            'This downloaded chapter file is missing.',
-          );
+          throw const EchoInstallException(EchoInstallErrorKind.chapterFileMissing);
         }
         return [EchoStream(url: Uri.file(offline).toString())];
       }
@@ -1756,33 +1785,25 @@ class EchoManager extends ChangeNotifier {
         }
       }
       if (url == null) {
-        throw const EchoInstallException(
-          'This audiobook has no playable chapter.',
-        );
+        throw const EchoInstallException(EchoInstallErrorKind.audiobookNoChapter);
       }
       return [EchoStream(url: url)];
     }
     final active = _currentlyActive(track.extensionKey, captured);
     if (active == null) {
-      throw const EchoInstallException(
-        'This extension is no longer active.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.noLongerActive);
     }
     await _ensureLoaded(active.repo, active.extension);
     requirePlayable();
     if (_currentlyActive(track.extensionKey, captured) == null) {
-      throw const EchoInstallException(
-        'This extension is no longer active.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.noLongerActive);
     }
     final streams = await _service.resolveStreams(track);
     // The gate may have closed while the extension resolved:
     // re-check before the player is handed anything to open.
     requirePlayable();
     if (_currentlyActive(track.extensionKey, captured) == null) {
-      throw const EchoInstallException(
-        'This extension is no longer active.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.noLongerActive);
     }
     return streams;
   }
@@ -1826,9 +1847,7 @@ class EchoManager extends ChangeNotifier {
 
   void _requireCatalogContext(EchoContextSnapshot captured) {
     if (!contextStillValid(captured) || !catalogAvailable) {
-      throw const EchoInstallException(
-        'The catalog is not available for this profile.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.catalogNotAvailable);
     }
   }
 
@@ -1841,23 +1860,17 @@ class EchoManager extends ChangeNotifier {
     _requireCatalogContext(captured);
     final active = _currentlyActive(artifactKey, captured.sourceProfileId);
     if (active == null) {
-      throw const EchoInstallException(
-        'This extension is no longer active.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.noLongerActive);
     }
     await _ensureLoaded(active.repo, active.extension);
     _requireCatalogContext(captured);
     if (_currentlyActive(artifactKey, captured.sourceProfileId) == null) {
-      throw const EchoInstallException(
-        'This extension is no longer active.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.noLongerActive);
     }
     final raw = await _service.homeFeed(artifactKey);
     _requireCatalogContext(captured);
     if (_currentlyActive(artifactKey, captured.sourceProfileId) == null) {
-      throw const EchoInstallException(
-        'This extension is no longer active.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.noLongerActive);
     }
     if (raw == null) return null;
     final shelves = raw is Map
@@ -1877,34 +1890,26 @@ class EchoManager extends ChangeNotifier {
     final captured = captureContext();
     _requireCatalogContext(captured);
     if (!entity.allowedUnder(catalogGate)) {
-      throw const EchoInstallException(
-        'This is not available for this profile.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.notAvailableForProfile);
     }
     final active = _currentlyActive(
       entity.extensionKey,
       captured.sourceProfileId,
     );
     if (active == null) {
-      throw const EchoInstallException(
-        'This extension is no longer active.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.noLongerActive);
     }
     await _ensureLoaded(active.repo, active.extension);
     _requireCatalogContext(captured);
     if (_currentlyActive(entity.extensionKey, captured.sourceProfileId) ==
         null) {
-      throw const EchoInstallException(
-        'This extension is no longer active.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.noLongerActive);
     }
     final raw = await _service.catalogDetail(entity);
     _requireCatalogContext(captured);
     if (_currentlyActive(entity.extensionKey, captured.sourceProfileId) ==
         null) {
-      throw const EchoInstallException(
-        'This extension is no longer active.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.noLongerActive);
     }
     final detail = mapEchoCatalogDetail(
       raw,
@@ -1912,9 +1917,7 @@ class EchoManager extends ChangeNotifier {
       gate: catalogGate,
     );
     if (detail == null) {
-      throw const EchoInstallException(
-        'This could not be opened.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.couldNotBeOpened);
     }
     return detail;
   }
@@ -1929,29 +1932,21 @@ class EchoManager extends ChangeNotifier {
     final captured = captureContext();
     _requireCatalogContext(captured);
     if (!seed.allowedUnder(catalogGate)) {
-      throw const EchoInstallException(
-        'Radio is not available for this profile.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.radioNotAvailable);
     }
     final active = _currentlyActive(seed.extensionKey, captured.sourceProfileId);
     if (active == null) {
-      throw const EchoInstallException(
-        'This extension is no longer active.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.noLongerActive);
     }
     await _ensureLoaded(active.repo, active.extension);
     _requireCatalogContext(captured);
     if (_currentlyActive(seed.extensionKey, captured.sourceProfileId) == null) {
-      throw const EchoInstallException(
-        'This extension is no longer active.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.noLongerActive);
     }
     final raw = await _service.radio(seed);
     _requireCatalogContext(captured);
     if (_currentlyActive(seed.extensionKey, captured.sourceProfileId) == null) {
-      throw const EchoInstallException(
-        'This extension is no longer active.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.noLongerActive);
     }
     final detail = mapEchoCatalogDetail(
       raw,
@@ -1960,7 +1955,7 @@ class EchoManager extends ChangeNotifier {
       radioSeed: true,
     );
     if (detail == null) {
-      throw const EchoInstallException('Radio could not be started.');
+      throw const EchoInstallException(EchoInstallErrorKind.radioCouldNotStart);
     }
     return detail;
   }
@@ -2008,9 +2003,7 @@ class EchoManager extends ChangeNotifier {
     }
     final uri = Uri.tryParse(url);
     if (uri == null || !isPublicHttpsUrl(uri)) {
-      throw const EchoInstallException(
-        'Only public https URLs can be added.',
-      );
+      throw const EchoInstallException(EchoInstallErrorKind.onlyPublicHttps);
     }
     try {
       final result = await cache.getOrFetch(
@@ -2031,16 +2024,23 @@ class EchoManager extends ChangeNotifier {
     } on EchoInstallException {
       rethrow;
     } on IndexCacheException catch (e) {
-      throw EchoInstallException(switch (e.status) {
-        429 => 'The host is rate-limiting requests. Try again later.',
+      final status = e.status;
+      if (status != null && status != 429) {
+        throw EchoInstallException(
+          EchoInstallErrorKind.hostHttp,
+          status: status,
+        );
+      }
+      throw EchoInstallException(switch (status) {
+        429 => EchoInstallErrorKind.rateLimited,
         null when e.message.contains('timed out') =>
-          'The request timed out.',
-        null when e.message.contains('too large') => 'That file is too large.',
-        final status? => 'The host answered HTTP $status.',
-        _ => 'The request failed.',
+          EchoInstallErrorKind.requestTimedOut,
+        null when e.message.contains('too large') =>
+          EchoInstallErrorKind.fileTooLarge,
+        _ => EchoInstallErrorKind.requestFailed,
       });
     } catch (_) {
-      throw const EchoInstallException('The request failed.');
+      throw const EchoInstallException(EchoInstallErrorKind.requestFailed);
     }
   }
 
@@ -2049,13 +2049,11 @@ class EchoManager extends ChangeNotifier {
     var uri = Uri.tryParse(url);
     for (var hop = 0; ; hop++) {
       if (uri == null || !isPublicHttpsUrl(uri)) {
-        throw const EchoInstallException(
-          'Only public https URLs can be added.',
-        );
+        throw const EchoInstallException(EchoInstallErrorKind.onlyPublicHttps);
       }
       final remaining = deadline.difference(DateTime.now());
       if (remaining <= Duration.zero) {
-        throw const EchoInstallException('The request timed out.');
+        throw const EchoInstallException(EchoInstallErrorKind.requestTimedOut);
       }
       final cancel = CancelToken();
       final Response<ResponseBody> response;
@@ -2081,9 +2079,9 @@ class EchoManager extends ChangeNotifier {
               },
             );
       } on TimeoutException {
-        throw const EchoInstallException('The request timed out.');
+        throw const EchoInstallException(EchoInstallErrorKind.requestTimedOut);
       } catch (_) {
-        throw const EchoInstallException('The request failed.');
+        throw const EchoInstallException(EchoInstallErrorKind.requestFailed);
       }
       final status = response.statusCode ?? 0;
       if (status >= 300 && status < 400) {
@@ -2091,7 +2089,7 @@ class EchoManager extends ChangeNotifier {
         cancel.cancel();
         await cancelStream(response.data?.stream);
         if (location == null || hop >= 3) {
-          throw const EchoInstallException('Too many redirects.');
+          throw const EchoInstallException(EchoInstallErrorKind.tooManyRedirects);
         }
         uri = uri.resolve(location);
         continue;
@@ -2099,14 +2097,12 @@ class EchoManager extends ChangeNotifier {
       if (status == 429) {
         cancel.cancel();
         await cancelStream(response.data?.stream);
-        throw const EchoInstallException(
-          'The host is rate-limiting requests. Try again later.',
-        );
+        throw const EchoInstallException(EchoInstallErrorKind.rateLimited);
       }
       if (status != 200) {
         cancel.cancel();
         await cancelStream(response.data?.stream);
-        throw EchoInstallException('The host answered HTTP $status.');
+        throw EchoInstallException(EchoInstallErrorKind.hostHttp, status: status);
       }
       try {
         final bytes = await readStreamBounded(
@@ -2119,8 +2115,8 @@ class EchoManager extends ChangeNotifier {
       } on BoundedStreamException catch (e) {
         throw EchoInstallException(
           e.failure == BoundedStreamFailure.tooLarge
-              ? 'That file is too large.'
-              : 'The request timed out.',
+              ? EchoInstallErrorKind.fileTooLarge
+              : EchoInstallErrorKind.requestTimedOut,
         );
       }
     }

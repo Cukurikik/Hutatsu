@@ -323,9 +323,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searching => '搜索中';
 
   @override
-  String get searchingEllipsis => '搜索中…';
-
-  @override
   String get downloading => '下载中…';
 
   @override
@@ -376,9 +373,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get settingsSectionAccount => '账号与同步';
-
-  @override
   String get settingsSectionSources => '来源';
 
   @override
@@ -404,9 +398,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsSectionAbout => '关于';
-
-  @override
-  String get settingsSectionAccountSummary => '追番、Discord、备份、同步';
 
   @override
   String get settingsSectionSourcesSummary => '扩展、当前来源、更新';
@@ -439,25 +430,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get couldNotExportLogs => '无法导出日志';
 
   @override
-  String get logsShareSubject => 'Hutatsu 日志';
-
-  @override
   String get signInSubtitle => '同步列表、历史和继续观看';
-
-  @override
-  String get signInSubtitleTv => '同步列表和继续观看';
 
   @override
   String get connections => '关联账号';
 
   @override
   String get discord => '不和谐';
-
-  @override
-  String get discordSubtitle => 'Rich Presence — 显示正在观看';
-
-  @override
-  String get discordActivityStatus => 'Activity status';
 
   @override
   String get discordOnlineStatus => 'Discord status';
@@ -473,42 +452,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get presenceDnd => 'Do not disturb';
-
-  @override
-  String get presenceNameShows => 'Name shows';
-
-  @override
-  String get presenceDetailsShows => 'Details show';
-
-  @override
-  String get presenceStateShows => 'State shows';
-
-  @override
-  String get presenceSourceApp => 'App name';
-
-  @override
-  String get presenceSourceTitle => 'Title';
-
-  @override
-  String get presenceSourceEpisode => 'Episode';
-
-  @override
-  String get presenceLargeImage => 'Large image';
-
-  @override
-  String get presenceSmallImage => 'Small image';
-
-  @override
-  String get presenceImagePoster => 'Poster';
-
-  @override
-  String get presenceImageLogo => 'App logo';
-
-  @override
-  String get presenceImageOff => 'Off';
-
-  @override
-  String get presenceShowButton => 'Open button';
 
   @override
   String get presenceButtonLabel => 'Button label';
@@ -581,17 +524,6 @@ class AppLocalizationsZh extends AppLocalizations {
       'Browsing only — titles still play through your own sources';
 
   @override
-  String get pinAsHomeRow => 'Pin as home row';
-
-  @override
-  String get unpinHomeRow => 'Unpin';
-
-  @override
-  String pinLimitReached(int count) {
-    return 'You can pin up to $count services';
-  }
-
-  @override
   String get streamingRegion => 'Streaming region';
 
   @override
@@ -658,13 +590,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appearance => '外观';
 
   @override
-  String get appearanceSubtitle => '强调色、海报角标';
-
-  @override
   String get searchLayout => '搜索布局';
-
-  @override
-  String get searchLayoutSubtitle => '跨来源结果的展示方式';
 
   @override
   String get searchLayoutBlurb => '跨来源结果的展示方式。纵向＝每个来源一个网格；横向＝每个来源一行可滚动列表。';
@@ -677,9 +603,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get batchDownloadStyle => '批量下载样式';
-
-  @override
-  String get batchDownloadStyleSubtitle => '多集下载面板的外观';
 
   @override
   String get batchDownloadStyleBlurb => '下载整季时显示的面板。下载内容完全相同，只是选择界面不同。';
@@ -752,9 +675,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get website => '网站';
 
   @override
-  String get communityChat => '社区聊天';
-
-  @override
   String get joinTheServer => '加入服务器';
 
   @override
@@ -780,9 +700,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get betaUpdatesSubtitle => '提前获取预发布版本 — 可能不稳定';
-
-  @override
-  String get supportTheApp => '支持应用';
 
   @override
   String get buyMeACoffee => '请我喝杯咖啡';
@@ -829,9 +746,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pinMismatch => 'PINs do not match';
 
   @override
-  String get pinTooShort => 'Use at least 4 characters';
-
-  @override
   String get changeProfilePin => 'Change PIN';
 
   @override
@@ -869,15 +783,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scheduleExportIcs => '导出日历 (.ics)';
-
-  @override
-  String get scheduleExportIcsBlocked => '儿童档案、无痕模式或档案加载完成前无法导出日历。';
-
-  @override
-  String get scheduleExportIcsEmpty => '暂无即将到来的内容可导出。';
-
-  @override
-  String get scheduleExportIcsFailed => '日历导出失败。';
 
   @override
   String get scheduleExportBlocked => '为保护此个人资料的隐私，日历导出目前不可用。';
@@ -925,79 +830,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shaderOff => '关';
 
   @override
-  String get shaderOffDesc => '不增强';
-
-  @override
-  String get shaderSharpen => '锐化';
-
-  @override
-  String get shaderSharpenDesc => '恢复细节 — 适合清晰片源';
-
-  @override
-  String get shaderDeblur => '去模糊';
-
-  @override
-  String get shaderDeblurDesc => '柔和还原 — 适合模糊片源';
-
-  @override
-  String get shaderDenoise => '降噪';
-
-  @override
-  String get shaderDenoiseDesc => '去除噪点 — 适合压缩片源';
-
-  @override
-  String get shaderTierHigh => '高端 GPU';
-
-  @override
-  String get shaderTierHighDesc => '较重的 VL 超分 + HQ 缩放 — 需要强劲 GPU';
-
-  @override
-  String get shaderTierMid => '中端 GPU';
-
-  @override
-  String get shaderTierMidDesc => '轻度超分 + 去色带 — 多数手机可流畅运行';
-
-  @override
-  String get playerInfoResolution => '分辨率';
-
-  @override
   String get playerInfoSource => '来源';
 
   @override
-  String get playerInfoQuality => '画质';
-
-  @override
-  String get playerInfoVideoCodec => '视频编码';
-
-  @override
-  String get playerInfoAudioCodec => '音频编码';
-
-  @override
-  String get playerInfoFrameRate => '帧率';
-
-  @override
-  String get playerInfoVideoBitrate => '视频比特率';
-
-  @override
-  String get playerInfoBuffer => '缓冲';
-
-  @override
-  String get playerInfoDroppedFrames => '丢帧';
-
-  @override
   String get playerInfoDecoder => '解码器';
-
-  @override
-  String get playerInfoSpeed => '速度';
-
-  @override
-  String get playerInfoAudioTrack => '音轨';
-
-  @override
-  String get playerInfoSubtitleTrack => '字幕轨';
-
-  @override
-  String get playerInfoAudioBoost => '音频增强';
 
   @override
   String get statusPlanToWatch => '计划观看';
@@ -1066,9 +902,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get homeRows => '自定义主页';
-
-  @override
-  String get homeRowsSubtitle => '选择主页上显示的内容';
 
   @override
   String get homeRowsFromYourLists => '来自你的列表';
@@ -1175,31 +1008,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get copyDetails => '复制详情';
 
   @override
-  String get goodToHaveYouHere => '很高兴你来了。';
-
-  @override
-  String get onboardingIntro => '动画、漫画和小说 — 都在一个应用里，按你的方式设置。';
-
-  @override
-  String get youChooseWhatsInside => '内容由你决定';
-
-  @override
-  String get addTheSourcesYouWant => '添加想用的来源 — 方法如下。';
-
-  @override
   String get openProviders => '打开扩展';
-
-  @override
-  String get pickStreamingMangaOrNovels => '选择在线观看、漫画或小说';
-
-  @override
-  String get pasteInARepositoryLink => '粘贴仓库链接';
-
-  @override
-  String get browseAndGrab => '浏览并挑选喜欢的';
-
-  @override
-  String get readyWhenYouAre => '准备好了就开始。';
 
   @override
   String get addSourcesNow => '现在添加来源';
@@ -1239,19 +1048,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tapZonesReset => '已重置点按区域';
-
-  @override
-  String get noUPIAppFoundUPIIDCopiedPasteItInYourUPIApp =>
-      '未找到 UPI 应用 — 已复制 UPI ID，请粘贴到你的 UPI 应用中';
-
-  @override
-  String get donateWithPayPal => '通过 PayPal 捐赠';
-
-  @override
-  String get payViaUPI => '通过 UPI 支付';
-
-  @override
-  String get copyUPIID => '复制 UPI ID';
 
   @override
   String get readingMode => '阅读模式';
@@ -1485,9 +1281,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get closeConfirmation => '关闭确认';
 
   @override
-  String get megaskipDuration => 'MegaSkip 时长';
-
-  @override
   String get defaultPlayer => '默认播放器';
 
   @override
@@ -1578,9 +1371,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get seekButtonDuration => '快进时长';
 
   @override
-  String get selectSeekButtonDurationDescription => '选择快进按钮的跳转时长';
-
-  @override
   String get nativeTVPlayer => '系统电视播放器';
 
   @override
@@ -1597,13 +1387,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get softwareAudioDolbyDTS => '软件音频（Dolby/DTS）';
-
-  @override
-  String get seekPreviewOnline => '进度预览（在线）';
-
-  @override
-  String get thumbnailsWhileScrubbingStreamsCostsExtraData =>
-      '拖动进度时显示缩略图 — 会多用流量';
 
   @override
   String get inAppMiniPlayer => 'In-app mini-player';
@@ -1690,12 +1473,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trueBlackForOLED => 'OLED 真黑';
-
-  @override
-  String get posterBadges => '海报角标';
-
-  @override
-  String get qualityAndSubDubBadges => '画质与字幕/配音角标';
 
   @override
   String get animateLists => '列表动画';
@@ -1797,9 +1574,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get seeAll => '查看全部';
-
-  @override
-  String get libraryLabel => '资料库';
 
   @override
   String get sortBy => '排序';
@@ -1940,9 +1714,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noSourcesInstalled => '尚未安装来源';
-
-  @override
-  String get fromYourResults => '· 来自搜索结果';
 
   @override
   String get any => '不限';
@@ -2119,16 +1890,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get translated => '已翻译';
 
   @override
-  String get thisSourceCanTBeCastTryAnotherSource => '此来源无法投屏 — 请换一个来源。';
-
-  @override
   String get rewind10Seconds => '后退 10 秒';
 
   @override
   String get forward10Seconds => '前进 10 秒';
-
-  @override
-  String get stopCasting => '停止投屏';
 
   @override
   String get usingTheBuiltInPlayerForThisSource => '此来源将使用内置播放器。';
@@ -2163,12 +1928,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get skipRecap => '跳过前情';
-
-  @override
-  String get unlockControls => '解锁控件';
-
-  @override
-  String get tapToUnlock => '点按解锁';
 
   @override
   String get subtitleDelay => '字幕延迟';
@@ -2268,9 +2027,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get textSize => '文字大小';
 
   @override
-  String get appliesStraightAway => '立即生效';
-
-  @override
   String get left => '左对齐';
 
   @override
@@ -2352,9 +2108,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get refreshEpisodes => '刷新剧集';
 
   @override
-  String get reverseList => '反向排列列表';
-
-  @override
   String get seasons => '季';
 
   @override
@@ -2434,9 +2187,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noSourcesFoundForThisEpisode => '未找到此集的来源';
-
-  @override
-  String get starring => '主演';
 
   @override
   String get creators => '创作者';
@@ -2598,12 +2348,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreComplete => '还原完成';
 
   @override
-  String get saveToAFile => '保存到文件';
-
-  @override
-  String get saveABackupFileToYourDownloadsFolder => '将备份文件保存到下载文件夹';
-
-  @override
   String get backUpToCloud => '备份到云端';
 
   @override
@@ -2623,9 +2367,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get episodesYouDownloadAppearHere => '下载的剧集会出现在这里';
-
-  @override
-  String get deleteAllEpisodes => '删除全部剧集';
 
   @override
   String get deleteAllDownloads => '要删除全部下载吗？';
@@ -2661,9 +2402,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get searchDownloads => '搜索下载';
 
   @override
-  String get deleteAllChapters => '删除全部章节';
-
-  @override
   String get deleteAllChapters2 => '要删除全部章节吗？';
 
   @override
@@ -2683,9 +2421,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noDownloadsMatchYourSearch => '没有符合搜索的下载';
-
-  @override
-  String get collapseAll => '全部折叠';
 
   @override
   String get requestedControl => '已请求控制';
@@ -2929,9 +2664,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '尚未添加 Mihon 仓库。\\n点按「添加 Mihon 仓库」来添加。';
 
   @override
-  String get n1Update => '1 个更新';
-
-  @override
   String get noExtensionsFoundInThisRepo => '此仓库中没有扩展。';
 
   @override
@@ -3007,19 +2739,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get categories => '分类';
 
   @override
-  String get moviesSeries2 => '电影/剧集';
-
-  @override
   String get longPressASourceToPinItToTheTop => '长按来源可将其固定到顶部';
 
   @override
   String get searchSources => '搜索来源';
-
-  @override
-  String get justLook => '先看看';
-
-  @override
-  String get moveProgressHere => '将进度移到这里';
 
   @override
   String get newAniListList => '新建 AniList 列表';
@@ -3043,9 +2766,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get yourTrackersDisagree => '各追番记录不一致';
 
   @override
-  String get applyingSetsThemAllToTheNumberBelow => '应用后会把它们全部设为下面的数字。';
-
-  @override
   String get wrongTitleChangeMatch => '标题不对？  更改匹配';
 
   @override
@@ -3064,9 +2784,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noDescriptionAvailable => '暂无简介。';
 
   @override
-  String get playWith => '用此播放…';
-
-  @override
   String get playMirror => '播放镜像';
 
   @override
@@ -3083,25 +2800,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reloadLinks => '重新加载链接';
 
   @override
-  String get fetchFreshStreamsIfPlaybackKeepsFailing => '播放一直失败时获取新的串流';
-
-  @override
   String get alsoUpdatesYourConnectedTrackers => '同时更新已关联的追番';
 
   @override
-  String get markThisAndAllAboveAsWatched => '将此项及上方全部标为已看';
-
-  @override
-  String get playThisEpisodeWith => '用此播放本集';
-
-  @override
-  String get builtInPlayer => '内置播放器';
-
-  @override
   String get mpvPlayer => 'mpv';
-
-  @override
-  String get otherApps => '其他应用';
 
   @override
   String get seeAll2 => '查看全部';
@@ -3157,13 +2859,7 @@ class AppLocalizationsZh extends AppLocalizations {
       'Delete this series? Your titles stay on My List.';
 
   @override
-  String get notInAny => '未加入任何';
-
-  @override
   String get status2 => '地位';
-
-  @override
-  String get applyChanges => '应用更改';
 
   @override
   String get navigationBar => '导航栏';
@@ -3270,9 +2966,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get navTabsStreamingOnly => '仅限流媒体播放';
-
-  @override
   String get navTabsRemove => '消除';
 
   @override
@@ -3353,9 +3046,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get allTypes => '所有类型';
-
-  @override
   String get nothingHereInThisFilter => '此筛选器中没有任何内容';
 
   @override
@@ -3384,9 +3074,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get characters => '人物';
-
-  @override
-  String get noCastInformation => '无演员信息';
 
   @override
   String get noRelatedTitles => '没有相关标题';
@@ -3567,17 +3254,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String chapterCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count Chapters',
-      one: '1 Chapter',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get thisSourceNeedsSpecialHeadersUsingBuiltIn =>
       '使用内置播放器时，此源需要外部播放器无法发送的特殊标头。';
 
@@ -3750,11 +3426,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String fromEpisode(int episode) {
     return '来自 E$episode';
-  }
-
-  @override
-  String episodeWithTitle(int number, String title) {
-    return 'E$number · $title';
   }
 
   @override
@@ -3939,9 +3610,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get logOutQuestion => '退出登录？';
-
-  @override
   String get contentShows => '演出';
 
   @override
@@ -4032,22 +3700,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get supportTitle => '支持';
 
   @override
-  String enjoyingApp(String appName) {
-    return '享受 $appName吗？';
-  }
-
-  @override
-  String donateBlurb(String appName) {
-    return '$appName 完全免费且无广告。如果它已经赢得了你手机主屏幕的一席之地，不妨打赏一点小费，让它发展得更好——用于添加新功能、修复漏洞和加快更新速度。你的每一份支持都弥足珍贵。谢谢！♥';
-  }
-
-  @override
-  String get upiIdCopied => 'UPI ID 已复制';
-
-  @override
-  String get upiIndia => 'UPI · 印度';
-
-  @override
   String get askBeforeJumpingSubtitle => '打开与上次离开位置不同的页面，可以在不中断进度的情况下查看其他内容。';
 
   @override
@@ -4071,9 +3723,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get nativeTvPlayerSubtitle => '推荐。仅当您更喜欢旧版播放器时才可关闭。';
-
-  @override
-  String get softwareAudioSubtitle => '仅当杜比/DTS音频无声时才开启——在某些电视上可能不稳定。';
 
   @override
   String get playerInfoOff => '离开';
@@ -4377,9 +4026,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get youReTheHost => '你是主持人';
-
-  @override
   String couldnTCreateParty(String error) {
     return '无法创建政党： $error';
   }
@@ -4389,21 +4035,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get movie => '电影';
-
-  @override
-  String epWithTime(String episode, String time) {
-    return 'Ep $episode · $time';
-  }
-
-  @override
-  String chooseChapterSemantic(String title, String subtitle) {
-    return '$title， $subtitle。选择章节';
-  }
-
-  @override
-  String chapterProgress(int current, int total) {
-    return '第 $current / $total章';
-  }
 
   @override
   String chapterNumber(int number) {
@@ -4459,12 +4090,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get faqDownloadsA => '设置 → 下载 — 随时离线观看。';
-
-  @override
-  String get resetPasswordBody => '请输入您的账户邮箱，我们将发送一个链接供您设置新密码。';
-
-  @override
-  String get couldnTSignIn => '无法登录';
 
   @override
   String get aniyomi => '阿尼约米';
@@ -4627,11 +4252,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get openThisSource => '打开此源代码';
 
   @override
-  String nameRemovedFromSearch(String name) {
-    return '从搜索中移除$name ';
-  }
-
-  @override
   String connectLabel(String label) {
     return '连接 $label';
   }
@@ -4671,41 +4291,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String sourcesCount(int count) {
     return '$count 个来源';
-  }
-
-  @override
-  String removeRepoSemantic(String name) {
-    return '$name，移除仓库';
-  }
-
-  @override
-  String repoDisplaySemantic(String name) {
-    return '$name，';
-  }
-
-  @override
-  String entryInstalledSemantic(String name, String state) {
-    return '$name， $state';
-  }
-
-  @override
-  String repoSourcesCount(String name, int count) {
-    return '$name， $count 个来源';
-  }
-
-  @override
-  String repoRefreshSemantic(String name) {
-    return '$name，刷新';
-  }
-
-  @override
-  String repoUpdateAllSemantic(String name, int count) {
-    return '$name，更新所有（$count）';
-  }
-
-  @override
-  String repoRemoveSemantic(String name) {
-    return '$name，移除';
   }
 
   @override
@@ -4910,9 +4495,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sourceFallback => '来源';
-
-  @override
-  String get expandAll => '展开全部';
 
   @override
   String downloadedSummary(int count, String size) {
@@ -5173,11 +4755,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String todayWithDate(String date) {
-    return '今天， $date';
-  }
-
-  @override
   String extensionCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -5344,27 +4921,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get providersWaitingInSettings => '立即添加来源，或者先四处看看——“提供商”始终在“设置”中等待着您。';
-
-  @override
-  String get bufferSizeLow => '低（32 MB）— 低内存/电视';
-
-  @override
-  String get bufferSizeDefault => '默认（128 MB）';
-
-  @override
-  String get bufferSizeHigh => '高画质（512 MB）— 更流畅';
-
-  @override
-  String get bufferLengthLow => '低（15秒）— 低内存/电视';
-
-  @override
-  String get bufferLengthDefault => '默认值（60秒）';
-
-  @override
-  String get bufferLengthHigh => '高（120）—更平滑';
-
-  @override
-  String get bufferLengthMax => '最大（300秒）——最长';
 
   @override
   String nUpdatesAvailable(int count) {
@@ -5673,9 +5229,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get enableAdultCatalogueBody =>
       'Search and browse may return 18+ titles from your metadata provider. Simkl has no such setting and is unaffected.';
-
-  @override
-  String get adultOnly => 'Adult';
 
   @override
   String get yourSavedAnimeList => 'Your saved anime list';
@@ -6048,12 +5601,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get customBuffer => 'Custom Playback Buffers';
-
-  @override
-  String get customBufferSummaryOn => 'On — your own values';
-
-  @override
-  String get customBufferSummaryOff => 'Off — default buffer';
 
   @override
   String get customBufferDescription =>
@@ -9063,15 +8610,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get ratingUpper => '评分';
-
-  @override
-  String get sortHighestRated => '评分最高';
-
-  @override
-  String get searchRatingUnknownNote => '部分结果没有评分';
-
-  @override
   String get profileEditProfile => '编辑个人资料';
 
   @override
@@ -9169,9 +8707,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get profileRemoveCover => '移除封面';
 
   @override
-  String get profileKidsSubtitle => '隐藏成人分级的目录标题';
-
-  @override
   String get profileUsePrimarySources => '使用主要来源';
 
   @override
@@ -9180,9 +8715,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get profileUsePrimarySourcesOffSubtitle => '此个人资料保留自己的来源列表，初始为空。';
-
-  @override
-  String get profileKidsDisclaimer => '儿童资料仅在有分级信息时隐藏成人分级的目录标题。这不是家长锁。';
 
   @override
   String get profileDeleteProfile => '删除个人资料';
@@ -9893,9 +9425,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get orDivider => '或';
-
-  @override
   String get providerSignInUnavailable => '该登录方式不可用。请改用邮箱。';
 
   @override
@@ -10220,9 +9749,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spoilerShieldSubtitle => '模糊尚未观看的简介和剧集图片；点按显示';
 
   @override
-  String get spoilerHiddenTapToReveal => '剧透已隐藏 — 点按显示';
-
-  @override
   String get echoPersonalRadio => '个人电台';
 
   @override
@@ -10327,26 +9853,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get bulkSelect => '多选';
-
-  @override
-  String get newSmartList => '新建智能列表';
-
-  @override
-  String get smartListName => '智能列表名称';
-
-  @override
-  String get addToCategory => '添加到分类';
-
-  @override
-  String bulkRemoveConfirm(int count) {
-    return '从列表中移除 $count 个标题？';
-  }
-
-  @override
-  String get deleteSmartListConfirm => '删除此智能列表？标题仍保留在列表中。';
-
-  @override
   String get music => '音乐';
 
   @override
@@ -10399,161 +9905,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get musicClearHistory => '清除';
-
-  @override
-  String get parentalControlsTitle => 'Parental controls';
-
-  @override
-  String get parentalControlsSubtitle =>
-      'Local limits per profile, off until a parent turns them on';
-
-  @override
-  String get parentalControlsBlurb =>
-      'Stored only on this device and off until a parent turns them on for a profile. Downloads and extension installs are enforced now; watch-time enforcement in the player and reader is not wired yet.';
-
-  @override
-  String get parentalAdminBlocked =>
-      'Only a loaded adult profile can change parental controls. Kids profiles, incognito, the guest bucket, and a profile that has not loaded yet are blocked.';
-
-  @override
-  String get parentalKidsProfile => 'Kids profile';
-
-  @override
-  String get parentalNoPinWarning =>
-      'No parent PIN is set for this profile yet. Anyone on an adult profile could change these settings.';
-
-  @override
-  String get parentalDailyLimit => 'Daily limit';
-
-  @override
-  String get parentalDailyLimitHint =>
-      'Minutes per day. Zero is a real cap: nothing today. Removing the limit means no cap.';
-
-  @override
-  String get parentalMinutesPerDay => 'minutes per day';
-
-  @override
-  String get parentalNoLimit => 'No limit';
-
-  @override
-  String get parentalRemoveLimit => 'Remove limit';
-
-  @override
-  String get parentalWindow => 'Allowed hours';
-
-  @override
-  String get parentalWindowHint =>
-      'Start and end as HH:MM. A window may wrap past midnight. Start and end cannot be the same.';
-
-  @override
-  String get parentalWindowStart => 'Start';
-
-  @override
-  String get parentalWindowEnd => 'End';
-
-  @override
-  String get parentalWindowAnyTime => 'Any time';
-
-  @override
-  String get parentalRemoveWindow => 'Remove window';
-
-  @override
-  String get parentalWhitelist => 'Whitelist only';
-
-  @override
-  String get parentalWhitelistSubtitle =>
-      'Only whitelisted titles may be watched or downloaded. An empty whitelist blocks everything.';
-
-  @override
-  String get parentalWhitelistTitles => 'Titles';
-
-  @override
-  String get parentalWhitelistSources => 'Sources';
-
-  @override
-  String get parentalAgeGate => 'Age gate';
-
-  @override
-  String get parentalNoAgeGate => 'No age gate';
-
-  @override
-  String get parentalAgeAll => 'All ages only';
-
-  @override
-  String get parentalAgeUpTo => 'Up to age';
-
-  @override
-  String get parentalBlockDownloads => 'Block downloads';
-
-  @override
-  String get parentalBlockExtensions => 'Block extension installs';
-
-  @override
-  String get parentalReport => 'Local activity report';
-
-  @override
-  String get parentalReportSubtitle =>
-      'Counts only, stored on this device. No titles, nothing sent anywhere.';
-
-  @override
-  String get parentalReportEmpty => 'No report days yet.';
-
-  @override
-  String get parentalReportSessions => 'sessions';
-
-  @override
-  String get parentalReportBlocked => 'blocked';
-
-  @override
-  String get parentalPin => 'Parent PIN';
-
-  @override
-  String get parentalPinSet => 'Set parent PIN';
-
-  @override
-  String get parentalPinChange => 'Change parent PIN';
-
-  @override
-  String get parentalPinEnter => 'Enter parent PIN';
-
-  @override
-  String get parentalPinUnlock => 'Unlock';
-
-  @override
-  String get parentalPinRequired =>
-      'A parent PIN protects this profile\'s settings. Enter it to view or change them.';
-
-  @override
-  String get parentalPinFormat => 'Use a 4- or 6-digit PIN.';
-
-  @override
-  String get parentalPinLocked =>
-      'The parent PIN is locked or unreadable. These settings stay locked.';
-
-  @override
-  String get parentalInvalidValue =>
-      'That value is not valid. Nothing was changed.';
-
-  @override
-  String get parentalReasonIdentity => 'profile not loaded';
-
-  @override
-  String get parentalReasonWindow => 'outside allowed hours';
-
-  @override
-  String get parentalReasonDailyLimit => 'daily limit reached';
-
-  @override
-  String get parentalReasonAgeGate => 'age gate';
-
-  @override
-  String get parentalReasonWhitelist => 'not whitelisted';
-
-  @override
-  String get parentalReasonDownloads => 'downloads blocked';
-
-  @override
-  String get parentalReasonExtensions => 'extensions blocked';
 
   @override
   String notificationsUnread(int count) {
@@ -10835,9 +10186,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spoilerShieldUnavailableSubtitle => '个人资料加载前不可用。';
 
   @override
-  String get spoilerShieldReveal => '点按显示剧透';
-
-  @override
   String get modeIndicatorOffline => '离线';
 
   @override
@@ -11045,18 +10393,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get posterCardSizeLarge => '大';
 
   @override
-  String get modeKids => '儿童';
-
-  @override
-  String get modeKidsActive => '儿童模式已开启';
-
-  @override
-  String get modeOffline => '离线';
-
-  @override
-  String get modeOfflineActive => '离线，无网络连接';
-
-  @override
   String get coachMarkGotIt => '知道了';
 
   @override
@@ -11213,13 +10549,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get crashReportsBody => '发送匿名崩溃报告';
-
-  @override
   String get statsStreakToggle => '显示连续记录';
-
-  @override
-  String get statsStreakToggleHint => '隐藏连续记录不会停止记录，也不会删除历史。重新打开即可看到真实天数。';
 
   @override
   String get becauseYouLessLikeThis => '减少这类推荐';
@@ -11253,9 +10583,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get schedulePartialAiring => '部分播出信息未能加载 — 此列表可能不完整。';
-
-  @override
-  String get modeIndicatorKids => '儿童';
 
   @override
   String get emailRequired => '邮箱为必填项';
@@ -12102,6 +11429,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get foreignImportUnavailableIncognito => '隐身模式开启时不可用';
 
   @override
+  String get foreignImportSubtitleOpen =>
+      'Preview first; entries can be added to your library';
+
+  @override
   String get foreignImportSubtitleKidsBlocked => '先预览；成人或未评级条目在儿童个人资料中仍被阻止';
 
   @override
@@ -12372,6 +11703,124 @@ class AppLocalizationsZh extends AppLocalizations {
   String bulkMarkAborted(int count) {
     return '中途停止——个人资料已更改，已标记 $count 项';
   }
+
+  @override
+  String get echoInstallNotIndex => '该 URL 未返回 Echo 扩展索引。';
+
+  @override
+  String get echoInstallEnterPublicHttpsUrl => '请输入公开的 https Echo 索引 URL。';
+
+  @override
+  String echoInstallNoSupportedExtensionsFiltered(int count) {
+    return '该索引未列出受支持的扩展（已过滤 $count 个：仅支持音乐和歌词扩展，不支持跟踪器和其他类型）。';
+  }
+
+  @override
+  String get echoInstallNoSupportedExtensions => '该索引未列出受支持的扩展。';
+
+  @override
+  String get echoInstallRefreshKeptInstalled => '无法刷新该索引；已保留已安装的副本。';
+
+  @override
+  String get echoInstallRepositoryRemoved => '此仓库已被移除。';
+
+  @override
+  String get echoInstallExtensionNotInRepository => '此扩展已不在仓库中。';
+
+  @override
+  String get echoInstallNeedAndroid => 'Echo 扩展需要 Android；无法在此平台上运行。';
+
+  @override
+  String get echoInstallSwitchedOff => 'Echo 扩展已关闭。';
+
+  @override
+  String get echoInstallProfileChangedCancelled => '活动个人资料已更改，因此已取消。请重试。';
+
+  @override
+  String get echoInstallNotInstalledEnableFirst => '此扩展尚未安装；请先启用它。';
+
+  @override
+  String get echoInstallProfileChangedTrustNotRecorded =>
+      '活动个人资料已更改，因此未记录信任。请重试。';
+
+  @override
+  String get echoInstallCannotBeVerified => '无法验证此扩展。';
+
+  @override
+  String get echoInstallNotInAnyRepository => '此扩展已不在任何仓库中，因此无法接受。';
+
+  @override
+  String get echoInstallNotInstalled => '此扩展尚未安装。';
+
+  @override
+  String get echoInstallCouldNotBeLoaded => '无法加载此扩展。它可能已被信任门隔离。';
+
+  @override
+  String get echoInstallNoLongerActive => '此扩展已不再活动。';
+
+  @override
+  String get echoInstallTrackBeforeProfile => '个人资料加载前无法播放此曲目。';
+
+  @override
+  String get echoInstallCatalogNotAvailable => '此个人资料无法使用目录。';
+
+  @override
+  String get echoInstallStationNoStream => '此电台没有可播放的流。';
+
+  @override
+  String get echoInstallChapterFileMissing => '此已下载的章节文件缺失。';
+
+  @override
+  String get echoInstallAudiobookNoChapter => '此有声书没有可播放的章节。';
+
+  @override
+  String get echoInstallNotAvailableForProfile => '此个人资料无法使用此内容。';
+
+  @override
+  String get echoInstallCouldNotBeOpened => '无法打开此内容。';
+
+  @override
+  String get echoInstallRadioNotAvailable => '此个人资料无法使用电台。';
+
+  @override
+  String get echoInstallRadioCouldNotStart => '无法启动电台。';
+
+  @override
+  String get echoInstallOnlyPublicHttps => '只能添加公开的 https URL。';
+
+  @override
+  String get echoInstallRateLimited => '主机正在限制请求速率。请稍后再试。';
+
+  @override
+  String get echoInstallRequestTimedOut => '请求超时。';
+
+  @override
+  String get echoInstallFileTooLarge => '该文件太大。';
+
+  @override
+  String get echoInstallRequestFailed => '请求失败。';
+
+  @override
+  String get echoInstallTooManyRedirects => '重定向次数过多。';
+
+  @override
+  String echoInstallHostHttp(int status) {
+    return '主机返回了 HTTP $status。';
+  }
+
+  @override
+  String get resetPasswordBody => '请输入您的账户邮箱，我们将发送一个链接供您设置新密码。';
+
+  @override
+  String get addToCategory => '添加到分类';
+
+  @override
+  String bulkRemoveConfirm(int count) {
+    return '从列表中移除 $count 个标题？';
+  }
+
+  @override
+  String get libraryLabel => '资料库';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -12672,9 +12121,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get searching => '搜尋中';
 
   @override
-  String get searchingEllipsis => '搜尋中…';
-
-  @override
   String get downloading => '下載中…';
 
   @override
@@ -12722,9 +12168,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get settingsSectionAccount => '帳號與同步';
-
-  @override
   String get settingsSectionSources => '來源';
 
   @override
@@ -12750,9 +12193,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsSectionAbout => '關於';
-
-  @override
-  String get settingsSectionAccountSummary => '追蹤、Discord、備份、同步';
 
   @override
   String get settingsSectionSourcesSummary => '擴充套件、目前來源、更新';
@@ -12785,22 +12225,13 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get couldNotExportLogs => '無法匯出紀錄檔';
 
   @override
-  String get logsShareSubject => 'Hutatsu 紀錄檔';
-
-  @override
   String get signInSubtitle => '同步清單、紀錄與繼續觀看';
-
-  @override
-  String get signInSubtitleTv => '同步清單與繼續觀看';
 
   @override
   String get connections => '連線';
 
   @override
   String get discord => 'Discord';
-
-  @override
-  String get discordSubtitle => 'Rich Presence — 顯示正在觀看';
 
   @override
   String get watchParty => '一起看';
@@ -12904,13 +12335,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get appearance => '外觀';
 
   @override
-  String get appearanceSubtitle => '強調色、海報徽章';
-
-  @override
   String get searchLayout => '搜尋版面';
-
-  @override
-  String get searchLayoutSubtitle => '跨來源結果的顯示方式';
 
   @override
   String get searchLayoutBlurb => '跨來源結果的顯示方式。直向＝每個來源一個格狀；橫向＝每個來源一列可捲動。';
@@ -12923,9 +12348,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get batchDownloadStyle => '批次下載樣式';
-
-  @override
-  String get batchDownloadStyleSubtitle => '多集下載面板的外觀';
 
   @override
   String get batchDownloadStyleBlurb => '下載整季時顯示的面板。下載內容完全相同，只有選擇介面不同。';
@@ -12987,9 +12409,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get website => '網站';
 
   @override
-  String get communityChat => '社群聊天';
-
-  @override
   String get joinTheServer => '加入伺服器';
 
   @override
@@ -13015,9 +12434,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get betaUpdatesSubtitle => '提前取得預先發布版本 — 可能不穩定';
-
-  @override
-  String get supportTheApp => '支持此 App';
 
   @override
   String get buyMeACoffee => '請我喝杯咖啡';
@@ -13068,15 +12484,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get scheduleExportIcs => '匯出行事曆 (.ics)';
 
   @override
-  String get scheduleExportIcsBlocked => '兒童檔案、無痕模式或檔案載入完成前無法匯出行事曆。';
-
-  @override
-  String get scheduleExportIcsEmpty => '尚無即將到來的內容可匯出。';
-
-  @override
-  String get scheduleExportIcsFailed => '行事曆匯出失敗。';
-
-  @override
   String get scheduleExportBlocked => '為保護此個人檔案的隱私，日曆匯出目前無法使用。';
 
   @override
@@ -13122,79 +12529,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get shaderOff => '關';
 
   @override
-  String get shaderOffDesc => '不增強';
-
-  @override
-  String get shaderSharpen => '銳化';
-
-  @override
-  String get shaderSharpenDesc => '還原細節 — 適合清晰來源';
-
-  @override
-  String get shaderDeblur => '去模糊';
-
-  @override
-  String get shaderDeblurDesc => '較柔和的還原 — 適合模糊來源';
-
-  @override
-  String get shaderDenoise => '降噪';
-
-  @override
-  String get shaderDenoiseDesc => '去除雜訊 — 適合壓縮來源';
-
-  @override
-  String get shaderTierHigh => '高階 GPU';
-
-  @override
-  String get shaderTierHighDesc => '較重的 VL 超分 + HQ 縮放 — 需要強勁 GPU';
-
-  @override
-  String get shaderTierMid => '中階 GPU';
-
-  @override
-  String get shaderTierMidDesc => '輕量超分 + 去色帶 — 多數手機可順暢執行';
-
-  @override
-  String get playerInfoResolution => '解析度';
-
-  @override
   String get playerInfoSource => '來源';
 
   @override
-  String get playerInfoQuality => '畫質';
-
-  @override
-  String get playerInfoVideoCodec => '視訊編碼';
-
-  @override
-  String get playerInfoAudioCodec => '音訊編碼';
-
-  @override
-  String get playerInfoFrameRate => '幀率';
-
-  @override
-  String get playerInfoVideoBitrate => '視訊位元率';
-
-  @override
-  String get playerInfoBuffer => '緩衝';
-
-  @override
-  String get playerInfoDroppedFrames => '掉幀';
-
-  @override
   String get playerInfoDecoder => '解碼器';
-
-  @override
-  String get playerInfoSpeed => '速度';
-
-  @override
-  String get playerInfoAudioTrack => '音軌';
-
-  @override
-  String get playerInfoSubtitleTrack => '字幕軌';
-
-  @override
-  String get playerInfoAudioBoost => '音量增益';
 
   @override
   String get statusPlanToWatch => '打算觀看';
@@ -13263,9 +12601,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get homeRows => '自訂首頁';
-
-  @override
-  String get homeRowsSubtitle => '選擇首頁上顯示的內容';
 
   @override
   String get homeRowsFromYourLists => '來自你的清單';
@@ -13372,31 +12707,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get copyDetails => '複製詳細資料';
 
   @override
-  String get goodToHaveYouHere => '很高興你來了。';
-
-  @override
-  String get onboardingIntro => '動畫、漫畫和小說 — 都在一個 App 裡，照你的方式設定。';
-
-  @override
-  String get youChooseWhatsInside => '內容由你決定';
-
-  @override
-  String get addTheSourcesYouWant => '新增想用的來源 — 方法如下。';
-
-  @override
   String get openProviders => '開啟擴充套件';
-
-  @override
-  String get pickStreamingMangaOrNovels => '選擇串流、漫畫或小說';
-
-  @override
-  String get pasteInARepositoryLink => '貼上儲庫連結';
-
-  @override
-  String get browseAndGrab => '瀏覽並挑選喜歡的';
-
-  @override
-  String get readyWhenYouAre => '準備好了就開始。';
 
   @override
   String get addSourcesNow => '現在新增來源';
@@ -13436,19 +12747,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get tapZonesReset => '已重設點按區域';
-
-  @override
-  String get noUPIAppFoundUPIIDCopiedPasteItInYourUPIApp =>
-      '找不到 UPI App — 已複製 UPI ID，請貼到你的 UPI App';
-
-  @override
-  String get donateWithPayPal => '透過 PayPal 捐款';
-
-  @override
-  String get payViaUPI => '透過 UPI 付款';
-
-  @override
-  String get copyUPIID => '複製 UPI ID';
 
   @override
   String get readingMode => '閱讀模式';
@@ -13632,9 +12930,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get closeConfirmation => '關閉確認';
 
   @override
-  String get megaskipDuration => 'MegaSkip 時長';
-
-  @override
   String get defaultPlayer => '預設播放器';
 
   @override
@@ -13725,20 +13020,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get seekButtonDuration => '快轉時長';
 
   @override
-  String get selectSeekButtonDurationDescription => '選擇快轉按鈕的跳轉時長';
-
-  @override
   String get nativeTVPlayer => '系統電視播放器';
 
   @override
   String get softwareAudioDolbyDTS => '軟體音訊（Dolby/DTS）';
-
-  @override
-  String get seekPreviewOnline => '進度預覽（線上）';
-
-  @override
-  String get thumbnailsWhileScrubbingStreamsCostsExtraData =>
-      '拖曳進度時顯示縮圖 — 會多用流量';
 
   @override
   String get autoPictureInPicture => '自動子母畫面';
@@ -13818,12 +13103,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get trueBlackForOLED => 'OLED 真黑';
-
-  @override
-  String get posterBadges => '海報徽章';
-
-  @override
-  String get qualityAndSubDubBadges => '畫質與字幕／配音徽章';
 
   @override
   String get animateLists => '清單動畫';
@@ -13927,9 +13206,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get seeAll => '查看全部';
 
   @override
-  String get libraryLabel => '收藏庫';
-
-  @override
   String get sortBy => '排序';
 
   @override
@@ -14027,9 +13303,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get noSourcesInstalled => '尚未安裝來源';
-
-  @override
-  String get fromYourResults => '· 來自搜尋結果';
 
   @override
   String get any => '不限';
@@ -14186,16 +13459,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get translated => '已翻譯';
 
   @override
-  String get thisSourceCanTBeCastTryAnotherSource => '此來源無法投射 — 請換一個來源。';
-
-  @override
   String get rewind10Seconds => '倒轉 10 秒';
 
   @override
   String get forward10Seconds => '快轉 10 秒';
-
-  @override
-  String get stopCasting => '停止投射';
 
   @override
   String get usingTheBuiltInPlayerForThisSource => '此來源將使用內建播放器。';
@@ -14230,12 +13497,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get skipRecap => '跳過前情';
-
-  @override
-  String get unlockControls => '解鎖控制';
-
-  @override
-  String get tapToUnlock => '點一下解鎖';
 
   @override
   String get subtitleDelay => '字幕延遲';
@@ -14329,9 +13590,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get textSize => '文字大小';
 
   @override
-  String get appliesStraightAway => '立即生效';
-
-  @override
   String get left => '靠左';
 
   @override
@@ -14396,9 +13654,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get refreshEpisodes => '刷新劇集';
-
-  @override
-  String get reverseList => '反向排列清單';
 
   @override
   String get seasons => '季';
@@ -14480,9 +13735,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get noSourcesFoundForThisEpisode => '找不到此集的來源';
-
-  @override
-  String get starring => '主演';
 
   @override
   String get creators => '創作者';
@@ -14641,12 +13893,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get restoreComplete => '還原完成';
 
   @override
-  String get saveToAFile => '儲存成檔案';
-
-  @override
-  String get saveABackupFileToYourDownloadsFolder => '將備份檔儲存到下載資料夾';
-
-  @override
   String get backUpToCloud => '備份到雲端';
 
   @override
@@ -14666,9 +13912,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get episodesYouDownloadAppearHere => '下載的集數會出現在這裡';
-
-  @override
-  String get deleteAllEpisodes => '刪除全部集數';
 
   @override
   String get deleteAllDownloads => '要刪除全部下載嗎？';
@@ -14704,9 +13947,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get searchDownloads => '搜尋下載';
 
   @override
-  String get deleteAllChapters => '刪除全部章節';
-
-  @override
   String get deleteAllChapters2 => '要刪除全部章節嗎？';
 
   @override
@@ -14726,9 +13966,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get noDownloadsMatchYourSearch => '沒有符合搜尋的下載';
-
-  @override
-  String get collapseAll => '全部收合';
 
   @override
   String get requestedControl => '已請求控制';
@@ -14972,9 +14209,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '尚未新增 Mihon 儲庫。\\n點一下「新增 Mihon 儲庫」來新增。';
 
   @override
-  String get n1Update => '1 個更新';
-
-  @override
   String get noExtensionsFoundInThisRepo => '此儲庫中沒有擴充功能。';
 
   @override
@@ -15025,19 +14259,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get categories => '分類';
 
   @override
-  String get moviesSeries2 => '電影／影集';
-
-  @override
   String get longPressASourceToPinItToTheTop => '長按來源可將其釘到頂端';
 
   @override
   String get searchSources => '搜尋來源';
-
-  @override
-  String get justLook => '先看看';
-
-  @override
-  String get moveProgressHere => '將進度移到這裡';
 
   @override
   String get newAniListList => '新增 AniList 清單';
@@ -15061,9 +14286,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get yourTrackersDisagree => '各追蹤紀錄不一致';
 
   @override
-  String get applyingSetsThemAllToTheNumberBelow => '套用後會把它們全部設為下面的數字。';
-
-  @override
   String get wrongTitleChangeMatch => '標題不對？  變更配對';
 
   @override
@@ -15082,9 +14304,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get noDescriptionAvailable => '暫無簡介。';
 
   @override
-  String get playWith => '用此播放…';
-
-  @override
   String get playMirror => '播放鏡像';
 
   @override
@@ -15094,22 +14313,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get reloadLinks => '重新載入連結';
 
   @override
-  String get fetchFreshStreamsIfPlaybackKeepsFailing => '播放一直失敗時取得新的串流';
-
-  @override
   String get alsoUpdatesYourConnectedTrackers => '同時更新已連結的追蹤';
-
-  @override
-  String get markThisAndAllAboveAsWatched => '將此項及上方全部標為已看';
-
-  @override
-  String get playThisEpisodeWith => '用此播放本集';
-
-  @override
-  String get builtInPlayer => '內建播放器';
-
-  @override
-  String get otherApps => '其他 App';
 
   @override
   String get seeAll2 => '查看全部';
@@ -15146,13 +14350,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get customLists => '自訂清單';
 
   @override
-  String get notInAny => '未加入任何';
-
-  @override
   String get status2 => '地位';
-
-  @override
-  String get applyChanges => '套用變更';
 
   @override
   String get navigationBar => '導覽列';
@@ -15188,9 +14386,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String navTabsHelp(int minTabs, int maxTabs) {
     return '拖曳即可重新排序。工具列最多可容納 $minTabs–$maxTabs 個標籤頁。\n\n個人資料頁面已置頂，因為它是進入「設定」的唯一入口——隱藏它將導致無法返回此畫面。節目表僅在串流模式下顯示；閱讀時不會顯示播出時間表。';
   }
-
-  @override
-  String get navTabsStreamingOnly => '僅限串流媒體播放';
 
   @override
   String get navTabsRemove => '消除';
@@ -15273,9 +14468,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get allTypes => '所有類型';
-
-  @override
   String get nothingHereInThisFilter => '此篩選器中沒有任何內容';
 
   @override
@@ -15295,9 +14487,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get characters => '人物';
-
-  @override
-  String get noCastInformation => '無演員訊息';
 
   @override
   String get noRelatedTitles => '沒有相關標題';
@@ -15451,17 +14640,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       locale: localeName,
       other: '$count Episodes',
       one: '1 Episode',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String chapterCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count Chapters',
-      one: '1 Chapter',
     );
     return '$_temp0';
   }
@@ -15622,11 +14800,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String fromEpisode(int episode) {
     return '來自 E$episode';
-  }
-
-  @override
-  String episodeWithTitle(int number, String title) {
-    return 'E$number · $title';
   }
 
   @override
@@ -15812,9 +14985,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get logOutQuestion => '登出登入？';
-
-  @override
   String get contentShows => '演出';
 
   @override
@@ -15899,22 +15069,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get supportTitle => '支援';
 
   @override
-  String enjoyingApp(String appName) {
-    return '享受 $appName嗎？';
-  }
-
-  @override
-  String donateBlurb(String appName) {
-    return '$appName 完全免費且無廣告。如果它已經贏得了你手機主螢幕的一席之地，不妨打賞一點小費，讓它發展得更好——用於添加新功能、修復漏洞和加快更新速度。你的每一份支持都彌足珍貴。謝謝！ ♥';
-  }
-
-  @override
-  String get upiIdCopied => 'UPI ID 已複製';
-
-  @override
-  String get upiIndia => 'UPI · 印度';
-
-  @override
   String get askBeforeJumpingSubtitle => '開啟與上次離開位置不同的頁面，可以在不中斷進度的情況下查看其他內容。';
 
   @override
@@ -15938,9 +15092,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get nativeTvPlayerSubtitle => '推薦。僅當您喜歡舊版播放器時才可關閉。';
-
-  @override
-  String get softwareAudioSubtitle => '僅當杜比/DTS音訊無聲時才開啟—在某些電視上可能不穩定。';
 
   @override
   String get playerInfoOff => '離開';
@@ -16237,9 +15388,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get youReTheHost => '你是主持人';
-
-  @override
   String couldnTCreateParty(String error) {
     return '無法創建政黨： $error';
   }
@@ -16249,21 +15397,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get movie => '電影';
-
-  @override
-  String epWithTime(String episode, String time) {
-    return 'Ep $episode · $time';
-  }
-
-  @override
-  String chooseChapterSemantic(String title, String subtitle) {
-    return '$title， $subtitle。選擇章節';
-  }
-
-  @override
-  String chapterProgress(int current, int total) {
-    return '第 $current / $total章';
-  }
 
   @override
   String chapterNumber(int number) {
@@ -16319,12 +15452,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get faqDownloadsA => '設定 → 下載 — 隨時離線觀看。';
-
-  @override
-  String get resetPasswordBody => '請輸入您的帳戶郵箱，我們將發送一個連結供您設定新密碼。';
-
-  @override
-  String get couldnTSignIn => '無法登入';
 
   @override
   String get aniyomi => '阿尼約米';
@@ -16484,11 +15611,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get openThisSource => '開啟此原始碼';
 
   @override
-  String nameRemovedFromSearch(String name) {
-    return '從搜尋移除$name ';
-  }
-
-  @override
   String connectLabel(String label) {
     return '連接 $label';
   }
@@ -16528,41 +15650,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String sourcesCount(int count) {
     return '$count 個來源';
-  }
-
-  @override
-  String removeRepoSemantic(String name) {
-    return '$name，移除倉庫';
-  }
-
-  @override
-  String repoDisplaySemantic(String name) {
-    return '$name，';
-  }
-
-  @override
-  String entryInstalledSemantic(String name, String state) {
-    return '$name， $state';
-  }
-
-  @override
-  String repoSourcesCount(String name, int count) {
-    return '$name， $count 個來源';
-  }
-
-  @override
-  String repoRefreshSemantic(String name) {
-    return '$name，重新整理';
-  }
-
-  @override
-  String repoUpdateAllSemantic(String name, int count) {
-    return '$name，更新所有（$count）';
-  }
-
-  @override
-  String repoRemoveSemantic(String name) {
-    return '$name，移除';
   }
 
   @override
@@ -16767,9 +15854,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get sourceFallback => '來源';
-
-  @override
-  String get expandAll => '全部展開';
 
   @override
   String downloadedSummary(int count, String size) {
@@ -17023,11 +16107,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String todayWithDate(String date) {
-    return '今天， $date';
-  }
-
-  @override
   String extensionCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -17194,27 +16273,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get providersWaitingInSettings => '立即新增來源，或先四處看看—「提供者」始終在「設定」中等待著您。';
-
-  @override
-  String get bufferSizeLow => '低（32 MB）— 低記憶體/電視';
-
-  @override
-  String get bufferSizeDefault => '預設（128 MB）';
-
-  @override
-  String get bufferSizeHigh => '高畫質（512 MB）— 更流暢';
-
-  @override
-  String get bufferLengthLow => '低（15秒）— 低內存/電視';
-
-  @override
-  String get bufferLengthDefault => '預設值（60秒）';
-
-  @override
-  String get bufferLengthHigh => '高（120）—更平滑';
-
-  @override
-  String get bufferLengthMax => '最大（300秒）－最長';
 
   @override
   String nUpdatesAvailable(int count) {
@@ -20204,15 +19262,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get ratingUpper => '評分';
-
-  @override
-  String get sortHighestRated => '評分最高';
-
-  @override
-  String get searchRatingUnknownNote => '部分結果沒有評分';
-
-  @override
   String get profileEditProfile => '編輯個人檔案';
 
   @override
@@ -20310,9 +19359,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get profileRemoveCover => '移除封面';
 
   @override
-  String get profileKidsSubtitle => '隱藏成人分級的目錄標題';
-
-  @override
   String get profileUsePrimarySources => '使用主要來源';
 
   @override
@@ -20321,9 +19367,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get profileUsePrimarySourcesOffSubtitle => '此個人檔案保留自己的來源清單，初始為空。';
-
-  @override
-  String get profileKidsDisclaimer => '兒童檔案僅在有分級資訊時隱藏成人分級的目錄標題。這不是家長鎖。';
 
   @override
   String get profileDeleteProfile => '刪除個人檔案';
@@ -21035,9 +20078,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get orDivider => '或';
-
-  @override
   String get providerSignInUnavailable => '該登入方式不可用。請改用電子郵件。';
 
   @override
@@ -21358,9 +20398,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get spoilerShieldSubtitle => '模糊尚未觀看的簡介和劇集圖片；點按顯示';
 
   @override
-  String get spoilerHiddenTapToReveal => '劇透已隱藏 — 點按顯示';
-
-  @override
   String get echoPersonalRadio => '個人電台';
 
   @override
@@ -21465,26 +20502,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get bulkSelect => '多選';
-
-  @override
-  String get newSmartList => '新增智慧清單';
-
-  @override
-  String get smartListName => '智慧清單名稱';
-
-  @override
-  String get addToCategory => '加入分類';
-
-  @override
-  String bulkRemoveConfirm(int count) {
-    return '從清單中移除 $count 個標題？';
-  }
-
-  @override
-  String get deleteSmartListConfirm => '刪除此智慧清單？標題仍保留在清單中。';
-
-  @override
   String get music => '音樂';
 
   @override
@@ -21537,161 +20554,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get musicClearHistory => '清除';
-
-  @override
-  String get parentalControlsTitle => 'Parental controls';
-
-  @override
-  String get parentalControlsSubtitle =>
-      'Local limits per profile, off until a parent turns them on';
-
-  @override
-  String get parentalControlsBlurb =>
-      'Stored only on this device and off until a parent turns them on for a profile. Downloads and extension installs are enforced now; watch-time enforcement in the player and reader is not wired yet.';
-
-  @override
-  String get parentalAdminBlocked =>
-      'Only a loaded adult profile can change parental controls. Kids profiles, incognito, the guest bucket, and a profile that has not loaded yet are blocked.';
-
-  @override
-  String get parentalKidsProfile => 'Kids profile';
-
-  @override
-  String get parentalNoPinWarning =>
-      'No parent PIN is set for this profile yet. Anyone on an adult profile could change these settings.';
-
-  @override
-  String get parentalDailyLimit => 'Daily limit';
-
-  @override
-  String get parentalDailyLimitHint =>
-      'Minutes per day. Zero is a real cap: nothing today. Removing the limit means no cap.';
-
-  @override
-  String get parentalMinutesPerDay => 'minutes per day';
-
-  @override
-  String get parentalNoLimit => 'No limit';
-
-  @override
-  String get parentalRemoveLimit => 'Remove limit';
-
-  @override
-  String get parentalWindow => 'Allowed hours';
-
-  @override
-  String get parentalWindowHint =>
-      'Start and end as HH:MM. A window may wrap past midnight. Start and end cannot be the same.';
-
-  @override
-  String get parentalWindowStart => 'Start';
-
-  @override
-  String get parentalWindowEnd => 'End';
-
-  @override
-  String get parentalWindowAnyTime => 'Any time';
-
-  @override
-  String get parentalRemoveWindow => 'Remove window';
-
-  @override
-  String get parentalWhitelist => 'Whitelist only';
-
-  @override
-  String get parentalWhitelistSubtitle =>
-      'Only whitelisted titles may be watched or downloaded. An empty whitelist blocks everything.';
-
-  @override
-  String get parentalWhitelistTitles => 'Titles';
-
-  @override
-  String get parentalWhitelistSources => 'Sources';
-
-  @override
-  String get parentalAgeGate => 'Age gate';
-
-  @override
-  String get parentalNoAgeGate => 'No age gate';
-
-  @override
-  String get parentalAgeAll => 'All ages only';
-
-  @override
-  String get parentalAgeUpTo => 'Up to age';
-
-  @override
-  String get parentalBlockDownloads => 'Block downloads';
-
-  @override
-  String get parentalBlockExtensions => 'Block extension installs';
-
-  @override
-  String get parentalReport => 'Local activity report';
-
-  @override
-  String get parentalReportSubtitle =>
-      'Counts only, stored on this device. No titles, nothing sent anywhere.';
-
-  @override
-  String get parentalReportEmpty => 'No report days yet.';
-
-  @override
-  String get parentalReportSessions => 'sessions';
-
-  @override
-  String get parentalReportBlocked => 'blocked';
-
-  @override
-  String get parentalPin => 'Parent PIN';
-
-  @override
-  String get parentalPinSet => 'Set parent PIN';
-
-  @override
-  String get parentalPinChange => 'Change parent PIN';
-
-  @override
-  String get parentalPinEnter => 'Enter parent PIN';
-
-  @override
-  String get parentalPinUnlock => 'Unlock';
-
-  @override
-  String get parentalPinRequired =>
-      'A parent PIN protects this profile\'s settings. Enter it to view or change them.';
-
-  @override
-  String get parentalPinFormat => 'Use a 4- or 6-digit PIN.';
-
-  @override
-  String get parentalPinLocked =>
-      'The parent PIN is locked or unreadable. These settings stay locked.';
-
-  @override
-  String get parentalInvalidValue =>
-      'That value is not valid. Nothing was changed.';
-
-  @override
-  String get parentalReasonIdentity => 'profile not loaded';
-
-  @override
-  String get parentalReasonWindow => 'outside allowed hours';
-
-  @override
-  String get parentalReasonDailyLimit => 'daily limit reached';
-
-  @override
-  String get parentalReasonAgeGate => 'age gate';
-
-  @override
-  String get parentalReasonWhitelist => 'not whitelisted';
-
-  @override
-  String get parentalReasonDownloads => 'downloads blocked';
-
-  @override
-  String get parentalReasonExtensions => 'extensions blocked';
 
   @override
   String notificationsUnread(int count) {
@@ -21974,9 +20836,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get spoilerShieldUnavailableSubtitle => '個人資料載入前無法使用。';
 
   @override
-  String get spoilerShieldReveal => '點按顯示劇透';
-
-  @override
   String get modeIndicatorOffline => '離線';
 
   @override
@@ -22184,18 +21043,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get posterCardSizeLarge => '大';
 
   @override
-  String get modeKids => '兒童';
-
-  @override
-  String get modeKidsActive => '兒童模式已開啟';
-
-  @override
-  String get modeOffline => '離線';
-
-  @override
-  String get modeOfflineActive => '離線，無網路連線';
-
-  @override
   String get coachMarkGotIt => '知道了';
 
   @override
@@ -22352,13 +21199,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String get crashReportsBody => '傳送匿名當機回報';
-
-  @override
   String get statsStreakToggle => '顯示連續紀錄';
-
-  @override
-  String get statsStreakToggleHint => '隱藏連續紀錄不會停止記錄，也不會刪除歷史。重新開啟即可看到真實天數。';
 
   @override
   String get becauseYouLessLikeThis => '減少這類推薦';
@@ -22392,9 +21233,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get schedulePartialAiring => '部分播出資訊未能載入 — 此清單可能不完整。';
-
-  @override
-  String get modeIndicatorKids => '兒童';
 
   @override
   String get emailRequired => '電子郵件為必填';
@@ -23157,6 +21995,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get foreignImportUnavailableIncognito => '無痕模式開啟時無法使用';
 
   @override
+  String get foreignImportSubtitleOpen =>
+      'Preview first; entries can be added to your library';
+
+  @override
   String get foreignImportSubtitleKidsBlocked => '先預覽；成人或未分級項目在兒童個人資料中仍被封鎖';
 
   @override
@@ -23427,4 +22269,122 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String bulkMarkAborted(int count) {
     return '中途停止——個人資料已變更，已標記 $count 項';
   }
+
+  @override
+  String get echoInstallNotIndex => '該 URL 未傳回 Echo 擴充功能索引。';
+
+  @override
+  String get echoInstallEnterPublicHttpsUrl => '請輸入公開的 https Echo 索引 URL。';
+
+  @override
+  String echoInstallNoSupportedExtensionsFiltered(int count) {
+    return '該索引未列出受支援的擴充功能（已篩除 $count 個：僅支援音樂和歌詞擴充功能，不支援追蹤器和其他類型）。';
+  }
+
+  @override
+  String get echoInstallNoSupportedExtensions => '該索引未列出受支援的擴充功能。';
+
+  @override
+  String get echoInstallRefreshKeptInstalled => '無法重新整理該索引；已保留已安裝的副本。';
+
+  @override
+  String get echoInstallRepositoryRemoved => '此存放庫已被移除。';
+
+  @override
+  String get echoInstallExtensionNotInRepository => '此擴充功能已不在存放庫中。';
+
+  @override
+  String get echoInstallNeedAndroid => 'Echo 擴充功能需要 Android；無法在此平台上執行。';
+
+  @override
+  String get echoInstallSwitchedOff => 'Echo 擴充功能已關閉。';
+
+  @override
+  String get echoInstallProfileChangedCancelled => '使用中的個人檔案已變更，因此已取消。請再試一次。';
+
+  @override
+  String get echoInstallNotInstalledEnableFirst => '此擴充功能尚未安裝；請先啟用它。';
+
+  @override
+  String get echoInstallProfileChangedTrustNotRecorded =>
+      '使用中的個人檔案已變更，因此未記錄信任。請再試一次。';
+
+  @override
+  String get echoInstallCannotBeVerified => '無法驗證此擴充功能。';
+
+  @override
+  String get echoInstallNotInAnyRepository => '此擴充功能已不在任何存放庫中，因此無法接受。';
+
+  @override
+  String get echoInstallNotInstalled => '此擴充功能尚未安裝。';
+
+  @override
+  String get echoInstallCouldNotBeLoaded => '無法載入此擴充功能。它可能已被信任閘門隔離。';
+
+  @override
+  String get echoInstallNoLongerActive => '此擴充功能已不再啟用。';
+
+  @override
+  String get echoInstallTrackBeforeProfile => '個人檔案載入前無法播放此曲目。';
+
+  @override
+  String get echoInstallCatalogNotAvailable => '此個人檔案無法使用目錄。';
+
+  @override
+  String get echoInstallStationNoStream => '此電台沒有可播放的串流。';
+
+  @override
+  String get echoInstallChapterFileMissing => '此已下載的章節檔案遺失。';
+
+  @override
+  String get echoInstallAudiobookNoChapter => '此有聲書沒有可播放的章節。';
+
+  @override
+  String get echoInstallNotAvailableForProfile => '此個人檔案無法使用此內容。';
+
+  @override
+  String get echoInstallCouldNotBeOpened => '無法開啟此內容。';
+
+  @override
+  String get echoInstallRadioNotAvailable => '此個人檔案無法使用電台。';
+
+  @override
+  String get echoInstallRadioCouldNotStart => '無法啟動電台。';
+
+  @override
+  String get echoInstallOnlyPublicHttps => '只能新增公開的 https URL。';
+
+  @override
+  String get echoInstallRateLimited => '主機正在限制請求速率。請稍後再試。';
+
+  @override
+  String get echoInstallRequestTimedOut => '請求逾時。';
+
+  @override
+  String get echoInstallFileTooLarge => '該檔案太大。';
+
+  @override
+  String get echoInstallRequestFailed => '請求失敗。';
+
+  @override
+  String get echoInstallTooManyRedirects => '重新導向次數過多。';
+
+  @override
+  String echoInstallHostHttp(int status) {
+    return '主機傳回了 HTTP $status。';
+  }
+
+  @override
+  String get resetPasswordBody => '請輸入您的帳戶郵箱，我們將發送一個連結供您設定新密碼。';
+
+  @override
+  String get addToCategory => '加入分類';
+
+  @override
+  String bulkRemoveConfirm(int count) {
+    return '從清單中移除 $count 個標題？';
+  }
+
+  @override
+  String get libraryLabel => '收藏庫';
 }

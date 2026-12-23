@@ -717,12 +717,6 @@ abstract class AppLocalizations {
   /// **'Searching'**
   String get searching;
 
-  /// No description provided for @searchingEllipsis.
-  ///
-  /// In en, this message translates to:
-  /// **'searching…'**
-  String get searchingEllipsis;
-
   /// No description provided for @downloading.
   ///
   /// In en, this message translates to:
@@ -813,12 +807,6 @@ abstract class AppLocalizations {
   /// **'No settings match \"{query}\"'**
   String settingsNoMatch(String query);
 
-  /// No description provided for @settingsSectionAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Account & sync'**
-  String get settingsSectionAccount;
-
   /// No description provided for @settingsSectionSources.
   ///
   /// In en, this message translates to:
@@ -872,12 +860,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'About'**
   String get settingsSectionAbout;
-
-  /// No description provided for @settingsSectionAccountSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'Trackers, Discord, backup, sync'**
-  String get settingsSectionAccountSummary;
 
   /// No description provided for @settingsSectionSourcesSummary.
   ///
@@ -939,23 +921,11 @@ abstract class AppLocalizations {
   /// **'Could not export logs'**
   String get couldNotExportLogs;
 
-  /// No description provided for @logsShareSubject.
-  ///
-  /// In en, this message translates to:
-  /// **'Hutatsu logs'**
-  String get logsShareSubject;
-
   /// No description provided for @signInSubtitle.
   ///
   /// In en, this message translates to:
   /// **'Sync your list, history & continue watching'**
   String get signInSubtitle;
-
-  /// No description provided for @signInSubtitleTv.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync your list & continue watching'**
-  String get signInSubtitleTv;
 
   /// No description provided for @connections.
   ///
@@ -968,18 +938,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discord'**
   String get discord;
-
-  /// No description provided for @discordSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Rich Presence — show your status'**
-  String get discordSubtitle;
-
-  /// No description provided for @discordActivityStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'Activity status'**
-  String get discordActivityStatus;
 
   /// No description provided for @discordOnlineStatus.
   ///
@@ -1010,78 +968,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Do not disturb'**
   String get presenceDnd;
-
-  /// No description provided for @presenceNameShows.
-  ///
-  /// In en, this message translates to:
-  /// **'Name shows'**
-  String get presenceNameShows;
-
-  /// No description provided for @presenceDetailsShows.
-  ///
-  /// In en, this message translates to:
-  /// **'Details show'**
-  String get presenceDetailsShows;
-
-  /// No description provided for @presenceStateShows.
-  ///
-  /// In en, this message translates to:
-  /// **'State shows'**
-  String get presenceStateShows;
-
-  /// No description provided for @presenceSourceApp.
-  ///
-  /// In en, this message translates to:
-  /// **'App name'**
-  String get presenceSourceApp;
-
-  /// No description provided for @presenceSourceTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Title'**
-  String get presenceSourceTitle;
-
-  /// No description provided for @presenceSourceEpisode.
-  ///
-  /// In en, this message translates to:
-  /// **'Episode'**
-  String get presenceSourceEpisode;
-
-  /// No description provided for @presenceLargeImage.
-  ///
-  /// In en, this message translates to:
-  /// **'Large image'**
-  String get presenceLargeImage;
-
-  /// No description provided for @presenceSmallImage.
-  ///
-  /// In en, this message translates to:
-  /// **'Small image'**
-  String get presenceSmallImage;
-
-  /// No description provided for @presenceImagePoster.
-  ///
-  /// In en, this message translates to:
-  /// **'Poster'**
-  String get presenceImagePoster;
-
-  /// No description provided for @presenceImageLogo.
-  ///
-  /// In en, this message translates to:
-  /// **'App logo'**
-  String get presenceImageLogo;
-
-  /// No description provided for @presenceImageOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Off'**
-  String get presenceImageOff;
-
-  /// No description provided for @presenceShowButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Open button'**
-  String get presenceShowButton;
 
   /// No description provided for @presenceButtonLabel.
   ///
@@ -1215,24 +1101,6 @@ abstract class AppLocalizations {
   /// **'Browsing only — titles still play through your own sources'**
   String get streamingServicesMetadataNote;
 
-  /// No description provided for @pinAsHomeRow.
-  ///
-  /// In en, this message translates to:
-  /// **'Pin as home row'**
-  String get pinAsHomeRow;
-
-  /// No description provided for @unpinHomeRow.
-  ///
-  /// In en, this message translates to:
-  /// **'Unpin'**
-  String get unpinHomeRow;
-
-  /// No description provided for @pinLimitReached.
-  ///
-  /// In en, this message translates to:
-  /// **'You can pin up to {count} services'**
-  String pinLimitReached(int count);
-
   /// No description provided for @streamingRegion.
   ///
   /// In en, this message translates to:
@@ -1365,23 +1233,11 @@ abstract class AppLocalizations {
   /// **'Appearance'**
   String get appearance;
 
-  /// No description provided for @appearanceSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Accent colour, poster badges'**
-  String get appearanceSubtitle;
-
   /// No description provided for @searchLayout.
   ///
   /// In en, this message translates to:
   /// **'Search layout'**
   String get searchLayout;
-
-  /// No description provided for @searchLayoutSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'How cross-source results are shown'**
-  String get searchLayoutSubtitle;
 
   /// No description provided for @searchLayoutBlurb.
   ///
@@ -1406,12 +1262,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Batch download style'**
   String get batchDownloadStyle;
-
-  /// No description provided for @batchDownloadStyleSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'How the multi-episode sheet looks'**
-  String get batchDownloadStyleSubtitle;
 
   /// No description provided for @batchDownloadStyleBlurb.
   ///
@@ -1545,12 +1395,6 @@ abstract class AppLocalizations {
   /// **'Website'**
   String get website;
 
-  /// No description provided for @communityChat.
-  ///
-  /// In en, this message translates to:
-  /// **'Community chat'**
-  String get communityChat;
-
   /// No description provided for @joinTheServer.
   ///
   /// In en, this message translates to:
@@ -1604,12 +1448,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Get pre-release builds early — may be unstable'**
   String get betaUpdatesSubtitle;
-
-  /// No description provided for @supportTheApp.
-  ///
-  /// In en, this message translates to:
-  /// **'Support the app'**
-  String get supportTheApp;
 
   /// No description provided for @buyMeACoffee.
   ///
@@ -1695,12 +1533,6 @@ abstract class AppLocalizations {
   /// **'PINs do not match'**
   String get pinMismatch;
 
-  /// No description provided for @pinTooShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Use at least 4 characters'**
-  String get pinTooShort;
-
   /// No description provided for @changeProfilePin.
   ///
   /// In en, this message translates to:
@@ -1778,24 +1610,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Export calendar (.ics)'**
   String get scheduleExportIcs;
-
-  /// No description provided for @scheduleExportIcsBlocked.
-  ///
-  /// In en, this message translates to:
-  /// **'Calendar export is unavailable for Kids profiles, in incognito mode, or before your profile has loaded.'**
-  String get scheduleExportIcsBlocked;
-
-  /// No description provided for @scheduleExportIcsEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing upcoming to export yet.'**
-  String get scheduleExportIcsEmpty;
-
-  /// No description provided for @scheduleExportIcsFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Calendar export failed.'**
-  String get scheduleExportIcsFailed;
 
   /// No description provided for @scheduleExportBlocked.
   ///
@@ -1887,155 +1701,17 @@ abstract class AppLocalizations {
   /// **'Off'**
   String get shaderOff;
 
-  /// No description provided for @shaderOffDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'No enhancement'**
-  String get shaderOffDesc;
-
-  /// No description provided for @shaderSharpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Sharpen'**
-  String get shaderSharpen;
-
-  /// No description provided for @shaderSharpenDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore detail — best for clean sources'**
-  String get shaderSharpenDesc;
-
-  /// No description provided for @shaderDeblur.
-  ///
-  /// In en, this message translates to:
-  /// **'De-blur'**
-  String get shaderDeblur;
-
-  /// No description provided for @shaderDeblurDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Softer restore — for blurry / soft sources'**
-  String get shaderDeblurDesc;
-
-  /// No description provided for @shaderDenoise.
-  ///
-  /// In en, this message translates to:
-  /// **'Denoise'**
-  String get shaderDenoise;
-
-  /// No description provided for @shaderDenoiseDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Clean up grain — for compressed sources'**
-  String get shaderDenoiseDesc;
-
-  /// No description provided for @shaderTierHigh.
-  ///
-  /// In en, this message translates to:
-  /// **'High-end GPU'**
-  String get shaderTierHigh;
-
-  /// No description provided for @shaderTierHighDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Heavier VL upscalers + HQ scaling — needs a strong GPU'**
-  String get shaderTierHighDesc;
-
-  /// No description provided for @shaderTierMid.
-  ///
-  /// In en, this message translates to:
-  /// **'Mid-range GPU'**
-  String get shaderTierMid;
-
-  /// No description provided for @shaderTierMidDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Light upscalers + deband — smooth on most phones'**
-  String get shaderTierMidDesc;
-
-  /// No description provided for @playerInfoResolution.
-  ///
-  /// In en, this message translates to:
-  /// **'Resolution'**
-  String get playerInfoResolution;
-
   /// No description provided for @playerInfoSource.
   ///
   /// In en, this message translates to:
   /// **'Source'**
   String get playerInfoSource;
 
-  /// No description provided for @playerInfoQuality.
-  ///
-  /// In en, this message translates to:
-  /// **'Quality'**
-  String get playerInfoQuality;
-
-  /// No description provided for @playerInfoVideoCodec.
-  ///
-  /// In en, this message translates to:
-  /// **'Video codec'**
-  String get playerInfoVideoCodec;
-
-  /// No description provided for @playerInfoAudioCodec.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio codec'**
-  String get playerInfoAudioCodec;
-
-  /// No description provided for @playerInfoFrameRate.
-  ///
-  /// In en, this message translates to:
-  /// **'Frame rate'**
-  String get playerInfoFrameRate;
-
-  /// No description provided for @playerInfoVideoBitrate.
-  ///
-  /// In en, this message translates to:
-  /// **'Video bitrate'**
-  String get playerInfoVideoBitrate;
-
-  /// No description provided for @playerInfoBuffer.
-  ///
-  /// In en, this message translates to:
-  /// **'Buffer'**
-  String get playerInfoBuffer;
-
-  /// No description provided for @playerInfoDroppedFrames.
-  ///
-  /// In en, this message translates to:
-  /// **'Dropped frames'**
-  String get playerInfoDroppedFrames;
-
   /// No description provided for @playerInfoDecoder.
   ///
   /// In en, this message translates to:
   /// **'Decoder'**
   String get playerInfoDecoder;
-
-  /// No description provided for @playerInfoSpeed.
-  ///
-  /// In en, this message translates to:
-  /// **'Speed'**
-  String get playerInfoSpeed;
-
-  /// No description provided for @playerInfoAudioTrack.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio track'**
-  String get playerInfoAudioTrack;
-
-  /// No description provided for @playerInfoSubtitleTrack.
-  ///
-  /// In en, this message translates to:
-  /// **'Subtitle track'**
-  String get playerInfoSubtitleTrack;
-
-  /// No description provided for @playerInfoAudioBoost.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio boost'**
-  String get playerInfoAudioBoost;
 
   /// No description provided for @statusPlanToWatch.
   ///
@@ -2156,12 +1832,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Customise Home'**
   String get homeRows;
-
-  /// No description provided for @homeRowsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose what shows on Home'**
-  String get homeRowsSubtitle;
 
   /// No description provided for @homeRowsFromYourLists.
   ///
@@ -2301,59 +1971,11 @@ abstract class AppLocalizations {
   /// **'Copy details'**
   String get copyDetails;
 
-  /// No description provided for @goodToHaveYouHere.
-  ///
-  /// In en, this message translates to:
-  /// **'Good to have you here.'**
-  String get goodToHaveYouHere;
-
-  /// No description provided for @onboardingIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Anime, manga and novels — all in one app, set up your way.'**
-  String get onboardingIntro;
-
-  /// No description provided for @youChooseWhatsInside.
-  ///
-  /// In en, this message translates to:
-  /// **'You choose what\'s inside'**
-  String get youChooseWhatsInside;
-
-  /// No description provided for @addTheSourcesYouWant.
-  ///
-  /// In en, this message translates to:
-  /// **'Add the sources you want — here\'s how.'**
-  String get addTheSourcesYouWant;
-
   /// No description provided for @openProviders.
   ///
   /// In en, this message translates to:
   /// **'Open Providers'**
   String get openProviders;
-
-  /// No description provided for @pickStreamingMangaOrNovels.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick streaming, manga or novels'**
-  String get pickStreamingMangaOrNovels;
-
-  /// No description provided for @pasteInARepositoryLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Paste in a repository link'**
-  String get pasteInARepositoryLink;
-
-  /// No description provided for @browseAndGrab.
-  ///
-  /// In en, this message translates to:
-  /// **'Browse it and grab what looks good'**
-  String get browseAndGrab;
-
-  /// No description provided for @readyWhenYouAre.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready when you are.'**
-  String get readyWhenYouAre;
 
   /// No description provided for @addSourcesNow.
   ///
@@ -2432,30 +2054,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap zones reset'**
   String get tapZonesReset;
-
-  /// No description provided for @noUPIAppFoundUPIIDCopiedPasteItInYourUPIApp.
-  ///
-  /// In en, this message translates to:
-  /// **'No UPI app found — UPI ID copied, paste it in your UPI app'**
-  String get noUPIAppFoundUPIIDCopiedPasteItInYourUPIApp;
-
-  /// No description provided for @donateWithPayPal.
-  ///
-  /// In en, this message translates to:
-  /// **'Donate with PayPal'**
-  String get donateWithPayPal;
-
-  /// No description provided for @payViaUPI.
-  ///
-  /// In en, this message translates to:
-  /// **'Pay via UPI'**
-  String get payViaUPI;
-
-  /// No description provided for @copyUPIID.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy UPI ID'**
-  String get copyUPIID;
 
   /// No description provided for @readingMode.
   ///
@@ -2907,12 +2505,6 @@ abstract class AppLocalizations {
   /// **'Close confirmation'**
   String get closeConfirmation;
 
-  /// No description provided for @megaskipDuration.
-  ///
-  /// In en, this message translates to:
-  /// **'MegaSkip duration'**
-  String get megaskipDuration;
-
   /// No description provided for @defaultPlayer.
   ///
   /// In en, this message translates to:
@@ -3093,12 +2685,6 @@ abstract class AppLocalizations {
   /// **'Seek Duration'**
   String get seekButtonDuration;
 
-  /// No description provided for @selectSeekButtonDurationDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Select the seek duration for the seek buttons'**
-  String get selectSeekButtonDurationDescription;
-
   /// No description provided for @nativeTVPlayer.
   ///
   /// In en, this message translates to:
@@ -3134,18 +2720,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Software audio (Dolby/DTS)'**
   String get softwareAudioDolbyDTS;
-
-  /// No description provided for @seekPreviewOnline.
-  ///
-  /// In en, this message translates to:
-  /// **'Seek preview (online)'**
-  String get seekPreviewOnline;
-
-  /// No description provided for @thumbnailsWhileScrubbingStreamsCostsExtraData.
-  ///
-  /// In en, this message translates to:
-  /// **'Thumbnails while scrubbing streams — costs extra data'**
-  String get thumbnailsWhileScrubbingStreamsCostsExtraData;
 
   /// No description provided for @inAppMiniPlayer.
   ///
@@ -3314,18 +2888,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'True black for OLED'**
   String get trueBlackForOLED;
-
-  /// No description provided for @posterBadges.
-  ///
-  /// In en, this message translates to:
-  /// **'Poster badges'**
-  String get posterBadges;
-
-  /// No description provided for @qualityAndSubDubBadges.
-  ///
-  /// In en, this message translates to:
-  /// **'Score, quality and Sub/Dub badges'**
-  String get qualityAndSubDubBadges;
 
   /// No description provided for @animateLists.
   ///
@@ -3519,12 +3081,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'See all'**
   String get seeAll;
-
-  /// No description provided for @libraryLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Library'**
-  String get libraryLabel;
 
   /// No description provided for @sortBy.
   ///
@@ -3795,12 +3351,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No sources installed'**
   String get noSourcesInstalled;
-
-  /// No description provided for @fromYourResults.
-  ///
-  /// In en, this message translates to:
-  /// **'· from your results'**
-  String get fromYourResults;
 
   /// No description provided for @any.
   ///
@@ -4132,12 +3682,6 @@ abstract class AppLocalizations {
   /// **'Translated'**
   String get translated;
 
-  /// No description provided for @thisSourceCanTBeCastTryAnotherSource.
-  ///
-  /// In en, this message translates to:
-  /// **'This source can\'t be cast — try another source.'**
-  String get thisSourceCanTBeCastTryAnotherSource;
-
   /// No description provided for @rewind10Seconds.
   ///
   /// In en, this message translates to:
@@ -4149,12 +3693,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Forward 10 seconds'**
   String get forward10Seconds;
-
-  /// No description provided for @stopCasting.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop casting'**
-  String get stopCasting;
 
   /// No description provided for @usingTheBuiltInPlayerForThisSource.
   ///
@@ -4221,18 +3759,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Skip recap'**
   String get skipRecap;
-
-  /// No description provided for @unlockControls.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock controls'**
-  String get unlockControls;
-
-  /// No description provided for @tapToUnlock.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to unlock'**
-  String get tapToUnlock;
 
   /// No description provided for @subtitleDelay.
   ///
@@ -4426,12 +3952,6 @@ abstract class AppLocalizations {
   /// **'Text size'**
   String get textSize;
 
-  /// No description provided for @appliesStraightAway.
-  ///
-  /// In en, this message translates to:
-  /// **'Applies straight away'**
-  String get appliesStraightAway;
-
   /// No description provided for @left.
   ///
   /// In en, this message translates to:
@@ -4594,12 +4114,6 @@ abstract class AppLocalizations {
   /// **'Refresh episodes'**
   String get refreshEpisodes;
 
-  /// No description provided for @reverseList.
-  ///
-  /// In en, this message translates to:
-  /// **'Reverse list'**
-  String get reverseList;
-
   /// No description provided for @seasons.
   ///
   /// In en, this message translates to:
@@ -4761,12 +4275,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No sources found for this episode'**
   String get noSourcesFoundForThisEpisode;
-
-  /// No description provided for @starring.
-  ///
-  /// In en, this message translates to:
-  /// **'Starring'**
-  String get starring;
 
   /// No description provided for @creators.
   ///
@@ -5080,18 +4588,6 @@ abstract class AppLocalizations {
   /// **'Restore complete'**
   String get restoreComplete;
 
-  /// No description provided for @saveToAFile.
-  ///
-  /// In en, this message translates to:
-  /// **'Save to a file'**
-  String get saveToAFile;
-
-  /// No description provided for @saveABackupFileToYourDownloadsFolder.
-  ///
-  /// In en, this message translates to:
-  /// **'Save a backup file to your Downloads folder'**
-  String get saveABackupFileToYourDownloadsFolder;
-
   /// No description provided for @backUpToCloud.
   ///
   /// In en, this message translates to:
@@ -5133,12 +4629,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Episodes you download appear here'**
   String get episodesYouDownloadAppearHere;
-
-  /// No description provided for @deleteAllEpisodes.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete all episodes'**
-  String get deleteAllEpisodes;
 
   /// No description provided for @deleteAllDownloads.
   ///
@@ -5206,12 +4696,6 @@ abstract class AppLocalizations {
   /// **'Search downloads'**
   String get searchDownloads;
 
-  /// No description provided for @deleteAllChapters.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete all chapters'**
-  String get deleteAllChapters;
-
   /// No description provided for @deleteAllChapters2.
   ///
   /// In en, this message translates to:
@@ -5253,12 +4737,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No downloads match your search'**
   String get noDownloadsMatchYourSearch;
-
-  /// No description provided for @collapseAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Collapse all'**
-  String get collapseAll;
 
   /// No description provided for @requestedControl.
   ///
@@ -5722,12 +5200,6 @@ abstract class AppLocalizations {
   /// **'No Mihon repos added yet.\\nTap \"Add Mihon repo\" to add one.'**
   String get noMihonReposAddedYetNTapAddMihonRepoToAddOne;
 
-  /// No description provided for @n1Update.
-  ///
-  /// In en, this message translates to:
-  /// **'1 update'**
-  String get n1Update;
-
   /// No description provided for @noExtensionsFoundInThisRepo.
   ///
   /// In en, this message translates to:
@@ -5866,12 +5338,6 @@ abstract class AppLocalizations {
   /// **'Categories'**
   String get categories;
 
-  /// No description provided for @moviesSeries2.
-  ///
-  /// In en, this message translates to:
-  /// **'Movies/Series'**
-  String get moviesSeries2;
-
   /// No description provided for @longPressASourceToPinItToTheTop.
   ///
   /// In en, this message translates to:
@@ -5883,18 +5349,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search sources'**
   String get searchSources;
-
-  /// No description provided for @justLook.
-  ///
-  /// In en, this message translates to:
-  /// **'Just look'**
-  String get justLook;
-
-  /// No description provided for @moveProgressHere.
-  ///
-  /// In en, this message translates to:
-  /// **'Move progress here'**
-  String get moveProgressHere;
 
   /// No description provided for @newAniListList.
   ///
@@ -5938,12 +5392,6 @@ abstract class AppLocalizations {
   /// **'Your trackers disagree'**
   String get yourTrackersDisagree;
 
-  /// No description provided for @applyingSetsThemAllToTheNumberBelow.
-  ///
-  /// In en, this message translates to:
-  /// **'Applying sets them all to the number below.'**
-  String get applyingSetsThemAllToTheNumberBelow;
-
   /// No description provided for @wrongTitleChangeMatch.
   ///
   /// In en, this message translates to:
@@ -5980,12 +5428,6 @@ abstract class AppLocalizations {
   /// **'No description available.'**
   String get noDescriptionAvailable;
 
-  /// No description provided for @playWith.
-  ///
-  /// In en, this message translates to:
-  /// **'Play with…'**
-  String get playWith;
-
   /// No description provided for @playMirror.
   ///
   /// In en, this message translates to:
@@ -6016,47 +5458,17 @@ abstract class AppLocalizations {
   /// **'Reload links'**
   String get reloadLinks;
 
-  /// No description provided for @fetchFreshStreamsIfPlaybackKeepsFailing.
-  ///
-  /// In en, this message translates to:
-  /// **'Fetch fresh streams if playback keeps failing'**
-  String get fetchFreshStreamsIfPlaybackKeepsFailing;
-
   /// No description provided for @alsoUpdatesYourConnectedTrackers.
   ///
   /// In en, this message translates to:
   /// **'Also updates your connected trackers'**
   String get alsoUpdatesYourConnectedTrackers;
 
-  /// No description provided for @markThisAndAllAboveAsWatched.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark this and all above as watched'**
-  String get markThisAndAllAboveAsWatched;
-
-  /// No description provided for @playThisEpisodeWith.
-  ///
-  /// In en, this message translates to:
-  /// **'Play this episode with'**
-  String get playThisEpisodeWith;
-
-  /// No description provided for @builtInPlayer.
-  ///
-  /// In en, this message translates to:
-  /// **'Built-in player'**
-  String get builtInPlayer;
-
   /// No description provided for @mpvPlayer.
   ///
   /// In en, this message translates to:
   /// **'mpv'**
   String get mpvPlayer;
-
-  /// No description provided for @otherApps.
-  ///
-  /// In en, this message translates to:
-  /// **'Other apps'**
-  String get otherApps;
 
   /// No description provided for @seeAll2.
   ///
@@ -6160,23 +5572,11 @@ abstract class AppLocalizations {
   /// **'Delete this series? Your titles stay on My List.'**
   String get deleteSeriesConfirm;
 
-  /// No description provided for @notInAny.
-  ///
-  /// In en, this message translates to:
-  /// **'Not in any'**
-  String get notInAny;
-
   /// No description provided for @status2.
   ///
   /// In en, this message translates to:
   /// **'STATUS'**
   String get status2;
-
-  /// No description provided for @applyChanges.
-  ///
-  /// In en, this message translates to:
-  /// **'Apply changes'**
-  String get applyChanges;
 
   /// No description provided for @navigationBar.
   ///
@@ -6346,12 +5746,6 @@ abstract class AppLocalizations {
   /// **'Drag to reorder. {minTabs}–{maxTabs} tabs fit on the bar, with the mode switcher taking the middle slot.\n\nProfile is pinned because it is the only way into Settings — hiding it would leave no way back to this screen. Schedule only appears in Streaming mode; there is no airing schedule to show while you are reading.'**
   String navTabsHelp(int minTabs, int maxTabs);
 
-  /// No description provided for @navTabsStreamingOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Streaming only'**
-  String get navTabsStreamingOnly;
-
   /// No description provided for @navTabsRemove.
   ///
   /// In en, this message translates to:
@@ -6460,12 +5854,6 @@ abstract class AppLocalizations {
   /// **'Connected · {name}'**
   String connectedWithViewer(String name);
 
-  /// No description provided for @allTypes.
-  ///
-  /// In en, this message translates to:
-  /// **'All types'**
-  String get allTypes;
-
   /// No description provided for @nothingHereInThisFilter.
   ///
   /// In en, this message translates to:
@@ -6525,12 +5913,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Characters'**
   String get characters;
-
-  /// No description provided for @noCastInformation.
-  ///
-  /// In en, this message translates to:
-  /// **'No cast information'**
-  String get noCastInformation;
 
   /// No description provided for @noRelatedTitles.
   ///
@@ -6783,12 +6165,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{1 Episode} other{{count} Episodes}}'**
   String episodeCount(int count);
-
-  /// No description provided for @chapterCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, one{1 Chapter} other{{count} Chapters}}'**
-  String chapterCount(int count);
 
   /// No description provided for @thisSourceNeedsSpecialHeadersUsingBuiltIn.
   ///
@@ -7047,12 +6423,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From E{episode}'**
   String fromEpisode(int episode);
-
-  /// No description provided for @episodeWithTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'E{number}  ·  {title}'**
-  String episodeWithTitle(int number, String title);
 
   /// No description provided for @episodeNumberShort.
   ///
@@ -7336,12 +6706,6 @@ abstract class AppLocalizations {
   /// **'{sourceName} {count}'**
   String sourceCountBadge(String sourceName, int count);
 
-  /// No description provided for @logOutQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'Log out?'**
-  String get logOutQuestion;
-
   /// No description provided for @contentShows.
   ///
   /// In en, this message translates to:
@@ -7522,30 +6886,6 @@ abstract class AppLocalizations {
   /// **'Support'**
   String get supportTitle;
 
-  /// No description provided for @enjoyingApp.
-  ///
-  /// In en, this message translates to:
-  /// **'Enjoying {appName}?'**
-  String enjoyingApp(String appName);
-
-  /// No description provided for @donateBlurb.
-  ///
-  /// In en, this message translates to:
-  /// **'{appName} is free and ad-free. If it\'s earned a spot on your home screen, a small tip keeps it growing — new features, fixes and faster updates. Every bit genuinely helps. Thank you! ♥'**
-  String donateBlurb(String appName);
-
-  /// No description provided for @upiIdCopied.
-  ///
-  /// In en, this message translates to:
-  /// **'UPI ID copied'**
-  String get upiIdCopied;
-
-  /// No description provided for @upiIndia.
-  ///
-  /// In en, this message translates to:
-  /// **'UPI · India'**
-  String get upiIndia;
-
   /// No description provided for @askBeforeJumpingSubtitle.
   ///
   /// In en, this message translates to:
@@ -7593,12 +6933,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recommended. Turn off only if you prefer the old player'**
   String get nativeTvPlayerSubtitle;
-
-  /// No description provided for @softwareAudioSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on only if Dolby/DTS audio is silent — may be unstable on some TVs'**
-  String get softwareAudioSubtitle;
 
   /// No description provided for @playerInfoOff.
   ///
@@ -8104,12 +7438,6 @@ abstract class AppLocalizations {
   /// **'Control given to {name}'**
   String controlGivenTo(String name);
 
-  /// No description provided for @youReTheHost.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re the host'**
-  String get youReTheHost;
-
   /// No description provided for @couldnTCreateParty.
   ///
   /// In en, this message translates to:
@@ -8127,24 +7455,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Movie'**
   String get movie;
-
-  /// No description provided for @epWithTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Ep {episode} · {time}'**
-  String epWithTime(String episode, String time);
-
-  /// No description provided for @chooseChapterSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{title}, {subtitle}. Choose chapter'**
-  String chooseChapterSemantic(String title, String subtitle);
-
-  /// No description provided for @chapterProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Chapter {current} / {total}'**
-  String chapterProgress(int current, int total);
 
   /// No description provided for @chapterNumber.
   ///
@@ -8241,18 +7551,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings → Downloads — watch them offline anytime.'**
   String get faqDownloadsA;
-
-  /// No description provided for @resetPasswordBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your account email and we\'ll send a link to set a new password.'**
-  String get resetPasswordBody;
-
-  /// No description provided for @couldnTSignIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t sign in'**
-  String get couldnTSignIn;
 
   /// No description provided for @aniyomi.
   ///
@@ -8506,12 +7804,6 @@ abstract class AppLocalizations {
   /// **'Open this source'**
   String get openThisSource;
 
-  /// No description provided for @nameRemovedFromSearch.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} removed from search'**
-  String nameRemovedFromSearch(String name);
-
   /// No description provided for @connectLabel.
   ///
   /// In en, this message translates to:
@@ -8583,48 +7875,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} sources'**
   String sourcesCount(int count);
-
-  /// No description provided for @removeRepoSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, remove repo'**
-  String removeRepoSemantic(String name);
-
-  /// No description provided for @repoDisplaySemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, '**
-  String repoDisplaySemantic(String name);
-
-  /// No description provided for @entryInstalledSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, {state}'**
-  String entryInstalledSemantic(String name, String state);
-
-  /// No description provided for @repoSourcesCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, {count} sources'**
-  String repoSourcesCount(String name, int count);
-
-  /// No description provided for @repoRefreshSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, refresh'**
-  String repoRefreshSemantic(String name);
-
-  /// No description provided for @repoUpdateAllSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, update all ({count})'**
-  String repoUpdateAllSemantic(String name, int count);
-
-  /// No description provided for @repoRemoveSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, remove'**
-  String repoRemoveSemantic(String name);
 
   /// No description provided for @sourceUpdateSemantic.
   ///
@@ -8949,12 +8199,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Source'**
   String get sourceFallback;
-
-  /// No description provided for @expandAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Expand all'**
-  String get expandAll;
 
   /// No description provided for @downloadedSummary.
   ///
@@ -9304,12 +8548,6 @@ abstract class AppLocalizations {
   /// **'Movie · {date}'**
   String movieWithDate(String date);
 
-  /// No description provided for @todayWithDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Today, {date}'**
-  String todayWithDate(String date);
-
   /// No description provided for @extensionCount.
   ///
   /// In en, this message translates to:
@@ -9567,48 +8805,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a source now, or have a look around first — Providers is always waiting in Settings.'**
   String get providersWaitingInSettings;
-
-  /// No description provided for @bufferSizeLow.
-  ///
-  /// In en, this message translates to:
-  /// **'Low (32 MB) — low-RAM / TV'**
-  String get bufferSizeLow;
-
-  /// No description provided for @bufferSizeDefault.
-  ///
-  /// In en, this message translates to:
-  /// **'Default (128 MB)'**
-  String get bufferSizeDefault;
-
-  /// No description provided for @bufferSizeHigh.
-  ///
-  /// In en, this message translates to:
-  /// **'High (512 MB) — smoother'**
-  String get bufferSizeHigh;
-
-  /// No description provided for @bufferLengthLow.
-  ///
-  /// In en, this message translates to:
-  /// **'Low (15s) — low-RAM / TV'**
-  String get bufferLengthLow;
-
-  /// No description provided for @bufferLengthDefault.
-  ///
-  /// In en, this message translates to:
-  /// **'Default (60s)'**
-  String get bufferLengthDefault;
-
-  /// No description provided for @bufferLengthHigh.
-  ///
-  /// In en, this message translates to:
-  /// **'High (120s) — smoother'**
-  String get bufferLengthHigh;
-
-  /// No description provided for @bufferLengthMax.
-  ///
-  /// In en, this message translates to:
-  /// **'Max (300s) — longest'**
-  String get bufferLengthMax;
 
   /// No description provided for @nUpdatesAvailable.
   ///
@@ -10113,12 +9309,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search and browse may return 18+ titles from your metadata provider. Simkl has no such setting and is unaffected.'**
   String get enableAdultCatalogueBody;
-
-  /// No description provided for @adultOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Adult'**
-  String get adultOnly;
 
   /// No description provided for @yourSavedAnimeList.
   ///
@@ -10785,18 +9975,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom Playback Buffers'**
   String get customBuffer;
-
-  /// No description provided for @customBufferSummaryOn.
-  ///
-  /// In en, this message translates to:
-  /// **'On — your own values'**
-  String get customBufferSummaryOn;
-
-  /// No description provided for @customBufferSummaryOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Off — default buffer'**
-  String get customBufferSummaryOff;
 
   /// No description provided for @customBufferDescription.
   ///
@@ -16134,24 +15312,6 @@ abstract class AppLocalizations {
   /// **'Sleep in {time}'**
   String echoSleepRemaining(String time);
 
-  /// No description provided for @ratingUpper.
-  ///
-  /// In en, this message translates to:
-  /// **'RATING'**
-  String get ratingUpper;
-
-  /// No description provided for @sortHighestRated.
-  ///
-  /// In en, this message translates to:
-  /// **'Highest rated'**
-  String get sortHighestRated;
-
-  /// No description provided for @searchRatingUnknownNote.
-  ///
-  /// In en, this message translates to:
-  /// **'some results have no rating'**
-  String get searchRatingUnknownNote;
-
   /// No description provided for @profileEditProfile.
   ///
   /// In en, this message translates to:
@@ -16338,12 +15498,6 @@ abstract class AppLocalizations {
   /// **'Remove cover'**
   String get profileRemoveCover;
 
-  /// No description provided for @profileKidsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide adult-rated catalogue titles'**
-  String get profileKidsSubtitle;
-
   /// No description provided for @profileUsePrimarySources.
   ///
   /// In en, this message translates to:
@@ -16361,12 +15515,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This profile keeps its own list of sources, starting empty.'**
   String get profileUsePrimarySourcesOffSubtitle;
-
-  /// No description provided for @profileKidsDisclaimer.
-  ///
-  /// In en, this message translates to:
-  /// **'Kids profiles hide adult-rated catalogue titles only when ratings are available. This is not a parental lock.'**
-  String get profileKidsDisclaimer;
 
   /// No description provided for @profileDeleteProfile.
   ///
@@ -17688,12 +16836,6 @@ abstract class AppLocalizations {
   /// **'Continue with {provider}'**
   String continueWithProvider(String provider);
 
-  /// No description provided for @orDivider.
-  ///
-  /// In en, this message translates to:
-  /// **'or'**
-  String get orDivider;
-
   /// No description provided for @providerSignInUnavailable.
   ///
   /// In en, this message translates to:
@@ -18294,12 +17436,6 @@ abstract class AppLocalizations {
   /// **'Blur synopses and episode stills you have not watched yet; tap to reveal'**
   String get spoilerShieldSubtitle;
 
-  /// No description provided for @spoilerHiddenTapToReveal.
-  ///
-  /// In en, this message translates to:
-  /// **'Spoiler hidden — tap to reveal'**
-  String get spoilerHiddenTapToReveal;
-
   /// No description provided for @echoPersonalRadio.
   ///
   /// In en, this message translates to:
@@ -18474,42 +17610,6 @@ abstract class AppLocalizations {
   /// **'{days} d ago'**
   String detailOfflineDaysAgo(int days);
 
-  /// No description provided for @bulkSelect.
-  ///
-  /// In en, this message translates to:
-  /// **'Select multiple'**
-  String get bulkSelect;
-
-  /// No description provided for @newSmartList.
-  ///
-  /// In en, this message translates to:
-  /// **'New smart list'**
-  String get newSmartList;
-
-  /// No description provided for @smartListName.
-  ///
-  /// In en, this message translates to:
-  /// **'Smart list name'**
-  String get smartListName;
-
-  /// No description provided for @addToCategory.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to category'**
-  String get addToCategory;
-
-  /// No description provided for @bulkRemoveConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove {count} titles from your list?'**
-  String bulkRemoveConfirm(int count);
-
-  /// No description provided for @deleteSmartListConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete this smart list? Your titles stay on your list.'**
-  String get deleteSmartListConfirm;
-
   /// No description provided for @music.
   ///
   /// In en, this message translates to:
@@ -18617,294 +17717,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear'**
   String get musicClearHistory;
-
-  /// No description provided for @parentalControlsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Parental controls'**
-  String get parentalControlsTitle;
-
-  /// No description provided for @parentalControlsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Local limits per profile, off until a parent turns them on'**
-  String get parentalControlsSubtitle;
-
-  /// No description provided for @parentalControlsBlurb.
-  ///
-  /// In en, this message translates to:
-  /// **'Stored only on this device and off until a parent turns them on for a profile. Downloads and extension installs are enforced now; watch-time enforcement in the player and reader is not wired yet.'**
-  String get parentalControlsBlurb;
-
-  /// No description provided for @parentalAdminBlocked.
-  ///
-  /// In en, this message translates to:
-  /// **'Only a loaded adult profile can change parental controls. Kids profiles, incognito, the guest bucket, and a profile that has not loaded yet are blocked.'**
-  String get parentalAdminBlocked;
-
-  /// No description provided for @parentalKidsProfile.
-  ///
-  /// In en, this message translates to:
-  /// **'Kids profile'**
-  String get parentalKidsProfile;
-
-  /// No description provided for @parentalNoPinWarning.
-  ///
-  /// In en, this message translates to:
-  /// **'No parent PIN is set for this profile yet. Anyone on an adult profile could change these settings.'**
-  String get parentalNoPinWarning;
-
-  /// No description provided for @parentalDailyLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily limit'**
-  String get parentalDailyLimit;
-
-  /// No description provided for @parentalDailyLimitHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Minutes per day. Zero is a real cap: nothing today. Removing the limit means no cap.'**
-  String get parentalDailyLimitHint;
-
-  /// No description provided for @parentalMinutesPerDay.
-  ///
-  /// In en, this message translates to:
-  /// **'minutes per day'**
-  String get parentalMinutesPerDay;
-
-  /// No description provided for @parentalNoLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'No limit'**
-  String get parentalNoLimit;
-
-  /// No description provided for @parentalRemoveLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove limit'**
-  String get parentalRemoveLimit;
-
-  /// No description provided for @parentalWindow.
-  ///
-  /// In en, this message translates to:
-  /// **'Allowed hours'**
-  String get parentalWindow;
-
-  /// No description provided for @parentalWindowHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Start and end as HH:MM. A window may wrap past midnight. Start and end cannot be the same.'**
-  String get parentalWindowHint;
-
-  /// No description provided for @parentalWindowStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Start'**
-  String get parentalWindowStart;
-
-  /// No description provided for @parentalWindowEnd.
-  ///
-  /// In en, this message translates to:
-  /// **'End'**
-  String get parentalWindowEnd;
-
-  /// No description provided for @parentalWindowAnyTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Any time'**
-  String get parentalWindowAnyTime;
-
-  /// No description provided for @parentalRemoveWindow.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove window'**
-  String get parentalRemoveWindow;
-
-  /// No description provided for @parentalWhitelist.
-  ///
-  /// In en, this message translates to:
-  /// **'Whitelist only'**
-  String get parentalWhitelist;
-
-  /// No description provided for @parentalWhitelistSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Only whitelisted titles may be watched or downloaded. An empty whitelist blocks everything.'**
-  String get parentalWhitelistSubtitle;
-
-  /// No description provided for @parentalWhitelistTitles.
-  ///
-  /// In en, this message translates to:
-  /// **'Titles'**
-  String get parentalWhitelistTitles;
-
-  /// No description provided for @parentalWhitelistSources.
-  ///
-  /// In en, this message translates to:
-  /// **'Sources'**
-  String get parentalWhitelistSources;
-
-  /// No description provided for @parentalAgeGate.
-  ///
-  /// In en, this message translates to:
-  /// **'Age gate'**
-  String get parentalAgeGate;
-
-  /// No description provided for @parentalNoAgeGate.
-  ///
-  /// In en, this message translates to:
-  /// **'No age gate'**
-  String get parentalNoAgeGate;
-
-  /// No description provided for @parentalAgeAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All ages only'**
-  String get parentalAgeAll;
-
-  /// No description provided for @parentalAgeUpTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Up to age'**
-  String get parentalAgeUpTo;
-
-  /// No description provided for @parentalBlockDownloads.
-  ///
-  /// In en, this message translates to:
-  /// **'Block downloads'**
-  String get parentalBlockDownloads;
-
-  /// No description provided for @parentalBlockExtensions.
-  ///
-  /// In en, this message translates to:
-  /// **'Block extension installs'**
-  String get parentalBlockExtensions;
-
-  /// No description provided for @parentalReport.
-  ///
-  /// In en, this message translates to:
-  /// **'Local activity report'**
-  String get parentalReport;
-
-  /// No description provided for @parentalReportSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Counts only, stored on this device. No titles, nothing sent anywhere.'**
-  String get parentalReportSubtitle;
-
-  /// No description provided for @parentalReportEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No report days yet.'**
-  String get parentalReportEmpty;
-
-  /// No description provided for @parentalReportSessions.
-  ///
-  /// In en, this message translates to:
-  /// **'sessions'**
-  String get parentalReportSessions;
-
-  /// No description provided for @parentalReportBlocked.
-  ///
-  /// In en, this message translates to:
-  /// **'blocked'**
-  String get parentalReportBlocked;
-
-  /// No description provided for @parentalPin.
-  ///
-  /// In en, this message translates to:
-  /// **'Parent PIN'**
-  String get parentalPin;
-
-  /// No description provided for @parentalPinSet.
-  ///
-  /// In en, this message translates to:
-  /// **'Set parent PIN'**
-  String get parentalPinSet;
-
-  /// No description provided for @parentalPinChange.
-  ///
-  /// In en, this message translates to:
-  /// **'Change parent PIN'**
-  String get parentalPinChange;
-
-  /// No description provided for @parentalPinEnter.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter parent PIN'**
-  String get parentalPinEnter;
-
-  /// No description provided for @parentalPinUnlock.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock'**
-  String get parentalPinUnlock;
-
-  /// No description provided for @parentalPinRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'A parent PIN protects this profile\'s settings. Enter it to view or change them.'**
-  String get parentalPinRequired;
-
-  /// No description provided for @parentalPinFormat.
-  ///
-  /// In en, this message translates to:
-  /// **'Use a 4- or 6-digit PIN.'**
-  String get parentalPinFormat;
-
-  /// No description provided for @parentalPinLocked.
-  ///
-  /// In en, this message translates to:
-  /// **'The parent PIN is locked or unreadable. These settings stay locked.'**
-  String get parentalPinLocked;
-
-  /// No description provided for @parentalInvalidValue.
-  ///
-  /// In en, this message translates to:
-  /// **'That value is not valid. Nothing was changed.'**
-  String get parentalInvalidValue;
-
-  /// No description provided for @parentalReasonIdentity.
-  ///
-  /// In en, this message translates to:
-  /// **'profile not loaded'**
-  String get parentalReasonIdentity;
-
-  /// No description provided for @parentalReasonWindow.
-  ///
-  /// In en, this message translates to:
-  /// **'outside allowed hours'**
-  String get parentalReasonWindow;
-
-  /// No description provided for @parentalReasonDailyLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'daily limit reached'**
-  String get parentalReasonDailyLimit;
-
-  /// No description provided for @parentalReasonAgeGate.
-  ///
-  /// In en, this message translates to:
-  /// **'age gate'**
-  String get parentalReasonAgeGate;
-
-  /// No description provided for @parentalReasonWhitelist.
-  ///
-  /// In en, this message translates to:
-  /// **'not whitelisted'**
-  String get parentalReasonWhitelist;
-
-  /// No description provided for @parentalReasonDownloads.
-  ///
-  /// In en, this message translates to:
-  /// **'downloads blocked'**
-  String get parentalReasonDownloads;
-
-  /// No description provided for @parentalReasonExtensions.
-  ///
-  /// In en, this message translates to:
-  /// **'extensions blocked'**
-  String get parentalReasonExtensions;
 
   /// No description provided for @notificationsUnread.
   ///
@@ -19428,12 +18240,6 @@ abstract class AppLocalizations {
   /// **'Unavailable before your profile loads.'**
   String get spoilerShieldUnavailableSubtitle;
 
-  /// No description provided for @spoilerShieldReveal.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to reveal spoiler'**
-  String get spoilerShieldReveal;
-
   /// No description provided for @modeIndicatorOffline.
   ///
   /// In en, this message translates to:
@@ -19842,30 +18648,6 @@ abstract class AppLocalizations {
   /// **'Large'**
   String get posterCardSizeLarge;
 
-  /// No description provided for @modeKids.
-  ///
-  /// In en, this message translates to:
-  /// **'Kids'**
-  String get modeKids;
-
-  /// No description provided for @modeKidsActive.
-  ///
-  /// In en, this message translates to:
-  /// **'Kids mode is on'**
-  String get modeKidsActive;
-
-  /// No description provided for @modeOffline.
-  ///
-  /// In en, this message translates to:
-  /// **'Offline'**
-  String get modeOffline;
-
-  /// No description provided for @modeOfflineActive.
-  ///
-  /// In en, this message translates to:
-  /// **'Offline, no internet connection'**
-  String get modeOfflineActive;
-
   /// No description provided for @coachMarkGotIt.
   ///
   /// In en, this message translates to:
@@ -20160,23 +18942,11 @@ abstract class AppLocalizations {
   /// **'Wait {seconds}s'**
   String supportCooldown(int seconds);
 
-  /// No description provided for @crashReportsBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Send anonymous crash reports'**
-  String get crashReportsBody;
-
   /// No description provided for @statsStreakToggle.
   ///
   /// In en, this message translates to:
   /// **'Show streak'**
   String get statsStreakToggle;
-
-  /// No description provided for @statsStreakToggleHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Hiding the streak does not stop recording or delete history. Turn it back on to see the true count.'**
-  String get statsStreakToggleHint;
 
   /// No description provided for @becauseYouLessLikeThis.
   ///
@@ -20243,12 +19013,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some airings could not be loaded — this list may be incomplete.'**
   String get schedulePartialAiring;
-
-  /// No description provided for @modeIndicatorKids.
-  ///
-  /// In en, this message translates to:
-  /// **'Kids'**
-  String get modeIndicatorKids;
 
   /// No description provided for @emailRequired.
   ///
@@ -21768,6 +20532,12 @@ abstract class AppLocalizations {
   /// **'Unavailable while incognito is on'**
   String get foreignImportUnavailableIncognito;
 
+  /// No description provided for @foreignImportSubtitleOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview first; entries can be added to your library'**
+  String get foreignImportSubtitleOpen;
+
   /// No description provided for @foreignImportSubtitleKidsBlocked.
   ///
   /// In en, this message translates to:
@@ -22230,6 +21000,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stopped partway — the profile changed, {count} marked'**
   String bulkMarkAborted(int count);
+
+  /// No description provided for @echoInstallNotIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'That URL did not return an Echo extension index.'**
+  String get echoInstallNotIndex;
+
+  /// No description provided for @echoInstallEnterPublicHttpsUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a public https Echo index URL.'**
+  String get echoInstallEnterPublicHttpsUrl;
+
+  /// No description provided for @echoInstallNoSupportedExtensionsFiltered.
+  ///
+  /// In en, this message translates to:
+  /// **'That index lists no supported extensions ({count} filtered out: only music and lyrics extensions are supported; tracker and misc are not).'**
+  String echoInstallNoSupportedExtensionsFiltered(int count);
+
+  /// No description provided for @echoInstallNoSupportedExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'That index lists no supported extensions.'**
+  String get echoInstallNoSupportedExtensions;
+
+  /// No description provided for @echoInstallRefreshKeptInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'That index could not be refreshed; the installed copy was kept.'**
+  String get echoInstallRefreshKeptInstalled;
+
+  /// No description provided for @echoInstallRepositoryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'This repository was removed.'**
+  String get echoInstallRepositoryRemoved;
+
+  /// No description provided for @echoInstallExtensionNotInRepository.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension is no longer in the repository.'**
+  String get echoInstallExtensionNotInRepository;
+
+  /// No description provided for @echoInstallNeedAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Echo extensions need Android; they cannot run on this platform.'**
+  String get echoInstallNeedAndroid;
+
+  /// No description provided for @echoInstallSwitchedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Echo extensions are switched off.'**
+  String get echoInstallSwitchedOff;
+
+  /// No description provided for @echoInstallProfileChangedCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The active profile changed, so this was cancelled. Try again.'**
+  String get echoInstallProfileChangedCancelled;
+
+  /// No description provided for @echoInstallNotInstalledEnableFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension is not installed; enable it first.'**
+  String get echoInstallNotInstalledEnableFirst;
+
+  /// No description provided for @echoInstallProfileChangedTrustNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'The active profile changed, so trust was not recorded. Try again.'**
+  String get echoInstallProfileChangedTrustNotRecorded;
+
+  /// No description provided for @echoInstallCannotBeVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension cannot be verified.'**
+  String get echoInstallCannotBeVerified;
+
+  /// No description provided for @echoInstallNotInAnyRepository.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension is no longer in a repository, so it cannot be accepted.'**
+  String get echoInstallNotInAnyRepository;
+
+  /// No description provided for @echoInstallNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension is not installed.'**
+  String get echoInstallNotInstalled;
+
+  /// No description provided for @echoInstallCouldNotBeLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension could not be loaded. It may have been quarantined by the trust gate.'**
+  String get echoInstallCouldNotBeLoaded;
+
+  /// No description provided for @echoInstallNoLongerActive.
+  ///
+  /// In en, this message translates to:
+  /// **'This extension is no longer active.'**
+  String get echoInstallNoLongerActive;
+
+  /// No description provided for @echoInstallTrackBeforeProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'This track cannot play before a profile loads.'**
+  String get echoInstallTrackBeforeProfile;
+
+  /// No description provided for @echoInstallCatalogNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The catalog is not available for this profile.'**
+  String get echoInstallCatalogNotAvailable;
+
+  /// No description provided for @echoInstallStationNoStream.
+  ///
+  /// In en, this message translates to:
+  /// **'This station has no playable stream.'**
+  String get echoInstallStationNoStream;
+
+  /// No description provided for @echoInstallChapterFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This downloaded chapter file is missing.'**
+  String get echoInstallChapterFileMissing;
+
+  /// No description provided for @echoInstallAudiobookNoChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'This audiobook has no playable chapter.'**
+  String get echoInstallAudiobookNoChapter;
+
+  /// No description provided for @echoInstallNotAvailableForProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not available for this profile.'**
+  String get echoInstallNotAvailableForProfile;
+
+  /// No description provided for @echoInstallCouldNotBeOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'This could not be opened.'**
+  String get echoInstallCouldNotBeOpened;
+
+  /// No description provided for @echoInstallRadioNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio is not available for this profile.'**
+  String get echoInstallRadioNotAvailable;
+
+  /// No description provided for @echoInstallRadioCouldNotStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio could not be started.'**
+  String get echoInstallRadioCouldNotStart;
+
+  /// No description provided for @echoInstallOnlyPublicHttps.
+  ///
+  /// In en, this message translates to:
+  /// **'Only public https URLs can be added.'**
+  String get echoInstallOnlyPublicHttps;
+
+  /// No description provided for @echoInstallRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'The host is rate-limiting requests. Try again later.'**
+  String get echoInstallRateLimited;
+
+  /// No description provided for @echoInstallRequestTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'The request timed out.'**
+  String get echoInstallRequestTimedOut;
+
+  /// No description provided for @echoInstallFileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is too large.'**
+  String get echoInstallFileTooLarge;
+
+  /// No description provided for @echoInstallRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The request failed.'**
+  String get echoInstallRequestFailed;
+
+  /// No description provided for @echoInstallTooManyRedirects.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many redirects.'**
+  String get echoInstallTooManyRedirects;
+
+  /// No description provided for @echoInstallHostHttp.
+  ///
+  /// In en, this message translates to:
+  /// **'The host answered HTTP {status}.'**
+  String echoInstallHostHttp(int status);
+
+  /// No description provided for @resetPasswordBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account email and we\'ll send a link to set a new password.'**
+  String get resetPasswordBody;
+
+  /// No description provided for @addToCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to category'**
+  String get addToCategory;
+
+  /// No description provided for @bulkRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {count} titles from your list?'**
+  String bulkRemoveConfirm(int count);
+
+  /// No description provided for @libraryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get libraryLabel;
 }
 
 class _AppLocalizationsDelegate

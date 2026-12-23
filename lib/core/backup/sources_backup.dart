@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu_source_bridge/hutatsu_source_bridge.dart';
@@ -295,7 +297,7 @@ class SourcesBackup {
 
     // JS provider repos -------------------------------------------------------
     final jsRepoUrls =
-        (data['jsRepoUrls'] as List?)?.cast<String>() ?? const <String>[];
+        _stringList(data, 'jsRepoUrls');
     final existingJsUrls = _repos.getAll().map((r) => r.url).toSet();
     for (final url in jsRepoUrls) {
       if (existingJsUrls.contains(url)) continue; // already present — skip
@@ -308,7 +310,7 @@ class SourcesBackup {
 
     // CloudStream repos -------------------------------------------------------
     final csRepoUrls =
-        (data['csRepoUrls'] as List?)?.cast<String>() ?? const <String>[];
+        _stringList(data, 'csRepoUrls');
     for (final url in csRepoUrls) {
       if (_cs == null) continue; // non-Android or test with null _cs — skip
       if (_cs.hasRepo(WebUrl(url))) continue; // already added — skip
@@ -320,7 +322,7 @@ class SourcesBackup {
     }
 
     // CloudStream plugins (after repos, so the catalogs exist) ----------------
-    final csPlugins = (data['csPlugins'] as List?) ?? const [];
+    final csPlugins = _list(data, 'csPlugins');
     for (final raw in csPlugins) {
       if (_cs == null) break;
       if (raw is! Map) continue;
@@ -347,16 +349,10 @@ class SourcesBackup {
 
     // Aniyomi repos (union into the Box<String> list) --------------------------
     final aniRepoUrls =
-        (data['aniyomiRepoUrls'] as List?)?.cast<String>() ?? const <String>[];
+        _stringList(data, 'aniyomiRepoUrls');
     if (aniRepoUrls.isNotEmpty) {
       try {
-        final box = Hive.isBoxOpen(_aniReposBoxName)
-            ? Hive.box<String>(_aniReposBoxName)
-            : await openBoxSafely<String>(_aniReposBoxName);
-        for (final url in aniRepoUrls) {
-          if (box.values.contains(url)) continue;
-          await box.add(url);
-        }
+        await _unionRepoUrls(_aniReposBoxName, aniRepoUrls);
       } catch (_) {
         failures.add('Aniyomi repos');
       }
@@ -364,7 +360,7 @@ class SourcesBackup {
 
     // Aniyomi extensions (re-download from any tracked repo's index) -----------
     final aniPkgs =
-        (data['aniyomiPkgs'] as List?)?.cast<String>() ?? const <String>[];
+        _stringList(data, 'aniyomiPkgs');
     if (aniPkgs.isNotEmpty && _ani != null) {
       // installFromRepo persists pkg → apk path only when this box is open.
       if (!Hive.isBoxOpen(AniyomiExtensionService.installedBoxName)) {
@@ -380,8 +376,7 @@ class SourcesBackup {
         // Fetch each tracked repo's index once, then look pkgs up locally.
         final repoUrls = <String>{
           ...aniRepoUrls,
-          if (Hive.isBoxOpen(_aniReposBoxName))
-            ...Hive.box<String>(_aniReposBoxName).values,
+          ..._repoBoxValues(_aniReposBoxName),
         };
         final entriesByPkg = <String, AniyomiRepoEntry>{};
         for (final url in repoUrls) {
@@ -414,16 +409,10 @@ class SourcesBackup {
 
     // Mihon repos (union into the Box<String> list) ---------------------------
     final mihonRepoUrls =
-        (data['mihonRepoUrls'] as List?)?.cast<String>() ?? const <String>[];
+        _stringList(data, 'mihonRepoUrls');
     if (mihonRepoUrls.isNotEmpty) {
       try {
-        final box = Hive.isBoxOpen(_mihonReposBoxName)
-            ? Hive.box<String>(_mihonReposBoxName)
-            : await openBoxSafely<String>(_mihonReposBoxName);
-        for (final url in mihonRepoUrls) {
-          if (box.values.contains(url)) continue;
-          await box.add(url);
-        }
+        await _unionRepoUrls(_mihonReposBoxName, mihonRepoUrls);
       } catch (_) {
         failures.add('Mihon repos');
       }
@@ -431,7 +420,7 @@ class SourcesBackup {
 
     // Mihon extensions (re-download from any tracked repo's index) ------------
     final mihonPkgs =
-        (data['mihonPkgs'] as List?)?.cast<String>() ?? const <String>[];
+        _stringList(data, 'mihonPkgs');
     if (mihonPkgs.isNotEmpty && _mihon != null) {
       // installFromRepo persists pkg → apk path only when this box is open.
       if (!Hive.isBoxOpen(MihonExtensionService.installedBoxName)) {
@@ -447,8 +436,7 @@ class SourcesBackup {
         // Fetch each tracked repo's index once, then look pkgs up locally.
         final repoUrls = <String>{
           ...mihonRepoUrls,
-          if (Hive.isBoxOpen(_mihonReposBoxName))
-            ...Hive.box<String>(_mihonReposBoxName).values,
+          ..._repoBoxValues(_mihonReposBoxName),
         };
         final entriesByPkg = <String, AniyomiRepoEntry>{};
         for (final url in repoUrls) {
@@ -481,23 +469,16 @@ class SourcesBackup {
     // entries are refused by the gate and recorded as failures for
     // manual verification — trust is never imported from a backup.
     final tsundokuRepoUrls =
-        (data['tsundokuRepoUrls'] as List?)?.cast<String>() ??
-        const <String>[];
+        _stringList(data, 'tsundokuRepoUrls');
     if (tsundokuRepoUrls.isNotEmpty) {
       try {
-        final box = Hive.isBoxOpen(_tsundokuReposBoxName)
-            ? Hive.box<String>(_tsundokuReposBoxName)
-            : await openBoxSafely<String>(_tsundokuReposBoxName);
-        for (final url in tsundokuRepoUrls) {
-          if (box.values.contains(url)) continue;
-          await box.add(url);
-        }
+        await _unionRepoUrls(_tsundokuReposBoxName, tsundokuRepoUrls);
       } catch (_) {
         failures.add('Tsundoku repos');
       }
     }
     final tsundokuPkgs =
-        (data['tsundokuPkgs'] as List?)?.cast<String>() ?? const <String>[];
+        _stringList(data, 'tsundokuPkgs');
     if (tsundokuPkgs.isNotEmpty && _tsundoku != null) {
       if (!Hive.isBoxOpen(TsundokuExtensionService.installedBoxName)) {
         try {
@@ -513,8 +494,7 @@ class SourcesBackup {
       if (missing.isNotEmpty) {
         final repoUrls = <String>{
           ...tsundokuRepoUrls,
-          if (Hive.isBoxOpen(_tsundokuReposBoxName))
-            ...Hive.box<String>(_tsundokuReposBoxName).values,
+          ..._repoBoxValues(_tsundokuReposBoxName),
         };
         final entriesByPkg = <String, AniyomiRepoEntry>{};
         for (final url in repoUrls) {
@@ -547,23 +527,16 @@ class SourcesBackup {
     // entries are refused by the gate and recorded as failures for
     // manual verification — trust is never imported from a backup.
     final ireaderRepoUrls =
-        (data['ireaderRepoUrls'] as List?)?.cast<String>() ??
-        const <String>[];
+        _stringList(data, 'ireaderRepoUrls');
     if (ireaderRepoUrls.isNotEmpty) {
       try {
-        final box = Hive.isBoxOpen(_ireaderReposBoxName)
-            ? Hive.box<String>(_ireaderReposBoxName)
-            : await openBoxSafely<String>(_ireaderReposBoxName);
-        for (final url in ireaderRepoUrls) {
-          if (box.values.contains(url)) continue;
-          await box.add(url);
-        }
+        await _unionRepoUrls(_ireaderReposBoxName, ireaderRepoUrls);
       } catch (_) {
         failures.add('IReader repos');
       }
     }
     final ireaderPkgs =
-        (data['ireaderPkgs'] as List?)?.cast<String>() ?? const <String>[];
+        _stringList(data, 'ireaderPkgs');
     if (ireaderPkgs.isNotEmpty && _ireader != null) {
       if (!Hive.isBoxOpen(IReaderExtensionService.installedBoxName)) {
         try {
@@ -579,8 +552,7 @@ class SourcesBackup {
       if (missing.isNotEmpty) {
         final repoUrls = <String>{
           ...ireaderRepoUrls,
-          if (Hive.isBoxOpen(_ireaderReposBoxName))
-            ...Hive.box<String>(_ireaderReposBoxName).values,
+          ..._repoBoxValues(_ireaderReposBoxName),
         };
         final entriesByPkg = <String, AniyomiRepoEntry>{};
         for (final url in repoUrls) {
@@ -614,24 +586,16 @@ class SourcesBackup {
     // a failure for manual verification — trust is never
     // imported from a backup, and no source is enabled.
     final kotatsuRepoUrls =
-        (data['kotatsuRepoUrls'] as List?)?.cast<String>() ??
-        const <String>[];
+        _stringList(data, 'kotatsuRepoUrls');
     if (kotatsuRepoUrls.isNotEmpty) {
       try {
-        final box = Hive.isBoxOpen(_kotatsuReposBoxName)
-            ? Hive.box<String>(_kotatsuReposBoxName)
-            : await openBoxSafely<String>(_kotatsuReposBoxName);
-        for (final url in kotatsuRepoUrls) {
-          if (box.values.contains(url)) continue;
-          await box.add(url);
-        }
+        await _unionRepoUrls(_kotatsuReposBoxName, kotatsuRepoUrls);
       } catch (_) {
         failures.add('Kotatsu repos');
       }
     }
     final kotatsuArtifacts =
-        (data['kotatsuArtifacts'] as List?)?.cast<String>() ??
-        const <String>[];
+        _stringList(data, 'kotatsuArtifacts');
     if (kotatsuArtifacts.isNotEmpty && _kotatsu != null) {
       if (!Hive.isBoxOpen(KotatsuExtensionService.installedBoxName)) {
         try {
@@ -647,8 +611,7 @@ class SourcesBackup {
       if (missing.isNotEmpty) {
         final repoUrls = <String>{
           ...kotatsuRepoUrls,
-          if (Hive.isBoxOpen(_kotatsuReposBoxName))
-            ...Hive.box<String>(_kotatsuReposBoxName).values,
+          ..._repoBoxValues(_kotatsuReposBoxName),
         };
         final entriesByArtifact = <String, KotatsuRepoEntry>{};
         for (final url in repoUrls) {
@@ -678,16 +641,10 @@ class SourcesBackup {
 
     // LNReader repos (union into the Box<String> list) ------------------------
     final lnrRepoUrls =
-        (data['lnreaderRepoUrls'] as List?)?.cast<String>() ?? const <String>[];
+        _stringList(data, 'lnreaderRepoUrls');
     if (lnrRepoUrls.isNotEmpty) {
       try {
-        final box = Hive.isBoxOpen(_lnrReposBoxName)
-            ? Hive.box<String>(_lnrReposBoxName)
-            : await openBoxSafely<String>(_lnrReposBoxName);
-        for (final url in lnrRepoUrls) {
-          if (box.values.contains(url)) continue;
-          await box.add(url);
-        }
+        await _unionRepoUrls(_lnrReposBoxName, lnrRepoUrls);
       } catch (_) {
         failures.add('LNReader repos');
       }
@@ -696,7 +653,7 @@ class SourcesBackup {
     // LNReader novel plugins (re-download the JS source from any tracked
     // repo's index) ------------------------------------------------------------
     final lnreaderPkgs =
-        (data['lnreaderPkgs'] as List?)?.cast<String>() ?? const <String>[];
+        _stringList(data, 'lnreaderPkgs');
     if (lnreaderPkgs.isNotEmpty && _lnr != null) {
       final installedIds = _readLnReaderPkgs().toSet();
       final missing = lnreaderPkgs
@@ -708,8 +665,7 @@ class SourcesBackup {
         // two repos doesn't matter here either.
         final repoUrls = <String>{
           ...lnrRepoUrls,
-          if (Hive.isBoxOpen(_lnrReposBoxName))
-            ...Hive.box<String>(_lnrReposBoxName).values,
+          ..._repoBoxValues(_lnrReposBoxName),
         };
         final entriesById = <String, LnReaderPluginMeta>{};
         for (final url in repoUrls) {
@@ -744,12 +700,8 @@ class SourcesBackup {
     // code from the repository instead of embedding extension scripts.
     final mg = _mangayomi;
     if (mg != null) {
-      final repositoryUrls =
-          (data['mangayomiRepoUrls'] as List?)?.whereType<String>() ??
-          const <String>[];
-      final sourceKeys =
-          (data['mangayomiSourceKeys'] as List?)?.whereType<String>() ??
-          const <String>[];
+      final repositoryUrls = _stringList(data, 'mangayomiRepoUrls');
+      final sourceKeys = _stringList(data, 'mangayomiSourceKeys');
       final wantedSources = sourceKeys
           .where((key) => mg.sourceFor(SourceId(key)) == null)
           .toSet();
@@ -800,7 +752,7 @@ class SourcesBackup {
     // add path as a manual paste), then re-enable the scrapers the
     // backup had on. Code re-downloads on enable; nothing is
     // embedded in the backup.
-    final nuvioRepos = (data['nuvioRepos'] as List?) ?? const [];
+    final nuvioRepos = _list(data, 'nuvioRepos');
     if (nuvioRepos.isNotEmpty && sl.isRegistered<NuvioManager>()) {
       failures.addAll(
         await sl<NuvioManager>().restoreBackupEntries(nuvioRepos),
@@ -810,7 +762,7 @@ class SourcesBackup {
     // Seanime marketplaces: same shape as Nuvio above. An
     // extension that needs userConfig fails its restore-enable
     // honestly (values are not in the backup) and is reported.
-    final seanimeRepos = (data['seanimeRepos'] as List?) ?? const [];
+    final seanimeRepos = _list(data, 'seanimeRepos');
     if (seanimeRepos.isNotEmpty && sl.isRegistered<SeanimeManager>()) {
       failures.addAll(
         await sl<SeanimeManager>().restoreBackupEntries(seanimeRepos),
@@ -820,7 +772,7 @@ class SourcesBackup {
     // Shosetsu repositories: same shape as Seanime above.
     // Lua re-downloads on restore-enable; settings values are
     // not in the backup.
-    final shosetsuRepos = (data['shosetsuRepos'] as List?) ?? const [];
+    final shosetsuRepos = _list(data, 'shosetsuRepos');
     if (shosetsuRepos.isNotEmpty && sl.isRegistered<ShosetsuManager>()) {
       failures.addAll(
         await sl<ShosetsuManager>().restoreBackupEntries(shosetsuRepos),
@@ -831,7 +783,7 @@ class SourcesBackup {
     // re-downloads on restore-enable; P2P consent is not in
     // the backup, so torrent playback still needs the warning
     // accepted on this device first.
-    final hayaseRepos = (data['hayaseRepos'] as List?) ?? const [];
+    final hayaseRepos = _list(data, 'hayaseRepos');
     if (hayaseRepos.isNotEmpty && sl.isRegistered<HayaseManager>()) {
       failures.addAll(
         await sl<HayaseManager>().restoreBackupEntries(hayaseRepos),
@@ -842,7 +794,7 @@ class SourcesBackup {
     // re-download on restore-enable through the DEX gate;
     // without a trust confirmation the enable fails honestly
     // and is reported, never silently trusted.
-    final echoRepos = (data['echoRepos'] as List?) ?? const [];
+    final echoRepos = _list(data, 'echoRepos');
     if (echoRepos.isNotEmpty && sl.isRegistered<EchoManager>()) {
       failures.addAll(
         await sl<EchoManager>().restoreBackupEntries(echoRepos),
@@ -850,25 +802,32 @@ class SourcesBackup {
     }
 
     // Installed providers (union: only add those not already present) ---------
-    final providers = (data['providers'] as List?) ?? const [];
+    final providers = _list(data, 'providers');
     for (final raw in providers) {
       if (raw is! Map) continue;
       final j = Map<String, dynamic>.from(raw);
-      final sourceId = (j['name'] as String?) ?? '';
+      final sourceId = j['name'] is String ? j['name'] as String : '';
       if (sourceId.isEmpty) continue;
       // Already installed for this profile (a source another profile has is
       // not skipped: installing it here just turns it on).
       if (_registry.getAll().any((e) => e.name == sourceId)) continue;
+      // Siklus81 P0: field opsional bukan String (backup
+      // rusak) cast lama throw di dalam try tercatat
+      // failures walau name sah; guard is String seperti
+      // name siklus80, default kosong/1.0.0.
       try {
         await _registry.install(
           sourceId: SourceId(sourceId),
-          fileUrl: DownloadUrl((j['url'] as String?) ?? ''),
-          repoUrl: RepoUrl((j['originRepoUrl'] as String?) ?? ''),
-          displayName: (j['displayName'] as String?) ?? '',
-          version: (j['version'] as String?) ?? '1.0.0',
+          fileUrl: DownloadUrl(j['url'] is String ? j['url'] as String : ''),
+          repoUrl: RepoUrl(
+              j['originRepoUrl'] is String ? j['originRepoUrl'] as String : ''),
+          displayName:
+              j['displayName'] is String ? j['displayName'] as String : '',
+          version: j['version'] is String ? j['version'] as String : '1.0.0',
           // Round-trips with toJson above; '' for a backup taken before the
           // field existed, which is just the letter tile as before.
-          logoUrl: ImageUrl((j['logoUrl'] as String?) ?? ''),
+          logoUrl: ImageUrl(
+              j['logoUrl'] is String ? j['logoUrl'] as String : ''),
         );
       } catch (_) {
         failures.add('Provider: $sourceId');
@@ -888,7 +847,36 @@ class SourcesBackup {
           }
         }
         if (toWrite.isNotEmpty) {
-          await Hive.box<Map>(_psBoxName).putAll(toWrite);
+          // Siklus78 P0: box terbuka tipe beda (HiveError)
+          // jangan abort seluruh merge; settings saja gagal
+          // tercatat, keluarga lain utuh.
+          // Siklus84 jarum83: Box<dynamic> bisa menampung
+          // Map, tulis lewat tipe yang benar-benar terbuka;
+          // tipe lain (Box<String> siklus78) tetap gagal
+          // jujur tercatat.
+          try {
+            await Hive.box<Map>(_psBoxName).putAll(toWrite);
+          } on HiveError {
+            try {
+              await Hive.box<dynamic>(_psBoxName).putAll(toWrite);
+            } on HiveError {
+              // Siklus107 jarum106: Box<Object> bisa menampung
+              // Map; merge jangan tercatat gagal jujur palsu.
+              // Tipe skalar/String/List tetap gagal tercatat.
+              try {
+                await Hive.box<Object>(_psBoxName).putAll(toWrite);
+              } on HiveError {
+                // Siklus113: Box<Object?> juga bisa menampung
+                // Map; merge jangan tercatat gagal jujur palsu.
+                // Tipe skalar/String/List tetap gagal tercatat.
+                try {
+                  await Hive.box<Object?>(_psBoxName).putAll(toWrite);
+                } on HiveError {
+                  failures.add('Provider settings');
+                }
+              }
+            }
+          }
         }
       }
     }
@@ -904,13 +892,379 @@ class SourcesBackup {
   /// `List<Map>`, each map containing a `'url'` entry. Reading the box directly
   /// (rather than going through the manager) keeps the backup codec independent
   /// of Android platform availability.
-  List<RepoUrl> _readCsRepoUrls() {
-    if (!Hive.isBoxOpen(CloudStreamManager.boxName)) return const [];
-    final raw = Hive.box(CloudStreamManager.boxName).get(_csReposKey);
+  // Siklus77 P0: box yang sudah terbuka dengan tipe beda
+  // (pola HiveError Detail provider_registry) membuat
+  // Hive.box<T> throw dan seluruh build()/merge backup
+  // gagal. Keluarga itu saja yang kosong, sisanya utuh.
+  // Siklus79 P0: backup rusak/asing bisa membawa entri
+  // non-string atau nilai bukan List; cast<String> lama
+  // throw TypeError di luar try per-keluarga dan abort
+  // SELURUH merge. Entri sah saja yang jalan (pola
+  // whereType mangayomi), entri rusak dilewati.
+  List<String> _stringList(Map<String, dynamic> data, String key) {
+    final raw = data[key];
     if (raw is! List) return const [];
+    return raw.whereType<String>().toList();
+  }
+
+  // Siklus80 P0: sisa pola siklus79 — cast `as List?`
+  // csPlugins/mangayomi/nuvio/seanime/shosetsu/hayase/
+  // echo/providers throw TypeError bila nilai backup
+  // rusak bukan List dan abort SELURUH merge. Nilai
+  // bukan List = keluarga itu kosong, sisanya utuh.
+  List<dynamic> _list(Map<String, dynamic> data, String key) {
+    final raw = data[key];
+    return raw is List ? raw : const [];
+  }
+
+  T _safeRead<T>(T Function() read, T fallback) {
+    try {
+      return read();
+    } on HiveError {
+      return fallback;
+    }
+  }
+
+  // Siklus82 P0 jarum81: box repos terbuka tipe beda
+  // (Box<dynamic>, bukan Box<String>) membuat union repo
+  // gagal dan _safeRead repoUrls senyap [] — repo lama
+  // tidak dicari index-nya dan pkg tercatat gagal. Baca/
+  // union lewat tipe yang benar-benar terbuka; nilai bukan
+  // String di box dynamic dilewati, tipe lain tetap throw
+  // jujur ke failures pemanggil.
+  List<String> _repoBoxValues(String boxName) {
+    if (!Hive.isBoxOpen(boxName)) return const [];
+    // Siklus88 jarum87: box repos terbuka Box<List>/
+    // Box<Map> sama akar Box<dynamic> siklus82 —
+    // String/dynamic semua throw HiveError lalu
+    // _safeRead senyap [] dan repo lama hilang dari
+    // backup. Baca lewat tipe yang benar-benar
+    // terbuka: List diratakan entri String-nya, Map
+    // diambil url String-nya; entri rusak dilewati
+    // fail-closed, tipe lain tetap throw HiveError.
+    for (final read in <List<String> Function()>[
+      () => Hive.box<String>(boxName).values.toList(),
+      () => Hive.box<dynamic>(boxName)
+          .values
+          .whereType<String>()
+          .toList(),
+      () => [
+            for (final v in Hive.box<List>(boxName).values)
+              ...v.whereType<String>(),
+          ],
+      () => [
+            for (final v in Hive.box<Map>(boxName).values)
+              if (v['url'] is String) v['url'] as String,
+          ],
+      // Siklus96 jarum95: keluarga skalar Box<int>/Box<bool>/
+      // Box<double>/Box<DateTime> sama akar installed
+      // siklus87-90 — nilai skalar tidak bisa membawa url,
+      // keys gaya installed yang membawanya. Key bukan url
+      // dilewati fail-closed, jangan di-toString jadi url
+      // palsu; tipe lain tetap throw HiveError.
+      () => [
+            for (final k in Hive.box<int>(boxName).keys)
+              if (k is String && k.contains('://')) k,
+          ],
+      () => [
+            for (final k in Hive.box<bool>(boxName).keys)
+              if (k is String && k.contains('://')) k,
+          ],
+      () => [
+            for (final k in Hive.box<double>(boxName).keys)
+              if (k is String && k.contains('://')) k,
+          ],
+      () => [
+            for (final k in Hive.box<DateTime>(boxName).keys)
+              if (k is String && k.contains('://')) k,
+          ],
+      // Siklus105 jarum104: Box<num>/Box<Object> sama akar
+      // installed siklus104 — keys url tetap terbaca lewat
+      // tipe yang benar-benar terbuka; key bukan url
+      // dilewati fail-closed, tipe lain tetap throw.
+      () => [
+            for (final k in Hive.box<num>(boxName).keys)
+              if (k is String && k.contains('://')) k,
+          ],
+      () => [
+            for (final k in Hive.box<Object>(boxName).keys)
+              if (k is String && k.contains('://')) k,
+          ],
+      // Siklus115: Box<Object?> sama akar cs_repos
+      // siklus114 — keys url tetap terbaca lewat tipe
+      // yang benar-benar terbuka; key bukan url
+      // dilewati fail-closed, tipe lain tetap throw.
+      () => [
+            for (final k in Hive.box<Object?>(boxName).keys)
+              if (k is String && k.contains('://')) k,
+          ],
+    ]) {
+      try {
+        return read();
+      } on HiveError {
+        continue;
+      }
+    }
+    throw HiveError('box $boxName terbuka tipe tak dikenal');
+  }
+
+  // Siklus83 P0 jarum82: box installed terbuka tipe beda
+  // (Box<String> bukan Box<dynamic> service, atau
+  // lnreader Box<dynamic> bukan Box<Map>) membuat
+  // _read*Pkgs throw HiveError lalu _safeRead senyap [] —
+  // pkg sudah terpasang dianggap hilang (dicari index +
+  // installFromRepo ulang, yang juga Hive.box<dynamic> di
+  // service) dan build() omit pkg. Baca keys lewat tipe
+  // yang benar-benar terbuka; tipe lain tetap throw
+  // HiveError ke _safeRead per-keluarga.
+  List<String> _installedKeys(String boxName) {
+    // Siklus86 jarum85: box installed terbuka Box<List>
+    // membuat dynamic/String/Map semua throw HiveError
+    // lalu _safeRead senyap [] — pkg terpasang hilang
+    // dari backup walau keys terbaca. Keys tidak
+    // bergantung tipe nilai; tipe lain tetap throw
+    // HiveError ke _safeRead per-keluarga.
+    // Siklus87 jarum86: keluarga berikutnya Box<int>/
+    // Box<bool> sama akar — keys tetap terbaca lewat
+    // tipe yang benar-benar terbuka.
+    // Siklus89 jarum88: Box<double> sama akar int/bool
+    // — keys (nama pkg) tidak bergantung tipe nilai,
+    // baca lewat tipe yang benar-benar terbuka; tipe
+    // lain tetap throw HiveError ke _safeRead.
+    // Siklus90 jarum89: Box<DateTime> sama akar double
+    // — keys tetap terbaca lewat tipe yang benar-benar
+    // terbuka; tipe lain tetap throw HiveError.
+    for (final keys in <Iterable<dynamic> Function()>[
+      () => Hive.box<dynamic>(boxName).keys,
+      () => Hive.box<String>(boxName).keys,
+      () => Hive.box<Map>(boxName).keys,
+      () => Hive.box<List>(boxName).keys,
+      () => Hive.box<int>(boxName).keys,
+      () => Hive.box<bool>(boxName).keys,
+      () => Hive.box<double>(boxName).keys,
+      () => Hive.box<DateTime>(boxName).keys,
+      // Siklus104 jarum103: Box<num>/Box<Object> sama akar
+      // provider_settings siklus103 — keys tetap terbaca
+      // lewat tipe yang benar-benar terbuka; tipe lain
+      // tetap throw HiveError ke _safeRead per-keluarga.
+      () => Hive.box<num>(boxName).keys,
+      () => Hive.box<Object>(boxName).keys,
+      // Siklus116: Box<Object?> sama akar repo siklus115
+      // — keys tetap terbaca lewat tipe yang benar-benar
+      // terbuka; tipe lain tetap throw HiveError ke
+      // _safeRead per-keluarga.
+      () => Hive.box<Object?>(boxName).keys,
+    ]) {
+      try {
+        return keys().map((k) => k.toString()).toList();
+      } on HiveError {
+        continue;
+      }
+    }
+    throw HiveError('box $boxName terbuka tipe tak dikenal');
+  }
+
+  Future<void> _unionRepoUrls(String boxName, List<String> urls) async {
+    if (!Hive.isBoxOpen(boxName)) {
+      final box = await openBoxSafely<String>(boxName);
+      for (final url in urls) {
+        if (box.values.contains(url)) continue;
+        await box.add(url);
+      }
+      return;
+    }
+    // Siklus88 jarum87: union ke box repos terbuka
+    // Box<List>/Box<Map> sama akar baca di atas —
+    // String/dynamic throw HiveError, restore mencatat
+    // failure repos dan url baru tidak masuk. Tulis
+    // lewat tipe yang benar-benar terbuka dalam bentuk
+    // yang dibaca _repoBoxValues; tipe lain tetap
+    // throw HiveError jujur ke failures pemanggil.
+    final existing = _repoBoxValues(boxName).toSet();
+    final missing = urls.where((u) => !existing.contains(u)).toList();
+    if (missing.isEmpty) return;
+    for (final write in <Future<void> Function()>[
+      () async {
+        final box = Hive.box<String>(boxName);
+        for (final url in missing) {
+          await box.add(url);
+        }
+      },
+      () async {
+        final box = Hive.box<dynamic>(boxName);
+        for (final url in missing) {
+          await box.add(url);
+        }
+      },
+      () async {
+        final box = Hive.box<List>(boxName);
+        for (final url in missing) {
+          await box.add([url]);
+        }
+      },
+      () async {
+        final box = Hive.box<Map>(boxName);
+        for (final url in missing) {
+          await box.add({'url': url});
+        }
+      },
+      // Siklus96 jarum95: union ke box repos skalar tulis
+      // url sebagai key (bentuk yang dibaca _repoBoxValues),
+      // nilai sentinel per tipe; tipe lain tetap throw
+      // HiveError jujur ke failures pemanggil.
+      () async {
+        final box = Hive.box<int>(boxName);
+        for (final url in missing) {
+          await box.put(url, 0);
+        }
+      },
+      () async {
+        final box = Hive.box<bool>(boxName);
+        for (final url in missing) {
+          await box.put(url, true);
+        }
+      },
+      () async {
+        final box = Hive.box<double>(boxName);
+        for (final url in missing) {
+          await box.put(url, 0);
+        }
+      },
+      () async {
+        final box = Hive.box<DateTime>(boxName);
+        for (final url in missing) {
+          await box.put(url, DateTime.fromMillisecondsSinceEpoch(0));
+        }
+      },
+      // Siklus105 jarum104: union ke box repos num/Object
+      // tulis url sebagai key (bentuk yang dibaca
+      // _repoBoxValues), nilai sentinel per tipe.
+      () async {
+        final box = Hive.box<num>(boxName);
+        for (final url in missing) {
+          await box.put(url, 0);
+        }
+      },
+      () async {
+        final box = Hive.box<Object>(boxName);
+        for (final url in missing) {
+          await box.put(url, 0);
+        }
+      },
+      // Siklus117: union ke box repos Box<Object?> tulis
+      // url sebagai key (bentuk yang dibaca
+      // _repoBoxValues siklus115), nilai sentinel.
+      () async {
+        final box = Hive.box<Object?>(boxName);
+        for (final url in missing) {
+          await box.put(url, 0);
+        }
+      },
+    ]) {
+      try {
+        await write();
+        return;
+      } on HiveError {
+        continue;
+      }
+    }
+    throw HiveError('box $boxName terbuka tipe tak dikenal');
+  }
+
+  List<RepoUrl> _readCsRepoUrls() =>
+      _safeRead(_readCsRepoUrlsRaw, const []);
+
+  List<RepoUrl> _readCsRepoUrlsRaw() {
+    if (!Hive.isBoxOpen(CloudStreamManager.boxName)) return const [];
+    // Siklus85 jarum84: box cs_repos terbuka Box<List>
+    // oleh jalur lain membuat Hive.box<dynamic> throw
+    // HiveError lalu _safeRead senyap [] — csRepoUrls
+    // hilang dari backup walau List repos terbaca.
+    // Baca lewat tipe yang benar-benar terbuka; tipe
+    // lain tetap throw HiveError ke _safeRead. Entri
+    // url bukan String rusak dilewati, jangan
+    // di-toString jadi RepoUrl palsu.
+    // Siklus95 jarum94: keluarga berikutnya Box<Map>/
+    // Box<String> sama akar Box<List> siklus85 — dynamic/List
+    // throw HiveError, _safeRead senyap [], csRepoUrls hilang
+    // walau nilai 'repos' terbaca ({'url': ...} di Box<Map>,
+    // url String langsung di Box<String>). Baca lewat tipe
+    // yang benar-benar terbuka; tipe lain tetap throw
+    // HiveError ke _safeRead. Bentuk nilai rusak (url bukan
+    // String, Map tanpa url, String kosong) dilewati
+    // fail-closed, jangan di-toString jadi RepoUrl palsu.
+    Object? raw;
+    var found = false;
+    for (final read in <Object? Function()>[
+      () => Hive.box(CloudStreamManager.boxName).get(_csReposKey),
+      () => Hive.box<List>(CloudStreamManager.boxName).get(_csReposKey),
+      () => Hive.box<Map>(CloudStreamManager.boxName).get(_csReposKey),
+      () => Hive.box<String>(CloudStreamManager.boxName).get(_csReposKey),
+      // Siklus97 jarum96: keluarga skalar Box<int>/Box<bool>/
+      // Box<double>/Box<DateTime> sama akar repo skalar
+      // siklus96 — nilai skalar tidak bisa membawa url,
+      // keys gaya installed yang membawanya. Key bukan url
+      // dilewati fail-closed, jangan di-toString jadi url
+      // palsu; tipe lain tetap throw HiveError.
+      () => [
+            for (final k in Hive.box<int>(CloudStreamManager.boxName).keys)
+              if (k is String && k.contains('://')) {'url': k},
+          ],
+      () => [
+            for (final k in Hive.box<bool>(CloudStreamManager.boxName).keys)
+              if (k is String && k.contains('://')) {'url': k},
+          ],
+      () => [
+            for (final k
+                in Hive.box<double>(CloudStreamManager.boxName).keys)
+              if (k is String && k.contains('://')) {'url': k},
+          ],
+      () => [
+            for (final k
+                in Hive.box<DateTime>(CloudStreamManager.boxName).keys)
+              if (k is String && k.contains('://')) {'url': k},
+          ],
+      // Siklus105 jarum104: cs_repos Box<num>/Box<Object>
+      // sama akar repo num/Object — keys url terbaca,
+      // key bukan url dilewati fail-closed.
+      () => [
+            for (final k in Hive.box<num>(CloudStreamManager.boxName).keys)
+              if (k is String && k.contains('://')) {'url': k},
+          ],
+      () => [
+            for (final k in Hive.box<Object>(CloudStreamManager.boxName).keys)
+              if (k is String && k.contains('://')) {'url': k},
+          ],
+      // Siklus114: cs_repos Box<Object?> sama akar
+      // provider_settings siklus113 — nilai 'repos'
+      // List/Map/String bentuk alami terbaca lewat tipe
+      // yang benar-benar terbuka; entri rusak dilewati
+      // fail-closed di bawah, tipe lain tetap throw.
+      () => Hive.box<Object?>(CloudStreamManager.boxName).get(_csReposKey),
+    ]) {
+      try {
+        raw = read();
+        found = true;
+        break;
+      } on HiveError {
+        continue;
+      }
+    }
+    if (!found) {
+      throw HiveError(
+          'box ${CloudStreamManager.boxName} terbuka tipe tak dikenal');
+    }
+    final entries = switch (raw) {
+      final List list => list,
+      final Map map => [map],
+      final String url => [
+          {'url': url}
+        ],
+      _ => const [],
+    };
     return [
-      for (final r in raw)
-        if (r is Map) RepoUrl((r['url'] ?? '').toString()),
+      for (final r in entries)
+        if (r is Map && r['url'] is String) RepoUrl(r['url'] as String),
     ].where((u) => u.isNotEmpty).toList();
   }
 
@@ -942,138 +1296,339 @@ class SourcesBackup {
 
   /// Tracked Aniyomi repo base URLs (empty when the box isn't open).
   List<RepoUrl> _readAniyomiRepoUrls({bool all = false}) =>
+      _safeRead(() => _readAniyomiRepoUrlsRaw(all: all), const []);
+
+  List<RepoUrl> _readAniyomiRepoUrlsRaw({bool all = false}) =>
       Hive.isBoxOpen(_aniReposBoxName)
       ? _mine(
           all,
           ProfileSources.nsAniRepo,
-          Hive.box<String>(_aniReposBoxName).values.toList(),
+          _repoBoxValues(_aniReposBoxName),
         ).map(RepoUrl.new).toList()
       : const [];
 
   /// Installed Aniyomi extension package names (empty when the box isn't open).
   List<String> _readAniyomiPkgs({bool all = false}) =>
+      _safeRead(() => _readAniyomiPkgsRaw(all: all), const []);
+
+  List<String> _readAniyomiPkgsRaw({bool all = false}) =>
       Hive.isBoxOpen(AniyomiExtensionService.installedBoxName)
       ? _mine(
           all,
           ProfileSources.nsAni,
-          Hive.box<dynamic>(
-            AniyomiExtensionService.installedBoxName,
-          ).keys.map((k) => k.toString()).toList(),
+          _installedKeys(AniyomiExtensionService.installedBoxName),
         )
       : const [];
 
   /// Tracked Mihon repo base URLs (empty when the box isn't open).
   List<RepoUrl> _readMihonRepoUrls({bool all = false}) =>
+      _safeRead(() => _readMihonRepoUrlsRaw(all: all), const []);
+
+  List<RepoUrl> _readMihonRepoUrlsRaw({bool all = false}) =>
       Hive.isBoxOpen(_mihonReposBoxName)
       ? _mine(
           all,
           ProfileSources.nsMihonRepo,
-          Hive.box<String>(_mihonReposBoxName).values.toList(),
+          _repoBoxValues(_mihonReposBoxName),
         ).map(RepoUrl.new).toList()
       : const [];
 
   /// Installed Mihon extension package names (empty when the box isn't open).
   List<String> _readMihonPkgs({bool all = false}) =>
+      _safeRead(() => _readMihonPkgsRaw(all: all), const []);
+
+  List<String> _readMihonPkgsRaw({bool all = false}) =>
       Hive.isBoxOpen(MihonExtensionService.installedBoxName)
       ? _mine(
           all,
           ProfileSources.nsMihon,
-          Hive.box<dynamic>(
-            MihonExtensionService.installedBoxName,
-          ).keys.map((k) => k.toString()).toList(),
+          _installedKeys(MihonExtensionService.installedBoxName),
         )
       : const [];
 
   List<RepoUrl> _readTsundokuRepoUrls({bool all = false}) =>
+      _safeRead(() => _readTsundokuRepoUrlsRaw(all: all), const []);
+
+  List<RepoUrl> _readTsundokuRepoUrlsRaw({bool all = false}) =>
       Hive.isBoxOpen(_tsundokuReposBoxName)
       ? _mine(
           all,
           ProfileSources.nsTsundokuRepo,
-          Hive.box<String>(_tsundokuReposBoxName).values.toList(),
+          _repoBoxValues(_tsundokuReposBoxName),
         ).map(RepoUrl.new).toList()
       : const [];
 
   List<String> _readTsundokuPkgs({bool all = false}) =>
+      _safeRead(() => _readTsundokuPkgsRaw(all: all), const []);
+
+  List<String> _readTsundokuPkgsRaw({bool all = false}) =>
       Hive.isBoxOpen(TsundokuExtensionService.installedBoxName)
       ? _mine(
           all,
           ProfileSources.nsTsundoku,
-          Hive.box<dynamic>(
-            TsundokuExtensionService.installedBoxName,
-          ).keys.map((k) => k.toString()).toList(),
+          _installedKeys(TsundokuExtensionService.installedBoxName),
         )
       : const [];
 
   /// Tracked LNReader repo index URLs (empty when the box isn't open).
   List<RepoUrl> _readIReaderRepoUrls({bool all = false}) =>
+      _safeRead(() => _readIReaderRepoUrlsRaw(all: all), const []);
+
+  List<RepoUrl> _readIReaderRepoUrlsRaw({bool all = false}) =>
       Hive.isBoxOpen(_ireaderReposBoxName)
       ? _mine(
           all,
           ProfileSources.nsIReaderRepo,
-          Hive.box<String>(_ireaderReposBoxName).values.toList(),
+          _repoBoxValues(_ireaderReposBoxName),
         ).map(RepoUrl.new).toList()
       : const [];
 
   List<String> _readIReaderPkgs({bool all = false}) =>
+      _safeRead(() => _readIReaderPkgsRaw(all: all), const []);
+
+  List<String> _readIReaderPkgsRaw({bool all = false}) =>
       Hive.isBoxOpen(IReaderExtensionService.installedBoxName)
       ? _mine(
           all,
           ProfileSources.nsIReader,
-          Hive.box<dynamic>(
-            IReaderExtensionService.installedBoxName,
-          ).keys.map((k) => k.toString()).toList(),
+          _installedKeys(IReaderExtensionService.installedBoxName),
         )
       : const [];
 
   List<RepoUrl> _readKotatsuRepoUrls({bool all = false}) =>
+      _safeRead(() => _readKotatsuRepoUrlsRaw(all: all), const []);
+
+  List<RepoUrl> _readKotatsuRepoUrlsRaw({bool all = false}) =>
       Hive.isBoxOpen(_kotatsuReposBoxName)
       ? _mine(
           all,
           ProfileSources.nsKotatsuRepo,
-          Hive.box<String>(_kotatsuReposBoxName).values.toList(),
+          _repoBoxValues(_kotatsuReposBoxName),
         ).map(RepoUrl.new).toList()
       : const [];
 
   List<String> _readKotatsuArtifacts({bool all = false}) =>
+      _safeRead(() => _readKotatsuArtifactsRaw(all: all), const []);
+
+  List<String> _readKotatsuArtifactsRaw({bool all = false}) =>
       Hive.isBoxOpen(KotatsuExtensionService.installedBoxName)
       ? _mine(
           all,
           ProfileSources.nsKotatsu,
-          Hive.box<dynamic>(
-            KotatsuExtensionService.installedBoxName,
-          ).keys.map((k) => k.toString()).toList(),
+          _installedKeys(KotatsuExtensionService.installedBoxName),
         )
       : const [];
 
   /// Tracked LNReader repo index URLs (empty when the box isn't open).
   List<RepoUrl> _readLnReaderRepoUrls({bool all = false}) =>
+      _safeRead(() => _readLnReaderRepoUrlsRaw(all: all), const []);
+
+  List<RepoUrl> _readLnReaderRepoUrlsRaw({bool all = false}) =>
       Hive.isBoxOpen(_lnrReposBoxName)
       ? _mine(
           all,
           ProfileSources.nsLnrRepo,
-          Hive.box<String>(_lnrReposBoxName).values.toList(),
+          _repoBoxValues(_lnrReposBoxName),
         ).map(RepoUrl.new).toList()
       : const [];
 
   /// Installed LNReader plugin ids (empty when the box isn't open).
   List<String> _readLnReaderPkgs({bool all = false}) =>
+      _safeRead(() => _readLnReaderPkgsRaw(all: all), const []);
+
+  List<String> _readLnReaderPkgsRaw({bool all = false}) =>
       Hive.isBoxOpen(LnReaderExtensionService.boxName)
       ? _mine(
           all,
           ProfileSources.nsLnr,
-          Hive.box<Map>(
-            LnReaderExtensionService.boxName,
-          ).keys.map((k) => k.toString()).toList(),
+          _installedKeys(LnReaderExtensionService.boxName),
         )
       : const [];
 
   /// Reads the `provider_settings` Hive box as `{compositeKey: settingsMap}`.
-  Map<String, dynamic> _readProviderSettings() {
+  Map<String, dynamic> _readProviderSettings() =>
+      _safeRead(_readProviderSettingsRaw, const {});
+
+  Map<String, dynamic> _readProviderSettingsRaw() {
     if (!Hive.isBoxOpen(_psBoxName)) return const {};
-    final box = Hive.box<Map>(_psBoxName);
-    return {
-      for (final k in box.keys)
-        k.toString(): Map<String, dynamic>.from(box.get(k) ?? const {}),
-    };
+    // Siklus84 jarum83: box terbuka Box<dynamic> bukan
+    // Box<Map> membuat Hive.box<Map> throw lalu
+    // _safeRead senyap {} — settings hilang dari backup
+    // walau terbaca. Baca lewat tipe yang benar-benar
+    // terbuka; nilai bukan Map di box dynamic dilewati,
+    // tipe lain tetap throw HiveError ke _safeRead.
+    for (final read in <Map<String, dynamic> Function()>[
+      _readSettingsBox<Map>,
+      _readSettingsBox<dynamic>,
+      // Siklus98 jarum97: box provider_settings terbuka
+      // Box<String>/Box<List> oleh jalur lain membuat
+      // Map/dynamic throw HiveError lalu _safeRead senyap
+      // {} — settings hilang dari backup walau terbaca
+      // (nilai JSON map di Box<String>, List berisi Map
+      // di Box<List>; bentuk defensif cs_repos siklus95).
+      // Nilai rusak dilewati fail-closed lewat satu
+      // definisi _settingsMap, jangan jadi settings palsu.
+      // Merge tulis ke tipe itu tetap gagal jujur tercatat
+      // (siklus78, tidak bisa menampung Map). Tipe lain
+      // tetap throw HiveError ke _safeRead.
+      _readSettingsBox<String>,
+      _readSettingsBox<List>,
+      // Siklus102 jarum101: box provider_settings terbuka
+      // Box<int>/Box<bool>/Box<double>/Box<DateTime> oleh
+      // jalur lain membuat Map/dynamic/String/List semua
+      // throw HiveError lalu _safeRead senyap {} — settings
+      // hilang dari backup walau terbaca. Nilai skalar
+      // hanya bisa membawa settings lewat kunci composite
+      // repoUrl::src::field; kunci bukan composite dan
+      // nilai non-JSON dilewati fail-closed lewat satu
+      // definisi _deepSettingsValue, jangan jadi settings
+      // palsu. Merge tulis ke tipe itu tetap gagal jujur
+      // tercatat (siklus78, tidak bisa menampung Map).
+      _readSettingsScalarBox<int>,
+      _readSettingsScalarBox<bool>,
+      _readSettingsScalarBox<double>,
+      _readSettingsScalarBox<DateTime>,
+      // Siklus103 jarum102 (dedupe siklus106): box provider_settings terbuka
+      // Box<num>/Box<Object> oleh jalur lain membuat semua
+      // reader di atas throw HiveError lalu _safeRead senyap
+      // {} — settings hilang dari backup walau terbaca.
+      // Kunci composite saja, nilai lewat satu definisi
+      // _deepSettingsValue fail-closed, jangan jadi palsu.
+      // Merge tulis ke tipe itu tetap gagal jujur tercatat.
+      _readSettingsScalarBox<num>,
+      // Siklus107 jarum106: Box<Object> juga bisa membawa
+      // nilai Map bentuk alami provider_settings; reader
+      // composite skalar saja melewatinya senyap {}. Baca
+      // kedua bentuk satu definisi gabungan, composite
+      // skalar siklus103 tetap utuh, rusak fail-closed.
+      _readSettingsScalarBox<Object>,
+      // Siklus113: box provider_settings terbuka
+      // Box<Object?> oleh jalur lain membuat semua reader
+      // di atas throw HiveError lalu _safeRead senyap {}
+      // settings hilang walau terbaca (pola settings_backup
+      // siklus112). Bentuk Map alami + composite skalar
+      // satu definisi gabungan, rusak fail-closed.
+      _readSettingsScalarBox<Object?>,
+    ]) {
+      try {
+        return read();
+      } on HiveError {
+        continue;
+      }
+    }
+    throw HiveError('box $_psBoxName terbuka tipe tak dikenal');
+  }
+
+  Map<String, dynamic> _readSettingsBox<T>() {
+    final box = Hive.box<T>(_psBoxName);
+    final out = <String, dynamic>{};
+    for (final k in box.keys) {
+      final settings = _settingsMap(box.get(k));
+      if (settings != null) out[k.toString()] = settings;
+    }
+    return out;
+  }
+
+  Map<String, dynamic> _readSettingsScalarBox<T>() {
+    final box = Hive.box<T>(_psBoxName);
+    // Siklus107 jarum106: Box<Object> juga membawa nilai
+    // Map bentuk alami; gabung satu definisi di sini,
+    // composite skalar siklus103 mengisi/menimpa field.
+    final out = T == Object
+        ? _readSettingsBox<Object>()
+        : '$T' == 'Object?'
+            ? _readSettingsBox<Object?>()
+            : <String, dynamic>{};
+    for (final k in box.keys) {
+      if (k is! String) continue;
+      final parts = k.split('::');
+      if (parts.length < 3 || parts.any((part) => part.isEmpty)) continue;
+      final (keep, value) = _deepSettingsValue(box.get(k));
+      if (!keep) continue;
+      final outer = parts.sublist(0, 2).join('::');
+      final field = parts.sublist(2).join('::');
+      final existing = out[outer];
+      final settings = existing is Map<String, dynamic>
+          ? existing
+          : (out[outer] = <String, dynamic>{});
+      settings[field] = value;
+    }
+    return out;
+  }
+
+  /// Satu definisi bentuk nilai settings yang sah: Map
+  /// langsung, String JSON yang ter-decode jadi Map, atau
+  /// List yang entri Map-nya digabung (entri bukan Map
+  /// dilewati). Bentuk lain/rusak = null (fail-closed).
+  Map<String, dynamic>? _settingsMap(Object? raw) {
+    switch (raw) {
+      case final Map map:
+        return _stringKeyedMap(map);
+      case final String text:
+        try {
+          final decoded = jsonDecode(text);
+          return decoded is Map ? _stringKeyedMap(decoded) : null;
+        } on FormatException {
+          return null;
+        }
+      case final List list:
+        final merged = <String, dynamic>{};
+        for (final entry in list) {
+          if (entry is Map) {
+            merged.addAll(_stringKeyedMap(entry) ?? const {});
+          }
+        }
+        return merged.isEmpty ? null : merged;
+      default:
+        return null;
+    }
+  }
+
+  // Siklus99 jarum98: Map.from melempar TypeError (bukan
+  // HiveError) untuk kunci non-String, lolos _safeRead dan
+  // build() crash utuh. Satu definisi: hanya entri kunci
+  // String yang sah, sisanya dilewati fail-closed; map
+  // tanpa entri sah = null, nol settings palsu.
+  Map<String, dynamic>? _stringKeyedMap(Map<dynamic, dynamic> map) {
+    final out = <String, dynamic>{};
+    for (final entry in map.entries) {
+      final key = entry.key;
+      if (key is! String) continue;
+      // Siklus100 jarum99: nested Map/list-Map kunci
+      // non-String lolos mentah lalu jsonEncode backup
+      // melempar JsonUnsupportedObjectError. Sanitasi
+      // rekursif satu definisi; nested tanpa entri sah
+      // dilewati fail-closed, map kosong asli tetap {}.
+      final (keep, value) = _deepSettingsValue(entry.value);
+      if (keep) out[key] = value;
+    }
+    return out.isEmpty && map.isNotEmpty ? null : out;
+  }
+
+  (bool, Object?) _deepSettingsValue(Object? raw) {
+    switch (raw) {
+      case final Map map:
+        final clean = _stringKeyedMap(map);
+        return clean == null ? (false, null) : (true, clean);
+      case final List list:
+        final out = <dynamic>[];
+        for (final entry in list) {
+          final (keep, value) = _deepSettingsValue(entry);
+          if (keep) out.add(value);
+        }
+        return (true, out);
+      // Siklus101 jarum100: skalar non-JSON (DateTime Hive,
+      // NaN/Infinity) lolos mentah lalu jsonEncode backup
+      // melempar JsonUnsupportedObjectError. Hanya skalar
+      // JSON finite yang sah; sisanya dilewati fail-closed.
+      case null:
+      case final String _:
+      case final bool _:
+        return (true, raw);
+      case final num n:
+        return n.isFinite ? (true, raw) : (false, null);
+      default:
+        return (false, null);
+    }
   }
 }

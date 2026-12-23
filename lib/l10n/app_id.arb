@@ -173,7 +173,6 @@
 	"selected": "dipilih",
 	"loading": "Memuat…",
 	"searching": "Mencari",
-	"searchingEllipsis": "mencari…",
 	"downloading": "Mengunduh…",
 	"updating": "Memperbarui…",
 	"testing": "Menguji…",
@@ -203,7 +202,6 @@
 			}
 		}
 	},
-	"settingsSectionAccount": "Akun & sinkronisasi",
 	"settingsSectionSources": "Sumber",
 	"settingsSectionPlayback": "Pemutaran",
 	"settingsSectionReading": "Membaca",
@@ -213,7 +211,6 @@
 	"settingsSectionNotifications": "Notifikasi",
 	"settingsSectionAdvanced": "Lanjutan",
 	"settingsSectionAbout": "Tentang",
-	"settingsSectionAccountSummary": "Pelacak, Discord, cadangan, sinkronisasi",
 	"settingsSectionSourcesSummary": "Penyedia, sumber aktif, pembaruan",
 	"settingsSectionPlaybackSummary": "Kualitas, putar otomatis, kecepatan",
 	"settingsSectionReadingSummary": "Bawaan pembaca manga & novel",
@@ -224,12 +221,9 @@
 	"settingsSectionAdvancedSummary": "DNS, privasi, log",
 	"settingsSectionAboutSummary": "Pembaruan, dukungan, versi",
 	"couldNotExportLogs": "Tidak dapat mengekspor log",
-	"logsShareSubject": "Log Hutatsu",
 	"signInSubtitle": "Sinkronkan daftar, riwayat & melanjutkan menonton",
-	"signInSubtitleTv": "Sinkronkan daftar & melanjutkan menonton",
 	"connections": "Koneksi",
 	"discord": "Discord",
-	"discordSubtitle": "Rich Presence — tampilkan statusmu",
 	"watchParty": "Nonton Bareng",
 	"watchPartySubtitle": "Buat atau gabung nonton bareng dengan teman",
 	"signInToWatchTogether": "Masuk untuk menonton bersama",
@@ -254,16 +248,6 @@
 	"streamingServicesSubtitle": "Jelajahi apa saja yang tersedia di tiap layanan di tempatmu",
 	"streamingServicesEmpty": "Tidak ada layanan untuk negara ini",
 	"streamingServicesMetadataNote": "Hanya menjelajah — judul tetap diputar dari sumbermu",
-	"pinAsHomeRow": "Sematkan sebagai baris beranda",
-	"unpinHomeRow": "Lepas",
-	"pinLimitReached": "Kamu bisa menyematkan {count} layanan",
-	"@pinLimitReached": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
 	"streamingRegion": "Wilayah streaming",
 	"streamingRegionSubtitle": "Katalog negara mana yang ditampilkan",
 	"sourceHealth": "Status sumber",
@@ -286,14 +270,11 @@
 	"torrents": "Torrent",
 	"torrentsSubtitle": "Pengaturan streaming & data",
 	"appearance": "Tampilan",
-	"appearanceSubtitle": "Warna aksen, lencana poster",
 	"searchLayout": "Tata letak pencarian",
-	"searchLayoutSubtitle": "Cara hasil lintas sumber ditampilkan",
 	"searchLayoutBlurb": "Cara hasil lintas sumber ditampilkan. Vertikal = kisi per sumber; Horizontal = baris bergulir per sumber.",
 	"searchLayoutVertical": "Vertikal (kisi)",
 	"searchLayoutHorizontal": "Horizontal (baris)",
 	"batchDownloadStyle": "Gaya unduhan massal",
-	"batchDownloadStyleSubtitle": "Tampilan sheet multi-episode",
 	"batchDownloadStyleBlurb": "Sheet yang muncul saat kamu mengunduh satu musim. Keduanya mengunduh hal yang sama persis — hanya pemilihnya yang berbeda.",
 	"batchDownloadClassic": "Klasik",
 	"batchDownloadClassicBlurb": "Sheet lengkap dengan kisi thumbnail per episode.",
@@ -330,7 +311,6 @@
 	},
 	"contributors": "Kontributor",
 	"website": "Situs web",
-	"communityChat": "Obrolan komunitas",
 	"joinTheServer": "Gabung ke server",
 	"viewTheSourceCode": "Lihat kode sumber",
 	"howItWorks": "Cara kerjanya",
@@ -340,7 +320,6 @@
 	"checkingForUpdates": "Memeriksa pembaruan…",
 	"betaUpdates": "Pembaruan beta",
 	"betaUpdatesSubtitle": "Dapatkan build prarilis lebih awal — mungkin belum stabil",
-	"supportTheApp": "Dukung aplikasinya",
 	"buyMeACoffee": "Traktir saya kopi",
 	"leadDeveloper": "Pengembang Utama",
 	"addCloudStreamRepository": "Tambah repositori CloudStream",
@@ -357,9 +336,6 @@
 	"menu": "Menu",
 	"schedule": "Jadwal",
 	"scheduleExportIcs": "Ekspor kalender (.ics)",
-	"scheduleExportIcsBlocked": "Ekspor kalender tidak tersedia untuk profil Anak, mode penyamaran, atau sebelum profil termuat.",
-	"scheduleExportIcsEmpty": "Belum ada jadwal mendatang untuk diekspor.",
-	"scheduleExportIcsFailed": "Ekspor kalender gagal.",
 	"scheduleExportBlocked": "Ekspor kalender tidak tersedia saat ini untuk melindungi privasi profil ini.",
 	"scheduleExportEmpty": "Belum ada episode yang diikuti untuk diekspor.",
 	"pressBackAgainToExit": "Tekan BACK lagi untuk keluar",
@@ -375,31 +351,8 @@
 	"accentCyan": "Sian",
 	"accentCrimson": "Krimson",
 	"shaderOff": "Tidak aktif",
-	"shaderOffDesc": "Tanpa peningkatan",
-	"shaderSharpen": "Pertajam",
-	"shaderSharpenDesc": "Pulihkan detail — terbaik untuk sumber bersih",
-	"shaderDeblur": "Hilangkan blur",
-	"shaderDeblurDesc": "Pemulihan lebih lembut — untuk sumber buram / lembut",
-	"shaderDenoise": "Kurangi derau",
-	"shaderDenoiseDesc": "Bersihkan grain — untuk sumber terkompresi",
-	"shaderTierHigh": "GPU kelas atas",
-	"shaderTierHighDesc": "Upscaler VL berat + penskalaan HQ — butuh GPU kuat",
-	"shaderTierMid": "GPU kelas menengah",
-	"shaderTierMidDesc": "Upscaler ringan + deband — halus di sebagian besar ponsel",
-	"playerInfoResolution": "Resolusi",
 	"playerInfoSource": "Sumber",
-	"playerInfoQuality": "Kualitas",
-	"playerInfoVideoCodec": "Codec video",
-	"playerInfoAudioCodec": "Codec audio",
-	"playerInfoFrameRate": "Frame rate",
-	"playerInfoVideoBitrate": "Bitrate video",
-	"playerInfoBuffer": "Buffer",
-	"playerInfoDroppedFrames": "Frame yang terlewat",
 	"playerInfoDecoder": "Decoder",
-	"playerInfoSpeed": "Kecepatan",
-	"playerInfoAudioTrack": "Trek audio",
-	"playerInfoSubtitleTrack": "Trek subtitle",
-	"playerInfoAudioBoost": "Penguat audio",
 	"statusPlanToWatch": "Rencana ditonton",
 	"statusWatching": "Sedang ditonton",
 	"statusCompleted": "Selesai",
@@ -448,7 +401,6 @@
 	"titleLanguageNative": "Asli",
 	"homeRowsLayout": "Menyunting",
 	"homeRows": "Atur Beranda",
-	"homeRowsSubtitle": "Pilih apa yang tampil di Beranda",
 	"homeRowsFromYourLists": "Dari daftarmu",
 	"homeRowsDiscover": "Jelajahi",
 	"homeRowsHelp": "Seret untuk mengurutkan. Matikan baris untuk menyembunyikannya.",
@@ -507,15 +459,7 @@
 	"resetAppDataDone": "Tutup Hutatsu sepenuhnya lalu buka lagi.",
 	"detailsCopied": "Detail disalin — kirimkan ke kami",
 	"copyDetails": "Salin detail",
-	"goodToHaveYouHere": "Senang kamu di sini.",
-	"onboardingIntro": "Anime, manga dan novel — semua dalam satu aplikasi, diatur sesuai caramu.",
-	"youChooseWhatsInside": "Kamu yang menentukan isinya",
-	"addTheSourcesYouWant": "Tambahkan sumber yang kamu mau — begini caranya.",
 	"openProviders": "Buka Penyedia",
-	"pickStreamingMangaOrNovels": "Pilih streaming, manga atau novel",
-	"pasteInARepositoryLink": "Tempel tautan repositori",
-	"browseAndGrab": "Jelajahi dan ambil yang bagus",
-	"readyWhenYouAre": "Siap kapan pun kamu siap.",
 	"addSourcesNow": "Tambahkan sumber sekarang",
 	"illDoItLater": "Nanti saja",
 	"howToUseTheApp": "Cara memakai aplikasi",
@@ -529,10 +473,6 @@
 	"paged": "Berhalaman",
 	"vertical": "Vertikal",
 	"tapZonesReset": "Zona sentuh direset",
-	"noUPIAppFoundUPIIDCopiedPasteItInYourUPIApp": "Tidak ada aplikasi UPI — ID UPI disalin, tempel di aplikasi UPI-mu",
-	"donateWithPayPal": "Donasi dengan PayPal",
-	"payViaUPI": "Bayar via UPI",
-	"copyUPIID": "Salin ID UPI",
 	"readingMode": "Mode baca",
 	"fit": "Pas",
 	"background": "Latar",
@@ -593,7 +533,6 @@
 	"defaultSpeed": "Kecepatan bawaan",
 	"doubleTapSkip": "Lewati dengan ketuk ganda",
 	"closeConfirmation": "Konfirmasi keluar",
-	"megaskipDuration": "Durasi MegaSkip",
 	"defaultPlayer": "Pemutar bawaan",
 	"defaultAudioAnimeSubDub": "Audio bawaan (sub/dub anime)",
 	"builtIn": "Bawaan",
@@ -624,11 +563,8 @@
 	"seekButton": "Tampilkan tombol lompat video",
 	"seekButtonDescription": "Tampilkan tombol lompat maju dan mundur di pemutar",
 	"seekButtonDuration": "Durasi Lompat",
-	"selectSeekButtonDurationDescription": "Pilih durasi lompat untuk tombol lompat",
 	"nativeTVPlayer": "Pemutar TV bawaan",
 	"softwareAudioDolbyDTS": "Audio perangkat lunak (Dolby/DTS)",
-	"seekPreviewOnline": "Pratinjau lompat (online)",
-	"thumbnailsWhileScrubbingStreamsCostsExtraData": "Thumbnail saat menggeser streaming — memakai data lebih",
 	"autoPictureInPicture": "Gambar dalam gambar otomatis",
 	"shrinkToAFloatingWindowWhenYouLeaveTheApp": "Perkecil ke jendela mengambang saat kamu keluar dari aplikasi",
 	"showQualityLabel": "Tampilkan label kualitas",
@@ -659,8 +595,6 @@
 	"coloursFromYourWallpaper": "Warna dari wallpaper-mu",
 	"pureBlackBackground": "Latar hitam pekat",
 	"trueBlackForOLED": "Hitam pekat untuk OLED",
-	"posterBadges": "Lencana poster",
-	"qualityAndSubDubBadges": "Lencana skor, kualitas dan Sub/Dub",
 	"animateLists": "Animasi daftar",
 	"cardsFadeInAsYouScroll": "Kartu memudar saat kamu menggulir",
 	"animationStyle": "Gaya animasi",
@@ -693,7 +627,6 @@
 	"continueWatching": "Lanjutkan Menonton",
 	"continueReading": "Lanjutkan Membaca",
 	"seeAll": "Lihat semua",
-	"libraryLabel": "Pustaka",
 	"sortBy": "Urutkan berdasarkan",
 	"newCategory": "Kategori baru",
 	"personaGym": "Persona, Gym, …",
@@ -728,7 +661,6 @@
 	"anime": "Anime",
 	"moviesSeries": "Film & Series",
 	"noSourcesInstalled": "Belum ada sumber terpasang",
-	"fromYourResults": "· dari hasilmu",
 	"any": "Apa saja",
 	"someSourcesDonTProvideGenres": "sebagian sumber tidak memberi genre",
 	"searchInSources": "Cari di sumber",
@@ -778,10 +710,8 @@
 	"previousEpisode": "Episode sebelumnya",
 	"nextEpisode2": "Episode berikutnya",
 	"translated": "Diterjemahkan",
-	"thisSourceCanTBeCastTryAnotherSource": "Sumber ini tidak bisa disiarkan — coba sumber lain.",
 	"rewind10Seconds": "Mundur 10 detik",
 	"forward10Seconds": "Maju 10 detik",
-	"stopCasting": "Hentikan siaran",
 	"usingTheBuiltInPlayerForThisSource": "Menggunakan pemutar bawaan untuk sumber ini.",
 	"closeVideo": "Tutup video?",
 	"areYouSureYouWantToCloseTheVideo": "Yakin mau menutup video?",
@@ -793,8 +723,6 @@
 	"exitTheAppToSaveBattery": "Keluar dari aplikasi untuk hemat baterai",
 	"playNow": "Putar sekarang",
 	"skipRecap": "Lewati rekap",
-	"unlockControls": "Buka kunci kontrol",
-	"tapToUnlock": "Ketuk untuk membuka kunci",
 	"subtitleDelay": "Jeda subtitle",
 	"audioDelay": "Jeda audio",
 	"androidPlayer": "Pemutar Android (Eksperimental)",
@@ -827,7 +755,6 @@
 	"thisTitle": "Judul ini",
 	"nextChapter2": "Bab berikutnya →",
 	"textSize": "Ukuran teks",
-	"appliesStraightAway": "Langsung berlaku",
 	"left": "Kiri",
 	"justify": "Ratakan",
 	"ltr": "LTR",
@@ -851,7 +778,6 @@
 	"findEpisode": "Cari episode",
 	"refreshChapters": "Muat ulang bab",
 	"refreshEpisodes": "Muat ulang episode",
-	"reverseList": "Balik urutan daftar",
 	"seasons": "Musim",
 	"goToEpisode": "Ke episode",
 	"episodeNumber": "Nomor episode",
@@ -879,7 +805,6 @@
 	"autoBestAvailable": "Otomatis · terbaik yang tersedia",
 	"linksReloaded": "Tautan dimuat ulang",
 	"noSourcesFoundForThisEpisode": "Tidak ditemukan sumber untuk episode ini",
-	"starring": "Pemain",
 	"creators": "Kreator",
 	"notify": "Beri tahu",
 	"stopAlerts": "Hentikan peringatan",
@@ -932,8 +857,6 @@
 	"pickABackup": "Pilih cadangan",
 	"couldnTReadThatBackupFile": "Tidak bisa membaca file cadangan itu.",
 	"restoreComplete": "Pemulihan selesai",
-	"saveToAFile": "Simpan ke file",
-	"saveABackupFileToYourDownloadsFolder": "Simpan file cadangan ke folder Unduhanmu",
 	"backUpToCloud": "Cadangkan ke cloud",
 	"saveACopyToYourAccountNeedsSignIn": "Simpan salinan ke akunmu · perlu masuk",
 	"restoreFromAFile": "Pulihkan dari file",
@@ -941,7 +864,6 @@
 	"restoreFromCloud": "Pulihkan dari cloud",
 	"bringBackYourLatestCloudBackup": "Kembalikan cadangan cloud terbarumu",
 	"episodesYouDownloadAppearHere": "Episode yang kamu unduh akan muncul di sini",
-	"deleteAllEpisodes": "Hapus semua episode",
 	"deleteAllDownloads": "Hapus semua unduhan?",
 	"deleteAll": "Hapus semua",
 	"changeDownloadFolder": "Ganti folder unduhan",
@@ -953,7 +875,6 @@
 	"keepGoing": "Lanjutkan saja",
 	"stopAll": "Hentikan semua",
 	"searchDownloads": "Cari unduhan",
-	"deleteAllChapters": "Hapus semua bab",
 	"deleteAllChapters2": "Hapus semua bab?",
 	"chapter": "Bab",
 	"downloadSettings": "Pengaturan unduhan",
@@ -961,7 +882,6 @@
 	"connectionsPerDownload": "Koneksi per unduhan",
 	"novels": "Novel",
 	"noDownloadsMatchYourSearch": "Tidak ada unduhan yang cocok dengan pencarianmu",
-	"collapseAll": "Ciutkan semua",
 	"requestedControl": "Meminta kendali",
 	"noParticipantsYet": "Belum ada peserta",
 	"guest": "Tamu",
@@ -1046,7 +966,6 @@
 	"noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne": "Belum ada repo Tsundoku.\\nKetuk \"Tambah repo Tsundoku\" untuk menambah.",
 	"noIReaderReposAddedYetNTapAddIReaderRepoToAddOne": "Belum ada repo IReader.\\nKetuk \"Tambah repo IReader\" untuk menambah.",
 	"noMihonReposAddedYetNTapAddMihonRepoToAddOne": "Belum ada repo Mihon ditambahkan.\\nKetuk \"Tambah repo Mihon\" untuk menambahnya.",
-	"n1Update": "1 pembaruan",
 	"noExtensionsFoundInThisRepo": "Tidak ditemukan ekstensi di repo ini.",
 	"thisRemovesTheExtensionFromYourInstalledSources": "Ini mencopot ekstensi dari sumber terpasangmu.",
 	"noMihonSourcesInstalled": "Belum ada sumber Mihon terpasang.",
@@ -1063,11 +982,8 @@
 	"joinBeta": "Gabung beta",
 	"whatSNew": "Apa yang baru",
 	"categories": "Kategori",
-	"moviesSeries2": "Film/Series",
 	"longPressASourceToPinItToTheTop": "Tekan lama sumber untuk menyematkannya di atas",
 	"searchSources": "Cari sumber",
-	"justLook": "Sekadar lihat",
-	"moveProgressHere": "Pindahkan progres ke sini",
 	"newAniListList": "Daftar AniList baru",
 	"rewatchingFavourites": "Menonton Ulang, Favorit, …",
 	"anilistCustomLists": "Daftar kustom AniList",
@@ -1075,23 +991,16 @@
 	"newList": "Daftar baru",
 	"createsItOnAniList": "Membuatnya di AniList",
 	"yourTrackersDisagree": "Pelacakmu tidak cocok",
-	"applyingSetsThemAllToTheNumberBelow": "Menerapkan akan mengubah semuanya ke angka di bawah.",
 	"wrongTitleChangeMatch": "Judul salah? Ubah pencocokan",
 	"searchTheCorrectTitle": "Cari judul yang tepat…",
 	"noMatchesFound": "Tidak ada yang cocok",
 	"removeFromMyList": "Buang dari My List",
 	"details": "Detail",
 	"noDescriptionAvailable": "Deskripsi tidak tersedia.",
-	"playWith": "Putar dengan…",
 	"playMirror": "Putar cermin",
 	"chooseTheSourceBeforeItStarts": "Pilih sumber sebelum mulai",
 	"reloadLinks": "Muat ulang tautan",
-	"fetchFreshStreamsIfPlaybackKeepsFailing": "Ambil streaming baru jika pemutaran terus gagal",
 	"alsoUpdatesYourConnectedTrackers": "Sekaligus memperbarui pelacak yang terhubung",
-	"markThisAndAllAboveAsWatched": "Tandai ini dan semua di atasnya sudah ditonton",
-	"playThisEpisodeWith": "Putar episode ini dengan",
-	"builtInPlayer": "Pemutar bawaan",
-	"otherApps": "Aplikasi lain",
 	"seeAll2": "Lihat Semua",
 	"webView": "WebView",
 	"openInBrowser": "Buka di browser",
@@ -1104,9 +1013,7 @@
 	"addToYourList": "Tambahkan ke daftarmu",
 	"removeFromList": "Buang dari daftar",
 	"customLists": "Daftar kustom",
-	"notInAny": "Tidak ada",
 	"status2": "STATUS",
-	"applyChanges": "Terapkan perubahan",
 	"navigationBar": "Bilah navigasi",
 	"navigationBarSubtitle": "Tab mana yang tampil, dan urutannya",
 	"connectedCount": "{count} terhubung",
@@ -1185,7 +1092,6 @@
 			}
 		}
 	},
-	"navTabsStreamingOnly": "khusus Streaming",
 	"navTabsRemove": "Hapus",
 	"navTabsKeepMinTabs": "Sisakan minimal {min} tab",
 	"@navTabsKeepMinTabs": {
@@ -1253,7 +1159,6 @@
 			}
 		}
 	},
-	"allTypes": "Semua tipe",
 	"nothingHereInThisFilter": "Tidak ada apa-apa di filter ini",
 	"noMangaHereInThisFilter": "Tidak ada manga di filter ini",
 	"noNovelsHereInThisFilter": "Tidak ada novel di filter ini",
@@ -1261,7 +1166,6 @@
 	"novelsYouAddAppearHere": "Novel yang kamu tambahkan akan muncul di sini",
 	"relations": "Relasi",
 	"characters": "Karakter",
-	"noCastInformation": "Tidak ada informasi pemain",
 	"noRelatedTitles": "Tidak ada judul terkait",
 	"markedAsWatched": "Ditandai sudah ditonton",
 	"markedUnwatched": "Ditandai belum ditonton",
@@ -1460,14 +1364,6 @@
 			}
 		}
 	},
-	"chapterCount": "{count, plural, one{1 Bab} other{{count} Bab}}",
-	"@chapterCount": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
 	"thisSourceNeedsSpecialHeadersUsingBuiltIn": "Sumber ini butuh header khusus yang tidak bisa dikirim pemutar eksternal-mu — memakai pemutar bawaan.",
 	"timerMinutes": "{count} menit",
 	"@timerMinutes": {
@@ -1605,17 +1501,6 @@
 		"placeholders": {
 			"episode": {
 				"type": "int"
-			}
-		}
-	},
-	"episodeWithTitle": "E{number}  ·  {title}",
-	"@episodeWithTitle": {
-		"placeholders": {
-			"number": {
-				"type": "int"
-			},
-			"title": {
-				"type": "String"
 			}
 		}
 	},
@@ -1806,7 +1691,6 @@
 			}
 		}
 	},
-	"logOutQuestion": "Keluar?",
 	"contentShows": "series",
 	"contentManga": "manga",
 	"contentNovels": "novel",
@@ -1837,24 +1721,6 @@
 	"modeLabel": "Mode",
 	"tapAZoneToChangeIt": "Ketuk zona untuk mengubahnya",
 	"supportTitle": "Dukungan",
-	"enjoyingApp": "Menikmati {appName}?",
-	"@enjoyingApp": {
-		"placeholders": {
-			"appName": {
-				"type": "String"
-			}
-		}
-	},
-	"donateBlurb": "{appName} gratis dan tanpa iklan. Kalau ia sudah mendapat tempat di layar berandamu, sedikit tip membuatnya terus berkembang — fitur baru, perbaikan, dan pembaruan lebih cepat. Setiap bantuan sangat berarti. Terima kasih! ♥",
-	"@donateBlurb": {
-		"placeholders": {
-			"appName": {
-				"type": "String"
-			}
-		}
-	},
-	"upiIdCopied": "ID UPI disalin",
-	"upiIndia": "UPI · India",
 	"askBeforeJumpingSubtitle": "Membuka sesuatu yang bukan tempat kamu berhenti menawarkan untuk melihat tanpa menggeser progresmu",
 	"autoTrackSubtitle": "Perbarui AniList, MyAnimeList dan Simkl saat kamu menonton. Mati pun kamu tetap bisa melacak judul secara manual",
 	"closeConfirmationAsk": "Tanya sebelum meninggalkan pemutar",
@@ -1863,7 +1729,6 @@
 	"autoSkipFillerSubtitle": "Lompat melewati filler saat ke episode berikutnya (anime saja)",
 	"playTrailersInHDSubtitle": "Sampai 1080p bila tersedia — kembali ke standar jika tidak. Memakai data lebih",
 	"nativeTvPlayerSubtitle": "Disarankan. Matikan hanya kalau lebih suka pemutar lama",
-	"softwareAudioSubtitle": "Nyalakan hanya kalau audio Dolby/DTS tidak bersuara — mungkin tidak stabil di sebagian TV",
 	"playerInfoOff": "Tidak aktif",
 	"playerInfoFieldsCount": "{count} kolom (tombol ⓘ)",
 	"@playerInfoFieldsCount": {
@@ -2051,7 +1916,6 @@
 			}
 		}
 	},
-	"youReTheHost": "Kamu adalah host",
 	"couldnTCreateParty": "Tidak bisa membuat sesi: {error}",
 	"@couldnTCreateParty": {
 		"placeholders": {
@@ -2062,39 +1926,6 @@
 	},
 	"series": "Series",
 	"movie": "Film",
-	"epWithTime": "Ep {episode} · {time}",
-	"@epWithTime": {
-		"placeholders": {
-			"episode": {
-				"type": "String"
-			},
-			"time": {
-				"type": "String"
-			}
-		}
-	},
-	"chooseChapterSemantic": "{title}, {subtitle}. Pilih bab",
-	"@chooseChapterSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"subtitle": {
-				"type": "String"
-			}
-		}
-	},
-	"chapterProgress": "Bab {current} / {total}",
-	"@chapterProgress": {
-		"placeholders": {
-			"current": {
-				"type": "int"
-			},
-			"total": {
-				"type": "int"
-			}
-		}
-	},
 	"chapterNumber": "Bab {number}",
 	"@chapterNumber": {
 		"placeholders": {
@@ -2132,8 +1963,6 @@
 	"faqSubOrDubA": "Pakai tombol Sub / Dub di judul anime.",
 	"faqDownloadsQ": "Di mana unduhanku?",
 	"faqDownloadsA": "Pengaturan → Unduhan — tonton luring kapan saja.",
-	"resetPasswordBody": "Masukkan email akunmu dan kami akan mengirim tautan untuk membuat kata sandi baru.",
-	"couldnTSignIn": "Tidak bisa masuk",
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihon",
 	"tsundoku": "Tsundoku",
@@ -2300,14 +2129,6 @@
 	"blocked": "Diblokir",
 	"notUsable": "Tidak bisa dipakai",
 	"openThisSource": "Buka sumber ini",
-	"nameRemovedFromSearch": "{name} dibuang dari pencarian",
-	"@nameRemovedFromSearch": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
 	"connectLabel": "Hubungkan {label}",
 	"@connectLabel": {
 		"placeholders": {
@@ -2338,71 +2159,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"removeRepoSemantic": "{name}, copot repo",
-	"@removeRepoSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"repoDisplaySemantic": "{name}, ",
-	"@repoDisplaySemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"entryInstalledSemantic": "{name}, {state}",
-	"@entryInstalledSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"state": {
-				"type": "String"
-			}
-		}
-	},
-	"repoSourcesCount": "{name}, {count} sumber",
-	"@repoSourcesCount": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"repoRefreshSemantic": "{name}, muat ulang",
-	"@repoRefreshSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"repoUpdateAllSemantic": "{name}, perbarui semua ({count})",
-	"@repoUpdateAllSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"repoRemoveSemantic": "{name}, copot",
-	"@repoRemoveSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
 			}
 		}
 	},
@@ -2612,7 +2368,6 @@
 	"hue": "Rona",
 	"drm": "DRM",
 	"sourceFallback": "Sumber",
-	"expandAll": "Bentangkan semua",
 	"downloadedSummary": "{count} terunduh · {size}",
 	"@downloadedSummary": {
 		"placeholders": {
@@ -2885,14 +2640,6 @@
 			}
 		}
 	},
-	"todayWithDate": "Hari ini, {date}",
-	"@todayWithDate": {
-		"placeholders": {
-			"date": {
-				"type": "String"
-			}
-		}
-	},
 	"extensionCount": "{count, plural, one{1 ekstensi} other{{count} ekstensi}}",
 	"@extensionCount": {
 		"placeholders": {
@@ -2985,13 +2732,6 @@
 	"onboardingAddMoreAnytime": "Tambah repositori lain kapan pun kamu mau",
 	"onboardingManageProviders": "Kelola sumber kapan saja dari Pengaturan → Penyedia",
 	"providersWaitingInSettings": "Tambahkan sumber sekarang, atau lihat-lihat dulu — Penyedia selalu menunggumu di Pengaturan.",
-	"bufferSizeLow": "Rendah (32 MB) — RAM rendah / TV",
-	"bufferSizeDefault": "Bawaan (128 MB)",
-	"bufferSizeHigh": "Tinggi (512 MB) — lebih halus",
-	"bufferLengthLow": "Rendah (15 dtk) — RAM rendah / TV",
-	"bufferLengthDefault": "Bawaan (60 dtk)",
-	"bufferLengthHigh": "Tinggi (120 dtk) — lebih halus",
-	"bufferLengthMax": "Maks (300 dtk) — terlama",
 	"nUpdatesAvailable": "{count, plural, one{1 pembaruan tersedia} other{{count} pembaruan tersedia}}",
 	"@nUpdatesAvailable": {
 		"placeholders": {
@@ -3188,7 +2928,6 @@
 	"adultCatalogueSubtitle": "Biarkan AniList, MyAnimeList dan TMDb mengembalikan hasil 18+",
 	"enableAdultCatalogue": "Tampilkan judul dewasa?",
 	"enableAdultCatalogueBody": "Pencarian dan penjelajahan mungkin mengembalikan judul 18+ dari penyedia metadata-mu. Simkl tidak punya pengaturan seperti ini dan tidak terpengaruh.",
-	"adultOnly": "Dewasa",
 	"yourSavedAnimeList": "Daftar anime yang kamu simpan",
 	"yourSavedMangaList": "Daftar manga yang kamu simpan",
 	"yourSavedNovelList": "Daftar novel yang kamu simpan",
@@ -4257,9 +3996,6 @@
 			}
 		}
 	},
-	"ratingUpper": "RATING",
-	"sortHighestRated": "Rating tertinggi",
-	"searchRatingUnknownNote": "sebagian hasil tidak memiliki rating",
 	"profileEditProfile": "Edit profil",
 	"profileKidsProfile": "Profil Anak",
 	"profileAddBio": "Tambahkan bio",
@@ -4305,11 +4041,9 @@
 	"profileAddCover": "Tambah sampul",
 	"profileChangeCover": "Ganti sampul",
 	"profileRemoveCover": "Hapus sampul",
-	"profileKidsSubtitle": "Sembunyikan judul katalog berperingkat dewasa",
 	"profileUsePrimarySources": "Gunakan sumber utama",
 	"profileUsePrimarySourcesOnSubtitle": "Berbagi sumber profil utama. Hanya profil utama yang dapat menambah atau menghapusnya.",
 	"profileUsePrimarySourcesOffSubtitle": "Profil ini memiliki daftar sumbernya sendiri, dimulai dari kosong.",
-	"profileKidsDisclaimer": "Profil Anak menyembunyikan judul katalog berperingkat dewasa hanya bila peringkat tersedia. Ini bukan kunci orang tua.",
 	"profileDeleteProfile": "Hapus profil",
 	"profileLockRequiredSubtitle": "PIN diperlukan untuk membuka profil ini",
 	"profileCouldNotUpdateAccountName": "Tidak dapat memperbarui nama akun",
@@ -4587,7 +4321,6 @@
 	"backupFormatNewerVersion": "Dibuat oleh versi Hutatsu yang lebih baru.",
 	"backupFormatAddonUnsupported": "Build ini tidak dapat memulihkan backup addon.",
 	"continueWithProvider": "Lanjutkan dengan {provider}",
-	"orDivider": "atau",
 	"providerSignInUnavailable": "Opsi masuk itu tidak tersedia. Gunakan email saja.",
 	"providerSignInFailed": "Tidak bisa memulai masuk itu. Coba lagi atau gunakan email.",
 	"completeVerification": "Selesaikan verifikasi di bawah ini",
@@ -4689,7 +4422,6 @@
 	"betaSeriesNotConfigured": "BetaSeries belum terkonfigurasi di build ini",
 	"spoilerShield": "Perisai spoiler",
 	"spoilerShieldSubtitle": "Buramkan sinopsis dan gambar episode yang belum ditonton; ketuk untuk membuka",
-	"spoilerHiddenTapToReveal": "Spoiler tersembunyi — ketuk untuk membuka",
 	"echoPersonalRadio": "Radio personal",
 	"portableExportFile": "Ekspor format terbuka (JSON + CSV)",
 	"portableExportSubtitle": "Data kamu sebagai tabel polos yang bisa dibaca aplikasi apa pun",
@@ -4726,14 +4458,6 @@
 	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
 	"detailOfflineDaysAgo": "{days} hari lalu",
 	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
-	"bulkSelect": "Pilih massal",
-	"newSmartList": "Daftar pintar baru",
-	"smartListName": "Nama daftar pintar",
-	"addToCategory": "Tambah ke kategori",
-	"bulkRemoveConfirm": "Hapus {count} judul dari daftar Anda?",
-	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
-	"deleteSmartListConfirm": "Hapus daftar pintar ini? Judul Anda tetap di daftar."
-,
 	"music": "Musik",
 	"musicContinueListening": "Lanjut dengar",
 	"musicFavorites": "Favorit",
@@ -4752,54 +4476,6 @@
 	"musicDownloadsNote": "Belum ada unduhan. Unduh audiobook LibriVox dari menunya dan bab-babnya akan tinggal di sini untuk didengar offline.",
 	"musicDownloadUnavailable": "Unduh (belum aktif)",
 	"musicClearHistory": "Hapus",
-	"parentalControlsTitle": "Kontrol orang tua",
-	"parentalControlsSubtitle": "Batas lokal per profil, mati sampai orang tua menyalakannya",
-	"parentalControlsBlurb": "Disimpan hanya di perangkat ini dan mati sampai orang tua menyalakannya untuk sebuah profil. Unduhan dan pemasangan ekstensi ditegakkan sekarang; penegakan waktu tonton di player dan reader belum terpasang.",
-	"parentalAdminBlocked": "Hanya profil dewasa yang sudah termuat yang bisa mengubah kontrol orang tua. Profil Kids, incognito, bucket tamu, dan profil yang belum termuat diblokir.",
-	"parentalKidsProfile": "Profil Kids",
-	"parentalNoPinWarning": "PIN orang tua belum terpasang untuk profil ini. Siapa pun di profil dewasa bisa mengubah pengaturan ini.",
-	"parentalDailyLimit": "Batas harian",
-	"parentalDailyLimitHint": "Menit per hari. Nol adalah batas nyata: tidak ada apa pun hari ini. Menghapus batas berarti tanpa batas.",
-	"parentalMinutesPerDay": "menit per hari",
-	"parentalNoLimit": "Tanpa batas",
-	"parentalRemoveLimit": "Hapus batas",
-	"parentalWindow": "Jam yang diizinkan",
-	"parentalWindowHint": "Mulai dan selesai sebagai HH:MM. Jendela boleh melewati tengah malam. Mulai dan selesai tidak boleh sama.",
-	"parentalWindowStart": "Mulai",
-	"parentalWindowEnd": "Selesai",
-	"parentalWindowAnyTime": "Kapan saja",
-	"parentalRemoveWindow": "Hapus jendela",
-	"parentalWhitelist": "Hanya whitelist",
-	"parentalWhitelistSubtitle": "Hanya judul di whitelist yang boleh ditonton atau diunduh. Whitelist kosong memblokir semuanya.",
-	"parentalWhitelistTitles": "Judul",
-	"parentalWhitelistSources": "Sumber",
-	"parentalAgeGate": "Batas umur",
-	"parentalNoAgeGate": "Tanpa batas umur",
-	"parentalAgeAll": "Hanya semua umur",
-	"parentalAgeUpTo": "Sampai umur",
-	"parentalBlockDownloads": "Blokir unduhan",
-	"parentalBlockExtensions": "Blokir pemasangan ekstensi",
-	"parentalReport": "Laporan aktivitas lokal",
-	"parentalReportSubtitle": "Hanya hitungan, disimpan di perangkat ini. Tanpa judul, tidak dikirim ke mana pun.",
-	"parentalReportEmpty": "Belum ada hari laporan.",
-	"parentalReportSessions": "sesi",
-	"parentalReportBlocked": "terblokir",
-	"parentalPin": "PIN orang tua",
-	"parentalPinSet": "Pasang PIN orang tua",
-	"parentalPinChange": "Ubah PIN orang tua",
-	"parentalPinEnter": "Masukkan PIN orang tua",
-	"parentalPinUnlock": "Buka kunci",
-	"parentalPinRequired": "PIN orang tua melindungi pengaturan profil ini. Masukkan untuk melihat atau mengubahnya.",
-	"parentalPinFormat": "Pakai PIN 4 atau 6 digit.",
-	"parentalPinLocked": "PIN orang tua terkunci atau tidak terbaca. Pengaturan ini tetap terkunci.",
-	"parentalInvalidValue": "Nilai itu tidak valid. Tidak ada yang diubah.",
-	"parentalReasonIdentity": "profil belum termuat",
-	"parentalReasonWindow": "di luar jam yang diizinkan",
-	"parentalReasonDailyLimit": "batas harian tercapai",
-	"parentalReasonAgeGate": "batas umur",
-	"parentalReasonWhitelist": "tidak di whitelist",
-	"parentalReasonDownloads": "unduhan diblokir",
-	"parentalReasonExtensions": "ekstensi diblokir",
 	"notificationsUnread": "Notifikasi, {count} belum dibaca",
 	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
 	"markRead": "Tandai dibaca",
@@ -4896,7 +4572,6 @@
 	"hapticIntensityLight": "Ringan",
 	"hapticIntensityFull": "Penuh",
 	"spoilerShieldUnavailableSubtitle": "Tidak tersedia sebelum profilmu termuat.",
-	"spoilerShieldReveal": "Ketuk untuk membuka spoiler",
 	"modeIndicatorOffline": "Luring"
 ,
 	"themeAndColour": "Tema & warna",
@@ -4966,10 +4641,6 @@
 	"posterWatchProgressBadgeSubtitle": "Hanya bila tracker menyediakan jumlah yang sudah ditonton",
 	"posterCardSizeSmall": "Kecil",
 	"posterCardSizeLarge": "Besar",
-	"modeKids": "Anak",
-	"modeKidsActive": "Mode anak aktif",
-	"modeOffline": "Luring",
-	"modeOfflineActive": "Luring, tidak ada koneksi internet",
 	"coachMarkGotIt": "Mengerti",
 	"coachMarksSetting": "Petunjuk fitur",
 	"coachMarksSettingSubtitle": "Tampilkan petunjuk sekali muncul saat fitur pertama kali tampil",
@@ -5028,10 +4699,7 @@
 			"seconds": { "type": "int" }
 		}
 	},
-	"crashReportsBody": "Kirim laporan crash anonim"
-,
 	"statsStreakToggle": "Tampilkan runtutan",
-	"statsStreakToggleHint": "Menyembunyikan runtutan tidak menghentikan pencatatan atau menghapus riwayat. Nyalakan lagi untuk melihat hitungan sebenarnya.",
 	"becauseYouLessLikeThis": "Kurangi seperti ini",
 	"becauseYouLessLikeThisDone": "Siap — kami akan mengurangi yang seperti ini.",
 	"scheduleViewList": "Daftar",
@@ -5043,7 +4711,6 @@
 	"scheduleCalendarEmptyWeek": "Tidak ada episode yang diikuti minggu ini",
 	"scheduleCalendarHidden": "Kalender mingguan disembunyikan untuk profil Anak dan mode samaran.",
 	"schedulePartialAiring": "Sebagian jadwal tayang gagal dimuat — daftar ini mungkin tidak lengkap.",
-	"modeIndicatorKids": "Anak",
 	"emailRequired": "Email wajib diisi",
 	"invalidEmail": "Masukkan alamat email yang valid",
 	"passwordRequired": "Kata sandi wajib diisi",
@@ -5325,6 +4992,7 @@
 	"authCompleteSignInFailed": "Tidak bisa menyelesaikan masuk. Ambil kode baru dan coba lagi.",
 	"foreignImportUnavailableNoProfile": "Tidak tersedia sampai profil dimuat; profil tamu tidak bisa mengimpor",
 	"foreignImportUnavailableIncognito": "Tidak tersedia saat mode incognito menyala",
+	"foreignImportSubtitleOpen": "Pratinjau dulu; entri dapat ditambahkan ke perpustakaan Anda",
 	"foreignImportSubtitleKidsBlocked": "Pratinjau dulu; entri dewasa atau tanpa rating tetap diblokir di profil Anak",
 	"foreignImportSubtitleToggleOff": "Pratinjau dulu; entri dewasa atau tanpa rating tetap diblokir sampai toggle 18+ di Privasi menyala",
 	"foreignImportSubtitleToggleOn": "Pratinjau dulu; entri dewasa bisa ditambahkan karena toggle 18+ menyala",
@@ -5440,5 +5108,57 @@
 				"type": "int"
 			}
 		}
-	}
+	},
+	"echoInstallNotIndex": "URL itu tidak mengembalikan indeks ekstensi Echo.",
+	"echoInstallEnterPublicHttpsUrl": "Masukkan URL indeks Echo https publik.",
+	"echoInstallNoSupportedExtensionsFiltered": "Indeks itu tidak memuat ekstensi yang didukung ({count} tersaring: hanya ekstensi musik dan lirik yang didukung; tracker dan misc tidak).",
+	"@echoInstallNoSupportedExtensionsFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"echoInstallNoSupportedExtensions": "Indeks itu tidak memuat ekstensi yang didukung.",
+	"echoInstallRefreshKeptInstalled": "Indeks itu tidak bisa disegarkan; salinan terpasang tetap dipertahankan.",
+	"echoInstallRepositoryRemoved": "Repositori ini telah dihapus.",
+	"echoInstallExtensionNotInRepository": "Ekstensi ini tidak lagi ada di repositori.",
+	"echoInstallNeedAndroid": "Ekstensi Echo butuh Android; tidak bisa berjalan di platform ini.",
+	"echoInstallSwitchedOff": "Ekstensi Echo dimatikan.",
+	"echoInstallProfileChangedCancelled": "Profil aktif berubah, jadi ini dibatalkan. Coba lagi.",
+	"echoInstallNotInstalledEnableFirst": "Ekstensi ini belum terpasang; aktifkan dulu.",
+	"echoInstallProfileChangedTrustNotRecorded": "Profil aktif berubah, jadi kepercayaan tidak dicatat. Coba lagi.",
+	"echoInstallCannotBeVerified": "Ekstensi ini tidak bisa diverifikasi.",
+	"echoInstallNotInAnyRepository": "Ekstensi ini tidak lagi ada di repositori mana pun, jadi tidak bisa diterima.",
+	"echoInstallNotInstalled": "Ekstensi ini belum terpasang.",
+	"echoInstallCouldNotBeLoaded": "Ekstensi ini tidak bisa dimuat. Mungkin dikarantina oleh gerbang kepercayaan.",
+	"echoInstallNoLongerActive": "Ekstensi ini tidak lagi aktif.",
+	"echoInstallTrackBeforeProfile": "Lagu ini tidak bisa diputar sebelum profil dimuat.",
+	"echoInstallCatalogNotAvailable": "Katalog tidak tersedia untuk profil ini.",
+	"echoInstallStationNoStream": "Stasiun ini tidak punya stream yang bisa diputar.",
+	"echoInstallChapterFileMissing": "File bab yang diunduh ini hilang.",
+	"echoInstallAudiobookNoChapter": "Buku audio ini tidak punya bab yang bisa diputar.",
+	"echoInstallNotAvailableForProfile": "Ini tidak tersedia untuk profil ini.",
+	"echoInstallCouldNotBeOpened": "Ini tidak bisa dibuka.",
+	"echoInstallRadioNotAvailable": "Radio tidak tersedia untuk profil ini.",
+	"echoInstallRadioCouldNotStart": "Radio tidak bisa dimulai.",
+	"echoInstallOnlyPublicHttps": "Hanya URL https publik yang bisa ditambahkan.",
+	"echoInstallRateLimited": "Host membatasi laju permintaan. Coba lagi nanti.",
+	"echoInstallRequestTimedOut": "Permintaan kehabisan waktu.",
+	"echoInstallFileTooLarge": "File itu terlalu besar.",
+	"echoInstallRequestFailed": "Permintaan gagal.",
+	"echoInstallTooManyRedirects": "Terlalu banyak pengalihan.",
+	"echoInstallHostHttp": "Host menjawab HTTP {status}.",
+	"@echoInstallHostHttp": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"resetPasswordBody": "Masukkan email akunmu dan kami akan mengirim tautan untuk membuat kata sandi baru.",
+	"addToCategory": "Tambah ke kategori",
+	"bulkRemoveConfirm": "Hapus {count} judul dari daftar Anda?",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"libraryLabel": "Pustaka"
 }

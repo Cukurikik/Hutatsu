@@ -20,7 +20,6 @@ import '../../core/backup/portable_export.dart';
 import '../../core/backup/foreign_backup_import.dart';
 import '../../core/backup/foreign_import_library_sink.dart';
 import '../../core/metadata/catalog_id_mapping.dart';
-import '../../core/playback/playback_prefs.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/error/human_error.dart';
@@ -51,11 +50,9 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
   final Set<BackupBundle> _selected = {...BackupBundle.values};
   bool _busy = false;
 
-  /// Keadaan gate impor (toggle 18+/incognito/profil) bisa berubah
-  /// selagi layar ini hidup; subtitle tile impor harus jujur saat
-  /// itu juga, bukan hanya saat layar dibuka. Toggle katalog
-  /// dewasa tidak punya notifier, jadi nilainya dibaca segar pada
-  /// setiap build dan pada setiap panggilan gate.
+  /// Keadaan gate impor (incognito/profil) bisa berubah selagi
+  /// layar ini hidup; subtitle tile impor harus jujur saat itu
+  /// juga, bukan hanya saat layar dibuka.
   void _onForeignGateChanged() {
     if (mounted) setState(() {});
   }
@@ -63,7 +60,6 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
   @override
   void initState() {
     super.initState();
-    PlaybackPrefs.nsfwSourcesChanges.addListener(_onForeignGateChanged);
     IncognitoMode.notifier.addListener(_onForeignGateChanged);
     if (sl.isRegistered<ViewerProfileStore>()) {
       final store = sl<ViewerProfileStore>();
@@ -81,8 +77,7 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
     }
   }
 
-  /// Kembali dari layar di atasnya (mis. Privacy, tempat toggle
-  /// katalog dewasa diubah tanpa notifier): baca ulang gate agar
+  /// Kembali dari layar di atasnya: baca ulang gate agar
   /// subtitle tile tidak basi. Keamanan tidak bergantung padanya —
   /// pratinjau/terapkan selalu membaca gate segar.
   @override
@@ -91,7 +86,6 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
   @override
   void dispose() {
     appRouteObserver.unsubscribe(this);
-    PlaybackPrefs.nsfwSourcesChanges.removeListener(_onForeignGateChanged);
     IncognitoMode.notifier.removeListener(_onForeignGateChanged);
     if (sl.isRegistered<ViewerProfileStore>()) {
       final store = sl<ViewerProfileStore>();
@@ -651,12 +645,11 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
   }
 
 
-  /// Gate impor dibaca segar pada SETIAP panggilan — pratinjau dan
-  /// terapkan memanggilnya terpisah, jadi toggle 18+ yang
-  /// dimatikan (atau profil/incognito yang berubah) di antara
-  /// keduanya menolak entri dewasa/tidak diketahui saat terapkan.
-  /// Apa pun yang tidak terbaca (store/prefs belum terdaftar atau
-  /// box belum terbuka) jatuh tertutup, tidak pernah ditebak.
+  /// Gate impor dibaca segar pada SETIAP panggilan — pratinjau
+  /// dan terapkan memanggilnya terpisah, jadi profil/incognito
+  /// yang berubah di antara keduanya tetap menolak. Apa pun yang
+  /// tidak terbaca (store belum terdaftar) jatuh tertutup, tidak
+  /// pernah ditebak. Siklus93: gate umur dicabut dari jalur ini.
   CatalogGateContext _foreignGate() {
     final store = sl.isRegistered<ViewerProfileStore>()
         ? sl<ViewerProfileStore>()
@@ -670,30 +663,16 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
       identityLoaded = false;
       isGuest = true;
     }
-    var adultCatalogueToggle = false;
-    var nsfwSourcesToggle = false;
-    try {
-      if (sl.isRegistered<PlaybackPrefs>()) {
-        final prefs = sl<PlaybackPrefs>();
-        adultCatalogueToggle = prefs.adultMetadata;
-        nsfwSourcesToggle = prefs.nsfwSources;
-      }
-    } catch (_) {
-      adultCatalogueToggle = false;
-      nsfwSourcesToggle = false;
-    }
     return catalogGateForProfile(
       identityLoaded: identityLoaded,
       isIncognito: IncognitoMode.on,
       isGuest: isGuest,
-      adultCatalogueToggle: adultCatalogueToggle,
-      nsfwSourcesToggle: nsfwSourcesToggle,
     );
   }
 
-  /// Subtitle tile impor yang jujur soal gate saat ini: entri
-  /// dewasa/tidak diketahui hanya bisa masuk untuk profil termuat
-  /// termuat dengan salah satu toggle 18+ Privacy menyala.
+  /// Subtitle tile impor yang jujur soal gate saat ini: tanpa
+  /// gate umur, hanya identitas belum termuat/tamu/incognito
+  /// yang memblokir (siklus93).
   String _foreignImportSubtitle(
     CatalogGateContext gate,
     AppLocalizations l10n,
@@ -704,15 +683,12 @@ class _BackupScreenState extends State<BackupScreen> with RouteAware {
     if (gate.isIncognito) {
       return l10n.foreignImportUnavailableIncognito;
     }
-    if (!gate.adultToggle18) {
-      return l10n.foreignImportSubtitleToggleOff;
-    }
-    return l10n.foreignImportSubtitleToggleOn;
+    return l10n.foreignImportSubtitleOpen;
   }
 
   /// Impor backup aplikasi lain: pratinjau dulu (nol tulis), pengguna
   /// mengonfirmasi hitungan persis, baru terapkan dengan sidik jari
-  /// pratinjau + gate dibaca ulang (toggle 18+ termasuk).
+  /// pratinjau + gate dibaca ulang.
   Future<void> _importForeignBackup() async {
     if (!await _authorizeBackup()) return;
     final picked = await FilePicker.pickFile();

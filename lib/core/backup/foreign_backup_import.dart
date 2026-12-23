@@ -8,8 +8,8 @@
 /// 2. [ForeignBackupImporter.apply] — hanya jalan bila sidik jari
 ///    pratinjau yang dikonfirmasi pengguna cocok persis dan gate
 ///    profil diperiksa ulang saat itu juga. Gate yang berubah
-///    di antara pratinjau dan terapkan (ganti profil Kids,
-///    incognito, identitas hilang) menolak penerapan.
+///    di antara pratinjau dan terapkan (incognito, identitas
+///    hilang, tamu) menolak penerapan.
 ///
 /// Hanya ID TMDB/MAL/Kitsu yang diterima (lihat
 /// catalog_id_mapping.dart). Entri yang hanya membawa ID katalog
@@ -112,7 +112,8 @@ class ForeignBackupPreview {
   /// Entri yang hanya punya ID katalog tidak didukung.
   final int unsupportedCatalog;
 
-  /// Entri yang gate profil saat pratinjau menolak (Kids/18+).
+  /// Entri yang gate profil saat pratinjau menolak
+  /// (identitas belum termuat/incognito).
   final int blockedByGate;
 
   /// Sidik jari isi pratinjau. Konfirmasi pengguna terikat ke
@@ -309,7 +310,7 @@ class ForeignBackupImporter {
 
     final allowed = <ForeignBackupEntry>[];
     for (final entry in entries) {
-      if (gate.allows(entry.adultStatus)) {
+      if (gate.blockReason == null) {
         allowed.add(entry);
       } else {
         blocked++;
@@ -331,8 +332,7 @@ class ForeignBackupImporter {
   /// [confirmedFingerprint] wajib sama persis dengan sidik jari
   /// pratinjau yang ditampilkan ke pengguna. Gate diperiksa ulang
   /// di sini: identitas belum termuat atau incognito menolak
-  /// seluruh penerapan sebelum menulis; entri yang kini terblokir
-  /// (mis. profil berganti ke Kids) dilewati dan dihitung.
+  /// seluruh penerapan sebelum menulis.
   Future<ForeignImportReport> apply(
     ForeignBackupPreview preview, {
     required String confirmedFingerprint,
@@ -364,7 +364,9 @@ class ForeignBackupImporter {
     var alreadyPresent = 0;
     var refused = 0;
     for (final entry in preview.entries) {
-      if (!gate.allows(entry.adultStatus)) {
+      // Gate sudah terbukti terbuka di atas; status dewasa entri
+      // tidak menolak apa pun (gate umur dicabut siklus94).
+      if (gate.blockReason != null) {
         refused++;
         continue;
       }
@@ -451,8 +453,8 @@ class ForeignBackupImporter {
         return CatalogAdultStatus.safe;
       }
     }
-    // Tidak ada bukti aman = tidak diketahui, dan gate Kids
-    // memperlakukannya sebagai dewasa.
+    // Tidak ada bukti aman = tidak diketahui (metadata saja,
+    // tidak memblokir impor).
     return CatalogAdultStatus.unknown;
   }
 

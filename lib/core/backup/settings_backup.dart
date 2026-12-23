@@ -142,20 +142,42 @@ class SettingsBackup {
   /// looking backed up, which is why every type in [boxNames] needs a case.
   dynamic _boxFor(String name) {
     if (!Hive.isBoxOpen(name)) return null;
-    try {
-      return Hive.box<Map>(name);
-    } catch (_) {
-      /* not a Box<Map> */
-    }
-    try {
-      return Hive.box<String>(name);
-    } catch (_) {
-      /* not a Box<String> */
-    }
-    try {
-      return Hive.box(name);
-    } catch (_) {
-      /* not a Box<dynamic> either */
+    // Siklus91 jarum90: prefs box terbuka Box<bool>/Box<int>/
+    // Box<double>/Box<List>/Box<DateTime> oleh jalur lain sama
+    // akar Map/String/dynamic — tanpa kasusnya _boxFor null
+    // lalu build/merge senyap melewatkan box itu dan prefs
+    // hilang dari backup. Satu definisi daftar tipe yang
+    // benar-benar terbuka; tipe lain tetap null jujur.
+    for (final open in <dynamic Function()>[
+      () => Hive.box<Map>(name),
+      () => Hive.box<String>(name),
+      () => Hive.box(name),
+      () => Hive.box<bool>(name),
+      () => Hive.box<int>(name),
+      () => Hive.box<double>(name),
+      () => Hive.box<List>(name),
+      () => Hive.box<DateTime>(name),
+      // Siklus110 jarum109: prefs box terbuka Box<Object> oleh
+      // jalur lain sama akar siklus107-109 — tanpa kasusnya
+      // _boxFor null lalu build/merge senyap melewatkan box
+      // settings itu dan prefs hilang dari backup.
+      () => Hive.box<Object>(name),
+      // Siklus111 jarum110: prefs box terbuka Box<num> oleh
+      // jalur lain sama akar siklus110 — tanpa kasusnya
+      // _boxFor null lalu build/merge senyap melewatkan box
+      // settings itu dan prefs hilang dari backup.
+      () => Hive.box<num>(name),
+      // Siklus112: prefs box terbuka Box<Object?> oleh jalur
+      // lain sama akar siklus111 — tanpa kasusnya _boxFor null
+      // lalu build/merge senyap melewatkan box settings itu
+      // dan prefs hilang dari backup.
+      () => Hive.box<Object?>(name),
+    ]) {
+      try {
+        return open();
+      } catch (_) {
+        /* not this box type */
+      }
     }
     return null;
   }

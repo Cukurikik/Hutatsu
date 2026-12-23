@@ -14,7 +14,7 @@ import 'backup_payload.dart';
 /// Fail-closed invariants:
 /// - export and import are separate capabilities, each needing an
 ///   explicit per-capability grant plus per-operation data approval;
-/// - Kids, incognito, an unloaded identity, or a plugin not enabled for
+/// - Incognito, an unloaded identity, or a plugin not enabled for
 ///   the profile reject before any document/candidate field is read;
 /// - only [HutatsuBackupPluginFormat.hutatsuEncryptedV1] exists, so a
 ///   plugin can never ask for a plaintext or foreign-format backup;
@@ -271,7 +271,7 @@ abstract final class HutatsuBackupPlugin {
   static final RegExp _fileNamePattern =
       RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*$');
 
-  /// Full gate: context first (Kids/incognito/unloaded identity never
+  /// Full gate: context first (incognito/unloaded identity never
   /// even parse untrusted bytes), then strict parse, then grants.
   static HutatsuBackupPluginResult<HutatsuBackupPluginPlan> prepare(
     List<int> bytes,

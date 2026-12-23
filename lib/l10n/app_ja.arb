@@ -114,7 +114,6 @@
 	"selected": "選択中",
 	"loading": "読み込み中…",
 	"searching": "検索中",
-	"searchingEllipsis": "検索中…",
 	"downloading": "ダウンロード中…",
 	"updating": "更新中…",
 	"testing": "テスト中…",
@@ -143,7 +142,6 @@
 			}
 		}
 	},
-	"settingsSectionAccount": "アカウントと同期",
 	"settingsSectionSources": "出典",
 	"settingsSectionPlayback": "再生",
 	"settingsSectionReading": "読書",
@@ -153,7 +151,6 @@
 	"settingsSectionNotifications": "通知",
 	"settingsSectionAdvanced": "詳細設定",
 	"settingsSectionAbout": "このアプリについて",
-	"settingsSectionAccountSummary": "トラッカー、Discord、バックアップ、同期",
 	"settingsSectionSourcesSummary": "プロバイダー、使用中のソース、更新",
 	"settingsSectionPlaybackSummary": "画質、自動再生、速度",
 	"settingsSectionReadingSummary": "マンガ・小説リーダーの初期設定",
@@ -164,12 +161,9 @@
 	"settingsSectionAdvancedSummary": "DNS、プライバシー、ログ",
 	"settingsSectionAboutSummary": "更新、サポート、バージョン",
 	"couldNotExportLogs": "ログを書き出せませんでした",
-	"logsShareSubject": "Hutatsu のログ",
 	"signInSubtitle": "リスト・履歴・続きから再生を同期",
-	"signInSubtitleTv": "リストと続きから再生を同期",
 	"connections": "連携",
 	"discord": "不和",
-	"discordSubtitle": "Rich Presence — 視聴中の作品を表示",
 	"watchParty": "同時視聴",
 	"watchPartySubtitle": "友達と同時視聴ルームを作成・参加",
 	"signInToWatchTogether": "サインインして一緒に視聴",
@@ -210,14 +204,11 @@
 	"torrents": "トレンド",
 	"torrentsSubtitle": "ストリーミングとデータ設定",
 	"appearance": "外観",
-	"appearanceSubtitle": "アクセントカラー、ポスターバッジ",
 	"searchLayout": "検索レイアウト",
-	"searchLayoutSubtitle": "複数ソースの結果の表示方法",
 	"searchLayoutBlurb": "複数ソースの結果の表示方法です。縦＝ソースごとにグリッド、横＝ソースごとに横スクロール行。",
 	"searchLayoutVertical": "縦（グリッド）",
 	"searchLayoutHorizontal": "横（行）",
 	"batchDownloadStyle": "一括ダウンロードの見た目",
-	"batchDownloadStyleSubtitle": "複数エピソードシートの見た目",
 	"batchDownloadStyleBlurb": "シーズン全体をダウンロードするときに出るシートです。内容は同じで、選び方だけが違います。",
 	"batchDownloadClassic": "クラシック",
 	"batchDownloadClassicBlurb": "エピソードごとのサムネイルグリッド付きのフルシート。",
@@ -244,7 +235,6 @@
 	},
 	"contributors": "貢献者",
 	"website": "ウェブサイト",
-	"communityChat": "コミュニティチャット",
 	"joinTheServer": "サーバーに参加",
 	"viewTheSourceCode": "ソースコードを見る",
 	"howItWorks": "使い方",
@@ -254,7 +244,6 @@
 	"checkingForUpdates": "更新を確認中…",
 	"betaUpdates": "ベータ更新",
 	"betaUpdatesSubtitle": "先行ビルドを早めに入手 — 不安定な場合があります",
-	"supportTheApp": "アプリを支援",
 	"buyMeACoffee": "コーヒーをおごる",
 	"leadDeveloper": "リード開発者",
 	"addCloudStreamRepository": "CloudStream リポジトリを追加",
@@ -269,9 +258,6 @@
 	"browseTab": "ブラウズ",
 	"schedule": "スケジュール",
 	"scheduleExportIcs": "カレンダーを書き出す (.ics)",
-	"scheduleExportIcsBlocked": "キッズプロフィール、シークレットモード、プロフィール読み込み前はカレンダーを書き出せません。",
-	"scheduleExportIcsEmpty": "書き出す予定はまだありません。",
-	"scheduleExportIcsFailed": "カレンダーの書き出しに失敗しました。",
 	"scheduleExportBlocked": "このプロフィールのプライバシー保護のため、カレンダーの書き出しは現在利用できません。",
 	"scheduleExportEmpty": "書き出せるフォロー中のエピソードはまだありません。",
 	"pressBackAgainToExit": "もう一度 BACK で終了",
@@ -287,31 +273,8 @@
 	"accentCyan": "シアン",
 	"accentCrimson": "クリムゾン",
 	"shaderOff": "オフ",
-	"shaderOffDesc": "補正なし",
-	"shaderSharpen": "シャープ",
-	"shaderSharpenDesc": "細部を復元 — きれいなソース向き",
-	"shaderDeblur": "デブラー",
-	"shaderDeblurDesc": "やさしく復元 — ぼやけたソース向き",
-	"shaderDenoise": "ノイズ除去",
-	"shaderDenoiseDesc": "粒子を軽減 — 圧縮ソース向き",
-	"shaderTierHigh": "ハイエンド GPU",
-	"shaderTierHighDesc": "重い VL アップスケーラー＋HQ 拡大 — 高性能 GPU 向け",
-	"shaderTierMid": "ミッドレンジ GPU",
-	"shaderTierMidDesc": "軽いアップスケーラー＋デバンド — 多くの端末で滑らか",
-	"playerInfoResolution": "解像度",
 	"playerInfoSource": "ソース",
-	"playerInfoQuality": "画質",
-	"playerInfoVideoCodec": "映像コーデック",
-	"playerInfoAudioCodec": "音声コーデック",
-	"playerInfoFrameRate": "フレームレート",
-	"playerInfoVideoBitrate": "映像ビットレート",
-	"playerInfoBuffer": "バッファ",
-	"playerInfoDroppedFrames": "ドロップフレーム",
 	"playerInfoDecoder": "デコーダ",
-	"playerInfoSpeed": "速度",
-	"playerInfoAudioTrack": "音声トラック",
-	"playerInfoSubtitleTrack": "字幕トラック",
-	"playerInfoAudioBoost": "音声ブースト",
 	"statusPlanToWatch": "視聴予定",
 	"statusWatching": "視聴中",
 	"statusCompleted": "完了",
@@ -360,7 +323,6 @@
 	"titleLanguageNative": "原語",
 	"homeRowsLayout": "編集中",
 	"homeRows": "ホームをカスタマイズ",
-	"homeRowsSubtitle": "ホームに表示する行を選択",
 	"homeRowsFromYourLists": "リストから",
 	"homeRowsDiscover": "見つける",
 	"homeRowsHelp": "ドラッグで並べ替え。オフにすると行が非表示になります。",
@@ -419,15 +381,7 @@
 	"resetAppDataDone": "Hutatsu を完全に終了して、もう一度開いてください。",
 	"detailsCopied": "詳細をコピーしました — こちらへ送ってください",
 	"copyDetails": "詳細をコピー",
-	"goodToHaveYouHere": "ようこそ。",
-	"onboardingIntro": "アニメ、マンガ、小説をひとつのアプリで。好きなように設定できます。",
-	"youChooseWhatsInside": "中身は自分で選べます",
-	"addTheSourcesYouWant": "使いたいソースを追加 — 手順はこちら。",
 	"openProviders": "プロバイダーを開く",
-	"pickStreamingMangaOrNovels": "配信、マンガ、小説から選ぶ",
-	"pasteInARepositoryLink": "リポジトリのリンクを貼り付ける",
-	"browseAndGrab": "見て、良さそうなものを入れる",
-	"readyWhenYouAre": "準備ができたらどうぞ。",
 	"addSourcesNow": "今すぐソースを追加",
 	"illDoItLater": "後でする",
 	"howToUseTheApp": "アプリの使い方",
@@ -441,10 +395,6 @@
 	"paged": "ページ送り",
 	"vertical": "垂直",
 	"tapZonesReset": "タップ領域をリセットしました",
-	"noUPIAppFoundUPIIDCopiedPasteItInYourUPIApp": "UPI アプリが見つかりません — UPI ID をコピーしました。UPI アプリに貼り付けてください",
-	"donateWithPayPal": "PayPal で寄付",
-	"payViaUPI": "UPI で支払う",
-	"copyUPIID": "UPI ID をコピー",
 	"readingMode": "読書モード",
 	"fit": "フィット",
 	"background": "背景",
@@ -504,7 +454,6 @@
 	"defaultSpeed": "デフォルト速度",
 	"doubleTapSkip": "ダブルタップでスキップ",
 	"closeConfirmation": "終了の確認",
-	"megaskipDuration": "MegaSkip の時間",
 	"defaultPlayer": "デフォルトプレーヤー",
 	"defaultAudioAnimeSubDub": "デフォルト音声（アニメ字幕／吹替）",
 	"builtIn": "内蔵",
@@ -535,11 +484,8 @@
 	"seekButton": "シークボタンを表示",
 	"seekButtonDescription": "プレーヤーに早送り・早戻しボタンを表示します",
 	"seekButtonDuration": "シーク時間",
-	"selectSeekButtonDurationDescription": "シークボタンの移動時間を選択します",
 	"nativeTVPlayer": "TV 標準プレーヤー",
 	"softwareAudioDolbyDTS": "ソフトウェア音声（Dolby/DTS）",
-	"seekPreviewOnline": "シークプレビュー（オンライン）",
-	"thumbnailsWhileScrubbingStreamsCostsExtraData": "ストリーム操作中にサムネイル — 追加通信が発生",
 	"autoPictureInPicture": "自動ピクチャーインピクチャー",
 	"shrinkToAFloatingWindowWhenYouLeaveTheApp": "アプリを離れると小窓に縮小",
 	"showQualityLabel": "画質ラベルを表示",
@@ -566,8 +512,6 @@
 	"coloursFromYourWallpaper": "壁紙から色を取得",
 	"pureBlackBackground": "純黒の背景",
 	"trueBlackForOLED": "OLED 向けの真の黒",
-	"posterBadges": "ポスターバッジ",
-	"qualityAndSubDubBadges": "画質と字幕／吹替のバッジ",
 	"animateLists": "リストをアニメーション",
 	"cardsFadeInAsYouScroll": "スクロールに合わせてカードがフェードイン",
 	"animationStyle": "アニメーションのスタイル",
@@ -600,7 +544,6 @@
 	"continueWatching": "続きから見る",
 	"continueReading": "続きから読む",
 	"seeAll": "すべて見る",
-	"libraryLabel": "ライブラリ",
 	"sortBy": "並び替え",
 	"newCategory": "新しいカテゴリ",
 	"personaGym": "Persona、ジム、…",
@@ -634,7 +577,6 @@
 	"anime": "アニメ",
 	"moviesSeries": "映画・シリーズ",
 	"noSourcesInstalled": "ソースがインストールされていません",
-	"fromYourResults": "· 検索結果から",
 	"any": "指定なし",
 	"someSourcesDonTProvideGenres": "ジャンルを提供しないソースがあります",
 	"searchInSources": "ソース内を検索",
@@ -684,10 +626,8 @@
 	"previousEpisode": "前の話",
 	"nextEpisode2": "次の話",
 	"translated": "翻訳済み",
-	"thisSourceCanTBeCastTryAnotherSource": "このソースはキャストできません — 別のソースを試してください。",
 	"rewind10Seconds": "10 秒戻す",
 	"forward10Seconds": "10 秒進める",
-	"stopCasting": "キャストを停止",
 	"usingTheBuiltInPlayerForThisSource": "このソースは内蔵プレーヤーを使います。",
 	"closeVideo": "映像を閉じますか？",
 	"areYouSureYouWantToCloseTheVideo": "映像を閉じてもよろしいですか？",
@@ -699,8 +639,6 @@
 	"exitTheAppToSaveBattery": "アプリを終了してバッテリーを節約",
 	"playNow": "今すぐ再生",
 	"skipRecap": "あらすじをスキップ",
-	"unlockControls": "操作ロックを解除",
-	"tapToUnlock": "タップして解除",
 	"subtitleDelay": "字幕の遅延",
 	"audioDelay": "音声の遅延",
 	"audioNormalization": "音量の正規化",
@@ -731,7 +669,6 @@
 	"thisTitle": "この作品",
 	"nextChapter2": "次の章 →",
 	"textSize": "文字サイズ",
-	"appliesStraightAway": "すぐに反映されます",
 	"left": "左揃え",
 	"justify": "両端揃え",
 	"ltr": "長期",
@@ -754,7 +691,6 @@
 	"findEpisode": "話を探す",
 	"refreshChapters": "章を更新",
 	"refreshEpisodes": "エピソードを更新する",
-	"reverseList": "リストを逆順にする",
 	"seasons": "シーズン",
 	"goToEpisode": "話へ移動",
 	"episodeNumber": "話数",
@@ -782,7 +718,6 @@
 	"autoBestAvailable": "自動 · 利用可能な最高",
 	"linksReloaded": "リンクを再読み込みしました",
 	"noSourcesFoundForThisEpisode": "この話のソースが見つかりません",
-	"starring": "出演",
 	"creators": "制作",
 	"notify": "通知する",
 	"stopAlerts": "通知を停止",
@@ -834,8 +769,6 @@
 	"pickABackup": "バックアップを選択",
 	"couldnTReadThatBackupFile": "そのバックアップファイルを読めませんでした。",
 	"restoreComplete": "復元が完了しました",
-	"saveToAFile": "ファイルに保存",
-	"saveABackupFileToYourDownloadsFolder": "ダウンロードフォルダーにバックアップを保存",
 	"backUpToCloud": "クラウドにバックアップ",
 	"saveACopyToYourAccountNeedsSignIn": "アカウントにコピーを保存 · サインインが必要",
 	"restoreFromAFile": "ファイルから復元",
@@ -843,7 +776,6 @@
 	"restoreFromCloud": "クラウドから復元",
 	"bringBackYourLatestCloudBackup": "最新のクラウドバックアップを戻す",
 	"episodesYouDownloadAppearHere": "ダウンロードしたエピソードがここに表示されます",
-	"deleteAllEpisodes": "すべてのエピソードを削除",
 	"deleteAllDownloads": "すべてのダウンロードを削除しますか？",
 	"deleteAll": "すべて削除",
 	"changeDownloadFolder": "ダウンロードフォルダーを変更",
@@ -855,7 +787,6 @@
 	"keepGoing": "続ける",
 	"stopAll": "すべて停止",
 	"searchDownloads": "ダウンロードを検索",
-	"deleteAllChapters": "すべての章を削除",
 	"deleteAllChapters2": "すべての章を削除しますか？",
 	"chapter": "章",
 	"downloadSettings": "ダウンロード設定",
@@ -863,7 +794,6 @@
 	"connectionsPerDownload": "ダウンロードあたりの接続数",
 	"novels": "小説",
 	"noDownloadsMatchYourSearch": "検索に一致するダウンロードがありません",
-	"collapseAll": "すべて折りたたむ",
 	"requestedControl": "操作をリクエストしました",
 	"noParticipantsYet": "まだ参加者がいません",
 	"guest": "ゲスト",
@@ -948,7 +878,6 @@
 	"noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne": "Tsundoku リポジトリはまだありません。\\n「Tsundoku リポジトリを追加」をタップしてください。",
 	"noIReaderReposAddedYetNTapAddIReaderRepoToAddOne": "IReader リポジトリはまだありません。\\n「IReader リポジトリを追加」をタップしてください。",
 	"noMihonReposAddedYetNTapAddMihonRepoToAddOne": "Mihon リポジトリはまだありません。\\n「Mihon リポジトリを追加」をタップしてください。",
-	"n1Update": "1件の更新",
 	"noExtensionsFoundInThisRepo": "このリポジトリに拡張機能がありません。",
 	"thisRemovesTheExtensionFromYourInstalledSources": "インストール済みソースからこの拡張機能を外します。",
 	"noMihonSourcesInstalled": "Mihon ソースはインストールされていません。",
@@ -965,11 +894,8 @@
 	"joinBeta": "ベータに参加",
 	"whatSNew": "更新内容",
 	"categories": "カテゴリ",
-	"moviesSeries2": "映画／シリーズ",
 	"longPressASourceToPinItToTheTop": "ソースを長押しすると上部にピン留め",
 	"searchSources": "ソースを検索",
-	"justLook": "見るだけ",
-	"moveProgressHere": "進捗をここに移す",
 	"newAniListList": "新しい AniList リスト",
 	"rewatchingFavourites": "再視聴、お気に入り、…",
 	"anilistCustomLists": "AniList カスタムリスト",
@@ -977,23 +903,16 @@
 	"newList": "新しいリスト",
 	"createsItOnAniList": "AniList 上に作成します",
 	"yourTrackersDisagree": "トラッカーの値が一致しません",
-	"applyingSetsThemAllToTheNumberBelow": "適用すると、すべて下の数字に揃えます。",
 	"wrongTitleChangeMatch": "違う作品ですか？  一致を変更",
 	"searchTheCorrectTitle": "正しいタイトルを検索…",
 	"noMatchesFound": "一致するものがありません",
 	"removeFromMyList": "マイリストから外す",
 	"details": "詳細",
 	"noDescriptionAvailable": "説明はありません。",
-	"playWith": "再生アプリ…",
 	"playMirror": "ミラーで再生",
 	"chooseTheSourceBeforeItStarts": "開始前にソースを選ぶ",
 	"reloadLinks": "リンクを再読み込み",
-	"fetchFreshStreamsIfPlaybackKeepsFailing": "再生に失敗し続ける場合は新しい配信を取得",
 	"alsoUpdatesYourConnectedTrackers": "連携中のトラッカーも更新します",
-	"markThisAndAllAboveAsWatched": "これより上をすべて視聴済みにする",
-	"playThisEpisodeWith": "この話の再生方法",
-	"builtInPlayer": "内蔵プレーヤー",
-	"otherApps": "ほかのアプリ",
 	"seeAll2": "すべて見る",
 	"webView": "WebView",
 	"openInBrowser": "ブラウザで開く",
@@ -1005,9 +924,7 @@
 	"addToYourList": "リストに追加",
 	"removeFromList": "リストから外す",
 	"customLists": "カスタムリスト",
-	"notInAny": "未分類",
 	"status2": "状態",
-	"applyChanges": "変更を適用",
 	"navigationBar": "ナビゲーションバー",
 	"navigationBarSubtitle": "表示するタブと順序",
 	"connectedCount": "{count}件接続済み",
@@ -1054,7 +971,6 @@
 			}
 		}
 	},
-	"navTabsStreamingOnly": "ストリーミング配信のみ",
 	"navTabsRemove": "取り除く",
 	"navTabsKeepMinTabs": "少なくとも {min} 個のタブを保持する",
 	"@navTabsKeepMinTabs": {
@@ -1122,7 +1038,6 @@
 			}
 		}
 	},
-	"allTypes": "いろんなタイプ",
 	"nothingHereInThisFilter": "このフィルターには何も含まれていません",
 	"noMangaHereInThisFilter": "このフィルターにはマンガはありません",
 	"noNovelsHereInThisFilter": "このフィルターには小説はありません",
@@ -1130,7 +1045,6 @@
 	"novelsYouAddAppearHere": "あなたが追加した小説はここに表示されます",
 	"relations": "関係",
 	"characters": "キャラクター",
-	"noCastInformation": "キャスト情報なし",
 	"noRelatedTitles": "関連タイトルはありません",
 	"markedAsWatched": "視聴済みとしてマーク",
 	"markedUnwatched": "未視聴としてマークされました",
@@ -1317,14 +1231,6 @@
 			}
 		}
 	},
-	"chapterCount": "{count, plural, one{1 Chapter} other{{count} Chapters}}",
-	"@chapterCount": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
 	"thisSourceNeedsSpecialHeadersUsingBuiltIn": "このソースには、外部プレーヤーでは送信できない特別なヘッダーが必要です。そのため、内蔵プレーヤーを使用してください。",
 	"timerMinutes": "{count} 分",
 	"@timerMinutes": {
@@ -1462,17 +1368,6 @@
 		"placeholders": {
 			"episode": {
 				"type": "int"
-			}
-		}
-	},
-	"episodeWithTitle": "E{number} · {title}",
-	"@episodeWithTitle": {
-		"placeholders": {
-			"number": {
-				"type": "int"
-			},
-			"title": {
-				"type": "String"
 			}
 		}
 	},
@@ -1663,7 +1558,6 @@
 			}
 		}
 	},
-	"logOutQuestion": "ログアウト？",
 	"contentShows": "ショー",
 	"contentManga": "マンガ",
 	"contentNovels": "小説",
@@ -1692,24 +1586,6 @@
 	"modeLabel": "モード",
 	"tapAZoneToChangeIt": "変更するにはゾーンをタップしてください",
 	"supportTitle": "サポート",
-	"enjoyingApp": " {appName}を楽しんでいますか？",
-	"@enjoyingApp": {
-		"placeholders": {
-			"appName": {
-				"type": "String"
-			}
-		}
-	},
-	"donateBlurb": "{appName} は無料で広告も表示されません。もしあなたのホーム画面にこのアプリを置いてくださっているなら、ちょっとしたチップをいただけると、新機能の追加、バグ修正、アップデートの迅速化など、アプリの成長につながります。どんな小さなご支援でも本当に助かります。ありがとうございます！♥",
-	"@donateBlurb": {
-		"placeholders": {
-			"appName": {
-				"type": "String"
-			}
-		}
-	},
-	"upiIdCopied": "UPI IDがコピーされました",
-	"upiIndia": "UPI · インド",
 	"askBeforeJumpingSubtitle": "中断した場所以外の場所を開くと、進行状況が移動せずに検索できます。",
 	"autoTrackSubtitle": "視聴しながらAniList、MyAnimeList、Simklを更新してください。Offモードでは、手動でタイトルを追跡できます。",
 	"closeConfirmationAsk": "プレイヤーを離れる前に尋ねてください",
@@ -1718,7 +1594,6 @@
 	"autoSkipFillerSubtitle": "次のエピソードに進む際に、フィラー部分をスキップしてください（アニメのみ）",
 	"playTrailersInHDSubtitle": "利用可能な場合は最大1080p、利用できない場合は標準画質にフォールバックします。データ使用量が増えます。",
 	"nativeTvPlayerSubtitle": "推奨。古いプレーヤーの方が好みの場合のみオフにしてください。",
-	"softwareAudioSubtitle": "Dolby/DTS音声が無音の場合のみオンにしてください。一部のテレビでは不安定になる場合があります。",
 	"playerInfoOff": "オフ",
 	"playerInfoFieldsCount": "{count} 個のフィールド（ⓘボタン）",
 	"@playerInfoFieldsCount": {
@@ -1906,7 +1781,6 @@
 			}
 		}
 	},
-	"youReTheHost": "あなたがホストです",
 	"couldnTCreateParty": "パーティを作成できませんでした: {error}",
 	"@couldnTCreateParty": {
 		"placeholders": {
@@ -1917,39 +1791,6 @@
 	},
 	"series": "シリーズ",
 	"movie": "映画",
-	"epWithTime": "Ep {episode} · {time}",
-	"@epWithTime": {
-		"placeholders": {
-			"episode": {
-				"type": "String"
-			},
-			"time": {
-				"type": "String"
-			}
-		}
-	},
-	"chooseChapterSemantic": "{title}、 {subtitle}。章を選択してください",
-	"@chooseChapterSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"subtitle": {
-				"type": "String"
-			}
-		}
-	},
-	"chapterProgress": "第 {current} 章 / {total}章",
-	"@chapterProgress": {
-		"placeholders": {
-			"current": {
-				"type": "int"
-			},
-			"total": {
-				"type": "int"
-			}
-		}
-	},
 	"chapterNumber": "Chapter {number}",
 	"@chapterNumber": {
 		"placeholders": {
@@ -1987,8 +1828,6 @@
 	"faqSubOrDubA": "アニメ作品のタイトルにある字幕／吹き替え切り替え機能を使用してください。",
 	"faqDownloadsQ": "ダウンロードしたファイルはどこにありますか？",
 	"faqDownloadsA": "設定 → ダウンロード — いつでもオフラインで視聴できます。",
-	"resetPasswordBody": "アカウントに登録されているメールアドレスを入力してください。新しいパスワードを設定するためのリンクをお送りします。",
-	"couldnTSignIn": "ログインできませんでした",
 	"aniyomi": "アニヨミ",
 	"mihon": "ミホン",
 	"tsundoku": "Tsundoku",
@@ -2155,14 +1994,6 @@
 	"blocked": "ブロックされました",
 	"notUsable": "使用できません",
 	"openThisSource": "このソースを開く",
-	"nameRemovedFromSearch": "{name} が検索結果から削除されました",
-	"@nameRemovedFromSearch": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
 	"connectLabel": "接続 {label}",
 	"@connectLabel": {
 		"placeholders": {
@@ -2193,71 +2024,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"removeRepoSemantic": "{name}、リポジトリを削除",
-	"@removeRepoSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"repoDisplaySemantic": "{name}、",
-	"@repoDisplaySemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"entryInstalledSemantic": "{name}、 {state}",
-	"@entryInstalledSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"state": {
-				"type": "String"
-			}
-		}
-	},
-	"repoSourcesCount": "{name}、 {count} ソース",
-	"@repoSourcesCount": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"repoRefreshSemantic": "{name}、更新",
-	"@repoRefreshSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"repoUpdateAllSemantic": "{name}、すべて更新（{count}）",
-	"@repoUpdateAllSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"repoRemoveSemantic": "{name}、削除",
-	"@repoRemoveSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
 			}
 		}
 	},
@@ -2467,7 +2233,6 @@
 	"hue": "色相",
 	"drm": "DRM",
 	"sourceFallback": "ソース",
-	"expandAll": "すべて展開",
 	"downloadedSummary": "{count} ダウンロード · {size}",
 	"@downloadedSummary": {
 		"placeholders": {
@@ -2741,14 +2506,6 @@
 			}
 		}
 	},
-	"todayWithDate": "今日、 {date}",
-	"@todayWithDate": {
-		"placeholders": {
-			"date": {
-				"type": "String"
-			}
-		}
-	},
 	"extensionCount": "{count, plural, one{1 extension} other{{count} extensions}}",
 	"@extensionCount": {
 		"placeholders": {
@@ -2833,13 +2590,6 @@
 	"onboardingAddMoreAnytime": "いつでもリポジトリを追加できます",
 	"onboardingManageProviders": "設定 → プロバイダーからいつでもソースを管理できます",
 	"providersWaitingInSettings": "今すぐソースを追加するか、まずは周辺情報を確認してみましょう。プロバイダーは設定画面でいつでも利用できます。",
-	"bufferSizeLow": "低（32MB）—低RAM / TV",
-	"bufferSizeDefault": "デフォルト（128MB）",
-	"bufferSizeHigh": "高 (512 MB) — よりスムーズ",
-	"bufferLengthLow": "低（15秒）—低RAM / TV",
-	"bufferLengthDefault": "デフォルト（60秒）",
-	"bufferLengthHigh": "高い（120秒）—より滑らか",
-	"bufferLengthMax": "最大（300秒）—最長",
 	"repoAddedWithSourcesAvailable": "リポジトリが追加されました — {count} {count, plural, one{source} other{sources}} が利用可能です。必要なものをインストールしてください。",
 	"@repoAddedWithSourcesAvailable": {
 		"placeholders": {
@@ -3945,9 +3695,6 @@
 			}
 		}
 	},
-	"ratingUpper": "評価",
-	"sortHighestRated": "評価順",
-	"searchRatingUnknownNote": "評価のない結果もあります",
 	"profileEditProfile": "プロフィールを編集",
 	"profileKidsProfile": "キッズプロフィール",
 	"profileAddBio": "自己紹介を追加",
@@ -3993,11 +3740,9 @@
 	"profileAddCover": "カバーを追加",
 	"profileChangeCover": "カバーを変更",
 	"profileRemoveCover": "カバーを削除",
-	"profileKidsSubtitle": "成人向け評価のカタログタイトルを非表示",
 	"profileUsePrimarySources": "メインのソースを使用",
 	"profileUsePrimarySourcesOnSubtitle": "メインプロフィールのソースを共有します。追加・削除できるのはメインプロフィールだけです。",
 	"profileUsePrimarySourcesOffSubtitle": "このプロフィールは独自のソースリストを持ち、最初は空です。",
-	"profileKidsDisclaimer": "キッズプロフィールは、評価がある場合にのみ成人向け評価のカタログタイトルを非表示にします。これは保護者ロックではありません。",
 	"profileDeleteProfile": "プロフィールを削除",
 	"profileLockRequiredSubtitle": "このプロフィールを開くにはPINが必要です",
 	"profileCouldNotUpdateAccountName": "アカウント名を更新できませんでした",
@@ -4278,7 +4023,6 @@
 	"echoVisualizer": "ビジュアライザー",
 	"echoSmartQueue": "スマートキュー",
 	"continueWithProvider": "{provider}で続行",
-	"orDivider": "または",
 	"providerSignInUnavailable": "そのサインイン方法は利用できません。メールを使ってください。",
 	"providerSignInFailed": "そのサインインを開始できませんでした。再試行するかメールを使ってください。",
 	"completeVerification": "下の認証を完了してください",
@@ -4406,7 +4150,6 @@
 	"echoLyricsNotSaved": "このモードでは保存されません。取り込んだ歌詞はメモリ内のみです。",
 	"spoilerShield": "ネタバレ防止",
 	"spoilerShieldSubtitle": "未視聴のあらすじとエピソード画像をぼかします。タップで表示",
-	"spoilerHiddenTapToReveal": "ネタバレを非表示中 — タップで表示",
 	"echoPersonalRadio": "パーソナルラジオ",
 	"portableExportFile": "オープンフォーマットで書き出す (JSON + CSV)",
 	"portableExportSubtitle": "どのアプリでも読める表形式のデータ",
@@ -4443,14 +4186,6 @@
 	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
 	"detailOfflineDaysAgo": "{days} 日前",
 	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
-	"bulkSelect": "複数選択",
-	"newSmartList": "新しいスマートリスト",
-	"smartListName": "スマートリスト名",
-	"addToCategory": "カテゴリに追加",
-	"bulkRemoveConfirm": "{count} 件をリストから削除しますか？",
-	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
-	"deleteSmartListConfirm": "このスマートリストを削除しますか？タイトルはリストに残ります。"
-,
 	"music": "音楽",
 	"musicContinueListening": "続きを聴く",
 	"musicFavorites": "お気に入り",
@@ -4469,54 +4204,6 @@
 	"musicDownloadsNote": "ダウンロードはまだありません。LibriVoxのオーディオブックをメニューからダウンロードすると、章がここに保存されオフラインで聴けます。",
 	"musicDownloadUnavailable": "ダウンロード（まだ有効ではありません）",
 	"musicClearHistory": "クリア",
-	"parentalControlsTitle": "Parental controls",
-	"parentalControlsSubtitle": "Local limits per profile, off until a parent turns them on",
-	"parentalControlsBlurb": "Stored only on this device and off until a parent turns them on for a profile. Downloads and extension installs are enforced now; watch-time enforcement in the player and reader is not wired yet.",
-	"parentalAdminBlocked": "Only a loaded adult profile can change parental controls. Kids profiles, incognito, the guest bucket, and a profile that has not loaded yet are blocked.",
-	"parentalKidsProfile": "Kids profile",
-	"parentalNoPinWarning": "No parent PIN is set for this profile yet. Anyone on an adult profile could change these settings.",
-	"parentalDailyLimit": "Daily limit",
-	"parentalDailyLimitHint": "Minutes per day. Zero is a real cap: nothing today. Removing the limit means no cap.",
-	"parentalMinutesPerDay": "minutes per day",
-	"parentalNoLimit": "No limit",
-	"parentalRemoveLimit": "Remove limit",
-	"parentalWindow": "Allowed hours",
-	"parentalWindowHint": "Start and end as HH:MM. A window may wrap past midnight. Start and end cannot be the same.",
-	"parentalWindowStart": "Start",
-	"parentalWindowEnd": "End",
-	"parentalWindowAnyTime": "Any time",
-	"parentalRemoveWindow": "Remove window",
-	"parentalWhitelist": "Whitelist only",
-	"parentalWhitelistSubtitle": "Only whitelisted titles may be watched or downloaded. An empty whitelist blocks everything.",
-	"parentalWhitelistTitles": "Titles",
-	"parentalWhitelistSources": "Sources",
-	"parentalAgeGate": "Age gate",
-	"parentalNoAgeGate": "No age gate",
-	"parentalAgeAll": "All ages only",
-	"parentalAgeUpTo": "Up to age",
-	"parentalBlockDownloads": "Block downloads",
-	"parentalBlockExtensions": "Block extension installs",
-	"parentalReport": "Local activity report",
-	"parentalReportSubtitle": "Counts only, stored on this device. No titles, nothing sent anywhere.",
-	"parentalReportEmpty": "No report days yet.",
-	"parentalReportSessions": "sessions",
-	"parentalReportBlocked": "blocked",
-	"parentalPin": "Parent PIN",
-	"parentalPinSet": "Set parent PIN",
-	"parentalPinChange": "Change parent PIN",
-	"parentalPinEnter": "Enter parent PIN",
-	"parentalPinUnlock": "Unlock",
-	"parentalPinRequired": "A parent PIN protects this profile's settings. Enter it to view or change them.",
-	"parentalPinFormat": "Use a 4- or 6-digit PIN.",
-	"parentalPinLocked": "The parent PIN is locked or unreadable. These settings stay locked.",
-	"parentalInvalidValue": "That value is not valid. Nothing was changed.",
-	"parentalReasonIdentity": "profile not loaded",
-	"parentalReasonWindow": "outside allowed hours",
-	"parentalReasonDailyLimit": "daily limit reached",
-	"parentalReasonAgeGate": "age gate",
-	"parentalReasonWhitelist": "not whitelisted",
-	"parentalReasonDownloads": "downloads blocked",
-	"parentalReasonExtensions": "extensions blocked",
 	"notificationsUnread": "通知、未読 {count} 件",
 	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
 	"markRead": "既読にする",
@@ -4613,7 +4300,6 @@
 	"hapticIntensityLight": "弱",
 	"hapticIntensityFull": "強",
 	"spoilerShieldUnavailableSubtitle": "プロフィールが読み込まれるまでは利用できません。",
-	"spoilerShieldReveal": "タップしてネタバレを表示",
 	"modeIndicatorOffline": "オフライン"
 ,
 	"themeAndColour": "テーマと色",
@@ -4683,10 +4369,6 @@
 	"posterWatchProgressBadgeSubtitle": "トラッカーが視聴数を提供する場合のみ",
 	"posterCardSizeSmall": "小",
 	"posterCardSizeLarge": "大",
-	"modeKids": "キッズ",
-	"modeKidsActive": "キッズモードがオンです",
-	"modeOffline": "オフライン",
-	"modeOfflineActive": "オフライン、インターネット接続がありません",
 	"coachMarkGotIt": "了解",
 	"coachMarksSetting": "機能ヒント",
 	"coachMarksSettingSubtitle": "機能が初めて表示されたときに一度だけヒントを表示",
@@ -4745,10 +4427,7 @@
 			"seconds": { "type": "int" }
 		}
 	},
-	"crashReportsBody": "匿名のクラッシュレポートを送信"
-,
 	"statsStreakToggle": "連続記録を表示",
-	"statsStreakToggleHint": "連続記録を隠しても記録は止まらず、履歴も消えません。再びオンにすると実際の日数が表示されます。",
 	"becauseYouLessLikeThis": "こういうのは減らす",
 	"becauseYouLessLikeThisDone": "了解しました。こういうおすすめを減らします。",
 	"scheduleViewList": "リスト",
@@ -4760,7 +4439,6 @@
 	"scheduleCalendarEmptyWeek": "今週はフォロー中のエピソードなし",
 	"scheduleCalendarHidden": "週間カレンダーはキッズ・シークレットプロフィールでは非表示です。",
 	"schedulePartialAiring": "一部の放送予定を読み込めませんでした — この一覧は不完全な場合があります。",
-	"modeIndicatorKids": "キッズ",
 	"emailRequired": "メールアドレスが必要です",
 	"invalidEmail": "有効なメールアドレスを入力してください",
 	"passwordRequired": "パスワードが必要です",
@@ -5021,6 +4699,7 @@
 	"authCompleteSignInFailed": "サインインを完了できませんでした。新しいコードを取得して、もう一度お試しください。",
 	"foreignImportUnavailableNoProfile": "プロフィールが読み込まれるまで利用できません。ゲストプロフィールはインポートできません",
 	"foreignImportUnavailableIncognito": "シークレットモードがオンの間は利用できません",
+	"foreignImportSubtitleOpen": "Preview first; entries can be added to your library",
 	"foreignImportSubtitleKidsBlocked": "まずプレビューします。成人向けまたは未評価の項目はキッズプロフィールではブロックされたままです",
 	"foreignImportSubtitleToggleOff": "まずプレビューします。プライバシーで18+トグルがオンになるまで、成人向けまたは未評価の項目はブロックされたままです",
 	"foreignImportSubtitleToggleOn": "まずプレビューします。18+トグルがオンのため、成人向け項目を追加できます",
@@ -5136,5 +4815,57 @@
 				"type": "int"
 			}
 		}
-	}
+	},
+	"echoInstallNotIndex": "そのURLはEcho拡張機能インデックスを返しませんでした。",
+	"echoInstallEnterPublicHttpsUrl": "公開httpsのEchoインデックスURLを入力してください。",
+	"echoInstallNoSupportedExtensionsFiltered": "そのインデックスには対応拡張機能がありません（{count}件を除外：音楽と歌詞の拡張機能のみ対応、トラッカーやその他は非対応）。",
+	"@echoInstallNoSupportedExtensionsFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"echoInstallNoSupportedExtensions": "そのインデックスには対応拡張機能がありません。",
+	"echoInstallRefreshKeptInstalled": "そのインデックスを更新できませんでした。インストール済みのコピーを保持しました。",
+	"echoInstallRepositoryRemoved": "このリポジトリは削除されました。",
+	"echoInstallExtensionNotInRepository": "この拡張機能はもうリポジトリにありません。",
+	"echoInstallNeedAndroid": "Echo拡張機能にはAndroidが必要です。このプラットフォームでは実行できません。",
+	"echoInstallSwitchedOff": "Echo拡張機能はオフになっています。",
+	"echoInstallProfileChangedCancelled": "アクティブなプロフィールが変わったためキャンセルされました。もう一度お試しください。",
+	"echoInstallNotInstalledEnableFirst": "この拡張機能はインストールされていません。まず有効にしてください。",
+	"echoInstallProfileChangedTrustNotRecorded": "アクティブなプロフィールが変わったため、信頼は記録されませんでした。もう一度お試しください。",
+	"echoInstallCannotBeVerified": "この拡張機能は検証できません。",
+	"echoInstallNotInAnyRepository": "この拡張機能はもうどのリポジトリにもないため、受け入れられません。",
+	"echoInstallNotInstalled": "この拡張機能はインストールされていません。",
+	"echoInstallCouldNotBeLoaded": "この拡張機能を読み込めませんでした。信頼ゲートで隔離された可能性があります。",
+	"echoInstallNoLongerActive": "この拡張機能はもう有効ではありません。",
+	"echoInstallTrackBeforeProfile": "プロフィールが読み込まれる前にこのトラックは再生できません。",
+	"echoInstallCatalogNotAvailable": "このプロフィールではカタログを利用できません。",
+	"echoInstallStationNoStream": "このステーションには再生可能なストリームがありません。",
+	"echoInstallChapterFileMissing": "ダウンロードしたこのチャプターファイルがありません。",
+	"echoInstallAudiobookNoChapter": "このオーディオブックには再生可能なチャプターがありません。",
+	"echoInstallNotAvailableForProfile": "これはこのプロフィールでは利用できません。",
+	"echoInstallCouldNotBeOpened": "これを開けませんでした。",
+	"echoInstallRadioNotAvailable": "このプロフィールではラジオを利用できません。",
+	"echoInstallRadioCouldNotStart": "ラジオを開始できませんでした。",
+	"echoInstallOnlyPublicHttps": "追加できるのは公開https URLのみです。",
+	"echoInstallRateLimited": "ホストがリクエストを制限しています。後でもう一度お試しください。",
+	"echoInstallRequestTimedOut": "リクエストがタイムアウトしました。",
+	"echoInstallFileTooLarge": "そのファイルは大きすぎます。",
+	"echoInstallRequestFailed": "リクエストが失敗しました。",
+	"echoInstallTooManyRedirects": "リダイレクトが多すぎます。",
+	"echoInstallHostHttp": "ホストがHTTP {status}を返しました。",
+	"@echoInstallHostHttp": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"resetPasswordBody": "アカウントに登録されているメールアドレスを入力してください。新しいパスワードを設定するためのリンクをお送りします。",
+	"addToCategory": "カテゴリに追加",
+	"bulkRemoveConfirm": "{count} 件をリストから削除しますか？",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"libraryLabel": "ライブラリ"
 }

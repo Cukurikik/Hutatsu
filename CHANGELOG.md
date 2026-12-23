@@ -1527,6 +1527,11 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB5 vc23900: stack plum+box1 s.d. siklus118 mendarat —
+  backup library/sources terbaca saat box terbuka sebagai
+  Box<Object?>/dynamic/Map, string l10n yatim dicabut 12 bahasa,
+  pesan terkunci sumber terlokalisasi, pin ratchet/parity/backup
+  rules diukur ulang persis dengan alasan rotasi.
 - Rotasi RB4 vc23899: layout preview widget episode berikut
   diperbaiki (ImageView mark torii di dalam root horizontal,
   XML sah) sesudah build debug APK CI gagal parse resource.

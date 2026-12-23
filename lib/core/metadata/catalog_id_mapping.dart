@@ -21,9 +21,8 @@ enum CatalogKind { tmdb, mal, kitsu }
 /// film dan serial dengan judul sama adalah karya berbeda.
 enum CatalogMediaType { movie, series, anime, manga, unknown }
 
-/// Status dewasa sebuah entri. [unknown] diperlakukan seperti
-/// [adult] oleh gate Kids (fail-closed): yang tidak terbukti aman
-/// tidak ditayangkan ke profil anak.
+/// Status dewasa sebuah entri, metadata katalog saja: status ini
+/// tidak memblokir pemetaan/impor apa pun (gate umur dicabut).
 enum CatalogAdultStatus { safe, adult, unknown }
 
 /// Satu referensi ID pada satu katalog, misalnya TMDB 12345.
@@ -102,44 +101,29 @@ class CatalogIdentity {
 
 /// Konteks gate profil untuk pemetaan dan impor backup.
 ///
-/// Fail-closed: identitas belum termuat atau mode incognito
-/// memblokir semuanya; entri dewasa/tidak diketahui butuh toggle
-/// 18+ eksplisit. Tanpa gate umur (owner menghapusnya total
-/// 20 Des): tidak ada field status umur di konteks ini. Nilai
-/// bawaan adalah yang paling tertutup, sehingga
-/// pemanggil yang lupa mengisi konteks mendapat penolakan, bukan
-/// izin.
+/// Fail-closed hanya untuk identitas belum termuat dan mode
+/// incognito; gate umur dicabut total (siklus94), status dewasa
+/// entri tidak memblokir apa pun. Nilai bawaan adalah yang paling
+/// tertutup, sehingga pemanggil yang lupa mengisi konteks mendapat
+/// penolakan, bukan izin.
 class CatalogGateContext {
   const CatalogGateContext({
     this.identityLoaded = false,
     this.isIncognito = true,
-    this.adultToggle18 = false,
   });
 
   final bool identityLoaded;
   final bool isIncognito;
 
-  /// Toggle 18+ eksplisit dari Privacy.
-  final bool adultToggle18;
-
-  /// Alasan blokir untuk [status], atau null bila diizinkan.
-  CatalogBlockReason? blockReasonFor(CatalogAdultStatus status) {
+  /// Alasan blokir gate, atau null bila diizinkan.
+  CatalogBlockReason? get blockReason {
     if (!identityLoaded) return CatalogBlockReason.identityNotLoaded;
     if (isIncognito) return CatalogBlockReason.incognito;
-    if (status != CatalogAdultStatus.safe && !adultToggle18) {
-      return CatalogBlockReason.adultToggleOff;
-    }
     return null;
   }
-
-  bool allows(CatalogAdultStatus status) => blockReasonFor(status) == null;
 }
 
-enum CatalogBlockReason {
-  identityNotLoaded,
-  incognito,
-  adultToggleOff,
-}
+enum CatalogBlockReason { identityNotLoaded, incognito }
 
 enum CatalogMappingStatus {
   /// Cukup yakin dan unggul jelas dari kandidat lain: boleh tayang.
@@ -389,16 +373,15 @@ class CatalogIdMapper {
 
   /// Putuskan pemetaan [source] dari daftar [candidates].
   ///
-  /// Gate diperiksa lebih dulu terhadap status dewasa sumber dan
-  /// tiap kandidat: kandidat yang terblokir gate tidak ikut dinilai
-  /// (judul dewasa tidak bocor lewat alasan/skor), dan sumber yang
-  /// terblokir menghentikan seluruh keputusan.
+  /// Gate diperiksa lebih dulu: konteks tertutup (identitas belum
+  /// termuat/incognito) menghentikan seluruh keputusan sebelum
+  /// kandidat disentuh. Status dewasa tidak memblokir.
   CatalogMappingDecision resolve(
     CatalogIdentity source,
     List<CatalogIdentity> candidates, {
     required CatalogGateContext gate,
   }) {
-    final sourceBlock = gate.blockReasonFor(source.adultStatus);
+    final sourceBlock = gate.blockReason;
     if (sourceBlock != null) {
       return CatalogMappingDecision(
         status: CatalogMappingStatus.blocked,
@@ -408,49 +391,12 @@ class CatalogIdMapper {
       );
     }
 
-    final allowed = candidates
-        .where((c) => gate.allows(c.adultStatus))
-        .toList(growable: false);
-    // Kandidat terblokir gate tetap dinilai diam-diam untuk satu
-    // tujuan: mencegah kandidat aman yang mirip ditayangkan
-    // padahal padanan sebenarnya adalah kandidat terblokir itu.
-    // Skornya tidak pernah keluar; hanya status tidak-tayang.
-    final blockedScores = candidates
-        .where((c) => !gate.allows(c.adultStatus))
-        .map((c) => score(source, c))
-        .where((s) => !s.hardConflict)
-        .toList();
-    if (allowed.isNotEmpty && blockedScores.isNotEmpty) {
-      final bestAllowed = allowed
-          .map((c) => score(source, c))
-          .fold<double>(0, (m, s) => s.confidence > m ? s.confidence : m);
-      final bestBlocked = blockedScores.fold<double>(
-        0,
-        (m, s) => s.confidence > m ? s.confidence : m,
-      );
-      if (bestBlocked >= uncertainThreshold &&
-          bestBlocked >= bestAllowed - ambiguityMargin) {
-        return const CatalogMappingDecision(
-          status: CatalogMappingStatus.blocked,
-          confidence: 0,
-          reasons: ['padanan terdekat terblokir gate profil'],
-        );
-      }
-    }
+    final allowed = candidates;
     if (allowed.isEmpty) {
-      return CatalogMappingDecision(
-        status: candidates.isEmpty
-            ? CatalogMappingStatus.rejected
-            : CatalogMappingStatus.blocked,
+      return const CatalogMappingDecision(
+        status: CatalogMappingStatus.rejected,
         confidence: 0,
-        reasons: [
-          candidates.isEmpty
-              ? 'tidak ada kandidat'
-              : 'semua kandidat terblokir gate profil',
-        ],
-        blockReason: candidates.isEmpty
-            ? null
-            : gate.blockReasonFor(candidates.first.adultStatus),
+        reasons: ['tidak ada kandidat'],
       );
     }
 

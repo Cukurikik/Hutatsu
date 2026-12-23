@@ -7,11 +7,10 @@ import 'package:hutatsu/core/metadata/catalog_id_mapping.dart';
 const adultGate = CatalogGateContext(
   identityLoaded: true,
   isIncognito: false,
-  adultToggle18: true,
 );
-const toggleOffGate = CatalogGateContext(
+const incognitoGate = CatalogGateContext(
   identityLoaded: true,
-  isIncognito: false,
+  isIncognito: true,
 );
 
 class FakeSink implements ForeignImportSink {
@@ -174,16 +173,29 @@ void main() {
       expect(e.mediaType, CatalogMediaType.unknown);
     });
 
-    test('tanpa gate umur, toggle 18+ mati: dewasa dan tidak diketahui terblokir di pratinjau', () {
+    test('dewasa dan tidak diketahui terbuka di pratinjau', () {
       final preview = importer.preview(
         [
           {'title': 'Aman', 'tmdbId': 1, 'adult': false},
           {'title': 'Dewasa', 'tmdbId': 2, 'adult': true},
           {'title': 'Tidak Jelas', 'tmdbId': 3},
         ],
-        gate: toggleOffGate,
+        gate: adultGate,
       );
-      expect(preview.entries.map((e) => e.title), ['Aman']);
+      expect(preview.entries.map((e) => e.title),
+          ['Aman', 'Dewasa', 'Tidak Jelas']);
+      expect(preview.blockedByGate, 0);
+    });
+
+    test('incognito: semua entri terblokir di pratinjau', () {
+      final preview = importer.preview(
+        [
+          {'title': 'Aman', 'tmdbId': 1, 'adult': false},
+          {'title': 'Dewasa', 'tmdbId': 2, 'adult': true},
+        ],
+        gate: incognitoGate,
+      );
+      expect(preview.entries, isEmpty);
       expect(preview.blockedByGate, 2);
     });
 
@@ -265,8 +277,7 @@ void main() {
         confirmedFingerprint: preview.fingerprint,
         gate: const CatalogGateContext(
           identityLoaded: true,
-                  isIncognito: true,
-          adultToggle18: true,
+          isIncognito: true,
         ),
         sink: sink,
       );
@@ -292,7 +303,7 @@ void main() {
       expect(sink.added, isEmpty);
     });
 
-    test('gate berubah toggle 18+ mati: entri dewasa dilewati, aman masuk',
+    test('gate tetap terbuka saat terapkan: semua entri masuk',
         () async {
       final preview = importer.preview(
         [
@@ -306,28 +317,30 @@ void main() {
       final report = await importer.apply(
         preview,
         confirmedFingerprint: preview.fingerprint,
-        gate: toggleOffGate,
+        gate: adultGate,
         sink: sink,
       );
       expect(report.rejected, isFalse);
-      expect(report.added, 1);
-      expect(report.refusedByGate, 2);
-      expect(sink.added.single.title, 'Aman');
+      expect(report.added, 3);
+      expect(report.refusedByGate, 0);
+      expect(sink.added.map((e) => e.title),
+          ['Aman', 'Dewasa', 'Tidak Jelas']);
     });
   });
 
   group('review adversarial', () {
-    test('duplikat beda status dewasa: yang ketat menang saat toggle mati', () {
+    test('duplikat beda status dewasa: yang ketat menang, tetap masuk',
+        () {
       final preview = importer.preview(
         [
           {'title': 'Contoh', 'tmdbId': 1, 'adult': false},
           {'title': 'Contoh', 'tmdbId': 1, 'adult': true},
         ],
-        gate: toggleOffGate,
+        gate: adultGate,
       );
-      expect(preview.entries, isEmpty);
+      expect(preview.entries.single.adultStatus, CatalogAdultStatus.adult);
       expect(preview.duplicates, 1);
-      expect(preview.blockedByGate, 1);
+      expect(preview.blockedByGate, 0);
     });
 
     test('tahun tanggal ISO diterima, tahun 5 digit ditolak', () {

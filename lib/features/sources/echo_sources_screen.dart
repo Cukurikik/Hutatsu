@@ -251,9 +251,51 @@ class _EchoSourcesScreenState extends State<EchoSourcesScreen> {
   }
 
   String _message(Object error) {
-    if (error is EchoInstallException) return error.message;
+    if (error is EchoInstallException) {
+      final l10n = context.l10n;
+      return switch (error.kind) {
+      EchoInstallErrorKind.notIndex => l10n.echoInstallNotIndex,
+      EchoInstallErrorKind.enterPublicHttpsUrl => l10n.echoInstallEnterPublicHttpsUrl,
+      EchoInstallErrorKind.noSupportedExtensionsFiltered =>
+          l10n.echoInstallNoSupportedExtensionsFiltered(error.count ?? 0),
+      EchoInstallErrorKind.noSupportedExtensions => l10n.echoInstallNoSupportedExtensions,
+      EchoInstallErrorKind.refreshKeptInstalled => l10n.echoInstallRefreshKeptInstalled,
+      EchoInstallErrorKind.repositoryRemoved => l10n.echoInstallRepositoryRemoved,
+      EchoInstallErrorKind.extensionNotInRepository => l10n.echoInstallExtensionNotInRepository,
+      EchoInstallErrorKind.needAndroid => l10n.echoInstallNeedAndroid,
+      EchoInstallErrorKind.switchedOff => l10n.echoInstallSwitchedOff,
+      EchoInstallErrorKind.profileChangedCancelled => l10n.echoInstallProfileChangedCancelled,
+      EchoInstallErrorKind.notInstalledEnableFirst => l10n.echoInstallNotInstalledEnableFirst,
+      EchoInstallErrorKind.profileChangedTrustNotRecorded => l10n.echoInstallProfileChangedTrustNotRecorded,
+      EchoInstallErrorKind.cannotBeVerified => l10n.echoInstallCannotBeVerified,
+      EchoInstallErrorKind.notInAnyRepository => l10n.echoInstallNotInAnyRepository,
+      EchoInstallErrorKind.notInstalled => l10n.echoInstallNotInstalled,
+      EchoInstallErrorKind.couldNotBeLoaded => l10n.echoInstallCouldNotBeLoaded,
+      EchoInstallErrorKind.noLongerActive => l10n.echoInstallNoLongerActive,
+      EchoInstallErrorKind.trackBeforeProfile => l10n.echoInstallTrackBeforeProfile,
+      EchoInstallErrorKind.catalogNotAvailable => l10n.echoInstallCatalogNotAvailable,
+      EchoInstallErrorKind.stationNoStream => l10n.echoInstallStationNoStream,
+      EchoInstallErrorKind.chapterFileMissing => l10n.echoInstallChapterFileMissing,
+      EchoInstallErrorKind.audiobookNoChapter => l10n.echoInstallAudiobookNoChapter,
+      EchoInstallErrorKind.notAvailableForProfile => l10n.echoInstallNotAvailableForProfile,
+      EchoInstallErrorKind.couldNotBeOpened => l10n.echoInstallCouldNotBeOpened,
+      EchoInstallErrorKind.radioNotAvailable => l10n.echoInstallRadioNotAvailable,
+      EchoInstallErrorKind.radioCouldNotStart => l10n.echoInstallRadioCouldNotStart,
+      EchoInstallErrorKind.onlyPublicHttps => l10n.echoInstallOnlyPublicHttps,
+      EchoInstallErrorKind.rateLimited => l10n.echoInstallRateLimited,
+      EchoInstallErrorKind.requestTimedOut => l10n.echoInstallRequestTimedOut,
+      EchoInstallErrorKind.fileTooLarge => l10n.echoInstallFileTooLarge,
+      EchoInstallErrorKind.requestFailed => l10n.echoInstallRequestFailed,
+      EchoInstallErrorKind.tooManyRedirects => l10n.echoInstallTooManyRedirects,
+      EchoInstallErrorKind.hostHttp =>
+          l10n.echoInstallHostHttp(error.status ?? 0),
+      };
+    }
+    // Locked profile: the same localized wording the hutatsu
+    // sources screen shows for this exception (all 12 locales),
+    // never the exception's raw English toString (review 39).
     if (error is SourcesLockedException) {
-      return context.l10n.restoreSourcesLockedFailed;
+      return context.l10n.profileUsePrimarySourcesOnSubtitle;
     }
     return context.l10n.echoRequestFailed;
   }

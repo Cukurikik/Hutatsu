@@ -12,6 +12,7 @@ import 'package:hutatsu/core/backup/settings_backup.dart';
 import 'package:hutatsu/core/backup/sources_backup.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
+import 'package:hutatsu/core/privacy/incognito_mode.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
 import 'package:hutatsu/core/provider/provider_repo_registry.dart';
@@ -184,12 +185,9 @@ void main() {
   );
 
   testWidgets(
-    'foreign import tile follows the existing 18+ toggles live',
+    'foreign import tile open for loaded profile, incognito closes live',
     (tester) async {
-      // Real Hive IO must run outside the widget test's fake
-      // async zone or it never completes.
       late Directory dir;
-      late PlaybackPrefs prefs;
       await tester.runAsync(() async {
         dir = await Directory.systemTemp.createTemp('backup_gate');
         Hive.init(dir.path);
@@ -197,49 +195,29 @@ void main() {
         await PlaybackPrefs.init();
         final store = ViewerProfileStore();
         await store.loadForUser(displayName: 'Home');
-        prefs = PlaybackPrefs();
-        sl
-          ..registerSingleton<ViewerProfileStore>(store)
-          ..registerSingleton<PlaybackPrefs>(prefs);
+        sl.registerSingleton<ViewerProfileStore>(store);
       });
       try {
         await pumpBackup(tester);
-        // Adult profile loaded, both 18+ toggles off by default.
+        // Siklus93: gate umur dicabut, profil termuat langsung terbuka.
         expect(
-          find.text(
-            'Preview first; adult or unrated entries stay '
-            'blocked until an 18+ toggle is on in Privacy',
-          ),
+          find.text('Preview first; entries can be added to your library'),
           findsOneWidget,
         );
-
-        // NSFW sources toggle on: the tile updates live via the
-        // prefs change notifier, no screen reopen needed.
-        await tester.runAsync(() => prefs.setNsfwSources(true));
+        IncognitoMode.notifier.value = true;
         await tester.pump();
         expect(
-          find.text(
-            'Preview first; adult entries can be added because '
-            'an 18+ toggle is on',
-          ),
+          find.text('Unavailable while incognito is on'),
           findsOneWidget,
         );
-
-        // Adult catalogue toggle alone also counts (read fresh on
-        // rebuild; it has no notifier of its own).
-        await tester.runAsync(() async {
-          await prefs.setNsfwSources(false);
-          await prefs.setAdultMetadata(true);
-        });
-        await pumpBackup(tester);
+        IncognitoMode.notifier.value = false;
+        await tester.pump();
         expect(
-          find.text(
-            'Preview first; adult entries can be added because '
-            'an 18+ toggle is on',
-          ),
+          find.text('Preview first; entries can be added to your library'),
           findsOneWidget,
         );
       } finally {
+        IncognitoMode.notifier.value = false;
         await tester.pumpWidget(const SizedBox());
         await tester.runAsync(() async {
           await Hive.deleteFromDisk();

@@ -143,7 +143,7 @@ class _SeanimeSourcesScreenState extends State<SeanimeSourcesScreen> {
       };
     }
     if (error is SourcesLockedException) {
-      return l10n.restoreSourcesLockedFailed;
+      return l10n.profileUsePrimarySourcesOnSubtitle;
     }
     return l10n.seanimeRequestFailed;
   }

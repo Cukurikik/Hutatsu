@@ -93,6 +93,7 @@ void main() {
     });
 
     test('no age gate: incognito and not-enabled reject', () {
+      expect(HutatsuBackupPlugin.prepare(_bytes(), _ctx()).isOk, isTrue);
       expect(
           HutatsuBackupPlugin.prepare(_bytes(), _ctx(incognito: true)).reject,
           HutatsuBackupPluginReject.incognito);

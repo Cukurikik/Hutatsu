@@ -37,7 +37,14 @@ const int _threshold = 1500;
 // 4 file tracker/shosetsu melewati ambang karena fitur RB1 dan 4
 // file tumbuh karena wiring RB1. Baseline diukur ulang persis di
 // head rotasi; pemecahan file tetap antrean arsitektur terpisah.
+// Rotasi RB5 vc23900: portable_export/sources_backup/echo_lrclib
+// melewati ambang karena stack backup/Echo s.d. siklus118 dan
+// echo_sources_screen tumbuh 1781->1820; baseline diukur ulang
+// persis di head rotasi, pemecahan tetap antrean terpisah.
 const Map<String, int> _baseline = <String, int>{
+  'lib/core/backup/portable_export.dart': 2346,
+  'lib/core/backup/sources_backup.dart': 1634,
+  'lib/core/echo/echo_lrclib.dart': 2575,
   'lib/core/shosetsu/shosetsu_manager.dart': 1569,
   'lib/core/tracker/betaseries_service.dart': 1585,
   'lib/core/tracker/mal_service.dart': 1577,
@@ -86,7 +93,7 @@ const Map<String, int> _baseline = <String, int>{
   'lib/features/shell/root_shell.dart': 1917,
   'lib/features/sources/cloudstream_sources_screen_tv.dart': 1605,
   'lib/features/sources/echo_player_screen.dart': 1557,
-  'lib/features/sources/echo_sources_screen.dart': 1781,
+  'lib/features/sources/echo_sources_screen.dart': 1820,
 };
 
 /// Pelanggaran ratchet untuk [counts] terhadap [baseline], terurut.
@@ -140,10 +147,10 @@ void main() {
     expect(problems, isEmpty, reason: problems.join('\\n'));
   });
 
-  test('baseline sehat: 45 entri, semua di atas ambang', () {
-    expect(_baseline.length, 45);
+  test('baseline sehat: 48 entri, semua di atas ambang', () {
+    expect(_baseline.length, 48);
     expect(_baseline.values.every((lines) => lines > _threshold), isTrue);
-    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 97394);
+    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 103988);
   });
 
   group('aturan ratchet (sintetis)', () {

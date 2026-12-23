@@ -114,7 +114,6 @@
 	"selected": "selezionati",
 	"loading": "Caricamento…",
 	"searching": "Ricerca",
-	"searchingEllipsis": "ricerca…",
 	"downloading": "Download…",
 	"updating": "Aggiornamento…",
 	"testing": "Test…",
@@ -143,7 +142,6 @@
 			}
 		}
 	},
-	"settingsSectionAccount": "Account e sincronizzazione",
 	"settingsSectionSources": "Fonti",
 	"settingsSectionPlayback": "Riproduzione",
 	"settingsSectionReading": "Lettura",
@@ -153,7 +151,6 @@
 	"settingsSectionNotifications": "Notifiche",
 	"settingsSectionAdvanced": "Avanzate",
 	"settingsSectionAbout": "Informazioni",
-	"settingsSectionAccountSummary": "Tracker, Discord, backup, sincronizzazione",
 	"settingsSectionSourcesSummary": "Provider, sorgente attiva, aggiornamenti",
 	"settingsSectionPlaybackSummary": "Qualità, autoplay, velocità",
 	"settingsSectionReadingSummary": "Predefiniti lettore manga e romanzi",
@@ -164,12 +161,9 @@
 	"settingsSectionAdvancedSummary": "DNS, privacy, log",
 	"settingsSectionAboutSummary": "Aggiornamenti, supporto, versione",
 	"couldNotExportLogs": "Impossibile esportare i log",
-	"logsShareSubject": "Log di Hutatsu",
 	"signInSubtitle": "Sincronizza lista, cronologia e continua a guardare",
-	"signInSubtitleTv": "Sincronizza la lista e continua a guardare",
 	"connections": "Connessioni",
 	"discord": "Discordia",
-	"discordSubtitle": "Rich Presence — mostra il tuo stato",
 	"watchParty": "Guardiamo insieme",
 	"watchPartySubtitle": "Crea o entra in una stanza con gli amici",
 	"signInToWatchTogether": "Accedi per guardare insieme",
@@ -210,14 +204,11 @@
 	"torrents": "Torrenti",
 	"torrentsSubtitle": "Impostazioni streaming e dati",
 	"appearance": "Aspetto",
-	"appearanceSubtitle": "Colore accento, badge sui poster",
 	"searchLayout": "Layout di ricerca",
-	"searchLayoutSubtitle": "Come si mostrano i risultati tra sorgenti",
 	"searchLayoutBlurb": "Come si mostrano i risultati tra sorgenti. Verticale = una griglia per sorgente; Orizzontale = una riga scorrevole per sorgente.",
 	"searchLayoutVertical": "Verticale (griglia)",
 	"searchLayoutHorizontal": "Orizzontale (righe)",
 	"batchDownloadStyle": "Stile download in blocco",
-	"batchDownloadStyleSubtitle": "Aspetto del foglio multi-episodio",
 	"batchDownloadStyleBlurb": "Il foglio che compare quando scarichi un’intera stagione. Entrambi scaricano lo stesso — cambia solo il selettore.",
 	"batchDownloadClassic": "Classico",
 	"batchDownloadClassicBlurb": "Il foglio completo con una griglia di miniature per episodio.",
@@ -244,7 +235,6 @@
 	},
 	"contributors": "Collaboratori",
 	"website": "Sito",
-	"communityChat": "Chat della community",
 	"joinTheServer": "Entra nel server",
 	"viewTheSourceCode": "Vedi il codice sorgente",
 	"howItWorks": "Come funziona",
@@ -254,7 +244,6 @@
 	"checkingForUpdates": "Controllo aggiornamenti…",
 	"betaUpdates": "Aggiornamenti beta",
 	"betaUpdatesSubtitle": "Ricevi le build in anticipo — possono essere instabili",
-	"supportTheApp": "Sostieni l’app",
 	"buyMeACoffee": "Offrimi un caffè",
 	"leadDeveloper": "Sviluppatore principale",
 	"addCloudStreamRepository": "Aggiungi repository CloudStream",
@@ -269,9 +258,6 @@
 	"browseTab": "SFOGLIA",
 	"schedule": "Calendario",
 	"scheduleExportIcs": "Esporta calendario (.ics)",
-	"scheduleExportIcsBlocked": "L'esportazione del calendario non è disponibile per i profili Bambini, in modalità in incognito o prima del caricamento del profilo.",
-	"scheduleExportIcsEmpty": "Niente in arrivo da esportare per ora.",
-	"scheduleExportIcsFailed": "Esportazione del calendario non riuscita.",
 	"scheduleExportBlocked": "L'esportazione del calendario non è disponibile ora per proteggere la privacy di questo profilo.",
 	"scheduleExportEmpty": "Nessun episodio seguito da esportare per ora.",
 	"pressBackAgainToExit": "Premi di nuovo INDIETRO per uscire",
@@ -287,31 +273,8 @@
 	"accentCyan": "Ciano",
 	"accentCrimson": "Cremisi",
 	"shaderOff": "Nessuno",
-	"shaderOffDesc": "Nessun miglioramento",
-	"shaderSharpen": "Nitidezza",
-	"shaderSharpenDesc": "Recupera i dettagli — meglio su sorgenti pulite",
-	"shaderDeblur": "Riduci sfocatura",
-	"shaderDeblurDesc": "Ripristino più morbido — per sorgenti sfocate / morbide",
-	"shaderDenoise": "Riduci rumore",
-	"shaderDenoiseDesc": "Pulisce il grano — per sorgenti compresse",
-	"shaderTierHigh": "GPU di fascia alta",
-	"shaderTierHighDesc": "Upscaler VL più pesanti + scaling HQ — serve una GPU potente",
-	"shaderTierMid": "GPU di fascia media",
-	"shaderTierMidDesc": "Upscaler leggeri + deband — fluido sulla maggior parte dei telefoni",
-	"playerInfoResolution": "Risoluzione",
 	"playerInfoSource": "Fonte",
-	"playerInfoQuality": "Qualità",
-	"playerInfoVideoCodec": "Codec video",
-	"playerInfoAudioCodec": "Codec audio",
-	"playerInfoFrameRate": "Frequenza fotogrammi",
-	"playerInfoVideoBitrate": "Bitrate video",
-	"playerInfoBuffer": "Respingente",
-	"playerInfoDroppedFrames": "Frame persi",
 	"playerInfoDecoder": "Decoder",
-	"playerInfoSpeed": "Velocità",
-	"playerInfoAudioTrack": "Traccia audio",
-	"playerInfoSubtitleTrack": "Traccia sottotitoli",
-	"playerInfoAudioBoost": "Boost audio",
 	"statusPlanToWatch": "Da vedere",
 	"statusWatching": "In visione",
 	"statusCompleted": "Completato",
@@ -360,7 +323,6 @@
 	"titleLanguageNative": "Originale",
 	"homeRowsLayout": "In modifica",
 	"homeRows": "Personalizza Home",
-	"homeRowsSubtitle": "Scegli cosa mostrare nella home",
 	"homeRowsFromYourLists": "Dalle tue liste",
 	"homeRowsDiscover": "Scopri",
 	"homeRowsHelp": "Trascina per riordinare. Disattiva una riga per nasconderla.",
@@ -419,15 +381,7 @@
 	"resetAppDataDone": "Chiudi Hutatsu del tutto e riaprilo.",
 	"detailsCopied": "Dettagli copiati — inviaceli",
 	"copyDetails": "Copia dettagli",
-	"goodToHaveYouHere": "Bello averti qui.",
-	"onboardingIntro": "Anime, manga e romanzi — tutto in un’app, come vuoi tu.",
-	"youChooseWhatsInside": "Scegli tu cosa c’è dentro",
-	"addTheSourcesYouWant": "Aggiungi le sorgenti che vuoi — ecco come.",
 	"openProviders": "Apri i provider",
-	"pickStreamingMangaOrNovels": "Scegli streaming, manga o romanzi",
-	"pasteInARepositoryLink": "Incolla il link di un repository",
-	"browseAndGrab": "Sfoglia e prendi quel che ti piace",
-	"readyWhenYouAre": "Quando vuoi.",
 	"addSourcesNow": "Aggiungi sorgenti ora",
 	"illDoItLater": "Lo faccio dopo",
 	"howToUseTheApp": "Come usare l’app",
@@ -441,10 +395,6 @@
 	"paged": "A pagine",
 	"vertical": "Verticale",
 	"tapZonesReset": "Zone tap reimpostate",
-	"noUPIAppFoundUPIIDCopiedPasteItInYourUPIApp": "Nessuna app UPI — ID UPI copiato, incollalo nella tua app UPI",
-	"donateWithPayPal": "Dona con PayPal",
-	"payViaUPI": "Paga con UPI",
-	"copyUPIID": "Copia ID UPI",
 	"readingMode": "Modalità di lettura",
 	"fit": "Adatta",
 	"background": "Sfondo",
@@ -504,7 +454,6 @@
 	"defaultSpeed": "Velocità predefinita",
 	"doubleTapSkip": "Doppio tap per saltare",
 	"closeConfirmation": "Conferma chiusura",
-	"megaskipDuration": "Durata MegaSkip",
 	"defaultPlayer": "Player predefinito",
 	"defaultAudioAnimeSubDub": "Audio predefinito (anime sub/dub)",
 	"builtIn": "Integrato",
@@ -535,11 +484,8 @@
 	"seekButton": "Mostra i pulsanti di avanzamento video",
 	"seekButtonDescription": "Mostra i pulsanti avanti e indietro nel player",
 	"seekButtonDuration": "Durata avanzamento",
-	"selectSeekButtonDurationDescription": "Scegli la durata di avanzamento per questi pulsanti",
 	"nativeTVPlayer": "Player TV nativo",
 	"softwareAudioDolbyDTS": "Audio software (Dolby/DTS)",
-	"seekPreviewOnline": "Anteprima avanzamento (online)",
-	"thumbnailsWhileScrubbingStreamsCostsExtraData": "Miniature mentre scorri gli stream — consuma più dati",
 	"autoPictureInPicture": "Picture-in-picture auto",
 	"shrinkToAFloatingWindowWhenYouLeaveTheApp": "Si riduce a una finestra fluttuante quando esci dall’app",
 	"showQualityLabel": "Mostra etichetta qualità",
@@ -566,8 +512,6 @@
 	"coloursFromYourWallpaper": "Colori dal tuo sfondo",
 	"pureBlackBackground": "Sfondo nero puro",
 	"trueBlackForOLED": "Nero vero per OLED",
-	"posterBadges": "Badge sui poster",
-	"qualityAndSubDubBadges": "Badge qualità e Sub/Dub",
 	"animateLists": "Anima le liste",
 	"cardsFadeInAsYouScroll": "Le card appaiono mentre scorri",
 	"animationStyle": "Stile di animazione",
@@ -600,7 +544,6 @@
 	"continueWatching": "Continua a guardare",
 	"continueReading": "Continua a leggere",
 	"seeAll": "Vedi tutto",
-	"libraryLabel": "Libreria",
 	"sortBy": "Ordina per",
 	"newCategory": "Nuova categoria",
 	"personaGym": "Persona, Palestra, …",
@@ -634,7 +577,6 @@
 	"anime": "Anime",
 	"moviesSeries": "Film e serie",
 	"noSourcesInstalled": "Nessuna sorgente installata",
-	"fromYourResults": "· dai tuoi risultati",
 	"any": "Qualsiasi",
 	"someSourcesDonTProvideGenres": "alcune sorgenti non forniscono i generi",
 	"searchInSources": "Cerca nelle sorgenti",
@@ -684,10 +626,8 @@
 	"previousEpisode": "Episodio precedente",
 	"nextEpisode2": "Episodio successivo",
 	"translated": "Tradotto",
-	"thisSourceCanTBeCastTryAnotherSource": "Questa sorgente non si può trasmettere — prova un’altra sorgente.",
 	"rewind10Seconds": "Indietro di 10 secondi",
 	"forward10Seconds": "Avanti di 10 secondi",
-	"stopCasting": "Interrompi la trasmissione",
 	"usingTheBuiltInPlayerForThisSource": "Player integrato per questa sorgente.",
 	"closeVideo": "Chiudere il video?",
 	"areYouSureYouWantToCloseTheVideo": "Sei sicuro di voler chiudere il video?",
@@ -699,8 +639,6 @@
 	"exitTheAppToSaveBattery": "Esci dall’app per risparmiare batteria",
 	"playNow": "Riproduci ora",
 	"skipRecap": "Salta recap",
-	"unlockControls": "Sblocca i controlli",
-	"tapToUnlock": "Tocca per sbloccare",
 	"subtitleDelay": "Ritardo sottotitoli",
 	"audioDelay": "Ritardo audio",
 	"audioNormalization": "Normalizzazione audio",
@@ -731,7 +669,6 @@
 	"thisTitle": "Questo titolo",
 	"nextChapter2": "Capitolo successivo →",
 	"textSize": "Dimensione testo",
-	"appliesStraightAway": "Si applica subito",
 	"left": "Sinistra",
 	"justify": "Giustificato",
 	"ltr": "LTR",
@@ -754,7 +691,6 @@
 	"findEpisode": "Trova episodio",
 	"refreshChapters": "Aggiorna capitoli",
 	"refreshEpisodes": "Aggiorna gli episodi",
-	"reverseList": "Inverti elenco",
 	"seasons": "Stagioni",
 	"goToEpisode": "Vai all’episodio",
 	"episodeNumber": "Numero di episodio",
@@ -782,7 +718,6 @@
 	"autoBestAvailable": "Auto · la migliore disponibile",
 	"linksReloaded": "Link ricaricati",
 	"noSourcesFoundForThisEpisode": "Nessuna sorgente trovata per questo episodio",
-	"starring": "Con",
 	"creators": "Autori",
 	"notify": "Avvisa",
 	"stopAlerts": "Ferma avvisi",
@@ -834,8 +769,6 @@
 	"pickABackup": "Scegli un backup",
 	"couldnTReadThatBackupFile": "Impossibile leggere quel file di backup.",
 	"restoreComplete": "Ripristino completato",
-	"saveToAFile": "Salva su file",
-	"saveABackupFileToYourDownloadsFolder": "Salva un file di backup nella cartella Download",
 	"backUpToCloud": "Backup sul cloud",
 	"saveACopyToYourAccountNeedsSignIn": "Salva una copia sul tuo account · serve l’accesso",
 	"restoreFromAFile": "Ripristina da file",
@@ -843,7 +776,6 @@
 	"restoreFromCloud": "Ripristina dal cloud",
 	"bringBackYourLatestCloudBackup": "Riporta l’ultimo backup cloud",
 	"episodesYouDownloadAppearHere": "Gli episodi che scarichi compaiono qui",
-	"deleteAllEpisodes": "Elimina tutti gli episodi",
 	"deleteAllDownloads": "Eliminare tutti i download?",
 	"deleteAll": "Elimina tutto",
 	"changeDownloadFolder": "Cambia cartella di download",
@@ -855,7 +787,6 @@
 	"keepGoing": "Continua",
 	"stopAll": "Ferma tutto",
 	"searchDownloads": "Cerca nei download",
-	"deleteAllChapters": "Elimina tutti i capitoli",
 	"deleteAllChapters2": "Eliminare tutti i capitoli?",
 	"chapter": "Capitolo",
 	"downloadSettings": "Impostazioni download",
@@ -863,7 +794,6 @@
 	"connectionsPerDownload": "Connessioni per download",
 	"novels": "Romanzi",
 	"noDownloadsMatchYourSearch": "Nessun download corrisponde alla tua ricerca",
-	"collapseAll": "Comprimi tutto",
 	"requestedControl": "Controllo richiesto",
 	"noParticipantsYet": "Nessun partecipante ancora",
 	"guest": "Ospite",
@@ -948,7 +878,6 @@
 	"noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne": "Nessun repo Tsundoku ancora.\\nTocca \"Aggiungi repo Tsundoku\" per aggiungerne uno.",
 	"noIReaderReposAddedYetNTapAddIReaderRepoToAddOne": "Nessun repo IReader ancora.\\nTocca \"Aggiungi repo IReader\" per aggiungerne uno.",
 	"noMihonReposAddedYetNTapAddMihonRepoToAddOne": "Nessun repo Mihon aggiunto ancora.\\nTocca «Aggiungi repo Mihon» per aggiungerne uno.",
-	"n1Update": "1 aggiornamento",
 	"noExtensionsFoundInThisRepo": "Nessuna estensione trovata in questo repo.",
 	"thisRemovesTheExtensionFromYourInstalledSources": "Questo rimuove l’estensione dalle sorgenti installate.",
 	"noMihonSourcesInstalled": "Nessuna sorgente Mihon installata.",
@@ -965,11 +894,8 @@
 	"joinBeta": "Unisciti alla beta",
 	"whatSNew": "Novità",
 	"categories": "Categorie",
-	"moviesSeries2": "Film/Serie",
 	"longPressASourceToPinItToTheTop": "Tieni premuta una sorgente per fissarla in alto",
 	"searchSources": "Cerca sorgenti",
-	"justLook": "Solo guarda",
-	"moveProgressHere": "Sposta i progressi qui",
 	"newAniListList": "Nuova lista AniList",
 	"rewatchingFavourites": "Rivisti, Preferiti, …",
 	"anilistCustomLists": "Liste personalizzate AniList",
@@ -977,23 +903,16 @@
 	"newList": "Nuova lista",
 	"createsItOnAniList": "La crea su AniList",
 	"yourTrackersDisagree": "I tuoi tracker non coincidono",
-	"applyingSetsThemAllToTheNumberBelow": "Applicando li imposta tutti al numero sotto.",
 	"wrongTitleChangeMatch": "Titolo sbagliato?  Cambia corrispondenza",
 	"searchTheCorrectTitle": "Cerca il titolo corretto…",
 	"noMatchesFound": "Nessuna corrispondenza",
 	"removeFromMyList": "Rimuovi da La mia lista",
 	"details": "Dettagli",
 	"noDescriptionAvailable": "Nessuna descrizione disponibile.",
-	"playWith": "Riproduci con…",
 	"playMirror": "Riproduci specchio",
 	"chooseTheSourceBeforeItStarts": "Scegli la sorgente prima che parta",
 	"reloadLinks": "Ricarica i link",
-	"fetchFreshStreamsIfPlaybackKeepsFailing": "Recupera stream nuovi se la riproduzione continua a fallire",
 	"alsoUpdatesYourConnectedTrackers": "Aggiorna anche i tracker collegati",
-	"markThisAndAllAboveAsWatched": "Segna questo e tutti quelli sopra come visti",
-	"playThisEpisodeWith": "Riproduci questo episodio con",
-	"builtInPlayer": "Player integrato",
-	"otherApps": "Altre app",
 	"seeAll2": "Vedi tutto",
 	"webView": "WebView",
 	"openInBrowser": "Apri nel browser",
@@ -1005,9 +924,7 @@
 	"addToYourList": "Aggiungi alla tua lista",
 	"removeFromList": "Rimuovi dalla lista",
 	"customLists": "Liste personalizzate",
-	"notInAny": "In nessuna",
 	"status2": "Stato",
-	"applyChanges": "Applica modifiche",
 	"navigationBar": "Barra di navigazione",
 	"navigationBarSubtitle": "Quali schede mostrare e in che ordine",
 	"connectedCount": "{count} connessi",
@@ -1054,7 +971,6 @@
 			}
 		}
 	},
-	"navTabsStreamingOnly": "Solo streaming",
 	"navTabsRemove": "Rimuovere",
 	"navTabsKeepMinTabs": "Mantieni almeno {min} tabulazioni",
 	"@navTabsKeepMinTabs": {
@@ -1122,7 +1038,6 @@
 			}
 		}
 	},
-	"allTypes": "Tutti i tipi",
 	"nothingHereInThisFilter": "Niente qui in questo filtro",
 	"noMangaHereInThisFilter": "Nessun manga in questo filtro",
 	"noNovelsHereInThisFilter": "Nessun romanzo in questo filtro",
@@ -1130,7 +1045,6 @@
 	"novelsYouAddAppearHere": "I romanzi che aggiungi vengono visualizzati qui",
 	"relations": "Relazioni",
 	"characters": "Caratteri",
-	"noCastInformation": "Nessuna informazione sul cast",
 	"noRelatedTitles": "Nessun titolo correlato",
 	"markedAsWatched": "Contrassegnato come visto",
 	"markedUnwatched": "Contrassegnato come non visualizzato",
@@ -1317,14 +1231,6 @@
 			}
 		}
 	},
-	"chapterCount": "{count, plural, one{1 Chapter} other{{count} Chapters}}",
-	"@chapterCount": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
 	"thisSourceNeedsSpecialHeadersUsingBuiltIn": "Questa sorgente richiede intestazioni speciali che il tuo lettore esterno non è in grado di inviare: utilizza il lettore integrato.",
 	"timerMinutes": "{count} minuti",
 	"@timerMinutes": {
@@ -1462,17 +1368,6 @@
 		"placeholders": {
 			"episode": {
 				"type": "int"
-			}
-		}
-	},
-	"episodeWithTitle": "E{number} · {title}",
-	"@episodeWithTitle": {
-		"placeholders": {
-			"number": {
-				"type": "int"
-			},
-			"title": {
-				"type": "String"
 			}
 		}
 	},
@@ -1663,7 +1558,6 @@
 			}
 		}
 	},
-	"logOutQuestion": "Disconnettersi?",
 	"contentShows": "Spettacoli",
 	"contentManga": "Manga",
 	"contentNovels": "romanzi",
@@ -1692,24 +1586,6 @@
 	"modeLabel": "Modalità",
 	"tapAZoneToChangeIt": "Tocca una zona per modificarla",
 	"supportTitle": "Supporto",
-	"enjoyingApp": "Ti piace {appName}?",
-	"@enjoyingApp": {
-		"placeholders": {
-			"appName": {
-				"type": "String"
-			}
-		}
-	},
-	"donateBlurb": "{appName} è gratuito e senza pubblicità. Se ti è piaciuto e lo hai aggiunto alla tua schermata iniziale, un piccolo contributo ci aiuterà a crescere, permettendoci di sviluppare nuove funzionalità, correggere bug e ottenere aggiornamenti più rapidi. Ogni piccolo aiuto è prezioso. Grazie! ♥",
-	"@donateBlurb": {
-		"placeholders": {
-			"appName": {
-				"type": "String"
-			}
-		}
-	},
-	"upiIdCopied": "ID UPI copiato",
-	"upiIndia": "UPI · India",
 	"askBeforeJumpingSubtitle": "Aprire qualcosa di diverso da dove avevi interrotto ti offre la possibilità di guardare senza perdere i tuoi progressi",
 	"autoTrackSubtitle": "Aggiorna AniList, MyAnimeList e Simkl mentre guardi. L'opzione Off ti consente comunque di tenere traccia di un titolo manualmente.",
 	"closeConfirmationAsk": "Chiedi prima di lasciare il giocatore",
@@ -1718,7 +1594,6 @@
 	"autoSkipFillerSubtitle": "Salta le parti di riempimento quando passi all'episodio successivo (solo nell'anime)",
 	"playTrailersInHDSubtitle": "Risoluzione fino a 1080p quando disponibile; altrimenti, la risoluzione torna a quella standard. Richiede più dati.",
 	"nativeTvPlayerSubtitle": "Consigliato. Disattivalo solo se preferisci il vecchio lettore.",
-	"softwareAudioSubtitle": "Attivare solo se l'audio Dolby/DTS è silenzioso: potrebbe essere instabile su alcuni televisori.",
 	"playerInfoOff": "Spento",
 	"playerInfoFieldsCount": "{count} campi (pulsante ⓘ)",
 	"@playerInfoFieldsCount": {
@@ -1906,7 +1781,6 @@
 			}
 		}
 	},
-	"youReTheHost": "Tu sei l'ospite",
 	"couldnTCreateParty": "Impossibile creare il gruppo: {error}",
 	"@couldnTCreateParty": {
 		"placeholders": {
@@ -1917,39 +1791,6 @@
 	},
 	"series": "Serie",
 	"movie": "Film",
-	"epWithTime": "Ep {episode} · {time}",
-	"@epWithTime": {
-		"placeholders": {
-			"episode": {
-				"type": "String"
-			},
-			"time": {
-				"type": "String"
-			}
-		}
-	},
-	"chooseChapterSemantic": "{title}, {subtitle}. Scegli il capitolo",
-	"@chooseChapterSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"subtitle": {
-				"type": "String"
-			}
-		}
-	},
-	"chapterProgress": "Capitolo {current} / {total}",
-	"@chapterProgress": {
-		"placeholders": {
-			"current": {
-				"type": "int"
-			},
-			"total": {
-				"type": "int"
-			}
-		}
-	},
 	"chapterNumber": "Capitolo {number}",
 	"@chapterNumber": {
 		"placeholders": {
@@ -1987,8 +1828,6 @@
 	"faqSubOrDubA": "Utilizza l'opzione Sottotitoli/Doppiaggio per il titolo di un anime.",
 	"faqDownloadsQ": "Dove sono i miei download?",
 	"faqDownloadsA": "Impostazioni → Download: guardali offline in qualsiasi momento.",
-	"resetPasswordBody": "Inserisci l'indirizzo email del tuo account e ti invieremo un link per impostare una nuova password.",
-	"couldnTSignIn": "Impossibile accedere",
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihon",
 	"tsundoku": "Tsundoku",
@@ -2155,14 +1994,6 @@
 	"blocked": "Bloccato",
 	"notUsable": "Non utilizzabile",
 	"openThisSource": "Apri questa fonte",
-	"nameRemovedFromSearch": "{name} rimosso dalla ricerca",
-	"@nameRemovedFromSearch": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
 	"connectLabel": "Connetti {label}",
 	"@connectLabel": {
 		"placeholders": {
@@ -2193,71 +2024,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"removeRepoSemantic": "{name}, rimuovi repository",
-	"@removeRepoSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"repoDisplaySemantic": "{name},",
-	"@repoDisplaySemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"entryInstalledSemantic": "{name}, {state}",
-	"@entryInstalledSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"state": {
-				"type": "String"
-			}
-		}
-	},
-	"repoSourcesCount": "{name}, {count} fonti",
-	"@repoSourcesCount": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"repoRefreshSemantic": "{name}, aggiorna",
-	"@repoRefreshSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"repoUpdateAllSemantic": "{name}, aggiorna tutto ({count})",
-	"@repoUpdateAllSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"repoRemoveSemantic": "{name}, rimuovi",
-	"@repoRemoveSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
 			}
 		}
 	},
@@ -2467,7 +2233,6 @@
 	"hue": "Tinta",
 	"drm": "DRM",
 	"sourceFallback": "Fonte",
-	"expandAll": "Espandi tutto",
 	"downloadedSummary": "{count} scaricati · {size}",
 	"@downloadedSummary": {
 		"placeholders": {
@@ -2741,14 +2506,6 @@
 			}
 		}
 	},
-	"todayWithDate": "Oggi, {date}",
-	"@todayWithDate": {
-		"placeholders": {
-			"date": {
-				"type": "String"
-			}
-		}
-	},
 	"extensionCount": "{count, plural, one{1 extension} other{{count} extensions}}",
 	"@extensionCount": {
 		"placeholders": {
@@ -2833,13 +2590,6 @@
 	"onboardingAddMoreAnytime": "Aggiungi altri repository quando vuoi",
 	"onboardingManageProviders": "Gestisci le sorgenti in qualsiasi momento da Impostazioni → Provider",
 	"providersWaitingInSettings": "Aggiungi una fonte ora, oppure dai prima un'occhiata in giro: la sezione Provider è sempre disponibile nelle Impostazioni.",
-	"bufferSizeLow": "Basso (32 MB) — bassa RAM / TV",
-	"bufferSizeDefault": "Predefinito (128 MB)",
-	"bufferSizeHigh": "Alta (512 MB) — più fluido",
-	"bufferLengthLow": "Basso (15s) — bassa RAM / TV",
-	"bufferLengthDefault": "Predefinito (60 secondi)",
-	"bufferLengthHigh": "Alto (120) — più fluido",
-	"bufferLengthMax": "Massimo (300 secondi) — il più lungo",
 	"repoAddedWithSourcesAvailable": "Repository aggiunto — {count} {count, plural, one{source} other{sources}} disponibili. Installa quelli che desideri.",
 	"@repoAddedWithSourcesAvailable": {
 		"placeholders": {
@@ -3945,9 +3695,6 @@
 			}
 		}
 	},
-	"ratingUpper": "VALUTAZIONE",
-	"sortHighestRated": "Più votati",
-	"searchRatingUnknownNote": "alcuni risultati non hanno una valutazione",
 	"profileEditProfile": "Modifica profilo",
 	"profileKidsProfile": "Profilo bambini",
 	"profileAddBio": "Aggiungi una bio",
@@ -3993,11 +3740,9 @@
 	"profileAddCover": "Aggiungi copertina",
 	"profileChangeCover": "Cambia copertina",
 	"profileRemoveCover": "Rimuovi copertina",
-	"profileKidsSubtitle": "Nascondi i titoli del catalogo vietati ai minori",
 	"profileUsePrimarySources": "Usa le fonti principali",
 	"profileUsePrimarySourcesOnSubtitle": "Condivide le fonti del profilo principale. Solo esso può aggiungerle o rimuoverle.",
 	"profileUsePrimarySourcesOffSubtitle": "Questo profilo mantiene il proprio elenco di fonti, inizialmente vuoto.",
-	"profileKidsDisclaimer": "I profili bambini nascondono i titoli del catalogo vietati ai minori solo quando le classificazioni sono disponibili. Questo non è un blocco parentale.",
 	"profileDeleteProfile": "Elimina profilo",
 	"profileLockRequiredSubtitle": "PIN richiesto per aprire questo profilo",
 	"profileCouldNotUpdateAccountName": "Impossibile aggiornare il nome dell'account",
@@ -4278,7 +4023,6 @@
 	"echoVisualizer": "Visualizzatore",
 	"echoSmartQueue": "Coda intelligente",
 	"continueWithProvider": "Continua con {provider}",
-	"orDivider": "o",
 	"providerSignInUnavailable": "Questa opzione di accesso non è disponibile. Usa l'e-mail.",
 	"providerSignInFailed": "Impossibile avviare questo accesso. Riprova o usa l'e-mail.",
 	"completeVerification": "Completa la verifica qui sotto",
@@ -4406,7 +4150,6 @@
 	"echoLyricsNotSaved": "Non salvato in questa modalità: il testo importato resta solo in memoria.",
 	"spoilerShield": "Scudo antispoiler",
 	"spoilerShieldSubtitle": "Sfoca sinossi e immagini degli episodi non ancora visti; tocca per rivelare",
-	"spoilerHiddenTapToReveal": "Spoiler nascosto — tocca per rivelare",
 	"echoPersonalRadio": "Radio personale",
 	"portableExportFile": "Esporta formato aperto (JSON + CSV)",
 	"portableExportSubtitle": "I tuoi dati come tabelle semplici leggibili da qualsiasi app",
@@ -4443,14 +4186,6 @@
 	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
 	"detailOfflineDaysAgo": "{days} g fa",
 	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
-	"bulkSelect": "Selezione multipla",
-	"newSmartList": "Nuova lista intelligente",
-	"smartListName": "Nome della lista intelligente",
-	"addToCategory": "Aggiungi a categoria",
-	"bulkRemoveConfirm": "Rimuovere {count} titoli dalla tua lista?",
-	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
-	"deleteSmartListConfirm": "Eliminare questa lista intelligente? I tuoi titoli restano nella lista."
-,
 	"music": "Musica",
 	"musicContinueListening": "Continua ad ascoltare",
 	"musicFavorites": "Preferiti",
@@ -4469,54 +4204,6 @@
 	"musicDownloadsNote": "Nessun download. Scarica un audiolibro LibriVox dal suo menu e i suoi capitoli vivranno qui per l'ascolto offline.",
 	"musicDownloadUnavailable": "Scarica (non ancora attivo)",
 	"musicClearHistory": "Cancella",
-	"parentalControlsTitle": "Parental controls",
-	"parentalControlsSubtitle": "Local limits per profile, off until a parent turns them on",
-	"parentalControlsBlurb": "Stored only on this device and off until a parent turns them on for a profile. Downloads and extension installs are enforced now; watch-time enforcement in the player and reader is not wired yet.",
-	"parentalAdminBlocked": "Only a loaded adult profile can change parental controls. Kids profiles, incognito, the guest bucket, and a profile that has not loaded yet are blocked.",
-	"parentalKidsProfile": "Kids profile",
-	"parentalNoPinWarning": "No parent PIN is set for this profile yet. Anyone on an adult profile could change these settings.",
-	"parentalDailyLimit": "Daily limit",
-	"parentalDailyLimitHint": "Minutes per day. Zero is a real cap: nothing today. Removing the limit means no cap.",
-	"parentalMinutesPerDay": "minutes per day",
-	"parentalNoLimit": "No limit",
-	"parentalRemoveLimit": "Remove limit",
-	"parentalWindow": "Allowed hours",
-	"parentalWindowHint": "Start and end as HH:MM. A window may wrap past midnight. Start and end cannot be the same.",
-	"parentalWindowStart": "Start",
-	"parentalWindowEnd": "End",
-	"parentalWindowAnyTime": "Any time",
-	"parentalRemoveWindow": "Remove window",
-	"parentalWhitelist": "Whitelist only",
-	"parentalWhitelistSubtitle": "Only whitelisted titles may be watched or downloaded. An empty whitelist blocks everything.",
-	"parentalWhitelistTitles": "Titles",
-	"parentalWhitelistSources": "Sources",
-	"parentalAgeGate": "Age gate",
-	"parentalNoAgeGate": "No age gate",
-	"parentalAgeAll": "All ages only",
-	"parentalAgeUpTo": "Up to age",
-	"parentalBlockDownloads": "Block downloads",
-	"parentalBlockExtensions": "Block extension installs",
-	"parentalReport": "Local activity report",
-	"parentalReportSubtitle": "Counts only, stored on this device. No titles, nothing sent anywhere.",
-	"parentalReportEmpty": "No report days yet.",
-	"parentalReportSessions": "sessions",
-	"parentalReportBlocked": "blocked",
-	"parentalPin": "Parent PIN",
-	"parentalPinSet": "Set parent PIN",
-	"parentalPinChange": "Change parent PIN",
-	"parentalPinEnter": "Enter parent PIN",
-	"parentalPinUnlock": "Unlock",
-	"parentalPinRequired": "A parent PIN protects this profile's settings. Enter it to view or change them.",
-	"parentalPinFormat": "Use a 4- or 6-digit PIN.",
-	"parentalPinLocked": "The parent PIN is locked or unreadable. These settings stay locked.",
-	"parentalInvalidValue": "That value is not valid. Nothing was changed.",
-	"parentalReasonIdentity": "profile not loaded",
-	"parentalReasonWindow": "outside allowed hours",
-	"parentalReasonDailyLimit": "daily limit reached",
-	"parentalReasonAgeGate": "age gate",
-	"parentalReasonWhitelist": "not whitelisted",
-	"parentalReasonDownloads": "downloads blocked",
-	"parentalReasonExtensions": "extensions blocked",
 	"notificationsUnread": "Notifiche, {count} non lette",
 	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
 	"markRead": "Segna come letto",
@@ -4613,7 +4300,6 @@
 	"hapticIntensityLight": "Leggero",
 	"hapticIntensityFull": "Completo",
 	"spoilerShieldUnavailableSubtitle": "Non disponibile prima del caricamento del profilo.",
-	"spoilerShieldReveal": "Tocca per rivelare lo spoiler",
 	"modeIndicatorOffline": "Offline"
 ,
 	"themeAndColour": "Tema e colore",
@@ -4683,10 +4369,6 @@
 	"posterWatchProgressBadgeSubtitle": "Solo quando il tracker fornisce un conteggio visto",
 	"posterCardSizeSmall": "Piccola",
 	"posterCardSizeLarge": "Grande",
-	"modeKids": "Bambini",
-	"modeKidsActive": "La modalità bambini è attiva",
-	"modeOffline": "Offline",
-	"modeOfflineActive": "Offline, nessuna connessione a Internet",
 	"coachMarkGotIt": "Capito",
 	"coachMarksSetting": "Suggerimenti funzioni",
 	"coachMarksSettingSubtitle": "Mostra suggerimenti una sola volta quando una funzione appare per la prima volta",
@@ -4745,10 +4427,7 @@
 			"seconds": { "type": "int" }
 		}
 	},
-	"crashReportsBody": "Invia segnalazioni crash anonime"
-,
 	"statsStreakToggle": "Mostra serie",
-	"statsStreakToggleHint": "Nascondere la serie non interrompe la registrazione né elimina la cronologia. Riattivala per vedere il conteggio vero.",
 	"becauseYouLessLikeThis": "Meno come questo",
 	"becauseYouLessLikeThisDone": "Capito: mostreremo meno contenuti come questo.",
 	"scheduleViewList": "Elenco",
@@ -4760,7 +4439,6 @@
 	"scheduleCalendarEmptyWeek": "Nessun episodio seguito questa settimana",
 	"scheduleCalendarHidden": "Il calendario settimanale è nascosto per i profili Bambini e in incognito.",
 	"schedulePartialAiring": "Alcune messe in onda non sono state caricate: questo elenco potrebbe essere incompleto.",
-	"modeIndicatorKids": "Bambini",
 	"emailRequired": "L'email è obbligatoria",
 	"invalidEmail": "Inserisci un indirizzo email valido",
 	"passwordRequired": "La password è obbligatoria",
@@ -5021,6 +4699,7 @@
 	"authCompleteSignInFailed": "Impossibile completare l'accesso. Ottieni un nuovo codice e riprova.",
 	"foreignImportUnavailableNoProfile": "Non disponibile finché un profilo non è caricato; i profili ospite non possono importare",
 	"foreignImportUnavailableIncognito": "Non disponibile mentre la modalità in incognito è attiva",
+	"foreignImportSubtitleOpen": "Preview first; entries can be added to your library",
 	"foreignImportSubtitleKidsBlocked": "Anteprima prima; le voci per adulti o senza classificazione restano bloccate nei profili Bambini",
 	"foreignImportSubtitleToggleOff": "Anteprima prima; le voci per adulti o senza classificazione restano bloccate finché un interruttore 18+ in Privacy non è attivo",
 	"foreignImportSubtitleToggleOn": "Anteprima prima; le voci per adulti possono essere aggiunte perché un interruttore 18+ è attivo",
@@ -5136,5 +4815,57 @@
 				"type": "int"
 			}
 		}
-	}
+	},
+	"echoInstallNotIndex": "Questo URL non ha restituito un indice di estensioni Echo.",
+	"echoInstallEnterPublicHttpsUrl": "Inserisci un URL https pubblico di un indice Echo.",
+	"echoInstallNoSupportedExtensionsFiltered": "Questo indice non elenca estensioni supportate ({count} filtrate: sono supportate solo estensioni musicali e di testi, non tracker e varie).",
+	"@echoInstallNoSupportedExtensionsFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"echoInstallNoSupportedExtensions": "Questo indice non elenca estensioni supportate.",
+	"echoInstallRefreshKeptInstalled": "Impossibile aggiornare questo indice; la copia installata è stata mantenuta.",
+	"echoInstallRepositoryRemoved": "Questo repository è stato rimosso.",
+	"echoInstallExtensionNotInRepository": "Questa estensione non è più nel repository.",
+	"echoInstallNeedAndroid": "Le estensioni Echo richiedono Android; non possono funzionare su questa piattaforma.",
+	"echoInstallSwitchedOff": "Le estensioni Echo sono disattivate.",
+	"echoInstallProfileChangedCancelled": "Il profilo attivo è cambiato, quindi è stato annullato. Riprova.",
+	"echoInstallNotInstalledEnableFirst": "Questa estensione non è installata; attivala prima.",
+	"echoInstallProfileChangedTrustNotRecorded": "Il profilo attivo è cambiato, quindi la fiducia non è stata registrata. Riprova.",
+	"echoInstallCannotBeVerified": "Questa estensione non può essere verificata.",
+	"echoInstallNotInAnyRepository": "Questa estensione non è più in alcun repository, quindi non può essere accettata.",
+	"echoInstallNotInstalled": "Questa estensione non è installata.",
+	"echoInstallCouldNotBeLoaded": "Impossibile caricare questa estensione. Potrebbe essere stata messa in quarantena dal gate di fiducia.",
+	"echoInstallNoLongerActive": "Questa estensione non è più attiva.",
+	"echoInstallTrackBeforeProfile": "Questo brano non può essere riprodotto prima del caricamento di un profilo.",
+	"echoInstallCatalogNotAvailable": "Il catalogo non è disponibile per questo profilo.",
+	"echoInstallStationNoStream": "Questa stazione non ha uno stream riproducibile.",
+	"echoInstallChapterFileMissing": "Manca questo file di capitolo scaricato.",
+	"echoInstallAudiobookNoChapter": "Questo audiolibro non ha capitoli riproducibili.",
+	"echoInstallNotAvailableForProfile": "Questo non è disponibile per questo profilo.",
+	"echoInstallCouldNotBeOpened": "Impossibile aprire questo.",
+	"echoInstallRadioNotAvailable": "La radio non è disponibile per questo profilo.",
+	"echoInstallRadioCouldNotStart": "Impossibile avviare la radio.",
+	"echoInstallOnlyPublicHttps": "È possibile aggiungere solo URL https pubblici.",
+	"echoInstallRateLimited": "L'host sta limitando le richieste. Riprova più tardi.",
+	"echoInstallRequestTimedOut": "La richiesta è scaduta.",
+	"echoInstallFileTooLarge": "Questo file è troppo grande.",
+	"echoInstallRequestFailed": "La richiesta non è riuscita.",
+	"echoInstallTooManyRedirects": "Troppi reindirizzamenti.",
+	"echoInstallHostHttp": "L'host ha risposto HTTP {status}.",
+	"@echoInstallHostHttp": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"resetPasswordBody": "Inserisci l'indirizzo email del tuo account e ti invieremo un link per impostare una nuova password.",
+	"addToCategory": "Aggiungi a categoria",
+	"bulkRemoveConfirm": "Rimuovere {count} titoli dalla tua lista?",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"libraryLabel": "Libreria"
 }

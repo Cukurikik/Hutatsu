@@ -17,4 +17,36 @@
     <exclude domain="root" path="app_flutter/detail_offline_cache.hive"/>
     <exclude domain="root" path="app_flutter/detail_offline_cache.lock"/>
     <exclude domain="root" path="app_flutter/detail_offline_cache.hive.corrupt"/>
+    <!-- AY3: OAuth tokens live in plain Hive boxes
+         (anilist/mangabaka/simkl/mal/betaseries/discord +
+     cf_clearance session cookies:
+         access+refresh) and the Supabase session lives in
+         SharedPreferences (FlutterSharedPreferences.xml).
+         Credentials must never ride Auto Backup or device
+         transfer to another device/account; the session on
+         this device is untouched. Backup rules exclude per
+         file, not per key, so the shared-prefs file (and
+         any plain prefs in it) stays home too. -->
+    <exclude domain="sharedpref" path="FlutterSharedPreferences.xml"/>
+    <exclude domain="root" path="app_flutter/anilist.hive"/>
+    <exclude domain="root" path="app_flutter/anilist.lock"/>
+    <exclude domain="root" path="app_flutter/anilist.hive.corrupt"/>
+    <exclude domain="root" path="app_flutter/mangabaka.hive"/>
+    <exclude domain="root" path="app_flutter/mangabaka.lock"/>
+    <exclude domain="root" path="app_flutter/mangabaka.hive.corrupt"/>
+    <exclude domain="root" path="app_flutter/simkl.hive"/>
+    <exclude domain="root" path="app_flutter/simkl.lock"/>
+    <exclude domain="root" path="app_flutter/simkl.hive.corrupt"/>
+    <exclude domain="root" path="app_flutter/mal.hive"/>
+    <exclude domain="root" path="app_flutter/mal.lock"/>
+    <exclude domain="root" path="app_flutter/mal.hive.corrupt"/>
+    <exclude domain="root" path="app_flutter/betaseries.hive"/>
+    <exclude domain="root" path="app_flutter/betaseries.lock"/>
+    <exclude domain="root" path="app_flutter/betaseries.hive.corrupt"/>
+    <exclude domain="root" path="app_flutter/discord.hive"/>
+    <exclude domain="root" path="app_flutter/discord.lock"/>
+    <exclude domain="root" path="app_flutter/discord.hive.corrupt"/>
+    <exclude domain="root" path="app_flutter/cf_clearance.hive"/>
+    <exclude domain="root" path="app_flutter/cf_clearance.lock"/>
+    <exclude domain="root" path="app_flutter/cf_clearance.hive.corrupt"/>
 </full-backup-content>

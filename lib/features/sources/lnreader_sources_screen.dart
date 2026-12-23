@@ -207,7 +207,7 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
       : box.values.toList();
 
   Future<void> _addRepo(WebUrl url) async {
-    final lockedMessage = context.l10n.restoreSourcesLockedFailed;
+    final lockedMessage = context.l10n.profileUsePrimarySourcesOnSubtitle;
     if (!Hive.isBoxOpen(kLnReaderReposBoxName)) {
       await openBoxSafely<String>(kLnReaderReposBoxName);
     }
@@ -242,7 +242,7 @@ class _LnReaderSourcesScreenState extends State<LnReaderSourcesScreen> {
         ? sl<ProfileSources>()
         : null;
     if (owners != null && owners.isLocked) {
-      ErrorReporting.showError(context.l10n.restoreSourcesLockedFailed);
+      ErrorReporting.showError(context.l10n.profileUsePrimarySourcesOnSubtitle);
       return;
     }
     // Only this profile's copy goes; the repo is dropped when nobody has it.

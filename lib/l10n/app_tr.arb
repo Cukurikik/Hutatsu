@@ -114,7 +114,6 @@
 	"selected": "seçildi",
 	"loading": "Yükleniyor…",
 	"searching": "Aranıyor",
-	"searchingEllipsis": "aranıyor…",
 	"downloading": "İndiriliyor…",
 	"updating": "Güncelleniyor…",
 	"testing": "Test ediliyor…",
@@ -144,7 +143,6 @@
 			}
 		}
 	},
-	"settingsSectionAccount": "Hesap ve eşitleme",
 	"settingsSectionSources": "Kaynaklar",
 	"settingsSectionPlayback": "Oynatma",
 	"settingsSectionReading": "Okuma",
@@ -154,7 +152,6 @@
 	"settingsSectionNotifications": "Bildirimler",
 	"settingsSectionAdvanced": "Gelişmiş",
 	"settingsSectionAbout": "Hakkında",
-	"settingsSectionAccountSummary": "İzleyiciler, Discord, yedekleme, eşitleme",
 	"settingsSectionSourcesSummary": "Sağlayıcılar, etkin kaynak, güncellemeler",
 	"settingsSectionPlaybackSummary": "Kalite, otomatik oynatma, hız",
 	"settingsSectionReadingSummary": "Manga ve roman okuyucu varsayılanları",
@@ -165,12 +162,9 @@
 	"settingsSectionAdvancedSummary": "DNS, gizlilik, günlükler",
 	"settingsSectionAboutSummary": "Güncellemeler, destek, sürüm",
 	"couldNotExportLogs": "Günlükler dışa aktarılamadı",
-	"logsShareSubject": "Hutatsu günlükleri",
 	"signInSubtitle": "Listeni, geçmişini ve izlemeye devam etme akışını eşitle",
-	"signInSubtitleTv": "Listeni ve izlemeye devam etme akışını eşitle",
 	"connections": "Bağlantılar",
 	"discord": "Discord",
-	"discordSubtitle": "Rich Presence — durumunu göster",
 	"watchParty": "İzleme Partisi",
 	"watchPartySubtitle": "Arkadaşlarınla bir izleme partisi oluştur veya katıl",
 	"signInToWatchTogether": "Birlikte izlemek için oturum aç",
@@ -195,16 +189,6 @@
 	"streamingServicesSubtitle": "Her hizmetin neleri sunduğuna göz at",
 	"streamingServicesEmpty": "Bu ülke için listelenen hizmet yok",
 	"streamingServicesMetadataNote": "Yalnızca göz atma — diziler yine kendi kaynaklarından oynatılır",
-	"pinAsHomeRow": "Ana sayfa satırı olarak sabitle",
-	"unpinHomeRow": "Sabitlemeyi kaldır",
-	"pinLimitReached": "En fazla {count} hizmet sabitleyebilirsin",
-	"@pinLimitReached": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
 	"streamingRegion": "Yayın bölgesi",
 	"streamingRegionSubtitle": "Hangi ülkenin kataloğu gösterilsin",
 	"sourceHealth": "Kaynak durumu",
@@ -227,14 +211,11 @@
 	"torrents": "Torrentler",
 	"torrentsSubtitle": "Yayın ve veri ayarları",
 	"appearance": "Görünüm",
-	"appearanceSubtitle": "Vurgu rengi, afiş rozetleri",
 	"searchLayout": "Arama düzeni",
-	"searchLayoutSubtitle": "Kaynaklar arası sonuçlar nasıl gösterilsin",
 	"searchLayoutBlurb": "Kaynaklar arası sonuçların gösterimi. Dikey = her kaynak için ızgara; Yatay = her kaynak için kaydırmalı satır.",
 	"searchLayoutVertical": "Dikey (ızgara)",
 	"searchLayoutHorizontal": "Yatay (satırlar)",
 	"batchDownloadStyle": "Toplu indirme stili",
-	"batchDownloadStyleSubtitle": "Çoklu bölüm sayfası nasıl görünsün",
 	"batchDownloadStyleBlurb": "Bir sezonun tamamını indirdiğinde açılan sayfa. İkisi de aynı şeyi indirir — yalnızca seçici farklı görünür.",
 	"batchDownloadClassic": "Klasik",
 	"batchDownloadClassicBlurb": "Her bölüm için küçük görsel ızgarası olan tam sayfa.",
@@ -271,7 +252,6 @@
 	},
 	"contributors": "Katkıda bulunanlar",
 	"website": "Web sitesi",
-	"communityChat": "Topluluk sohbeti",
 	"joinTheServer": "Sunucuya katıl",
 	"viewTheSourceCode": "Kaynak koduna göz at",
 	"howItWorks": "Nasıl çalışır",
@@ -281,7 +261,6 @@
 	"checkingForUpdates": "Güncellemeler denetleniyor…",
 	"betaUpdates": "Beta güncellemeleri",
 	"betaUpdatesSubtitle": "Sürüm öncesi derlemeleri erkenden al — kararsız olabilir",
-	"supportTheApp": "Uygulamayı destekle",
 	"buyMeACoffee": "Bana bir kahve ısmarla",
 	"leadDeveloper": "Ana Geliştirici",
 	"addCloudStreamRepository": "CloudStream deposu ekle",
@@ -296,9 +275,6 @@
 	"browseTab": "GÖZ AT",
 	"schedule": "Yayın akışı",
 	"scheduleExportIcs": "Takvimi dışa aktar (.ics)",
-	"scheduleExportIcsBlocked": "Takvim dışa aktarma, Çocuk profilleri, gizli mod veya profiliniz yüklenmeden önce kullanılamaz.",
-	"scheduleExportIcsEmpty": "Henüz dışa aktarılacak yaklaşan bir şey yok.",
-	"scheduleExportIcsFailed": "Takvim dışa aktarma başarısız oldu.",
 	"scheduleExportBlocked": "Bu profilin gizliliğini korumak için takvim dışa aktarma şu anda kullanılamıyor.",
 	"scheduleExportEmpty": "Henüz dışa aktarılacak takip edilen bölüm yok.",
 	"pressBackAgainToExit": "Çıkmak için GERİ tuşuna tekrar bas",
@@ -314,31 +290,8 @@
 	"accentCyan": "Camgöbeği",
 	"accentCrimson": "Kızıl",
 	"shaderOff": "Kapalı",
-	"shaderOffDesc": "Geliştirme yok",
-	"shaderSharpen": "Keskinleştir",
-	"shaderSharpenDesc": "Detayları geri kazan — temiz kaynaklar için en iyisi",
-	"shaderDeblur": "Bulanıklığı gider",
-	"shaderDeblurDesc": "Daha yumuşak toparlama — bulanık / yumuşak kaynaklar için",
-	"shaderDenoise": "Gürültüyü azalt",
-	"shaderDenoiseDesc": "Grenli görüntüyü temizle — sıkıştırılmış kaynaklar için",
-	"shaderTierHigh": "Üst düzey GPU",
-	"shaderTierHighDesc": "Ağır VL yükselticiler + yüksek kaliteli ölçekleme — güçlü GPU gerekir",
-	"shaderTierMid": "Orta düzey GPU",
-	"shaderTierMidDesc": "Hafif yükselticiler + bant düzeltme — çoğu telefonda akıcı",
-	"playerInfoResolution": "Çözünürlük",
 	"playerInfoSource": "Kaynak",
-	"playerInfoQuality": "Kalite",
-	"playerInfoVideoCodec": "Video kodeki",
-	"playerInfoAudioCodec": "Ses kodeki",
-	"playerInfoFrameRate": " Kare hızı",
-	"playerInfoVideoBitrate": "Video bit hızı",
-	"playerInfoBuffer": "Tampon",
-	"playerInfoDroppedFrames": "Düşen kareler",
 	"playerInfoDecoder": "Çözücü",
-	"playerInfoSpeed": "Hız",
-	"playerInfoAudioTrack": "Ses izi",
-	"playerInfoSubtitleTrack": "Altyazı izi",
-	"playerInfoAudioBoost": "Ses yükseltme",
 	"statusPlanToWatch": "İzlemeyi planla",
 	"statusWatching": "İzleniyor",
 	"statusCompleted": "Tamamlandı",
@@ -387,7 +340,6 @@
 	"titleLanguageNative": "Yerel",
 	"homeRowsLayout": "Düzenleniyor",
 	"homeRows": "Ana Sayfayı Özelleştir",
-	"homeRowsSubtitle": "Ana sayfada ne görüneceğini seç",
 	"homeRowsFromYourLists": "Listelerinden",
 	"homeRowsDiscover": "Keşfet",
 	"homeRowsHelp": "Sıralamak için sürükle. Bir satırı kapatarak gizle.",
@@ -446,15 +398,7 @@
 	"resetAppDataDone": "Hutatsu'yu tamamen kapat ve yeniden aç.",
 	"detailsCopied": "Ayrıntılar kopyalandı — bize gönder",
 	"copyDetails": "Ayrıntıları kopyala",
-	"goodToHaveYouHere": "Burada olduğuna sevindik.",
-	"onboardingIntro": "Anime, manga ve roman — hepsi tek uygulamada, kendi düzenin gibi ayarla.",
-	"youChooseWhatsInside": "İçinde ne olacağına sen karar verirsin",
-	"addTheSourcesYouWant": "İstediğin kaynakları ekle — nasıl yapılır, şöyle.",
 	"openProviders": "Sağlayıcıları Aç",
-	"pickStreamingMangaOrNovels": "Yayın, manga veya roman seç",
-	"pasteInARepositoryLink": "Bir depo bağlantısı yapıştır",
-	"browseAndGrab": "İçinde gez ve hoşuna gideni al",
-	"readyWhenYouAre": "Hazır olduğunda başlarız.",
 	"addSourcesNow": "Şimdi kaynak ekle",
 	"illDoItLater": "Sonra yaparım",
 	"howToUseTheApp": "Uygulamayı nasıl kullanırım",
@@ -468,10 +412,6 @@
 	"paged": "Sayfalı",
 	"vertical": "Dikey",
 	"tapZonesReset": "Dokunma bölgeleri sıfırlandı",
-	"noUPIAppFoundUPIIDCopiedPasteItInYourUPIApp": "UPI uygulaması bulunamadı — UPI kimliği kopyalandı, UPI uygulana yapıştır",
-	"donateWithPayPal": "PayPal ile bağış yap",
-	"payViaUPI": "UPI ile öde",
-	"copyUPIID": "UPI kimliğini kopyala",
 	"readingMode": "Okuma modu",
 	"fit": "Sığdır",
 	"background": "Arka plan",
@@ -532,7 +472,6 @@
 	"defaultSpeed": "Varsayılan hız",
 	"doubleTapSkip": "Çift dokunuşla atla",
 	"closeConfirmation": "Kapatma onayı",
-	"megaskipDuration": "MegaSkip süresi",
 	"defaultPlayer": "Varsayılan oynatıcı",
 	"defaultAudioAnimeSubDub": "Varsayılan ses (anime altyazı/dublaj)",
 	"builtIn": "Yerleşik",
@@ -563,11 +502,8 @@
 	"seekButton": "Video atlama düğmelerini göster",
 	"seekButtonDescription": "Oynatıcıda ileri ve geri atlama düğmelerini göster",
 	"seekButtonDuration": "Atlama süresi",
-	"selectSeekButtonDurationDescription": "Atlama düğmeleri için atlama süresini seç",
 	"nativeTVPlayer": "Yerel TV oynatıcısı",
 	"softwareAudioDolbyDTS": "Yazılımsal ses (Dolby/DTS)",
-	"seekPreviewOnline": "Atlama önizlemesi (çevrimiçi)",
-	"thumbnailsWhileScrubbingStreamsCostsExtraData": "Akışlarda kaydırırken küçük görseller — ek veri harcar",
 	"autoPictureInPicture": "Otomatik resim içinde resim",
 	"shrinkToAFloatingWindowWhenYouLeaveTheApp": "Uygulamadan çıkınca küçük yüzen pencereye dönüş",
 	"showQualityLabel": "Kalite etiketini göster",
@@ -594,8 +530,6 @@
 	"coloursFromYourWallpaper": "Duvar kağıdından renkler",
 	"pureBlackBackground": "Saf siyah arka plan",
 	"trueBlackForOLED": "OLED için gerçek siyah",
-	"posterBadges": "Afiş rozetleri",
-	"qualityAndSubDubBadges": "Puan, kalite ve Altyazı/Dublaj rozetleri",
 	"animateLists": "Listeleri canlandır",
 	"cardsFadeInAsYouScroll": "Kaydırdıkça kartlar belirir",
 	"animationStyle": "Animasyon stili",
@@ -628,7 +562,6 @@
 	"continueWatching": "İzlemeye Devam Et",
 	"continueReading": "Okumaya Devam Et",
 	"seeAll": "Tümünü gör",
-	"libraryLabel": "Kitaplık",
 	"sortBy": "Sıralama ölçütü",
 	"newCategory": "Yeni kategori",
 	"personaGym": "Kişi, Salon, …",
@@ -662,7 +595,6 @@
 	"anime": "Anime",
 	"moviesSeries": "Filmler ve Diziler",
 	"noSourcesInstalled": "Kurulu kaynak yok",
-	"fromYourResults": "· sonuçlarından",
 	"any": "Herhangi",
 	"someSourcesDonTProvideGenres": "bazı kaynaklar tür sağlamıyor",
 	"searchInSources": "Kaynaklarda ara",
@@ -712,10 +644,8 @@
 	"previousEpisode": "Önceki bölüm",
 	"nextEpisode2": "Sonraki bölüm",
 	"translated": "Çevrildi",
-	"thisSourceCanTBeCastTryAnotherSource": "Bu kaynak yayınlanamıyor — başka bir kaynak dene.",
 	"rewind10Seconds": "10 saniye geri sar",
 	"forward10Seconds": "10 saniye ileri sar",
-	"stopCasting": "Yayını durdur",
 	"usingTheBuiltInPlayerForThisSource": "Bu kaynak için yerleşik oynatıcı kullanılıyor.",
 	"closeVideo": "Video kapatılsın mı?",
 	"areYouSureYouWantToCloseTheVideo": "Videoyu kapatmak istediğine emin misin?",
@@ -727,8 +657,6 @@
 	"exitTheAppToSaveBattery": "Pili korumak için uygulamadan çık",
 	"playNow": "Şimdi oynat",
 	"skipRecap": "Özeti atla",
-	"unlockControls": "Kontrollerin kilidini aç",
-	"tapToUnlock": "Kilit açmak için dokun",
 	"subtitleDelay": "Altyazı gecikmesi",
 	"audioDelay": "Ses gecikmesi",
 	"androidPlayer": "Android Oynatıcı (Deneysel)",
@@ -761,7 +689,6 @@
 	"thisTitle": "Bu başlık",
 	"nextChapter2": "Sonraki bölüm →",
 	"textSize": "Metin boyutu",
-	"appliesStraightAway": "Hemen uygulanır",
 	"left": "Sol",
 	"justify": "İki yana yasla",
 	"ltr": "LTR",
@@ -785,7 +712,6 @@
 	"findEpisode": "Bölüm bul",
 	"refreshChapters": "Bölümleri yenile",
 	"refreshEpisodes": "Bölümleri yenile",
-	"reverseList": "Listeyi ters çevir",
 	"seasons": "Sezonlar",
 	"goToEpisode": "Bölüme git",
 	"episodeNumber": "Bölüm numarası",
@@ -813,7 +739,6 @@
 	"autoBestAvailable": "Otomatik · en iyisi",
 	"linksReloaded": "Bağlantılar yenilendi",
 	"noSourcesFoundForThisEpisode": "Bu bölüm için kaynak bulunamadı",
-	"starring": "Oyuncular",
 	"creators": "Yaratıcılar",
 	"notify": "Bildir",
 	"stopAlerts": "Uyarıları durdur",
@@ -866,8 +791,6 @@
 	"pickABackup": "Bir yedek seç",
 	"couldnTReadThatBackupFile": "Bu yedek dosyası okunamadı.",
 	"restoreComplete": "Geri yükleme tamamlandı",
-	"saveToAFile": "Bir dosyaya kaydet",
-	"saveABackupFileToYourDownloadsFolder": "Yedek dosyasını İndirilenler klasörüne kaydet",
 	"backUpToCloud": "Buluta yedekle",
 	"saveACopyToYourAccountNeedsSignIn": "Hesabına bir kopya kaydet · oturum açman gerekir",
 	"restoreFromAFile": "Bir dosyadan geri yükle",
@@ -875,7 +798,6 @@
 	"restoreFromCloud": "Bulutdan geri yükle",
 	"bringBackYourLatestCloudBackup": "En son bulut yedeğini geri getir",
 	"episodesYouDownloadAppearHere": "İndirdiğin bölümler burada görünür",
-	"deleteAllEpisodes": "Tüm bölümleri sil",
 	"deleteAllDownloads": "Tüm indirilenler silinsin mi?",
 	"deleteAll": "Tümünü sil",
 	"changeDownloadFolder": "İndirme klasörünü değiştir",
@@ -887,7 +809,6 @@
 	"keepGoing": "Devam et",
 	"stopAll": "Tümünü durdur",
 	"searchDownloads": "İndirilenlerde ara",
-	"deleteAllChapters": "Tüm bölümleri sil",
 	"deleteAllChapters2": "Tüm bölümler silinsin mi?",
 	"chapter": "Bölüm",
 	"downloadSettings": "İndirme ayarları",
@@ -895,7 +816,6 @@
 	"connectionsPerDownload": "İndirme başına bağlantı",
 	"novels": "Romanlar",
 	"noDownloadsMatchYourSearch": "Aramana uyan indirme yok",
-	"collapseAll": "Tümünü daralt",
 	"requestedControl": "Kontrol istedi",
 	"noParticipantsYet": "Henüz katılımcı yok",
 	"guest": "Misafir",
@@ -980,7 +900,6 @@
 	"noTsundokuReposAddedYetNTapAddTsundokuRepoToAddOne": "Henüz Tsundoku deposu yok.\\nEklemek için \"Tsundoku deposu ekle\"ye dokunun.",
 	"noIReaderReposAddedYetNTapAddIReaderRepoToAddOne": "Henüz IReader deposu yok.\\nEklemek için \"IReader deposu ekle\"ye dokunun.",
 	"noMihonReposAddedYetNTapAddMihonRepoToAddOne": "Henüz Mihon deposu eklenmedi.\nEklemek için \"Mihon deposu ekle\"ye dokun.",
-	"n1Update": "1 güncelleme",
 	"noExtensionsFoundInThisRepo": "Bu depoda uzantı bulunamadı.",
 	"thisRemovesTheExtensionFromYourInstalledSources": "Bu, uzantıyı kurulu kaynakların arasından çıkarır.",
 	"noMihonSourcesInstalled": "Kurulu Mihon kaynağı yok.",
@@ -997,11 +916,8 @@
 	"joinBeta": "Beta'ya katıl",
 	"whatSNew": "Yenilikler",
 	"categories": "Kategoriler",
-	"moviesSeries2": "Film/Dizi",
 	"longPressASourceToPinItToTheTop": "Bir kaynağı üste sabitlemek için uzun bas",
 	"searchSources": "Kaynaklarda ara",
-	"justLook": "Sadece göz at",
-	"moveProgressHere": "İlerlemeyi buraya taşı",
 	"newAniListList": "Yeni AniList listesi",
 	"rewatchingFavourites": "Tekrar izleme, Favoriler, …",
 	"anilistCustomLists": "AniList özel listeleri",
@@ -1009,23 +925,16 @@
 	"newList": "Yeni liste",
 	"createsItOnAniList": "AniList'de oluşturur",
 	"yourTrackersDisagree": "İzleyicilerin anlaşmıyor",
-	"applyingSetsThemAllToTheNumberBelow": "Uygulamak hepsini aşağıdaki sayıya ayarlar.",
 	"wrongTitleChangeMatch": "Yanlış başlık mı? Eşleşmeyi değiştir",
 	"searchTheCorrectTitle": "Doğru başlığı ara…",
 	"noMatchesFound": "Eşleşme bulunamadı",
 	"removeFromMyList": "My List'ten çıkar",
 	"details": "Ayrıntılar",
 	"noDescriptionAvailable": "Açıklama yok.",
-	"playWith": "Şununla oynat…",
 	"playMirror": "Aynayı oynat",
 	"chooseTheSourceBeforeItStarts": "Başlamadan önce kaynağı seç",
 	"reloadLinks": "Bağlantıları yenile",
-	"fetchFreshStreamsIfPlaybackKeepsFailing": "Oynatma sürekli başarısız olursa yeni akışlar getir",
 	"alsoUpdatesYourConnectedTrackers": "Bağlı izleyicilerini de günceller",
-	"markThisAndAllAboveAsWatched": "Bunu ve üsttekilerin tümünü izlendi işaretle",
-	"playThisEpisodeWith": "Bu bölümü şununla oynat",
-	"builtInPlayer": "Yerleşik oynatıcı",
-	"otherApps": "Diğer uygulamalar",
 	"seeAll2": "Tümünü Gör",
 	"webView": "WebView",
 	"openInBrowser": "Tarayıcıda aç",
@@ -1038,9 +947,7 @@
 	"addToYourList": "Listene ekle",
 	"removeFromList": "Listeden çıkar",
 	"customLists": "Özel listeler",
-	"notInAny": "Hiçbirinde değil",
 	"status2": "DURUM",
-	"applyChanges": "Değişiklikleri uygula",
 	"navigationBar": "Gezinme çubuğu",
 	"navigationBarSubtitle": "Hangi sekmeler görünsün ve sıralaması ne olsun",
 	"connectedCount": "{count} bağlı",
@@ -1119,7 +1026,6 @@
 			}
 		}
 	},
-	"navTabsStreamingOnly": "Yalnızca Yayın",
 	"navTabsRemove": "Çıkar",
 	"navTabsKeepMinTabs": "En az {min} sekme kalsın",
 	"@navTabsKeepMinTabs": {
@@ -1187,7 +1093,6 @@
 			}
 		}
 	},
-	"allTypes": "Tüm türler",
 	"nothingHereInThisFilter": "Bu filtrede hiçbir şey yok",
 	"noMangaHereInThisFilter": "Bu filtrede manga yok",
 	"noNovelsHereInThisFilter": "Bu filtrede roman yok",
@@ -1195,7 +1100,6 @@
 	"novelsYouAddAppearHere": "Eklediğin romanlar burada görünür",
 	"relations": "İlişkiler",
 	"characters": "Karakterler",
-	"noCastInformation": "Oyuncu bilgisi yok",
 	"noRelatedTitles": "İlgili başlık yok",
 	"markedAsWatched": "İzlenildi olarak işaretlendi",
 	"markedUnwatched": "İzlenmedi olarak işaretlendi",
@@ -1394,14 +1298,6 @@
 			}
 		}
 	},
-	"chapterCount": "{count, plural, one{1 Bölüm} other{{count} Bölüm}}",
-	"@chapterCount": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
 	"thisSourceNeedsSpecialHeadersUsingBuiltIn": "Bu kaynak, harici oynatıcının gönderemeyeceği özel başlıklar istiyor — yerleşik oynatıcı kullanılıyor.",
 	"timerMinutes": "{count} dakika",
 	"@timerMinutes": {
@@ -1539,17 +1435,6 @@
 		"placeholders": {
 			"episode": {
 				"type": "int"
-			}
-		}
-	},
-	"episodeWithTitle": "E{number}  ·  {title}",
-	"@episodeWithTitle": {
-		"placeholders": {
-			"number": {
-				"type": "int"
-			},
-			"title": {
-				"type": "String"
 			}
 		}
 	},
@@ -1740,7 +1625,6 @@
 			}
 		}
 	},
-	"logOutQuestion": "Çıkılsın mı?",
 	"contentShows": "diziler",
 	"contentManga": "manga",
 	"contentNovels": "romanlar",
@@ -1771,24 +1655,6 @@
 	"modeLabel": "Mod",
 	"tapAZoneToChangeIt": "Değiştirmek için bir bölgeye dokun",
 	"supportTitle": "Destek",
-	"enjoyingApp": "{appName} hoşuna gitti mi?",
-	"@enjoyingApp": {
-		"placeholders": {
-			"appName": {
-				"type": "String"
-			}
-		}
-	},
-	"donateBlurb": "{appName} ücretsiz ve reklamsız. Ana ekranında yerini hak ettiyse küçük bir bahşiş büyümesini sağlar — yeni özellikler, hata düzeltmeleri ve daha hızlı güncellemeler. Her yardım gerçekten işe yarıyor. Teşekkürler! ♥",
-	"@donateBlurb": {
-		"placeholders": {
-			"appName": {
-				"type": "String"
-			}
-		}
-	},
-	"upiIdCopied": "UPI kimliği kopyalandı",
-	"upiIndia": "UPI · Hindistan",
 	"askBeforeJumpingSubtitle": "Kaldığın yer dışında bir şey açmak, ilerlemeni bozmadan önce bakmayı teklif eder",
 	"autoTrackSubtitle": "İzledikçe AniList, MyAnimeList ve Simkl güncellenir. Kapalıyken bir diziyi elle de izleyebilirsin",
 	"closeConfirmationAsk": "Oynatıcıdan çıkmadan önce sor",
@@ -1797,7 +1663,6 @@
 	"autoSkipFillerSubtitle": "Sonraki bölüme geçerken filler'ı atla (yalnızca anime)",
 	"playTrailersInHDSubtitle": "Mümkün olduğunda 1080p'ye kadar — yoksa standarta düşer. Daha fazla veri kullanır",
 	"nativeTvPlayerSubtitle": "Önerilir. Yalnızca eski oynatıcıyı tercih ediyorsan kapat",
-	"softwareAudioSubtitle": "Yalnızca Dolby/DTS sesi yoksa aç — bazı TV'lerde kararsız olabilir",
 	"playerInfoOff": "Kapalı",
 	"playerInfoFieldsCount": "{count} alan (ⓘ düğmesi)",
 	"@playerInfoFieldsCount": {
@@ -1985,7 +1850,6 @@
 			}
 		}
 	},
-	"youReTheHost": "Ev sahibisin",
 	"couldnTCreateParty": "Parti oluşturulamadı: {error}",
 	"@couldnTCreateParty": {
 		"placeholders": {
@@ -1996,39 +1860,6 @@
 	},
 	"series": "Diziler",
 	"movie": "Film",
-	"epWithTime": "B {episode} · {time}",
-	"@epWithTime": {
-		"placeholders": {
-			"episode": {
-				"type": "String"
-			},
-			"time": {
-				"type": "String"
-			}
-		}
-	},
-	"chooseChapterSemantic": "{title}, {subtitle}. Bölüm seç",
-	"@chooseChapterSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"subtitle": {
-				"type": "String"
-			}
-		}
-	},
-	"chapterProgress": "Bölüm {current} / {total}",
-	"@chapterProgress": {
-		"placeholders": {
-			"current": {
-				"type": "int"
-			},
-			"total": {
-				"type": "int"
-			}
-		}
-	},
 	"chapterNumber": "Bölüm {number}",
 	"@chapterNumber": {
 		"placeholders": {
@@ -2066,8 +1897,6 @@
 	"faqSubOrDubA": "Anime başlıklarındaki Altyazı / Dublaj düğmesini kullan.",
 	"faqDownloadsQ": "İndirilenlerim nerede?",
 	"faqDownloadsA": "Ayarlar → İndirilenler — istediğin zaman çevrimdışı izle.",
-	"resetPasswordBody": "Hesabının e-postasını gir, yeni bir şifre belirlemek için bağlantı gönderelim.",
-	"couldnTSignIn": "Oturum açılamadı",
 	"aniyomi": "Aniyomi",
 	"mihon": "Mihon",
 	"tsundoku": "Tsundoku",
@@ -2234,14 +2063,6 @@
 	"blocked": "Engelli",
 	"notUsable": "Kullanılamıyor",
 	"openThisSource": "Bu kaynağı aç",
-	"nameRemovedFromSearch": "{name} aramadan çıkarıldı",
-	"@nameRemovedFromSearch": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
 	"connectLabel": "{label} bağla",
 	"@connectLabel": {
 		"placeholders": {
@@ -2272,71 +2093,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"removeRepoSemantic": "{name}, depoyu kaldır",
-	"@removeRepoSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"repoDisplaySemantic": "{name}, ",
-	"@repoDisplaySemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"entryInstalledSemantic": "{name}, {state}",
-	"@entryInstalledSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"state": {
-				"type": "String"
-			}
-		}
-	},
-	"repoSourcesCount": "{name}, {count} kaynak",
-	"@repoSourcesCount": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"repoRefreshSemantic": "{name}, yenile",
-	"@repoRefreshSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"repoUpdateAllSemantic": "{name}, tümünü güncelle ({count})",
-	"@repoUpdateAllSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"repoRemoveSemantic": "{name}, çıkar",
-	"@repoRemoveSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
 			}
 		}
 	},
@@ -2546,7 +2302,6 @@
 	"hue": "Ton",
 	"drm": "DRM",
 	"sourceFallback": "Kaynak",
-	"expandAll": "Tümünü genişlet",
 	"downloadedSummary": "{count} indirildi · {size}",
 	"@downloadedSummary": {
 		"placeholders": {
@@ -2819,14 +2574,6 @@
 			}
 		}
 	},
-	"todayWithDate": "Bugün, {date}",
-	"@todayWithDate": {
-		"placeholders": {
-			"date": {
-				"type": "String"
-			}
-		}
-	},
 	"extensionCount": "{count, plural, one{1 eklenti} other{{count} eklenti}}",
 	"@extensionCount": {
 		"placeholders": {
@@ -2919,13 +2666,6 @@
 	"onboardingAddMoreAnytime": "İstediğin zaman daha fazla depo ekle",
 	"onboardingManageProviders": "Kaynakları istediğin zaman Ayarlar → Sağlayıcılar'dan yönet",
 	"providersWaitingInSettings": "Şimdi bir kaynak ekle ya da önce biraz gez — Sağlayıcılar her zaman Ayarlar'da seni bekliyor.",
-	"bufferSizeLow": "Düşük (32 MB) — düşük RAM / TV",
-	"bufferSizeDefault": "Varsayılan (128 MB)",
-	"bufferSizeHigh": "Yüksek (512 MB) — daha akıcı",
-	"bufferLengthLow": "Düşük (15sn) — düşük RAM / TV",
-	"bufferLengthDefault": "Varsayılan (60sn)",
-	"bufferLengthHigh": "Yüksek (120sn) — daha akıcı",
-	"bufferLengthMax": "En fazla (300sn) — en uzun",
 	"nUpdatesAvailable": "{count, plural, one{1 güncelleme var} other{{count} güncelleme var}}",
 	"@nUpdatesAvailable": {
 		"placeholders": {
@@ -3122,7 +2862,6 @@
 	"adultCatalogueSubtitle": "AniList, MyAnimeList ve TMDB'nin 18+ sonuçlarını döndürmesine izin ver",
 	"enableAdultCatalogue": "Yetişkin başlıklar gösterilsin mi?",
 	"enableAdultCatalogueBody": "Arama ve göz atma, meta veri sağlayıcından 18+ başlıklar döndürebilir. Simkl'da böyle bir ayar yoktur ve etkilenmez.",
-	"adultOnly": "Yetişkin",
 	"yourSavedAnimeList": "Kaydettiğin anime listesi",
 	"yourSavedMangaList": "Kaydettiğin manga listesi",
 	"yourSavedNovelList": "Kaydettiğin roman listesi",
@@ -4163,9 +3902,6 @@
 			}
 		}
 	},
-	"ratingUpper": "PUAN",
-	"sortHighestRated": "En yüksek puanlı",
-	"searchRatingUnknownNote": "bazı sonuçların puanı yok",
 	"profileEditProfile": "Profili düzenle",
 	"profileKidsProfile": "Çocuk profili",
 	"profileAddBio": "Biyografi ekle",
@@ -4211,11 +3947,9 @@
 	"profileAddCover": "Kapak ekle",
 	"profileChangeCover": "Kapağı değiştir",
 	"profileRemoveCover": "Kapağı kaldır",
-	"profileKidsSubtitle": "Yetişkin dereceli katalog başlıklarını gizle",
 	"profileUsePrimarySources": "Birincil kaynakları kullan",
 	"profileUsePrimarySourcesOnSubtitle": "Ana profilin kaynaklarını paylaşır. Yalnızca ana profil bunları ekleyebilir veya kaldırabilir.",
 	"profileUsePrimarySourcesOffSubtitle": "Bu profil kendi kaynak listesini tutar; liste başlangıçta boştur.",
-	"profileKidsDisclaimer": "Çocuk profilleri, yetişkin dereceli katalog başlıklarını yalnızca derecelendirmeler mevcut olduğunda gizler. Bu bir ebeveyn kilidi değildir.",
 	"profileDeleteProfile": "Profili sil",
 	"profileLockRequiredSubtitle": "Bu profili açmak için PIN gerekli",
 	"profileCouldNotUpdateAccountName": "Hesap adı güncellenemedi",
@@ -4496,7 +4230,6 @@
 	"echoVisualizer": "Görselleştirici",
 	"echoSmartQueue": "Akıllı kuyruk",
 	"continueWithProvider": "{provider} ile devam et",
-	"orDivider": "veya",
 	"providerSignInUnavailable": "Bu giriş seçeneği kullanılamıyor. E-posta kullan.",
 	"providerSignInFailed": "Bu giriş başlatılamadı. Tekrar dene veya e-posta kullan.",
 	"completeVerification": "Lütfen aşağıdaki doğrulamayı tamamlayın",
@@ -4624,7 +4357,6 @@
 	"echoLyricsNotSaved": "Bu modda kaydedilmez: içe aktarılan sözler yalnızca bellekte kalır.",
 	"spoilerShield": "Spoiler kalkanı",
 	"spoilerShieldSubtitle": "Henüz izlemediğin özetleri ve bölüm görsellerini bulanıklaştır; göstermek için dokun",
-	"spoilerHiddenTapToReveal": "Spoiler gizli — göstermek için dokun",
 	"echoPersonalRadio": "Kişisel radyo",
 	"portableExportFile": "Açık biçimde dışa aktar (JSON + CSV)",
 	"portableExportSubtitle": "Verileriniz her uygulamanın okuyabileceği düz tablolar olarak",
@@ -4661,14 +4393,6 @@
 	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
 	"detailOfflineDaysAgo": "{days} g önce",
 	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
-	"bulkSelect": "Çoklu seçim",
-	"newSmartList": "Yeni akıllı liste",
-	"smartListName": "Akıllı liste adı",
-	"addToCategory": "Kategoriye ekle",
-	"bulkRemoveConfirm": "{count} başlık listenizden kaldırılsın mı?",
-	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
-	"deleteSmartListConfirm": "Bu akıllı liste silinsin mi? Başlıklarınız listenizde kalır."
-,
 	"music": "Müzik",
 	"musicContinueListening": "Dinlemeye devam et",
 	"musicFavorites": "Favoriler",
@@ -4687,54 +4411,6 @@
 	"musicDownloadsNote": "Henüz indirme yok. Bir LibriVox sesli kitabını menüsünden indirin, bölümleri çevrimdışı dinlemek için burada yaşasın.",
 	"musicDownloadUnavailable": "İndir (henüz etkin değil)",
 	"musicClearHistory": "Temizle",
-	"parentalControlsTitle": "Parental controls",
-	"parentalControlsSubtitle": "Local limits per profile, off until a parent turns them on",
-	"parentalControlsBlurb": "Stored only on this device and off until a parent turns them on for a profile. Downloads and extension installs are enforced now; watch-time enforcement in the player and reader is not wired yet.",
-	"parentalAdminBlocked": "Only a loaded adult profile can change parental controls. Kids profiles, incognito, the guest bucket, and a profile that has not loaded yet are blocked.",
-	"parentalKidsProfile": "Kids profile",
-	"parentalNoPinWarning": "No parent PIN is set for this profile yet. Anyone on an adult profile could change these settings.",
-	"parentalDailyLimit": "Daily limit",
-	"parentalDailyLimitHint": "Minutes per day. Zero is a real cap: nothing today. Removing the limit means no cap.",
-	"parentalMinutesPerDay": "minutes per day",
-	"parentalNoLimit": "No limit",
-	"parentalRemoveLimit": "Remove limit",
-	"parentalWindow": "Allowed hours",
-	"parentalWindowHint": "Start and end as HH:MM. A window may wrap past midnight. Start and end cannot be the same.",
-	"parentalWindowStart": "Start",
-	"parentalWindowEnd": "End",
-	"parentalWindowAnyTime": "Any time",
-	"parentalRemoveWindow": "Remove window",
-	"parentalWhitelist": "Whitelist only",
-	"parentalWhitelistSubtitle": "Only whitelisted titles may be watched or downloaded. An empty whitelist blocks everything.",
-	"parentalWhitelistTitles": "Titles",
-	"parentalWhitelistSources": "Sources",
-	"parentalAgeGate": "Age gate",
-	"parentalNoAgeGate": "No age gate",
-	"parentalAgeAll": "All ages only",
-	"parentalAgeUpTo": "Up to age",
-	"parentalBlockDownloads": "Block downloads",
-	"parentalBlockExtensions": "Block extension installs",
-	"parentalReport": "Local activity report",
-	"parentalReportSubtitle": "Counts only, stored on this device. No titles, nothing sent anywhere.",
-	"parentalReportEmpty": "No report days yet.",
-	"parentalReportSessions": "sessions",
-	"parentalReportBlocked": "blocked",
-	"parentalPin": "Parent PIN",
-	"parentalPinSet": "Set parent PIN",
-	"parentalPinChange": "Change parent PIN",
-	"parentalPinEnter": "Enter parent PIN",
-	"parentalPinUnlock": "Unlock",
-	"parentalPinRequired": "A parent PIN protects this profile's settings. Enter it to view or change them.",
-	"parentalPinFormat": "Use a 4- or 6-digit PIN.",
-	"parentalPinLocked": "The parent PIN is locked or unreadable. These settings stay locked.",
-	"parentalInvalidValue": "That value is not valid. Nothing was changed.",
-	"parentalReasonIdentity": "profile not loaded",
-	"parentalReasonWindow": "outside allowed hours",
-	"parentalReasonDailyLimit": "daily limit reached",
-	"parentalReasonAgeGate": "age gate",
-	"parentalReasonWhitelist": "not whitelisted",
-	"parentalReasonDownloads": "downloads blocked",
-	"parentalReasonExtensions": "extensions blocked",
 	"notificationsUnread": "Bildirimler, {count} okunmamış",
 	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
 	"markRead": "Okundu işaretle",
@@ -4831,7 +4507,6 @@
 	"hapticIntensityLight": "Hafif",
 	"hapticIntensityFull": "Tam",
 	"spoilerShieldUnavailableSubtitle": "Profilin yüklenmeden kullanılamaz.",
-	"spoilerShieldReveal": "Spoilerı göstermek için dokun",
 	"modeIndicatorOffline": "Çevrimdışı"
 ,
 	"themeAndColour": "Tema ve renk",
@@ -4901,10 +4576,6 @@
 	"posterWatchProgressBadgeSubtitle": "Yalnızca takipçiniz izlenen sayıyı sağladığında",
 	"posterCardSizeSmall": "Küçük",
 	"posterCardSizeLarge": "Büyük",
-	"modeKids": "Çocuklar",
-	"modeKidsActive": "Çocuk modu açık",
-	"modeOffline": "Çevrimdışı",
-	"modeOfflineActive": "Çevrimdışı, internet bağlantısı yok",
 	"coachMarkGotIt": "Anladım",
 	"coachMarksSetting": "Özellik ipuçları",
 	"coachMarksSettingSubtitle": "Bir özellik ilk kez göründüğünde tek seferlik ipuçları göster",
@@ -4963,10 +4634,7 @@
 			"seconds": { "type": "int" }
 		}
 	},
-	"crashReportsBody": "Anonim çökme raporları gönder"
-,
 	"statsStreakToggle": "Seriyi göster",
-	"statsStreakToggleHint": "Seriyi gizlemek kaydı durdurmaz ve geçmişi silmez. Gerçek sayıyı görmek için tekrar açın.",
 	"becauseYouLessLikeThis": "Bunun gibi daha az",
 	"becauseYouLessLikeThisDone": "Anlaşıldı — bunun gibi daha az göstereceğiz.",
 	"scheduleViewList": "Liste",
@@ -4978,7 +4646,6 @@
 	"scheduleCalendarEmptyWeek": "Bu hafta takip edilen bölüm yok",
 	"scheduleCalendarHidden": "Haftalık takvim Çocuk ve gizli profillerde gizlidir.",
 	"schedulePartialAiring": "Bazı yayınlar yüklenemedi — bu liste eksik olabilir.",
-	"modeIndicatorKids": "Çocuk",
 	"emailRequired": "E-posta gerekli",
 	"invalidEmail": "Geçerli bir e-posta adresi girin",
 	"passwordRequired": "Şifre gerekli",
@@ -5239,6 +4906,7 @@
 	"authCompleteSignInFailed": "Oturum açma tamamlanamadı. Yeni bir kod alıp tekrar dene.",
 	"foreignImportUnavailableNoProfile": "Bir profil yüklenene kadar kullanılamaz; misafir profilleri içe aktaramaz",
 	"foreignImportUnavailableIncognito": "Gizli mod açıkken kullanılamaz",
+	"foreignImportSubtitleOpen": "Preview first; entries can be added to your library",
 	"foreignImportSubtitleKidsBlocked": "Önce önizleme; yetişkin veya derecelendirilmemiş girişler Çocuk profillerinde engelli kalır",
 	"foreignImportSubtitleToggleOff": "Önce önizleme; Gizlilik'te bir 18+ düğmesi açılana kadar yetişkin veya derecelendirilmemiş girişler engelli kalır",
 	"foreignImportSubtitleToggleOn": "Önce önizleme; bir 18+ düğmesi açık olduğu için yetişkin girişleri eklenebilir",
@@ -5354,5 +5022,57 @@
 				"type": "int"
 			}
 		}
-	}
+	},
+	"echoInstallNotIndex": "Bu URL bir Echo uzantı dizini döndürmedi.",
+	"echoInstallEnterPublicHttpsUrl": "Herkese açık bir https Echo dizin URL'si girin.",
+	"echoInstallNoSupportedExtensionsFiltered": "Bu dizin desteklenen uzantı listelemiyor ({count} filtrelendi: yalnızca müzik ve şarkı sözü uzantıları desteklenir; izleyici ve diğerleri desteklenmez).",
+	"@echoInstallNoSupportedExtensionsFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
+	"echoInstallNoSupportedExtensions": "Bu dizin desteklenen uzantı listelemiyor.",
+	"echoInstallRefreshKeptInstalled": "Bu dizin yenilenemedi; yüklü kopya korundu.",
+	"echoInstallRepositoryRemoved": "Bu depo kaldırıldı.",
+	"echoInstallExtensionNotInRepository": "Bu uzantı artık depoda değil.",
+	"echoInstallNeedAndroid": "Echo uzantıları Android gerektirir; bu platformda çalışamazlar.",
+	"echoInstallSwitchedOff": "Echo uzantıları kapalı.",
+	"echoInstallProfileChangedCancelled": "Etkin profil değiştiği için bu iptal edildi. Tekrar deneyin.",
+	"echoInstallNotInstalledEnableFirst": "Bu uzantı yüklü değil; önce etkinleştirin.",
+	"echoInstallProfileChangedTrustNotRecorded": "Etkin profil değiştiği için güven kaydedilmedi. Tekrar deneyin.",
+	"echoInstallCannotBeVerified": "Bu uzantı doğrulanamıyor.",
+	"echoInstallNotInAnyRepository": "Bu uzantı artık hiçbir depoda olmadığı için kabul edilemez.",
+	"echoInstallNotInstalled": "Bu uzantı yüklü değil.",
+	"echoInstallCouldNotBeLoaded": "Bu uzantı yüklenemedi. Güven kapısı tarafından karantinaya alınmış olabilir.",
+	"echoInstallNoLongerActive": "Bu uzantı artık etkin değil.",
+	"echoInstallTrackBeforeProfile": "Bu parça bir profil yüklenmeden çalınamaz.",
+	"echoInstallCatalogNotAvailable": "Katalog bu profil için kullanılamıyor.",
+	"echoInstallStationNoStream": "Bu istasyonun çalınabilir bir yayını yok.",
+	"echoInstallChapterFileMissing": "İndirilen bu bölüm dosyası eksik.",
+	"echoInstallAudiobookNoChapter": "Bu sesli kitabın çalınabilir bölümü yok.",
+	"echoInstallNotAvailableForProfile": "Bu, bu profil için kullanılamıyor.",
+	"echoInstallCouldNotBeOpened": "Bu açılamadı.",
+	"echoInstallRadioNotAvailable": "Radyo bu profil için kullanılamıyor.",
+	"echoInstallRadioCouldNotStart": "Radyo başlatılamadı.",
+	"echoInstallOnlyPublicHttps": "Yalnızca herkese açık https URL'leri eklenebilir.",
+	"echoInstallRateLimited": "Sunucu istekleri sınırlıyor. Daha sonra tekrar deneyin.",
+	"echoInstallRequestTimedOut": "İstek zaman aşımına uğradı.",
+	"echoInstallFileTooLarge": "Bu dosya çok büyük.",
+	"echoInstallRequestFailed": "İstek başarısız oldu.",
+	"echoInstallTooManyRedirects": "Çok fazla yönlendirme.",
+	"echoInstallHostHttp": "Sunucu HTTP {status} yanıtı verdi.",
+	"@echoInstallHostHttp": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
+	"resetPasswordBody": "Hesabının e-postasını gir, yeni bir şifre belirlemek için bağlantı gönderelim.",
+	"addToCategory": "Kategoriye ekle",
+	"bulkRemoveConfirm": "{count} başlık listenizden kaldırılsın mı?",
+	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"libraryLabel": "Kitaplık"
 }

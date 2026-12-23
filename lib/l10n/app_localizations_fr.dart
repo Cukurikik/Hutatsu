@@ -325,9 +325,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get searching => 'Recherche';
 
   @override
-  String get searchingEllipsis => 'recherche…';
-
-  @override
   String get downloading => 'Téléchargement…';
 
   @override
@@ -378,9 +375,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get settingsSectionAccount => 'Compte et synchro';
-
-  @override
   String get settingsSectionSources => 'Sources';
 
   @override
@@ -406,10 +400,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsSectionAbout => 'À propos';
-
-  @override
-  String get settingsSectionAccountSummary =>
-      'Trackers, Discord, sauvegarde, synchro';
 
   @override
   String get settingsSectionSourcesSummary =>
@@ -446,25 +436,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get couldNotExportLogs => 'Impossible d’exporter les journaux';
 
   @override
-  String get logsShareSubject => 'Journaux Hutatsu';
-
-  @override
   String get signInSubtitle => 'Sync ta liste, ton historique et la reprise';
-
-  @override
-  String get signInSubtitleTv => 'Sync ta liste et la reprise';
 
   @override
   String get connections => 'Connexions';
 
   @override
   String get discord => 'Discorde';
-
-  @override
-  String get discordSubtitle => 'Rich Presence — affiche ton statut';
-
-  @override
-  String get discordActivityStatus => 'Activity status';
 
   @override
   String get discordOnlineStatus => 'Discord status';
@@ -480,42 +458,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get presenceDnd => 'Do not disturb';
-
-  @override
-  String get presenceNameShows => 'Name shows';
-
-  @override
-  String get presenceDetailsShows => 'Details show';
-
-  @override
-  String get presenceStateShows => 'State shows';
-
-  @override
-  String get presenceSourceApp => 'App name';
-
-  @override
-  String get presenceSourceTitle => 'Title';
-
-  @override
-  String get presenceSourceEpisode => 'Episode';
-
-  @override
-  String get presenceLargeImage => 'Large image';
-
-  @override
-  String get presenceSmallImage => 'Small image';
-
-  @override
-  String get presenceImagePoster => 'Poster';
-
-  @override
-  String get presenceImageLogo => 'App logo';
-
-  @override
-  String get presenceImageOff => 'Off';
-
-  @override
-  String get presenceShowButton => 'Open button';
 
   @override
   String get presenceButtonLabel => 'Button label';
@@ -591,17 +533,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Browsing only — titles still play through your own sources';
 
   @override
-  String get pinAsHomeRow => 'Pin as home row';
-
-  @override
-  String get unpinHomeRow => 'Unpin';
-
-  @override
-  String pinLimitReached(int count) {
-    return 'You can pin up to $count services';
-  }
-
-  @override
   String get streamingRegion => 'Streaming region';
 
   @override
@@ -670,14 +601,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get appearance => 'Apparence';
 
   @override
-  String get appearanceSubtitle => 'Couleur d’accent, badges des affiches';
-
-  @override
   String get searchLayout => 'Disposition de recherche';
-
-  @override
-  String get searchLayoutSubtitle =>
-      'Comment s’affichent les résultats multi-sources';
 
   @override
   String get searchLayoutBlurb =>
@@ -691,10 +615,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get batchDownloadStyle => 'Style de téléchargement groupé';
-
-  @override
-  String get batchDownloadStyleSubtitle =>
-      'Apparence de la feuille multi-épisodes';
 
   @override
   String get batchDownloadStyleBlurb =>
@@ -774,9 +694,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get website => 'Site web';
 
   @override
-  String get communityChat => 'Chat communautaire';
-
-  @override
   String get joinTheServer => 'Rejoindre le serveur';
 
   @override
@@ -804,9 +721,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get betaUpdatesSubtitle =>
       'Reçois les builds en avance — peut être instable';
-
-  @override
-  String get supportTheApp => 'Soutenir l’app';
 
   @override
   String get buyMeACoffee => 'Offre-moi un café';
@@ -854,9 +768,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pinMismatch => 'PINs do not match';
 
   @override
-  String get pinTooShort => 'Use at least 4 characters';
-
-  @override
   String get changeProfilePin => 'Change PIN';
 
   @override
@@ -894,17 +805,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get scheduleExportIcs => 'Exporter le calendrier (.ics)';
-
-  @override
-  String get scheduleExportIcsBlocked =>
-      'L\'export du calendrier est indisponible pour les profils Enfant, en mode incognito ou avant le chargement de votre profil.';
-
-  @override
-  String get scheduleExportIcsEmpty =>
-      'Rien à venir à exporter pour le moment.';
-
-  @override
-  String get scheduleExportIcsFailed => 'L\'export du calendrier a échoué.';
 
   @override
   String get scheduleExportBlocked =>
@@ -954,83 +854,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get shaderOff => 'Désactivé';
 
   @override
-  String get shaderOffDesc => 'Aucune amélioration';
-
-  @override
-  String get shaderSharpen => 'Netteté';
-
-  @override
-  String get shaderSharpenDesc =>
-      'Restaure le détail — idéal sur sources propres';
-
-  @override
-  String get shaderDeblur => 'Déflouter';
-
-  @override
-  String get shaderDeblurDesc =>
-      'Restauration plus douce — pour sources floues / molles';
-
-  @override
-  String get shaderDenoise => 'Débruitage';
-
-  @override
-  String get shaderDenoiseDesc => 'Nettoie le grain — pour sources compressées';
-
-  @override
-  String get shaderTierHigh => 'GPU haut de gamme';
-
-  @override
-  String get shaderTierHighDesc =>
-      'Upscalers VL plus lourds + scaling HQ — demande un GPU costaud';
-
-  @override
-  String get shaderTierMid => 'GPU milieu de gamme';
-
-  @override
-  String get shaderTierMidDesc =>
-      'Upscalers légers + deband — fluide sur la plupart des téléphones';
-
-  @override
-  String get playerInfoResolution => 'Résolution';
-
-  @override
   String get playerInfoSource => 'Source';
 
   @override
-  String get playerInfoQuality => 'Qualité';
-
-  @override
-  String get playerInfoVideoCodec => 'Codec vidéo';
-
-  @override
-  String get playerInfoAudioCodec => 'Codec audio';
-
-  @override
-  String get playerInfoFrameRate => 'Images/s';
-
-  @override
-  String get playerInfoVideoBitrate => 'Débit vidéo';
-
-  @override
-  String get playerInfoBuffer => 'Tampon';
-
-  @override
-  String get playerInfoDroppedFrames => 'Images perdues';
-
-  @override
   String get playerInfoDecoder => 'Décodeur';
-
-  @override
-  String get playerInfoSpeed => 'Vitesse';
-
-  @override
-  String get playerInfoAudioTrack => 'Piste audio';
-
-  @override
-  String get playerInfoSubtitleTrack => 'Piste de sous-titres';
-
-  @override
-  String get playerInfoAudioBoost => 'Boost audio';
 
   @override
   String get statusPlanToWatch => 'À voir';
@@ -1103,9 +930,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get homeRows => 'Personnaliser l\'accueil';
-
-  @override
-  String get homeRowsSubtitle => 'Choisissez les lignes de l\'accueil';
 
   @override
   String get homeRowsFromYourLists => 'De vos listes';
@@ -1214,33 +1038,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get copyDetails => 'Copier les détails';
 
   @override
-  String get goodToHaveYouHere => 'Content de t’avoir ici.';
-
-  @override
-  String get onboardingIntro =>
-      'Anime, manga et romans — tout dans une app, à ta façon.';
-
-  @override
-  String get youChooseWhatsInside => 'C’est toi qui choisis le contenu';
-
-  @override
-  String get addTheSourcesYouWant =>
-      'Ajoute les sources que tu veux — voici comment.';
-
-  @override
   String get openProviders => 'Ouvrir les fournisseurs';
-
-  @override
-  String get pickStreamingMangaOrNovels => 'Choisis streaming, manga ou romans';
-
-  @override
-  String get pasteInARepositoryLink => 'Colle le lien d’un dépôt';
-
-  @override
-  String get browseAndGrab => 'Parcours et prends ce qui te plaît';
-
-  @override
-  String get readyWhenYouAre => 'Quand tu veux.';
 
   @override
   String get addSourcesNow => 'Ajouter des sources maintenant';
@@ -1281,19 +1079,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tapZonesReset => 'Zones de tap réinitialisées';
-
-  @override
-  String get noUPIAppFoundUPIIDCopiedPasteItInYourUPIApp =>
-      'Aucune app UPI — ID UPI copié, colle-le dans ton app UPI';
-
-  @override
-  String get donateWithPayPal => 'Donner avec PayPal';
-
-  @override
-  String get payViaUPI => 'Payer via UPI';
-
-  @override
-  String get copyUPIID => 'Copier l’ID UPI';
 
   @override
   String get readingMode => 'Mode de lecture';
@@ -1533,9 +1318,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get closeConfirmation => 'Confirmation de fermeture';
 
   @override
-  String get megaskipDuration => 'Durée MegaSkip';
-
-  @override
   String get defaultPlayer => 'Lecteur par défaut';
 
   @override
@@ -1633,10 +1415,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get seekButtonDuration => 'Durée d’avance';
 
   @override
-  String get selectSeekButtonDurationDescription =>
-      'Choisissez la durée d’avance pour ces boutons';
-
-  @override
   String get nativeTVPlayer => 'Lecteur TV natif';
 
   @override
@@ -1653,13 +1431,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get softwareAudioDolbyDTS => 'Audio logiciel (Dolby/DTS)';
-
-  @override
-  String get seekPreviewOnline => 'Aperçu en avançant (en ligne)';
-
-  @override
-  String get thumbnailsWhileScrubbingStreamsCostsExtraData =>
-      'Miniatures en scrubant les streams — consomme plus de data';
 
   @override
   String get inAppMiniPlayer => 'In-app mini-player';
@@ -1753,12 +1524,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get trueBlackForOLED => 'Noir vrai pour OLED';
-
-  @override
-  String get posterBadges => 'Badges des affiches';
-
-  @override
-  String get qualityAndSubDubBadges => 'Badges qualité et Sub/Dub';
 
   @override
   String get animateLists => 'Animer les listes';
@@ -1862,9 +1627,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get seeAll => 'Tout voir';
-
-  @override
-  String get libraryLabel => 'Bibliothèque';
 
   @override
   String get sortBy => 'Trier par';
@@ -2010,9 +1772,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noSourcesInstalled => 'Aucune source installée';
-
-  @override
-  String get fromYourResults => '· d’après tes résultats';
 
   @override
   String get any => 'Tous';
@@ -2192,17 +1951,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get translated => 'Traduit';
 
   @override
-  String get thisSourceCanTBeCastTryAnotherSource =>
-      'Cette source ne peut pas être diffusée — essaie une autre source.';
-
-  @override
   String get rewind10Seconds => 'Reculer de 10 secondes';
 
   @override
   String get forward10Seconds => 'Avancer de 10 secondes';
-
-  @override
-  String get stopCasting => 'Arrêter la diffusion';
 
   @override
   String get usingTheBuiltInPlayerForThisSource =>
@@ -2240,12 +1992,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get skipRecap => 'Passer le récap';
-
-  @override
-  String get unlockControls => 'Déverrouiller les commandes';
-
-  @override
-  String get tapToUnlock => 'Tape pour déverrouiller';
 
   @override
   String get subtitleDelay => 'Délai des sous-titres';
@@ -2346,9 +2092,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get textSize => 'Taille du texte';
 
   @override
-  String get appliesStraightAway => 'S’applique tout de suite';
-
-  @override
   String get left => 'Gauche';
 
   @override
@@ -2434,9 +2177,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get refreshEpisodes => 'Actualiser les épisodes';
 
   @override
-  String get reverseList => 'Inverser la liste';
-
-  @override
   String get seasons => 'Saisons';
 
   @override
@@ -2518,9 +2258,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get noSourcesFoundForThisEpisode =>
       'Aucune source trouvée pour cet épisode';
-
-  @override
-  String get starring => 'Avec';
 
   @override
   String get creators => 'Créateurs';
@@ -2690,13 +2427,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get restoreComplete => 'Restauration terminée';
 
   @override
-  String get saveToAFile => 'Enregistrer dans un fichier';
-
-  @override
-  String get saveABackupFileToYourDownloadsFolder =>
-      'Enregistre un fichier de sauvegarde dans Téléchargements';
-
-  @override
   String get backUpToCloud => 'Sauvegarder dans le cloud';
 
   @override
@@ -2720,9 +2450,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get episodesYouDownloadAppearHere =>
       'Les épisodes que tu télécharges apparaissent ici';
-
-  @override
-  String get deleteAllEpisodes => 'Supprimer tous les épisodes';
 
   @override
   String get deleteAllDownloads => 'Supprimer tous les téléchargements ?';
@@ -2760,9 +2487,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get searchDownloads => 'Rechercher dans les téléchargements';
 
   @override
-  String get deleteAllChapters => 'Supprimer tous les chapitres';
-
-  @override
   String get deleteAllChapters2 => 'Supprimer tous les chapitres ?';
 
   @override
@@ -2783,9 +2507,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get noDownloadsMatchYourSearch =>
       'Aucun téléchargement ne correspond à ta recherche';
-
-  @override
-  String get collapseAll => 'Tout réduire';
 
   @override
   String get requestedControl => 'Contrôle demandé';
@@ -3040,9 +2761,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Pas encore de dépôts Mihon.\\nTape « Ajouter un dépôt Mihon » pour en ajouter un.';
 
   @override
-  String get n1Update => '1 mise à jour';
-
-  @override
   String get noExtensionsFoundInThisRepo =>
       'Aucune extension trouvée dans ce dépôt.';
 
@@ -3119,20 +2837,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get categories => 'Catégories';
 
   @override
-  String get moviesSeries2 => 'Films/Séries';
-
-  @override
   String get longPressASourceToPinItToTheTop =>
       'Appui long sur une source pour l’épingler en haut';
 
   @override
   String get searchSources => 'Rechercher des sources';
-
-  @override
-  String get justLook => 'Juste regarder';
-
-  @override
-  String get moveProgressHere => 'Déplacer la progression ici';
 
   @override
   String get newAniListList => 'Nouvelle liste AniList';
@@ -3156,10 +2865,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get yourTrackersDisagree => 'Tes trackers ne sont pas d’accord';
 
   @override
-  String get applyingSetsThemAllToTheNumberBelow =>
-      'Appliquer les met tous au nombre ci-dessous.';
-
-  @override
   String get wrongTitleChangeMatch =>
       'Mauvais titre ?  Changer la correspondance';
 
@@ -3179,9 +2884,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noDescriptionAvailable => 'Aucune description.';
 
   @override
-  String get playWith => 'Lire avec…';
-
-  @override
   String get playMirror => 'Lire le miroir';
 
   @override
@@ -3199,28 +2901,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reloadLinks => 'Recharger les liens';
 
   @override
-  String get fetchFreshStreamsIfPlaybackKeepsFailing =>
-      'Récupère des streams neufs si la lecture échoue encore';
-
-  @override
   String get alsoUpdatesYourConnectedTrackers =>
       'Met aussi à jour tes trackers connectés';
 
   @override
-  String get markThisAndAllAboveAsWatched =>
-      'Marquer celui-ci et tous ceux au-dessus comme vus';
-
-  @override
-  String get playThisEpisodeWith => 'Lire cet épisode avec';
-
-  @override
-  String get builtInPlayer => 'Lecteur intégré';
-
-  @override
   String get mpvPlayer => 'mpv';
-
-  @override
-  String get otherApps => 'Autres apps';
 
   @override
   String get seeAll2 => 'Tout voir';
@@ -3276,13 +2961,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Delete this series? Your titles stay on My List.';
 
   @override
-  String get notInAny => 'Dans aucune';
-
-  @override
   String get status2 => 'Statut';
-
-  @override
-  String get applyChanges => 'Appliquer';
 
   @override
   String get navigationBar => 'Barre de navigation';
@@ -3390,9 +3069,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get navTabsStreamingOnly => 'Diffusion en continu uniquement';
-
-  @override
   String get navTabsRemove => 'Retirer';
 
   @override
@@ -3473,9 +3149,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get allTypes => 'Tous les types';
-
-  @override
   String get nothingHereInThisFilter => 'Rien ici dans ce filtre';
 
   @override
@@ -3506,9 +3179,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get characters => 'Personnages';
-
-  @override
-  String get noCastInformation => 'Aucune information sur la distribution';
 
   @override
   String get noRelatedTitles => 'Aucun titre associé';
@@ -3691,17 +3361,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String chapterCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count Chapters',
-      one: '1 Chapter',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get thisSourceNeedsSpecialHeadersUsingBuiltIn =>
       'Cette source nécessite des en-têtes spéciaux que votre lecteur externe ne peut pas envoyer — en utilisant le lecteur intégré.';
 
@@ -3876,11 +3535,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String fromEpisode(int episode) {
     return 'De E$episode';
-  }
-
-  @override
-  String episodeWithTitle(int number, String title) {
-    return 'E$number · $title';
   }
 
   @override
@@ -4070,9 +3724,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get logOutQuestion => 'Se déconnecter ?';
-
-  @override
   String get contentShows => 'Spectacles';
 
   @override
@@ -4163,22 +3814,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get supportTitle => 'Soutien';
 
   @override
-  String enjoyingApp(String appName) {
-    return 'Vous appréciez $appName?';
-  }
-
-  @override
-  String donateBlurb(String appName) {
-    return '$appName est gratuit et sans publicité. S\'il a trouvé sa place sur votre écran d\'accueil, un petit pourboire nous aide à le développer : nouvelles fonctionnalités, corrections et mises à jour plus rapides. Chaque contribution compte vraiment. Merci ! ♥';
-  }
-
-  @override
-  String get upiIdCopied => 'Identifiant UPI copié';
-
-  @override
-  String get upiIndia => 'UPI · Inde';
-
-  @override
   String get askBeforeJumpingSubtitle =>
       'Ouvrir une page ailleurs que là où vous vous êtes arrêté vous permet de consulter votre progression sans la modifier.';
 
@@ -4207,10 +3842,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get nativeTvPlayerSubtitle =>
       'Recommandé. Désactivez-le uniquement si vous préférez l\'ancien lecteur.';
-
-  @override
-  String get softwareAudioSubtitle =>
-      'N\'activez cette fonction que si le son Dolby/DTS est muet — la connexion peut être instable sur certains téléviseurs.';
 
   @override
   String get playerInfoOff => 'Désactivé';
@@ -4531,9 +4162,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get youReTheHost => 'Vous êtes l\'hôte';
-
-  @override
   String couldnTCreateParty(String error) {
     return 'Impossible de créer le groupe : $error';
   }
@@ -4543,21 +4171,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get movie => 'Film';
-
-  @override
-  String epWithTime(String episode, String time) {
-    return 'Ep $episode · $time';
-  }
-
-  @override
-  String chooseChapterSemantic(String title, String subtitle) {
-    return '$title, $subtitle. Choisissez un chapitre';
-  }
-
-  @override
-  String chapterProgress(int current, int total) {
-    return 'Chapitre $current / $total';
-  }
 
   @override
   String chapterNumber(int number) {
@@ -4622,13 +4235,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get faqDownloadsA =>
       'Paramètres → Téléchargements — regardez-les hors ligne à tout moment.';
-
-  @override
-  String get resetPasswordBody =>
-      'Saisissez l\'adresse e-mail de votre compte et nous vous enverrons un lien pour définir un nouveau mot de passe.';
-
-  @override
-  String get couldnTSignIn => 'Impossible de se connecter';
 
   @override
   String get aniyomi => 'Aniyomi';
@@ -4793,11 +4399,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get openThisSource => 'Ouvrez cette source';
 
   @override
-  String nameRemovedFromSearch(String name) {
-    return '$name supprimé de la recherche';
-  }
-
-  @override
   String connectLabel(String label) {
     return 'Connecter $label';
   }
@@ -4837,41 +4438,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String sourcesCount(int count) {
     return '$count sources';
-  }
-
-  @override
-  String removeRepoSemantic(String name) {
-    return '$name, supprimer le dépôt';
-  }
-
-  @override
-  String repoDisplaySemantic(String name) {
-    return '$name,';
-  }
-
-  @override
-  String entryInstalledSemantic(String name, String state) {
-    return '$name, $state';
-  }
-
-  @override
-  String repoSourcesCount(String name, int count) {
-    return 'sources$name, $count ';
-  }
-
-  @override
-  String repoRefreshSemantic(String name) {
-    return '$name, rafraîchir';
-  }
-
-  @override
-  String repoUpdateAllSemantic(String name, int count) {
-    return '$name, mettre à jour tout ($count)';
-  }
-
-  @override
-  String repoRemoveSemantic(String name) {
-    return '$name, supprimer';
   }
 
   @override
@@ -5080,9 +4646,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sourceFallback => 'Source';
-
-  @override
-  String get expandAll => 'Développer tout';
 
   @override
   String downloadedSummary(int count, String size) {
@@ -5346,11 +4909,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String todayWithDate(String date) {
-    return 'Aujourd\'hui, $date';
-  }
-
-  @override
   String extensionCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -5528,27 +5086,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get providersWaitingInSettings =>
       'Ajoutez une source maintenant, ou jetez d\'abord un coup d\'œil : la section « Fournisseurs » est toujours disponible dans les Paramètres.';
-
-  @override
-  String get bufferSizeLow => 'Faible (32 Mo) — faible RAM / TV';
-
-  @override
-  String get bufferSizeDefault => 'Par défaut (128 Mo)';
-
-  @override
-  String get bufferSizeHigh => 'Haute qualité (512 Mo) — plus fluide';
-
-  @override
-  String get bufferLengthLow => 'Faible (15 s) — faible RAM / TV';
-
-  @override
-  String get bufferLengthDefault => 'Par défaut (60 s)';
-
-  @override
-  String get bufferLengthHigh => 'Élevé (120 s) — plus fluide';
-
-  @override
-  String get bufferLengthMax => 'Max (300 s) — le plus long';
 
   @override
   String nUpdatesAvailable(int count) {
@@ -5866,9 +5403,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get enableAdultCatalogueBody =>
       'Search and browse may return 18+ titles from your metadata provider. Simkl has no such setting and is unaffected.';
-
-  @override
-  String get adultOnly => 'Adult';
 
   @override
   String get yourSavedAnimeList => 'Your saved anime list';
@@ -6244,12 +5778,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get customBuffer => 'Custom Playback Buffers';
-
-  @override
-  String get customBufferSummaryOn => 'On — your own values';
-
-  @override
-  String get customBufferSummaryOff => 'Off — default buffer';
 
   @override
   String get customBufferDescription =>
@@ -9457,15 +8985,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get ratingUpper => 'NOTE';
-
-  @override
-  String get sortHighestRated => 'Mieux notés';
-
-  @override
-  String get searchRatingUnknownNote => 'certains résultats n\'ont pas de note';
-
-  @override
   String get profileEditProfile => 'Modifier le profil';
 
   @override
@@ -9566,10 +9085,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileRemoveCover => 'Supprimer la couverture';
 
   @override
-  String get profileKidsSubtitle =>
-      'Masquer les titres du catalogue classés pour adultes';
-
-  @override
   String get profileUsePrimarySources => 'Utiliser les sources principales';
 
   @override
@@ -9579,10 +9094,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get profileUsePrimarySourcesOffSubtitle =>
       'Ce profil conserve sa propre liste de sources, initialement vide.';
-
-  @override
-  String get profileKidsDisclaimer =>
-      'Les profils enfant masquent les titres du catalogue classés pour adultes uniquement lorsque les classifications sont disponibles. Ce n\'est pas un verrou parental.';
 
   @override
   String get profileDeleteProfile => 'Supprimer le profil';
@@ -10365,9 +9876,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get orDivider => 'ou';
-
-  @override
   String get providerSignInUnavailable =>
       'Cette option de connexion n\'est pas disponible. Utilise l\'e-mail à la place.';
 
@@ -10728,10 +10236,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Flouter les synopsis et images d\'épisodes pas encore vus ; toucher pour révéler';
 
   @override
-  String get spoilerHiddenTapToReveal =>
-      'Spoiler masqué — toucher pour révéler';
-
-  @override
   String get echoPersonalRadio => 'Radio personnelle';
 
   @override
@@ -10846,27 +10350,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get bulkSelect => 'Sélection multiple';
-
-  @override
-  String get newSmartList => 'Nouvelle liste intelligente';
-
-  @override
-  String get smartListName => 'Nom de la liste intelligente';
-
-  @override
-  String get addToCategory => 'Ajouter à une catégorie';
-
-  @override
-  String bulkRemoveConfirm(int count) {
-    return 'Retirer $count titres de votre liste ?';
-  }
-
-  @override
-  String get deleteSmartListConfirm =>
-      'Supprimer cette liste intelligente ? Vos titres restent dans votre liste.';
-
-  @override
   String get music => 'Musique';
 
   @override
@@ -10924,161 +10407,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get musicClearHistory => 'Effacer';
-
-  @override
-  String get parentalControlsTitle => 'Parental controls';
-
-  @override
-  String get parentalControlsSubtitle =>
-      'Local limits per profile, off until a parent turns them on';
-
-  @override
-  String get parentalControlsBlurb =>
-      'Stored only on this device and off until a parent turns them on for a profile. Downloads and extension installs are enforced now; watch-time enforcement in the player and reader is not wired yet.';
-
-  @override
-  String get parentalAdminBlocked =>
-      'Only a loaded adult profile can change parental controls. Kids profiles, incognito, the guest bucket, and a profile that has not loaded yet are blocked.';
-
-  @override
-  String get parentalKidsProfile => 'Kids profile';
-
-  @override
-  String get parentalNoPinWarning =>
-      'No parent PIN is set for this profile yet. Anyone on an adult profile could change these settings.';
-
-  @override
-  String get parentalDailyLimit => 'Daily limit';
-
-  @override
-  String get parentalDailyLimitHint =>
-      'Minutes per day. Zero is a real cap: nothing today. Removing the limit means no cap.';
-
-  @override
-  String get parentalMinutesPerDay => 'minutes per day';
-
-  @override
-  String get parentalNoLimit => 'No limit';
-
-  @override
-  String get parentalRemoveLimit => 'Remove limit';
-
-  @override
-  String get parentalWindow => 'Allowed hours';
-
-  @override
-  String get parentalWindowHint =>
-      'Start and end as HH:MM. A window may wrap past midnight. Start and end cannot be the same.';
-
-  @override
-  String get parentalWindowStart => 'Start';
-
-  @override
-  String get parentalWindowEnd => 'End';
-
-  @override
-  String get parentalWindowAnyTime => 'Any time';
-
-  @override
-  String get parentalRemoveWindow => 'Remove window';
-
-  @override
-  String get parentalWhitelist => 'Whitelist only';
-
-  @override
-  String get parentalWhitelistSubtitle =>
-      'Only whitelisted titles may be watched or downloaded. An empty whitelist blocks everything.';
-
-  @override
-  String get parentalWhitelistTitles => 'Titles';
-
-  @override
-  String get parentalWhitelistSources => 'Sources';
-
-  @override
-  String get parentalAgeGate => 'Age gate';
-
-  @override
-  String get parentalNoAgeGate => 'No age gate';
-
-  @override
-  String get parentalAgeAll => 'All ages only';
-
-  @override
-  String get parentalAgeUpTo => 'Up to age';
-
-  @override
-  String get parentalBlockDownloads => 'Block downloads';
-
-  @override
-  String get parentalBlockExtensions => 'Block extension installs';
-
-  @override
-  String get parentalReport => 'Local activity report';
-
-  @override
-  String get parentalReportSubtitle =>
-      'Counts only, stored on this device. No titles, nothing sent anywhere.';
-
-  @override
-  String get parentalReportEmpty => 'No report days yet.';
-
-  @override
-  String get parentalReportSessions => 'sessions';
-
-  @override
-  String get parentalReportBlocked => 'blocked';
-
-  @override
-  String get parentalPin => 'Parent PIN';
-
-  @override
-  String get parentalPinSet => 'Set parent PIN';
-
-  @override
-  String get parentalPinChange => 'Change parent PIN';
-
-  @override
-  String get parentalPinEnter => 'Enter parent PIN';
-
-  @override
-  String get parentalPinUnlock => 'Unlock';
-
-  @override
-  String get parentalPinRequired =>
-      'A parent PIN protects this profile\'s settings. Enter it to view or change them.';
-
-  @override
-  String get parentalPinFormat => 'Use a 4- or 6-digit PIN.';
-
-  @override
-  String get parentalPinLocked =>
-      'The parent PIN is locked or unreadable. These settings stay locked.';
-
-  @override
-  String get parentalInvalidValue =>
-      'That value is not valid. Nothing was changed.';
-
-  @override
-  String get parentalReasonIdentity => 'profile not loaded';
-
-  @override
-  String get parentalReasonWindow => 'outside allowed hours';
-
-  @override
-  String get parentalReasonDailyLimit => 'daily limit reached';
-
-  @override
-  String get parentalReasonAgeGate => 'age gate';
-
-  @override
-  String get parentalReasonWhitelist => 'not whitelisted';
-
-  @override
-  String get parentalReasonDownloads => 'downloads blocked';
-
-  @override
-  String get parentalReasonExtensions => 'extensions blocked';
 
   @override
   String notificationsUnread(int count) {
@@ -11395,9 +10723,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Indisponible avant le chargement de votre profil.';
 
   @override
-  String get spoilerShieldReveal => 'Touchez pour révéler le spoiler';
-
-  @override
   String get modeIndicatorOffline => 'Hors ligne';
 
   @override
@@ -11621,18 +10946,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get posterCardSizeLarge => 'Grand';
 
   @override
-  String get modeKids => 'Enfants';
-
-  @override
-  String get modeKidsActive => 'Le mode enfants est activé';
-
-  @override
-  String get modeOffline => 'Hors ligne';
-
-  @override
-  String get modeOfflineActive => 'Hors ligne, aucune connexion Internet';
-
-  @override
   String get coachMarkGotIt => 'Compris';
 
   @override
@@ -11802,14 +11115,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get crashReportsBody => 'Envoyer des rapports de plantage anonymes';
-
-  @override
   String get statsStreakToggle => 'Afficher la série';
-
-  @override
-  String get statsStreakToggleHint =>
-      'Masquer la série n arrête pas l enregistrement et ne supprime pas l historique. Réactivez-la pour voir le vrai compte.';
 
   @override
   String get becauseYouLessLikeThis => 'Moins comme ça';
@@ -11846,9 +11152,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get schedulePartialAiring =>
       'Certaines diffusions n\'ont pas pu être chargées — cette liste est peut-être incomplète.';
-
-  @override
-  String get modeIndicatorKids => 'Enfant';
 
   @override
   String get emailRequired => 'L\'e-mail est requis';
@@ -12770,6 +12073,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Indisponible lorsque le mode incognito est activé';
 
   @override
+  String get foreignImportSubtitleOpen =>
+      'Preview first; entries can be added to your library';
+
+  @override
   String get foreignImportSubtitleKidsBlocked =>
       'Aperçu d\'abord ; les entrées pour adultes ou non classées restent bloquées sur les profils Enfant';
 
@@ -13074,4 +12381,143 @@ class AppLocalizationsFr extends AppLocalizations {
   String bulkMarkAborted(int count) {
     return 'Arrêté en cours — le profil a changé, $count marqués';
   }
+
+  @override
+  String get echoInstallNotIndex =>
+      'Cette URL n\'a pas renvoyé d\'index d\'extensions Echo.';
+
+  @override
+  String get echoInstallEnterPublicHttpsUrl =>
+      'Saisissez une URL https publique d\'index Echo.';
+
+  @override
+  String echoInstallNoSupportedExtensionsFiltered(int count) {
+    return 'Cet index ne liste aucune extension prise en charge ($count filtrées : seules les extensions musique et paroles sont prises en charge, pas les trackers ni les divers).';
+  }
+
+  @override
+  String get echoInstallNoSupportedExtensions =>
+      'Cet index ne liste aucune extension prise en charge.';
+
+  @override
+  String get echoInstallRefreshKeptInstalled =>
+      'Cet index n\'a pas pu être actualisé ; la copie installée a été conservée.';
+
+  @override
+  String get echoInstallRepositoryRemoved => 'Ce dépôt a été supprimé.';
+
+  @override
+  String get echoInstallExtensionNotInRepository =>
+      'Cette extension n\'est plus dans le dépôt.';
+
+  @override
+  String get echoInstallNeedAndroid =>
+      'Les extensions Echo nécessitent Android ; elles ne peuvent pas fonctionner sur cette plateforme.';
+
+  @override
+  String get echoInstallSwitchedOff => 'Les extensions Echo sont désactivées.';
+
+  @override
+  String get echoInstallProfileChangedCancelled =>
+      'Le profil actif a changé, ceci a donc été annulé. Réessayez.';
+
+  @override
+  String get echoInstallNotInstalledEnableFirst =>
+      'Cette extension n\'est pas installée ; activez-la d\'abord.';
+
+  @override
+  String get echoInstallProfileChangedTrustNotRecorded =>
+      'Le profil actif a changé, la confiance n\'a donc pas été enregistrée. Réessayez.';
+
+  @override
+  String get echoInstallCannotBeVerified =>
+      'Cette extension ne peut pas être vérifiée.';
+
+  @override
+  String get echoInstallNotInAnyRepository =>
+      'Cette extension n\'est plus dans aucun dépôt, elle ne peut donc pas être acceptée.';
+
+  @override
+  String get echoInstallNotInstalled => 'Cette extension n\'est pas installée.';
+
+  @override
+  String get echoInstallCouldNotBeLoaded =>
+      'Cette extension n\'a pas pu être chargée. Elle a peut-être été mise en quarantaine par la porte de confiance.';
+
+  @override
+  String get echoInstallNoLongerActive => 'Cette extension n\'est plus active.';
+
+  @override
+  String get echoInstallTrackBeforeProfile =>
+      'Ce titre ne peut pas être lu avant le chargement d\'un profil.';
+
+  @override
+  String get echoInstallCatalogNotAvailable =>
+      'Le catalogue n\'est pas disponible pour ce profil.';
+
+  @override
+  String get echoInstallStationNoStream =>
+      'Cette station n\'a aucun flux lisible.';
+
+  @override
+  String get echoInstallChapterFileMissing =>
+      'Ce fichier de chapitre téléchargé est manquant.';
+
+  @override
+  String get echoInstallAudiobookNoChapter =>
+      'Ce livre audio n\'a aucun chapitre lisible.';
+
+  @override
+  String get echoInstallNotAvailableForProfile =>
+      'Ceci n\'est pas disponible pour ce profil.';
+
+  @override
+  String get echoInstallCouldNotBeOpened => 'Ceci n\'a pas pu être ouvert.';
+
+  @override
+  String get echoInstallRadioNotAvailable =>
+      'La radio n\'est pas disponible pour ce profil.';
+
+  @override
+  String get echoInstallRadioCouldNotStart => 'La radio n\'a pas pu démarrer.';
+
+  @override
+  String get echoInstallOnlyPublicHttps =>
+      'Seules les URL https publiques peuvent être ajoutées.';
+
+  @override
+  String get echoInstallRateLimited =>
+      'L\'hôte limite les requêtes. Réessayez plus tard.';
+
+  @override
+  String get echoInstallRequestTimedOut => 'La requête a expiré.';
+
+  @override
+  String get echoInstallFileTooLarge => 'Ce fichier est trop volumineux.';
+
+  @override
+  String get echoInstallRequestFailed => 'La requête a échoué.';
+
+  @override
+  String get echoInstallTooManyRedirects => 'Trop de redirections.';
+
+  @override
+  String echoInstallHostHttp(int status) {
+    return 'L\'hôte a répondu HTTP $status.';
+  }
+
+  @override
+  String get resetPasswordBody =>
+      'Saisissez l\'adresse e-mail de votre compte et nous vous enverrons un lien pour définir un nouveau mot de passe.';
+
+  @override
+  String get addToCategory => 'Ajouter à une catégorie';
+
+  @override
+  String bulkRemoveConfirm(int count) {
+    return 'Retirer $count titres de votre liste ?';
+  }
+
+  @override
+  String get libraryLabel => 'Bibliothèque';
 }
