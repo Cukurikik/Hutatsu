@@ -143,6 +143,9 @@ class _FakeProfiles implements ViewerProfileStore {
   bool get adultMetadataAllowed => true;
 
   @override
+  bool get isLoadedForCurrentUser => true;
+
+  @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
@@ -183,6 +186,8 @@ void main() {
     sl.registerSingleton<CatalogueRepository>(repo);
     sl.registerSingleton<MyListStore>(_FakeMyListStore());
     sl.registerSingleton<TitleSuggestionService>(TitleSuggestionService(Dio()));
+    // Siklus45 fail-closed: voice needs a loaded identity context.
+    sl.registerSingleton<ViewerProfileStore>(_FakeProfiles('owner'));
 
     available = true;
     listenPrompts = [];
@@ -394,6 +399,7 @@ void main() {
     tester,
   ) async {
     final profiles = _FakeProfiles('owner-a');
+    sl.unregister<ViewerProfileStore>();
     sl.registerSingleton<ViewerProfileStore>(profiles);
     final pending = Completer<String?>();
     onListen = (_) => pending.future;

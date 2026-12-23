@@ -1,6 +1,5 @@
 import '../../core/metadata/streaming_service.dart';
 import '../../core/zmode/metadata_provider_prefs.dart';
-import '../../core/zmode/tmdb_catalogue.dart';
 import 'cubit/home_rows_composer.dart';
 import 'dart:async';
 
@@ -66,6 +65,7 @@ import 'because_you_feedback.dart';
 import 'because_you_feedback_live.dart';
 import 'because_you_row.dart';
 import 'cubit/home_cubit.dart';
+import 'streaming_service_open.dart';
 import 'streaming_services_row.dart';
 import 'home_catalogue_prefs.dart';
 import 'source_catalogue_home_content.dart';
@@ -105,6 +105,10 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
   /// Per-title backdrop copy (genres, year, synopsis), cached as futures so
   /// moving focus back to a title never re-fetches it.
   final Map<String, Future<TvBackdropMeta?>> _metaCache = {};
+
+  /// Busy/deadline/error guard for opening a streaming
+  /// service catalogue from the rail (RB4 siklus 36).
+  final _streamingOpener = StreamingServiceOpener();
 
   /// The focused title per catalogue pane, feeding each pane's backdrop.
   final Map<String, ValueNotifier<MediaItem?>> _focused = {};
@@ -1074,28 +1078,44 @@ section.more == null
     );
   }
 
-  /// Open one service's catalogue, straight to the paginated grid — the rail
-  /// already IS the service picker.
-  Future<void> _openStreamingService(StreamingService s) async {
-    final repo = sl<MetadataRepository>();
-    final more = BrowseMore(
-      sourceId: ZmodeIds.sourceId,
-      kind: 'zm_video',
-      categoryId: CategoryId(TmdbCatalogue.wpRowId(ProviderId(s.id))),
-    );
-    List<MediaItem> first;
-    try {
-      first = await repo.browseMore(more, 1);
-    } catch (_) {
-      first = const [];
-    }
+  void _showStreamingOpenError() {
     if (!mounted) return;
-    await Navigator.of(context).pushSeeAllTv<void>(SeeAllTvRouteArgs(title: s.name, items: first, onTap: (m) => Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: m)), onLoadMore: (page) => repo.browseMore(more, page), filterKind: ZKind.movie, onSearch: (query, filters, page) => repo.streamingServicePage(
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(content: Text(context.l10n.somethingWentWrong)),
+      );
+  }
+
+  /// Open one service's catalogue, straight to the paginated grid — the rail
+  /// already IS the service picker. Shared opener (RB4 siklus 36):
+  /// busy across fetch+push, 30s deadline, honest error instead of
+  /// the old silent catch -> empty grid. Phone twin, same helper.
+  Future<void> _openStreamingService(StreamingService s) {
+    final repo = sl<MetadataRepository>();
+    final navigator = Navigator.of(context);
+    return _streamingOpener.open(
+      service: s,
+      fetchFirst: (more) => repo.browseMore(more, 1),
+      push: (first, more) => navigator.pushSeeAllTv<void>(
+        SeeAllTvRouteArgs(
+          title: s.name,
+          items: first,
+          onTap: (m) =>
+              navigator.pushDetail<void>(DetailRouteArgs(item: m)),
+          onLoadMore: (page) => repo.browseMore(more, page),
+          filterKind: ZKind.movie,
+          onSearch: (query, filters, page) => repo.streamingServicePage(
             ProviderId(s.id),
             query: query,
             filters: filters,
             page: page,
-          )));
+          ),
+        ),
+      ),
+      showError: _showStreamingOpenError,
+      isMounted: () => mounted,
+    );
   }
 
   void _openStreamingServices() => Navigator.of(context).pushStreamingServicesTv<void>();

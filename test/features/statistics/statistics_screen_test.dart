@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fl_chart/fl_chart.dart';
@@ -79,6 +80,7 @@ void main() {
 
   Widget app({
     void Function(String)? onShare,
+    Future<void> Function(String)? shareOverride,
     LegacySummary? legacy,
     // Explicit non-Kids seam by default: with no override and no
     // registered profile store the screen now fails closed into the
@@ -96,6 +98,7 @@ void main() {
       legacy: legacy ?? const LegacySummary(),
       clock: clock,
       onShare: onShare,
+      shareOverride: shareOverride,
       isKidsOverride: isKids,
       incognitoOverride: incognito,
       identityLoadedOverride: identityLoadedOverride,
@@ -743,4 +746,64 @@ void main() {
     expect(texts, hasLength(2));
     expect(texts[1], texts[0]);
   });
+
+  // P0 RB4 isi ulang 26: the Wrapped share is busy + honest-error
+  // guarded (no deadline: the sheet waits on the user). A hung or
+  // throwing share must not stack sheets or fail silently.
+  testWidgets('share hang disables button, second tap rejected', (
+    tester,
+  ) async {
+    await tester.runAsync(seed);
+    var calls = 0;
+    final gate = Completer<void>();
+    await tester.pumpWidget(
+      app(
+        shareOverride: (text) {
+          calls++;
+          return gate.future;
+        },
+      ),
+    );
+    await settle(tester);
+    await tester.ensureVisible(find.text('Share Wrapped'));
+    await settle(tester);
+    await tester.tap(find.text('Share Wrapped'));
+    await settle(tester);
+    expect(calls, 1);
+    final button = tester.widget<FilledButton>(find.byType(FilledButton));
+    expect(button.onPressed, isNull);
+    await tester.tap(find.text('Share Wrapped'));
+    await settle(tester);
+    expect(calls, 1);
+    gate.complete();
+    await settle(tester);
+    final after = tester.widget<FilledButton>(find.byType(FilledButton));
+    expect(after.onPressed, isNotNull);
+  });
+
+  testWidgets('share throw shows error snackbar, retry lands', (
+    tester,
+  ) async {
+    await tester.runAsync(seed);
+    var calls = 0;
+    await tester.pumpWidget(
+      app(
+        shareOverride: (text) async {
+          calls++;
+          if (calls == 1) throw StateError('share failed');
+        },
+      ),
+    );
+    await settle(tester);
+    await tester.ensureVisible(find.text('Share Wrapped'));
+    await settle(tester);
+    await tester.tap(find.text('Share Wrapped'));
+    await settle(tester);
+    expect(calls, 1);
+    expect(find.text('Something went wrong'), findsOneWidget);
+    await tester.tap(find.text('Share Wrapped'));
+    await settle(tester);
+    expect(calls, 2);
+  });
+
 }

@@ -14,6 +14,8 @@ import '../../core/di/injector.dart';
 import '../../core/notify/cs_notify.dart';
 import '../../core/notify/notification_service.dart';
 import '../../core/notify/subscription_store.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
 import '../../core/mode/content_mode.dart';
 import '../../core/models/media_detail.dart';
 import '../../core/models/media_item.dart';
@@ -357,6 +359,29 @@ class DetailTitleActions {
     return name.isEmpty || name == sourceId ? null : name;
   }
 
+  /// Owner/profile/incognito a subscribe belongs to (siklus43,
+  /// review41 needle #2). SubscriptionStore rows are not
+  /// identity-keyed, so contains alone cannot tell our row
+  /// from a new account's re-subscribe of the same source|url
+  /// during the prompt, nor see an incognito flip with no wipe.
+  String _identityContext() {
+    final incognito = IncognitoMode.on;
+    if (!sl.isRegistered<ViewerProfileStore>()) {
+      return 'unloaded/incognito=$incognito';
+    }
+    final profiles = sl<ViewerProfileStore>();
+    // Registered is not loaded (siklus44, jarum review43):
+    // before the load lands ownerKey falls back to the
+    // current owner while activeId is still the previous
+    // context's profile, so that key can equal a later
+    // loaded one. Fail closed until loaded for this user.
+    if (!profiles.isLoadedForCurrentUser) {
+      return 'unloaded/incognito=$incognito';
+    }
+    return '${profiles.ownerKey}/${profiles.activeId}'
+        '/incognito=$incognito';
+  }
+
   Future<void> toggleSubscribe(MediaDetail detail) async {
     final store = sl<SubscriptionStore>();
     final item = itemOf();
@@ -372,8 +397,30 @@ class DetailTitleActions {
       if (mounted) {
         l10n = contextOf().l10n;
       }
-      snack(l10n.notificationsOffFor(item.title));
+      // A re-subscribe during the await (new account, same
+      // source|url) leaves the row present and the toggle
+      // subscribed; claiming off then would contradict the
+      // visible state (siklus44, jarum review43).
+      if (!store.contains(item.sourceId, item.url)) {
+        snack(l10n.notificationsOffFor(item.title));
+      }
     } else {
+      final identityKey = _identityContext();
+      // Unloaded==unloaded must not pass (siklus45, jarum
+      // review44): the unloaded key is identical at capture
+      // and recheck, so a subscribe started before the
+      // identity loaded would claim for an unknown context.
+      // Reject the action itself -- no row, no JIT prompt
+      // for a subscription that cannot be attributed. The
+      // identity always lands (guest 'local' included), so
+      // the user simply taps again once loaded.
+      if (identityKey.startsWith('unloaded/')) {
+        // Never silent (siklus46, jarum review45 #1): a tap
+        // that does nothing looks broken. Say the profile is
+        // still loading; the user taps again once it lands.
+        snack(l10n.backupProfileStillLoading);
+        return;
+      }
       await store.add(
         Subscription(
           sourceId: item.sourceId,
@@ -391,18 +438,47 @@ class DetailTitleActions {
               : ContentMode.anime,
         ),
       );
-      await NotificationService.instance.init(); // ask for permission now
+      await NotificationService.instance.init();
+      // Just-in-time: subscribing is the moment alerts need
+      // the OS permission, so ask now (init/boot never do).
+      // Denied still subscribes; the snack below says so.
+      final alertsAllowed =
+          await NotificationService.instance.requestAlertPermission();
+      // The prompt is a long await. SubscriptionStore is not
+      // identity-keyed (key source|url, device box), unlike the
+      // owner+profile release store: an account flip during the
+      // prompt wipes the row (adoptUser/forgetUser), so recheck
+      // it still exists before claiming a subscription.
+      // Identity recheck beside the row recheck: if the
+      // context flipped under the prompt, do not claim the
+      // subscription for the new context. The row is NOT
+      // rolled back here (unlike the identity-keyed release
+      // store): it may be the new account's own re-subscribe,
+      // and deleting it would undo their explicit action.
+      final rowExists = store.contains(item.sourceId, item.url);
+      final contextSame = _identityContext() == identityKey;
       // Re-read after the await: the locale may have changed meanwhile.
       if (mounted) {
         l10n = contextOf().l10n;
       }
-      snack(
-        await NotificationService.instance.canShowAlerts
-            ? reading
-                  ? l10n.youllBeNotifiedOfNewChaptersFor(item.title)
-                  : l10n.youllBeNotifiedOfNewEpisodesFor(item.title)
-            : l10n.allowNotificationsForAlerts,
-      );
+      // Off only when the row is really gone (wipe during
+      // the prompt). Flip + row still present (siklus44,
+      // jarum review43): the toggle shows subscribed, so an
+      // off snack would contradict it, and claiming the
+      // subscription for the new context is exactly what
+      // the identity recheck forbids -- claim neither; the
+      // toggle state the user sees is the honest signal.
+      if (!rowExists) {
+        snack(l10n.notificationsOffFor(item.title));
+      } else if (contextSame) {
+        snack(
+          alertsAllowed
+              ? reading
+                    ? l10n.youllBeNotifiedOfNewChaptersFor(item.title)
+                    : l10n.youllBeNotifiedOfNewEpisodesFor(item.title)
+              : l10n.allowNotificationsForAlerts,
+        );
+      }
     }
     // Mirror CS subs to native so the background worker picks up the change.
     await CsNotify.sync(store.all());

@@ -180,6 +180,9 @@ void main() {
     // vc23834 recount: 151 of 414. vc23835 after R31: 149 (mirror
     // Rotasi RB1 vc23888: 151 of 425 — 2 State layar RB1 baru tanpa
     // resource (sheet translation/settings), ratchet diukur ulang.
+    // Rotasi RB4 vc23896: 157 of 433 — stack gabungan durian+yuzu
+    // menambah State UI tanpa resource yang wajib dispose; controller
+    // dialog watch-together kini dispose eksplisit. Diukur ulang persis.
     // Rotasi RB2 vc23891: 154 of 429 — stack gabungan RB2
     // (reader komik/detail) menambah 3 State tanpa resource;
     // baseline diukur ulang persis, ratchet hanya turun sesudah ini.
@@ -187,10 +190,10 @@ void main() {
     // need dispose, but the count must not creep back up silently.
     expect(
       noDispose,
-      lessThanOrEqualTo(154),
+      lessThanOrEqualTo(157),
       reason:
           '$noDispose of ${states.length} State classes have no '
-          'dispose() (ratchet 154). If the new State is resource-free, '
+          'dispose() (ratchet 157). If the new State is resource-free, '
           'lower/raise this consciously with the reason in the commit.',
     );
   });

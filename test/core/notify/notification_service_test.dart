@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/logging/app_logger.dart';
 import 'package:hutatsu/core/notify/notification_service.dart';
 import 'package:hutatsu/core/platform/platform_info.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -147,5 +148,61 @@ void main() {
     );
     expect(adapter.requested, isEmpty);
     expect(shown, isEmpty);
+  });
+
+  // AY11 just-in-time: the alert permission is asked only
+  // from an explicit subscribe action, never from init/boot.
+  test('init never requests the alert permission', () async {
+    var requests = 0;
+    final svc = NotificationService.withPlatform(
+      const PlatformInfo.android(),
+      initializer: () async {},
+      permissionRequester: () async {
+        requests++;
+        return true;
+      },
+    );
+    await svc.init();
+    expect(requests, 0);
+  });
+
+  test('requestAlertPermission reports grant and denial', () async {
+    for (final granted in [true, false]) {
+      var requests = 0;
+      final svc = NotificationService.withPlatform(
+        const PlatformInfo.android(),
+        initializer: () async {},
+        permissionRequester: () async {
+          requests++;
+          return granted;
+        },
+      );
+      expect(await svc.requestAlertPermission(), granted);
+      expect(requests, 1);
+    }
+  });
+
+  // Review39 needle: a throwing plugin must not escape into
+  // the subscribe tap; the answer falls back to what the OS
+  // currently allows (false here: no plugin registered).
+  test('requestAlertPermission survives a throwing requester', () async {
+    AppLogger.instance.clearForTest();
+    final svc = NotificationService.withPlatform(
+      const PlatformInfo.android(),
+      initializer: () async {},
+      permissionRequester: () async => throw StateError('no activity'),
+    );
+    expect(await svc.requestAlertPermission(), isFalse);
+    // Review40 needle: the swallowed throw must be diagnosable,
+    // not silent — it lands in the log via ErrorReporting.
+    expect(AppLogger.instance.contents, contains('requestAlertPermission'));
+  });
+
+  test('requestAlertPermission is false off mobile', () async {
+    final svc = NotificationService.withPlatform(
+      const PlatformInfo.other(),
+      initializer: () async {},
+    );
+    expect(await svc.requestAlertPermission(), isFalse);
   });
 }

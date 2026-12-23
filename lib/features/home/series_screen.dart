@@ -26,10 +26,22 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// here. A full-bleed blurred backdrop + glass controls, matching the rest
 /// of this app's "hero" detail pages.
 class SeriesScreen extends StatefulWidget {
-  const SeriesScreen({super.key, required this.group, required this.members});
+  const SeriesScreen({
+    super.key,
+    required this.group,
+    required this.members,
+    this.episodesLoader,
+    this.loadTimeout = const Duration(seconds: 30),
+  });
 
   final SeriesGroup group;
   final List<MediaItem> members;
+
+  /// Test seam; defaults to the catalogue repository.
+  final Future<List<Episode>> Function(MediaItem item)? episodesLoader;
+
+  /// Deadline for one member's episode fetch (P0 RB4 isi ulang 6).
+  final Duration loadTimeout;
 
   @override
   State<SeriesScreen> createState() => _SeriesScreenState();
@@ -66,11 +78,22 @@ class _SeriesScreenState extends State<SeriesScreen>
 
   Future<List<Episode>> _episodesFor(MediaItem item) {
     final key = '${item.sourceId}::${item.id}';
+    // Deadline + Retry eviction below: before P0 RB4 isi ulang 6 a
+    // hanging/failed fetch was cached for the life of the screen —
+    // skeleton forever, or "No episodes found" with no way to retry.
     return _episodesByMember.putIfAbsent(
       key,
-      () =>
-          sl<CatalogueRepository>().episodes(item.url, sourceId: item.sourceId),
+      () => (widget.episodesLoader?.call(item) ??
+              sl<CatalogueRepository>()
+                  .episodes(item.url, sourceId: item.sourceId))
+          .timeout(widget.loadTimeout),
     );
+  }
+
+  void _retryEpisodes(MediaItem item) {
+    setState(() {
+      _episodesByMember.remove('${item.sourceId}::${item.id}');
+    });
   }
 
   void _openEpisode(MediaItem item, List<Episode> episodes, int index) {
@@ -382,6 +405,7 @@ class _SeriesScreenState extends State<SeriesScreen>
             key: ValueKey('${item.sourceId}::${item.id}'),
             item: item,
             episodes: _episodesFor(item),
+            onRetry: () => _retryEpisodes(item),
             onTapEpisode: (episodes, index) =>
                 _openEpisode(item, episodes, index),
           );
@@ -707,9 +731,9 @@ class _MemberRow extends StatelessWidget {
 /// One member's episode list, grouped under its title. The fetch itself is
 /// lazy at the member level — [episodes] is only requested once this widget
 /// actually builds, which for the outer [ListView.builder] means only once
-/// this member's block scrolls near the viewport. A source that fails shows
-/// nothing beyond its header rather than an error block — the other members
-/// still render.
+/// this member's block scrolls near the viewport. A source that fails (or
+/// times out) shows "No episodes found" plus a Retry that evicts the
+/// cached fetch — the other members still render.
 ///
 /// Within one member, rows are revealed in batches ([_batchSize] at a time)
 /// instead of all at once: a long-running show can have hundreds of
@@ -721,11 +745,13 @@ class _MemberEpisodes extends StatefulWidget {
     super.key,
     required this.item,
     required this.episodes,
+    required this.onRetry,
     required this.onTapEpisode,
   });
 
   final MediaItem item;
   final Future<List<Episode>> episodes;
+  final VoidCallback onRetry;
   final void Function(List<Episode> episodes, int index) onTapEpisode;
 
   @override
@@ -796,9 +822,23 @@ class _MemberEpisodesState extends State<_MemberEpisodes> {
             if (list.isEmpty) {
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  'No episodes found',
-                  style: AppText.body.copyWith(color: AppColors.textSecondary),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'No episodes found',
+                        style: AppText.body
+                            .copyWith(color: AppColors.textSecondary),
+                      ),
+                    ),
+                    TextButton(
+                      key: ValueKey(
+                        'series-episodes-retry-${widget.item.id}',
+                      ),
+                      onPressed: widget.onRetry,
+                      child: Text(context.l10n.retry),
+                    ),
+                  ],
                 ),
               );
             }

@@ -5,35 +5,108 @@ part of 'settings_screen.dart';
 // Storage
 // ---------------------------------------------------------------------------
 
-class StorageSettingsScreen extends StatelessWidget {
-  const StorageSettingsScreen({super.key});
+class StorageSettingsScreen extends StatefulWidget {
+  const StorageSettingsScreen({
+    super.key,
+    this.clearTimeout = const Duration(seconds: 30),
+    this.imageCacheClearer,
+    this.providerCacheClearer,
+  });
 
-  Future<void> _clearImageCache(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    PaintingBinding.instance.imageCache.clear();
-    PaintingBinding.instance.imageCache.clearLiveImages();
+  /// Deadline for a cache clear. A hung disk/cache layer must not
+  /// leave the tap without any feedback forever (or let the row be
+  /// spammed while it runs); seam so tests prove the timeout path.
+  final Duration clearTimeout;
+
+  /// Test seams for the two clears; null uses the real cache layers.
+  @visibleForTesting
+  final Future<void> Function()? imageCacheClearer;
+  @visibleForTesting
+  final Future<void> Function()? providerCacheClearer;
+
+  @override
+  State<StorageSettingsScreen> createState() => _StorageSettingsScreenState();
+}
+
+class _StorageSettingsScreenState extends State<StorageSettingsScreen> {
+  bool _clearingImage = false;
+  bool _clearingProvider = false;
+
+  Future<void> _clear({
+    required bool image,
+    required Future<void> Function() action,
+    required String clearedMessage,
+  }) async {
+    if (image ? _clearingImage : _clearingProvider) return;
+    setState(() {
+      if (image) {
+        _clearingImage = true;
+      } else {
+        _clearingProvider = true;
+      }
+    });
+    var ok = true;
     try {
-      await DefaultCacheManager().emptyCache();
+      await action().timeout(widget.clearTimeout);
     } catch (_) {
-      // Best-effort — clearing the live image cache above is the part
-      // that matters for freeing memory immediately.
+      // Includes the deadline and a throwing cache layer: say so
+      // instead of claiming the cache was cleared.
+      ok = false;
+    } finally {
+      if (mounted) {
+        setState(() {
+          if (image) {
+            _clearingImage = false;
+          } else {
+            _clearingProvider = false;
+          }
+        });
+      }
     }
-    if (!context.mounted) return;
+    if (!mounted) return;
     final l10n = context.l10n;
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.imageCacheCleared)),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? clearedMessage : '${l10n.somethingWentWrong} — ${l10n.tryAgain}',
+        ),
+      ),
     );
   }
 
-  Future<void> _clearProviderCache(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    await sl<ProviderDownloader>().clear();
-    if (!context.mounted) return;
-    final l10n = context.l10n;
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.providerCacheCleared)),
-    );
-  }
+  Future<void> _clearImageCache() => _clear(
+    image: true,
+    clearedMessage: context.l10n.imageCacheCleared,
+    action: () async {
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+      final clearer = widget.imageCacheClearer;
+      if (clearer != null) {
+        await clearer();
+      } else {
+        await DefaultCacheManager().emptyCache();
+      }
+    },
+  );
+
+  Future<void> _clearProviderCache() => _clear(
+    image: false,
+    clearedMessage: context.l10n.providerCacheCleared,
+    action: () async {
+      final clearer = widget.providerCacheClearer;
+      if (clearer != null) {
+        await clearer();
+      } else {
+        await sl<ProviderDownloader>().clear();
+      }
+    },
+  );
+
+  Widget _busyTrailing() => const SizedBox(
+    width: 20,
+    height: 20,
+    child: CircularProgressIndicator(strokeWidth: 2),
+  );
 
   /// P0 PX4: prove write/read/delete on Hive,
   /// SharedPreferences, secure storage and the download
@@ -79,7 +152,8 @@ class StorageSettingsScreen extends StatelessWidget {
                 autofocus: true,
                 icon: Icons.image_outlined,
                 title: context.l10n.clearImageCache,
-                onTap: () => _clearImageCache(context),
+                trailing: _clearingImage ? _busyTrailing() : null,
+                onTap: _clearingImage ? null : _clearImageCache,
               ),
               SettingsTile(
                 icon: Icons.health_and_safety_outlined,
@@ -92,7 +166,8 @@ class StorageSettingsScreen extends StatelessWidget {
                 icon: Icons.cleaning_services_outlined,
                 title: context.l10n.clearProviderCache,
                 subtitle: context.l10n.cachedSourceJsFiles,
-                onTap: () => _clearProviderCache(context),
+                trailing: _clearingProvider ? _busyTrailing() : null,
+                onTap: _clearingProvider ? null : _clearProviderCache,
               ),
             ],
           ),

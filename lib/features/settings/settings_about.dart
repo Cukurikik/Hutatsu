@@ -7,7 +7,23 @@ part of 'settings_screen.dart';
 // ---------------------------------------------------------------------------
 
 class AboutSettingsScreen extends StatefulWidget {
-  const AboutSettingsScreen({super.key});
+  const AboutSettingsScreen({
+    super.key,
+    this.actionTimeout = const Duration(seconds: 30),
+    this.betaOptIn,
+    this.setBetaOptIn,
+    this.openUrl,
+  });
+
+  /// Deadline for the beta opt-in write and external link opens; a
+  /// hung store/launcher must not leave this screen silent or
+  /// tappable-racing forever. Seam so tests prove the timeout path.
+  final Duration actionTimeout;
+
+  /// Test seams; null uses UpdateService / launchUrl.
+  final Future<bool> Function()? betaOptIn;
+  final Future<void> Function(bool value)? setBetaOptIn;
+  final Future<bool> Function(Uri uri, LaunchMode mode)? openUrl;
 
   @override
   State<AboutSettingsScreen> createState() => _AboutSettingsScreenState();
@@ -16,22 +32,76 @@ class AboutSettingsScreen extends StatefulWidget {
 class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
   static const WebUrl _websiteUrl = WebUrl('https://hutatsu.vercel.app');
   static const WebUrl _githubUrl = WebUrl('https://github.com/Cukurikik/Hutatsu');
+  static const WebUrl _developerUrl = WebUrl('https://github.com/Cukurikik');
 
   final UpdateService _updateService = UpdateService();
   bool _betaUpdates = false;
+  bool _betaBusy = false;
+  bool _opening = false;
 
   @override
   void initState() {
     super.initState();
-    _updateService.betaOptIn().then((v) {
+    // Init read: catch only, no deadline timer pending on a screen
+    // the user may leave immediately; a failed read keeps the
+    // switch off instead of surfacing an unhandled error.
+    (widget.betaOptIn ?? _updateService.betaOptIn)().then((v) {
       if (mounted) setState(() => _betaUpdates = v);
-    });
+    }).catchError((_) {});
   }
 
+  void _showError() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(content: Text(context.l10n.somethingWentWrong)),
+      );
+  }
+
+  /// Deadline + busy + honest error: a hung/throwing launcher or a
+  /// link that opens in neither mode shows somethingWentWrong
+  /// instead of a silent dead tap (P0 RB4 isi ulang 23).
   Future<void> _open(WebUrl url) async {
-    final uri = Uri.parse(url);
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      await launchUrl(uri, mode: LaunchMode.platformDefault);
+    if (_opening) return;
+    setState(() => _opening = true);
+    try {
+      final uri = Uri.parse(url);
+      final open = widget.openUrl ??
+          (Uri u, LaunchMode m) => launchUrl(u, mode: m);
+      var ok = await open(uri, LaunchMode.externalApplication)
+          .timeout(widget.actionTimeout);
+      if (!ok) {
+        ok = await open(uri, LaunchMode.platformDefault)
+            .timeout(widget.actionTimeout);
+      }
+      if (!ok) _showError();
+    } catch (_) {
+      _showError();
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  Future<void> _setBeta(bool v) async {
+    if (_betaBusy) return;
+    // Turning it on: confirm first so it's never a silent opt-in.
+    if (v && !await confirmJoinBeta(context)) return;
+    if (!mounted) return;
+    setState(() => _betaBusy = true);
+    try {
+      await (widget.setBetaOptIn ?? _updateService.setBetaOptIn)(v)
+          .timeout(widget.actionTimeout);
+      if (!mounted) return;
+      setState(() => _betaUpdates = v);
+      // Then check right away so a waiting beta shows up.
+      if (v && context.mounted) {
+        maybeShowUpdateDialog(context, manual: true);
+      }
+    } catch (_) {
+      _showError();
+    } finally {
+      if (mounted) setState(() => _betaBusy = false);
     }
   }
 
@@ -53,7 +123,7 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.only(top: 24, bottom: 30),
         children: [
-          const _ProfileCard(),
+          _ProfileCard(onDeveloperTap: () => _open(_developerUrl)),
           const SizedBox(height: 24),
           // Contributors — above Social, opens the full list.
           SettingsCard(
@@ -130,17 +200,7 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
                   activeThumbColor: AppColors.textPrimary,
                   inactiveTrackColor: AppColors.surface2,
                   inactiveThumbColor: AppColors.textSecondary,
-                  onChanged: (v) async {
-                    // Turning it on: confirm first so it's never a silent opt-in.
-                    if (v && !await confirmJoinBeta(context)) return;
-                    await _updateService.setBetaOptIn(v);
-                    if (!mounted) return;
-                    setState(() => _betaUpdates = v);
-                    // Then check right away so a waiting beta shows up.
-                    if (v && context.mounted) {
-                      maybeShowUpdateDialog(context, manual: true);
-                    }
-                  },
+                  onChanged: _betaBusy ? null : _setBeta,
                 ),
               ),
               if (sl.isRegistered<AppMode>() &&
@@ -176,7 +236,9 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
 /// The app header: the clean logo mark, name and version floating on the page
 /// (no grey box), then the lead-developer card.
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard();
+  const _ProfileCard({required this.onDeveloperTap});
+
+  final VoidCallback onDeveloperTap;
 
   @override
   Widget build(BuildContext context) {
@@ -194,7 +256,7 @@ class _ProfileCard extends StatelessWidget {
           style: AppText.caption.copyWith(color: AppColors.textTertiary),
         ),
         const SizedBox(height: 20),
-        const _DeveloperRow(),
+        _DeveloperRow(onTap: onDeveloperTap),
       ],
     );
   }
@@ -202,7 +264,9 @@ class _ProfileCard extends StatelessWidget {
 
 /// The "Developer" row inside the profile card.
 class _DeveloperRow extends StatelessWidget {
-  const _DeveloperRow();
+  const _DeveloperRow({required this.onTap});
+
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -212,12 +276,7 @@ class _DeveloperRow extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: () async {
-            final uri = Uri.parse('https://github.com/Cukurikik');
-            if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-              await launchUrl(uri, mode: LaunchMode.platformDefault);
-            }
-          },
+          onTap: onTap,
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(

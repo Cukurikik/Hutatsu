@@ -10,7 +10,27 @@ part of 'settings_screen.dart';
 /// [PlaybackPrefs] singleton; rebuilds after each change so the value
 /// subtitles stay current.
 class PlaybackSettingsScreen extends StatefulWidget {
-  const PlaybackSettingsScreen({super.key});
+  const PlaybackSettingsScreen({
+    super.key,
+    this.actionTimeout = const Duration(seconds: 30),
+    this.clearCache,
+    this.loadCacheBytes,
+    this.toggleWrite,
+  });
+
+  /// Deadline for the cache clear/size reads. A hung cache layer must
+  /// not leave this screen silent or tappable-racing forever; seam so
+  /// tests prove the timeout path.
+  final Duration actionTimeout;
+
+  /// Test seams; null uses MediaCache.
+  final Future<void> Function()? clearCache;
+  final Future<int> Function()? loadCacheBytes;
+
+  /// Test seam wrapping every toggle/picker write; null runs the write
+  /// directly. Lets tests prove the hang/throw path of the shared
+  /// toggle runner without a hung prefs store.
+  final Future<void> Function(Future<void> Function() write)? toggleWrite;
 
   @override
   State<PlaybackSettingsScreen> createState() => _PlaybackSettingsScreenState();
@@ -20,6 +40,13 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   PlaybackPrefs get _prefs => sl<PlaybackPrefs>();
 
   int _cacheBytes = 0;
+  bool _clearingCache = false;
+  bool _toggleBusy = false;
+  // Local slider values held across the guarded write so the thumb
+  // does not snap back while busy; reset from prefs afterwards, so
+  // a failed write honestly reverts (isi ulang 25).
+  double? _countdownVal;
+  double? _megaSkipVal;
   bool _shadersReady = ShaderPresets.downloaded;
   bool _shaderDownloading = false;
   double _shaderProgress = 0;
@@ -36,6 +63,9 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
     _loadCacheSize();
     ShaderPresets.refreshDownloaded().then((v) {
       if (mounted) setState(() => _shadersReady = v);
+    }).catchError((_) {
+      // A failed shader-dir read keeps the last known state instead
+      // of surfacing as an unhandled error on screen open.
     });
   }
 
@@ -46,30 +76,43 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
       _shaderDownloading = true;
       _shaderProgress = 0;
     });
-    final ok = await ShaderPresets.download(
-      onProgress: (p) {
-        if (mounted) setState(() => _shaderProgress = p);
-      },
-    );
-    if (!mounted) return;
-    setState(() {
-      _shaderDownloading = false;
-      _shadersReady = ok;
-    });
-    if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.shaderDownloadFailedCheckNetwork)),
+    try {
+      final ok = await ShaderPresets.download(
+        onProgress: (p) {
+          if (mounted) setState(() => _shaderProgress = p);
+        },
       );
-    } else {
-      // Default to Sharpen so the download has an immediate, visible effect.
-      if (_prefs.videoShaderStyle == 'off') {
-        await _prefs.setVideoShaderStyle('a');
+      if (!mounted) return;
+      setState(() => _shadersReady = ok);
+      if (!ok) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(context.l10n.shaderDownloadFailedCheckNetwork),
+          ),
+        );
+      } else if (_prefs.videoShaderStyle == 'off') {
+        // Default to Sharpen so the download has an immediate, visible
+        // effect; a failed write is an honest error, not unhandled.
+        await _runToggle(() => _prefs.setVideoShaderStyle('a'));
       }
-      if (mounted) setState(() {});
+    } catch (_) {
+      // A throwing download must not stick the busy state or surface
+      // as an unhandled error (P0 RB4 isi ulang 24). No deadline here:
+      // a real shader download may legitimately take over 30 s.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(context.l10n.shaderDownloadFailedCheckNetwork),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _shaderDownloading = false);
     }
   }
 
   Future<void> _pickShaderStyle() async {
+    if (_toggleBusy) return;
     final l10n = context.l10n;
     final picked = await _pick<String>(
       title: l10n.anime4kEnhancement,
@@ -77,11 +120,12 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
       current: _prefs.videoShaderStyle,
     );
     if (picked == null) return;
-    await _prefs.setVideoShaderStyle(picked);
+    await _runToggle(() => _prefs.setVideoShaderStyle(picked));
     if (mounted) setState(() {});
   }
 
   Future<void> _pickShaderTier() async {
+    if (_toggleBusy) return;
     final l10n = context.l10n;
     final picked = await _pick<String>(
       title: l10n.anime4kGPUTier,
@@ -89,7 +133,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
       current: _prefs.videoShaderTier,
     );
     if (picked == null) return;
-    await _prefs.setVideoShaderTier(picked);
+    await _runToggle(() => _prefs.setVideoShaderTier(picked));
     if (mounted) setState(() {});
   }
 
@@ -119,11 +163,12 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   );
 
   Future<void> _onDanmakuChanged(bool value) async {
+    if (_toggleBusy) return;
     if (value && !_canEnableDanmaku) {
       if (mounted) setState(() {});
       return;
     }
-    await _prefs.setDanmakuEnabled(value);
+    await _runToggle(() => _prefs.setDanmakuEnabled(value));
     if (mounted) setState(() {});
   }
 
@@ -159,6 +204,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   }
 
   Future<void> _applyMpvPreset(MpvQualityPreset? preset) async {
+    if (_toggleBusy) return;
     final l10n = context.l10n;
     final identity = _mpvPresetIdentity;
     final gate = evaluateMpvPresetGate(
@@ -188,27 +234,50 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
       bufferSize: _prefs.videoBufferSize,
       bufferLength: _prefs.videoBufferLength,
     );
-    final result = await applyMpvQualityPreset(
-      preset: preset,
-      target: preset == null ? legacy : mpvQualityBundleFor(preset),
-      previousPreset: previousPreset,
-      previous: previousPreset == null
-          ? legacy
-          : mpvQualityBundleFor(previousPreset),
-      gate: gate,
-      // No live player in Settings; the player applies the bundle on open.
-      setProperty: (key, value) async {},
-      persist: ({required preset, required previousPreset, required previous}) =>
-          _prefs.storeMpvQualityPreset(
-            identity: identity,
-            presetId: preset?.id,
-            previousSnapshot: {
-              ...previous.toMap(),
-              'presetId': previousPreset?.id ?? '',
-            },
-          ),
-      refreshShaderChain: (bundle) async {},
-    );
+    // Deadline + busy + honest error like every other Playback write
+    // (isi ulang 25): a hung/throwing persist was silent/unhandled
+    // and the picker stayed openable racing it.
+    setState(() => _toggleBusy = true);
+    late final MpvPresetApplyResult result;
+    try {
+      Future<void> run() async {
+        result = await applyMpvQualityPreset(
+        preset: preset,
+        target: preset == null ? legacy : mpvQualityBundleFor(preset),
+        previousPreset: previousPreset,
+        previous: previousPreset == null
+            ? legacy
+            : mpvQualityBundleFor(previousPreset),
+        gate: gate,
+        // No live player in Settings; the player applies the bundle on open.
+        setProperty: (key, value) async {},
+        persist: ({required preset, required previousPreset, required previous}) =>
+            _prefs.storeMpvQualityPreset(
+              identity: identity,
+              presetId: preset?.id,
+              previousSnapshot: {
+                ...previous.toMap(),
+                'presetId': previousPreset?.id ?? '',
+              },
+            ),
+          refreshShaderChain: (bundle) async {},
+        );
+      }
+
+      await (widget.toggleWrite?.call(run) ?? run())
+          .timeout(widget.actionTimeout);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(l10n.mpvQualityPresetFailed)),
+          );
+      }
+      return;
+    } finally {
+      if (mounted) setState(() => _toggleBusy = false);
+    }
     if (!mounted) return;
     if (result.rolledBack) {
       ScaffoldMessenger.of(
@@ -219,6 +288,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   }
 
   Future<void> _pickMpvPreset() async {
+    if (_toggleBusy) return;
     // String ids so "dismissed" (null) is distinct from the Default option.
     final picked = await _pick<String>(
       title: context.l10n.mpvQualityPreset,
@@ -234,28 +304,82 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   }
 
   Future<void> _rollbackMpvPreset() async {
+    if (_toggleBusy) return;
     final identity = _mpvPresetIdentity;
     if (identity == null) return;
     final stored = _prefs.mpvQualityPresetPreviousFor(identity);
     await _applyMpvPreset(mpvQualityPresetFromId(stored?['presetId']));
   }
 
-  Future<void> _loadCacheSize() async {
-    final n = await MediaCache.sizeBytes();
-    if (mounted) setState(() => _cacheBytes = n);
+  Future<void> _loadCacheSize({bool bounded = false}) async {
+    try {
+      final read = (widget.loadCacheBytes ?? MediaCache.sizeBytes)();
+      // The init read stays unbounded (no pending deadline timer on a
+      // screen the user may leave immediately); only the reload after
+      // a clear is bounded so busy cannot stick on a hung size read.
+      final n = bounded ? await read.timeout(widget.actionTimeout) : await read;
+      if (mounted) setState(() => _cacheBytes = n);
+    } catch (_) {
+      // Keep the last known size; a failed size read must not surface
+      // as an unhandled error or a fabricated 0.
+    }
   }
 
+  /// Deadline + busy + honest error: throw/hang shows
+  /// somethingWentWrong and re-enables the tile for retry instead of
+  /// an unhandled error, a silent dead tap, or a false cleared claim.
   Future<void> _clearCache() async {
-    await MediaCache.clear();
-    await _loadCacheSize();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(context.l10n.cacheCleared)));
+    if (_clearingCache) return;
+    setState(() => _clearingCache = true);
+    try {
+      await (widget.clearCache ?? MediaCache.clear)()
+          .timeout(widget.actionTimeout);
+      await _loadCacheSize(bounded: true);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(context.l10n.cacheCleared)));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.somethingWentWrong)),
+          );
+      }
+    } finally {
+      if (mounted) setState(() => _clearingCache = false);
+    }
+  }
+
+  /// Shared guarded runner for every Playback toggle/picker write: deadline
+  /// + busy + honest error. A hung or throwing prefs write must not
+  /// be silent/unhandled or leave every switch tappable racing the
+  /// write that is still in flight (P0 RB4 isi ulang 23/24). Picker
+  /// entries also refuse to open while busy, so a choice is never
+  /// silently dropped by this runner's busy guard.
+  Future<void> _runToggle(Future<void> Function() write) async {
+    if (_toggleBusy) return;
+    setState(() => _toggleBusy = true);
+    try {
+      await (widget.toggleWrite?.call(write) ?? write())
+          .timeout(widget.actionTimeout);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.somethingWentWrong)),
+          );
+      }
+    } finally {
+      if (mounted) setState(() => _toggleBusy = false);
+    }
   }
 
   /// Multi-select of which fields the in-player info overlay shows.
   Future<void> _pickPlayerInfo() async {
+    if (_toggleBusy) return;
     final selected = _prefs.playerInfoFields.toSet();
     await showModalBottomSheet<void>(
       context: context,
@@ -334,7 +458,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
       for (final f in kPlayerInfoFields)
         if (selected.contains(f.$1)) f.$1,
     ];
-    await _prefs.setPlayerInfoFields(ordered);
+    await _runToggle(() => _prefs.setPlayerInfoFields(ordered));
     if (mounted) setState(() {});
   }
 
@@ -365,6 +489,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   };
 
   Future<void> _pickTvDecoderMode() async {
+    if (_toggleBusy) return;
     final l10n = context.l10n;
     final picked = await _pick<TvDecoderMode>(
       title: l10n.tvDecoderMode,
@@ -372,7 +497,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
       current: _prefs.tvDecoderMode,
     );
     if (picked == null) return;
-    await _prefs.setTvDecoderMode(picked);
+    await _runToggle(() => _prefs.setTvDecoderMode(picked));
     if (mounted) setState(() {});
   }
 
@@ -560,17 +685,19 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   }
 
   Future<void> _pickQuality() async {
+    if (_toggleBusy) return;
     final picked = await _pick<String>(
       title: context.l10n.defaultQuality,
       options: _qualityOptions,
       current: _prefs.defaultQuality,
     );
     if (picked == null) return;
-    await _prefs.setDefaultQuality(picked);
+    await _runToggle(() => _prefs.setDefaultQuality(picked));
     if (mounted) setState(() {});
   }
 
   Future<void> _pickDecoder() async {
+    if (_toggleBusy) return;
     final l10n = context.l10n;
     final picked = await _pick<String>(
       title: l10n.videoDecoder,
@@ -578,11 +705,12 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
       current: _prefs.videoDecoder,
     );
     if (picked == null) return;
-    await _prefs.setVideoDecoder(picked);
+    await _runToggle(() => _prefs.setVideoDecoder(picked));
     if (mounted) setState(() {});
   }
 
   Future<void> _pickRenderer() async {
+    if (_toggleBusy) return;
     final l10n = context.l10n;
     final picked = await _pick<String>(
       title: l10n.videoRenderer,
@@ -590,44 +718,48 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
       current: _prefs.videoOutput,
     );
     if (picked == null) return;
-    await _prefs.setVideoOutput(picked);
+    await _runToggle(() => _prefs.setVideoOutput(picked));
     if (mounted) setState(() {});
   }
 
   Future<void> _pickAudio() async {
+    if (_toggleBusy) return;
     final picked = await _pick<String>(
       title: context.l10n.defaultAudio,
       options: _audioOptions,
       current: _prefs.defaultCategory,
     );
     if (picked == null) return;
-    await _prefs.setDefaultCategory(picked);
+    await _runToggle(() => _prefs.setDefaultCategory(picked));
     if (mounted) setState(() {});
   }
 
   Future<void> _pickSpeed() async {
+    if (_toggleBusy) return;
     final picked = await _pick<double>(
       title: context.l10n.defaultSpeed,
       options: _speedOptions,
       current: _prefs.defaultSpeed,
     );
     if (picked == null) return;
-    await _prefs.setDefaultSpeed(picked);
+    await _runToggle(() => _prefs.setDefaultSpeed(picked));
     if (mounted) setState(() {});
   }
 
   Future<void> _pickSkip() async {
+    if (_toggleBusy) return;
     final picked = await _pick<int>(
       title: context.l10n.doubleTapSkip,
       options: _skipOptions,
       current: _prefs.doubleTapSeconds,
     );
     if (picked == null) return;
-    await _prefs.setDoubleTapSeconds(picked);
+    await _runToggle(() => _prefs.setDoubleTapSeconds(picked));
     if (mounted) setState(() {});
   }
 
   Future<void> _pickGestureSensitivity() async {
+    if (_toggleBusy) return;
     final l10n = context.l10n;
     final picked = await _pick<String>(
       title: l10n.gestureSensitivity,
@@ -639,22 +771,24 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
       current: _prefs.gestureSensitivity,
     );
     if (picked == null) return;
-    await _prefs.setGestureSensitivity(picked);
+    await _runToggle(() => _prefs.setGestureSensitivity(picked));
     if (mounted) setState(() {});
   }
 
   Future<void> _pickOrientation() async {
+    if (_toggleBusy) return;
     final picked = await _pick<String>(
       title: context.l10n.orientationLock,
       options: _orientationOptions,
       current: _prefs.playerOrientation,
     );
     if (picked == null) return;
-    await _prefs.setPlayerOrientation(picked);
+    await _runToggle(() => _prefs.setPlayerOrientation(picked));
     if (mounted) setState(() {});
   }
 
   Future<void> _pickCloseConfirmation() async {
+    if (_toggleBusy) return;
     final l10n = context.l10n;
     final picked = await _pick<String>(
       title: l10n.closeConfirmation,
@@ -662,18 +796,19 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
       current: _prefs.closeConfirmation,
     );
     if (picked == null) return;
-    await _prefs.setCloseConfirmation(picked);
+    await _runToggle(() => _prefs.setCloseConfirmation(picked));
     if (mounted) setState(() {});
   }
 
   Future<void> _pickSeekSecondsForTV() async {
+    if (_toggleBusy) return;
     final picked = await _pick<int>(
       title: context.l10n.seekButtonDuration,
       options: _skipOptions,
       current: _prefs.tvSeekSeconds,
     );
     if (picked == null) return;
-    await _prefs.setTvSeekSeconds(picked);
+    await _runToggle(() => _prefs.setTvSeekSeconds(picked));
     if (mounted) setState(() {});
   }
 
@@ -690,20 +825,36 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   ];
 
   Future<void> _pickMegaSkipDuration() async {
+    if (_toggleBusy) return;
     final picked = await _pick<int>(
       title: context.l10n.megaSkipDuration,
       options: _megaSkipDurationOptions,
       current: _prefs.megaSkipSeconds,
     );
     if (picked == null) return;
-    await _prefs.setMegaSkipSeconds(picked);
+    await _runToggle(() => _prefs.setMegaSkipSeconds(picked));
     if (mounted) setState(() {});
   }
 
   /// Default player picker: Built-in + any installed external players. Streams
   /// then open in the chosen app instead of the in-app player.
   Future<void> _pickPlayer() async {
-    final players = await ExternalPlayer().installed();
+    if (_toggleBusy) return;
+    final List<({String package, String label, bool known})> players;
+    try {
+      players = await ExternalPlayer().installed().timeout(
+        widget.actionTimeout,
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.somethingWentWrong)),
+          );
+      }
+      return;
+    }
     if (!mounted) return;
     // Already known-first from the native side. The ones past the known block
     // still play — header-gated streams included, since those route through the
@@ -741,14 +892,15 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
         : match.isEmpty
         ? ''
         : match.first.label;
-    await _prefs.setExternalPlayer(picked, picked.isEmpty ? '' : label);
+    await _runToggle(() => _prefs.setExternalPlayer(picked, picked.isEmpty ? '' : label));
     if (mounted) setState(() {});
   }
 
   /// A boolean row rendered as a [SwitchListTile.adaptive] styled to sit
   /// inside a [SettingsCard] alongside the [SettingsTile] picker rows.
   Widget _nextEpisodeCountdownRow() {
-    double val = _prefs.nextEpisodeCountdownSeconds.toDouble();
+    double val =
+        _countdownVal ?? _prefs.nextEpisodeCountdownSeconds.toDouble();
     final slider = StatefulBuilder(
       builder: (context, setLocal) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -807,9 +959,20 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                           PlaybackPrefs.nextEpisodeCountdownMin,
                       value: val,
                       label: context.l10n.secondsShort(val.round()),
-                      onChanged: (v) => setLocal(() => val = v),
+                      onChanged: _toggleBusy
+                          ? null
+                          : (v) => setLocal(() {
+                              val = v;
+                              _countdownVal = v;
+                            }),
                       onChangeEnd: (v) async {
-                        await _prefs.setNextEpisodeCountdownSeconds(v.round());
+                        await _runToggle(
+                          () => _prefs.setNextEpisodeCountdownSeconds(
+                            v.round(),
+                          ),
+                        );
+                        _countdownVal = _prefs.nextEpisodeCountdownSeconds
+                            .toDouble();
                         if (mounted) setState(() {});
                       },
                     ),
@@ -836,7 +999,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
     required IconData icon,
     required String title,
     required bool value,
-    required ValueChanged<bool> onChanged,
+    required Future<void> Function(bool) onChanged,
     String? subtitle,
   }) {
     // A SettingsTile with a trailing Switch — identical geometry (icon inset,
@@ -847,10 +1010,11 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
       title: title,
       subtitle: subtitle,
       subtitleMaxLines: null,
-      onTap: () => onChanged(!value),
+      onTap: _toggleBusy ? null : () => _runToggle(() => onChanged(!value)),
       trailing: Switch.adaptive(
         value: value,
-        onChanged: onChanged,
+        onChanged:
+            _toggleBusy ? null : (v) => _runToggle(() => onChanged(v)),
         activeTrackColor: AppColors.accent,
         activeThumbColor: AppColors.textPrimary,
         inactiveTrackColor: AppColors.surface2,
@@ -864,7 +1028,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   /// the value locally while dragging (smooth, no per-tick Hive writes) and
   /// persists on release.
   Widget _megaSkipDurationRow() {
-    double val = _prefs.megaSkipSeconds.toDouble();
+    double val = _megaSkipVal ?? _prefs.megaSkipSeconds.toDouble();
     final slider = StatefulBuilder(
       builder: (context, setLocal) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -919,9 +1083,17 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                           PlaybackPrefs.megaSkipMax - PlaybackPrefs.megaSkipMin,
                       value: val,
                       label: context.l10n.secondsShort(val.round()),
-                      onChanged: (v) => setLocal(() => val = v),
+                      onChanged: _toggleBusy
+                          ? null
+                          : (v) => setLocal(() {
+                              val = v;
+                              _megaSkipVal = v;
+                            }),
                       onChangeEnd: (v) async {
-                        await _prefs.setMegaSkipSeconds(v.round());
+                        await _runToggle(
+                          () => _prefs.setMegaSkipSeconds(v.round()),
+                        );
+                        _megaSkipVal = _prefs.megaSkipSeconds.toDouble();
                         if (mounted) setState(() {});
                       },
                     ),
@@ -1578,7 +1750,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                 icon: Icons.delete_outline_rounded,
                 title: context.l10n.clearImageVideoCache,
                 subtitle: MediaCache.formatBytes(_cacheBytes),
-                onTap: _clearCache,
+                onTap: _clearingCache ? null : _clearCache,
               ),
             ],
           ),
@@ -1667,35 +1839,38 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   }
 
   Future<void> _pickTranslateLanguage() async {
+    if (_toggleBusy) return;
     final picked = await _pick<String>(
       title: context.l10n.translateSubtitlesTo,
       options: [for (final l in kSubtitleLanguages) (l.iso1, l.name)],
       current: _prefs.translateSubtitleTo,
     );
     if (picked == null) return;
-    await _prefs.setTranslateSubtitleTo(picked);
+    await _runToggle(() => _prefs.setTranslateSubtitleTo(picked));
     if (mounted) setState(() {});
   }
 
   Future<void> _pickSubtitleLanguage() async {
+    if (_toggleBusy) return;
     final picked = await showSubtitleLanguagePicker(
       context,
       _prefs.subtitlePreference,
     );
     if (picked == null) return; // dismissed
-    await _prefs.setSubtitlePreference(picked);
+    await _runToggle(() => _prefs.setSubtitlePreference(picked));
     if (mounted) setState(() {});
   }
 
   /// Prompts for the OpenSubtitles API key and saves it to [PlaybackPrefs].
   /// A free key is created at opensubtitles.com → Consumers.
   Future<void> _editSubtitleApiKey() async {
+    if (_toggleBusy) return;
     final key = await showDialog<String>(
       context: context,
       builder: (_) => _ApiKeyDialog(initial: _prefs.subtitleApiKey),
     );
     if (key == null) return; // dismissed
-    await _prefs.setSubtitleApiKey(key.trim());
+    await _runToggle(() => _prefs.setSubtitleApiKey(key.trim()));
     if (mounted) setState(() {});
   }
 }

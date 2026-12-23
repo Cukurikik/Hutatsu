@@ -150,11 +150,19 @@ class _GenresScreenState extends State<GenresScreen> {
     // Built here rather than pulled from GetIt: the catalogue is a thin
     // wrapper over one function and is not registered, and this is a single
     // token-less query that does not belong in the module's wiring.
-    final anilist = AniListCatalogue(AniListCatalogue.dioGql(sl<Dio>()));
-    final fetched = await anilist.genreCollection();
-    if (fetched.isEmpty) return;
-    await GenreCatalog.save(fetched);
-    if (mounted) setState(() {});
+    // P0 RB4 isi ulang 12: guard + deadline so the background top-up
+    // can neither throw unhandled nor hang; cached list already drew.
+    try {
+      final anilist = AniListCatalogue(AniListCatalogue.dioGql(sl<Dio>()));
+      final fetched = await anilist.genreCollection().timeout(
+        const Duration(seconds: 15),
+      );
+      if (fetched.isEmpty) return;
+      await GenreCatalog.save(fetched);
+      if (mounted) setState(() {});
+    } catch (_) {
+      // Keep the list already on screen.
+    }
   }
 
   Future<void> _loadAdultArt() async {
@@ -167,10 +175,9 @@ class _GenresScreenState extends State<GenresScreen> {
     final repo = sl<MetadataRepository>();
     if (!repo.supportsFilters) return;
     try {
-      final res = await repo.searchFiltered(
-        '',
-        filters: genreFilters(kAdultGenre),
-      );
+      final res = await repo
+          .searchFiltered('', filters: genreFilters(kAdultGenre))
+          .timeout(const Duration(seconds: 15));
       final withCover = res.where((m) => m.cover?.isNotEmpty ?? false);
       if (withCover.isEmpty || !mounted) return;
       final hit = withCover.first;
@@ -234,7 +241,10 @@ class _GenreTile extends StatelessWidget {
   /// same unfiltered list and Simkl ignores its own `genre`, so without this
   /// the tap would look like it worked and quietly show the wrong titles.
   void _open(BuildContext context) {
-    if (!sl<MetadataRepository>().supportsFilters) {
+    // P0 RB4 isi ulang 12: an unregistered repository (shells that
+    // never wired metadata) crashed the tap instead of refusing.
+    if (!sl.isRegistered<MetadataRepository>() ||
+        !sl<MetadataRepository>().supportsFilters) {
       final needed = (kind == ZKind.movie || kind == ZKind.tv)
           ? 'TMDB'
           : 'AniList';

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import 'skeleton.dart';
@@ -140,16 +141,60 @@ class EmptyState extends StatelessWidget {
     // At large font scales the column can exceed a short viewport; scroll
     // instead of overflowing (UR14). Unbounded-height hosts (a Column child)
     // keep the plain centered layout — a scroll view cannot size there.
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (!constraints.hasBoundedHeight) return content;
-        return SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: content,
-          ),
-        );
-      },
+    // Siklus68 (jarum68): same intrinsic defect class as
+    // home_empty_views -- LayoutBuilder supports no
+    // intrinsic dimensions, and EmptyState sits inside
+    // slivers (detail_episodes SliverToBoxAdapter), so a
+    // SliverFillRemaining/IntrinsicWidth host asserted.
+    // Report zero intrinsic size; bounded hosts size it
+    // from constraints, unbounded hosts keep plain
+    // content. Boundary: never size EmptyState by
+    // IntrinsicHeight/IntrinsicWidth/dialog/table --
+    // it measures zero there and collapses.
+    return _ZeroIntrinsicSize(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (!constraints.hasBoundedHeight) return content;
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints:
+                  BoxConstraints(minHeight: constraints.maxHeight),
+              child: content,
+            ),
+          );
+        },
+      ),
     );
   }
+}
+
+/// Zero intrinsic size proxy (siklus68): see EmptyState.
+class _ZeroIntrinsicSize extends SingleChildRenderObjectWidget {
+  const _ZeroIntrinsicSize({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderZeroIntrinsicSize();
+}
+
+class _RenderZeroIntrinsicSize extends RenderProxyBox {
+  @override
+  double computeMinIntrinsicWidth(double height) => 0;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => 0;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => 0;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => 0;
+
+  // Siklus69 (jarum69): dry layout too -- a dialog/table
+  // host may ask before real layout, and LayoutBuilder
+  // supports no dry layout either (proved red). Zero,
+  // consistent with the intrinsic size above.
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      constraints.constrain(Size.zero);
 }

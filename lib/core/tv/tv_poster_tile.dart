@@ -41,6 +41,7 @@ class TvPosterTile extends StatefulWidget {
     required this.onTap,
     this.onLongPress,
     this.autofocus = false,
+    this.focusNode,
   });
 
   final String title;
@@ -64,6 +65,11 @@ class TvPosterTile extends StatefulWidget {
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final bool autofocus;
+
+  /// Optional external focus node, so a parent can move
+  /// D-pad focus onto this tile programmatically (e.g.
+  /// first search result after a query replaces the grid).
+  final FocusNode? focusNode;
 
   @override
   State<TvPosterTile> createState() => _TvPosterTileState();
@@ -198,6 +204,7 @@ class _TvPosterTileState extends State<TvPosterTile> {
                 onFocusChange: _onFocusChange,
                 child: TvFocusable(
                   autofocus: widget.autofocus,
+                  focusNode: widget.focusNode,
                   variant: TvFocusVariant.float,
                   scale: 1.04,
                   borderRadius: 12,

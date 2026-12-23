@@ -15,9 +15,24 @@ import '../../core/theme/app_text.dart';
 /// name), gated chips are disabled with the reason shown, and the
 /// gate is re-read after the confirmation dialog before any write.
 class ModePresetHeader extends StatefulWidget {
-  const ModePresetHeader({super.key, this.profileStore, this.playback});
+  const ModePresetHeader({
+    super.key,
+    this.profileStore,
+    this.playback,
+    this.actionTimeout = const Duration(seconds: 30),
+    this.applyPreset,
+  });
   final ViewerProfileStore? profileStore;
   final PlaybackPrefs? playback;
+
+  /// Deadline for the preset write bundle. A hung prefs layer must
+  /// not leave the chips silent or tappable-racing forever; seam so
+  /// tests prove the timeout path.
+  final Duration actionTimeout;
+
+  /// Test seam; null applies through [applyModePreset] with the live
+  /// identity/incognito gates re-read at apply time.
+  final Future<ModePresetBlock?> Function(ModePreset preset)? applyPreset;
   @override
   State<ModePresetHeader> createState() => _ModePresetHeaderState();
 }
@@ -34,6 +49,19 @@ class _ModePresetHeaderState extends State<ModePresetHeader> {
       widget.profileStore ?? sl<ViewerProfileStore>();
   PlaybackPrefs get _playback => widget.playback ?? sl<PlaybackPrefs>();
 
+  bool _busy = false;
+  final _chipFocus = <ModePreset, FocusNode>{
+    for (final preset in ModePreset.values) preset: FocusNode(),
+  };
+
+  @override
+  void dispose() {
+    for (final node in _chipFocus.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
   ModePresetBlock? _block(ModePreset p) => modePresetBlock(
         p,
         identityLoaded: _profiles.isLoadedForCurrentUser,
@@ -41,7 +69,7 @@ class _ModePresetHeaderState extends State<ModePresetHeader> {
       );
 
   Future<void> _tap(ModePreset preset) async {
-    if (_block(preset) != null) return;
+    if (_busy || _block(preset) != null) return;
     final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -56,30 +84,55 @@ class _ModePresetHeaderState extends State<ModePresetHeader> {
             child: Text(l10n.cancel),
           ),
           TextButton(
+            autofocus: true,
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(l10n.apply),
           ),
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
-    final block = await applyModePreset(
-      preset,
-      _playback,
-      identityLoaded: _profiles.isLoadedForCurrentUser,
-      incognito: IncognitoMode.on,
-    );
-    if (!mounted) return;
-    setState(() {});
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          block == null
-              ? l10n.modePresetApplied(_label(l10n, preset))
-              : l10n.modePresetLocked,
-        ),
-      ),
-    );
+    if (confirmed != true || !mounted || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final apply = widget.applyPreset ??
+          (ModePreset p) => applyModePreset(
+                p,
+                _playback,
+                identityLoaded: _profiles.isLoadedForCurrentUser,
+                incognito: IncognitoMode.on,
+              );
+      final block = await apply(preset).timeout(widget.actionTimeout);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              block == null
+                  ? l10n.modePresetApplied(_label(l10n, preset))
+                  : l10n.modePresetLocked,
+            ),
+          ),
+        );
+    } catch (_) {
+      // Throw/hang: honest error, no false "applied" claim. The
+      // underlying writes may still land after the deadline; retry
+      // simply reapplies the same bundle.
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.somethingWentWrong)),
+          );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+        // D-pad: disabling the chips drops focus; hand it back to
+        // the tapped chip so Retry is one press away.
+        _chipFocus[preset]?.requestFocus();
+      }
+    }
   }
 
   @override
@@ -92,7 +145,19 @@ class _ModePresetHeaderState extends State<ModePresetHeader> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.modePresetTitle, style: AppText.headline),
+          Row(
+            children: [
+              Text(l10n.modePresetTitle, style: AppText.headline),
+              if (_busy) ...[
+                const SizedBox(width: 12),
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ],
+            ],
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -101,7 +166,8 @@ class _ModePresetHeaderState extends State<ModePresetHeader> {
                 ChoiceChip(
                   label: Text(_label(l10n, preset)),
                   selected: current == preset,
-                  onSelected: _block(preset) == null
+                  focusNode: _chipFocus[preset],
+                  onSelected: !_busy && _block(preset) == null
                       ? (_) => _tap(preset)
                       : null,
                 ),

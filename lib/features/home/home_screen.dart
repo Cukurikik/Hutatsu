@@ -11,7 +11,6 @@ import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/lifecycle/disposable_scope.dart';
 import '../../core/metadata/streaming_service.dart';
-import '../../core/zmode/tmdb_catalogue.dart';
 import '../../core/platform/apple_tv.dart';
 import '../../core/mihon/mihon_extension_service.dart';
 import '../../core/mode/content_mode.dart';
@@ -80,6 +79,7 @@ import '../../core/zmode/source_matcher.dart';
 import '../../core/zmode/metadata_repository.dart';
 import '../../core/zmode/playback_resolver.dart';
 import '../../core/zmode/zmode_ids.dart';
+import 'streaming_service_open.dart';
 import 'streaming_services_row.dart';
 import 'cubit/home_cubit.dart';
 import 'cubit/home_rows_composer.dart';
@@ -170,6 +170,10 @@ class _HomeViewState extends State<_HomeView> {
   bool _heroPrewarmed = false;
   bool _resumePrewarmed = false;
   bool _openingSourceCatalogueItem = false;
+
+  /// Busy/deadline/error guard for opening a streaming
+  /// service catalogue from the rail (RB4 siklus 36).
+  final _streamingOpener = StreamingServiceOpener();
 
   /// Poster-tinted background colour for the hero-driven adaptive wash
   /// (null → normal theme background). Fed by [FeaturedHero.onArtColor].
@@ -1001,26 +1005,43 @@ class _HomeViewState extends State<_HomeView> {
         isMounted: () => mounted,
       );
 
-  Future<void> _openStreamingService(StreamingService s) async {
-    final repo = sl<MetadataRepository>();
-    final more = BrowseMore(
-      sourceId: ZmodeIds.sourceId,
-      kind: 'zm_video',
-      categoryId: CategoryId(TmdbCatalogue.wpRowId(ProviderId(s.id))),
-    );
-    List<MediaItem> first;
-    try {
-      first = await repo.browseMore(more, 1);
-    } catch (_) {
-      first = const [];
-    }
+  void _showStreamingOpenError() {
     if (!mounted) return;
-    await Navigator.of(context).pushSeeAll<void>(SeeAllRouteArgs(title: s.name, items: first, onTap: (m) => Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: m)), onLoadMore: (page) => repo.browseMore(more, page), filterKind: ZKind.movie, onSearch: (query, filters, page) => repo.streamingServicePage(
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(content: Text(context.l10n.somethingWentWrong)),
+      );
+  }
+
+  // Shared opener (RB4 siklus 36): busy across fetch+push,
+  // 30s deadline, honest error instead of the old silent
+  // catch -> empty grid. TV twin calls the same helper.
+  Future<void> _openStreamingService(StreamingService s) {
+    final repo = sl<MetadataRepository>();
+    final navigator = Navigator.of(context);
+    return _streamingOpener.open(
+      service: s,
+      fetchFirst: (more) => repo.browseMore(more, 1),
+      push: (first, more) => navigator.pushSeeAll<void>(
+        SeeAllRouteArgs(
+          title: s.name,
+          items: first,
+          onTap: (m) =>
+              navigator.pushDetail<void>(DetailRouteArgs(item: m)),
+          onLoadMore: (page) => repo.browseMore(more, page),
+          filterKind: ZKind.movie,
+          onSearch: (query, filters, page) => repo.streamingServicePage(
             ProviderId(s.id),
             query: query,
             filters: filters,
             page: page,
-          )));
+          ),
+        ),
+      ),
+      showError: _showStreamingOpenError,
+      isMounted: () => mounted,
+    );
   }
 
   /// One row of the merged home arrangement, as a sliver. Every [HomeRow]

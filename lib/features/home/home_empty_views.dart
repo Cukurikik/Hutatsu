@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import '../../core/mode/content_mode.dart';
 import '../../core/models/episode.dart';
 import '../../core/models/provider_info.dart';
@@ -117,6 +118,82 @@ class HomeLoadedEmptyView extends StatelessWidget {
   }
 }
 
+/// Centers [child] when it fits and lets it scroll when it does not
+/// (small phone, large system font, Continue row above eating the
+/// remaining sliver height). A plain centered Column overflowed by
+/// 69px at 320x568/textScale 1.3 and pushed Retry off-screen (P0).
+class _ScrollableCenter extends StatelessWidget {
+  const _ScrollableCenter({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    // RB4 siklus67: home puts this inside
+    // SliverFillRemaining(hasScrollBody: false), which
+    // queries the child's intrinsic height every layout.
+    // LayoutBuilder has no intrinsic dimensions and
+    // asserts in debug (the root_shell_tv harness hung
+    // in pumpAndSettle spamming that assertion), so
+    // report zero intrinsic size: the sliver extent
+    // is the remaining viewport space, and the inner
+    // scroll view handles content taller than that.
+    // Width too (siklus68): LayoutBuilder supports no
+    // intrinsic width either, so an IntrinsicWidth host
+    // asserted the same way. Boundary: this view is for
+    // bounded hosts only (SliverFillRemaining, Scaffold
+    // body on TV) -- never put it under IntrinsicHeight/
+    // IntrinsicWidth/dialog/table sizing, which would
+    // measure it as zero and collapse it silently.
+    return _ZeroIntrinsicSize(
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Reports zero intrinsic size so a
+/// SliverFillRemaining(hasScrollBody: false) parent
+/// sizes this to the remaining viewport space instead
+/// of asking a LayoutBuilder for intrinsics it does
+/// not support (height siklus67, width siklus68).
+/// Bounded hosts only: an intrinsic-sizing parent
+/// (IntrinsicHeight/IntrinsicWidth/dialog/table)
+/// measures this as zero -- see _ScrollableCenter.
+class _ZeroIntrinsicSize extends SingleChildRenderObjectWidget {
+  const _ZeroIntrinsicSize({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderZeroIntrinsicSize();
+}
+
+class _RenderZeroIntrinsicSize extends RenderProxyBox {
+  @override
+  double computeMinIntrinsicWidth(double height) => 0;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => 0;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => 0;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => 0;
+
+  // Siklus69 (jarum69): dry layout too -- a dialog/table
+  // host may ask before real layout, and LayoutBuilder
+  // supports no dry layout either (proved red). Zero,
+  // consistent with the intrinsic size above.
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      constraints.constrain(Size.zero);
+}
+
 /// Friendly "nothing installed for this mode yet" state — a mode-aware icon in
 /// a soft accent circle, a warm one-liner, and a single rounded button into
 /// Providers. Replaces the bare [EmptyState] so an empty manga/novel/streaming
@@ -135,7 +212,7 @@ class NoSourcesGuide extends StatelessWidget {
       ContentMode.manga => (Icons.auto_stories_rounded, 'manga'),
       ContentMode.novel => (Icons.menu_book_rounded, 'novels'),
     };
-    return Center(
+    return _ScrollableCenter(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(40, 24, 40, 48),
         child: Column(
@@ -229,10 +306,11 @@ class SourceUnavailable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCloudflare = onSolveCloudflare != null || cloudflareUnsupported;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(36, 40, 36, 56),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+    return _ScrollableCenter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(36, 40, 36, 56),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             width: 88,
@@ -350,7 +428,8 @@ class SourceUnavailable extends StatelessWidget {
                 ),
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }

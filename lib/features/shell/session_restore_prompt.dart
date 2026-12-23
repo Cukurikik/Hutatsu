@@ -23,11 +23,32 @@ import '../reader/manga_reader_screen.dart';
 /// position/page themselves still come from ResumeStore/ReadStore.
 bool _offeredThisLaunch = false;
 
-Future<void> maybeOfferSessionRestore(BuildContext context) async {
+@visibleForTesting
+void resetSessionRestoreOfferForTest() => _offeredThisLaunch = false;
+
+void _showRestoreError(BuildContext context) {
+  if (!context.mounted) return;
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    SnackBar(content: Text(context.l10n.somethingWentWrong)),
+  );
+}
+
+/// [actionTimeout]/[storeOverride]/[clearOverride]/[resumeOverride] are
+/// test seams (RB4 isi ulang 27); production callers pass none of them.
+Future<void> maybeOfferSessionRestore(
+  BuildContext context, {
+  Duration actionTimeout = const Duration(seconds: 30),
+  SessionSnapshotStore? storeOverride,
+  Future<void> Function()? clearOverride,
+  Future<void> Function(BuildContext context, SessionSnapshot snapshot)?
+  resumeOverride,
+}) async {
   if (_offeredThisLaunch) return;
   _offeredThisLaunch = true;
-  if (!sl.isRegistered<SessionSnapshotStore>()) return;
-  final store = sl<SessionSnapshotStore>();
+  if (storeOverride == null && !sl.isRegistered<SessionSnapshotStore>()) {
+    return;
+  }
+  final store = storeOverride ?? sl<SessionSnapshotStore>();
   final snapshot = store.read();
   if (snapshot == null || !context.mounted) return;
   final l10n = context.l10n;
@@ -52,8 +73,28 @@ Future<void> maybeOfferSessionRestore(BuildContext context) async {
       ],
     ),
   );
-  await store.clear();
+  // A hung/throwing clear must never swallow the user's Resume tap:
+  // deadline + honest snackbar, then resume proceeds regardless. The
+  // snapshot may resurface next launch if the clear truly never landed;
+  // that is stated by the snackbar, not hidden.
+  try {
+    await (clearOverride?.call() ?? store.clear()).timeout(actionTimeout);
+  } catch (_) {
+    if (context.mounted) _showRestoreError(context);
+  }
   if (resume != true || !context.mounted) return;
+  try {
+    if (resumeOverride != null) {
+      await resumeOverride(context, snapshot);
+    } else {
+      await _pushResume(context, snapshot);
+    }
+  } catch (_) {
+    if (context.mounted) _showRestoreError(context);
+  }
+}
+
+Future<void> _pushResume(BuildContext context, SessionSnapshot snapshot) async {
   if (snapshot.kind == SessionKind.player) {
     final repo = sl<SourceRepository>();
     await Navigator.of(context).pushPlayer<void>(

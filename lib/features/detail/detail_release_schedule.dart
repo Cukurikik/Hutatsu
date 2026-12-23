@@ -259,7 +259,15 @@ class _DetailReleaseScheduleSectionState
     final schedule = widget.schedule;
     final identity = _identity;
     final store = _store;
-    if (identity == null || store == null || !_gate.canSubscribe) return;
+    if (identity == null) {
+      // Unloaded identity fails closed here too (siklus46,
+      // jarum review45 #1): never a silent dead toggle.
+      if (mounted) {
+        showAppToast(context, context.l10n.backupProfileStillLoading);
+      }
+      return;
+    }
+    if (store == null || !_gate.canSubscribe) return;
     setState(() => _busy = true);
     try {
       final notifId = EntityNumericId(
@@ -293,8 +301,25 @@ class _DetailReleaseScheduleSectionState
           return;
         }
         await NotificationService.instance.init();
+        // Just-in-time: ask when the user turns the release
+        // alert on, never at init/boot. Denied keeps the
+        // subscription and the toast below says so honestly.
+        final canShow =
+            await NotificationService.instance.requestAlertPermission();
+        // The prompt is a long await: identity/gate may have
+        // flipped under it. Roll back rather than schedule an
+        // alert under the wrong profile.
+        if (!_stillSameIdentity(identity)) {
+          await store.remove(
+            identity.owner,
+            identity.profileId,
+            widget.sourceId,
+            widget.url,
+          );
+          await NotificationService.instance.cancelReleaseAlert(notifId);
+          return;
+        }
         await _scheduleAlert(identity, schedule);
-        final canShow = await NotificationService.instance.canShowAlerts;
         if (mounted) {
           showAppToast(
             context,

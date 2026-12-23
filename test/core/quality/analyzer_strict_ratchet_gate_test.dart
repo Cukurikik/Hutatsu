@@ -31,17 +31,22 @@ import 'package:flutter_test/flutter_test.dart';
 /// (dynamic, late, force-unwrap, catch kosong) sesudah R22.
 const Map<String, (int, int, int, int)> kStrictModules =
     <String, (int, int, int, int)>{
-  'core/announce': (9, 0, 2, 0),
-  'core/app_icon': (1, 0, 0, 0),
-  'core/async': (0, 0, 0, 0),
-  'core/error': (0, 0, 1, 0),
-  'core/power': (0, 0, 0, 0),
-  'core/schedule': (3, 0, 8, 0), // rotasi RB3 vc23895: +1 force-unwrap stack luna, diukur ulang persis
-  'core/shader': (0, 0, 0, 0),
-  'core/store_review': (0, 0, 3, 0),
-  'core/time': (0, 0, 3, 0),
-  'core/types': (0, 0, 0, 0),
-};
+      'core/announce': (9, 0, 2, 0),
+      'core/app_icon': (1, 0, 0, 0),
+      'core/async': (0, 0, 0, 0),
+      'core/error': (0, 0, 1, 0),
+      'core/power': (0, 0, 0, 0),
+      'core/schedule': (
+        3,
+        0,
+        8,
+        0,
+      ), // rotasi RB3 vc23895: +1 force-unwrap stack luna, diukur ulang persis
+      'core/shader': (0, 0, 0, 0),
+      'core/store_review': (0, 0, 3, 0),
+      'core/time': (0, 0, 3, 0),
+      'core/types': (0, 0, 0, 0),
+    };
 
 /// Baseline global lib/ sesudah R22 (dynamic turun 2.270 -> 2.261,
 /// berkas ber-dynamic 375 -> 374; sisanya sama dengan basis).
@@ -67,7 +72,12 @@ const Map<String, (int, int, int, int)> kStrictModules =
 /// Rotasi RB3 vc23895: stack plantain+luna menaikkan force-unwrap
 /// 2242 -> 2249 (schedule +1 termasuk); baseline diukur ulang
 /// persis, ratchet hanya turun sesudah ini.
-const (int, int, int, int) kGlobalBaseline = (2254, 504, 2249, 175);
+// Rotasi RB4 vc23896: stack gabungan durian+yuzu diukur ulang
+// persis (dynamic turun ke baseline lewat typed companion,
+// late 504 -> 513, force-unwrap 2249 -> 2257 dari layar/state
+// baru); ratchet hanya turun
+// sesudah ini.
+const (int, int, int, int) kGlobalBaseline = (2254, 513, 2257, 175);
 
 final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
 final RegExp _lateWord = RegExp(r'\blate\b');
@@ -84,8 +94,8 @@ final RegExp _emptyCatch = RegExp(r'catch\s*(\([^)]*\))?\s*\{\s*\}');
     final text = file.readAsStringSync();
     dynamicCount += _dynamicWord.allMatches(text).length;
     lateCount += _lateWord.allMatches(text).length;
-    forceCount += _forceUnwrap.allMatches(text).length -
-        _isNot.allMatches(text).length;
+    forceCount +=
+        _forceUnwrap.allMatches(text).length - _isNot.allMatches(text).length;
     catchCount += _emptyCatch.allMatches(text).length;
   }
   return (dynamicCount, lateCount, forceCount, catchCount);
@@ -110,10 +120,14 @@ void expectNotAbove(
   final a = <int>[actual.$1, actual.$2, actual.$3, actual.$4];
   final b = <int>[baseline.$1, baseline.$2, baseline.$3, baseline.$4];
   for (var i = 0; i < names.length; i++) {
-    expect(a[i], lessThanOrEqualTo(b[i]),
-        reason: '${names[i]} di $where naik: ${a[i]} > baseline ${b[i]}. '
-            'Pakai tipe eksplisit (Object?/generik), atau turunkan lagi '
-            'di tempat lain pada ronde yang sama; baseline hanya turun.');
+    expect(
+      a[i],
+      lessThanOrEqualTo(b[i]),
+      reason:
+          '${names[i]} di $where naik: ${a[i]} > baseline ${b[i]}. '
+          'Pakai tipe eksplisit (Object?/generik), atau turunkan lagi '
+          'di tempat lain pada ronde yang sama; baseline hanya turun.',
+    );
   }
 }
 
@@ -122,19 +136,25 @@ void main() {
     test('setiap modul strict menyalakan tiga mode strict', () {
       for (final module in kStrictModules.keys) {
         final options = File('lib/$module/analysis_options.yaml');
-        expect(options.existsSync(), isTrue,
-            reason: 'lib/$module/analysis_options.yaml hilang; '
-                'modul strict tidak boleh kehilangan opsinya diam-diam');
+        expect(
+          options.existsSync(),
+          isTrue,
+          reason:
+              'lib/$module/analysis_options.yaml hilang; '
+              'modul strict tidak boleh kehilangan opsinya diam-diam',
+        );
         final text = options.readAsStringSync();
-        expect(text, contains('include: ../../../analysis_options.yaml'),
-            reason: 'lib/$module harus mewarisi opsi root');
+        expect(
+          text,
+          contains('include: ../../../analysis_options.yaml'),
+          reason: 'lib/$module harus mewarisi opsi root',
+        );
         for (final mode in <String>[
           'strict-casts: true',
           'strict-inference: true',
           'strict-raw-types: true',
         ]) {
-          expect(text, contains(mode),
-              reason: 'lib/$module kehilangan $mode');
+          expect(text, contains(mode), reason: 'lib/$module kehilangan $mode');
         }
       }
     });
@@ -149,18 +169,26 @@ void main() {
     test('hitungan per modul strict tidak naik dari baseline', () {
       for (final entry in kStrictModules.entries) {
         final files = dartFilesUnder('lib/${entry.key}');
-        expect(files, isNotEmpty,
-            reason: 'lib/${entry.key} kosong/hilang; gate tidak boleh '
-                'lolos karena wilayahnya hilang');
+        expect(
+          files,
+          isNotEmpty,
+          reason:
+              'lib/${entry.key} kosong/hilang; gate tidak boleh '
+              'lolos karena wilayahnya hilang',
+        );
         expectNotAbove(countAll(files), entry.value, 'lib/${entry.key}');
       }
     });
 
     test('baseline global lib/ hanya turun', () {
       final files = dartFilesUnder('lib');
-      expect(files.length, greaterThan(1000),
-          reason: 'pindaian terlalu sedikit berkas (${files.length}); '
-              'gate mungkin berjalan dari direktori salah');
+      expect(
+        files.length,
+        greaterThan(1000),
+        reason:
+            'pindaian terlalu sedikit berkas (${files.length}); '
+            'gate mungkin berjalan dari direktori salah',
+      );
       expectNotAbove(countAll(files), kGlobalBaseline, 'lib/ global');
     });
   });

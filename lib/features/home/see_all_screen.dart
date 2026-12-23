@@ -23,9 +23,11 @@ import 'see_all_screen_tv.dart';
 /// long-press handlers so an item opens the same Detail / info card.
 ///
 /// When [onLoadMore] is provided the grid paginates: scrolling near the bottom
-/// fetches the next page and appends it (infinite scroll). When it's null the
-/// grid is a fixed list over [items] — byte-for-byte the pre-pagination
-/// behaviour, so search / JS / non-paginating callers are unchanged.
+/// fetches the next page and appends it (infinite scroll). A first page short
+/// enough to fit without scrolling index-loads page 2 instead (RB4 siklus 38,
+/// phone twin of the TV trigger). When it's null the grid is a fixed list
+/// over [items] — byte-for-byte the pre-pagination behaviour, so search / JS /
+/// non-paginating callers are unchanged.
 class SeeAllScreen extends StatefulWidget {
   const SeeAllScreen({
     super.key,
@@ -40,6 +42,7 @@ class SeeAllScreen extends StatefulWidget {
     this.filterKind,
     this.initialFilters = const MetaFilters(),
     this.surface = CustomPosterSurface.home,
+    this.actionTimeout = const Duration(seconds: 30),
   });
 
   final String title;
@@ -63,6 +66,15 @@ class SeeAllScreen extends StatefulWidget {
 
   /// Optional query/filter fetcher. When set, the app bar exposes search and
   /// filters and the grid can be refreshed without leaving this page.
+  ///
+  /// Empty-query contract (RB4 siklus 38, jarum review37): paging routes
+  /// through this fetcher with the SUBMITTED query, which is '' before any
+  /// search — and a short first page index-loads page 2 on open. Callers
+  /// must therefore treat `onSearch('', filters, page)` for page > 1 as
+  /// browsing the catalogue (the production streaming caller does:
+  /// streamingServicePage with an empty query is the catalogue), never as
+  /// an error or an empty result. A future search-only caller whose
+  /// empty-query semantics differ must not pass [onSearch] alone.
   final Future<MediaItemPage> Function(
     String query,
     MetaFilters filters,
@@ -71,6 +83,15 @@ class SeeAllScreen extends StatefulWidget {
   onSearch;
   final ZKind? filterKind;
   final MetaFilters initialFilters;
+
+  /// Deadline for [onSearch]/[onLoadMore] fetches (RB4 siklus 35):
+  /// only some callers wrap their fetch in a timeout, so a hung
+  /// source spun this grid forever with no Retry. The deadline
+  /// lives here so every caller gets the honest failed state.
+  /// Seam so tests prove the hang path. Future.timeout does not
+  /// cancel the fetch underneath (no CancelToken in the chain);
+  /// a late result is discarded by the generation check.
+  final Duration actionTimeout;
 
   /// Custom Poster Source surface for this grid. See [CustomPosterSurface].
   final CustomPosterSurface surface;
@@ -94,7 +115,37 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
   int _page = 1;
   bool _loading = false;
   bool _end = false;
+
+  /// True when the last next-page fetch failed: pagination is NOT
+  /// over (the page did not advance), the footer says so honestly
+  /// and offers Retry instead of silently ending the grid. Phone
+  /// twin of the TV state (RB4 siklus 34, jarum review33 #1).
+  /// Busy is [_loading]; the deadline lives in the caller wrapper
+  /// (e.g. streaming 30 s), exactly like TV.
+  bool _loadMoreFailed = false;
+
+  /// True when the first search page failed: an honest error with
+  /// Retry, never a fake "no results" (RB4 siklus 34).
+  bool _queryFailed = false;
+
+  /// The query/filters whose pages are on screen, captured when
+  /// [_runQuery] starts (RB4 siklus 35). Load-more must page THIS
+  /// query: reading the live text field mixed page 2 of an edited,
+  /// unsubmitted query into page 1 of the submitted one.
+  String _activeQuery = '';
+  late MetaFilters _activeFilters;
   bool _showNextPage = false;
+
+  /// Consecutive fetched pages that added nothing new
+  /// (empty or all duplicates, hasMore still true). Sparse
+  /// paging is legal (R63), so this never ends paging; it
+  /// only caps the automatic short-grid chain (siklus44,
+  /// jarum review38): a server that keeps answering
+  /// empty/duplicate hasMore=true pages must not be
+  /// fetched forever by a grid that cannot scroll. The
+  /// manual next-page button and scroll paging continue.
+  int _noFreshPages = 0;
+  static const _maxAutoNoFreshPages = 3;
   bool _searching = false;
   final _latestQuery = LatestOnly();
   late MetaFilters _filters;
@@ -104,6 +155,7 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
   void initState() {
     super.initState();
     _filters = widget.initialFilters;
+    _activeFilters = widget.initialFilters;
     _lazyConsumed = _items.length;
     if (widget.onLoadMore != null ||
         widget.onSearch != null ||
@@ -120,37 +172,100 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
   }
 
   void _onScroll() {
-    if (_loading || _end || !_controller.hasClients) return;
+    // No auto-retry after a failure: scrolling must not hammer a
+    // down source; the footer Retry is the explicit way back.
+    if (_loading ||
+        _end ||
+        _loadMoreFailed ||
+        _queryFailed ||
+        !_controller.hasClients) {
+      return;
+    }
     final pos = _controller.position;
     if (pos.pixels >= pos.maxScrollExtent * 0.8) {
       _loadMore();
     }
   }
 
+  /// Index-based trigger (RB4 siklus 38, jarum review37 — phone
+  /// twin of the TV trigger, narrowed to the short grid): when
+  /// a cell within the last two rows is BUILT and the grid
+  /// cannot scroll at all, fetch the next page. A first page
+  /// short enough to fit the viewport never fires [_onScroll],
+  /// so page 2 was never requested in onLoadMore or
+  /// search-only mode. The maxScrollExtent check at fire time
+  /// is what keeps this from becoming a prefetch: the build
+  /// cache constructs the last rows of a normal scrollable
+  /// grid too, and those grids keep paging by scroll exactly
+  /// as before (proven by the 30-item tests). A grid still
+  /// short after an append chains the next page until it can
+  /// scroll, the catalogue ends, or a fetch fails — the
+  /// failure guard re-checked at fire time stops any
+  /// auto-retry hammering a down source. Scheduled post-frame
+  /// so it never calls setState during build.
+  /// lazyFixedList batches are local, so on a normal
+  /// (scrollable) grid this stays scroll-only and the lazy
+  /// reveal is intact; but a batch that fits a very large
+  /// screen whole can never scroll (siklus44, jarum
+  /// review38), so the same extent==0 guard reveals more
+  /// batches until the grid can scroll or the list ends.
+  /// The mounted re-check in the callback covers dispose /
+  /// query change while it was queued; a tiny extent > 0
+  /// needs no trigger because _onScroll's 0.8 threshold is
+  /// reachable by that small scroll.
+  void _maybeLoadFromIndex(int index) {
+    if ((widget.onLoadMore == null &&
+            widget.onSearch == null &&
+            !widget.lazyFixedList) ||
+        _loading ||
+        _end ||
+        _loadMoreFailed ||
+        _queryFailed ||
+        _noFreshPages >= _maxAutoNoFreshPages) {
+      return;
+    }
+    if (index < _items.length - posterGridColumns(context) * 2) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          _loading ||
+          _end ||
+          _loadMoreFailed ||
+          _queryFailed ||
+          _noFreshPages >= _maxAutoNoFreshPages) {
+        return;
+      }
+      if (!_controller.hasClients || _controller.position.maxScrollExtent > 0) {
+        return;
+      }
+      _loadMore();
+    });
+  }
+
   Future<void> _loadMore() async {
     final loader = widget.onLoadMore;
     if ((loader == null && widget.onSearch == null && !widget.lazyFixedList) ||
         _loading ||
-        _end) {
+        _end ||
+        _queryFailed) {
       return;
     }
     final generation = _latestQuery.current;
     setState(() {
       _loading = true;
       _showNextPage = false;
+      _loadMoreFailed = false;
     });
     List<MediaItem> next = const [];
     MediaItemPage? searchPage;
+    var failed = false;
     try {
       if (widget.onSearch != null) {
-        searchPage = await widget.onSearch!(
-          _queryController.text.trim(),
-          _filters,
-          _page + 1,
-        );
+        searchPage = await widget
+            .onSearch!(_activeQuery, _activeFilters, _page + 1)
+            .timeout(widget.actionTimeout);
         next = searchPage.items;
       } else if (loader != null) {
-        next = await loader(_page + 1);
+        next = await loader(_page + 1).timeout(widget.actionTimeout);
       } else if (widget.lazyFixedList) {
         // Raw offset, not _items.length: a batch that dedupes away
         // must still be consumed, or the next scroll re-reads it and
@@ -161,19 +276,32 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
         _lazyConsumed += next.length;
         while (appendDeduped(_items, next, (m) => m.identityKey).isEmpty &&
             _lazyConsumed < widget.items.length) {
-          final batch =
-              widget.items.skip(_lazyConsumed).take(_lazyBatch).toList();
+          final batch = widget.items
+              .skip(_lazyConsumed)
+              .take(_lazyBatch)
+              .toList();
           _lazyConsumed += batch.length;
           next = [...next, ...batch];
         }
       }
     } catch (_) {
-      next = const [];
+      // A failed page is not the end of the catalogue: keep _end
+      // false and _page unadvanced so Retry refetches this page.
+      failed = true;
     }
     if (!mounted || !_latestQuery.isCurrent(generation)) return;
+    if (failed) {
+      setState(() {
+        _loading = false;
+        _loadMoreFailed = true;
+        _showNextPage = false;
+      });
+      return;
+    }
     // Canonical identity (MediaItem.identityKey); the initial page
     // itself is shown as delivered, only later pages dedupe.
     final fresh = appendDeduped(_items, next, (m) => m.identityKey);
+    _noFreshPages = fresh.isEmpty ? _noFreshPages + 1 : 0;
     setState(() {
       _loading = false;
       if (searchPage != null) {
@@ -195,26 +323,39 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
     final search = widget.onSearch;
     if (search == null) return;
     final generation = _latestQuery.next();
+    _activeQuery = query.trim();
+    _activeFilters = _filters;
     setState(() {
       _items.clear();
       _page = 1;
+      _noFreshPages = 0;
       _end = false;
+      _loadMoreFailed = false;
+      _queryFailed = false;
       _loading = true;
       _showNextPage = false;
     });
     var first = const MediaItemPage(items: <MediaItem>[], hasMore: false);
+    var failed = false;
     try {
-      first = await search(query.trim(), _filters, 1);
+      first = await search(
+        query.trim(),
+        _filters,
+        1,
+      ).timeout(widget.actionTimeout);
     } catch (_) {
-      first = const MediaItemPage(items: <MediaItem>[], hasMore: false);
+      // A failed first page is not "no results": say so and offer
+      // Retry instead of an empty grid that looks like an answer.
+      failed = true;
     }
     if (!mounted || !_latestQuery.isCurrent(generation)) return;
     final fresh = dedupeBy(first.items, (m) => m.identityKey);
     setState(() {
       _items.addAll(fresh);
       _loading = false;
-      _end = !first.hasMore;
-      _showNextPage = first.hasMore;
+      _queryFailed = failed;
+      _end = !failed && !first.hasMore;
+      _showNextPage = !failed && first.hasMore;
     });
   }
 
@@ -255,6 +396,7 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
         tagsFor: widget.tagsFor,
         onLoadMore: widget.onLoadMore,
         onSearch: widget.onSearch,
+        actionTimeout: widget.actionTimeout,
         filterKind: widget.filterKind,
         initialFilters: widget.initialFilters,
         surface: widget.surface,
@@ -339,9 +481,30 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
                 children: [
                   if (_loading)
                     const CircularProgressIndicator()
-                  else
+                  else if (_queryFailed) ...[
+                    Text(context.l10n.failedToLoad),
+                    const SizedBox(height: 12),
+                    TextButton.icon(
+                      key: const ValueKey('see-all-query-retry'),
+                      onPressed: () => _runQuery(_queryController.text),
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: Text(context.l10n.retry),
+                    ),
+                  ] else if (_loadMoreFailed) ...[
+                    Text(context.l10n.failedToLoad),
+                    const SizedBox(height: 12),
+                    TextButton.icon(
+                      key: const ValueKey('see-all-load-more-retry'),
+                      onPressed: _loadMore,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: Text(context.l10n.retry),
+                    ),
+                  ] else
                     Text(context.l10n.noResults),
-                  if (_showNextPage && !_loading) ...[
+                  if (_showNextPage &&
+                      !_loading &&
+                      !_queryFailed &&
+                      !_loadMoreFailed) ...[
                     const SizedBox(height: 12),
                     TextButton.icon(
                       key: const ValueKey('see-all-next-page'),
@@ -354,7 +517,8 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
               ),
             )
           : GridView.builder(
-              scrollCacheExtent: ScrollCacheExtent.pixels(800), controller: paginating ? _controller : null,
+              scrollCacheExtent: ScrollCacheExtent.pixels(800),
+              controller: paginating ? _controller : null,
               padding: const EdgeInsets.all(16),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: posterGridColumns(context),
@@ -366,6 +530,7 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
               ),
               itemCount: _items.length,
               itemBuilder: (context, i) {
+                _maybeLoadFromIndex(i);
                 final item = _items[i];
                 return RevealItem(
                   index: i,
@@ -413,7 +578,39 @@ class _SeeAllScreenState extends State<SeeAllScreen> {
                 ),
               ),
             )
-          : _showNextPage && _items.isNotEmpty
+          : (_queryFailed || _loadMoreFailed) &&
+                !_loading &&
+                (_items.isNotEmpty || widget.onSearch == null)
+          ? SizedBox(
+              height: 56,
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      context.l10n.failedToLoad,
+                      style: AppText.body.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    TextButton.icon(
+                      key: ValueKey(
+                        _queryFailed
+                            ? 'see-all-query-retry'
+                            : 'see-all-load-more-retry',
+                      ),
+                      onPressed: _queryFailed
+                          ? () => _runQuery(_queryController.text)
+                          : _loadMore,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: Text(context.l10n.retry),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : _showNextPage && _items.isNotEmpty && !_loadMoreFailed
           ? SizedBox(
               height: 56,
               child: Center(

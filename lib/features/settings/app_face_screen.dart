@@ -43,7 +43,11 @@ class _AppFaceScreenState extends State<AppFaceScreen> {
         children: [
           // ── App icon ──────────────────────────────────────────────────────
           // Android-only: iOS has an unrelated API and TV has no icon picker.
-          if (_icons.supported) ...[
+          // Hidden while a single icon ships: a one-card "picker" whose
+          // only card is already selected is a dead control. _reconcileIcon
+          // still runs above, so a stale legacy pref migrates even with
+          // the section hidden.
+          if (_icons.supported && AppIconService.options.length > 1) ...[
             SettingsSectionLabel(context.l10n.appIcon),
             _blurb(context.l10n.appIconBlurb),
             const SizedBox(height: 10),

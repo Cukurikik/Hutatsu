@@ -66,7 +66,15 @@ class _PosterCardSettingsScreenState extends State<PosterCardSettingsScreen> {
   PlaybackPrefs get prefs => sl<PlaybackPrefs>();
 
   Future<void> _change(Future<void> change) async {
-    await change;
+    try {
+      await change;
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.somethingWentWrong)),
+        );
+      }
+    }
     if (mounted) setState(() {});
   }
 
@@ -367,7 +375,23 @@ class _PosterCardSettingsScreenState extends State<PosterCardSettingsScreen> {
 }
 
 class CustomPosterSourceSection extends StatefulWidget {
-  const CustomPosterSourceSection({super.key});
+  const CustomPosterSourceSection({
+    super.key,
+    this.savePattern,
+    this.clearPattern,
+    this.resetPattern,
+    this.actionTimeout = const Duration(seconds: 30),
+  });
+
+  /// Test seams; production uses [CustomPosterPrefs].
+  final Future<void> Function(String)? savePattern;
+  final Future<void> Function()? clearPattern;
+  final Future<void> Function()? resetPattern;
+
+  /// Deadline for save/clear/reset. A hung prefs layer must not
+  /// leave the buttons dead (or double-tappable) forever; seam so
+  /// tests prove the timeout path.
+  final Duration actionTimeout;
   @override
   State<CustomPosterSourceSection> createState() =>
       CustomPosterSourceSectionState();
@@ -377,6 +401,7 @@ class CustomPosterSourceSectionState extends State<CustomPosterSourceSection> {
   late TextEditingController _controller;
   String? _validationError;
   bool _dirty = false;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -397,31 +422,57 @@ class CustomPosterSourceSectionState extends State<CustomPosterSourceSection> {
     });
   }
 
-  Future<void> _save() async {
-    await CustomPosterPrefs.setPattern(_controller.text);
-    setState(() {
-      _dirty = false;
-      _controller.text = CustomPosterPrefs.pattern;
-    });
+  Future<void> _run(
+    Future<void> Function() action,
+    void Function() onDone,
+  ) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action().timeout(widget.actionTimeout);
+      if (!mounted) return;
+      setState(onDone);
+    } catch (_) {
+      // Throw/hang: say so, keep the draft, buttons revive in
+      // finally so the user can retry instead of a silent dead tap
+      // (or setState after dispose on a slow write).
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.somethingWentWrong)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
-  Future<void> _clear() async {
-    await CustomPosterPrefs.clearPattern();
-    setState(() {
+  Future<void> _save() => _run(
+    () => (widget.savePattern ?? CustomPosterPrefs.setPattern)(
+      _controller.text,
+    ),
+    () {
+      _dirty = false;
+      _controller.text = CustomPosterPrefs.pattern;
+    },
+  );
+
+  Future<void> _clear() => _run(
+    widget.clearPattern ?? CustomPosterPrefs.clearPattern,
+    () {
       _dirty = false;
       _controller.clear();
       _validationError = null;
-    });
-  }
+    },
+  );
 
-  Future<void> _reset() async {
-    await CustomPosterPrefs.reset();
-    setState(() {
+  Future<void> _reset() => _run(
+    widget.resetPattern ?? CustomPosterPrefs.reset,
+    () {
       _dirty = false;
       _controller.text = CustomPosterPrefs.pattern;
       _validationError = null;
-    });
-  }
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -506,7 +557,7 @@ class CustomPosterSourceSectionState extends State<CustomPosterSourceSection> {
                   Expanded(
                     child: FilledButton(
                       // Never persist a pattern the resolver would reject.
-                      onPressed: _dirty && _validationError == null
+                      onPressed: _dirty && _validationError == null && !_busy
                           ? _save
                           : null,
                       child: Text(l10n.save),
@@ -515,7 +566,7 @@ class CustomPosterSourceSectionState extends State<CustomPosterSourceSection> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: isActive ? _clear : null,
+                      onPressed: isActive && !_busy ? _clear : null,
                       child: Text(l10n.clear),
                     ),
                   ),
@@ -523,7 +574,7 @@ class CustomPosterSourceSectionState extends State<CustomPosterSourceSection> {
                   if (isActive)
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: _reset,
+                        onPressed: _busy ? null : _reset,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.accent,
                           side: BorderSide(color: AppColors.accent),

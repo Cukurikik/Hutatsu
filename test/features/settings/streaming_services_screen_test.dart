@@ -7,6 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/di/injector.dart' show sl;
 import 'package:hutatsu/core/metadata/streaming_providers.dart';
+import 'package:hutatsu/core/metadata/streaming_service.dart';
+import 'package:hutatsu/core/models/media_item.dart';
+import 'package:hutatsu/core/models/provider_info.dart';
+import 'package:hutatsu/core/routing/app_routes.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/ui/streaming_prefs.dart';
 import 'package:hutatsu/features/settings/streaming_services_screen.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
@@ -189,5 +194,238 @@ void main() {
     await t.pumpWidget(harness());
     await t.pumpAndSettle();
     expect(asked, everyElement('GB'));
+  });
+
+  // RB4 siklus 33 (jarum review32 #3): phone twin of the TV
+  // deadline/busy/honest-error guards (siklus 30+32).
+  const svc = StreamingService(
+    id: EntityNumericId(8),
+    name: 'Netflix',
+    logoPath: null,
+    priority: 0,
+  );
+  const film = MediaItem(
+    id: EntityId('m1'),
+    title: 'A Film',
+    url: WebUrl('https://example.com/film'),
+    type: ProviderType.anime,
+    sourceId: SourceId('src'),
+  );
+
+  Widget deadlineHarness({
+    required Future<List<StreamingService>> Function() list,
+    Future<List<MediaItem>> Function()? browse,
+    Future<List<MediaItem>> Function(int page)? loadMore,
+    Route<dynamic>? Function(RouteSettings settings)? onGenerateRoute,
+  }) => MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    onGenerateRoute: onGenerateRoute,
+    home: StreamingServicesScreen(
+      actionTimeout: const Duration(milliseconds: 100),
+      listOverride: list,
+      browseOverride: browse,
+      loadMoreOverride: loadMore,
+    ),
+  );
+
+  testWidgets('list throw: honest error + Retry, retry lists services', (
+    t,
+  ) async {
+    var calls = 0;
+    await t.pumpWidget(
+      deadlineHarness(
+        list: () async {
+          calls++;
+          if (calls == 1) throw StateError('metadata down');
+          return const [svc];
+        },
+      ),
+    );
+    await t.pump();
+    await t.pump();
+    expect(find.text('Failed to load'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    await t.tap(find.text('Retry'));
+    await t.pump();
+    await t.pump();
+    expect(find.byKey(const ValueKey('service-8')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('browse throw on open: honest error, no empty see-all', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      deadlineHarness(
+        list: () async => const [svc],
+        browse: () async => throw StateError('metadata down'),
+      ),
+    );
+    await t.pump();
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('service-8')));
+    await t.pump();
+    await t.pump();
+    expect(find.text('Something went wrong'), findsOneWidget);
+    expect(find.byKey(const ValueKey('service-8')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('busy guard + deadline: repeat tap while browse hangs '
+      'runs it once, then honest error', (t) async {
+    var calls = 0;
+    await t.pumpWidget(
+      deadlineHarness(
+        list: () async => const [svc],
+        browse: () {
+          calls++;
+          return Completer<List<MediaItem>>().future;
+        },
+      ),
+    );
+    await t.pump();
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('service-8')));
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('service-8')));
+    await t.pump();
+    expect(calls, 1);
+    await t.pump(const Duration(milliseconds: 150));
+    await t.pump();
+    expect(find.text('Something went wrong'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('see-all load-more hang hits deadline; detail tap '
+      'ganda pushes once', (t) async {
+    SeeAllRouteArgs? captured;
+    var detailPushes = 0;
+    await t.pumpWidget(
+      deadlineHarness(
+        list: () async => const [svc],
+        browse: () async => const [film],
+        loadMore: (_) => Completer<List<MediaItem>>().future,
+        onGenerateRoute: (settings) {
+          if (settings.arguments is SeeAllRouteArgs) {
+            captured = settings.arguments as SeeAllRouteArgs;
+          } else {
+            detailPushes++;
+          }
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => const Scaffold(body: Text('Pushed page')),
+          );
+        },
+      ),
+    );
+    await t.pump();
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('service-8')));
+    await t.pump();
+    await t.pump();
+    expect(captured, isNotNull);
+    final next = captured!.onLoadMore!(2);
+    final expectation = expectLater(next, throwsA(isA<TimeoutException>()));
+    await t.pump(const Duration(milliseconds: 150));
+    await expectation;
+    captured!.onTap(film);
+    captured!.onTap(film);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(detailPushes, 1);
+    expect(t.takeException(), isNull);
+  });
+
+  // RB4 siklus 34 (jarum review33 #4): the deadline does not
+  // cancel the fetch underneath (no CancelToken in the browseMore
+  // chain), so pin the safe boundary instead: a late completion
+  // after timeout+retry is discarded — exactly one see-all push.
+  testWidgets('late browse completion after deadline is discarded, '
+      'retry pushes once', (t) async {
+    final late = Completer<List<MediaItem>>();
+    var calls = 0;
+    var pushes = 0;
+    await t.pumpWidget(
+      deadlineHarness(
+        list: () async => const [svc],
+        browse: () {
+          calls++;
+          return calls == 1 ? late.future : Future.value(const [film]);
+        },
+        onGenerateRoute: (settings) {
+          pushes++;
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => const Scaffold(body: Text('Pushed page')),
+          );
+        },
+      ),
+    );
+    await t.pump();
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('service-8')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 150));
+    await t.pump();
+    expect(find.text('Something went wrong'), findsOneWidget);
+    expect(pushes, 0);
+
+    // Retry while the first fetch is still running underneath.
+    await t.tap(find.byKey(const ValueKey('service-8')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(calls, 2);
+    expect(pushes, 1);
+    expect(find.text('Pushed page'), findsOneWidget);
+
+    // The stale fetch finally lands: discarded, no second push.
+    late.complete(const [film]);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(pushes, 1);
+    expect(find.text('Pushed page'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  // RB4 siklus 34 (jarum review33 #4): a late ERROR after the
+  // deadline is likewise discarded — no unhandled error, and the
+  // screen stays retryable.
+  testWidgets('late browse error after deadline is discarded', (t) async {
+    final late = Completer<List<MediaItem>>();
+    var calls = 0;
+    await t.pumpWidget(
+      deadlineHarness(
+        list: () async => const [svc],
+        browse: () {
+          calls++;
+          return calls == 1 ? late.future : Future.value(const [film]);
+        },
+        onGenerateRoute: (settings) => MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const Scaffold(body: Text('Pushed page')),
+        ),
+      ),
+    );
+    await t.pump();
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('service-8')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 150));
+    await t.pump();
+    expect(find.text('Something went wrong'), findsOneWidget);
+
+    late.completeError(StateError('late metadata failure'));
+    await t.pump();
+    await t.pump();
+    expect(t.takeException(), isNull);
+    expect(find.byKey(const ValueKey('service-8')), findsOneWidget);
+
+    await t.tap(find.byKey(const ValueKey('service-8')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(calls, 2);
+    expect(find.text('Pushed page'), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 }

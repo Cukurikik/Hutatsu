@@ -5,7 +5,6 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/app_config.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
-import '../../core/logging/app_logger.dart';
 import '../../core/logging/log_report_service.dart';
 import '../../core/logging/support_report.dart';
 import '../../core/privacy/incognito_mode.dart';
@@ -34,7 +33,13 @@ class SupportScreen extends StatefulWidget {
     this.initialContext,
     this.nowMsOverride,
     this.sendBlockedOverride,
+    this.loadTimeout = const Duration(seconds: 30),
   });
+
+  /// Deadline for gathering context and for the upload itself. A hung
+  /// sender must free the screen (Retry) instead of leaving
+  /// "Sending report…" up forever with Send disabled.
+  final Duration loadTimeout;
 
   /// Test seam: replaces the Worker upload.
   final Future<String?> Function(SupportReportDraft draft)? sendOverride;
@@ -57,6 +62,7 @@ class _SupportScreenState extends State<SupportScreen> {
   SupportCategory _category = SupportCategory.bug;
   bool _includeLogs = false;
   bool _sending = false;
+  bool _sendFailed = false;
   SupportContext? _context;
 
   int get _nowMs =>
@@ -93,7 +99,14 @@ class _SupportScreenState extends State<SupportScreen> {
   }
 
   Future<void> _loadContext() async {
-    final device = await LogReportService.deviceLabel();
+    String device;
+    try {
+      device =
+          await LogReportService.deviceLabel().timeout(widget.loadTimeout);
+    } catch (_) {
+      // Preview must not stay blank forever on a hung/throwing probe.
+      device = '';
+    }
     if (!mounted) return;
     setState(() {
       _context = SupportContext(
@@ -155,35 +168,40 @@ class _SupportScreenState extends State<SupportScreen> {
     final draft = _draft;
     if (!draft.canUpload || _sending || _sendBlocked) return;
     final messenger = ScaffoldMessenger.of(context);
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _sendFailed = false;
+    });
     messenger
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(context.l10n.sendingReport)));
     String? ref;
     try {
       ref = widget.sendOverride != null
-          ? await widget.sendOverride!(draft)
-          : await sl<LogReportService>().send(
-              note: draft.noteForWorker,
-              includeContext: draft.wireIncludeContext,
-              includeLog: draft.wireIncludeLog,
-            );
+          ? await widget.sendOverride!(draft).timeout(widget.loadTimeout)
+          : await sl<LogReportService>()
+              .send(
+                note: draft.noteForWorker,
+                includeContext: draft.wireIncludeContext,
+                includeLog: draft.wireIncludeLog,
+              )
+              .timeout(widget.loadTimeout);
     } catch (_) {
       ref = null;
     }
     if (!mounted) return;
-    setState(() => _sending = false);
+    setState(() {
+      _sending = false;
+      _sendFailed = ref == null;
+    });
     messenger.clearSnackBars();
     if (ref == null) {
-      // Upload unavailable (unconfigured build, offline, blocked
-      // network): the share-sheet path so the report is not lost.
-      // The log FILE only rides with consent; a note-only report
-      // falls back to sharing its text, never the log.
-      if (draft.includeLogs) {
-        await _shareLogFile(draft);
-      } else {
-        await _shareText();
-      }
+      // Throw, timeout or unconfigured upload: say so and offer an
+      // explicit Retry (plus Share as text below) instead of a dead
+      // end. The note stays in the field, so nothing is lost.
+      messenger.showSnackBar(
+        SnackBar(content: Text(context.l10n.offlineBody)),
+      );
       return;
     }
     _lastSentMs = _nowMs;
@@ -217,30 +235,20 @@ class _SupportScreenState extends State<SupportScreen> {
     );
   }
 
-  Future<void> _shareLogFile(SupportReportDraft draft) async {
-    final file = await AppLogger.instance.exportFile();
-    if (!mounted) return;
-    if (file == null) {
+  Future<void> _shareText() async {
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+            subject: 'Hutatsu support report', text: _draft.shareText()),
+      );
+    } catch (_) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text(context.l10n.couldNotExportLogs)),
+          SnackBar(content: Text(context.l10n.offlineBody)),
         );
-      return;
     }
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path)],
-        subject: 'Hutatsu logs',
-        text: draft.shareText(),
-      ),
-    );
-  }
-
-  Future<void> _shareText() async {
-    await SharePlus.instance.share(
-      ShareParams(subject: 'Hutatsu support report', text: _draft.shareText()),
-    );
   }
 
   @override
@@ -335,12 +343,26 @@ class _SupportScreenState extends State<SupportScreen> {
             child: FilledButton(
               onPressed: _canSend ? _send : null,
               child: Text(
-                cooldown > 0
+                _sending
+                    ? l10n.sendingReport
+                    : cooldown > 0
                     ? l10n.supportCooldown(cooldown)
                     : l10n.supportSend,
               ),
             ),
           ),
+          if (_sendFailed && !_sending) ...[
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: OutlinedButton(
+                key: const ValueKey('support-retry'),
+                autofocus: true,
+                onPressed: _canSend ? _send : null,
+                child: Text(l10n.retry),
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),

@@ -45,9 +45,32 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// arrangement belongs to the active profile: editing it here never
 /// rearranges another profile's Home.
 class HomeRowsScreen extends StatefulWidget {
-  const HomeRowsScreen({super.key, this.homeRowsIdentity});
+  const HomeRowsScreen({
+    super.key,
+    this.homeRowsIdentity,
+    this.saveRows,
+    this.resetRows,
+    this.setBecauseYou,
+    this.actionTimeout = const Duration(seconds: 30),
+  });
 
   final HomeRowsIdentity Function()? homeRowsIdentity;
+
+  /// Test seams; production uses [HomeRowsPrefs] / [BecauseYouPrefs].
+  final Future<bool> Function(
+    String,
+    List<String>, {
+    HomeRowsIdentity? identity,
+  })?
+  saveRows;
+  final Future<bool> Function(String, {HomeRowsIdentity? identity})?
+  resetRows;
+  final Future<void> Function(ProfileId, bool)? setBecauseYou;
+
+  /// Deadline for save/reset/toggle writes. A hung prefs layer must
+  /// not leave the editor claiming a save that never landed; seam so
+  /// tests prove the timeout path.
+  final Duration actionTimeout;
 
   @override
   State<HomeRowsScreen> createState() => _HomeRowsScreenState();
@@ -306,26 +329,68 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
     );
   }
 
-  Future<void> _save() => HomeRowsPrefs.save(
-    _layoutKey,
-    [for (final e in _layout) encodeRowEntry(e)],
-    identity: _identity,
-  );
+  void _showError() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.somethingWentWrong)),
+    );
+  }
+
+  /// Persist the optimistic arrangement. [HomeRowsPrefs.save] returns
+  /// false (gate closed / box unavailable) instead of throwing, and
+  /// the old fire-and-forget call ignored that — the editor showed a
+  /// saved arrangement Home never got. False/throw/hang now reverts
+  /// to [previous] and says so, so the user can retry.
+  Future<void> _save(List<HomeRowEntry> previous) async {
+    try {
+      final ok = await (widget.saveRows ?? HomeRowsPrefs.save)(
+        _layoutKey,
+        [for (final e in _layout) encodeRowEntry(e)],
+        identity: _identity,
+      ).timeout(widget.actionTimeout);
+      if (!ok) throw StateError('home rows not saved');
+    } catch (_) {
+      if (mounted) setState(() => _layout = previous);
+      _showError();
+    }
+  }
 
   void _toggle(HomeRowEntry entry, bool shown) {
+    final previous = _layout;
     setState(() {
       _layout = [
         for (final e in _layout)
           if (e.id == entry.id) HomeRowEntry(e.id, !shown) else e,
       ];
     });
-    _save();
+    _save(previous);
   }
 
   Future<void> _reset() async {
-    await HomeRowsPrefs.resetFor(_layoutKey, identity: _identity);
+    try {
+      final ok = await (widget.resetRows ?? HomeRowsPrefs.resetFor)(
+        _layoutKey,
+        identity: _identity,
+      ).timeout(widget.actionTimeout);
+      if (!ok) throw StateError('home rows not reset');
+    } catch (_) {
+      _showError();
+      return;
+    }
     if (!mounted) return;
     setState(() => _reload());
+  }
+
+  Future<void> _setBecauseYou(bool value) async {
+    try {
+      await (widget.setBecauseYou ?? BecauseYouPrefs.setEnabledFor)(
+        _profileId,
+        value,
+      ).timeout(widget.actionTimeout);
+    } catch (_) {
+      _showError();
+    }
+    if (mounted) setState(() {});
   }
 
   /// The list as rendered: group labels anchored above each group's first row,
@@ -349,13 +414,14 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
   /// the removed row. Nothing may land above the first group label, so index 0
   /// is a floor.
   void _reorder(int oldIndex, int newIndex) {
+    final previous = _layout;
     final items = _arrangement();
     final moved = items.removeAt(oldIndex);
     items.insert(newIndex < 1 ? 1 : newIndex, moved);
     setState(() {
       _layout = [for (final o in items) if (o is HomeRowEntry) o];
     });
-    _save();
+    _save(previous);
   }
 
   @override
@@ -439,13 +505,7 @@ class _HomeRowsScreenState extends State<HomeRowsScreen> {
                         trailing: Switch.adaptive(
                           value: BecauseYouPrefs.enabledFor(_profileId),
                           activeThumbColor: AppColors.accent,
-                          onChanged: (v) async {
-                            await BecauseYouPrefs.setEnabledFor(
-                              _profileId,
-                              v,
-                            );
-                            if (mounted) setState(() {});
-                          },
+                          onChanged: _setBecauseYou,
                         ),
                       ),
                     ],

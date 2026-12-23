@@ -110,9 +110,23 @@ part 'settings_tv_pickers.dart';
 /// Top-level Settings screen — a grouped list of cards mirroring the
 /// iOS Settings look in our dark/coral language.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, this.showBackButton = false});
+  const SettingsScreen({
+    super.key,
+    this.showBackButton = false,
+    this.actionTimeout = const Duration(seconds: 30),
+    this.writeOverride,
+  });
 
   final bool showBackButton;
+
+  /// Deadline for the main-screen picker writes below. A hung prefs
+  /// write must surface an honest error instead of a silent dead tap
+  /// (P0 RB4 isi ulang 26); tests shrink it to prove the timeout path.
+  final Duration actionTimeout;
+
+  /// Test seam: replaces a picker write so hang/throw paths are
+  /// provable without a hung Hive box. Null runs the real write.
+  final Future<void> Function(Future<void> Function() write)? writeOverride;
 
   static Route<void> route({
     bool showBackButton = false,
@@ -139,6 +153,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // Opt-in in-app DNS-over-HTTPS for CloudStream sources (Android-only). Loaded
   // from native on open; CsDns.off (default) until then.
   int _dnsChoice = CsDns.off;
+
+  /// One busy flag for every main-screen picker write + log report:
+  /// while a write is in flight the other entries refuse to open, so
+  /// a choice is never silently dropped or raced (isi ulang 26).
+  bool _mainWriteBusy = false;
+
+  void _showMainWriteError() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(content: Text(context.l10n.somethingWentWrong)),
+      );
+  }
+
+  /// Deadline + busy + honest error for a picker write. Returns
+  /// whether the write landed; callers only refresh their row then.
+  Future<bool> _runMainWrite(Future<void> Function() write) async {
+    if (_mainWriteBusy) return false;
+    setState(() => _mainWriteBusy = true);
+    try {
+      await (widget.writeOverride?.call(write) ?? write())
+          .timeout(widget.actionTimeout);
+      return true;
+    } catch (_) {
+      _showMainWriteError();
+      return false;
+    } finally {
+      if (mounted) setState(() => _mainWriteBusy = false);
+    }
+  }
 
   final TextEditingController _searchCtrl = TextEditingController();
   // Search text + which section's sub-page is open. Held in a Cubit so the
@@ -171,9 +216,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     MetadataProviderPrefs.revision.addListener(_onProviderChanged);
     if (Platform.isAndroid) {
-      CsDns.get().then((c) {
-        if (mounted) setState(() => _dnsChoice = c);
-      });
+      CsDns.get()
+          .then((c) {
+            if (mounted) setState(() => _dnsChoice = c);
+          })
+          .catchError((_) {
+            // Keep the default choice; a failed native read must not
+            // surface as an unhandled error on open (isi ulang 26).
+          });
     }
   }
 
@@ -350,6 +400,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Which of AniList's three titles to show. Seeded from the account on
   /// sign-in, so most people never open this.
   Future<void> _pickTitleLanguage() async {
+    if (_mainWriteBusy) return;
     final prefs = _providerPrefs;
     if (prefs == null) return;
     final l10n = context.l10n;
@@ -410,7 +461,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     }
     if (picked == null) return;
-    await prefs.setTitleLanguage(picked);
+    final value = picked;
+    await _runMainWrite(() => prefs.setTitleLanguage(value));
   }
 
   /// Send the diagnostic log straight to us, falling back to the share sheet.
@@ -423,6 +475,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// and where it can't reach (blocked networks, offline) the old behaviour is
   /// still there rather than a dead button.
   Future<void> _sendLogReport() async {
+    if (_mainWriteBusy) return;
     final reporter = sl<LogReportService>();
     if (!reporter.configured) return _shareLogs();
 
@@ -431,20 +484,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(context.l10n.sendingReport)));
 
-    final ref = await reporter.send();
+    setState(() => _mainWriteBusy = true);
+    String? ref;
+    try {
+      ref = await reporter.send();
+    } catch (_) {
+      ref = null; // fall through to the share-sheet fallback below
+    } finally {
+      if (mounted) setState(() => _mainWriteBusy = false);
+    }
     if (!mounted) return;
     messenger.clearSnackBars();
     if (ref == null) return _shareLogs();
+    final reportRef = ref;
 
     await AppDialog.show<void>(
       context,
       title: context.l10n.reportSent,
-      body: Text(context.l10n.reportSentBody(ref)),
+      body: Text(context.l10n.reportSentBody(reportRef)),
       actions: [
         TvAlertAction(
           label: context.l10n.copy,
           onTap: () {
-            Clipboard.setData(ClipboardData(text: ref));
+            Clipboard.setData(ClipboardData(text: reportRef))
+                .catchError((_) {});
             Navigator.of(context, rootNavigator: true).pop();
           },
         ),
@@ -459,22 +522,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _shareLogs() async {
-    final file = await AppLogger.instance.exportFile();
-    if (!mounted) return;
-    if (file == null) {
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(
-          SnackBar(content: Text(context.l10n.couldNotExportLogs)),
-        );
-      return;
+    if (_mainWriteBusy) return;
+    setState(() => _mainWriteBusy = true);
+    try {
+      final file = await AppLogger.instance
+          .exportFile()
+          .timeout(widget.actionTimeout);
+      if (!mounted) return;
+      if (file == null) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.couldNotExportLogs)),
+          );
+        return;
+      }
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          subject: context.l10n.settingsHutatsuLogs,
+        ),
+      );
+    } catch (_) {
+      _showMainWriteError();
+    } finally {
+      if (mounted) setState(() => _mainWriteBusy = false);
     }
-    await SharePlus.instance.share(
-      ShareParams(files: [XFile(file.path)], subject: context.l10n.settingsHutatsuLogs),
-    );
   }
 
   Future<void> _pickDns() async {
+    if (_mainWriteBusy) return;
     final int? picked;
     if (_isTv) {
       picked = await showDialog<int>(
@@ -539,12 +616,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     }
     if (picked == null || picked == _dnsChoice) return;
-    await CsDns.set(picked);
-    if (mounted) setState(() => _dnsChoice = picked!);
+    final value = picked;
+    final ok = await _runMainWrite(() => CsDns.set(value));
+    if (ok && mounted) setState(() => _dnsChoice = value);
   }
 
   /// Selects the TV keyboard presentation independently of result layout.
   Future<void> _pickTvSearchStyle() async {
+    if (_mainWriteBusy) return;
     final prefs = sl<SearchPrefs>();
     final selected = await showDialog<String>(
       context: context,
@@ -558,12 +637,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (selected == null) return;
-    await prefs.setTvSearchStyle(selected);
-    if (mounted) setState(() {});
+    final ok = await _runMainWrite(() => prefs.setTvSearchStyle(selected));
+    if (ok && mounted) setState(() {});
   }
 
   /// Picks the result layout independently of the TV keyboard style.
   Future<void> _pickSearchLayout() async {
+    if (_mainWriteBusy) return;
     final prefs = sl<SearchPrefs>();
     final SearchLayout? picked;
     if (_isTv) {
@@ -637,11 +717,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     }
     if (picked == null) return;
-    await prefs.setLayout(picked);
-    if (mounted) setState(() {});
+    final value = picked;
+    final ok = await _runMainWrite(() => prefs.setLayout(value));
+    if (ok && mounted) setState(() {});
   }
 
   Future<void> _pickBatchDownloadStyle() async {
+    if (_mainWriteBusy) return;
     final prefs = sl<PlaybackPrefs>();
     final l10n = context.l10n;
     final options = <(String, String)>[
@@ -731,8 +813,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     }
     if (picked == null) return;
-    await prefs.setBatchDownloadStyle(picked);
-    if (mounted) setState(() {});
+    final value = picked;
+    final ok = await _runMainWrite(
+      () => prefs.setBatchDownloadStyle(value),
+    );
+    if (ok && mounted) setState(() {});
   }
 
   /// Which country's streaming catalogue to browse.
@@ -741,6 +826,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// titles the user cannot get — which is why this is a visible setting and
   /// not only a locale guess.
   Future<void> _pickStreamingRegion() async {
+    if (_mainWriteBusy) return;
     final current = StreamingPrefs.region;
     final picked = await showModalBottomSheet<String>(
       context: context,
@@ -763,11 +849,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (picked == null || picked == current) return;
-    await StreamingPrefs.setRegion(picked);
+    final ok = await _runMainWrite(() => StreamingPrefs.setRegion(picked));
+    if (!ok) return;
     // The cached provider list is per region; leaving it would show the old
     // country's services under the new country's name.
-    if (sl.isRegistered<StreamingProvidersService>()) {
-      sl<StreamingProvidersService>().clearCache();
+    try {
+      if (sl.isRegistered<StreamingProvidersService>()) {
+        sl<StreamingProvidersService>().clearCache();
+      }
+    } catch (_) {
+      _showMainWriteError();
     }
     if (mounted) setState(() {});
   }

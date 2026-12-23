@@ -15,14 +15,36 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// Hidden controls stay reachable in the player's ⋮ More sheet, so nothing
 /// here can make a feature unavailable — it only decides what's one tap away.
 class PlayerControlsScreen extends StatefulWidget {
-  const PlayerControlsScreen({super.key});
+  const PlayerControlsScreen({
+    super.key,
+    this.actionTimeout = const Duration(seconds: 30),
+    this.saveBar,
+    this.resetBar,
+    this.loadConfig,
+  });
+
+  /// Deadline for save/reset writes. A hung prefs layer must not
+  /// leave this screen claiming a layout that never landed; seam
+  /// so tests prove the timeout path.
+  final Duration actionTimeout;
+
+  /// Test seams; null uses PlaybackPrefs.
+  final Future<void> Function(
+    List<String> top,
+    List<String> left,
+    List<String> right,
+  )?
+  saveBar;
+  final Future<void> Function()? resetBar;
+  final PlayerControlsConfig Function()? loadConfig;
 
   @override
   State<PlayerControlsScreen> createState() => _PlayerControlsScreenState();
 }
 
 class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
-  final PlaybackPrefs _prefs = sl<PlaybackPrefs>();
+  PlaybackPrefs get _prefs => sl<PlaybackPrefs>();
+  bool _busy = false;
   late List<String> _top;
   late List<String> _left;
   late List<String> _right;
@@ -30,11 +52,20 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
   @override
   void initState() {
     super.initState();
-    final cfg = PlayerControlsConfig(
-      top: _prefs.playerBarTop ?? PlayerControlsConfig.defaultTop,
-      left: _prefs.playerBarLeft ?? PlayerControlsConfig.defaultLeft,
-      right: _prefs.playerBarRight ?? PlayerControlsConfig.defaultRight,
-    ).sanitised();
+    final cfg =
+        (widget.loadConfig?.call() ??
+                PlayerControlsConfig(
+                  top:
+                      _prefs.playerBarTop ??
+                      PlayerControlsConfig.defaultTop,
+                  left:
+                      _prefs.playerBarLeft ??
+                      PlayerControlsConfig.defaultLeft,
+                  right:
+                      _prefs.playerBarRight ??
+                      PlayerControlsConfig.defaultRight,
+                ))
+            .sanitised();
     _top = [...cfg.top];
     _left = [...cfg.left];
     _right = [...cfg.right];
@@ -43,9 +74,52 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
   PlayerControlsConfig get _cfg =>
       PlayerControlsConfig(top: _top, left: _left, right: _right);
 
-  void _apply(VoidCallback change) {
+  /// Runs one write under the deadline with busy state. Throw/hang
+  /// shows an honest error instead of an unhandled error or a
+  /// layout that only looks saved.
+  Future<bool> _run(Future<void> Function() action) async {
+    if (_busy) return false;
+    setState(() => _busy = true);
+    try {
+      await action().timeout(widget.actionTimeout);
+      return true;
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.somethingWentWrong)),
+          );
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _apply(VoidCallback change) async {
+    if (_busy) return;
+    final prevTop = [..._top];
+    final prevLeft = [..._left];
+    final prevRight = [..._right];
     setState(change);
-    _prefs.setPlayerBar(_top, _left, _right);
+    final top = [..._top];
+    final left = [..._left];
+    final right = [..._right];
+    final ok = await _run(
+      () =>
+          widget.saveBar?.call(top, left, right) ??
+          _prefs.setPlayerBar(top, left, right),
+    );
+    if (!ok && mounted) {
+      // Save failed/hung: revert to the layout that is actually
+      // stored instead of leaving a false-saved arrangement.
+      setState(() {
+        _top = prevTop;
+        _left = prevLeft;
+        _right = prevRight;
+      });
+    }
   }
 
   // onReorderItem (not the deprecated onReorder) already accounts for the
@@ -77,8 +151,10 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
   });
 
   Future<void> _reset() async {
-    await _prefs.resetPlayerBar();
-    if (!mounted) return;
+    final ok = await _run(
+      () => widget.resetBar?.call() ?? _prefs.resetPlayerBar(),
+    );
+    if (!ok || !mounted) return;
     setState(() {
       _top = [...PlayerControlsConfig.defaultTop];
       _left = [...PlayerControlsConfig.defaultLeft];
@@ -95,7 +171,7 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
         title: Text(context.l10n.playerControls),
         actions: [
           TextButton(
-            onPressed: _reset,
+            onPressed: _busy ? null : _reset,
             child: Text(
               context.l10n.reset,
               style: AppText.body.copyWith(color: AppColors.accent),
@@ -330,6 +406,7 @@ class _PlayerControlsScreenState extends State<PlayerControlsScreen> {
     ];
     final topFull = _top.length >= PlayerControlsConfig.maxTop;
     return PopupMenuButton<ControlSlot>(
+      enabled: !_busy,
       tooltip: context.l10n.move,
       color: AppColors.surface2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),

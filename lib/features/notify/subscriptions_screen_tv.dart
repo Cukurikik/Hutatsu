@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
@@ -34,7 +36,27 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// `if (sl<AppMode>().isTv) return const SubscriptionsScreenTv();` branch
 /// added at the top of [_SubscriptionsScreenState.build].
 class SubscriptionsScreenTv extends StatefulWidget {
-  const SubscriptionsScreenTv({super.key});
+  const SubscriptionsScreenTv({
+    super.key,
+    this.actionTimeout = const Duration(seconds: 30),
+    this.writeOverride,
+    this.openShowOverride,
+  });
+
+  /// Deadline for inbox writes (mark seen / mark all read). A hung
+  /// store must not swallow the OK press or keep the destination
+  /// from ever opening (RB4 siklus 30; phone twin isi ulang 28).
+  /// Seam so tests prove the timeout path.
+  final Duration actionTimeout;
+
+  /// Test seam: replaces each guarded write so hang/throw paths are
+  /// provable. Null runs the real write. Production passes none.
+  final Future<void> Function(Future<void> Function() write)? writeOverride;
+
+  /// Test seam: replaces opening an episode alert's show so the
+  /// busy-across-open and throw paths are provable. Null runs the
+  /// real router. Production passes none.
+  final Future<void> Function(String payload)? openShowOverride;
 
   @override
   State<SubscriptionsScreenTv> createState() => _SubscriptionsScreenTvState();
@@ -52,6 +74,58 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
 
   void _refresh() {
     if (mounted) setState(() {});
+  }
+
+  /// True while a guarded inbox write is in flight: repeat OK presses
+  /// on a row / mark-all are ignored instead of racing the same store
+  /// write (and double-opening the destination) twice.
+  bool _writeBusy = false;
+
+  /// True while a subscription detail route is open: repeat OK
+  /// presses are ignored instead of pushing the detail twice
+  /// (RB4 siklus 32, jarum review31 #1).
+  bool _detailBusy = false;
+
+  void _showWriteError() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(content: Text(context.l10n.somethingWentWrong)),
+      );
+  }
+
+  /// Runs [write] under the deadline; false + honest snackbar on
+  /// hang/throw, never an unhandled error or a false success claim.
+  ///
+  /// Deadline boundary (RB4 siklus 34, jarum review33 #4 pattern):
+  /// Future.timeout does NOT cancel the store write underneath, so
+  /// a write that lands after the deadline still changes the store
+  /// after the UI already said "failed" and restored the row. On
+  /// timeout, reconcile when the stale write finally settles:
+  /// refresh so the list matches the store instead of showing a
+  /// ghost row. A late error is swallowed — the honest error was
+  /// already shown at the deadline; a second one would double it.
+  Future<bool> _guardedWrite(Future<void> Function() write) async {
+    final Future<void> raw;
+    try {
+      raw = widget.writeOverride?.call(write) ?? write();
+    } catch (_) {
+      // A synchronous throw is still just a failed write.
+      _showWriteError();
+      return false;
+    }
+    try {
+      await raw.timeout(widget.actionTimeout);
+      return true;
+    } on TimeoutException {
+      unawaited(raw.then((_) => _refresh(), onError: (_) {}));
+      _showWriteError();
+      return false;
+    } catch (_) {
+      _showWriteError();
+      return false;
+    }
   }
 
   @override
@@ -75,33 +149,55 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
   }
 
   Future<void> _openAnnouncement(Announcement a) async {
-    if (!inboxVisible(a, _ctx)) return;
-    await _announcements.markSeen(a.id, profileId: _ctx.profileId);
-    _refresh();
-    if (!mounted) return;
-    if (a.isEpisodeAlert) {
-      await openShowFromNotification('${a.sourceId}|${a.showUrl}');
-    } else if (a.type == 'download') {
-      await Navigator.of(context).pushDownloads<void>();
-    } else if (a.type == 'extension') {
-      await Navigator.of(context).pushProvidersHub<void>();
+    if (!inboxVisible(a, _ctx) || _writeBusy) return;
+    _writeBusy = true;
+    try {
+      // A hung/throwing mark-seen must not swallow the OK press: the
+      // deadline + honest snackbar fire, then the destination opens.
+      await _guardedWrite(() => _announcements.markSeen(a.id, profileId: _ctx.profileId));
+      _refresh();
+      if (!mounted) return;
+      // No deadline on the destination open, on purpose:
+      // openShowFromNotification fetches nothing -- its future
+      // completes when the detail route is popped, so timing it out
+      // would report a false error while the user is legitimately
+      // viewing the show (RB4 siklus 32, jarum review31 #4). Busy
+      // stays held across the open so a repeat OK during the
+      // transition cannot double-push, and a throw from the open
+      // surfaces honestly instead of staying unhandled.
+      if (a.isEpisodeAlert) {
+        await (widget.openShowOverride?.call('${a.sourceId}|${a.showUrl}') ??
+            openShowFromNotification('${a.sourceId}|${a.showUrl}'));
+      } else if (a.type == 'download') {
+        await Navigator.of(context).pushDownloads<void>();
+      } else if (a.type == 'extension') {
+        await Navigator.of(context).pushProvidersHub<void>();
+      }
+    } catch (_) {
+      _showWriteError();
+    } finally {
+      _writeBusy = false;
+      _refresh();
     }
-    _refresh();
   }
 
   Future<void> _markAllRead(List<Announcement> visible) async {
-    await _announcements.markSeenIds(
-      [
-        for (final a in visible)
-          if (!a.seenFor(_ctx.profileId)) a.id,
-      ],
-      profileId: _ctx.profileId,
-    );
+    final ids = [
+      for (final a in visible)
+        if (!a.seenFor(_ctx.profileId)) a.id,
+    ];
+    if (ids.isEmpty || _writeBusy) return;
+    _writeBusy = true;
+    await _guardedWrite(() => _announcements.markSeenIds(ids, profileId: _ctx.profileId));
+    _writeBusy = false;
     _refresh();
   }
 
   Future<void> _openDetail(Subscription s) async {
-    await Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: MediaItem(
+    if (_detailBusy) return;
+    _detailBusy = true;
+    try {
+      await Navigator.of(context).pushDetail<void>(DetailRouteArgs(item: MediaItem(
           id: EntityId(s.url),
           title: s.title,
           url: s.url,
@@ -110,7 +206,13 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
           cover: s.cover,
           coverHeaders: s.coverHeaders,
         )));
-    if (mounted) setState(() {}); // reflect an unsubscribe done from the detail
+    } catch (_) {
+      _showWriteError();
+    } finally {
+      _detailBusy = false;
+      // Reflect an unsubscribe done from the detail.
+      if (mounted) setState(() {});
+    }
   }
 
   String _sourceLabel(Subscription s) =>

@@ -16,13 +16,93 @@ import '../../core/ui/settings_widgets.dart';
 /// Per-torrent behavior settings — currently just the mobile-data gate that
 /// defaults off (Wi-Fi only) to protect users from unintended data usage.
 class TorrentSettingsScreen extends StatefulWidget {
-  const TorrentSettingsScreen({super.key});
+  const TorrentSettingsScreen({
+    super.key,
+    this.actionTimeout = const Duration(seconds: 30),
+  });
+
+  /// Deadline for prefs/privacy/cache actions. A hung layer must
+  /// not leave a switch dead with no explanation; seam so tests
+  /// prove the timeout path. The consent dialog itself is user
+  /// time and is deliberately outside this deadline.
+  final Duration actionTimeout;
 
   @override
   State<TorrentSettingsScreen> createState() => _TorrentSettingsScreenState();
 }
 
 class _TorrentSettingsScreenState extends State<TorrentSettingsScreen> {
+  bool _busy = false;
+
+  /// Runs one action under the deadline with busy state. Throw or
+  /// hang shows an honest error and re-enables the screen for
+  /// retry instead of an unhandled error or silent dead control.
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action().timeout(widget.actionTimeout);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.somethingWentWrong)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _togglePrivacy(bool v) async {
+    if (_busy) return;
+    if (v) {
+      // Turning peer-to-peer on always goes through the warning;
+      // declining leaves it off and records nothing. Dialog wait
+      // is user time, not bounded by the action deadline.
+      final isTv =
+          sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
+      try {
+        await showTorrentPrivacyDialog(context, isTv: isTv);
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.l10n.somethingWentWrong)),
+          );
+        }
+      }
+      if (mounted) setState(() {});
+      return;
+    }
+    await _run(() async {
+      await sl<TorrentPrivacy>().setConsented(false);
+      // Revoking consent stops the active stream AND every active
+      // download now, not at the next start (ronde 58 review
+      // HIGH 2): downloads park as paused and cannot revive at
+      // the next launch or on resume until the profile consents
+      // again and the user resumes.
+      await sl<TorrentService>().clearCache();
+      if (sl.isRegistered<DownloadManager>()) {
+        await sl<DownloadManager>().pauseAllTorrents(reason: 'revoke');
+      } else if (sl.isRegistered<TorrentDownloadService>()) {
+        await sl<TorrentDownloadService>().pauseAll(reason: 'revoke');
+      }
+    });
+  }
+
+  Future<void> _clearCache() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final cleared = context.l10n.torrentCacheCleared;
+    var done = false;
+    await _run(() async {
+      await sl<TorrentService>().clearCache();
+      done = true;
+    });
+    // Claim cleared only when the clear actually finished.
+    if (done) {
+      messenger.showSnackBar(SnackBar(content: Text(cleared)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -36,10 +116,11 @@ class _TorrentSettingsScreenState extends State<TorrentSettingsScreen> {
             children: [
               SwitchListTile.adaptive(
                 value: sl<TorrentPrefs>().allowMobileData,
-                onChanged: (v) async {
-                  await sl<TorrentPrefs>().setAllowMobileData(v);
-                  if (mounted) setState(() {});
-                },
+                onChanged: _busy
+                    ? null
+                    : (v) => _run(
+                        () => sl<TorrentPrefs>().setAllowMobileData(v),
+                      ),
                 activeTrackColor: AppColors.accent,
                 activeThumbColor: AppColors.textPrimary,
                 inactiveTrackColor: AppColors.surface2,
@@ -73,35 +154,7 @@ class _TorrentSettingsScreenState extends State<TorrentSettingsScreen> {
             children: [
               SwitchListTile.adaptive(
                 value: sl<TorrentPrivacy>().consented,
-                onChanged: (v) async {
-                  if (v) {
-                    // Turning peer-to-peer on always goes
-                    // through the warning; declining leaves it
-                    // off and records nothing.
-                    final isTv =
-                        sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
-                    await showTorrentPrivacyDialog(context, isTv: isTv);
-                  } else {
-                    await sl<TorrentPrivacy>().setConsented(false);
-                    // Revoking consent stops the active stream
-                    // AND every active download now, not at the
-                    // next start (ronde 58 review HIGH 2):
-                    // downloads park as paused and cannot revive
-                    // at the next launch or on resume until the
-                    // profile consents again and the user resumes.
-                    await sl<TorrentService>().clearCache();
-                    if (sl.isRegistered<DownloadManager>()) {
-                      await sl<DownloadManager>().pauseAllTorrents(
-                        reason: 'revoke',
-                      );
-                    } else if (sl.isRegistered<TorrentDownloadService>()) {
-                      await sl<TorrentDownloadService>().pauseAll(
-                        reason: 'revoke',
-                      );
-                    }
-                  }
-                  if (mounted) setState(() {});
-                },
+                onChanged: _busy ? null : _togglePrivacy,
                 activeTrackColor: AppColors.accent,
                 activeThumbColor: AppColors.textPrimary,
                 inactiveTrackColor: AppColors.surface2,
@@ -138,14 +191,7 @@ class _TorrentSettingsScreenState extends State<TorrentSettingsScreen> {
                     fontSize: 15,
                   ),
                 ),
-                onTap: () async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  final cleared = context.l10n.torrentCacheCleared;
-                  await sl<TorrentService>().clearCache();
-                  messenger.showSnackBar(
-                    SnackBar(content: Text(cleared)),
-                  );
-                },
+                onTap: _busy ? null : _clearCache,
               ),
             ],
           ),

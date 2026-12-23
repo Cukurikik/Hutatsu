@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +14,9 @@ class _Discord extends DiscordRpc {
   bool connected = true;
   bool active = true;
   int connectCalls = 0;
+  int setEnabledCalls = 0;
+  bool hangSetEnabledOnce = false;
+  bool throwPresencePrefOnce = false;
   final preferences = <String, Object>{};
 
   @override
@@ -52,10 +57,23 @@ class _Discord extends DiscordRpc {
   }
 
   @override
-  Future<void> setEnabled(bool value) async => active = value;
+  Future<void> setEnabled(bool value) {
+    setEnabledCalls++;
+    if (hangSetEnabledOnce && setEnabledCalls == 1) {
+      return Completer<void>().future;
+    }
+    active = value;
+    return Future<void>.value();
+  }
+
   @override
-  Future<void> setPresencePref(String key, Object value) async {
+  Future<void> setPresencePref(String key, Object value) {
+    if (throwPresencePrefOnce) {
+      throwPresencePrefOnce = false;
+      return Future<void>.error(StateError('prefs unavailable'));
+    }
     preferences[key] = value;
+    return Future<void>.value();
   }
 }
 
@@ -235,4 +253,54 @@ void main() {
     expect(rpc.connectCalls, 0);
     expect(find.byType(SnackBar), findsNothing);
   });
+  // P0 RB4 isi ulang 19: presence writes awaited the RPC layer with
+  // no catch/deadline/busy — a hang left the switch dead with no
+  // explanation and a throw was unhandled.
+  testWidgets('hung setEnabled hits deadline, error shown, retry lands', (
+    tester,
+  ) async {
+    rpc.hangSetEnabledOnce = true;
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: DiscordSettingsScreen(
+          actionTimeout: Duration(milliseconds: 100),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch).first);
+    await tester.pump();
+    expect(
+      tester.widget<Switch>(find.byType(Switch).first).onChanged,
+      isNull,
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump();
+    expect(find.text('Something went wrong'), findsOneWidget);
+    expect(rpc.enabled, isTrue);
+    expect(
+      tester.widget<Switch>(find.byType(Switch).first).onChanged,
+      isNotNull,
+    );
+    await tester.tap(find.byType(Switch).first);
+    await tester.pumpAndSettle();
+    expect(rpc.setEnabledCalls, 2);
+    expect(rpc.enabled, isFalse);
+  });
+
+  testWidgets('throwing presence pref shows error, retry saves', (
+    tester,
+  ) async {
+    rpc.throwPresencePrefOnce = true;
+    await tester.pumpWidget(screen());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch).at(1));
+    await tester.pumpAndSettle();
+    expect(find.text('Something went wrong'), findsOneWidget);
+    expect(rpc.preferences['showPaused'], isNull);
+    await tester.tap(find.byType(Switch).at(1));
+    await tester.pumpAndSettle();
+    expect(rpc.preferences['showPaused'], isFalse);
+  });
+
 }

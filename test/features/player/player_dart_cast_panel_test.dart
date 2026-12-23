@@ -333,6 +333,38 @@ void main() {
     expect(engine.sessions.single.calls, contains('disconnect'));
   });
 
+  test('media provider throw reports failure, not stuck loading',
+      () async {
+    final throwing = DartCastPanelController(
+      adapter: DartCastAdapter(engine: engine),
+      gateProvider: () => gate,
+      mediaIsNsfw: () => false,
+      mediaProvider: () async => throw StateError('proxy failed'),
+      clock: () => now,
+    );
+    addTearDown(throwing.dispose);
+    await throwing.discover();
+    expect(throwing.phase, DartCastPanelPhase.found);
+    await throwing.select(throwing.targets.single);
+    expect(throwing.phase, DartCastPanelPhase.failed);
+    expect(throwing.block, DartCastPanelBlock.loadFailed);
+    expect(throwing.isBusy, isFalse);
+    expect(throwing.activeTarget, isNull);
+    // Targets stay listed so the user can pick again.
+    expect(throwing.targets, hasLength(1));
+  });
+
+  test('discovery throw reports failure and search stays usable',
+      () async {
+    engine.discoveryError = StateError('scan failed');
+    await panel.discover();
+    expect(panel.phase, isNot(DartCastPanelPhase.discovering));
+    expect(panel.isBusy, isFalse);
+    engine.discoveryError = null;
+    await panel.discover();
+    expect(panel.phase, DartCastPanelPhase.found);
+  });
+
   testWidgets('panel shows honest idle state and search is explicit', (
     tester,
   ) async {

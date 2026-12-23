@@ -453,6 +453,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
+    // RB4 siklus67: home launch checks start the update
+    // dialog's 30s check-timeout timer; in this harness
+    // the minimum-version source never answers, so drain
+    // the timer instead of failing timersPending at
+    // dispose (the intrinsic-assertion hang that used to
+    // mask this is fixed in _ScrollableCenter).
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    // Siklus68 (jarum68): the drain must not swallow a
+    // dialog -- after the timeout no AlertDialog may
+    // be showing, and no other timer may still be
+    // pending (timersPending at dispose would fail).
+    expect(find.byType(AlertDialog), findsNothing,
+        reason: 'drained launch-check shows no dialog');
   });
 
   testWidgets('TV viewport keeps Settings at the same screen-relative height', (

@@ -21,6 +21,7 @@ import 'player_cast_panel.dart';
 import 'player_overlays.dart';
 import 'player_controls_overlay.dart';
 import 'player_controls_widgets.dart';
+import 'player_state_overlay.dart';
 
 extension PlayerScreenStateScaffold on PlayerScreenState {
   Widget buildPlayerScaffold(BuildContext context) {
@@ -85,20 +86,28 @@ extension PlayerScreenStateScaffold on PlayerScreenState {
               return buildWatchPage(state);
             }
             if (state.loadingSources) {
-              return loadingBackdropBody(
-                'Finding streams…',
-                thumb: psC.currentEpisode.thumbnail,
+              return PlayerStateOverlay(
+                onBack: () => Navigator.of(context).maybePop(),
+                child: loadingBackdropBody(
+                  'Finding streams…',
+                  thumb: psC.currentEpisode.thumbnail,
+                ),
               );
             }
             // Torrent source buffering: "Finding peers…" / "Buffering N%".
             if (state.torrentPhase != null) {
-              return loadingBackdropBody(
-                state.torrentPhase!,
-                thumb: psC.currentEpisode.thumbnail,
+              return PlayerStateOverlay(
+                onBack: () => Navigator.of(context).maybePop(),
+                child: loadingBackdropBody(
+                  state.torrentPhase!,
+                  thumb: psC.currentEpisode.thumbnail,
+                ),
               );
             }
             if (state.error != null) {
-              return Center(
+              return PlayerStateOverlay(
+                onBack: () => Navigator.of(context).maybePop(),
+                child: Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 32),
                   child: Column(
@@ -139,6 +148,7 @@ extension PlayerScreenStateScaffold on PlayerScreenState {
                       ),
                     ],
                   ),
+                ),
                 ),
               );
             }

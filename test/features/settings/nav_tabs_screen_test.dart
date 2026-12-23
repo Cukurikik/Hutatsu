@@ -5,6 +5,7 @@
 // never be in the default dock — is superseded by that redesign, and the
 // schedule_nav_test dock test asserts Explore IS on the bar. So the picker
 // shows Search under "on bar" by default, never under "not shown".
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -25,6 +26,23 @@ class _MemoryNavPrefs extends NavPrefs {
   Future<void> setKeepDockExpanded(bool value) async {
     _keepDockExpanded = value;
     notifyListeners();
+  }
+}
+
+class _HangOnceStylePrefs extends NavPrefs {
+  int styleCalls = 0;
+  NavBarStyle _style = NavBarStyle.dock;
+
+  @override
+  NavBarStyle get style => _style;
+
+  @override
+  Future<void> setStyle(NavBarStyle value) {
+    styleCalls++;
+    if (styleCalls == 1) return Completer<void>().future;
+    _style = value;
+    notifyListeners();
+    return Future<void>.value();
   }
 }
 
@@ -147,5 +165,38 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: NavTabsScreen()));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('glass-visibility-slider')), findsNothing);
+  });
+
+  testWidgets('style write hang hits deadline, reverts, retry saves',
+      (tester) async {
+    final prefs = _HangOnceStylePrefs();
+    await sl.unregister<NavPrefs>();
+    sl.registerSingleton<NavPrefs>(prefs);
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: NavTabsScreen(actionTimeout: Duration(milliseconds: 50)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Liquid glass'), findsOneWidget);
+
+    await tester.tap(find.text('Liquid glass'));
+    await tester.pump();
+    // Deadline: honest error and the optimistic style reverted
+    // (glass-only controls gone again), not claimed saved.
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.pump();
+    expect(find.text('Something went wrong'), findsOneWidget);
+    expect(find.byKey(const ValueKey('glass-visibility-slider')),
+        findsNothing);
+    expect(prefs.style, NavBarStyle.dock);
+
+    await tester.tap(find.text('Liquid glass'));
+    await tester.pumpAndSettle();
+    expect(prefs.styleCalls, 2);
+    expect(prefs.style, NavBarStyle.liquid);
   });
 }

@@ -216,6 +216,9 @@ const Map<String, int> _expectedDateTimeNow = <String, int>{
   'test/features/schedule/schedule_screen_test.dart': 2,
   'test/features/schedule/schedule_screen_tv_test.dart': 1,
   'test/features/search/browse_sources_screen_test.dart': 1,
+  // Rotasi RB4 vc23896: snapshot sesi memakai cap waktu kini agar
+  // tawaran restore tidak basi; diinventaris persis.
+  'test/features/shell/session_restore_prompt_test.dart': 1,
   'test/features/settings/plugin_settings_screen_test.dart': 2,
   'test/features/settings/support_screen_test.dart': 1,
   'test/features/sources/hutatsu_add_repo_recommended_test.dart': 1,
@@ -247,4 +250,7 @@ const Map<String, int> _expectedStopwatch = <String, int>{
   'test/features/search/browse_source_link_test.dart': 1,
   'test/features/detail/detail_offline_cache_test.dart': 1,
   'test/features/sources/stremio_directory_test.dart': 2,
+  // Rotasi RB4 vc23896: deadline unduh font dibuktikan dengan
+  // elapsed nyata <5 dtk; diinventaris persis.
+  'test/features/player/subtitle_font_service_test.dart': 1,
 };

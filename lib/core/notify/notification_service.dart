@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../logging/error_reporting.dart';
 import '../network/public_https_url.dart';
 import '../platform/apple_tv.dart';
 import '../platform/platform_info.dart';
@@ -44,10 +45,12 @@ class NotificationService {
     Dio? dio,
     NotificationPluginShow? pluginShow,
     Future<void> Function()? initializer,
+    Future<bool> Function()? permissionRequester,
   }) : _platform = platform ?? PlatformInfo.system(),
        _dio = dio ?? NetworkClientProfile.unbounded.create(),
        _pluginShow = pluginShow,
-       _initializer = initializer;
+       _initializer = initializer,
+       _permissionRequester = permissionRequester;
 
   @visibleForTesting
   NotificationService.withPlatform(
@@ -55,10 +58,12 @@ class NotificationService {
     Dio? dio,
     NotificationPluginShow? pluginShow,
     Future<void> Function()? initializer,
+    Future<bool> Function()? permissionRequester,
   }) : _platform = platform,
        _dio = dio ?? NetworkClientProfile.unbounded.create(),
        _pluginShow = pluginShow,
-       _initializer = initializer;
+       _initializer = initializer,
+       _permissionRequester = permissionRequester;
 
   static final NotificationService instance = NotificationService._();
 
@@ -69,6 +74,7 @@ class NotificationService {
   final Dio _dio;
   final NotificationPluginShow? _pluginShow;
   final Future<void> Function()? _initializer;
+  final Future<bool> Function()? _permissionRequester;
   // Native (CS worker) notification taps come over this channel.
   static const MethodChannel _notifChannel = MethodChannel(
     'hutatsu/notifications',
@@ -98,6 +104,60 @@ class NotificationService {
     return false;
   }
 
+  /// Ask for the OS notification permission just-in-time:
+  /// only from an explicit user action that needs alerts
+  /// (subscribing to a show / release), never from [init]
+  /// or boot. Returns whether alerts can show afterwards;
+  /// a denial is the caller's cue for the honest
+  /// "allow notifications in settings" message. Already
+  /// granted (or pre-Android-13, where there is no runtime
+  /// permission) resolves without a prompt.
+  Future<bool> requestAlertPermission() async {
+    // A throwing plugin (missing activity, dead channel) must
+    // not escape into the subscribe tap that asked: the honest
+    // answer then is whatever the OS currently allows, and the
+    // caller shows its allow-in-settings message.
+    try {
+      final requester = _permissionRequester;
+      if (requester != null) return await requester();
+      if (_platform.isAndroid) {
+        final granted = await _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >()
+            ?.requestNotificationsPermission();
+        return granted ?? await canShowAlerts;
+      }
+      if (_isIosPhone) {
+        final granted = await _plugin
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >()
+            ?.requestPermissions(alert: true, badge: true, sound: true);
+        return granted ?? await canShowAlerts;
+      }
+      return false;
+    } catch (e, st) {
+      // Not silent: a dead plugin channel must be diagnosable
+      // from the log even though the tap itself survives.
+      ErrorReporting.logError(
+        'requestAlertPermission failed: $e',
+        st,
+        context: 'notify',
+      );
+      try {
+        return await canShowAlerts;
+      } catch (e2, st2) {
+        ErrorReporting.logError(
+          'requestAlertPermission fallback failed: $e2',
+          st2,
+          context: 'notify',
+        );
+        return false;
+      }
+    }
+  }
+
   Future<void> init() async {
     if (_inited || !_platform.isMobile) return;
     final initializer = _initializer;
@@ -106,7 +166,11 @@ class NotificationService {
       _inited = true;
       return;
     }
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher_torii');
+    // IK3: notification small icon is the monochrome silhouette of the
+    // one Hutatsu mark (torii master, IK1), not the full-colour launcher
+    // tile Android would flatten to a blob in the status bar.
+    const android =
+        AndroidInitializationSettings('@drawable/ic_launcher_torii_mono');
     // PushService owns the runtime permission request, so local notifications
     // do not request the same Android permission a second time.
     const darwin = DarwinInitializationSettings(

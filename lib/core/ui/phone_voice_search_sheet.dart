@@ -297,11 +297,15 @@ class _PhoneVoiceSearchSheetState extends State<_PhoneVoiceSearchSheet>
               ),
               const SizedBox(height: 12),
               Semantics(
+                container: true,
                 liveRegion: true,
-                child: Text(
-                  status,
-                  style: text.titleMedium,
-                  textAlign: TextAlign.center,
+                label: status,
+                child: ExcludeSemantics(
+                  child: Text(
+                    status,
+                    style: text.titleMedium,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
               const SizedBox(height: 8),

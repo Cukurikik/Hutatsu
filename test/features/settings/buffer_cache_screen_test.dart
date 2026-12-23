@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -201,4 +202,85 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'hung cacheInfo hits deadline: unavailable + Retry, retry recovers',
+    (tester) async {
+      var hang = true;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) {
+            calls.add(call.method);
+            if (hang) return Completer<Object?>().future;
+            return Future.value({
+              'nativeLimitMb': 256,
+              'javaLimitMb': 64,
+              'diskBytes': 1048576,
+            });
+          });
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: BufferCacheScreen(loadTimeout: Duration(milliseconds: 100)),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      // No eternal spinner: honest unavailable with a way back.
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(
+        find.text('Could not read the playback cache. Try opening this page again.'),
+        findsOneWidget,
+      );
+      final retry = find.text('Retry');
+      expect(retry, findsOneWidget);
+      hang = false;
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(find.text('Retry'), findsNothing);
+      expect(find.text('Clear playback cache'), findsOneWidget);
+      expect(calls.where((c) => c == 'cacheInfo').length, 2);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('hung clear hits deadline: explained, row alive again', (
+    tester,
+  ) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) {
+          calls.add(call.method);
+          if (call.method == 'clearPlaybackCache') {
+            return Completer<Object?>().future;
+          }
+          return Future.value({
+            'nativeLimitMb': 256,
+            'javaLimitMb': 64,
+            'diskBytes': 1048576,
+          });
+        });
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: BufferCacheScreen(clearTimeout: Duration(milliseconds: 100)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final clear = find.text('Clear playback cache');
+    await tester.scrollUntilVisible(clear, 300);
+    await tester.pumpAndSettle();
+    await tester.tap(clear);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(
+      find.text('Could not read the playback cache. Try opening this page again.'),
+      findsOneWidget,
+    );
+    // Row is tappable again: a second tap reaches the channel.
+    await tester.tap(clear);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(calls.where((c) => c == 'clearPlaybackCache').length, 2);
+    expect(tester.takeException(), isNull);
+  });
 }

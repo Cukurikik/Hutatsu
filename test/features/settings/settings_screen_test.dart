@@ -183,6 +183,8 @@ void main() {
     WidgetTester tester, {
     bool showBackButton = false,
     bool openFromProfile = false,
+    Duration actionTimeout = const Duration(seconds: 30),
+    Future<void> Function(Future<void> Function() write)? writeOverride,
   }) async {
     _mockPathProvider(tester);
     await tester.binding.setSurfaceSize(const Size(1000, 2200));
@@ -203,7 +205,11 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: openFromProfile
               ? const ViewerProfileHomeScreen()
-              : SettingsScreen(showBackButton: showBackButton),
+              : SettingsScreen(
+                  showBackButton: showBackButton,
+                  actionTimeout: actionTimeout,
+                  writeOverride: writeOverride,
+                ),
         ),
       ),
     );
@@ -593,4 +599,83 @@ void main() {
     expect(prefs.chooseLinkFirst, isTrue);
     expect(tester.widget<Switch>(chooseLink).value, isTrue);
   });
+
+  // P0 RB4 isi ulang 26: main-screen picker writes are deadline +
+  // busy + honest-error guarded; a hung/throwing write must not be
+  // silent, unhandled, or leave the next picker racing it.
+  Future<void> openSearchLayoutPicker(WidgetTester tester) async {
+    await tester.tap(find.text('Search layout').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Horizontal (rows)'), findsOneWidget);
+  }
+
+  testWidgets('search-layout write hang -> deadline error, retry lands',
+      (tester) async {
+    var calls = 0;
+    await pumpSettings(
+      tester,
+      actionTimeout: const Duration(milliseconds: 300),
+      writeOverride: (write) {
+        calls++;
+        // First write hangs past the deadline; the retry completes.
+        // The seam simulates the write (the stub prefs box is not
+        // open in this harness), like the isi ulang 23-25 seams.
+        return calls == 1
+            ? Completer<void>().future
+            : Future<void>.value();
+      },
+    );
+    await tester.tap(find.text('Interface'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Search layout').first);
+    await openSearchLayoutPicker(tester);
+    await tester.tap(find.text('Horizontal (rows)'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(calls, 1);
+    // While the write hangs, another picker refuses to open.
+    await tester.tap(find.text('Search layout').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Horizontal (rows)'), findsNothing);
+    // Deadline passes: honest error, entry usable again.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    expect(find.text('Something went wrong'), findsOneWidget);
+    await openSearchLayoutPicker(tester);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Horizontal (rows)'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+  });
+
+  testWidgets('search-layout write throw -> error snackbar, retry lands',
+      (tester) async {
+    var calls = 0;
+    await pumpSettings(
+      tester,
+      writeOverride: (write) async {
+        calls++;
+        if (calls == 1) throw StateError('write failed');
+        // Seam simulates the landed retry write (see hang test).
+      },
+    );
+    await tester.tap(find.text('Interface'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Search layout').first);
+    await openSearchLayoutPicker(tester);
+    await tester.tap(find.text('Horizontal (rows)'));
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+    expect(find.text('Something went wrong'), findsOneWidget);
+    await openSearchLayoutPicker(tester);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Horizontal (rows)'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+  });
+
 }

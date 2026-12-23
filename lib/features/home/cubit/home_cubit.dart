@@ -200,10 +200,35 @@ class HomeCubit extends Cubit<HomeState> {
     TrackerHub? trackerHub,
     ConnectivityGate? connectivityGate,
     HomeRowsIdentity Function()? homeRowsIdentity,
+    Duration? homeTimeout,
   }) : _hub = trackerHub,
        _connectivityGate = connectivityGate,
        _homeRowsIdentity = homeRowsIdentity,
+       _homeTimeout = homeTimeout,
        super(const HomeInitial());
+
+  /// Deadline for one Home fetch. Null means the platform default:
+  /// 20s on Apple TV, 30s everywhere else. Before P0 the phone had
+  /// NO deadline, so a hung source left the loading skeletons up
+  /// forever on a fresh install with no way out but killing the app.
+  final Duration? _homeTimeout;
+
+  Duration get _effectiveHomeTimeout =>
+      _homeTimeout ??
+      (isAppleTv ? const Duration(seconds: 20) : const Duration(seconds: 30));
+
+  /// Sections that can actually paint: a shelf with no items is not a
+  /// shelf. Most providers already drop empty rows, but Home is the
+  /// chokepoint every seeded/built-in source (manga, anime, film, echo
+  /// catalogues) flows through, and a provider whose per-shelf query
+  /// fails can hand back named-but-empty sections. Without this, a
+  /// fresh install renders empty shelf headers, the hero reads the
+  /// empty first section, and — worst — `sections.isEmpty` stays false
+  /// so the honest empty view with Retry never shows. Normalizing here
+  /// makes all-empty land on that empty view and mixed loads show only
+  /// real shelves, whoever produced them.
+  static List<HomeSection> _paintable(List<HomeSection> sections) =>
+      sections.where((s) => s.items.isNotEmpty).toList();
 
   final CatalogueRepository _repo;
   final TrackerHub? _hub;
@@ -490,9 +515,7 @@ class HomeCubit extends Cubit<HomeState> {
     // throwing, and this switch is exhaustive over the Failure taxonomy.
     // Every branch is the old catch branch verbatim — same log line through
     // ErrorReporting, same state fields — only the representation changed.
-    final result = await _repo.homeResult(
-      timeout: isAppleTv ? const Duration(seconds: 20) : null,
-    );
+    final result = await _repo.homeResult(timeout: _effectiveHomeTimeout);
     // The old generic catch logged once for every failure that was not a
     // timeout or Cloudflare; the typed branches below share that one log
     // line (and its one ErrorReporting site) through this helper.
@@ -502,7 +525,7 @@ class HomeCubit extends Cubit<HomeState> {
     );
     switch (result) {
       case Ok(:final value):
-        sections = value;
+        sections = _paintable(value);
       case Err(failure: TimeoutFailure()):
         ErrorReporting.debug('load timed out · source=$sourceId', context: 'home');
         offline = true; // nothing came back at all — same story as no route
@@ -763,8 +786,9 @@ class HomeCubit extends Cubit<HomeState> {
 
   /// Copies prefetched metadata rows into the per-kind cache.
   void rememberStreamKindRows(StreamKind kind, List<HomeSection> sections) {
-    if (sections.isEmpty) return;
-    _streamKindCache[kind] = sections;
+    final paintable = _paintable(sections);
+    if (paintable.isEmpty) return;
+    _streamKindCache[kind] = paintable;
     streamCatalogRevision.value++;
     applyMetadataCacheIfEmpty();
   }
@@ -776,8 +800,9 @@ class HomeCubit extends Cubit<HomeState> {
     var changed = false;
     for (final kind in StreamKind.values) {
       final rows = meta.peekHomeCache(browseKindFor(ContentMode.anime, kind));
-      if (rows != null && rows.isNotEmpty) {
-        _streamKindCache[kind] = rows;
+      final paintable = rows == null ? null : _paintable(rows);
+      if (paintable != null && paintable.isNotEmpty) {
+        _streamKindCache[kind] = paintable;
         changed = true;
       }
     }
@@ -920,7 +945,10 @@ class HomeCubit extends Cubit<HomeState> {
     final rows = sl<MetadataRepository>().peekHomeCache(
       browseKindFor(ContentMode.anime, kind),
     );
-    if (rows != null && rows.isNotEmpty) _streamKindCache[kind] = rows;
-    return rows;
+    if (rows == null) return null;
+    final paintable = _paintable(rows);
+    if (paintable.isEmpty) return null;
+    _streamKindCache[kind] = paintable;
+    return paintable;
   }
 }

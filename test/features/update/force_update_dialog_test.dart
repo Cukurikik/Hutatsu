@@ -19,6 +19,10 @@ class _FakeUpdateService extends UpdateService {
   Future<UpdateInfo?> checkForUpdate({bool respectSkip = false}) async => info;
 
   @override
+  Future<UpdateInfo?> checkForUpdateStrict({bool respectSkip = false}) async =>
+      info;
+
+  @override
   Future<String> currentVersion() async => '2.3.7';
 
   @override

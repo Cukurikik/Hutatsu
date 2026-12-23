@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:hutatsu/core/hive/safe_box.dart';
 
@@ -12,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import '../logging/error_reporting.dart';
 import '../platform/platform_info.dart';
 
 /// A newer release found on GitHub (or the Codeberg backup).
@@ -67,12 +69,28 @@ class UpdateService {
   static const String _skipKey = 'skippedVersion';
   static const String _betaKey = 'betaOptIn';
 
-  UpdateService({Dio? dio, PlatformInfo? platform})
-    : _dio = dio ?? NetworkClientProfile.unbounded.create(),
-      _platform = platform ?? PlatformInfo.system();
+  UpdateService({
+    Dio? dio,
+    PlatformInfo? platform,
+    this.downloadStallTimeout = const Duration(seconds: 60),
+    Future<bool> Function()? installPermissionRequester,
+    Future<bool> Function(File apk)? installerOpener,
+  }) : _dio = dio ?? NetworkClientProfile.unbounded.create(),
+       _platform = platform ?? PlatformInfo.system(),
+       _installPermissionRequester = installPermissionRequester,
+       _installerOpener = installerOpener;
 
   final Dio _dio;
   final PlatformInfo _platform;
+
+  /// How long the APK download may receive no bytes before it is
+  /// cancelled as stalled (P0 RB4 isi ulang 12).
+  final Duration downloadStallTimeout;
+
+  /// Test seams for [installApk]: the install-packages
+  /// permission request and the system-installer hand-off.
+  final Future<bool> Function()? _installPermissionRequester;
+  final Future<bool> Function(File apk)? _installerOpener;
 
   /// Query GitHub for the latest release. Returns an [UpdateInfo] when it is
   /// newer than the installed version (and, when [respectSkip] is true, not the
@@ -80,37 +98,44 @@ class UpdateService {
   /// callers must treat null as "nothing to do" (never throws).
   Future<UpdateInfo?> checkForUpdate({bool respectSkip = false}) async {
     try {
-      final beta = await betaOptIn();
-      final release = beta
-          ? await _newestBetaRelease()
-          : await _latestStableRelease();
-      if (release == null) return null;
-
-      final rawTag = ((release['tag_name'] as String?) ?? '').trim();
-      if (rawTag.isEmpty) return null;
-      final version = rawTag.startsWith('v') ? rawTag.substring(1) : rawTag;
-
-      final pkg = await PackageInfo.fromPlatform();
-      if (compareVersions(version, pkg.version) <= 0) return null;
-      if (respectSkip && await _skippedVersion() == version) return null;
-
-      final apk = pickApk(
-        (release['assets'] as List?) ?? const [],
-        await _deviceAbis(),
-      );
-      if (apk == null) return null;
-
-      return UpdateInfo(
-        version: version,
-        notes: ((release['body'] as String?) ?? '').trim(),
-        apkUrl: DownloadUrl(apk.$2),
-        assetName: apk.$1,
-        apkSize: apk.$3,
-        isPrerelease: release['prerelease'] == true,
-      );
+      return await checkForUpdateStrict(respectSkip: respectSkip);
     } catch (_) {
       return null;
     }
+  }
+
+  /// Same check, but failures throw instead of reading as "no update".
+  /// Manual checks use this so an unreachable GitHub is reported as a
+  /// failure, never as "you are on the latest version" (P0 RB4 isi 12).
+  Future<UpdateInfo?> checkForUpdateStrict({bool respectSkip = false}) async {
+    final beta = await betaOptIn();
+    final release = beta
+        ? await _newestBetaRelease()
+        : await _latestStableRelease();
+    if (release == null) return null;
+
+    final rawTag = ((release['tag_name'] as String?) ?? '').trim();
+    if (rawTag.isEmpty) return null;
+    final version = rawTag.startsWith('v') ? rawTag.substring(1) : rawTag;
+
+    final pkg = await PackageInfo.fromPlatform();
+    if (compareVersions(version, pkg.version) <= 0) return null;
+    if (respectSkip && await _skippedVersion() == version) return null;
+
+    final apk = pickApk(
+      (release['assets'] as List?) ?? const [],
+      await _deviceAbis(),
+    );
+    if (apk == null) return null;
+
+    return UpdateInfo(
+      version: version,
+      notes: ((release['body'] as String?) ?? '').trim(),
+      apkUrl: DownloadUrl(apk.$2),
+      assetName: apk.$1,
+      apkSize: apk.$3,
+      isPrerelease: release['prerelease'] == true,
+    );
   }
 
   /// GET the first URL that answers; later ones are only tried if it throws.
@@ -184,13 +209,40 @@ class UpdateService {
     final path = '${dir.path}/hutatsu-update.apk';
     final file = File(path);
     if (await file.exists()) await file.delete(); // drop any stale partial
-    await _dio.download(
-      url,
-      path,
-      onReceiveProgress: (received, total) {
-        if (total > 0) onProgress?.call(received / total);
-      },
-    );
+    // Stall watchdog (P0 RB4 isi ulang 12): Dio's receiveTimeout only
+    // bounds waiting for response headers, not a body that stops
+    // mid-download, and this client is unbounded -- a stalled APK
+    // download left the update dialog busy forever (a forced update
+    // was trapped). Cancel when no bytes arrive for
+    // [downloadStallTimeout]; the throw lands in the dialog's existing
+    // download-failed + Retry path.
+    final cancel = CancelToken();
+    Timer? watchdog;
+    void armWatchdog() {
+      watchdog?.cancel();
+      watchdog = Timer(downloadStallTimeout, () {
+        if (!cancel.isCancelled) cancel.cancel('download stalled');
+      });
+    }
+
+    armWatchdog();
+    try {
+      await _dio.download(
+        url,
+        path,
+        cancelToken: cancel,
+        options: Options(
+          connectTimeout: const Duration(seconds: 20),
+          receiveTimeout: const Duration(seconds: 20),
+        ),
+        onReceiveProgress: (received, total) {
+          armWatchdog();
+          if (total > 0) onProgress?.call(received / total);
+        },
+      );
+    } finally {
+      watchdog?.cancel();
+    }
     // Integrity guard: a truncated/corrupt download would otherwise be handed to
     // the installer and rejected as "package appears to be invalid". Fail loudly
     // instead so the user just retries the download.
@@ -210,15 +262,29 @@ class UpdateService {
   /// permission first. Returns false if the permission was denied or the
   /// installer couldn't be launched.
   Future<bool> installApk(File apk) async {
-    if (_platform.isAndroid) {
-      final status = await Permission.requestInstallPackages.request();
-      if (!status.isGranted) return false;
+    // A throwing permission plugin / installer hand-off reads
+    // as false ("couldn't open installer" in the dialog),
+    // never as an escape into the dialog's catch-all, which
+    // would blame the download that already succeeded.
+    try {
+      if (_platform.isAndroid) {
+        if (_installPermissionRequester != null) {
+          if (!await _installPermissionRequester()) return false;
+        } else {
+          final status = await Permission.requestInstallPackages.request();
+          if (!status.isGranted) return false;
+        }
+      }
+      if (_installerOpener != null) return await _installerOpener(apk);
+      final res = await OpenFilex.open(
+        apk.path,
+        type: 'application/vnd.android.package-archive',
+      );
+      return res.type == ResultType.done;
+    } catch (e, st) {
+      ErrorReporting.logError('installApk failed: $e', st, context: 'update');
+      return false;
     }
-    final res = await OpenFilex.open(
-      apk.path,
-      type: 'application/vnd.android.package-archive',
-    );
-    return res.type == ResultType.done;
   }
 
   /// Remember a version the user chose to skip (so auto-check won't re-prompt).

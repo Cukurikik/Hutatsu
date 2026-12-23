@@ -116,6 +116,25 @@ SourceId? tvSearchFixedSourceId([ContentMode? mode]) {
   return id == 'stremio' ? null : id;
 }
 
+/// Runs one mode-pick write under [timeout]. Returns true only when
+/// the write actually landed; a hang past the deadline or a throw
+/// reports through [onError] and returns false, so the caller never
+/// reloads Home for a mode that was never persisted and the failure
+/// is never an unhandled async error.
+Future<bool> runGuardedModePick({
+  required Future<void> Function() write,
+  required Duration timeout,
+  required void Function() onError,
+}) async {
+  try {
+    await write().timeout(timeout);
+    return true;
+  } catch (_) {
+    onError();
+    return false;
+  }
+}
+
 /// App-level navigation shell — a reorderable dock (3-5 tabs, [NavPrefs])
 /// via a custom floating capsule (frosted, hovering over the content; no
 /// Material NavigationBar).
@@ -123,7 +142,19 @@ SourceId? tvSearchFixedSourceId([ContentMode? mode]) {
 /// Uses [IndexedStack] so each screen preserves its scroll/state when
 /// the user switches tabs.
 class RootShell extends StatefulWidget {
-  const RootShell({super.key});
+  const RootShell({
+    super.key,
+    this.modeWriteOverride,
+    this.modeWriteTimeout = const Duration(seconds: 30),
+  });
+
+  /// Test seam: replaces the stream-kind + content-mode writes a mode
+  /// pick performs. Null in production.
+  final Future<void> Function(ContentMode mode, StreamKind kind)?
+  modeWriteOverride;
+
+  /// Deadline for a mode-pick write before it is reported failed.
+  final Duration modeWriteTimeout;
 
   @override
   State<RootShell> createState() => _RootShellState();
@@ -145,6 +176,10 @@ class _RootShellState extends State<RootShell>
   /// showing above the dock. Z Mode only — the centre button that toggles it
   /// doesn't exist otherwise.
   bool _modeBarOpen = false;
+
+  /// One mode pick at a time: a second pick while the first write is
+  /// still in flight is refused instead of racing it.
+  bool _modePickBusy = false;
 
   /// Falls back to an unregistered instance rather than throwing.
   ///
@@ -224,6 +259,36 @@ class _RootShellState extends State<RootShell>
     });
     _scope.addDisposable(() => _switchCtrl.dispose());
     _scope.addDisposable(() => _selectedTab.dispose());
+  }
+
+  Future<void> _pickMode(
+    ContentMode mode,
+    StreamKind kind, {
+    bool closeBar = false,
+  }) async {
+    if (_modePickBusy) return;
+    _modePickBusy = true;
+    if (closeBar && mounted) setState(() => _modeBarOpen = false);
+    final landed = await runGuardedModePick(
+      write:
+          widget.modeWriteOverride != null
+              ? () => widget.modeWriteOverride!(mode, kind)
+              : () async {
+                await ZModePrefs.setStreamKind(kind);
+                await sl<ContentModeCubit>().setMode(mode);
+              },
+      timeout: widget.modeWriteTimeout,
+      onError: () {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.somethingWentWrong)),
+        );
+      },
+    );
+    _modePickBusy = false;
+    if (landed && mode != ContentMode.anime && sl.isRegistered<HomeCubit>()) {
+      sl<HomeCubit>().load(reset: true);
+    }
   }
 
   void _onProfileChanged() {
@@ -577,14 +642,8 @@ class _RootShellState extends State<RootShell>
                             _openMusic();
                           },
                           current: (mode, ZModePrefs.streamKind),
-                          onPicked: (m, k) async {
-                            setState(() => _modeBarOpen = false);
-                            await ZModePrefs.setStreamKind(k);
-                            await sl<ContentModeCubit>().setMode(m);
-                            if (m != ContentMode.anime) {
-                              sl<HomeCubit>().load(reset: true);
-                            }
-                          },
+                          onPicked: (m, k) =>
+                              _pickMode(m, k, closeBar: true),
                         ),
                       ),
                     ),
@@ -649,13 +708,8 @@ class _RootShellState extends State<RootShell>
                                 glassBlurEnabled: _navPrefs.glassBlurEnabled,
                                 onSelected: _onTabSelected,
                                 onMusicSelected: _openMusic,
-                                onModeSelected: (mode, kind) async {
-                                  await ZModePrefs.setStreamKind(kind);
-                                  await sl<ContentModeCubit>().setMode(mode);
-                                  if (mode != ContentMode.anime) {
-                                    sl<HomeCubit>().load(reset: true);
-                                  }
-                                },
+                                onModeSelected: (mode, kind) =>
+                                    _pickMode(mode, kind),
                               );
                             }
                             return _FloatingDock(

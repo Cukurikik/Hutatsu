@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/app_mode.dart';
@@ -24,20 +26,67 @@ Future<void> maybeShowUpdateDialog(
   ForceUpdateGate gate = const ForceUpdateGate(),
   MinimumVersionSource minimumVersionSource =
       const FirebaseRemoteConfigMinimumVersionSource(),
+  Duration checkTimeout = const Duration(seconds: 30),
 }) async {
   service ??= UpdateService();
+  // P0 RB4 isi ulang 12: a manual check used to give no feedback at
+  // all while it ran (the Settings row looked dead), had no deadline,
+  // and -- because check failures were swallowed into null -- told
+  // the user they were on the latest version when GitHub was simply
+  // unreachable. Say "checking" at once, bound the wait, and report
+  // failure as failure. Auto checks stay silent unless an update (or
+  // a forced block) is actually found.
+  if (manual && context.mounted) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(content: Text(context.l10n.checkingForUpdates)),
+    );
+  }
+  try {
+    await _maybeShowUpdateDialog(
+      context,
+      manual: manual,
+      service: service,
+      gate: gate,
+      minimumVersionSource: minimumVersionSource,
+      checkTimeout: checkTimeout,
+    );
+  } catch (_) {
+    if (manual && context.mounted) {
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(content: Text(context.l10n.failedToLoad)),
+      );
+    }
+  }
+}
+
+Future<void> _maybeShowUpdateDialog(
+  BuildContext context, {
+  required bool manual,
+  required UpdateService service,
+  required ForceUpdateGate gate,
+  required MinimumVersionSource minimumVersionSource,
+  required Duration checkTimeout,
+}) async {
   // Force-update gate first: a build below the remotely configured minimum
   // gets a dialog it cannot skip or dismiss — but only when a newer release
   // is actually downloadable. A blocked verdict with no actionable update
   // (release not published yet, GitHub unreachable) fails open into the
   // optional flow below rather than trapping the user with no way forward.
-  final decision = await gate.check(
-    source: minimumVersionSource,
-    currentVersion: service.currentVersion,
-  );
+  final decision = await gate
+      .check(
+        source: minimumVersionSource,
+        currentVersion: service.currentVersion,
+      )
+      .timeout(checkTimeout);
   if (!context.mounted) return;
   if (decision.isBlocked) {
-    final forcedInfo = await service.checkForUpdate();
+    final forcedInfo = await service
+        .checkForUpdateStrict()
+        .timeout(checkTimeout);
     if (!context.mounted) return;
     if (forcedInfo != null) {
       await showUpdateDialog(
@@ -49,12 +98,15 @@ Future<void> maybeShowUpdateDialog(
       return;
     }
   }
-  final info = await service.checkForUpdate(respectSkip: !manual);
+  final info = await service
+      .checkForUpdateStrict(respectSkip: !manual)
+      .timeout(checkTimeout);
   if (!context.mounted) return;
   if (info == null) {
     if (manual) {
       final v = await service.currentVersion();
       if (!context.mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -274,13 +326,25 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   String? _error;
 
   Future<void> _skip() async {
-    await widget.service.skipVersion(widget.info.version);
+    if (_busy) return;
+    try {
+      await widget.service.skipVersion(widget.info.version);
+    } catch (_) {
+      // P0 RB4 isi ulang 12: a failed skip used to throw unhandled and
+      // leave the dialog sitting there with no explanation. Stay open,
+      // say so; Later/Update still work.
+      if (mounted) {
+        setState(() => _error = context.l10n.failedToLoad);
+      }
+      return;
+    }
     if (mounted) Navigator.of(context).pop();
   }
 
   void _later() => Navigator.of(context).pop();
 
   Future<void> _startUpdate() async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _progress = 0;
@@ -296,7 +360,14 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       );
       if (!mounted) return;
       setState(() => _progress = 1);
-      final ok = await widget.service.installApk(file);
+      // Bound the installer hand-off too: a hung platform call must
+      // not leave the dialog busy forever (P0 RB4 isi ulang 12).
+      final ok = await widget.service
+          .installApk(file)
+          .timeout(
+            const Duration(seconds: 30),
+            onTimeout: () => false,
+          );
       if (!mounted) return;
       if (ok && !widget.forced) {
         Navigator.of(context).pop(); // installer launched — close the dialog

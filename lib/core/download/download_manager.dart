@@ -98,11 +98,17 @@ class DownloadManager extends ChangeNotifier {
     PlatformInfo? platform,
     bool Function()? parentalDownloadBlocked,
     MeteredDownloadGuard? meteredGuard,
+    Future<void> Function()? notificationPermissionRequester,
   }) : _downloadPrefs = downloadPrefs ?? DownloadPrefs(),
        _torrentSvc = torrentSvc,
        _platform = platform ?? PlatformInfo.system(),
        _parentalDownloadBlocked = parentalDownloadBlocked,
-       _meteredGuard = meteredGuard {
+       _meteredGuard = meteredGuard,
+       _notificationPermissionRequester =
+           notificationPermissionRequester ??
+           (() async {
+             await Permission.notification.request();
+           }) {
     // Seam B8: penjaga memutuskan tunda/lanjut, mesin tetap di sini.
     _meteredGuard?.registerResumer(
       DeferredDownloadKind.video,
@@ -113,6 +119,24 @@ class DownloadManager extends ChangeNotifier {
   /// Penjaga kebijakan metered/Wi-Fi (B8). Null di tes/alat yang
   /// tidak memasangnya: perilaku lama persis.
   final MeteredDownloadGuard? _meteredGuard;
+
+  /// AY11 just-in-time seam: asks the OS notification
+  /// permission so the download progress notification can
+  /// show. Only ever called for a MANUAL download the user
+  /// just started — a smart/background enqueue must never
+  /// prompt out of nowhere.
+  final Future<void> Function() _notificationPermissionRequester;
+
+  Future<void> _requestNotificationPermission() async {
+    try {
+      await _notificationPermissionRequester();
+    } catch (e) {
+      ErrorReporting.warning(
+        'swallowed ${e.runtimeType} in notification.request',
+        context: 'download',
+      );
+    }
+  }
 
   MeteredDownloadGuard? get meteredGuard => _meteredGuard;
 
@@ -962,10 +986,6 @@ class DownloadManager extends ChangeNotifier {
       );
       if (meteredDecision.blocked) return;
     }
-    // Best-effort notification permission so the progress notification shows.
-    try {
-      await Permission.notification.request();
-    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in notification.request', context: 'download'); }
 
     // First-episode-first: dispatch in (season, number) order so E1 resolves +
     // starts before later episodes, regardless of selection order upstream.
@@ -1049,6 +1069,23 @@ class DownloadManager extends ChangeNotifier {
     }
     notifyListeners();
 
+    // Best-effort notification permission so the progress
+    // notification shows — manual downloads only, and only
+    // when something actually starts now (siklus43, aligning
+    // with retry): a smart enqueue never asks (AY11), a
+    // metered-deferred enqueue starts nothing yet, and a
+    // re-tap where everything is already done/active has no
+    // download to attach a prompt to.
+    final willStart =
+        pending.isNotEmpty ||
+        (alreadyDeferred.isNotEmpty &&
+            (meteredDecision?.allowed ?? false));
+    if (origin == DownloadOrigin.manual &&
+        willStart &&
+        !(meteredDecision?.deferred ?? false)) {
+      await _requestNotificationPermission();
+    }
+
     if (alreadyDeferred.isNotEmpty && _meteredGuard != null) {
       if (meteredDecision?.deferred ?? false) {
         for (final rec in alreadyDeferred) {
@@ -1117,9 +1154,6 @@ class DownloadManager extends ChangeNotifier {
       );
       if (meteredDecision.blocked) return;
     }
-    try {
-      await Permission.notification.request();
-    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in notification.request', context: 'download'); }
     // Carry the outgoing file on the new record so it survives a restart —
     // in memory it was lost if the app died mid re-download, stranding the old
     // file for good. A previous supersededPath wins if this record never got a
@@ -1171,6 +1205,10 @@ class DownloadManager extends ChangeNotifier {
       );
       return;
     }
+    // Explicit user-chosen source that actually starts now:
+    // just-in-time prompt (siklus43: deferred above prompts
+    // never, same rule as retry/enqueueEpisodes).
+    await _requestNotificationPermission();
     await _enqueueTaskFor(rec, source);
   }
 
@@ -2170,6 +2208,13 @@ class DownloadManager extends ChangeNotifier {
         return;
       }
     }
+    // Explicit retry tap = manual download just started, so it
+    // carries the same just-in-time notification prompt as a
+    // manual enqueue (AY11). A smart-origin record was never
+    // prompted; without this its progress notification is
+    // silently absent. Blocked/deferred above never prompts:
+    // nothing is starting now.
+    await _requestNotificationPermission();
     await _resolveAndEnqueue(manual);
   }
 

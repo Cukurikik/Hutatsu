@@ -26,6 +26,18 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// that the foreground service the video downloader needs would be pure
 /// overhead here.
 ///
+/// AY11: a manual chapter download deliberately does NOT ask
+/// for the OS notification permission, unlike a manual video
+/// download. Video prompts because its foreground service
+/// shows a progress notification; chapters have no OS
+/// notification surface at all (foreground-only above, no
+/// foreground service, terminal states land in the in-app
+/// inbox and the Downloads screen), so prompting would ask
+/// for a permission nothing ever uses. If a chapter
+/// completion notification is ever added, prompt manual-only
+/// at enqueue like the video engine and flip the gate test
+/// (chapter_notification_permission_gate_test) consciously.
+///
 /// A chapter caught mid-flight by a kill comes back as `failed` (see
 /// [ChapterDownload.fromJson]) with its partial pages intact. [resumeInterrupted]
 /// re-queues those on the next launch, and the fetch skips whatever's already

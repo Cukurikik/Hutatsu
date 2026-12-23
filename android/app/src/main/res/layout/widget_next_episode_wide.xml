@@ -8,6 +8,14 @@
     android:padding="10dp"
     android:background="@drawable/widget_bg">
 
+    <ImageView
+        android:id="@+id/widget_mark"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginEnd="10dp"
+        android:src="@mipmap/ic_launcher_torii" />
+
+
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"

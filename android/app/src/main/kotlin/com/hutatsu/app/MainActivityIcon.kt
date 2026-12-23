@@ -85,6 +85,17 @@ internal fun MainActivity.reconcileIconAliases() {
             else -> false
         }
     }
+    if (live.isEmpty()) {
+        // A user whose picked alias was explicitly disabled by an older
+        // build's interrupted switch can land here with no live launcher
+        // entry at all. Any launch path
+        // that reaches this code (Settings → Open, deep link, notification,
+        // TV leanback) heals it by re-enabling the manifest alias.
+        Log.i(MainActivity.TAG, "No live launcher alias; re-enabling $MANIFEST_ICON")
+        applyIconAlias(MANIFEST_ICON)
+        reconcileMainActivityLauncher(true)
+        return
+    }
     if (live.size >= 2) {
         val launched = intent?.component?.className ?: return
         val keep = live.entries.firstOrNull { it.value == launched } ?: return

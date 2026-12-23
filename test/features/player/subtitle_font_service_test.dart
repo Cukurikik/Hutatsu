@@ -5,8 +5,10 @@
 // to a real filename under it. No network in this test: the URL shape and
 // the cached-file path are what regressed.
 
+import 'dart:async';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart'
@@ -14,6 +16,46 @@ import 'package:hutatsu/core/playback/playback_prefs.dart'
 import 'package:hutatsu/core/playback/tv_track_helpers.dart'
     show subtitleFontAsset, subtitleFontFileName;
 import 'package:hutatsu/features/player/subtitle_font_service.dart';
+
+/// Transport whose body stalls mid-download: headers + a few bytes,
+/// then silence forever. Dio's receiveTimeout only bounds waiting
+/// for headers, so without an overall deadline ensure() hung every
+/// caller (sheet spinner, Appearance pick, TV play, boot init).
+class _StallAdapter implements HttpClientAdapter {
+  bool cancelled = false;
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    late final StreamController<Uint8List> controller;
+    controller = StreamController<Uint8List>(
+      onCancel: () {
+        cancelled = true;
+        controller.close();
+      },
+    );
+    controller.add(Uint8List.fromList([0, 1, 2]));
+    unawaited(cancelFuture?.then((_) => cancelled = true));
+    return ResponseBody(controller.stream, 200);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _BytesAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => ResponseBody.fromBytes([0, 1, 2, 3], 200);
+
+  @override
+  void close({bool force = false}) {}
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -92,6 +134,36 @@ void main() {
       final svc = SubtitleFontService.instance;
       expect(await svc.isAvailable('No Such Family'), isFalse);
       expect(await svc.ensure('No Such Family'), isFalse);
+    });
+
+    test('a stalled download body hits the deadline, honestly false',
+        () async {
+      final svc = SubtitleFontService.instance;
+      final adapter = _StallAdapter();
+      svc.httpAdapterForTest = adapter;
+      final sw = Stopwatch()..start();
+      final ok = await svc.ensure(
+        'Rubik',
+        deadline: const Duration(milliseconds: 300),
+      );
+      sw.stop();
+      expect(ok, isFalse);
+      expect(sw.elapsed, lessThan(const Duration(seconds: 5)));
+      // The transfer itself was cancelled, not just abandoned, and
+      // no partial file was left to be mistaken for a cached font.
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(adapter.cancelled, isTrue);
+      expect(await svc.isAvailable('Rubik'), isFalse);
+    });
+
+    test('a completed download still lands and registers', () async {
+      final svc = SubtitleFontService.instance;
+      svc.httpAdapterForTest = _BytesAdapter();
+      expect(
+        await svc.ensure('Rubik', deadline: const Duration(seconds: 5)),
+        isTrue,
+      );
+      expect(await svc.isAvailable('Rubik'), isTrue);
     });
 
     test('a cached download is used as-is, no fetch needed', () async {

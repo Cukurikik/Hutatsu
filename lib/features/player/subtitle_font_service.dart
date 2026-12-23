@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -39,6 +40,19 @@ class SubtitleFontService {
       'https://raw.githubusercontent.com/Cukurikik/Hutatsu/main/assets/fonts/';
 
   final Dio _dio = NetworkClientProfile.longFetch.create();
+
+  /// Overall deadline for one [ensure]. The Dio profile only bounds
+  /// waiting for response headers; a body that stalls mid-download
+  /// would otherwise hang every caller forever — the subtitle sheet
+  /// spinner, the Appearance font pick, TV playback start, and
+  /// `AppFontPrefs.init`, which boot awaits before the first frame.
+  static const Duration ensureDeadline = Duration(seconds: 30);
+
+  /// Test seam: swap the transport so a stalled body can be proven
+  /// to hit [ensureDeadline] without real network.
+  @visibleForTesting
+  set httpAdapterForTest(HttpClientAdapter adapter) =>
+      _dio.httpClientAdapter = adapter;
   final Set<String> _registered = {}; // FontLoader-registered this session
   Directory? _dir;
 
@@ -95,8 +109,25 @@ class SubtitleFontService {
   /// A custom font is never downloaded — its file is already local, so a
   /// missing one is simply false (the user deleted it) and the caller falls
   /// back to the default.
-  Future<bool> ensure(String family) async {
+  Future<bool> ensure(String family, {Duration? deadline}) async {
     if (family.isEmpty || bundled.contains(family)) return true;
+    final limit = deadline ?? ensureDeadline;
+    try {
+      // Grace beyond the inner deadline so the download's own
+      // CancelToken fires first and stops the transfer; this outer
+      // bound only catches a hang elsewhere (dir/register).
+      return await _ensure(
+        family,
+        limit,
+      ).timeout(limit + const Duration(seconds: 2));
+    } catch (_) {
+      // Deadline (or anything the inner path let escape): the font
+      // is simply unavailable, callers fall back honestly.
+      return false;
+    }
+  }
+
+  Future<bool> _ensure(String family, Duration limit) async {
     final custom = _customs[family];
     if (custom != null) {
       try {
@@ -115,10 +146,23 @@ class SubtitleFontService {
       final dir = await _fontsDir();
       final f = File('${dir.path}/$fname');
       if (!f.existsSync()) {
-        final resp = await _dio.get<List<int>>(
-          '$downloadBase$fname',
-          options: Options(responseType: ResponseType.bytes),
-        );
+        final token = CancelToken();
+        final resp = await _dio
+            .get<List<int>>(
+              '$downloadBase$fname',
+              options: Options(responseType: ResponseType.bytes),
+              cancelToken: token,
+            )
+            .timeout(
+              limit,
+              onTimeout: () {
+                // Stop the stalled transfer itself, not just the
+                // wait: a zombie download must not write the file
+                // later or hold the connection open.
+                token.cancel('font download deadline');
+                throw TimeoutException('font download deadline', limit);
+              },
+            );
         final bytes = resp.data;
         if (bytes == null || bytes.isEmpty) return false;
         await f.writeAsBytes(bytes, flush: true);

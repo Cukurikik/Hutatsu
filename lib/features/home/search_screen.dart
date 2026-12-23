@@ -33,6 +33,7 @@ import '../../core/playback/source_health_store.dart' show SourceOutcome;
 import '../../core/playback/title_prefs.dart';
 import '../../core/playback/watch_history.dart';
 import '../../core/search/local_catalog_fallback.dart';
+import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/repository/source_repository.dart';
@@ -69,6 +70,7 @@ import 'package:hutatsu/core/collections/stable_sort.dart';
 import 'search_filter_sheet.dart';
 import 'search_idle_view.dart';
 import '../../core/search/algolia_catalog_search.dart';
+import '../../core/search/search_facets.dart';
 import 'algolia_catalog_section.dart';
 import 'search_card_tags.dart';
 import 'search_source_section.dart';
@@ -500,20 +502,46 @@ class _SearchViewState extends State<_SearchView>
     }
   }
 
-  /// The signed-in owner and active profile a result belongs to. Recognition
-  /// opens a system dialog, and the screen can outlive a profile switch.
-  String? _voiceContext() {
-    if (!sl.isRegistered<ViewerProfileStore>()) return null;
+  /// The signed-in owner, active profile and incognito state a
+  /// result belongs to. Recognition opens a system dialog, and
+  /// the screen can outlive a profile switch. Incognito is part
+  /// of the key (siklus43): owner/profile alone let an
+  /// incognito flip during the sheet pass the recheck.
+  String _voiceContext() {
+    final incognito = IncognitoMode.on;
+    if (!sl.isRegistered<ViewerProfileStore>()) {
+      return 'unloaded/incognito=$incognito';
+    }
     final profiles = sl<ViewerProfileStore>();
-    return '${profiles.ownerKey}/${profiles.activeId}';
+    // Registered is not loaded (siklus44, jarum review43):
+    // before the load lands ownerKey falls back to the
+    // current owner while activeId is still the previous
+    // context's profile, so that key can equal a later
+    // loaded one. Fail closed until loaded for this user.
+    if (!profiles.isLoadedForCurrentUser) {
+      return 'unloaded/incognito=$incognito';
+    }
+    return '${profiles.ownerKey}/${profiles.activeId}'
+        '/incognito=$incognito';
   }
 
   /// Opens the phone voice sheet; on a recognised phrase, fills the field
   /// and runs the normal search. Partial results are never submitted.
   Future<void> _startVoice() async {
     if (_voiceListening) return;
-    final request = ++_voiceRequest;
     final contextKey = _voiceContext();
+    // Reject voice while the identity is unloaded
+    // (siklus45, jarum review44): unloaded==unloaded would
+    // pass the recheck below and search a phrase spoken
+    // for no known context. The identity always lands
+    // (guest included); the user taps again once loaded.
+    if (contextKey.startsWith('unloaded/')) {
+      // Never silent (siklus46, jarum review45 #1): say the
+      // profile is still loading instead of a dead mic tap.
+      showAppToast(context, context.l10n.backupProfileStillLoading);
+      return;
+    }
+    final request = ++_voiceRequest;
     setState(() => _voiceListening = true);
     _focusNode.canRequestFocus = false;
     _focusNode.unfocus();
@@ -616,7 +644,7 @@ null)).then((_) {
     final List<AniyomiFilter> filters = (stored != null && stored.isNotEmpty)
         ? AniyomiFilters.parse(stored)
         // Source-specific filter schema — not a CatalogueRepository call.
-        : await sl<SourceRepository>().aniFilters(sourceId);
+        : await _filterSchema(() => sl<SourceRepository>().aniFilters(sourceId));
     if (!mounted) return;
     if (filters.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -636,6 +664,16 @@ null)).then((_) {
         AniyomiFilters.toSelectionJson(result),
       ),
     );
+  }
+
+  /// Filter-schema fetch with a deadline: a hung source used to leave the
+  /// filter button looking dead forever. Empty = "no filters" toast.
+  Future<List<T>> _filterSchema<T>(Future<List<T>> Function() fetch) async {
+    try {
+      return await fetch().timeout(SearchBloc.sourceTimeout);
+    } catch (_) {
+      return const [];
+    }
   }
 
   /// What the metadata filter sheet last returned. View state: it belongs to
@@ -731,7 +769,7 @@ null)).then((_) {
     final List<MihonFilter> filters = (stored != null && stored.isNotEmpty)
         ? MihonFilters.parse(stored)
         // Source-specific filter schema — not a CatalogueRepository call.
-        : await sl<SourceRepository>().mihonFilters(sourceId);
+        : await _filterSchema(() => sl<SourceRepository>().mihonFilters(sourceId));
     if (!mounted) return;
     if (filters.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -2314,17 +2352,20 @@ null)).then((_) {
                     style: AppText.caption,
                   ),
                 ),
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: () => context.read<SearchBloc>().add(
-                  const SearchRetryRequested(),
-                ),
-                child: Text(
-                  context.l10n.retry,
-                  style: AppText.button.copyWith(color: AppColors.accent),
-                ),
-              ),
             ],
+            // Retry is always offered — including the "no sources switched
+            // on" error, which used to be a dead end with no way to re-run
+            // after fixing the setup.
+            const SizedBox(height: 16),
+            TextButton(
+              onPressed: () => context.read<SearchBloc>().add(
+                const SearchRetryRequested(),
+              ),
+              child: Text(
+                context.l10n.retry,
+                style: AppText.button.copyWith(color: AppColors.accent),
+              ),
+            ),
           ],
         ),
       ),
@@ -2387,7 +2428,12 @@ null)).then((_) {
                       const SearchContentFilterChanged(SearchContentFilter.all),
                     )
                     ..add(const SearchAudioFilterChanged(SearchAudioFilter.any))
-                    ..add(const SearchGenreFilterChanged(null));
+                    ..add(const SearchGenreFilterChanged(null))
+                    ..add(const SearchStatusFilterChanged(SearchStatusFilter.any))
+                    ..add(const SearchRatingFilterChanged(SearchRatingFilter.any))
+                    ..add(const SearchFacetsChanged(SearchFacets()))
+                    ..add(const SearchEcosystemChanged(SearchEcosystem.all))
+                    ..add(const SearchSourceFilterChanged(SourceId(kAllSources)));
                 },
                 child: Text(
                   context.l10n.clearFilters,

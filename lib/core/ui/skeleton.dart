@@ -64,7 +64,15 @@ class _SkeletonPulseState extends State<SkeletonPulse>
 
   @override
   Widget build(BuildContext context) {
+    // Live (not decorative) on purpose (siklus68): a
+    // loading episode should be announced once. The
+    // label is stable across pulse rebuilds (default
+    // localised "Loading..."), so rebuild churn does
+    // not re-announce; a changed semanticsLabel is a
+    // new episode and updates the single node. Bones
+    // stay excluded so only this node speaks.
     return Semantics(
+      container: true,
       label: widget.semanticsLabel ?? context.l10n.loading,
       liveRegion: true,
       child: ExcludeSemantics(

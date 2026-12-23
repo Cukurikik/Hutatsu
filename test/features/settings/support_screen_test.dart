@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/logging/support_report.dart';
@@ -83,5 +84,65 @@ void main() {
     expect(find.text('Wait 30s'), findsOneWidget);
     final button = find.byType(FilledButton);
     expect(tester.widget<FilledButton>(button).onPressed, isNull);
+  });
+
+  testWidgets('hung send times out to Retry, retry recovers',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var calls = 0;
+    await tester.pumpWidget(_app(SupportScreen(
+      initialContext: _context,
+      sendBlockedOverride: false,
+      loadTimeout: const Duration(milliseconds: 50),
+      sendOverride: (_) {
+        calls++;
+        if (calls == 1) return Completer<String?>().future;
+        return Future.value('XYZ789');
+      },
+    )));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(Switch));
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    final sendButton = find.widgetWithText(FilledButton, 'Send report');
+    await tester.ensureVisible(sendButton);
+    await tester.tap(sendButton);
+    await tester.pump();
+    expect(find.text('Sending report\u2026'), findsWidgets);
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pump();
+    final retry = find.byKey(const ValueKey('support-retry'));
+    expect(retry, findsOneWidget);
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+    expect(find.textContaining('XYZ789'), findsOneWidget);
+  });
+
+  testWidgets('throwing send shows Retry instead of dead end',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(SupportScreen(
+      initialContext: _context,
+      sendBlockedOverride: false,
+      sendOverride: (_) async => throw StateError('boom'),
+    )));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(Switch));
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    final sendButton = find.widgetWithText(FilledButton, 'Send report');
+    await tester.ensureVisible(sendButton);
+    await tester.tap(sendButton);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('support-retry')), findsOneWidget);
+    expect(
+        tester.widget<FilledButton>(sendButton).onPressed, isNotNull);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -13,9 +13,13 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
+import '../../l10n/l10n.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
@@ -79,6 +83,21 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
   /// Last user-facing error shown on the page, cleared on the next action.
   String? _error;
 
+  /// The exact still-loading error string last set by
+  /// [_searchOptions] (siklus48, jarum review47 #2):
+  /// discrimination by localized-string prefix broke on a
+  /// locale change between set and re-entry (stale forever)
+  /// and could clear a real error sharing the prefix.
+  /// Equality against the captured string is exact in any
+  /// locale. Invariant (siklus49, jarum review48 #2): this
+  /// lives only while [_error] IS that still-loading
+  /// message -- every other [_error] assignment or clear
+  /// nulls it too, so a later real error with identical
+  /// text can never be wrongly cleared as stale. The
+  /// message itself is a snapshot: after a locale change
+  /// it shows in the old locale until re-entry clears it.
+  String? _stillLoadingError;
+
   /// Whether this device runs the TV receiver rather than the phone remote.
   bool get _tv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;
 
@@ -95,11 +114,16 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
         (_) => unawaited(_refreshReceiver()),
       );
     } else {
+      // Manual deadline timer (not Future.timeout) so dispose can
+      // cancel it: a hung channel must not leak a pending timer
+      // past the screen's life.
+      _lastAddressTimer = Timer(const Duration(seconds: 10), () {});
       _channel.invokeMethod<String>('lastAddress').then((address) {
+        _lastAddressTimer?.cancel();
         if (mounted && _address.text.isEmpty) {
           _address.text = address ?? '';
         }
-      });
+      }, onError: (_) => _lastAddressTimer?.cancel());
       _session.addListener(_onSession);
       unawaited(_session.start());
       unawaited(RemotePrefs.init());
@@ -160,6 +184,7 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
     WidgetsBinding.instance.removeObserver(this);
     _session.removeListener(_onSession);
     _receiverPoll?.cancel();
+    _lastAddressTimer?.cancel();
 
     _address.dispose();
     _pin.dispose();
@@ -168,16 +193,34 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
   }
 
   /// Wraps page actions with busy/error state and guards disposal while awaiting.
-  Future<void> _run(Future<void> Function() action) async {
+  ///
+  /// [deadline] bounds machine waits (channel/session) so a hang
+  /// cannot leave every button dead behind [_busy] forever; pass
+  /// null only where the wait is the user's own (QR scan, chooser).
+  Future<void> _run(
+    Future<void> Function() action, {
+    Duration? deadline = const Duration(seconds: 45),
+  }) async {
     if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
+      _stillLoadingError = null;
     });
     try {
-      await action();
+      final running = action();
+      if (deadline == null) {
+        await running;
+      } else {
+        await running.timeout(deadline);
+      }
     } catch (e) {
-      if (mounted) setState(() => _error = RemoteSession.userMessage(e));
+      if (mounted) {
+        setState(() {
+          _error = RemoteSession.userMessage(e);
+          _stillLoadingError = null;
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -192,14 +235,15 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
 
   /// TV side: polls receiver state every 3 s so a rotated PIN shows promptly.
   Timer? _receiverPoll;
+  Timer? _lastAddressTimer;
 
   /// Quietly picks up a new PIN after a phone pairs; never shows busy or errors.
   Future<void> _refreshReceiver() async {
     if (_busy || _receiver['hosting'] != true) return;
     try {
-      final data = await _channel.invokeMapMethod<String, dynamic>(
-        'receiverState',
-      );
+      final data = await _channel
+          .invokeMapMethod<String, dynamic>('receiverState')
+          .timeout(const Duration(seconds: 10));
       if (!mounted || _busy || data == null) return;
       if (data['pin'] != _receiver['pin'] ||
           data['qr'] != _receiver['qr'] ||
@@ -219,7 +263,10 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
     _wasConnected = _session.connected;
     if (mounted) {
       setState(() {
-        if (reconnected) _error = null;
+        if (reconnected) {
+          _error = null;
+          _stillLoadingError = null;
+        }
       });
     }
   }
@@ -234,10 +281,20 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
   }) async {
     try {
       final result = await _session.command(action, values);
-      if (mounted && _error != null) setState(() => _error = null);
+      if (mounted && _error != null) {
+        setState(() {
+          _error = null;
+          _stillLoadingError = null;
+        });
+      }
       return result;
     } catch (e) {
-      if (mounted) setState(() => _error = RemoteSession.userMessage(e));
+      if (mounted) {
+        setState(() {
+          _error = RemoteSession.userMessage(e);
+          _stillLoadingError = null;
+        });
+      }
       return {};
     }
   }
@@ -249,6 +306,7 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
       'pin': _pin.text.trim(),
       'bluetooth': ?bluetooth,
     }),
+    deadline: const Duration(seconds: 75),
   );
 
   /// Presents labelled choices and returns an index or null when dismissed.
@@ -263,7 +321,10 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
   }) async {
     if (!mounted) return null;
     if (labels.isEmpty && onSettings == null) {
-      setState(() => _error = 'No options available yet.');
+      setState(() {
+        _error = 'No options available yet.';
+        _stillLoadingError = null;
+      });
       return null;
     }
     return showDialog<int>(
@@ -351,11 +412,12 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
     });
     if (!mounted || _error != null) return;
     if (devices.isEmpty) {
-      setState(
-        () => _error = bluetooth
+      setState(() {
+        _error = bluetooth
             ? 'Pair your phone and TV in Bluetooth settings, then try again.'
-            : 'No TVs found. Turn on TV remote on your TV, or enter its address.',
-      );
+            : 'No TVs found. Turn on TV remote on your TV, or enter its address.';
+        _stillLoadingError = null;
+      });
       return;
     }
     final index = await _choose(
@@ -435,15 +497,29 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
   }
 
   /// Searches the TV catalogue and resolves the selected episode on the receiver.
-  Future<void> _search([String? spoken]) async {
+  Future<void> _search({String? spoken, String? voiceContextKey}) async {
     final catalogue = await _command('catalogues');
     if (!mounted || catalogue['items'] == null) return;
+    // A spoken phrase belongs to the context that spoke it
+    // (siklus43): the catalogue await and the source chooser
+    // below are flip windows the post-sheet recheck cannot see.
+    // Unloaded==unloaded never passes either (siklus45,
+    // jarum review44): a phrase captured before the identity
+    // loaded belongs to no known context.
+    if (voiceContextKey != null &&
+        (voiceContextKey.startsWith('unloaded/') ||
+            _voiceContext() != voiceContextKey)) {
+      return;
+    }
     final sources = catalogue['items'] as List;
     final sourceIndex = await _choose(
       'TV sources',
       sources.map((e) => e['name'].toString()).toList(),
     );
     if (sourceIndex == null || !mounted) return;
+    if (voiceContextKey != null && _voiceContext() != voiceContextKey) {
+      return;
+    }
     String query = spoken ?? '';
     final submitted = spoken != null
         ? true
@@ -564,10 +640,11 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
       if (!_connected || state['playbackError'] != null) return;
     }
     if (mounted) {
-      setState(
-        () => _error =
-            'The TV has not started yet. You can keep watching on your phone.',
-      );
+      setState(() {
+        _error =
+            'The TV has not started yet. You can keep watching on your phone.';
+        _stillLoadingError = null;
+      });
     }
   }
 
@@ -774,9 +851,15 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
           error: _error ?? _session.error,
           // Reconnect only makes sense while the saved TV is not connected.
           onRetry: _session.saved && !_session.connected
-              ? () => _run(_session.reconnect)
+              ? () => _run(
+                  _session.reconnect,
+                  deadline: const Duration(seconds: 75),
+                )
               : null,
-          onMode: (value) => _run(() => _session.setRemoteMode(value)),
+          onMode: (value) => _run(
+            () => _session.setRemoteMode(value),
+            deadline: const Duration(seconds: 120),
+          ),
           onManage: _manage,
           onScan: _scan,
           onSearch: _searchOptions,
@@ -811,9 +894,11 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
 
   /// Requests a platform QR scan and delegates validation to RemoteSession.
   Future<void> _scan() => _run(() async {
+    // Scanning waits on the user; connectQr's own channel calls
+    // carry the session deadlines.
     final raw = await _channel.invokeMethod<String>('scanPairing');
     if (raw != null) await _session.connectQr(raw);
-  });
+  }, deadline: null);
 
   /// Presents pairing, reconnection and transport management outside the compact control panel.
   Future<void> _manage() async {
@@ -1085,8 +1170,51 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
     );
   }
 
+  /// The signed-in owner, active profile and incognito state a
+  /// voice result belongs to (mirrors the phone search screen).
+  /// Incognito is part of the key (siklus43): owner/profile alone
+  /// let an incognito flip during the sheet/dialog/prompt pass
+  /// the recheck, so a phrase spoken in one recording context
+  /// was searched in the other. Unloaded identity is its own
+  /// key, never null-equal to a later loaded one.
+  String _voiceContext() {
+    final incognito = IncognitoMode.on;
+    if (!sl.isRegistered<ViewerProfileStore>()) {
+      return 'unloaded/incognito=$incognito';
+    }
+    final profiles = sl<ViewerProfileStore>();
+    // Registered is not loaded (siklus44, jarum review43):
+    // before the load lands ownerKey falls back to the
+    // current owner while activeId is still the previous
+    // context's profile, so that key can equal a later
+    // loaded one. Fail closed until loaded for this user.
+    if (!profiles.isLoadedForCurrentUser) {
+      return 'unloaded/incognito=$incognito';
+    }
+    return '${profiles.ownerKey}/${profiles.activeId}'
+        '/incognito=$incognito';
+  }
+
   /// Offers supported text/voice search or phone browsing without hiding traditional controls.
   Future<void> _searchOptions() async {
+    // Capture before the chooser too (siklus43): capturing only
+    // after it left the flip window while the chooser was open,
+    // so the tap of one profile/incognito context could start
+    // voice search under another.
+    final contextKey = _voiceContext();
+    // A still-loading error from an earlier unloaded tap is
+    // stale once the identity has landed (siklus47, jarum
+    // review46 #1): clear it on re-entry instead of leaving
+    // it up until some command happens to succeed. Other
+    // errors (connection, permission) stay until resolved.
+    if (!contextKey.startsWith('unloaded/') &&
+        _error != null &&
+        _error == _stillLoadingError) {
+      setState(() {
+        _error = null;
+        _stillLoadingError = null;
+      });
+    }
     final option = await _choose('Search', [
       'Search TV sources',
       'Voice search on TV',
@@ -1097,44 +1225,121 @@ class _CompanionSettingsScreenState extends State<CompanionSettingsScreen>
       await _search();
     }
     if (option == 1 && mounted) {
-      final phrase = Platform.isIOS
-          ? await showPhoneVoiceSearchSheet(context)
-          : await const MethodChannel(
-              'hutatsu/voice_search',
-            ).invokeMethod<String>('listen', {
-              'prompt': 'Say an anime, movie or show',
+      // Reject voice while the identity is unloaded
+      // (siklus45, jarum review44): unloaded==unloaded would
+      // pass every recheck below, and the mic JIT prompt
+      // must not be spent on a phrase that will be discarded
+      // or, worse, searched for an unknown context. The
+      // identity always lands; the user taps again.
+      if (contextKey.startsWith('unloaded/')) {
+        // Never silent (siklus46, jarum review45 #1).
+        final stillLoading =
+            '${context.l10n.backupProfileStillLoading} '
+            '${context.l10n.voiceSearchTypingAvailable}';
+        setState(() {
+          _error = stillLoading;
+          _stillLoadingError = stillLoading;
+        });
+        return;
+      }
+      // The sheet/dialog outlives a profile switch: discard the
+      // result if the context captured before the chooser
+      // changed underneath (same recheck as the phone search
+      // screen; siklus41 board needle).
+      if (_voiceContext() != contextKey) return;
+      String? phrase;
+      try {
+        if (Platform.isIOS) {
+          phrase = await showPhoneVoiceSearchSheet(context);
+        } else {
+          // The system recogniser dialog records in the system
+          // process and would work without our microphone
+          // permission, which is precisely why it must not be
+          // used to walk around a microphone denial (the TV
+          // voice gate's rule). Ask just-in-time, on this tap.
+          var granted = false;
+          try {
+            granted = await Permission.microphone.isGranted;
+            if (!granted) {
+              granted = (await Permission.microphone.request()).isGranted;
+            }
+          } catch (_) {
+            granted = false; // No permission seam: fail closed.
+          }
+          if (!mounted || _voiceContext() != contextKey) return;
+          if (!granted) {
+            setState(() {
+              _error =
+                  '${context.l10n.voiceSearchPermission} '
+                  '${context.l10n.voiceSearchTypingAvailable}';
+              _stillLoadingError = null;
             });
-      if (mounted && phrase != null && phrase.trim().isNotEmpty) {
-        await _search(phrase.trim());
+            return;
+          }
+          phrase = await const MethodChannel('hutatsu/voice_search')
+              .invokeMethod<String>('listen', {
+                'prompt': 'Say an anime, movie or show',
+              });
+        }
+      } on PlatformException catch (error) {
+        if (!mounted || _voiceContext() != contextKey) return;
+        setState(() {
+          _error = switch (error.code) {
+            'voice_permission' =>
+              '${context.l10n.voiceSearchPermission} '
+                  '${context.l10n.voiceSearchTypingAvailable}',
+            'voice_no_match' => context.l10n.voiceSearchNoMatch,
+            _ =>
+              '${context.l10n.voiceSearchFailed} '
+                  '${context.l10n.voiceSearchTypingAvailable}',
+          };
+          _stillLoadingError = null;
+        });
+        return;
+      } catch (_) {
+        if (!mounted || _voiceContext() != contextKey) return;
+        setState(() {
+          _error =
+              '${context.l10n.voiceSearchFailed} '
+              '${context.l10n.voiceSearchTypingAvailable}';
+          _stillLoadingError = null;
+        });
+        return;
+      }
+      if (!mounted || _voiceContext() != contextKey) return;
+      if (phrase != null && phrase.trim().isNotEmpty) {
+        await _search(spoken: phrase.trim(), voiceContextKey: contextKey);
       }
     }
     if (option == 2 && mounted) {
       await _session.setRemoteMode(true);
       if (mounted) {
-        await Navigator.of(
-          context,
-        ).pushSearch<void>(SearchRouteArgs());
+        await Navigator.of(context).pushSearch<void>(SearchRouteArgs());
       }
     }
   }
 
   /// Associates a user-selected bonded TV with the already paired companion receiver.
-  Future<void> _linkBluetooth() => _run(() async {
-    final devices =
-        await _channel.invokeListMethod<dynamic>('bluetoothDevices') ?? [];
-    if (!mounted) return;
+  Future<void> _linkBluetooth() async {
+    var devices = <Object?>[];
+    await _run(() async {
+      devices =
+          await _channel.invokeListMethod<Object?>('bluetoothDevices') ?? [];
+    });
+    if (!mounted || _error != null) return;
     final index = await _choose(
       'Choose the same TV for Bluetooth',
-      devices.map((d) => d['name'].toString()).toList(),
+      devices.map((d) => (d as Map)['name'].toString()).toList(),
     );
-    if (index != null) {
+    if (index == null || !mounted) return;
+    await _run(() async {
       await _channel.invokeMethod<void>(
         'linkBluetooth',
-        devices[index]['address'],
+        (devices[index] as Map)['address'],
       );
       await _session.refreshConnection();
-    }
-  });
+    });
+  }
 
   /// Lets the phone search for nearby Bluetooth TVs and pair with the chosen one.
   Future<void> _findBluetoothTv() async {
@@ -1241,7 +1446,9 @@ class _BluetoothTvSheetState extends State<_BluetoothTvSheet> {
       _scanning = true;
     });
     try {
-      await widget.channel.invokeMethod<void>('bluetoothScan');
+      await widget.channel
+          .invokeMethod<void>('bluetoothScan')
+          .timeout(const Duration(seconds: 20));
       await _refresh();
     } catch (e) {
       if (mounted) {
@@ -1256,9 +1463,9 @@ class _BluetoothTvSheetState extends State<_BluetoothTvSheet> {
   /// Reads the current scan results; failures are ignored until the next poll.
   Future<void> _refresh() async {
     try {
-      final data = await widget.channel.invokeMapMethod<String, dynamic>(
-        'bluetoothScanResults',
-      );
+      final data = await widget.channel
+          .invokeMapMethod<String, dynamic>('bluetoothScanResults')
+          .timeout(const Duration(seconds: 10));
       if (!mounted || data == null) return;
       final raw = data['devices'] as List<dynamic>? ?? const [];
       setState(() {
@@ -1281,10 +1488,10 @@ class _BluetoothTvSheetState extends State<_BluetoothTvSheet> {
       _error = null;
     });
     try {
-      await widget.channel.invokeMapMethod<String, dynamic>(
-        'bluetoothPair',
-        address,
-      );
+      // The user confirms a code on the TV; bound only a true hang.
+      await widget.channel
+          .invokeMapMethod<String, dynamic>('bluetoothPair', address)
+          .timeout(const Duration(seconds: 120));
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
@@ -1305,9 +1512,13 @@ class _BluetoothTvSheetState extends State<_BluetoothTvSheet> {
     });
     try {
       // An active search slows the TV's own connection, so stop it first.
-      await widget.channel.invokeMethod<void>('bluetoothScanStop');
+      await widget.channel
+          .invokeMethod<void>('bluetoothScanStop')
+          .timeout(const Duration(seconds: 20));
       await _refresh();
-      await widget.channel.invokeMethod<void>('pairBluetooth');
+      await widget.channel
+          .invokeMethod<void>('pairBluetooth')
+          .timeout(const Duration(seconds: 20));
     } catch (e) {
       if (mounted) setState(() => _error = RemoteSession.userMessage(e));
     } finally {

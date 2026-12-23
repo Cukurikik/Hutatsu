@@ -67,13 +67,11 @@ void main() {
     });
 
     test('tags normalize, dedupe, cap count and length', () {
-      expect(
-        parsePersonalTags(' Favorite, #favorite , rewatch  later ,, '),
-        ['favorite', 'rewatch later'],
-      );
-      final many = sanitizePersonalTags([
-        for (var i = 0; i < 30; i++) 'tag$i',
+      expect(parsePersonalTags(' Favorite, #favorite , rewatch  later ,, '), [
+        'favorite',
+        'rewatch later',
       ]);
+      final many = sanitizePersonalTags([for (var i = 0; i < 30; i++) 'tag$i']);
       expect(many.length, maxPersonalTags);
       expect(
         sanitizePersonalTags(['x' * 100]).single.runes.length,
@@ -132,9 +130,7 @@ void main() {
     });
 
     test('fullwidth hash tags dedupe with plain and ASCII hash', () {
-      expect(parsePersonalTags('＃Favorite, #favorite, favorite'), [
-        'favorite',
-      ]);
+      expect(parsePersonalTags('＃Favorite, #favorite, favorite'), ['favorite']);
     });
 
     test('long episode keys hash instead of colliding on truncation', () {
@@ -206,63 +202,67 @@ void main() {
       await dir.delete(recursive: true);
     });
 
-    test('save/read round-trip sanitizes; other profile sees nothing',
-        () async {
-      final ok = await store.save(
-        _item,
-        const PersonalTitleEntry(
-          rating: 9,
-          note: '  loved it  ',
-          tags: ['Favorite', '#favorite'],
-          episodeNotes: {'ep1': 'that scene'},
-          episodeLabels: {'ep1': 'Episode 1', 'orphan': 'Episode 9'},
-        ),
-        stillAllowed: () => true,
-      );
-      expect(ok, isTrue);
-      final entry = store.entryFor(_item);
-      expect(entry?.rating, 9);
-      expect(entry?.note, 'loved it');
-      expect(entry?.tags, ['favorite']);
-      expect(entry?.episodeLabels, {'ep1': 'Episode 1'});
-      expect(entry?.updatedAtMs, 1234);
+    test(
+      'save/read round-trip sanitizes; other profile sees nothing',
+      () async {
+        final ok = await store.save(
+          _item,
+          const PersonalTitleEntry(
+            rating: 9,
+            note: '  loved it  ',
+            tags: ['Favorite', '#favorite'],
+            episodeNotes: {'ep1': 'that scene'},
+            episodeLabels: {'ep1': 'Episode 1', 'orphan': 'Episode 9'},
+          ),
+          stillAllowed: () => true,
+        );
+        expect(ok, isTrue);
+        final entry = store.entryFor(_item);
+        expect(entry?.rating, 9);
+        expect(entry?.note, 'loved it');
+        expect(entry?.tags, ['favorite']);
+        expect(entry?.episodeLabels, {'ep1': 'Episode 1'});
+        expect(entry?.updatedAtMs, 1234);
 
-      identity = 'account-a:kids-1';
-      expect(store.entryFor(_item), isNull);
-      expect(store.all(), isEmpty);
-      identity = 'account-a:default';
-      expect(store.all().length, 1);
-    });
+        identity = 'account-a:kids-1';
+        expect(store.entryFor(_item), isNull);
+        expect(store.all(), isEmpty);
+        identity = 'account-a:default';
+        expect(store.all().length, 1);
+      },
+    );
 
-    test('closed gate writes nothing; gate closing mid-write rolls back',
-        () async {
-      expect(
+    test(
+      'closed gate writes nothing; gate closing mid-write rolls back',
+      () async {
+        expect(
+          await store.save(
+            _item,
+            const PersonalTitleEntry(rating: 5),
+            stillAllowed: () => false,
+          ),
+          isFalse,
+        );
+        expect(store.entryFor(_item), isNull);
+
         await store.save(
           _item,
-          const PersonalTitleEntry(rating: 5),
-          stillAllowed: () => false,
-        ),
-        isFalse,
-      );
-      expect(store.entryFor(_item), isNull);
-
-      await store.save(
-        _item,
-        const PersonalTitleEntry(rating: 5, note: 'before'),
-        stillAllowed: () => true,
-      );
-      var checks = 0;
-      final ok = await store.save(
-        _item,
-        const PersonalTitleEntry(rating: 1, note: 'after'),
-        // Open for the pre-check, closed for the post-check:
-        // the flip landed while Hive was writing.
-        stillAllowed: () => ++checks == 1,
-      );
-      expect(ok, isFalse);
-      expect(store.entryFor(_item)?.note, 'before');
-      expect(store.entryFor(_item)?.rating, 5);
-    });
+          const PersonalTitleEntry(rating: 5, note: 'before'),
+          stillAllowed: () => true,
+        );
+        var checks = 0;
+        final ok = await store.save(
+          _item,
+          const PersonalTitleEntry(rating: 1, note: 'after'),
+          // Open for the pre-check, closed for the post-check:
+          // the flip landed while Hive was writing.
+          stillAllowed: () => ++checks == 1,
+        );
+        expect(ok, isFalse);
+        expect(store.entryFor(_item)?.note, 'before');
+        expect(store.entryFor(_item)?.rating, 5);
+      },
+    );
 
     test('empty entry and delete remove the row', () async {
       await store.save(
@@ -281,17 +281,13 @@ void main() {
         const PersonalTitleEntry(note: 'x'),
         stillAllowed: () => true,
       );
-      expect(
-        await store.delete(_item, stillAllowed: () => false),
-        isFalse,
-      );
+      expect(await store.delete(_item, stillAllowed: () => false), isFalse);
       expect(store.entryFor(_item), isNotNull);
       expect(await store.delete(_item, stillAllowed: () => true), isTrue);
       expect(store.entryFor(_item), isNull);
     });
 
-    test('two accounts sharing the default profile stay isolated',
-        () async {
+    test('two accounts sharing the default profile stay isolated', () async {
       await store.save(
         _item,
         const PersonalTitleEntry(rating: 9, note: 'account A secret'),
@@ -325,15 +321,18 @@ void main() {
       );
     });
 
-    test('legacy owner-less rows are invisible to every account',
-        () async {
+    test('legacy owner-less rows are invisible to every account', () async {
       final box = Hive.box(PersonalTitleStore.boxName);
       // Pre-owner-scoping key shapes: unprefixed default bucket
       // and p:<profile>:: bucket. No owner = unattributable, so
       // fail-closed: shown to nobody, deleted by nobody.
       await box.put('test::show-1', {'note': 'legacy default'});
       await box.put('p:default::test::show-1', {'note': 'legacy p'});
-      for (final who in ['account-a:default', 'account-b:default', 'local:default']) {
+      for (final who in [
+        'account-a:default',
+        'account-b:default',
+        'local:default',
+      ]) {
         identity = who;
         expect(store.entryFor(_item), isNull, reason: who);
         expect(store.all(), isEmpty, reason: who);
@@ -342,36 +341,37 @@ void main() {
       expect(box.get('p:default::test::show-1'), isNotNull);
     });
 
-    test('rollback does not clobber a newer write for the same title',
-        () async {
-      await store.save(
-        _item,
-        const PersonalTitleEntry(note: 'before'),
-        stillAllowed: () => true,
-      );
-      var firstAllowed = true;
-      final first = store.save(
-        _item,
-        const PersonalTitleEntry(note: 'first (gate closes)'),
-        stillAllowed: () => firstAllowed,
-      );
-      final second = store.save(
-        _item,
-        const PersonalTitleEntry(note: 'second (newer)'),
-        stillAllowed: () => true,
-      );
-      firstAllowed = false;
-      expect(await first, isFalse);
-      expect(await second, isTrue);
-      expect(store.entryFor(_item)?.note, 'second (newer)');
-    });
+    test(
+      'rollback does not clobber a newer write for the same title',
+      () async {
+        await store.save(
+          _item,
+          const PersonalTitleEntry(note: 'before'),
+          stillAllowed: () => true,
+        );
+        var firstAllowed = true;
+        final first = store.save(
+          _item,
+          const PersonalTitleEntry(note: 'first (gate closes)'),
+          stillAllowed: () => firstAllowed,
+        );
+        final second = store.save(
+          _item,
+          const PersonalTitleEntry(note: 'second (newer)'),
+          stillAllowed: () => true,
+        );
+        firstAllowed = false;
+        expect(await first, isFalse);
+        expect(await second, isTrue);
+        expect(store.entryFor(_item)?.note, 'second (newer)');
+      },
+    );
 
     // Re-review probe: two concurrent writes, BOTH gates close
     // mid-write. Generation-only rollback leaked 'first' (first
     // rollback skipped as superseded, second restored 'first' as
     // its previous). Serialized per key, final must be 'before'.
-    test('two concurrent saves, both gates close: final is before',
-        () async {
+    test('two concurrent saves, both gates close: final is before', () async {
       await store.save(
         _item,
         const PersonalTitleEntry(note: 'before'),
@@ -397,8 +397,7 @@ void main() {
       expect(store.entryFor(_item)?.note, 'before');
     });
 
-    test('concurrent save+delete, both gates close: final is before',
-        () async {
+    test('concurrent save+delete, both gates close: final is before', () async {
       await store.save(
         _item,
         const PersonalTitleEntry(note: 'before'),
@@ -491,8 +490,9 @@ void main() {
       ),
     );
 
-    testWidgets('shows rating/note/tags/episode note; closed gate hides all',
-        (tester) async {
+    testWidgets('shows rating/note/tags/episode note; closed gate hides all', (
+      tester,
+    ) async {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
       expect(find.text('Your notes & rating'), findsOneWidget);
@@ -548,8 +548,9 @@ void main() {
       expect(find.byKey(const ValueKey('personal-edit')), findsNothing);
     });
 
-    testWidgets('save refused by closed gate toasts and stays open',
-        (tester) async {
+    testWidgets('save refused by closed gate toasts and stays open', (
+      tester,
+    ) async {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('personal-edit')));
@@ -575,50 +576,51 @@ void main() {
     });
 
     testWidgets(
-        'profile switch while editor open pulls draft and refuses save',
-        (tester) async {
-      // Profile B already has its own entry for this title.
-      await tester.runAsync(() async {
-        identity = 'account-a:profile-b';
-        await store.save(
-          _item,
-          const PersonalTitleEntry(rating: 2, note: 'B own note'),
-          stillAllowed: () => true,
+      'profile switch while editor open pulls draft and refuses save',
+      (tester) async {
+        // Profile B already has its own entry for this title.
+        await tester.runAsync(() async {
+          identity = 'account-a:profile-b';
+          await store.save(
+            _item,
+            const PersonalTitleEntry(rating: 2, note: 'B own note'),
+            stillAllowed: () => true,
+          );
+          identity = 'account-a:default';
+        });
+        await tester.pumpWidget(host());
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('personal-edit')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.enterText(
+          find.byType(TextField).first,
+          'A draft that must not leak',
         );
+        // Async profile switch lands while the editor is open; the
+        // revision bump stands in for the profile-change listenable
+        // that fires with it in production.
+        identity = 'account-a:profile-b';
+        store.revision.value++;
+        await tester.pump();
+        expect(find.text('A draft that must not leak'), findsNothing);
+        expect(find.byType(TextField), findsNothing);
+        await tester.runAsync(() async {
+          await tester.tap(find.text('Save'));
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+        });
+        await tester.pump();
+        // B's bucket untouched, A's original entry untouched.
+        expect(store.entryFor(_item)?.note, 'B own note');
+        expect(store.entryFor(_item)?.rating, 2);
         identity = 'account-a:default';
-      });
-      await tester.pumpWidget(host());
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('personal-edit')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.enterText(
-        find.byType(TextField).first,
-        'A draft that must not leak',
-      );
-      // Async profile switch lands while the editor is open; the
-      // revision bump stands in for the profile-change listenable
-      // that fires with it in production.
-      identity = 'account-a:profile-b';
-      store.revision.value++;
-      await tester.pump();
-      expect(find.text('A draft that must not leak'), findsNothing);
-      expect(find.byType(TextField), findsNothing);
-      await tester.runAsync(() async {
-        await tester.tap(find.text('Save'));
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-      });
-      await tester.pump();
-      // B's bucket untouched, A's original entry untouched.
-      expect(store.entryFor(_item)?.note, 'B own note');
-      expect(store.entryFor(_item)?.rating, 2);
-      identity = 'account-a:default';
-      expect(store.entryFor(_item)?.note, 'my private note');
-    });
+        expect(store.entryFor(_item)?.note, 'my private note');
+      },
+    );
 
-    testWidgets(
-        'profile switch while delete confirm open deletes nothing',
-        (tester) async {
+    testWidgets('profile switch while delete confirm open deletes nothing', (
+      tester,
+    ) async {
       await tester.runAsync(() async {
         identity = 'account-a:profile-b';
         await store.save(
@@ -646,6 +648,9 @@ void main() {
       expect(store.entryFor(_item)?.note, 'B own note');
       identity = 'account-a:default';
       expect(store.entryFor(_item)?.note, 'my private note');
+      // Drain the refusal toast's own timer.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
     });
   });
 

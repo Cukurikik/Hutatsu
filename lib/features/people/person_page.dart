@@ -31,7 +31,17 @@ class PersonPage extends StatefulWidget {
     required this.person,
     this.sourceId,
     this.tvBackdrop,
+    this.loader,
+    this.loadTimeout = const Duration(seconds: 30),
   });
+
+  /// Profile loader seam for tests; null uses [PeopleService] from DI.
+  final Future<PersonProfile?> Function(PersonRef)? loader;
+
+  /// Deadline for one profile load. The shared Dio has no receive
+  /// timeout, so without this a hung AniList/TMDB request left the
+  /// skeleton up forever with no way out but Back (P0 RB4 isi ulang 4).
+  final Duration loadTimeout;
 
   final PersonRef person;
 
@@ -65,7 +75,28 @@ class _PersonPageState extends State<PersonPage> {
   @override
   void initState() {
     super.initState();
-    _future = sl<PeopleService>().load(widget.person);
+    _future = _load();
+  }
+
+  Future<PersonProfile?> _load() {
+    final load = widget.loader ?? sl<PeopleService>().load;
+    // A timeout is a failed load, not an exception: the page shows its
+    // error state with Retry, same as a null profile from the service.
+    return load(widget.person)
+        .timeout(widget.loadTimeout, onTimeout: () => null);
+  }
+
+  void _retry() => setState(() {
+        _future = _load();
+      });
+
+  @override
+  void didUpdateWidget(PersonPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.person != widget.person) {
+      _bioExpanded = false;
+      _future = _load();
+    }
   }
 
   /// Open a title from this person's works.
@@ -112,6 +143,7 @@ class _PersonPageState extends State<PersonPage> {
         future: _future,
         onOpenWork: _openWorkTv,
         onOpenRelated: _openRelated,
+        onRetry: _retry,
         backdrop: widget.tvBackdrop,
       );
     }
@@ -137,9 +169,11 @@ class _PersonPageState extends State<PersonPage> {
           }
           final p = snap.data;
           if (p == null) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.person_off_outlined,
               message: 'Couldn’t load this profile',
+              actionLabel: 'Retry',
+              onAction: _retry,
             );
           }
           return _content(p);

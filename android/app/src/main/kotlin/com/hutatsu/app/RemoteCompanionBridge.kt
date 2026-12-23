@@ -301,7 +301,17 @@ class RemoteCompanionBridge(activity: Activity) {
             else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
         if (needed.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) return true
         activity.requestPermissions(needed, 814)
-        result.error("permission", "Allow Nearby devices, then choose Pair a new Bluetooth TV again.", null)
+        // Name the permission the prompt actually asks for: Nearby
+        // devices on Android 12+, location on 11 and older (Android
+        // requires it to see nearby Bluetooth devices; Hutatsu never
+        // uses it for location). Telling an Android 11 user to allow
+        // "Nearby devices" sends them hunting for a toggle that does
+        // not exist on their phone.
+        val message = if (Build.VERSION.SDK_INT >= 31)
+            "Allow Nearby devices, then choose Pair a new Bluetooth TV again."
+        else
+            "Allow location access and turn Location services on (Android needs both to find nearby Bluetooth TVs), then choose Pair a new Bluetooth TV again."
+        result.error("permission", message, null)
         return false
     }
 

@@ -40,6 +40,7 @@ class ScheduleState extends Equatable {
     this.calendarWeekStart,
     this.calendarByWeek = const {},
     this.calendarLoading = false,
+    this.calendarError = false,
   });
 
   final List<AiringEntry> airingAll;
@@ -111,6 +112,11 @@ class ScheduleState extends Equatable {
   /// A calendar week fetch is in flight.
   final bool calendarLoading;
 
+  /// The shown calendar week failed to load (and is not cached). Distinct
+  /// from a loaded empty week: the view must offer Retry, not claim no
+  /// followed episodes air this week.
+  final bool calendarError;
+
   /// Active filter, or null when the schedule shows every airing.
   FollowedShows? get activeFollowed {
     if (myListOnly) return followed;
@@ -145,6 +151,7 @@ class ScheduleState extends Equatable {
     DateTime? calendarWeekStart,
     Map<DateTime, List<AiringEntry>>? calendarByWeek,
     bool? calendarLoading,
+    bool? calendarError,
   }) => ScheduleState(
     airingAll: airingAll ?? this.airingAll,
     airingByDay: airingByDay ?? this.airingByDay,
@@ -172,6 +179,7 @@ class ScheduleState extends Equatable {
     calendarWeekStart: calendarWeekStart ?? this.calendarWeekStart,
     calendarByWeek: calendarByWeek ?? this.calendarByWeek,
     calendarLoading: calendarLoading ?? this.calendarLoading,
+    calendarError: calendarError ?? this.calendarError,
   );
 
   @override
@@ -198,6 +206,7 @@ class ScheduleState extends Equatable {
     calendarWeekStart,
     calendarByWeek,
     calendarLoading,
+    calendarError,
   ];
 }
 
@@ -208,8 +217,10 @@ class ScheduleCubit extends Cubit<ScheduleState> {
     this._myList, {
     List<Duration>? retryDelays,
     TrackerHub? trackerHub,
+    Duration? loadTimeout,
   }) : _retryDelays = retryDelays ?? _defaultRetryDelays,
        _trackerHub = trackerHub,
+       _loadTimeout = loadTimeout ?? const Duration(seconds: 30),
        super(const ScheduleState()) {
     final hub = _trackerHub;
     if (hub != null) {
@@ -244,6 +255,13 @@ class ScheduleCubit extends Cubit<ScheduleState> {
     Duration(seconds: 8),
   ];
   final List<Duration> _retryDelays;
+
+  /// Deadline for every schedule fetch (airing, coming soon, calendar
+  /// week, tracker list). A hung service lands on the honest error state
+  /// instead of a loading skeleton forever. Injectable for tests.
+  final Duration _loadTimeout;
+
+  Future<T> _bounded<T>(Future<T> fetch) => fetch.timeout(_loadTimeout);
 
   bool _inFlight = false;
 
@@ -323,17 +341,17 @@ class ScheduleCubit extends Cubit<ScheduleState> {
     if (state.calendarByWeek.containsKey(weekStart)) return;
     if (_fetchingCalendarWeeks.contains(weekStart)) return;
     _fetchingCalendarWeeks.add(weekStart);
-    emit(state.copyWith(calendarLoading: true));
+    emit(state.copyWith(calendarLoading: true, calendarError: false));
     var entries = const <AiringEntry>[];
     var failed = false;
     try {
-      entries = await _airing.airingForWeek(weekStart);
+      entries = await _bounded(_airing.airingForWeek(weekStart));
       // An empty week is a failed fetch, not a quiet week (same rule as
       // the day list): retry briefly before giving up.
       for (var i = 0; entries.isEmpty && i < _retryDelays.length; i++) {
         await Future<void>.delayed(_retryDelays[i]);
         if (isClosed) return;
-        entries = await _airing.airingForWeek(weekStart);
+        entries = await _bounded(_airing.airingForWeek(weekStart));
       }
       failed = entries.isEmpty;
     } catch (_) {
@@ -350,11 +368,19 @@ class ScheduleCubit extends Cubit<ScheduleState> {
       state.copyWith(
         calendarByWeek: cache,
         calendarLoading: _fetchingCalendarWeeks.isNotEmpty,
+        calendarError: failed,
         offline: failed && _airing.lastFailureOffline,
         partialAiring: !failed && _airing.lastFetchPartial,
       ),
     );
   }
+
+  /// Refetches the shown calendar week after a failure. [refresh] only
+  /// reloads the day list / coming soon, so a calendar Retry wired to it
+  /// would never actually retry the week on screen.
+  Future<void> retryCalendarWeek() => _ensureCalendarWeek(
+        state.calendarWeekStart ?? scheduleWeekStart(DateTime.now()),
+      );
 
   void selectDay(DateTime day) =>
       emit(state.copyWith(selectedDay: _dayOf(day)));
@@ -469,18 +495,24 @@ class ScheduleCubit extends Cubit<ScheduleState> {
     emit(state.copyWith(loadingTrackerName: name));
 
     var followed = const FollowedShows();
+    var ok = false;
     try {
-      final items = await tracker.fetchList();
+      final items = await _bounded(tracker.fetchList());
       followed = _followedShowsFromTracker(items);
+      ok = true;
     } catch (_) {
       // Tracker implementations are best-effort, but keep the schedule usable
-      // even if a third-party implementation throws unexpectedly.
+      // even if a third-party implementation throws or hangs. A failure is
+      // NOT cached below, so picking the filter again really retries
+      // instead of showing an empty followed list for the whole session.
     }
 
     if (isClosed || _trackerRequestVersions[name] != version) return;
     _fetchingTrackers.remove(name);
-    final cache = Map<String, FollowedShows>.of(state.trackerFollowedByName)
-      ..[name] = followed;
+    final cache = ok
+        ? (Map<String, FollowedShows>.of(state.trackerFollowedByName)
+            ..[name] = followed)
+        : state.trackerFollowedByName;
     emit(
       state.copyWith(
         trackerFollowedByName: cache,
@@ -516,11 +548,18 @@ class ScheduleCubit extends Cubit<ScheduleState> {
 
   Future<void> _loadAiring() async {
     emit(state.copyWith(loadingAiring: true, errorAiring: false));
-    var entries = await _airing.weekAiring();
-    for (var i = 0; entries.isEmpty && i < _retryDelays.length; i++) {
-      await Future<void>.delayed(_retryDelays[i]);
-      if (isClosed) return; // widget disposed mid-retry
-      entries = await _airing.weekAiring();
+    var entries = const <AiringEntry>[];
+    try {
+      entries = await _bounded(_airing.weekAiring());
+      for (var i = 0; entries.isEmpty && i < _retryDelays.length; i++) {
+        await Future<void>.delayed(_retryDelays[i]);
+        if (isClosed) return; // widget disposed mid-retry
+        entries = await _bounded(_airing.weekAiring());
+      }
+    } catch (_) {
+      // Service threw or hung past the deadline: honest error state with
+      // Retry, not a loading skeleton forever or an unhandled error.
+      entries = const [];
     }
     if (isClosed) return;
     final followed = _followedShows();
@@ -532,7 +571,7 @@ class ScheduleCubit extends Cubit<ScheduleState> {
         followed: followed,
         loadingAiring: false,
         errorAiring:
-            entries.isEmpty, // still empty after retries → genuine miss
+            entries.isEmpty, // still empty after retries -> genuine miss
         offline: entries.isEmpty && _airing.lastFailureOffline,
         partialAiring: entries.isNotEmpty && _airing.lastFetchPartial,
       ),
@@ -541,11 +580,16 @@ class ScheduleCubit extends Cubit<ScheduleState> {
 
   Future<void> _loadSoon() async {
     emit(state.copyWith(loadingSoon: true, errorSoon: false));
-    var soon = await _soon.upcoming();
-    for (var i = 0; soon.isEmpty && i < _retryDelays.length; i++) {
-      await Future<void>.delayed(_retryDelays[i]);
-      if (isClosed) return;
-      soon = await _soon.upcoming();
+    var soon = const <ComingSoonEntry>[];
+    try {
+      soon = await _bounded(_soon.upcoming());
+      for (var i = 0; soon.isEmpty && i < _retryDelays.length; i++) {
+        await Future<void>.delayed(_retryDelays[i]);
+        if (isClosed) return;
+        soon = await _bounded(_soon.upcoming());
+      }
+    } catch (_) {
+      soon = const [];
     }
     if (isClosed) return;
     emit(

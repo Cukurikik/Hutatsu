@@ -11,7 +11,21 @@ import '../../l10n/l10n.dart';
 /// per-surface preferences underneath are never rewritten, and
 /// turning Data Saver off restores them as they were.
 class DataSaverSettingsScreen extends StatefulWidget {
-  const DataSaverSettingsScreen({super.key});
+  const DataSaverSettingsScreen({
+    super.key,
+    this.setEnabled,
+    this.actionTimeout = const Duration(seconds: 30),
+  });
+
+  /// Test seam; production writes [DataSaverPrefs] and reports
+  /// whether the value actually landed (the prefs layer silently
+  /// no-ops when its box is unavailable).
+  final Future<bool> Function(bool)? setEnabled;
+
+  /// Deadline for the toggle write. A hung prefs layer must not
+  /// leave the switch dead with no explanation; seam so tests
+  /// prove the timeout path.
+  final Duration actionTimeout;
 
   @override
   State<DataSaverSettingsScreen> createState() =>
@@ -19,6 +33,31 @@ class DataSaverSettingsScreen extends StatefulWidget {
 }
 
 class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
+  bool _busy = false;
+
+  Future<bool> _write(bool value) async {
+    await DataSaverPrefs.setEnabled(value);
+    return DataSaverPrefs.enabled == value;
+  }
+
+  Future<void> _toggle(bool value) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final ok = await (widget.setEnabled ?? _write)(value)
+          .timeout(widget.actionTimeout);
+      if (!ok) throw StateError('data saver not saved');
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.somethingWentWrong)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -41,10 +80,7 @@ class _DataSaverSettingsScreenState extends State<DataSaverSettingsScreen> {
             children: [
               SwitchListTile.adaptive(
                 value: on,
-                onChanged: (v) async {
-                  await DataSaverPrefs.setEnabled(v);
-                  if (mounted) setState(() {});
-                },
+                onChanged: _busy ? null : _toggle,
                 activeTrackColor: AppColors.accent,
                 activeThumbColor: AppColors.textPrimary,
                 inactiveTrackColor: AppColors.surface2,

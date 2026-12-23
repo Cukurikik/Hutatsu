@@ -14,7 +14,15 @@ import '../../core/ui/settings_widgets.dart';
 /// toggle Rich Presence. Presence shows what you're watching/browsing on your
 /// profile while the app is open. Tokens live only on this device.
 class DiscordSettingsScreen extends StatefulWidget {
-  const DiscordSettingsScreen({super.key});
+  const DiscordSettingsScreen({
+    super.key,
+    this.actionTimeout = const Duration(seconds: 30),
+  });
+
+  /// Deadline for connect/disconnect and presence writes. A hung
+  /// RPC/prefs layer must not leave this screen busy or silent
+  /// forever; seam so tests prove the timeout path.
+  final Duration actionTimeout;
 
   @override
   State<DiscordSettingsScreen> createState() => _DiscordSettingsScreenState();
@@ -24,15 +32,41 @@ class _DiscordSettingsScreenState extends State<DiscordSettingsScreen> {
   DiscordRpc get _rpc => sl<DiscordRpc>();
   bool _busy = false;
 
+  /// Runs one screen action under the deadline with busy state.
+  /// Throw/hang shows an honest error and re-enables the screen
+  /// for retry instead of an unhandled error or a dead control.
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action().timeout(widget.actionTimeout);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.somethingWentWrong)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _connect() async {
     if (_busy || !DiscordConfig.configured) return;
     final l10n = context.l10n;
     setState(() => _busy = true);
     var ok = false;
+    var enabled = false;
     try {
-      ok = await _rpc.connect();
+      ok = await _rpc.connect().timeout(widget.actionTimeout);
+      if (ok) {
+        await _rpc.setEnabled(true).timeout(widget.actionTimeout);
+        enabled = true;
+      }
     } catch (_) {
-      _rpc.lastAuthError = l10n.discordLoginIncomplete;
+      if (!ok) {
+        _rpc.lastAuthError = l10n.discordLoginIncomplete;
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -45,8 +79,14 @@ class _DiscordSettingsScreenState extends State<DiscordSettingsScreen> {
       );
       return;
     }
-    await _rpc.setEnabled(true);
-    if (!mounted) return;
+    if (!enabled) {
+      // Connected but enabling presence failed/hung: say so instead
+      // of claiming the full connect succeeded.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.somethingWentWrong)),
+      );
+      return;
+    }
     setState(() {});
     ScaffoldMessenger.of(
       context,
@@ -62,8 +102,7 @@ class _DiscordSettingsScreenState extends State<DiscordSettingsScreen> {
       destructive: true,
     );
     if (ok != true) return;
-    await _rpc.logout();
-    if (mounted) setState(() {});
+    await _run(() => _rpc.logout());
   }
 
   @override
@@ -158,11 +197,13 @@ class _DiscordSettingsScreenState extends State<DiscordSettingsScreen> {
                       title: context.l10n.richPresence,
                       subtitle: context.l10n.showWhatYouReWatchingOnYourProfile,
                       subtitleMaxLines: null,
-                      onTap: () => _setEnabled(!_rpc.enabled),
+                      onTap: _busy
+                          ? null
+                          : () => _setEnabled(!_rpc.enabled),
                       trailing: Switch.adaptive(
                         value: _rpc.enabled,
                         activeThumbColor: AppColors.accent,
-                        onChanged: _setEnabled,
+                        onChanged: _busy ? null : _setEnabled,
                       ),
                     ),
                 ],
@@ -203,7 +244,7 @@ class _DiscordSettingsScreenState extends State<DiscordSettingsScreen> {
                       icon: Icons.logout_rounded,
                       title: context.l10n.disconnect,
                       destructive: true,
-                      onTap: _disconnect,
+                      onTap: _busy ? null : _disconnect,
                     ),
                   ],
                 ),
@@ -249,7 +290,7 @@ class _DiscordSettingsScreenState extends State<DiscordSettingsScreen> {
       icon: option.$3,
       title: context.l10n.discordOnlineStatus,
       subtitle: option.$2,
-      onTap: _pickStatus,
+      onTap: _busy ? null : _pickStatus,
     );
   }
 
@@ -326,14 +367,11 @@ class _DiscordSettingsScreenState extends State<DiscordSettingsScreen> {
       ],
     );
     if (selected == null || selected == _rpc.presenceStatus) return;
-    await _rpc.setPresencePref('presenceStatus', selected);
-    if (mounted) setState(() {});
+    await _run(() => _rpc.setPresencePref('presenceStatus', selected));
   }
 
-  Future<void> _setEnabled(bool value) async {
-    await _rpc.setEnabled(value);
-    if (mounted) setState(() {});
-  }
+  Future<void> _setEnabled(bool value) =>
+      _run(() => _rpc.setEnabled(value));
 
   SettingsTile _switchRow({
     required IconData icon,
@@ -341,19 +379,17 @@ class _DiscordSettingsScreenState extends State<DiscordSettingsScreen> {
     required bool value,
     required String preference,
   }) {
-    Future<void> save(bool next) async {
-      await _rpc.setPresencePref(preference, next);
-      if (mounted) setState(() {});
-    }
+    Future<void> save(bool next) =>
+        _run(() => _rpc.setPresencePref(preference, next));
 
     return SettingsTile(
       icon: icon,
       title: title,
-      onTap: () => save(!value),
+      onTap: _busy ? null : () => save(!value),
       trailing: Switch.adaptive(
         value: value,
         activeThumbColor: AppColors.accent,
-        onChanged: save,
+        onChanged: _busy ? null : save,
       ),
     );
   }

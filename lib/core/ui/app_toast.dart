@@ -5,13 +5,32 @@ import 'package:fluttertoast/fluttertoast.dart';
 
 import 'dock_visibility.dart';
 
+/// Dismissal of the live [showAppToastIn] toast, if any
+/// (siklus48, jarum review47 #1): the two toast paths used
+/// to stack pills at the identical position -- global
+/// notices piled on each other and on screen toasts,
+/// unreadably. One active toast total, whichever path
+/// raised it; the newest replaces whatever is up.
+VoidCallback? _activeGlobalToastDismiss;
+
 /// The app's toast — a dark pill above the dock.
 ///
 /// The app deliberately doesn't use SnackBars: they push content, sit under
 /// the floating dock, and look nothing like the rest of the chrome. This was
 /// copy-pasted in three places before it earned a home.
 void showAppToast(BuildContext context, String message) {
-  (FToast()..init(context)).showToast(
+  // FToast queues every showToast for its full duration
+  // (siklus47, jarum review46 #1): repeated taps while the
+  // profile loaded stacked identical still-loading toasts
+  // that replayed long after it landed. A toast is a notice,
+  // not a queue -- the newest replaces whatever is up.
+  // removeQueuedCustomToasts removes the showing entry as
+  // well as the queue (fluttertoast 10 source), and the
+  // global-path toast is dismissed first (siklus48).
+  _activeGlobalToastDismiss?.call();
+  final toast = FToast()..init(context);
+  toast.removeQueuedCustomToasts();
+  toast.showToast(
     gravity: ToastGravity.BOTTOM,
     toastDuration: _duration,
     child: Padding(
@@ -37,12 +56,20 @@ void showAppToast(BuildContext context, String message) {
 /// cannot find itself. Both throw "Overlay is null", which is how the Z Mode
 /// provider-fallback notice silently never appeared.
 VoidCallback showAppToastIn(OverlayState overlay, String message) {
+  // Replace, never stack (siklus48): dismiss the previous
+  // global toast and any screen toast already up.
+  _activeGlobalToastDismiss?.call();
+  FToast().removeQueuedCustomToasts();
   var dismissed = false;
   Timer? timer;
   late final OverlayEntry entry;
+  late final VoidCallback dismissSelf;
   void dismiss() {
     if (dismissed) return;
     dismissed = true;
+    if (identical(_activeGlobalToastDismiss, dismissSelf)) {
+      _activeGlobalToastDismiss = null;
+    }
     timer?.cancel();
     if (!overlay.mounted) return;
     try {
@@ -74,12 +101,24 @@ VoidCallback showAppToastIn(OverlayState overlay, String message) {
   );
   overlay.insert(entry);
   timer = Timer(_duration, dismiss);
+  dismissSelf = dismiss;
+  _activeGlobalToastDismiss = dismiss;
   return dismiss;
 }
 
 const Duration _duration = Duration(seconds: 2);
 
-Widget _pill(String message) => Container(
+// RB4 siklus54 audit: a notice a screen reader never
+// announces is a silent notice -- liveRegion on both
+// toast paths (they share this pill), label carried
+// once, visual text excluded from semantics.
+Widget _pill(String message) => Semantics(
+  liveRegion: true,
+  label: message,
+  child: ExcludeSemantics(child: _pillBody(message)),
+);
+
+Widget _pillBody(String message) => Container(
   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
   decoration: BoxDecoration(
     color: const Color(0xF01C1C1E),

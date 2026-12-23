@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -223,6 +224,73 @@ void main() {
       expect(AnimationPrefs.listAnimations, isFalse);
       expect(playback.subtitleScale, 1.3);
     });
+
+    testWidgets(
+      'persisted apply hang hits deadline, error honest, retry applies',
+      (tester) async {
+        bigSurface(tester);
+        var calls = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: AccessibilityScreen(
+              profileStore: _FakeProfiles(actor: _adult),
+              playback: playback,
+              applyTimeout: const Duration(milliseconds: 50),
+              applyPersisted: (draft, prefs) {
+                calls++;
+                // First attempt hangs forever (hung prefs layer);
+                // the retry succeeds.
+                return calls == 1
+                    ? Completer<void>().future
+                    : Future<void>.value();
+              },
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.ensureVisible(find.text('High contrast'));
+        await tester.tap(find.text('High contrast'));
+        await tester.pump();
+        await tester.ensureVisible(find.text('Apply'));
+        await tester.tap(find.text('Apply'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('Apply'),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        // Deadline passes: honest error, draft still dirty, Apply
+        // alive again instead of busy forever.
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump();
+        expect(find.text('Something went wrong'), findsOneWidget);
+        expect(find.textContaining('Unsaved changes'), findsOneWidget);
+        final apply = tester.widget<FilledButton>(
+          find.ancestor(
+            of: find.text('Apply'),
+            matching: find.byType(FilledButton),
+          ),
+        );
+        expect(apply.onPressed, isNotNull);
+        // Retry reaches the write again and succeeds.
+        await tester.tap(find.widgetWithText(FilledButton, 'Apply'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('Apply'),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 5));
+        expect(calls, 2);
+        expect(find.textContaining('Unsaved changes'), findsNothing);
+      },
+    );
 
     testWidgets('subtitle slider draft does not touch PlaybackPrefs', (
       tester,

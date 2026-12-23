@@ -12,14 +12,40 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// "Community Contributors" — everyone else who's contributed on GitHub, pulled
 /// live. The community list is empty until someone new contributes.
 class ContributorsScreen extends StatefulWidget {
-  const ContributorsScreen({super.key});
+  const ContributorsScreen({
+    super.key,
+    this.fetchOverride,
+    this.loadTimeout = const Duration(seconds: 15),
+  });
+
+  /// Test seam for the community fetch; null fetches GitHub live.
+  final Future<List<TeamMember>> Function()? fetchOverride;
+
+  /// Deadline for the community fetch, so a hung request lands on the
+  /// honest error + Retry instead of a spinner forever.
+  final Duration loadTimeout;
 
   @override
   State<ContributorsScreen> createState() => _ContributorsScreenState();
 }
 
 class _ContributorsScreenState extends State<ContributorsScreen> {
-  late final Future<List<TeamMember>> _community = fetchCommunity();
+  late Future<List<TeamMember>> _community;
+
+  @override
+  void initState() {
+    super.initState();
+    _community = _load();
+  }
+
+  Future<List<TeamMember>> _load() =>
+      (widget.fetchOverride ?? fetchCommunity)().timeout(widget.loadTimeout);
+
+  void _retry() {
+    setState(() {
+      _community = _load();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +81,30 @@ class _ContributorsScreenState extends State<ContributorsScreen> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
+                  ),
+                );
+              }
+              if (snap.hasError) {
+                // A failed fetch is not "no contributors yet": say so and
+                // offer a Retry that really refetches.
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 8, 28, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.l10n.failedToLoad,
+                        style: AppText.body
+                            .copyWith(color: AppColors.textSecondary),
+                      ),
+                      const SizedBox(height: 10),
+                      FilledButton(
+                        key: const ValueKey('contributors-retry'),
+                        autofocus: true,
+                        onPressed: _retry,
+                        child: Text(context.l10n.retry),
+                      ),
+                    ],
                   ),
                 );
               }
@@ -95,8 +145,16 @@ class _ContributorTile extends StatelessWidget {
     return InkWell(
       onTap: () async {
         final uri = Uri.parse(member.link);
-        if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-          await launchUrl(uri, mode: LaunchMode.platformDefault);
+        try {
+          if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+            await launchUrl(uri, mode: LaunchMode.platformDefault);
+          }
+        } catch (_) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(context.l10n.failedToLoad)),
+            );
+          }
         }
       },
       splashColor: AppColors.accent.withValues(alpha: 0.08),

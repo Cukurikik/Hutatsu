@@ -601,6 +601,13 @@ class _PosterCardState extends State<PosterCard> {
 
     return RepaintBoundary(
       child: GestureDetector(
+        // Opaque while interactive so the title/gap area under the poster
+        // is part of the tap target, not a dead strip (P0 RB4 sweep:
+        // tapping the title text did nothing). Defer when not interactive
+        // so a parent TvFocusable still receives the touch (see above).
+        behavior: interactive
+            ? HitTestBehavior.opaque
+            : HitTestBehavior.deferToChild,
         onTap: widget.onTap,
         onLongPress: widget.onLongPress,
         onTapDown: interactive ? _handleTapDown : null,

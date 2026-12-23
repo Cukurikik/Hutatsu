@@ -299,7 +299,9 @@ void main() {
       // Audit R28: +2 situs debug kegagalan adapter berkode di
       // source_repository (kode wire + nama ekosistem, context:
       // 'source-repo'), jadi 401.
-      expect(debug, 401, reason: 'debugPrint sites migrated (audit R28 +2)');
+      // Rotasi RB4 vc23896: +1 situs debug sah dari stack gabungan
+      // durian+yuzu siklus68-102 (tanpa payload pengguna), jadi 402.
+      expect(debug, 402, reason: 'debugPrint sites migrated (rotasi RB4 +1)');
       // Firebase F5: +1 info site (App Check monitor status line,
       // context: 'app-check', no token or user data), so 48.
       // Firebase F6: +1 info site (Performance monitor status line,
@@ -316,10 +318,13 @@ void main() {
       // fix CI vc23880 +11 catch kosong RB5 jadi warning, jadi 166.
       // Rotasi RB3 vc23895: +2 situs warning context: 'sync' stack
       // plantain (catch kosong jadi warning), jadi 168.
+      // Rotasi RB4 vc23896: +1 warning remoteMode catch kosong yang
+      // kini mencatat kegagalannya, jadi 169.
       expect(
         warning,
-        168,
-        reason: 'warning sites (R29 +113, vc23875 +4, RB3 -1, vc23880 +11, rotasi RB3 +2)',
+        169,
+        reason:
+            'warning sites (R29 +113, vc23875 +4, RB3 -1, vc23880 +11, rotasi RB3 +2)',
       );
       // Release-year backfill: +1 error site (cloud year-fill push
       // failure line, no title/user data), so 15.
@@ -338,7 +343,9 @@ void main() {
       // message body or token), so logError 30 -> 31.
       // Audit R1: +10 situs logError watchdog boot (app_boot/
       // hutatsu_app), jadi 43.
-      expect(logError, 43, reason: 'log-only error sites (audit R1 +10)');
+      // Rotasi RB4 vc23896: +3 situs logError sah dari stack
+      // gabungan durian+yuzu (tanpa payload pengguna), jadi 46.
+      expect(logError, 46, reason: 'log-only error sites (rotasi RB4 +3)');
       expect(reportError, 3, reason: 'zone-handler pairs');
       // Fix39: +2 toast error 'Could not remove from <tracker>' (R11)
       // dialihkan dari showGlobalSnack ke showError, jadi 26.

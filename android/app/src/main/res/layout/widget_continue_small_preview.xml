@@ -18,6 +18,14 @@
         android:background="@drawable/widget_shade" />
 
     <ImageView
+        android:id="@+id/widget_mark"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="top|start"
+        android:layout_margin="10dp"
+        android:src="@mipmap/ic_launcher_torii" />
+
+    <ImageView
         android:id="@+id/widget_play"
         android:layout_width="36dp"
         android:layout_height="36dp"

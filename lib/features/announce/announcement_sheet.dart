@@ -36,7 +36,12 @@ Future<void> maybeShowAnnouncement(BuildContext context) async {
 }
 
 /// Show a single announcement as a modal bottom sheet.
-Future<void> showAnnouncementSheet(BuildContext context, Announcement a) {
+/// [actionLauncherOverride] is a test seam for opening the action link.
+Future<void> showAnnouncementSheet(
+  BuildContext context,
+  Announcement a, {
+  Future<bool> Function(Uri uri)? actionLauncherOverride,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: AppColors.surface,
@@ -45,14 +50,18 @@ Future<void> showAnnouncementSheet(BuildContext context, Announcement a) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (_) => _AnnouncementSheet(a: a),
+    builder: (_) => _AnnouncementSheet(
+      a: a,
+      actionLauncherOverride: actionLauncherOverride,
+    ),
   );
 }
 
 class _AnnouncementSheet extends StatefulWidget {
-  const _AnnouncementSheet({required this.a});
+  const _AnnouncementSheet({required this.a, this.actionLauncherOverride});
 
   final Announcement a;
+  final Future<bool> Function(Uri uri)? actionLauncherOverride;
 
   @override
   State<_AnnouncementSheet> createState() => _AnnouncementSheetState();
@@ -75,12 +84,43 @@ class _AnnouncementSheetState extends State<_AnnouncementSheet> {
     _ => (Icons.campaign_rounded, AppColors.accent),
   };
 
-  Future<void> _openAction() async {
+  bool _opening = false;
+
+  /// True only when the action link actually opened. A throw or a
+  /// false from the platform is a failure the user must see, never
+  /// an unhandled async error behind a sheet that already popped.
+  Future<bool> _openAction() async {
     final url = a.actionUrl;
-    if (url == null) return;
+    if (url == null) return false;
     final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (uri == null) return false;
+    try {
+      final override = widget.actionLauncherOverride;
+      if (override != null) return await override(uri);
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        return true;
+      }
+      return await launchUrl(uri, mode: LaunchMode.platformDefault);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _onActionTap() async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    final opened = await _openAction();
+    if (!mounted) return;
+    if (opened) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() => _opening = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+      SnackBar(content: Text(context.l10n.failedToLoad)),
+    );
   }
 
   @override
@@ -191,17 +231,16 @@ class _AnnouncementSheetState extends State<_AnnouncementSheet> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   if (a.actionLabel != null && a.actionUrl != null) ...[
-                    _sheetButton(
+                    // The feed caps actionLabel at 80 chars; a long
+                    // label must shrink, never overflow the row.
+                    Flexible(child: _sheetButton(
                       context,
                       label: a.actionLabel!,
                       filled: false,
                       autofocus: false,
                       isTv: isTv,
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        _openAction();
-                      },
-                    ),
+                      onTap: _onActionTap,
+                    )),
                     const SizedBox(width: 12),
                   ],
                   _sheetButton(
@@ -243,7 +282,7 @@ class _AnnouncementSheetState extends State<_AnnouncementSheet> {
               foregroundColor: Colors.white,
             ),
             onPressed: onTap,
-            child: Text(label),
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
           )
         : OutlinedButton(
             style: OutlinedButton.styleFrom(
@@ -251,7 +290,7 @@ class _AnnouncementSheetState extends State<_AnnouncementSheet> {
               side: BorderSide(color: AppColors.hairline),
             ),
             onPressed: onTap,
-            child: Text(label),
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
           );
     if (!isTv) return button;
     // On TV the D-pad drives focus; TvFocusable handles OK-key activation.

@@ -43,7 +43,7 @@ class TorrentDownloadService : Service() {
         }
         return NotificationCompat.Builder(this, CHANNEL)
             .setContentTitle("Downloading torrents…")
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(R.drawable.ic_launcher_torii_mono)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()

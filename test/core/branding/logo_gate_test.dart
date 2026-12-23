@@ -174,10 +174,11 @@ void main() {
       for (final m in alias.allMatches(manifest)) m.group(1): m.group(2),
     };
     expect(found, {'Torii': 'true', 'Default': 'false', 'Classic': 'false'});
-    // Notification small icon is the same launcher resource.
+    // Notification small icon is the monochrome silhouette of the one
+    // mark, not the full-colour launcher tile.
     final notify =
         File('lib/core/notify/notification_service.dart').readAsStringSync();
-    expect(notify, contains("'@mipmap/ic_launcher_torii'"));
+    expect(notify, contains("'@drawable/ic_launcher_torii_mono'"));
     // Adaptive icons: vector torii foreground + monochrome, all names,
     // on the cream ground of the owner-chosen logo.
     for (final name in ['ic_launcher', 'ic_launcher_torii', 'ic_launcher_classic']) {

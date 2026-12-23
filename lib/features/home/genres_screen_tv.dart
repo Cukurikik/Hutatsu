@@ -11,6 +11,7 @@ import '../../core/profiles/viewer_profile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
+import '../../core/ui/app_toast.dart';
 import '../../core/zmode/anilist_catalogue.dart';
 import '../../core/zmode/genre_catalog.dart';
 import '../../core/zmode/metadata_filters.dart';
@@ -77,12 +78,18 @@ class _GenresScreenTvState extends State<GenresScreenTv> {
 
   Future<void> _refreshGenres() async {
     if (!GenreCatalog.isStale || !sl.isRegistered<Dio>()) return;
-    final fetched = await AniListCatalogue(
-      AniListCatalogue.dioGql(sl<Dio>()),
-    ).genreCollection();
-    if (fetched.isEmpty || !mounted) return;
-    await GenreCatalog.save(fetched);
-    if (mounted) setState(() {});
+    // P0 RB4 isi ulang 12: background top-up must never throw
+    // unhandled or hang forever; the cached list already drew.
+    try {
+      final fetched = await AniListCatalogue(
+        AniListCatalogue.dioGql(sl<Dio>()),
+      ).genreCollection().timeout(const Duration(seconds: 15));
+      if (fetched.isEmpty || !mounted) return;
+      await GenreCatalog.save(fetched);
+      if (mounted) setState(() {});
+    } catch (_) {
+      // Keep the list already on screen.
+    }
   }
 
   Future<void> _loadAdultArt() async {
@@ -90,11 +97,13 @@ class _GenresScreenTvState extends State<GenresScreenTv> {
     if (kind == ZKind.movie || kind == ZKind.tv) return;
     if (!_canFilter) return;
     try {
-      final res = await sl<MetadataRepository>().searchFiltered(
-        '',
-        filters: genreFilters(kAdultGenre),
-        prefer: widget.prefer,
-      );
+      final res = await sl<MetadataRepository>()
+          .searchFiltered(
+            '',
+            filters: genreFilters(kAdultGenre),
+            prefer: widget.prefer,
+          )
+          .timeout(const Duration(seconds: 15));
       final withCover = res.where((m) => m.cover?.isNotEmpty ?? false);
       if (withCover.isEmpty || !mounted) return;
       final hit = withCover.first;
@@ -121,18 +130,24 @@ class _GenresScreenTvState extends State<GenresScreenTv> {
   /// on TV and paginates through [SeeAllScreen.onLoadMore], which is exactly
   /// the shape `searchFiltered` answers in.
   Future<void> _open(String genre) async {
+    if (_opening != null) return;
     final filters = genreFilters(genre);
     final repo = sl<MetadataRepository>();
     setState(() => _opening = genre);
     List<MediaItem> first;
     try {
-      first = await repo.searchFiltered(
-        '',
-        filters: filters,
-        prefer: widget.prefer,
-      );
+      // P0 RB4 isi ulang 12: no deadline meant a hanging provider
+      // left every tile dead (onTap null while opening) forever, and
+      // a failure was disguised as an empty See All grid. Bound the
+      // wait and report failure on the grid, tiles live again.
+      first = await repo
+          .searchFiltered('', filters: filters, prefer: widget.prefer)
+          .timeout(const Duration(seconds: 30));
     } catch (_) {
-      first = const [];
+      if (!mounted) return;
+      setState(() => _opening = null);
+      showAppToast(context, context.l10n.failedToLoad);
+      return;
     }
     if (!mounted) return;
     setState(() => _opening = null);

@@ -30,7 +30,29 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// which face the app wears — so they have their own page now
 /// ([AppFaceScreen]); nothing about what they do changed in the move.
 class AppearanceScreen extends StatefulWidget {
-  const AppearanceScreen({super.key});
+  const AppearanceScreen({
+    super.key,
+    this.actionTimeout = const Duration(seconds: 30),
+    this.setHaptics,
+    this.setCoachMarks,
+    this.setReverseEpisodes,
+    this.setSpoilerShield,
+    this.writeProfileTheme,
+  });
+
+  /// Deadline for Appearance writes. A hung prefs layer must
+  /// not leave this screen silent or tappable-racing forever; seam so
+  /// tests prove the timeout path.
+  final Duration actionTimeout;
+
+  /// Test seams; null uses the real prefs writers.
+  final Future<void> Function(bool value)? setHaptics;
+  final Future<void> Function(bool value)? setCoachMarks;
+  final Future<void> Function(bool value)? setReverseEpisodes;
+  final Future<void> Function(bool value)? setSpoilerShield;
+
+  /// Seam for the profile-theme write (accent / Material You / AMOLED).
+  final Future<void> Function()? writeProfileTheme;
 
   @override
   State<AppearanceScreen> createState() => _AppearanceScreenState();
@@ -70,26 +92,49 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     if (mounted) setState(() {});
   }
 
-  bool _shieldToggling = false;
+  bool _writeBusy = false;
+
+  /// Runs one Appearance write under the deadline with shared busy
+  /// state. Throw/hang shows an honest error and re-enables the
+  /// controls for retry instead of an unhandled error, a silent dead
+  /// tap, or a busy flag stuck forever on a hung write.
+  Future<void> _runGuarded(Future<void> Function() action) async {
+    if (_writeBusy) return;
+    setState(() => _writeBusy = true);
+    try {
+      await action().timeout(widget.actionTimeout);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.somethingWentWrong)),
+          );
+      }
+    } finally {
+      if (mounted) setState(() => _writeBusy = false);
+    }
+  }
 
   Future<void> _onSpoilerShieldChanged(bool value) async {
-    if (_shieldToggling) return;
     final shield = spoilerShieldNow(isAdultTitle: false);
-    if (!shield.canToggle) {
+    if (!shield.canToggle && widget.setSpoilerShield == null) {
       if (mounted) setState(() {});
       return;
     }
-    _shieldToggling = true;
-    try {
+    await _runGuarded(() async {
+      final seam = widget.setSpoilerShield;
+      if (seam != null) {
+        await seam(value);
+        return;
+      }
       final store = sl<ViewerProfileStore>();
       await SpoilerShieldPrefs.setEnabled(
         store.dataProfileId,
         value,
         incognito: IncognitoMode.on,
       );
-    } finally {
-      _shieldToggling = false;
-    }
+    });
     if (mounted) setState(() {});
   }
 
@@ -442,7 +487,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     }
     final result = await _showBackgroundPicker();
     if (result == null) return;
-    await ThemeController.setBackgroundColour(result);
+    await _runGuarded(() => ThemeController.setBackgroundColour(result));
     if (mounted) setState(() {});
   }
 
@@ -451,13 +496,20 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     bool? materialYou,
     bool? amoled,
   }) async {
-    final profiles = sl<ViewerProfileStore>();
-    await profiles.updateTheme(
-      ProfileId(profiles.activeId),
-      accentColor: accentColor,
-      materialYou: materialYou,
-      amoled: amoled,
-    );
+    await _runGuarded(() async {
+      final seam = widget.writeProfileTheme;
+      if (seam != null) {
+        await seam();
+        return;
+      }
+      final profiles = sl<ViewerProfileStore>();
+      await profiles.updateTheme(
+        ProfileId(profiles.activeId),
+        accentColor: accentColor,
+        materialYou: materialYou,
+        amoled: amoled,
+      );
+    });
     if (mounted) setState(() {});
   }
 
@@ -564,6 +616,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                 value: ThemeController.adaptiveColour,
                 onChanged: ThemeController.setAdaptiveColour,
                 subtitleMaxLines: null,
+                guarded: true,
               ),
               _switchTile(
                 icon: Icons.color_lens_outlined,
@@ -572,6 +625,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                 value: ThemeController.posterAccent,
                 onChanged: ThemeController.setPosterAccent,
                 subtitleMaxLines: null,
+                guarded: true,
               ),
               _switchTile(
                 icon: Icons.title_rounded,
@@ -581,6 +635,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                 value: ThemeController.titleLogo,
                 onChanged: ThemeController.setTitleLogo,
                 subtitleMaxLines: null,
+                guarded: true,
               ),
             ],
           ),
@@ -614,6 +669,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                 subtitle: context.l10n.cardsFadeInAsYouScroll,
                 value: AnimationPrefs.listAnimations,
                 onChanged: AnimationPrefs.setListAnimations,
+                guarded: true,
               ),
               // Only meaningful while the animation is on.
               if (AnimationPrefs.listAnimations)
@@ -635,7 +691,8 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
             children: [
               SpoilerShieldToggleRow(
                 value: spoilerShieldNow(isAdultTitle: false).enabled,
-                canToggle: spoilerShieldNow(isAdultTitle: false).canToggle,
+                canToggle: !_writeBusy &&
+                    spoilerShieldNow(isAdultTitle: false).canToggle,
                 onChanged: _onSpoilerShieldChanged,
               ),
               _switchTile(
@@ -644,8 +701,11 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                 subtitle:
                     context.l10n.reverseEpisodeListSubtitle,
                 value: DetailPrefs.reverseEpisodesDefault,
-                onChanged: DetailPrefs.setReverseEpisodesDefault,
+                onChanged:
+                    widget.setReverseEpisodes ??
+                    DetailPrefs.setReverseEpisodesDefault,
                 subtitleMaxLines: null,
+                guarded: true,
               ),
               _switchTile(
                 icon: Icons.vibration_rounded,
@@ -653,22 +713,18 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                 subtitle:
                     context.l10n.hapticFeedbackSubtitle,
                 value: HapticsPrefs.enabled,
-                onChanged: (v) async {
-                  await HapticsPrefs.setEnabled(v);
-                  if (mounted) setState(() {});
-                },
+                onChanged: widget.setHaptics ?? HapticsPrefs.setEnabled,
                 subtitleMaxLines: null,
+                guarded: true,
               ),
               _switchTile(
                 icon: Icons.lightbulb_outline_rounded,
                 title: context.l10n.coachMarksSetting,
                 subtitle: context.l10n.coachMarksSettingSubtitle,
                 value: CoachMarks.enabled,
-                onChanged: (v) async {
-                  await CoachMarks.setEnabled(v);
-                  if (mounted) setState(() {});
-                },
+                onChanged: widget.setCoachMarks ?? CoachMarks.setEnabled,
                 subtitleMaxLines: null,
+                guarded: true,
               ),
             ],
           ),
@@ -769,6 +825,10 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     // Flutter has never loaded, which draws the platform default and reads as
     // the setting having been ignored.
     if (!AppFontPrefs.isBundled(picked)) {
+      // The sheet is already closed; without this the download ran
+      // in silence and the pick read as a dead tap until it landed
+      // (or, on a stalled body, forever).
+      showAppToast(context, context.l10n.downloading);
       final ok = await AppFontPrefs.ensure(picked);
       if (!mounted) return;
       if (!ok) {
@@ -795,9 +855,15 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
     required bool value,
     required Future<void> Function(bool) onChanged,
     int? subtitleMaxLines = 1,
+    bool guarded = false,
   }) {
+    final disabled = guarded && _writeBusy;
     Future<void> flip(bool v) async {
-      await onChanged(v);
+      if (guarded) {
+        await _runGuarded(() => onChanged(v));
+      } else {
+        await onChanged(v);
+      }
       if (mounted) setState(() {});
     }
 
@@ -806,14 +872,14 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
       title: title,
       subtitle: subtitle,
       subtitleMaxLines: subtitleMaxLines,
-      onTap: () => flip(!value),
+      onTap: disabled ? null : () => flip(!value),
       trailing: Switch.adaptive(
         value: value,
         activeTrackColor: AppColors.accent,
         activeThumbColor: AppColors.textPrimary,
         inactiveTrackColor: AppColors.surface2,
         inactiveThumbColor: AppColors.textSecondary,
-        onChanged: flip,
+        onChanged: disabled ? null : flip,
       ),
     );
   }
@@ -874,7 +940,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
       ),
     );
     if (picked == null) return;
-    await AnimationPrefs.setStyle(picked);
+    await _runGuarded(() => AnimationPrefs.setStyle(picked));
     if (mounted) setState(() {});
   }
 }

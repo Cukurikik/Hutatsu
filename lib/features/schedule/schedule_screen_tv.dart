@@ -151,6 +151,10 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
   @override
   void initState() {
     super.initState();
+    if (context.read<ScheduleCubit>().state.viewMode ==
+        ScheduleViewMode.calendar) {
+      _tab = 3;
+    }
     final now = DateTime.now();
     _today = DateTime(now.year, now.month, now.day);
     _selectedDay = _today;
@@ -191,11 +195,18 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
     final state = context.watch<ScheduleCubit>().state;
     final days = [for (var i = 0; i < 7; i++) addCalendarDays(_today, i)];
     final showDays = _tab != 1; // anime + my-list use the day picker
-    final loading = _tab == 1 ? state.loadingSoon : state.loadingAiring;
     final isCalendar =
         _tab != 1 && state.viewMode == ScheduleViewMode.calendar;
     final weekStart =
         state.calendarWeekStart ?? scheduleWeekStart(_today);
+    // A calendar week still fetching (and not cached) is loading, not an
+    // empty week; a cached week keeps showing while another fetch runs.
+    final loading = _tab == 1
+        ? state.loadingSoon
+        : isCalendar
+        ? state.calendarLoading &&
+              !state.calendarByWeek.containsKey(weekStart)
+        : state.loadingAiring;
     final rows = loading
         ? const <_ScheduleRow>[]
         : _tab == 1
@@ -208,6 +219,17 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
             state,
           );
     final firstCardRow = rows.indexWhere((r) => r.items.isNotEmpty);
+    // A failed load with nothing to show is an error, not an empty
+    // schedule: TV gets the same honest message + Retry as phone
+    // (isi ulang 8 left TV showing "nothing airing" / "pull to
+    // refresh", neither true nor actionable with a D-pad).
+    final hasError = !loading &&
+        firstCardRow < 0 &&
+        ((_tab == 1 && state.errorSoon) ||
+            (_tab != 1 &&
+                (isCalendar
+                    ? state.calendarError && gate.mayShowTitles
+                    : state.errorAiring)));
     _firstItem = firstCardRow < 0 ? null : rows[firstCardRow].items.first;
     final dayCounts = {
       for (final d in days)
@@ -281,16 +303,27 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
             // It never autofocuses, so arrival focus stays on the first
             // card / day pill / tab exactly as before.
             if (showDays) ...[
-              _exportPill(state, days, loading),
+              _exportPill(state, days, loading, isCalendar: isCalendar),
               const SizedBox(width: 10),
             ],
-            _ScheduleTabs(
-              labels: [l10n.anime, l10n.moviesTV, l10n.myList],
-              selected: _tab,
-              nodes: _tabNodes,
-              autofocus: !loading && firstCardRow < 0 && !showDays,
-              onSelect: _selectTab,
-              onDown: showDays && !loading ? () => _focusDayPill(days) : null,
+            Flexible(
+              child: _ScheduleTabs(
+                labels: [
+                  l10n.anime,
+                  l10n.moviesTV,
+                  l10n.myList,
+                  l10n.scheduleViewCalendar,
+                ],
+                selected: _tab,
+                nodes: _tabNodes,
+                autofocus: !loading && !hasError && firstCardRow < 0 && !showDays,
+                onSelect: _selectTab,
+                onDown: !showDays || loading
+                    ? null
+                    : isCalendar
+                    ? () => _weekNodes[1].requestFocus()
+                    : () => _focusDayPill(days),
+              ),
             ),
           ],
         ),
@@ -317,13 +350,16 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
                 counts: dayCounts,
                 nodes: _dayNodes,
                 shown: _focusedRow,
-                autofocus: !loading && firstCardRow < 0,
+                autofocus: !loading && !hasError && firstCardRow < 0,
                 onSelect: _selectDay,
                 onFocused: () => _focusedRow.value = 0,
                 onUp: () => _tabNodes[_tab].requestFocus(),
               )
             : null,
-        rows: _rowsView(rows, firstCardRow, showDays, days, loading),
+        rows: _rowsView(rows, firstCardRow, showDays, days, loading,
+            hasError: hasError,
+            offline: state.offline,
+            isCalendar: isCalendar),
       ),
     );
   }
@@ -334,7 +370,8 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
   /// exporting, exactly like the phone header button. Down bridges to
   /// the picked day pill, the same landing as Down from the tabs;
   /// Left/Right walk between the pill and the tabs by geometry.
-  Widget _exportPill(ScheduleState state, List<DateTime> days, bool loading) {
+  Widget _exportPill(ScheduleState state, List<DateTime> days, bool loading,
+      {bool isCalendar = false}) {
     final closed = _icsExport.gateClosed(state);
     return Padding(
       padding: const EdgeInsets.only(top: 17),
@@ -347,7 +384,11 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
               loading) {
             return KeyEventResult.ignored;
           }
-          _focusDayPill(days);
+          if (isCalendar) {
+            _weekNodes[1].requestFocus();
+          } else {
+            _focusDayPill(days);
+          }
           return KeyEventResult.handled;
         },
         child: Opacity(
@@ -378,8 +419,11 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
     int firstCardRow,
     bool showDays,
     List<DateTime> days,
-    bool loading,
-  ) {
+    bool loading, {
+    bool hasError = false,
+    bool offline = false,
+    bool isCalendar = false,
+  }) {
     final l10n = context.l10n;
     final Widget content;
     if (loading) {
@@ -390,13 +434,54 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
           child: CircularProgressIndicator(color: AppColors.accent),
         ),
       );
+    } else if (hasError) {
+      content = Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 12, top: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                offline
+                    ? '${l10n.offlineTitle}\n${l10n.offlineBody}'
+                    : l10n.failedToLoad,
+                style: AppText.caption,
+              ),
+              const SizedBox(height: 16),
+              TvFocusable(
+                key: const ValueKey('schedule-tv-retry'),
+                autofocus: true,
+                variant: TvFocusVariant.pill,
+                onTap: () => isCalendar
+                    ? context.read<ScheduleCubit>().retryCalendarWeek()
+                    : context.read<ScheduleCubit>().refresh(),
+                builder: (focused) => Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 28, vertical: 12),
+                  child: Text(
+                    l10n.retry,
+                    style: AppText.body.copyWith(
+                      color: focused
+                          ? Colors.black
+                          : AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
     } else if (firstCardRow < 0 && !showDays) {
       content = Align(
         alignment: Alignment.topLeft,
         child: Padding(
           padding: const EdgeInsets.only(left: 12, top: 24),
           child: Text(
-            l10n.couldnTLoadComingSoonPullToRefresh,
+            // Loaded but empty. "Pull to refresh" is impossible on TV.
+            l10n.nothingReleasingOnThisDay,
             style: AppText.caption,
           ),
         ),
@@ -421,7 +506,10 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
             curve: _kRowGlide,
           );
         }
-        if (showDays) {
+        if (isCalendar) {
+          _focusedRow.value = 0;
+          _weekNodes[1].requestFocus();
+        } else if (showDays) {
           _focusDayPill(days);
         } else {
           _focusedRow.value = 0;

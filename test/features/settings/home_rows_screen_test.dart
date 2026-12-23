@@ -481,4 +481,46 @@ void main() {
       );
     },
   );
+
+  testWidgets('save hang hits deadline, row reverts, retry saves',
+      (tester) async {
+    sl.registerSingleton<TrackerHub>(TrackerHub([_FakeTracker('AniList')]));
+    var calls = 0;
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeRowsScreen(
+          homeRowsIdentity: () =>
+              const HomeRowsIdentity.loaded(kDefaultProfileId),
+          actionTimeout: const Duration(milliseconds: 50),
+          saveRows: (key, entries, {identity}) {
+            calls++;
+            // First write hangs (prefs layer stuck); retry lands.
+            return calls == 1
+                ? Completer<bool>().future
+                : Future<bool>.value(true);
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final rowSwitch = switchOf(RowId('local:continue'));
+    expect(tester.widget<Switch>(rowSwitch).value, isTrue);
+
+    await tester.tap(rowSwitch);
+    await tester.pump();
+    expect(tester.widget<Switch>(rowSwitch).value, isFalse);
+    // Deadline: honest error, optimistic hide reverted, not claimed saved.
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.pump();
+    expect(find.text('Something went wrong'), findsOneWidget);
+    expect(tester.widget<Switch>(rowSwitch).value, isTrue);
+
+    await tester.tap(rowSwitch);
+    await tester.pump();
+    expect(calls, 2);
+    expect(tester.widget<Switch>(rowSwitch).value, isFalse);
+  });
 }

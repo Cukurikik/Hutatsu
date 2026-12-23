@@ -255,11 +255,12 @@ void main() {
 
   group('route closed set (anti-drift vs route table)', () {
     test('exactly the 63 stamped table names are accepted', () {
-      final table = RegExp(
-        r"static const String \w+ = '(/[^']*)';",
-      ).allMatches(
-        File('lib/core/routing/app_routes.dart').readAsStringSync(),
-      ).map((m) => m.group(1)!).toSet();
+      final table = RegExp(r"static const String \w+ = '(/[^']*)';")
+          .allMatches(
+            File('lib/core/routing/app_routes.dart').readAsStringSync(),
+          )
+          .map((m) => m.group(1)!)
+          .toSet();
       expect(table, hasLength(64));
       final stamped = table.difference({'/cover'});
       expect(stamped, hasLength(63));
@@ -361,7 +362,12 @@ void main() {
     });
 
     test('Observability call sites use only the approved entry points', () {
-      const allowed = {'mode', 'ecosystemForSource', 'bootStage', 'detailFunnel'};
+      const allowed = {
+        'mode',
+        'ecosystemForSource',
+        'bootStage',
+        'detailFunnel',
+      };
       // No '(' required: tear-offs of entry points are caught too.
       final pattern = RegExp(r'Observability\.(\w+)');
       for (final f in libFiles) {
@@ -381,7 +387,7 @@ void main() {
       var migrated = 0;
       var remainingSingleLine = 0;
       final tagPattern = RegExp(
-        r"ErrorReporting\.(?:debug|info|warning|error|log)\(\s*'\[" ,
+        r"ErrorReporting\.(?:debug|info|warning|error|log)\(\s*'\[",
       );
       for (final f in libFiles) {
         // Line comments only: the block-comment strip in codeOf eats a
@@ -436,7 +442,7 @@ void main() {
       // 'categories'/'series_groups'); the [tag] queue is unchanged.
       // Detail funnel: +1 migrated (the funnel log failure line,
       // context: 'analytics'); the [tag] queue is unchanged.
-      
+
       // Firebase F3: +4 migrated (the remote_config_service
       // logError sites above); the [tag] queue is unchanged.
       // Firebase F4 fix: +1 migrated (the push message-handler
@@ -457,7 +463,12 @@ void main() {
       // riwayat terjemahan (context: 'translation') dari
       // vc23888, jadi 389.
       // Rotasi RB3 vc23895: +2 situs warning sync yang sama, jadi 391.
-      expect(migrated, 391); // R29 +113, vc23875 +4, vc23880 +11, vc23889 +2, rotasi RB3 +2.
+      // Rotasi RB4 vc23896: +4 situs warning catch kosong yang kini
+      // mencatat kegagalannya (stack durian+yuzu + remoteMode), jadi 395.
+      expect(
+        migrated,
+        395,
+      ); // R29 +113, vc23875 +4, vc23880 +11, vc23889 +2, rotasi RB3 +2, rotasi RB4 +4.
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.
@@ -467,7 +478,9 @@ void main() {
       // summary, no URL), so 249 remain.
       // W12 fix audit: +1 baris [tag] sah dari stack merge
       // gelombang 12, jadi 250 remain.
-      expect(remainingSingleLine, 250);
+      // Rotasi RB4 vc23896: +1 baris [tag] sah dari stack gabungan
+      // durian+yuzu, jadi 251 remain.
+      expect(remainingSingleLine, 251);
     });
   });
 }

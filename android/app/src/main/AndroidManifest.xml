@@ -37,7 +37,20 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
-    <!-- Saving player screenshots to the gallery (gal); Android 10+ needs none. -->
+    <!-- Saving to the gallery via gal (player screenshot, reader page
+         save): on Android 9 and older gal requests this at save time
+         (Gal.requestAccess, just-in-time after the first write is
+         denied); gal's own manifest declares nothing, so this entry
+         is the only declaration. Android 10+ needs none for these
+         non-album saves, so maxSdkVersion 28 is enough. Saving to
+         an album is the exception: on API 29 gal needs this
+         permission declared with maxSdkVersion 29 for album saves
+         (gal docs). No caller passes an album today (pinned by
+         android_permission_needle_gate_test); adding one means
+         raising the cap to 29 in the same change. On API 29 as-is,
+         a requestAccess after an unexpected accessDenied is denied
+         instantly (permission undeclared there) and the save fails
+         honestly instead of hanging. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <!-- Android TV leanback: required=false so the app still installs on phones. -->
     <uses-feature android:name="android.software.leanback" android:required="false" />

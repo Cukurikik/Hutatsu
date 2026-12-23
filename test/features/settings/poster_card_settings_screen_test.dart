@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -148,5 +150,50 @@ void main() {
       CustomPosterPrefs.isSurfaceEnabled(CustomPosterSurface.home),
       isFalse,
     );
+  });
+
+  testWidgets('save hang hits deadline, error honest, retry saves',
+      (WidgetTester tester) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: CustomPosterSourceSection(
+              actionTimeout: const Duration(milliseconds: 50),
+              savePattern: (pattern) {
+                calls++;
+                return calls == 1
+                    ? Completer<void>().future
+                    : CustomPosterPrefs.setPattern(pattern);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.enterText(
+      find.byType(TextField),
+      'https://example.com/{imdb_id}.jpg',
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    expect(find.text('Something went wrong'), findsOneWidget);
+    expect(CustomPosterPrefs.pattern, isEmpty);
+    final save = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Save'),
+    );
+    expect(save.onPressed, isNotNull);
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    expect(calls, 2);
+    expect(CustomPosterPrefs.pattern, 'https://example.com/{imdb_id}.jpg');
   });
 }

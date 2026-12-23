@@ -31,7 +31,14 @@ class SyncCollectionsScreen extends StatefulWidget {
     this.prefs,
     this.engine,
     this.userId,
+    this.actionTimeout = const Duration(seconds: 30),
   });
+
+  /// Deadline for a toggle/delete round-trip. A hung prefs/engine
+  /// layer must not leave the collection busy (switch + delete dead)
+  /// forever; seam so tests prove the timeout path. The confirm
+  /// dialog is user wait and is not cut.
+  final Duration actionTimeout;
 
   /// Injectable for tests; production resolves from DI.
   final SyncCollectionPrefs? prefs;
@@ -80,6 +87,20 @@ class _SyncCollectionsScreenState extends State<SyncCollectionsScreen> {
     if (userId == null || _busy.contains(collection)) return;
     setState(() => _busy.add(collection));
     try {
+      await _toggleInner(userId, collection, enabled)
+          .timeout(widget.actionTimeout);
+    } catch (_) {
+      _snack('Could not change sync for ${syncCollectionLabel(collection)}.');
+    } finally {
+      if (mounted) setState(() => _busy.remove(collection));
+    }
+  }
+
+  Future<void> _toggleInner(
+    String userId,
+    String collection,
+    bool enabled,
+  ) async {
       await _prefs.setEnabled(userId, collection, enabled: enabled);
       if (!enabled) {
         final dropped =
@@ -96,11 +117,6 @@ class _SyncCollectionsScreenState extends State<SyncCollectionsScreen> {
         final engine = _engine;
         if (engine != null) unawaited(engine.syncNow());
       }
-    } catch (_) {
-      _snack('Could not change sync for ${syncCollectionLabel(collection)}.');
-    } finally {
-      if (mounted) setState(() => _busy.remove(collection));
-    }
   }
 
   Future<void> _deleteFromServer(String collection) async {
@@ -136,6 +152,23 @@ class _SyncCollectionsScreenState extends State<SyncCollectionsScreen> {
     if (confirmed != true || !mounted) return;
     setState(() => _busy.add(collection));
     try {
+      await _deleteInner(userId, collection, engine, label)
+          .timeout(widget.actionTimeout);
+    } on SyncException catch (e) {
+      _snack(e.message);
+    } catch (_) {
+      _snack('Could not delete $label from the server.');
+    } finally {
+      if (mounted) setState(() => _busy.remove(collection));
+    }
+  }
+
+  Future<void> _deleteInner(
+    String userId,
+    String collection,
+    SyncEngine engine,
+    String label,
+  ) async {
       // Opt out first so nothing new is sent while tombstones go
       // out; the delete flow itself bypasses the opt-out.
       await _prefs.setEnabled(userId, collection, enabled: false);
@@ -154,13 +187,6 @@ class _SyncCollectionsScreenState extends State<SyncCollectionsScreen> {
                     '(${outcome.tombstoned} item(s)).',
         );
       }
-    } on SyncException catch (e) {
-      _snack(e.message);
-    } catch (_) {
-      _snack('Could not delete $label from the server.');
-    } finally {
-      if (mounted) setState(() => _busy.remove(collection));
-    }
   }
 
   @override

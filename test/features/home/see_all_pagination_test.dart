@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/app_mode.dart';
@@ -175,7 +177,7 @@ void main() {
           onTap: (_) {},
           filterKind: ZKind.movie,
           onSearch: (query, filters, page) async {
-            queries.add(query);
+            queries.add('$query/$page');
             return MediaItemPage(items: _page(20, 1), hasMore: false);
           },
         ),
@@ -183,6 +185,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // RB4 siklus 38: the 2-item first page fits without
+    // scrolling, so the index trigger auto-requests the
+    // empty-query catalogue page 2 on open (contract pinned).
+    expect(queries, ['/2']);
     expect(find.byKey(const ValueKey('see-all-search')), findsOneWidget);
     expect(find.byKey(const ValueKey('see-all-filter')), findsOneWidget);
 
@@ -194,7 +200,7 @@ void main() {
     );
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
-    expect(queries, ['Dune']);
+    expect(queries, ['/2', 'Dune/1']);
 
     await tester.tap(find.byKey(const ValueKey('see-all-filter')));
     await tester.pumpAndSettle();
@@ -220,7 +226,10 @@ void main() {
           filterKind: ZKind.movie,
           onSearch: (query, filters, page) async {
             pagesRequested.add(page);
-            return page == 1
+            // Empty-query page 2 is the catalogue browse the
+            // index trigger auto-requests on open (siklus 38);
+            // only the submitted Dune page 1 is empty here.
+            return query.isNotEmpty && page == 1
                 ? const MediaItemPage(items: [], hasMore: true)
                 : MediaItemPage(items: _page(20, 1), hasMore: false);
           },
@@ -238,12 +247,13 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
 
-    expect(pagesRequested, [1]);
+    // [2] = index-trigger catalogue page on open, [1] = Dune.
+    expect(pagesRequested, [2, 1]);
     expect(find.byKey(const ValueKey('see-all-next-page')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('see-all-next-page')));
     await tester.pumpAndSettle();
-    expect(pagesRequested, [1, 2]);
+    expect(pagesRequested, [2, 1, 2]);
     expect(find.text('m20'), findsOneWidget);
   });
 
@@ -350,15 +360,14 @@ void main() {
     );
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
-    expect(pagesRequested, [1]);
-    await tester.tap(find.byKey(const ValueKey('see-all-next-page')));
-    await tester.pumpAndSettle();
-    expect(pagesRequested, [1, 2]);
-    // Still not the end: the next-page control survives the dup page.
-    expect(find.byKey(const ValueKey('see-all-next-page')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('see-all-next-page')));
-    await tester.pumpAndSettle();
-    expect(pagesRequested, [1, 2, 3]);
+    // Siklus 38 index trigger: the short grid auto-requests
+    // ''/2 then ''/3 on open; Dune/1 leaves a 1-item grid
+    // that auto-requests Dune/2 (the dup page, hasMore true
+    // keeps paging) and then Dune/3 — no tap or scroll. The
+    // dup page not ending paging is exactly this test's
+    // subject, now proven through the auto chain.
+    expect(pagesRequested, [2, 3, 1, 2, 3]);
+    expect(find.byKey(const ValueKey('see-all-next-page')), findsNothing);
     expect(find.text('m21'), findsOneWidget);
   });
 
@@ -392,5 +401,388 @@ void main() {
       (grid.childrenDelegate as SliverChildBuilderDelegate).childCount,
       34,
     );
+  });
+
+  // RB4 siklus 34 (jarum review33 #1): phone twin of the TV
+  // load-more failure state — honest footer + Retry, no silent
+  // end, no scroll auto-retry, Retry refetches the same page.
+  testWidgets('load-more failure shows Retry, retry refetches same page', (
+    tester,
+  ) async {
+    final requestedPages = <int>[];
+    await tester.pumpWidget(
+      _wrap(
+        SeeAllScreen(
+          title: 'Paged',
+          items: _page(0, 30),
+          onTap: (_) {},
+          onLoadMore: (page) async {
+            requestedPages.add(page);
+            if (requestedPages.length == 1) {
+              throw StateError('metadata down');
+            }
+            return requestedPages.length == 2
+                ? _page(30, 5)
+                : const <MediaItem>[];
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.fling(find.byType(GridView), const Offset(0, -6000), 6000);
+    await tester.pumpAndSettle();
+
+    expect(requestedPages, [2]);
+    expect(find.text('Failed to load'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('see-all-load-more-retry')),
+      findsOneWidget,
+    );
+
+    // Scrolling again must not hammer the down source.
+    await tester.fling(find.byType(GridView), const Offset(0, -6000), 6000);
+    await tester.pumpAndSettle();
+    expect(requestedPages, [2]);
+
+    await tester.tap(find.byKey(const ValueKey('see-all-load-more-retry')));
+    await tester.pumpAndSettle();
+    expect(requestedPages, [2, 2]);
+    final grid = tester.widget<GridView>(find.byType(GridView));
+    expect(
+      (grid.childrenDelegate as SliverChildBuilderDelegate).childCount,
+      35,
+    );
+    expect(find.byKey(const ValueKey('see-all-load-more-retry')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  // RB4 siklus 34 (jarum review33 #1): a failed first search page
+  // is an honest error with Retry, never a fake "No results".
+  testWidgets('search failure shows Retry, retry runs same query', (
+    tester,
+  ) async {
+    final queries = <String>[];
+    await tester.pumpWidget(
+      _wrap(
+        SeeAllScreen(
+          title: 'Netflix',
+          items: _page(0, 3),
+          onTap: (_) {},
+          filterKind: ZKind.movie,
+          onSearch: (query, filters, page) async {
+            queries.add('$query/$page');
+            // The index trigger auto-requests ''/2 on open
+            // (siklus 38); only the first submitted Dune
+            // page fails, which is this test's subject.
+            if (query == 'Dune' && page == 1 && queries.length == 2) {
+              throw StateError('metadata down');
+            }
+            return query.isEmpty
+                ? const MediaItemPage(items: [], hasMore: false)
+                : MediaItemPage(items: _page(99, 1), hasMore: false);
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('see-all-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('see-all-search-field')),
+      'Dune',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+
+    expect(queries, ['/2', 'Dune/1']);
+    expect(find.text('Failed to load'), findsOneWidget);
+    expect(find.text('No results'), findsNothing);
+    expect(find.byKey(const ValueKey('see-all-query-retry')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('see-all-query-retry')));
+    await tester.pumpAndSettle();
+    expect(queries, ['/2', 'Dune/1', 'Dune/1']);
+    expect(find.text('m99'), findsOneWidget);
+    expect(find.byKey(const ValueKey('see-all-query-retry')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  // RB4 siklus 35: a hung next-page fetch hits the see-all
+  // deadline and lands in the honest Retry state instead of
+  // spinning forever (callers without their own timeout).
+  testWidgets('hung load-more deadline shows Retry, retry refetches', (
+    tester,
+  ) async {
+    final requestedPages = <int>[];
+    await tester.pumpWidget(
+      _wrap(
+        SeeAllScreen(
+          title: 'Paged',
+          items: _page(0, 30),
+          onTap: (_) {},
+          actionTimeout: const Duration(milliseconds: 50),
+          onLoadMore: (page) {
+            requestedPages.add(page);
+            if (requestedPages.length == 1) {
+              return Completer<List<MediaItem>>().future; // hangs
+            }
+            return Future.value(_page(30, 5));
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.fling(find.byType(GridView), const Offset(0, -6000), 6000);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.pumpAndSettle();
+
+    expect(requestedPages, [2]);
+    expect(
+      find.byKey(const ValueKey('see-all-load-more-retry')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('see-all-load-more-retry')));
+    await tester.pumpAndSettle();
+    expect(requestedPages, [2, 2]);
+    expect(find.byKey(const ValueKey('see-all-load-more-retry')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  // RB4 siklus 35: load-more pages the SUBMITTED query, not the
+  // live text field edited without submitting.
+  testWidgets('load-more uses submitted query after unsubmitted edit', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    await tester.pumpWidget(
+      _wrap(
+        SeeAllScreen(
+          title: 'Netflix',
+          items: _page(0, 3),
+          onTap: (_) {},
+          filterKind: ZKind.movie,
+          onSearch: (query, filters, page) async {
+            calls.add('$query:$page');
+            return MediaItemPage(
+              items: page == 1 ? _page(0, 30) : _page(30, 5),
+              hasMore: page == 1,
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('see-all-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('see-all-search-field')),
+      'Dune',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    // ':2' = index-trigger catalogue page on open (siklus 38).
+    expect(calls, [':2', 'Dune:1']);
+
+    // Edit without submitting, then page: still Dune page 2.
+    await tester.enterText(
+      find.byKey(const ValueKey('see-all-search-field')),
+      'Other',
+    );
+    await tester.fling(find.byType(GridView), const Offset(0, -6000), 6000);
+    await tester.pumpAndSettle();
+    expect(calls, [':2', 'Dune:1', 'Dune:2']);
+    expect(tester.takeException(), isNull);
+  });
+
+  // RB4 siklus 38 (jarum review37): phone twin of the TV
+  // index trigger — a 1-item first page fits without
+  // scrolling, so no scroll ever fires; page 2 must be
+  // requested from the built index instead.
+  testWidgets('short onLoadMore grid index-loads page 2 without scroll', (
+    tester,
+  ) async {
+    final pagesRequested = <int>[];
+    await tester.pumpWidget(
+      _wrap(
+        SeeAllScreen(
+          title: 'Paged',
+          items: _page(0, 1),
+          onTap: (_) {},
+          onLoadMore: (page) async {
+            pagesRequested.add(page);
+            return page == 2 ? _page(1, 1) : const [];
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Still short after page 2, so the trigger chains page 3
+    // (empty = end) instead of leaving a 2-item grid stuck.
+    expect(pagesRequested, [2, 3], reason: 'auto pages, no scroll/search');
+    expect(find.text('m1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  // RB4 siklus 38: search-only short grid index-loads through
+  // onSearch with the empty (catalogue) query — the contract
+  // documented on SeeAllScreen.onSearch, pinned here. A
+  // failure there must not auto-retry from the index trigger.
+  testWidgets('short search-only grid index-loads empty-query page 2 once', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    await tester.pumpWidget(
+      _wrap(
+        SeeAllScreen(
+          title: 'Netflix',
+          items: _page(0, 1),
+          onTap: (_) {},
+          filterKind: ZKind.movie,
+          onSearch: (query, filters, page) async {
+            calls.add('$query/$page');
+            throw StateError('metadata down');
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(calls, ['/2'], reason: 'exactly one auto request, no hammer');
+    expect(find.text('Failed to load'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('see-all-load-more-retry')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  // RB4 siklus44 (jarum review38 #1): a short grid whose
+  // search pages are all empty/duplicate with hasMore=true
+  // must not auto-chain fetches without bound. Sparse
+  // paging stays legal (R63): the manual next-page button
+  // still continues after the automatic chain stops.
+  testWidgets('empty hasMore pages stop auto-chain, manual continues', (
+    tester,
+  ) async {
+    final pagesRequested = <int>[];
+    await tester.pumpWidget(
+      _wrap(
+        SeeAllScreen(
+          title: 'Netflix',
+          items: _page(0, 1),
+          onTap: (_) {},
+          filterKind: ZKind.movie,
+          onSearch: (query, filters, page) async {
+            pagesRequested.add(page);
+            return const MediaItemPage(items: [], hasMore: true);
+          },
+        ),
+      ),
+    );
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(pagesRequested.length, lessThanOrEqualTo(3),
+        reason: 'auto chain capped, got $pagesRequested');
+    expect(find.byKey(const ValueKey('see-all-next-page')), findsOneWidget,
+        reason: 'manual sparse paging still offered');
+    final before = pagesRequested.length;
+    await tester.tap(find.byKey(const ValueKey('see-all-next-page')));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(pagesRequested.length, before + 1,
+        reason: 'manual tap fetches exactly one more page');
+    expect(tester.takeException(), isNull);
+  });
+
+  // RB4 siklus44 (jarum review38 #5): lazyFixedList on a
+  // very large screen where the first batch fits without
+  // scrolling must reveal more batches until scrollable or
+  // exhausted; on a normal screen it stays scroll-only
+  // (the batch test above still sees exactly 24 first).
+  testWidgets('lazyFixedList huge screen reveals past first batch', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(2400, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _wrap(
+        SeeAllScreen(
+          title: 'Lazy JS',
+          items: _page(0, 50),
+          onTap: (_) {},
+          lazyFixedList: true,
+        ),
+      ),
+    );
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final grid = tester.widget<GridView>(find.byType(GridView));
+    expect(
+      (grid.childrenDelegate as SliverChildBuilderDelegate).childCount,
+      greaterThan(24),
+      reason: 'no scroll possible, so reveal must not stall at 24',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  // RB4 siklus45 (jarum review44 #2): after the auto cap, a
+  // manual next-page tap that is also no-fresh fetches exactly
+  // one page and does NOT revive the automatic chain (counter
+  // keeps rising); a new query (the _runQuery path a filter
+  // change with the same query also takes) resets the counter
+  // so its own sparse chain gets a fresh cap budget.
+  testWidgets('manual no-fresh does not revive auto chain, query resets',
+      (tester) async {
+    final requested = <String>[];
+    await tester.pumpWidget(
+      _wrap(
+        SeeAllScreen(
+          title: 'Netflix',
+          items: _page(0, 1),
+          onTap: (_) {},
+          filterKind: ZKind.movie,
+          onSearch: (query, filters, page) async {
+            requested.add('$query/$page');
+            return page == 1
+                ? MediaItemPage(items: _page(100, 1), hasMore: true)
+                : const MediaItemPage(items: [], hasMore: true);
+          },
+        ),
+      ),
+    );
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(requested.length, lessThanOrEqualTo(3),
+        reason: 'auto chain capped, got $requested');
+    for (var tap = 0; tap < 2; tap++) {
+      final before = requested.length;
+      await tester.tap(find.byKey(const ValueKey('see-all-next-page')));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(requested.length, before + 1,
+          reason: 'manual tap $tap: one page, no auto revive, '
+              'got $requested');
+    }
+    await tester.tap(find.byKey(const ValueKey('see-all-search')));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.enterText(
+      find.byKey(const ValueKey('see-all-search-field')),
+      'dune',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final dune = requested.where((r) => r.startsWith('dune/')).toList();
+    expect(dune.length, greaterThan(1),
+        reason: 'new query resets the no-fresh counter, got $requested');
+    expect(dune.length, lessThanOrEqualTo(4),
+        reason: 'reset budget is still capped (page 1 + 3), got $dune');
+    expect(tester.takeException(), isNull);
   });
 }

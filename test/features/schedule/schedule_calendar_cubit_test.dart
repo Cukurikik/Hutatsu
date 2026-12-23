@@ -108,12 +108,17 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(cubit.state.calendarByWeek.containsKey(current), isFalse);
       expect(cubit.state.calendarLoading, isFalse);
+      expect(cubit.state.calendarError, isTrue);
+      // The calendar Retry refetches the shown week itself.
+      await cubit.retryCalendarWeek();
+      expect(cubit.state.calendarError, isTrue);
+      expect(airing.weekCalls.where((w) => w == current).length, 2);
       cubit.shiftCalendarWeek(1);
       await Future<void>.delayed(Duration.zero);
       cubit.shiftCalendarWeek(-1);
       await Future<void>.delayed(Duration.zero);
       // Current week was fetched again after the failure.
-      expect(airing.weekCalls.where((w) => w == current).length, 2);
+      expect(airing.weekCalls.where((w) => w == current).length, 3);
     });
   });
 }

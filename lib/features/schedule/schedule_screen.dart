@@ -347,6 +347,7 @@ class _ScheduleBodyState extends State<ScheduleBody>
                         gate: gate,
                         onShiftWeek: cubit.shiftCalendarWeek,
                         onCurrentWeek: cubit.goToCurrentCalendarWeek,
+                        onRetry: cubit.retryCalendarWeek,
                         onEntryTap: (e) => openCanonical(
                           context,
                           kind: ZKind.anime,
@@ -753,9 +754,14 @@ class _ScheduleBodyState extends State<ScheduleBody>
             _empty(
               state.offline
                   ? '${l10n.offlineTitle}\n${l10n.offlineBody}'
+                  : state.errorAiring && followedFilter == null
+                  ? l10n.failedToLoad
                   : followedFilter != null
                   ? l10n.noneOfFollowedAirOnThisDay
                   : l10n.nothingAiringOnThisDay,
+              onRetry: state.errorAiring && followedFilter == null
+                  ? () => context.read<ScheduleCubit>().refresh()
+                  : null,
             )
           else
             _timeline(context, list),
@@ -778,7 +784,12 @@ class _ScheduleBodyState extends State<ScheduleBody>
           _empty(
             state.offline
                 ? '${l10n.offlineTitle}\n${l10n.offlineBody}'
+                : state.errorSoon
+                ? l10n.failedToLoad
                 : l10n.nothingReleasingOnThisDay,
+            onRetry: state.errorSoon
+                ? () => context.read<ScheduleCubit>().refresh()
+                : null,
           ),
         ],
       );
@@ -1006,10 +1017,23 @@ class _ScheduleBodyState extends State<ScheduleBody>
     );
   }
 
-  Widget _empty(String message) => Padding(
+  Widget _empty(String message, {VoidCallback? onRetry}) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 36),
     child: Center(
-      child: Text(message, textAlign: TextAlign.center, style: AppText.caption),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(message, textAlign: TextAlign.center, style: AppText.caption),
+          if (onRetry != null) ...[
+            const SizedBox(height: 12),
+            TextButton(
+              key: const ValueKey('schedule-retry'),
+              onPressed: onRetry,
+              child: Text(context.l10n.retry),
+            ),
+          ],
+        ],
+      ),
     ),
   );
 

@@ -26,6 +26,30 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
   /// Platform channel to the native companion code (Android / Apple).
   static const channel = CompanionChannel();
 
+  /// Deadlines for channel calls. A hung native side or TV must not
+  /// wedge the serial command queue, the 1 s poller or the page's
+  /// busy state forever. [commandDeadline] stays above the wire's
+  /// own 90 s slow-command limit (catalogue requests); the `state`
+  /// poll gets the short [stateDeadline]. Seams so tests can prove
+  /// the timeout paths quickly.
+  @visibleForTesting
+  Duration channelDeadline = const Duration(seconds: 20);
+  @visibleForTesting
+  Duration commandDeadline = const Duration(seconds: 100);
+  @visibleForTesting
+  Duration stateDeadline = const Duration(seconds: 10);
+
+  Future<T?> _invoke<T>(
+    String method, [
+    dynamic arguments,
+    Duration? deadline,
+  ]) => channel
+      .invokeMethod<T>(method, arguments)
+      .timeout(deadline ?? channelDeadline);
+
+  Future<Map<String, dynamic>?> _invokeMap(String method) =>
+      channel.invokeMapMethod<String, dynamic>(method).timeout(channelDeadline);
+
   /// True while native code reports a usable link to the TV (any transport).
   bool connected = false;
 
@@ -125,20 +149,29 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) async {
       if (_inBackground || _working || reconnecting || _polling) return;
       _polling = true;
-      await refreshConnection();
-      if (companion) {
-        if (_pendingSkip != null) await _pushSkip(_pendingSkip!);
-        try {
-          await command('state');
-        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in command', context: 'remote-session'); }
-      } else if (saved && !connected && DateTime.now().isAfter(_retryAfter)) {
-        await reconnect();
-      } else if (!saved && !connected) {
-        // Forgotten TV: stop polling until the next pairing.
-        _timer?.cancel();
-        _timer = null;
+      try {
+        await refreshConnection();
+        if (companion) {
+          if (_pendingSkip != null) await _pushSkip(_pendingSkip!);
+          try {
+            await command('state');
+          } catch (e) {
+            ErrorReporting.warning(
+              'swallowed ${e.runtimeType} in command',
+              context: 'remote-session',
+            );
+          }
+        } else if (saved && !connected && DateTime.now().isAfter(_retryAfter)) {
+          await reconnect();
+        } else if (!saved && !connected) {
+          // Forgotten TV: stop polling until the next pairing.
+          _timer?.cancel();
+          _timer = null;
+        }
+      } finally {
+        // A deadline/throw in one tick must not kill the poller.
+        _polling = false;
       }
-      _polling = false;
     });
   }
 
@@ -167,8 +200,13 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(() async {
       if (wasPaused) {
         try {
-          await channel.invokeMethod<void>('resume');
-        } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod resume', context: 'remote-session'); }
+          await _invoke<void>('resume');
+        } catch (e) {
+          ErrorReporting.warning(
+            'swallowed ${e.runtimeType} in invokeMethod resume',
+            context: 'remote-session',
+          );
+        }
         if (saved) _ensurePoller();
       }
       await refreshConnection();
@@ -188,7 +226,12 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
     if (companion) {
       try {
         await command('state');
-      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in command', context: 'remote-session'); }
+      } catch (e) {
+        ErrorReporting.warning(
+          'swallowed ${e.runtimeType} in command',
+          context: 'remote-session',
+        );
+      }
       if (!_inBackground || _paused) return;
     }
     if (playback.value['active'] == true && playback.value['playing'] == true) {
@@ -199,8 +242,13 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
     _timer?.cancel();
     _timer = null;
     try {
-      await channel.invokeMethod<void>('pause');
-    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod pause', context: 'remote-session'); }
+      await _invoke<void>('pause');
+    } catch (e) {
+      ErrorReporting.warning(
+        'swallowed ${e.runtimeType} in invokeMethod pause',
+        context: 'remote-session',
+      );
+    }
     // Back in the app while the links closed: the resume path is already
     // reconnecting, so clearing now would wipe its fresh state.
     if (!_inBackground) return;
@@ -217,9 +265,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
   /// Reads native transport status without treating a companion failure as HID disconnection.
   Future<void> refreshConnection() async {
     try {
-      final result =
-          await channel.invokeMapMethod<String, dynamic>('connectionState') ??
-          {};
+      final result = await _invokeMap('connectionState') ?? {};
       connected = result['connected'] == true;
       companion = result['companion'] == true;
       hid = result['hid'] == true;
@@ -233,7 +279,12 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
       name = result['name'] as String? ?? name;
       transport = result['transport'] as String? ?? transport;
       notifyListeners();
-    } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in channel.invokeMapMethod', context: 'remote-session'); }
+    } catch (e) {
+      ErrorReporting.warning(
+        'swallowed ${e.runtimeType} in channel.invokeMapMethod',
+        context: 'remote-session',
+      );
+    }
   }
 
   /// Pairs/connects a receiver and then refreshes capabilities before notifying the UI.
@@ -245,7 +296,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
     error = null;
     notifyListeners();
     try {
-      await channel.invokeMethod<void>('connect', arguments);
+      await _invoke<void>('connect', arguments);
       await refreshConnection();
       connected = true;
       saved = true;
@@ -258,9 +309,18 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
       reconnecting = false;
       notifyListeners();
     }
-    await command('state');
     try {
-      await channel.invokeMethod<void>('enableBluetoothRemote');
+      // Pairing already succeeded; a slow first state reply is the
+      // poller's job, not a pairing failure.
+      await command('state');
+    } catch (e) {
+      ErrorReporting.warning(
+        'swallowed ${e.runtimeType} in command state after connect',
+        context: 'remote-session',
+      );
+    }
+    try {
+      await _invoke<void>('enableBluetoothRemote');
     } catch (e) {
       error = userMessage(e);
       notifyListeners();
@@ -309,7 +369,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
   ]) async {
     // Key releases and HID taps must never wait behind catalogue requests.
     try {
-      final raw = await channel.invokeMethod<String>(
+      final raw = await _invoke<String>(
         'control',
         jsonEncode({'action': action, ...values}),
       );
@@ -335,7 +395,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
     reconnecting = true;
     notifyListeners();
     try {
-      await channel.invokeMethod<void>('reconnect');
+      await _invoke<void>('reconnect');
       error = null;
       await refreshConnection();
     } catch (e) {
@@ -344,8 +404,13 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
       _retryAfter = DateTime.now().add(const Duration(seconds: 8));
       await refreshConnection();
       try {
-        if (saved) await channel.invokeMethod<dynamic>('discover');
-      } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in invokeMethod discover', context: 'remote-session'); }
+        if (saved) await _invoke<void>('discover');
+      } catch (e) {
+        ErrorReporting.warning(
+          'swallowed ${e.runtimeType} in invokeMethod discover',
+          context: 'remote-session',
+        );
+      }
     } finally {
       reconnecting = false;
       notifyListeners();
@@ -361,59 +426,62 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
     Map<String, dynamic> values = const {},
   ]) {
     final result = Completer<Map<String, dynamic>>();
-    unawaited(_tail.run(() async {
-      if (!connected) {
-        result.completeError(StateError('Reconnect to your TV first.'));
-        return;
-      }
-      _working = true;
-      try {
-        final raw = await channel.invokeMethod<String>(
-          'command',
-          jsonEncode({'action': action, ...values}),
-        );
-        final response = jsonDecode(raw!) as Map<String, dynamic>;
-        if (response['error'] != null) {
-          throw StateError(response['error'].toString());
+    unawaited(
+      _tail.run(() async {
+        if (!connected) {
+          result.completeError(StateError('Reconnect to your TV first.'));
+          return;
         }
-        if (response.containsKey('active')) {
-          state = response;
-          playback.value = response;
-        }
-        if (action == 'state') {
-          keyboardSupported = response['keyboardVersion'] == 1;
-          keyboard.value = keyboardSupported
-              ? _keyboardSnapshot(response['keyboard'])
-              : null;
-        } else if (action.startsWith('keyboard') &&
-            response.containsKey('keyboard')) {
-          keyboard.value = _keyboardSnapshot(response['keyboard']);
-        }
-        // A user command that succeeds clears the last command failure.
-        if (action != 'state' && error != null) {
-          error = null;
+        _working = true;
+        try {
+          final raw = await _invoke<String>(
+            'command',
+            jsonEncode({'action': action, ...values}),
+            action == 'state' ? stateDeadline : commandDeadline,
+          );
+          final response = jsonDecode(raw!) as Map<String, dynamic>;
+          if (response['error'] != null) {
+            throw StateError(response['error'].toString());
+          }
+          if (response.containsKey('active')) {
+            state = response;
+            playback.value = response;
+          }
+          if (action == 'state') {
+            keyboardSupported = response['keyboardVersion'] == 1;
+            keyboard.value = keyboardSupported
+                ? _keyboardSnapshot(response['keyboard'])
+                : null;
+          } else if (action.startsWith('keyboard') &&
+              response.containsKey('keyboard')) {
+            keyboard.value = _keyboardSnapshot(response['keyboard']);
+          }
+          // A user command that succeeds clears the last command failure.
+          if (action != 'state' && error != null) {
+            error = null;
+            notifyListeners();
+          }
+          result.complete(response);
+        } catch (e) {
+          if (e is PlatformException) {
+            await refreshConnection();
+            _retryAfter = DateTime.now().add(const Duration(seconds: 2));
+          }
+          // A failed background status probe is not a failed user button press.
+          if (action != 'state') {
+            error = userMessage(e);
+          } else {
+            playback.value = {};
+            state = {};
+            _clearKeyboard();
+          }
           notifyListeners();
+          result.completeError(e);
+        } finally {
+          _working = false;
         }
-        result.complete(response);
-      } catch (e) {
-        if (e is PlatformException) {
-          await refreshConnection();
-          _retryAfter = DateTime.now().add(const Duration(seconds: 2));
-        }
-        // A failed background status probe is not a failed user button press.
-        if (action != 'state') {
-          error = userMessage(e);
-        } else {
-          playback.value = {};
-          state = {};
-          _clearKeyboard();
-        }
-        notifyListeners();
-        result.completeError(e);
-      } finally {
-        _working = false;
-      }
-    }));
+      }),
+    );
     return result.future;
   }
 
@@ -449,7 +517,7 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
   /// Persists whether normal phone browsing should launch playback on the connected TV.
   Future<void> setRemoteMode(bool enabled) async {
     remoteMode = enabled;
-    await channel.invokeMethod<void>('remoteMode', enabled);
+    await _invoke<void>('remoteMode', enabled);
     notifyListeners();
     if (connected) {
       await command('browseStatus', {
@@ -460,13 +528,25 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Stops reconnection and optionally removes the saved receiver credentials.
   Future<void> disconnect({bool forget = false}) async {
-    await channel.invokeMethod<void>(forget ? 'forget' : 'disconnect');
+    error = null;
+    try {
+      await _invoke<void>(forget ? 'forget' : 'disconnect');
+    } catch (e) {
+      // Even if native hangs, the local session must let go.
+      error = userMessage(e);
+    }
     connected = false;
     saved = false;
     remoteMode = false;
-    error = null;
     _clearKeyboard();
-    await channel.invokeMethod<void>('remoteMode', false);
+    try {
+      await _invoke<void>('remoteMode', false);
+    } catch (e) {
+      ErrorReporting.warning(
+        'swallowed ${e.runtimeType} in invokeMethod remoteMode',
+        context: 'remote-session',
+      );
+    }
     notifyListeners();
   }
 
@@ -497,7 +577,9 @@ class RemoteSession extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Extracts a user-facing platform failure without exposing a stack trace.
   static String userMessage(Object e) =>
-      (e is PlatformException
+      (e is TimeoutException
+              ? 'Timed out talking to your TV. Please try again.'
+              : e is PlatformException
               ? e.message ?? 'Lost connection to the TV.'
               : e is StateError
               ? e.message

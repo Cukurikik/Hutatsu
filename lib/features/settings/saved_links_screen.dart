@@ -13,8 +13,71 @@ import '../../l10n/l10n.dart';
 /// button deletes it. Opening/searching a link is the user's
 /// explicit next step elsewhere, not something this screen does
 /// silently with an untrusted URL.
-class SavedLinksScreen extends StatelessWidget {
-  const SavedLinksScreen({super.key});
+class SavedLinksScreen extends StatefulWidget {
+  const SavedLinksScreen({
+    super.key,
+    this.removeLink,
+    this.copyLink,
+    this.actionTimeout = const Duration(seconds: 30),
+  });
+
+  /// Test seams; production uses [SavedLinksStore.remove] and the
+  /// system clipboard.
+  final Future<void> Function(String)? removeLink;
+  final Future<void> Function(String)? copyLink;
+
+  /// Deadline for delete/copy. A hung store or clipboard must not
+  /// leave the row dead with no explanation; seam so tests prove
+  /// the timeout path.
+  final Duration actionTimeout;
+
+  @override
+  State<SavedLinksScreen> createState() => _SavedLinksScreenState();
+}
+
+class _SavedLinksScreenState extends State<SavedLinksScreen> {
+  final Set<String> _busy = {};
+
+  void _showError() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.somethingWentWrong)),
+    );
+  }
+
+  Future<void> _remove(SavedLinksStore store, String url) async {
+    if (!_busy.add(url)) return;
+    setState(() {});
+    try {
+      await (widget.removeLink ?? store.remove)(url)
+          .timeout(widget.actionTimeout);
+    } catch (_) {
+      _showError();
+    } finally {
+      _busy.remove(url);
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _copy(String url) async {
+    if (!_busy.add(url)) return;
+    setState(() {});
+    try {
+      await (widget.copyLink ??
+              (u) => Clipboard.setData(ClipboardData(text: u)))(url)
+          .timeout(widget.actionTimeout);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.copy)),
+        );
+      }
+    } catch (_) {
+      _showError();
+    } finally {
+      _busy.remove(url);
+      if (mounted) setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,16 +134,13 @@ class SavedLinksScreen extends StatelessWidget {
                     color: AppColors.textSecondary,
                   ),
                   tooltip: context.l10n.delete,
-                  onPressed: () => store.remove(link.url),
+                  onPressed: _busy.contains(link.url)
+                      ? null
+                      : () => _remove(store, link.url),
                 ),
-                onTap: () async {
-                  await Clipboard.setData(ClipboardData(text: link.url));
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(context.l10n.copy)),
-                    );
-                  }
-                },
+                onTap: _busy.contains(link.url)
+                    ? null
+                    : () => _copy(link.url),
               );
             },
           );

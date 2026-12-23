@@ -15,7 +15,23 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// WHERE you tap, and a list of "left / middle / right" reads as three
 /// unrelated settings instead of one picture.
 class TapZonesScreen extends StatefulWidget {
-  const TapZonesScreen({super.key});
+  const TapZonesScreen({
+    super.key,
+    this.actionTimeout = const Duration(seconds: 30),
+    this.saveLayout,
+    this.resetLayout,
+    this.loadLayout,
+  });
+
+  /// Deadline for assign/reset writes. A hung prefs layer must not
+  /// leave this screen silent or tappable-racing forever; seam so
+  /// tests prove the timeout path.
+  final Duration actionTimeout;
+
+  /// Test seams; null uses ReaderPrefs.
+  final Future<void> Function(TapZoneLayout layout)? saveLayout;
+  final Future<void> Function()? resetLayout;
+  final TapZoneLayout Function(TapLayoutId id)? loadLayout;
 
   @override
   State<TapZonesScreen> createState() => _TapZonesScreenState();
@@ -23,6 +39,30 @@ class TapZonesScreen extends StatefulWidget {
 
 class _TapZonesScreenState extends State<TapZonesScreen> {
   TapLayoutId _layoutId = TapLayoutId(TapZoneLayout.paged);
+  bool _busy = false;
+
+  /// Runs one write under the deadline with busy state. Throw/hang
+  /// shows an honest error and re-enables the screen for retry
+  /// instead of an unhandled error or a silent dead tap.
+  Future<bool> _run(Future<void> Function() action) async {
+    if (_busy) return false;
+    setState(() => _busy = true);
+    try {
+      await action().timeout(widget.actionTimeout);
+      return true;
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.somethingWentWrong)),
+          );
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   ReaderPrefs get _prefs => sl<ReaderPrefs>();
 
@@ -49,6 +89,8 @@ class _TapZonesScreenState extends State<TapZonesScreen> {
   }
 
   Future<void> _assign(int index, TapZoneLayout layout) async {
+    if (_busy) return;
+    // Picker sheet is user time, deliberately outside the deadline.
     final picked = await showModalBottomSheet<ReaderAction>(
       context: context,
       backgroundColor: AppColors.surface,
@@ -87,15 +129,19 @@ class _TapZonesScreenState extends State<TapZonesScreen> {
         ),
       ),
     );
-    if (picked == null) return;
-    await _prefs.setTapZones(layout.withZoneAction(index, picked));
-    if (mounted) setState(() {});
+    if (picked == null || !mounted) return;
+    final next = layout.withZoneAction(index, picked);
+    await _run(
+      () => widget.saveLayout?.call(next) ?? _prefs.setTapZones(next),
+    );
   }
 
   Future<void> _reset() async {
-    await _prefs.resetTapZones();
-    if (!mounted) return;
-    setState(() {});
+    final ok = await _run(
+      () => widget.resetLayout?.call() ?? _prefs.resetTapZones(),
+    );
+    if (!ok || !mounted) return;
+    // Claim reset only after the write actually finished.
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(context.l10n.tapZonesReset)));
@@ -103,14 +149,14 @@ class _TapZonesScreenState extends State<TapZonesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final layout = _prefs.tapZones(_layoutId);
+    final layout = widget.loadLayout?.call(_layoutId) ?? _prefs.tapZones(_layoutId);
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: settingsAppBar(
         context.l10n.tapZones,
         actions: [
           TextButton(
-            onPressed: _reset,
+            onPressed: _busy ? null : _reset,
             child: Text(
               context.l10n.reset,
               style: AppText.button.copyWith(color: AppColors.accent),
@@ -131,7 +177,9 @@ class _TapZonesScreenState extends State<TapZonesScreen> {
                     child: _ModeChip(
                       label: m.label,
                       selected: _layoutId == TapLayoutId(m.id),
-                      onTap: () => setState(() => _layoutId = TapLayoutId(m.id)),
+                      onTap: _busy
+                          ? null
+                          : () => setState(() => _layoutId = TapLayoutId(m.id)),
                     ),
                   ),
                   if (m != _modes.last) const SizedBox(width: 8),
@@ -148,7 +196,7 @@ class _TapZonesScreenState extends State<TapZonesScreen> {
               aspectRatio: 0.62,
               child: _ZoneMap(
                 layout: layout,
-                onTapZone: (i) => _assign(i, layout),
+                onTapZone: _busy ? null : (i) => _assign(i, layout),
               ),
             ),
           ),
@@ -176,7 +224,7 @@ class _ModeChip extends StatelessWidget {
 
   final String label;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -206,7 +254,7 @@ class _ZoneMap extends StatelessWidget {
   const _ZoneMap({required this.layout, required this.onTapZone});
 
   final TapZoneLayout layout;
-  final ValueChanged<int> onTapZone;
+  final ValueChanged<int>? onTapZone;
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +275,7 @@ class _ZoneMap extends StatelessWidget {
                 height: layout.zones[i].bounds.height * c.maxHeight,
                 child: _ZoneCell(
                   action: layout.zones[i].action,
-                  onTap: () => onTapZone(i),
+                  onTap: onTapZone == null ? null : () => onTapZone!(i),
                 ),
               ),
           ],
@@ -241,7 +289,7 @@ class _ZoneCell extends StatelessWidget {
   const _ZoneCell({required this.action, required this.onTap});
 
   final ReaderAction action;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   IconData get _icon => switch (action) {
     ReaderAction.nextPage => Icons.chevron_right_rounded,

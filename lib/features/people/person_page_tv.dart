@@ -27,6 +27,7 @@ class _PersonPageTv extends StatelessWidget {
     required this.future,
     required this.onOpenWork,
     required this.onOpenRelated,
+    required this.onRetry,
     this.backdrop,
   });
 
@@ -45,6 +46,9 @@ class _PersonPageTv extends StatelessWidget {
 
   /// Opens a linked person's page (a character's voice actor).
   final void Function(PersonRef) onOpenRelated;
+
+  /// Reloads the profile after a failed/timed-out load.
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -87,9 +91,13 @@ class _PersonPageTv extends StatelessWidget {
           }
           final p = snap.data;
           if (p == null) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.person_off_outlined,
               message: 'Couldn’t load this profile',
+              actionLabel: 'Retry',
+              onAction: onRetry,
+              // Whole-body empty state: D-pad focus lands on Retry.
+              autofocus: true,
             );
           }
           return _content(context, p);

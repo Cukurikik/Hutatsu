@@ -28,11 +28,27 @@ import '../player/subtitle_style.dart';
 /// apply for the session only — nothing is persisted. The gate is
 /// re-read at apply time, not only at build time.
 class AccessibilityScreen extends StatefulWidget {
-  const AccessibilityScreen({super.key, this.profileStore, this.playback});
+  const AccessibilityScreen({
+    super.key,
+    this.profileStore,
+    this.playback,
+    this.applyPersisted,
+    this.applyTimeout = const Duration(seconds: 30),
+  });
 
   /// Test seams; production resolves both from the injector.
   final ViewerProfileStore? profileStore;
   final PlaybackPrefs? playback;
+
+  /// Test seam for the persisted write; production uses
+  /// [AccessibilityPrefs.applyPersisted].
+  final Future<void> Function(AccessibilityDraft, PlaybackPrefs)?
+  applyPersisted;
+
+  /// Deadline for the persisted write. A hung prefs/Hive layer must
+  /// not leave Apply/Cancel dead forever; seam so tests prove the
+  /// timeout path. The confirm dialog is user wait, not cut.
+  final Duration applyTimeout;
 
   @override
   State<AccessibilityScreen> createState() => _AccessibilityScreenState();
@@ -121,11 +137,18 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
         AccessibilityPrefs.applySession(_draft);
         _toast(context.l10n.accessibilitySessionApplied);
       } else {
-        await AccessibilityPrefs.applyPersisted(_draft, _playback);
+        final apply = widget.applyPersisted ??
+            AccessibilityPrefs.applyPersisted;
+        await apply(_draft, _playback).timeout(widget.applyTimeout);
         if (!mounted) return;
         _toast(context.l10n.accessibilitySaved);
       }
       if (mounted) setState(() => _baseline = _draft);
+    } catch (_) {
+      // Throw/hang must not strand the user: busy clears in finally,
+      // the draft stays dirty so Apply can be retried, and the
+      // failure is said out loud instead of an unhandled error.
+      if (mounted) _toast(context.l10n.somethingWentWrong);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

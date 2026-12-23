@@ -37,6 +37,7 @@ import 'player_sheets_audio.dart';
 import '../../core/privacy/incognito_mode.dart';
 import '../../core/profiles/viewer_profile.dart';
 import 'danmaku_import_picker.dart';
+import 'episode_sources_loading_dialog.dart';
 import 'danmaku_local_import.dart';
 import 'player_sheets_color.dart';
 import 'ass_live_apply.dart';
@@ -111,7 +112,9 @@ extension PlayerScreenStateSheets on PlayerScreenState {
     final loading = DialogRoute<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
+      builder: (dialogContext) => EpisodeSourcesLoadingDialog(
+        onCancel: () => Navigator.of(dialogContext).maybePop(),
+      ),
     );
     var done = false;
     var canceled = false;
@@ -122,13 +125,17 @@ extension PlayerScreenStateSheets on PlayerScreenState {
     );
     List<VideoSource> sources;
     try {
-      sources = sl.isRegistered<CatalogueRepository>()
-          ? await sl<CatalogueRepository>().sources(
-              EpisodeUrl(url),
-              sourceId: widget.sourceId,
-              fast: false,
-            )
-          : await widget.resolveSources(EpisodeUrl(url));
+      // Deadline: a hanging source must not trap the user on the
+      // loading dialog forever (P0 RB4 isi ulang 6); timeout falls
+      // into the same empty-sources toast as a failed resolve.
+      sources = await (sl.isRegistered<CatalogueRepository>()
+              ? sl<CatalogueRepository>().sources(
+                  EpisodeUrl(url),
+                  sourceId: widget.sourceId,
+                  fast: false,
+                )
+              : widget.resolveSources(EpisodeUrl(url)))
+          .timeout(const Duration(seconds: 30));
     } catch (_) {
       sources = const [];
     } finally {

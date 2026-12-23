@@ -50,7 +50,9 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     this.fixedSourceId,
     this.metadataPrefer,
     this.searchCatalogues = false,
+    Duration? timeout,
   }) : _repo = repo,
+       _timeout = timeout ?? sourceTimeout,
        _history = history,
        _prefs = prefs ?? sl<SearchPrefs>(),
        super(
@@ -101,6 +103,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
   }
 
   final CatalogueRepository _repo;
+  final Duration _timeout;
   final SearchHistory _history;
   final SearchPrefs _prefs;
   StreamSubscription<ContentMode>? _modeSub;
@@ -293,7 +296,9 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     if (state.trending.isNotEmpty) return;
     final gen = _sourceGen;
     try {
-      final sections = await _repo.home(sourceId: pinnedSourceId);
+      final sections = await _repo
+          .home(sourceId: pinnedSourceId)
+          .timeout(_timeout, onTimeout: () => const []);
       if (gen != _sourceGen) return; // source switched while loading
       final items = sections.isNotEmpty
           ? sections.first.items.take(12).toList()
@@ -540,7 +545,9 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
     if (pinnedSourceId == stremioSourceId &&
         sl.isRegistered<StremioProvider>()) {
       final groups = <SourceResultGroup>[];
-      await for (final addon in sl<StremioProvider>().searchAddons(q)) {
+      try {
+        await for (final addon
+            in sl<StremioProvider>().searchAddons(q).timeout(_timeout)) {
         if (isClosed || gen != _runGen) return;
         if (addon.items.isEmpty) continue;
         groups.add(
@@ -552,9 +559,23 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
             arrivalIndex: groups.length,
           ),
         );
+          emit(
+            state.copyWith(
+              status: SearchStatus.success,
+              groups: List.of(groups),
+            ),
+          );
+        }
+      } on TimeoutException {
+        if (isClosed || gen != _runGen) return;
         emit(
-          state.copyWith(status: SearchStatus.success, groups: List.of(groups)),
+          state.copyWith(
+            status: groups.isEmpty ? SearchStatus.error : SearchStatus.success,
+            groups: List.of(groups),
+            failedSources: {stremioSourceId: SourceOutcome.timeout},
+          ),
         );
+        return;
       }
       if (isClosed || gen != _runGen) return;
       emit(
@@ -672,7 +693,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       try {
         final res = await sl<MetadataRepository>()
             .searchStatus(q, cache: true, prefer: p)
-            .timeout(sourceTimeout, onTimeout: _timedOut);
+            .timeout(_timeout, onTimeout: _timedOut);
         if (isClosed || gen != _runGen) return;
         final responded =
             res.outcome == SourceOutcome.ok ||
@@ -812,7 +833,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
             sourceId: SourceId(s.id),
             filtersJson: state.filterSelectionFor(SourceId(s.id)),
             cache: true,
-          ).timeout(sourceTimeout, onTimeout: _timedOut);
+          ).timeout(_timeout, onTimeout: _timedOut);
           sw.stop();
           if (isClosed || gen != _runGen) return; // superseded/closed
           // Record health: a response over the slow threshold downgrades an
@@ -942,7 +963,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       sourceId: id,
       filtersJson: state.filterSelectionFor(id),
       cache: true,
-    ).timeout(sourceTimeout, onTimeout: _timedOut);
+    ).timeout(_timeout, onTimeout: _timedOut);
     sw.stop();
     if (isClosed || state.query.trim() != q) return;
 
@@ -1033,8 +1054,18 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
       q,
       sourceId: event.sourceId,
       filtersJson: map[event.sourceId],
-    );
+    ).timeout(_timeout, onTimeout: _timedOut);
     if (isClosed || state.query.trim() != q || gen != _sourceGen) return;
+    if (res.items.isEmpty && res.outcome != SourceOutcome.empty) {
+      // Timed out / unreachable: keep the results already on screen instead
+      // of deleting this source's group as if it had answered "none".
+      emit(
+        state.copyWith(
+          failedSources: {...state.failedSources, event.sourceId: res.outcome},
+        ),
+      );
+      return;
+    }
     final groups = List<SourceResultGroup>.of(state.groups);
     final idx = groups.indexWhere((g) => g.sourceId == event.sourceId);
     if (res.items.isEmpty) {
@@ -1086,7 +1117,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         '',
         sourceId: sourceId,
         filtersJson: filtersJson,
-      );
+      ).timeout(_timeout, onTimeout: _timedOut);
       if (isClosed || state.query.trim().isNotEmpty || gen != _sourceGen) {
         return;
       }
@@ -1135,7 +1166,7 @@ class SearchBloc extends Bloc<SearchEvent, SearchState> {
         sourceId: sourceId,
         filtersJson: filtersJson,
         page: nextPage,
-      );
+      ).timeout(_timeout, onTimeout: _timedOut);
       if (isClosed || gen != _sourceGen) return;
       // Canonical identity; appendDeduped also collapses duplicates
       // within the new page, which the old contains-check let through.

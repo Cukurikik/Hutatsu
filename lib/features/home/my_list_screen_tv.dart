@@ -158,6 +158,29 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
   /// The shell tab shown last time this page looked, to spot it opening.
   int? _shellTab;
 
+  /// Own list was empty last build, to spot a refill.
+  bool _ownWasEmpty = false;
+
+  /// Focus was on a poster when the own list emptied, so
+  /// a refill owes the user their place back.
+  bool _refillRefocus = false;
+
+  /// Focus moved after the emptying settled: a user
+  /// choice a refill must not fight.
+  bool _refillUserMoved = false;
+  bool _refillSettled = false;
+  VoidCallback? _refillListener;
+
+  /// Emptying generation, so a settle callback from an
+  /// earlier empty phase cannot settle a later one
+  /// during rapid empty/fill churn (siklus63).
+  int _refillGeneration = 0;
+
+  /// Node focus restored to after the poster unmounted;
+  /// the first move after settle is that restoration,
+  /// later moves away from it are user choices.
+  FocusNode? _refillRestorationNode;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -169,12 +192,81 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
       if (tab == TvShellTab.myList) {
         // Runs after the shell has focused the page's first control (the
         // chips), so opening My List from the dock lands on the first poster.
+        // RB4 siklus57: a shell tab switch scheduled after this frame was
+        // built (dock double-move) has not run didChangeDependencies yet
+        // when post-frame callbacks drain, so recheck the tab on the next
+        // frame before stealing focus from the page actually shown.
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          _firstPosterWrap.traversalDescendants
-              .where((n) => n.canRequestFocus)
-              .firstOrNull
-              ?.requestFocus();
+          if (!mounted || _shellTab != TvShellTab.myList) return;
+          // RB4 siklus58 (jarum review57 #4): a manual focus
+          // move (or a route pushed) inside the deferred
+          // frame must win -- stealing one frame later is a
+          // focus fight, and stealing under a pushed route
+          // strands focus below the top route. Capture who
+          // holds focus now; if it moves outside this page
+          // before the deferred frame, leave it alone.
+          // RB4 siklus59 (jarum review58 #4): inside the
+          // page counts too -- a poster/filter the user
+          // already chose must not be fought back to the
+          // first poster. A scope node (total unfocus)
+          // is nobody choosing, so the steal still lands.
+          final focusAtSchedule = FocusManager.instance.primaryFocus;
+          // RB4 siklus60 (jarum review59 #2): the list can
+          // still be empty when the deferred frame drains
+          // and fill a frame later (async load landing in
+          // the opening window); the steal then found no
+          // poster and focus stranded on the dock. Retry a
+          // bounded number of frames while nobody else has
+          // chosen a node -- the same guards cancel the
+          // retry the moment the user/shell moves focus,
+          // a route covers the page, or the tab flips.
+          void attemptSteal(int framesLeft) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted || _shellTab != TvShellTab.myList) return;
+              if (ModalRoute.of(context)?.isCurrent == false) {
+                // RB4 siklus61 (jarum review60 #2): a route
+                // pushed and popped inside the opening
+                // window killed the steal outright, leaving
+                // focus on the dock. A covered page is not
+                // a user choice: retry within the same
+                // bound; a route still up when the bound
+                // is spent keeps its focus untouched.
+                if (framesLeft > 0) {
+                  attemptSteal(framesLeft - 1);
+                  WidgetsBinding.instance.scheduleFrame();
+                }
+                return;
+              }
+              final primary = FocusManager.instance.primaryFocus;
+              if (primary != null &&
+                  primary is! FocusScopeNode &&
+                  !identical(primary, focusAtSchedule)) {
+                return;
+              }
+              final target = _firstPosterWrap.traversalDescendants
+                  .where((n) => n.canRequestFocus)
+                  .firstOrNull;
+              if (target != null) {
+                target.requestFocus();
+                // A poster built this frame can still be
+                // detached from its wrap node (parent null),
+                // making requestFocus a no-op; verify the
+                // steal landed and retry within the bound.
+                if (!identical(
+                        FocusManager.instance.primaryFocus, target) &&
+                    framesLeft > 0) {
+                  attemptSteal(framesLeft - 1);
+                  WidgetsBinding.instance.scheduleFrame();
+                }
+              } else if (framesLeft > 0) {
+                attemptSteal(framesLeft - 1);
+                WidgetsBinding.instance.scheduleFrame();
+              }
+            });
+          }
+
+          attemptSteal(5);
+          WidgetsBinding.instance.scheduleFrame();
         });
       }
     }
@@ -188,6 +280,10 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
 
   @override
   void dispose() {
+    if (_refillListener != null) {
+      FocusManager.instance.removeListener(_refillListener!);
+      _refillListener = null;
+    }
     _smart?.revision.removeListener(_onSmartChanged);
     _stageFocus.dispose();
     _firstPosterWrap.dispose();
@@ -536,6 +632,77 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
           final entries = _withoutDuplicates(_videoOnly(all));
           _readHistory();
           if (entries.isEmpty) {
+            if (!_ownWasEmpty) {
+              _refillRefocus = _focusedIndex >= 0;
+              _refillUserMoved = false;
+              _refillSettled = false;
+              _refillGeneration++;
+              // RB4 siklus66: a second empty cycle under a
+              // pushed route reset the known restoration
+              // node and the covered listener could not
+              // re-record it, so the siklus65 first-visible
+              // guard never fired and a user move before
+              // the drain frame was fought. Keep the known
+              // node while it is still mounted; a dead node
+              // is re-recorded by the listener as before.
+              if (_refillRestorationNode?.context == null) {
+                _refillRestorationNode = null;
+              }
+              if (_refillRefocus) {
+                void listener() {
+                  if (!_refillSettled || !mounted) return;
+                  // A choice inside a pushed route or on
+                  // another tab dies with that route/tab
+                  // (siklus62 opening precedent); only
+                  // moves on this page count.
+                  if (_shellTab != null &&
+                      _shellTab != TvShellTab.myList) {
+                    return;
+                  }
+                  if (ModalRoute.of(context)?.isCurrent ==
+                      false) {
+                    return;
+                  }
+                  final primary =
+                      FocusManager.instance.primaryFocus;
+                  // Probed siklus63: settle callback runs
+                  // while the poster still holds focus,
+                  // then restoration moves to the shell
+                  // choice. That first move is churn, not
+                  // a choice; a later move away from the
+                  // restoration node (rail, empty-state
+                  // action) is the user choosing.
+                  if (_refillRestorationNode == null) {
+                    _refillRestorationNode = primary;
+                    return;
+                  }
+                  if (!identical(
+                      primary, _refillRestorationNode)) {
+                    _refillUserMoved = true;
+                  }
+                }
+
+                _refillListener = listener;
+                FocusManager.instance.addListener(listener);
+                // Restoration and empty-state autofocus
+                // churn focus during the emptying frame;
+                // moves after that one frame are user
+                // choices. RB4 siklus63 (jarum review62
+                // #2): the old two-frame settle fought a
+                // user move landing one frame after
+                // emptying (rail or the empty-state
+                // action, whose node unmounts on refill
+                // so the inside-page guard never saw it).
+                final generation = _refillGeneration;
+                WidgetsBinding.instance
+                    .addPostFrameCallback((_) {
+                  if (generation == _refillGeneration) {
+                    _refillSettled = true;
+                  }
+                });
+              }
+            }
+            _ownWasEmpty = true;
             _publishShown(const []);
             return EmptyState(
               icon: Icons.bookmark_outline,
@@ -546,6 +713,148 @@ class _MyListScreenTvState extends State<MyListScreenTv> {
                 context,
               ).pushSearch<void>(SearchRouteArgs()),
             );
+          }
+          if (_ownWasEmpty) {
+            _ownWasEmpty = false;
+            final refocus = _refillRefocus && !_refillUserMoved;
+            _refillRefocus = false;
+            if (_refillListener != null) {
+              FocusManager.instance
+                  .removeListener(_refillListener!);
+              _refillListener = null;
+            }
+            if (refocus) {
+              // RB4 siklus62 (jarum review61 #2): emptying
+              // the list under a focused poster restores
+              // focus to the shell choice, and the refill
+              // left it there -- poster autofocus does
+              // not reclaim it (probed: primary=dock).
+              // Give the place back only when focus was
+              // on a poster at emptying and has not since
+              // moved since emptying (chips, rail or the
+              // empty-state action are user choices);
+              // unchanged restoration focus is not a
+              // choice. Route/tab guards as the steal.
+              // RB4 siklus63 (jarum review62 #2): a
+              // refill landing under a pushed route (or
+              // on a hidden tab) used to be consumed
+              // outright, so popping back stranded focus
+              // on the dock. Covered frames wait without
+              // spending the bound (siklus64); once
+              // visible, land only after the primary node
+              // is unchanged for a frame, so a user move
+              // right after the pop is not fought.
+              // RB4 siklus64 (jarum review63 #2): covered
+              // frames must not spend the retry bound --
+              // a detail route can cover the refill for
+              // seconds (>>5 frames), and the old bound
+              // expired underneath it, stranding focus on
+              // the dock at pop. While covered, piggyback
+              // natural frames only (no scheduleFrame, so
+              // an idle covered page does not spin); the
+              // pop/tab-return frame resumes the chain.
+              // A primary in a non-current route counts
+              // as covered (pop transition). First visible
+              // frame records the restoration node and
+              // waits one stable frame; a move to the
+              // underlying route while the covering node
+              // is still mounted, or any move after the
+              // restoration node is recorded, is a user
+              // choice and aborts the refill.
+              void attemptRefill(
+                int framesLeft,
+                FocusNode? coveredPrimary,
+                FocusNode? visiblePrimary,
+              ) {
+                WidgetsBinding.instance
+                    .addPostFrameCallback((_) {
+                  if (!mounted) return;
+                  final primary =
+                      FocusManager.instance.primaryFocus;
+                  final primaryContext = primary?.context;
+                  final primaryRouteCurrent =
+                      primaryContext == null ||
+                          (ModalRoute.of(primaryContext)
+                                  ?.isCurrent ??
+                              true);
+                  final covered = (_shellTab != null &&
+                          _shellTab != TvShellTab.myList) ||
+                      ModalRoute.of(context)?.isCurrent ==
+                          false ||
+                      !primaryRouteCurrent;
+                  if (covered) {
+                    attemptRefill(
+                      framesLeft,
+                      primary ?? coveredPrimary,
+                      null,
+                    );
+                    return;
+                  }
+                  if (primary != null &&
+                      primary is! FocusScopeNode) {
+                    var insidePage = false;
+                    primary.context?.visitAncestorElements((e) {
+                      if (e.widget is MyListScreenTv) {
+                        insidePage = true;
+                      }
+                      return !insidePage;
+                    });
+                    if (insidePage) return;
+                  }
+                  if (coveredPrimary != null &&
+                      visiblePrimary == null) {
+                    // RB4 siklus65 (jarum review64 #2b): a
+                    // user move after the covering node
+                    // unmounts but before this first visible
+                    // frame was recorded as the restoration
+                    // node and then fought. The empty-phase
+                    // restoration node is already known: a
+                    // first visible primary that is neither
+                    // it nor the covering node is a user
+                    // choice, not framework restoration.
+                    if (_refillRestorationNode != null &&
+                        primary != null &&
+                        primary is! FocusScopeNode &&
+                        !identical(
+                            primary, _refillRestorationNode) &&
+                        !identical(primary, coveredPrimary)) {
+                      return;
+                    }
+                    if (!identical(primary, coveredPrimary) &&
+                        ((coveredPrimary.context as Element?)?.mounted ?? false) &&
+                        primary != null &&
+                        primary is! FocusScopeNode) {
+                      return;
+                    }
+                    if (primary == null ||
+                        primary is FocusScopeNode) {
+                      if (framesLeft > 0) {
+                        attemptRefill(framesLeft - 1,
+                            coveredPrimary, null);
+                        WidgetsBinding.instance.scheduleFrame();
+                      }
+                      return;
+                    }
+                    if (framesLeft > 0) {
+                      attemptRefill(
+                          framesLeft - 1, coveredPrimary, primary);
+                      WidgetsBinding.instance.scheduleFrame();
+                    }
+                    return;
+                  }
+                  if (visiblePrimary != null &&
+                      !identical(primary, visiblePrimary)) {
+                    return;
+                  }
+                  _firstPosterWrap.traversalDescendants
+                      .where((n) => n.canRequestFocus)
+                      .firstOrNull
+                      ?.requestFocus();
+                });
+              }
+
+              attemptRefill(5, null, null);
+            }
           }
           return _filteredGrid(
             context,

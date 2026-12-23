@@ -1527,6 +1527,11 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB4 vc23896: stack durian+yuzu siklus43-102 mendarat di
+  atas vc23895 (deadline/busy/Retry settings-home-notify, scanner
+  needle/deadline, ikon torii satu mark); gate umur dan Google
+  tidak kembali, nama lama grep nol, l10n dan SBOM regenerasi
+  nol diff.
 - Rotasi RB3 vc23895: stack plantain+luna siklus75-95 mendarat di
   atas vc23894 (detail/sync tanpa gate umur, gate CSS fail-closed,
   jadwal airing partial fail-closed) + sapuan nama lama main+server

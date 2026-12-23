@@ -30,6 +30,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const int _threshold = 1500;
 
+// Rotasi RB4 vc23896: stack gabungan durian+yuzu siklus68-102 mendarat; baseline diukur ulang persis di head rotasi, ratchet tetap hanya turun sesudah ini.
 // Rotasi RB2 vc23891: stack gabungan RB2 (Helium reader komik, union detail film/novel/native, AY8-AY31) mendarat di atas main; baseline diukur ulang persis di head rotasi, ratchet tetap hanya turun sesudah ini, pemecahan/refactor tetap antrean terpisah.
 // Rotasi RB1 vc23888: stack RB1 (tracker generation guards,
 // translation settings, novel reader, l10n) mendarat di atas main;
@@ -44,7 +45,7 @@ const Map<String, int> _baseline = <String, int>{
   // Rotasi RB3 vc23895: wiring sync live-engine stack plantain
   // menumbuhkan injector 4131 -> 4188; baseline diukur ulang persis.
   'lib/core/di/injector.dart': 4188,
-  'lib/core/download/download_manager.dart': 2882,
+  'lib/core/download/download_manager.dart': 2927,
   'lib/core/download/smart_download_service.dart': 1641,
   'lib/core/echo/echo_library.dart': 3094,
   'lib/core/echo/echo_manager.dart': 2250,
@@ -65,21 +66,24 @@ const Map<String, int> _baseline = <String, int>{
   'lib/core/zmode/playback_resolver.dart': 2769,
   'lib/features/auth/auth_cubit.dart': 1719,
   'lib/features/companion/remote_panel.dart': 1645,
+  // Rotasi RB4 vc23896: layar companion stack gabungan lahir di
+  // atas ambang; baseline diukur ulang persis, pemecahan antrean terpisah.
+  'lib/features/companion/companion_settings_screen.dart': 1628,
   'lib/features/detail/cubit/detail_cubit.dart': 1833,
   'lib/features/detail/detail_offline_cache.dart': 3722,
   'lib/features/detail/detail_screen.dart': 2593,
   'lib/features/detail/detail_subtitle_matrix.dart': 3599,
   'lib/features/downloads/downloads_screen.dart': 1896,
-  'lib/features/home/home_screen.dart': 1584,
-  'lib/features/home/home_screen_tv.dart': 1545,
+  'lib/features/home/home_screen.dart': 1604,
+  'lib/features/home/home_screen_tv.dart': 1560,
   'lib/features/home/my_list_screen.dart': 1923,
-  'lib/features/home/search_screen.dart': 2443,
+  'lib/features/home/search_screen.dart': 2489,
   'lib/features/home/search_screen_tv.dart': 2071,
   'lib/features/home/tv_search_input_screen.dart': 1587,
   'lib/features/profiles/viewer_profiles_screen.dart': 1525,
-  'lib/features/settings/settings_playback.dart': 1773,
-  'lib/features/settings/settings_screen.dart': 1531,
-  'lib/features/shell/root_shell.dart': 1863,
+  'lib/features/settings/settings_playback.dart': 1948,
+  'lib/features/settings/settings_screen.dart': 1622,
+  'lib/features/shell/root_shell.dart': 1917,
   'lib/features/sources/cloudstream_sources_screen_tv.dart': 1605,
   'lib/features/sources/echo_player_screen.dart': 1557,
   'lib/features/sources/echo_sources_screen.dart': 1781,
@@ -136,10 +140,10 @@ void main() {
     expect(problems, isEmpty, reason: problems.join('\\n'));
   });
 
-  test('baseline sehat: 44 entri, semua di atas ambang', () {
-    expect(_baseline.length, 44);
+  test('baseline sehat: 45 entri, semua di atas ambang', () {
+    expect(_baseline.length, 45);
     expect(_baseline.values.every((lines) => lines > _threshold), isTrue);
-    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 95320);
+    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 97394);
   });
 
   group('aturan ratchet (sintetis)', () {

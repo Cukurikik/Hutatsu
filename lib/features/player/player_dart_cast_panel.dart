@@ -193,6 +193,12 @@ class DartCastPanelController extends ChangeNotifier {
           _targets = const [];
           _set(DartCastPanelPhase.blocked, _mapBlock(result.block));
       }
+    } catch (_) {
+      // A throwing adapter/host must not strand the panel in
+      // `discovering` with an unhandled async error: report the
+      // failure honestly and leave Search usable for a retry.
+      _targets = const [];
+      _set(DartCastPanelPhase.failed, DartCastPanelBlock.discoveryFailed);
     } finally {
       _busy = false;
       if (!_disposed) notifyListeners();
@@ -252,6 +258,16 @@ class DartCastPanelController extends ChangeNotifier {
       _playingSince = _clock();
       _set(DartCastPanelPhase.active);
       _onLoaded?.call();
+    } catch (_) {
+      // The host media provider (e.g. LAN-proxy preparation) and the
+      // adapter load can throw instead of returning a block. Without
+      // this the panel stayed in `loading` forever and the error was
+      // unhandled; now it reports failure and the target can be
+      // picked again.
+      _activeTarget = null;
+      _playing = false;
+      _playingSince = null;
+      _set(DartCastPanelPhase.failed, DartCastPanelBlock.loadFailed);
     } finally {
       _busy = false;
       if (!_disposed) notifyListeners();
@@ -298,6 +314,15 @@ class DartCastPanelController extends ChangeNotifier {
         // remain reachable instead of stranding the session.
         _set(DartCastPanelPhase.active, _mapBlock(block));
       }
+    } catch (_) {
+      if (_adapter.activeTargetId == null) {
+        _activeTarget = null;
+        _playing = false;
+        _playingSince = null;
+        _set(DartCastPanelPhase.failed, DartCastPanelBlock.loadFailed);
+      } else {
+        _set(DartCastPanelPhase.active, DartCastPanelBlock.loadFailed);
+      }
     } finally {
       _busy = false;
       if (!_disposed) notifyListeners();
@@ -340,7 +365,12 @@ class DartCastPanelController extends ChangeNotifier {
   /// Always allowed, even from a gated profile.
   Future<void> disconnect() async {
     final wasActive = _activeTarget != null;
-    await _adapter.disconnect();
+    try {
+      await _adapter.disconnect();
+    } catch (_) {
+      // Local state below still clears: a throwing disconnect must
+      // not strand a phantom active session in the panel.
+    }
     _activeTarget = null;
     _playing = false;
     _playingSince = null;

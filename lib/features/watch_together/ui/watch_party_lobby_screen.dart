@@ -1,4 +1,6 @@
 // lib/features/watch_together/ui/watch_party_lobby_screen.dart
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/di/injector.dart';
@@ -21,7 +23,29 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///   and routes to the content player (mode `playing`) or
 ///   [HostChoosingScreen] (mode `lobby`).
 class WatchPartyLobbyScreen extends StatefulWidget {
-  const WatchPartyLobbyScreen({super.key});
+  const WatchPartyLobbyScreen({
+    super.key,
+    this.actionTimeout = const Duration(seconds: 30),
+    this.isLoggedInOverride,
+    this.hostOverride,
+    this.joinOverride,
+    this.inPartyOverride,
+  });
+
+  /// Deadline for a create/join round-trip. A hung room service must
+  /// not leave _busy (and both buttons) dead forever; seam so tests
+  /// prove the timeout path.
+  final Duration actionTimeout;
+
+  /// Test seams; null uses the real auth/controller from DI.
+  @visibleForTesting
+  final bool Function()? isLoggedInOverride;
+  @visibleForTesting
+  final Future<void> Function(RoomState initial)? hostOverride;
+  @visibleForTesting
+  final Future<bool> Function(String code)? joinOverride;
+  @visibleForTesting
+  final bool Function()? inPartyOverride;
 
   @override
   State<WatchPartyLobbyScreen> createState() => _WatchPartyLobbyScreenState();
@@ -34,12 +58,13 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
 
   // ── helpers ──────────────────────────────────────────────────────────────
 
-  bool _isLoggedIn() => sl<AuthCubit>().state.user != null;
+  bool _isLoggedIn() =>
+      widget.isLoggedInOverride?.call() ?? sl<AuthCubit>().state.user != null;
 
   void _showNotLoggedIn() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.l10n.signInToUseWatchParty)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.l10n.signInToUseWatchParty)));
   }
 
   // ── Create ────────────────────────────────────────────────────────────────
@@ -51,9 +76,11 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
       return;
     }
 
-    final controller = sl<WatchTogetherController>();
+    WatchTogetherController? controller;
+    WatchTogetherController ctrl() =>
+        controller ??= sl<WatchTogetherController>();
     final messenger = ScaffoldMessenger.of(context);
-    if (controller.room != null) {
+    if (widget.inPartyOverride?.call() ?? ctrl().room != null) {
       messenger.showSnackBar(
         SnackBar(content: Text(context.l10n.youReAlreadyInAParty)),
       );
@@ -64,48 +91,54 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
     final l10n = context.l10n;
     setState(() => _busy = true);
     try {
-      await controller.host(const RoomState(
-        code: '',
-        hostId: HostId(''),
-        hostName: '',
-        hostAvatar: ImageUrl(''),
-        sourceId: SourceId(''),
-        sourceLabel: '',
-        showUrl: ShowUrl(''),
-        showTitle: '',
-        cover: ImageUrl(''),
-        episodeId: EpisodeId(''),
-        episodeNumber: null,
-        episodeUrl: EpisodeUrl(''),
-        category: 'sub',
-        malId: null,
-        tmdbId: null,
-        positionMs: 0,
-        playing: false,
-        rate: 1.0,
-        updatedAt: 0,
-        status: 'active',
-        mode: 'lobby',
-      ));
+      await (widget.hostOverride ?? ctrl().host)(
+        const RoomState(
+          code: '',
+          hostId: HostId(''),
+          hostName: '',
+          hostAvatar: ImageUrl(''),
+          sourceId: SourceId(''),
+          sourceLabel: '',
+          showUrl: ShowUrl(''),
+          showTitle: '',
+          cover: ImageUrl(''),
+          episodeId: EpisodeId(''),
+          episodeNumber: null,
+          episodeUrl: EpisodeUrl(''),
+          category: 'sub',
+          malId: null,
+          tmdbId: null,
+          positionMs: 0,
+          playing: false,
+          rate: 1.0,
+          updatedAt: 0,
+          status: 'active',
+          mode: 'lobby',
+        ),
+      ).timeout(widget.actionTimeout);
     } catch (e) {
       // host() can throw inside _enter() AFTER the room was created — in that
       // case room != null and we still proceed to pop below. Only surface an
       // error (and stop) when the room was genuinely never created.
       ErrorReporting.debug('[watch-party] create failed: $e');
-      if (controller.room == null) {
+      if (controller?.room == null) {
         if (mounted) setState(() => _busy = false);
         messenger.showSnackBar(
           SnackBar(
-            content: Text(
-              l10n.couldnTCreateParty(humanErrorMessage(l10n, e)),
-            ),
+            content: Text(l10n.couldnTCreateParty(humanErrorMessage(l10n, e))),
           ),
         );
         return;
       }
     }
     if (mounted) setState(() => _busy = false);
-    if (controller.room != null && nav.mounted) nav.pop();
+    if (controller?.room != null && nav.mounted) {
+      nav.pop();
+    } else if (widget.hostOverride == null && mounted) {
+      // host() returned without a room (feature/privacy gate closed):
+      // say so instead of a silently dead Create button.
+      messenger.showSnackBar(SnackBar(content: Text(l10n.somethingWentWrong)));
+    }
   }
 
   // ── Join ──────────────────────────────────────────────────────────────────
@@ -121,10 +154,25 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
     if (code == null || code.trim().isEmpty) return;
     if (!mounted) return;
 
-    final controller = sl<WatchTogetherController>();
+    WatchTogetherController? controller;
+    WatchTogetherController ctrl() =>
+        controller ??= sl<WatchTogetherController>();
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     setState(() => _busy = true);
-    final ok = await controller.join(code.trim().toUpperCase());
+    final bool ok;
+    try {
+      ok = await (widget.joinOverride ?? ctrl().join)(
+        code.trim().toUpperCase(),
+      ).timeout(widget.actionTimeout);
+    } catch (e) {
+      // A throw/hang used to escape unhandled and leave _busy true
+      // forever (both buttons dead). Surface it and recover.
+      ErrorReporting.debug('[watch-party] join failed: $e');
+      if (mounted) setState(() => _busy = false);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.somethingWentWrong)));
+      return;
+    }
     if (!mounted) return;
     setState(() => _busy = false);
 
@@ -135,7 +183,7 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
       return;
     }
 
-    if (mounted) await routeAfterJoin(context, controller);
+    if (mounted) await routeAfterJoin(context, ctrl());
   }
 
   // ── Build ─────────────────────────────────────────────────────────────────
@@ -148,7 +196,8 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
         backgroundColor: AppColors.bg,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
-        title: Text(context.l10n.watchParty,
+        title: Text(
+          context.l10n.watchParty,
           style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w700,
@@ -179,7 +228,8 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                Text(context.l10n.watchTogether2,
+                Text(
+                  context.l10n.watchTogether2,
                   style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 22,
@@ -189,7 +239,10 @@ class _WatchPartyLobbyScreenState extends State<WatchPartyLobbyScreen> {
                 ),
                 const SizedBox(height: 10),
 
-                Text(context.l10n.createAPartyAndInviteFriendsOrJoinAnExistingOneWithACode,
+                Text(
+                  context
+                      .l10n
+                      .createAPartyAndInviteFriendsOrJoinAnExistingOneWithACode,
                   style: TextStyle(
                     color: AppColors.textPrimary.withValues(alpha: 0.54),
                     fontSize: 14,
@@ -283,7 +336,7 @@ Future<String?> _askCode(BuildContext context) async {
         autofocus: true,
         textCapitalization: TextCapitalization.characters,
         decoration: InputDecoration(hintText: context.l10n.eGABC234),
-              ),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
@@ -296,6 +349,8 @@ Future<String?> _askCode(BuildContext context) async {
       ],
     ),
   );
-  ctrl.dispose();
+  // The dialog exit animation still builds the TextField after the
+  // route future completes; disposing now throws "used after disposed".
+  Future<void>.delayed(const Duration(milliseconds: 350), () => ctrl.dispose());
   return code;
 }

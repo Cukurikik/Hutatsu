@@ -173,6 +173,8 @@ void main() {
     expect(screen.showBack, isTrue);
     expect(screen.active, isTrue);
     await tester.pumpWidget(const SizedBox.shrink());
+    // Drain the app-owned session's channel deadline timer.
+    await tester.pump(const Duration(seconds: 21));
   });
 
   group('feature grid', () {
@@ -338,13 +340,18 @@ void main() {
 
 Widget _app(_TestAuthCubit auth) => BlocProvider<AuthCubit>.value(
   value: auth,
-  child: MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute, home: ViewerProfileHomeScreen()),
+  child: MaterialApp(
+    onGenerateRoute: AppRoutes.onGenerateRoute,
+    home: ViewerProfileHomeScreen(),
+  ),
 );
 
 class _TestViewerProfileStore extends ViewerProfileStore {
   @override
   Future<void> switchTo(ProfileId profileId) async {
-    active.value = profiles.firstWhere((profile) => profile.id == EntityId(profileId));
+    active.value = profiles.firstWhere(
+      (profile) => profile.id == EntityId(profileId),
+    );
     revision.value++;
   }
 }

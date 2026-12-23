@@ -147,6 +147,74 @@ class SettingsEntry {
   }
 }
 
+
+/// A settings-entry switch whose write cannot hang or throw silently:
+/// deadline + busy (switch disabled while the write is in flight) +
+/// honest snackbar, then a refresh so the shown value always comes
+/// back from the store (P0 RB4 isi ulang 25). Each switch guards
+/// itself; different toggles write different keys, so they do not
+/// need one shared busy.
+class GuardedSettingsSwitch extends StatefulWidget {
+  const GuardedSettingsSwitch({
+    super.key,
+    required this.value,
+    required this.onWrite,
+    required this.onRefresh,
+    this.actionTimeout = const Duration(seconds: 30),
+    this.toggleWrite,
+  });
+
+  final bool value;
+  final Future<void> Function(bool value) onWrite;
+  final VoidCallback onRefresh;
+
+  /// Deadline for the write; seam so tests prove the timeout path.
+  final Duration actionTimeout;
+
+  /// Test seam wrapping the write; null runs it directly.
+  final Future<void> Function(Future<void> Function() write)? toggleWrite;
+
+  @override
+  State<GuardedSettingsSwitch> createState() => _GuardedSettingsSwitchState();
+}
+
+class _GuardedSettingsSwitchState extends State<GuardedSettingsSwitch> {
+  bool _busy = false;
+
+  Future<void> _changed(bool value) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await (widget.toggleWrite?.call(() => widget.onWrite(value)) ??
+              widget.onWrite(value))
+          .timeout(widget.actionTimeout);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.somethingWentWrong)),
+          );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+        widget.onRefresh();
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Switch.adaptive(
+    value: widget.value,
+    activeTrackColor: AppColors.accent,
+    activeThumbColor: AppColors.textPrimary,
+    inactiveTrackColor: AppColors.surface2,
+    inactiveThumbColor: AppColors.textSecondary,
+    onChanged: _busy ? null : _changed,
+  );
+}
+
 /// Builds the searchable settings rows, extracted from the settings screen
 /// state as its own class (god-file split round 1). Rows, order, text and
 /// tap behaviour are unchanged; everything the state owned arrives as a
@@ -178,6 +246,8 @@ class SettingsEntriesBuilder {
     required this.aboutScreen,
     required this.privacyScreen,
     required this.pluginsScreen,
+    this.actionTimeout = const Duration(seconds: 30),
+    this.toggleWrite,
   });
 
   final bool isTv;
@@ -203,6 +273,33 @@ class SettingsEntriesBuilder {
   final Widget aboutScreen;
   final Widget privacyScreen;
   final Widget pluginsScreen;
+
+  /// Deadline for entry toggle/catalogue/reset writes (isi ulang 25).
+  final Duration actionTimeout;
+
+  /// Test seam wrapping those writes; null runs them directly.
+  final Future<void> Function(Future<void> Function() write)? toggleWrite;
+
+  /// Catalogue/reset writes: deadline + honest error. No busy flag —
+  /// both open from a modal sheet/dialog that already blocks a second
+  /// tap until the choice is made.
+  Future<void> _guardedEntryWrite(
+    BuildContext context,
+    Future<void> Function() write,
+  ) async {
+    try {
+      await (toggleWrite?.call(write) ?? write()).timeout(actionTimeout);
+      onRefresh();
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.somethingWentWrong)),
+          );
+      }
+    }
+  }
 
   List<SettingsEntry> build({
     required BuildContext context,
@@ -362,16 +459,12 @@ class SettingsEntriesBuilder {
         title: l10n.sourceUpdates,
         subtitle: l10n.sourceUpdatesSubtitle,
         keywords: 'source updates notify extensions upgrade',
-        trailing: Switch.adaptive(
+        trailing: GuardedSettingsSwitch(
           value: sl<CloudStreamManager>().notifyUpdates,
-          activeTrackColor: AppColors.accent,
-          activeThumbColor: AppColors.textPrimary,
-          inactiveTrackColor: AppColors.surface2,
-          inactiveThumbColor: AppColors.textSecondary,
-          onChanged: (v) async {
-            await sl<CloudStreamManager>().setNotifyUpdates(v);
-            onRefresh();
-          },
+          actionTimeout: actionTimeout,
+          toggleWrite: toggleWrite,
+          onWrite: (v) => sl<CloudStreamManager>().setNotifyUpdates(v),
+          onRefresh: onRefresh,
         ),
       ),
       SettingsEntry(
@@ -381,16 +474,12 @@ class SettingsEntriesBuilder {
         subtitle: l10n.autoUpdateExtensionsSubtitle,
         keywords:
             'auto update extensions sources plugins automatic upgrade cloudstream aniyomi',
-        trailing: Switch.adaptive(
+        trailing: GuardedSettingsSwitch(
           value: sl<PlaybackPrefs>().autoUpdateExtensions,
-          activeTrackColor: AppColors.accent,
-          activeThumbColor: AppColors.textPrimary,
-          inactiveTrackColor: AppColors.surface2,
-          inactiveThumbColor: AppColors.textSecondary,
-          onChanged: (v) async {
-            await sl<PlaybackPrefs>().setAutoUpdateExtensions(v);
-            onRefresh();
-          },
+          actionTimeout: actionTimeout,
+          toggleWrite: toggleWrite,
+          onWrite: (v) => sl<PlaybackPrefs>().setAutoUpdateExtensions(v),
+          onRefresh: onRefresh,
         ),
       ),
     ],
@@ -693,16 +782,19 @@ class SettingsEntriesBuilder {
           stremioCatalogueSelected: HomeCataloguePrefs.stremioSelected,
         );
         if (!isMounted() || selection == null) return;
+        if (!context.mounted) return;
         final kind = switch (selection) {
           HomeCatalogueSelection.metadata => HomeCatalogueKind.metadata,
           HomeCatalogueSelection.source => HomeCatalogueKind.source,
           HomeCatalogueSelection.stremio => HomeCatalogueKind.stremio,
         };
-        await HomeCataloguePrefs.setCatalogue(
-          sl<ContentModeCubit>().state,
-          kind,
+        await _guardedEntryWrite(
+          context,
+          () => HomeCataloguePrefs.setCatalogue(
+            sl<ContentModeCubit>().state,
+            kind,
+          ),
         );
-        onRefresh();
       },
     ),
     SettingsEntry(
@@ -760,16 +852,12 @@ class SettingsEntriesBuilder {
       title: l10n.chooseLinkFirst,
       subtitle: l10n.chooseLinkFirstSubtitle,
       keywords: 'link mirror server choose pick sheet before play source list',
-      trailing: Switch.adaptive(
+      trailing: GuardedSettingsSwitch(
         value: sl<PlaybackPrefs>().chooseLinkFirst,
-        activeTrackColor: AppColors.accent,
-        activeThumbColor: AppColors.textPrimary,
-        inactiveTrackColor: AppColors.surface2,
-        inactiveThumbColor: AppColors.textSecondary,
-        onChanged: (v) async {
-          await sl<PlaybackPrefs>().setChooseLinkFirst(v);
-          onRefresh();
-        },
+        actionTimeout: actionTimeout,
+        toggleWrite: toggleWrite,
+        onWrite: (v) => sl<PlaybackPrefs>().setChooseLinkFirst(v),
+        onRefresh: onRefresh,
       ),
     ),
     SettingsEntry(
@@ -860,22 +948,34 @@ class SettingsEntriesBuilder {
             ),
           );
           if (confirmed != true || !rowContext.mounted) return;
-          final block = await resetSettingsSection(
-            group.section,
-            identityLoaded: profiles.isLoadedForCurrentUser,
-            incognito: IncognitoMode.on,
-          );
+          SettingsResetBlock? block;
+          var failed = false;
+          try {
+            Future<void> run() async {
+              block = await resetSettingsSection(
+                group.section,
+                identityLoaded: profiles.isLoadedForCurrentUser,
+                incognito: IncognitoMode.on,
+              );
+            }
+
+            await (toggleWrite?.call(run) ?? run()).timeout(actionTimeout);
+          } catch (_) {
+            failed = true;
+          }
           if (!rowContext.mounted) return;
           ScaffoldMessenger.of(rowContext).showSnackBar(
             SnackBar(
               content: Text(
-                block == null
+                failed
+                    ? l10n.somethingWentWrong
+                    : block == null
                     ? l10n.settingsResetSectionDone
                     : l10n.settingsResetSectionLocked,
               ),
             ),
           );
-          if (block == null) onRefresh();
+          if (!failed && block == null) onRefresh();
         },
       );
 

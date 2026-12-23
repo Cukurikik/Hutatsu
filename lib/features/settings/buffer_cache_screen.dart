@@ -22,11 +22,33 @@ String formatBufferMemory(int mb) =>
 /// playback buffer (Custom switch + sliders) and the disk cache, each with a
 /// plain sentence saying what it does.
 class BufferCacheScreen extends StatefulWidget {
-  const BufferCacheScreen({super.key, this.showCaches = true});
+  const BufferCacheScreen({
+    super.key,
+    this.showCaches = true,
+    this.loadTimeout = const Duration(seconds: 15),
+    this.clearTimeout = const Duration(seconds: 30),
+    this.actionTimeout = const Duration(seconds: 30),
+    this.toggleWrite,
+  });
 
   /// The memory and disk caches belong to the Android phone player only; TV and
   /// other platforms show just the buffer group.
   final bool showCaches;
+
+  /// Deadlines for the platform-channel calls. A hung native side
+  /// must not leave the spinner (or a dead Clear row) forever;
+  /// seams so tests can prove the timeout path quickly.
+  final Duration loadTimeout;
+  final Duration clearTimeout;
+
+  /// Deadline for toggle/reset prefs writes (P0 RB4 isi ulang 24):
+  /// a hung or throwing write must show an honest error and free
+  /// the controls for retry, never silence or a stuck switch.
+  final Duration actionTimeout;
+
+  /// Test seam wrapping every toggle/reset write; null runs it
+  /// directly. Lets tests prove the hang/throw path.
+  final Future<void> Function(Future<void> Function() write)? toggleWrite;
 
   @override
   State<BufferCacheScreen> createState() => _BufferCacheScreenState();
@@ -43,6 +65,8 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
   bool _loaded = false;
   bool _unavailable = false;
   bool _clearing = false;
+  bool _loading = false;
+  bool _writeBusy = false;
 
   late double _min = _prefs.customBufMinSecs.toDouble();
   late double _max = _prefs.customBufMaxSecs.toDouble();
@@ -58,11 +82,14 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
   }
 
   Future<void> _loadInfo() async {
+    if (_loading) return;
+    _loading = true;
     try {
-      final info = await _channel.invokeMapMethod<String, dynamic>(
-        'cacheInfo',
-        {'diskCacheGb': _prefs.phoneDiskCacheGb},
-      );
+      final info = await _channel
+          .invokeMapMethod<String, dynamic>('cacheInfo', {
+            'diskCacheGb': _prefs.phoneDiskCacheGb,
+          })
+          .timeout(widget.loadTimeout);
       if (!mounted) return;
       setState(() {
         final limit = info?['nativeLimitMb'];
@@ -77,16 +104,73 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
         _loaded = true;
       });
     } catch (_) {
-      if (mounted) setState(() => _unavailable = true);
+      // Includes the deadline: unavailable + Retry, never a spinner
+      // that outlives the page.
+      if (mounted) {
+        setState(() {
+          _unavailable = true;
+          _loaded = false;
+        });
+      }
+    } finally {
+      _loading = false;
     }
+  }
+
+  void _retryLoad() {
+    setState(() => _unavailable = false);
+    _loadInfo();
+  }
+
+  /// Shared guarded runner for toggle/reset writes: deadline +
+  /// one busy for every control + honest error (isi ulang 24).
+  Future<void> _runWrite(
+    Future<void> Function() write, {
+    void Function()? after,
+  }) async {
+    if (_writeBusy) return;
+    setState(() => _writeBusy = true);
+    try {
+      await (widget.toggleWrite?.call(write) ?? write())
+          .timeout(widget.actionTimeout);
+      if (mounted) setState(() => after?.call());
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.somethingWentWrong)),
+          );
+      }
+    } finally {
+      if (mounted) setState(() => _writeBusy = false);
+    }
+  }
+
+  /// Slider writes are catch-only (no deadline/busy): the local
+  /// slider value is already shown, and a deadline snackbar after
+  /// the user moved on would mislead; a throw still gets an
+  /// honest error instead of going unhandled.
+  void _sliderWrite(Future<void> Function() write) {
+    write().catchError((_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.somethingWentWrong)),
+          );
+      }
+    });
   }
 
   Future<void> _clear() async {
     setState(() => _clearing = true);
     try {
-      final cleared = await _channel.invokeMethod<bool>('clearPlaybackCache', {
-        'diskCacheGb': _prefs.phoneDiskCacheGb,
-      });
+      final cleared = await _channel
+          .invokeMethod<bool>('clearPlaybackCache', {
+            'diskCacheGb': _prefs.phoneDiskCacheGb,
+          })
+          .timeout(widget.clearTimeout);
       if (!mounted) return;
       if (cleared == true) {
         await _loadInfo();
@@ -264,12 +348,11 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
             inactiveTrackColor: AppColors.surface2,
             inactiveThumbColor: AppColors.textSecondary,
             value: _prefs.phoneNativeCacheEnabled,
-            onChanged: !canUse && !_prefs.phoneNativeCacheEnabled
+            onChanged: _writeBusy ||
+                    (!canUse && !_prefs.phoneNativeCacheEnabled)
                 ? null
-                : (value) async {
-                    await _prefs.setPhoneNativeCacheEnabled(value);
-                    if (mounted) setState(() {});
-                  },
+                : (value) =>
+                      _runWrite(() => _prefs.setPhoneNativeCacheEnabled(value)),
           ),
         ),
         if (canUse && _deviceMemoryMb > 0) ...[
@@ -307,12 +390,15 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
             inactiveTrackColor: AppColors.surface2,
             inactiveThumbColor: AppColors.textSecondary,
             value: on,
-            onChanged: (v) async {
-              if (v) await _prefs.seedCustomBufferFromPresetsIfNew();
-              await _prefs.setCustomBufferEnabled(v);
-              if (!mounted) return;
-              setState(_syncSliders);
-            },
+            onChanged: _writeBusy
+                ? null
+                : (v) => _runWrite(
+                    () async {
+                      if (v) await _prefs.seedCustomBufferFromPresetsIfNew();
+                      await _prefs.setCustomBufferEnabled(v);
+                    },
+                    after: _syncSliders,
+                  ),
           ),
         ),
         if (on) ...[
@@ -335,7 +421,7 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
             step: 5,
             format: (v) => formatBufferSeconds(v.round()),
             onChanged: (v) => setState(() => _min = v),
-            onChangeEnd: (v) => _prefs.setCustomBufMinSecs(v.round()),
+            onChangeEnd: (v) => _sliderWrite(() => _prefs.setCustomBufMinSecs(v.round())),
           ),
           _bufferSlider(
             title: l10n.customBufMax,
@@ -345,7 +431,7 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
             step: 5,
             format: (v) => formatBufferSeconds(v.round()),
             onChanged: (v) => setState(() => _max = v),
-            onChangeEnd: (v) => _prefs.setCustomBufMaxSecs(v.round()),
+            onChangeEnd: (v) => _sliderWrite(() => _prefs.setCustomBufMaxSecs(v.round())),
           ),
           _bufferSlider(
             title: l10n.customBufStart,
@@ -355,7 +441,7 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
             step: 1,
             format: (v) => formatBufferSeconds(v.round()),
             onChanged: (v) => setState(() => _start = v),
-            onChangeEnd: (v) => _prefs.setCustomBufStartSecs(v.round()),
+            onChangeEnd: (v) => _sliderWrite(() => _prefs.setCustomBufStartSecs(v.round())),
           ),
           _bufferSlider(
             title: l10n.customBufRebuffer,
@@ -365,7 +451,7 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
             step: 1,
             format: (v) => formatBufferSeconds(v.round()),
             onChanged: (v) => setState(() => _rebuffer = v),
-            onChangeEnd: (v) => _prefs.setCustomBufRebufferSecs(v.round()),
+            onChangeEnd: (v) => _sliderWrite(() => _prefs.setCustomBufRebufferSecs(v.round())),
           ),
           _bufferSlider(
             title: l10n.customBufBack,
@@ -375,7 +461,7 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
             step: 5,
             format: (v) => formatBufferSeconds(v.round()),
             onChanged: (v) => setState(() => _back = v),
-            onChangeEnd: (v) => _prefs.setCustomBufBackSecs(v.round()),
+            onChangeEnd: (v) => _sliderWrite(() => _prefs.setCustomBufBackSecs(v.round())),
           ),
           _bufferSlider(
             title: l10n.customBufMemory,
@@ -385,17 +471,19 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
             step: 32,
             format: (v) => formatBufferMemory(v.round()),
             onChanged: (v) => setState(() => _memory = v),
-            onChangeEnd: (v) => _prefs.setCustomBufMemoryMb(v.round()),
+            onChangeEnd: (v) => _sliderWrite(() => _prefs.setCustomBufMemoryMb(v.round())),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
             child: Align(
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton.icon(
-                onPressed: () async {
-                  await _prefs.resetCustomBuffer();
-                  if (mounted) setState(_syncSliders);
-                },
+                onPressed: _writeBusy
+                    ? null
+                    : () => _runWrite(
+                        () => _prefs.resetCustomBuffer(),
+                        after: _syncSliders,
+                      ),
                 icon: const Icon(Icons.restart_alt_rounded, size: 18),
                 label: Text(l10n.bufferResetDefaults),
                 style: TextButton.styleFrom(foregroundColor: AppColors.accent),
@@ -420,10 +508,10 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
           inactiveTrackColor: AppColors.surface2,
           inactiveThumbColor: AppColors.textSecondary,
           value: _prefs.phoneDiskCacheEnabled,
-          onChanged: (value) async {
-            await _prefs.setPhoneDiskCacheEnabled(value);
-            if (mounted) setState(() {});
-          },
+          onChanged: _writeBusy
+              ? null
+              : (value) =>
+                    _runWrite(() => _prefs.setPhoneDiskCacheEnabled(value)),
         ),
       ),
       _divider(),
@@ -436,7 +524,7 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
         enabled: _prefs.phoneDiskCacheEnabled,
         format: (v) => '${v.round()} GB',
         onChanged: (v) => setState(() => _diskGb = v),
-        onChangeEnd: (v) => _prefs.setPhoneDiskCacheGb(v.round()),
+        onChangeEnd: (v) => _sliderWrite(() => _prefs.setPhoneDiskCacheGb(v.round())),
       ),
     ],
   );
@@ -458,10 +546,7 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
       inactiveTrackColor: AppColors.surface2,
       inactiveThumbColor: AppColors.textSecondary,
       value: value,
-      onChanged: (v) async {
-        await onChanged(v);
-        if (mounted) setState(() {});
-      },
+      onChanged: _writeBusy ? null : (v) => _runWrite(() => onChanged(v)),
     ),
   );
 
@@ -522,7 +607,20 @@ class _BufferCacheScreenState extends State<BufferCacheScreen> {
           if (widget.showCaches && _unavailable)
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-              child: Text(l10n.androidCacheUnavailable, style: AppText.caption),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.androidCacheUnavailable,
+                      style: AppText.caption,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _loading ? null : _retryLoad,
+                    child: Text(l10n.retry),
+                  ),
+                ],
+              ),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),

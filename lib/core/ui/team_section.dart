@@ -82,7 +82,9 @@ List<TeamMember> parseCommunity(List<dynamic> json) {
 }
 
 /// Fetch the community contributors (everyone on GitHub minus the core team).
-/// Fails soft — an empty list just hides the section's rows.
+/// Throws on failure (offline, rate limit, hang past the deadlines) so the
+/// caller can say so honestly with a Retry; an empty list means the fetch
+/// succeeded and truly nobody else has contributed yet.
 // ponytail: unauthenticated GitHub API = 60 req/hr per IP; a rarely-opened
 // credits page won't get near that, so no caching.
 /// Contributors of the Hutatsu repo itself (never a legacy repo).
@@ -90,22 +92,21 @@ const String kContributorsApiUrl =
     'https://api.github.com/repos/Cukurikik/Hutatsu/contributors';
 
 Future<List<TeamMember>> fetchCommunity() async {
-  try {
-    final resp = await NetworkClientProfile.unbounded
-        .create()
-        .get<List<dynamic>>(
-      kContributorsApiUrl,
-      queryParameters: const {'per_page': 100, 'anon': 0},
-      options: Options(
-        responseType: ResponseType.json,
-        sendTimeout: const Duration(seconds: 8),
-        receiveTimeout: const Duration(seconds: 8),
-      ),
-    );
-    return parseCommunity(resp.data ?? const []);
-  } catch (_) {
-    return const [];
-  }
+  final resp = await NetworkClientProfile.unbounded
+      .create()
+      .get<List<dynamic>>(
+    kContributorsApiUrl,
+    queryParameters: const {'per_page': 100, 'anon': 0},
+    options: Options(
+      responseType: ResponseType.json,
+      // The unbounded profile has no connect deadline of its own: without
+      // this a hung connect spun the Contributors page forever.
+      connectTimeout: const Duration(seconds: 8),
+      sendTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 8),
+    ),
+  );
+  return parseCommunity(resp.data ?? const []);
 }
 
 /// Circular avatar for a contributor — GitHub/explicit image with the name's

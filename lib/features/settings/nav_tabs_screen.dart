@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -23,7 +24,15 @@ import '../shell/mode_bar.dart' show iconForMode;
 /// lists — for the same reason: editing a list of names and guessing what the
 /// bar ends up looking like is the part that doesn't work.
 class NavTabsScreen extends StatefulWidget {
-  const NavTabsScreen({super.key});
+  const NavTabsScreen({
+    super.key,
+    this.actionTimeout = const Duration(seconds: 30),
+  });
+
+  /// Deadline for every NavPrefs write. A hung prefs layer must not
+  /// leave the editor claiming a save that never landed; seam so
+  /// tests prove the timeout path.
+  final Duration actionTimeout;
 
   @override
   State<NavTabsScreen> createState() => _NavTabsScreenState();
@@ -54,16 +63,47 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
   /// to be mirrored here too: it is always on the bar and never editable.
   bool get _hasSwitcher => ZModePrefs.enabled;
 
-  Future<void> _save() => _prefs.setTabs(_shown);
+  void _showError() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.somethingWentWrong)),
+    );
+  }
+
+  /// Run one optimistic write. Throw/hang used to be unhandled or
+  /// silent forever while the UI claimed the new value was saved;
+  /// now it reverts via [revert] and says so, so the user can retry.
+  Future<void> _run(
+    Future<void> Function() action,
+    void Function() revert,
+  ) async {
+    try {
+      await action().timeout(widget.actionTimeout);
+    } catch (_) {
+      if (mounted) setState(revert);
+      _showError();
+    }
+  }
+
+  Future<void> _save(List<DockTab> previous, DockTab previousStart) =>
+      _run(() => _prefs.setTabs(_shown), () {
+        _shown = previous;
+        _start = previousStart;
+      });
 
   Future<void> _setStart(DockTab t) async {
+    final previous = _start;
     setState(() => _start = t);
-    await _prefs.setStartTab(t);
+    await _run(() => _prefs.setStartTab(t), () => _start = previous);
   }
 
   Future<void> _setKeepDockExpanded(bool value) async {
+    final previous = _keepDockExpanded;
     setState(() => _keepDockExpanded = value);
-    await _prefs.setKeepDockExpanded(value);
+    await _run(
+      () => _prefs.setKeepDockExpanded(value),
+      () => _keepDockExpanded = previous,
+    );
     if (mounted) {
       // The app-bar Reset action reads the persisted preference too.
       setState(() => _keepDockExpanded = _prefs.keepDockExpanded);
@@ -71,31 +111,52 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
   }
 
   Future<void> _setStyle(NavBarStyle value) async {
+    final previous = _style;
     setState(() => _style = value);
-    await _prefs.setStyle(value);
+    await _run(() => _prefs.setStyle(value), () => _style = previous);
   }
 
-  Future<void> _saveGlassTint(double value) => _prefs.setGlassTint(value);
+  Future<void> _saveGlassTint(double value) async {
+    final previous = _prefs.glassTint;
+    await _run(
+      () => _prefs.setGlassTint(value),
+      () => _glassTint = previous,
+    );
+  }
 
   Future<void> _setGlassQuality(GlassQuality value) async {
+    final previous = _glassQuality;
     setState(() => _glassQuality = value);
-    await _prefs.setGlassQuality(value);
+    await _run(
+      () => _prefs.setGlassQuality(value),
+      () => _glassQuality = previous,
+    );
   }
 
   Future<void> _setGlassBlurEnabled(bool value) async {
+    final previous = _glassBlurEnabled;
     setState(() => _glassBlurEnabled = value);
-    await _prefs.setGlassBlurEnabled(value);
+    await _run(
+      () => _prefs.setGlassBlurEnabled(value),
+      () => _glassBlurEnabled = previous,
+    );
   }
 
   Future<void> _resetGlassTint() async {
+    final previous = _glassTint;
     setState(() => _glassTint = NavPrefs.defaultGlassTint);
-    await _prefs.setGlassTint(NavPrefs.defaultGlassTint);
+    await _run(
+      () => _prefs.setGlassTint(NavPrefs.defaultGlassTint),
+      () => _glassTint = previous,
+    );
   }
 
   void _remove(DockTab t) {
     if (t.isPinned || !_canRemove) return;
+    final previous = List.of(_shown);
+    final previousStart = _start;
     setState(() => _shown.remove(t));
-    _save();
+    _save(previous, previousStart);
     // Dropping the landing tab would leave the picker with nothing checked
     // until the next launch re-resolved it. Move it now, visibly.
     if (_start == t) _setStart(_shown.first);
@@ -103,25 +164,34 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
 
   void _add(DockTab t) {
     if (!_canAdd) return;
+    final previous = List.of(_shown);
+    final previousStart = _start;
     // Insert before the pinned tab so Profile stays at the end, where the
     // thumb expects it.
     final pinnedAt = _shown.indexWhere((x) => x.isPinned);
     setState(() => _shown.insert(pinnedAt < 0 ? _shown.length : pinnedAt, t));
-    _save();
+    _save(previous, previousStart);
   }
 
   /// [ReorderableListView.onReorderItem] hands back a newIndex already
   /// adjusted for the removed row, so there's no off-by-one fixup to do here.
   void _reorder(int oldIndex, int newIndex) {
+    final previous = List.of(_shown);
+    final previousStart = _start;
     setState(() {
       final t = _shown.removeAt(oldIndex);
       _shown.insert(newIndex, t);
     });
-    _save();
+    _save(previous, previousStart);
   }
 
   Future<void> _reset() async {
-    await _prefs.reset();
+    try {
+      await _prefs.reset().timeout(widget.actionTimeout);
+    } catch (_) {
+      _showError();
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _shown = List.of(_prefs.tabs);
@@ -378,7 +448,11 @@ class _NavTabsScreenState extends State<NavTabsScreen> {
             activeColor: AppColors.accent,
             onChanged: (value) => setState(() => _glassVisibility = value),
             onChangeEnd: (value) async {
-              await _prefs.setGlassVisibility(value);
+              final previous = _prefs.glassVisibility;
+              await _run(
+                () => _prefs.setGlassVisibility(value),
+                () => _glassVisibility = previous,
+              );
               if (mounted) setState(() {});
             },
           ),

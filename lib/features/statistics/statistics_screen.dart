@@ -136,6 +136,7 @@ class StatisticsScreen extends StatefulWidget {
     this.legacy,
     this.clock = const SystemClock(),
     this.onShare,
+    this.shareOverride,
     this.identityLoadedOverride,
     this.isKidsOverride,
     this.incognitoOverride,
@@ -148,6 +149,12 @@ class StatisticsScreen extends StatefulWidget {
 
   /// Test seam: replaces the OS share sheet.
   final void Function(String text)? onShare;
+
+  /// Test seam: replaces the async share-sheet call so hang/throw
+  /// paths are provable. Null runs the real share. No deadline is
+  /// applied to sharing: the sheet legitimately waits on the user,
+  /// so busy + honest error is the guard (P0 RB4 isi ulang 26).
+  final Future<void> Function(String text)? shareOverride;
 
   /// Test seams for the fail-closed share gate; null resolves live
   /// from the profile store / incognito switch.
@@ -163,6 +170,10 @@ class StatisticsScreen extends StatefulWidget {
 
 class _StatisticsScreenState extends State<StatisticsScreen> {
   StatsPeriod _period = StatsPeriod.all;
+
+  /// True while a share is in flight: the button disables so a
+  /// second tap cannot stack another sheet (isi ulang 26).
+  bool _sharing = false;
   late StatsResult _result;
   List<LedgerEntry> _entries = const [];
   int _invalidEntries = 0;
@@ -407,6 +418,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   }
 
   Future<void> _share() async {
+    if (_sharing) return;
     // Re-resolve at tap time: a gate that closed after build (Kids
     // switch, incognito on, identity reload) must not share. A
     // blocked attempt persists nothing.
@@ -422,7 +434,27 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       onShare(text);
       return;
     }
-    await SharePlus.instance.share(ShareParams(text: text));
+    // Busy + honest error: a throwing share sheet must not be an
+    // unhandled error or a silent dead tap (isi ulang 26).
+    setState(() => _sharing = true);
+    try {
+      final shareOverride = widget.shareOverride;
+      if (shareOverride != null) {
+        await shareOverride(text);
+      } else {
+        await SharePlus.instance.share(ShareParams(text: text));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.somethingWentWrong)),
+          );
+      }
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
   }
 
   /// Personal ratings/notes aggregate for the active profile,
@@ -762,7 +794,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     const SizedBox(height: 8),
                   ],
                   FilledButton.icon(
-                    onPressed: outcome.canShare ? _share : null,
+                    onPressed: outcome.canShare && !_sharing ? _share : null,
                     icon: const Icon(Icons.share_rounded),
                     label: Text(l10n.statsShareWrapped),
                   ),

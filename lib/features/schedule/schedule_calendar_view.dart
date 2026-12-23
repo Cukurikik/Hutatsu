@@ -116,6 +116,7 @@ class ScheduleCalendarView extends StatelessWidget {
     required this.onShiftWeek,
     required this.onCurrentWeek,
     required this.onEntryTap,
+    required this.onRetry,
     this.todayOverride,
   });
 
@@ -124,6 +125,9 @@ class ScheduleCalendarView extends StatelessWidget {
   final ValueChanged<int> onShiftWeek;
   final VoidCallback onCurrentWeek;
   final ValueChanged<AiringEntry> onEntryTap;
+
+  /// Refetch the displayed week (never the day list).
+  final VoidCallback onRetry;
 
   /// Test seam for "today" (week bounds, today highlight).
   final DateTime? todayOverride;
@@ -208,15 +212,18 @@ class ScheduleCalendarView extends StatelessWidget {
     }
     final entries = state.calendarByWeek[weekStart];
     if (entries == null) {
-      // Not loaded yet (first frame / fetch failed): say so honestly
-      // instead of claiming an empty week.
+      // This week never loaded (fetch failed / offline / first
+      // frame): say so honestly with a Retry that refetches this
+      // week. Claiming "no followed episodes this week" here was
+      // a false empty state (TV fixed in isi ulang 10, phone now).
       return _message(
         context,
         key: const ValueKey('schedule-calendar-unloaded'),
         icon: Icons.cloud_off_rounded,
         text: state.offline
             ? '${l10n.offlineTitle}\n${l10n.offlineBody}'
-            : l10n.scheduleCalendarEmptyWeek,
+            : l10n.failedToLoad,
+        onRetry: onRetry,
       );
     }
     final followed = state.activeFollowed ?? state.followed;
@@ -241,6 +248,7 @@ class ScheduleCalendarView extends StatelessWidget {
     required Key key,
     required IconData icon,
     required String text,
+    VoidCallback? onRetry,
   }) {
     return Center(
       key: key,
@@ -258,6 +266,14 @@ class ScheduleCalendarView extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
+            if (onRetry != null) ...[
+              const SizedBox(height: 16),
+              FilledButton(
+                key: const ValueKey('schedule-calendar-retry'),
+                onPressed: onRetry,
+                child: Text(context.l10n.retry),
+              ),
+            ],
           ],
         ),
       ),
