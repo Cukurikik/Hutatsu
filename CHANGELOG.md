@@ -1527,6 +1527,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB4 vc23899: layout preview widget episode berikut
+  diperbaiki (ImageView mark torii di dalam root horizontal,
+  XML sah) sesudah build debug APK CI gagal parse resource.
 - Rotasi RB4 vc23898: pin gate CI hardening diselaraskan ke
   hang guard baru (job 105, Test 60 menit).
 - Rotasi RB4 vc23897: hang guard step Test CI 45 -> 60 menit
