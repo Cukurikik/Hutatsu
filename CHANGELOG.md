@@ -1527,6 +1527,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB4 vc23897: hang guard step Test CI 45 -> 60 menit
+  (suite 16.340 test sehat melewati 45 menit di runner 2-vCPU;
+  bukan gagal test) dan guard job 90 -> 105 menit.
 - Rotasi RB4 vc23896: stack durian+yuzu siklus43-102 mendarat di
   atas vc23895 (deadline/busy/Retry settings-home-notify, scanner
   needle/deadline, ikon torii satu mark); gate umur dan Google
