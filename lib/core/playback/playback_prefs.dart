@@ -5,7 +5,8 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-import '../ui/haptics.dart';
+import '../prefs/auto_track_prefs.dart';
+import '../prefs/haptics.dart';
 import 'audio_eq_preset.dart';
 
 import 'shader_choice.dart';
@@ -317,7 +318,7 @@ class PlaybackPrefs {
   /// connected and readable, but nothing is written unless you ask for it from
   /// the Tracking sheet or a long-press "Mark as watched". On by default, so
   /// this changes nothing until someone turns it off.
-  bool get autoTrack => _box.get('autoTrack', defaultValue: true) as bool;
+  bool get autoTrack => AutoTrackPrefs.enabled;
   Future<void> setAutoTrack(bool value) => _box.put('autoTrack', value);
 
   /// How closing the player is guarded against accidental exits:
@@ -1191,29 +1192,6 @@ class PlaybackPrefs {
     _analyticsOptOutOverride = value;
     analyticsOptOutChanges.value++;
     await _box.put('analyticsOptOut', value);
-  }
-
-  /// Device-wide Crashlytics opt-out, separate from the Analytics
-  /// switch above: turning Analytics off must not silently keep crash
-  /// breadcrumbs flowing, and vice versa. Global for the same reason
-  /// (collection is device-wide in the SDK), default false, corrupt
-  /// values fail closed. The Detail funnel reads this on every event
-  /// and emits nothing — to either SDK — while it is on.
-  static final crashlyticsOptOutChanges = ValueNotifier<int>(0);
-  bool? _crashlyticsOptOutOverride;
-  bool get crashlyticsOptOut {
-    if (_crashlyticsOptOutOverride != null) {
-      return _crashlyticsOptOutOverride!;
-    }
-    final stored = _box.get('crashlyticsOptOut', defaultValue: false);
-    // Corrupt/migrated value fails closed (opted out), never open.
-    return stored is bool ? stored : true;
-  }
-
-  Future<void> setCrashlyticsOptOut(bool value) async {
-    _crashlyticsOptOutOverride = value;
-    crashlyticsOptOutChanges.value++;
-    await _box.put('crashlyticsOptOut', value);
   }
 
   // ── Subtitle styling (applied via mpv) ─────────────────────────────────────

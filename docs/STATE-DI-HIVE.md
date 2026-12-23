@@ -147,6 +147,7 @@ baris basi untuk box yang sudah hilang.
 | `cs_repos` | lib/core/provider/cloudstream_manager.dart (boxName) | - |
 | `custom_poster_source` | lib/core/poster_source/custom_poster_prefs.dart (boxName) | - |
 | `data_saver_prefs` | lib/core/backup/settings_backup.dart (boxNames); lib/core/ui/data_saver_prefs.dart (boxName) | - |
+| `default_repo_seed` | lib/core/provider/default_repo_seed.dart (boxName lokal) | - |
 | `detail_handoff_local` | lib/core/sync/detail_handoff.dart (boxName) | - |
 | `detail_offline_cache` | lib/features/detail/detail_offline_cache.dart (boxName) | - |
 | `detail_restoration` | lib/features/detail/detail_restoration.dart (boxName) | - |
@@ -164,6 +165,7 @@ baris basi untuk box yang sudah hilang.
 | `home_cache` | lib/features/home/cubit/home_cache.dart (boxName) | - |
 | `home_rows_prefs` | lib/core/backup/settings_backup.dart (boxNames); lib/core/ui/home_rows_prefs.dart (boxName) | - |
 | `hutatsu_managed_extensions` | lib/core/hutatsu_plugin/install/hutatsu_plugin_installed_record_store.dart (boxName) | - |
+| `hutatsu_meta` | lib/core/hive/data_catalog.dart (name); lib/core/hive/storage_version.dart (metaBoxName) | - |
 | `hutatsu_plugins` | lib/core/hutatsu_plugin/install/hutatsu_plugin_install_io.dart (boxName) | - |
 | `hutatsu_site_ext` | lib/core/hutatsu_site_ext/hutatsu_site_ext_hive.dart (boxName) | - |
 | `index_cache` | lib/core/cache/index_cache.dart (boxName) | - |

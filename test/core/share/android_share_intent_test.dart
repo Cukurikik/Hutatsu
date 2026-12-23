@@ -6,10 +6,10 @@ import 'package:hutatsu/core/share/android_share_intent.dart';
 import 'package:hutatsu/core/share/share_inbox.dart';
 
 const fullGate = ShareGate(identityLoaded: true, identityKey: 'owner:p1');
-const kidsGate = ShareGate(
+const optedOutGate = ShareGate(
   identityLoaded: true,
-  isKids: true,
-  identityKey: 'owner:kids',
+  optedIn: false,
+  identityKey: 'owner:p1',
 );
 const incognitoGate = ShareGate(
   identityLoaded: true,
@@ -185,16 +185,16 @@ void main() {
   });
 
   group('android share gate (fail-closed)', () {
-    test('Kids discards text, web URL and title link alike', () {
-      expect(decide(raw(text: 'Frieren'), kidsGate), isA<ShareDiscard>());
+    test('opt-out discards text, web URL and title link alike', () {
+      expect(decide(raw(text: 'Frieren'), optedOutGate), isA<ShareDiscard>());
       expect(
-        decide(raw(text: 'https://example.com/a'), kidsGate),
+        decide(raw(text: 'https://example.com/a'), optedOutGate),
         isA<ShareDiscard>(),
       );
       expect(
         decide(
           raw(text: 'hutatsu://open?s=a&u=https%3A%2F%2Fexample.com'),
-          kidsGate,
+          optedOutGate,
         ),
         isA<ShareDiscard>(),
       );

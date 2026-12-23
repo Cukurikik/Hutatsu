@@ -173,8 +173,8 @@ void main() {
       );
     });
 
-    test('data fail-closed: nonaktif, kids, incognito, '
-        'identitas, kunci kredensial', () {
+    test('data fail-closed: nonaktif, incognito, '
+        'identitas, kunci kredensial; kids boleh', () {
       final manager = HutatsuManagedInstallManager();
       final store = HutatsuPluginDataStore();
       installAndEnable(manager, 'satu.ekstensi');
@@ -193,8 +193,20 @@ void main() {
         HutatsuPluginDataDecision.notEnabled,
       );
       manager.enable(context(), 'satu.ekstensi', 'profil-a');
+      expect(
+        store
+            .write(
+              manager,
+              context(isKids: true),
+              'satu.ekstensi',
+              'profil-a',
+              'k',
+              'v',
+            )
+            .isOk,
+        isTrue,
+      );
       for (final ctx in [
-        context(isKids: true),
         context(isIncognito: true),
         context(identityLoaded: false),
       ]) {
@@ -322,8 +334,8 @@ void main() {
       );
     });
 
-    test('uninstall NSFW dari Kids/identitas tidak '
-        'menghapus apa pun', () {
+    test('uninstall NSFW identitas tidak menghapus, '
+        'Kids menghapus bersih', () {
       final manager = HutatsuManagedInstallManager();
       final store = HutatsuPluginDataStore();
       installAndEnable(manager, 'dewasa.ekstensi', nsfw: true,
@@ -340,15 +352,6 @@ void main() {
         hutatsuPluginUninstallClean(
           manager,
           store,
-          context(isKids: true),
-          'dewasa.ekstensi',
-        ).decision,
-        HutatsuPluginCleanUninstallDecision.hiddenForKids,
-      );
-      expect(
-        hutatsuPluginUninstallClean(
-          manager,
-          store,
           context(identityLoaded: false),
           'dewasa.ekstensi',
         ).decision,
@@ -356,9 +359,20 @@ void main() {
       );
       expect(manager.recordFor('dewasa.ekstensi'), isNotNull);
       expect(store.hasDataFor('dewasa.ekstensi'), isTrue);
+      expect(
+        hutatsuPluginUninstallClean(
+          manager,
+          store,
+          context(isKids: true),
+          'dewasa.ekstensi',
+        ).decision,
+        HutatsuPluginCleanUninstallDecision.uninstalledClean,
+      );
+      expect(manager.recordFor('dewasa.ekstensi'), isNull);
+      expect(store.hasDataFor('dewasa.ekstensi'), isFalse);
     });
 
-    test('purge yatim hanya identitas dewasa non-incognito',
+    test('purge yatim hanya identitas non-incognito',
         () {
       final manager = HutatsuManagedInstallManager();
       final store = HutatsuPluginDataStore();
@@ -374,10 +388,6 @@ void main() {
       // Record hilang lewat jalur lama = data yatim.
       manager.uninstall(context(), 'satu.ekstensi');
       expect(store.hasDataFor('satu.ekstensi'), isTrue);
-      expect(
-        store.purgeOrphans(manager, context(isKids: true)),
-        isNull,
-      );
       expect(
         store.purgeOrphans(manager, context(isIncognito: true)),
         isNull,
@@ -482,7 +492,6 @@ void main() {
       );
       expect(adult.entryCount, 3);
       for (final ctx in [
-        context(isKids: true),
         context(isIncognito: true),
         context(identityLoaded: false),
       ]) {
@@ -617,7 +626,6 @@ void main() {
         HutatsuPluginListImportDecision.documentInvalid,
       );
       for (final ctx in [
-        context(isKids: true),
         context(isIncognito: true),
         context(identityLoaded: false),
       ]) {

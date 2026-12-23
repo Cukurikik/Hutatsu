@@ -124,8 +124,8 @@ void main() {
         flipAfterCalls >= 0 && contextCalls > flipAfterCalls;
     return HutatsuPluginGateContext(
       identityLoaded: identityLoaded,
-      isKids: isKids || flipped,
-      isIncognito: isIncognito,
+      isKids: isKids,
+      isIncognito: isIncognito || flipped,
       adultToggle18: adultToggle,
       currentAppVersion: '2.3.7',
       approvedCapabilities: const {
@@ -247,14 +247,8 @@ void main() {
     });
 
     test(
-        'gate Kids/incognito/identitas/kunci profil '
+        'gate incognito/identitas/kunci profil '
         'fail-closed', () async {
-      isKids = true;
-      expect(
-        (await writer().install(_request())).decision,
-        HutatsuInstallWriteDecision.blockedGate,
-      );
-      isKids = false;
       isIncognito = true;
       expect(
         (await writer().install(_request())).decision,
@@ -397,7 +391,7 @@ void main() {
     });
 
     test(
-        'flip Kids tepat sebelum commit membatalkan '
+        'flip incognito tepat sebelum commit membatalkan '
         'tanpa merusak record lama/staging',
         () async {
       final s = store();

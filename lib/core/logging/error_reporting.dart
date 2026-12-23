@@ -1,6 +1,5 @@
-import 'package:flutter/foundation.dart';
-
-import '../ui/global_messenger.dart';
+import '../diagnostics/debug_log.dart';
+import '../messenger/global_messenger.dart';
 import 'app_logger.dart';
 import 'crash_reports.dart';
 
@@ -49,7 +48,7 @@ class ErrorReporting {
   /// Diagnostic trace. Console only at the call site — in production the
   /// boot `debugPrint` wrapper mirrors it into the log file, as before.
   static void debug(String message, {String? context}) {
-    debugPrint(_tagged(message, context));
+    debugLog(message, context: context);
   }
 
   /// Info line in the log file (level `I`).
@@ -102,9 +101,6 @@ class ErrorReporting {
   /// Shows a failure notice to the user. Same toast as [showGlobalSnack].
   static void showError(String message) => showGlobalSnack(message);
 
-  static String _tagged(String message, String? context) {
-    if (context == null || context.isEmpty) return message;
-    if (message.startsWith('[')) return message;
-    return '[$context] $message';
-  }
+  static String _tagged(String message, String? context) =>
+      taggedDebugMessage(message, context);
 }

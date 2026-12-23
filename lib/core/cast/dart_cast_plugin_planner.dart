@@ -11,13 +11,15 @@ import 'dart_cast_adapter.dart';
 /// through the adapter seam, and the native cast controller stays the
 /// working default next to this path.
 ///
-/// Safety contract (fail-closed, same order as the plugin gate):
-/// identity not loaded -> Kids -> incognito -> explicit cast consent
-/// missing -> NSFW plugin without the 18+ toggle -> NSFW media
-/// without the 18+ toggle. The gate runs before discovery, session,
-/// transport, or media metadata is touched; a gate refusal also
-/// tears down any live session and forgets discovered targets, so a
-/// profile that becomes Kids/incognito (or loses consent) mid-session
+/// Safety contract (fail-closed): identity not loaded -> incognito
+/// -> explicit cast consent missing -> NSFW plugin without the 18+
+/// toggle -> NSFW media without the 18+ toggle. The planner seam
+/// carries no age gate of its own (siklus114): a child-profile
+/// context is refused by the adapter foundation gate before
+/// discovery, session, or transport is touched, and the planner
+/// maps that verdict and tears down. A gate refusal also tears
+/// down any live session and forgets discovered targets, so a
+/// profile that becomes gated (or loses consent) mid-session
 /// cannot keep control of a target. Discovery never auto-connects: a
 /// session only starts from an explicit [startSession] naming a
 /// target the planner's own discovery matched to a declared profile.
@@ -31,7 +33,6 @@ import 'dart_cast_adapter.dart';
 /// media or device details.
 enum CastPluginBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   consentMissing,
   pluginNsfwNeedsAdultToggle,
@@ -233,8 +234,10 @@ class DartCastPluginPlanner {
   String? get activeProfileId => _activeProfileId;
   DartCastProtocol? get activeProtocol => _activeProtocol;
 
-  /// Gate order mirrors the plugin gate. [mediaIsNsfw] is the only
-  /// media fact read before the gate, because the gate needs it.
+  /// Seam gate order: identity, incognito, consent, adult toggle.
+  /// Age refusal lives in the adapter foundation gate only.
+  /// [mediaIsNsfw] is the only media fact read before the gate,
+  /// because the gate needs it.
   CastPluginBlock? _gate(
     DartCastGateContext context, {
     required bool consentApproved,
@@ -242,7 +245,6 @@ class DartCastPluginPlanner {
     required bool mediaIsNsfw,
   }) {
     if (!context.identityLoaded) return CastPluginBlock.identityNotLoaded;
-    if (context.isKids) return CastPluginBlock.kidsProfile;
     if (context.isIncognito) return CastPluginBlock.incognito;
     if (!consentApproved) return CastPluginBlock.consentMissing;
     if (pluginIsNsfw && !context.adultToggle18) {
@@ -253,6 +255,16 @@ class DartCastPluginPlanner {
     }
     return null;
   }
+
+  /// Map an adapter foundation gate verdict to the planner block
+  /// of the same name; other adapter blocks stay adapterBlocked.
+  CastPluginBlock? _adapterGateBlock(DartCastBlock? block) =>
+      switch (block) {
+        DartCastBlock.identityNotLoaded =>
+          CastPluginBlock.identityNotLoaded,
+        DartCastBlock.incognito => CastPluginBlock.incognito,
+        _ => null,
+      };
 
   bool _profilesValid(List<CastPluginTargetProfile> profiles) {
     if (profiles.isEmpty || profiles.length > maxProfiles) return false;
@@ -345,6 +357,16 @@ class DartCastPluginPlanner {
           status: DartCastDiscoveryStatus.blocked,
           block: CastPluginBlock.adapterBlocked,
           adapterBlock: DartCastBlock.disposed,
+        );
+      }
+      final gateBlock = _adapterGateBlock(result.block);
+      if (gateBlock != null) {
+        await _teardown();
+        _status = CastPluginStatus.blocked;
+        return CastPluginDiscoveryResult(
+          status: DartCastDiscoveryStatus.blocked,
+          block: gateBlock,
+          adapterBlock: result.block,
         );
       }
       // A fresh discovery replaces the matched set wholesale: targets
@@ -515,6 +537,20 @@ class DartCastPluginPlanner {
           adapterBlock: DartCastBlock.disposed,
         );
       }
+      final gateBlock = _adapterGateBlock(result.block);
+      if (gateBlock != null) {
+        await _teardown();
+        _status = CastPluginStatus.blocked;
+        return CastPluginSessionResult(
+          ok: false,
+          block: gateBlock,
+          adapterBlock: result.block,
+          protocol: result.protocol,
+          profileId: profile.id,
+          droppedSubtitleCount:
+              plannerDropped + result.droppedSubtitleCount,
+        );
+      }
       if (result.ok) {
         _status = CastPluginStatus.sessionActive;
         _activeProfileId = profile.id;
@@ -636,7 +672,15 @@ class DartCastPluginPlanner {
       return block;
     }
     final adapterBlock = await action();
-    if (adapterBlock != null) return CastPluginBlock.adapterBlocked;
+    if (adapterBlock != null) {
+      final gateBlock = _adapterGateBlock(adapterBlock);
+      if (gateBlock != null) {
+        await _teardown();
+        _status = CastPluginStatus.blocked;
+        return gateBlock;
+      }
+      return CastPluginBlock.adapterBlocked;
+    }
     return null;
   }
 

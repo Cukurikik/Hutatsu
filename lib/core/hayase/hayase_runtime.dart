@@ -9,6 +9,7 @@ import '../logging/error_reporting.dart';
 import '../network/bounded_stream.dart';
 import '../network/public_https_url.dart';
 import '../provider/js_engine.dart';
+import '../provider/js_poll_backoff.dart';
 import '../types/id_url_types.dart';
 import 'hayase_shim.dart';
 
@@ -219,6 +220,7 @@ class HayaseRuntime {
   ) async {
     final engine = holder.engine;
     final deadline = DateTime.now().add(timeout);
+    final pollBackoff = JsPollBackoff();
     while (DateTime.now().isBefore(deadline)) {
       engine.pump();
       final requestsResult = await engine.eval(
@@ -250,7 +252,7 @@ class HayaseRuntime {
           (payload['error'] ?? 'unknown Hayase error').toString(),
         );
       }
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await Future<void>.delayed(pollBackoff.next());
     }
     throw JsRuntimeException('$method timed out after ${timeout.inSeconds}s');
   }

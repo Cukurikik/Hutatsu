@@ -8,7 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive/hive.dart';
 
 import '../../core/di/injector.dart';
-import '../../core/hive/source_icon_store.dart';
+import '../../core/aniyomi/source_icon_store.dart';
 import '../../core/ui/source_icon_tile.dart';
 import '../../core/i18n/source_languages.dart';
 import '../../core/prefs/source_lang_prefs.dart';

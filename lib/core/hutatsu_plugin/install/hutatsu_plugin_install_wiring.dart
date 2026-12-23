@@ -23,7 +23,7 @@
 ///   Memuat/menyegarkan katalog tidak pernah memasang.
 ///
 /// Gate fail-closed sebelum fetcher dipanggil: identitas
-/// belum termuat, Kids, incognito, NSFW tanpa toggle 18+,
+/// belum termuat, incognito, NSFW tanpa toggle 18+,
 /// pin rusak, binding tidak cocok, pin belum disetujui,
 /// dan konfirmasi komunitas/sideload yang kurang semuanya
 /// menolak tanpa fetch dan tanpa menyentuh manager.
@@ -230,7 +230,6 @@ enum HutatsuPluginInstallPlanDecision {
   readyOfficialAutomatic,
   readyCommunityManual,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   nsfwNeedsAdultToggle,
   manifestInvalid,
@@ -259,9 +258,9 @@ extension HutatsuPluginInstallPlanDecisionInfo
 /// label jalur, badge belum terverifikasi/18+, kemampuan
 /// sensitif, dan pin yang wajib ikut ditampilkan sebelum
 /// konfirmasi. [visible] false berarti permukaan pasang
-/// tertutup untuk konteks ini (identitas/Kids/incognito,
+/// tertutup untuk konteks ini (identitas/incognito,
 /// atau NSFW tanpa toggle 18+); UI tidak menawarkan aksi
-/// pasang dan tidak membocorkan kandidat NSFW ke Kids.
+/// pasang dan tidak membocorkan kandidat NSFW tanpa toggle.
 class HutatsuPluginInstallPresentation {
   const HutatsuPluginInstallPresentation({
     required this.candidate,
@@ -441,7 +440,7 @@ class HutatsuPluginInstallWiring {
 
   /// Pasang kandidat sesudah konfirmasi. Konteks dibaca
   /// dari [contextProvider] sebelum rencana, lalu dibaca
-  /// ulang sesudah fetch: perubahan ke Kids/incognito/
+  /// ulang sesudah fetch: perubahan ke incognito/
   /// identitas lepas/NSFW tanpa toggle membatalkan sebelum
   /// manager dipanggil. Fetcher hanya dipanggil bila
   /// rencana siap; kegagalan fetcher tidak mencatat apa
@@ -547,7 +546,7 @@ class HutatsuPluginInstallWiring {
       final record = manager.recordFor(pluginId);
       if (record == null ||
           (record.manifest.nsfw &&
-              (!context.identityLoaded || context.isKids))) {
+              !context.identityLoaded)) {
         return HutatsuPluginInstallStatus.notInstalled;
       }
       return HutatsuPluginInstallStatus.installedDisabled;
@@ -565,7 +564,7 @@ class HutatsuPluginInstallWiring {
     return manager.enable(context, pluginId, profileKey);
   }
 
-  /// Arah aman: selalu boleh, termasuk Kids/incognito.
+  /// Arah aman: selalu boleh, termasuk incognito.
   bool disable(String pluginId, String profileKey) {
     return manager.disable(pluginId, profileKey);
   }
@@ -576,9 +575,6 @@ class HutatsuPluginInstallWiring {
   ) {
     if (!context.identityLoaded) {
       return HutatsuPluginInstallPlanDecision.identityNotLoaded;
-    }
-    if (context.isKids) {
-      return HutatsuPluginInstallPlanDecision.kidsProfile;
     }
     if (context.isIncognito) {
       return HutatsuPluginInstallPlanDecision.incognito;

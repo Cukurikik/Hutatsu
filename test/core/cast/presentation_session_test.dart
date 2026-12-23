@@ -3,7 +3,6 @@ import 'package:hutatsu/core/cast/presentation_session.dart';
 
 const openGate = PresentationGate(
   identityLoaded: true,
-  isKidsProfile: false,
   incognito: false,
 );
 
@@ -15,23 +14,14 @@ void main() {
       expect(gate.localDeny, PresentationDeny.identityNotLoaded);
       expect(gate.castMetadataAllowed, isFalse);
     });
-    test('urutan cast: identitas, Anak, incognito, dewasa', () {
+    test('urutan cast: identitas, incognito, dewasa', () {
       expect(
-        const PresentationGate(isKidsProfile: true, incognito: true).castDeny,
+        const PresentationGate(incognito: true).castDeny,
         PresentationDeny.identityNotLoaded,
       );
       expect(
         const PresentationGate(
           identityLoaded: true,
-          isKidsProfile: true,
-          incognito: true,
-        ).castDeny,
-        PresentationDeny.kidsProfile,
-      );
-      expect(
-        const PresentationGate(
-          identityLoaded: true,
-          isKidsProfile: false,
           incognito: true,
         ).castDeny,
         PresentationDeny.incognito,
@@ -39,7 +29,14 @@ void main() {
       expect(
         const PresentationGate(
           identityLoaded: true,
-          isKidsProfile: false,
+          incognito: true,
+          mediaIsAdult: true,
+        ).castDeny,
+        PresentationDeny.incognito,
+      );
+      expect(
+        const PresentationGate(
+          identityLoaded: true,
           incognito: false,
           mediaIsAdult: true,
         ).castDeny,
@@ -49,7 +46,6 @@ void main() {
     test('judul dewasa tidak pernah ke receiver walau toggle menyala', () {
       const gate = PresentationGate(
         identityLoaded: true,
-        isKidsProfile: false,
         incognito: false,
         adultToggleEnabled: true,
         mediaIsAdult: true,
@@ -58,11 +54,10 @@ void main() {
       expect(gate.castMetadataAllowed, isFalse);
       expect(openGate.castMetadataAllowed, isTrue);
     });
-    test('PiP lokal: Anak/incognito boleh, dewasa tanpa toggle tidak', () {
+    test('PiP lokal: incognito boleh, dewasa tanpa toggle tidak', () {
       expect(
         const PresentationGate(
           identityLoaded: true,
-          isKidsProfile: true,
           incognito: true,
         ).localDeny,
         isNull,
@@ -70,9 +65,7 @@ void main() {
       expect(
         const PresentationGate(
           identityLoaded: true,
-          isKidsProfile: true,
           incognito: false,
-          adultToggleEnabled: true,
           mediaIsAdult: true,
         ).localDeny,
         PresentationDeny.adultNotAllowed,
@@ -166,13 +159,12 @@ void main() {
         to: PresentationSurface.cast,
         gate: const PresentationGate(
           identityLoaded: true,
-          isKidsProfile: true,
-          incognito: false,
+          incognito: true,
         ),
         position: const Duration(minutes: 1),
       );
       expect(decision.allowed, isFalse);
-      expect(decision.deny, PresentationDeny.kidsProfile);
+      expect(decision.deny, PresentationDeny.incognito);
       expect(owner.surface, PresentationSurface.fullscreen);
       expect(owner.generation, 0);
     });
@@ -277,7 +269,6 @@ void main() {
         owner.transportTarget(
           const PresentationGate(
             identityLoaded: true,
-            isKidsProfile: false,
             incognito: true,
           ),
         ),

@@ -282,8 +282,8 @@ void main() {
     );
 
     test(
-      'identitas/Kids/incognito/NSFW fail-closed sebelum '
-      'fetch dan kandidat NSFW tersembunyi dari Kids',
+      'identitas/incognito/NSFW fail-closed sebelum '
+      'fetch dan kandidat NSFW tersembunyi tanpa toggle',
       () async {
         var fetches = 0;
         final manager = HutatsuManagedInstallManager();
@@ -306,11 +306,6 @@ void main() {
             context(identityLoaded: false),
             item,
             HutatsuPluginInstallPlanDecision.identityNotLoaded,
-          ),
-          (
-            context(isKids: true),
-            item,
-            HutatsuPluginInstallPlanDecision.kidsProfile,
           ),
           (
             context(isIncognito: true),
@@ -340,6 +335,10 @@ void main() {
               .presentation(context(isKids: true), nsfwItem)
               .visible,
           isFalse,
+        );
+        expect(
+          wiring.presentation(context(isKids: true), item).visible,
+          isTrue,
         );
         expect(fetches, 0);
         expect(manager.records, isEmpty);

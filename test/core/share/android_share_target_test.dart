@@ -10,7 +10,6 @@ const _adult = ShareGate(
   identityLoaded: true,
   identityKey: 'adult-1',
 );
-const _kids = ShareGate(identityLoaded: true, isKids: true, identityKey: 'k');
 const _incognito = ShareGate(
   identityLoaded: true,
   incognito: true,
@@ -40,18 +39,17 @@ String _hutatsuLink({bool adult = false}) => ShareLink.deepLinkForItem(
 
 void main() {
   group('gate verdict fail-closed', () {
-    test('identity unloaded defers, Kids and opt-out discard', () {
+    test('identity unloaded defers, opt-out discards', () {
       expect(androidShareVerdict(_unloaded),
           AndroidShareVerdict.deferIdentity);
-      expect(androidShareVerdict(_kids), AndroidShareVerdict.discard);
       expect(androidShareVerdict(_optedOut), AndroidShareVerdict.discard);
       expect(androidShareVerdict(_adult), AndroidShareVerdict.preview);
       expect(androidShareVerdict(_incognito), AndroidShareVerdict.preview);
     });
 
-    test('Kids never builds a preview (no title leak)', () {
-      expect(buildAndroidSharePreview(_item(_hutatsuLink()), _kids), isNull);
-      expect(buildAndroidSharePreview(_item('Frieren'), _kids), isNull);
+    test('opt-out never builds a preview (no title leak)', () {
+      expect(buildAndroidSharePreview(_item(_hutatsuLink()), _optedOut), isNull);
+      expect(buildAndroidSharePreview(_item('Frieren'), _optedOut), isNull);
       expect(buildAndroidSharePreview(_item('Frieren'), _unloaded), isNull);
     });
   });

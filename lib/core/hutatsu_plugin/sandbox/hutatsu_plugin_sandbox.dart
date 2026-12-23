@@ -12,7 +12,7 @@
 ///   manager, fase load), runtime wajib persis
 ///   `declarative`, identitas entry sama persis manifest,
 ///   dan hooks ⊆ kemampuan manifest;
-/// - identitas belum termuat / Kids / incognito / NSFW
+/// - identitas belum termuat / incognito / NSFW
 ///   tanpa toggle 18+ menolak sebelum entry ditafsirkan,
 ///   dan konteks segar diperiksa ulang pada setiap
 ///   invokasi (profil bisa berubah sesudah sesi dibuka);
@@ -70,7 +70,6 @@ const int hutatsuPluginSandboxFetchTimeoutMs = 10000;
 enum HutatsuPluginSandboxOpenDecision {
   opened,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   nsfwNeedsAdultToggle,
   manifestInvalid,
@@ -91,7 +90,6 @@ enum HutatsuPluginSandboxInvokeDecision {
   allowed,
   sessionClosed,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   nsfwNeedsAdultToggle,
   hookNotDeclared,
@@ -293,11 +291,6 @@ class HutatsuPluginSandboxSession {
         HutatsuPluginSandboxInvokeDecision.identityNotLoaded,
       );
     }
-    if (context.isKids) {
-      return reject(
-        HutatsuPluginSandboxInvokeDecision.kidsProfile,
-      );
-    }
     if (context.isIncognito) {
       return reject(
         HutatsuPluginSandboxInvokeDecision.incognito,
@@ -494,11 +487,6 @@ abstract final class HutatsuPluginSandbox {
     if (!context.identityLoaded) {
       return reject(
         HutatsuPluginSandboxOpenDecision.identityNotLoaded,
-      );
-    }
-    if (context.isKids) {
-      return reject(
-        HutatsuPluginSandboxOpenDecision.kidsProfile,
       );
     }
     if (context.isIncognito) {

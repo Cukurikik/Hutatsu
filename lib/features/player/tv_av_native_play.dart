@@ -20,7 +20,7 @@ import '../../core/playback/tv_track_helpers.dart';
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/theme/app_colors.dart';
 import 'playback_loading_title.dart' show playbackArtworkHeaders;
-import 'subtitle_font_service.dart';
+import '../../core/theme/subtitle_font_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../../core/privacy/incognito_mode.dart';

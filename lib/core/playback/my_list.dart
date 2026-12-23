@@ -6,10 +6,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../tracker/tracker_item_url.dart';
-import '../zmode/metadata_repository.dart';
-import '../zmode/zmode_ids.dart';
+import '../identity/metadata_provider_prefs.dart';
+import '../identity/zmode_ids.dart';
 import '../models/media_detail.dart';
 import '../models/media_item.dart';
 import '../supabase/supabase_service.dart';
@@ -1120,9 +1120,16 @@ class MyListStore {
     if (out.savedFrom != null || out.sourceId != ZmodeIds.sourceId) return out;
     final c = ZmodeIds.parseShow(out.url);
     if (c == null) return out;
-    final name = sl.isRegistered<MetadataRepository>()
-        ? sl<MetadataRepository>().nameForKind(c.kind)
+    // Provider prefs are registered beside the catalogue repository
+    // in injector_zmode, so this stamps the same name the repository
+    // would, without playback importing zmode.
+    final prefs = sl.isRegistered<MetadataProviderPrefs>()
+        ? sl<MetadataProviderPrefs>()
         : null;
+    final name = prefs == null
+        ? null
+        : metadataProviderNameForKind(c.kind,
+            anime: prefs.anime, video: prefs.video);
     return name == null ? out : out.copyWith(savedFrom: name);
   }
 

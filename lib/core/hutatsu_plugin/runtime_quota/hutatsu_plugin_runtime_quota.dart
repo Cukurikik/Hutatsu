@@ -11,7 +11,7 @@
 ///
 /// Aturan mengikat:
 ///
-/// 1. Gate identitas/Kids/incognito/NSFW/aktif-per-
+/// 1. Gate identitas/incognito/NSFW/aktif-per-
 ///    profil diperiksa PALING DULU, sebelum id/policy/
 ///    kuota disentuh, supaya profil terlarang tidak
 ///    mendapat oracle dan tidak mengonsumsi kuota.
@@ -61,7 +61,6 @@ enum HutatsuExtensionProvenance {
 enum HutatsuRuntimeQuotaDecision {
   allowed,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   nsfwNeedsAdultToggle,
   notEnabledForProfile,
@@ -99,7 +98,6 @@ enum HutatsuCircuitState { unknown, closed, open, halfOpen }
 class HutatsuRuntimeQuotaContext {
   const HutatsuRuntimeQuotaContext({
     this.identityLoaded = false,
-    this.isKidsProfile = false,
     this.isIncognito = false,
     this.adultToggleEnabled = false,
     this.manifestNsfw = false,
@@ -108,7 +106,6 @@ class HutatsuRuntimeQuotaContext {
   });
 
   final bool identityLoaded;
-  final bool isKidsProfile;
   final bool isIncognito;
   final bool adultToggleEnabled;
   final bool manifestNsfw;
@@ -202,8 +199,6 @@ class HutatsuRuntimeQuotaResult {
         HutatsuRuntimeQuotaDecision.allowed => 'Kuota runtime tersedia.',
         HutatsuRuntimeQuotaDecision.identityNotLoaded =>
           'Identitas profil belum termuat.',
-        HutatsuRuntimeQuotaDecision.kidsProfile =>
-          'Ekstensi tidak tersedia untuk profil Kids.',
         HutatsuRuntimeQuotaDecision.incognito =>
           'Ekstensi tidak tersedia dalam mode incognito.',
         HutatsuRuntimeQuotaDecision.nsfwNeedsAdultToggle =>
@@ -426,9 +421,6 @@ class HutatsuRuntimeQuotaGuard {
     // 1. Gate profil dulu, tanpa oracle/kuota.
     if (!context.identityLoaded) {
       return reject(HutatsuRuntimeQuotaDecision.identityNotLoaded);
-    }
-    if (context.isKidsProfile) {
-      return reject(HutatsuRuntimeQuotaDecision.kidsProfile);
     }
     if (context.isIncognito) {
       return reject(HutatsuRuntimeQuotaDecision.incognito);

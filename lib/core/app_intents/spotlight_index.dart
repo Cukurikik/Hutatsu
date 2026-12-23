@@ -8,7 +8,7 @@ import '../locale/locale_controller.dart';
 
 import '../models/media_item.dart';
 import '../privacy/adult_genre.dart';
-import '../share/share_link.dart';
+import 'share_link.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Spotlight indexing of the active profile's library (ronde 73).
@@ -25,9 +25,6 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///   from) is an NSFW source, or when its title / alternative
 ///   (English) title itself carries an adult marker — the ronde 71
 ///   lesson that a clean-looking copy can hide an adult alias.
-/// * A Kids profile only indexes proven-safe items: genres must be
-///   present (an item with no genre data is unproven, not safe)
-///   and every genre clean, on top of all the rules above.
 /// * Incognito, an identity that has not finished loading for the
 ///   current account, the user's Spotlight opt-out, or a non-iOS
 ///   platform empties the index instead of filling it. Profile
@@ -46,7 +43,6 @@ class SpotlightGate {
     this.incognito = false,
     this.identityLoaded = false,
     this.optedIn = true,
-    this.isKids = false,
     this.nsfwSourceIds = const {},
   });
 
@@ -66,9 +62,6 @@ class SpotlightGate {
 
   /// User opt-out in Privacy settings (default on).
   final bool optedIn;
-
-  /// Active profile is a Kids profile: proven-safe items only.
-  final bool isKids;
 
   /// Source ids flagged NSFW in their repo manifest.
   final Set<SourceId> nsfwSourceIds;
@@ -126,15 +119,6 @@ bool spotlightItemAllowed(MediaItem item, SpotlightGate gate) {
   final english = item.englishTitle;
   if (english != null && english.isNotEmpty && isAdultGenreName(english)) {
     return false;
-  }
-  // Kids: proven-safe only. No genre data means unproven, and
-  // Ecchi — a non-adult genre for adults (see adult_genre.dart) —
-  // is still not proven-safe for a Kids profile (ronde 72 rule).
-  if (gate.isKids) {
-    if (item.genres.isEmpty) return false;
-    bool ecchi(String v) => v.toLowerCase().contains('ecchi');
-    if (item.genres.any(ecchi) || ecchi(item.title)) return false;
-    if (english != null && ecchi(english)) return false;
   }
   return true;
 }

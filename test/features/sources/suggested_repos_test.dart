@@ -12,6 +12,7 @@ import 'package:hutatsu/core/mangayomi/mangayomi_manager.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/profiles/profile_scope.dart';
 import 'package:hutatsu/core/profiles/profile_sources.dart';
+import 'package:hutatsu/core/provider/default_repo_seed.dart';
 import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/features/sources/aniyomi_repo_tab.dart';
 import 'package:hutatsu/features/sources/lnreader_sources_screen.dart';
@@ -75,7 +76,7 @@ class _FakeManifestAdapter implements HttpClientAdapter {
 // through each format's manual add-repo path (locked by the dialog tests).
 void main() {
   group('suggested repo data', () {
-    test('exactly 87 entries with per-format counts locked', () {
+    test('exactly 88 entries with per-format counts locked', () {
       // 11 ronde-45 entries + 47 CloudStream (ronde 46: 45 of the 47
       // documented unique URLs; eclipsia and the Vietnamese repo
       // joined in ronde 48 after re-verification proved both index
@@ -84,10 +85,10 @@ void main() {
       // manifest-verified only) + 4 Seanime marketplaces (ronde
       // 51, index-verified only; 5rahim lists no supported
       // extension and Carloss616 answers 404).
-      expect(kSuggestedRepos, hasLength(87)); // -1 legacy provider index (no Hutatsu index yet) // +1 IReader (ronde 54), +1 wasu (14 Dec), +3 Shosetsu (ronde 56), +1 Kotatsu (ronde 57), +4 Hayase (ronde 58; NZB index absent), +1 Echo (ronde 59)
+      expect(kSuggestedRepos, hasLength(88)); // +1 Hutatsu default repository (owner 23 Dec 2026) // +1 IReader (ronde 54), +1 wasu (14 Dec), +3 Shosetsu (ronde 56), +1 Kotatsu (ronde 57), +4 Hayase (ronde 58; NZB index absent), +1 Echo (ronde 59)
       int count(SuggestedRepoFormat f) =>
           kSuggestedRepos.where((r) => r.format == f).length;
-      expect(count(SuggestedRepoFormat.hutatsu), 0);
+      expect(count(SuggestedRepoFormat.hutatsu), 1);
       expect(count(SuggestedRepoFormat.mangayomi), 4);
       expect(count(SuggestedRepoFormat.aniyomi), 2);
       expect(count(SuggestedRepoFormat.mihon), 3);
@@ -106,6 +107,7 @@ void main() {
 
     test('URLs are the exact canonical allowlist', () {
       expect(kSuggestedRepos.map((r) => r.url).toList(), [
+        kDefaultRepoUrl,
         'https://raw.githubusercontent.com/Swakshan/mangayomi-swak-extensions/refs/heads/main/anime_index.json',
         'https://raw.githubusercontent.com/Swakshan/mangayomi-swak-extensions/refs/heads/main/index.json',
         'https://raw.githubusercontent.com/Mallyd11/mangayomi-anime-extensions/main/anime_index.json',
@@ -270,7 +272,7 @@ void main() {
           .where((r) => r.nsfw == SuggestedRepoNsfw.clean)
           .map((r) => r.name)
           .toList();
-      expect(clean, ['Swakshan (anime)']);
+      expect(clean, ['Hutatsu', 'Swakshan (anime)']);
       final mixed = kSuggestedRepos
           .where((r) => r.nsfw == SuggestedRepoNsfw.mixed)
           .map((r) => r.name)
@@ -494,6 +496,9 @@ void main() {
       for (final entity in Directory('lib').listSync(recursive: true)) {
         if (entity is! File || !entity.path.endsWith('.dart')) continue;
         if (entity.path.endsWith('suggested_repos.dart')) continue;
+        // Owner-ordered default repository: the seed file is the
+        // single definition; the catalogue imports it.
+        if (entity.path.endsWith('default_repo_seed.dart')) continue;
         final text = entity.readAsStringSync();
         for (final url in urls) {
           if (text.contains(url)) offenders.add('${entity.path}: $url');

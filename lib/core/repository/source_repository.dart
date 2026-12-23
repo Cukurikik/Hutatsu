@@ -12,7 +12,7 @@ import '../aniyomi/aniyomi_provider.dart';
 import '../lnreader/lnreader_manager.dart';
 import '../mangayomi/mangayomi_manager.dart';
 import '../mangayomi/mangayomi_provider.dart';
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../download/chapter_download.dart';
 import '../download/chapter_download_store.dart';
 import '../mihon/mihon_filters.dart';

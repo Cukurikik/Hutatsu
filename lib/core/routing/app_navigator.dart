@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../tv/tv_focus_restore.dart';
+import '../focus/tv_focus_restore.dart';
 import 'app_routes.dart';
 
 /// Typed caller side of the route table (ronde 35).

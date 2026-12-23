@@ -141,14 +141,15 @@ void main() {
   }
 
   testWidgets(
-    'add-repo dialog renders manual fields and no legacy suggestion',
+    'add-repo dialog renders manual fields and Hutatsu suggestion',
     (tester) async {
       await openAddRepoDialog(tester);
 
       expect(find.text('Add repo'), findsOneWidget);
-      // No Hutatsu provider index exists yet, so no suggestion section
-      // and no tile pointing at the previous project's repo.
-      expect(find.text('SUGGESTED REPOSITORIES'), findsNothing);
+      // Repo bawaan Hutatsu tampil sebagai saran berlabel Hutatsu;
+      // tidak ada tile nama lama.
+      expect(find.text('SUGGESTED REPOSITORIES'), findsOneWidget);
+      expect(find.text('Hutatsu'), findsWidgets);
       expect(find.text('Hutatsu JS providers'), findsNothing);
       // The dialog's own two fields (name + manifest URL) still render.
       expect(

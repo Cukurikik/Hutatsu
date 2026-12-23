@@ -1,5 +1,6 @@
 import 'package:hive/hive.dart';
 
+import '../../core/provider/default_repo_seed.dart';
 import '../../core/provider/suggested_repo_url.dart';
 
 export '../../core/provider/suggested_repo_url.dart';
@@ -132,9 +133,18 @@ class SuggestedRepo {
 /// carried `tvTypes: [NSFW]` plugins; the catalogue filter hides
 /// those while the general 18+ toggle is off.
 const List<SuggestedRepo> kSuggestedRepos = [
-  // The official Hutatsu JS provider index does not exist yet (the
-  // managed-extension index is its replacement); no suggestion points
-  // at the previous project's provider repo.
+  // Owner order 23 Dec 2026: the Hutatsu default repository (also
+  // seeded automatically on fresh install; this tile shows its
+  // added state and lets a user who removed it add it back). Index
+  // verified live 23 Dec 2026: 5 anime + 6 movie sources, every
+  // entry nsfw:false, no manga/novel entries.
+  SuggestedRepo(
+    name: kDefaultRepoLabel,
+    format: SuggestedRepoFormat.hutatsu,
+    kind: SuggestedRepoKind.anime,
+    url: kDefaultRepoUrl,
+    nsfw: SuggestedRepoNsfw.clean,
+  ),
   // Mangayomi — Swakshan anime sampled index: 15 entries, all
   // `isNsfw: false`. The manga index makes no clean claim here.
   SuggestedRepo(

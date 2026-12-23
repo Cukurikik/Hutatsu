@@ -3,7 +3,7 @@ import 'dart:async';
 import '../../core/di/injector.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/tv_track_helpers.dart';
-import '../player/subtitle_font_service.dart';
+import '../../core/theme/subtitle_font_service.dart';
 import 'apple_companion.dart';
 
 /// A Dart TV player (the mpv PlayerScreen) the phone remote can drive.

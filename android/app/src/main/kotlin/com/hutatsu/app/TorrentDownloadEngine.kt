@@ -156,12 +156,12 @@ class TorrentDownloadEngine(
 
     private fun emit(
         id: String, status: String, progress: Double = 0.0, peers: Int = 0,
-        downSpeed: Long = 0, filePath: String? = null, error: String? = null,
+        downSpeed: Long = 0, upSpeed: Long = 0, filePath: String? = null, error: String? = null,
     ) = main.post {
         eventSink?.success(
             mapOf(
                 "id" to id, "status" to status, "progress" to progress,
-                "peers" to peers, "downSpeedBps" to downSpeed,
+                "peers" to peers, "downSpeedBps" to downSpeed, "upSpeedBps" to upSpeed,
                 "filePath" to filePath, "error" to error,
             ),
         )
@@ -529,6 +529,7 @@ class TorrentDownloadEngine(
                                     progress = st.progress().toDouble(),
                                     peers = st.numPeers(),
                                     downSpeed = st.downloadRate().toLong(),
+                                    upSpeed = st.uploadRate().toLong(),
                                 )
                             }
                         }

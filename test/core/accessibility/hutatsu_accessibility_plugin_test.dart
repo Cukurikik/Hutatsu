@@ -30,7 +30,6 @@ List<int> bytesOf(Object value) => utf8.encode(jsonEncode(value));
 
 HutatsuAccessibilityPluginContext openContext({
   bool identityLoaded = true,
-  bool isKidsProfile = false,
   bool incognito = false,
   bool enabledForProfile = true,
   Set<HutatsuAccessibilityPluginCapability> granted = const {
@@ -41,7 +40,6 @@ HutatsuAccessibilityPluginContext openContext({
 }) {
   return HutatsuAccessibilityPluginContext(
     identityLoaded: identityLoaded,
-    isKidsProfile: isKidsProfile,
     incognito: incognito,
     enabledForProfile: enabledForProfile,
     grantedCapabilities: granted,
@@ -550,14 +548,7 @@ void main() {
       );
     });
 
-    test('Kids, incognito and not-enabled all reject before parse', () {
-      expect(
-        HutatsuAccessibilityPlugin.prepare(
-          bytesOf(doc()),
-          openContext(isKidsProfile: true),
-        ).reject,
-        HutatsuAccessibilityPluginReject.kidsProfile,
-      );
+    test('incognito and not-enabled reject before parse', () {
       expect(
         HutatsuAccessibilityPlugin.prepare(
           bytesOf(doc()),
@@ -599,9 +590,9 @@ void main() {
       expect(
         HutatsuAccessibilityPlugin.evaluate(
           plan,
-          openContext(isKidsProfile: true),
+          openContext(incognito: true),
         ),
-        HutatsuAccessibilityPluginReject.kidsProfile,
+        HutatsuAccessibilityPluginReject.incognito,
       );
     });
 

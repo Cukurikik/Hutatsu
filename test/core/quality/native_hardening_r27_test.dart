@@ -154,9 +154,9 @@ void main() {
       expect(tvVoice, contains('Permission.microphone.request()'));
       expect(tvVoice, contains('microphoneDenied'));
       // Install packages: only when handing the APK to the installer.
-      final update = read('lib/core/update/update_service.dart');
+      final update = read('lib/core/network/update_service.dart');
       expect(update, contains('Permission.requestInstallPackages.request()'));
-      expect(update, contains('if (!status.isGranted) return false;'));
+      expect(update, contains('if (!status.isGranted) return ApkInstallOutcome.permissionDenied;'));
       // Notifications: best-effort at download start, denial continues.
       final downloads = read('lib/core/download/download_manager.dart');
       expect(downloads, contains('Permission.notification.request()'));

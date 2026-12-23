@@ -15,8 +15,8 @@ import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
 import '../../core/zmode/zmode_prefs.dart';
 import '../../l10n/ui_strings.dart';
-import '../shell/dock_icons.dart';
-import '../shell/mode_bar.dart' show iconForMode;
+import '../../core/ui/dock_icons.dart';
+import '../../core/ui/mode_bar.dart' show iconForMode;
 
 /// Choose which tabs the bottom bar shows, and in what order.
 ///

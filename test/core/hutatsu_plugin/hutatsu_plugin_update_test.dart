@@ -202,9 +202,8 @@ void main() {
       );
     });
 
-    test('Kids/incognito/identitas fail-closed tanpa rincian', () {
+    test('incognito/identitas fail-closed tanpa rincian', () {
       for (final ctx in [
-        context(isKids: true),
         context(isIncognito: true),
         context(identityLoaded: false),
       ]) {
@@ -530,12 +529,16 @@ void main() {
       );
     });
 
-    test('Kids/incognito/sideload/downgrade fail-closed', () {
+    test('konteks umur gate fondasi/incognito/sideload/'
+        'downgrade fail-closed', () {
       final state = stateV1();
+      final ageCtx = applyV2(state, ctx: context(isKids: true));
+      expect(ageCtx.reject, HutatsuPluginUpdateReject.gateRejected);
       expect(
-        applyV2(state, ctx: context(isKids: true)).reject,
-        HutatsuPluginUpdateReject.kidsProfile,
+        ageCtx.gateDecision,
+        HutatsuPluginGateDecision.kidsProfile,
       );
+      expect(identical(ageCtx.state, state), isTrue);
       expect(
         applyV2(state, ctx: context(isIncognito: true)).reject,
         HutatsuPluginUpdateReject.incognito,
@@ -591,7 +594,7 @@ void main() {
       expect(forward.state.current.version, '2.0.0');
     });
 
-    test('tanpa slot/binding salah/Kids: state sama persis', () {
+    test('tanpa slot/binding salah/konteks umur: sama persis', () {
       final single = stateV1();
       final none = hutatsuPluginRollback(
         context(),
@@ -627,7 +630,11 @@ void main() {
           manifestFor('1.0.0'),
         ),
       );
-      expect(kids.reject, HutatsuPluginUpdateReject.kidsProfile);
+      expect(kids.reject, HutatsuPluginUpdateReject.gateRejected);
+      expect(
+        kids.gateDecision,
+        HutatsuPluginGateDecision.kidsProfile,
+      );
       expect(identical(kids.state, state), isTrue);
     });
 

@@ -8,31 +8,21 @@ import 'package:hutatsu/core/models/video_source.dart';
 
 const adult = DartCastGateContext(
   identityLoaded: true,
-  isKids: false,
   isIncognito: false,
   adultToggle18: true,
 );
 const adultNoToggle = DartCastGateContext(
   identityLoaded: true,
-  isKids: false,
   isIncognito: false,
   adultToggle18: false,
 );
-const kids = DartCastGateContext(
-  identityLoaded: true,
-  isKids: true,
-  isIncognito: false,
-  adultToggle18: true,
-);
 const incognito = DartCastGateContext(
   identityLoaded: true,
-  isKids: false,
   isIncognito: true,
   adultToggle18: true,
 );
 const unloaded = DartCastGateContext(
   identityLoaded: false,
-  isKids: false,
   isIncognito: false,
   adultToggle18: true,
 );
@@ -154,7 +144,6 @@ void main() {
   group('discovery gate (fail-closed, before any scan)', () {
     for (final (name, context, block) in [
       ('identity not loaded', unloaded, DartCastBlock.identityNotLoaded),
-      ('kids', kids, DartCastBlock.kidsProfile),
       ('incognito', incognito, DartCastBlock.incognito),
     ]) {
       test('$name blocks discovery without touching the engine', () async {
@@ -175,12 +164,11 @@ void main() {
       expect(engine.discoverCalls, 0);
     });
 
-    test('gate order: identity beats kids beats incognito', () async {
+    test('gate order: identity beats incognito', () async {
       final engine = FakeEngine();
       final adapter = DartCastAdapter(engine: engine);
       const all = DartCastGateContext(
         identityLoaded: false,
-        isKids: true,
         isIncognito: true,
         adultToggle18: false,
       );
@@ -188,15 +176,14 @@ void main() {
         (await adapter.discover(all, mediaIsNsfw: true)).block,
         DartCastBlock.identityNotLoaded,
       );
-      const kidsIncognito = DartCastGateContext(
+      const incognitoNoToggle = DartCastGateContext(
         identityLoaded: true,
-        isKids: true,
         isIncognito: true,
         adultToggle18: false,
       );
       expect(
-        (await adapter.discover(kidsIncognito, mediaIsNsfw: true)).block,
-        DartCastBlock.kidsProfile,
+        (await adapter.discover(incognitoNoToggle, mediaIsNsfw: true)).block,
+        DartCastBlock.incognito,
       );
     });
   });
@@ -266,8 +253,8 @@ void main() {
   });
 
   group('load gate and metadata', () {
-    test('kids/incognito/unloaded load never connects', () async {
-      for (final context in [kids, incognito, unloaded]) {
+    test('incognito/unloaded load never connects', () async {
+      for (final context in [incognito, unloaded]) {
         final engine = FakeEngine();
         final adapter = await discovered(engine);
         final result = await adapter.load(
@@ -631,12 +618,12 @@ void main() {
       engine.connectGate!.complete();
     });
 
-    test('profile turning Kids mid-session drops transport session',
+    test('incognito mid-session drops transport session',
         () async {
       final engine = FakeEngine();
       final adapter = await discovered(engine);
       await adapter.load(adult, targetId: 'tv-1', media: media());
-      expect(await adapter.pause(kids), DartCastBlock.kidsProfile);
+      expect(await adapter.pause(incognito), DartCastBlock.incognito);
       expect(adapter.activeTargetId, isNull);
       expect(engine.sessions.single.calls, contains('disconnect'));
     });

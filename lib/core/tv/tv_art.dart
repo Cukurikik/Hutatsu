@@ -1,4 +1,4 @@
-import '../ui/data_saver_prefs.dart';
+import '../prefs/data_saver_prefs.dart';
 import 'low_end_device.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 

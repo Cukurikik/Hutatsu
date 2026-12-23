@@ -42,13 +42,11 @@ WatchNextCandidate candidate({
 
 WatchNextGate gate({
   bool identityLoaded = true,
-  bool isKids = false,
   bool incognito = false,
   TvCapabilities capabilities = tvCaps,
   TvPlaybackChoices choices = allOn,
 }) => WatchNextGate(
   identityLoaded: identityLoaded,
-  isKids: isKids,
   incognito: incognito,
   capabilities: capabilities,
   choices: choices,
@@ -155,7 +153,7 @@ void main() {
   });
 
   group('watch next gate', () {
-    test('identity, Kids, incognito and opt-in each block alone', () {
+    test('identity, incognito and opt-in each block alone', () {
       final candidates = [candidate()];
       expect(
         buildWatchNextEntries(
@@ -165,8 +163,8 @@ void main() {
         isEmpty,
       );
       expect(
-        buildWatchNextEntries(gate: gate(isKids: true), candidates: candidates),
-        isEmpty,
+        buildWatchNextEntries(gate: gate(), candidates: candidates),
+        isNotEmpty,
       );
       expect(
         buildWatchNextEntries(

@@ -5,7 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:hutatsu/core/network/network_client.dart';
 import 'package:flutter/foundation.dart';
 
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../mode/content_mode.dart';
 import '../models/episode.dart';
 import '../models/page_content.dart';

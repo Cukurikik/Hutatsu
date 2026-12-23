@@ -1,4 +1,4 @@
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../mode/content_mode.dart';
 import '../playback/source_health_store.dart';
 import '../repository/source_repository.dart';
@@ -7,8 +7,9 @@ import '../ui/source_switcher.dart';
 import 'source_order_prefs.dart';
 import 'source_score_store.dart';
 import 'zmode_ids.dart';
-import 'zmode_prefs.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+export '../mode/browse_kind.dart';
 
 /// Which installed sources may play a title of [kind]. Prefix rules match
 /// `ContentModeCubit._sourceInMode`: `mihon:` is manga, `lnr:` is novel,
@@ -200,10 +201,3 @@ SourceRecord sourceRecordOf(EntityId id) {
   );
 }
 
-/// The catalogue kind to browse: the content mode, with Movie/TV split out of
-/// `anime` by the stream kind. Pure, so it is unit-testable.
-ZKind browseKindFor(ContentMode mode, StreamKind stream) => switch (mode) {
-  ContentMode.manga => ZKind.manga,
-  ContentMode.novel => ZKind.novel,
-  ContentMode.anime => stream == StreamKind.movie ? ZKind.movie : ZKind.anime,
-};

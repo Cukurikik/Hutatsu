@@ -18,7 +18,7 @@
 /// tidak bisa memintanya lewat kontrak.
 ///
 /// Fail-closed: hanya manifest kind=player yang lolos
-/// gate fondasi (identitas termuat, bukan Kids, bukan
+/// gate fondasi (identitas termuat, bukan
 /// incognito, NSFW butuh toggle 18+, capability sensitif
 /// disetujui per kemampuan terikat manifest persis,
 /// sideload butuh peringatan + persetujuan + hash) yang
@@ -76,7 +76,6 @@ enum HutatsuPlayerRegisterReject {
 /// Alasan dispatch tidak menjalankan hook apa pun.
 enum HutatsuPlayerDispatchBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   invalidInput,
 }
@@ -401,7 +400,7 @@ class HutatsuPlayerPluginRegistry {
 
   /// Plugin yang boleh jalan pada konteks runtime ini:
   /// konteks dicek ulang tiap dispatch sehingga pindah
-  /// ke Kids/incognito, identitas lepas, toggle 18+
+  /// ke incognito, identitas lepas, toggle 18+
   /// mati, atau persetujuan sensitif dicabut langsung
   /// mematikan plugin terkait (fail-closed).
   HutatsuPlayerDispatchBlock? _runtimeBlock(
@@ -409,9 +408,6 @@ class HutatsuPlayerPluginRegistry {
   ) {
     if (!context.identityLoaded) {
       return HutatsuPlayerDispatchBlock.identityNotLoaded;
-    }
-    if (context.isKids) {
-      return HutatsuPlayerDispatchBlock.kidsProfile;
     }
     if (context.isIncognito) {
       return HutatsuPlayerDispatchBlock.incognito;

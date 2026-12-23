@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/mode/content_mode.dart';
 import 'package:hutatsu/core/zmode/zmode_prefs.dart';
-import 'package:hutatsu/features/shell/mode_bar.dart';
+import 'package:hutatsu/core/ui/mode_bar.dart';
 import 'package:hutatsu/features/shell/root_shell.dart';
 
 void main() {

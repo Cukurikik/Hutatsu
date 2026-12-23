@@ -23,7 +23,7 @@
 ///   siap): muat/refresh/retry/boot tidak punya jalur
 ///   memanggil fetcher ini, dan pemanggilan di luar
 ///   ketukan ditolak nol jaringan;
-/// - gate profil segar: identitas belum termuat, Kids,
+/// - gate profil segar: identitas belum termuat,
 ///   incognito, purge profil berjalan/gagal, NSFW tanpa
 ///   toggle 18+, atau kemampuan sensitif tanpa
 ///   persetujuan eksplisit konteks = nol jaringan.
@@ -213,7 +213,6 @@ class HutatsuCommunityBytesFetcher {
     }
     if (purge ||
         !context.identityLoaded ||
-        context.isKids ||
         context.isIncognito) {
       _fail(
         'Profil ini tidak boleh mengambil paket '

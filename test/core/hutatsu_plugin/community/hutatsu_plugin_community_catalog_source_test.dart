@@ -144,7 +144,7 @@ void main() {
     );
 
     test(
-      'gate tertutup nol jaringan: Kids/incognito/'
+      'gate tertutup nol jaringan: incognito/'
       'identitas/purge + pembaca melempar',
       () async {
         var calls = 0;
@@ -173,10 +173,6 @@ void main() {
         }
 
         await expectLater(
-          make(ctx: () => _ctx(isKids: true)).load(),
-          throwsA(isA<HutatsuCommunityCatalogException>()),
-        );
-        await expectLater(
           make(ctx: () => _ctx(isIncognito: true)).load(),
           throwsA(isA<HutatsuCommunityCatalogException>()),
         );
@@ -199,16 +195,16 @@ void main() {
     test(
       'gate flip di tengah muat membuang hasil utuh',
       () async {
-        var kids = false;
+        var incognito = false;
         final source = HutatsuCommunityCatalogSource(
           ecosystem: HutatsuCommunityEcosystem.shiru,
           endpoint: Uri.parse(
             'https://assets.example.com/shiru.json',
           ),
-          contextProvider: () => _ctx(isKids: kids),
+          contextProvider: () => _ctx(isIncognito: incognito),
           now: () => _now,
           transport: (url, headers) async {
-            kids = true;
+            incognito = true;
             return _ok(_catalogBytes(ecosystem: 'shiru'));
           },
         );

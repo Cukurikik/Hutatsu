@@ -13,7 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../app_config.dart';
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../platform/platform_info.dart';
 import '../models/episode.dart';
 import '../models/video_source.dart';

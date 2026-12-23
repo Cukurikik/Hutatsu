@@ -585,14 +585,14 @@ void main() {
       expect(result.plan!.lexicon.entries.length, 3);
     });
 
-    test('konteks Kids/incognito/identitas fail-closed', () {
+    test('konteks incognito/identitas fail-closed, umur via gate fondasi', () {
       expect(
         prepare(ctx: context(identityLoaded: false)).reject,
         HutatsuReaderDictionaryPrepareReject.identityNotLoaded,
       );
       expect(
         prepare(ctx: context(isKids: true)).reject,
-        HutatsuReaderDictionaryPrepareReject.kidsProfile,
+        HutatsuReaderDictionaryPrepareReject.gateRejected,
       );
       expect(
         prepare(ctx: context(isIncognito: true)).reject,
@@ -924,8 +924,6 @@ void main() {
       final cases = <HutatsuReaderDictionaryLookup, Object>{
         lookup(ctx: context(identityLoaded: false)):
             HutatsuReaderDictionaryLookupBlock.identityNotLoaded,
-        lookup(ctx: context(isKids: true)):
-            HutatsuReaderDictionaryLookupBlock.kidsProfile,
         lookup(ctx: context(isIncognito: true)):
             HutatsuReaderDictionaryLookupBlock.incognito,
         lookup(optedInForProfile: false):
@@ -947,6 +945,10 @@ void main() {
         lookup(selectedText: 'a' * 129):
             HutatsuReaderDictionaryLookupBlock.invalidText,
       };
+      expect(
+        lookup(ctx: context(isKids: true)).isBlocked,
+        isFalse,
+      );
       cases.forEach((result, block) {
         expect(result.block, block);
         expect(result.queryTerm, isEmpty);

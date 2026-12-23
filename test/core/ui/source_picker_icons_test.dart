@@ -10,7 +10,7 @@ import 'package:hutatsu/core/app_mode.dart';
 import 'package:hutatsu/core/di/injector.dart' show sl;
 import 'package:hutatsu/core/lnreader/lnreader_extension_service.dart';
 import 'package:hutatsu/core/lnreader/lnreader_manager.dart';
-import 'package:hutatsu/core/hive/source_icon_store.dart';
+import 'package:hutatsu/core/aniyomi/source_icon_store.dart';
 import 'package:hutatsu/core/mihon/mihon_manager.dart';
 import 'package:hutatsu/core/mihon/mihon_provider.dart';
 import 'package:hutatsu/core/mihon/mihon_source_info.dart';

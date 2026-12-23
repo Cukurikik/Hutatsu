@@ -713,6 +713,9 @@ void main() {
       ('root', 'app_flutter/cf_clearance.hive'),
       ('root', 'app_flutter/cf_clearance.lock'),
       ('root', 'app_flutter/cf_clearance.hive.corrupt'),
+      // Rotasi RB6: flutter_secure_storage data + wrapped-key prefs.
+      ('sharedpref', 'FlutterSecureStorage.xml'),
+      ('sharedpref', 'FlutterSecureKeyStorage.xml'),
     ];
 
     test('backup rules: exact domains and paths', () {
@@ -739,7 +742,7 @@ void main() {
       ]) {
         expect(excludes.where((e) => e == pair).length, 2, reason: '$pair');
       }
-      expect(excludes.length, 62);
+      expect(excludes.length, 66);
     });
   });
 }

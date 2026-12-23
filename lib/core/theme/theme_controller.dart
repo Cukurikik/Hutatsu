@@ -67,14 +67,9 @@ class ThemeController {
 
   /// Accent derived from the current Home/Detail artwork, or null while
   /// the chosen accent is in force. Only ever set through
-  /// [applyPosterArtwork], which enforces the opt-in / TV / Kids /
+  /// [applyPosterArtwork], which enforces the opt-in / TV /
   /// incognito gate; cleared the moment any of those closes.
   static Color? _posterAccent;
-
-  /// Whether the active profile is a Kids profile, as last reported by
-  /// [applyProfileTheme]. Starts true (fail-closed): until a profile
-  /// has actually been applied, no artwork-derived accent is allowed.
-  static bool _profileIsKids = true;
 
   static bool _incognitoListenerArmed = false;
 
@@ -164,7 +159,7 @@ class ThemeController {
     final d = materialYou ? _dynamic : null;
 
     // An explicitly opted-in poster accent wins over wallpaper/profile/
-    // device accents while it is active; clearing it (opt-out, Kids,
+    // device accents while it is active; clearing it (opt-out,
     // incognito, manual pick, profile switch) falls back in that order.
     AppColors.accent =
         _posterAccent ?? d?.accent ?? _profileAccent ?? accent;
@@ -307,14 +302,12 @@ class ThemeController {
   /// Feeds the dominant colour of the artwork now on Home/Detail.
   /// [dominant] null (unreadable or neutral artwork) restores the
   /// chosen accent. [isTv] is the weak-TV fallback: televisions always
-  /// keep the chosen accent. Kids profiles and incognito likewise
-  /// clear and refuse. A colour that cannot reach the contrast bar
+  /// keep the chosen accent. Incognito likewise clears and refuses. A colour that cannot reach the contrast bar
   /// (see [posterAccentFromDominant]) also falls back.
   static void applyPosterArtwork(Color? dominant, {required bool isTv}) {
     final allowed = posterAccentAllowed(
       optIn: posterAccent,
       isTv: isTv,
-      isKids: _profileIsKids,
       incognito: IncognitoMode.on,
     );
     final next = allowed && dominant != null
@@ -401,13 +394,9 @@ class ThemeController {
     required int? accentColor,
     required bool? materialYou,
     required bool? amoled,
-    // Fail-closed default: a caller that does not report the profile
-    // kind gets no artwork-derived accent for that profile.
-    bool isKids = true,
   }) async {
     // A profile switch never inherits the previous profile's poster
-    // accent, and a Kids profile never gets one at all.
-    _profileIsKids = isKids;
+    // accent.
     _posterAccent = null;
     if (!Hive.isBoxOpen(boxName)) await init();
     final wasMaterialYou = ThemeController.materialYou;

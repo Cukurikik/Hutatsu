@@ -1,8 +1,8 @@
 import 'home_section.dart';
 import 'media_item.dart';
 import 'watch_status.dart';
-import '../tracker/tracker.dart';
-import '../zmode/zmode_ids.dart';
+import 'tracker_list_item.dart';
+import '../identity/zmode_ids.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// One row of the customizable home screen, in the arrangement the user saved

@@ -5,7 +5,6 @@ void main() {
   final now = DateTime.utc(2026, 12, 19, 2);
   const openGate = ProviderSelfHealGate(
     identityLoaded: true,
-    isKidsProfile: false,
     incognito: false,
     adultSourcesAllowed: false,
   );
@@ -263,22 +262,15 @@ void main() {
       expect(plan.driftedFixtureIds, isEmpty);
     });
 
-    test('gate Kids/incognito/identitas fail-closed: tidak dinilai', () {
+    test('gate incognito/identitas fail-closed: tidak dinilai', () {
       for (final gate in [
         const ProviderSelfHealGate(),
         const ProviderSelfHealGate(
           identityLoaded: true,
-          isKidsProfile: true,
-          incognito: false,
-        ),
-        const ProviderSelfHealGate(
-          identityLoaded: true,
-          isKidsProfile: false,
           incognito: true,
         ),
         const ProviderSelfHealGate(
           identityLoaded: false,
-          isKidsProfile: false,
           incognito: false,
         ),
       ]) {
@@ -318,7 +310,6 @@ void main() {
         signals: [ok()],
         gate: const ProviderSelfHealGate(
           identityLoaded: true,
-          isKidsProfile: false,
           incognito: false,
           adultSourcesAllowed: true,
         ),

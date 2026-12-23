@@ -174,10 +174,10 @@ void main() {
       host.dispose();
     });
 
-    test('Kids/incognito/identitas tertutup sebelum fetch',
-        () async {
+    test(
+        'incognito/identitas tertutup sebelum fetch, '
+        'isKids fetch jalan siklus107', () async {
       for (final ctx in [
-        context(isKids: true, adultToggle18: true),
         context(isIncognito: true),
         context(identityLoaded: false),
       ]) {
@@ -203,6 +203,29 @@ void main() {
         expect(fetchCalls, 0);
         host.dispose();
       }
+      var kidsFetchCalls = 0;
+      final kidsHost = hutatsuProductionExecutorHost(
+        contextProvider: () =>
+            context(isKids: true, adultToggle18: true),
+        transport: (url,
+            {required timeout,
+            required maxResponseBytes,
+            required abortSignal}) async {
+          kidsFetchCalls++;
+          return HutatsuExecutorHostFetchResponse(
+            statusCode: 200,
+            body: const Stream.empty(),
+          );
+        },
+      );
+      final kidsResult = await kidsHost
+          .execute<HutatsuDeclarativeCatalogResult>(
+        plan(HutatsuPluginCapability.searchProvide),
+      );
+      expect(kidsFetchCalls, 1);
+      expect(kidsResult.block,
+          isNot(HutatsuExecutorHostBlock.capabilityGate));
+      kidsHost.dispose();
     });
 
     test('pin entrySha256 tak cocok ditolak sebelum parse',

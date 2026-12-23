@@ -7,7 +7,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///
 /// The launcher is readable by anyone in the room, so this gate is
 /// fail-closed like the continue widget and the cast handoff:
-/// Kids, incognito, or an identity that has not finished loading
+/// Incognito, or an identity that has not finished loading
 /// for the current account publishes NOTHING and purges whatever
 /// a previous identity left (logout / profile switch / profile
 /// delete all flow through the same context change). An
@@ -20,14 +20,12 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 class WatchNextGate {
   const WatchNextGate({
     this.identityLoaded = false,
-    this.isKids = true,
     this.incognito = true,
     this.adultToggleEnabled = false,
     this.nsfwSourceIds = const {},
   });
 
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
 
   /// The 18+ / NSFW-sources toggle. Off (default) excludes every
@@ -40,7 +38,7 @@ class WatchNextGate {
   final Set<SourceId> nsfwSourceIds;
 
   /// Whole-channel purge: nothing may stay on the launcher.
-  bool get mustPurge => !identityLoaded || isKids || incognito;
+  bool get mustPurge => !identityLoaded || incognito;
 }
 
 /// One approved launcher program. [internalId] is stable per

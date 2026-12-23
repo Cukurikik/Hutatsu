@@ -492,7 +492,6 @@ void main() {
       );
       for (final blocked in [
         context(identityLoaded: false),
-        context(isKids: true),
         context(isIncognito: true),
       ]) {
         final result = await f.fetch(blocked);
@@ -516,10 +515,10 @@ void main() {
             .map((p) => p.id),
         ['contoh.player', 'contoh.dewasa'],
       );
-      // visiblePlugins konteks Kids atas hasil dewasa pun
-      // kosong total.
+      // visiblePlugins konteks incognito atas hasil dewasa
+      // pun kosong total.
       expect(
-        adult.visiblePlugins(context(isKids: true)),
+        adult.visiblePlugins(context(isIncognito: true)),
         isEmpty,
       );
     });

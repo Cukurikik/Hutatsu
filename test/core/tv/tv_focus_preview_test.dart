@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/tv/tv_focus_preview.dart';
 import 'package:hutatsu/core/tv/tv_focusable.dart';
-import 'package:hutatsu/core/tv/tv_poster_tile.dart';
+import 'package:hutatsu/core/ui/tv_poster_tile.dart';
 
 Widget _tile({
   VoidCallback? onTap,

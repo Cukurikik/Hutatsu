@@ -56,18 +56,12 @@ void main() {
       }
     });
 
-    test('kids: proven-safe only', () {
-      const kids = SpotlightGate(
-        supported: true,
-        identityLoaded: true,
-        isKids: true,
-      );
-      expect(buildHandoffPayload(item(), gate: kids), isNotNull);
-      expect(buildHandoffPayload(item(genres: const []), gate: kids), isNull);
-      expect(
-        buildHandoffPayload(item(genres: const ['Ecchi']), gate: kids),
-        isNull,
-      );
+    test('siklus69 no kids gate: ecchi/no-genre allowed', () {
+      expect(buildHandoffPayload(item(), gate: openGate), isNotNull);
+      expect(buildHandoffPayload(item(genres: const []), gate: openGate),
+          isNotNull);
+      expect(buildHandoffPayload(item(genres: const ['Ecchi']),
+          gate: openGate), isNotNull);
     });
   });
 

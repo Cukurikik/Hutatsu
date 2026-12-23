@@ -6,13 +6,11 @@ import 'package:hutatsu/core/tv/tv_remote_scope.dart';
 
 const cleanGate = TvRemoteGate(
   identityLoaded: true,
-  isKids: false,
   incognito: false,
 );
-const kidsGate = TvRemoteGate(
+const closedGate = TvRemoteGate(
   identityLoaded: true,
-  isKids: true,
-  incognito: false,
+  incognito: true,
 );
 
 Widget harness(Widget child) {
@@ -29,7 +27,7 @@ void main() {
     await tester.pumpWidget(
       harness(
         TvRemoteKeyScope(
-          gateOf: () => kidsGate,
+          gateOf: () => closedGate,
           handlers: {TvRemoteAction.playPause: seen.add},
           child: const Focus(autofocus: true, child: SizedBox(width: 10, height: 10)),
         ),
@@ -50,7 +48,7 @@ void main() {
           gateOf: () => cleanGate,
           handlers: {TvRemoteAction.next: outer.add},
           child: TvRemoteKeyScope(
-            gateOf: () => kidsGate,
+            gateOf: () => closedGate,
             handlers: {TvRemoteAction.next: inner.add},
             child: const Focus(autofocus: true, child: SizedBox(width: 10, height: 10)),
           ),
@@ -78,7 +76,7 @@ void main() {
     );
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.mediaTrackNext);
-    gate = kidsGate;
+    gate = closedGate;
     await tester.sendKeyEvent(LogicalKeyboardKey.mediaTrackNext);
     expect(seen, [TvRemoteAction.next], reason: 'second press blocked');
   });
@@ -191,7 +189,7 @@ void main() {
           gateOf: () => cleanGate,
           handlers: {TvRemoteAction.next: outer.add},
           child: TvRemoteKeyScope(
-            gateOf: () => kidsGate,
+            gateOf: () => closedGate,
             handlers: {TvRemoteAction.next: inner.add},
             enabled: false,
             child: const Focus(autofocus: true, child: SizedBox(width: 10, height: 10)),

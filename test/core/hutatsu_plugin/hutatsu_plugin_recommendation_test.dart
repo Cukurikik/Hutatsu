@@ -470,16 +470,16 @@ void main() {
       expect(result.pluginId, 'contoh.rekomendasi');
     });
 
-    test('Kids/incognito/identitas terblokir sebelum ranking',
-        () {
+    test('incognito/identitas terblokir sebelum ranking, '
+        'konteks umur terbuka', () {
       final registry = registryWith([parseOk(profileDoc())]);
       for (final (ctx, block) in [
         (
-          context(isKids: true),
-          HutatsuRecommendationBlock.kidsProfile,
+          context(isIncognito: true),
+          HutatsuRecommendationBlock.incognito,
         ),
         (
-          context(isIncognito: true),
+          context(isKids: true, isIncognito: true),
           HutatsuRecommendationBlock.incognito,
         ),
         (
@@ -497,6 +497,18 @@ void main() {
         expect(result.items, isEmpty);
         expect(registry.listProfiles(ctx), isEmpty);
       }
+      final open = registry.rank(
+        context: context(isKids: true),
+        pluginId: 'contoh.rekomendasi',
+        profileId: 'mirip-benih',
+        request: request([candidate('a', 'Alpha')]),
+      );
+      expect(open.isBlocked, isFalse);
+      expect(open.items.map((i) => i.candidate.id), ['a']);
+      expect(
+        registry.listProfiles(context(isKids: true)),
+        isNotEmpty,
+      );
     });
 
     test('profil dewasa tersembunyi & nonaktif toggle mati, '

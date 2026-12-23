@@ -2,12 +2,10 @@ import 'dart:convert';
 
 import '../cache/dex_index_fetch.dart';
 import '../cache/index_cache.dart';
-import '../hive/source_icon_store.dart';
-// The manga twin's fetcher already walks index.pb → index.json →
-// index.min.json and hands back this same entry type, so reuse its parsers
-// rather than keeping a second copy of the wire logic here. Dart allows the
-// import cycle; there are no top-level initialisers to order.
-import '../mihon/mihon_repo.dart';
+import 'source_icon_store.dart';
+// Shared index parsers beside the entry type (repo_index_parse.dart);
+// the manga twin delegates to the same code.
+import 'repo_index_parse.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import '../dexgate/dex_trust.dart' show IntegrityField;
@@ -399,12 +397,12 @@ class AniyomiRepo {
         ],
         parse: (bytes, isPb) {
           if (isPb) {
-            return MihonRepo.parsePbIndex(bytes, repoBaseUrl: RepoUrl(base));
+            return RepoIndexParse.parsePbIndex(bytes, repoBaseUrl: RepoUrl(base));
           }
           final text = dexIndexText(bytes);
           // An empty body is an absent file, not a schema change.
           if (text.trim().isEmpty) return const [];
-          return MihonRepo.parseIndex(text, repoBaseUrl: RepoUrl(base));
+          return RepoIndexParse.parseIndex(text, repoBaseUrl: RepoUrl(base));
         },
         force: force,
         indexCache: indexCache,

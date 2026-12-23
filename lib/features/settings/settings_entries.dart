@@ -42,7 +42,7 @@ import '../sources/source_health_dashboard_screen.dart';
 import '../sources/source_setup_wizard_screen.dart';
 import '../sources/source_health_screen.dart';
 import '../sources/sources_screen.dart';
-import 'source_priority_screen.dart';
+import '../sources/source_priority_screen.dart';
 import '../plugins/plugins_screen.dart';
 import 'connected_services_screen.dart';
 import 'settings_search_index.dart';

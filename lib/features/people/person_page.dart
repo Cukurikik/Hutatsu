@@ -7,7 +7,7 @@ import '../../core/metadata/people_service.dart';
 import '../../core/playback/playback_prefs.dart';
 import '../../core/tv/tv_back_button.dart';
 import '../../core/tv/tv_focusable.dart';
-import '../../core/tv/tv_poster_tile.dart';
+import '../../core/ui/tv_poster_tile.dart';
 import '../../core/ui/poster_card.dart';
 import '../detail/open_related.dart';
 import '../../core/models/person.dart';

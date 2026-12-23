@@ -6,7 +6,7 @@ import 'package:hive/hive.dart';
 
 import '../analytics/push_funnel.dart';
 import '../announce/announcement.dart';
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../hive/safe_box.dart';
 import '../logging/error_reporting.dart';
 import '../network/public_https_url.dart';

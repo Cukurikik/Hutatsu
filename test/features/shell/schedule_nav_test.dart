@@ -13,7 +13,7 @@ import 'package:hutatsu/core/ui/nav_prefs.dart';
 import 'package:hutatsu/features/home/home_catalogue_prefs.dart';
 import 'package:hutatsu/features/schedule/schedule_screen.dart';
 import 'package:hutatsu/features/home/search_screen.dart';
-import 'package:hutatsu/features/shell/mode_bar.dart';
+import 'package:hutatsu/core/ui/mode_bar.dart';
 import 'package:hutatsu/core/ui/dock_visibility.dart';
 import 'package:hutatsu/core/ui/frosted_surface.dart';
 import 'package:hutatsu/core/anilist/anilist_service.dart';

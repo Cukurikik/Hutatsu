@@ -10,7 +10,7 @@
 ///   tidak bisa menjangkau data tetangga, dan kunci data
 ///   tidak pernah menjadi jalur berkas;
 /// - uninstall bersih hanya menghapus data sesudah record
-///   benar-benar terhapus manager; profil Kids tidak bisa
+///   benar-benar terhapus manager; profil terbatas tidak bisa
 ///   menghapus/melihat data ekstensi NSFW, identitas belum
 ///   termuat tidak menghapus apa pun;
 /// - ekspor daftar tidak memuat byte artefak/entry, kunci
@@ -24,7 +24,7 @@
 ///   pun hanya rencana, pemasangan otomatis resmi tetap
 ///   lewat index terverifikasi + consent binding, bukan
 ///   dari berkas impor;
-/// - Kids/incognito/identitas belum termuat fail-closed
+/// - Incognito/identitas belum termuat fail-closed
 ///   untuk ekspor, impor, baca, dan tulis data.
 ///
 /// Nol network, nol kredensial, nol kode pihak ketiga.
@@ -236,7 +236,7 @@ class HutatsuPluginDataStore {
 
   /// Hapus satu kunci milik sendiri. Arah aman: boleh
   /// walau ekstensi nonaktif, asal identitas termuat dan
-  /// record ada (NSFW tersembunyi dari Kids).
+  /// record ada.
   HutatsuPluginDataDecision deleteKey(
     HutatsuManagedInstallManager manager,
     HutatsuPluginGateContext context,
@@ -251,8 +251,7 @@ class HutatsuPluginDataStore {
       return HutatsuPluginDataDecision.blocked;
     }
     final record = manager.recordFor(pluginId);
-    if (record == null ||
-        (context.isKids && record.manifest.nsfw)) {
+    if (record == null) {
       return HutatsuPluginDataDecision.notInstalled;
     }
     final namespaceKey = hutatsuPluginDataNamespaceKey(
@@ -287,15 +286,13 @@ class HutatsuPluginDataStore {
 
   /// Bersihkan data yatim: namespace yang ekstensinya
   /// tidak lagi terpasang. Butuh identitas termuat;
-  /// Kids/incognito tidak memicu pembersihan (fail-closed,
+  /// incognito tidak memicu pembersihan (fail-closed,
   /// tidak ada penghapusan atas nama profil terbatas).
   int? purgeOrphans(
     HutatsuManagedInstallManager manager,
     HutatsuPluginGateContext context,
   ) {
-    if (!context.identityLoaded ||
-        context.isKids ||
-        context.isIncognito) {
+    if (!context.identityLoaded || context.isIncognito) {
       return null;
     }
     final installed = {
@@ -510,7 +507,6 @@ HutatsuPluginCleanUninstallResult hutatsuPluginUninstallClean(
 enum HutatsuPluginListExportDecision {
   exported,
   identityNotLoaded,
-  kidsProfile,
   incognito,
 }
 
@@ -545,11 +541,6 @@ HutatsuPluginListExportResult hutatsuPluginExportList(
   if (!context.identityLoaded) {
     return const HutatsuPluginListExportResult(
       HutatsuPluginListExportDecision.identityNotLoaded,
-    );
-  }
-  if (context.isKids) {
-    return const HutatsuPluginListExportResult(
-      HutatsuPluginListExportDecision.kidsProfile,
     );
   }
   if (context.isIncognito) {
@@ -659,7 +650,6 @@ class HutatsuPluginListImportEntry {
 enum HutatsuPluginListImportDecision {
   planned,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   documentInvalid,
 }
@@ -696,9 +686,6 @@ HutatsuPluginListImportResult hutatsuPluginImportList(
     return reject(
       HutatsuPluginListImportDecision.identityNotLoaded,
     );
-  }
-  if (context.isKids) {
-    return reject(HutatsuPluginListImportDecision.kidsProfile);
   }
   if (context.isIncognito) {
     return reject(HutatsuPluginListImportDecision.incognito);

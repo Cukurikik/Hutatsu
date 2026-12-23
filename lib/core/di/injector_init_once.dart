@@ -1,10 +1,11 @@
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:get_it/get_it.dart';
 
 import '../app_mode.dart';
+import '../locator/service_locator.dart';
+
+export '../locator/service_locator.dart';
 import 'init_listener_registry.dart';
 
-final GetIt sl = GetIt.instance;
 
 bool _dependenciesReady = false;
 Future<void>? _dependenciesInitInFlight;

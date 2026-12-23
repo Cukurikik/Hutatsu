@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_mode.dart';
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../privacy/incognito_mode.dart';
 import '../profiles/viewer_profile.dart';
 import '../theme/app_colors.dart';
@@ -142,7 +142,7 @@ class _TvAlertDialogState extends State<TvAlertDialog> {
         // cannot reach the screen underneath; transport the dialog
         // does not bind (pause) still falls through. The gate is
         // the real profile, read fresh on every press (identity
-        // loaded, Kids, incognito; unregistered store fails
+        // loaded, incognito; unregistered store fails
         // closed), and shieldUnbound keeps unbound keys swallowed
         // even for a clean adult profile. The dialog binds no
         // handlers yet, so today the gate only decides swallow
@@ -151,9 +151,6 @@ class _TvAlertDialogState extends State<TvAlertDialog> {
           gateOf: tvRemoteGateReader(
             identityLoaded: () => sl.isRegistered<ViewerProfileStore>()
                 ? sl<ViewerProfileStore>().isLoadedForCurrentUser
-                : null,
-            isKids: () => sl.isRegistered<ViewerProfileStore>()
-                ? sl<ViewerProfileStore>().activeProfile.isKids
                 : null,
             incognito: () => IncognitoMode.on,
           ),

@@ -6,14 +6,12 @@ import 'package:hutatsu/core/zmode/zmode_ids.dart';
 
 ContinueGateSnapshot gate({
   bool identityLoaded = true,
-  bool isKids = false,
   bool incognito = false,
   String identityKey = 'owner:adult',
   bool adultAllowed = false,
   bool sourceNsfw = false,
 }) => ContinueGateSnapshot(
   identityLoaded: identityLoaded,
-  isKids: isKids,
   incognito: incognito,
   identityKey: identityKey,
   adultAllowed: adultAllowed,
@@ -141,10 +139,10 @@ void main() {
       );
     });
 
-    test('Kids, incognito and unloaded identity never autoplay', () {
+    test('Incognito and unloaded identity never autoplay', () {
       for (final g in [
-        gate(isKids: true),
-        gate(isKids: true, adultAllowed: true),
+        gate(incognito: true),
+        gate(incognito: true, adultAllowed: true),
         gate(incognito: true),
         gate(incognito: true, adultAllowed: true),
         gate(identityLoaded: false),
@@ -213,7 +211,7 @@ void main() {
     test('any flip invalidates the snapshot', () {
       final before = gate();
       for (final after in [
-        gate(isKids: true),
+        gate(incognito: true),
         gate(incognito: true),
         gate(identityLoaded: false),
         gate(identityKey: 'owner:other-adult'),

@@ -38,7 +38,7 @@
 ///   fetch artefak/entry apa pun; hash byte artefak
 ///   diverifikasi gate sesudah fetch.
 /// - Record NSFW disembunyikan dari daftar pada konteks
-///   Kids/incognito/identitas belum termuat, dan
+///   incognito/identitas belum termuat, dan
 ///   uninstall wajib konteks gate yang tidak terblokir;
 ///   menonaktifkan tetap selalu boleh (arah aman).
 library;
@@ -560,7 +560,7 @@ class HutatsuPluginInstallState {
   }
 
   /// Record yang boleh terlihat pada konteks ini: record
-  /// NSFW disembunyikan untuk Kids/incognito/identitas
+  /// NSFW disembunyikan untuk incognito/identitas
   /// belum termuat (nama/detailnya tidak bocor).
   List<HutatsuPluginInstalledRecord> visibleRecords(
     HutatsuPluginGateContext context,
@@ -572,13 +572,12 @@ class HutatsuPluginInstallState {
 
 /// Apakah record boleh ditampilkan pada konteks ini.
 /// Fail-closed: konteks terblokir (identitas belum
-/// termuat/Kids/incognito) menyembunyikan record NSFW.
+/// termuat/incognito) menyembunyikan record NSFW.
 bool hutatsuPluginRecordVisibleInContext(
   HutatsuPluginInstalledRecord record,
   HutatsuPluginGateContext context,
 ) {
-  final blocked =
-      !context.identityLoaded || context.isKids || context.isIncognito;
+  final blocked = !context.identityLoaded || context.isIncognito;
   return !(blocked && record.manifest.nsfw);
 }
 
@@ -1035,16 +1034,16 @@ class HutatsuPluginInstallManager {
     return gate;
   }
 
-  /// Penolakan konteks sebelum network apa pun: profil
-  /// Anak/incognito/identitas belum termuat tidak boleh
-  /// memicu fetch index/artefak sama sekali.
+  /// Penolakan konteks sebelum network apa pun:
+  /// incognito/identitas belum termuat tidak boleh
+  /// memicu fetch index/artefak sama sekali. Gate
+  /// fondasi tetap menolak install/enable isKids.
   HutatsuPluginGateDecision? _contextBlock(
     HutatsuPluginGateContext context,
   ) {
     if (!context.identityLoaded) {
       return HutatsuPluginGateDecision.identityNotLoaded;
     }
-    if (context.isKids) return HutatsuPluginGateDecision.kidsProfile;
     if (context.isIncognito) return HutatsuPluginGateDecision.incognito;
     return null;
   }
@@ -1790,7 +1789,7 @@ class HutatsuPluginInstallManager {
   /// gagal hapus artefak sesudah record hilang
   /// dilaporkan storeFailed dan artefak yatimnya
   /// dibersihkan sapuan berikutnya. Wajib konteks gate
-  /// tidak terblokir: Kids/incognito/identitas belum
+  /// tidak terblokir: incognito/identitas belum
   /// termuat tidak bisa uninstall (menonaktifkan lewat
   /// [setEnabled] tetap selalu boleh). Dokumen yang
   /// mengandung entri rusak tidak mengunci uninstall
@@ -1869,7 +1868,7 @@ class HutatsuPluginInstallManager {
   /// Ini cek sinkron untuk UI; seam eksekusi nanti wajib
   /// melewati gate fondasi penuh (termasuk hash artefak
   /// dan minAppVersion) sebelum menjalankan apa pun.
-  /// Fail-closed: Kids/incognito/identitas belum termuat,
+  /// Fail-closed: incognito/identitas belum termuat,
   /// NSFW tanpa toggle 18+, atau persetujuan sensitif
   /// tercatat tidak lagi mencakup manifest = tidak aktif,
   /// walau profil tercatat mengaktifkannya.

@@ -19,7 +19,7 @@ import 'dart:math' as math;
 ///   plugin cannot rename controls and spoof what a screen reader says.
 ///
 /// Parsing is strict: unknown fields, duplicate keys, credential-looking
-/// keys, non-declarative runtimes, ungranted capabilities, Kids/incognito
+/// keys, non-declarative runtimes, ungranted capabilities, incognito
 /// profiles, an unloaded identity, or a plugin that is not enabled for the
 /// profile all reject. The host interprets a validated plan; this file
 /// never mutates global accessibility state itself.
@@ -67,7 +67,6 @@ enum HutatsuAccessibilityContrastLevel {
 
 enum HutatsuAccessibilityPluginReject {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notEnabledForProfile,
   tooLarge,
@@ -95,14 +94,12 @@ enum HutatsuAccessibilityPluginReject {
 class HutatsuAccessibilityPluginContext {
   const HutatsuAccessibilityPluginContext({
     this.identityLoaded = false,
-    this.isKidsProfile = true,
     this.incognito = true,
     this.enabledForProfile = false,
     this.grantedCapabilities = const {},
   });
 
   final bool identityLoaded;
-  final bool isKidsProfile;
   final bool incognito;
   final bool enabledForProfile;
   final Set<HutatsuAccessibilityPluginCapability> grantedCapabilities;
@@ -253,7 +250,7 @@ abstract final class HutatsuAccessibilityPlugin {
       RegExp(r'^[a-z][a-z0-9]*(\.[a-z][a-z0-9-]*){2,}$');
   static final RegExp _versionPattern = RegExp(r'^\d+\.\d+\.\d+$');
 
-  /// Full gate: context first (Kids/incognito/unloaded identity never even
+  /// Full gate: context first (incognito/unloaded identity never even
   /// parse untrusted bytes), then strict parse, then capability grants.
   static HutatsuAccessibilityPluginResult prepare(
     List<int> bytes,
@@ -274,7 +271,7 @@ abstract final class HutatsuAccessibilityPlugin {
   }
 
   /// Re-check a previously parsed plan against a fresh context before the
-  /// host applies it (profile may have switched to Kids/incognito since).
+  /// host applies it (profile may have switched to incognito since).
   static HutatsuAccessibilityPluginReject? evaluate(
     HutatsuAccessibilityPluginPlan plan,
     HutatsuAccessibilityPluginContext context,
@@ -287,9 +284,6 @@ abstract final class HutatsuAccessibilityPlugin {
   ) {
     if (!context.identityLoaded) {
       return HutatsuAccessibilityPluginReject.identityNotLoaded;
-    }
-    if (context.isKidsProfile) {
-      return HutatsuAccessibilityPluginReject.kidsProfile;
     }
     if (context.incognito) return HutatsuAccessibilityPluginReject.incognito;
     if (!context.enabledForProfile) {

@@ -128,7 +128,7 @@ void main() {
       ),
       HomeSection(title: 'Popular', items: [_item('Safe'), _item('Other')]),
     ];
-    final kidsPool = tvScreensaverPoolFor(sections, isKids: true);
+    final kidsPool = tvScreensaverPoolFor(sections);
     expect(
       [for (final item in kidsPool) item.title],
       ['Safe', 'Other'],

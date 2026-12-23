@@ -12,7 +12,7 @@ import 'share_inbox.dart';
 /// same rule the iOS Share Extension inbox follows.
 ///
 /// Classification reuses [classifyShareItem] and its [ShareGate]
-/// so Android and iOS cannot drift apart on Kids / incognito /
+/// so Android and iOS cannot drift apart on incognito /
 /// identity / opt-out:
 /// * A Hutatsu title link (`hutatsu://open?…` or the site
 ///   `/open/` URL) opens Detail through the existing gate.
@@ -20,7 +20,7 @@ import 'share_inbox.dart';
 ///   (never fetched), exactly like an iOS "save" item.
 /// * Plain text becomes a sanitized search query — the one
 ///   action incognito may still do, because nothing persists.
-/// Kids and opt-out discard everything; an unloaded identity is
+/// Opt-out discards everything; an unloaded identity is
 /// handled by the caller parking the payload in memory until
 /// identity lands, never by guessing a profile.
 ///

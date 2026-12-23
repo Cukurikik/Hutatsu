@@ -40,9 +40,8 @@ import 'chapter_downloads_screen.dart';
 import 'downloads_screen_tv.dart';
 import 'download_center_panel.dart';
 import 'download_library_widgets.dart';
-import 'metered_download_gate.dart';
+import '../../core/download/metered_download_gate.dart';
 import 'smart_download_settings.dart';
-import '../home/search_screen.dart';
 import '../sources/sources_ui.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
@@ -56,9 +55,8 @@ class DownloadsScreen extends StatefulWidget {
   /// False when shown as a dock tab — see [settingsAppBar].
   final bool showBack;
 
-  /// Switches to the Explore (browse) dock tab. Set by the shell; when null
-  /// (pushed from Settings/Home) the empty-state action pushes the existing
-  /// [SearchScreen] instead, so both paths land on the same browse screen.
+  /// Switches to Explore dock tab; when null the empty-state action
+  /// pushes the search route (no home import, RB6 isi ulang 4).
   final VoidCallback? onBrowseSelected;
 
   @override

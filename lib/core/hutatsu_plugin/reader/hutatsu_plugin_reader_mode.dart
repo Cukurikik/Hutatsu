@@ -64,7 +64,7 @@
 /// - Opt-in per profil: fase load prepare mewajibkan
 ///   `enabledForProfile` dan perencana mewajibkan
 ///   `optedInForProfile` (default false,
-///   fail-closed). Kids/incognito/identitas belum
+///   fail-closed). Incognito/identitas belum
 ///   termuat fail-closed di prepare dan perencana,
 ///   diperiksa sebelum entry di-parse. Hash entry
 ///   terhadap pin diperiksa sebelum entry
@@ -823,7 +823,6 @@ enum HutatsuReaderModePhase { install, load }
 
 enum HutatsuReaderModePrepareReject {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notReaderKind,
   capabilityMissing,
@@ -929,15 +928,12 @@ HutatsuReaderModePrepareResult
       );
 
   // Konteks sebelum byte entry disentuh: profil
-  // Kids/incognito/belum termuat tidak mendapat
+  // Incognito/belum termuat tidak mendapat
   // bocoran isi preset.
   if (!context.identityLoaded) {
     return rejected(
       HutatsuReaderModePrepareReject.identityNotLoaded,
     );
-  }
-  if (context.isKids) {
-    return rejected(HutatsuReaderModePrepareReject.kidsProfile);
   }
   if (context.isIncognito) {
     return rejected(HutatsuReaderModePrepareReject.incognito);
@@ -1076,7 +1072,6 @@ class HutatsuReaderModeUserLimits {
 
 enum HutatsuReaderModePlanBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notOptedInForProfile,
   adultNeedsToggle,
@@ -1156,7 +1151,7 @@ class HutatsuReaderModeStyleResult {
 /// Rencanakan gaya efektif satu preset untuk jenis
 /// sumber ini. Tanpa teks bacaan: hanya jenis
 /// sumber, flag dewasa, dan id preset pilihan
-/// pengguna yang masuk. Gate identitas/Kids/
+/// pengguna yang masuk. Gate identitas/
 /// incognito/opt-in fail-closed sebelum preset
 /// dicari; paket manual divalidasi ulang; konten
 /// dewasa tanpa toggle 18+ diblokir; batas pengguna
@@ -1177,9 +1172,6 @@ HutatsuReaderModeStyleResult hutatsuPluginPlanReaderMode(
 
   if (!context.identityLoaded) {
     return blocked(HutatsuReaderModePlanBlock.identityNotLoaded);
-  }
-  if (context.isKids) {
-    return blocked(HutatsuReaderModePlanBlock.kidsProfile);
   }
   if (context.isIncognito) {
     return blocked(HutatsuReaderModePlanBlock.incognito);

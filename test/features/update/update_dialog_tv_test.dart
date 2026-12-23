@@ -23,6 +23,7 @@ class _FakeUpdateService extends UpdateService {
   Future<File> downloadApk(
     WebUrl url, {
     int expectedSize = 0,
+    String? expectedSha256,
     void Function(double progress)? onProgress,
   }) => download.future;
 }

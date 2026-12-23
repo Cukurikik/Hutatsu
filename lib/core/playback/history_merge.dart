@@ -1,8 +1,8 @@
 import 'package:hive/hive.dart';
 
 import '../privacy/incognito_mode.dart';
-import '../zmode/match_store.dart';
-import '../zmode/zmode_ids.dart';
+import '../identity/match_store.dart';
+import '../identity/zmode_ids.dart';
 import 'resume_store.dart';
 import 'watch_history.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';

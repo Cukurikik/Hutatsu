@@ -26,7 +26,7 @@ import '../../core/tracker/tracker_item_url.dart';
 import '../../l10n/l10n.dart';
 import '../../core/tracker/tracker_hub.dart';
 import '../../core/tv/tv_keys.dart';
-import '../../core/tv/tv_poster_tile.dart';
+import '../../core/ui/tv_poster_tile.dart';
 import '../../core/tv/tv_shell_tab_scope.dart';
 import '../../core/ui/poster_card.dart';
 import '../../core/poster_source/custom_poster_prefs.dart';

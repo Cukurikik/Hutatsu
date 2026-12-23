@@ -136,7 +136,7 @@ void main() {
       'lib/core/backup/backup_service.dart',
       'lib/core/notify/episode_alert_log.dart',
       'lib/core/notify/notify_sync.dart',
-      'lib/core/notify/subscription_store.dart',
+      'lib/core/subscriptions/subscription_store.dart',
       'lib/core/playback/source_health_store.dart',
       'lib/core/profiles/offline_profile_pin.dart',
       'lib/core/provider/cf_clearance_store.dart',

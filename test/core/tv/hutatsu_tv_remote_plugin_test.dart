@@ -34,7 +34,6 @@ List<int> bytesOf(Object value) => utf8.encode(jsonEncode(value));
 
 HutatsuTvRemotePluginContext openContext({
   bool identityLoaded = true,
-  bool isKidsProfile = false,
   bool incognito = false,
   bool enabledForProfile = true,
   Set<HutatsuTvRemotePluginCapability> granted = const {
@@ -45,7 +44,6 @@ HutatsuTvRemotePluginContext openContext({
 }) {
   return HutatsuTvRemotePluginContext(
     identityLoaded: identityLoaded,
-    isKidsProfile: isKidsProfile,
     incognito: incognito,
     enabledForProfile: enabledForProfile,
     grantedCapabilities: granted,
@@ -427,11 +425,6 @@ void main() {
         HutatsuTvRemotePluginReject.identityNotLoaded,
       );
       expect(
-        HutatsuTvRemotePlugin.prepare(bytes, openContext(isKidsProfile: true))
-            .reject,
-        HutatsuTvRemotePluginReject.kidsProfile,
-      );
-      expect(
         HutatsuTvRemotePlugin.prepare(bytes, openContext(incognito: true))
             .reject,
         HutatsuTvRemotePluginReject.incognito,
@@ -473,9 +466,9 @@ void main() {
       expect(
         HutatsuTvRemotePlugin.evaluate(
           result.plan!,
-          openContext(isKidsProfile: true),
+          openContext(incognito: true),
         ),
-        HutatsuTvRemotePluginReject.kidsProfile,
+        HutatsuTvRemotePluginReject.incognito,
       );
     });
   });

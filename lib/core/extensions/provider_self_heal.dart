@@ -12,7 +12,7 @@
 /// * Resmi per-situs = terkelola: rencana heal otomatis boleh disusun.
 /// * Komunitas = manual user: status dilaporkan jujur, tetapi tidak ada
 ///   rencana bump otomatis dan tidak ada aksi otomatis.
-/// * Gate Kids / incognito / identitas belum termuat / NSFW fail-closed:
+/// * Gate incognito / identitas belum termuat / NSFW fail-closed:
 ///   status tidak dinilai sama sekali (unknown), bukan ditebak.
 /// * Blacklist owner (animeindo.cloud, myanimeku) ditolak sebelum gate.
 /// * Status jujur: tanpa sinyal segar = unknown, bukan healthy/broken;
@@ -65,7 +65,6 @@ enum ProviderHealDecision {
 enum ProviderHealReason {
   blacklistedHost,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   adultNotAllowed,
   noFreshSignal,
@@ -248,17 +247,15 @@ class ProviderFixtureResult {
 class ProviderSelfHealGate {
   const ProviderSelfHealGate({
     this.identityLoaded = false,
-    this.isKidsProfile = true,
     this.incognito = true,
     this.adultSourcesAllowed = false,
   });
 
   final bool identityLoaded;
-  final bool isKidsProfile;
   final bool incognito;
   final bool adultSourcesAllowed;
 
-  bool get mayEvaluate => identityLoaded && !isKidsProfile && !incognito;
+  bool get mayEvaluate => identityLoaded && !incognito;
 }
 
 /// Usulan bump versi untuk host. Tidak pernah publish sendiri.
@@ -512,10 +509,9 @@ ProviderSelfHealPlan evaluateProviderSelfHeal({
     );
   }
 
-  // 2. Gate fail-closed: Kids/incognito/identitas/NSFW tidak dinilai.
+  // 2. Gate fail-closed: incognito/identitas/NSFW tidak dinilai.
   final gateReasons = <ProviderHealReason>[
     if (!gate.identityLoaded) ProviderHealReason.identityNotLoaded,
-    if (gate.isKidsProfile) ProviderHealReason.kidsProfile,
     if (gate.incognito) ProviderHealReason.incognito,
     if (identity.contentClass != ProviderContentClass.safe &&
         !gate.adultSourcesAllowed)

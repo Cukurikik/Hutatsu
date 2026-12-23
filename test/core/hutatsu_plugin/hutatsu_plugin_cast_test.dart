@@ -451,10 +451,19 @@ void main() {
       );
     });
 
-    test('Kids/incognito/identitas belum termuat fail-closed', () {
+    test('konteks umur tidak memblokir; incognito/identitas '
+        'belum termuat fail-closed', () {
+      // Siklus84: gate umur dicabut dari seam cast —
+      // konteks umur lama boleh cast, incognito tetap
+      // memblokir termasuk pada konteks itu.
       expect(
-        planSession(ctx: context(isKids: true)).decision,
-        HutatsuPluginCastDecision.kidsProfile,
+        planSession(ctx: context(isKids: true)).isAllowed,
+        isTrue,
+      );
+      expect(
+        planSession(ctx: context(isKids: true, isIncognito: true))
+            .decision,
+        HutatsuPluginCastDecision.incognito,
       );
       expect(
         planSession(ctx: context(isIncognito: true)).decision,

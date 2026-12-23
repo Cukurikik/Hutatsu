@@ -32,18 +32,13 @@ void main() {
       );
       expect(const ShareGate().acceptMode, ShareAcceptMode.searchOnly);
       expect(
-        const ShareGate(identityLoaded: true, isKids: true).acceptMode,
-        ShareAcceptMode.none,
-      );
-      expect(
         const ShareGate(identityLoaded: true, optedIn: false).acceptMode,
         ShareAcceptMode.none,
       );
     });
 
-    test('Kids and opt-out discard everything', () {
+    test('opt-out discards everything', () {
       for (final gate in [
-        const ShareGate(identityLoaded: true, isKids: true),
         const ShareGate(identityLoaded: true, optedIn: false),
       ]) {
         expect(
@@ -254,10 +249,14 @@ void main() {
         fullGate,
       );
       expect((d as ShareSearch).query, 'Frieren season 2');
-      expect(
-        classifyShareItem(item('x' * 501, action: ShareAction.search), fullGate),
-        isA<ShareDiscard>(),
+      // AY78: long text searches its capped head (one fate),
+      // no longer whole-discarded.
+      final long = classifyShareItem(
+        item('x' * 501, action: ShareAction.search),
+        fullGate,
       );
+      expect(long, isA<ShareSearch>());
+      expect((long as ShareSearch).query.length, 100); // sanitizeQuery cap
     });
 
     test('inbox parse: malformed dropped, deduped, capped, ordered', () {

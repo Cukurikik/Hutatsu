@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/source_pref.dart';
 
 import '../aniyomi/aniyomi_extension_service.dart';
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../mihon/mihon_extension_service.dart';
 import '../tsundoku/tsundoku_extension_service.dart';
 import '../ireader/ireader_extension_service.dart';
@@ -13,7 +13,7 @@ import '../models/provider_setting_schema.dart';
 import '../provider/cloudstream_provider.dart';
 import '../provider/provider_manager.dart';
 import '../provider/provider_registry.dart';
-import '../zmode/zmode_ids.dart';
+import '../identity/zmode_ids.dart';
 import 'source_repository.dart';
 import 'package:hutatsu/core/null_if_empty.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';

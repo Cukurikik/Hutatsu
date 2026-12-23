@@ -224,7 +224,13 @@ void main() {
           continue;
         }
         if (path == 'lib/core/logging/error_reporting.dart') {
-          // The debug() implementation.
+          // The debug() implementation (delegates to debugLog).
+          continue;
+        }
+        if (path == 'lib/core/diagnostics/debug_log.dart') {
+          // The leaf debugLog sink ErrorReporting.debug delegates
+          // to, so Hive box recovery can trace without importing
+          // the logging module (RB6 isi ulang 20).
           continue;
         }
         for (final line in codeOf(f).split('\n')) {
@@ -243,10 +249,12 @@ void main() {
 
     test('migrated call-site counts match the ronde 14 map', () {
       var debug = 0, info = 0, warning = 0, error = 0;
+      var debugLogSites = 0;
       var log = 0, logError = 0, reportError = 0, showError = 0;
       for (final f in libFiles) {
         final code = codeOf(f);
         debug += 'ErrorReporting.debug('.allMatches(code).length;
+        debugLogSites += 'debugLog('.allMatches(code).length;
         info += 'ErrorReporting.info('.allMatches(code).length;
         warning += 'ErrorReporting.warning('.allMatches(code).length;
         error += 'ErrorReporting.error('.allMatches(code).length;
@@ -299,9 +307,14 @@ void main() {
       // Audit R28: +2 situs debug kegagalan adapter berkode di
       // source_repository (kode wire + nama ekosistem, context:
       // 'source-repo'), jadi 401.
-      // Rotasi RB4 vc23896: +1 situs debug sah dari stack gabungan
-      // durian+yuzu siklus68-102 (tanpa payload pengguna), jadi 402.
-      expect(debug, 402, reason: 'debugPrint sites migrated (rotasi RB4 +1)');
+      // Rotasi RB4 vc23896: +1 situs debug sah, jadi 402.
+      // Rotasi RB6 vc23901: 4 safe_box sites pindah ke
+      // diagnostics/debugLog leaf (402 - 4), +2 situs seed repo
+      // bawaan (manifest/install gagal, tanpa URL) +1 situs wiring
+      // seed terjadwal, jadi 401.
+      expect(debug, 401, reason: 'debug sites (RB6 leaf -4, seed +3)');
+      expect(debugLogSites, 6,
+          reason: 'debugLog sites: 4 safe_box + definition + delegate');
       // Firebase F5: +1 info site (App Check monitor status line,
       // context: 'app-check', no token or user data), so 48.
       // Firebase F6: +1 info site (Performance monitor status line,
@@ -350,8 +363,9 @@ void main() {
       // Fix39: +2 toast error 'Could not remove from <tracker>' (R11)
       // dialihkan dari showGlobalSnack ke showError, jadi 26.
       // Rotasi RB1 vc23888: +1 toast error (sources locked restore
-      // failure localized), so 27.
-      expect(showError, 27, reason: 'error toast sites (fix39 +2, RB1 +1)');
+      // failure localized), so 27. Rotasi RB6 vc23901: +1 toast
+      // error open-link dari stack gabungan, jadi 28.
+      expect(showError, 28, reason: 'error toast sites (RB6 +1)');
     });
 
     test('showGlobalSnack keeps only success/info toasts', () {
@@ -359,7 +373,8 @@ void main() {
         'lib/core/mihon/mihon_manager.dart',
         'lib/core/mihon/mihon_extension_service.dart',
         'lib/core/aniyomi/aniyomi_extension_service.dart',
-        'lib/core/provider/provider_manager.dart',
+        // Rotasi RB6: AniyomiManager diekstrak dari provider_manager.
+        'lib/core/aniyomi/aniyomi_manager.dart',
         'lib/core/ui/tracker_list_sheet.dart',
         // Audit R11: only the queued-for-retry info toast stays here;
         // the could-not-remove error toast goes through showError.
@@ -388,7 +403,7 @@ void main() {
       var sites = 0;
       for (final f in libFiles) {
         final path = rel(f);
-        if (path == 'lib/core/ui/global_messenger.dart') continue;
+        if (path == 'lib/core/messenger/global_messenger.dart') continue;
         if (path == 'lib/core/logging/error_reporting.dart') continue;
         final n = 'showGlobalSnack('.allMatches(codeOf(f)).length;
         if (n > 0) {

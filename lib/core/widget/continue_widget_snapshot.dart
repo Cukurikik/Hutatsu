@@ -5,6 +5,10 @@ import '../../l10n/app_localizations_en.dart';
 import '../locale/locale_controller.dart';
 import '../playback/watch_history.dart';
 import '../privacy/adult_genre.dart';
+import '../privacy/widget_privacy_gate.dart';
+
+export '../privacy/widget_privacy_gate.dart'
+    show ContinueWidgetGate, continueWidgetTitleCap;
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Continue-watching home/lock-screen widget snapshot (ronde 75):
@@ -27,47 +31,6 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// identity that has not finished loading for the current account
 /// (boot, profile switch, logout transition) clears the widget
 /// totally instead of leaving the previous identity's entry up.
-class ContinueWidgetGate {
-  const ContinueWidgetGate({
-    this.incognito = false,
-    this.identityLoaded = false,
-    this.isKids = false,
-    this.showTitlesOptIn = false,
-    this.provenSafeSourceIds = const {},
-    this.nsfwSourceIds = const {},
-  });
-
-  /// Incognito on: clear totally, never rebuild while it lasts.
-  final bool incognito;
-
-  /// Profile store loaded for the CURRENT account. Before that the
-  /// history bucket on disk may still be the previous identity's.
-  final bool identityLoaded;
-
-  /// Kids profile: generic snapshot only, opt-in or not.
-  final bool isKids;
-
-  /// User opt-in for real titles/covers (default off).
-  final bool showTitlesOptIn;
-
-  /// Source ids proven non-NSFW across every ecosystem that
-  /// carries a per-source flag (fix H2). Titled requires
-  /// membership here; empty (the default) means nothing is
-  /// titled, fail-closed.
-  final Set<SourceId> provenSafeSourceIds;
-
-  /// Source ids flagged NSFW in ANY ecosystem. A conflicting
-  /// flag wins over a safe claim elsewhere (fail-closed), so an
-  /// id present in both sets is never titled.
-  final Set<SourceId> nsfwSourceIds;
-
-  /// Whether [sourceId] may carry a real title/cover.
-  bool sourceProvenSafe(SourceId sourceId) =>
-      provenSafeSourceIds.contains(sourceId) &&
-      !nsfwSourceIds.contains(sourceId);
-
-  bool get mustClear => incognito || !identityLoaded;
-}
 
 /// What the widget may render. [clear] removes every trace;
 /// [empty] is the honest nothing-to-continue state.
@@ -119,8 +82,6 @@ class ContinueWidgetSnapshot {
   ].join('|');
 }
 
-/// Longest title a widget may print; native re-caps at the bridge.
-const int continueWidgetTitleCap = 120;
 
 String _cleanTitle(String raw) {
   final stripped = raw

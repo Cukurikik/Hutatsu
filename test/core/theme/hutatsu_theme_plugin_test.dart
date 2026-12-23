@@ -37,7 +37,6 @@ HutatsuThemePluginContext openContext({
 }) {
   return HutatsuThemePluginContext(
     identityLoaded: true,
-    isKidsProfile: false,
     incognito: false,
     enabledForProfile: true,
     grantedCapabilities: granted,
@@ -429,24 +428,11 @@ void main() {
       expect(result.reject, HutatsuThemePluginReject.identityNotLoaded);
     });
 
-    test('Kids and incognito reject even a valid theme', () {
-      final kids = HutatsuThemePlugin.prepare(
-        bytesOf(doc()),
-        HutatsuThemePluginContext(
-          identityLoaded: true,
-          isKidsProfile: true,
-          incognito: false,
-          enabledForProfile: true,
-          grantedCapabilities: openContext().grantedCapabilities,
-        ),
-      );
-      expect(kids.reject, HutatsuThemePluginReject.kidsProfile);
-
+    test('incognito rejects even a valid theme', () {
       final incognito = HutatsuThemePlugin.prepare(
         bytesOf(doc()),
         HutatsuThemePluginContext(
           identityLoaded: true,
-          isKidsProfile: false,
           incognito: true,
           enabledForProfile: true,
           grantedCapabilities: openContext().grantedCapabilities,
@@ -460,7 +446,6 @@ void main() {
         bytesOf(doc()),
         HutatsuThemePluginContext(
           identityLoaded: true,
-          isKidsProfile: false,
           incognito: false,
           enabledForProfile: false,
           grantedCapabilities: openContext().grantedCapabilities,
@@ -482,7 +467,7 @@ void main() {
       expect(full.isOk, isTrue);
     });
 
-    test('evaluate re-checks after a profile switch to Kids', () {
+    test('evaluate re-checks after a profile switch to incognito', () {
       final plan = HutatsuThemePlugin.prepare(bytesOf(doc()), openContext())
           .plan!;
       expect(HutatsuThemePlugin.evaluate(plan, openContext()), isNull);
@@ -491,13 +476,12 @@ void main() {
           plan,
           HutatsuThemePluginContext(
             identityLoaded: true,
-            isKidsProfile: true,
-            incognito: false,
+            incognito: true,
             enabledForProfile: true,
             grantedCapabilities: openContext().grantedCapabilities,
           ),
         ),
-        HutatsuThemePluginReject.kidsProfile,
+        HutatsuThemePluginReject.incognito,
       );
     });
   });

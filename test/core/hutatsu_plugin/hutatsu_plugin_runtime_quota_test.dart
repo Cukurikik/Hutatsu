@@ -43,19 +43,11 @@ void main() {
       expect(g.trackedExtensions, 0);
     });
 
-    test('Kids ditolak walau toggle dewasa menyala', () {
+    test('tanpa gate Kids: konteks terbuka diizinkan', () {
       final g = HutatsuRuntimeQuotaGuard();
-      final r = acquire(
-        g,
-        context: const HutatsuRuntimeQuotaContext(
-          identityLoaded: true,
-          isKidsProfile: true,
-          adultToggleEnabled: true,
-          enabledForProfile: true,
-        ),
-      );
-      expect(r.decision, HutatsuRuntimeQuotaDecision.kidsProfile);
-      expect(g.trackedExtensions, 0);
+      final r = acquire(g);
+      expect(r.allowed, isTrue);
+      expect(g.trackedExtensions, 1);
     });
 
     test('incognito ditolak', () {
@@ -131,7 +123,7 @@ void main() {
         g,
         context: const HutatsuRuntimeQuotaContext(
           identityLoaded: true,
-          isKidsProfile: true,
+          isIncognito: true,
           enabledForProfile: true,
         ),
       );

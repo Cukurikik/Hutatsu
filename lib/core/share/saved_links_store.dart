@@ -101,33 +101,53 @@ class SavedLinksStore {
   /// refreshes its timestamp instead of doubling. Over-cap
   /// evicts the oldest — stated in the UI copy, never silent
   /// data invention.
-  Future<bool> save(String url, {ProfileId? expectedProfileId}) =>
-      _enqueue(() => _save(url, expectedProfileId: expectedProfileId));
+  Future<bool> save(String url, {ProfileId? expectedProfileId}) async =>
+      (await saveWithReceipt(url, expectedProfileId: expectedProfileId))
+          .isNew;
 
-  Future<bool> _save(String url, {ProfileId? expectedProfileId}) async {
+  /// AY72: tanda terima simpan — usir tertua karena cap
+  /// dilaporkan, tidak senyap.
+  Future<({bool isNew, int evicted})> saveWithReceipt(
+    String url, {
+    ProfileId? expectedProfileId,
+  }) => _enqueue(() => _save(url, expectedProfileId: expectedProfileId));
+
+  Future<({bool isNew, int evicted})> _save(
+    String url, {
+    ProfileId? expectedProfileId,
+  }) async {
     final canonical = canonicalSavedUrl(url);
-    if (canonical == null) return false;
+    if (canonical == null) return (isNew: false, evicted: 0);
     final profileId = _profileId;
     // Fix H4: a pickup that started under another profile must
     // not save into whichever profile is active by the time the
     // serialized write runs.
     if (expectedProfileId != null && expectedProfileId != profileId) {
-      return false;
+      return (isNew: false, evicted: 0);
     }
     final existing = _read(profileId);
     final isNew = existing.every((l) => l.url != canonical);
     final now = _nowMs?.call() ?? DateTime.now().millisecondsSinceEpoch;
-    final next = [
+    final kept = [
       SavedLink(url: canonical, savedAtMs: now),
       for (final link in existing)
         if (link.url != canonical) link,
-    ].take(maxLinks).toList();
+    ];
+    final next = kept.take(maxLinks).toList();
     await _box.put(_scopedKey(profileId), [
       for (final link in next) link.toMap(),
     ]);
     revision.value++;
-    return isNew;
+    return (isNew: isNew, evicted: kept.length - next.length);
   }
+
+  /// AY72: purge tautan tersimpan satu profil (hapus
+  /// profil/logout/hapus akun pemanggilnya). Id profil
+  /// yang didaur ulang mulai kosong, profil lain utuh.
+  Future<void> purgeProfile(ProfileId profileId) => _enqueue(() async {
+    await _box.delete(_scopedKey(profileId));
+    revision.value++;
+  });
 
   Future<void> remove(String url) => _enqueue(() => _remove(url));
 

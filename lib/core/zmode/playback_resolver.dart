@@ -7,7 +7,7 @@ import '../models/video_source.dart';
 import '../playback/source_health_store.dart';
 import '../playback/source_transparency.dart';
 import '../privacy/incognito_mode.dart';
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../provider/cf_solve_needed.dart';
 import '../provider/cloudstream_provider.dart';
 import '../provider/js_engine.dart';

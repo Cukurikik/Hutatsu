@@ -134,14 +134,22 @@ void main() {
       );
     });
 
-    test('Kids/incognito/identitas/NSFW menolak sebelum '
-        'entry ditafsirkan', () {
+    test('incognito/identitas/NSFW menolak sebelum '
+        'entry ditafsirkan, konteks umur tidak memblokir', () {
       // Entry runtime js: bila entry ditafsirkan lebih
       // dulu keputusannya runtimeNotDeclarative.
       final jsEntry = entryBytes(runtime: 'js');
       expect(
         open(ctx: context(isKids: true), entry: jsEntry).decision,
-        HutatsuPluginSandboxOpenDecision.kidsProfile,
+        HutatsuPluginSandboxOpenDecision.runtimeNotDeclarative,
+      );
+      expect(open(ctx: context(isKids: true)).isOpened, isTrue);
+      expect(
+        open(
+          ctx: context(isKids: true, isIncognito: true),
+          entry: jsEntry,
+        ).decision,
+        HutatsuPluginSandboxOpenDecision.incognito,
       );
       expect(
         open(ctx: context(isIncognito: true), entry: jsEntry)
@@ -247,9 +255,9 @@ void main() {
       );
     });
 
-    test('konteks segar invokasi: Kids/incognito/NSFW '
-        'berubah sesudah buka tetap tertutup, budget '
-        'tidak terpakai', () {
+    test('konteks segar invokasi: incognito/NSFW '
+        'berubah sesudah buka tetap tertutup, konteks umur '
+        'tidak memblokir, budget tidak terpakai', () {
       final session = open().session!;
       final before = session.remainingInvocations;
       expect(
@@ -258,8 +266,17 @@ void main() {
               context: context(isKids: true),
               hook: HutatsuPluginCapability.catalogProvide,
             )
+            .isAllowed,
+        isTrue,
+      );
+      expect(
+        session
+            .invoke(
+              context: context(isKids: true, isIncognito: true),
+              hook: HutatsuPluginCapability.catalogProvide,
+            )
             .decision,
-        HutatsuPluginSandboxInvokeDecision.kidsProfile,
+        HutatsuPluginSandboxInvokeDecision.incognito,
       );
       expect(
         session
@@ -279,7 +296,7 @@ void main() {
             .decision,
         HutatsuPluginSandboxInvokeDecision.identityNotLoaded,
       );
-      expect(session.remainingInvocations, before);
+      expect(session.remainingInvocations, before - 1);
 
       final nsfwSession = open(
         plugin: manifest(nsfw: true),

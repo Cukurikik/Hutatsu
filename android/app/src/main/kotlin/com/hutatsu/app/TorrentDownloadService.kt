@@ -29,6 +29,15 @@ class TorrentDownloadService : Service() {
         return START_STICKY
     }
 
+    // AY60: Android 15 caps dataSync foreground services; when the
+    // system timeout fires the service must stop itself promptly or
+    // the app is killed with a foreground-service timeout. The
+    // native engine keeps its own state and resumes on next start.
+    override fun onTimeout(startId: Int) {
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
     private fun buildNotification(): Notification {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = getSystemService(NotificationManager::class.java)

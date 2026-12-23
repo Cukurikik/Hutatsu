@@ -1694,7 +1694,7 @@ void main() {
       );
     });
 
-    test('Kids/incognito gate blocks lyrics entirely (fix M1)', () async {
+    test('incognito gate blocks lyrics entirely (fix M1)', () async {
       final manager = EchoManager(
         dio: Dio(),
         lyricsBlocked: () => true,

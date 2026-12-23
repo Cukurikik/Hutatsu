@@ -17,7 +17,7 @@ import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/profiles/viewer_profile.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/features/player/player_screen.dart';
-import 'package:hutatsu/features/player/subtitle_font_service.dart';
+import 'package:hutatsu/core/theme/subtitle_font_service.dart';
 import 'package:hutatsu/l10n/app_localizations.dart';
 
 void main() {

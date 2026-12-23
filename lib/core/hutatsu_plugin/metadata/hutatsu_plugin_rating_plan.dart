@@ -13,7 +13,7 @@
 /// kesegaran wajib memenuhi batas efektif (profil hanya
 /// memperketat host), dan rating NSFW (flag kandidat
 /// ATAU sumber) disaring bila toggle 18+ mati.
-/// Kids/incognito/identitas belum termuat ditolak
+/// Incognito/identitas belum termuat ditolak
 /// sebelum kandidat disentuh.
 ///
 /// Unknown jujur: kandidat berskor null adalah unknown
@@ -89,7 +89,6 @@ class HutatsuPluginRatingCandidate {
 enum HutatsuPluginRatingDecision {
   allowed,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notMetadataPlugin,
   capabilityNotApproved,
@@ -234,8 +233,6 @@ class HutatsuPluginRatingResult {
           'Rencana rating tervalidasi dan boleh dipakai host.',
         HutatsuPluginRatingDecision.identityNotLoaded =>
           'Identitas profil belum termuat, rating ditahan.',
-        HutatsuPluginRatingDecision.kidsProfile =>
-          'Profil Kids tidak boleh memakai plugin rating.',
         HutatsuPluginRatingDecision.incognito =>
           'Mode incognito tidak boleh memakai plugin rating.',
         HutatsuPluginRatingDecision.notMetadataPlugin =>
@@ -268,7 +265,7 @@ bool _capsValid(HutatsuPluginRatingHostCaps caps) {
 }
 
 /// Rencanakan rating gabungan. Urutan fail-closed:
-/// konteks profil (identitas/Kids/incognito) sebelum
+/// konteks profil (identitas/incognito) sebelum
 /// kandidat disentuh, lalu jenis+kemampuan+persetujuan
 /// eksplisit, NSFW plugin, profil ada, permintaan sah,
 /// baru penyaringan kandidat dan penggabungan. [now]
@@ -290,9 +287,6 @@ HutatsuPluginRatingResult hutatsuPluginPlanRating({
 
   if (!context.identityLoaded) {
     return blocked(HutatsuPluginRatingDecision.identityNotLoaded);
-  }
-  if (context.isKids) {
-    return blocked(HutatsuPluginRatingDecision.kidsProfile);
   }
   if (context.isIncognito) {
     return blocked(HutatsuPluginRatingDecision.incognito);

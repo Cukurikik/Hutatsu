@@ -14,7 +14,7 @@ import 'reader_auto_scroll_ui.dart';
 import 'reader_comfort.dart';
 import 'reader_pull_chapter.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
-import '../player/subtitle_font_service.dart';
+import '../../core/theme/subtitle_font_service.dart';
 import 'novel_reader_theme.dart';
 import 'novel_reader_load_tts.dart';
 import 'novel_reader_scroll_nav.dart';

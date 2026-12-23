@@ -8,13 +8,11 @@ import 'package:hutatsu/core/tv/tv_remote_scope.dart';
 
 const cleanGate = TvRemoteGate(
   identityLoaded: true,
-  isKids: false,
   incognito: false,
 );
-const kidsGate = TvRemoteGate(
+const closedGate = TvRemoteGate(
   identityLoaded: true,
-  isKids: true,
-  incognito: false,
+  incognito: true,
 );
 
 Widget harness(Widget child) {
@@ -87,7 +85,6 @@ void main() {
     test('unknown facts fail closed, proven facts pass through', () {
       final unknown = tvRemoteGateFromProfileFacts(
         identityLoaded: null,
-        isKids: null,
         incognito: null,
       );
       expect(unknown.allows(TvRemoteAction.colorRed), isFalse);
@@ -95,34 +92,30 @@ void main() {
 
       final clean = tvRemoteGateFromProfileFacts(
         identityLoaded: true,
-        isKids: false,
         incognito: false,
       );
       expect(clean.allows(TvRemoteAction.colorRed), isTrue);
 
-      final kids = tvRemoteGateFromProfileFacts(
+      final incognito = tvRemoteGateFromProfileFacts(
         identityLoaded: true,
-        isKids: true,
-        incognito: false,
+        incognito: true,
       );
-      expect(kids.blockReason(TvRemoteAction.colorRed), 'kids-profile');
-      expect(kids.allows(TvRemoteAction.pause), isTrue);
+      expect(incognito.blockReason(TvRemoteAction.colorRed), 'incognito');
+      expect(incognito.allows(TvRemoteAction.pause), isTrue);
     });
 
     test('reader is fresh per call and a throw closes the gate', () {
-      var kids = false;
+      var incognito = false;
       final reader = tvRemoteGateReader(
         identityLoaded: () => true,
-        isKids: () => kids,
-        incognito: () => false,
+        incognito: () => incognito,
       );
       expect(reader().allows(TvRemoteAction.colorGreen), isTrue);
-      kids = true;
+      incognito = true;
       expect(reader().allows(TvRemoteAction.colorGreen), isFalse);
 
       final throwing = tvRemoteGateReader(
         identityLoaded: () => throw StateError('not registered'),
-        isKids: () => false,
         incognito: () => false,
       );
       expect(throwing().allows(TvRemoteAction.colorGreen), isFalse);
@@ -156,7 +149,7 @@ void main() {
     expect(TvColorKeyBridge.debugEntryCount, 0);
   });
 
-  testWidgets('kids gate swallows colour, outer scope starved', (
+  testWidgets('closed gate swallows colour, outer scope starved', (
     tester,
   ) async {
     final inner = <TvRemoteAction>[];
@@ -178,8 +171,8 @@ void main() {
     await tester.pump();
     expect(await sendColorKey(tester, 185, 'down'), isTrue);
     expect(inner, [TvRemoteAction.colorYellow]);
-    // Profile switch to Kids closes the very next press.
-    gate = kidsGate;
+    // Gate closing shuts the very next press.
+    gate = closedGate;
     expect(await sendColorKey(tester, 185, 'down'), isTrue);
     expect(inner, [TvRemoteAction.colorYellow]);
     expect(outer, isEmpty);

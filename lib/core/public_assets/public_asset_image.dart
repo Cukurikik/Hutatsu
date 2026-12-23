@@ -14,8 +14,8 @@ import 'public_asset_resolver.dart';
 ///   non-https base renders [fallback] and makes no request.
 /// - The URL carries nothing about the viewer: no title, profile,
 ///   identity, or credentials, and no http headers are ever sent.
-///   The same generic asset is shown for every profile, so Kids
-///   and incognito sessions leak nothing and see nothing personal.
+///   The same generic asset is shown for every profile, so
+///   incognito sessions leak nothing and see nothing personal.
 /// - Errors walk the resolver chain (Images variant, then the
 ///   untransformed original) and finally land on [fallback];
 ///   a dead Worker/quota can never break the surface.

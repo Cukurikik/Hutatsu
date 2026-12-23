@@ -7,7 +7,6 @@ import 'package:hutatsu/core/platform/platform_info.dart';
 
 AppBadgeGateContext gate({
   bool identityLoaded = true,
-  bool isKids = false,
   bool isIncognito = false,
   bool adultToggle18 = false,
   bool unseenMayIncludeAdultContent = false,
@@ -15,7 +14,6 @@ AppBadgeGateContext gate({
 }) {
   return AppBadgeGateContext(
     identityLoaded: identityLoaded,
-    isKids: isKids,
     isIncognito: isIncognito,
     adultToggle18: adultToggle18,
     unseenMayIncludeAdultContent: unseenMayIncludeAdultContent,
@@ -163,13 +161,13 @@ void main() {
       expect(fake.calls, [0]);
     });
 
-    test('Kids suppresses totally even with unseen items', () async {
+    test('incognito after a requested count clears totally', () async {
       final fake = FakeBadge();
       final svc = service(fake, unseen: () => 12);
       await svc.sync(gate());
-      final result = await svc.sync(gate(isKids: true));
+      final result = await svc.sync(gate(isIncognito: true));
       expect(result.outcome, AppBadgeOutcome.suppressed);
-      expect(result.suppression, AppBadgeSuppression.kidsProfile);
+      expect(result.suppression, AppBadgeSuppression.incognito);
       expect(fake.calls, [12, 0]);
     });
 
@@ -201,24 +199,24 @@ void main() {
       expect(fake.calls, [12]);
     });
 
-    test('Kids wins over the adult toggle', () async {
+    test('identity not loaded wins over the adult toggle', () async {
       final fake = FakeBadge();
       final result = await service(fake, unseen: () => 12).sync(
         gate(
-          isKids: true,
+          identityLoaded: false,
           unseenMayIncludeAdultContent: true,
           adultToggle18: true,
         ),
       );
-      expect(result.suppression, AppBadgeSuppression.kidsProfile);
+      expect(result.suppression, AppBadgeSuppression.identityNotLoaded);
       expect(fake.calls, [0]);
     });
 
     test('repeated suppression does not spam the platform', () async {
       final fake = FakeBadge();
       final svc = service(fake, unseen: () => 12);
-      await svc.sync(gate(isKids: true));
-      final again = await svc.sync(gate(isKids: true));
+      await svc.sync(gate(isIncognito: true));
+      final again = await svc.sync(gate(isIncognito: true));
       expect(again.outcome, AppBadgeOutcome.suppressed);
       expect(fake.calls, [0]);
     });
@@ -245,12 +243,12 @@ void main() {
       expect(fake.calls, [8, 0, 2]);
     });
 
-    test('scope change into Kids clears and applies nothing', () async {
+    test('scope change into incognito clears and applies nothing', () async {
       final fake = FakeBadge();
       final svc = service(fake, unseen: () => 8);
       await svc.sync(gate(profileScope: 'profile-a'));
       final result =
-          await svc.sync(gate(profileScope: 'kids', isKids: true));
+          await svc.sync(gate(profileScope: 'profile-b', isIncognito: true));
       expect(result.outcome, AppBadgeOutcome.suppressed);
       expect(fake.calls, [8, 0]);
     });
@@ -436,9 +434,9 @@ void main() {
       final fake = FakeBadge();
       final svc = service(fake, unseen: () => 3);
       expect(svc.lastResult, isNull);
-      await svc.sync(gate(isKids: true));
+      await svc.sync(gate(isIncognito: true));
       expect(svc.lastResult?.outcome, AppBadgeOutcome.suppressed);
-      expect(svc.lastResult?.suppression, AppBadgeSuppression.kidsProfile);
+      expect(svc.lastResult?.suppression, AppBadgeSuppression.incognito);
     });
 
     test('logSummary carries no scope or content detail', () async {

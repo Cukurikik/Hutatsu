@@ -1,4 +1,4 @@
-import '../zmode/zmode_ids.dart';
+import '../identity/zmode_ids.dart';
 import 'episode.dart';
 import 'media_detail.dart';
 import 'provider_info.dart';

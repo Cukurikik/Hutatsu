@@ -13,7 +13,7 @@
 /// karangan dan bukan kosong seolah utuh).
 ///
 /// Aturan fail-closed, di atas seam/wiring:
-/// - gate Kids/incognito/identitas belum termuat/purge
+/// - gate incognito/identitas belum termuat/purge
 ///   diperiksa segar SEBELUM jaringan disentuh dan
 ///   SESUDAH byte kembali; tertutup = nol jaringan /
 ///   hasil dibuang, nol entri dan nol hitungan bocor
@@ -212,7 +212,6 @@ class HutatsuCommunityCatalogSource {
     }
     if (purge ||
         !context.identityLoaded ||
-        context.isKids ||
         context.isIncognito) {
       _fail('Katalog komunitas belum bisa dimuat.');
     }
@@ -283,7 +282,7 @@ class HutatsuCommunityCatalogSource {
         }
       }
       final bytes = await _readCapped(response.body, watch);
-      // Gate sesudah hasil kembali: flip Kids/incognito/
+      // Gate sesudah hasil kembali: flip incognito/
       // purge di tengah muat membuang katalog utuh.
       _requireGateOpen();
       return _parse(bytes);

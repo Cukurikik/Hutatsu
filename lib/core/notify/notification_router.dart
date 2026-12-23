@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../models/media_item.dart';
 import '../mode/content_mode.dart';
 import '../models/provider_info.dart';
-import '../ui/global_messenger.dart';
+import 'global_messenger.dart';
 import 'subscription_store.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';

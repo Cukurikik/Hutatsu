@@ -354,6 +354,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       final file = await widget.service.downloadApk(
         WebUrl(widget.info.apkUrl),
         expectedSize: widget.info.apkSize,
+        expectedSha256: widget.info.apkSha256,
         onProgress: (p) {
           if (mounted) setState(() => _progress = p);
         },
@@ -362,13 +363,14 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       setState(() => _progress = 1);
       // Bound the installer hand-off too: a hung platform call must
       // not leave the dialog busy forever (P0 RB4 isi ulang 12).
-      final ok = await widget.service
+      final outcome = await widget.service
           .installApk(file)
           .timeout(
             const Duration(seconds: 30),
-            onTimeout: () => false,
+            onTimeout: () => ApkInstallOutcome.failed,
           );
       if (!mounted) return;
+      final ok = outcome.isLaunched;
       if (ok && !widget.forced) {
         Navigator.of(context).pop(); // installer launched — close the dialog
       } else if (ok) {
@@ -381,7 +383,11 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       } else {
         setState(() {
           _busy = false;
-          _error = context.l10n.couldnTOpenInstaller;
+          // AY75: the permission guidance only for permission denied;
+          // other outcomes are named honestly, not blamed on settings.
+          _error = outcome == ApkInstallOutcome.permissionDenied
+              ? context.l10n.couldnTOpenInstaller
+              : context.l10n.installFailed(outcome.name);
         });
       }
     } catch (_) {

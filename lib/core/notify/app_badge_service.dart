@@ -13,10 +13,10 @@ import '../platform/platform_info.dart';
 ///   [AppBadgeService.unseenCount] reader, wired in DI to
 ///   `AnnouncementStore.unseenCount()` (the same unseen notifications
 ///   list behind the in-app bell). There is no API here that accepts a
-///   title, body, or any media detail, so an adult or Kids title can
+///   title, body, or any media detail, so an adult title can
 ///   never leak through the badge — only a capped integer crosses.
 /// - The gate is checked on every sync. Identity not loaded, an empty
-///   profile scope, a Kids profile, incognito, or unseen items that
+///   profile scope, incognito, or unseen items that
 ///   may include adult content while the 18+ toggle is off all
 ///   SUPPRESS the badge totally (clear it), rather than showing a
 ///   count whose composition the current profile must not see.
@@ -60,7 +60,6 @@ import '../platform/platform_info.dart';
 class AppBadgeGateContext {
   const AppBadgeGateContext({
     required this.identityLoaded,
-    required this.isKids,
     required this.isIncognito,
     required this.adultToggle18,
     required this.unseenMayIncludeAdultContent,
@@ -68,7 +67,6 @@ class AppBadgeGateContext {
   });
 
   final bool identityLoaded;
-  final bool isKids;
   final bool isIncognito;
 
   /// Explicit 18+ toggle on an adult profile.
@@ -124,7 +122,6 @@ enum AppBadgeOutcome {
 /// Why the gate suppressed the badge.
 enum AppBadgeSuppression {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   adultContentHidden,
 }
@@ -276,7 +273,6 @@ class AppBadgeService {
     if (!gate.identityLoaded || gate.profileScope.trim().isEmpty) {
       return AppBadgeSuppression.identityNotLoaded;
     }
-    if (gate.isKids) return AppBadgeSuppression.kidsProfile;
     if (gate.isIncognito) return AppBadgeSuppression.incognito;
     if (gate.unseenMayIncludeAdultContent && !gate.adultToggle18) {
       return AppBadgeSuppression.adultContentHidden;

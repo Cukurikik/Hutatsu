@@ -2,7 +2,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 
-import '../tracker/tracker.dart' show MediaKind, mediaKindFromName;
+import '../models/tracker.dart' show MediaKind, mediaKindFromName;
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../time/clock.dart';
 

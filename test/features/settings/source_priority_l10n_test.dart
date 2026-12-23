@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/playback/source_health_store.dart';
-import 'package:hutatsu/features/settings/source_priority_screen.dart';
+import 'package:hutatsu/features/sources/source_priority_screen.dart';
 import 'package:hutatsu/l10n/l10n.dart';
 
 void main() {

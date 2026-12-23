@@ -8,7 +8,7 @@ import 'dart:math' as math;
 /// corner radius. Nothing here executes third-party code, fetches anything,
 /// or accepts credentials. Parsing is strict and every gate is fail-closed:
 /// unknown fields, duplicate keys, credential-looking keys, non-declarative
-/// runtimes, ungranted capabilities, Kids/incognito profiles, an unloaded
+/// runtimes, ungranted capabilities, incognito profiles, an unloaded
 /// identity, or a plugin that is not enabled for the profile all reject.
 ///
 /// The host interprets a validated [HutatsuThemePluginPlan]; this file never
@@ -35,7 +35,6 @@ enum HutatsuThemePluginCapability {
 
 enum HutatsuThemePluginReject {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notEnabledForProfile,
   tooLarge,
@@ -63,14 +62,12 @@ enum HutatsuThemePluginReject {
 class HutatsuThemePluginContext {
   const HutatsuThemePluginContext({
     this.identityLoaded = false,
-    this.isKidsProfile = true,
     this.incognito = true,
     this.enabledForProfile = false,
     this.grantedCapabilities = const {},
   });
 
   final bool identityLoaded;
-  final bool isKidsProfile;
   final bool incognito;
   final bool enabledForProfile;
   final Set<HutatsuThemePluginCapability> grantedCapabilities;
@@ -158,7 +155,7 @@ abstract final class HutatsuThemePlugin {
   static final RegExp _versionPattern = RegExp(r'^\d+\.\d+\.\d+$');
   static final RegExp _colorPattern = RegExp(r'^#[0-9A-Fa-f]{6}$');
 
-  /// Full gate: context first (Kids/incognito/unloaded identity never even
+  /// Full gate: context first (incognito/unloaded identity never even
   /// parse untrusted bytes), then strict parse, then capability grants.
   static HutatsuThemePluginResult prepare(
     List<int> bytes,
@@ -179,7 +176,7 @@ abstract final class HutatsuThemePlugin {
   }
 
   /// Re-check a previously parsed plan against a fresh context before the
-  /// host applies it (profile may have switched to Kids/incognito since).
+  /// host applies it (profile may have switched to incognito since).
   static HutatsuThemePluginReject? evaluate(
     HutatsuThemePluginPlan plan,
     HutatsuThemePluginContext context,
@@ -193,7 +190,6 @@ abstract final class HutatsuThemePlugin {
     if (!context.identityLoaded) {
       return HutatsuThemePluginReject.identityNotLoaded;
     }
-    if (context.isKidsProfile) return HutatsuThemePluginReject.kidsProfile;
     if (context.incognito) return HutatsuThemePluginReject.incognito;
     if (!context.enabledForProfile) {
       return HutatsuThemePluginReject.notEnabledForProfile;

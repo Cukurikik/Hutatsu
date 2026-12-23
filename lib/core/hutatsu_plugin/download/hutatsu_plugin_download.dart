@@ -40,7 +40,7 @@
 ///   memperbaiki layar Downloads; wiring merge wajib
 ///   memasok scope profil+akun yang benar dan tidak
 ///   boleh mengumpankan daftar global tanpa scope.
-/// - Kids/incognito/identitas belum termuat fail-closed
+/// - Incognito/identitas belum termuat fail-closed
 ///   di prepare dan planner, diperiksa sebelum entry
 ///   di-parse. Hash entry terhadap pin diperiksa sebelum
 ///   entry ditafsirkan: byte tak terikat tidak di-parse.
@@ -393,7 +393,6 @@ enum HutatsuDownloadPolicyPhase { install, load }
 
 enum HutatsuDownloadPolicyPrepareReject {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notDownloadKind,
   capabilityMissing,
@@ -481,15 +480,12 @@ HutatsuDownloadPolicyPrepareResult
       );
 
   // Konteks sebelum byte entry disentuh: profil
-  // Kids/incognito/belum termuat tidak mendapat
-  // bocoran isi kebijakan.
+  // incognito/belum termuat tidak mendapat bocoran
+  // isi kebijakan.
   if (!context.identityLoaded) {
     return rejected(
       HutatsuDownloadPolicyPrepareReject.identityNotLoaded,
     );
-  }
-  if (context.isKids) {
-    return rejected(HutatsuDownloadPolicyPrepareReject.kidsProfile);
   }
   if (context.isIncognito) {
     return rejected(HutatsuDownloadPolicyPrepareReject.incognito);
@@ -656,7 +652,6 @@ class HutatsuDownloadEnvironment {
 
 enum HutatsuDownloadPlanBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   invalidPolicy,
   invalidScope,
@@ -758,9 +753,6 @@ HutatsuDownloadQueuePlan hutatsuPluginPlanDownloadQueue(
 
   if (!context.identityLoaded) {
     return blocked(HutatsuDownloadPlanBlock.identityNotLoaded);
-  }
-  if (context.isKids) {
-    return blocked(HutatsuDownloadPlanBlock.kidsProfile);
   }
   if (context.isIncognito) {
     return blocked(HutatsuDownloadPlanBlock.incognito);

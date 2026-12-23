@@ -419,8 +419,9 @@ void main() {
   });
 
   group('gate runtime dispatch metadata', () {
-    test('Kids/incognito/identitas belum termuat memblokir '
-        'tanpa memanggil hook', () async {
+    test('isKids jalan siklus108, incognito/identitas '
+        'belum termuat memblokir tanpa memanggil hook',
+        () async {
       var calls = 0;
       final registry = registryWith(
         HutatsuMetadataPluginHooks(
@@ -432,7 +433,9 @@ void main() {
       );
       final kids =
           await registry.dispatchPoster(context(isKids: true), lookup);
-      expect(kids.block, HutatsuMetadataDispatchBlock.kidsProfile);
+      expect(kids.block, isNull);
+      expect(kids.value?.posterUrl, goodPoster.posterUrl);
+      expect(calls, 1);
       final incognito = await registry.dispatchPoster(
         context(isIncognito: true),
         lookup,
@@ -449,7 +452,7 @@ void main() {
         unknown.block,
         HutatsuMetadataDispatchBlock.identityNotLoaded,
       );
-      expect(calls, 0);
+      expect(calls, 1);
     });
 
     test('toggle NSFW mati, persetujuan sensitif dicabut, dan '

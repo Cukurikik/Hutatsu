@@ -46,7 +46,6 @@ HutatsuQuarantineCandidate candidate({
 HutatsuQuarantinePromotionContext context({
   DateTime? now,
   bool identityLoaded = true,
-  bool isKidsProfile = false,
   bool isIncognito = false,
   bool adultToggleEnabled = false,
   Set<String> officialPackageIds = const {},
@@ -56,7 +55,6 @@ HutatsuQuarantinePromotionContext context({
   return HutatsuQuarantinePromotionContext(
     now: now ?? _now,
     identityLoaded: identityLoaded,
-    isKidsProfile: isKidsProfile,
     isIncognito: isIncognito,
     adultToggleEnabled: adultToggleEnabled,
     officialPackageIds: officialPackageIds,
@@ -456,14 +454,7 @@ void main() {
       );
     });
 
-    test('Kids dan incognito: held', () {
-      expect(
-        HutatsuQuarantinePromotion.evaluate(
-          candidate(),
-          context(isKidsProfile: true),
-        ).reasons,
-        [HutatsuQuarantinePromotionReason.kidsProfile],
-      );
+    test('incognito: held', () {
       expect(
         HutatsuQuarantinePromotion.evaluate(
           candidate(),
@@ -523,7 +514,7 @@ void main() {
           actualSha256: 'd' * 64,
           scanStatus: HutatsuQuarantineScanStatus.pending,
         ),
-        context(isKidsProfile: true),
+        context(),
       );
       expect(
         decision.outcome,
@@ -534,7 +525,6 @@ void main() {
             .quarantinePeriodNotElapsed,
         HutatsuQuarantinePromotionReason.hashMismatch,
         HutatsuQuarantinePromotionReason.scanPending,
-        HutatsuQuarantinePromotionReason.kidsProfile,
       ]);
     });
 

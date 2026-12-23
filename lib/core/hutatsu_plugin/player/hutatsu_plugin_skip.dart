@@ -182,7 +182,6 @@ enum HutatsuSkipRegisterReject {
 /// memuat judul, URL, atau isi media.
 enum HutatsuSkipPlanBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   presetNotFound,
   presetInactive,
@@ -886,9 +885,6 @@ class HutatsuSkipPluginRegistry {
     if (!context.identityLoaded) {
       return HutatsuSkipPlanBlock.identityNotLoaded;
     }
-    if (context.isKids) {
-      return HutatsuSkipPlanBlock.kidsProfile;
-    }
     if (context.isIncognito) {
       return HutatsuSkipPlanBlock.incognito;
     }
@@ -897,7 +893,7 @@ class HutatsuSkipPluginRegistry {
 
   /// Plugin yang boleh jalan pada konteks runtime
   /// ini: konteks dicek ulang tiap pemakaian
-  /// sehingga pindah ke Kids/incognito, identitas
+  /// sehingga pindah ke incognito, identitas
   /// lepas, toggle 18+ mati, versi aplikasi turun,
   /// atau persetujuan sensitif (networkFetch)
   /// dicabut langsung mematikan plugin.
@@ -966,7 +962,7 @@ class HutatsuSkipPluginRegistry {
   /// pilihan pengguna dan kandidat segmen host.
   ///
   /// Urutan fail-closed: konteks runtime
-  /// (identitas/Kids/incognito) diperiksa pertama;
+  /// (identitas/incognito) diperiksa pertama;
   /// preset tak dikenal atau tidak aktif ditolak;
   /// opt-in eksplisit pengguna wajib; item dewasa
   /// hanya pada preset dewasa saat toggle 18+

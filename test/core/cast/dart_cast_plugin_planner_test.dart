@@ -9,31 +9,21 @@ import 'package:hutatsu/core/models/video_source.dart';
 
 const adult = DartCastGateContext(
   identityLoaded: true,
-  isKids: false,
   isIncognito: false,
   adultToggle18: true,
 );
 const adultNoToggle = DartCastGateContext(
   identityLoaded: true,
-  isKids: false,
   isIncognito: false,
   adultToggle18: false,
 );
-const kids = DartCastGateContext(
-  identityLoaded: true,
-  isKids: true,
-  isIncognito: false,
-  adultToggle18: true,
-);
 const incognito = DartCastGateContext(
   identityLoaded: true,
-  isKids: false,
   isIncognito: true,
   adultToggle18: true,
 );
 const unloaded = DartCastGateContext(
   identityLoaded: false,
-  isKids: false,
   isIncognito: false,
   adultToggle18: true,
 );
@@ -158,10 +148,9 @@ void main() {
       planner.discover(adult, profiles: [dlnaProfile], consentApproved: true);
 
   group('gate fail-closed before discovery/session/metadata', () {
-    test('kids/incognito/unloaded/consent/plugin-nsfw/media-nsfw '
+    test('incognito/unloaded/consent/plugin-nsfw/media-nsfw '
         'never touch discovery', () async {
       final cases = <(DartCastGateContext, bool, bool, bool, CastPluginBlock)>[
-        (kids, true, false, false, CastPluginBlock.kidsProfile),
         (incognito, true, false, false, CastPluginBlock.incognito),
         (unloaded, true, false, false, CastPluginBlock.identityNotLoaded),
         (adult, false, false, false, CastPluginBlock.consentMissing),
@@ -196,11 +185,10 @@ void main() {
       expect(engine.connectCalls, 0);
     });
 
-    test('gate order: identity before kids before incognito '
+    test('gate order: identity before incognito '
         'before consent', () async {
       const all = DartCastGateContext(
         identityLoaded: false,
-        isKids: true,
         isIncognito: true,
         adultToggle18: false,
       );
@@ -271,13 +259,13 @@ void main() {
     test('startSession gate blocks before connect', () async {
       await discoverOk();
       final result = await planner.startSession(
-        kids,
+        incognito,
         targetId: 'tv-1',
         media: media(),
         consentApproved: true,
       );
       expect(result.ok, isFalse);
-      expect(result.block, CastPluginBlock.kidsProfile);
+      expect(result.block, CastPluginBlock.incognito);
       expect(engine.connectCalls, 0);
     });
   });
@@ -322,11 +310,11 @@ void main() {
     test('blocked discovery forgets previously matched targets', () async {
       await discoverOk();
       final blocked = await planner.discover(
-        kids,
+        incognito,
         profiles: [dlnaProfile],
         consentApproved: true,
       );
-      expect(blocked.block, CastPluginBlock.kidsProfile);
+      expect(blocked.block, CastPluginBlock.incognito);
       final start = await planner.startSession(
         adult,
         targetId: 'tv-1',
@@ -529,7 +517,7 @@ void main() {
       );
     });
 
-    test('profile becoming kids mid-session tears the session down',
+    test('incognito mid-session tears the session down',
         () async {
       await discoverOk();
       await planner.startSession(
@@ -538,8 +526,8 @@ void main() {
         media: media(),
         consentApproved: true,
       );
-      final block = await planner.play(kids, consentApproved: true);
-      expect(block, CastPluginBlock.kidsProfile);
+      final block = await planner.play(incognito, consentApproved: true);
+      expect(block, CastPluginBlock.incognito);
       expect(engine.sessions.single.calls, contains('disconnect'));
       expect(planner.status, CastPluginStatus.blocked);
       expect(planner.activeProfileId, isNull);

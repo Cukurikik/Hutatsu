@@ -179,12 +179,8 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     // T10: ambient artwork is only ever safe artwork. Adult titles
     // never enter the pool — not behind the adult-metadata toggle,
     // not for an adult profile — because a screensaver is read by
-    // whoever is in the room. A missing profile store reads as Kids
-    // (proven-safe only) and an unreadable NSFW registry empties the
-    // pool instead of guessing.
-    final profiles = sl.isRegistered<ViewerProfileStore>()
-        ? sl<ViewerProfileStore>()
-        : null;
+    // whoever is in the room. An unreadable NSFW registry empties
+    // the pool instead of guessing.
     final Set<SourceId> nsfwSourceIds;
     try {
       nsfwSourceIds = sl.isRegistered<ProviderRegistry>()
@@ -195,7 +191,6 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     }
     return tvScreensaverPoolFor(
       rows,
-      isKids: profiles?.activeProfile.isKids ?? true,
       nsfwSourceIds: nsfwSourceIds,
     );
   }

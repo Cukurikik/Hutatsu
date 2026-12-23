@@ -95,7 +95,6 @@ void main() {
   group('gate fail-closed sebelum fetch', () {
     for (final blocked in [
       context(identityLoaded: false),
-      context(isKids: true),
       context(isIncognito: true),
     ]) {
       test('konteks terblokir: nol transport', () async {
@@ -141,7 +140,7 @@ void main() {
         hasLength(2),
       );
       expect(
-        result.visiblePlugins(context(isKids: true)),
+        result.visiblePlugins(context(identityLoaded: false)),
         isEmpty,
       );
       expect(

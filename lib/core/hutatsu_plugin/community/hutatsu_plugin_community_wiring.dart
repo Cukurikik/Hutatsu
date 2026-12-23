@@ -17,7 +17,7 @@
 ///
 /// Aturan yang ditegakkan di sini, di atas seam:
 /// - gate fail-closed sebelum sumber disentuh:
-///   identitas belum termuat/Kids/incognito atau purge
+///   identitas belum termuat/incognito atau purge
 ///   profil yang sedang berjalan/gagal berarti nol
 ///   panggilan sumber dan nol pemasangan;
 /// - memuat katalog tidak pernah memasang: [loadCatalog]
@@ -237,7 +237,6 @@ class HutatsuCommunityWiring {
     if (_purgeBlocked()) return true;
     final context = _contextProvider();
     return !context.identityLoaded ||
-        context.isKids ||
         context.isIncognito;
   }
 
@@ -313,7 +312,7 @@ class HutatsuCommunityWiring {
   /// sumber terkini, pin entry + binding persetujuan
   /// wajib persis sama dengan yang diakui pengguna,
   /// rencana seam dievaluasi ulang dengan konteks/jam
-  /// segar (gate Kids/incognito/identitas, NSFW,
+  /// segar (gate incognito/identitas, NSFW,
   /// tanda tangan/hash/pindai/karantina), dan hanya
   /// kandidat segar + konfirmasi rencana seam yang
   /// diteruskan ke install wiring. Tanpa pengakuan
@@ -425,8 +424,6 @@ class HutatsuCommunityWiring {
             .identityNotLoaded =>
           HutatsuPluginInstallPlanDecision
               .identityNotLoaded,
-        HutatsuCommunityInstallDecision.kidsProfile =>
-          HutatsuPluginInstallPlanDecision.kidsProfile,
         HutatsuCommunityInstallDecision.incognito =>
           HutatsuPluginInstallPlanDecision.incognito,
         HutatsuCommunityInstallDecision

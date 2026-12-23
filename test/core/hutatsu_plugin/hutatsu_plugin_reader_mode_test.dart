@@ -716,11 +716,11 @@ void main() {
       );
     });
 
-    test('Kids, incognito, identitas belum termuat fail-closed',
+    test('incognito, identitas belum termuat fail-closed, umur via gate fondasi',
         () {
       expect(
         prepare(ctx: context(isKids: true)).reject,
-        HutatsuReaderModePrepareReject.kidsProfile,
+        HutatsuReaderModePrepareReject.gateRejected,
       );
       expect(
         prepare(ctx: context(isIncognito: true)).reject,
@@ -952,10 +952,7 @@ void main() {
     });
 
     test('gate profil dan opt-in fail-closed', () {
-      expect(
-        plan(ctx: context(isKids: true)).block,
-        HutatsuReaderModePlanBlock.kidsProfile,
-      );
+      expect(plan(ctx: context(isKids: true)).block, isNull);
       expect(
         plan(ctx: context(isIncognito: true)).block,
         HutatsuReaderModePlanBlock.incognito,

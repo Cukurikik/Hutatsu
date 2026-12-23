@@ -71,7 +71,7 @@
 /// - Opt-in per profil: fase load prepare mewajibkan
 ///   `enabledForProfile` dan perencana mewajibkan
 ///   `optedInForProfile` (default false,
-///   fail-closed). Kids/incognito/identitas belum
+///   fail-closed). Incognito/identitas belum
 ///   termuat fail-closed di prepare dan perencana,
 ///   diperiksa sebelum entry di-parse / teks
 ///   diproses. Hash entry terhadap pin diperiksa
@@ -696,7 +696,6 @@ enum HutatsuReaderDictionaryPhase { install, load }
 
 enum HutatsuReaderDictionaryPrepareReject {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notReaderKind,
   capabilityMissing,
@@ -807,16 +806,11 @@ HutatsuReaderDictionaryPrepareResult
       );
 
   // Konteks sebelum byte entry disentuh: profil
-  // Kids/incognito/belum termuat tidak mendapat
+  // Incognito/belum termuat tidak mendapat
   // bocoran isi leksikon.
   if (!context.identityLoaded) {
     return rejected(
       HutatsuReaderDictionaryPrepareReject.identityNotLoaded,
-    );
-  }
-  if (context.isKids) {
-    return rejected(
-      HutatsuReaderDictionaryPrepareReject.kidsProfile,
     );
   }
   if (context.isIncognito) {
@@ -962,7 +956,6 @@ class HutatsuReaderDictionaryUserLimits {
 
 enum HutatsuReaderDictionaryLookupBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notOptedIn,
   invalidLexicon,
@@ -1130,9 +1123,6 @@ HutatsuReaderDictionaryLookup hutatsuPluginLookupReaderDictionary(
     return blocked(
       HutatsuReaderDictionaryLookupBlock.identityNotLoaded,
     );
-  }
-  if (context.isKids) {
-    return blocked(HutatsuReaderDictionaryLookupBlock.kidsProfile);
   }
   if (context.isIncognito) {
     return blocked(HutatsuReaderDictionaryLookupBlock.incognito);

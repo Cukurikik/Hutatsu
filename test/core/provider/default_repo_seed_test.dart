@@ -1,0 +1,209 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/cache/index_cache.dart';
+import 'package:hutatsu/core/provider/default_repo_seed.dart';
+import 'package:hutatsu/core/provider/provider_downloader.dart';
+import 'package:hutatsu/core/provider/provider_manager.dart';
+import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/provider/provider_repo_registry.dart';
+import 'package:hutatsu/core/stremio/stremio_manager.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
+import 'package:hutatsu/features/sources/suggested_repos.dart';
+
+/// Owner order 23 Dec 2026: the default repository for anime/film/
+/// comic/novel is the seeded Hutatsu repository, not Stremio.
+void main() {
+  late Directory dir;
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('default-repo-seed');
+    Hive.init(dir.path);
+    await Hive.openBox<Map>(ProviderReposRegistry.boxName);
+    await Hive.openBox<Map>(ProviderRegistry.boxName);
+  });
+
+  tearDown(() async {
+    await Hive.close();
+    await dir.delete(recursive: true);
+  });
+
+  ProviderReposRegistry reposWith(String manifest) {
+    final dio = Dio()..httpClientAdapter = _ManifestAdapter(manifest);
+    return ProviderReposRegistry(
+      dio: dio,
+      indexCache: IndexCache(boxName: 'index_cache_seed_test'),
+    );
+  }
+
+  ProviderRegistry registry() =>
+      ProviderRegistry(downloader: _NoopFetcher(), manager: _NoopLoader());
+
+  final manifest = jsonEncode({
+    'name': 'Legacy Name',
+    'description': 'legacy',
+    'sources': [
+      {
+        'id': 'ani1',
+        'name': 'Ani One',
+        'version': '1.0.0',
+        'type': 'anime',
+        'lang': 'en',
+        'file': 'providers/ani1.js',
+        'nsfw': false,
+      },
+      {
+        'id': 'mov1',
+        'name': 'Mov One',
+        'version': '1.0.0',
+        'type': 'movie',
+        'lang': 'en',
+        'file': 'providers/mov1.js',
+        'nsfw': false,
+      },
+      {
+        'id': 'man1',
+        'name': 'Man One',
+        'version': '1.0.0',
+        'type': 'manga',
+        'lang': 'en',
+        'file': 'providers/man1.js',
+        'nsfw': false,
+      },
+    ],
+  });
+
+  test('default repo covers anime/movie/manga/novel, label Hutatsu', () {
+    expect(kDefaultRepoCategories, ['anime', 'movie', 'manga', 'novel']);
+    for (final c in kDefaultRepoCategories) {
+      expect(kDefaultRepoUrlByCategory[c], kDefaultRepoUrl);
+    }
+    expect(kDefaultRepoLabel, 'Hutatsu');
+    final tile = kSuggestedRepos.singleWhere(
+      (r) => r.format == SuggestedRepoFormat.hutatsu,
+    );
+    expect(tile.name, 'Hutatsu');
+    expect(tile.url, kDefaultRepoUrl);
+  });
+
+  test('seed adds repo as Hutatsu and installs anime+movie only', () async {
+    final repos = reposWith(manifest);
+    final reg = registry();
+    final result = await ensureDefaultRepoSeed(repos: repos, registry: reg);
+    expect(result.seeded, isTrue);
+    expect(result.installed, 2);
+    expect(result.failed, 0);
+    final repo = repos.get(const WebUrl(kDefaultRepoUrl));
+    expect(repo, isNotNull);
+    expect(repo!.displayName, 'Hutatsu');
+    expect(reg.getAllInstalled().map((e) => e.name), ['ani1', 'mov1']);
+    expect(reg.getAllInstalled().every((e) => e.enabled), isTrue);
+  });
+
+  test('seed is one-shot: user removal is not resurrected', () async {
+    final repos = reposWith(manifest);
+    final reg = registry();
+    await ensureDefaultRepoSeed(repos: repos, registry: reg);
+    await repos.remove(const WebUrl(kDefaultRepoUrl));
+    final again = await ensureDefaultRepoSeed(repos: repos, registry: reg);
+    expect(again.skipped, isTrue);
+    expect(repos.get(const WebUrl(kDefaultRepoUrl)), isNull);
+  });
+
+  test('manifest failure writes no marker and retries next launch', () async {
+    final repos = reposWith('not json');
+    final reg = registry();
+    final result = await ensureDefaultRepoSeed(repos: repos, registry: reg);
+    expect(result.seeded, isFalse);
+    expect(result.failed, 1);
+    final ok = await ensureDefaultRepoSeed(
+      repos: reposWith(manifest),
+      registry: reg,
+    );
+    expect(ok.seeded, isTrue);
+    expect(ok.installed, 2);
+  });
+
+  test('stremio default seed is removed and never reseeded', () async {
+    final manager = StremioManager();
+    await manager.ensureDefaultMetadata();
+    expect(
+      manager.byId(const EntityId(StremioManager.defaultMetadataId)),
+      isNotNull,
+    );
+    await manager.removeDefaultMetadataSeed();
+    expect(
+      manager.byId(const EntityId(StremioManager.defaultMetadataId)),
+      isNull,
+    );
+    await manager.ensureDefaultMetadata();
+    expect(
+      manager.byId(const EntityId(StremioManager.defaultMetadataId)),
+      isNull,
+    );
+    expect(manager.installations, isEmpty);
+  });
+}
+
+class _ManifestAdapter implements HttpClientAdapter {
+  _ManifestAdapter(this.body);
+  final String body;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    return ResponseBody.fromString(
+      body,
+      200,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _NoopFetcher implements ProviderJsFetcher {
+  @override
+  Future<CachedProvider> fetch({
+    required String name,
+    required WebUrl url,
+    bool force = false,
+  }) async => CachedProvider(
+    name: name,
+    jsCode: '',
+    url: WebUrl(url),
+    fetchedAt: DateTime.now(),
+  );
+
+  @override
+  Future<void> remove(String name) async {}
+}
+
+class _NoopLoader implements ProviderRuntimeLoader {
+  @override
+  JsProvider? get(EntityId id) => null;
+
+  @override
+  Future<void> load({
+    required SourceId sourceId,
+    required String jsSource,
+    RepoUrl originRepoUrl = const RepoUrl(''),
+    String displayName = '',
+  }) async {}
+
+  @override
+  void setSettings(SourceId sourceId, Map<String, dynamic> settings) {}
+
+  @override
+  void remove(EntityId id) {}
+}

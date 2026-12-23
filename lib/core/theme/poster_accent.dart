@@ -64,13 +64,11 @@ Color? posterAccentFromDominant(
 ///   Accent churn per hero rotation costs a full theme rebuild and
 ///   moves the D-pad focus colour under the viewer's eyes, so TV is
 ///   excluded outright rather than degraded.
-/// * [isKids] — Kids profiles never derive theme colours from artwork.
 /// * [incognito] — incognito derives nothing from what is being viewed
 ///   and keeps no trace of it in the theme.
 bool posterAccentAllowed({
   required bool optIn,
   required bool isTv,
-  required bool isKids,
   required bool incognito,
 }) =>
-    optIn && !isTv && !isKids && !incognito;
+    optIn && !isTv && !incognito;

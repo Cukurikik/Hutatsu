@@ -24,7 +24,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 /// - the focus highlight scale is a floor of at least 1.0, never a shrink.
 ///
 /// Parsing is strict: unknown fields, duplicate keys, credential-looking
-/// keys, non-declarative runtimes, ungranted capabilities, Kids/incognito
+/// keys, non-declarative runtimes, ungranted capabilities, incognito
 /// profiles, an unloaded identity, or a plugin that is not enabled for
 /// the profile all reject. The host interprets a validated plan; this
 /// file never installs a key handler itself.
@@ -124,7 +124,6 @@ enum HutatsuTvRemoteAction {
 
 enum HutatsuTvRemotePluginReject {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notEnabledForProfile,
   tooLarge,
@@ -152,14 +151,12 @@ enum HutatsuTvRemotePluginReject {
 class HutatsuTvRemotePluginContext {
   const HutatsuTvRemotePluginContext({
     this.identityLoaded = false,
-    this.isKidsProfile = true,
     this.incognito = true,
     this.enabledForProfile = false,
     this.grantedCapabilities = const {},
   });
 
   final bool identityLoaded;
-  final bool isKidsProfile;
   final bool incognito;
   final bool enabledForProfile;
   final Set<HutatsuTvRemotePluginCapability> grantedCapabilities;
@@ -320,7 +317,7 @@ abstract final class HutatsuTvRemotePlugin {
       RegExp(r'^[a-z][a-z0-9]*(\.[a-z][a-z0-9-]*){2,}$');
   static final RegExp _versionPattern = RegExp(r'^\d+\.\d+\.\d+$');
 
-  /// Full gate: context first (Kids/incognito/unloaded identity never even
+  /// Full gate: context first (incognito/unloaded identity never even
   /// parse untrusted bytes), then strict parse, then capability grants.
   static HutatsuTvRemotePluginResult prepare(
     List<int> bytes,
@@ -341,7 +338,7 @@ abstract final class HutatsuTvRemotePlugin {
   }
 
   /// Re-check a previously parsed plan against a fresh context before the
-  /// host applies it (profile may have switched to Kids/incognito since).
+  /// host applies it (profile may have switched to incognito since).
   static HutatsuTvRemotePluginReject? evaluate(
     HutatsuTvRemotePluginPlan plan,
     HutatsuTvRemotePluginContext context,
@@ -354,9 +351,6 @@ abstract final class HutatsuTvRemotePlugin {
   ) {
     if (!context.identityLoaded) {
       return HutatsuTvRemotePluginReject.identityNotLoaded;
-    }
-    if (context.isKidsProfile) {
-      return HutatsuTvRemotePluginReject.kidsProfile;
     }
     if (context.incognito) return HutatsuTvRemotePluginReject.incognito;
     if (!context.enabledForProfile) {

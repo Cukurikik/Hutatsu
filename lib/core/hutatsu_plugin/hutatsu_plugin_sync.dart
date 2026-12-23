@@ -56,7 +56,7 @@
 /// seam WAJIB memanggil
 /// [hutatsuPluginSyncValidateResponseForRequest]
 /// dengan konteks + manifest + binding TERKINI —
-/// fungsi itu menjalankan ulang gate (Kids/incognito/
+/// fungsi itu menjalankan ulang gate (incognito/
 /// persetujuan bisa berubah sesudah request), mengikat
 /// respons ke request persis (subset ref, hash backup
 /// persis), dan hanya mengizinkan egress URL ke host
@@ -1842,7 +1842,7 @@ class HutatsuPluginSyncResponseForRequestResult {
 /// sintaksis/parse saja tidak pernah cukup.
 ///
 /// Urutan fail-closed: gate pemanggilan dijalankan
-/// ULANG lebih dulu (Kids/incognito/persetujuan bisa
+/// ULANG lebih dulu (incognito/persetujuan bisa
 /// berubah sesudah request; manifest yang diganti
 /// tertangkap binding), lalu respons wajib sah
 /// sintaksis, operasi sama, dan terikat request
@@ -2044,7 +2044,6 @@ String hutatsuPluginSyncResponseRejectMessage(
 enum HutatsuPluginSyncGateDecision {
   allowed,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   manifestInvalid,
   appVersionTooOld,
@@ -2092,7 +2091,7 @@ class HutatsuPluginSyncGateResult {
 
 /// Gate satu pemanggilan operasi sync, fail-closed
 /// berurutan pola reader: identitas belum termuat →
-/// Kids → incognito → manifest sync rusak → versi
+/// incognito → manifest sync rusak → versi
 /// aplikasi terlalu lama → URL manifest
 /// non-https/privat → blacklist → URL non-kanonik →
 /// NSFW tanpa toggle 18+ → kemampuan operasi tidak
@@ -2119,9 +2118,6 @@ HutatsuPluginSyncGateResult hutatsuPluginSyncGate({
 
   if (!context.identityLoaded) {
     return decide(HutatsuPluginSyncGateDecision.identityNotLoaded);
-  }
-  if (context.isKids) {
-    return decide(HutatsuPluginSyncGateDecision.kidsProfile);
   }
   if (context.isIncognito) {
     return decide(HutatsuPluginSyncGateDecision.incognito);
@@ -2239,8 +2235,6 @@ String hutatsuPluginSyncGateMessage(
       'Plugin sync boleh dipanggil.',
     HutatsuPluginSyncGateDecision.identityNotLoaded =>
       'Profil belum termuat, plugin sync belum bisa dipanggil.',
-    HutatsuPluginSyncGateDecision.kidsProfile =>
-      'Plugin sync tidak tersedia untuk profil Anak.',
     HutatsuPluginSyncGateDecision.incognito =>
       'Plugin sync tidak bisa dipanggil dalam mode samaran.',
     HutatsuPluginSyncGateDecision.manifestInvalid =>

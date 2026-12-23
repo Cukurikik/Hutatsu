@@ -12,7 +12,7 @@
 /// [HutatsuDeclarativeUiRecord] terverifikasi:
 ///
 /// 1. Gate profil segar (identitas belum termuat/
-///    Kids/incognito) diperiksa SEBELUM sumber
+///    incognito) diperiksa SEBELUM sumber
 ///    dipanggil dan diperiksa ulang sesudah sumber
 ///    selesai; flip di tengah jalan membuang hasil
 ///    utuh. Sumber tidak pernah dipanggil saat gate
@@ -231,9 +231,10 @@ class HutatsuDeclarativeRecordLoader {
   final HutatsuPluginGateContext Function()
       _contextProvider;
 
+  // Siklus102 RB6: gate Kids dicabut; identity/
+  // incognito tetap fail-closed.
   bool _gateClosed(HutatsuPluginGateContext context) =>
       !context.identityLoaded ||
-      context.isKids ||
       context.isIncognito;
 
   /// Muat + verifikasi seluruh record terpasang.

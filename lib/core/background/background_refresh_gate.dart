@@ -1,4 +1,4 @@
-import '../notify/subscription_store.dart';
+import '../subscriptions/subscription_store.dart';
 import '../types/id_url_types.dart';
 
 /// Pub.dev round (background_fetch): the package was evaluated and

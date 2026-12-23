@@ -15,7 +15,7 @@ import 'package:hutatsu/core/playback/playback_prefs.dart'
     show kBundledSubtitleFonts;
 import 'package:hutatsu/core/playback/tv_track_helpers.dart'
     show subtitleFontAsset, subtitleFontFileName;
-import 'package:hutatsu/features/player/subtitle_font_service.dart';
+import 'package:hutatsu/core/theme/subtitle_font_service.dart';
 
 /// Transport whose body stalls mid-download: headers + a few bytes,
 /// then silence forever. Dio's receiveTimeout only bounds waiting

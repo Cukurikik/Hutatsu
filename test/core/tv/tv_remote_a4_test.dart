@@ -12,7 +12,6 @@ import 'package:hutatsu/core/tv/watch_next_payload.dart';
 
 const openGate = TvRemoteGate(
   identityLoaded: true,
-  isKids: false,
   incognito: false,
 );
 
@@ -93,11 +92,10 @@ void main() {
   });
 
   group('remote dispatch gate', () {
-    test('transport always acts, even Kids/incognito/unknown', () {
+    test('transport always acts, even incognito/unknown', () {
       for (final gate in [
         TvRemoteGate.unknown,
-        const TvRemoteGate(identityLoaded: true, isKids: true, incognito: false),
-        const TvRemoteGate(identityLoaded: true, isKids: false, incognito: true),
+        const TvRemoteGate(identityLoaded: true, incognito: true),
       ]) {
         expect(decide(TvRemoteAction.pause, gate: gate), TvRemoteDecision.act);
         expect(
@@ -117,15 +115,6 @@ void main() {
         (
           const TvRemoteGate(
             identityLoaded: true,
-            isKids: true,
-            incognito: false,
-          ),
-          'kids-profile',
-        ),
-        (
-          const TvRemoteGate(
-            identityLoaded: true,
-            isKids: false,
             incognito: true,
           ),
           'incognito',
@@ -237,13 +226,11 @@ void main() {
     const choices = TvPlaybackChoices(launcherChannelOptIn: true);
     LauncherChannelGate gate({
       bool identityLoaded = true,
-      bool isKids = false,
       bool incognito = false,
       TvCapabilities capabilities = caps,
       TvPlaybackChoices ch = choices,
     }) => LauncherChannelGate(
       identityLoaded: identityLoaded,
-      isKids: isKids,
       incognito: incognito,
       capabilities: capabilities,
       choices: ch,
@@ -272,7 +259,6 @@ void main() {
     test('every closed gate clears with a reason, never keeps', () {
       final cases = <(LauncherChannelGate, String)>[
         (gate(identityLoaded: false), 'identity-not-loaded'),
-        (gate(isKids: true), 'kids-profile'),
         (gate(incognito: true), 'incognito'),
         (gate(ch: const TvPlaybackChoices()), 'not-opted-in'),
         (

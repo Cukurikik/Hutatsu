@@ -10,7 +10,7 @@ import '../models/media_extras.dart';
 import '../models/person.dart';
 import '../models/provider_info.dart';
 import '../zmode/metadata_provider_prefs.dart';
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import 'episode_metadata_service.dart';
 import 'jikan_kitsu_metadata.dart';
 import 'title_badges.dart';

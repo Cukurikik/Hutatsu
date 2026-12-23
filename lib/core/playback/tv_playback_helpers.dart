@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../models/media_item.dart';
 import '../models/provider_info.dart';
 import '../models/watch_status.dart';
 import '../privacy/incognito_mode.dart';
-import '../zmode/zmode_ids.dart';
+import '../identity/zmode_ids.dart';
 import 'list_status_store.dart';
 import 'my_list.dart';
 import 'playback_prefs.dart';

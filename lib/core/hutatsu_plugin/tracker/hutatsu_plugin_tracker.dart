@@ -173,7 +173,6 @@ enum HutatsuTrackerRegisterReject {
 /// memuat judul, id eksternal, atau isi snapshot.
 enum HutatsuTrackerPlanBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   profileNotFound,
   profileInactive,
@@ -868,9 +867,6 @@ class HutatsuTrackerPluginRegistry {
     if (!context.identityLoaded) {
       return HutatsuTrackerPlanBlock.identityNotLoaded;
     }
-    if (context.isKids) {
-      return HutatsuTrackerPlanBlock.kidsProfile;
-    }
     if (context.isIncognito) {
       return HutatsuTrackerPlanBlock.incognito;
     }
@@ -879,7 +875,7 @@ class HutatsuTrackerPluginRegistry {
 
   /// Plugin yang boleh jalan pada konteks runtime
   /// ini: konteks dicek ulang tiap pemakaian
-  /// sehingga pindah ke Kids/incognito, identitas
+  /// sehingga pindah ke incognito, identitas
   /// lepas, toggle 18+ mati, atau persetujuan
   /// sensitif dicabut langsung mematikan plugin.
   bool _activeInContext(
@@ -945,7 +941,7 @@ class HutatsuTrackerPluginRegistry {
   /// dan/atau remote.
   ///
   /// Urutan fail-closed: konteks runtime (identitas/
-  /// Kids/incognito) diperiksa sebelum snapshot
+  /// incognito) diperiksa sebelum snapshot
   /// disentuh; plugin/profil tak dikenal atau tidak
   /// aktif ditolak; opt-in eksplisit pengguna dan
   /// akun layanan resmi terhubung wajib sebelum isi

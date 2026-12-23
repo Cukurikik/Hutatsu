@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import 'torrent_network_policy.dart';
+import 'torrent_prefs.dart';
 import 'torrent_privacy.dart';
 
 /// One progress event for a torrent DOWNLOAD (offline save), distinct from the
@@ -14,6 +16,7 @@ class TorrentDownloadProgress {
     required this.progress,
     required this.peers,
     required this.downSpeedBps,
+    this.upSpeedBps = 0,
     this.filePath,
     this.error,
   });
@@ -23,6 +26,8 @@ class TorrentDownloadProgress {
   final double progress; // 0..1
   final int peers;
   final int downSpeedBps;
+  /// AY71: upload shown honestly next to download.
+  final int upSpeedBps;
   final String? filePath; // final path/content:// once done
   final String? error;
 
@@ -33,6 +38,7 @@ class TorrentDownloadProgress {
         progress: ((m['progress'] ?? 0) as num).toDouble(),
         peers: ((m['peers'] ?? 0) as num).toInt(),
         downSpeedBps: ((m['downSpeedBps'] ?? 0) as num).toInt(),
+        upSpeedBps: ((m['upSpeedBps'] ?? 0) as num).toInt(),
         filePath: m['filePath'] as String?,
         error: m['error'] as String?,
       );
@@ -50,10 +56,21 @@ class TorrentDownloadProgress {
 /// native persistence can refuse to resume one profile's
 /// downloads under another.
 class TorrentDownloadService {
-  TorrentDownloadService({required TorrentPrivacy privacy})
-    : _privacy = privacy;
+  TorrentDownloadService({required TorrentPrivacy privacy, TorrentPrefs? prefs})
+    : _privacy = privacy,
+      _prefs = prefs;
 
   final TorrentPrivacy _privacy;
+  final TorrentPrefs? _prefs;
+
+  /// AY71 required-VPN gate (fail-closed, see TorrentService).
+  void _requireVpnGate() {
+    final gate = torrentVpnGate(
+      requireVpn: _prefs?.requireVpn ?? false,
+      transport: TorrentTransport.unknown,
+    );
+    if (!gate.allowed) throw TorrentVpnRequired(gate.reason);
+  }
 
   @visibleForTesting
   TorrentPrivacy get privacyForTest => _privacy;
@@ -77,6 +94,7 @@ class TorrentDownloadService {
     int? episode,
   }) async {
     _privacy.requireConsent();
+    _requireVpnGate();
     return _method.invokeMethod('enqueue', {
       'id': id,
       'uri': uri,
@@ -97,6 +115,7 @@ class TorrentDownloadService {
   /// refuses a download persisted under another profile.
   Future<void> resume(EntityId id) async {
     _privacy.requireConsent();
+    _requireVpnGate();
     return _method.invokeMethod('resume', {
       'id': id,
       'profileId': _privacy.profileId,
@@ -124,6 +143,7 @@ class TorrentDownloadService {
   /// this profile so the caller can reconcile its records.
   Future<List<EntityId>> resumePersisted() async {
     if (!_privacy.consented) return const [];
+    _requireVpnGate();
     final ids = await _method.invokeListMethod<String>('resumePersisted', {
       'profileId': _privacy.profileId,
     });

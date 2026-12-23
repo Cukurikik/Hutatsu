@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/aniyomi/aniyomi_repo.dart';
-import 'package:hutatsu/core/hive/source_icon_store.dart';
+import 'package:hutatsu/core/aniyomi/source_icon_store.dart';
 import 'package:hutatsu/core/mihon/mihon_repo.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 

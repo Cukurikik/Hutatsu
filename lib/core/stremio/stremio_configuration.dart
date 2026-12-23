@@ -37,7 +37,11 @@ extension StremioConfiguration on StremioManager {
       final incoming = await prepare(previous);
       await _restoreConfiguration(incoming, merge: false);
       applied = true;
-      if (incoming['seedDefault'] == true) await _ensureDefaultMetadata();
+      // Owner order 23 Dec 2026: Stremio is not a default, so a
+      // synced/restored 'seedDefault' flag no longer seeds it.
+      if (incoming['seedDefault'] == true) {
+        await _removeDefaultMetadataSeed();
+      }
       await commit();
     } catch (_) {
       if (applied) await _restoreConfiguration(previous, merge: false);

@@ -9,7 +9,7 @@ import '../models/video_source.dart';
 /// CastController, which stays the working default.
 ///
 /// Safety contract (fail-closed, same order as the plugin gate):
-/// identity not loaded -> Kids -> incognito -> NSFW media without the
+/// identity not loaded -> incognito -> NSFW media without the
 /// explicit 18+ toggle. The gate runs before discovery, session, or
 /// metadata is touched. Discovery never auto-connects; a session only
 /// starts from an explicit [DartCastAdapter.load] naming a target that
@@ -29,13 +29,11 @@ enum DartCastProtocol { chromecast, airplay, dlna }
 class DartCastGateContext {
   const DartCastGateContext({
     required this.identityLoaded,
-    required this.isKids,
     required this.isIncognito,
     required this.adultToggle18,
   });
 
   final bool identityLoaded;
-  final bool isKids;
   final bool isIncognito;
 
   /// Explicit 18+ toggle on an adult profile.
@@ -46,7 +44,6 @@ class DartCastGateContext {
 /// never carrying media or device details.
 enum DartCastBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   nsfwNeedsAdultToggle,
   disposed,
@@ -254,7 +251,6 @@ class DartCastAdapter {
   DartCastBlock? _gate(DartCastGateContext context, {required bool isNsfw}) {
     if (_disposed) return DartCastBlock.disposed;
     if (!context.identityLoaded) return DartCastBlock.identityNotLoaded;
-    if (context.isKids) return DartCastBlock.kidsProfile;
     if (context.isIncognito) return DartCastBlock.incognito;
     if (isNsfw && !context.adultToggle18) {
       return DartCastBlock.nsfwNeedsAdultToggle;

@@ -69,8 +69,8 @@ enum HutatsuPluginIndexFetchStatus {
   /// cache/bawaan sah.
   notConfigured,
 
-  /// Konteks profil memblokir (identitas belum termuat,
-  /// Kids, atau incognito); nol fetch dilakukan.
+  /// Konteks profil memblokir (identitas belum termuat
+  /// atau incognito); nol fetch dilakukan.
   gateBlocked,
 
   /// Server menjawab 429; hormati [retryAt], jangan
@@ -207,7 +207,7 @@ class HutatsuPluginIndexFetchResult {
   bool get isOk => index != null;
 
   /// Entri yang boleh tampil untuk konteks segar
-  /// pemanggil: identitas belum termuat/Kids/incognito
+  /// pemanggil: identitas belum termuat/incognito
   /// = kosong total, nsfw hanya dengan toggle 18+.
   List<HutatsuPluginManifest> visiblePlugins(
     HutatsuPluginGateContext context,
@@ -215,7 +215,6 @@ class HutatsuPluginIndexFetchResult {
     final current = index;
     if (current == null ||
         !context.identityLoaded ||
-        context.isKids ||
         context.isIncognito) {
       return const [];
     }
@@ -431,9 +430,7 @@ class HutatsuPluginIndexFetcher {
     HutatsuPluginGateContext context, {
     int attempt = 0,
   }) {
-    if (!context.identityLoaded ||
-        context.isKids ||
-        context.isIncognito) {
+    if (!context.identityLoaded || context.isIncognito) {
       return Future.value(
         const HutatsuPluginIndexFetchResult(
           status: HutatsuPluginIndexFetchStatus.gateBlocked,

@@ -3,7 +3,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 
 import '../profiles/profile_sources.dart';
-import '../update/update_service.dart';
+import '../network/update_service.dart';
 
 import 'lnreader_extension_service.dart';
 import 'lnreader_provider.dart';

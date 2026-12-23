@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../profiles/profile_sources.dart';
-import '../ui/global_messenger.dart';
-import '../di/injector.dart';
+import '../notify/global_messenger.dart';
+import '../locator/service_locator.dart';
 import '../dexgate/dex_install.dart';
 import '../platform/platform_info.dart';
 import '../dexgate/dex_trust.dart';

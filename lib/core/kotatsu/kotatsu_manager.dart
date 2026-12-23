@@ -5,7 +5,7 @@ import '../cache/index_cache.dart';
 import '../hive/safe_box.dart';
 import '../profiles/profile_sources.dart';
 import '../time/clock.dart';
-import '../ui/global_messenger.dart';
+import '../notify/global_messenger.dart';
 import 'kotatsu_extension_service.dart';
 import 'kotatsu_provider.dart';
 import 'kotatsu_update.dart';

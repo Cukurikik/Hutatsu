@@ -2,10 +2,31 @@
 <!--
     Plain http is allowed, as in other media apps: LAN / BDIX file servers and
     some provider streams are only served over http, and the native player
-    (HttpURLConnection) refuses them otherwise. The base configuration also
-    supplements trusted public roots for old TVs.
+    (HttpURLConnection) refuses them otherwise. Source hosts are arbitrary
+    (built-in providers, user-added repos/addons, LAN servers), so cleartext
+    cannot be narrowed per content domain without breaking fresh-install
+    content. The base configuration also supplements trusted public roots
+    for old TVs (see docs/security/trusted-roots.md for the provenance of
+    @raw/trusted_roots: 121 self-signed public roots, sha256-pinned by test).
+
+    The domain-config below is the safe narrowing: Hutatsu's own backend and
+    update hosts are https-only, so cleartext to them is refused outright.
+    Content/source hosts are deliberately NOT listed here.
 -->
 <network-security-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">supabase.co</domain>
+        <domain>api.github.com</domain>
+        <domain>github.com</domain>
+        <domain>raw.githubusercontent.com</domain>
+        <!-- Same anchors as base-config: without them this domain-config
+             falls back to system roots only and defeats the trusted_roots
+             supplement for Hutatsu's own hosts on old TVs (review39). -->
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/trusted_roots" />
+        </trust-anchors>
+    </domain-config>
     <!-- Supplement outdated TV CA stores without accepting arbitrary certificates. -->
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>

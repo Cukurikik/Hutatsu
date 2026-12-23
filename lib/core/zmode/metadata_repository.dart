@@ -20,7 +20,7 @@ import '../repository/source_repository.dart';
 import 'anilist_catalogue.dart';
 import 'anime_catalogue.dart';
 import 'mal_catalogue.dart';
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../playback/playback_prefs.dart';
 import '../profiles/viewer_profile.dart';
 import 'metadata_filters.dart';
@@ -367,23 +367,13 @@ class MetadataRepository implements CatalogueRepository {
   /// failed. Hardcoding TMDB/AniList here stopped being true the moment MAL
   /// and Simkl could stand in for them.
   @override
-  String displayName(SourceId sourceId) {
-    if (_isTmdb(_browseKind())) {
-      return _providerPrefs?.video == VideoProvider.simkl ? 'Simkl' : 'TMDB';
-    }
-    return _providerPrefs?.anime == AnimeProvider.mal
-        ? 'MyAnimeList'
-        : 'AniList';
-  }
+  String displayName(SourceId sourceId) => nameForKind(_browseKind());
 
-  String nameForKind(ZKind kind) {
-    if (_isTmdb(kind)) {
-      return _providerPrefs?.video == VideoProvider.simkl ? 'Simkl' : 'TMDB';
-    }
-    return _providerPrefs?.anime == AnimeProvider.mal
-        ? 'MyAnimeList'
-        : 'AniList';
-  }
+  String nameForKind(ZKind kind) => metadataProviderNameForKind(
+        kind,
+        anime: _providerPrefs?.anime,
+        video: _providerPrefs?.video,
+      );
 
   Future<MediaItem?> canonicalFor(MediaItem sourceItem) async {
     if (ZmodeIds.isZ(sourceItem.url)) return sourceItem; // already canonical

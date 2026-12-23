@@ -323,9 +323,6 @@ class OpenLinkService with WidgetsBindingObserver {
     identityLoaded:
         sl.isRegistered<ViewerProfileStore>() &&
         sl<ViewerProfileStore>().isLoadedForCurrentUser,
-    isKids:
-        sl.isRegistered<ViewerProfileStore>() &&
-        sl<ViewerProfileStore>().activeProfile.isKids,
     incognito: IncognitoMode.on,
     optedIn:
         !sl.isRegistered<PlaybackPrefs>() ||
@@ -338,14 +335,14 @@ class OpenLinkService with WidgetsBindingObserver {
   );
 
   /// Snapshots the acceptMode into the App Group so the share
-  /// sheet itself can refuse early (Kids/opt-out: none;
+  /// sheet itself can refuse early (opt-out: none;
   /// incognito/unknown identity: search-only, saving fails
   /// closed). Suite unavailable answers false; Dart pickup
   /// still gates, so nothing depends on this succeeding.
   /// Serializes acceptMode writes (fix H3): the gate is read
   /// inside the queued task, so the last write to land is
   /// always the live gate — a stale `full` queued before a
-  /// Kids/opt-out flip can never land after its `none`.
+  /// Opt-out flip can never land after its `none`.
   Future<void> _shareGateQueue = Future<void>.value();
 
   Future<void> syncShareGate() {
@@ -372,8 +369,8 @@ class OpenLinkService with WidgetsBindingObserver {
   /// search, web URL -> SavedLinksStore (canonical, never
   /// fetched, never Spotlight-indexed). Identity not loaded
   /// defers pickup with the inbox untouched — saving under the
-  /// wrong profile is the failure this refuses. Kids/opt-out
-  /// discard everything; incognito discards saves.
+  /// wrong profile is the failure this refuses. Opt-out
+  /// discards everything; incognito discards saves.
   Future<void> pickupShareInbox() {
     if (!PlatformInfo.system().isIos) return Future<void>.value();
     final run = _sharePickupQueue.then((_) => _pickupShareInbox());
@@ -397,6 +394,7 @@ class OpenLinkService with WidgetsBindingObserver {
       final items = ShareInboxItem.parseInbox(raw);
       if (items.isEmpty) return;
       var saved = 0;
+      var discarded = 0;
       var navigated = false;
       for (final item in items) {
         // Profile/incognito/opt-out may flip mid-pickup (the
@@ -424,11 +422,15 @@ class OpenLinkService with WidgetsBindingObserver {
               saved++;
             }
           case ShareDiscard():
+            discarded++;
             break;
         }
       }
       if (saved > 0) {
         ErrorReporting.showError(ShareLabels.current().linkSaved);
+      } else if (discarded > 0) {
+        // AY78 receipt: one generic blocked toast, no payload.
+        ErrorReporting.showError(ShareLabels.current().blocked);
       }
     } catch (_) {
       // No App Group / older build: nothing was received.
@@ -447,7 +449,7 @@ class OpenLinkService with WidgetsBindingObserver {
   /// behind the boot flow exactly like a deep link — the boot
   /// Retry/Continue tap is never bypassed or auto-continued.
   /// Identity unloaded leaves the payload parked native and the
-  /// identity listener retries; Kids/opt-out take and discard
+  /// identity listener retries; Opt-out takes and discards
   /// with a generic notice that names no title.
   Future<void> pickupAndroidShare() {
     if (!PlatformInfo.system().isAndroid) return Future<void>.value();
@@ -569,8 +571,7 @@ class OpenLinkService with WidgetsBindingObserver {
       // previous identity's — continue/detail must not open
       // from them. Unregistered store fails closed too.
       !sl.isRegistered<ViewerProfileStore>() ||
-      !sl<ViewerProfileStore>().isLoadedForCurrentUser ||
-      sl<ViewerProfileStore>().activeProfile.isKids;
+      !sl<ViewerProfileStore>().isLoadedForCurrentUser;
 
   bool _identityStill(String? expectedIdentityKey) =>
       expectedIdentityKey == null ||
@@ -585,18 +586,15 @@ class OpenLinkService with WidgetsBindingObserver {
   /// [continueAdultAllowedForSource]).
   ContinueGateSnapshot _continueGate(SourceId sourceId) {
     var identityLoaded = false;
-    var isKids = true;
     var identityKey = '';
     try {
       if (sl.isRegistered<ViewerProfileStore>()) {
         final profiles = sl<ViewerProfileStore>();
         identityLoaded = profiles.isLoadedForCurrentUser;
-        isKids = profiles.activeProfile.isKids;
         identityKey = profiles.torrentIdentity;
       }
     } catch (_) {
       identityLoaded = false;
-      isKids = true;
       identityKey = '';
     }
     var adultAllowed = false;
@@ -626,7 +624,6 @@ class OpenLinkService with WidgetsBindingObserver {
     }
     return ContinueGateSnapshot(
       identityLoaded: identityLoaded,
-      isKids: isKids,
       incognito: IncognitoMode.on,
       identityKey: identityKey,
       adultAllowed: adultAllowed,
@@ -646,7 +643,7 @@ class OpenLinkService with WidgetsBindingObserver {
   /// episode and position — one stop fewer than Detail — but
   /// only once a fresh detail fetch proves the classification
   /// (see [decideContinue]). History entries carry no
-  /// genre/rating, so under Kids, incognito, or an identity
+  /// genre/rating, so under incognito or an identity
   /// that has not finished loading, the title is not proven
   /// safe and nothing opens: a generic toast instead of
   /// leaking what was watched. An unknown classification, an
@@ -684,8 +681,8 @@ class OpenLinkService with WidgetsBindingObserver {
   /// snapshot or another app can forge it — so it runs the
   /// exact same resolve as the bare link (fresh classification
   /// incl. the source's NSFW flag, gate snapshot, ecosystem
-  /// switch), with the same honest Detail fallback. Kids,
-  /// incognito and an unloaded identity open nothing.
+  /// switch), with the same honest Detail fallback. Incognito
+  /// and an unloaded identity open nothing.
   void openContinueEntry(HistoryEntry entry) {
     if (rootNavigatorKey.currentState == null) return;
     if (!_continueGuard.tryBeginResolve()) return;
@@ -697,7 +694,7 @@ class OpenLinkService with WidgetsBindingObserver {
   /// Resolves [entry]'s classification through the shared
   /// [resolveContinueTarget], then plays, falls back to
   /// Detail, or opens nothing. The gate is re-read after the
-  /// fetch inside the resolver, so a profile/account/Kids/
+  /// fetch inside the resolver, so a profile/account/
   /// incognito/adult-switch/NSFW-flag flip during the resolve
   /// can never let the play (or a Detail naming the previous
   /// identity's title) through.
@@ -800,7 +797,7 @@ class OpenLinkService with WidgetsBindingObserver {
 
   /// "Search titles" (Siri/Shortcuts): the plain search screen,
   /// prefilled with the already-sanitized query when present. The
-  /// search screen's own Kids/NSFW gates apply unchanged.
+  /// search screen's own NSFW gates apply unchanged.
   void _openSearch(
     String? query, {
     int attempt = 0,
@@ -852,9 +849,9 @@ class OpenLinkService with WidgetsBindingObserver {
     }
     if (!_identityStill(expectedIdentityKey)) return;
     // A share/Spotlight link carries no genre/rating proof, so
-    // under Kids or incognito it does not open (ronde 73): the
+    // under incognito it does not open (ronde 73): the
     // index is cleared on profile switch, but a tap can race the
-    // clear, and a forged link must not bypass the Kids gate.
+    // clear, and a forged link must not bypass the gate.
     // A link that DOES prove the title adult (`ad=1`, or an
     // adult title marker) additionally needs the viewer's 18+
     // toggle on; an unregistered prefs store fails closed.
@@ -862,9 +859,6 @@ class OpenLinkService with WidgetsBindingObserver {
       identityLoaded:
           sl.isRegistered<ViewerProfileStore>() &&
           sl<ViewerProfileStore>().isLoadedForCurrentUser,
-      isKids:
-          sl.isRegistered<ViewerProfileStore>() &&
-          sl<ViewerProfileStore>().activeProfile.isKids,
       incognito: IncognitoMode.on,
       adultToggle18:
           sl.isRegistered<PlaybackPrefs>() && sl<PlaybackPrefs>().nsfwSources,

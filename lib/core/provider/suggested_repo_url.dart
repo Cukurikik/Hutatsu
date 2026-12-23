@@ -9,12 +9,12 @@ library;
 
 import '../aniyomi/aniyomi_repo.dart';
 import '../echo/echo_repo_url.dart';
-import '../hayase/hayase_repo_url.dart';
 import '../network/canonical_repo_url.dart';
-import '../nuvio/nuvio_repo_url.dart';
-import '../seanime/seanime_repo_url.dart';
-import '../shosetsu/shosetsu_repo_url.dart';
-import '../stremio/stremio_addon_url.dart';
+import '../network/hayase_repo_url.dart';
+import '../network/nuvio_repo_url.dart';
+import '../network/seanime_repo_url.dart';
+import '../network/shosetsu_repo_url.dart';
+import '../network/stremio_addon_url.dart';
 import 'cs_repo_url.dart';
 
 /// Curated one-tap repository suggestions for the extension formats Hutatsu

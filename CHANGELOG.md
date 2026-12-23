@@ -22,6 +22,13 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Rotasi RB6 vc23901: stack lemon s.d. siklus130 (arsitektur
+  modul, keamanan AY, cabut gate Kids seam plugin/Echo), reader
+  siklus95, dan repositori bawaan Hutatsu digabung ke main.
+- Repositori bawaan Hutatsu untuk anime/film/komik/novel kini
+  ditanam sekali saat pertama jalan (label Hutatsu, sumber anime +
+  film terpasang aktif); Stremio bukan lagi bawaan/default dan
+  seed metadata bawaannya dicabut (instalasi manual tetap bisa).
 - Pengaturan terjemahan satu pintu: instance translator milik
   pengguna, riwayat terjemahan per profil, terjemahan bab novel,
   dan OCR manga dengan confidence/urutan baca; metadata EPUB
@@ -90,8 +97,7 @@ build internal; nomor final rilis mengikuti urutan merge).
   (Google dilarang), terjemahan hanya lewat rantai translator
   owner + cache proxy bersama `TRANSLATOR_CACHE_PROXY_BASE_URL`
   (token tetap di proxy, kunci hash saja); tanpa konfigurasi
-  gagal jujur dan baris subtitle asli dipertahankan.
-- Aturan state/DI dan inventaris Hive kini tertulis di
+  gagal jujur dan baris subtitle asli dipertahankan.- Aturan state/DI dan inventaris Hive kini tertulis di
   `docs/STATE-DI-HIVE.md`: pola mana untuk apa (Cubit/Bloc vs
   `ChangeNotifier` vs `ValueNotifier` vs `setState`), GetIt hanya
   composition root/batas modul dengan constructor injection

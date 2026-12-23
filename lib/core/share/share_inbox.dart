@@ -16,7 +16,6 @@ import 'share_link.dart';
 /// under gates re-checked live in Dart (the extension's
 /// acceptMode snapshot is advisory; this side decides):
 ///
-/// * Kids profile: everything is discarded.
 /// * Incognito: search only — a "save" item is discarded, never
 ///   persisted under a mode that promises no traces.
 /// * Identity not loaded / unknown: saving fails closed (the
@@ -43,14 +42,12 @@ enum ShareAcceptMode { full, searchOnly, none }
 class ShareGate {
   const ShareGate({
     this.identityLoaded = false,
-    this.isKids = false,
     this.incognito = false,
     this.optedIn = true,
     this.identityKey = '',
   });
 
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
 
   /// Privacy opt-out (default on).
@@ -65,17 +62,17 @@ class ShareGate {
   /// The mode Dart snapshots for the extension UI. An unloaded
   /// identity snapshots as search-only, never full.
   ShareAcceptMode get acceptMode {
-    if (!optedIn || isKids) return ShareAcceptMode.none;
+    if (!optedIn) return ShareAcceptMode.none;
     if (incognito || !identityLoaded) return ShareAcceptMode.searchOnly;
     return ShareAcceptMode.full;
   }
 
   /// Whether an item with [action] may be processed at all.
-  /// Kids/opt-out discard everything; incognito and unknown
-  /// identity discard saves (fail-closed), search may proceed
-  /// only once identity is known not to be Kids.
+  /// Opt-out discards everything; incognito and unknown
+  /// identity discard saves (fail-closed). No age gate:
+  /// profile kind never blocks share pickup (owner order).
   bool allows(ShareAction action) {
-    if (!optedIn || isKids) return false;
+    if (!optedIn) return false;
     if (!identityLoaded) return false;
     if (incognito && action == ShareAction.save) return false;
     return true;
@@ -90,7 +87,6 @@ class ShareGate {
 bool sharePickupStillValid(ShareGate start, ShareGate live) =>
     live.identityLoaded &&
     live.identityKey == start.identityKey &&
-    live.isKids == start.isKids &&
     live.incognito == start.incognito &&
     live.optedIn == start.optedIn;
 
@@ -170,13 +166,25 @@ class ShareInboxItem {
   /// Parses the whole inbox: malformed entries dropped, deduped
   /// by value+action (the extension dedupes too; re-check here),
   /// oldest first, capped.
-  static List<ShareInboxItem> parseInbox(Object? raw) {
-    if (raw is! List) return const [];
+  static List<ShareInboxItem> parseInbox(Object? raw) =>
+      parseInboxReport(raw).items;
+
+  /// AY78: parse with a receipt — malformed/oversize entries
+  /// are counted, never silently dropped, so the caller can
+  /// show one generic blocked toast without payload content.
+  static ({List<ShareInboxItem> items, int dropped}) parseInboxReport(
+    Object? raw,
+  ) {
+    if (raw is! List) return (items: const [], dropped: 0);
     final seen = <String>{};
     final items = <ShareInboxItem>[];
+    var dropped = 0;
     for (final entry in raw) {
       final item = fromMap(entry);
-      if (item == null) continue;
+      if (item == null) {
+        dropped++;
+        continue;
+      }
       if (!seen.add('${item.action.name}|${item.value}')) continue;
       items.add(item);
       if (items.length >= maxInboxItems) break;
@@ -185,7 +193,7 @@ class ShareInboxItem {
       final byTime = a.createdAtMs.compareTo(b.createdAtMs);
       return byTime != 0 ? byTime : a.id.compareTo(b.id);
     });
-    return items;
+    return (items: items, dropped: dropped);
   }
 }
 
@@ -215,9 +223,15 @@ final class ShareSaveLink extends ShareDecision {
   final String url;
 }
 
+/// Why a share was dropped. Generic classes only — never
+/// payload, profile, or which exact check failed (AY78
+/// receipt: one localized blocked toast for all of them).
+enum ShareDiscardReason { gate, blockedScheme, oversize, emptyQuery }
+
 /// Drop the item (gate, malformed, or nothing usable).
 final class ShareDiscard extends ShareDecision {
-  const ShareDiscard();
+  const ShareDiscard([this.reason = ShareDiscardReason.gate]);
+  final ShareDiscardReason reason;
 }
 
 const _trackingParams = {
@@ -381,7 +395,9 @@ ShareDecision classifyShareItem(ShareInboxItem item, ShareGate gate) {
     'about:', 'chrome:', 'intent:', 'market:', 'tel:',
     'sms:', 'mailto:', 'vbscript:',
   ];
-  if (blockedSchemes.any(lower.startsWith)) return const ShareDiscard();
+  if (blockedSchemes.any(lower.startsWith)) {
+    return const ShareDiscard(ShareDiscardReason.blockedScheme);
+  }
   final canonical = canonicalSavedUrl(value);
   if (canonical != null) {
     // A web URL the user asked to search: search its host/path
@@ -393,16 +409,22 @@ ShareDecision classifyShareItem(ShareInboxItem item, ShareGate gate) {
         ' ',
       ),
     );
-    return query == null ? const ShareDiscard() : ShareSearch(query);
+    return query == null
+        ? const ShareDiscard(ShareDiscardReason.emptyQuery)
+        : ShareSearch(query);
   }
   // Plain text (capped tighter than URLs): search, sanitized.
   // Text asked to be "saved" has no URL to save; searching it is
   // the honest interpretation of the share-sheet intent.
-  if (value.length > ShareInboxItem.maxTextLength) {
-    return const ShareDiscard();
-  }
-  final query = AppIntentLinks.sanitizeQuery(value);
-  return query == null ? const ShareDiscard() : ShareSearch(query);
+  // AY78 one fate for long text: search the head, capped —
+  // never whole-discard what classification promised to use.
+  final head = value.length > ShareInboxItem.maxTextLength
+      ? value.substring(0, ShareInboxItem.maxTextLength)
+      : value;
+  final query = AppIntentLinks.sanitizeQuery(head);
+  return query == null
+      ? const ShareDiscard(ShareDiscardReason.emptyQuery)
+      : ShareSearch(query);
 }
 
 /// Localized share toast, resolved in Dart (12 ARB files).
@@ -412,7 +434,7 @@ class ShareLabels {
 
   /// Generic refusal for a share the gate or validator turned
   /// away. Deliberately says nothing about the shared content,
-  /// the profile, or which check failed — a Kids profile, an
+  /// the profile, or which check failed — an
   /// opt-out and a malformed payload all read the same.
   final String blocked;
 

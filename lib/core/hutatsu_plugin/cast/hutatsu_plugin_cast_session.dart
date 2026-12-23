@@ -106,7 +106,6 @@ class HutatsuPluginCastMedia {
 enum HutatsuPluginCastDecision {
   allowed,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notCastPlugin,
   capabilityNotApproved,
@@ -211,8 +210,6 @@ class HutatsuPluginCastResult {
           'Sesi cast tervalidasi dan boleh dijalankan host.',
         HutatsuPluginCastDecision.identityNotLoaded =>
           'Identitas profil belum termuat, cast ditahan.',
-        HutatsuPluginCastDecision.kidsProfile =>
-          'Profil Kids tidak boleh memakai plugin cast.',
         HutatsuPluginCastDecision.incognito =>
           'Mode incognito tidak boleh memakai plugin cast.',
         HutatsuPluginCastDecision.notCastPlugin =>
@@ -254,7 +251,7 @@ final RegExp _languageTagPattern =
     RegExp(r'^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$');
 
 /// Rencanakan sesi cast. Urutan fail-closed: konteks
-/// profil (identitas/Kids/incognito) sebelum media
+/// profil (identitas/incognito) sebelum media
 /// disentuh, lalu jenis+kemampuan+persetujuan, NSFW
 /// plugin/media, profil+target, discovery jujur, baru
 /// validasi media dan kecocokan kemampuan target.
@@ -271,9 +268,6 @@ HutatsuPluginCastResult hutatsuPluginPlanCastSession({
 
   if (!context.identityLoaded) {
     return blocked(HutatsuPluginCastDecision.identityNotLoaded);
-  }
-  if (context.isKids) {
-    return blocked(HutatsuPluginCastDecision.kidsProfile);
   }
   if (context.isIncognito) {
     return blocked(HutatsuPluginCastDecision.incognito);

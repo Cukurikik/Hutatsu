@@ -489,7 +489,7 @@ void main() {
       expect(result.succeeded, isTrue);
     });
 
-    test('Kids tetap tertutup walau registry sah',
+    test('isKids jalan walau registry sah siklus107',
         () async {
       final registry = HutatsuInterpreterRegistry();
       registry.register(
@@ -502,9 +502,8 @@ void main() {
       );
       final result =
           await f.host.execute<String>(plan(manifest()));
-      expect(result.block,
-          HutatsuExecutorHostBlock.capabilityGate);
-      expect(f.fetchCalls, 0);
+      expect(result.succeeded, isTrue);
+      expect(f.fetchCalls, 1);
     });
   });
 }

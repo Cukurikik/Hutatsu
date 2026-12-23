@@ -14,7 +14,7 @@ import 'spotlight_index.dart';
 /// Lock Screen / Dock, outside this app and outside the active
 /// profile's controls, so it is gated exactly like Spotlight
 /// ([spotlightItemAllowed] is reused, not re-implemented): adult /
-/// NSFW items never publish, Kids only proven-safe, and incognito,
+/// NSFW items never publish, and incognito,
 /// an unloaded identity, the user's Spotlight opt-out (the same
 /// "show my titles outside the app" switch), or a non-iOS platform
 /// publishes nothing and clears any activity already current.

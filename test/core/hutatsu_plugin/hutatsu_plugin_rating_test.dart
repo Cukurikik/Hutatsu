@@ -664,16 +664,20 @@ void main() {
   });
 
   group('gate rating fail-closed', () {
-    test('Kids, incognito, identitas belum termuat ditolak', () {
+    test('profil anak allowed, incognito/identitas ditolak', () {
       const candidates = [
         HutatsuPluginRatingCandidate(
           sourceId: 'sumber-utama',
           score: 8,
         ),
       ];
+      // Siklus81: gate umur dicabut total — konteks
+      // isKids (gate bersama) tidak lagi menggerbang
+      // rating; incognito/identitas tetap fail-closed
+      // dan NSFW tetap oleh toggle kebijakan di bawah.
       expect(
-        planRating(candidates, ctx: context(isKids: true)).decision,
-        HutatsuPluginRatingDecision.kidsProfile,
+        planRating(candidates, ctx: context(isKids: true)).isAllowed,
+        isTrue,
       );
       expect(
         planRating(candidates, ctx: context(isIncognito: true)).decision,

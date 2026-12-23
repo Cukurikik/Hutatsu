@@ -171,7 +171,7 @@ void main() {
 
     test(
       'gate tertutup = nol jaringan: tanpa ketukan, '
-      'Kids, incognito, identitas, purge, NSFW, '
+      'incognito, identitas, purge, NSFW, '
       'sensitif, resmi, pin rusak, blacklist',
       () async {
         final cases =
@@ -188,14 +188,6 @@ void main() {
                 (t) => _fetcher(
                   t,
                   explicitTapGate: () => false,
-                ),
-              ),
-              (
-                _candidate(),
-                (t) => _fetcher(
-                  t,
-                  contextProvider: () =>
-                      _context(isKids: true),
                 ),
               ),
               (
@@ -575,11 +567,11 @@ void main() {
       'gate flip di tengah fetch: byte dibuang, '
       'artefak tidak diambil',
       () async {
-        var kids = false;
+        var incognito = false;
         final transport = _MockTransport({
           'https://example.com/komunitas.satu/entry.json':
               () async {
-                kids = true;
+                incognito = true;
                 return _response(200, body: _entryBytes);
               },
           'https://example.com/komunitas.satu/artifact.zip':
@@ -590,7 +582,7 @@ void main() {
           _fetcher(
             transport,
             contextProvider: () =>
-                _context(isKids: kids),
+                _context(isIncognito: incognito),
           )(_candidate()),
           throwsA(
             isA<HutatsuPluginInstallFetchException>(),

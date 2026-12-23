@@ -5,7 +5,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu_source_bridge/hutatsu_source_bridge.dart';
 
 import '../aniyomi/aniyomi_extension_service.dart';
-import '../di/injector.dart' show sl;
+import '../locator/service_locator.dart' show sl;
 import '../profiles/profile_sources.dart';
 import '../profiles/viewer_profile.dart';
 import '../aniyomi/aniyomi_repo.dart';

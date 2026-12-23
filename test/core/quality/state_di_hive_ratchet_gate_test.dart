@@ -43,7 +43,9 @@ const int kSetStateBaseline = 1842;
 // hanya turun sesudah ini.
 // Rotasi RB5 vc23900: stack plum+box1 s.d. siklus118 mendarat;
 // baseline diukur ulang persis (355), ratchet tetap hanya turun.
-const int kHiveDirectOutsideStoreBaseline = 355;
+// Rotasi RB6 vc23901: +2 akses pemilik box baru (marker seed repo
+// bawaan + meta versi penyimpanan); baseline diukur ulang 357.
+const int kHiveDirectOutsideStoreBaseline = 357;
 
 /// Jumlah deklarasi pemilik maksimum untuk box bersama lama
 /// (utang terdaftar di docs/STATE-DI-HIVE.md). Box lain: 1.

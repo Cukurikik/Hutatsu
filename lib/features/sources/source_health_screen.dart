@@ -11,7 +11,6 @@ import '../../core/playback/search_source_prefs.dart';
 import '../../core/models/media_item.dart';
 import '../../core/playback/source_health_store.dart';
 import '../../core/repository/source_repository.dart';
-import '../search/bloc/search_bloc.dart' show SearchBloc;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_list_focusable.dart';
@@ -78,7 +77,7 @@ class _SourceHealthScreenState extends State<SourceHealthScreen> {
   /// list and only calls search broken when EVERY query comes back empty.
   static const List<String> _probeQueries = ['one', 'the', 'love'];
 
-  /// Deliberately shorter than [SearchBloc.sourceTimeout].
+  /// Deliberately shorter than the search per-source timeout.
   ///
   /// Search caps ONE source the user is actively waiting on, so it can afford
   /// 60s. This screen probes every installed source, so a long cap just pins a

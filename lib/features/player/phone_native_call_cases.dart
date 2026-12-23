@@ -7,7 +7,7 @@ import '../../core/di/injector.dart';
 import '../../core/stremio/stremio_ref.dart';
 import '../../core/download/download_manager.dart';
 import '../../core/download/download_record.dart';
-import '../downloads/episode_download_source_sheet.dart'
+import '../../core/download/episode_download_source_sheet.dart'
     show matchDownloadEpisode, resolveEpisodeDownloadShowId;
 import '../../core/repository/catalogue_repository.dart';
 import '../../core/discord/discord_rpc.dart';

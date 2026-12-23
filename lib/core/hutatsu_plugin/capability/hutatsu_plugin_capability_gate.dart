@@ -7,8 +7,7 @@
 /// boleh jalan bila SEMUA lapis lolos pada konteks
 /// TERKINI, bukan konteks saat pasang:
 ///
-/// 1. identitas profil termuat, bukan Kids, bukan
-///    incognito — diperiksa paling dulu, sebelum
+/// 1. identitas profil termuat, bukan incognito — diperiksa paling dulu, sebelum
 ///    manifest/hook disentuh, supaya profil terlarang
 ///    tidak mendapat oracle validasi apa pun;
 /// 2. plugin diaktifkan untuk profil ini
@@ -173,7 +172,6 @@ enum HutatsuPluginApprovalScope {
 enum HutatsuPluginCapabilityGateDecision {
   allowed,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notEnabledForProfile,
   manifestInvalid,
@@ -323,16 +321,11 @@ HutatsuPluginCapabilityGateResult
       );
 
   // Profil terlarang paling dulu: tanpa oracle
-  // validasi manifest/hook/pin untuk Kids,
-  // incognito, atau identitas belum termuat.
+  // validasi manifest/hook/pin untuk incognito
+  // atau identitas belum termuat.
   if (!context.identityLoaded) {
     return decide(
       HutatsuPluginCapabilityGateDecision.identityNotLoaded,
-    );
-  }
-  if (context.isKids) {
-    return decide(
-      HutatsuPluginCapabilityGateDecision.kidsProfile,
     );
   }
   if (context.isIncognito) {
@@ -672,8 +665,6 @@ String hutatsuPluginCapabilityGateMessage(
       'Hook plugin boleh dijalankan.',
     HutatsuPluginCapabilityGateDecision.identityNotLoaded =>
       'Profil belum termuat, hook plugin ditahan.',
-    HutatsuPluginCapabilityGateDecision.kidsProfile =>
-      'Hook plugin tidak tersedia untuk profil Anak.',
     HutatsuPluginCapabilityGateDecision.incognito =>
       'Hook plugin tidak bisa dijalankan dalam mode '
           'samaran.',

@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/di/injector.dart';
+import '../../core/playback/playback_prefs.dart';
+import '../../core/privacy/incognito_mode.dart';
+import '../../core/profiles/viewer_profile.dart';
+import '../../core/share/clipboard_paste.dart';
 import '../../core/share/saved_links_store.dart';
+import '../../core/share/share_inbox.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
+import '../home/search_screen.dart';
 
 /// Saved links from the iOS Share Extension (ronde 75), active
 /// profile only. Links are never fetched or previewed — the row
@@ -87,6 +93,18 @@ class _SavedLinksScreenState extends State<SavedLinksScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.bg,
         title: Text(context.l10n.savedLinksTitle, style: AppText.headline),
+        actions: [
+          // AY78 slice2 pintu tempel: clipboard hanya dibaca
+          // saat tombol ini diketuk, tidak pernah otomatis.
+          IconButton(
+            icon: const Icon(
+              Icons.content_paste_outlined,
+              color: AppColors.textSecondary,
+            ),
+            tooltip: context.l10n.add,
+            onPressed: () => _pasteFromClipboard(context, store),
+          ),
+        ],
       ),
       body: ValueListenableBuilder<int>(
         valueListenable: store.revision,
@@ -145,6 +163,72 @@ class _SavedLinksScreenState extends State<SavedLinksScreen> {
             },
           );
         },
+      ),
+    );
+  }
+
+  /// Live gate yang sama dengan share intent (open_link_service):
+  /// identitas belum termuat/opt-out menolak, incognito
+  /// menolak simpan. Dibaca ulang sesudah clipboard dibaca,
+  /// jadi ganti profil di tengah tidak menyimpan ke profil lain.
+  ShareGate _gate() => ShareGate(
+    identityLoaded:
+        sl.isRegistered<ViewerProfileStore>() &&
+        sl<ViewerProfileStore>().isLoadedForCurrentUser,
+    incognito: IncognitoMode.on,
+    optedIn:
+        !sl.isRegistered<PlaybackPrefs>() ||
+        sl<PlaybackPrefs>().shareExtensionEnabled,
+    identityKey: sl.isRegistered<ViewerProfileStore>()
+        ? sl<ViewerProfileStore>().torrentIdentity
+        : '',
+  );
+
+  Future<void> _pasteFromClipboard(
+    BuildContext context,
+    SavedLinksStore store,
+  ) async {
+    final gate = _gate();
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!context.mounted) return;
+    var saved = false;
+    String? searchQuery;
+    if (sharePickupStillValid(gate, _gate())) {
+      final decision = classifyClipboardPaste(data?.text, gate);
+      if (decision is ShareSearch) {
+        // AY78 slice3: teks polos tempel membuka Pencarian
+        // dengan kueri tersanitasi, bukan toast generik.
+        searchQuery = decision.query;
+      } else if (decision is ShareSaveLink) {
+        await store.saveWithReceipt(
+          decision.url,
+          expectedProfileId: sl.isRegistered<ViewerProfileStore>()
+              ? sl<ViewerProfileStore>().dataProfileId
+              : null,
+        );
+        // Duplikat menyegarkan cap waktu di store; itu tetap
+        // tanda terima jujur "tersimpan" selama identitas
+        // tidak berganti di tengah. Penolakan gate/oversize/
+        // skema jatuh ke toast generik di bawah.
+        saved = sharePickupStillValid(gate, _gate());
+      }
+    }
+    if (!context.mounted) return;
+    if (searchQuery != null && sharePickupStillValid(gate, _gate())) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SearchScreen(initialQuery: searchQuery),
+        ),
+      );
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          saved
+              ? context.l10n.savedLinkSaved
+              : context.l10n.statsShareBlocked,
+        ),
       ),
     );
   }

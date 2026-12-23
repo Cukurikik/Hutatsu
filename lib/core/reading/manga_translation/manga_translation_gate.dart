@@ -1,4 +1,4 @@
-import '../../di/injector.dart';
+import '../../locator/service_locator.dart';
 
 import '../../privacy/incognito_mode.dart';
 import '../../profiles/viewer_profile.dart';

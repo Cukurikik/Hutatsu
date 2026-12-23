@@ -4,7 +4,7 @@ import '../aniyomi/aniyomi_repo.dart';
 import '../cache/dex_index_fetch.dart';
 import '../cache/index_cache.dart';
 import '../dexgate/dex_trust.dart' show IntegrityField;
-import '../hive/source_icon_store.dart';
+import '../aniyomi/source_icon_store.dart';
 import '../mihon/mihon_extension_service.dart' show githubMirrors;
 import 'package:hutatsu/core/types/id_url_types.dart';
 

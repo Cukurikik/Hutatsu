@@ -16,6 +16,8 @@ name: Regenerate goldens
 #   test/features/backup/backup_screen_test.dart
 #   test/features/detail/detail_golden_a11y_test.dart
 #   test/features/detail/detail_komik_p0_rb2_golden_test.dart
+#   test/features/downloads/p0_library_download_flow_test.dart
+#   test/features/history/history_screen_test.dart
 #   test/features/onboarding/emuly_fresh_install_test.dart
 #   test/features/profiles/sync_collection_l10n25_test.dart
 #   test/features/reader/komik_auto_webtoon_p0_rb2_test.dart
@@ -166,6 +168,8 @@ jobs:
           test/features/backup/backup_screen_test.dart
           test/features/detail/detail_golden_a11y_test.dart
           test/features/detail/detail_komik_p0_rb2_golden_test.dart
+          test/features/downloads/p0_library_download_flow_test.dart
+          test/features/history/history_screen_test.dart
           test/features/onboarding/emuly_fresh_install_test.dart
           test/features/profiles/sync_collection_l10n25_test.dart
           test/features/reader/komik_auto_webtoon_p0_rb2_test.dart
@@ -229,6 +233,8 @@ jobs:
           test/features/backup/backup_screen_test.dart
           test/features/detail/detail_golden_a11y_test.dart
           test/features/detail/detail_komik_p0_rb2_golden_test.dart
+          test/features/downloads/p0_library_download_flow_test.dart
+          test/features/history/history_screen_test.dart
           test/features/onboarding/emuly_fresh_install_test.dart
           test/features/profiles/sync_collection_l10n25_test.dart
           test/features/reader/komik_auto_webtoon_p0_rb2_test.dart
@@ -282,7 +288,7 @@ jobs:
         run: |
           set -e
           git checkout -- pubspec.lock 2>/dev/null || true
-          OTHER=$(git status --porcelain --untracked-files=no | grep -vE 'test/goldens/|test/download/goldens/|test/features/detail/goldens/|test/features/reader/goldens/|test/features/sources/goldens/|test/features/onboarding/goldens/|test/golden/goldens/|test/provider/goldens/|test/features/auth/goldens/|test/features/backup/goldens/|test/features/profiles/goldens/|test/features/settings/goldens/' || true)
+          OTHER=$(git status --porcelain --untracked-files=no | grep -vE 'test/goldens/|test/download/goldens/|test/features/detail/goldens/|test/features/downloads/goldens/|test/features/history/goldens/|test/features/reader/goldens/|test/features/sources/goldens/|test/features/onboarding/goldens/|test/golden/goldens/|test/provider/goldens/|test/features/auth/goldens/|test/features/backup/goldens/|test/features/profiles/goldens/|test/features/settings/goldens/' || true)
           if [ -n "$OTHER" ]; then
             echo "::error::unexpected tracked files changed by --update-goldens"
             echo "$OTHER"

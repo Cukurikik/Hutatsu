@@ -6,7 +6,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-import '../profiles/profile_scope.dart';
+import '../identity/profile_scope.dart';
 
 /// Per-identity opt-out for the reading/watching streak (D8).
 ///

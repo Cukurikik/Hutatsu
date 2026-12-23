@@ -48,5 +48,8 @@
     <exclude domain="root" path="app_flutter/discord.hive.corrupt"/>
     <exclude domain="root" path="app_flutter/cf_clearance.hive"/>
     <exclude domain="root" path="app_flutter/cf_clearance.lock"/>
-    <exclude domain="root" path="app_flutter/cf_clearance.hive.corrupt"/>
-</full-backup-content>
+    <exclude domain="root" path="app_flutter/cf_clearance.hive.corrupt"/>    <!-- AY58: flutter_secure_storage data + wrapped-key prefs;
+         restored ciphertext without its Keystore key is
+         useless at best and a credential leak at worst. -->
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>
+    <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml"/></full-backup-content>

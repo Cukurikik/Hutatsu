@@ -26,7 +26,7 @@
 ///
 /// Privasi query: query pengguna hanya disentuh
 /// sesudah konteks runtime lolos (identitas termuat,
-/// bukan Kids, bukan incognito) dan plugin+preset
+/// bukan incognito) dan plugin+preset
 /// terbukti aktif; query tidak pernah dicatat,
 /// dimasukkan ke diagnostik, atau diekspor lewat
 /// toString. Kemampuan searchProvide sensitif:
@@ -189,7 +189,6 @@ enum HutatsuSearchRegisterReject {
 /// memuat query pengguna.
 enum HutatsuSearchApplyBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   presetNotFound,
   presetInactive,
@@ -955,9 +954,6 @@ class HutatsuSearchPluginRegistry {
     if (!context.identityLoaded) {
       return HutatsuSearchApplyBlock.identityNotLoaded;
     }
-    if (context.isKids) {
-      return HutatsuSearchApplyBlock.kidsProfile;
-    }
     if (context.isIncognito) {
       return HutatsuSearchApplyBlock.incognito;
     }
@@ -966,7 +962,7 @@ class HutatsuSearchPluginRegistry {
 
   /// Plugin yang boleh jalan pada konteks runtime
   /// ini: konteks dicek ulang tiap pemakaian sehingga
-  /// pindah ke Kids/incognito, identitas lepas,
+  /// pindah ke incognito, identitas lepas,
   /// toggle 18+ mati, atau persetujuan sensitif
   /// dicabut langsung mematikan plugin terkait.
   bool _activeInContext(
@@ -1029,7 +1025,7 @@ class HutatsuSearchPluginRegistry {
   /// Terapkan satu preset ke query pengguna.
   ///
   /// Urutan fail-closed: konteks runtime (identitas/
-  /// Kids/incognito) diperiksa sebelum query disentuh
+  /// incognito) diperiksa sebelum query disentuh
   /// sama sekali; plugin/preset tak dikenal atau
   /// tidak aktif ditolak tanpa membaca query; baru
   /// sesudah itu query divalidasi dan ditransformasi

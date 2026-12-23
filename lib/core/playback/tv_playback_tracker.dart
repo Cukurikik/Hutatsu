@@ -1,4 +1,4 @@
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../models/episode.dart';
 import '../tracker/simkl_playback_session.dart';
 import '../tracker/tracker_hub.dart';

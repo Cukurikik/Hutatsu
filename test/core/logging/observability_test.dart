@@ -479,8 +479,9 @@ void main() {
       // W12 fix audit: +1 baris [tag] sah dari stack merge
       // gelombang 12, jadi 250 remain.
       // Rotasi RB4 vc23896: +1 baris [tag] sah dari stack gabungan
-      // durian+yuzu, jadi 251 remain.
-      expect(remainingSingleLine, 251);
+      // durian+yuzu, jadi 251 remain. Rotasi RB6 vc23901: +2 baris
+      // [DefaultRepoSeed] kegagalan seed repo bawaan, jadi 253.
+      expect(remainingSingleLine, 253);
     });
   });
 }

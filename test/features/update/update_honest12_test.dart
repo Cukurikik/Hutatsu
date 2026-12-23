@@ -35,11 +35,12 @@ class _Fake extends UpdateService {
 
   @override
   Future<File> downloadApk(WebUrl url,
-          {int expectedSize = 0, void Function(double)? onProgress}) async =>
+          {int expectedSize = 0, String? expectedSha256, void Function(double)? onProgress}) async =>
       File('unused.apk');
 
   @override
-  Future<bool> installApk(File f) async => true;
+  Future<ApkInstallOutcome> installApk(File f) async =>
+      ApkInstallOutcome.launched;
 }
 
 const _info = UpdateInfo(

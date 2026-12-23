@@ -101,7 +101,8 @@ void main() {
     expect(find.textContaining('Pencarian'), findsOneWidget);
   });
 
-  testWidgets('Kids ditahan tampil sebagai Ditahan (id)', (tester) async {
+  testWidgets('incognito ditahan tampil sebagai Ditahan (id)',
+      (tester) async {
     final exec = executor();
     addTearDown(exec.dispose);
     await tester.pumpWidget(app(exec, const Locale('id')));
@@ -109,8 +110,8 @@ void main() {
     final result = await exec.search(
       HutatsuPluginGateContext(
         identityLoaded: true,
-        isKids: true,
-        isIncognito: false,
+        isKids: false,
+        isIncognito: true,
         adultToggle18: false,
         currentAppVersion: '2.3.7',
         approvedCapabilities: const {
@@ -119,7 +120,7 @@ void main() {
       ),
       query: 'judul',
     );
-    expect(result.decision, HutatsuPluginExecutorDecision.kidsProfile);
+    expect(result.decision, HutatsuPluginExecutorDecision.incognito);
     await tester.pump();
     expect(find.text('Ditahan'), findsOneWidget);
   });

@@ -4,10 +4,10 @@ import 'package:flutter/foundation.dart';
 
 import 'anilist_graphql.dart';
 import '../models/media_extras.dart';
-import '../zmode/metadata_provider_prefs.dart';
+import '../identity/metadata_provider_prefs.dart';
 import 'anilist_title.dart';
 import '../models/person.dart';
-import '../tracker/tracker.dart' show MediaKind;
+import '../models/tracker.dart' show MediaKind;
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// AniList's `type:` enum value for [kind].

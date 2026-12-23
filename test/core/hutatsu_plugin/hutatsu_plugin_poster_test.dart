@@ -385,11 +385,18 @@ void main() {
       expect(poster.decodeHeight, 300);
     });
 
-    test('Kids/incognito/identitas ditolak sebelum kandidat', () {
+    test('konteks umur terbuka, incognito/identitas ditolak', () {
       final plan = loadPlan();
       expect(
-        planPoster(plan, ctx: context(isKids: true)).decision,
-        HutatsuPluginPosterDecision.kidsProfile,
+        planPoster(plan, ctx: context(isKids: true)).isAllowed,
+        isTrue,
+      );
+      expect(
+        planPoster(
+          plan,
+          ctx: context(isKids: true, isIncognito: true),
+        ).decision,
+        HutatsuPluginPosterDecision.incognito,
       );
       expect(
         planPoster(plan, ctx: context(isIncognito: true)).decision,

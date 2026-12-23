@@ -170,9 +170,17 @@ void main() {
         manager.install(context(identityLoaded: false), request()).decision,
         HutatsuManagedInstallDecision.identityNotLoaded,
       );
+      final kidsInstall = manager.install(
+        context(isKids: true),
+        request(),
+      );
       expect(
-        manager.install(context(isKids: true), request()).decision,
-        HutatsuManagedInstallDecision.kidsProfile,
+        kidsInstall.decision,
+        HutatsuManagedInstallDecision.gateRejected,
+      );
+      expect(
+        kidsInstall.gateResult?.decision,
+        HutatsuPluginGateDecision.kidsProfile,
       );
       expect(
         manager.install(context(isIncognito: true), request()).decision,
@@ -200,7 +208,7 @@ void main() {
             .isInstalled,
         isTrue,
       );
-      // Toggle dimatikan lagi: status terblokir, Kids sembunyi.
+      // Toggle dimatikan lagi: status terblokir toggle.
       manager.enable(
         context(adultToggle18: true),
         'contoh.ekstensi',
@@ -216,11 +224,11 @@ void main() {
           'contoh.ekstensi',
           'akun:profil1',
         ),
-        HutatsuPluginInstallStatus.notInstalled,
+        HutatsuPluginInstallStatus.enabledButBlocked,
       );
       expect(
         manager.uninstall(context(isKids: true), 'contoh.ekstensi'),
-        HutatsuPluginUninstallDecision.hiddenForKids,
+        HutatsuPluginUninstallDecision.uninstalled,
       );
     });
 
@@ -405,9 +413,18 @@ void main() {
     test('enable menolak konteks terblokir dan kunci profil rusak', () {
       final manager = HutatsuManagedInstallManager();
       manager.install(context(), request());
+      final kidsEnable = manager.enable(
+        context(isKids: true),
+        'contoh.ekstensi',
+        'a:b',
+      );
       expect(
-        manager.enable(context(isKids: true), 'contoh.ekstensi', 'a:b').decision,
-        HutatsuPluginEnableDecision.kidsProfile,
+        kidsEnable.decision,
+        HutatsuPluginEnableDecision.gateRejected,
+      );
+      expect(
+        kidsEnable.gateResult?.decision,
+        HutatsuPluginGateDecision.kidsProfile,
       );
       expect(
         manager

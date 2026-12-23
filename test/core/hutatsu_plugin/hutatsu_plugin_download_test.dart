@@ -269,10 +269,10 @@ void main() {
       expect(allowed.isOk, isTrue, reason: '${allowed.reject}');
     });
 
-    test('Kids/incognito/belum termuat sebelum parse', () {
+    test('incognito/belum termuat sebelum parse, '
+        'konteks umur ke gate fondasi', () {
       for (final ctx in [
         context(identityLoaded: false),
-        context(isKids: true),
         context(isIncognito: true),
       ]) {
         // Entry rusak pun tidak ditafsirkan: alasan
@@ -287,6 +287,19 @@ void main() {
           isNot(HutatsuDownloadPolicyPrepareReject.entryInvalid),
         );
       }
+    });
+
+    test('konteks umur prepare ditolak gate fondasi saja', () {
+      final result = prepare(ctx: context(isKids: true));
+      expect(result.isOk, isFalse);
+      expect(
+        result.reject,
+        HutatsuDownloadPolicyPrepareReject.gateRejected,
+      );
+      expect(
+        result.gateDecision,
+        HutatsuPluginGateDecision.kidsProfile,
+      );
     });
 
     test('pin entry salah/rusak ditolak sebelum parse', () {
@@ -719,8 +732,15 @@ void main() {
     });
 
     test('konteks dan masukan rusak fail-closed', () {
-      expect(plan([item('a', mib)], ctx: context(isKids: true)).block,
-          HutatsuDownloadPlanBlock.kidsProfile);
+      final open =
+          plan([item('a', mib)], ctx: context(isKids: true));
+      expect(open.isBlocked, isFalse);
+      expect(open.startNow, ['a']);
+      expect(
+          plan([item('a', mib)],
+                  ctx: context(isKids: true, isIncognito: true))
+              .block,
+          HutatsuDownloadPlanBlock.incognito);
       expect(
           plan([item('a', mib)], ctx: context(isIncognito: true))
               .block,
@@ -762,7 +782,7 @@ void main() {
       );
       // Hasil terblokir tidak membocorkan item apa pun.
       final blocked = plan([item('a', mib)],
-          ctx: context(isKids: true));
+          ctx: context(isKids: true, isIncognito: true));
       expect(blocked.startNow, isEmpty);
       expect(blocked.deferred, isEmpty);
       expect(blocked.reservedBytes, 0);

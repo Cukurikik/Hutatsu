@@ -73,7 +73,7 @@ void main() {
     'lib/core/stats/activity_ledger.dart': ['activity_ledger'],
     'lib/core/stats/streak_prefs.dart': ['ui_prefs'],
     'lib/core/ui/chapter_list_prefs.dart': ['ui_prefs'],
-    'lib/core/ui/home_rows_prefs.dart': ['home_rows_prefs'],
+    'lib/core/prefs/home_rows_prefs.dart': ['home_rows_prefs'],
     'lib/core/ui/spoiler_shield.dart': ['ui_prefs'],
     'lib/features/home/because_you_feedback.dart': ['home_rows_prefs'],
     'lib/features/home/because_you_prefs.dart': ['home_rows_prefs'],
@@ -100,7 +100,7 @@ void main() {
   // Pemakai scoped-key yang sah tanpa box sendiri: definisi kunci,
   // sapuan itu sendiri, dan perencana murni tanpa Hive.
   const scopedExempt = <String, String>{
-    'lib/core/profiles/profile_scope.dart': 'definisi profileScopedKey',
+    'lib/core/identity/profile_scope.dart': 'definisi profileScopedKey',
     'lib/core/profiles/viewer_profile.dart': 'pemilik sapuan',
     'lib/core/guest/guest_session.dart': 'perencana murni, nol Hive',
     'lib/core/storage/profile_key_value_store.dart':
@@ -257,6 +257,9 @@ void main() {
       ],
       'lib/core/seanime/seanime_manager.dart': [
         'wired:SeanimeManager.forgetProfile',
+      ],
+      'lib/core/share/saved_links_store.dart': [
+        'wired:SavedLinksStore.purgeProfile',
       ],
       'lib/core/state/session_snapshot.dart': [
         'wired:SessionSnapshotStore.purgeProfile',

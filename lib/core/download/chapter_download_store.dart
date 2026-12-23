@@ -11,7 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 
 import '../app_config.dart';
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../mode/content_mode.dart';
 import '../reading/cbz_image.dart';
 import 'chapter_download.dart';

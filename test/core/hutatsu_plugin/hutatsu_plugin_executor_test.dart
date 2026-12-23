@@ -308,7 +308,7 @@ void main() {
   });
 
   group('gate profil/capability/NSFW fail-closed', () {
-    test('Kids/incognito/identitas/NSFW ditahan sebelum fetch',
+    test('isKids jalan, incognito/identitas/NSFW ditahan',
         () async {
       var fetchCount = 0;
       Future<List<int>> fetch(Uri uri) async {
@@ -318,12 +318,10 @@ void main() {
 
       final executor = HutatsuPluginExecutor(plan: plan(), fetch: fetch);
       addTearDown(executor.dispose);
-      expect(
-        (await executor.search(context(isKids: true), query: 'x'))
-            .decision,
-        HutatsuPluginExecutorDecision.kidsProfile,
-      );
-      expect(executor.status, HutatsuPluginExecutorStatus.blocked);
+      final kids =
+          await executor.search(context(isKids: true), query: 'x');
+      expect(kids.isOk, isTrue, reason: kids.message);
+      expect(fetchCount, 1);
       expect(
         (await executor.search(context(isIncognito: true), query: 'x'))
             .decision,
@@ -337,7 +335,7 @@ void main() {
             .decision,
         HutatsuPluginExecutorDecision.identityNotLoaded,
       );
-      expect(fetchCount, 0);
+      expect(fetchCount, 1);
 
       final nsfwExecutor = HutatsuPluginExecutor(
         plan: plan(nsfw: true),
@@ -349,13 +347,13 @@ void main() {
         (await nsfwExecutor.search(context(), query: 'x')).decision,
         HutatsuPluginExecutorDecision.nsfwNeedsAdultToggle,
       );
-      expect(fetchCount, 0);
+      expect(fetchCount, 1);
       final allowed = await nsfwExecutor.search(
         context(adultToggle18: true),
         query: 'x',
       );
       expect(allowed.isOk, isTrue);
-      expect(fetchCount, 1);
+      expect(fetchCount, 2);
     });
 
     test('networkFetch tanpa persetujuan eksplisit ditahan', () async {
@@ -873,7 +871,7 @@ void main() {
       expect(fetchCount, 0);
     });
 
-    test('gate Kids mendahului validasi input', () async {
+    test('isKids query kosong invalidInput, bukan gate', () async {
       final executor = HutatsuPluginExecutor(
         plan: plan(),
         fetch: (_) async => searchFixture,
@@ -882,9 +880,9 @@ void main() {
       expect(
         (await executor.search(context(isKids: true), query: ''))
             .decision,
-        HutatsuPluginExecutorDecision.kidsProfile,
+        HutatsuPluginExecutorDecision.invalidInput,
       );
-      expect(executor.status, HutatsuPluginExecutorStatus.blocked);
+      expect(executor.status, HutatsuPluginExecutorStatus.failed);
     });
 
     test('listener melempar tidak menggagalkan operasi', () async {

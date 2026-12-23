@@ -30,7 +30,7 @@ HistoryEntry entry({
   cover: cover == null ? null : ImageUrl(cover),
 );
 
-const openGate = WatchNextGate(identityLoaded: true, isKids: false, incognito: false);
+const openGate = WatchNextGate(identityLoaded: true, incognito: false);
 
 WatchNextPlan plan(List<HistoryEntry> entries, [WatchNextGate gate = openGate]) =>
     buildWatchNextPlan(
@@ -42,21 +42,21 @@ WatchNextPlan plan(List<HistoryEntry> entries, [WatchNextGate gate = openGate]) 
 void main() {
   group('gate fail-closed', () {
     test('identity not loaded purges', () {
-      final p = plan([entry()], const WatchNextGate(isKids: false, incognito: false));
+      final p = plan([entry()], const WatchNextGate(incognito: false));
       expect(p.purge, isTrue);
       expect(p.programs, isEmpty);
     });
-    test('kids purges even with clean entries', () {
+    test('unloaded identity and incognito purge even with clean entries', () {
       final p = plan(
         [entry()],
-        const WatchNextGate(identityLoaded: true, isKids: true, incognito: false),
+        const WatchNextGate(identityLoaded: false, incognito: true),
       );
       expect(p.purge, isTrue);
     });
     test('incognito purges', () {
       final p = plan(
         [entry()],
-        const WatchNextGate(identityLoaded: true, isKids: false, incognito: true),
+        const WatchNextGate(identityLoaded: true, incognito: true),
       );
       expect(p.purge, isTrue);
     });
@@ -72,7 +72,6 @@ void main() {
           [entry(title: 'Hentai Nights')],
           WatchNextGate(
             identityLoaded: true,
-            isKids: false,
             incognito: false,
             adultToggleEnabled: toggle,
           ),
@@ -84,14 +83,12 @@ void main() {
     test('NSFW source excluded without toggle, allowed clean with toggle', () {
       final gate = WatchNextGate(
         identityLoaded: true,
-        isKids: false,
         incognito: false,
         nsfwSourceIds: {SourceId('src-a')},
       );
       expect(plan([entry()], gate).programs, isEmpty);
       final on = WatchNextGate(
         identityLoaded: true,
-        isKids: false,
         incognito: false,
         adultToggleEnabled: true,
         nsfwSourceIds: {SourceId('src-a')},
@@ -101,7 +98,6 @@ void main() {
     test('NSFW source with adult title stays out even with toggle', () {
       final on = WatchNextGate(
         identityLoaded: true,
-        isKids: false,
         incognito: false,
         adultToggleEnabled: true,
         nsfwSourceIds: {SourceId('src-a')},
@@ -175,7 +171,7 @@ void main() {
       final s = service(gate: () => gate, sent: sent);
       s.refresh();
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      gate = const WatchNextGate(identityLoaded: true, isKids: true, incognito: false);
+      gate = const WatchNextGate(identityLoaded: true, incognito: true);
       await s.purgeNow();
       expect(sent.map((e) => e['kind']), ['sync', 'purge']);
     });

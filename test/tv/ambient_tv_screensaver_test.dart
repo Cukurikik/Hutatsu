@@ -89,7 +89,7 @@ void main() {
       expect(_titles(pool), ['Safe', 'Young Adult Tale']);
     });
 
-    test('kids pool is proven-safe only: genre data required, no Ecchi', () {
+    test('siklus69 pool no kids gate: ecchi/no-genre admitted', () {
       final kidsSections = [
         HomeSection(
           title: 'Trending',
@@ -100,12 +100,6 @@ void main() {
           ],
         ),
       ];
-      expect(
-        _titles(tvScreensaverPoolFor(kidsSections, isKids: true)),
-        ['ProvenSafe'],
-      );
-      // The same titles are fine for a non-Kids profile: Ecchi is a
-      // non-adult genre and missing genre data is not a marker.
       expect(_titles(tvScreensaverPoolFor(kidsSections)), [
         'ProvenSafe',
         'NoGenres',

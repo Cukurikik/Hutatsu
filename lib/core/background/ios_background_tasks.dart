@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart' show MethodCall;
 
-import '../notify/subscription_store.dart';
+import '../subscriptions/subscription_store.dart';
 import '../platform/apple_tv.dart';
 import '../platform/platform_info.dart';
 import '../types/id_url_types.dart';

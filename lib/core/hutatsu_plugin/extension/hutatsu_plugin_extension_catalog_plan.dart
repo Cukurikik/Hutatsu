@@ -23,7 +23,7 @@
 ///
 /// Plugin tidak mengambil index dan tidak menyerahkan
 /// kredensial: rencana adalah deskriptor sumber untuk
-/// jalur fetch tepercaya host. Kids/incognito/
+/// jalur fetch tepercaya host. Incognito/
 /// identitas belum termuat ditolak sebelum sumber
 /// disentuh, dan sumber NSFW disaring bila toggle 18+
 /// mati sebelum alasan buang lain dihitung, supaya
@@ -92,7 +92,6 @@ class HutatsuPluginExtCatalogOfficialBinding {
 enum HutatsuPluginExtCatalogDecision {
   allowed,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notExtensionPlugin,
   capabilityNotApproved,
@@ -238,9 +237,6 @@ class HutatsuPluginExtCatalogResult {
         HutatsuPluginExtCatalogDecision.identityNotLoaded =>
           'Identitas profil belum termuat, katalog ekstensi '
               'ditahan.',
-        HutatsuPluginExtCatalogDecision.kidsProfile =>
-          'Profil Kids tidak boleh memakai plugin katalog '
-              'ekstensi.',
         HutatsuPluginExtCatalogDecision.incognito =>
           'Mode incognito tidak boleh memakai plugin katalog '
               'ekstensi.',
@@ -270,7 +266,7 @@ bool _capsValid(HutatsuPluginExtCatalogHostCaps caps) {
 }
 
 /// Rencanakan sumber katalog ekstensi. Urutan
-/// fail-closed: konteks profil (identitas/Kids/
+/// fail-closed: konteks profil (identitas/
 /// incognito) sebelum sumber disentuh, lalu
 /// jenis+kemampuan+persetujuan eksplisit, NSFW plugin,
 /// profil ada, permintaan sah, baru penyaringan sumber
@@ -300,9 +296,6 @@ HutatsuPluginExtCatalogResult hutatsuPluginPlanExtCatalog({
     return blocked(
       HutatsuPluginExtCatalogDecision.identityNotLoaded,
     );
-  }
-  if (context.isKids) {
-    return blocked(HutatsuPluginExtCatalogDecision.kidsProfile);
   }
   if (context.isIncognito) {
     return blocked(HutatsuPluginExtCatalogDecision.incognito);

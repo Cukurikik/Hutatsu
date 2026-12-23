@@ -410,7 +410,7 @@ void main() {
   });
 
   group('konteks runtime dispatch', () {
-    test('pindah Kids/incognito/identitas lepas mematikan hook',
+    test('pindah incognito/identitas lepas mematikan hook',
         () async {
       var calls = 0;
       final registry = await registryWith(
@@ -425,11 +425,6 @@ void main() {
         positionMs: 0,
         durationMs: 1400000,
       );
-      final kids = await registry.dispatchSkipSegments(
-        context(isKids: true),
-        request,
-      );
-      expect(kids.block, HutatsuPlayerDispatchBlock.kidsProfile);
       final incognito = await registry.dispatchSkipSegments(
         context(isIncognito: true),
         request,

@@ -42,7 +42,7 @@
 /// - Opt-in per profil: fase load prepare mewajibkan
 ///   `enabledForProfile` dan planner mewajibkan
 ///   `optedInForProfile` (keduanya default false,
-///   fail-closed). Kids/incognito/identitas belum
+///   fail-closed). Incognito/identitas belum
 ///   termuat fail-closed di prepare dan planner,
 ///   diperiksa sebelum entry di-parse / event
 ///   diungkap. Hash entry terhadap pin diperiksa
@@ -483,7 +483,6 @@ enum HutatsuNotificationPolicyPhase { install, load }
 
 enum HutatsuNotificationPolicyPrepareReject {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notNotificationKind,
   capabilityMissing,
@@ -573,16 +572,11 @@ HutatsuNotificationPolicyPrepareResult
       );
 
   // Konteks sebelum byte entry disentuh: profil
-  // Kids/incognito/belum termuat tidak mendapat
+  // Incognito/belum termuat tidak mendapat
   // bocoran isi kebijakan.
   if (!context.identityLoaded) {
     return rejected(
       HutatsuNotificationPolicyPrepareReject.identityNotLoaded,
-    );
-  }
-  if (context.isKids) {
-    return rejected(
-      HutatsuNotificationPolicyPrepareReject.kidsProfile,
     );
   }
   if (context.isIncognito) {
@@ -747,7 +741,6 @@ class HutatsuNotificationUserLimits {
 
 enum HutatsuNotificationPlanBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notOptedIn,
   invalidPolicy,
@@ -882,9 +875,6 @@ HutatsuNotificationPlan hutatsuPluginPlanNotifications(
     return blocked(
       HutatsuNotificationPlanBlock.identityNotLoaded,
     );
-  }
-  if (context.isKids) {
-    return blocked(HutatsuNotificationPlanBlock.kidsProfile);
   }
   if (context.isIncognito) {
     return blocked(HutatsuNotificationPlanBlock.incognito);

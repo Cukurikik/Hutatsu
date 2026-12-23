@@ -428,7 +428,8 @@ void main() {
   });
 
   group('gate planner fail-closed', () {
-    test('identitas belum termuat, Kids, incognito ditahan', () {
+    test('identitas belum termuat dan incognito ditahan, '
+        'profil anak tidak digerbang', () {
       final plan = loadPlan();
       expect(
         hutatsuPluginPlanLockPolicy(
@@ -437,13 +438,12 @@ void main() {
         ).decision,
         HutatsuPluginLockDecision.identityNotLoaded,
       );
-      expect(
-        hutatsuPluginPlanLockPolicy(
-          context: context(isKids: true),
-          plan: plan,
-        ).decision,
-        HutatsuPluginLockDecision.kidsProfile,
+      final anak = hutatsuPluginPlanLockPolicy(
+        context: context(isKids: true),
+        plan: plan,
       );
+      expect(anak.decision, HutatsuPluginLockDecision.allowed);
+      expect(anak.policy, isNotNull);
       expect(
         hutatsuPluginPlanLockPolicy(
           context: context(isIncognito: true),
@@ -453,13 +453,17 @@ void main() {
       );
     });
 
-    test('Kids ditahan walau toggle dewasa menyala', () {
+    test('profil anak tidak digerbang walau toggle dewasa menyala',
+        () {
       final result = hutatsuPluginPlanLockPolicy(
         context: context(isKids: true, adultToggle18: true),
         plan: loadPlan(),
       );
-      expect(result.decision, HutatsuPluginLockDecision.kidsProfile);
-      expect(result.policy, isNull);
+      expect(result.decision, HutatsuPluginLockDecision.allowed);
+      expect(result.policy, isNotNull);
+      // Merge monotonik utuh: blokir konten dewasa dari
+      // kebijakan plugin tetap menang atas toggle host.
+      expect(result.policy!.adultContentAllowed, isFalse);
     });
 
     test('persetujuan kemampuan eksplisit wajib', () {

@@ -5,13 +5,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive/hive.dart';
 import 'package:hutatsu/core/analytics/analytics.dart';
 import 'package:hutatsu/core/analytics/detail_funnel.dart';
 import 'package:hutatsu/core/analytics/push_funnel_types.dart';
 import 'package:hutatsu/core/logging/observability.dart';
 import 'package:hutatsu/core/models/provider_info.dart';
-import 'package:hutatsu/core/playback/playback_prefs.dart';
 
 class _FakeBackend implements AnalyticsBackend {
   @override
@@ -333,27 +331,25 @@ void main() {
     });
   });
 
-  group('crashlytics opt-out pref', () {
-    late Directory directory;
-    setUp(() async {
-      directory = await Directory.systemTemp.createTemp('funnel_prefs');
-      Hive.init(directory.path);
-      await Hive.openBox<dynamic>(PlaybackPrefs.boxName);
-    });
-    tearDown(() async {
-      await Hive.close();
-      await directory.delete(recursive: true);
-    });
-
-    test('defaults off, persists, corrupt value fails closed', () async {
-      final prefs = PlaybackPrefs();
-      expect(prefs.crashlyticsOptOut, isFalse);
-      await prefs.setCrashlyticsOptOut(true);
-      expect(PlaybackPrefs().crashlyticsOptOut, isTrue);
-      await Hive.box<dynamic>(
-        PlaybackPrefs.boxName,
-      ).put('crashlyticsOptOut', 'yes');
-      expect(PlaybackPrefs().crashlyticsOptOut, isTrue);
+  group('crashlytics opt-out satu sumber (AY68)', () {
+    // Disclosure menjanjikan sakelar crash-report menghentikan funnel;
+    // sakelar Settings menulis CrashlyticsOptOut, jadi reader funnel
+    // wajib sumber yang sama — bukan pref kedua yang tak ditulis UI.
+    test('injector reader funnel = CrashlyticsOptOut, nol sumber kedua', () {
+      final injector = File(
+        'lib/core/di/injector.dart',
+      ).readAsStringSync();
+      expect(
+        injector,
+        contains('DetailFunnel.crashOptedOutReader =\n'
+            '      () => CrashlyticsOptOut.optedOut;'),
+      );
+      expect(injector, contains('CrashlyticsOptOut.notifier.addInitListener(\n'
+          '    DetailFunnel.crashOptOutChanged,'));
+      final prefs = File(
+        'lib/core/playback/playback_prefs.dart',
+      ).readAsStringSync();
+      expect(prefs.contains('crashlyticsOptOut'), isFalse);
     });
   });
 

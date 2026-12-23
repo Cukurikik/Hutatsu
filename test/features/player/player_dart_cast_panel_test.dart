@@ -11,7 +11,6 @@ import 'package:hutatsu/l10n/l10n.dart';
 
 const adult = DartCastGateContext(
   identityLoaded: true,
-  isKids: false,
   isIncognito: false,
   adultToggle18: true,
 );
@@ -162,19 +161,11 @@ void main() {
     for (final blocked in [
       const DartCastGateContext(
         identityLoaded: false,
-        isKids: false,
         isIncognito: false,
         adultToggle18: true,
       ),
       const DartCastGateContext(
         identityLoaded: true,
-        isKids: true,
-        isIncognito: false,
-        adultToggle18: true,
-      ),
-      const DartCastGateContext(
-        identityLoaded: true,
-        isKids: false,
         isIncognito: true,
         adultToggle18: true,
       ),
@@ -190,7 +181,6 @@ void main() {
     nsfw = true;
     gate = const DartCastGateContext(
       identityLoaded: true,
-      isKids: false,
       isIncognito: false,
       adultToggle18: false,
     );
@@ -236,8 +226,7 @@ void main() {
       mediaProvider: () async {
         gate = const DartCastGateContext(
           identityLoaded: true,
-          isKids: true,
-          isIncognito: false,
+          isIncognito: true,
           adultToggle18: true,
         );
         return media();
@@ -247,7 +236,7 @@ void main() {
     await gated.discover();
     await gated.select(gated.targets.single);
     expect(gated.phase, DartCastPanelPhase.blocked);
-    expect(gated.block, DartCastPanelBlock.kidsProfile);
+    expect(gated.block, DartCastPanelBlock.incognito);
     expect(engine.connectCalls, 0);
   });
 
@@ -275,7 +264,6 @@ void main() {
     await panel.select(panel.targets.single);
     gate = const DartCastGateContext(
       identityLoaded: true,
-      isKids: false,
       isIncognito: true,
       adultToggle18: true,
     );
@@ -297,7 +285,6 @@ void main() {
     expect(engine.sessions.single.loaded.single.imageUrl, isNull);
     gate = const DartCastGateContext(
       identityLoaded: true,
-      isKids: false,
       isIncognito: false,
       adultToggle18: false,
     );
@@ -324,7 +311,6 @@ void main() {
     await panel.select(panel.targets.single);
     gate = const DartCastGateContext(
       identityLoaded: false,
-      isKids: true,
       isIncognito: true,
       adultToggle18: false,
     );

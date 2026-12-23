@@ -206,16 +206,14 @@ void main() {
       expect(target.adult, isTrue);
     });
 
-    test('gate: Kids/incognito/unloaded block everything', () {
-      for (final (loaded, kids, incognito) in [
-        (false, false, false),
-        (true, true, false),
-        (true, false, true),
+    test('gate: incognito/unloaded block everything', () {
+      for (final (loaded, incognito) in [
+        (false, false),
+        (true, true),
       ]) {
         expect(
           shareOpenGate(
             identityLoaded: loaded,
-            isKids: kids,
             incognito: incognito,
             adultToggle18: true,
             titleAdult: false,
@@ -229,7 +227,6 @@ void main() {
       expect(
         shareOpenGate(
           identityLoaded: true,
-          isKids: false,
           incognito: false,
           adultToggle18: false,
           titleAdult: true,
@@ -239,8 +236,7 @@ void main() {
       expect(
         shareOpenGate(
           identityLoaded: true,
-          isKids: true,
-          incognito: false,
+          incognito: true,
           adultToggle18: false,
           titleAdult: true,
         ),
@@ -249,7 +245,6 @@ void main() {
       expect(
         shareOpenGate(
           identityLoaded: true,
-          isKids: false,
           incognito: false,
           adultToggle18: true,
           titleAdult: true,
@@ -259,7 +254,6 @@ void main() {
       expect(
         shareOpenGate(
           identityLoaded: true,
-          isKids: false,
           incognito: false,
           adultToggle18: false,
           titleAdult: false,

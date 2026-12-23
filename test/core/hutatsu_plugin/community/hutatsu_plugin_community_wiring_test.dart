@@ -201,11 +201,10 @@ void main() {
     );
 
     test(
-      'gate Kids/incognito/identitas/purge: nol sumber '
+      'gate incognito/identitas/purge: nol sumber '
       'dipanggil, katalog kosong, pasang ditolak',
       () async {
         for (final blocked in [
-          _context(isKids: true),
           _context(isIncognito: true),
           _context(identityLoaded: false),
         ]) {

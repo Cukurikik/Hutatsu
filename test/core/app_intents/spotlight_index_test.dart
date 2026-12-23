@@ -74,17 +74,11 @@ void main() {
       expect(build([item()], gate), hasLength(1));
     });
 
-    test('kids profile: proven-safe only, no genre data is unproven', () {
-      const kids = SpotlightGate(
-        supported: true,
-        identityLoaded: true,
-        isKids: true,
-      );
-      expect(build([item()], kids), hasLength(1));
-      expect(build([item(genres: const [])], kids), isEmpty);
-      expect(build([item(genres: const ['Ecchi'])], kids), isEmpty);
+    test('siklus69 no kids gate: ecchi/no-genre index, adult blocked', () {
+      expect(build([item()]), hasLength(1));
+      expect(build([item(genres: const [])]), hasLength(1));
       expect(build([item(genres: const ['Ecchi'])]), hasLength(1));
-      expect(build([item(isAdult: true)], kids), isEmpty);
+      expect(build([item(isAdult: true)]), isEmpty);
     });
 
     test('incognito / unloaded identity / opt-out / unsupported empty', () {

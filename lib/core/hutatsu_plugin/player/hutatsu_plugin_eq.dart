@@ -151,7 +151,6 @@ enum HutatsuEqRegisterReject {
 /// memuat judul, URL, atau isi media.
 enum HutatsuEqPlanBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   presetNotFound,
   presetInactive,
@@ -788,9 +787,6 @@ class HutatsuEqPluginRegistry {
     if (!context.identityLoaded) {
       return HutatsuEqPlanBlock.identityNotLoaded;
     }
-    if (context.isKids) {
-      return HutatsuEqPlanBlock.kidsProfile;
-    }
     if (context.isIncognito) {
       return HutatsuEqPlanBlock.incognito;
     }
@@ -799,7 +795,7 @@ class HutatsuEqPluginRegistry {
 
   /// Plugin yang boleh jalan pada konteks runtime
   /// ini: konteks dicek ulang tiap pemakaian
-  /// sehingga pindah ke Kids/incognito, identitas
+  /// sehingga pindah ke incognito, identitas
   /// lepas, toggle 18+ mati, versi aplikasi turun,
   /// atau persetujuan sensitif dicabut langsung
   /// mematikan plugin.
@@ -880,7 +876,7 @@ class HutatsuEqPluginRegistry {
   /// pilihan pengguna.
   ///
   /// Urutan fail-closed: konteks runtime
-  /// (identitas/Kids/incognito) diperiksa pertama;
+  /// (identitas/incognito) diperiksa pertama;
   /// preset tak dikenal atau tidak aktif ditolak;
   /// opt-in eksplisit pengguna wajib; toggle EQ
   /// pengguna wajib menyala ([userEqEnabled] dari

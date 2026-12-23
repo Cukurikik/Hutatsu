@@ -25,7 +25,7 @@ void main() {
         return true;
       },
     );
-    expect(await svc.installApk(apk), isFalse);
+    expect(await svc.installApk(apk), ApkInstallOutcome.failed);
     expect(opened, isFalse);
     expect(AppLogger.instance.contents, contains('installApk'));
   });
@@ -40,7 +40,7 @@ void main() {
         return true;
       },
     );
-    expect(await svc.installApk(apk), isFalse);
+    expect(await svc.installApk(apk), ApkInstallOutcome.permissionDenied);
     expect(opened, isFalse);
   });
 
@@ -50,12 +50,12 @@ void main() {
       installPermissionRequester: () async => true,
       installerOpener: (_) async => true,
     );
-    expect(await ok.installApk(apk), isTrue);
+    expect(await ok.installApk(apk), ApkInstallOutcome.launched);
     final throwing = UpdateService(
       platform: const PlatformInfo.android(),
       installPermissionRequester: () async => true,
       installerOpener: (_) async => throw StateError('no installer'),
     );
-    expect(await throwing.installApk(apk), isFalse);
+    expect(await throwing.installApk(apk), ApkInstallOutcome.failed);
   });
 }

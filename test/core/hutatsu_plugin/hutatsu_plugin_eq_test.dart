@@ -523,11 +523,17 @@ void main() {
       expect(listed.presets.last.combinedBoostDb, 10);
       expect(listed.presets.last.requestsNormalize, isTrue);
       // Konteks terblokir: daftar kosong + alasan.
-      final kids = registry.listPresets(
+      final blocked = registry.listPresets(
+        context(isIncognito: true),
+      );
+      expect(blocked.block, HutatsuEqPlanBlock.incognito);
+      expect(blocked.presets, isEmpty);
+      // Siklus83: konteks umur lama tidak memblokir seam.
+      final ageContext = registry.listPresets(
         context(isKids: true),
       );
-      expect(kids.block, HutatsuEqPlanBlock.kidsProfile);
-      expect(kids.presets, isEmpty);
+      expect(ageContext.isBlocked, isFalse);
+      expect(ageContext.presets, hasLength(2));
     });
   });
 
@@ -565,9 +571,10 @@ void main() {
 
     test('konteks runtime dicek ulang tiap rencana', () {
       final registry = registryWith();
+      // Siklus83: konteks umur lama tidak memblokir seam.
       expect(
-        plan(registry, ctx: context(isKids: true)).block,
-        HutatsuEqPlanBlock.kidsProfile,
+        plan(registry, ctx: context(isKids: true)).isPlanned,
+        isTrue,
       );
       expect(
         plan(registry, ctx: context(isIncognito: true)).block,

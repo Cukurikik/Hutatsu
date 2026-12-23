@@ -168,17 +168,20 @@ void main() {
     });
 
     test(
-        'identitas/Kids/incognito paling dulu, tanpa '
-        'oracle manifest rusak', () {
+        'identitas/incognito paling dulu tanpa oracle '
+        'manifest rusak, isKids lolos seam capability',
+        () {
       final rusak = manifest(id: 'ID RUSAK!!');
       expect(
         decide(context(identityLoaded: false, isKids: true),
             request(rusak)),
         HutatsuPluginCapabilityGateDecision.identityNotLoaded,
       );
+      // Siklus107: isKids tidak lagi ditahan seam ini,
+      // manifest rusak tetap ditolak fail-closed.
       expect(
         decide(context(isKids: true), request(rusak)),
-        HutatsuPluginCapabilityGateDecision.kidsProfile,
+        HutatsuPluginCapabilityGateDecision.manifestInvalid,
       );
       expect(
         decide(context(isIncognito: true), request(rusak)),
@@ -668,7 +671,7 @@ void main() {
       );
     });
 
-    test('batch: campuran, kosong, duplikat, Kids semua',
+    test('batch: campuran, kosong, duplikat, isKids lolos',
         () {
       final plugin = manifest();
       HutatsuPluginCapabilityGateRequest forHook(
@@ -728,10 +731,14 @@ void main() {
         ],
         forHook,
       );
-      expect(kids.allowedHooks, isEmpty);
+      expect(kids.allowedHooks, {
+        HutatsuPluginCapability.catalogProvide,
+        HutatsuPluginCapability.searchProvide,
+      });
+      expect(kids.isFullyAllowed, isTrue);
       expect(
         kids.decision,
-        HutatsuPluginCapabilityGateDecision.kidsProfile,
+        HutatsuPluginCapabilityGateDecision.allowed,
       );
     });
 
@@ -751,7 +758,8 @@ void main() {
     });
 
     test('probe adversarial: toggle dewasa tidak '
-        'menyelamatkan Kids/incognito, entry superset '
+        'menyelamatkan incognito, isKids+toggle lolos, '
+        'entry superset '
         'tidak memberi hook, notificationShow bukan '
         'untuk kind notification', () {
       expect(
@@ -759,7 +767,7 @@ void main() {
           context(isKids: true, adultToggle18: true),
           request(manifest(nsfw: true)),
         ),
-        HutatsuPluginCapabilityGateDecision.kidsProfile,
+        HutatsuPluginCapabilityGateDecision.allowed,
       );
       expect(
         decide(
@@ -970,7 +978,11 @@ void main() {
             durationMs: 100000,
           ),
         );
-        expect(playerResult.isBlocked, isTrue,
+        // Siklus106+107+108: seam player+capability+
+        // metadata tidak memblokir kids (hook player
+        // dan metadata jalan sekali); identity/
+        // incognito tetap blokir keduanya.
+        expect(playerResult.isBlocked, entry.key != 'kids',
             reason: entry.key);
         final metadataResult =
             await metadataRegistry.dispatchPoster(
@@ -980,11 +992,11 @@ void main() {
             title: 'Contoh',
           ),
         );
-        expect(metadataResult.isBlocked, isTrue,
+        expect(metadataResult.isBlocked, entry.key != 'kids',
             reason: entry.key);
       }
-      expect(playerCalls, 0);
-      expect(metadataCalls, 0);
+      expect(playerCalls, 1);
+      expect(metadataCalls, 1);
 
       // Konteks sah: kedua hook benar-benar jalan,
       // membuktikan blokir di atas bukan registry mati.
@@ -1006,8 +1018,9 @@ void main() {
         ),
       );
       expect(okMetadata.value, isNotNull);
-      expect(playerCalls, 1);
-      expect(metadataCalls, 1);
+      // isKids sekali (siklus107/108) + konteks sah sekali.
+      expect(playerCalls, 2);
+      expect(metadataCalls, 2);
     });
   });
 }

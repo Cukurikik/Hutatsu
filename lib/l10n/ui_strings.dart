@@ -5,7 +5,7 @@ import '../core/models/watch_status.dart';
 import '../core/playback/search_prefs.dart';
 import '../core/playback/source_health_store.dart' show SourceOutcome;
 import '../core/theme/theme_controller.dart';
-import '../core/ui/nav_prefs.dart';
+import '../core/prefs/nav_prefs.dart';
 import '../core/search/library_scope_search.dart'
     show CatalogProvenance;
 import 'l10n.dart';

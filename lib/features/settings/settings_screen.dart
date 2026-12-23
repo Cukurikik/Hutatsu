@@ -89,7 +89,7 @@ import '../player/danmaku_provider.dart';
 import 'danmaku_toggle_row.dart';
 import '../player/danmaku_overlay.dart' show danmakuOptInCanEnable;
 import 'plugin_settings_screen.dart';
-import 'settings_adult_gate.dart';
+import '../sources/settings_adult_gate.dart';
 import '../../core/routing/settings_route.dart';
 import 'settings_search_index.dart';
 import 'cubit/settings_cubit.dart';

@@ -483,9 +483,9 @@ void main() {
       expect(allowed.isOk, isTrue);
     });
 
-    test('Kids/incognito/identitas fail-closed sebelum entry', () {
+    test('incognito/identitas fail-closed sebelum entry, '
+        'konteks umur ke gate fondasi', () {
       for (final ctx in [
-        context(isKids: true),
         context(isIncognito: true),
         context(identityLoaded: false),
       ]) {
@@ -502,6 +502,15 @@ void main() {
           ),
         );
       }
+    });
+
+    test('konteks umur prepare ditolak gate fondasi saja', () {
+      final result = prepare(ctx: context(isKids: true));
+      expect(result.isOk, isFalse);
+      expect(
+        result.reject,
+        HutatsuNotificationPolicyPrepareReject.gateRejected,
+      );
     });
 
     test('pin hash mismatch ditolak sebelum parse', () {
@@ -608,9 +617,9 @@ void main() {
       expect(result.deferred, isEmpty);
     });
 
-    test('Kids/incognito/identitas memblokir tanpa event', () {
+    test('incognito/identitas memblokir tanpa event, '
+        'konteks umur terbuka', () {
       for (final ctx in [
-        context(isKids: true),
         context(isIncognito: true),
         context(identityLoaded: false),
       ]) {
@@ -618,6 +627,22 @@ void main() {
         expect(result.isBlocked, isTrue);
         expect(result.deferred, isEmpty);
       }
+      final open = plan(
+        [event('ev-1')],
+        ctx: context(isKids: true),
+      );
+      expect(open.isBlocked, isFalse);
+      expect(open.deliver.single.eventId, 'ev-1');
+      final stillBlocked = plan(
+        [event('ev-1')],
+        ctx: context(isKids: true, isIncognito: true),
+      );
+      expect(
+        stillBlocked.block,
+        HutatsuNotificationPlanBlock.incognito,
+      );
+      expect(stillBlocked.deliver, isEmpty);
+      expect(stillBlocked.deferred, isEmpty);
     });
 
     test('jam tenang melewati tengah malam menunda', () {

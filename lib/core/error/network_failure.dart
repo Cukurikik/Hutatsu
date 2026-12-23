@@ -65,3 +65,53 @@ Future<bool> _lookupSucceeds() async {
     return false;
   }
 }
+
+/// AY71: why a request never reached the source, split
+/// honestly. A DNS lookup that fails for the source while
+/// other names resolve is the classic ISP DNS-block shape;
+/// a reset/timeout with a working route out is a possible
+/// ISP block. Neither is claimed as certain — the class
+/// names the shape and the guidance says what to try.
+enum NetworkBlockKind { none, offline, dnsBlocked, ispBlocked }
+
+enum NetworkBlockGuidance { none, checkConnection, tryPrivateDnsOrVpn, tryVpnOrProxy }
+
+({NetworkBlockKind kind, NetworkBlockGuidance guidance}) classifyNetworkBlock(
+  Object? error, {
+  required bool routeOut,
+}) {
+  final s = error?.toString() ?? '';
+  final dnsFailure = s.contains('Failed host lookup') ||
+      s.contains('No address associated with hostname') ||
+      s.contains('Name or service not known');
+  if (dnsFailure) {
+    return routeOut
+        ? (
+            kind: NetworkBlockKind.dnsBlocked,
+            guidance: NetworkBlockGuidance.tryPrivateDnsOrVpn,
+          )
+        : (
+            kind: NetworkBlockKind.offline,
+            guidance: NetworkBlockGuidance.checkConnection,
+          );
+  }
+  final resetOrTimeout = s.contains('Connection reset') ||
+      s.contains('Connection timed out') ||
+      s.contains('Connection refused') ||
+      (error is DioException &&
+          (error.type == DioExceptionType.connectionTimeout ||
+              error.type == DioExceptionType.receiveTimeout));
+  if (resetOrTimeout && routeOut) {
+    return (
+      kind: NetworkBlockKind.ispBlocked,
+      guidance: NetworkBlockGuidance.tryVpnOrProxy,
+    );
+  }
+  if (isOfflineError(error)) {
+    return (
+      kind: NetworkBlockKind.offline,
+      guidance: NetworkBlockGuidance.checkConnection,
+    );
+  }
+  return (kind: NetworkBlockKind.none, guidance: NetworkBlockGuidance.none);
+}

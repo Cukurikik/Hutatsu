@@ -15,7 +15,7 @@
 /// menjalankan kode apa pun dan tidak mengklaimnya.
 ///
 /// Jaminan inti:
-/// - Kids/incognito/identitas belum termuat fail-closed
+/// - Incognito/identitas belum termuat fail-closed
 ///   di cek, apply, dan rollback, diperiksa sebelum isi
 ///   kandidat/changelog ditafsirkan.
 /// - Update hanya versi semver yang benar-benar lebih
@@ -432,7 +432,6 @@ HutatsuPluginChangelog? hutatsuPluginParseChangelog(String raw) {
 
 enum HutatsuPluginUpdateReject {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   installedCorrupt,
   candidateInvalid,
@@ -463,8 +462,6 @@ String hutatsuPluginUpdateRejectMessage(
   return switch (reject) {
     HutatsuPluginUpdateReject.identityNotLoaded =>
       'Profil belum termuat; update ekstensi ditolak.',
-    HutatsuPluginUpdateReject.kidsProfile =>
-      'Profil anak tidak bisa memperbarui ekstensi.',
     HutatsuPluginUpdateReject.incognito =>
       'Mode penyamaran tidak bisa memperbarui ekstensi.',
     HutatsuPluginUpdateReject.installedCorrupt =>
@@ -519,7 +516,6 @@ HutatsuPluginUpdateReject? _contextReject(
   if (!context.identityLoaded) {
     return HutatsuPluginUpdateReject.identityNotLoaded;
   }
-  if (context.isKids) return HutatsuPluginUpdateReject.kidsProfile;
   if (context.isIncognito) return HutatsuPluginUpdateReject.incognito;
   return null;
 }
@@ -904,7 +900,7 @@ HutatsuPluginUpdateResult hutatsuPluginApplyUpdate(
   if (!_entryIdentityOk(entryBytes, candidate)) {
     return rejected(HutatsuPluginUpdateReject.entryInvalid);
   }
-  // Gate install penuh: identitas/Kids/incognito
+  // Gate install penuh: identitas/incognito
   // diulang, URL kanonik/blacklist/privat, NSFW
   // toggle, kemampuan sensitif disetujui per
   // kemampuan, hash artefak terhadap manifest.

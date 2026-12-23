@@ -25,6 +25,13 @@ class TorrentPrivacy {
 
   static const String boxName = 'torrent_privacy';
 
+  /// AY71: consent is versioned. Accepting stores this
+  /// version; when the warning text materially changes the
+  /// version bumps and every profile must accept again —
+  /// an old acceptance never silently covers new terms.
+  /// Legacy stored `true` was version 1.
+  static const int currentConsentVersion = 1;
+
   /// Identity read before the actual profile has loaded (or
   /// while an auth transition has changed the owner but the
   /// profile load has not landed yet). It never consents: the
@@ -61,9 +68,12 @@ class TorrentPrivacy {
 
   String get _key => 'p2pConsent:${_profileId()}';
 
-  bool get consented =>
-      _profileId() != notLoadedProfileId &&
-      _box.get(_key, defaultValue: false) == true;
+  bool get consented {
+    if (_profileId() == notLoadedProfileId) return false;
+    final stored = _box.get(_key);
+    return stored == currentConsentVersion ||
+        (stored == true && currentConsentVersion == 1);
+  }
 
   /// The profile consent is currently read for. Native download
   /// persistence is tagged with it so a later launch (or another
@@ -91,7 +101,7 @@ class TorrentPrivacy {
       await _box.delete(_key);
       return;
     }
-    await _box.put(_key, value);
+    await _box.put(_key, value ? currentConsentVersion : false);
   }
 }
 

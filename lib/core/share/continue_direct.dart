@@ -505,7 +505,7 @@ bool continueAdultAllowedForSource(
 
 /// One reading of every gate a direct continue depends on, taken
 /// before the classification resolve and re-read after it. Any
-/// difference — profile/account flip, Kids, incognito, identity
+/// difference — profile/account flip, incognito, identity
 /// unloading, the governing adult switch flipping either way,
 /// the source's NSFW flag appearing or clearing — invalidates
 /// the resolve: nothing opens under a gate the resolve did not
@@ -513,7 +513,6 @@ bool continueAdultAllowedForSource(
 class ContinueGateSnapshot {
   const ContinueGateSnapshot({
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
     required this.identityKey,
     required this.adultAllowed,
@@ -521,11 +520,10 @@ class ContinueGateSnapshot {
   });
 
   /// Profile store loaded for the current account. Before that
-  /// the history bucket may still be the previous identity's, so
-  /// an unloaded identity is treated exactly like Kids.
+  /// the history bucket may still be the previous identity's.
+  /// (AY78 slice5: no age-gate field — removed by owner.)
   final bool identityLoaded;
 
-  final bool isKids;
   final bool incognito;
 
   /// Owner+profile key, so an adult-to-adult profile switch is
@@ -541,16 +539,15 @@ class ContinueGateSnapshot {
   /// it makes the title adult however clean its detail looks.
   final bool sourceNsfw;
 
-  /// Kids, incognito, or an identity that has not finished
+  /// Incognito, or an identity that has not finished
   /// loading: a history entry proves no classification, so
   /// nothing may autoplay — and no title/art may leak either.
-  bool get blocked => incognito || !identityLoaded || isKids;
+  bool get blocked => incognito || !identityLoaded;
 
   @override
   bool operator ==(Object other) =>
       other is ContinueGateSnapshot &&
       other.identityLoaded == identityLoaded &&
-      other.isKids == isKids &&
       other.incognito == incognito &&
       other.identityKey == identityKey &&
       other.adultAllowed == adultAllowed &&
@@ -559,7 +556,6 @@ class ContinueGateSnapshot {
   @override
   int get hashCode => Object.hash(
     identityLoaded,
-    isKids,
     incognito,
     identityKey,
     adultAllowed,

@@ -1,5 +1,5 @@
-import '../di/injector.dart';
-import '../zmode/metadata_provider_prefs.dart';
+import '../locator/service_locator.dart';
+import '../identity/metadata_provider_prefs.dart';
 
 /// Pick a title out of AniList's `title { romaji english native }` map.
 ///

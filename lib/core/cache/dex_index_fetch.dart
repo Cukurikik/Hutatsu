@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
-import '../di/injector.dart';
+import '../locator/service_locator.dart' show sl;
 import 'index_cache.dart';
 
 /// Ronde 55: one cached fetch chain for the DEX index family

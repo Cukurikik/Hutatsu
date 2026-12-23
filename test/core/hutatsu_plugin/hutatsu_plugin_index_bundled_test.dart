@@ -258,22 +258,20 @@ void main() {
       },
     );
 
-    test('gate Kids/incognito: asset tidak dibaca sama sekali', () async {
+    test('gate identity/incognito: asset tidak dibaca sama sekali', () async {
       var reads = 0;
       Future<List<int>?> bundledRead() async {
         reads++;
         return indexBytes(now);
       }
 
-      final kids = await fetcher(bundledRead: bundledRead)
-          .fetch(context(isKids: true));
       final incognito = await fetcher(bundledRead: bundledRead)
           .fetch(context(isIncognito: true));
       final unloaded = await fetcher(bundledRead: bundledRead)
           .fetch(context(identityLoaded: false));
 
       expect(reads, 0);
-      for (final result in [kids, incognito, unloaded]) {
+      for (final result in [incognito, unloaded]) {
         expect(
           result.status,
           HutatsuPluginIndexFetchStatus.gateBlocked,

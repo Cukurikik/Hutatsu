@@ -8,14 +8,14 @@ import 'package:path_provider/path_provider.dart';
 
 import '../dexgate/dex_install.dart';
 import '../dexgate/dex_trust.dart';
+import '../locator/service_locator.dart' show sl;
 import '../aniyomi/aniyomi_source_info.dart' show normalizeAniyomiBaseUrl;
-import '../di/injector.dart';
 import '../hive/safe_box.dart';
 import '../mihon/mihon_extension_service.dart' show githubMirrors;
 import '../models/source_pref.dart';
 import '../profiles/profile_sources.dart';
 import '../provider/cf_solve_needed.dart';
-import '../ui/global_messenger.dart';
+import '../notify/global_messenger.dart';
 import 'kotatsu_manager.dart';
 import 'kotatsu_provider.dart';
 import 'kotatsu_repo.dart';

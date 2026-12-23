@@ -10,7 +10,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../l10n/l10n.dart';
 import 'account_data_actions.dart';
-import '../settings/sync_collections_screen.dart';
+import 'sync_collections_screen.dart';
 import 'auth_cubit.dart';
 import 'mfa_screen.dart';
 import 'reconnect.dart';

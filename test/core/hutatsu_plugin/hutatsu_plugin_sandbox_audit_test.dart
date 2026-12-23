@@ -74,7 +74,7 @@ HutatsuPluginSandboxOpenResult openRaw(
 void main() {
   group('audit sandbox 4.3', () {
     test('schemaVersion entry wajib int persis: 1.0/1e0 '
-        'double ditolak, Kids tetap mendahului parse', () {
+        'double ditolak, konteks umur tidak memblokir parse', () {
       for (final schema in ['1.0', '1e0', '"1"', 'true', '2', '0']) {
         expect(
           openRaw(entryRaw(schema: schema)).decision,
@@ -88,7 +88,11 @@ void main() {
           entryRaw(schema: '1.0'),
           ctx: context(isKids: true),
         ).decision,
-        HutatsuPluginSandboxOpenDecision.kidsProfile,
+        HutatsuPluginSandboxOpenDecision.entryInvalid,
+      );
+      expect(
+        openRaw(entryRaw(), ctx: context(isKids: true)).isOpened,
+        isTrue,
       );
     });
 

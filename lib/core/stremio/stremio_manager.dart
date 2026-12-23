@@ -440,6 +440,25 @@ class StremioManager extends ChangeNotifier {
   /// Seed public metadata without holding startup on a network request.
   Future<void> ensureDefaultMetadata() => _write(_ensureDefaultMetadata);
 
+  /// Owner order 23 Dec 2026: Stremio is not a built-in/default.
+  /// Removes the previously seeded default metadata addon (only the
+  /// app-seeded entry; manual installs keep their own ids and stay)
+  /// and records the removal so no seed path resurrects it.
+  Future<void> removeDefaultMetadataSeed() =>
+      _write(_removeDefaultMetadataSeed);
+
+  Future<void> _removeDefaultMetadataSeed() async {
+    await init();
+    final box = await _box;
+    final had = _installations.remove(defaultMetadataId) != null;
+    if (had) await box.delete(defaultMetadataId);
+    await box.put(_defaultMetadataRemovedKey, {'removed': true});
+    if (had) {
+      _revision++;
+      notifyListeners();
+    }
+  }
+
   Future<void> _ensureDefaultMetadata() async {
     await init();
     if ((await _box).get(_defaultMetadataRemovedKey)?['removed'] == true) {

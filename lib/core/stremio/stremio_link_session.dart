@@ -3,7 +3,7 @@ import 'dart:collection';
 
 import 'package:hutatsu_source_bridge/stremio.dart';
 
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import 'package:hutatsu/core/collections/dedupe.dart';
 import '../trailer/trailer_service.dart';
 import 'stremio_manager.dart';

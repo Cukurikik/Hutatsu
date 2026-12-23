@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
-import 'package:hutatsu/core/profiles/profile_sync_lease_remote.dart';
+import 'profile_sync_lease_remote.dart';
 
 import 'sync_types.dart';
 

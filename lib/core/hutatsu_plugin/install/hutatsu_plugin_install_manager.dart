@@ -487,9 +487,6 @@ class HutatsuManagedInstallManager {
     if (!context.identityLoaded) {
       return reject(HutatsuManagedInstallDecision.identityNotLoaded);
     }
-    if (context.isKids) {
-      return reject(HutatsuManagedInstallDecision.kidsProfile);
-    }
     if (context.isIncognito) {
       return reject(HutatsuManagedInstallDecision.incognito);
     }
@@ -802,9 +799,6 @@ class HutatsuManagedInstallManager {
     if (record == null) {
       return HutatsuPluginUninstallDecision.notInstalled;
     }
-    if (context.isKids && record.manifest.nsfw) {
-      return HutatsuPluginUninstallDecision.hiddenForKids;
-    }
     _records.remove(record);
     return HutatsuPluginUninstallDecision.uninstalled;
   }
@@ -818,8 +812,7 @@ class HutatsuManagedInstallManager {
     if (record == null) {
       return HutatsuPluginInstallStatus.notInstalled;
     }
-    if (record.manifest.nsfw &&
-        (!context.identityLoaded || context.isKids)) {
+    if (record.manifest.nsfw && !context.identityLoaded) {
       return HutatsuPluginInstallStatus.notInstalled;
     }
     final enabled =
@@ -829,7 +822,6 @@ class HutatsuManagedInstallManager {
       return HutatsuPluginInstallStatus.installedDisabled;
     }
     if (!context.identityLoaded ||
-        context.isKids ||
         context.isIncognito ||
         (record.manifest.nsfw && !context.adultToggle18) ||
         !_recordIntegrityOk(record)) {
@@ -931,12 +923,6 @@ class HutatsuManagedInstallManager {
         decision: reject(
           HutatsuPluginEnableDecision.identityNotLoaded,
         ),
-        record: null,
-      );
-    }
-    if (context.isKids) {
-      return (
-        decision: reject(HutatsuPluginEnableDecision.kidsProfile),
         record: null,
       );
     }

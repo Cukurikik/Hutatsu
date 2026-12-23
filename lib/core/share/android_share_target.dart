@@ -12,7 +12,7 @@ import 'share_link.dart';
 /// re-made here in Dart under the same live [ShareGate] as the
 /// iOS share inbox (ronde 75):
 /// * identity not loaded -> defer, payload stays parked native;
-/// * Kids or opted out -> discard, generic notice, no title leak;
+/// * Opted out -> discard, generic notice, no title leak;
 /// * incognito -> search-only preview, never save, and a Hutatsu
 ///   title link previews generically (no title shown);
 /// * a web URL is never fetched — preview shows the canonical
@@ -20,7 +20,7 @@ import 'share_link.dart';
 ///   user confirms Search or Save explicitly;
 /// * plain text previews sanitized and confirms into Search;
 /// * a Hutatsu link confirms into Detail through the existing
-///   open-link gate (Kids/incognito/18+ verdicts unchanged).
+///   open-link gate (incognito verdicts unchanged).
 enum AndroidShareVerdict { deferIdentity, discard, preview }
 
 enum AndroidShareKind { hutatsuTitle, webUrl, searchText }
@@ -138,11 +138,11 @@ String _capPreview(String text) {
       : '${clean.substring(0, _previewCap - 1)}\u2026';
 }
 
-/// Gate verdict before any preview is built. Kids/opt-out
+/// Gate verdict before any preview is built. Opt-out
 /// discard without the payload ever reaching a dialog.
 AndroidShareVerdict androidShareVerdict(ShareGate gate) {
   if (!gate.identityLoaded) return AndroidShareVerdict.deferIdentity;
-  if (gate.isKids || !gate.optedIn) return AndroidShareVerdict.discard;
+  if (!gate.optedIn) return AndroidShareVerdict.discard;
   return AndroidShareVerdict.preview;
 }
 

@@ -89,7 +89,6 @@ void main() {
       var calls = 0;
       for (final context in [
         _context(identityLoaded: false),
-        _context(isKids: true),
         _context(isIncognito: true),
       ]) {
         final route = HutatsuDeclarativeHubRoute(
@@ -110,15 +109,16 @@ void main() {
     });
 
     test(
-      'flip Kids di tengah loader membuang hasil',
+      'flip incognito di tengah loader membuang hasil',
       () async {
-        var kids = false;
+        var incognito = false;
         final route = HutatsuDeclarativeHubRoute(
           recordsLoader: () async {
-            kids = true;
+            incognito = true;
             return [_record()];
           },
-          contextProvider: () => _context(isKids: kids),
+          contextProvider: () =>
+              _context(isIncognito: incognito),
         );
         final result = await route.loadEntries();
         expect(
@@ -367,7 +367,7 @@ void main() {
       expect(routeFor(_context()).contentIsAdult(), isFalse);
       expect(
         routeFor(
-          _context(adultToggle18: true, isKids: true),
+          _context(adultToggle18: true, isIncognito: true),
         ).contentIsAdult(),
         isFalse,
       );

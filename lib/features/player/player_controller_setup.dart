@@ -21,7 +21,7 @@ import '../../core/repository/catalogue_repository.dart';
 import '../../core/zmode/playback_resolver.dart';
 import 'color_profiles.dart';
 import 'shader_presets.dart';
-import 'subtitle_font_service.dart';
+import '../../core/theme/subtitle_font_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'player_controller.dart';

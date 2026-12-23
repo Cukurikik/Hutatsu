@@ -11,7 +11,7 @@ import '../../l10n/l10n.dart';
 import '../downloads/downloads_screen.dart';
 import '../sources/source_picker_row_actions.dart';
 import '../../core/ui/source_switcher.dart';
-import '../shell/dock_icons.dart';
+import '../../core/ui/dock_icons.dart';
 import 'cubit/home_cubit.dart';
 import 'search_screen.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';

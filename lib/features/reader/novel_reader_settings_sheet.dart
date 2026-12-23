@@ -12,7 +12,7 @@ import 'reader_chrome.dart';
 import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../../core/playback/playback_prefs.dart';
-import '../player/subtitle_font_service.dart';
+import '../../core/theme/subtitle_font_service.dart';
 import 'novel_font_import.dart';
 import 'novel_reader_theme.dart';
 

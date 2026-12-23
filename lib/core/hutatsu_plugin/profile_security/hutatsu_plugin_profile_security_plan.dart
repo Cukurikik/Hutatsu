@@ -6,9 +6,9 @@
 /// Merge monotonik: boolean di-OR, panjang kunci minimum
 /// diambil maksimum, auto-lock dan batas percobaan diambil
 /// minimum. Tidak ada jalur merge yang melonggarkan
-/// baseline, menyalakan toggle 18+, atau mengubah profil
-/// Kids — Kids/incognito/identitas belum termuat ditolak
-/// sebelum baseline disentuh, pola gate plugin lain.
+/// baseline atau menyalakan toggle 18+ — incognito dan
+/// identitas belum termuat ditolak sebelum baseline
+/// disentuh, pola gate plugin lain.
 ///
 /// Host yang menerapkan: prompt PIN/biometrik aplikasi
 /// sendiri (ProfileLockStore/local_auth), FLAG_SECURE,
@@ -70,7 +70,6 @@ class HutatsuPluginLockBaseline {
 enum HutatsuPluginLockDecision {
   allowed,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notProfileSecurityPlugin,
   capabilityNotApproved,
@@ -154,9 +153,6 @@ class HutatsuPluginLockResult {
               'diterapkan host.',
         HutatsuPluginLockDecision.identityNotLoaded =>
           'Identitas profil belum termuat, kebijakan ditahan.',
-        HutatsuPluginLockDecision.kidsProfile =>
-          'Profil Kids tidak boleh memakai plugin keamanan '
-              'profil dan tidak bisa dilonggarkan plugin.',
         HutatsuPluginLockDecision.incognito =>
           'Mode incognito tidak boleh memakai plugin '
               'keamanan profil.',
@@ -181,7 +177,7 @@ int? _tighterMin(int? baseline, int? policy) {
 }
 
 /// Rencanakan kebijakan efektif. Urutan fail-closed:
-/// konteks profil (identitas/Kids/incognito) sebelum
+/// konteks profil (identitas/incognito) sebelum
 /// baseline disentuh, lalu jenis+kemampuan+persetujuan,
 /// NSFW plugin, kebijakan ada, baseline sah, baru merge
 /// monotonik yang hanya memperketat.
@@ -196,9 +192,6 @@ HutatsuPluginLockResult hutatsuPluginPlanLockPolicy({
 
   if (!context.identityLoaded) {
     return blocked(HutatsuPluginLockDecision.identityNotLoaded);
-  }
-  if (context.isKids) {
-    return blocked(HutatsuPluginLockDecision.kidsProfile);
   }
   if (context.isIncognito) {
     return blocked(HutatsuPluginLockDecision.incognito);

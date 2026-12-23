@@ -26,7 +26,7 @@ import 'package:hutatsu/core/ui/nav_prefs.dart';
 import 'package:hutatsu/features/home/home_screen.dart';
 import 'package:hutatsu/features/home/search_screen.dart';
 import 'package:hutatsu/core/ui/poster_card.dart';
-import 'package:hutatsu/features/shell/dock_icons.dart';
+import 'package:hutatsu/core/ui/dock_icons.dart';
 
 import '../../support/picker_deps.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';

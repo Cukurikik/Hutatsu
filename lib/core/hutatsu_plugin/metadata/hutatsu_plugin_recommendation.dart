@@ -18,7 +18,7 @@
 /// terikat id+versi manifest persis; profil dewasa hanya
 /// pada plugin NSFW dan hanya aktif bila toggle 18+
 /// menyala; tiap pemakaian memeriksa ulang konteks
-/// (identitas belum termuat/Kids/incognito terblokir
+/// (identitas belum termuat/incognito terblokir
 /// SEBELUM kandidat disentuh, persetujuan sensitif yang
 /// dicabut atau versi aplikasi turun mematikan plugin).
 /// Kandidat NSFW disaring bila toggle 18+ mati walau
@@ -115,7 +115,6 @@ enum HutatsuRecommendationRegisterReject {
 
 enum HutatsuRecommendationBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   invalidInput,
   unknownProfile,
@@ -702,7 +701,6 @@ class HutatsuRecommendationPluginRegistry {
     if (!context.identityLoaded) {
       return HutatsuRecommendationBlock.identityNotLoaded;
     }
-    if (context.isKids) return HutatsuRecommendationBlock.kidsProfile;
     if (context.isIncognito) {
       return HutatsuRecommendationBlock.incognito;
     }
@@ -729,7 +727,7 @@ class HutatsuRecommendationPluginRegistry {
 
   /// Profil yang boleh ditawarkan sekarang. Konteks
   /// terblokir = daftar kosong (nama profil dewasa tidak
-  /// bocor ke Kids/incognito/toggle mati).
+  /// bocor ke incognito/toggle mati).
   List<HutatsuRecommendationProfile> listProfiles(
     HutatsuPluginGateContext context,
   ) {

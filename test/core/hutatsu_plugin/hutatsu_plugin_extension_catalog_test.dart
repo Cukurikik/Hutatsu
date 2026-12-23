@@ -562,11 +562,14 @@ void main() {
       expect(allowed.plan!.sources.last.nsfw, isTrue);
     });
 
-    test('Kids, incognito, identitas belum termuat ditahan', () {
-      expect(
-        planCatalog(ctx: context(isKids: true)).decision,
-        HutatsuPluginExtCatalogDecision.kidsProfile,
-      );
+    test('konteks umur lolos seam, incognito/identitas ditahan',
+        () {
+      // Siklus97: gate umur seam catalog plan dicabut;
+      // prepare konteks itu masih ditahan gate fondasi
+      // (pin siklus97), rencana sah tidak diblokir seam.
+      final planned = planCatalog(ctx: context(isKids: true));
+      expect(planned.isAllowed, isTrue, reason: planned.message);
+      expect(planned.plan!.sources, hasLength(2));
       expect(
         planCatalog(ctx: context(isIncognito: true)).decision,
         HutatsuPluginExtCatalogDecision.incognito,

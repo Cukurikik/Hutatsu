@@ -7,7 +7,7 @@ import '../privacy/adult_genre.dart';
 import '../time/clock.dart';
 import '../tracker/airing_countdown.dart';
 import '../types/id_url_types.dart';
-import '../widget/continue_widget_snapshot.dart'
+import '../privacy/widget_privacy_gate.dart'
     show ContinueWidgetGate, continueWidgetTitleCap;
 import '../models/release_schedule.dart';
 import 'release_subscription_store.dart';

@@ -7,7 +7,7 @@ import 'package:hutatsu/core/sync/sync_collection_prefs.dart';
 import 'package:hutatsu/core/sync/sync_engine.dart';
 import 'package:hutatsu/core/sync/sync_store.dart';
 import 'package:hutatsu/core/sync/sync_types.dart';
-import 'package:hutatsu/features/settings/sync_collections_screen.dart';
+import 'package:hutatsu/features/auth/sync_collections_screen.dart';
 
 import 'fake_sync_server.dart';
 

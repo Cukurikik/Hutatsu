@@ -1106,7 +1106,7 @@ void main() {
       }
     });
 
-    test('urutan identitas, Kids, incognito', () {
+    test('urutan identitas, incognito; isKids jalan', () {
       expect(
         gate(
           ctx: context(
@@ -1119,19 +1119,20 @@ void main() {
       );
       expect(
         gate(ctx: context(isKids: true, isIncognito: true)).decision,
-        HutatsuPluginSyncGateDecision.kidsProfile,
+        HutatsuPluginSyncGateDecision.incognito,
       );
+      expect(gate(ctx: context(isKids: true)).isAllowed, isTrue);
       expect(
         gate(ctx: context(isIncognito: true)).decision,
         HutatsuPluginSyncGateDecision.incognito,
       );
-      // Kids mendahului manifest rusak.
+      // isKids tidak mendahului manifest rusak.
       expect(
         gate(
           ctx: context(isKids: true),
           plugin: manifest(kind: HutatsuPluginKind.reader),
         ).decision,
-        HutatsuPluginSyncGateDecision.kidsProfile,
+        HutatsuPluginSyncGateDecision.manifestInvalid,
       );
     });
 
@@ -1512,8 +1513,16 @@ void main() {
           requestFor(HutatsuPluginSyncOperation.trackerPull);
       final response =
           responseFor(HutatsuPluginSyncOperation.trackerPull);
+      // isKids saja tidak menahan respons.
+      expect(
+        validateForRequest(
+          request,
+          response,
+          ctx: context(isKids: true),
+        ).isAllowed,
+        isTrue,
+      );
       for (final ctx in [
-        context(isKids: true),
         context(isIncognito: true),
         context(identityLoaded: false),
         context(approved: const {}),

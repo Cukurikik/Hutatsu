@@ -36,7 +36,6 @@ void main() {
   var gate = const QuickActionsGate(
     supported: true,
     identityLoaded: true,
-    isKids: false,
     incognito: false,
   );
   var labels = const QuickActionsLabels(
@@ -51,8 +50,7 @@ void main() {
     gate = const QuickActionsGate(
       supported: true,
       identityLoaded: true,
-      isKids: false,
-      incognito: false,
+        incognito: false,
     );
     labels = const QuickActionsLabels(
       continueWatching: 'Continue Watching',
@@ -95,32 +93,23 @@ void main() {
     expect(adapter.published!.first.localizedTitle, 'Lanjut Menonton');
   });
 
-  test('kids, incognito, unloaded, unsupported all clear', () async {
+  test('incognito, unloaded, unsupported all clear', () async {
     await service.sync();
     for (final blocked in [
       const QuickActionsGate(
         supported: true,
         identityLoaded: true,
-        isKids: true,
-        incognito: false,
-      ),
-      const QuickActionsGate(
-        supported: true,
-        identityLoaded: true,
-        isKids: false,
-        incognito: true,
+            incognito: true,
       ),
       const QuickActionsGate(
         supported: true,
         identityLoaded: false,
-        isKids: false,
-        incognito: false,
+            incognito: false,
       ),
       const QuickActionsGate(
         supported: false,
         identityLoaded: true,
-        isKids: false,
-        incognito: false,
+            incognito: false,
       ),
     ]) {
       gate = blocked;
@@ -129,8 +118,7 @@ void main() {
       gate = const QuickActionsGate(
         supported: true,
         identityLoaded: true,
-        isKids: false,
-        incognito: false,
+            incognito: false,
       );
       await service.sync();
       expect(adapter.published, hasLength(2));
@@ -149,13 +137,12 @@ void main() {
     expect((intents[1] as SearchIntentLink).query, isNull);
   });
 
-  test('tap is re-gated live after profile switch to kids', () async {
+  test('tap is re-gated live after incognito on', () async {
     await service.sync();
     gate = const QuickActionsGate(
       supported: true,
       identityLoaded: true,
-      isKids: true,
-      incognito: false,
+      incognito: true,
     );
     adapter.handler!('hutatsu.continue');
     expect(intents, isEmpty);

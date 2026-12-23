@@ -4,10 +4,9 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 
 import '../anilist/anilist_service.dart';
-import '../di/injector.dart';
 import '../mode/content_mode.dart';
 import '../models/watch_status.dart';
-import '../playback/playback_prefs.dart';
+import '../prefs/auto_track_prefs.dart';
 import '../privacy/incognito_mode.dart';
 import 'mangabaka_service.dart';
 import 'tracker.dart';
@@ -114,11 +113,11 @@ class TrackerHub {
   Iterable<Tracker> connectedForMode(ContentMode mode) =>
       forMode(mode).where((t) => t.isConnected);
 
-  /// Whether the "as you watch" writes are allowed through. Reads defensively
-  /// so a context without [PlaybackPrefs] registered (tests, early startup)
-  /// behaves as it always did rather than silently going quiet.
-  static bool get _autoTrackOn =>
-      !sl.isRegistered<PlaybackPrefs>() || sl<PlaybackPrefs>().autoTrack;
+  /// Whether the "as you watch" writes are allowed through. Reads the
+  /// leaf [AutoTrackPrefs] defensively so a context without the prefs
+  /// box open (tests, early startup) behaves as it always did rather
+  /// than silently going quiet.
+  static bool get _autoTrackOn => AutoTrackPrefs.enabled;
 
   SimklPlaybackSession? simklPlayback({
     MalId? malId,

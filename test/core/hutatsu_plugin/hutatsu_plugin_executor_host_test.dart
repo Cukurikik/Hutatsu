@@ -202,10 +202,10 @@ void main() {
       );
     });
 
-    test('Kids/incognito/identitas tertutup sebelum fetch',
-        () async {
+    test(
+        'incognito/identitas tertutup sebelum fetch, '
+        'isKids jalan siklus107', () async {
       for (final ctx in [
-        context(isKids: true, adultToggle18: true),
         context(isIncognito: true),
         context(identityLoaded: false),
       ]) {
@@ -217,17 +217,26 @@ void main() {
         expect(f.fetchCalls, 0);
         expect(f.interpretCalls, 0);
       }
+      final kids = Fixture(
+        ctx: context(isKids: true, adultToggle18: true),
+      );
+      final kidsResult =
+          await kids.host.execute<String>(plan(manifest()));
+      expect(kidsResult.succeeded, isTrue);
+      expect(kids.fetchCalls, 1);
+      expect(kids.interpretCalls, 1);
     });
 
-    test('konteks segar: berubah jadi Kids sesudah rencana',
-        () async {
+    test(
+        'konteks segar: berubah jadi isKids sesudah '
+        'rencana tetap jalan siklus107', () async {
       final f = Fixture();
       final p = plan(manifest());
       f.ctx = context(isKids: true);
       final result = await f.host.execute<String>(p);
-      expect(result.gateDecision,
-          HutatsuPluginCapabilityGateDecision.kidsProfile);
-      expect(f.fetchCalls, 0);
+      expect(result.succeeded, isTrue);
+      expect(f.fetchCalls, 1);
+      expect(f.interpretCalls, 1);
     });
 
     test('pin entry beda ditolak gate sebelum fetch',
@@ -519,23 +528,21 @@ void main() {
       expect(result.succeeded, isTrue);
     });
 
-    test('flip ke Kids selama fetch membuang byte respons',
-        () async {
+    test(
+        'flip ke isKids selama fetch tidak membuang '
+        'byte respons siklus107', () async {
       late Fixture f;
       f = Fixture(onFetch: () {
         f.ctx = context(isKids: true, adultToggle18: true);
       });
       final result =
           await f.host.execute<String>(plan(manifest()));
-      expect(result.block,
-          HutatsuExecutorHostBlock.capabilityGate);
-      expect(result.gateDecision,
-          HutatsuPluginCapabilityGateDecision.kidsProfile);
+      expect(result.succeeded, isTrue);
       expect(f.fetchCalls, 1);
-      expect(f.interpretCalls, 0);
-      expect(result.value, isNull);
-      expect(f.host.status.blockedCount, 1);
-      expect(f.host.status.succeededCount, 0);
+      expect(f.interpretCalls, 1);
+      expect(result.value, isNotNull);
+      expect(f.host.status.blockedCount, 0);
+      expect(f.host.status.succeededCount, 1);
     });
 
     test('persetujuan dicabut selama fetch ditahan ulang',

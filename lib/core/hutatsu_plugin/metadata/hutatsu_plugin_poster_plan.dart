@@ -12,9 +12,9 @@
 /// format wajib dinyatakan, dimensi wajib berpasangan dan
 /// rasio masuk akal untuk jenisnya, dan artwork NSFW
 /// (flag kandidat ATAU sumber) disaring bila toggle 18+
-/// mati. Kids/incognito/identitas belum termuat ditolak
+/// mati. Incognito/identitas belum termuat ditolak
 /// sebelum kandidat disentuh, jadi poster NSFW tidak
-/// pernah bocor ke Kids lewat jalur ini.
+/// pernah bocor lewat jalur ini saat toggle mati.
 ///
 /// Batas decode/cache hasil adalah minimum batas host dan
 /// batas profil: profil hanya memperketat. Ukuran decode
@@ -88,7 +88,6 @@ class HutatsuPluginPosterCandidate {
 enum HutatsuPluginPosterDecision {
   allowed,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notMetadataPlugin,
   capabilityNotApproved,
@@ -217,8 +216,6 @@ class HutatsuPluginPosterResult {
           'Rencana artwork tervalidasi dan boleh dipakai host.',
         HutatsuPluginPosterDecision.identityNotLoaded =>
           'Identitas profil belum termuat, artwork ditahan.',
-        HutatsuPluginPosterDecision.kidsProfile =>
-          'Profil Kids tidak boleh memakai plugin poster.',
         HutatsuPluginPosterDecision.incognito =>
           'Mode incognito tidak boleh memakai plugin poster.',
         HutatsuPluginPosterDecision.notMetadataPlugin =>
@@ -263,7 +260,7 @@ int? _tighter(int? host, int? profile) {
 }
 
 /// Rencanakan artwork. Urutan fail-closed: konteks profil
-/// (identitas/Kids/incognito) sebelum kandidat disentuh,
+/// (identitas/incognito) sebelum kandidat disentuh,
 /// lalu jenis+kemampuan+persetujuan eksplisit, NSFW
 /// plugin, profil ada, permintaan sah, baru penyaringan
 /// kandidat. Pemilihan deterministik: sumber default
@@ -285,9 +282,6 @@ HutatsuPluginPosterResult hutatsuPluginPlanPoster({
 
   if (!context.identityLoaded) {
     return blocked(HutatsuPluginPosterDecision.identityNotLoaded);
-  }
-  if (context.isKids) {
-    return blocked(HutatsuPluginPosterDecision.kidsProfile);
   }
   if (context.isIncognito) {
     return blocked(HutatsuPluginPosterDecision.incognito);

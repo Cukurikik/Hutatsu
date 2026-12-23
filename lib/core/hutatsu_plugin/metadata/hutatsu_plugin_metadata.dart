@@ -116,7 +116,6 @@ enum HutatsuMetadataRegisterReject {
 /// Alasan dispatch tidak menjalankan hook apa pun.
 enum HutatsuMetadataDispatchBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   invalidInput,
 }
@@ -504,7 +503,7 @@ class HutatsuMetadataPluginRegistry {
   }
 
   /// Konteks dicek ulang tiap dispatch sehingga pindah
-  /// ke Kids/incognito atau identitas lepas langsung
+  /// ke incognito atau identitas lepas langsung
   /// memblokir semua hook tanpa memanggilnya
   /// (fail-closed, termasuk judul tidak menyeberang).
   HutatsuMetadataDispatchBlock? _runtimeBlock(
@@ -512,9 +511,6 @@ class HutatsuMetadataPluginRegistry {
   ) {
     if (!context.identityLoaded) {
       return HutatsuMetadataDispatchBlock.identityNotLoaded;
-    }
-    if (context.isKids) {
-      return HutatsuMetadataDispatchBlock.kidsProfile;
     }
     if (context.isIncognito) {
       return HutatsuMetadataDispatchBlock.incognito;

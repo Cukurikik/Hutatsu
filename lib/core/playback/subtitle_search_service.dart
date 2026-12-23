@@ -5,7 +5,7 @@ import 'package:hutatsu/core/network/network_client.dart';
 import 'package:hutatsu/core/network/public_https_url.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import 'package:hutatsu/core/collections/dedupe.dart';
 import 'playback_prefs.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';

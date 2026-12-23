@@ -19,7 +19,7 @@
 ///
 /// Gate fail-closed berlapis sebelum nama entri
 /// dirender: konteks profil segar diperiksa sebelum
-/// loader record dipanggil (Kids/incognito/
+/// loader record dipanggil (incognito/
 /// identitas belum termuat = loader nol dipanggil,
 /// nol nama tampil), diperiksa ulang sesudah loader
 /// selesai (flip di tengah jalan membuang hasil),
@@ -152,14 +152,12 @@ class HutatsuDeclarativeHubResult {
   final bool truncated;
 }
 
-/// Gate hub terbuka hanya bila identitas termuat,
-/// bukan Kids, dan incognito mati.
+/// Gate hub terbuka hanya bila identitas termuat
+/// dan incognito mati.
 bool hutatsuDeclarativeHubGateOpen(
   HutatsuPluginGateContext context,
 ) =>
-    context.identityLoaded &&
-    !context.isKids &&
-    !context.isIncognito;
+    context.identityLoaded && !context.isIncognito;
 
 /// Saring record menjadi entri hub tampil menurut
 /// konteks segar. Murni dan teruji terpisah dari
@@ -326,7 +324,7 @@ class HutatsuDeclarativeHubRoute {
   /// Buat pemanggil UI untuk entri yang diketuk.
   /// Mengembalikan null bila gate kini tertutup atau
   /// entri tidak lagi tampil menurut konteks segar
-  /// (flip Kids/incognito/toggle sesudah daftar
+  /// (flip incognito/toggle sesudah daftar
   /// dimuat tidak membuka katalog). Host dibuat
   /// lewat factory produksi dengan konteks per-entri:
   /// persetujuan `networkFetch` hanya bila record
@@ -360,7 +358,7 @@ class HutatsuDeclarativeHubRoute {
           );
       return HutatsuPluginGateContext(
         identityLoaded: fresh.identityLoaded,
-        isKids: fresh.isKids,
+        isKids: false,
         isIncognito: fresh.isIncognito,
         adultToggle18: fresh.adultToggle18,
         currentAppVersion: fresh.currentAppVersion,

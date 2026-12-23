@@ -351,15 +351,16 @@ void main() {
       );
     });
 
-    test('Kids/incognito/identitas fail-closed', () {
+    test('incognito/identitas fail-closed, konteks umur terbuka',
+        () {
       final registry = registryWith();
       expect(
         plan(
           registry,
           ctx: context(isKids: true),
           local: snapshot(),
-        ).block,
-        HutatsuTrackerPlanBlock.kidsProfile,
+        ).isPlanned,
+        isTrue,
       );
       expect(
         plan(
@@ -379,6 +380,12 @@ void main() {
       );
       expect(
         registry.listProfiles(context(isKids: true)).profiles,
+        hasLength(1),
+      );
+      expect(
+        registry
+            .listProfiles(context(isIncognito: true))
+            .profiles,
         isEmpty,
       );
     });

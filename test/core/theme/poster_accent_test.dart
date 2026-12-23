@@ -75,27 +75,20 @@ void main() {
   });
 
   group('posterAccentAllowed gate', () {
-    test('only opt-in adult non-TV non-incognito passes', () {
+    test('only opt-in non-TV non-incognito passes', () {
       expect(
-        posterAccentAllowed(
-          optIn: true,
-          isTv: false,
-          isKids: false,
-          incognito: false,
-        ),
+        posterAccentAllowed(optIn: true, isTv: false, incognito: false),
         isTrue,
       );
       for (final blocked in [
-        (optIn: false, isTv: false, isKids: false, incognito: false),
-        (optIn: true, isTv: true, isKids: false, incognito: false),
-        (optIn: true, isTv: false, isKids: true, incognito: false),
-        (optIn: true, isTv: false, isKids: false, incognito: true),
+        (optIn: false, isTv: false, incognito: false),
+        (optIn: true, isTv: true, incognito: false),
+        (optIn: true, isTv: false, incognito: true),
       ]) {
         expect(
           posterAccentAllowed(
             optIn: blocked.optIn,
             isTv: blocked.isTv,
-            isKids: blocked.isKids,
             incognito: blocked.incognito,
           ),
           isFalse,
@@ -123,7 +116,6 @@ void main() {
         accentColor: null,
         materialYou: false,
         amoled: false,
-        isKids: false,
       );
       AppColors.bg = AppColors.defaultBg;
     });
@@ -185,7 +177,8 @@ void main() {
       expect(ThemeController.activePosterAccent, isNull);
     });
 
-    test('Kids profile refuses and clears a previous accent', () async {
+    test('profile switch clears previous accent, artwork reapplies',
+        () async {
       await ThemeController.setPosterAccent(true);
       ThemeController.applyPosterArtwork(
         const Color(0xFFC02040),
@@ -196,14 +189,13 @@ void main() {
         accentColor: null,
         materialYou: false,
         amoled: false,
-        isKids: true,
       );
       expect(ThemeController.activePosterAccent, isNull);
       ThemeController.applyPosterArtwork(
         const Color(0xFFC02040),
         isTv: false,
       );
-      expect(ThemeController.activePosterAccent, isNull);
+      expect(ThemeController.activePosterAccent, isNotNull);
     });
 
     test('incognito refuses, and turning it on clears at once', () async {

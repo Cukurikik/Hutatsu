@@ -552,10 +552,6 @@ void main() {
           HutatsuSubtitlePlanBlock.identityNotLoaded,
         ),
         (
-          context(isKids: true),
-          HutatsuSubtitlePlanBlock.kidsProfile,
-        ),
-        (
           context(isIncognito: true),
           HutatsuSubtitlePlanBlock.incognito,
         ),
@@ -568,9 +564,33 @@ void main() {
         );
         expect(result.block, entry.$2);
       }
+      // Konteks umur tidak lagi memblokir seam ini;
+      // incognito pada konteks itu tetap memblokir.
+      final kidsPlan = registry.planSubtitle(
+        context(isKids: true),
+        pluginId: 'contoh.subtitle',
+        presetId: 'kuning-besar',
+        optIn: true,
+      );
+      expect(kidsPlan.isPlanned, isTrue);
+      final kidsIncognito = registry.planSubtitle(
+        context(isKids: true, isIncognito: true),
+        pluginId: 'contoh.subtitle',
+        presetId: 'kuning-besar',
+        optIn: true,
+      );
+      expect(
+        kidsIncognito.block,
+        HutatsuSubtitlePlanBlock.incognito,
+      );
       final listed = registry.listPresets(context(isKids: true));
-      expect(listed.isBlocked, isTrue);
-      expect(listed.presets, isEmpty);
+      expect(listed.isBlocked, isFalse);
+      expect(listed.presets, hasLength(1));
+      final listedIncognito = registry.listPresets(
+        context(isKids: true, isIncognito: true),
+      );
+      expect(listedIncognito.isBlocked, isTrue);
+      expect(listedIncognito.presets, isEmpty);
     });
 
     test('online butuh izin host; cabut networkFetch mematikan',

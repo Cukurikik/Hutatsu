@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../analytics/detail_funnel_types.dart';
+import '../models/detail_funnel_types.dart';
 import 'crash_reports.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 

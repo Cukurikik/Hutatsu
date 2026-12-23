@@ -10,12 +10,12 @@
 ///
 /// The home screen is shared by everyone holding the remote, so
 /// the gate is the same fail-closed shape as Watch Next:
-/// identity not loaded, a Kids profile, incognito, a missing
-/// opt-in, an unreported TV form factor, or unreported channel
-/// support all publish nothing. A blocked plan is an explicit
-/// *clear* instruction, never "keep whatever is already there" —
-/// switching to a Kids profile must empty the channel, not leave
-/// the previous profile's titles on the home screen. Adult and
+/// identity not loaded, incognito, a missing opt-in, an
+/// unreported TV form factor, or unreported channel support
+/// all publish nothing. A blocked plan is an explicit *clear*
+/// instruction, never "keep whatever is already there" —
+/// closing the gate must empty the channel, not leave the
+/// previous profile's titles on the home screen. Adult and
 /// adult-unknown titles never publish (enforced by the shared
 /// entry sanitiser), whatever the in-app 18+ toggle says.
 ///
@@ -37,24 +37,21 @@ const int kLauncherChannelMaxTitleChars = 60;
 class LauncherChannelGate {
   const LauncherChannelGate({
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
     required this.capabilities,
     required this.choices,
   });
 
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
   final TvCapabilities capabilities;
   final TvPlaybackChoices choices;
 
   /// Null when publishing is allowed, else the blocking reason.
-  /// Order mirrors the Watch Next gate: identity, Kids,
-  /// incognito, the profile's own opt-in, then launcher support.
+  /// Order mirrors the Watch Next gate: identity, incognito,
+  /// the profile's own opt-in, then launcher support.
   String? get blockReason {
     if (!identityLoaded) return 'identity-not-loaded';
-    if (isKids) return 'kids-profile';
     if (incognito) return 'incognito';
     if (!choices.launcherChannelOptIn) return 'not-opted-in';
     if (!capabilities.isKnownTv) return 'not-known-tv';

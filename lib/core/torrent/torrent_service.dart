@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:hutatsu/core/async/latest_only.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import 'torrent_network_policy.dart';
+import 'torrent_prefs.dart';
 import 'torrent_privacy.dart';
 
 enum TorrentState { finding, buffering, ready, error }
@@ -13,6 +15,7 @@ class TorrentProgress {
     required this.bufferPct,
     required this.peers,
     required this.downSpeedBps,
+    this.upSpeedBps = 0,
     this.error,
   });
   final EntityId id;
@@ -20,6 +23,8 @@ class TorrentProgress {
   final double bufferPct;
   final int peers;
   final int downSpeedBps;
+  /// AY71: upload shown honestly next to download.
+  final int upSpeedBps;
   final String? error;
 
   static TorrentProgress fromMap(Map<dynamic, dynamic> m) => TorrentProgress(
@@ -28,6 +33,7 @@ class TorrentProgress {
     bufferPct: ((m['bufferPct'] ?? 0) as num).toDouble(),
     peers: ((m['peers'] ?? 0) as num).toInt(),
     downSpeedBps: ((m['downSpeedBps'] ?? 0) as num).toInt(),
+    upSpeedBps: ((m['upSpeedBps'] ?? 0) as num).toInt(),
     error: m['error'] as String?,
   );
 
@@ -41,7 +47,23 @@ class TorrentProgress {
 }
 
 class TorrentService {
-  TorrentService({required TorrentPrivacy privacy}) : _privacy = privacy;
+  TorrentService({required TorrentPrivacy privacy, TorrentPrefs? prefs})
+    : _privacy = privacy,
+      _prefs = prefs;
+
+  final TorrentPrefs? _prefs;
+
+  /// AY71 required-VPN gate, checked before any native
+  /// call. No transport detector proof exists yet, so the
+  /// transport is [TorrentTransport.unknown] and required
+  /// VPN fails closed until a detector lands.
+  void _requireVpnGate() {
+    final gate = torrentVpnGate(
+      requireVpn: _prefs?.requireVpn ?? false,
+      transport: TorrentTransport.unknown,
+    );
+    if (!gate.allowed) throw TorrentVpnRequired(gate.reason);
+  }
 
   /// The per-profile gate is required (ronde 58 review HIGH 1):
   /// no construction path reaches the native engine without it,
@@ -73,6 +95,7 @@ class TorrentService {
     int? episode,
   }) async {
     _privacy.requireConsent();
+    _requireVpnGate();
     final generation = _latestStream.next();
     await _stopCurrent();
     if (!_latestStream.isCurrent(generation)) {

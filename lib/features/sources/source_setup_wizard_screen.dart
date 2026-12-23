@@ -13,7 +13,7 @@ import '../../core/zmode/source_order_prefs.dart';
 import '../../core/zmode/zmode_ids.dart';
 import '../../core/repository/source_repository.dart';
 import '../../core/zmode/zmode_module.dart' show sweepCandidates;
-import '../settings/source_priority_screen.dart';
+import 'source_priority_screen.dart';
 import 'source_health_dashboard_screen.dart';
 import 'source_health_screen.dart';
 import 'source_surface_wiring.dart';

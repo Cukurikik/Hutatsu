@@ -274,7 +274,7 @@ void main() {
       host.dispose();
     });
 
-    test('Kids tertutup gate host sebelum fetch', () async {
+    test('isKids jalan gate host siklus107', () async {
       var fetchCalls = 0;
       final host = hostWith(
         (url) async {
@@ -288,8 +288,8 @@ void main() {
         record: record(),
       );
       final state = await caller.loadCatalog();
-      expect(state.phase, HutatsuDeclarativeUiPhase.blocked);
-      expect(fetchCalls, 0);
+      expect(state.phase, HutatsuDeclarativeUiPhase.ready);
+      expect(fetchCalls, 1);
       caller.dispose();
       host.dispose();
     });

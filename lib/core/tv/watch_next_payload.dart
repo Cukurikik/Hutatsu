@@ -2,7 +2,7 @@
 ///
 /// The launcher home screen is a shared surface: anyone holding the
 /// remote sees it. So publishing is opt-in per profile and gated
-/// fail-closed — identity not yet loaded, a Kids profile, incognito
+/// fail-closed — identity not yet loaded, incognito
 /// or a missing opt-in all publish *nothing*, and adult or
 /// adult-unknown titles never publish at all, whatever the in-app
 /// 18+ toggle says. Titles are sanitised (control/bidi characters
@@ -19,25 +19,22 @@ import 'tv_capabilities.dart';
 class WatchNextGate {
   const WatchNextGate({
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
     required this.capabilities,
     required this.choices,
   });
 
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
   final TvCapabilities capabilities;
   final TvPlaybackChoices choices;
 
   /// Null when publishing is allowed, else the blocking reason.
   /// Order is deliberate: identity first (nothing is known about
-  /// who is watching until it loads), then Kids, then incognito,
+  /// who is watching until it loads), then incognito,
   /// then the user's own opt-in, then launcher support.
   String? get blockReason {
     if (!identityLoaded) return 'identity-not-loaded';
-    if (isKids) return 'kids-profile';
     if (incognito) return 'incognito';
     if (!choices.watchNextOptIn) return 'not-opted-in';
     if (!capabilities.isKnownTv) return 'not-known-tv';

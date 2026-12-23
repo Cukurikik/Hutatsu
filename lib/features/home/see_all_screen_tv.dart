@@ -9,7 +9,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_back_button.dart';
 import '../../core/tv/tv_dpad_region.dart';
 import '../../core/tv/tv_focusable.dart';
-import '../../core/tv/tv_poster_tile.dart';
+import '../../core/ui/tv_poster_tile.dart';
 import '../../core/ui/poster_card.dart';
 import '../../core/poster_source/custom_poster_prefs.dart';
 import '../../core/zmode/metadata_filters.dart';

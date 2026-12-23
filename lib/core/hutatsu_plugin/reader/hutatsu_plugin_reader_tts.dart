@@ -50,7 +50,7 @@
 /// - Opt-in per profil: fase load prepare mewajibkan
 ///   `enabledForProfile` dan perencana mewajibkan
 ///   `optedInForProfile` (keduanya default false,
-///   fail-closed). Kids/incognito/identitas belum
+///   fail-closed). Incognito/identitas belum
 ///   termuat fail-closed di prepare dan perencana,
 ///   diperiksa sebelum entry di-parse / teks
 ///   diproses. Hash entry terhadap pin diperiksa
@@ -472,7 +472,6 @@ enum HutatsuReaderTtsPhase { install, load }
 
 enum HutatsuReaderTtsPrepareReject {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notReaderKind,
   capabilityMissing,
@@ -579,15 +578,12 @@ HutatsuReaderTtsPrepareResult
       );
 
   // Konteks sebelum byte entry disentuh: profil
-  // Kids/incognito/belum termuat tidak mendapat
+  // Incognito/belum termuat tidak mendapat
   // bocoran isi profil suara.
   if (!context.identityLoaded) {
     return rejected(
       HutatsuReaderTtsPrepareReject.identityNotLoaded,
     );
-  }
-  if (context.isKids) {
-    return rejected(HutatsuReaderTtsPrepareReject.kidsProfile);
   }
   if (context.isIncognito) {
     return rejected(HutatsuReaderTtsPrepareReject.incognito);
@@ -713,7 +709,6 @@ class HutatsuReaderTtsUserLimits {
 
 enum HutatsuReaderTtsPlanBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   notOptedIn,
   invalidProfile,
@@ -938,9 +933,6 @@ HutatsuReaderTtsUtterancePlan hutatsuPluginPlanReaderTtsUtterances(
   // diproses: hasil blokir tidak membawa ujaran.
   if (!context.identityLoaded) {
     return blocked(HutatsuReaderTtsPlanBlock.identityNotLoaded);
-  }
-  if (context.isKids) {
-    return blocked(HutatsuReaderTtsPlanBlock.kidsProfile);
   }
   if (context.isIncognito) {
     return blocked(HutatsuReaderTtsPlanBlock.incognito);

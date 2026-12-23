@@ -18,12 +18,12 @@ import 'app_intent_link.dart';
 /// screen, and a forged/unknown action type resolves to null.
 ///
 /// Gate (fail-closed, mirroring the Spotlight index): shortcuts are
-/// only published for a loaded, non-Kids identity with incognito
-/// off on a supported phone platform. Kids, incognito, an unloaded
+/// only published for a loaded identity with incognito
+/// off on a supported phone platform. Incognito, an unloaded
 /// identity, or an unsupported platform clears any shortcuts a
 /// previous profile/account left behind. The tap handler re-reads
 /// the gate live, so a tap racing the clear still cannot open
-/// Continue under Kids/incognito; the destination screens keep
+/// Continue under incognito; the destination screens keep
 /// their own gates unchanged.
 enum HutatsuQuickAction {
   continueWatching('hutatsu.continue'),
@@ -53,18 +53,16 @@ final class QuickActionsGate {
   const QuickActionsGate({
     required this.supported,
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
   });
 
   /// Android/iOS phone only; tvOS and desktop have no quick actions.
   final bool supported;
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
 
   bool get allowsShortcuts =>
-      supported && identityLoaded && !isKids && !incognito;
+      supported && identityLoaded && !incognito;
 }
 
 /// Localized generic titles, supplied by the host from app l10n.
@@ -223,7 +221,7 @@ final class QuickActionsService {
     final action = HutatsuQuickAction.fromType(type);
     if (action == null) return;
     // Re-gate at tap time: the published set may predate a profile
-    // switch to Kids or incognito being turned on.
+    // switch or incognito being turned on.
     if (!_gate().allowsShortcuts) return;
     _onIntent(action.intent);
   }

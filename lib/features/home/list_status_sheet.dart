@@ -161,6 +161,18 @@ Future<void> showListStatusSheet(
   }
 
   final status = picked as WatchStatus;
+  if (!signedIn) {
+    // Signed-out status picks only update a connected tracker (local
+    // My List membership needs an account). With no tracker either,
+    // the pick used to vanish silently and onChanged still fired, so
+    // Detail reported success for a title that never entered the
+    // library. Say so honestly instead, like categories/series do.
+    final hub = sl.isRegistered<TrackerHub>() ? sl<TrackerHub>() : null;
+    if (hub == null || !hub.anyConnected) {
+      requireLogin(context, action: 'manage My List');
+      return;
+    }
+  }
   if (signedIn) {
     await myList.add(item);
     await statusStore.setStatus(item, status);

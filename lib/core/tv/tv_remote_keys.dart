@@ -160,7 +160,6 @@ enum TvRemoteAction {
 class TvRemoteGate {
   const TvRemoteGate({
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
   });
 
@@ -168,21 +167,17 @@ class TvRemoteGate {
   /// are blocked, transport still works.
   static const TvRemoteGate unknown = TvRemoteGate(
     identityLoaded: false,
-    isKids: false,
     incognito: false,
   );
 
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
 
   /// Null when [action] may run, else the blocking reason. Order:
-  /// identity first, then Kids, then incognito — the same order as
-  /// the launcher publish gate.
+  /// identity first, then incognito.
   String? blockReason(TvRemoteAction action) {
     if (action.isTransport) return null;
     if (!identityLoaded) return 'identity-not-loaded';
-    if (isKids) return 'kids-profile';
     if (incognito) return 'incognito';
     return null;
   }

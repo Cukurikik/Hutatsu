@@ -1,5 +1,5 @@
 
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../mode/content_mode.dart';
 import '../mode/content_mode_cubit.dart';
 import '../mangayomi/mangayomi_manager.dart';

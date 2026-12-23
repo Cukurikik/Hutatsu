@@ -553,7 +553,6 @@ void main() {
           context(identityLoaded: false),
           HutatsuSearchApplyBlock.identityNotLoaded,
         ),
-        (context(isKids: true), HutatsuSearchApplyBlock.kidsProfile),
         (
           context(isIncognito: true),
           HutatsuSearchApplyBlock.incognito,
@@ -570,6 +569,32 @@ void main() {
         expect(applied.query, isNull);
         expect(registry.listPresets(ctx).presets, isEmpty);
       }
+      // Konteks umur tidak lagi memblokir seam ini;
+      // incognito pada konteks itu tetap memblokir.
+      final kidsApplied = registry.applyPreset(
+        context(isKids: true),
+        pluginId: 'contoh.pencarian',
+        presetId: 'aksi-terbaru',
+        userQuery: '  SF   Movie  ',
+      );
+      expect(kidsApplied.isApplied, isTrue);
+      expect(kidsApplied.query, 'science fiction movie');
+      final kidsIncognito = registry.applyPreset(
+        context(isKids: true, isIncognito: true),
+        pluginId: 'contoh.pencarian',
+        presetId: 'aksi-terbaru',
+        userQuery: 'query dewasa rahasia',
+      );
+      expect(kidsIncognito.block, HutatsuSearchApplyBlock.incognito);
+      expect(kidsIncognito.query, isNull);
+      final listed = registry.listPresets(context(isKids: true));
+      expect(listed.isBlocked, isFalse);
+      expect(listed.presets, hasLength(1));
+      final listedIncognito = registry.listPresets(
+        context(isKids: true, isIncognito: true),
+      );
+      expect(listedIncognito.isBlocked, isTrue);
+      expect(listedIncognito.presets, isEmpty);
     });
 
     test('persetujuan dicabut mematikan preset saat runtime',

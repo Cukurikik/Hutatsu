@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../cache/app_image_cache.dart';
-import '../ui/image_fade.dart';
+import '../motion/image_fade.dart';
 import 'klipy_gif_service.dart';
 import 'profile_avatar_reference.dart';
 import 'viewer_profile.dart';

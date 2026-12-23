@@ -58,13 +58,11 @@ String tvScreensaverClockText(DateTime now) =>
 /// read, hence the open gate values below.
 List<MediaItem> tvScreensaverPoolFor(
   List<HomeSection> sections, {
-  bool isKids = false,
   Set<SourceId> nsfwSourceIds = const {},
 }) {
   final gate = SpotlightGate(
     supported: true,
     identityLoaded: true,
-    isKids: isKids,
     nsfwSourceIds: nsfwSourceIds,
   );
   return dedupeBy(

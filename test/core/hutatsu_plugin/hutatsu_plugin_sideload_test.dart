@@ -169,13 +169,17 @@ void main() {
   });
 
   group('gate konteks sebelum parse', () {
-    test('Kids/incognito/identitas menolak bundle rusak sekalipun',
+    test('incognito/identitas menolak bundle rusak sekalipun',
         () {
       final rusak = utf8.encode('bukan json');
+      // Konteks umur tidak lagi memblokir seam: bundle rusak
+      // ditolak karena isinya, bundle sah lolos inspect.
       expect(
         inspect(rusak, ctx: context(isKids: true)).reject,
-        HutatsuPluginSideloadReject.kidsProfile,
+        HutatsuPluginSideloadReject.bundleNotJsonObject,
       );
+      expect(inspect(bundleBytes(), ctx: context(isKids: true)).isOk,
+          isTrue);
       expect(
         inspect(rusak, ctx: context(isIncognito: true)).reject,
         HutatsuPluginSideloadReject.incognito,
@@ -627,15 +631,22 @@ void main() {
       expect(nsfwAllowed.isOk, isTrue);
     });
 
-    test('pindah Kids/incognito sesudah preview tetap ditolak', () {
+    test('pindah konteks sesudah preview tetap ditolak', () {
       final preview = previewOk();
+      // Seam tidak lagi menolak konteks umur; gate fondasi
+      // bersama masih menolaknya (residual stack).
+      final kidsPrepare = hutatsuPluginSideloadPrepare(
+        context: context(isKids: true),
+        preview: preview,
+        consent: consent(preview),
+      );
       expect(
-        hutatsuPluginSideloadPrepare(
-          context: context(isKids: true),
-          preview: preview,
-          consent: consent(preview),
-        ).reject,
-        HutatsuPluginSideloadReject.kidsProfile,
+        kidsPrepare.reject,
+        HutatsuPluginSideloadReject.gateRejected,
+      );
+      expect(
+        kidsPrepare.gateResult!.decision,
+        HutatsuPluginGateDecision.kidsProfile,
       );
       expect(
         hutatsuPluginSideloadPrepare(

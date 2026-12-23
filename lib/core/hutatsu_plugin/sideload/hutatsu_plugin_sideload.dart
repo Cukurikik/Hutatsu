@@ -28,7 +28,7 @@
 ///
 /// Alur dua fase:
 /// 1. [hutatsuPluginSideloadInspect] — konteks
-///    identitas/Kids/incognito diperiksa SEBELUM bundle
+///    identitas/incognito diperiksa SEBELUM bundle
 ///    di-parse (fail-closed, tanpa bocoran isi), lalu
 ///    struktur, batas ukuran, base64 kanonik, hash tiap
 ///    berkas, manifest ketat fondasi, hash artefak
@@ -40,7 +40,7 @@
 ///    sideload penuh (peringatan diakui + persetujuan
 ///    eksplisit + hash eksplisit pengguna sama manifest
 ///    + binding persetujuan manifest persis + kemampuan
-///    sensitif per kemampuan + NSFW/Kids/incognito)
+///    sensitif per kemampuan + NSFW/incognito)
 ///    ditambah pemeriksaan pin TOFU. Hasilnya paket
 ///    terverifikasi SIAP dicatat install manager saat
 ///    merge; modul ini tidak memasang, tidak mengaktifkan,
@@ -80,7 +80,6 @@ const String hutatsuPluginSideloadEntryPath = 'entry.json';
 
 enum HutatsuPluginSideloadReject {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   badFileName,
   bundleEmpty,
@@ -119,8 +118,6 @@ String hutatsuPluginSideloadRejectMessage(
   return switch (reject) {
     HutatsuPluginSideloadReject.identityNotLoaded =>
       'Profil belum termuat, sideload plugin ditahan.',
-    HutatsuPluginSideloadReject.kidsProfile =>
-      'Plugin tidak tersedia untuk profil Anak.',
     HutatsuPluginSideloadReject.incognito =>
       'Plugin tidak bisa dipasang dalam mode samaran.',
     HutatsuPluginSideloadReject.badFileName =>
@@ -416,7 +413,6 @@ HutatsuPluginSideloadReject? _contextReject(
   if (!context.identityLoaded) {
     return HutatsuPluginSideloadReject.identityNotLoaded;
   }
-  if (context.isKids) return HutatsuPluginSideloadReject.kidsProfile;
   if (context.isIncognito) {
     return HutatsuPluginSideloadReject.incognito;
   }
@@ -482,7 +478,7 @@ final RegExp _canonicalBase64 = RegExp(
 );
 
 /// Fase 1: periksa bundle pilihan pengguna menjadi
-/// preview. Konteks Kids/incognito/identitas diperiksa
+/// preview. Konteks incognito/identitas diperiksa
 /// sebelum byte bundle disentuh.
 HutatsuPluginSideloadInspectResult hutatsuPluginSideloadInspect({
   required HutatsuPluginGateContext context,

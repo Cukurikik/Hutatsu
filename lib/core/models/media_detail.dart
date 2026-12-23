@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 
-import '../metadata/detail_metadata_merge.dart';
+import 'detail_metadata_merge.dart';
 import 'episode.dart';
 import 'media_extras.dart';
 import 'provider_info.dart';

@@ -154,12 +154,11 @@ void main() {
     });
 
     test(
-        'gate Kids/incognito/identitas: sumber nol '
+        'gate incognito/identitas: sumber nol '
         'dipanggil', () async {
       var calls = 0;
       for (final context in [
         _context(identityLoaded: false),
-        _context(isKids: true),
         _context(isIncognito: true),
       ]) {
         final loader = declarativeHubRecordsLoader(
@@ -186,13 +185,13 @@ void main() {
     test(
         'flip gate sesudah sumber: hasil dibuang '
         'utuh', () async {
-      var kids = false;
+      var incognito = false;
       final loader = declarativeHubRecordsLoader(
         installedSource: () async {
-          kids = true;
+          incognito = true;
           return [_installed()];
         },
-        contextProvider: () => _context(isKids: kids),
+        contextProvider: () => _context(isIncognito: incognito),
       );
       expect(await loader(), isEmpty);
     });

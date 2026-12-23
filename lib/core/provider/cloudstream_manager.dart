@@ -14,7 +14,7 @@ import '../cache/index_cache.dart';
 import '../dexgate/dex_install.dart';
 import '../time/clock.dart';
 import '../dexgate/dex_trust.dart';
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../platform/platform_info.dart';
 import 'base_provider.dart';
 import 'cf_solve_needed.dart';

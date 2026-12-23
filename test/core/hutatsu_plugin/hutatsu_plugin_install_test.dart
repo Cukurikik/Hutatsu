@@ -373,7 +373,8 @@ void main() {
       );
     });
 
-    test('aktivasi per profil terisolasi, Kids tidak bisa', () async {
+    test('aktivasi per profil terisolasi, seam Kids aktif '
+        'tetapi enable fondasi ditolak', () async {
       final h = Harness();
       await h.install();
       final enabled = await h.manager.setEnabled(
@@ -400,14 +401,15 @@ void main() {
         ),
         isFalse,
       );
-      // Pindah Kids/incognito: tidak aktif walau tercatat.
+      // Siklus112: seam isActiveFor tidak lagi
+      // memblokir isKids; incognito tetap tidak aktif.
       expect(
         h.manager.isActiveFor(
           record,
           profileId: 'owner:default',
           context: context(isKids: true),
         ),
-        isFalse,
+        isTrue,
       );
       expect(
         h.manager.isActiveFor(
@@ -423,9 +425,10 @@ void main() {
         enabled: true,
         context: context(isKids: true),
       );
+      // Consent sensitif per profil tidak diwarisi profil lain.
       expect(
         kidsEnable.gateDecision,
-        HutatsuPluginGateDecision.kidsProfile,
+        HutatsuPluginGateDecision.sensitiveCapabilityNotApproved,
       );
       // Menonaktifkan selalu boleh, termasuk konteks Kids.
       final disabled = await h.manager.setEnabled(
@@ -730,7 +733,6 @@ void main() {
       final state = await h.manager.load();
       expect(state.records, hasLength(2));
       for (final blocked in [
-        context(isKids: true),
         context(isIncognito: true),
         context(identityLoaded: false),
       ]) {
@@ -738,10 +740,15 @@ void main() {
         expect(visible.map((r) => r.id), ['contoh.player']);
       }
       expect(state.visibleRecords(context()), hasLength(2));
+      // Siklus112: seam visibleRecords tidak lagi
+      // menyembunyikan record NSFW dari isKids.
+      expect(
+        state.visibleRecords(context(isKids: true)),
+        hasLength(2),
+      );
       // Uninstall terkunci konteks terblokir, termasuk
       // plugin non-NSFW; record utuh.
       for (final blocked in [
-        context(isKids: true),
         context(isIncognito: true),
         context(identityLoaded: false),
       ]) {
@@ -756,6 +763,15 @@ void main() {
       }
       expect((await h.manager.load()).records, hasLength(2));
       expect(h.artifacts.files, hasLength(2));
+      // Siklus112: uninstall tidak lagi terkunci
+      // seam isKids.
+      final kidsUninstall = await h.manager.uninstall(
+        'contoh.dewasa',
+        context: context(isKids: true),
+      );
+      expect(kidsUninstall.isOk, isTrue);
+      expect((await h.manager.load()).records, hasLength(1));
+      expect(h.artifacts.files, hasLength(1));
     });
 
     test('dokumen korup: install/update/enable menolak nol fetch, '

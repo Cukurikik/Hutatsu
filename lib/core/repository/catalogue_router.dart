@@ -5,7 +5,7 @@ import '../models/media_detail.dart';
 import '../models/media_item.dart';
 import '../playback/source_health_store.dart';
 import '../models/video_source.dart';
-import '../zmode/zmode_ids.dart';
+import '../identity/zmode_ids.dart';
 import 'catalogue_repository.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';

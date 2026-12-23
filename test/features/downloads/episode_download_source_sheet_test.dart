@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/models/episode.dart';
 import 'package:hutatsu/core/download/download_record.dart';
-import 'package:hutatsu/features/downloads/episode_download_source_sheet.dart';
+import 'package:hutatsu/core/download/episode_download_source_sheet.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {

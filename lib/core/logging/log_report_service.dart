@@ -7,11 +7,10 @@ import 'package:flutter/foundation.dart';
 
 import '../app_config.dart';
 import '../app_mode.dart';
-import '../di/injector.dart';
-import '../mode/content_mode_cubit.dart';
+import '../diagnostics/log_context.dart';
+import '../locator/service_locator.dart';
 import '../platform/platform_info.dart';
-import '../repository/source_repository.dart';
-import '../zmode/zmode_prefs.dart';
+import '../prefs/zmode_prefs.dart';
 import 'app_logger.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -143,11 +142,11 @@ class LogReportService {
     }
     put('X-Form', () => sl<AppMode>().isTv ? 'tv' : 'phone');
     put('X-Sources', () => sourcesSummary(
-          sl<SourceRepository>().pickableSources.map((s) => s.id).toList(),
+          pickableSourceIds(),
         ));
     put(
       'X-Mode',
-      () => '${sl<ContentModeCubit>().state.name}'
+      () => '${contentModeName()}'
           '${ZModePrefs.enabled ? ' + zmode' : ''}',
     );
     return out;

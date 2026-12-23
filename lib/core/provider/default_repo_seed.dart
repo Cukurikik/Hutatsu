@@ -1,0 +1,163 @@
+import 'dart:async';
+
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/hive/safe_box.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
+import 'package:hutatsu/core/types/id_url_types.dart';
+
+import 'provider_registry.dart';
+import 'provider_repo_registry.dart';
+
+/// Owner order 23 Dec 2026: this repository is the built-in default
+/// for anime, film, comic and novel -- not Stremio. The manifest
+/// currently lists anime + movie sources only (verified live
+/// 23 Dec 2026: 5 anime, 6 movie, no manga/novel entries), so comic
+/// and novel keep their existing real built-in/suggested sources;
+/// no manga/novel source is invented from this index. The label the
+/// user sees is [kDefaultRepoLabel]; the manifest's own name never
+/// reaches the UI (seeded as the repo custom name, which wins).
+const String kDefaultRepoUrl =
+    'https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json';
+const String kDefaultRepoLabel = 'Hutatsu';
+
+/// Content categories whose default repository is [kDefaultRepoUrl].
+const List<String> kDefaultRepoCategories = [
+  'anime',
+  'movie',
+  'manga',
+  'novel',
+];
+
+/// Default repository URL per category: one repository for all four.
+const Map<String, String> kDefaultRepoUrlByCategory = {
+  'anime': kDefaultRepoUrl,
+  'movie': kDefaultRepoUrl,
+  'manga': kDefaultRepoUrl,
+  'novel': kDefaultRepoUrl,
+};
+
+/// Manifest source types this seed installs. Manga/novel entries, if
+/// the index ever gains them, are not JS providers this registry can
+/// load, so they are skipped rather than faked.
+const Set<String> kDefaultRepoInstallTypes = {'anime', 'movie'};
+
+class DefaultRepoSeedResult {
+  const DefaultRepoSeedResult({
+    required this.seeded,
+    required this.installed,
+    required this.failed,
+    required this.skipped,
+  });
+
+  /// True once the marker is written (seed will not run again).
+  final bool seeded;
+  final int installed;
+  final int failed;
+
+  /// True when a previous seed already ran (user removals stick).
+  final bool skipped;
+}
+
+/// Seeds the default repository once: adds the repo under the
+/// Hutatsu label and installs its anime/movie sources enabled, so a
+/// fresh install with zero input has real content. A marker box
+/// makes it one-shot -- removing the repo or a source afterwards is
+/// the user's choice and is never resurrected. A failed manifest
+/// fetch writes no marker, so the next launch retries; per-source
+/// install failures likewise leave the marker unset and already
+/// installed sources are skipped on retry.
+Future<DefaultRepoSeedResult> ensureDefaultRepoSeed({
+  required ProviderReposRegistry repos,
+  required ProviderRegistry registry,
+}) async {
+  const boxName = 'default_repo_seed';
+  final box = Hive.isBoxOpen(boxName)
+      ? Hive.box<Map>(boxName)
+      : await openBoxSafely<Map>(boxName);
+  if (box.get('seeded_v1')?['done'] == true) {
+    return const DefaultRepoSeedResult(
+      seeded: true,
+      installed: 0,
+      failed: 0,
+      skipped: true,
+    );
+  }
+  final ProviderRepo repo;
+  try {
+    repo = await repos.fetchAndCache(
+      const WebUrl(kDefaultRepoUrl),
+      customName: kDefaultRepoLabel,
+    );
+  } catch (e) {
+    ErrorReporting.debug('[DefaultRepoSeed] manifest fetch failed: $e');
+    return const DefaultRepoSeedResult(
+      seeded: false,
+      installed: 0,
+      failed: 1,
+      skipped: false,
+    );
+  }
+  var installed = 0;
+  var failed = 0;
+  for (final source in repo.sources) {
+    if (!kDefaultRepoInstallTypes.contains(source.type)) continue;
+    final key = ProviderRegistry.providerKey(
+      const RepoUrl(kDefaultRepoUrl),
+      SourceId(source.id),
+    );
+    if (registry.isInstalledOnDevice(key)) {
+      installed++;
+      continue;
+    }
+    try {
+      await registry.install(
+        sourceId: SourceId(source.id),
+        fileUrl: repos.resolveFileUrl(repo, source),
+        repoUrl: const RepoUrl(kDefaultRepoUrl),
+        displayName: source.name,
+        version: source.version,
+        logoUrl: ImageUrl(
+          ProviderReposRegistry.resolveLogoUrl(repo, source) ?? '',
+        ),
+      );
+      installed++;
+    } catch (e) {
+      failed++;
+      ErrorReporting.debug('[DefaultRepoSeed] install ${source.id} failed: $e');
+    }
+  }
+  final done = failed == 0;
+  if (done) {
+    await box.put('seeded_v1', {'done': true});
+  }
+  return DefaultRepoSeedResult(
+    seeded: done,
+    installed: installed,
+    failed: failed,
+    skipped: false,
+  );
+}
+
+
+/// Boot wiring: drop legacy bundled entries, then seed in the
+/// background so boot is never held on the network. Failures are
+/// non-fatal and logged without the index URL.
+Future<void> scheduleDefaultRepoSeed({
+  required ProviderReposRegistry repos,
+  required ProviderRegistry registry,
+}) async {
+  await registry.purgeBundled();
+  unawaited(
+    ensureDefaultRepoSeed(repos: repos, registry: registry).catchError(
+      (Object e) {
+        ErrorReporting.debug('default repo seed failed (non-fatal): $e');
+        return const DefaultRepoSeedResult(
+          seeded: false,
+          installed: 0,
+          failed: 1,
+          skipped: false,
+        );
+      },
+    ),
+  );
+}

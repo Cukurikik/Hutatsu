@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import '../mode/content_mode.dart';
 import '../platform/platform_info.dart';
 import '../models/episode.dart';
-import '../notify/subscription_store.dart';
+import '../subscriptions/subscription_store.dart';
 import '../playback/watch_history.dart';
 import '../reading/read_history.dart';
 import '../repository/catalogue_repository.dart';

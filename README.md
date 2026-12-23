@@ -73,7 +73,7 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 
 | 🧪 Automated test suite | 🌍 Interface languages | 💡 One-tap source suggestions | 🗂️ Stremio add-ons directory |
 | :------------------------: | :--------------------: | :---------------------------: | :--------------------------: |
-|         **14,646**         |         **12**         |            **87**             |           **557**            |
+|         **14,646**         |         **12**         |            **88**             |           **557**            |
 
 </div>
 
@@ -127,7 +127,7 @@ It has three dedicated modes — **Streaming**, **Manga** and **Novel** — each
 
 ## 🧩 Extension Ecosystems
 
-Hutatsu does not lock you into a single source. It speaks the language of the extension ecosystems you already know — bring your favorite repositories, or start from **87 curated one-tap suggestions** that stay off until you enable them. Separately, nine built-in manga sources ship enabled by default so a fresh install already has readable manga; you can turn any of them off.
+Hutatsu does not lock you into a single source. It speaks the language of the extension ecosystems you already know — bring your favorite repositories, or start from **88 curated one-tap suggestions** that stay off until you enable them. Separately, nine built-in manga sources ship enabled by default so a fresh install already has readable manga; you can turn any of them off.
 
 <div align="center">
 

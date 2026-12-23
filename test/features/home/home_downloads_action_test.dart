@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/di/injector.dart';
 import 'package:hutatsu/core/ui/nav_prefs.dart';
 import 'package:hutatsu/features/home/home_screen.dart';
-import 'package:hutatsu/features/shell/dock_icons.dart';
+import 'package:hutatsu/core/ui/dock_icons.dart';
 
 /// The header download shortcut hides while Downloads sits on the dock —
 /// same rule as [HomeSearchAction]: never offer it twice.

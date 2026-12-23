@@ -7,7 +7,7 @@ import '../repository/repo_update.dart';
 import '../cache/index_cache.dart';
 import '../profiles/profile_sources.dart';
 import '../time/clock.dart';
-import '../ui/global_messenger.dart';
+import '../notify/global_messenger.dart';
 
 import 'tsundoku_extension_service.dart'; // also re-exports tsundoku_source_info.dart
 import 'tsundoku_provider.dart';

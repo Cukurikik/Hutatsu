@@ -13,7 +13,7 @@ import '../profiles/profile_sources.dart';
 import '../aniyomi/aniyomi_source_info.dart'
     show normalizeCloudflareSolveUrl;
 import '../provider/cf_solve_needed.dart';
-import '../update/update_service.dart';
+import '../network/update_service.dart';
 import '../provider/suggested_repo_url.dart';
 import 'mangayomi_provider.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';

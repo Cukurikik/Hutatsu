@@ -9,8 +9,9 @@
 // best-of, jendela longgar), bukan menyembunyikan kegagalan.
 //
 // Sumber nondeterminisme terukur di test/ (berkas *_test.dart):
-// - DateTime.now(): 128 kemunculan di 67 berkas (inventaris per berkas;
-//   diukur ulang rotasi RB3 vc23895, test banner partial siklus81 masuk).
+// - DateTime.now(): 133 kemunculan di 71 berkas (inventaris per berkas;
+//   diukur ulang rotasi RB6 vc23901: seed repo bawaan, unduhan P0,
+//   history masuk).
 // - Stopwatch(: 28 kemunculan di 17 berkas (anggaran wall-clock).
 // - Random() tanpa seed / Random.secure(): 0 — semua Random ber-seed.
 // - Future.delayed nyata >= 1 detik: 1 baris terinventaris.
@@ -229,6 +230,10 @@ const Map<String, int> _expectedDateTimeNow = <String, int>{
   'test/features/sources/sources_screen_redesign_test.dart': 1,
   'test/features/transfer/transfer_review_fix_test.dart': 1,
   'test/provider/provider_registry_test.dart': 1,
+  // Rotasi RB6 vc23901: berkas test baru dari stack gabungan.
+  'test/core/provider/default_repo_seed_test.dart': 1,
+  'test/features/downloads/p0_library_download_flow_test.dart': 2,
+  'test/features/history/history_screen_test.dart': 1,
 };
 
 const Map<String, int> _expectedStopwatch = <String, int>{

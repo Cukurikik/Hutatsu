@@ -14,7 +14,7 @@ import '../sources/source_picker_row_actions.dart';
 import 'home_catalogue_prefs.dart';
 import 'source_catalogue_home_content.dart';
 import '../../core/ui/source_switcher.dart';
-import '../shell/dock_icons.dart';
+import '../../core/ui/dock_icons.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'home_header_actions.dart';

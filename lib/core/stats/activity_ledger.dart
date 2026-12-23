@@ -47,7 +47,7 @@ import 'package:hive/hive.dart';
 import '../hive/hive_key.dart';
 import '../hive/safe_box.dart';
 import '../privacy/incognito_mode.dart';
-import '../profiles/profile_scope.dart';
+import '../identity/profile_scope.dart';
 import '../time/clock.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 

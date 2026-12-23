@@ -1,4 +1,4 @@
-import '../models/media_item.dart' show foldFullwidthLatin, normalizeTitle;
+import '../types/title_text.dart' show foldFullwidthLatin, normalizeTitle;
 
 /// Strong adult markers matched as substrings of the folded genre
 /// (case/punctuation/spacing/fullwidth stripped the title way), the

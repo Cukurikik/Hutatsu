@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/models/film.dart';
-import '../downloads/episode_download_source_sheet.dart';
-import '../downloads/metered_download_gate.dart';
+import '../../core/download/episode_download_source_sheet.dart';
+import '../../core/download/metered_download_gate.dart';
 import '../../core/analytics/detail_funnel.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';

@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart' show rootBundle;
-import '../di/injector.dart';
+import '../locator/service_locator.dart';
 import '../../core/platform/app_paths.dart';
 
 import 'playback_prefs.dart' show PlaybackPrefs;

@@ -3,7 +3,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
-import '../di/injector.dart' show sl;
+import '../locator/service_locator.dart' show sl;
 import '../kotatsu/kotatsu_manager.dart';
 import '../models/provider_info.dart';
 import '../privacy/incognito_mode.dart';

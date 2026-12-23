@@ -186,7 +186,6 @@ enum HutatsuSubtitleRegisterReject {
 /// pernah memuat judul, URL, atau isi media.
 enum HutatsuSubtitlePlanBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   presetNotFound,
   presetInactive,
@@ -1012,9 +1011,6 @@ class HutatsuSubtitlePluginRegistry {
     if (!context.identityLoaded) {
       return HutatsuSubtitlePlanBlock.identityNotLoaded;
     }
-    if (context.isKids) {
-      return HutatsuSubtitlePlanBlock.kidsProfile;
-    }
     if (context.isIncognito) {
       return HutatsuSubtitlePlanBlock.incognito;
     }
@@ -1023,7 +1019,7 @@ class HutatsuSubtitlePluginRegistry {
 
   /// Plugin yang boleh jalan pada konteks runtime
   /// ini: konteks dicek ulang tiap pemakaian
-  /// sehingga pindah ke Kids/incognito, identitas
+  /// sehingga pindah ke incognito, identitas
   /// lepas, toggle 18+ mati, versi aplikasi turun,
   /// atau persetujuan sensitif (networkFetch)
   /// dicabut langsung mematikan plugin.
@@ -1091,7 +1087,7 @@ class HutatsuSubtitlePluginRegistry {
   /// pilihan pengguna.
   ///
   /// Urutan fail-closed: konteks runtime (identitas/
-  /// Kids/incognito) diperiksa pertama; preset tak
+  /// incognito) diperiksa pertama; preset tak
   /// dikenal atau tidak aktif ditolak; opt-in
   /// eksplisit pengguna wajib; bahasa yang diminta
   /// (bila ada) wajib sah dan cocok dengan bahasa

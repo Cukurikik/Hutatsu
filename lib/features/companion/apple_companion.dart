@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/live_activity/local_live_activity.dart';
+import '../../core/platform/apple_companion_channel.dart';
 import '../../core/platform/apple_tv.dart';
 import '../../core/tv/tv_keyboard_bridge.dart';
 import '../../core/ui/global_messenger.dart';
@@ -47,7 +48,7 @@ class AppleCompanion {
   static final instance = AppleCompanion();
 
   /// Swift bridge for Keychain, Bonjour, QR scanning and the native player.
-  static const native = MethodChannel('hutatsu/apple_companion');
+  static const native = appleCompanionChannel;
 
   /// TV side: handles catalogue and keyboard requests in the Flutter app.
   /// Set by the app once its catalogue is ready; null until then.

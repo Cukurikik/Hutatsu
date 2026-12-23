@@ -44,7 +44,6 @@ extension PlayerScreenStateCastPip on PlayerScreenState {
         : null;
     return PresentationGate(
       identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
-      isKidsProfile: profiles?.activeProfile.isKids ?? true,
       incognito: IncognitoMode.on,
       adultToggleEnabled:
           sl.isRegistered<PlaybackPrefs>() &&
@@ -157,13 +156,10 @@ extension PlayerScreenStateCastPip on PlayerScreenState {
     final profiles = sl.isRegistered<ViewerProfileStore>()
         ? sl<ViewerProfileStore>()
         : null;
-    final isKids = profiles?.activeProfile.isKids ?? true;
     return DartCastGateContext(
       identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
-      isKids: isKids,
       isIncognito: IncognitoMode.on,
       adultToggle18:
-          !isKids &&
           sl.isRegistered<PlaybackPrefs>() &&
           sl<PlaybackPrefs>().adultMetadata,
     );

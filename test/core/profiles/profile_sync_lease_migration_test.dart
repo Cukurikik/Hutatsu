@@ -16,7 +16,7 @@ void main() {
     'supabase/migrations/20261218010000_profile_sync_lease.sql',
   ).readAsStringSync();
   final dart = File(
-    'lib/core/profiles/profile_sync_lease_remote.dart',
+    'lib/core/sync/profile_sync_lease_remote.dart',
   ).readAsStringSync();
 
   String functionBody(String name) {

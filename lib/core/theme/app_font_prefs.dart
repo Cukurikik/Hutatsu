@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
-import '../../features/player/subtitle_font_service.dart';
+import 'subtitle_font_service.dart';
 import '../hive/safe_box.dart';
 import 'app_text.dart';
 

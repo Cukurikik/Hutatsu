@@ -7,7 +7,7 @@
 /// Urutan fail-closed:
 ///
 /// 1. Gate profil segar (identitas belum termuat/
-///    Kids/incognito, penyedia melempar) + kunci
+///    incognito, penyedia melempar) + kunci
 ///    profil aktif segar diperiksa SEBELUM apa pun
 ///    ditulis. Permintaan tidak membawa kunci
 ///    profil: penulis hanya menulis scope profil
@@ -204,13 +204,15 @@ class HutatsuInstallStoreWriter {
     return key;
   }
 
+  // Siklus102 RB6: gate Kids dicabut (owner hapus
+  // gate umur total); identity/incognito tetap
+  // fail-closed.
   bool _gateOpen(
     HutatsuPluginGateContext? context,
     String? profileKey,
   ) =>
       context != null &&
       context.identityLoaded &&
-      !context.isKids &&
       !context.isIncognito &&
       profileKey != null;
 
@@ -508,7 +510,7 @@ class HutatsuInstallStoreWriter {
   /// dihapus sehingga kemampuan terkait langsung
   /// nonaktif untuk profil aktif; profil lain
   /// utuh. Sengaja TIDAK mensyaratkan gate
-  /// terbuka (Kids/incognito pun harus bisa
+  /// terbuka (incognito pun harus bisa
   /// mencabut), hanya kunci profil aktif yang
   /// terbaca — kunci tidak terbaca = false,
   /// tidak ada yang berubah.
@@ -539,7 +541,7 @@ class HutatsuInstallStoreWriter {
   Future<void> purgeForLogout() =>
       _store.purgeAllApprovals();
 
-  /// Flip Kids/incognito: persetujuan profil
+  /// Flip incognito: persetujuan profil
   /// aktif di-purge fail-closed (opt-in ulang
   /// sesudah flip kembali); kunci tidak terbaca =
   /// purge seluruhnya.

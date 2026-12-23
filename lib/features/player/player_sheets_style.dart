@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import '../../core/di/injector.dart';
 import '../../core/playback/playback_prefs.dart';
 import 'subtitle_style.dart';
-import 'subtitle_font_service.dart';
+import '../../core/theme/subtitle_font_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/app_mode.dart';

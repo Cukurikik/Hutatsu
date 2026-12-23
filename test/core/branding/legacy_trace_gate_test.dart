@@ -26,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/app_config.dart';
 import 'package:hutatsu/core/discord/discord_config.dart';
 import 'package:hutatsu/core/environment.dart';
+import 'package:hutatsu/core/provider/default_repo_seed.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import 'package:hutatsu/core/ui/team_section.dart';
 import 'package:hutatsu/features/search/bloc/search_state.dart';
@@ -288,6 +289,15 @@ const _nonLibBaseline = <String, List<String>>{
 /// new hit, new file, or stale entry fails. Edit an entry in the
 /// same change that sweeps or legitimately changes its line.
 const _libBaseline = <String, List<List<String>>>{
+  // Owner order 23 Dec 2026: the built-in default repository URL.
+  // The label shown in the UI is Hutatsu; this line is the fetch
+  // address only, never display text.
+  'lib/core/provider/default_repo_seed.dart': [
+    [
+      "'https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json';",
+    ],
+    [],
+  ],
 };
 
 /// Community-host hit lines allowed anywhere in the checkout: exact
@@ -673,14 +683,15 @@ void main() {
       expect(parseCommunity(const []), isEmpty);
     });
 
-    test('no suggested repo points at the previous project', () {
-      // The official Hutatsu JS provider index does not exist yet;
-      // until it does, no hutatsu-format suggestion is offered rather
-      // than pointing at the previous project's provider repo.
-      expect(
-        kSuggestedRepos.where((r) => r.format == SuggestedRepoFormat.hutatsu),
-        isEmpty,
-      );
+    test('only the owner-ordered Hutatsu default repo is suggested', () {
+      // Owner order 23 Dec 2026: the default repository is seeded
+      // under the Hutatsu label; it is the one hutatsu-format entry.
+      final hutatsu = kSuggestedRepos
+          .where((r) => r.format == SuggestedRepoFormat.hutatsu)
+          .toList();
+      expect(hutatsu, hasLength(1));
+      expect(hutatsu.single.name, 'Hutatsu');
+      expect(hutatsu.single.url, kDefaultRepoUrl);
     });
 
     test('discord rich presence is not configured under the old app', () {
@@ -944,7 +955,9 @@ void main() {
     test('legacy pattern lines per root do not move (ratchet 10)', () {
       const expected = <String, int>{
         '(root)': 1,
-        'lib': 0,
+        // 1 = the owner-ordered default repository URL line only
+        // (exact-content baseline above; label Hutatsu, not UI text).
+        'lib': 1,
         'test': 0,
         'android/app/src/main': 0,
         'android (outside main)': 0,

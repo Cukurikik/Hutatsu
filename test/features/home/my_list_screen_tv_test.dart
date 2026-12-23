@@ -22,7 +22,7 @@ import 'package:hutatsu/features/home/cubit/tracker_list_cubit.dart';
 import 'package:hutatsu/features/home/my_list_screen_tv.dart';
 import 'package:hutatsu/features/home/my_list_tv_panel.dart';
 import 'package:hutatsu/core/ui/tv_glass_pill.dart';
-import 'package:hutatsu/core/tv/tv_poster_tile.dart';
+import 'package:hutatsu/core/ui/tv_poster_tile.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 

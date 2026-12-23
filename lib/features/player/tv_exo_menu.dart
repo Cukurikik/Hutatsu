@@ -12,7 +12,7 @@ import '../../core/playback/playback_prefs.dart';
 import '../../core/repository/source_repository.dart';
 import '../../core/playback/source_selection.dart';
 import '../../core/playback/subtitle_font_stage.dart';
-import 'subtitle_font_service.dart';
+import '../../core/theme/subtitle_font_service.dart';
 import '../../core/playback/title_prefs.dart';
 import '../../core/playback/tv_track_helpers.dart';
 import '../../core/repository/catalogue_repository.dart';

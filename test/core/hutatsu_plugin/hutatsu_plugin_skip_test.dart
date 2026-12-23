@@ -643,9 +643,18 @@ void main() {
 
     test('konteks runtime dan opt-in fail-closed', () {
       final registry = registryWith();
+      // S86: konteks umur tidak memblokir rencana; incognito
+      // pada konteks itu tetap memblokir.
       expect(
-        plan(registry, ctx: context(isKids: true)).block,
-        HutatsuSkipPlanBlock.kidsProfile,
+        plan(registry, ctx: context(isKids: true)).isPlanned,
+        isTrue,
+      );
+      expect(
+        plan(
+          registry,
+          ctx: context(isKids: true, isIncognito: true),
+        ).block,
+        HutatsuSkipPlanBlock.incognito,
       );
       expect(
         plan(registry, ctx: context(isIncognito: true)).block,
@@ -887,9 +896,16 @@ void main() {
       );
       expect(listed.presets.first.requestsAutoSkip, isFalse);
       expect(listed.presets.last.requestsAutoSkip, isTrue);
+      // S86: konteks umur tidak memblokir daftar preset;
+      // incognito pada konteks itu tetap memblokir.
       final kids = registry.listPresets(context(isKids: true));
-      expect(kids.block, HutatsuSkipPlanBlock.kidsProfile);
-      expect(kids.presets, isEmpty);
+      expect(kids.isBlocked, isFalse);
+      expect(kids.presets, hasLength(2));
+      final hidden = registry.listPresets(
+        context(isKids: true, isIncognito: true),
+      );
+      expect(hidden.block, HutatsuSkipPlanBlock.incognito);
+      expect(hidden.presets, isEmpty);
     });
 
     test('versi aplikasi turun mematikan preset', () {

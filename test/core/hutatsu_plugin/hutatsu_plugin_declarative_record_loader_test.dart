@@ -159,7 +159,6 @@ void main() {
       var calls = 0;
       for (final context in [
         _context(identityLoaded: false),
-        _context(isKids: true),
         _context(isIncognito: true),
       ]) {
         final loader = HutatsuDeclarativeRecordLoader(
@@ -426,7 +425,7 @@ void main() {
       expect(records, hasLength(1));
       final blocked = await _loader(
         [_installed()],
-        context: () => _context(isKids: true),
+        context: () => _context(isIncognito: true),
       ).hubLoader();
       expect(blocked, isEmpty);
     });

@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../profiles/profile_sources.dart';
-import '../ui/global_messenger.dart';
-import '../di/injector.dart';
+import '../notify/global_messenger.dart';
+import '../locator/service_locator.dart' show sl;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
@@ -14,7 +14,7 @@ import '../dexgate/dex_install.dart';
 import '../platform/platform_info.dart';
 import '../dexgate/dex_trust.dart';
 import '../models/source_pref.dart';
-import '../provider/provider_manager.dart' show AniyomiManager;
+import 'aniyomi_manager.dart' show AniyomiManager;
 import 'aniyomi_provider.dart';
 import 'aniyomi_repo.dart';
 import 'aniyomi_source_info.dart';

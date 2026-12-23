@@ -21,7 +21,7 @@ import '../hutatsu_plugin/install/hutatsu_plugin_installed_record_store.dart';
 import '../hutatsu_plugin/executor_host/hutatsu_plugin_declarative_record_loader.dart'
     show HutatsuInstalledRecordsSource;
 import 'package:hutatsu/core/hive/safe_box.dart';
-import 'package:hutatsu/core/hive/source_icon_store.dart';
+import 'package:hutatsu/core/aniyomi/source_icon_store.dart';
 import 'package:hutatsu/core/lnreader/novel_cloudflare.dart';
 
 import 'package:dio/dio.dart';
@@ -72,13 +72,13 @@ import '../playback/search_history.dart';
 import '../search/saved_search.dart';
 import '../search/search_filter_preset.dart';
 import '../playback/search_prefs.dart';
-import '../ui/home_rows_prefs.dart';
+import '../prefs/home_rows_prefs.dart';
 import '../tracker/tracker_switch_prefs.dart';
 import '../discord/discord_token_store.dart';
 import '../privacy/session_wipe.dart';
-import '../ui/data_saver_prefs.dart';
-import '../ui/streaming_prefs.dart';
-import '../ui/nav_prefs.dart';
+import '../prefs/data_saver_prefs.dart';
+import '../prefs/streaming_prefs.dart';
+import '../prefs/nav_prefs.dart';
 import '../playback/search_source_prefs.dart';
 import '../playback/source_health_store.dart';
 import '../playback/source_transparency.dart';
@@ -91,7 +91,7 @@ import '../account/account_data_service.dart';
 import '../account/supabase_account_remote.dart';
 import '../account/sync_account_sink.dart';
 import '../privacy/incognito_mode.dart';
-import '../profiles/profile_sync_lease_remote.dart';
+import '../sync/profile_sync_lease_remote.dart';
 import '../sync/personal_annotation_sync.dart';
 import '../sync/sync_collection_prefs.dart';
 import '../sync/sync_engine.dart';
@@ -133,11 +133,11 @@ import '../profiles/synced_profile_lock_store.dart';
 import '../profiles/profile_avatar_uploader.dart';
 import '../search/algolia_catalog_search.dart';
 import '../search/title_suggestion_service.dart';
-import '../ui/animation_prefs.dart';
-import '../ui/haptics.dart';
+import '../prefs/animation_prefs.dart';
+import '../prefs/haptics.dart';
 import '../accessibility/accessibility_prefs.dart';
-import '../ui/coach_marks.dart';
-import '../ui/detail_prefs.dart';
+import '../prefs/coach_marks.dart';
+import '../prefs/detail_prefs.dart';
 import '../playback/parental_guide_service.dart';
 import '../playback/skip_service.dart';
 import '../playback/resume_store.dart';
@@ -156,6 +156,7 @@ import '../provider/provider_downloader.dart';
 import '../provider/provider_manager.dart';
 import '../../features/player/local_video_route.dart';
 import '../../features/share/open_link_service.dart';
+import '../provider/default_repo_seed.dart';
 import '../provider/provider_registry.dart';
 import '../provider/provider_repo_registry.dart';
 import '../repository/catalogue_repository.dart';
@@ -717,6 +718,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
         if (sl.isRegistered<SessionSnapshotStore>()) {
           await sl<SessionSnapshotStore>().purgeProfile(id.value);
         }
+        if (sl.isRegistered<SavedLinksStore>()) await sl<SavedLinksStore>().purgeProfile(id);
         // Smart collection definitions are per-profile local data;
         // a deleted profile's bucket must not resurrect (ronde 70).
         if (sl.isRegistered<SmartCollectionStore>()) {
@@ -1307,10 +1309,10 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   );
   sl.registerSingleton<TorrentPrivacy>(torrentPrivacy);
   sl.registerSingleton<TorrentService>(
-    TorrentService(privacy: torrentPrivacy),
+    TorrentService(privacy: torrentPrivacy, prefs: sl<TorrentPrefs>()),
   );
   sl.registerSingleton<TorrentDownloadService>(
-    TorrentDownloadService(privacy: torrentPrivacy),
+    TorrentDownloadService(privacy: torrentPrivacy, prefs: sl<TorrentPrefs>()),
   );
   await SearchHistory.init();
   sl.registerSingleton<SearchHistory>(
@@ -2042,6 +2044,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   }
 
   await seedBuiltinSources(registry);
+  await scheduleDefaultRepoSeed(repos: repos, registry: registry);
   // Push every saved per-provider settings row into the runtime so the
   // first provider call sees the user's choices. Strip the repoUrl prefix
   // off the composite key → sourceId.
@@ -2446,7 +2449,8 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     ),
   );
   await stremioManager.init();
-  await stremioManager.ensureDefaultMetadata();
+  // Stremio bukan bawaan: cabut seed metadata lama (manual utuh).
+  await stremioManager.removeDefaultMetadataSeed();
   sl.registerSingleton<StremioManager>(stremioManager);
   final stremioRemote = StremioRemote(
     endpoint: endpoint,
@@ -3101,8 +3105,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   });
   // Ronde 73: Spotlight index of the active profile's library
   // (iOS only; App Intents live in the native bridge). The gate is
-  // read live at rebuild time: adult/NSFW never index, Kids only
-  // proven-safe, incognito / unloaded identity / opt-out clear.
+  // read live at rebuild time: adult/NSFW never index, incognito / unloaded identity / opt-out clear.
   sl.registerSingleton<SpotlightIndexService>(
     SpotlightIndexService(
       // Errors propagate to the service, which swallows them and
@@ -3117,7 +3120,6 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
         incognito: IncognitoMode.on,
         identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
         optedIn: sl<PlaybackPrefs>().spotlightIndexing,
-        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
         nsfwSourceIds: {
           if (sl.isRegistered<ProviderRegistry>())
             ...sl<ProviderRegistry>().nsfwSourceIds(),
@@ -3168,7 +3170,6 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
         incognito: IncognitoMode.on,
         identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
         optedIn: sl<PlaybackPrefs>().spotlightIndexing,
-        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
         nsfwSourceIds: {
           if (sl.isRegistered<ProviderRegistry>())
             ...sl<ProviderRegistry>().nsfwSourceIds(),
@@ -3305,17 +3306,12 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     // previous identity's index first, then rebuild under the new.
     unawaited(sl<SpotlightIndexService>().clearAndRefresh());
   });
-  // Home-screen quick actions (quick_actions): two generic
-  // shortcuts (Continue Watching / Search) behind the same
-  // fail-closed identity gate as Spotlight. Kids, incognito, or an
-  // unloaded identity clears them; taps re-gate live and dispatch
-  // through the allowlisted intent handlers.
+  // Home-screen quick actions behind the Spotlight identity gate.
   sl.registerSingleton<QuickActionsService>(
     QuickActionsService(
       gate: () => QuickActionsGate(
         supported: PlatformInfo.system().isMobile && !isAppleTv,
         identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
-        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
         incognito: IncognitoMode.on,
       ),
       labels: QuickActionsLabels.current,
@@ -3450,7 +3446,6 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     WatchNextService(
       gate: () => WatchNextGate(
         identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
-        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
         incognito: IncognitoMode.on,
         adultToggleEnabled: sl<PlaybackPrefs>().nsfwSources,
         nsfwSourceIds: allEcosystemNsfwSourceIds(),
@@ -4159,9 +4154,11 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // so a flip stops new and queued funnel events alike (the
   // breadcrumb is synchronous and never queues). This does not
   // touch the CrashReports (F1) gate itself. Unwired fails closed.
+  // AY68 satu sumber: sakelar Settings menulis CrashlyticsOptOut,
+  // reader funnel wajib sumber yang sama (disclosure = perilaku).
   DetailFunnel.crashOptedOutReader =
-      () => sl<PlaybackPrefs>().crashlyticsOptOut;
-  PlaybackPrefs.crashlyticsOptOutChanges.addInitListener(
+      () => CrashlyticsOptOut.optedOut;
+  CrashlyticsOptOut.notifier.addInitListener(
     DetailFunnel.crashOptOutChanged,
   );
   Analytics.onResumeSync = syncFirebaseGates;

@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
-import 'package:hutatsu/core/profiles/profile_sync_lease_remote.dart';
+import 'package:hutatsu/core/sync/profile_sync_lease_remote.dart';
 
 void main() {
   late HttpServer server;

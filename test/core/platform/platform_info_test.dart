@@ -315,7 +315,7 @@ void main() {
       'lib/core/theme/theme_controller.dart',
       'lib/core/tv/low_end_device.dart',
       'lib/core/update/extension_auto_updater.dart',
-      'lib/core/update/update_service.dart',
+      'lib/core/network/update_service.dart',
       'lib/core/widget/continue_widget_service.dart',
     ];
 

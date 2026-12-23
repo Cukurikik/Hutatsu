@@ -106,6 +106,12 @@ void _driftGuard() {
     /// Boxes deliberately left out, each with the reason it must stay out.
     /// Adding one here is a decision; leaving a box in neither list is a bug.
     const excluded = <String, String>{
+      // Rotasi RB6: marker seed repo bawaan sekali jalan; restore
+      // tidak boleh membangkitkan repo yang pengguna hapus.
+      'default_repo_seed': 'one-shot default repo seed marker',
+      // Meta versi penyimpanan global: device-local, dihitung
+      // ulang dari versi aplikasi, bukan pengaturan pengguna.
+      'hutatsu_meta': 'device-local storage version meta',
       // Sync cursors/meta are device-local progress markers;
       // restoring stale cursors could skip or replay mutations.
       'library_sync_meta': 'device-local sync cursors and meta',

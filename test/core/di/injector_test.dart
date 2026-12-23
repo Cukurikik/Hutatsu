@@ -560,7 +560,8 @@ void main() {
         () {
       // Ronde 10: the last direct uses were unified to `sl`. The only
       // remaining occurrences are the definition itself in
-      // injector_init_once.dart
+      // core/locator/service_locator.dart (RB6 isi ulang 7:
+      // sl pindah dari injector_init_once.dart ke modul daun)
       // and two /// doc lines describing the fallback in prose.
       final offenders = <String>[];
       final pattern = RegExp(r'GetIt\.(instance|I)\b');
@@ -574,7 +575,7 @@ void main() {
           if (trimmed.startsWith('///') || trimmed.startsWith('//')) {
             continue;
           }
-          if (entity.path.endsWith('lib/core/di/injector_init_once.dart') &&
+          if (entity.path.endsWith('lib/core/locator/service_locator.dart') &&
               line.contains('final GetIt sl = GetIt.instance;')) {
             continue;
           }

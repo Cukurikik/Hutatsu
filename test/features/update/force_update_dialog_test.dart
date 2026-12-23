@@ -13,7 +13,7 @@ class _FakeUpdateService extends UpdateService {
 
   final UpdateInfo? info;
   final skipped = <String>[];
-  bool installOk = true;
+  ApkInstallOutcome installOutcome = ApkInstallOutcome.launched;
 
   @override
   Future<UpdateInfo?> checkForUpdate({bool respectSkip = false}) async => info;
@@ -32,6 +32,7 @@ class _FakeUpdateService extends UpdateService {
   Future<File> downloadApk(
     WebUrl url, {
     int expectedSize = 0,
+    String? expectedSha256,
     void Function(double progress)? onProgress,
   }) async {
     onProgress?.call(1);
@@ -39,7 +40,7 @@ class _FakeUpdateService extends UpdateService {
   }
 
   @override
-  Future<bool> installApk(File apk) async => installOk;
+  Future<ApkInstallOutcome> installApk(File apk) async => installOutcome;
 }
 
 class _Source implements MinimumVersionSource {
@@ -182,5 +183,33 @@ void main() {
 
     expect(find.byType(Dialog), findsOneWidget);
     expect(find.text('Later'), findsOneWidget);
+  });
+
+  testWidgets('AY75 permission denied shows permission guidance', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    final service = _FakeUpdateService(info: _info)
+      ..installOutcome = ApkInstallOutcome.permissionDenied;
+    showUpdateDialog(homeContext, info: _info, service: service);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Update'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Install unknown apps'), findsOneWidget);
+    expect(find.textContaining('installerUnavailable'), findsNothing);
+  });
+
+  testWidgets('AY75 installer unavailable is not blamed on permission', (
+    tester,
+  ) async {
+    await pumpHome(tester);
+    final service = _FakeUpdateService(info: _info)
+      ..installOutcome = ApkInstallOutcome.installerUnavailable;
+    showUpdateDialog(homeContext, info: _info, service: service);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Update'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('installerUnavailable'), findsOneWidget);
+    expect(find.textContaining('Install unknown apps'), findsNothing);
   });
 }

@@ -121,11 +121,10 @@ void main() {
     );
 
     test(
-      'gate Kids/incognito/identitas menyembunyikan '
+      'gate incognito/identitas menyembunyikan '
       'seluruh katalog tanpa hitungan bocor',
       () {
         for (final context in [
-          _context(isKids: true),
           _context(isIncognito: true),
           _context(identityLoaded: false),
         ]) {
@@ -373,11 +372,6 @@ void main() {
               );
         }
 
-        expect(
-          plan(_entry(), _context(isKids: true))
-              .decision,
-          HutatsuCommunityInstallDecision.kidsProfile,
-        );
         expect(
           plan(_entry(), _context(isIncognito: true))
               .decision,

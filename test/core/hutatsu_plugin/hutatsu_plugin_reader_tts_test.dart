@@ -474,7 +474,7 @@ void main() {
       expect(result.plan!.profile.locales, ['id-ID', 'en-US']);
     });
 
-    test('konteks Kids/incognito/belum termuat sebelum byte', () {
+    test('konteks incognito/belum termuat sebelum byte, umur via gate fondasi', () {
       // Entry sengaja rusak: konteks tetap menang,
       // isi profil tidak bocor lewat urutan penolakan.
       final rusak = utf8.encode('bukan json');
@@ -486,9 +486,10 @@ void main() {
         HutatsuReaderTtsPrepareReject.identityNotLoaded,
       );
       expect(
-        prepare(ctx: context(isKids: true), entryBytes: rusak)
-            .reject,
-        HutatsuReaderTtsPrepareReject.kidsProfile,
+        // Umur bukan seam reader: entry sah ditolak
+        // gate fondasi bersama (residual stack).
+        prepare(ctx: context(isKids: true)).reject,
+        HutatsuReaderTtsPrepareReject.gateRejected,
       );
       expect(
         prepare(
@@ -683,10 +684,7 @@ void main() {
         plan(ctx: context(identityLoaded: false)).block,
         HutatsuReaderTtsPlanBlock.identityNotLoaded,
       );
-      expect(
-        plan(ctx: context(isKids: true)).block,
-        HutatsuReaderTtsPlanBlock.kidsProfile,
-      );
+      expect(plan(ctx: context(isKids: true)).isBlocked, isFalse);
       expect(
         plan(ctx: context(isIncognito: true)).block,
         HutatsuReaderTtsPlanBlock.incognito,

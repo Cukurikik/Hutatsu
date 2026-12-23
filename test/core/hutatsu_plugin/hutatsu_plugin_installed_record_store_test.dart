@@ -283,7 +283,7 @@ void main() {
     });
 
     test(
-        'gate Kids/incognito/identitas memblokir '
+        'gate incognito/identitas memblokir '
         'sebelum record tampil; NSFW butuh toggle',
         () async {
       final s = store();
@@ -293,7 +293,6 @@ void main() {
         _entry(id: 'contoh.dewasa', nsfw: true),
       );
       for (final context in [
-        _context(isKids: true),
         _context(isIncognito: true),
         _context(identityLoaded: false),
       ]) {

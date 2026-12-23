@@ -12,7 +12,7 @@ import '../models/provider_info.dart';
 import '../models/video_source.dart';
 import '../error/exceptions.dart';
 import '../platform/platform_info.dart';
-import '../provider/base_provider.dart';
+import '../models/base_provider.dart';
 import 'aniyomi_filters.dart';
 import 'aniyomi_source_info.dart';
 import 'aniyomi_mapping.dart';

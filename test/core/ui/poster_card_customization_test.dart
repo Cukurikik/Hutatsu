@@ -11,7 +11,7 @@ import 'package:hutatsu/core/models/provider_info.dart';
 import 'package:hutatsu/core/playback/playback_prefs.dart';
 import 'package:hutatsu/core/ui/poster_card.dart';
 import 'package:hutatsu/core/public_assets/public_asset_image.dart';
-import 'package:hutatsu/core/tv/tv_poster_tile.dart';
+import 'package:hutatsu/core/ui/tv_poster_tile.dart';
 import 'package:hutatsu/core/ui/settings_widgets.dart';
 import 'package:hutatsu/features/home/home_screen_tv.dart';
 import 'package:hutatsu/features/settings/poster_card_settings_screen.dart';

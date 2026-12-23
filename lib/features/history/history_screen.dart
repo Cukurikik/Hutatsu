@@ -85,6 +85,25 @@ class _HistoryScreenState extends State<HistoryScreen>
   List<ReadEntry> _readOf(ProviderType t) =>
       _read.all().where((e) => e.type == t).toList();
 
+  @override
+  void initState() {
+    super.initState();
+    // The dock keeps this screen mounted in an IndexedStack, so the
+    // snapshots below go stale the moment the user watches/reads
+    // elsewhere and comes back. Both stores bump a revision on every
+    // write — follow them instead of showing first-visit history forever.
+    WatchHistory.revision.addListener(_onWatchRevision);
+    ReadHistory.revision.addListener(_onReadRevision);
+  }
+
+  void _onWatchRevision() {
+    if (mounted) _reloadAnime();
+  }
+
+  void _onReadRevision() {
+    if (mounted) _reloadReading();
+  }
+
   void _reloadAnime() => setState(() => _anime = _watch.all());
   void _reloadReading() => setState(() {
     final all = _read.all();
@@ -132,6 +151,8 @@ class _HistoryScreenState extends State<HistoryScreen>
 
   @override
   void dispose() {
+    WatchHistory.revision.removeListener(_onWatchRevision);
+    ReadHistory.revision.removeListener(_onReadRevision);
     _tab.dispose();
     super.dispose();
   }

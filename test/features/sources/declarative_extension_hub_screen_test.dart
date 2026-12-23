@@ -54,7 +54,7 @@ HutatsuDeclarativeUiRecord _record({
 
 HutatsuDeclarativeHubRoute _route({
   required List<HutatsuDeclarativeUiRecord> records,
-  bool kids = false,
+  bool incognito = false,
   void Function()? onLoader,
 }) {
   return HutatsuDeclarativeHubRoute(
@@ -64,8 +64,8 @@ HutatsuDeclarativeHubRoute _route({
     },
     contextProvider: () => HutatsuPluginGateContext(
       identityLoaded: true,
-      isKids: kids,
-      isIncognito: false,
+      isKids: false,
+      isIncognito: incognito,
       adultToggle18: false,
       currentAppVersion: '2.3.7',
     ),
@@ -132,14 +132,14 @@ void main() {
   );
 
   testWidgets(
-    'hub Kids: loader nol dipanggil, nol nama tampil',
+    'hub incognito: loader nol dipanggil, nol nama tampil',
     (tester) async {
       var calls = 0;
       await tester.pumpWidget(
         _app(
           _route(
             records: [_record()],
-            kids: true,
+            incognito: true,
             onLoader: () => calls++,
           ),
         ),

@@ -14,8 +14,8 @@
 ///
 /// Sebelum entri boleh tampil sebagai pilihan pasang,
 /// seam ini memeriksa fail-closed:
-/// - gate profil: identitas belum termuat / Kids /
-///   incognito menyembunyikan seluruh katalog komunitas
+/// - gate profil: identitas belum termuat / incognito
+///   menyembunyikan seluruh katalog komunitas
 ///   (nama tidak dirender, hitungan tidak dibocorkan);
 /// - NSFW: terdeklarasi 18+ **dan** tidak terdeklarasi
 ///   sama-sama disembunyikan tanpa toggle 18+;
@@ -157,7 +157,6 @@ class HutatsuCommunityHubEntry {
 
 enum HutatsuCommunityHubBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   nsfwNeedsAdultToggle,
   nsfwDeclarationMismatch,
@@ -200,7 +199,7 @@ class HutatsuCommunityHubView {
   /// dirender). Selalu 0 saat gate profil tertutup.
   final int hiddenNsfwCount;
 
-  /// Identitas belum termuat/Kids/incognito.
+  /// Identitas belum termuat/incognito.
   final bool gateBlocked;
 }
 
@@ -209,7 +208,6 @@ enum HutatsuCommunityInstallDecision {
   notExplicit,
   unverifiedNotAcknowledged,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   nsfwNeedsAdultToggle,
   withheld,
@@ -245,9 +243,7 @@ abstract final class HutatsuCommunityHubSeam {
   static bool _gateBlocked(
     HutatsuPluginGateContext context,
   ) =>
-      !context.identityLoaded ||
-      context.isKids ||
-      context.isIncognito;
+      !context.identityLoaded || context.isIncognito;
 
   /// Alasan entri ditahan cek katalog, atau null bila
   /// lolos semua cek tanda tangan/hash/pindai/
@@ -392,11 +388,6 @@ abstract final class HutatsuCommunityHubSeam {
       return const HutatsuCommunityInstallPlan(
         HutatsuCommunityInstallDecision
             .identityNotLoaded,
-      );
-    }
-    if (context.isKids) {
-      return const HutatsuCommunityInstallPlan(
-        HutatsuCommunityInstallDecision.kidsProfile,
       );
     }
     if (context.isIncognito) {

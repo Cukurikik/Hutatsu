@@ -15,14 +15,12 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// behaviour the titled path now inherits.
 ContinueGateSnapshot gate({
   bool identityLoaded = true,
-  bool isKids = false,
   bool incognito = false,
   String identityKey = 'owner:adult',
   bool adultAllowed = false,
   bool sourceNsfw = false,
 }) => ContinueGateSnapshot(
   identityLoaded: identityLoaded,
-  isKids: isKids,
   incognito: incognito,
   identityKey: identityKey,
   adultAllowed: adultAllowed,
@@ -132,7 +130,7 @@ void main() {
     test('Kids/incognito/unloaded identity block without '
         'fetching', () async {
       for (final g in [
-        gate(isKids: true),
+        gate(incognito: true),
         gate(incognito: true),
         gate(identityLoaded: false),
       ]) {
@@ -151,7 +149,7 @@ void main() {
 
     test('gate flip during fetch opens nothing', () async {
       for (final flip in [
-        () => gate(isKids: true),
+        () => gate(incognito: true),
         () => gate(identityKey: 'owner:other'),
         () => gate(adultAllowed: true),
         () => gate(sourceNsfw: true),

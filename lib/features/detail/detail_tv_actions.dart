@@ -11,8 +11,8 @@ import 'detail_download_actions.dart'
 import 'detail_media_gallery.dart';
 import '../../core/playback/my_list.dart';
 import 'open_related.dart';
-import '../downloads/episode_download_source_sheet.dart';
-import '../downloads/metered_download_gate.dart';
+import '../../core/download/episode_download_source_sheet.dart';
+import '../../core/download/metered_download_gate.dart';
 import '../../core/di/injector.dart';
 import '../../core/download/download_manager.dart';
 import '../../core/models/episode.dart';

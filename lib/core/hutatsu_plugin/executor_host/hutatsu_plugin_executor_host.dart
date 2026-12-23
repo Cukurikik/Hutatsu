@@ -843,7 +843,6 @@ class HutatsuExecutorHost {
       provenance: plan.provenance,
       context: HutatsuRuntimeQuotaContext(
         identityLoaded: context.identityLoaded,
-        isKidsProfile: context.isKids,
         isIncognito: context.isIncognito,
         adultToggleEnabled: context.adultToggle18,
         manifestNsfw: plan.manifest.nsfw,

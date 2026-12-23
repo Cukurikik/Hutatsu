@@ -46,7 +46,6 @@ enum DartCastPanelPhase {
 /// or device details.
 enum DartCastPanelBlock {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   nsfwNeedsAdultToggle,
 
@@ -129,7 +128,6 @@ class DartCastPanelController extends ChangeNotifier {
     if (!gate.identityLoaded) {
       return DartCastPanelBlock.identityNotLoaded;
     }
-    if (gate.isKids) return DartCastPanelBlock.kidsProfile;
     if (gate.isIncognito) return DartCastPanelBlock.incognito;
     if (_mediaIsNsfw() && !gate.adultToggle18) {
       return DartCastPanelBlock.nsfwNeedsAdultToggle;
@@ -140,7 +138,6 @@ class DartCastPanelController extends ChangeNotifier {
   DartCastPanelBlock _mapBlock(DartCastBlock? block) => switch (block) {
     DartCastBlock.identityNotLoaded =>
       DartCastPanelBlock.identityNotLoaded,
-    DartCastBlock.kidsProfile => DartCastPanelBlock.kidsProfile,
     DartCastBlock.incognito => DartCastPanelBlock.incognito,
     DartCastBlock.nsfwNeedsAdultToggle =>
       DartCastPanelBlock.nsfwNeedsAdultToggle,

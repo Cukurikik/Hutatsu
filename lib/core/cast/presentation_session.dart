@@ -7,7 +7,7 @@
 /// handoff cast mengirim judul/poster tanpa gate profil. Kelas ini satu
 /// pemilik kebenaran: tepat satu permukaan memiliki playback pada satu
 /// waktu, transisi membawa posisi, dan permukaan eksternal (cast)
-/// fail-closed terhadap gate Kids/incognito/identitas/NSFW.
+/// fail-closed terhadap gate incognito/identitas/NSFW.
 ///
 /// Murni Dart, tanpa IO/channel — host (player screen) menjalankan
 /// [PresentationAction] yang diputuskan di sini.
@@ -20,7 +20,6 @@ enum PresentationSurface { fullscreen, pip, mini, cast }
 /// pengguna; cukup tidak melakukan transisi (fail-closed diam).
 enum PresentationDeny {
   identityNotLoaded,
-  kidsProfile,
   incognito,
   adultNotAllowed,
   castOwnsPlayback,
@@ -48,14 +47,12 @@ enum TransportTarget { local, cast, none }
 class PresentationGate {
   const PresentationGate({
     this.identityLoaded = false,
-    this.isKidsProfile = true,
     this.incognito = true,
     this.adultToggleEnabled = false,
     this.mediaIsAdult = false,
   });
 
   final bool identityLoaded;
-  final bool isKidsProfile;
   final bool incognito;
   final bool adultToggleEnabled;
   final bool mediaIsAdult;
@@ -64,7 +61,6 @@ class PresentationGate {
   /// jadi semua syarat wajib lolos, urutan sama gate plugin/cast lain.
   PresentationDeny? get castDeny {
     if (!identityLoaded) return PresentationDeny.identityNotLoaded;
-    if (isKidsProfile) return PresentationDeny.kidsProfile;
     if (incognito) return PresentationDeny.incognito;
     if (mediaIsAdult && !adultToggleEnabled) {
       return PresentationDeny.adultNotAllowed;
@@ -73,11 +69,11 @@ class PresentationGate {
   }
 
   /// Gate permukaan lokal (PiP/mini): tidak ada data keluar perangkat,
-  /// tetapi identitas belum termuat dan media dewasa tanpa toggle (atau
-  /// di profil Anak) tetap tertutup.
+  /// tetapi identitas belum termuat dan media dewasa tanpa toggle
+  /// tetap tertutup.
   PresentationDeny? get localDeny {
     if (!identityLoaded) return PresentationDeny.identityNotLoaded;
-    if (mediaIsAdult && (isKidsProfile || !adultToggleEnabled)) {
+    if (mediaIsAdult && !adultToggleEnabled) {
       return PresentationDeny.adultNotAllowed;
     }
     return null;

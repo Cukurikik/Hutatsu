@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hutatsu/features/settings/settings_adult_gate.dart';
+import 'package:hutatsu/features/sources/settings_adult_gate.dart';
 
 void main() {
   group('SettingsAdultGate (remaja/18+)', () {

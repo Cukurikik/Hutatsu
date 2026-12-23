@@ -11,7 +11,7 @@
 /// gerbang kode arbitrer (Tahap 4) tidak dibuka.
 ///
 /// Setiap panggilan memeriksa ulang konteks profil saat
-/// itu juga (identitas termuat, Kids, incognito, NSFW
+/// itu juga (identitas termuat, incognito, NSFW
 /// terhadap toggle 18+), capability hook operasi +
 /// networkFetch pada rencana, dan persetujuan eksplisit
 /// networkFetch (sensitif). Batas dasar: satu operasi
@@ -49,7 +49,6 @@ enum HutatsuPluginExecutorStatus {
 enum HutatsuPluginExecutorDecision {
   ok,
   identityNotLoaded,
-  kidsProfile,
   incognito,
   nsfwNeedsAdultToggle,
   capabilityNotApproved,
@@ -67,7 +66,6 @@ extension HutatsuPluginExecutorDecisionInfo
     on HutatsuPluginExecutorDecision {
   bool get isBlocked => switch (this) {
         HutatsuPluginExecutorDecision.identityNotLoaded ||
-        HutatsuPluginExecutorDecision.kidsProfile ||
         HutatsuPluginExecutorDecision.incognito ||
         HutatsuPluginExecutorDecision.nsfwNeedsAdultToggle ||
         HutatsuPluginExecutorDecision.capabilityNotApproved ||
@@ -80,8 +78,6 @@ extension HutatsuPluginExecutorDecisionInfo
         HutatsuPluginExecutorDecision.ok => 'Operasi ekstensi selesai.',
         HutatsuPluginExecutorDecision.identityNotLoaded =>
           'Identitas profil belum termuat, ekstensi ditahan.',
-        HutatsuPluginExecutorDecision.kidsProfile =>
-          'Ekstensi tidak berjalan pada profil Kids.',
         HutatsuPluginExecutorDecision.incognito =>
           'Ekstensi tidak berjalan pada mode incognito.',
         HutatsuPluginExecutorDecision.nsfwNeedsAdultToggle =>
@@ -580,7 +576,6 @@ class HutatsuPluginExecutor {
     if (!context.identityLoaded) {
       return HutatsuPluginExecutorDecision.identityNotLoaded;
     }
-    if (context.isKids) return HutatsuPluginExecutorDecision.kidsProfile;
     if (context.isIncognito) {
       return HutatsuPluginExecutorDecision.incognito;
     }

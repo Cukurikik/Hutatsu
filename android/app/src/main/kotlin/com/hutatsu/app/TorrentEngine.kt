@@ -133,6 +133,7 @@ class TorrentEngine(
         bufferPct: Double = 0.0,
         peers: Int = 0,
         downSpeed: Long = 0,
+        upSpeed: Long = 0,
         error: String? = null,
     ) = emit(
         mapOf(
@@ -141,6 +142,7 @@ class TorrentEngine(
             "bufferPct" to bufferPct,
             "peers" to peers,
             "downSpeedBps" to downSpeed,
+            "upSpeedBps" to upSpeed,
             "error" to error,
         ),
     )
@@ -302,6 +304,7 @@ class TorrentEngine(
                                 bufferPct = st.progress().toDouble(),
                                 peers = st.numPeers(),
                                 downSpeed = st.downloadRate().toLong(),
+                                upSpeed = st.uploadRate().toLong(),
                             )
                             Thread.sleep(1_000)
                         } catch (_: Throwable) {

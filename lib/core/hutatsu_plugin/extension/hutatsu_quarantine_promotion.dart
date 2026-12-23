@@ -135,9 +135,6 @@ enum HutatsuQuarantinePromotionReason {
   /// tidak bisa dibuktikan aman.
   identityNotLoaded,
 
-  /// Profil Kids aktif; katalog komunitas tidak tampil.
-  kidsProfile,
-
   /// Mode incognito aktif; katalog komunitas tidak
   /// tampil.
   incognitoProfile,
@@ -177,7 +174,6 @@ extension HutatsuQuarantinePromotionReasonInfo
         HutatsuQuarantinePromotionReason.scanFailed ||
         HutatsuQuarantinePromotionReason.scanPending ||
         HutatsuQuarantinePromotionReason.identityNotLoaded ||
-        HutatsuQuarantinePromotionReason.kidsProfile ||
         HutatsuQuarantinePromotionReason.incognitoProfile ||
         HutatsuQuarantinePromotionReason
             .nsfwWithoutAdultToggle =>
@@ -278,7 +274,6 @@ class HutatsuQuarantinePromotionContext {
   HutatsuQuarantinePromotionContext({
     required this.now,
     this.identityLoaded = false,
-    this.isKidsProfile = false,
     this.isIncognito = false,
     this.adultToggleEnabled = false,
     Set<String> officialPackageIds = const {},
@@ -301,7 +296,6 @@ class HutatsuQuarantinePromotionContext {
   /// Identitas profil sudah termuat. Bawaan false
   /// (fail-closed): belum termuat menahan tampil.
   final bool identityLoaded;
-  final bool isKidsProfile;
   final bool isIncognito;
 
   /// Toggle 18+ pengguna menyala.
@@ -620,9 +614,6 @@ abstract final class HutatsuQuarantinePromotion {
       found.add(
         HutatsuQuarantinePromotionReason.identityNotLoaded,
       );
-    }
-    if (context.isKidsProfile) {
-      found.add(HutatsuQuarantinePromotionReason.kidsProfile);
     }
     if (context.isIncognito) {
       found.add(
