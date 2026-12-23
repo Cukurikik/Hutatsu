@@ -1533,10 +1533,10 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
-- Rotasi RB6 vc23903: verifikasi dependensi Gradle di runner
+- Rotasi RB6 vc23904: verifikasi dependensi Gradle di runner
   bersih diperbaiki (keyserver ubuntu/openpgp terdaftar,
   trusted-keys plugin Kotlin/AGP/error_prone ter-embed,
-  checksum guava-parent) — Build debug APK CI vc23901 merah
+  checksum guava-parent/groovy) — Build debug APK CI vc23901 merah
   karena kunci tak terunduh dari keyserver bawaan.
 - Rotasi RB5 vc23900: stack plum+box1 s.d. siklus118 mendarat —
   backup library/sources terbaca saat box terbuka sebagai

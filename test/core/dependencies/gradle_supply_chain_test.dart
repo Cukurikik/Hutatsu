@@ -422,7 +422,7 @@ void main() {
     // Artefak tak bertanda tangan + kunci tak terunduh (ignored-keys)
     // tetap lolos checksum; jangan turunkan diam-diam ke false.
     expect(meta, contains("<verify-signatures>true</verify-signatures>"));
-    // Rotasi RB6 vc23903: keyserver bawaan Gradle gagal
+    // Rotasi RB6 vc23904: keyserver bawaan Gradle gagal
     // mengunduh kunci plugin Kotlin/AGP/error_prone di runner
     // bersih (CI vc23901 merah Build debug APK + Native),
     // walau checksum cocok. Keyserver ubuntu/openpgp wajib
@@ -707,10 +707,10 @@ void main() {
     // 41 (kunci tak terunduh, artefak lolos checksum saja),
     // trusted-key 95. Plafon: lubang PGP baru wajib merah,
     // menyusut sesudah retry key server tetap hijau.
-    // Rotasi RB6 vc23903: regenerasi bersih + keyserver
+    // Rotasi RB6 vc23904: regenerasi bersih + keyserver
     // ubuntu/openpgp, trusted-key 134, ignored-key 3 (38 kunci
     // lama kini trusted, dihapus dari ignored agar tidak
-    // bertentangan), komponen 2509 (+guava-parent checksum).
+    // bertentangan), komponen 2510 (+guava-parent/groovy checksum).
     final meta =
         File("android/gradle/verification-metadata.xml")
             .readAsStringSync();
