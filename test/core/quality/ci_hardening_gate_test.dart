@@ -72,8 +72,12 @@ void main() {
     expect(ci, contains('INFO_RATCHET_BASELINE: "0"'));
     expect(ci, contains('flutter analyze --no-fatal-infos'));
     expect(ci, contains(r'if [ "$infos" -gt "$INFO_RATCHET_BASELINE" ]'));
-    expect(ci, contains('timeout-minutes: 90')); // job
-    expect(ci, contains('timeout-minutes: 40')); // test + build step
+    // Rotasi RB4 vc23898: suite 16.340 test melewati hang guard
+    // Test 45 menit di runner 2-vCPU (run 51224320657 timeout,
+    // bukan gagal test), guard Test 60 dan job 105 menit.
+    expect(ci, contains('timeout-minutes: 105')); // job
+    expect(ci, contains('timeout-minutes: 60')); // test step
+    expect(ci, contains('timeout-minutes: 40')); // build step
     expect(ci, isNot(contains('timeout-minutes: 25')));
   });
 

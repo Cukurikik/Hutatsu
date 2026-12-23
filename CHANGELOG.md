@@ -1527,6 +1527,8 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB4 vc23898: pin gate CI hardening diselaraskan ke
+  hang guard baru (job 105, Test 60 menit).
 - Rotasi RB4 vc23897: hang guard step Test CI 45 -> 60 menit
   (suite 16.340 test sehat melewati 45 menit di runner 2-vCPU;
   bukan gagal test) dan guard job 90 -> 105 menit.
