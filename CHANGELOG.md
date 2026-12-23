@@ -21,13 +21,6 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 
-### Fixed
-- Rotasi RB6 vc23902: verifikasi dependensi Gradle di runner
-  bersih diperbaiki (keyserver ubuntu/openpgp terdaftar,
-  trusted-keys plugin Kotlin/AGP/error_prone ter-embed,
-  checksum guava-parent) — Build debug APK CI vc23901 merah
-  karena kunci tak terunduh dari keyserver bawaan.
-
 ### Added
 - Rotasi RB6 vc23901: stack lemon s.d. siklus130 (arsitektur
   modul, keamanan AY, cabut gate Kids seam plugin/Echo), reader
@@ -1540,6 +1533,11 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB6 vc23903: verifikasi dependensi Gradle di runner
+  bersih diperbaiki (keyserver ubuntu/openpgp terdaftar,
+  trusted-keys plugin Kotlin/AGP/error_prone ter-embed,
+  checksum guava-parent) — Build debug APK CI vc23901 merah
+  karena kunci tak terunduh dari keyserver bawaan.
 - Rotasi RB5 vc23900: stack plum+box1 s.d. siklus118 mendarat —
   backup library/sources terbaca saat box terbuka sebagai
   Box<Object?>/dynamic/Map, string l10n yatim dicabut 12 bahasa,
