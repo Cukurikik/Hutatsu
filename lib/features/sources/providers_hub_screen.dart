@@ -276,22 +276,6 @@ class _HubPhoneView extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          _EcoRow(
-            icon: Icons.inventory_2_outlined,
-            title: 'Katalog Paket Hutatsu',
-            desc: 'Index Cloudflare terverifikasi tanda tangan Ed25519',
-            info: 'Kandidat bawaan ditandai · pasang belum tersedia',
-            active: false,
-            updateCount: 0,
-            onTap: () => open(
-              (nav) => nav.push<void>(
-                MaterialPageRoute(
-                  builder: (_) => cloudflareExtCatalogScreen(),
-                ),
-              ),
-            ),
-          ),
           const SizedBox(height: 28),
           if (mangayomi != null) ...[
             const _SectionLabel('ALL'),
@@ -359,6 +343,22 @@ class _HubPhoneView extends StatelessWidget {
             active: activeIsHutatsu && !activeIsReading,
             updateCount: zUpdates,
             onTap: () => open((nav) => nav.pushHutatsuSources<void>()),
+          ),
+          const SizedBox(height: 12),
+          _EcoRow(
+            icon: Icons.inventory_2_outlined,
+            title: 'Katalog Paket Hutatsu',
+            desc: 'Index Cloudflare terverifikasi tanda tangan Ed25519',
+            info: 'Kandidat bawaan ditandai · pasang belum tersedia',
+            active: false,
+            updateCount: 0,
+            onTap: () => open(
+              (nav) => nav.push<void>(
+                MaterialPageRoute(
+                  builder: (_) => cloudflareExtCatalogScreen(),
+                ),
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           _EcoRow(
@@ -1090,18 +1090,6 @@ class _HubTvViewState extends State<_HubTvView> {
                         ),
                       ),
                     ),
-                    row(
-                      icon: Icons.inventory_2_outlined,
-                      title: 'Katalog Paket Hutatsu',
-                      subtitle: 'Index Cloudflare terverifikasi Ed25519',
-                      onTap: () => _openRoute(
-                        (nav) => nav.push<void>(
-                          MaterialPageRoute(
-                            builder: (_) => cloudflareExtCatalogScreen(),
-                          ),
-                        ),
-                      ),
-                    ),
                     if (mangayomi != null)
                       row(
                         icon: Icons.extension_rounded,
@@ -1128,6 +1116,18 @@ class _HubTvViewState extends State<_HubTvView> {
                       title: context.l10n.hutatsuProviders,
                       subtitle: '$hutatsuCount installed',
                       onTap: () => _openRoute((nav) => nav.pushHutatsuSources<void>()),
+                    ),
+                    row(
+                      icon: Icons.inventory_2_outlined,
+                      title: 'Katalog Paket Hutatsu',
+                      subtitle: 'Index Cloudflare terverifikasi Ed25519',
+                      onTap: () => _openRoute(
+                        (nav) => nav.push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => cloudflareExtCatalogScreen(),
+                          ),
+                        ),
+                      ),
                     ),
                     row(
                       icon: Icons.extension_outlined,

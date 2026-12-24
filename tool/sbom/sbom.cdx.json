@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:ce35c58b-a179-5c83-a85b-975d36ffe92c",
+  "serialNumber": "urn:uuid:3f7db83c-ed88-5e7b-a831-8ddb5172f990",
   "version": 1,
   "metadata": {
     "component": {
@@ -7598,6 +7598,40 @@
         {
           "alg": "SHA-256",
           "content": "34faa6639a78c7e3cbe79be6f9f96535867e879748ade7d17c9b1ae7536293bd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pub/onesignal_flutter@5.5.2",
+      "name": "onesignal_flutter",
+      "version": "5.5.2",
+      "purl": "pkg:pub/onesignal_flutter@5.5.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "hutatsu:dependency",
+          "value": "direct main"
+        },
+        {
+          "name": "hutatsu:source",
+          "value": "hosted"
+        },
+        {
+          "name": "hutatsu:license-evidence",
+          "value": "LICENSE"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f1f5af234d038238ff0feee117b3919951fa33bf84143a849132e11f7772726f"
         }
       ]
     },

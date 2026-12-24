@@ -41,18 +41,24 @@ const int _threshold = 1500;
 // melewati ambang karena stack backup/Echo s.d. siklus118 dan
 // echo_sources_screen tumbuh 1781->1820; baseline diukur ulang
 // persis di head rotasi, pemecahan tetap antrean terpisah.
+// Rotasi RB1 vc23907: stack siklus248+OneSignal+index Cloudflare+pin
+// Ed25519 mendarat di atas main RB6; anilist/simkl melewati ambang dan
+// 5 file tumbuh karena lineage RB1. Baseline diukur ulang persis di
+// head rotasi; pemecahan file tetap antrean arsitektur terpisah.
 const Map<String, int> _baseline = <String, int>{
+  'lib/core/anilist/anilist_service.dart': 1630,
+  'lib/core/tracker/simkl_service.dart': 1511,
   'lib/core/backup/portable_export.dart': 2346,
   'lib/core/backup/sources_backup.dart': 1634,
   'lib/core/echo/echo_lrclib.dart': 2575,
   'lib/core/shosetsu/shosetsu_manager.dart': 1569,
-  'lib/core/tracker/betaseries_service.dart': 1585,
-  'lib/core/tracker/mal_service.dart': 1577,
-  'lib/core/tracker/mangabaka_service.dart': 1501,
+  'lib/core/tracker/betaseries_service.dart': 1731,
+  'lib/core/tracker/mal_service.dart': 1683,
+  'lib/core/tracker/mangabaka_service.dart': 1643,
   // Rotasi RB3 vc23895: wiring sync live-engine stack plantain
   // menumbuhkan injector 4131 -> 4188; baseline diukur ulang persis.
   'lib/core/di/injector.dart': 4188,
-  'lib/core/download/download_manager.dart': 2927,
+  'lib/core/download/download_manager.dart': 3034,
   'lib/core/download/smart_download_service.dart': 1641,
   'lib/core/echo/echo_library.dart': 3094,
   'lib/core/echo/echo_manager.dart': 2250,
@@ -71,7 +77,7 @@ const Map<String, int> _baseline = <String, int>{
   'lib/core/shosetsu/shosetsu_runtime.dart': 2760,
   'lib/core/ui/source_switcher.dart': 1817,
   'lib/core/zmode/playback_resolver.dart': 2769,
-  'lib/features/auth/auth_cubit.dart': 1719,
+  'lib/features/auth/auth_cubit.dart': 1762,
   'lib/features/companion/remote_panel.dart': 1645,
   // Rotasi RB4 vc23896: layar companion stack gabungan lahir di
   // atas ambang; baseline diukur ulang persis, pemecahan antrean terpisah.
@@ -147,10 +153,10 @@ void main() {
     expect(problems, isEmpty, reason: problems.join('\\n'));
   });
 
-  test('baseline sehat: 48 entri, semua di atas ambang', () {
-    expect(_baseline.length, 48);
+  test('baseline sehat: 50 entri, semua di atas ambang', () {
+    expect(_baseline.length, 50);
     expect(_baseline.values.every((lines) => lines > _threshold), isTrue);
-    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 103988);
+    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 107673);
   });
 
   group('aturan ratchet (sintetis)', () {

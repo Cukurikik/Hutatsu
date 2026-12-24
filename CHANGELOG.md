@@ -1533,6 +1533,11 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB1 vc23907: baris Katalog Paket Hutatsu (pin Ed25519) tidak
+  lagi mendorong baris Hutatsu keluar layar hub Providers (phone+TV);
+  pembacaan tanggal rilis tanpa force-unwrap; baseline ratchet kualitas
+  diukur ulang persis sesudah stack RB1 siklus248 mendarat dan SBOM
+  diregenerasi dari lockfile saat ini.
 - Rotasi RB1 vc23906: stack guava s.d. siklus248 mendarat di atas
   vc23905 — lokalisasi onboarding/settings/auth/backup 12 bahasa,
   gate umur dihapus dari sync/backup, tracker AniList/MAL/Simkl/

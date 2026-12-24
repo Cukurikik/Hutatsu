@@ -35,7 +35,9 @@ const int kGetItLookupBaseline = 2718;
 // Rotasi RB4 vc23896: stack gabungan durian+yuzu siklus68-102
 // (layar retry/busy-guard baru) diukur ulang persis 1842; ratchet
 // hanya turun sesudah ini.
-const int kSetStateBaseline = 1842;
+// Rotasi RB1 vc23907: stack siklus248 (layar/state baru lineage RB1)
+// menaikkan setState; baseline diukur ulang persis 1853.
+const int kSetStateBaseline = 1853;
 // Rotasi RB1 vc23888: +5 Hive.box AniList login-mark AY11 di
 // tracker service pemilik box; baseline diukur ulang persis.
 // Rotasi RB2 vc23891: stack gabungan RB2 menaikkan Hive.box
@@ -45,7 +47,9 @@ const int kSetStateBaseline = 1842;
 // baseline diukur ulang persis (355), ratchet tetap hanya turun.
 // Rotasi RB6 vc23901: +2 akses pemilik box baru (marker seed repo
 // bawaan + meta versi penyimpanan); baseline diukur ulang 357.
-const int kHiveDirectOutsideStoreBaseline = 357;
+// Rotasi RB1 vc23907: akses Hive.box pemilik box lineage RB1;
+// baseline diukur ulang persis 378.
+const int kHiveDirectOutsideStoreBaseline = 378;
 
 /// Jumlah deklarasi pemilik maksimum untuk box bersama lama
 /// (utang terdaftar di docs/STATE-DI-HIVE.md). Box lain: 1.

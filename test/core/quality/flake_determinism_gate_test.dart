@@ -9,9 +9,8 @@
 // best-of, jendela longgar), bukan menyembunyikan kegagalan.
 //
 // Sumber nondeterminisme terukur di test/ (berkas *_test.dart):
-// - DateTime.now(): 133 kemunculan di 71 berkas (inventaris per berkas;
-//   diukur ulang rotasi RB6 vc23901: seed repo bawaan, unduhan P0,
-//   history masuk).
+// - DateTime.now(): 152 kemunculan di 85 berkas (inventaris per berkas;
+//   diukur ulang rotasi RB1 vc23907: berkas jarum stack siklus248).
 // - Stopwatch(: 28 kemunculan di 17 berkas (anggaran wall-clock).
 // - Random() tanpa seed / Random.secure(): 0 — semua Random ber-seed.
 // - Future.delayed nyata >= 1 detik: 1 baris terinventaris.
@@ -234,6 +233,21 @@ const Map<String, int> _expectedDateTimeNow = <String, int>{
   'test/core/provider/default_repo_seed_test.dart': 1,
   'test/features/downloads/p0_library_download_flow_test.dart': 2,
   'test/features/history/history_screen_test.dart': 1,
+  // Rotasi RB1 vc23907: berkas test baru stack siklus248.
+  'test/core/network/jarum162_s162_test.dart': 4,
+  'test/core/tracker/jarum67_s67_test.dart': 1,
+  'test/core/tracker/jarum91_s91_test.dart': 1,
+  'test/core/tracker/jarum92_s92_test.dart': 1,
+  'test/core/tracker/jarum93_s93_test.dart': 1,
+  'test/core/tracker/jarum94_s94_test.dart': 1,
+  'test/core/tracker/jarum95_s95_test.dart': 1,
+  'test/core/tracker/jarum96_s96_test.dart': 1,
+  'test/core/tracker/jarum97_s97_test.dart': 1,
+  'test/core/tracker/jarum101_s101_test.dart': 1,
+  'test/core/tracker/jarum102_s102_test.dart': 1,
+  'test/core/tracker/jarum121_s121_test.dart': 1,
+  'test/core/tracker/jarum143_s143_test.dart': 2,
+  'test/features/auth/jarum152_s152_test.dart': 2,
 };
 
 const Map<String, int> _expectedStopwatch = <String, int>{

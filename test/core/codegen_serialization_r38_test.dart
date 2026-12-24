@@ -564,7 +564,9 @@ void main() {
         'status': 'downloading',
       });
       expect(d, isNotNull);
-      expect(d!.sourceId, SourceId('7'));
+      // siklus197: sourceId mistyped (7) fail-closed ke '' — tidak
+      // di-stringify jadi identitas sampah '7'.
+      expect(d!.sourceId, SourceId(''));
       expect(d.mode, ContentMode.manga);
       expect(d.status, ChapterDownloadStatus.failed);
       expect(ChapterDownload.fromJson({'id': ''}), isNull);

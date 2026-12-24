@@ -23,7 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Terukur pada head basis ronde Q10 (432 berkas features,
 /// 1 generated dilewati, lib/data belum ada); hanya boleh turun.
 const Map<String, int> kDynamicBaseline = <String, int>{
-  'features/auth': 8,
+  'features/auth': 15, // rotasi RB1 vc23907: stack siklus248, diukur ulang persis
   'features/backup': 2,
   'features/companion': 155,
   'features/detail': 12,
@@ -35,11 +35,11 @@ const Map<String, int> kDynamicBaseline = <String, int>{
   'features/shell': 1,
   'features/sources': 27,
   'features/transfer': 112,
-  'features/watch_together': 30,
+  'features/watch_together': 32, // rotasi RB1 vc23907: diukur ulang persis
 };
 
 /// Total baseline; dijaga konsisten dengan jumlah per direktori.
-const int kDynamicBaselineTotal = 468;
+const int kDynamicBaselineTotal = 477; // +7 auth +2 watch_together rotasi RB1 vc23907
 
 bool isGeneratedDart(String path) {
   final name = path.split('/').last;

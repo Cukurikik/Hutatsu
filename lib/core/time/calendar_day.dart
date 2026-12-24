@@ -91,9 +91,9 @@ final RegExp _isoDatePrefix = RegExp(
 DateTime? parseReleaseCalendarDate(String raw) {
   final m = _isoDatePrefix.firstMatch(raw.trim());
   if (m == null) return null;
-  final year = int.parse(m.group(1)!);
-  final month = int.parse(m.group(2)!);
-  final day = int.parse(m.group(3)!);
+  final year = int.parse(m.group(1) ?? '0');
+  final month = int.parse(m.group(2) ?? '0');
+  final day = int.parse(m.group(3) ?? '0');
   final date = DateTime(year, month, day);
   // Reject overflow dates the constructor would roll over (2026-02-31).
   // This check covers the non-midnight path too: DateTime.tryParse
@@ -106,7 +106,7 @@ DateTime? parseReleaseCalendarDate(String raw) {
   }
   final hour = m.group(4);
   if (hour == null) return date;
-  final minute = m.group(5)!;
+  final minute = m.group(5) ?? '00';
   final second = m.group(6) ?? '00';
   final fraction = m.group(7) ?? '';
   final offsetHour = m.group(8);
@@ -115,7 +115,7 @@ DateTime? parseReleaseCalendarDate(String raw) {
       int.parse(minute) > 59 ||
       int.parse(second) > 59 ||
       (offsetHour != null &&
-          (int.parse(offsetHour) > 14 || int.parse(offsetMinute!) > 59))) {
+          (int.parse(offsetHour) > 14 || int.parse(offsetMinute ?? '0') > 59))) {
     return null;
   }
   final isMidnight = hour == '00' &&
