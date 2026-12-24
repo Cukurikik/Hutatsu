@@ -1533,6 +1533,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB1 vc23909: distribusi Java CI dan Native tests
+  diganti Temurin ke Zulu sesudah API Adoptium offline membuat
+  Java setup gagal; pin version code diselaraskan ke 23909.
 - Rotasi RB1 vc23908: pin version code gate rilis/perangkat
   diselaraskan ke build internal saat ini sesudah CI vc23907
   (17.396 lulus, 2 gagal pin basi, 3 skip).
