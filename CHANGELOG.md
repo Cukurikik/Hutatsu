@@ -1533,6 +1533,13 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi CI vc23910: verifikasi dependensi Gradle untuk
+  onesignal_flutter 5.5.2 diperbaiki (classpath AGP 7.0.0 plugin,
+  SDK OneSignal 5.8.0 + transitifnya, trusted-key penandatangan
+  sempit per komponen/versi) dan dependency lockfile Android
+  diselaraskan (write-locks) sesudah OneSignal masuk vc23906 tanpa
+  keduanya membuat konfigurasi Gradle CI/Native gagal; pin version
+  code diselaraskan ke 23910.
 - Rotasi RB1 vc23909: distribusi Java CI dan Native tests
   diganti Temurin ke Zulu sesudah API Adoptium offline membuat
   Java setup gagal; pin version code diselaraskan ke 23909.
