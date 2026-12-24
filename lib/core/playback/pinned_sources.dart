@@ -11,25 +11,44 @@ abstract final class PinnedSources {
 
   static final ValueNotifier<List<String>> notifier = ValueNotifier(const []);
 
+  /// Only exact non-blank strings survive; junk entries (null/num/bool/Map
+  /// from a corrupt or foreign write) must never stringify into fake ids
+  /// like 'null'/'123'. Duplicates collapse, order preserved.
+  static List<String> _cleanIds(Object? raw) {
+    if (raw is! List) return const [];
+    final seen = <String>{};
+    return [
+      for (final e in raw)
+        if (e is String && e.trim().isNotEmpty && seen.add(e)) e,
+    ];
+  }
+
+  /// Null when the box is already open with a foreign type; callers fail
+  /// closed instead of crashing the source picker with a HiveError.
+  static Future<Box<dynamic>?> _boxOrNull() async {
+    try {
+      return Hive.isBoxOpen(boxName)
+          ? Hive.box(boxName)
+          : await openBoxSafely(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
   static Future<void> init() async {
-    final box = Hive.isBoxOpen(boxName)
-        ? Hive.box(boxName)
-        : await openBoxSafely(boxName);
-    final raw = box.get(_key);
-    notifier.value = raw is List
-        ? raw.map((e) => '$e').where((e) => e.isNotEmpty).toList()
-        : const [];
+    final box = await _boxOrNull();
+    notifier.value = box == null ? const [] : _cleanIds(box.get(_key));
   }
 
   static bool isPinned(EntityId id) => notifier.value.contains(id);
 
   static Future<void> toggle(EntityId id) async {
+    if (id.trim().isEmpty) return;
+    final box = await _boxOrNull();
+    if (box == null) return;
     final list = List<String>.of(notifier.value);
     if (!list.remove(id)) list.add(id);
     notifier.value = list;
-    final box = Hive.isBoxOpen(boxName)
-        ? Hive.box(boxName)
-        : await openBoxSafely(boxName);
     await box.put(_key, list);
   }
 }

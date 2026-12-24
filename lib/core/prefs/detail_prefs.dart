@@ -10,17 +10,57 @@ class DetailPrefs {
 
   static bool reverseEpisodesDefault = false;
 
-  static Future<Box> _open() async => Hive.isBoxOpen(boxName)
-      ? Hive.box(boxName)
-      : await openBoxSafely(boxName);
+  /// The shared box, or null when it is foreign-typed.
+  ///
+  /// `ui_prefs` is shared with other pickers; if some other owner
+  /// opened it with a concrete type, a plain Hive.box call crashes
+  /// HiveError. Fail closed instead: reads fall back to the
+  /// default and writes stay inert, leaving the foreign box
+  /// untouched and never reopening it. A closed box is opened
+  /// safely first, as before, so a fresh install still persists.
+  static Future<Box<dynamic>?> _openOrNull() async {
+    if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Foreign-typed: fall through to the whitelist.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Not Object?-typed either.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   static Future<void> init() async {
-    final box = await _open();
-    reverseEpisodesDefault = box.get(_reverseKey, defaultValue: false) as bool;
+    final box = await _openOrNull();
+    if (box == null) {
+      reverseEpisodesDefault = false;
+      return;
+    }
+    final Object? raw;
+    try {
+      raw = box.get(_reverseKey);
+    } on HiveError {
+      reverseEpisodesDefault = false;
+      return;
+    }
+    reverseEpisodesDefault = raw is bool ? raw : false;
   }
 
   static Future<void> setReverseEpisodesDefault(bool value) async {
     reverseEpisodesDefault = value;
-    await (await _open()).put(_reverseKey, value);
+    final box = await _openOrNull();
+    if (box == null) return;
+    try {
+      await box.put(_reverseKey, value);
+    } on HiveError {
+      // Foreign-typed box: the in-memory choice still applies.
+    }
   }
 }

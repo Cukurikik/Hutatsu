@@ -71,6 +71,14 @@ class SearchPrefs extends ChangeNotifier {
 
   Box get _box => Hive.box(boxName);
 
+  // Siklus85 RB2 lime: leg device-global (layout/TV style)
+  // fail-closed saat box tertutup, sama seperti leg filter
+  // _string/_put. Dulu akses _box polos crash HiveError di
+  // Settings/search screen saat box belum terbuka/tertutup.
+  // Baca: default persis (tv new, layout vertical). Tulis:
+  // inert tanpa notify, tidak ada yang berubah.
+  bool get _open => Hive.isBoxOpen(boxName);
+
   ProfileId get _profileId =>
       _currentProfileId?.call() ?? kDefaultProfileId;
 
@@ -103,6 +111,7 @@ class SearchPrefs extends ChangeNotifier {
   /// Classic retains the original system keyboard; New uses the compact grid.
   /// New is the default; Classic only when the user picked it.
   String get tvSearchStyle {
+    if (!_open) return 'new';
     final saved = _box.get('tvSearchStyle');
     if (saved != null) return saved == 'new' ? 'new' : 'classic';
     // Preserve an explicit opt-out from the earlier test build's toggle.
@@ -111,6 +120,7 @@ class SearchPrefs extends ChangeNotifier {
 
   /// Persists the selected search experience and rebuilds listening screens.
   Future<void> setTvSearchStyle(String style) async {
+    if (!_open) return;
     final value = style == 'new' ? 'new' : 'classic';
     await _box.put('tvSearchStyle', value);
     notifyListeners();
@@ -120,6 +130,7 @@ class SearchPrefs extends ChangeNotifier {
   /// Default is [SearchLayout.vertical] — the grid most users expect and the
   /// densest way to scan many results.
   SearchLayout get layout {
+    if (!_open) return SearchLayout.vertical;
     final raw = _box.get(_layoutKey);
     return SearchLayout.values.firstWhere(
       (l) => l.name == raw,
@@ -128,7 +139,7 @@ class SearchPrefs extends ChangeNotifier {
   }
 
   Future<void> setLayout(SearchLayout layout) async {
-    if (layout == this.layout) return;
+    if (!_open || layout == this.layout) return;
     await _box.put(_layoutKey, layout.name);
     notifyListeners();
   }

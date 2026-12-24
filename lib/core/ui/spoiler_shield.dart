@@ -73,16 +73,41 @@ abstract final class SpoilerShieldPrefs {
   static String keyFor(ProfileId profileId) =>
       profileScopedKey(profileId, _legacyKey);
 
-  static Future<Box> _open() async =>
-      Hive.isBoxOpen(boxName) ? Hive.box(boxName) : await openBoxSafely(boxName);
+  /// The box, or null when closed or foreign-typed.
+  ///
+  /// If some other owner opened `ui_prefs` with a concrete type, a
+  /// plain Hive.box call crashes HiveError — on the synchronous
+  /// read list building uses. Fail closed instead: reads default
+  /// OFF and writes stay inert, leaving the foreign box untouched
+  /// and never reopening it (same whitelist as NavPrefs).
+  static Box<dynamic>? get _box {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Foreign-typed: fall through to the whitelist.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Not Object?-typed either.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  static Future<Box<dynamic>?> _open() async =>
+      Hive.isBoxOpen(boxName) ? _box : await openBoxSafely(boxName);
 
   /// Synchronous read for list building. A box that is not open yet, or
   /// a wrong-typed value, reads OFF (the pre-UX10 behaviour).
   static bool enabledFor(ProfileId profileId, {required bool incognito}) {
     _armIncognitoListener();
     if (incognito) return _sessionValue ?? false;
-    if (!Hive.isBoxOpen(boxName)) return false;
-    return Hive.box(boxName).get(keyFor(profileId)) == true;
+    return _box?.get(keyFor(profileId)) == true;
   }
 
   static Future<void> setEnabled(
@@ -93,7 +118,7 @@ abstract final class SpoilerShieldPrefs {
     if (incognito) {
       _sessionValue = value;
     } else {
-      await (await _open()).put(keyFor(profileId), value);
+      await (await _open())?.put(keyFor(profileId), value);
     }
     changes.value++;
   }

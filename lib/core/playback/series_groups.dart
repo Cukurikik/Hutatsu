@@ -67,15 +67,21 @@ class SeriesGroup {
       return null;
     }
     final members = raw['member_keys'];
+    // Junk position/cover (corrupt box row or cloud payload)
+    // must fail closed, never crash all()/pull with a cast
+    // TypeError: non-num position sorts as 0, non-String
+    // cover means no pinned cover. Valid values round-trip.
+    final position = raw['position'];
+    final cover = raw['cover_member_key'];
     return SeriesGroup(
       id: EntityId(id),
       title: title,
-      position: (raw['position'] as num?)?.toInt() ?? 0,
+      position: position is num ? position.toInt() : 0,
       memberKeys: members is List
           ? members.whereType<String>().toList()
           : const [],
       coverMode: _coverModeFromString(raw['cover_mode']),
-      coverMemberKey: raw['cover_member_key'] as String?,
+      coverMemberKey: cover is String ? cover : null,
     );
   }
 }
@@ -173,12 +179,23 @@ class SeriesGroupStore {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box get _box => Hive.box(boxName);
+  // Null when closed (reads never reopen) or when the open box is
+  // foreign-typed: a plain Hive.box would throw HiveError there, and
+  // My List / series screens reading all()/groupOf() synchronously
+  // during build must fail closed to no groups instead of crashing.
+  Box? get _box {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
   List<SeriesGroup> all() {
-    final raw = _box.get(_groupsKey);
+    final raw = _box?.get(_groupsKey);
     if (raw is! List) return const [];
     final out = stableSorted(
       raw.map(SeriesGroup.fromMap).whereType<SeriesGroup>().toList(),
@@ -192,9 +209,14 @@ class SeriesGroupStore {
     return out;
   }
 
-  Future<void> _writeAll(List<SeriesGroup> groups) async {
-    await _box.put(_groupsKey, [for (final g in groups) g.toMap()]);
+  // False when the box is closed or foreign-typed: zero-write, so a
+  // foreign box stays untouched and callers must not claim success.
+  Future<bool> _writeAll(List<SeriesGroup> groups) async {
+    final box = _box;
+    if (box == null) return false;
+    await box.put(_groupsKey, [for (final g in groups) g.toMap()]);
     revision.value++;
+    return true;
   }
 
   SeriesGroup? _byId(List<SeriesGroup> groups, EntityId id) {
@@ -221,7 +243,7 @@ class SeriesGroupStore {
       title: trimmed,
       position: groups.isEmpty ? 0 : groups.last.position + 1,
     );
-    await _writeAll([...groups, group]);
+    if (!await _writeAll([...groups, group])) return null;
     _pushGroup(group);
     return group;
   }
@@ -421,6 +443,31 @@ class SeriesGroupStore {
   static const String syncMetaBox = 'library_sync_meta';
   static const String _lastPullKey = 'series_groups_last_pull';
 
+  // Null when closed (never reopened here) or foreign-typed:
+  // only the heterogeneous dynamic/Object?/Object boxes this
+  // shared meta store can legitimately hold are whitelisted.
+  // A plain Hive.box call would throw HiveError on a foreign
+  // box and crash seed/pull-stale/clearLocal instead of
+  // failing closed (seed incomplete, no pull, inert clear).
+  Box? get _metaBox {
+    if (!Hive.isBoxOpen(syncMetaBox)) return null;
+    try {
+      return Hive.box<dynamic>(syncMetaBox);
+    } on HiveError {
+      // fall through to the other whitelisted types
+    }
+    try {
+      return Hive.box<Object?>(syncMetaBox);
+    } on HiveError {
+      // fall through
+    }
+    try {
+      return Hive.box<Object>(syncMetaBox);
+    } on HiveError {
+      return null;
+    }
+  }
+
   Future<void> pushAll() async {
     final r = _remote, uid = _uid;
     if (r == null || uid == null) return;
@@ -443,7 +490,8 @@ class SeriesGroupStore {
     if (!Hive.isBoxOpen(syncMetaBox)) {
       await openBoxSafely(syncMetaBox);
     }
-    final meta = Hive.box(syncMetaBox);
+    final meta = _metaBox;
+    if (meta == null) return false;
     final flag = 'series_groups_seeded_c5_$uid';
     if (meta.get(flag) == true) return true;
     try {
@@ -482,19 +530,20 @@ class SeriesGroupStore {
       if (g != null) groups.add(g);
     }
     await _writeAll(groups);
-    if (Hive.isBoxOpen(syncMetaBox)) {
-      await Hive.box(
-        syncMetaBox,
-      ).put(_lastPullKey, DateTime.now().millisecondsSinceEpoch);
-    }
+    await _metaBox?.put(
+      _lastPullKey,
+      DateTime.now().millisecondsSinceEpoch,
+    );
   }
 
   Future<void> pullFromCloudIfStale({
     Duration maxAge = const Duration(hours: 12),
   }) async {
     if (_remote == null || _uid == null) return;
-    if (Hive.isBoxOpen(syncMetaBox)) {
-      final last = Hive.box(syncMetaBox).get(_lastPullKey) as int?;
+    final meta = _metaBox;
+    if (meta != null) {
+      final rawLast = meta.get(_lastPullKey);
+      final last = rawLast is int ? rawLast : null;
       if (last != null) {
         final age = DateTime.now().millisecondsSinceEpoch - last;
         if (age >= 0 && age < maxAge.inMilliseconds) return;
@@ -507,10 +556,8 @@ class SeriesGroupStore {
   /// The cloud copy is the user's data and MUST survive, so this must never
   /// touch the cloud.
   Future<void> clearLocal() async {
-    await _box.clear();
-    if (Hive.isBoxOpen(syncMetaBox)) {
-      await Hive.box(syncMetaBox).delete(_lastPullKey);
-    }
+    await _box?.clear();
+    await _metaBox?.delete(_lastPullKey);
     revision.value++;
   }
 }

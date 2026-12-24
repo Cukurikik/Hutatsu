@@ -78,18 +78,53 @@ class SourceHealthRecord {
     // AY22 gelombang-22: junk fails closed to unknown. An
     // unrecognised status used to read as ok — a healthy lie —
     // and a non-positive timestamp is not a real check.
+    int? numField(String key) {
+      final v = m[key];
+      return v is num && v.isFinite ? v.toInt() : null;
+    }
+
     SourceHealth? status;
     for (final v in SourceHealth.values) {
       if (v.name == m['status']) status = v;
     }
     if (status == null) return null;
-    final checkedAtMs = (m['checkedAtMs'] as num?)?.toInt();
-    if (checkedAtMs == null || checkedAtMs <= 0) return null;
-    final responseMs = (m['responseMs'] as num?)?.toInt();
-    final lastSuccessAtMs = (m['lastSuccessAtMs'] as num?)?.toInt();
+    // Siklus80 RB2 lime: stamp huge finite (1e300) lolos
+    // isFinite lalu toInt() saturasi int64 maks dan getter
+    // checkedAt melempar di luar rentang DateTime. Cap
+    // 2100-01-01 (pola index_retry/next_episode transport):
+    // di atas itu junk fail-closed, future sah AY23 utuh.
+    const maxStampMs = 4102444800000;
+    final checkedAtMs = numField('checkedAtMs');
+    if (checkedAtMs == null ||
+        checkedAtMs <= 0 ||
+        checkedAtMs > maxStampMs) {
+      return null;
+    }
+    final rawResponseMs = numField('responseMs');
+    final responseMs =
+        rawResponseMs == null || rawResponseMs > maxStampMs
+            ? null
+            : rawResponseMs;
+    final lastSuccessAtMs = numField('lastSuccessAtMs');
+    // Siklus81 RB2 lime: reason junk/inkonsisten fail-closed.
+    // Reason apa pun dulu lolos lewat toString(), jadi ok +
+    // error tampil healthy di dashboard dan dead tanpa reason
+    // jadi 'dead' di luar set terdokumentasi. Hanya reason
+    // pemetaan produksi record() yang sah per status; selain
+    // itu fallback jujur ok/slow/error.
+    final rawReason = m['reason'];
+    final reason = switch (status) {
+      SourceHealth.ok => switch (rawReason) {
+          'ok' || 'empty' || 'slow' || 'timeout' || 'blocked' =>
+            rawReason as String,
+          _ => 'ok',
+        },
+      SourceHealth.slow => 'slow',
+      SourceHealth.dead => 'error',
+    };
     return SourceHealthRecord(
       status: status,
-      reason: (m['reason'] ?? status.name).toString(),
+      reason: reason,
       checkedAtMs: checkedAtMs,
       responseMs: responseMs == null || responseMs < 0 ? null : responseMs,
       // AY23 gelombang-23: a last-success after the check
@@ -139,7 +174,17 @@ class SourceHealthStore extends ChangeNotifier {
     }
   }
 
-  Box? get _box => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  /// Null when the box is closed or already open with a foreign type;
+  /// callers fail closed (unknown = healthy, writes inert) instead of
+  /// crashing search ordering with a HiveError.
+  Box? get _box {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   /// The current record for [id], or null if the source was never checked.
   SourceHealthRecord? recordOf(EntityId id) =>
@@ -255,6 +300,11 @@ class SourceHealthStore extends ChangeNotifier {
     String titleKey, {
     required bool ok,
   }) async {
+    // Siklus82 RB2 lime: titleKey blank bukan judul — gagal
+    // berkunci blank tidak menulis bukti dan sukses blank
+    // tidak menghapus bukti sah (pemanggil hanya jaga isEmpty,
+    // url whitespace-only lolos).
+    if (titleKey.trim().isEmpty) return;
     final box = _box;
     if (box == null) return;
     final key = _playKey(id);
@@ -266,16 +316,7 @@ class SourceHealthStore extends ChangeNotifier {
     }
     final now = _clock.now().millisecondsSinceEpoch;
     final cutoff = now - playbackWindow.inMilliseconds;
-    final raw = box.get(key);
-    final titles = <String, int>{
-      if (raw is Map)
-        for (final e in Map<String, dynamic>.from(raw).entries)
-          // AY23: future strikes are junk, pruned like stale.
-          if (e.value is num &&
-              (e.value as num).toInt() >= cutoff &&
-              (e.value as num).toInt() <= now)
-            e.key: (e.value as num).toInt(),
-    };
+    final titles = _playbackEvidence(box.get(key), cutoff, now);
     titles[titleKey] = now;
     await box.put(key, titles);
     notifyListeners();
@@ -290,9 +331,34 @@ class SourceHealthStore extends ChangeNotifier {
     final nowMs = _clock.now().millisecondsSinceEpoch;
     // AY23: a future strike never expires under a plain
     // >= cutoff check; count only evidence inside the window.
-    return Map<String, dynamic>.from(raw).values
-        .where((v) => v is num && v.toInt() >= cutoff && v.toInt() <= nowMs)
-        .length;
+    return _playbackEvidence(raw, cutoff, nowMs).length;
+  }
+
+
+  /// Siklus79 RB2 lime: bukti playback junk fail-closed.
+  /// Kunci non-string diabaikan (bukan Map.from yang melempar)
+  /// dan nilai hanya num finite di dalam jendela yang
+  /// dipertahankan — NaN/Infinity toInt() melempar, junk
+  /// non-num bukan bukti. AY23: future/stale terprune sama.
+  /// Siklus82: kunci String kosong/whitespace juga bukan
+  /// judul — 6 varian blank junk tidak boleh memvonis mati;
+  /// kunci sah utuh persis termasuk padding.
+  static Map<String, int> _playbackEvidence(
+    Object? raw,
+    int cutoff,
+    int now,
+  ) {
+    if (raw is! Map) return <String, int>{};
+    return <String, int>{
+      for (final e in raw.entries)
+        if (e.key is String &&
+            (e.key as String).trim().isNotEmpty &&
+            e.value is num &&
+            (e.value as num).isFinite &&
+            (e.value as num).toInt() >= cutoff &&
+            (e.value as num).toInt() <= now)
+          e.key as String: (e.value as num).toInt(),
+    };
   }
 
   /// True when enough DIFFERENT titles have failed that the source is very

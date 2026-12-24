@@ -167,7 +167,18 @@ class PageMarkStore {
   ProfileId get _profileId =>
       ProfileId(_currentProfileId?.call() ?? kDefaultProfileId);
 
-  Box<Map> get _box => Hive.box<Map>(ReadStore.boxName);
+  /// The shared box only when it is open as Box<Map>; a closed
+  /// or foreign-typed box (legacy/hand-edited) yields null so
+  /// reads are empty and writes inert instead of throwing
+  /// HiveError from Hive.box<Map> (mirrors ReadStore siklus110).
+  Box<Map>? get _boxOrNull {
+    if (!Hive.isBoxOpen(ReadStore.boxName)) return null;
+    try {
+      return Hive.box<Map>(ReadStore.boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   String _key(SourceId sourceId, ShowId showId, ChapterId chapterId) =>
       profileScopedKey(
@@ -182,8 +193,9 @@ class PageMarkStore {
     ShowId showId,
     ChapterId chapterId,
   ) {
-    if (!Hive.isBoxOpen(ReadStore.boxName)) return const [];
-    final raw = _box.get(_key(sourceId, showId, chapterId));
+    final box = _boxOrNull;
+    if (box == null) return const [];
+    final raw = box.get(_key(sourceId, showId, chapterId));
     if (raw == null) return const [];
     final marks = <PageMark>[];
     for (final entry in raw.entries) {
@@ -209,13 +221,14 @@ class PageMarkStore {
     List<PageMark> marks,
   ) async {
     if (IncognitoMode.on) return false;
-    if (!Hive.isBoxOpen(ReadStore.boxName)) return false;
+    final box = _boxOrNull;
+    if (box == null) return false;
     final key = _key(sourceId, showId, chapterId);
     if (marks.isEmpty) {
-      await _box.delete(key);
+      await box.delete(key);
       return true;
     }
-    await _box.put(key, {
+    await box.put(key, {
       for (final m in marks)
         '${m.page}': {'b': m.bookmarked, 'n': m.note, 't': m.updatedAtMs},
     });

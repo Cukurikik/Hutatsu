@@ -46,7 +46,40 @@ class ResumeStore {
     }
   }
 
-  Box<Map> get _box => Hive.box<Map>(boxName);
+  // Null saat box tertutup ATAU terbuka tipe asing (penulis
+  // lain membuka dynamic/Object? lebih dulu): Hive.box<Map>
+  // melempar HiveError pada keduanya.
+  Box<Map>? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box<Map>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  // Siklus86 RB2 lime: junk + box tertutup fail-closed.
+  // get() dulu cast `as num?` crash pada junk non-num/NaN di
+  // box (korup/penulis asing/backup-transfer), Map.from crash
+  // kunci non-string, Hive.box<Map> polos crash HiveError saat
+  // box tertutup (boot race) di detail episode list/player,
+  // dan save() menyimpan posisi negatif apa adanya. Baca:
+  // box tertutup -> null, junk -> 0. Tulis box tertutup ->
+  // inert, nilai lama utuh saat box dibuka lagi. Preseden
+  // search_prefs siklus85 + list_status siklus84.
+  // Cap 30 hari: durasi sah tidak pernah mendekati ini, junk
+  // huge tidak boleh jadi posisi/durasi absurd.
+  static const int _maxMs = 2592000000;
+
+  static int _ms(Object? raw) {
+    if (raw is! num || !raw.isFinite || raw <= 0) return 0;
+    return raw > _maxMs ? _maxMs : raw.toInt();
+  }
+
+  static Map<String, Object?> _fields(Map raw) => <String, Object?>{
+        for (final e in raw.entries)
+          if (e.key is String) e.key as String: e.value,
+      };
 
   // Key includes the SHOW because providers like 4khdhub reuse episode ids
   // ('S1E3', …) across every title — without it, one show's resume position
@@ -62,11 +95,13 @@ class ResumeStore {
     Duration duration,
   ) async {
     if (IncognitoMode.on) return; // incognito: don't remember playback position
+    final box = _boxOrNull;
+    if (box == null) return;
     final key = _key(sourceId, showId, episodeId);
-    final manuallyWatched = _box.get(key)?['markedWatched'] == true;
-    await _box.put(key, {
-      'positionMs': position.inMilliseconds,
-      'durationMs': duration.inMilliseconds,
+    final manuallyWatched = box.get(key)?['markedWatched'] == true;
+    await box.put(key, {
+      'positionMs': _ms(position.inMilliseconds),
+      'durationMs': _ms(duration.inMilliseconds),
       if (manuallyWatched) 'markedWatched': true,
     });
     // Logged because its ABSENCE is the interesting case. The flush runs from
@@ -81,12 +116,14 @@ class ResumeStore {
   }
 
   ResumeMark? get(SourceId sourceId, ShowId showId, EpisodeId episodeId) {
-    final raw = _box.get(_key(sourceId, showId, episodeId));
+    final box = _boxOrNull;
+    if (box == null) return null;
+    final raw = box.get(_key(sourceId, showId, episodeId));
     if (raw == null) return null;
-    final m = Map<String, dynamic>.from(raw);
+    final m = _fields(raw);
     return ResumeMark(
-      position: Duration(milliseconds: (m['positionMs'] as num?)?.toInt() ?? 0),
-      duration: Duration(milliseconds: (m['durationMs'] as num?)?.toInt() ?? 0),
+      position: Duration(milliseconds: _ms(m['positionMs'])),
+      duration: Duration(milliseconds: _ms(m['durationMs'])),
       // Absent on every mark written before this existed, which is the whole
       // point of defaulting it: an old mark keeps being judged by position.
       markedWatched: m['markedWatched'] == true,
@@ -105,21 +142,21 @@ class ResumeStore {
     EpisodeId episodeId, {
     required bool watched,
   }) async {
+    final box = _boxOrNull;
+    if (box == null) return;
     final key = _key(sourceId, showId, episodeId);
     if (!watched) {
-      await _box.delete(key);
+      await box.delete(key);
       return;
     }
-    final raw = _box.get(key);
-    final m = raw == null
-        ? <String, dynamic>{}
-        : Map<String, dynamic>.from(raw);
-    await _box.put(key, {
+    final raw = box.get(key);
+    final m = raw == null ? <String, Object?>{} : _fields(raw);
+    await box.put(key, {
       // Position and duration are left as they were — a half-watched episode
       // marked watched keeps its real numbers, so unmarking it later doesn't
       // invent a position it never had.
-      'positionMs': (m['positionMs'] as num?)?.toInt() ?? 0,
-      'durationMs': (m['durationMs'] as num?)?.toInt() ?? 0,
+      'positionMs': _ms(m['positionMs']),
+      'durationMs': _ms(m['durationMs']),
       'markedWatched': true,
     });
   }
@@ -135,14 +172,16 @@ class ResumeStore {
     EpisodeId episodeId,
     ResumeMark? mark,
   ) async {
+    final box = _boxOrNull;
+    if (box == null) return;
     final key = _key(sourceId, showId, episodeId);
     if (mark == null) {
-      await _box.delete(key);
+      await box.delete(key);
       return;
     }
-    await _box.put(key, {
-      'positionMs': mark.position.inMilliseconds,
-      'durationMs': mark.duration.inMilliseconds,
+    await box.put(key, {
+      'positionMs': _ms(mark.position.inMilliseconds),
+      'durationMs': _ms(mark.duration.inMilliseconds),
       if (mark.markedWatched) 'markedWatched': true,
     });
   }

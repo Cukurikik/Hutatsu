@@ -1533,6 +1533,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB2 vc23911: stack lime siklus79-163 (box/junk
+  fail-closed, hero tag) digabung ke main di atas vc23910;
+  pin version code diselaraskan ke 23911.
 - Rotasi CI vc23910: verifikasi dependensi Gradle untuk
   onesignal_flutter 5.5.2 diperbaiki (classpath AGP 7.0.0 plugin,
   SDK OneSignal 5.8.0 + transitifnya, trusted-key penandatangan

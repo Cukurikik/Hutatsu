@@ -26,7 +26,19 @@ class ReaderOverrideStore {
     }
   }
 
-  Box get _box => Hive.box(boxName);
+  /// Null when the box is closed or was opened with a foreign
+  /// type: a plain Hive.box call crashes HiveError there, and
+  /// override reads happen synchronously while building the
+  /// reader. Fail closed — no override, global prefs apply,
+  /// setters inert — instead of crashing the reading surface.
+  Box<dynamic>? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   String _key(SourceId sourceId, ShowId showId) =>
       hiveKey('$sourceId:$showId');
@@ -41,11 +53,10 @@ class ReaderOverrideStore {
   };
 
   Map<String, dynamic> _entry(SourceId sourceId, ShowId showId) {
-    final raw = _box.get(_key(sourceId, showId));
+    final raw = _boxOrNull?.get(_key(sourceId, showId));
     if (raw is! Map) return {};
-    // A stored entry can come back mistyped (corrupt box, foreign
-    // backup import): non-String keys and values must read as "no
-    // override", never throw and never beat the global default.
+    // Junk entries may carry non-String keys; Map.from would
+    // throw on those, so keep only the String-keyed fields.
     return {
       for (final e in raw.entries)
         if (e.key is String) e.key as String: e.value,
@@ -70,8 +81,10 @@ class ReaderOverrideStore {
     } else {
       entry[field] = value;
     }
-    if (entry.isEmpty) return _box.delete(_key(sourceId, showId));
-    return _box.put(_key(sourceId, showId), entry);
+    final box = _boxOrNull;
+    if (box == null) return Future<void>.value();
+    if (entry.isEmpty) return box.delete(_key(sourceId, showId));
+    return box.put(_key(sourceId, showId), entry);
   }
 
   /// This series' reading-direction override: 'ltr' | 'rtl' | 'vertical' —

@@ -159,6 +159,12 @@ const List<String> _expectedRealDelays = <String>[
 ];
 
 const Map<String, int> _expectedDateTimeNow = <String, int>{
+  // Rotasi RB2 vc23911: pin siklus79/80/82/107 memakai DateTime.now
+  // sebagai stamp junk/sah; inventaris diukur ulang persis.
+  'test/core/playback/siklus107_rb2_series_sync_meta_box_test.dart': 1,
+  'test/core/playback/siklus79_rb2_playback_junk_test.dart': 1,
+  'test/core/playback/siklus80_rb2_health_huge_stamp_test.dart': 1,
+  'test/core/playback/siklus82_rb2_playback_blank_key_test.dart': 1,
   'test/siklus81_rb3/schedule_partial_banner_test.dart': 1,
   'test/aniyomi/nsfw_aniyomi_filter_test.dart': 1,
   'test/aniyomi/source_switcher_aniyomi_test.dart': 1,

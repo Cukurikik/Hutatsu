@@ -104,6 +104,55 @@ Map<String, String> mpvScalerOptions({
   };
 }
 
+/// Inert facade over the prefs box: when the box is closed or
+/// open with a foreign type, reads return their defaults and
+/// writes do nothing, instead of a plain Hive.box call crashing
+/// settings/player surfaces that read prefs during build. A
+/// foreign box is never written to or reopened. Junk-typed
+/// values inside a legitimately open box (legacy, hand-edited
+/// or restored) likewise fall back to the caller's default
+/// instead of crashing the getter's cast; the privacy opt-out
+/// keys are exempt because their getters fail closed to
+/// opted-out on junk, never to the default-open false.
+class _PrefsBox {
+  const _PrefsBox(this._box);
+  final Box? _box;
+
+  dynamic get(dynamic key, {dynamic defaultValue}) {
+    final value =
+        _box?.get(key, defaultValue: defaultValue) ?? defaultValue;
+    if (defaultValue == null ||
+        key == 'analyticsOptOut') {
+      return value;
+    }
+    if (defaultValue is bool) return value is bool ? value : defaultValue;
+    if (defaultValue is String) {
+      return value is String ? value : defaultValue;
+    }
+    if (defaultValue is num) return value is num ? value : defaultValue;
+    if (defaultValue is List) {
+      return value is List
+          ? value.whereType<String>().toList()
+          : defaultValue;
+    }
+    return value;
+  }
+
+  Future<void> put(dynamic key, dynamic value) async {
+    await _box?.put(key, value);
+  }
+
+  Future<void> putAll(Map<dynamic, dynamic> entries) async {
+    await _box?.putAll(entries);
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _box?.delete(key);
+  }
+
+  bool containsKey(dynamic key) => _box?.containsKey(key) ?? false;
+}
+
 class PlaybackPrefs {
   /// Bumped whenever a skip setting (skip intro, mega skip, its seconds)
   /// changes, so the remote can resend them (phone -> TV mirroring, and TV ->
@@ -136,7 +185,7 @@ class PlaybackPrefs {
     if (!Hive.isBoxOpen(boxName)) {
       await openBoxSafely(boxName);
     }
-    final box = Hive.box<dynamic>(boxName);
+    final box = _PrefsBox(_boxOrNull);
     if (!box.containsKey('externalPlayerPackage') &&
         box.get('experimentalExoPlayer') == true) {
       await box.put('externalPlayerPackage', androidPlayerId);
@@ -145,7 +194,29 @@ class PlaybackPrefs {
     await box.delete('experimentalExoPlayer');
   }
 
-  Box get _box => Hive.box(boxName);
+  // Null when closed (reads never reopen) or foreign-typed:
+  // only the heterogeneous dynamic/Object?/Object boxes this
+  // store can legitimately hold are whitelisted.
+  static Box? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // fall through to the other whitelisted types
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // fall through
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  _PrefsBox get _box => _PrefsBox(_boxOrNull);
 
   /// Preferred stream quality: 'auto'|'highest'|'1080p'|'720p'|'480p'.
   String get defaultQuality =>
@@ -406,12 +477,17 @@ class PlaybackPrefs {
   /// Hidden isn't stored: it's whatever isn't in either list. That's what lets
   /// a control added in a later version land in Hidden on its own, instead of
   /// needing every saved layout migrated.
-  List<String>? get playerBarTop =>
-      (_box.get('playerBarTop') as List?)?.cast<String>();
-  List<String>? get playerBarLeft =>
-      (_box.get('playerBarLeft') as List?)?.cast<String>();
-  List<String>? get playerBarRight =>
-      (_box.get('playerBarRight') as List?)?.cast<String>();
+  // Junk-typed stored values (legacy/hand-edited/backup) fail
+  // closed to null = shipped layout; junk elements are dropped.
+  List<String>? _playerBar(String key) {
+    final raw = _box.get(key);
+    if (raw is! List) return null;
+    return raw.whereType<String>().toList();
+  }
+
+  List<String>? get playerBarTop => _playerBar('playerBarTop');
+  List<String>? get playerBarLeft => _playerBar('playerBarLeft');
+  List<String>? get playerBarRight => _playerBar('playerBarRight');
 
   Future<void> setPlayerBar(
     List<String> top,

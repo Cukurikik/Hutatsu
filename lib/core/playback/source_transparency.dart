@@ -343,7 +343,17 @@ class LastSuccessfulSourceStore {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box? get _box => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  // A foreign-typed open box fails closed (read null, record
+  // inert) instead of crashing detail with a HiveError; a closed
+  // box stays null without reopening, as before.
+  Box? get _box {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   String _key(String identityKey, ProfileId profileId, String titleKey) =>
       hiveKey(

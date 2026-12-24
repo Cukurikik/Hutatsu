@@ -49,7 +49,28 @@ class ThemeController {
     ('Crimson', Color(0xFFF04438)),
   ];
 
-  static Box get _box => Hive.box(boxName);
+  /// Null when the box is closed or was opened with a
+  /// foreign type: a plain Hive.box call crashes HiveError
+  /// there, and theme getters are read synchronously while
+  /// building Detail/Settings/player surfaces.
+  static Box<dynamic>? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  static bool _bool(String key, bool fallback) {
+    final v = _boxOrNull?.get(key);
+    return v is bool ? v : fallback;
+  }
+
+  static int? _int(String key) {
+    final v = _boxOrNull?.get(key);
+    return v is int ? v : null;
+  }
 
   // ── Material You ──────────────────────────────────────────────────────────
   // Android 12+ exposes a palette generated from the user's wallpaper. We take
@@ -95,15 +116,14 @@ class ThemeController {
   static bool get materialYou =>
       PlatformInfo.system().isAndroid &&
       _supported != false &&
-      (_profileMaterialYou ??
-          _box.get(_materialYouKey, defaultValue: false) as bool);
+      (_profileMaterialYou ?? _bool(_materialYouKey, false));
 
   /// Persist + apply the device-wide Material You fallback.
   static Future<void> setMaterialYou(bool on) async {
     // Background may change under an active poster accent; its
     // contrast was proven against the old background only.
     _posterAccent = null;
-    await _box.put(_materialYouKey, on);
+    await _boxOrNull?.put(_materialYouKey, on);
     await _loadPalette();
     _applyColors();
     revision.value++;
@@ -207,8 +227,7 @@ class ThemeController {
   /// The picked app background, or null while the stock background is in use.
   /// Device-wide, like [adaptiveColour].
   static Color? get backgroundColour {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    final v = _box.get(_bgKey) as int?;
+    final v = _int(_bgKey);
     return v == null ? null : Color(v);
   }
 
@@ -218,9 +237,9 @@ class ThemeController {
   static Future<void> setBackgroundColour(Color? colour) async {
     _posterAccent = null; // contrast was proven against the old bg
     if (colour == null) {
-      await _box.delete(_bgKey);
+      await _boxOrNull?.delete(_bgKey);
     } else {
-      await _box.put(_bgKey, colour.toARGB32());
+      await _boxOrNull?.put(_bgKey, colour.toARGB32());
     }
     _applyColors();
     revision.value++;
@@ -254,12 +273,12 @@ class ThemeController {
 
   /// Whether the pure-black (AMOLED) background is on. Off by default.
   static bool get amoled =>
-      _profileAmoled ?? _box.get(_amoledKey, defaultValue: false) as bool;
+      _profileAmoled ?? _bool(_amoledKey, false);
 
   /// Persist + apply the device-wide AMOLED fallback.
   static Future<void> setAmoled(bool on) async {
     _posterAccent = null; // contrast was proven against the old bg
-    await _box.put(_amoledKey, on);
+    await _boxOrNull?.put(_amoledKey, on);
     _applyColors();
     revision.value++;
   }
@@ -269,13 +288,12 @@ class ThemeController {
   static bool get adaptiveColour {
     // Screens are pumped in tests without opening the theme box — treat that
     // as off rather than throwing during build.
-    if (!Hive.isBoxOpen(boxName)) return false;
-    return _box.get(_adaptiveKey, defaultValue: false) as bool;
+    return _bool(_adaptiveKey, false);
   }
 
   /// Persist the poster-tint toggle and rebuild listeners.
   static Future<void> setAdaptiveColour(bool on) async {
-    await _box.put(_adaptiveKey, on);
+    await _boxOrNull?.put(_adaptiveKey, on);
     revision.value++;
   }
 
@@ -283,14 +301,13 @@ class ThemeController {
   /// default and separate from [adaptiveColour]: tinting a background
   /// is not consent to recolour every accent in the app. Device-wide.
   static bool get posterAccent {
-    if (!Hive.isBoxOpen(boxName)) return false;
-    return _box.get(_posterAccentKey, defaultValue: false) as bool;
+    return _bool(_posterAccentKey, false);
   }
 
   /// Persist the poster-accent opt-in. Turning it off restores the
   /// chosen accent immediately.
   static Future<void> setPosterAccent(bool on) async {
-    await _box.put(_posterAccentKey, on);
+    await _boxOrNull?.put(_posterAccentKey, on);
     if (!on) _posterAccent = null;
     _applyColors();
     revision.value++;
@@ -341,20 +358,19 @@ class ThemeController {
   /// plain text. On by default. Device-wide, like [adaptiveColour]. A title
   /// with no logo still shows text — the toggle only unlocks the logo look.
   static bool get titleLogo {
-    if (!Hive.isBoxOpen(boxName)) return true;
-    return _box.get(_titleLogoKey, defaultValue: true) as bool;
+    return _bool(_titleLogoKey, true);
   }
 
   /// Persist the title-logo toggle and rebuild listeners.
   static Future<void> setTitleLogo(bool on) async {
-    await _box.put(_titleLogoKey, on);
+    await _boxOrNull?.put(_titleLogoKey, on);
     revision.value++;
   }
 
   /// The active profile's accent, or the saved device fallback.
   static Color get accent {
     if (_profileAccent != null) return _profileAccent!;
-    final v = _box.get(_key) as int?;
+    final v = _int(_key);
     return v == null ? AppColors.defaultAccent : Color(v);
   }
 
@@ -383,7 +399,7 @@ class ThemeController {
     // A manual pick takes effect now; a stale poster accent must not
     // keep overriding the colour the user just chose.
     _posterAccent = null;
-    await _box.put(_key, color.toARGB32());
+    await _boxOrNull?.put(_key, color.toARGB32());
     _applyColors();
     revision.value++;
   }

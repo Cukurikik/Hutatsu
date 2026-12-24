@@ -60,6 +60,37 @@ class ChapterListPrefsStore {
     }
   }
 
+  // A foreign-typed ui_prefs box (opened Box<int>/Box<String> by a
+  // bad restore or another build) must fail closed — load null,
+  // save inert zero-write — instead of crashing the detail screen
+  // with HiveError on a plain Hive.box call. The foreign box is
+  // left untouched and never reopened here; boot owns opening.
+  // Compatible typings (dynamic/Object?/Object/Map) read and write
+  // the same Map payload exactly as before.
+  Box<dynamic>? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Foreign-typed: fall through to the whitelist.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Not Object?-typed either.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      // Not Object-typed either.
+    }
+    try {
+      return Hive.box<Map<dynamic, dynamic>>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
   bool _valid(SourceId sourceId, ShowId showId) =>
       sourceId.trim().isNotEmpty &&
       sourceId == sourceId.trim() &&
@@ -73,8 +104,14 @@ class ChapterListPrefsStore {
 
   ChapterListPrefs? load(SourceId sourceId, ShowId showId) {
     if (IncognitoMode.on || !_valid(sourceId, showId)) return null;
-    if (!Hive.isBoxOpen(boxName)) return null;
-    final raw = Hive.box(boxName).get(_key(sourceId, showId));
+    final box = _boxOrNull;
+    if (box == null) return null;
+    final Object? raw;
+    try {
+      raw = box.get(_key(sourceId, showId));
+    } on HiveError {
+      return null;
+    }
     if (raw is! Map) return null;
     final scanlator = raw['scanlator'];
     return ChapterListPrefs(
@@ -94,12 +131,19 @@ class ChapterListPrefsStore {
   ) async {
     if (IncognitoMode.on || !_valid(sourceId, showId)) return;
     await init();
-    await Hive.box(boxName).put(_key(sourceId, showId), {
-      if (prefs.reverse != null) 'reverse': prefs.reverse,
-      'bookmarkedOnly': prefs.bookmarkedOnly,
-      'unfinishedOnly': prefs.unfinishedOnly,
-      if (prefs.scanlator != null && prefs.scanlator!.trim().isNotEmpty)
-        'scanlator': prefs.scanlator,
-    });
+    final box = _boxOrNull;
+    if (box == null) return;
+    try {
+      await box.put(_key(sourceId, showId), {
+        if (prefs.reverse != null) 'reverse': prefs.reverse,
+        'bookmarkedOnly': prefs.bookmarkedOnly,
+        'unfinishedOnly': prefs.unfinishedOnly,
+        if (prefs.scanlator != null && prefs.scanlator!.trim().isNotEmpty)
+          'scanlator': prefs.scanlator,
+      });
+    } on HiveError {
+      // Foreign box raced in after the check: fail closed.
+      return;
+    }
   }
 }

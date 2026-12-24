@@ -54,7 +54,8 @@ class TorrentPrivacy {
     // from before owner-scoped identities, which another
     // account's same-id profile could otherwise inherit.
     // Owner-scoped keys always carry the `<owner>:` prefix.
-    final box = Hive.box(boxName);
+    final box = _boxOrNull;
+    if (box == null) return;
     for (final key in box.keys.toList()) {
       if (key is! String || !key.startsWith('p2pConsent:')) continue;
       final identity = key.substring('p2pConsent:'.length);
@@ -64,13 +65,24 @@ class TorrentPrivacy {
     }
   }
 
-  Box get _box => Hive.box(boxName);
+  /// Null when the box is closed or open with a foreign type:
+  /// consent must fail closed (never consented, writes inert)
+  /// instead of crashing on a plain Hive.box call. Reads never
+  /// reopen the box; [init] is what opens it.
+  static Box? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   String get _key => 'p2pConsent:${_profileId()}';
 
   bool get consented {
     if (_profileId() == notLoadedProfileId) return false;
-    final stored = _box.get(_key);
+    final stored = _boxOrNull?.get(_key);
     return stored == currentConsentVersion ||
         (stored == true && currentConsentVersion == 1);
   }
@@ -97,11 +109,13 @@ class TorrentPrivacy {
   /// cleaned); the actual profile still has to consent once
   /// it loads — fail-safe, never a leak.
   Future<void> setConsented(bool value) async {
+    final box = _boxOrNull;
+    if (box == null) return;
     if (_profileId() == notLoadedProfileId) {
-      await _box.delete(_key);
+      await box.delete(_key);
       return;
     }
-    await _box.put(_key, value ? currentConsentVersion : false);
+    await box.put(_key, value ? currentConsentVersion : false);
   }
 }
 

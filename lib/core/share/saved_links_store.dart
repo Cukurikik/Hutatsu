@@ -61,7 +61,34 @@ class SavedLinksStore {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box get _box => Hive.box(boxName);
+  /// Fail-closed box access (siklus121): a foreign-typed or closed
+  /// saved_links box must read as empty and refuse writes instead of
+  /// crashing HiveError on the saved-links screen / share pickup.
+  /// Only the value types this store legitimately holds are accepted
+  /// (dynamic/Object payloads, or a List-typed box); anything else is
+  /// left untouched and never reopened.
+  Box? get _boxOrNull {
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Foreign-typed or closed: fall through to the whitelist.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Not Object?-typed either.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      // Not Object-typed either.
+    }
+    try {
+      return Hive.box<List<dynamic>>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   /// Bumped on every mutation so the Saved Links screen rebuilds.
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
@@ -80,7 +107,14 @@ class SavedLinksStore {
   List<SavedLink> all() => _read(_profileId);
 
   List<SavedLink> _read(ProfileId profileId) {
-    final raw = _box.get(_scopedKey(profileId));
+    final box = _boxOrNull;
+    if (box == null) return const [];
+    final Object? raw;
+    try {
+      raw = box.get(_scopedKey(profileId));
+    } on HiveError {
+      return const [];
+    }
     if (raw is! List) return const [];
     final seen = <String>{};
     final links = <SavedLink>[];
@@ -125,6 +159,8 @@ class SavedLinksStore {
     if (expectedProfileId != null && expectedProfileId != profileId) {
       return (isNew: false, evicted: 0);
     }
+    final box = _boxOrNull;
+    if (box == null) return (isNew: false, evicted: 0);
     final existing = _read(profileId);
     final isNew = existing.every((l) => l.url != canonical);
     final now = _nowMs?.call() ?? DateTime.now().millisecondsSinceEpoch;
@@ -134,9 +170,13 @@ class SavedLinksStore {
         if (link.url != canonical) link,
     ];
     final next = kept.take(maxLinks).toList();
-    await _box.put(_scopedKey(profileId), [
-      for (final link in next) link.toMap(),
-    ]);
+    try {
+      await box.put(_scopedKey(profileId), [
+        for (final link in next) link.toMap(),
+      ]);
+    } on HiveError {
+      return (isNew: false, evicted: 0);
+    }
     revision.value++;
     return (isNew: isNew, evicted: kept.length - next.length);
   }
@@ -145,21 +185,27 @@ class SavedLinksStore {
   /// profil/logout/hapus akun pemanggilnya). Id profil
   /// yang didaur ulang mulai kosong, profil lain utuh.
   Future<void> purgeProfile(ProfileId profileId) => _enqueue(() async {
-    await _box.delete(_scopedKey(profileId));
+    await _boxOrNull?.delete(_scopedKey(profileId));
     revision.value++;
   });
 
   Future<void> remove(String url) => _enqueue(() => _remove(url));
 
   Future<void> _remove(String url) async {
+    final box = _boxOrNull;
+    if (box == null) return;
     final profileId = _profileId;
     final next = [
       for (final link in _read(profileId))
         if (link.url != url) link,
     ];
-    await _box.put(_scopedKey(profileId), [
-      for (final link in next) link.toMap(),
-    ]);
+    try {
+      await box.put(_scopedKey(profileId), [
+        for (final link in next) link.toMap(),
+      ]);
+    } on HiveError {
+      return;
+    }
     revision.value++;
   }
 }

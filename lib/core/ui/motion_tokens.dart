@@ -59,7 +59,11 @@ class MotionTokens {
     required bool reduceMotion,
     bool weakDevice = false,
   }) {
-    if (reduceMotion) return Duration.zero;
+    // A negative base is corrupt, not a fast animation: an Animated
+    // widget handed a negative duration asserts. It collapses to
+    // zero, exactly as reduced motion does (and as the sibling
+    // motionDuration / MotionPolicy.duration gates already do).
+    if (reduceMotion || base.isNegative) return Duration.zero;
     if (weakDevice && base > weakDeviceCap) return weakDeviceCap;
     return base;
   }

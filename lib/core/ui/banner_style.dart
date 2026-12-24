@@ -43,9 +43,46 @@ class BannerStyle {
 
   /// Falls back to [defaultId] for anything unknown, so a build that drops an
   /// option can't leave Home with no banner to draw.
+  /// The shared box, or null when it is closed or foreign-typed.
+  ///
+  /// `app_prefs` is shared with other pickers; if some other owner
+  /// opened it with a concrete type, a plain Hive.box call crashes
+  /// HiveError. Fail closed instead: reads fall back to [defaultId]
+  /// and writes stay inert, leaving the foreign box untouched and
+  /// never reopening it.
+  static Box<dynamic>? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Foreign-typed: fall through to the whitelist.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Not Object?-typed either.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      // Not Object-typed either.
+    }
+    try {
+      return Hive.box<String>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
   static EntityId get selectedId {
-    if (!Hive.isBoxOpen(boxName)) return defaultId;
-    final v = Hive.box(boxName).get(_key);
+    final box = _boxOrNull;
+    if (box == null) return defaultId;
+    final Object? v;
+    try {
+      v = box.get(_key);
+    } on HiveError {
+      return defaultId;
+    }
     if (v is String && options.any((o) => o.id == v)) return EntityId(v);
     return defaultId;
   }
@@ -65,8 +102,13 @@ class BannerStyle {
 
   static Future<void> select(EntityId id) async {
     if (!options.any((o) => o.id == id)) return;
-    if (!Hive.isBoxOpen(boxName)) return;
-    await Hive.box(boxName).put(_key, id);
+    final box = _boxOrNull;
+    if (box == null) return;
+    try {
+      await box.put(_key, id);
+    } on HiveError {
+      return;
+    }
     current.value = id;
   }
 }

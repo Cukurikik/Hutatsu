@@ -106,8 +106,8 @@ class SessionSnapshot {
     final showId = m['showId'];
     final showTitle = m['showTitle'];
     final rawQueue = m['queue'];
-    final index = (m['index'] as num?)?.toInt();
-    final updatedMs = (m['updatedMs'] as num?)?.toInt() ?? 0;
+    final index = _numInt(m['index']);
+    final updatedMs = _numInt(m['updatedMs']) ?? 0;
     if (kind == null ||
         sourceId is! String ||
         sourceId.isEmpty ||
@@ -137,7 +137,7 @@ class SessionSnapshot {
     }
 
     int optInt(String key) {
-      final v = (m[key] as num?)?.toInt() ?? 0;
+      final v = _numInt(m[key]) ?? 0;
       return v < 0 ? 0 : v;
     }
 
@@ -149,7 +149,7 @@ class SessionSnapshot {
       showUrl: optString('showUrl'),
       cover: optString('cover'),
       category: optString('category'),
-      malId: (m['malId'] as num?)?.toInt(),
+      malId: _numInt(m['malId']),
       queue: queue,
       index: index,
       positionMs: optInt('positionMs'),
@@ -159,6 +159,13 @@ class SessionSnapshot {
       updatedMs: updatedMs,
     );
   }
+
+  /// Junk-tolerant numeric decode: a legacy/hand-edited entry may
+  /// carry a String/List/Map/bool (or a non-finite double) where a
+  /// number belongs. That is corrupt data to drop/fall back from,
+  /// never a TypeError crashing restore callers.
+  static int? _numInt(Object? v) =>
+      v is num && v.isFinite ? v.toInt() : null;
 }
 
 /// Hive-backed single current-session snapshot, profile-scoped.
@@ -185,7 +192,18 @@ class SessionSnapshotStore {
     }
   }
 
-  Box<Map> get _box => Hive.box<Map>(boxName);
+  /// Null when the box is closed or open with a foreign type
+  /// (legacy/hand-edited): a plain Hive.box<Map> call crashes
+  /// with HiveError there, and a session snapshot must fail
+  /// closed instead of taking down restore/persist callers.
+  Box<Map>? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box<Map>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   /// Writes are serialized in call order: an explicit-exit clear
   /// issued right after an unawaited persist save must win, not race
@@ -243,7 +261,9 @@ class SessionSnapshotStore {
     }
     final key = _scopedKey;
     final map = windowed(snapshot).toMap();
-    return _enqueue(() => _box.put(key, map));
+    return _enqueue(() async {
+      await _boxOrNull?.put(key, map);
+    });
   }
 
   /// The restorable snapshot for the current profile, or null when
@@ -251,12 +271,14 @@ class SessionSnapshotStore {
   /// finished entries are dropped so they cannot resurface.
   SessionSnapshot? read({int? nowMs}) {
     if (IncognitoMode.on) return null;
-    final raw = _box.get(_scopedKey);
+    final box = _boxOrNull;
+    if (box == null) return null;
+    final raw = box.get(_scopedKey);
     if (raw == null) return null;
     final snapshot = SessionSnapshot.fromMap(raw);
     final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
     if (snapshot == null || !snapshot.isFresh(now) || snapshot.finished) {
-      _box.delete(_scopedKey);
+      box.delete(_scopedKey);
       return null;
     }
     return snapshot;
@@ -264,7 +286,9 @@ class SessionSnapshotStore {
 
   Future<void> clear() {
     final key = _scopedKey;
-    return _enqueue(() => _box.delete(key));
+    return _enqueue(() async {
+      await _boxOrNull?.delete(key);
+    });
   }
 
   /// Clear only when the stored snapshot is still this session — an
@@ -276,12 +300,14 @@ class SessionSnapshotStore {
   }) {
     final key = _scopedKey;
     return _enqueue(() async {
-      final snapshot = SessionSnapshot.fromMap(_box.get(key));
+      final box = _boxOrNull;
+      if (box == null) return;
+      final snapshot = SessionSnapshot.fromMap(box.get(key));
       if (snapshot != null &&
           snapshot.kind == kind &&
           snapshot.sourceId == sourceId &&
           snapshot.showId == showId) {
-        await _box.delete(key);
+        await box.delete(key);
       }
     });
   }
@@ -290,8 +316,10 @@ class SessionSnapshotStore {
     final key = profileScopedKey(ProfileId(profileId), _key);
     var existed = false;
     await _enqueue(() async {
-      existed = _box.containsKey(key);
-      await _box.delete(key);
+      final box = _boxOrNull;
+      if (box == null) return;
+      existed = box.containsKey(key);
+      await box.delete(key);
     });
     return existed ? 1 : 0;
   }

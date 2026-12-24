@@ -80,7 +80,7 @@ EdgeSwipeOwner edgeSwipeOwner(EdgeSwipeSurface surface) => switch (surface) {
 /// Offset for a floating control parked [base] dp from an edge, pushed
 /// clear of that edge's safe-area [padding] (notch / home indicator).
 double floatingEdgeOffset({required double base, required double padding}) =>
-    base + _finiteNonNegative(padding);
+    _finiteNonNegative(base) + _finiteNonNegative(padding);
 
 /// Horizontal margin for a full-width chrome bar.
 ///
@@ -94,11 +94,12 @@ double symmetricChromePadding({
   required double paddingLeft,
   required double paddingRight,
 }) {
-  if (platform != TargetPlatform.iOS) return base;
+  final safeBase = _finiteNonNegative(base);
+  if (platform != TargetPlatform.iOS) return safeBase;
   final left = _finiteNonNegative(paddingLeft);
   final right = _finiteNonNegative(paddingRight);
   final inset = left > right ? left : right;
-  return inset > base ? inset : base;
+  return inset > safeBase ? inset : safeBase;
 }
 
 /// Clamp a draggable floating button's top-left corner inside the safe
@@ -121,16 +122,25 @@ double symmetricChromePadding({
   required double paddingBottom,
   double gap = 8,
 }) {
-  final minLeft = _finiteNonNegative(paddingLeft) + gap;
-  final minTop = _finiteNonNegative(paddingTop) + gap;
-  var maxLeft = screenWidth - _finiteNonNegative(paddingRight) - gap - size;
-  var maxTop = screenHeight - _finiteNonNegative(paddingBottom) - gap - size;
+  // Every numeric input is sanitized the same way: a junk base, gap,
+  // size or screen dimension must never leak NaN/negative geometry
+  // into Positioned/Padding, where it asserts in layout.
+  final safeGap = _finiteNonNegative(gap);
+  final safeSize = _finiteNonNegative(size);
+  final safeWidth = _finiteNonNegative(screenWidth);
+  final safeHeight = _finiteNonNegative(screenHeight);
+  final minLeft = _finiteNonNegative(paddingLeft) + safeGap;
+  final minTop = _finiteNonNegative(paddingTop) + safeGap;
+  var maxLeft =
+      safeWidth - _finiteNonNegative(paddingRight) - safeGap - safeSize;
+  var maxTop =
+      safeHeight - _finiteNonNegative(paddingBottom) - safeGap - safeSize;
   if (maxLeft < minLeft) maxLeft = minLeft;
   if (maxTop < minTop) maxTop = minTop;
   final fx = fractionX.isFinite ? fractionX.clamp(0.0, 1.0) : 0.0;
   final fy = fractionY.isFinite ? fractionY.clamp(0.0, 1.0) : 0.0;
   return (
-    left: (fx * screenWidth).clamp(minLeft, maxLeft),
-    top: (fy * screenHeight).clamp(minTop, maxTop),
+    left: (fx * safeWidth).clamp(minLeft, maxLeft),
+    top: (fy * safeHeight).clamp(minTop, maxTop),
   );
 }

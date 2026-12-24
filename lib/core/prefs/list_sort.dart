@@ -178,10 +178,23 @@ class ListSortPrefs {
   static const String _byKey = 'libSortBy';
   static const String _descKey = 'libSortDesc';
 
-  static Box? get _box => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  // A foreign-typed ui_prefs box must fail closed to the defaults —
+  // save inert zero-write — instead of crashing every library list
+  // with HiveError. The foreign box is left untouched and never
+  // reopened here; boot owns opening. Junk-typed stored values
+  // likewise read as the default.
+  static Box<dynamic>? get _box {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   static ListSort? get sortBy {
-    final name = _box?.get(_byKey) as String?;
+    final stored = _box?.get(_byKey);
+    final name = stored is String ? stored : null;
     if (name == null) return null;
     for (final s in ListSort.values) {
       if (s.name == name) return s;
@@ -189,7 +202,10 @@ class ListSortPrefs {
     return null; // unknown value (older/newer build) → fall back to the default
   }
 
-  static bool get descending => (_box?.get(_descKey) as bool?) ?? true;
+  static bool get descending {
+    final stored = _box?.get(_descKey);
+    return stored is bool ? stored : true;
+  }
 
   static Future<void> save(ListSort by, bool desc) async {
     final b = _box;

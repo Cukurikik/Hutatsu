@@ -53,7 +53,18 @@ class CustomPosterPrefs {
   static Set<CustomPosterSurface>? _memorySurfaces;
   static bool? _memoryHideLabels;
 
-  static Box? get _box => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  // Null when closed (reads never reopen) or when the open box is
+  // foreign-typed: a plain Hive.box would throw HiveError there, and
+  // poster cards reading during build must fail closed to the
+  // defaults/memory copy instead of crashing.
+  static Box? get _box {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   // Poster cards read these during build, once per card per frame. The values
   // only change when [revision] does, so they are computed once per revision

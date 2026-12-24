@@ -72,12 +72,22 @@ class AppIconService {
 
   bool get supported => isSupported();
 
-  Box<dynamic> get _box => Hive.box(boxName);
+  /// Null when the shared box is closed or was opened with a
+  /// foreign type: a plain Hive.box call crashes HiveError
+  /// there, and selectedId is read synchronously by Settings.
+  Box<dynamic>? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   /// The selected icon id. Falls back to [defaultId] for anything unknown, so a
   /// build that drops an option can't leave the UI with no selection.
   EntityId get selectedId {
-    final v = _box.get(_key);
+    final v = _boxOrNull?.get(_key);
     if (v is String && options.any((o) => o.id == v)) return EntityId(v);
     return defaultId;
   }
@@ -91,7 +101,9 @@ class AppIconService {
   Future<void> select(EntityId id) async {
     if (!supported) return;
     if (!options.any((o) => o.id == id)) return;
-    await _box.put(_key, id);
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.put(_key, id);
     await _ch.invokeMethod<bool>('set', {'id': id});
   }
 
@@ -137,8 +149,9 @@ class AppIconService {
     // is moved to the torii — pref rewritten and native alias set —
     // instead of merely reading back as the default while the old alias
     // stays enabled on the home screen.
-    if (legacyIds.contains(actual) || legacyIds.contains(_box.get(_key))) {
-      await _box.put(_key, defaultId);
+    final box = _boxOrNull;
+    if (legacyIds.contains(actual) || legacyIds.contains(box?.get(_key))) {
+      await box?.put(_key, defaultId);
       if (supported) {
         try {
           await _ch.invokeMethod<bool>('set', {'id': defaultId});
@@ -152,7 +165,7 @@ class AppIconService {
     if (actual == null || !options.any((o) => o.id == actual)) {
       return selectedId;
     }
-    if (_box.get(_key) != actual) await _box.put(_key, actual);
+    if (box?.get(_key) != actual) await box?.put(_key, actual);
     return actual;
   }
 }

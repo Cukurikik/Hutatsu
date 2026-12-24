@@ -82,7 +82,10 @@ const Map<String, (int, int, int, int)> kStrictModules =
 // Rotasi RB1 vc23907: dynamic+force-unwrap global stack RB1 siklus248
 // diukur ulang persis (2443, 513, 2347, 175); force-unwrap core/time diturunkan di akar (fallback
 // eksplisit grup regex), bukan baseline modul yang dinaikkan.
-const (int, int, int, int) kGlobalBaseline = (2443, 513, 2347, 175);
+// Rotasi RB2 vc23911: stack lime siklus79-163 mendarat; dynamic
+// global terukur 2473 karena facade box fail-closed, baseline
+// diukur ulang persis, ratchet tetap hanya turun sesudah ini.
+const (int, int, int, int) kGlobalBaseline = (2473, 513, 2347, 175);
 
 final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
 final RegExp _lateWord = RegExp(r'\blate\b');

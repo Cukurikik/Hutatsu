@@ -46,6 +46,38 @@ class SearchFilterPresetStore {
   /// init is only a fallback for surfaces built before boot).
   bool get isReady => Hive.isBoxOpen(boxName);
 
+  // A foreign-typed search_filter_presets box (opened
+  // Box<int>/Box<String> by a bad restore or another build) must
+  // fail closed — reads empty, writes false zero-write — instead
+  // of crashing the search sheet with HiveError on a plain
+  // Hive.box call. The foreign box is left untouched and never
+  // reopened here; boot/init owns opening. Compatible typings
+  // (dynamic/Object?/Object/Map) read and write the same Map
+  // payload exactly as before.
+  Box<dynamic>? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Foreign-typed: fall through to the whitelist.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Not Object?-typed either.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      // Not Object-typed either.
+    }
+    try {
+      return Hive.box<Map<dynamic, dynamic>>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
   bool _sealed(ProfileId profileId) =>
       _incognito() || !isValidProfileId(profileId.value.trim()) ||
       profileId.value.trim() != profileId.value;
@@ -60,8 +92,15 @@ class SearchFilterPresetStore {
     String key,
     T? Function(Object? raw) decode,
   ) {
-    if (_sealed(profileId) || !Hive.isBoxOpen(boxName)) return const {};
-    final raw = Hive.box(boxName).get(profileScopedKey(profileId, key));
+    if (_sealed(profileId)) return const {};
+    final box = _boxOrNull;
+    if (box == null) return const {};
+    final Object? raw;
+    try {
+      raw = box.get(profileScopedKey(profileId, key));
+    } on HiveError {
+      return const {};
+    }
     if (raw is! Map) return const {};
     final out = <String, T>{};
     final seen = <String>{};
@@ -102,10 +141,11 @@ class SearchFilterPresetStore {
     final trimmed = name.trim();
     if (_sealed(profileId) ||
         trimmed.isEmpty ||
-        trimmed.length > maxNameLength ||
-        !Hive.isBoxOpen(boxName)) {
+        trimmed.length > maxNameLength) {
       return false;
     }
+    final box = _boxOrNull;
+    if (box == null) return false;
     final next = Map<String, T>.of(presets);
     final existing = next.keys
         .where((k) => _nameKey(k) == _nameKey(trimmed))
@@ -116,9 +156,13 @@ class SearchFilterPresetStore {
     // Overwrite keeps the first spelling, so the chip does not
     // rename itself under the user's finger.
     next[existing ?? trimmed] = value;
-    await Hive.box(boxName).put(profileScopedKey(profileId, key), {
-      for (final e in next.entries) e.key: encode(e.value),
-    });
+    try {
+      await box.put(profileScopedKey(profileId, key), {
+        for (final e in next.entries) e.key: encode(e.value),
+      });
+    } on HiveError {
+      return false;
+    }
     return true;
   }
 
@@ -129,16 +173,22 @@ class SearchFilterPresetStore {
     Map<String, T> presets,
     Object? Function(T value) encode,
   ) async {
-    if (_sealed(profileId) || !Hive.isBoxOpen(boxName)) return false;
+    if (_sealed(profileId)) return false;
+    final box = _boxOrNull;
+    if (box == null) return false;
     final next = Map<String, T>.of(presets);
     final existing = next.keys
         .where((k) => _nameKey(k) == _nameKey(name))
         .firstOrNull;
     if (existing == null) return false;
     next.remove(existing);
-    await Hive.box(boxName).put(profileScopedKey(profileId, key), {
-      for (final e in next.entries) e.key: encode(e.value),
-    });
+    try {
+      await box.put(profileScopedKey(profileId, key), {
+        for (final e in next.entries) e.key: encode(e.value),
+      });
+    } on HiveError {
+      return false;
+    }
     return true;
   }
 

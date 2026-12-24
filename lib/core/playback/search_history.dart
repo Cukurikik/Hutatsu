@@ -45,7 +45,18 @@ class SearchHistory {
     }
   }
 
-  Box get _box => Hive.box(boxName);
+  // Siklus92 RB2 lime: box terbuka tipe asing fail-closed.
+  // Hive.box polos crash HiveError saat box sudah terbuka
+  // sebagai tipe lain; baca kosong, tulis/hapus inert, box
+  // asing utuh. Box tertutup tetap null tanpa reopen.
+  Box? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   ProfileId get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
 
@@ -61,12 +72,27 @@ class SearchHistory {
   List<String> _stored() {
     // Box not opened yet (boot race / test seam): fail closed with an
     // empty history instead of throwing HiveError into search.
-    if (!Hive.isBoxOpen(boxName)) return const [];
-    final raw = _box.get(_key);
-    if (raw is List) {
-      return raw.map((e) => '$e').where((e) => e.isNotEmpty).toList();
+    final box = _boxOrNull;
+    if (box == null) return const [];
+    final raw = box.get(_key);
+    if (raw is! List) return const [];
+    // Siklus83 RB2 lime: entri junk fail-closed. Stringify '$e'
+    // dulu menampilkan null/angka/bool/list/map sebagai chip
+    // riwayat palsu ('null' bisa diketuk jadi pencarian),
+    // whitespace lolos jadi chip blank, dan duplikat beda
+    // kapital / daftar >12 melanggar invarian add(). Hanya
+    // String trim non-kosong yang riwayat; dedupe
+    // case-insensitive simpan pertama (terbaru), cap _max.
+    final seen = <String>{};
+    final out = <String>[];
+    for (final e in raw) {
+      if (e is! String) continue;
+      final q = e.trim();
+      if (q.isEmpty || !seen.add(q.toLowerCase())) continue;
+      out.add(q);
+      if (out.length >= _max) break;
     }
-    return const [];
+    return out;
   }
 
   List<String> recent() => _sealed ? const [] : _stored();
@@ -94,7 +120,9 @@ class SearchHistory {
   }
 
   Future<void> add(String query) async {
-    if (_sealed || !Hive.isBoxOpen(boxName)) return;
+    if (_sealed) return;
+    final box = _boxOrNull;
+    if (box == null) return;
     final q = query.trim();
     if (q.isEmpty) return;
     final list = _stored().toList();
@@ -102,20 +130,22 @@ class SearchHistory {
     list.removeWhere((e) => e.toLowerCase() == q.toLowerCase());
     list.insert(0, q);
     if (list.length > _max) list.removeRange(_max, list.length);
-    await _box.put(_key, list);
+    await box.put(_key, list);
   }
 
   Future<void> remove(String query) async {
-    if (!Hive.isBoxOpen(boxName)) return;
+    final box = _boxOrNull;
+    if (box == null) return;
     final list = _stored().toList()
       ..removeWhere((e) => e.toLowerCase() == query.trim().toLowerCase());
-    await _box.put(_key, list);
+    await box.put(_key, list);
   }
 
   /// Deletes this profile's history only; other profiles' buckets are
   /// untouched.
   Future<void> clear() async {
-    if (!Hive.isBoxOpen(boxName)) return;
-    await _box.delete(_key);
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.delete(_key);
   }
 }

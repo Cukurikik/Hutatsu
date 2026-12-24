@@ -46,6 +46,10 @@ const int _threshold = 1500;
 // 5 file tumbuh karena lineage RB1. Baseline diukur ulang persis di
 // head rotasi; pemecahan file tetap antrean arsitektur terpisah.
 const Map<String, int> _baseline = <String, int>{
+  // Rotasi RB2 vc23911: _PrefsBox fail-closed siklus105 menumbuhkan
+  // playback_prefs melewati ambang; baseline diukur ulang persis,
+  // pemecahan tetap antrean terpisah.
+  'lib/core/playback/playback_prefs.dart': 1546,
   'lib/core/anilist/anilist_service.dart': 1630,
   'lib/core/tracker/simkl_service.dart': 1511,
   'lib/core/backup/portable_export.dart': 2346,
@@ -153,10 +157,10 @@ void main() {
     expect(problems, isEmpty, reason: problems.join('\\n'));
   });
 
-  test('baseline sehat: 50 entri, semua di atas ambang', () {
-    expect(_baseline.length, 50);
+  test('baseline sehat: 51 entri, semua di atas ambang', () {
+    expect(_baseline.length, 51);
     expect(_baseline.values.every((lines) => lines > _threshold), isTrue);
-    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 107673);
+    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 109219);
   });
 
   group('aturan ratchet (sintetis)', () {

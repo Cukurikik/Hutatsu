@@ -455,7 +455,20 @@ class ActivityLedger {
     }
   }
 
-  bool get _open => Hive.isBoxOpen(boxName);
+  /// True only when the ledger box is open AND readable as
+  /// Box<Map>: a foreign-typed open box (legacy/hand-edited)
+  /// makes Hive.box<Map> throw HiveError, so every _open-guarded
+  /// path fails closed instead — reads empty, writes inert, the
+  /// foreign box untouched and never reopened here.
+  bool get _open {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    try {
+      Hive.box<Map>(boxName);
+      return true;
+    } on HiveError {
+      return false;
+    }
+  }
 
   bool get hasPending => _pending.isNotEmpty;
   Box<Map> get _box => Hive.box<Map>(boxName);

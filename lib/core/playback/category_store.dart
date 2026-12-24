@@ -254,7 +254,17 @@ class CategoryStore {
     if (!Hive.isBoxOpen(syncMetaBox)) await openBoxSafely(syncMetaBox);
   }
 
-  Box get _box => Hive.box(boxName);
+  // Null when closed (reads never reopen) or foreign-typed: plain
+  // Hive.box throws HiveError there, and My List / picker screens
+  // reading all() in build must fail closed, not crash.
+  Box? get _box {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   /// Bumped on every change so My List rebuilds.
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
@@ -269,7 +279,7 @@ class CategoryStore {
   List<ListCategory> all() => _allFor(_profileId);
 
   List<ListCategory> _allFor(ProfileId profileId) {
-    final raw = _box.get(_categoriesKey(profileId));
+    final raw = _box?.get(_categoriesKey(profileId));
     if (raw is! List) return const [];
     final out = stableSorted(
       raw.map(ListCategory.fromMap).whereType<ListCategory>().toList(),
@@ -283,11 +293,16 @@ class CategoryStore {
     return out;
   }
 
-  Future<void> _writeAll(List<ListCategory> cats, [ProfileId? profileId]) async {
-    await _box.put(_categoriesKey(profileId), [
+  // False when closed/foreign-typed: zero-write, foreign box
+  // untouched, callers must not claim success or push cloud.
+  Future<bool> _writeAll(List<ListCategory> cats, [ProfileId? profileId]) async {
+    final box = _box;
+    if (box == null) return false;
+    await box.put(_categoriesKey(profileId), [
       for (final c in cats) c.toMap(),
     ]);
     revision.value++;
+    return true;
   }
 
   /// Creates a category and returns it, or null when [name] is blank or already
@@ -309,7 +324,7 @@ class CategoryStore {
       position: cats.isEmpty ? 0 : cats.last.position + 1,
       kind: kind,
     );
-    await _writeAll([...cats, cat], profileId);
+    if (!await _writeAll([...cats, cat], profileId)) return null;
     _push(
       (r, uid) => r.upsertCategory({
         'id': cat.id,
@@ -334,7 +349,7 @@ class CategoryStore {
       return false;
     }
     if (!cats.any((c) => c.id == id)) return false;
-    await _writeAll([
+    if (!await _writeAll([
       for (final c in cats)
         if (c.id == id)
           ListCategory(
@@ -345,7 +360,9 @@ class CategoryStore {
           )
         else
           c,
-    ], profileId);
+    ], profileId)) {
+      return false;
+    }
     _push(
       (r, uid) => r.upsertCategory({
         'id': id,
@@ -362,20 +379,21 @@ class CategoryStore {
   /// deleting a category loses the label, never anything from the list.
   Future<void> delete(EntityId id) async {
     final profileId = _profileId;
+    if (_box == null) return;
     await _writeAll(
       _allFor(profileId).where((c) => c.id != id).toList(),
       profileId,
     );
-    for (final key in _box.keys.toList()) {
+    for (final key in (_box?.keys.toList() ?? const [])) {
       if (!profileOwnsKey(key, profileId) || key == _categoriesKey(profileId)) {
         continue;
       }
       final ids = _idsFor(key);
       if (!ids.remove(id)) continue;
       if (ids.isEmpty) {
-        await _box.delete(key);
+        await _box?.delete(key);
       } else {
-        await _box.put(key, ids.toList());
+        await _box?.put(key, ids.toList());
       }
     }
     revision.value++;
@@ -409,7 +427,7 @@ class CategoryStore {
           kind: reconciled[i].kind,
         ),
     ];
-    await _writeAll(out, profileId);
+    if (!await _writeAll(out, profileId)) return;
     for (final c in out) {
       _push(
         (r, uid) => r.upsertCategory({
@@ -426,7 +444,7 @@ class CategoryStore {
   // ── assignments ─────────────────────────────────────────────────────────
 
   Set<String> _idsFor(String key) {
-    final raw = _box.get(key);
+    final raw = _box?.get(key);
     if (raw is! List) return <String>{};
     return raw.whereType<String>().toSet();
   }
@@ -444,12 +462,13 @@ class CategoryStore {
   ) async {
     final profileId = _profileId;
     final key = keyOf(m);
+    if (_box == null) return;
     final ids = _idsFor(key);
     if (member ? !ids.add(categoryId) : !ids.remove(categoryId)) return;
     if (ids.isEmpty) {
-      await _box.delete(key);
+      await _box?.delete(key);
     } else {
-      await _box.put(key, ids.toList());
+      await _box?.put(key, ids.toList());
     }
     revision.value++;
     _push(
@@ -473,8 +492,8 @@ class CategoryStore {
 
   /// Drops every assignment for a title — for when it leaves My List entirely.
   Future<void> clearFor(MediaItem m) async {
-    if (_box.containsKey(keyOf(m))) {
-      await _box.delete(keyOf(m));
+    if (_box?.containsKey(keyOf(m)) ?? false) {
+      await _box?.delete(keyOf(m));
       revision.value++;
     }
   }
@@ -535,7 +554,7 @@ class CategoryStore {
       final prefix = profileId == kDefaultProfileId
           ? ''
           : profileScopePrefix(profileId);
-      for (final rawKey in _box.keys.toList()) {
+      for (final rawKey in (_box?.keys.toList() ?? const [])) {
         final key = '$rawKey';
         if (!profileOwnsKey(key, profileId) ||
             key == _categoriesKey(profileId)) {
@@ -552,7 +571,7 @@ class CategoryStore {
         if (split <= 0) continue;
         final sourceId = legacy.substring(0, split);
         final itemId = legacy.substring(split + 2);
-        final ids = _box.get(key);
+        final ids = _box?.get(key);
         if (ids is! List) continue;
         for (final id in ids) {
           if (cloudLinkKeys.contains('$sourceId::$itemId::$id')) continue;
@@ -632,6 +651,9 @@ class CategoryStore {
     // Most pulls find exactly what's already here (nothing changed on another
     // device). Bailing out means no writes and no rebuild — which is what
     // stops the tabs flickering on every launch and resume.
+    // Closed/foreign box cannot take the pull: leave last-pull
+    // unset so a later pull retries, never claim a landed sync.
+    if (_box == null) return;
     if (_sameAsLocal(cats, byKey, profileId)) {
       _markPulled(profileId);
       return;
@@ -642,13 +664,13 @@ class CategoryStore {
     // later, and a crash inside that window emptied the device until the next
     // pull. Nothing is deleted until its replacement is already in place.
     for (final e in byKey.entries) {
-      await _box.put(e.key, e.value.toList());
+      await _box?.put(e.key, e.value.toList());
     }
-    for (final key in _box.keys.toList()) {
+    for (final key in (_box?.keys.toList() ?? const [])) {
       if (!profileOwnsKey(key, profileId) || key == _categoriesKey(profileId)) {
         continue;
       }
-      if (!byKey.containsKey(key)) await _box.delete(key);
+      if (!byKey.containsKey(key)) await _box?.delete(key);
     }
     await _writeAll(cats, profileId); // bumps revision, so My List rebuilds
     _markPulled(profileId);
@@ -678,14 +700,22 @@ class CategoryStore {
   /// touch the cloud. The last-pull marker is profile-scoped, so every key
   /// carrying it goes — a logout wipes all profiles on the device.
   Future<void> clearLocal() async {
-    await _box.clear();
+    var changed = false;
+    final box = _box;
+    if (box != null) {
+      await box.clear();
+      changed = true;
+    }
     if (Hive.isBoxOpen(syncMetaBox)) {
       final meta = Hive.box(syncMetaBox);
       for (final key in meta.keys.toList()) {
-        if ('$key'.contains(_syncMetaKey)) await meta.delete(key);
+        if ('$key'.contains(_syncMetaKey)) {
+          await meta.delete(key);
+          changed = true;
+        }
       }
     }
-    revision.value++;
+    if (changed) revision.value++;
   }
 
   void _markPulled(ProfileId profileId) {
@@ -721,7 +751,7 @@ class CategoryStore {
   int countIn(CategoryId categoryId) {
     var n = 0;
     final profileId = _profileId;
-    for (final key in _box.keys) {
+    for (final key in (_box?.keys ?? const [])) {
       if (!profileOwnsKey(key, profileId) || key == _categoriesKey(profileId)) {
         continue;
       }

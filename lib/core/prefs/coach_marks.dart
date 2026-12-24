@@ -53,16 +53,56 @@ abstract final class CoachMarks {
   /// Bumped on any change so visible banners and the settings row rebuild.
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  static Future<Box> _open() async =>
-      Hive.isBoxOpen(boxName) ? Hive.box(boxName) : await openBoxSafely(boxName);
+  /// The shared box, or null when it is foreign-typed.
+  ///
+  /// `ui_prefs` is shared with other pickers; if some other owner
+  /// opened it with a concrete type, a plain Hive.box call crashes
+  /// HiveError. Fail closed instead: reads fall back to defaults
+  /// and writes stay inert, leaving the foreign box untouched and
+  /// never reopening it. A closed box is opened safely first, as
+  /// before, so a fresh install still persists.
+  static Future<Box<dynamic>?> _openOrNull() async {
+    if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Foreign-typed: fall through to the whitelist.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Not Object?-typed either.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   static Future<void> init() async {
-    final box = await _open();
-    enabled = box.get(_enabledKey, defaultValue: true) as bool;
+    final box = await _openOrNull();
     _seenByProfile.clear();
+    if (box == null) {
+      enabled = true;
+      return;
+    }
+    final Object? rawEnabled;
+    try {
+      rawEnabled = box.get(_enabledKey);
+    } on HiveError {
+      enabled = true;
+      return;
+    }
+    enabled = rawEnabled is bool ? rawEnabled : true;
     for (final key in box.keys) {
       if (key is String && key.startsWith('coachSeen:')) {
-        final raw = box.get(key);
+        final Object? raw;
+        try {
+          raw = box.get(key);
+        } on HiveError {
+          continue;
+        }
         if (raw is List) {
           _seenByProfile[key.substring('coachSeen:'.length)] = {
             for (final v in raw)
@@ -98,13 +138,25 @@ abstract final class CoachMarks {
     if (incognito) return; // session-only: record nothing
     final seen = _seenByProfile.putIfAbsent(profileId, () => <String>{});
     if (!seen.add(def.id)) return;
-    await (await _open()).put(_seenKey(profileId), seen.toList());
+    final box = await _openOrNull();
+    if (box == null) return;
+    try {
+      await box.put(_seenKey(profileId), seen.toList());
+    } on HiveError {
+      return;
+    }
   }
 
   static Future<void> setEnabled(bool value) async {
     enabled = value;
     revision.value++;
-    await (await _open()).put(_enabledKey, value);
+    final box = await _openOrNull();
+    if (box == null) return;
+    try {
+      await box.put(_enabledKey, value);
+    } on HiveError {
+      return;
+    }
   }
 
   /// AY16: a deleted profile's seen-state dies with it — the
@@ -117,7 +169,13 @@ abstract final class CoachMarks {
     _sessionDismissed.removeWhere((e) => e.endsWith(':$profileId'));
     revision.value++;
     if (Hive.isBoxOpen(boxName)) {
-      await (await _open()).delete(_seenKey(profileId));
+      final box = await _openOrNull();
+      if (box == null) return;
+      try {
+        await box.delete(_seenKey(profileId));
+      } on HiveError {
+        return;
+      }
     }
   }
 

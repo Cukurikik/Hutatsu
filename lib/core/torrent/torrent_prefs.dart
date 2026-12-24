@@ -13,38 +13,85 @@ class TorrentPrefs {
     }
   }
 
-  Box get _box => Hive.box(boxName);
+  // A closed box (boot race, test seam) or a foreign-typed open box
+  // must fail closed to the Wi-Fi-only default, never crash callers
+  // in download/player/settings paths. Reads never reopen the box.
+  Box? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   bool get allowMobileData =>
-      _box.get('allowMobileData', defaultValue: false) as bool;
+      _boxOrNull?.get('allowMobileData', defaultValue: false) == true;
 
-  Future<void> setAllowMobileData(bool value) =>
-      _box.put('allowMobileData', value);
+  Future<void> setAllowMobileData(bool value) async {
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.put('allowMobileData', value);
+  }
 
   /// AY71 rate caps in KB/s; 0 = unlimited. Stored values
   /// clamp on read so a corrupt box cannot set absurd caps.
-  int get downloadLimitKbps =>
-      clampTorrentLimitKbps((_box.get('downloadLimitKbps') as num?)?.toInt() ?? 0);
-  Future<void> setDownloadLimitKbps(int kbps) =>
-      _box.put('downloadLimitKbps', clampTorrentLimitKbps(kbps));
+  int get downloadLimitKbps {
+    final v = _boxOrNull?.get('downloadLimitKbps');
+    return clampTorrentLimitKbps(
+        v is num && v.isFinite ? v.toInt() : 0);
+  }
 
-  int get uploadLimitKbps =>
-      clampTorrentLimitKbps((_box.get('uploadLimitKbps') as num?)?.toInt() ?? 0);
-  Future<void> setUploadLimitKbps(int kbps) =>
-      _box.put('uploadLimitKbps', clampTorrentLimitKbps(kbps));
+  Future<void> setDownloadLimitKbps(int kbps) async {
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.put('downloadLimitKbps', clampTorrentLimitKbps(kbps));
+  }
+
+  int get uploadLimitKbps {
+    final v = _boxOrNull?.get('uploadLimitKbps');
+    return clampTorrentLimitKbps(
+        v is num && v.isFinite ? v.toInt() : 0);
+  }
+
+  Future<void> setUploadLimitKbps(int kbps) async {
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.put('uploadLimitKbps', clampTorrentLimitKbps(kbps));
+  }
 
   /// DHT peer discovery. On by default (current engine
   /// behaviour); turning it off is the user's privacy call.
-  bool get dhtEnabled => _box.get('dhtEnabled', defaultValue: true) as bool;
-  Future<void> setDhtEnabled(bool value) => _box.put('dhtEnabled', value);
+  bool get dhtEnabled {
+    final v = _boxOrNull?.get('dhtEnabled', defaultValue: true);
+    return v is bool ? v : true;
+  }
+
+  Future<void> setDhtEnabled(bool value) async {
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.put('dhtEnabled', value);
+  }
 
   /// Local Service Discovery announces on the LAN, so it is
   /// off by default until the user opts in.
-  bool get lsdEnabled => _box.get('lsdEnabled', defaultValue: false) as bool;
-  Future<void> setLsdEnabled(bool value) => _box.put('lsdEnabled', value);
+  bool get lsdEnabled =>
+      _boxOrNull?.get('lsdEnabled', defaultValue: false) == true;
+
+  Future<void> setLsdEnabled(bool value) async {
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.put('lsdEnabled', value);
+  }
 
   /// When on, torrents fail closed unless the transport is
   /// a proven VPN (see torrentVpnGate).
-  bool get requireVpn => _box.get('requireVpn', defaultValue: false) as bool;
-  Future<void> setRequireVpn(bool value) => _box.put('requireVpn', value);
+  bool get requireVpn =>
+      _boxOrNull?.get('requireVpn', defaultValue: false) == true;
+
+  Future<void> setRequireVpn(bool value) async {
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.put('requireVpn', value);
+  }
 }

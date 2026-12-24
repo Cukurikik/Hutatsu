@@ -28,7 +28,18 @@ class GenreCatalog {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  static Box? get _box => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  // Null when closed (reads never reopen) or when the open box is
+  // foreign-typed: a plain Hive.box would throw HiveError there, and
+  // genre screens reading synchronously during build must fail
+  // closed to the built-in list instead of crashing.
+  static Box? get _box {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   /// The cached list, or empty when nothing has been fetched yet.
   static List<String> get cached {

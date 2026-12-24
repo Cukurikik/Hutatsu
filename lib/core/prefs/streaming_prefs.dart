@@ -44,21 +44,54 @@ class StreamingPrefs {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  static Box? get _boxOrNull =>
-      Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  /// The box, or null when closed or foreign-typed.
+  ///
+  /// If some other owner opened the box with a concrete type, a
+  /// plain Hive.box call crashes HiveError — on the synchronous
+  /// read path used during widget build. Fail closed instead:
+  /// reads fall back to the device region and writes stay inert,
+  /// leaving the foreign box untouched and never reopening it.
+  static Box<dynamic>? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Foreign-typed: fall through to the whitelist.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Not Object?-typed either.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   /// The chosen country, or the device's. Always a valid 2-letter upper-case
   /// code: a junk stored value falls back rather than reaching the API, where
   /// it would silently return an empty catalogue.
   static String get region {
-    final v = _boxOrNull?.get(_regionKey);
+    final Object? v;
+    try {
+      v = _boxOrNull?.get(_regionKey);
+    } on HiveError {
+      return deviceRegion();
+    }
     return (v is String && _valid(v)) ? v.toUpperCase() : deviceRegion();
   }
 
   static Future<void> setRegion(String r) {
     final box = _boxOrNull;
     if (box == null || !_valid(r)) return Future.value();
-    box.put(_regionKey, r.toUpperCase());
+    try {
+      box.put(_regionKey, r.toUpperCase());
+    } on HiveError {
+      // Foreign-typed box: write stays inert, revision untouched.
+      return Future.value();
+    }
     revision.value++;
     return Future.value();
   }

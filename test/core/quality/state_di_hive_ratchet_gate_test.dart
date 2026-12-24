@@ -49,7 +49,10 @@ const int kSetStateBaseline = 1853;
 // bawaan + meta versi penyimpanan); baseline diukur ulang 357.
 // Rotasi RB1 vc23907: akses Hive.box pemilik box lineage RB1;
 // baseline diukur ulang persis 378.
-const int kHiveDirectOutsideStoreBaseline = 378;
+// Rotasi RB2 vc23911: stack lime siklus79-163 mendarat; _boxOrNull
+// fail-closed pemilik box menambah Hive.box langsung terukur 390,
+// baseline diukur ulang persis, ratchet tetap hanya turun sesudah ini.
+const int kHiveDirectOutsideStoreBaseline = 390;
 
 /// Jumlah deklarasi pemilik maksimum untuk box bersama lama
 /// (utang terdaftar di docs/STATE-DI-HIVE.md). Box lain: 1.

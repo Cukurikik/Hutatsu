@@ -97,7 +97,31 @@ class NavPrefs extends ChangeNotifier {
     }
   }
 
-  Box? get _box => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  /// The box, or null when closed or foreign-typed.
+  ///
+  /// If some other owner opened the box with a concrete type, a
+  /// plain Hive.box call crashes HiveError — on the synchronous
+  /// getter path the shell reads during build. Fail closed
+  /// instead: getters return defaults and writes stay inert,
+  /// leaving the foreign box untouched and never reopening it.
+  Box<dynamic>? get _box {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Foreign-typed: fall through to the whitelist.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Not Object?-typed either.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   /// The user's dock, or [defaultTabs].
   ///

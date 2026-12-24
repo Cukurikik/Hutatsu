@@ -36,8 +36,17 @@ class ZModePrefs {
     }
   }
 
-  static Box? get _boxOrNull =>
-      Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  // Null when closed (reads never reopen) or when the open box is
+  // foreign-typed: a plain Hive.box would throw HiveError there, and
+  // every caller here must fail closed to the defaults instead.
+  static Box? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   /// On for everyone. The metadata catalogue is how the app browses now, and
   /// the Settings toggle that used to turn it off is gone.
@@ -45,23 +54,29 @@ class ZModePrefs {
   /// The stored key is still read by [setEnabled] so tests can exercise the
   /// source-only path, which still exists underneath — but nothing in the UI
   /// can reach it, so a fresh install and an upgrade both land here.
-  static bool get enabled =>
-      (_boxOrNull?.get(_kEnabled, defaultValue: true) as bool?) ?? true;
+  static bool get enabled {
+    final v = _boxOrNull?.get(_kEnabled, defaultValue: true);
+    return v is bool ? v : true;
+  }
 
   static Future<void> setEnabled(bool value) async {
     if (value == enabled) return;
-    await Hive.box(boxName).put(_kEnabled, value);
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.put(_kEnabled, value);
     revision.value++;
   }
 
   static StreamKind get streamKind {
-    final v = _boxOrNull?.get(_kStreamKind) as String?;
+    final v = _boxOrNull?.get(_kStreamKind);
     return v == StreamKind.movie.name ? StreamKind.movie : StreamKind.anime;
   }
 
   static Future<void> setStreamKind(StreamKind kind) async {
     if (kind == streamKind) return;
-    await Hive.box(boxName).put(_kStreamKind, kind.name);
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.put(_kStreamKind, kind.name);
     revision.value++;
   }
 }

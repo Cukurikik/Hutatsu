@@ -49,11 +49,23 @@ class StreakPrefs {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
+  /// Null when the box is closed (never reopened here) or was
+  /// opened with a foreign type: a plain Hive.box call crashes
+  /// with HiveError in both states, so reads fall back to the
+  /// shipped default and writes are inert instead.
+  static Box? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
   /// True unless this identity turned the streak off. A missing
   /// box or a wrong-typed value reads as the shipped default.
   static bool enabledFor(String owner, ProfileId profileId) {
-    if (!Hive.isBoxOpen(boxName)) return true;
-    final value = Hive.box(boxName).get(keyFor(owner, profileId));
+    final value = _boxOrNull?.get(keyFor(owner, profileId));
     return value is bool ? value : true;
   }
 
@@ -67,7 +79,9 @@ class StreakPrefs {
     // the disk flush is asynchronous and deliberately not awaited
     // (same discipline as HomeRowsPrefs.save), so the toggle and
     // its listeners observe the new value now.
-    Hive.box(boxName).put(keyFor(owner, profileId), enabled);
+    final box = _boxOrNull;
+    if (box == null) return;
+    box.put(keyFor(owner, profileId), enabled);
     revision.value++;
   }
 

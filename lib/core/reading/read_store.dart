@@ -52,7 +52,17 @@ class ReadStore {
     }
   }
 
-  Box<Map> get _box => Hive.box<Map>(boxName);
+  /// Null when the box is closed or open with a foreign type
+  /// (legacy/hand-edited), so every read is empty and every write
+  /// is inert instead of throwing HiveError from Hive.box<Map>.
+  Box<Map>? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box<Map>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   // Key includes the SHOW because chapter ids can repeat across titles —
   // without it, one show's read position collides with another's.
@@ -68,8 +78,8 @@ class ReadStore {
       );
 
   bool isBookmarked(SourceId sourceId, ShowId showId, ChapterId chapterId) =>
-      Hive.isBoxOpen(boxName) &&
-      _box.containsKey(_bookmarkKey(sourceId, showId, chapterId));
+      _boxOrNull?.containsKey(_bookmarkKey(sourceId, showId, chapterId)) ??
+      false;
 
   Future<void> setBookmarked(
     SourceId sourceId,
@@ -77,10 +87,12 @@ class ReadStore {
     ChapterId chapterId, {
     required bool bookmarked,
   }) {
+    final box = _boxOrNull;
+    if (box == null) return Future<void>.value();
     final key = _bookmarkKey(sourceId, showId, chapterId);
     return bookmarked
-        ? _box.put(key, const <String, dynamic>{})
-        : _box.delete(key);
+        ? box.put(key, const <String, dynamic>{})
+        : box.delete(key);
   }
 
   Future<void> save(
@@ -92,14 +104,16 @@ class ReadStore {
     int? sentenceIndex,
   }) async {
     if (IncognitoMode.on) return; // incognito: don't remember reading position
+    final box = _boxOrNull;
+    if (box == null) return;
     final key = _key(sourceId, showId, chapterId);
     // Carry a hand-set read flag across. This REPLACES the record, so without
     // this, marking a chapter read and then scrolling a single pixel wiped the
     // flag on the next autosave and the chapter quietly un-marked itself.
-    final prev = _box.get(key);
+    final prev = box.get(key);
     final wasMarkedRead = prev?['read'] == true;
     final sentence = sentenceIndex ?? prev?['sentenceIndex'];
-    await _box.put(key, {
+    await box.put(key, {
       'pos': pos,
       'total': total,
       if (wasMarkedRead) 'read': true,
@@ -112,7 +126,7 @@ class ReadStore {
     ShowId showId,
     ChapterId chapterId,
   ) {
-    final raw = _box.get(_key(sourceId, showId, chapterId));
+    final raw = _boxOrNull?.get(_key(sourceId, showId, chapterId));
     if (raw == null) return null;
     final m = Map<String, dynamic>.from(raw);
     return (
@@ -122,7 +136,8 @@ class ReadStore {
   }
 
   int? sentenceIndex(SourceId sourceId, ShowId showId, ChapterId chapterId) =>
-      (_box.get(_key(sourceId, showId, chapterId))?['sentenceIndex'] as num?)
+      (_boxOrNull?.get(_key(sourceId, showId, chapterId))?['sentenceIndex']
+              as num?)
           ?.toInt();
 
   /// True when the chapter is effectively done: last page (manga) or ≥95%
@@ -144,8 +159,10 @@ class ReadStore {
     ChapterId chapterId, {
     required bool read,
   }) async {
+    final box = _boxOrNull;
+    if (box == null) return;
     final key = _key(sourceId, showId, chapterId);
-    final raw = _box.get(key);
+    final raw = box.get(key);
     final m = raw == null
         ? <String, dynamic>{}
         : Map<String, dynamic>.from(raw);
@@ -156,13 +173,13 @@ class ReadStore {
       m.remove('sentenceIndex');
       m['pos'] = 0;
     }
-    await _box.put(key, m);
+    await box.put(key, m);
   }
 
   bool finished(SourceId sourceId, ShowId showId, ChapterId chapterId) {
     // The hand-set flag wins: it is the only signal for a chapter that was
     // never opened.
-    final raw = _box.get(_key(sourceId, showId, chapterId));
+    final raw = _boxOrNull?.get(_key(sourceId, showId, chapterId));
     if (raw is Map && raw['read'] == true) return true;
     final mark = get(sourceId, showId, chapterId);
     if (mark == null || mark.total <= 0) return false;
@@ -182,7 +199,7 @@ class ReadStore {
 
   /// Capture a chapter's record for a later [restoreSnapshot].
   ReadMarkSnapshot snapshot(SourceId sourceId, ShowId showId, ChapterId chapterId) {
-    final raw = _box.get(_key(sourceId, showId, chapterId));
+    final raw = _boxOrNull?.get(_key(sourceId, showId, chapterId));
     if (raw == null) {
       return const ReadMarkSnapshot(
         existed: false,
@@ -210,12 +227,14 @@ class ReadStore {
     ChapterId chapterId,
     ReadMarkSnapshot snapshot,
   ) async {
+    final box = _boxOrNull;
+    if (box == null) return;
     final key = _key(sourceId, showId, chapterId);
     if (!snapshot.existed) {
-      await _box.delete(key);
+      await box.delete(key);
       return;
     }
-    await _box.put(key, {
+    await box.put(key, {
       'pos': snapshot.pos,
       'total': snapshot.total,
       if (snapshot.read) 'read': true,

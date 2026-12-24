@@ -48,14 +48,52 @@ class AnimationPrefs {
   /// whatever they were revealed with — a change applies as you scroll on.
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  static Future<Box> _open() async => Hive.isBoxOpen(boxName)
-      ? Hive.box(boxName)
-      : await openBoxSafely(boxName);
+  /// The shared box, or null when it is foreign-typed.
+  ///
+  /// `ui_prefs` is shared with other pickers; if some other owner
+  /// opened it with a concrete type, a plain Hive.box call crashes
+  /// HiveError. Fail closed instead: reads fall back to defaults
+  /// and writes stay inert, leaving the foreign box untouched and
+  /// never reopening it. A closed box is opened safely first, as
+  /// before, so a fresh install still persists.
+  static Future<Box<dynamic>?> _openOrNull() async {
+    if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Foreign-typed: fall through to the whitelist.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Not Object?-typed either.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   static Future<void> init() async {
-    final box = await _open();
-    listAnimations = box.get(_key, defaultValue: true) as bool;
-    style = _styleFromName(box.get(_styleKey) as String?);
+    final box = await _openOrNull();
+    if (box == null) {
+      listAnimations = true;
+      style = ListAnimStyle.rise;
+      return;
+    }
+    final Object? rawToggle;
+    final Object? rawStyle;
+    try {
+      rawToggle = box.get(_key);
+      rawStyle = box.get(_styleKey);
+    } on HiveError {
+      listAnimations = true;
+      style = ListAnimStyle.rise;
+      return;
+    }
+    listAnimations = rawToggle is bool ? rawToggle : true;
+    style = _styleFromName(rawStyle is String ? rawStyle : null);
   }
 
   static Future<void> setListAnimations(bool value) async {
@@ -63,13 +101,25 @@ class AnimationPrefs {
     sessionReduceMotion = null;
     _listAnimations = value;
     revision.value++;
-    await (await _open()).put(_key, value);
+    final box = await _openOrNull();
+    if (box == null) return;
+    try {
+      await box.put(_key, value);
+    } on HiveError {
+      // Foreign-typed box: the in-memory choice still applies.
+    }
   }
 
   static Future<void> setStyle(ListAnimStyle value) async {
     style = value;
     revision.value++;
-    await (await _open()).put(_styleKey, value.name);
+    final box = await _openOrNull();
+    if (box == null) return;
+    try {
+      await box.put(_styleKey, value.name);
+    } on HiveError {
+      // Foreign-typed box: the in-memory choice still applies.
+    }
   }
 
   /// Unknown/absent name falls back to the default rather than throwing — an

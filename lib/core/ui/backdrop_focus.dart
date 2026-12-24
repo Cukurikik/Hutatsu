@@ -25,6 +25,11 @@ class BackdropFocus {
   /// of [boxAspect] shows only part of the image's width. 0 when nothing is
   /// cropped, or when the middle is about as good as anywhere.
   double biasFor(double boxAspect) {
+    // A non-finite aspect is a corrupt layout report, not a crop:
+    // NaN comparisons are all false, so it would fall through to
+    // a NaN visible fraction and throw inside the build. Stay
+    // centred instead.
+    if (!aspect.isFinite || !boxAspect.isFinite) return 0;
     if (aspect <= 0 || boxAspect <= 0 || aspect <= boxAspect) return 0;
     return horizontalBias(columns, boxAspect / aspect);
   }
@@ -38,7 +43,27 @@ const _biasDeadZone = 0.12;
 /// alignment. Stays centred unless another window is clearly better.
 double horizontalBias(List<double> columns, double visibleFraction) {
   final count = columns.length;
-  if (count == 0 || visibleFraction >= _minCropFraction) return 0;
+  // Non-finite or non-positive fraction: nothing usable is
+  // visible, so no window can be chosen — centred, never a
+  // throw from rounding NaN/Infinity and never a fabricated
+  // extreme bias from a one-column window.
+  // Interest is normalised non-negative by construction, so a
+  // negative column is a corrupt profile: it can fabricate an
+  // extreme bias (an all-negative profile reports -1). Centred.
+  // Interest columns are normalised to sum to 1, so a column
+  // above 1 is just as corrupt and can fabricate the same
+  // extreme bias. Centred.
+  // A non-finite interest column poisons every window sum it
+  // touches: NaN comparisons are all false, so the scan would
+  // keep start 0 and report an extreme -1 bias for a corrupt
+  // profile. Stay centred instead.
+  if (count == 0 ||
+      columns.any((column) => !column.isFinite || column < 0 || column > 1) ||
+      !visibleFraction.isFinite ||
+      visibleFraction <= 0 ||
+      visibleFraction >= _minCropFraction) {
+    return 0;
+  }
   final window = (visibleFraction * count).round().clamp(1, count);
   final maxStart = count - window;
   if (maxStart <= 0) return 0;
@@ -412,7 +437,8 @@ final _inflight = <String, Future<BackdropFocus?>>{};
 final _failedAt = MemoryCache<String, bool>(capacity: 256, ttl: _retryAfter);
 
 /// The focus profile under [key] if it is already known, without waiting.
-BackdropFocus? backdropFocusCached(String key) => _cache.peek(key);
+BackdropFocus? backdropFocusCached(String key) =>
+    key.trim().isEmpty ? null : _cache.peek(key);
 
 /// The focus profile of [provider]'s artwork, cached under [key]. Null when it
 /// cannot be read — callers then keep the old centred crop.
@@ -420,6 +446,10 @@ Future<BackdropFocus?> backdropFocusFor(
   ImageProvider provider, {
   required String key,
 }) {
+  // A blank key identifies no artwork: caching or coalescing under
+  // it would hand one picture's focus profile to every other
+  // picture that also arrived without a key. Stay centred.
+  if (key.trim().isEmpty) return Future.value(null);
   final hit = _cache.lookup(key);
   if (hit.hit) return Future.value(hit.value);
   // A picture that just failed is not asked for again on every rebuild.

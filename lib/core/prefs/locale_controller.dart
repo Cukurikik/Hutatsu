@@ -33,7 +33,18 @@ class LocaleController {
     ('ar', 'العربية'),
   ];
 
-  static Box get _box => Hive.box(boxName);
+  /// Null when the box is closed (never reopened here) or was
+  /// opened with a foreign type: a plain Hive.box call crashes
+  /// with HiveError in both states, so reads fall back to
+  /// [systemTag] and writes are inert instead.
+  static Box? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   /// Opens the box. Call once during bootstrap, next to [ThemeController.init].
   static Future<void> init() async {
@@ -45,9 +56,8 @@ class LocaleController {
   /// Safe before [init]: the splash [MaterialApp] is built before Hive opens,
   /// so we treat an unopened box as system-default rather than throwing.
   static String get tag {
-    if (!Hive.isBoxOpen(boxName)) return systemTag;
-    final v = _box.get(_key) as String?;
-    if (v == null || v.isEmpty) return systemTag;
+    final v = _boxOrNull?.get(_key);
+    if (v is! String || v.isEmpty) return systemTag;
     return v;
   }
 
@@ -64,7 +74,9 @@ class LocaleController {
   static Future<void> setTag(String? value) async {
     final next = (value == null || value.isEmpty) ? systemTag : value;
     if (next == tag) return;
-    await _box.put(_key, next);
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.put(_key, next);
     revision.value++;
   }
 

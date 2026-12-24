@@ -60,7 +60,15 @@ class DockScrollCollapse {
     if (n.metrics.axis != Axis.vertical) return false;
     if (n is! ScrollUpdateNotification) return false;
     final d = n.scrollDelta ?? 0;
-    if (d == 0) return false;
+    // A non-finite delta is a corrupt report, not a scroll: NaN
+    // would poison the accumulator forever (every later comparison
+    // false, dock stuck until a reset) and infinity would flip the
+    // dock in one absurd step. Ignore it, accumulator untouched.
+    if (!d.isFinite || d == 0) return false;
+    // Same for the position: NaN/Infinity pixels is a corrupt
+    // report, and a finite delta from an unknown position must
+    // not collapse or expand the dock. Accumulator untouched.
+    if (!n.metrics.pixels.isFinite) return false;
 
     // At rest near the top the dock is always whole — otherwise a page that
     // ends mid-scroll leaves it collapsed with nothing left to scroll.
