@@ -1533,6 +1533,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB1 vc23908: pin version code gate rilis/perangkat
+  diselaraskan ke build internal saat ini sesudah CI vc23907
+  (17.396 lulus, 2 gagal pin basi, 3 skip).
 - Rotasi RB1 vc23907: baris Katalog Paket Hutatsu (pin Ed25519) tidak
   lagi mendorong baris Hutatsu keluar layar hub Providers (phone+TV);
   pembacaan tanggal rilis tanpa force-unwrap; baseline ratchet kualitas
