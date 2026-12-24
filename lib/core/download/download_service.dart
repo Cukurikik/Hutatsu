@@ -89,6 +89,49 @@ class DownloadService {
 }
 
 
+/// Optional HLS job fields with their existing defaults,
+/// read once for [downloadServiceOnStart]'s runJob.
+/// Per-field fail-closed (siklus194): one mistyped legacy
+/// optional field in the persisted journal must not throw
+/// into runJob's catch and fail/delete a job that could
+/// run on the existing defaults, mirroring the journal
+/// savedAt guard (siklus190). Valid values pass through
+/// exactly; non-String header entries are dropped while
+/// valid entries are kept.
+({String quality, String label, String showTitle, String sharedSubDir, int? connections, String? customUri, Map<String, String> headers})
+    hlsJobOptionalFields(Map<String, dynamic> job) {
+  String? strField(String key) =>
+      job[key] is String ? job[key] as String : null;
+  final rawHeaders = job['headers'];
+  return (
+    quality: strField('quality') ?? 'best',
+    label: strField('label') ?? 'Episode',
+    showTitle: strField('showTitle') ?? '',
+    sharedSubDir: normalizePublicDownloadsSubDir(strField('sharedSubDir')),
+    connections: job['connections'] is int ? job['connections'] as int : null,
+    customUri: strField('customUri'),
+    headers: rawHeaders is Map
+        ? {
+            for (final e in rawHeaders.entries)
+              if (e.key is String && e.value is String)
+                e.key as String: e.value as String,
+          }
+        : <String, String>{},
+  );
+}
+
+/// Id from a download/cancel listener payload, or null
+/// when absent. Fail-closed (siklus195): a mistyped
+/// legacy id crossing the isolate channel must read as
+/// the existing absent-id path, mirroring the pause/
+/// sync/setParallel listeners in this file, instead of
+/// throwing inside the async listen callback before
+/// queueJob (which already guards id type) or the
+/// cancel journal cleanup can run. Valid ids pass
+/// through exactly.
+String? downloadListenerId(Map<String, dynamic>? data) =>
+    data?['id'] is String ? data!['id'] as String : null;
+
 /// Background-isolate entry point. Must be top-level + vm:entry-point.
 @pragma('vm:entry-point')
 void downloadServiceOnStart(ServiceInstance service) async {
@@ -140,14 +183,14 @@ void downloadServiceOnStart(ServiceInstance service) async {
       }
 
       final url = job['url'] as String;
-      final headers = Map<String, String>.from(job['headers'] as Map? ?? {});
       final outputPath = job['outputPath'] as String;
-      final quality = job['quality'] as String? ?? 'best';
-      final label = job['label'] as String? ?? 'Episode';
-      final showTitle = job['showTitle'] as String? ?? '';
-      final sharedSubDir =
-        normalizePublicDownloadsSubDir(job['sharedSubDir'] as String?);
-      final connections = job['connections'] as int?;
+      final optional = hlsJobOptionalFields(job);
+      final headers = optional.headers;
+      final quality = optional.quality;
+      final label = optional.label;
+      final showTitle = optional.showTitle;
+      final sharedSubDir = optional.sharedSubDir;
+      final connections = optional.connections;
 
       await setNotif('Downloading $showTitle', '$label · 0%');
       service.invoke('progress', {'id': id, 'progress': 0.0});
@@ -194,7 +237,7 @@ void downloadServiceOnStart(ServiceInstance service) async {
       // concatenated TS into a real MP4 (Android MediaMuxer) and move it into
       // shared storage / the user's SAF tree. Neither MediaMuxer nor the SAF/
       // MediaStore move is reachable from this background isolate.
-      final customUri = job['customUri'] as String?;
+      final customUri = optional.customUri;
       await _writeResult(
         EntityId(id),
         status: 'done',
@@ -341,7 +384,7 @@ void downloadServiceOnStart(ServiceInstance service) async {
 
   service.on('download').listen((data) async {
     if (data == null) return;
-    final id = data['id'] as String?;
+    final id = downloadListenerId(data);
     if (id != null) {
       canceled.remove(id);
       paused.remove(id);
@@ -400,7 +443,7 @@ void downloadServiceOnStart(ServiceInstance service) async {
     }
   });
   service.on('cancel').listen((data) async {
-    final id = data?['id'] as String?;
+    final id = downloadListenerId(data);
     if (id != null) {
       canceled.add(id);
       paused.remove(id);

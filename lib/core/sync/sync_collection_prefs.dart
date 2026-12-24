@@ -59,13 +59,18 @@ class SyncCollectionPrefs {
   /// Production prefs over the shared sync-meta box. DI opens the
   /// box before constructing the engine so the callback can read.
   factory SyncCollectionPrefs.hive() => SyncCollectionPrefs(
-    read: (key) =>
-        Hive.isBoxOpen(boxName) ? Hive.box(boxName).get(key) : null,
+    read: (key) => _hiveBox()?.get(key),
     write: (key, value) async {
       if (!Hive.isBoxOpen(boxName)) {
         await Hive.openBox(boxName);
       }
-      final box = Hive.box(boxName);
+      final box = _hiveBox();
+      if (box == null) {
+        // jarum139: the shared box is open under a foreign type.
+        // Never write into it, and never let an opt-out look
+        // persisted when it was not.
+        throw const SyncException('sync_unavailable');
+      }
       if (value == null) {
         await box.delete(key);
       } else {
@@ -73,6 +78,31 @@ class SyncCollectionPrefs {
       }
     },
   );
+
+  /// jarum139: `library_sync_meta` is shared, so it may already be
+  /// open as a typed box. A plain `Hive.box(boxName)` then throws
+  /// HiveError, aborting the engine's synchronous read instead of
+  /// the documented corrupt-reads-enabled. Only the untyped /
+  /// Object spellings can hold our bool flags; any other open type
+  /// reads as absent and refuses writes (see hive()).
+  static Box<dynamic>? _hiveBox() {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
   static const String boxName = 'library_sync_meta';
 

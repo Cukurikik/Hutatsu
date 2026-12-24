@@ -208,7 +208,42 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  Box<Map> get _box => Hive.box<Map>(boxName);
+  /// The box if it is open in a readable spelling, else null.
+  /// A box already open as a foreign typed box
+  /// (`Box<String>` and friends) or closed under a shutdown
+  /// race is a quiet no-op: a plain `Hive.box<Map>(boxName)`
+  /// then throws HiveError, aborting setup at boot and every
+  /// persist/delete after it, despite [init] deliberately
+  /// skipping an already-open box. Only the
+  /// Map/dynamic/Object?/Object spellings are read or
+  /// written, non-Map values and maps without a String id
+  /// are filtered out, and a foreign/closed box is left
+  /// untouched (fail-closed: empty defaults on read,
+  /// zero-write on write; the in-memory session records
+  /// still stand).
+  _DownloadsBox? get _openBoxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return _DownloadsBox(Hive.box<Map>(boxName));
+    } on HiveError {
+      // Fall through to the dynamic/Object spellings.
+    }
+    try {
+      return _DownloadsBox(Hive.box<dynamic>(boxName));
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return _DownloadsBox(Hive.box<Object?>(boxName));
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return _DownloadsBox(Hive.box<Object>(boxName));
+    } on HiveError {
+      return null;
+    }
+  }
   FileDownloader? _dl;
   FileDownloader get _fileDownloader => _dl ??= FileDownloader();
   // Throttles direct-file (MP4) downloads to the "Parallel downloads" setting.
@@ -255,7 +290,7 @@ class DownloadManager extends ChangeNotifier {
   void setup() {
     if (_setupDone || _disposed) return;
     _setupDone = true;
-    for (final raw in _box.values) {
+    for (final raw in _openBoxOrNull?.values ?? const <Map>[]) {
       final r = DownloadRecord.fromMap(raw);
       _records[r.id] = r;
     }
@@ -419,85 +454,125 @@ class DownloadManager extends ChangeNotifier {
     if (isAppleTv) return;
     try {
       final svc = DownloadService.instance;
-      _track(svc.on('progress').listen((d) {
-        final id = d?['id'] as String?;
-        if (id == null) return;
-        final rec = _records[id];
-        // A paused record must not be revived by a progress
-        // event that was already in flight when the pause
-        // landed (fix2 F2).
-        if (rec == null ||
-            rec.status == DownloadStatus.canceled ||
-            rec.status == DownloadStatus.paused) {
-          return;
-        }
-        final p = (d?['progress'] as num?)?.toDouble() ?? rec.progress;
-        _put(
-          rec.copyWith(
-            status: DownloadStatus.downloading,
-            progress: p,
-            isHls: true,
-          ),
-        );
-        notifyListeners();
+      _track(svc.on('progress').listen(_onServiceProgress));
+      _track(svc.on('done').listen((d) {
+        _onServiceDone(d);
       }));
-      _track(svc.on('done').listen((d) async {
-        final id = d?['id'] as String?;
-        if (id == null) return;
-        final rec = _records[id];
-        if (rec == null || rec.status == DownloadStatus.canceled) return;
-        _candidates.remove(id);
-        var path = d?['filePath'] as String?;
-        // The isolate handed back the local .ts temp; remux it to a real .mp4
-        // (Android) and move it into shared storage / the user's SAF folder here.
-        if (path != null && d?['needsFinalize'] == true) {
-          // Say so. Joining, remuxing and moving rewrite the whole file, and
-          // the progress bar only ever measured the fetch — so it has been
-          // sitting at 100% through all of it, looking hung.
-          _put(
-            rec.copyWith(status: DownloadStatus.finalizing, isHls: true),
-          );
-          notifyListeners();
-          final finalized = await _finalizeHls(
-            path,
-            customUri: ResourceUri.fromNullable(d?['customUri'] as String?),
-            subDir: d?['sharedSubDir'] as String?,
-          );
-          if (finalized != null) path = finalized;
-        }
-        await _markDone(rec, path);
-        if (!_disposed) notifyListeners();
-      }));
-      _track(svc.on('paused').listen((d) {
-        final id = d?['id'] as String?;
-        if (id == null) return;
-        final rec = _records[id];
-        if (rec == null ||
-            rec.status == DownloadStatus.done ||
-            rec.status == DownloadStatus.canceled) {
-          return;
-        }
-        _put(rec.copyWith(status: DownloadStatus.paused, isHls: true));
-        notifyListeners();
-      }));
-      _track(svc.on('failed').listen((d) async {
-        final id = d?['id'] as String?;
-        if (id == null) return;
-        final rec = _records[id];
-        if (rec == null ||
-            d?['canceled'] == true ||
-            rec.status == DownloadStatus.paused) {
-          return;
-        }
-        final err = d?['error'] as String? ?? 'Download failed';
-        ErrorReporting.error(
-          '[download] HLS failed — ${rec.showTitle} · ${rec.episodeTitle} '
-          '[${rec.quality}]: $err');
-        if (await _tryNext(rec)) return; // fell back to another mirror
-        _put(rec.copyWith(status: DownloadStatus.failed, error: () => err));
-        if (!_disposed) notifyListeners();
+      _track(svc.on('paused').listen(_onServicePaused));
+      _track(svc.on('failed').listen((d) {
+        _onServiceFailed(d);
       }));
     } catch (e) { ErrorReporting.warning('swallowed ${e.runtimeType} in _finalizeHls', context: 'download'); }
+  }
+
+  /// Test seam for the live background-service event handlers above, same
+  /// pattern as [applyTorrentProgress] / [onUpdateForTest].
+  @visibleForTesting
+  Future<void> applyBackgroundServiceEventForTest(
+    String kind,
+    Map<String, dynamic>? d,
+  ) async {
+    switch (kind) {
+      case 'progress':
+        _onServiceProgress(d);
+      case 'done':
+        await _onServiceDone(d);
+      case 'paused':
+        _onServicePaused(d);
+      case 'failed':
+        await _onServiceFailed(d);
+    }
+  }
+
+  // Per-field fail-closed (siklus193): one mistyped legacy
+  // field from the service isolate must not throw inside a
+  // stream listener and lose the whole live event, mirroring
+  // the marker reconcile guard (siklus192).
+  static String? _serviceStrField(Map<String, dynamic>? d, String key) =>
+      d?[key] is String ? d![key] as String : null;
+
+  void _onServiceProgress(Map<String, dynamic>? d) {
+    final id = _serviceStrField(d, 'id');
+    if (id == null) return;
+    final rec = _records[id];
+    // A paused record must not be revived by a progress
+    // event that was already in flight when the pause
+    // landed (fix2 F2).
+    if (rec == null ||
+        rec.status == DownloadStatus.canceled ||
+        rec.status == DownloadStatus.paused) {
+      return;
+    }
+    final rawProgress = d?['progress'];
+    final p =
+        rawProgress is num ? rawProgress.toDouble() : rec.progress;
+    _put(
+      rec.copyWith(
+        status: DownloadStatus.downloading,
+        progress: p,
+        isHls: true,
+      ),
+    );
+    notifyListeners();
+  }
+
+  Future<void> _onServiceDone(Map<String, dynamic>? d) async {
+    final id = _serviceStrField(d, 'id');
+    if (id == null) return;
+    final rec = _records[id];
+    if (rec == null || rec.status == DownloadStatus.canceled) return;
+    _candidates.remove(id);
+    var path = _serviceStrField(d, 'filePath');
+    // The isolate handed back the local .ts temp; remux it to a real .mp4
+    // (Android) and move it into shared storage / the user's SAF folder here.
+    if (path != null && d?['needsFinalize'] == true) {
+      // Say so. Joining, remuxing and moving rewrite the whole file, and
+      // the progress bar only ever measured the fetch — so it has been
+      // sitting at 100% through all of it, looking hung.
+      _put(
+        rec.copyWith(status: DownloadStatus.finalizing, isHls: true),
+      );
+      notifyListeners();
+      final finalized = await _finalizeHls(
+        path,
+        customUri: ResourceUri.fromNullable(_serviceStrField(d, 'customUri')),
+        subDir: _serviceStrField(d, 'sharedSubDir'),
+      );
+      if (finalized != null) path = finalized;
+    }
+    await _markDone(rec, path);
+    if (!_disposed) notifyListeners();
+  }
+
+  void _onServicePaused(Map<String, dynamic>? d) {
+    final id = _serviceStrField(d, 'id');
+    if (id == null) return;
+    final rec = _records[id];
+    if (rec == null ||
+        rec.status == DownloadStatus.done ||
+        rec.status == DownloadStatus.canceled) {
+      return;
+    }
+    _put(rec.copyWith(status: DownloadStatus.paused, isHls: true));
+    notifyListeners();
+  }
+
+  Future<void> _onServiceFailed(Map<String, dynamic>? d) async {
+    final id = _serviceStrField(d, 'id');
+    if (id == null) return;
+    final rec = _records[id];
+    if (rec == null ||
+        d?['canceled'] == true ||
+        rec.status == DownloadStatus.paused) {
+      return;
+    }
+    final err = _serviceStrField(d, 'error') ?? 'Download failed';
+    ErrorReporting.error(
+      '[download] HLS failed — ${rec.showTitle} · ${rec.episodeTitle} '
+      '[${rec.quality}]: $err');
+    if (await _tryNext(rec)) return; // fell back to another mirror
+    _put(rec.copyWith(status: DownloadStatus.failed, error: () => err));
+    if (!_disposed) notifyListeners();
   }
 
   /// Apply progress events from the native torrent download engine onto records
@@ -566,16 +641,23 @@ class DownloadManager extends ChangeNotifier {
       for (final entity in dir.listSync()) {
         if (entity is! File || !entity.path.endsWith('.json')) continue;
         try {
-          final m = jsonDecode(await entity.readAsString()) as Map;
-          final id = m['id'] as String?;
+          final decoded = jsonDecode(await entity.readAsString());
+          // Per-field fail-closed (siklus192): one mistyped
+          // legacy field must not throw away a marker that
+          // is deleted right after this block, losing a
+          // completion that already happened offline.
+          String? strField(Map m, String key) =>
+              m[key] is String ? m[key] as String : null;
+          final m = decoded is Map ? decoded : const {};
+          final id = strField(m, 'id');
           final rec = id == null ? null : _records[id];
           if (rec != null &&
               rec.status != DownloadStatus.done &&
               rec.status != DownloadStatus.canceled) {
-            final status = m['status'] as String?;
+            final status = strField(m, 'status');
             if (status == 'done') {
               _candidates.remove(id);
-              var path = m['filePath'] as String?;
+              var path = strField(m, 'filePath');
               // App was killed before the live finalize ran — remux + move now.
               if (path != null && m['needsFinalize'] == true) {
                 _put(
@@ -584,14 +666,15 @@ class DownloadManager extends ChangeNotifier {
                 notifyListeners();
                 final finalized = await _finalizeHls(
                   path,
-                  customUri: ResourceUri.fromNullable(m['customUri'] as String?),
-                  subDir: m['sharedSubDir'] as String?,
+                  customUri:
+                      ResourceUri.fromNullable(strField(m, 'customUri')),
+                  subDir: strField(m, 'sharedSubDir'),
                 );
                 if (finalized != null) path = finalized;
               }
               await _markDone(rec, path);
             } else if (status == 'failed') {
-              final err = m['error'] as String? ?? 'Download failed';
+              final err = strField(m, 'error') ?? 'Download failed';
               ErrorReporting.error(
                 '[download] HLS failed (finished offline) — '
                 '${rec.showTitle} · ${rec.episodeTitle}: $err');
@@ -1541,14 +1624,22 @@ class DownloadManager extends ChangeNotifier {
         'listDownloadVolumes',
       );
       if (raw == null) return const [];
-      return raw.map((e) {
-        final m = (e as Map).cast<String, dynamic>();
-        return (
-          path: m['path'] as String,
-          label: (m['label'] as String?) ?? 'Storage',
-          removable: (m['removable'] as bool?) ?? false,
-        );
-      }).toList();
+      // Per-entry fail-closed: one malformed native entry must not
+      // discard every valid volume (the TV picker would go empty).
+      final volumes = <({String path, String label, bool removable})>[];
+      for (final e in raw) {
+        if (e is! Map) continue;
+        final path = e['path'];
+        if (path is! String || path.isEmpty) continue;
+        final label = e['label'];
+        final removable = e['removable'];
+        volumes.add((
+          path: path,
+          label: label is String ? label : 'Storage',
+          removable: removable is bool ? removable : false,
+        ));
+      }
+      return volumes;
     } catch (_) {
       return const [];
     }
@@ -2336,7 +2427,7 @@ class DownloadManager extends ChangeNotifier {
       return;
     }
     _records.remove(rec.id);
-    await _box.delete(rec.id);
+    await _openBoxOrNull?.delete(rec.id);
     notifyListeners();
   }
 
@@ -2469,7 +2560,7 @@ class DownloadManager extends ChangeNotifier {
       _records.remove(id);
       _candidates.remove(id);
       _tasks.remove(id);
-      await _box.delete(id);
+      await _openBoxOrNull?.delete(id);
     }
     notifyListeners();
   }
@@ -2766,7 +2857,7 @@ class DownloadManager extends ChangeNotifier {
 
   void _put(DownloadRecord rec) {
     _records[rec.id] = rec;
-    _box.put(rec.id, rec.toMap());
+    _openBoxOrNull?.put(rec.id, rec.toMap());
   }
 
   /// Deterministic record id. Includes the SHOW id because providers like
@@ -2924,4 +3015,20 @@ class DownloadManager extends ChangeNotifier {
       return _height(b).compareTo(_height(a)); // tie → higher quality
     });
   }
+}
+
+/// Whitelist adapter over the `downloads` box: only the
+/// Map/dynamic/Object?/Object spellings reach here (see
+/// [DownloadManager._openBoxOrNull]).
+class _DownloadsBox {
+  _DownloadsBox(this._box);
+
+  final Box<dynamic> _box;
+
+  Iterable<Map> get values =>
+      _box.values.whereType<Map>().where((raw) => raw['id'] is String);
+
+  Future<void> put(Object key, Map value) => _box.put(key, value);
+
+  Future<void> delete(Object key) => _box.delete(key);
 }

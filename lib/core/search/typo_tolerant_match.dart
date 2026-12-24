@@ -45,6 +45,10 @@ int typoBudgetFor(String token) {
 /// soon as the distance is proven to exceed it, so long titles
 /// stay cheap. Exact when the result is `<= max`.
 int boundedEditDistance(String a, String b, int max) {
+  // A negative budget is invalid input, never an exact match:
+  // fail closed with a positive sentinel so no caller can read
+  // distance 0 (or a negative value) as within budget.
+  if (max < 0) return 1;
   if (a == b) return 0;
   final la = a.length;
   final lb = b.length;
@@ -88,7 +92,13 @@ int boundedEditDistance(String a, String b, int max) {
 double tokenMatchScore(String queryToken, String titleToken) {
   if (queryToken.isEmpty || titleToken.isEmpty) return 0;
   if (queryToken == titleToken) return 1;
-  if (queryToken.length >= 3 && titleToken.startsWith(queryToken)) {
+  // Numeric tokens are identities (see typoBudgetFor): a numeric
+  // prefix such as 202 must not match 2024, or a saved search for
+  // one season/year alerts on another. Exact numeric equality
+  // above still scores 1.
+  if (queryToken.length >= 3 &&
+      !RegExp(r'^\p{N}+$', unicode: true).hasMatch(queryToken) &&
+      titleToken.startsWith(queryToken)) {
     return 0.9;
   }
   final budget = typoBudgetFor(queryToken);

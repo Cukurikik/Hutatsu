@@ -17,10 +17,54 @@ import '../models/watch_status.dart';
 import '../zmode/simkl_catalogue.dart';
 import '../platform/apple_tv.dart';
 import 'tracker.dart';
+import 'tracker_avatar_url.dart';
 import 'tracker_login_bridge.dart';
 import 'simkl_playback_session.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+/// jarum147: the simkl box may already be open as a
+/// typed box, or not open at all. A plain Hive.box call
+/// then throws HiveError, aborting the S48 fail-closed
+/// session reads (disconnected / defaults, never a cast
+/// throw) and every write/delete. Only the untyped /
+/// Object spellings can hold our mixed session values;
+/// any other open type (or closed) reads as the caller's
+/// default and writes/deletes are zero-write, foreign
+/// box untouched.
+class _SimklBox {
+  const _SimklBox();
+
+  Box<dynamic>? get _raw {
+    if (!Hive.isBoxOpen(SimklService.boxName)) return null;
+    try {
+      return Hive.box<dynamic>(SimklService.boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(SimklService.boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(SimklService.boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  dynamic get(dynamic key, {dynamic defaultValue}) =>
+      _raw?.get(key, defaultValue: defaultValue) ?? defaultValue;
+
+  Future<void> put(dynamic key, dynamic value) async {
+    await _raw?.put(key, value);
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _raw?.delete(key);
+  }
+}
 
 /// Simkl tracker (movies + TV + anime). OAuth2 authorization-code with a client
 /// secret; tokens don't expire. Every API call carries `Authorization: Bearer`
@@ -57,11 +101,40 @@ class SimklService extends ChangeNotifier implements Tracker {
   static const String boxName = 'simkl';
   static const String _api = 'https://api.simkl.com';
 
+  /// S75: a viewer label is stored and shown verbatim, so
+  /// control, bidi-override/isolate, zero-width/BOM/
+  /// soft-hyphen characters and overlong labels fail
+  /// closed to null instead of spoofing the profile label
+  /// (fake line, reversed text; see Discord S73). ZWNJ/ZWJ
+  /// (U+200C/U+200D) stay valid for script/emoji names.
+  static String? _cleanLabel(dynamic v) {
+    if (v is! String || v.trim().isEmpty) return null;
+    final s = v.trim();
+    if (s.runes.length > 64) return null;
+    for (final r in s.runes) {
+      if (r <= 0x1F ||
+          (r >= 0x7F && r <= 0x9F) ||
+          r == 0x00AD ||
+          r == 0x061C ||
+          r == 0x180E ||
+          r == 0x200B ||
+          r == 0x200E ||
+          r == 0x200F ||
+          (r >= 0x202A && r <= 0x202E) ||
+          r == 0x2060 ||
+          (r >= 0x2066 && r <= 0x2069) ||
+          r == 0xFEFF) {
+        return null;
+      }
+    }
+    return s;
+  }
+
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box get _box => Hive.box(boxName);
+  _SimklBox get _box => const _SimklBox();
 
   @override
   String get displayName => 'Simkl';
@@ -80,21 +153,16 @@ class SimklService extends ChangeNotifier implements Tracker {
     // no viewer/token (review48 jarum 2, review49 jarum 1).
     return token is String &&
         token.trim().isNotEmpty &&
-        viewer is String &&
-        viewer.trim().isNotEmpty;
+        _cleanLabel(viewer) != null;
   }
 
   @override
-  String? get viewerName {
-    final v = _box.get('viewerName');
-    return v is String && v.trim().isNotEmpty ? v.trim() : null;
-  }
+  String? get viewerName => _cleanLabel(_box.get('viewerName'));
 
   @override
   ImageUrl? get viewerAvatar {
     final v = _box.get('viewerAvatar');
-    return ImageUrl.fromNullable(
-        v is String && v.trim().isNotEmpty ? v.trim() : null);
+    return ImageUrl.fromNullable(cleanTrackerAvatarUrl(v));
   }
 
   @override
@@ -244,11 +312,8 @@ class SimklService extends ChangeNotifier implements Tracker {
       hasPendingLogin: _exchangingGeneration != _loginGeneration &&
           (_pending != null || _box.get('loginStartedAt') != null),
       pendingSince: _pendingSince ??
-          DateTime.fromMillisecondsSinceEpoch(
-            _box.get('loginStartedAt') is int
-                ? _box.get('loginStartedAt') as int
-                : 0,
-          ),
+          trackerPendingSinceOrEpoch(
+              _box.get('loginStartedAt'), DateTime.now()),
       now: DateTime.now(),
       requireState: true,
       expectedState:
@@ -411,8 +476,9 @@ class SimklService extends ChangeNotifier implements Tracker {
     notifyListeners();
   }
 
-  Future<void> _fetchViewer([int? generation]) async {
-    generation ??= _loginGeneration; // S56: see MAL.
+  // S66: generation required (single caller already threads
+  // it) — an omitted marker compiled silently before.
+  Future<void> _fetchViewer(int generation) async {
     try {
       final res = await _dio.post<dynamic>(
         '$_api/users/settings',
@@ -426,8 +492,9 @@ class SimklService extends ChangeNotifier implements Tracker {
       final user = rawUser is Map ? rawUser : null;
       // S53: mistyped viewer name is no viewer (see MAL).
       final viewer = user?['name'];
-      if (user != null && viewer is String && viewer.trim().isEmpty) {
-        // S55: explicit whitespace name clears retained viewer.
+      if (user != null && viewer is String && _cleanLabel(viewer) == null) {
+        // S55/S75: explicit whitespace or spoofing label
+        // clears retained viewer.
         // S56: recheck generation + value-match before each
         // delete (review55 jarum 1; see MAL).
         final retainedName = _box.get('viewerName');
@@ -442,19 +509,17 @@ class SimklService extends ChangeNotifier implements Tracker {
             _box.get('viewerAvatar') == retainedAvatar) {
           await _box.delete('viewerAvatar');
         }
-      } else if (user != null &&
-          viewer is String &&
-          viewer.trim().isNotEmpty) {
-        await _box.put('viewerName', viewer.trim());
+      } else if (user != null && _cleanLabel(viewer) != null) {
+        final cleanViewer = _cleanLabel(viewer)!;
+        await _box.put('viewerName', cleanViewer);
         if (generation != _loginGeneration) {
-          if (_box.get('viewerName') == viewer.trim()) {
+          if (_box.get('viewerName') == cleanViewer) {
             await _box.delete('viewerName');
           }
           return;
         }
-        final rawAv = user['avatar'];
-        final av =
-            rawAv is String && rawAv.trim().isNotEmpty ? rawAv.trim() : null;
+        // S83: avatar https-host fail-closed.
+        final av = cleanTrackerAvatarUrl(user['avatar']);
         if (av != null) {
           await _box.put('viewerAvatar', av);
           if (generation != _loginGeneration &&
@@ -533,13 +598,17 @@ class SimklService extends ChangeNotifier implements Tracker {
     return (bucket: bucket, ids: ids);
   }
 
+  // S66: generation required — the playback queue was the one
+  // caller that omitted it (its own check-to-headers segment
+  // is synchronous today, but a forgotten threading must be a
+  // compile error, not a silent cross-session write).
   Future<bool> _post(String path, Map<String, dynamic> body,
-      {int? generation}) async {
+      {required int generation}) async {
     // S63: generation marker for the write path — checked in
     // the same synchronous segment that reads the token into
     // the headers, so a same-value re-login between write
     // steps cannot let a later step land cross-session.
-    if (generation != null && generation != _loginGeneration) {
+    if (generation != _loginGeneration) {
       return false;
     }
     try {
@@ -580,7 +649,7 @@ class SimklService extends ChangeNotifier implements Tracker {
   Future<bool> _addToList(
     ({String bucket, Map<String, dynamic> ids})? t,
     String simklStatus, {
-    int? generation,
+    required int generation,
   }) async {
     if (t == null) return false;
     return _post(
@@ -664,7 +733,8 @@ class SimklService extends ChangeNotifier implements Tracker {
             token != _box.get('accessToken')) {
           return;
         }
-        await _post('/scrobble/$action', {...body, 'progress': progress});
+        await _post('/scrobble/$action', {...body, 'progress': progress},
+            generation: generation);
         if (action != 'start') invalidateListCache();
       }));
     });
@@ -847,7 +917,7 @@ class SimklService extends ChangeNotifier implements Tracker {
     if (!isConnected) return;
     // A pinned id wins over id resolution, exactly as in updateEntry — without
     // it a corrected match removes whatever the app originally guessed.
-    final pinned = int.tryParse(pinnedId ?? '');
+    final pinned = trackerPositiveIdText(pinnedId);
     final ({String bucket, Map<String, dynamic> ids})? t = pinned != null
         ? (bucket: 'shows', ids: <String, dynamic>{'simkl': '$pinned'})
         : _target(malId, tmdbId, tmdbIsTv, imdbId);
@@ -865,15 +935,35 @@ class SimklService extends ChangeNotifier implements Tracker {
   /// Expand a Simkl `poster` path (e.g. `12/12abcd0e1f2a3b4c`) into a full CDN
   /// url. Simkl serves posters from `simkl.in/posters/<path>_<size>.jpg`; `_m`
   /// is the medium thumbnail. Already-absolute urls pass through unchanged.
-  static ImageUrl? _posterUrl(Object? poster) {
-    if (poster is! String || poster.isEmpty) return null;
-    if (poster.startsWith('http')) return ImageUrl(poster);
-    return ImageUrl('https://simkl.in/posters/${poster}_m.jpg');
+  static ImageUrl? _posterUrl(Object? rawPoster) {
+    // S101 jarum101: poster spasi tepi kosong (pola
+    // cover S100) — trim dulu, internal tetap ditolak.
+    if (rawPoster is! String) return null;
+    final poster = rawPoster.trim();
+    if (poster.isEmpty) return null;
+    // S95 jarum95: prefix 'http' menerima httpx:// dan
+    // path '../' lolos ke URL simkl.in — hanya http(s)
+    // berhost atau path poster relatif kanonik.
+    final uri = Uri.tryParse(poster);
+    if (uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.isNotEmpty &&
+        !poster.contains(RegExp(r'\s'))) {
+      return ImageUrl(poster);
+    }
+    if (RegExp(r'^[A-Za-z0-9][A-Za-z0-9/_-]*$').hasMatch(poster) &&
+        !poster.contains('..')) {
+      return ImageUrl('https://simkl.in/posters/${poster}_m.jpg');
+    }
+    return null;
   }
 
   /// Map a Simkl list name to our [WatchStatus]. `notinteresting` collapses to
   /// dropped; unknown values yield null (the entry is skipped).
-  static WatchStatus? _statusFromSimkl(String? status) => switch (status) {
+  // S99 jarum99: status ' Watching '/'COMPLETED' entri
+  // dibuang senyap — definisi enum kanonik.
+  static WatchStatus? _statusFromSimkl(Object? status) =>
+      switch (trackerEnumText(status)) {
     'watching' => WatchStatus.watching,
     'plantowatch' => WatchStatus.planning,
     'completed' => WatchStatus.completed,
@@ -885,10 +975,14 @@ class SimklService extends ChangeNotifier implements Tracker {
   /// Simkl returns several numeric fields as STRINGS (e.g. `ids.mal:"16498"`),
   /// so a plain `as num?` cast THROWS and would blank the whole list. Parse
   /// defensively — accept num or numeric string, else null.
-  static int? _asInt(Object? v) =>
-      v is num ? v.toInt() : (v is String ? int.tryParse(v) : null);
-  static double? _asDouble(Object? v) =>
-      v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null);
+  // S93 jarum93: _asInt dihapus — id/progress/total kini
+  // satu definisi kanonik tracker.dart, bukan tryParse
+  // yang menerima negatif/pecahan/'+3'/'0x10'.
+  // S94 jarum94: 'NaN'/'Infinity' lolos _asDouble dan
+  // score<=0 false untuk NaN — hanya finite yang sah.
+  // S100 jarum100: '8e0'/'+8' lolos tryParse longgar —
+  // definisi desimal kanonik tracker.dart.
+  static double? _asDouble(Object? v) => trackerFiniteDoubleText(v);
 
   /// The last parsed library, and when it landed.
   ///
@@ -988,7 +1082,7 @@ class SimklService extends ChangeNotifier implements Tracker {
         if (list is! List) return;
         for (final e in list) {
           if (e is! Map) continue;
-          final status = _statusFromSimkl(e['status'] as String?);
+          final status = _statusFromSimkl(e['status']);
           if (status == null) continue;
           // Media nests under "show" (anime/shows) or "movie"; some variants
           // inline the fields on the entry itself.
@@ -1002,35 +1096,47 @@ class SimklService extends ChangeNotifier implements Tracker {
           // Simkl is inconsistent about this key: the sync endpoints answer
           // with `simkl`, /search/* with `simkl_id`. Accept either everywhere
           // rather than guess per endpoint.
-          final simklId = _asInt(ids['simkl'] ?? ids['simkl_id']);
-          final malId = anime ? _asInt(ids['mal']) : null;
-          final tmdbId = anime ? null : _asInt(ids['tmdb']);
+          // S92 jarum92: id _asInt menerima pecahan dipotong/
+          // -3/0/'+55'/'0x10' — definisi kanonik (string digit
+          // ids.mal nyata tetap utuh); tanpa id valid apa pun
+          // baris dibuang, bukan fallback out.length mengarang
+          // identitas yang bertabrakan antar-refresh.
+          // S97 jarum97: ids.simkl rusak tidak memblokir
+          // simkl_id sah (?? hanya menangkap null).
+          final simklId = trackerPositiveIdText(ids['simkl']) ??
+              trackerPositiveIdText(ids['simkl_id']);
+          final malId = anime ? trackerPositiveIdText(ids['mal']) : null;
+          final tmdbId = anime ? null : trackerPositiveIdText(ids['tmdb']);
+          if (simklId == null && malId == null && tmdbId == null) continue;
           // The user's own list is the best id map we get: these are the
           // titles they actually open, and every entry carries both ids. Free
           // here, saves a lookup later.
           if (tmdbId != null && simklId != null) {
             SimklCatalogue.rememberSimklId(TmdbId(tmdbId), simklId);
           }
-          final title = (media['title'] as String?) ??
-              (e['title'] as String?) ??
+          // S97 jarum97: title media kosong/spasi tidak
+          // memblokir title entry sah.
+          final title = trackerEntryTitleText(media['title']) ??
+              trackerEntryTitleText(e['title']) ??
               'Unknown';
 
-          final rawScore = _asDouble(e['user_rating']);
-          final score = (rawScore == null || rawScore <= 0) ? null : rawScore;
+          final score = trackerScore10(_asDouble(e['user_rating']));
 
           // Simkl dates arrive as strings; last_watched_at is the meaningful
           // "updated", with the watchlist-added date as the fallback for
           // something planned but never watched.
-          final updatedRaw = (e['last_watched_at'] ?? e['added_to_watchlist_at'])
-              ?.toString();
+          // S96 jarum96: last_watched num/Map tidak jadi
+          // tanggal karangan / memblokir fallback added.
           out.add(TrackerListItem(
-            updatedAt: updatedRaw == null
-                ? null
-                : DateTime.tryParse(updatedRaw.replaceFirst(' ', 'T')),
+            updatedAt: trackerDateText(e['last_watched_at']) ??
+                trackerDateText(e['added_to_watchlist_at']),
             item: MediaItem(
-              id: EntityId('tracker:simkl:${simklId ?? malId ?? tmdbId ?? out.length}'),
+              id: EntityId('tracker:simkl:${simklId ?? malId ?? tmdbId}'),
               title: title,
-              cover: ImageUrl.fromNullable(_posterUrl(media['poster'])),
+              // S99 jarum99: poster media rusak tidak
+              // memblokir poster entry sah.
+              cover: ImageUrl.fromNullable(
+                  _posterUrl(media['poster']) ?? _posterUrl(e['poster'])),
               url: WebUrl(''),
               type: type,
               sourceId: SourceId(''),
@@ -1039,14 +1145,17 @@ class SimklService extends ChangeNotifier implements Tracker {
               tmdbIsTv: isTv,
             ),
             status: status,
-            progress: _asInt(e['watched_episodes_count']),
+            progress: trackerCountText(e['watched_episodes_count']),
             score: score,
             tmdbIsTv: isTv,
             // `extended=full` carries the total on both the entry and the
             // nested media; take whichever is present. No next-airing field
             // exists on this endpoint, so that stays null.
-            totalEpisodes: _asInt(
-                e['total_episodes_count'] ?? media['total_episodes_count']),
+            // S97 jarum97: total entry rusak tidak
+            // memblokir total media sah.
+            totalEpisodes:
+                trackerPositiveIdText(e['total_episodes_count']) ??
+                    trackerPositiveIdText(media['total_episodes_count']),
           ));
         }
       }
@@ -1060,9 +1169,9 @@ class SimklService extends ChangeNotifier implements Tracker {
 
       ErrorReporting.debug(
         '[simkl] fetchList: ${out.length} items '
-        '(anime=${(data['anime'] as List?)?.length ?? 0} '
-        'shows=${(data['shows'] as List?)?.length ?? 0} '
-        'movies=${(data['movies'] as List?)?.length ?? 0})',
+        '(anime=${data['anime'] is List ? (data['anime'] as List).length : 0} '
+        'shows=${data['shows'] is List ? (data['shows'] as List).length : 0} '
+        'movies=${data['movies'] is List ? (data['movies'] as List).length : 0})',
       );
       if (!stillCurrent()) return const [];
       _listCache = out;
@@ -1100,7 +1209,7 @@ class SimklService extends ChangeNotifier implements Tracker {
     // icon never changed and the sync looked like it had failed. The library
     // already carries `tmdbId` for both buckets (see parseBucket), so there is
     // nothing extra to fetch.
-    final pinned = int.tryParse(pinnedId ?? '');
+    final pinned = trackerPositiveIdText(pinnedId);
     if (malId == null && pinned == null && tmdbId == null) return null;
     // S62: generation + token capture — fetchList failing closed
     // covers a swap during its request, this covers a same-value
@@ -1168,7 +1277,7 @@ class SimklService extends ChangeNotifier implements Tracker {
     invalidateListCache();
     if (kind == MediaKind.manga) return; // Simkl has no manga/novel API
     if (!isConnected) return;
-    final pinned = int.tryParse(pinnedId ?? '');
+    final pinned = trackerPositiveIdText(pinnedId);
     final ({String bucket, Map<String, dynamic> ids})? target = pinned != null
         ? (bucket: 'shows', ids: <String, dynamic>{'simkl': '$pinned'})
         : _target(malId, tmdbId, tmdbIsTv, imdbId);
@@ -1245,14 +1354,18 @@ class SimklService extends ChangeNotifier implements Tracker {
         // /search/* returns `simkl_id`, not `simkl` — reading only the latter
         // silently dropped EVERY search result, for anime as well as movies,
         // so "Change match" always said "No matches found".
-        final simkl = _asInt(ids['simkl'] ?? ids['simkl_id']);
+        final simkl = trackerPositiveId(ids['simkl'] ?? ids['simkl_id']);
         if (simkl == null) continue;
-        final total = _asInt(e['total_episodes']) ?? _asInt(e['episodes']);
-        final year = _asInt(e['year']);
+        // S92 jarum92: total/year kanonik positif saja,
+        // pecahan/negatif tidak dipotong/ditampilkan.
+        final total = trackerPositiveIdText(e['total_episodes']) ??
+            trackerPositiveIdText(e['episodes']);
+        final year = trackerPositiveIdText(e['year']);
         out.add(TrackerSearchResult(
           trackerName: displayName,
           id: EntityId('$simkl'),
-          title: '${e['title'] ?? 'Unknown'}',
+          // S102 jarum102: pola MAL search di atas.
+          title: trackerEntryTitleText(e['title']) ?? 'Unknown',
           cover: ImageUrl.fromNullable(_posterUrl(e['poster'])),
           subtitle: year == null ? null : '$year',
           maxEpisodes: (total != null && total > 0) ? total : null,
@@ -1277,8 +1390,8 @@ class SimklService extends ChangeNotifier implements Tracker {
 
     return {
       'accessToken': str('accessToken'),
-      'viewerName': str('viewerName'),
-      'viewerAvatar': str('viewerAvatar'),
+      'viewerName': _cleanLabel(_box.get('viewerName')),
+      'viewerAvatar': cleanTrackerAvatarUrl(str('viewerAvatar')),
     };
   }
 
@@ -1289,12 +1402,10 @@ class SimklService extends ChangeNotifier implements Tracker {
     // poisoning the box (cast crash on every later read).
     final token = s['accessToken'];
     if (token is! String || token.trim().isEmpty) return;
-    String? cleanStr(Object? v) =>
-        v is String && v.trim().isNotEmpty ? v.trim() : null;
-    final clean = <String, Object?>{
+    final clean = <String, dynamic>{
       'accessToken': token.trim(),
-      'viewerName': cleanStr(s['viewerName']),
-      'viewerAvatar': cleanStr(s['viewerAvatar']),
+      'viewerName': _cleanLabel(s['viewerName']),
+      'viewerAvatar': cleanTrackerAvatarUrl(s['viewerAvatar']),
     };
     // S43: import cancels a pending connect; a disconnect
     // during the puts aborts it (no resurrection).

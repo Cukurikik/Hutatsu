@@ -33,7 +33,7 @@ class TvPlaybackPrefs {
     }
   }
 
-  Box get _box => Hive.box(boxName);
+  _TvPlaybackBox get _box => const _TvPlaybackBox();
 
   /// Null while identity is unloaded: no bucket is read or written.
   String? get _scope {
@@ -86,5 +86,43 @@ class TvPlaybackPrefs {
     ]) {
       await _box.delete('$scope::$field');
     }
+  }
+}
+
+// Siklus157: box tv_playback_prefs yang terbuka tipe
+// asing/tertutup fail-closed safe default, bukan throw
+// HiveError mentah dari Hive.box polos. Hanya ejaan
+// dynamic/Object?/Object yang sah dibaca-ditulis; tipe
+// asing zero-write, box asing utuh.
+class _TvPlaybackBox {
+  const _TvPlaybackBox();
+
+  Box<dynamic>? get _raw {
+    if (!Hive.isBoxOpen(TvPlaybackPrefs.boxName)) return null;
+    try {
+      return Hive.box<dynamic>(TvPlaybackPrefs.boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(TvPlaybackPrefs.boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(TvPlaybackPrefs.boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  dynamic get(dynamic key) => _raw?.get(key);
+
+  Future<void> put(dynamic key, dynamic value) async {
+    await _raw?.put(key, value);
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _raw?.delete(key);
   }
 }

@@ -91,6 +91,23 @@ const int trackerMaxCodeLength = 4096;
 /// connect() timeout: after this, a returning link is late, not valid.
 const Duration trackerLoginWindow = Duration(minutes: 3);
 
+/// S120 jarum120: penanda loginStartedAt dari box hanya
+/// int epoch-ms sah tidak melampaui now+jendela — int
+/// raksasa/negatif throw RangeError di
+/// DateTime.fromMillisecondsSinceEpoch (tak tertangkap
+/// di _handleRedirect MAL/Simkl), masa-depan jauh
+/// memperpanjang jendela login tanpa batas. Rusak jadi
+/// epoch: rejectedExpired fail-closed, sama seperti
+/// bukan-int sebelumnya.
+DateTime trackerPendingSinceOrEpoch(Object? raw, DateTime now) =>
+    (raw is int &&
+            raw >= 1 &&
+            raw <=
+                now.millisecondsSinceEpoch +
+                    trackerLoginWindow.inMilliseconds)
+        ? DateTime.fromMillisecondsSinceEpoch(raw)
+        : DateTime.fromMillisecondsSinceEpoch(0);
+
 /// Compare two state values without an early exit on the first differing
 /// character. (Dart cannot promise machine-level constant time; this just
 /// avoids the obvious prefix oracle of `==` on a secret nonce.)

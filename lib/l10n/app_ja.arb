@@ -2813,7 +2813,13 @@
 	"seanimeInstallInvalidUrl": "公開 https のマーケットプレイスまたはマニフェスト URL を入力してください。",
 	"seanimeInstallNotMarketplace": "その URL は Seanime マーケットプレイスを返しませんでした。",
 	"seanimeInstallNoSupportedFiltered": "そのマーケットプレイスには対応する拡張機能がありません（{count} 件除外：オンラインストリームとマンガのプロバイダーのみ対応）。",
-	"@seanimeInstallNoSupportedFiltered": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeInstallNoSupported": "そのマーケットプレイスには対応する拡張機能がありません。",
 	"seanimeInstallNotManifest": "その URL は Seanime 拡張機能マニフェストを返しませんでした。",
 	"seanimeInstallManifestRefreshKept": "そのマニフェストを更新できませんでした。インストール済みのコピーを保持しました。",
@@ -2821,12 +2827,24 @@
 	"seanimeInstallRepositoryRemoved": "このリポジトリは削除されました。",
 	"seanimeInstallExtensionGone": "この拡張機能はリポジトリにありません。",
 	"seanimeInstallUnsupportedLanguage": "対応していない拡張機能の言語です：{detail}。",
-	"@seanimeInstallUnsupportedLanguage": {"placeholders": {"detail": {"type": "String"}}},
+	"@seanimeInstallUnsupportedLanguage": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"seanimeInstallFlaggedToggleOff": "この拡張機能は18+と表示されており、18+ソースのトグルがオフです。",
 	"seanimeInstallManifestNotJson": "拡張機能マニフェストは有効な JSON ではありません。",
 	"seanimeInstallCodeTooLarge": "拡張機能のコードが大きすぎます。",
 	"seanimeInstallUnsupportedType": "対応していない Seanime 拡張機能タイプです：{detail}。オンラインストリームとマンガのプロバイダーのみ対応しています。",
-	"@seanimeInstallUnsupportedType": {"placeholders": {"detail": {"type": "String"}}},
+	"@seanimeInstallUnsupportedType": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"seanimeInstallUnsupportedTypeUnknown": "対応していない Seanime 拡張機能タイプです。",
 	"seanimeInstallManifestTypeMismatch": "拡張機能マニフェストのタイプがマーケットプレイスの項目と一致しません。",
 	"seanimeInstallManifestNoId": "拡張機能マニフェストに id がありません。",
@@ -2838,7 +2856,13 @@
 	"seanimeInstallTimedOut": "リクエストがタイムアウトしました。",
 	"seanimeInstallFileTooLarge": "そのファイルは大きすぎます。",
 	"seanimeInstallHttpStatus": "ホストは HTTP {status} を返しました。",
-	"@seanimeInstallHttpStatus": {"placeholders": {"status": {"type": "int"}}},
+	"@seanimeInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeInstallRequestFailed": "リクエストに失敗しました。",
 	"seanimeInstallTooManyRedirects": "リダイレクトが多すぎます。",
 	"shosetsuInstallInvalidUrl": "公開 https の Shosetsu リポジトリ URL を入力してください。",
@@ -2847,7 +2871,16 @@
 	"shosetsuInstallRepositoryRemoved": "このリポジトリは削除されました。",
 	"shosetsuInstallExtensionGone": "この拡張機能はリポジトリにありません。",
 	"shosetsuInstallLibraryVersionUnsupported": "この拡張機能には Shosetsu ライブラリ {version} が必要です。このホストは {supported} に対応しています。",
-	"@shosetsuInstallLibraryVersionUnsupported": {"placeholders": {"version": {"type": "String"}, "supported": {"type": "String"}}},
+	"@shosetsuInstallLibraryVersionUnsupported": {
+		"placeholders": {
+			"version": {
+				"type": "String"
+			},
+			"supported": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuInstallFlaggedToggleOff": "この拡張機能は18+と表示されており、18+ソースのトグルがオフです。",
 	"shosetsuInstallExtensionHashMismatch": "ダウンロードした拡張機能が宣言されたハッシュと一致しません。",
 	"shosetsuInstallLibraryHashMismatch": "ダウンロードしたライブラリが宣言されたハッシュと一致しません。",
@@ -2858,14 +2891,26 @@
 	"shosetsuInstallHeaderVersionMismatch": "拡張機能ヘッダーのバージョンがインデックスと一致しません。",
 	"shosetsuInstallHeaderLibraryVersionMismatch": "拡張機能ヘッダーのライブラリバージョンがインデックスと一致しません。",
 	"shosetsuInstallMissingLibrary": "MissingExtensionLibrary: {detail}",
-	"@shosetsuInstallMissingLibrary": {"placeholders": {"detail": {"type": "String"}}},
+	"@shosetsuInstallMissingLibrary": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuInstallNotIndex": "その URL は Shosetsu リポジトリインデックスを返しませんでした。",
 	"shosetsuInstallOnlyPublicHttps": "追加できるのは公開 https URL のみです。",
 	"shosetsuInstallRateLimited": "ホストがリクエストを制限しています。後でもう一度お試しください。",
 	"shosetsuInstallTimedOut": "リクエストがタイムアウトしました。",
 	"shosetsuInstallFileTooLarge": "そのファイルは大きすぎます。",
 	"shosetsuInstallHttpStatus": "ホストは HTTP {status} を返しました。",
-	"@shosetsuInstallHttpStatus": {"placeholders": {"status": {"type": "int"}}},
+	"@shosetsuInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuInstallRequestFailed": "リクエストに失敗しました。",
 	"shosetsuInstallTooManyRedirects": "リダイレクトが多すぎます。",
 	"nuvioScrapersCount": "スクレイパー {count} 件",
@@ -4141,7 +4186,16 @@
 	"meteredDownloadAnyway": "Download anyway",
 	"meteredWaitWifi": "Wait for Wi-Fi",
 	"offlineReadySummary": "{ready} ready offline · {attention} need attention",
-	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}},
+	"@offlineReadySummary": {
+		"placeholders": {
+			"ready": {
+				"type": "int"
+			},
+			"attention": {
+				"type": "int"
+			}
+		}
+	},
 	"echoLyricsEmpty": "歌詞はまだありません。この曲の .lrc ファイルを取り込んでください。",
 	"echoLyricsImport": ".lrc を取り込む",
 	"echoLyricsInvalid": "そのファイルを歌詞として読めませんでした。",
@@ -4156,7 +4210,13 @@
 	"portableExportTitle": "オープンフォーマットで書き出しますか？",
 	"portableExportWarning": "これらのファイルは暗号化されていません。入手した人はリスト、履歴、設定を読めます。パスワードとトークンは含まれません。",
 	"portableExportSaved": "{count, plural, one {{count}個の書き出しファイルを Downloads/Hutatsu に保存しました。} other {{count}個の書き出しファイルを Downloads/Hutatsu に保存しました。}}",
-	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"@portableExportSaved": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"humanErrorOffline": "接続がありません。インターネットを確認して、もう一度お試しください。",
 	"humanErrorTimeout": "時間がかかりすぎました。接続を確認して、もう一度お試しください。",
 	"humanErrorRateLimited": "現在リクエストが多すぎます。少し待ってから、もう一度お試しください。",
@@ -4165,8 +4225,7 @@
 	"humanErrorServer": "ソースのサーバーで問題が発生しました。少し待ってから、もう一度お試しください。",
 	"humanErrorInvalid": "そのデータを読み取れませんでした。リンクを確認するか、別のソースをお試しください。",
 	"humanErrorStorage": "このデバイスに保存できませんでした。空き容量を確保して、もう一度お試しください。",
-	"humanErrorUnknown": "問題が発生しました。もう一度お試しいただくか、別のソースをお試しください。"
-,
+	"humanErrorUnknown": "問題が発生しました。もう一度お試しいただくか、別のソースをお試しください。",
 	"brightnessSwipe": "明るさスワイプ",
 	"volumeSwipe": "音量スワイプ",
 	"swapBrightnessVolumeSides": "明るさと音量の側を入れ替え",
@@ -4174,18 +4233,41 @@
 	"gestureSensitivityLow": "低い",
 	"gestureSensitivityNormal": "通常",
 	"gestureSensitivityHigh": "高い",
-	"modePresetTitle": "Mode preset"
-,
+	"modePresetTitle": "Mode preset",
 	"detailOfflineTitle": "オフライン — 保存済みの詳細を表示中",
 	"detailOfflineBody": "保存日時 {saved}。再接続するまで、エピソード・チャプター・進捗が最新でない場合があります。",
-	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"@detailOfflineBody": {
+		"placeholders": {
+			"saved": {
+				"type": "String"
+			}
+		}
+	},
 	"detailOfflineJustNow": "たった今",
 	"detailOfflineMinutesAgo": "{minutes} 分前",
-	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"@detailOfflineMinutesAgo": {
+		"placeholders": {
+			"minutes": {
+				"type": "int"
+			}
+		}
+	},
 	"detailOfflineHoursAgo": "{hours} 時間前",
-	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"@detailOfflineHoursAgo": {
+		"placeholders": {
+			"hours": {
+				"type": "int"
+			}
+		}
+	},
 	"detailOfflineDaysAgo": "{days} 日前",
-	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"@detailOfflineDaysAgo": {
+		"placeholders": {
+			"days": {
+				"type": "int"
+			}
+		}
+	},
 	"music": "音楽",
 	"musicContinueListening": "続きを聴く",
 	"musicFavorites": "お気に入り",
@@ -4205,12 +4287,27 @@
 	"musicDownloadUnavailable": "ダウンロード（まだ有効ではありません）",
 	"musicClearHistory": "クリア",
 	"notificationsUnread": "通知、未読 {count} 件",
-	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
+	"@notificationsUnread": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"markRead": "既読にする",
 	"inboxDownloadDone": "ダウンロード完了",
 	"inboxDownloadFailed": "ダウンロード失敗",
 	"inboxExtensionsUpdatedBody": "{updated} 件更新 · {deferred} 件はソースで確認が必要",
-	"@inboxExtensionsUpdatedBody": {"placeholders": {"updated": {"type": "int"}, "deferred": {"type": "int"}}},
+	"@inboxExtensionsUpdatedBody": {
+		"placeholders": {
+			"updated": {
+				"type": "int"
+			},
+			"deferred": {
+				"type": "int"
+			}
+		}
+	},
 	"inboxPrivateHidden": "このモードでは通知は非表示です。",
 	"syncCenterTitle": "同期",
 	"syncCenterTileHint": "同期の状態と競合",
@@ -4219,11 +4316,29 @@
 	"syncCenterOtherDevicesBody": "他のデバイスはこのアプリに登録されていないため、ここに一覧表示できません。他のデバイスの変更は下に競合として表示されるか、同期中はプロフィールのリースを保持します。",
 	"syncCenterLastSyncNever": "このデバイスではまだ同期していません",
 	"syncCenterLastSync": "最終同期 {time}",
-	"@syncCenterLastSync": {"placeholders": {"time": {"type": "String"}}},
+	"@syncCenterLastSync": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	},
 	"syncCenterPending": "{count} 件が同期待ち",
-	"@syncCenterPending": {"placeholders": {"count": {"type": "int"}}},
+	"@syncCenterPending": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterConflicts": "競合 ({count})",
-	"@syncCenterConflicts": {"placeholders": {"count": {"type": "int"}}},
+	"@syncCenterConflicts": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterUpToDate": "すべて同期済みです",
 	"syncCenterSyncNow": "今すぐ同期",
 	"syncCenterSyncing": "同期中…",
@@ -4243,9 +4358,21 @@
 	"syncCenterDeleted": "削除済み",
 	"syncCenterEdited": "編集済み",
 	"syncCenterServerVersion": "バージョン {version}",
-	"@syncCenterServerVersion": {"placeholders": {"version": {"type": "int"}}},
+	"@syncCenterServerVersion": {
+		"placeholders": {
+			"version": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterDetected": "検出 {time}",
-	"@syncCenterDetected": {"placeholders": {"time": {"type": "String"}}},
+	"@syncCenterDetected": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	},
 	"syncCenterLeaseHeld": "プロフィールが他のデバイスで使用中です。一部の変更が待機しています。",
 	"syncCenterErrorGeneric": "前回の同期は完了しませんでした。変更はこのデバイスにキューされたままです。",
 	"syncCollectionReadingHistory": "読書履歴",
@@ -4272,8 +4399,7 @@
 	"accessibilitySessionOnly": "シークレットモードがオン：変更はこのセッションのみで保存されません。",
 	"accessibilitySaved": "アクセシビリティ設定を保存しました",
 	"accessibilitySessionApplied": "このセッションのみに適用しました",
-	"accessibilityUnsaved": "未保存の変更 — 適用まではプレビューのみ"
-,
+	"accessibilityUnsaved": "未保存の変更 — 適用まではプレビューのみ",
 	"dataSaver": "データセーバー",
 	"dataSaverSubtitle": "データ使用量を全体で抑えるスイッチ",
 	"dataSaverBlurb": "データセーバーがオンの間、以下のすべての画面で通信量を抑えます。保存済みの設定は変更されず、オフにすると元に戻ります。",
@@ -4282,8 +4408,7 @@
 	"dataSaverEffectImages": "ポスターと背景を一段小さいサイズで読み込む",
 	"dataSaverEffectDownloads": "スマートダウンロードとトレントはWi-Fiを待つ",
 	"dataSaverEffectTrailer": "詳細の予告編を自動再生しない",
-	"dataSaverManualNote": "プレーヤーで手動で高画質を選ぶことは可能です。データセーバーは自動選択のみを制限します。"
-,
+	"dataSaverManualNote": "プレーヤーで手動で高画質を選ぶことは可能です。データセーバーは自動選択のみを制限します。",
 	"scheduleExportFailed": "このデバイスではカレンダーを書き出せませんでした。",
 	"managedExtensionsChangelog": "変更履歴",
 	"echoLyricsTranslate": "翻訳",
@@ -4300,8 +4425,7 @@
 	"hapticIntensityLight": "弱",
 	"hapticIntensityFull": "強",
 	"spoilerShieldUnavailableSubtitle": "プロフィールが読み込まれるまでは利用できません。",
-	"modeIndicatorOffline": "オフライン"
-,
+	"modeIndicatorOffline": "オフライン",
 	"themeAndColour": "テーマと色",
 	"backgroundColour": "背景色",
 	"backgroundColourSubtitle": "すべての画面の背後に表示されます。オンの間、ホームと詳細では適応ティントを使います。文字が読めるよう暗く保たれます",
@@ -4375,8 +4499,7 @@
 	"coachMarkSettingsSearchTitle": "設定をすばやく見つける",
 	"coachMarkSettingsSearchBody": "上の検索ボックスに入力すると、すべてのセクションを開かずに設定へ直接移動できます。",
 	"coachMarkDownloadsTitle": "ダウンロードはここにあります",
-	"coachMarkDownloadsBody": "ダウンロードしたエピソードやチャプターがここに表示され、オフラインで再生できます。タイトルを開くとエピソードを管理できます。"
-,
+	"coachMarkDownloadsBody": "ダウンロードしたエピソードやチャプターがここに表示され、オフラインで再生できます。タイトルを開くとエピソードを管理できます。",
 	"globalCatalog": "グローバルカタログ",
 	"globalCatalogUnavailable": "グローバルカタログに接続できませんでした。",
 	"detailEpisodeSourceMatrixTitle": "エピソード × ソースの可用性",
@@ -4389,16 +4512,34 @@
 	"detailEpisodeSourceSubtitleNone": "このソースにはありません",
 	"detailEpisodeSourceAudioUnknown": "不明",
 	"detailEpisodeSourceUnknownEpisodes": "{count} エピソードが未確認です",
-	"@detailEpisodeSourceUnknownEpisodes": {"placeholders": {"count": {"type": "int"}}},
+	"@detailEpisodeSourceUnknownEpisodes": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"detailEpisodeSourceMoreSources": "他に {count} 件の既知のソースは表示されていません",
-	"@detailEpisodeSourceMoreSources": {"placeholders": {"count": {"type": "int"}}},
+	"@detailEpisodeSourceMoreSources": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"localLibraryTitle": "ローカルライブラリ",
 	"localLibrarySubtitle": "この端末のEPUB・CBZ・PDFファイル",
 	"localLibraryImport": "本をインポート",
 	"localLibraryEmpty": "ローカルの本はまだありません。EPUB・CBZ・PDFファイルをインポートしてください。",
 	"localLibraryGateClosed": "このプロフィールでは現在ローカルライブラリを利用できません。",
 	"localLibraryNoReader": "{format}用のリーダーはまだありません。ファイルはローカルライブラリに残ります。",
-	"@localLibraryNoReader": {"placeholders": {"format": {"type": "String"}}},
+	"@localLibraryNoReader": {
+		"placeholders": {
+			"format": {
+				"type": "String"
+			}
+		}
+	},
 	"localLibraryDeleteTitle": "この本を削除しますか？",
 	"localLibraryDeleteBody": "インポートしたファイルはこの端末から削除されます。",
 	"localLibraryDeleteFailed": "その本を削除できませんでした。",
@@ -4424,7 +4565,9 @@
 	"supportCooldown": "{seconds}秒待つ",
 	"@supportCooldown": {
 		"placeholders": {
-			"seconds": { "type": "int" }
+			"seconds": {
+				"type": "int"
+			}
 		}
 	},
 	"statsStreakToggle": "連続記録を表示",
@@ -4447,8 +4590,13 @@
 	"passwordFair": "普通",
 	"passwordStrong": "強い",
 	"passwordVeryStrong": "非常に強い",
-	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
-,
+	"@continueWithProvider": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"navStyleSection": "ナビゲーションスタイル",
 	"navStyleDock": "ドック",
 	"navStyleLiquidGlass": "リキッドグラス",
@@ -4505,9 +4653,21 @@
 	"profileTurnOffWhoWatchingBody": "アプリは起動時にPINなしで、アクティブなプロフィールを直接開きます。アプリ内でプロフィールを切り替える際のPINは有効なままです。",
 	"profileDeleteTitle": "プロフィールを削除しますか？",
 	"profileDeleteBody": "{name}と、その保存済みリストや進捗をこのアカウントから削除しますか？",
-	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"@profileDeleteBody": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileRecoveryTitle": "{name}はこのスマートフォンにのみあります",
-	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"@profileRecoveryTitle": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileRecoveryBody": "このプロフィールはクラウド同期にありません。オフラインで作成されたか、別のデバイスで削除された可能性があります。すべてのデバイスで使いたい場合のみ復元してください。ローカルデータはどちらでも安全です。",
 	"profileDontAskAgain": "今後表示しない",
 	"profileRestoreToCloud": "クラウドに復元",
@@ -4515,7 +4675,13 @@
 	"profileWhoWatching": "誰が見ていますか？",
 	"profilePickUpLeftOff": "続きから再開しましょう。",
 	"profileReadyNextWatch": "次の視聴の準備はいいですか、{name}さん？",
-	"@profileReadyNextWatch": {"placeholders": {"name": {"type": "String"}}},
+	"@profileReadyNextWatch": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileChooseWhoWatching": "誰が見ているか選んでください。各プロフィールには独自のリストと進捗があります。",
 	"profileAskWhoOnLaunch": "起動時に誰が見ているか尋ねる",
 	"profileAskWhoOnLaunchSubtitle": "オフの場合は、PINがあってもアクティブなプロフィールを直接開きます。",
@@ -4523,28 +4689,64 @@
 	"profileAskOnLaunchSubtitle": "アプリを開いたときにプロフィール選択画面を表示します。",
 	"profileCreateAnother": "このアカウントに別のプロフィールを作成",
 	"profileMaxReachedCount": "プロフィールの上限 {max} 件に達しました",
-	"@profileMaxReachedCount": {"placeholders": {"max": {"type": "int"}}},
+	"@profileMaxReachedCount": {
+		"placeholders": {
+			"max": {
+				"type": "int"
+			}
+		}
+	},
 	"profileMaxReached": "プロフィールの上限に達しました",
 	"profileManageProfiles": "プロフィールを管理",
 	"profileOtherProfiles": "その他のプロフィール",
 	"profileCurrentProfile": "現在のプロフィール",
 	"profileSwitchProfileAction": "プロフィールを切り替える",
 	"profileRecover": "{name}を復元",
-	"@profileRecover": {"placeholders": {"name": {"type": "String"}}},
+	"@profileRecover": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileAvailableDeviceOnly": "このデバイスでのみ利用可能",
 	"profileLockedProfile": "ロックされたプロフィール",
 	"profileSelectProfile": "プロフィール {name} を選択",
-	"@profileSelectProfile": {"placeholders": {"name": {"type": "String"}}},
+	"@profileSelectProfile": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileEditNamed": "{name}を編集",
-	"@profileEditNamed": {"placeholders": {"name": {"type": "String"}}},
+	"@profileEditNamed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileDeleteNamed": "{name}を削除",
-	"@profileDeleteNamed": {"placeholders": {"name": {"type": "String"}}},
+	"@profileDeleteNamed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileDefaultProfile": "デフォルトのプロフィール",
 	"profileLockSaveRecoveryCode": "復旧コードを保存",
 	"profileLockRecoveryCodePrivateBody": "このコードは秘密にしてください。このプロフィールのPINを忘れた場合に必要です。PINを変更するとこのコードも置き換わります。",
 	"profileLockSavedIt": "保存しました",
 	"profileLockDigitsEntered": "{count}桁入力済み",
-	"@profileLockDigitsEntered": {"placeholders": {"count": {"type": "int"}}},
+	"@profileLockDigitsEntered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockBackspace": "バックスペース",
 	"profileLockEnter46DigitPin": "4桁または6桁のPINを入力してください。",
 	"profileLockPreviousPinBody": "同期前にこのデバイスで別のPINを使っていた場合は、その以前のPINも入力してください。",
@@ -4552,7 +4754,13 @@
 	"profileLockForgotPin": "PINをお忘れですか？",
 	"profileLockEnterCurrentPin": "現在のPINを入力してください。",
 	"profileLockEnterAllDigits": "{length}桁すべて入力してください。",
-	"@profileLockEnterAllDigits": {"placeholders": {"length": {"type": "int"}}},
+	"@profileLockEnterAllDigits": {
+		"placeholders": {
+			"length": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockChoose46DigitPin": "4桁または6桁のPINを選んでください。",
 	"profileLockRemoveTitle": "プロフィールのロックを解除",
 	"profileLockEnableFingerprint": "指紋を有効化",
@@ -4563,7 +4771,13 @@
 	"profileLockFingerprintBody": "PINは引き続き使えます。他のデバイスはそれぞれの設定を保持します。",
 	"profileLockChoosePinLength": "PINの長さを選んでください",
 	"profileLockDigitsCount": "{length}桁",
-	"@profileLockDigitsCount": {"placeholders": {"length": {"type": "int"}}},
+	"@profileLockDigitsCount": {
+		"placeholders": {
+			"length": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockUseKeypad": "PINキーパッドを使う",
 	"profileLockUseLegacyPin": "旧PINを使う",
 	"profileLockEditCurrentPin": "現在のPINを編集",
@@ -4586,7 +4800,13 @@
 	"accountDeleteUnavailableProfile": "このプロフィールまたはモードでは削除できません。アカウントは削除されませんでした。",
 	"accountDeleteTitle": "アカウントを削除",
 	"accountDeleteBody": "Hutatsuアカウント（{email}）、すべてのプロフィール、ライブラリ、履歴、クラウドデータを完全に削除し、このデバイスからこのアカウントを削除します。これは元に戻せません。コピーが必要な場合は先にデータをエクスポートしてください。",
-	"@accountDeleteBody": {"placeholders": {"email": {"type": "String"}}},
+	"@accountDeleteBody": {
+		"placeholders": {
+			"email": {
+				"type": "String"
+			}
+		}
+	},
 	"accountDeleteTypeEmail": "確認のためメールアドレスを入力",
 	"accountDeleteTwoFactorCode": "二要素認証コード",
 	"accountDeleteMfaUnavailable": "二要素認証の状態を確認できないため、現在削除できません。アカウントは削除されませんでした。",
@@ -4596,10 +4816,22 @@
 	"modePresetSaver": "節約",
 	"modePresetLight": "軽量",
 	"modePresetApplyTitle": "{name}モード",
-	"@modePresetApplyTitle": {"placeholders": {"name": {"type": "String"}}},
+	"@modePresetApplyTitle": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"modePresetApplyBody": "このプリセットを画質・自動再生・予告編・シーク設定に適用しますか？個別の行は後から変更できます。",
 	"modePresetApplied": "{name}モードを適用しました",
-	"@modePresetApplied": {"placeholders": {"name": {"type": "String"}}},
+	"@modePresetApplied": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"modePresetLocked": "このプロフィールではモードプリセットがロックされています",
 	"modePresetIncognito": "シークレットモードではプリセットは保存されません。",
 	"modePresetSomeLocked": "一部のプリセットはこのプロフィールでロックされています。",
@@ -4620,7 +4852,13 @@
 	"accountDeleteSubtitle": "アカウントとクラウドデータを完全に削除",
 	"sourcePriorityDeadReason": "最近動作していません",
 	"sourcePriorityPlayedTimes": "{count}回再生",
-	"@sourcePriorityPlayedTimes": {"placeholders": {"count": {"type": "int"}}},
+	"@sourcePriorityPlayedTimes": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"sourcePrioritySlow": "遅い",
 	"sourcePriorityMoveFootnote": "ソースを移動すると、その位置に固定されます。その他は実際にうまくいった順に並びます。詳細画面で固定されたタイトルはこのリストを無視します。",
 	"sourcePriorityDragFootnote": "ソースをドラッグすると、その位置に固定されます。その他は実際にうまくいった順に並びます。詳細画面で固定されたタイトルはこのリストを無視します。",
@@ -4635,9 +4873,21 @@
 	"sourcePriorityStopsHereMove": "Auto Resolveはここで止まります · 使うには1つ上に移動してください",
 	"sourcePriorityStopsHereDrag": "Auto Resolveはここで止まります · 使うには1つ上にドラッグしてください",
 	"sourcePriorityMoveUp": "{name}を上に移動",
-	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
+	"@sourcePriorityMoveUp": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"sourcePriorityMoveDown": "{name}を下に移動",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"@sourcePriorityMoveDown": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"authVerificationMisconfigured": "ログイン確認が正しく設定されていません",
 	"authLoadSignInOptionsFailed": "ログイン方法を読み込めませんでした。接続を確認して再試行してください。",
 	"authCheckEmailConfirm": "メールを確認してアカウントを認証し、ログインしてください。",
@@ -4680,13 +4930,25 @@
 	"authAlreadyHaveAccount": "すでにアカウントをお持ちですか？",
 	"authCouldNotRestoreNames": "両方の名前を復元できませんでした。接続を確認してください。",
 	"authCouldNotOpenProviderSignIn": "{provider} のサインインを開けませんでした。接続を確認してもう一度お試しください。",
-	"@authCouldNotOpenProviderSignIn": {"placeholders": {"provider": {"type": "String"}}},
+	"@authCouldNotOpenProviderSignIn": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"authCouldNotLoadOtherSignIn": "他のサインイン方法を読み込めませんでした。",
 	"authOrContinueWith": "または次で続ける",
 	"authLibraryBackupIncomplete": "ライブラリのバックアップが未完了です。もう一度お試しください。",
 	"authLibrarySyncIncomplete": "ライブラリの同期が未完了です。もう一度お試しください。",
 	"authSessionExpiredReconnect": "セッションの有効期限が切れました。パスワードを入力して {account} に再接続し、ライブラリを同期してください。",
-	"@authSessionExpiredReconnect": {"placeholders": {"account": {"type": "String"}}},
+	"@authSessionExpiredReconnect": {
+		"placeholders": {
+			"account": {
+				"type": "String"
+			}
+		}
+	},
 	"authConnectionReady": "接続の準備ができました",
 	"authCheckingConnection": "接続を確認中",
 	"authAllSetWelcomeBack": "準備完了。おかえりなさい！",
@@ -4719,29 +4981,125 @@
 	"restoreNotificationFailed": "通知",
 	"restoreProfileSourceListsFailed": "プロフィールのソースリスト",
 	"restoreSourceReposFailed": "{name} リポジトリ",
-	"@restoreSourceReposFailed": {"placeholders": {"name": {"type": "String"}}},
+	"@restoreSourceReposFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceRepoFailed": "{name} リポジトリ: {detail}",
-	"@restoreSourceRepoFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceRepoFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreProviderRepoFailed": "プロバイダーリポジトリ: {detail}",
-	"@restoreProviderRepoFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreProviderRepoFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceRepositoryFailed": "{name} リポジトリ: {detail}",
-	"@restoreSourceRepositoryFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceRepositoryFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceExtensionFailed": "{name} 拡張機能: {detail}",
-	"@restoreSourceExtensionFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceExtensionFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceScraperFailed": "{name} スクレイパー: {detail}",
-	"@restoreSourceScraperFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceScraperFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceExtensionUnclaimedFailed": "{name} 拡張機能: {detail}（プロフィールがこのリポジトリを要求していません）",
-	"@restoreSourceExtensionUnclaimedFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceExtensionUnclaimedFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourcePluginFailed": "{name} プラグイン: {detail}",
-	"@restoreSourcePluginFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourcePluginFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceItemFailed": "{name} ソース: {detail}",
-	"@restoreSourceItemFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceItemFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreNovelSourceFailed": "ノベルソース: {detail}",
-	"@restoreNovelSourceFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreNovelSourceFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreProviderFailed": "プロバイダー: {detail}",
-	"@restoreProviderFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreProviderFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSmartCollectionsRefused": "スマートコレクション: {imported} 件を復元、{refused} 件を拒否（別プロフィール、破損、または上限超過）。",
-	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}},
+	"@restoreSmartCollectionsRefused": {
+		"placeholders": {
+			"imported": {
+				"type": "int"
+			},
+			"refused": {
+				"type": "int"
+			}
+		}
+	},
 	"stremioInstallInvalidUrl": "無効なアドオン URL です",
 	"stremioInstallUrlScheme": "アドオン URL は http:// または https:// で始まる必要があります",
 	"stremioInstallAlreadyInstalled": "アドオンはすでにインストールされています",
@@ -4866,6 +5224,12 @@
 	"resetPasswordBody": "アカウントに登録されているメールアドレスを入力してください。新しいパスワードを設定するためのリンクをお送りします。",
 	"addToCategory": "カテゴリに追加",
 	"bulkRemoveConfirm": "{count} 件をリストから削除しますか？",
-	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"@bulkRemoveConfirm": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"libraryLabel": "ライブラリ"
 }

@@ -48,11 +48,20 @@ class AuthUser {
         meta('user_name') ??
         meta('preferred_username') ??
         '';
+    // S114 jarum114: avatar_path cast mentah throw pada
+    // nilai bukan-String dari baris profiles dan
+    // meruntuhkan fromSupabase di jalur sign-in; hanya
+    // String ter-trim non-kosong yang lolos (pola
+    // display_name/meta di atas), sisanya null.
+    final rawAvatar = profile?['avatar_path'];
+    final avatarPath = rawAvatar is String && rawAvatar.trim().isNotEmpty
+        ? rawAvatar.trim()
+        : null;
     return AuthUser(
       id: EntityId(u.id),
       name: name,
       email: u.email ?? '',
-      avatarPath: profile?['avatar_path'] as String?,
+      avatarPath: avatarPath,
     );
   }
 }

@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.3.7+23905
+version: 2.3.7+23906
 
 environment:
   sdk: ^3.11.5
@@ -275,6 +275,10 @@ dependencies:
   # (core/widget); snapshot gate stays ContinueWidgetService.
   # iOS App Group provisioning is an owner gate.
   home_widget: 0.11.0
+  # OneSignal push (owner 23 Des 2026): exact pin, Android/iOS only.
+  # App ID publik di lib/core/notify/onesignal_service.dart; nol secret
+  # di app. Init boot non-blokir, izin TIDAK diminta saat init.
+  onesignal_flutter: 5.5.2
 dev_dependencies:
   # Test-only (pub.dev ronde 1, pin exact terbukti resolve Dart 3.12.2):
   # mocktail = mock tanpa codegen, bloc_test = harness Bloc/Cubit.

@@ -35,6 +35,17 @@ class SourceMatch {
     if (m is! Map) return null;
     final sourceId = m['sourceId'], showUrl = m['showUrl'];
     if (sourceId is! String || showUrl is! String) return null;
+    // A blank sourceId is corruption (backup/restore), never a match.
+    // A pinned match with showUrl exactly '' is the deliberate
+    // "user chose this source, it has nothing for this title"
+    // sentinel pinTitleToSource writes - it must survive the
+    // round-trip or resolve sweeps back to the previous source.
+    // Any other blank/whitespace url is corruption.
+    // Legit values keep their exact form, internal spaces included.
+    if (sourceId.trim().isEmpty) return null;
+    if (showUrl.trim().isEmpty && !(m['pinned'] == true && showUrl == '')) {
+      return null;
+    }
     return SourceMatch(
       sourceId: SourceId(sourceId),
       showUrl: ShowUrl(showUrl),

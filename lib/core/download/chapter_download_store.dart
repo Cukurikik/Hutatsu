@@ -56,15 +56,43 @@ class ChapterDownloadStore {
     }
   }
 
-  Box<Map> get _box => Hive.box<Map>(boxName);
-
-  /// The box if it is open, else null. A download unwinding
-  /// after cancel/shutdown can race the box closing under it;
-  /// that race must be a quiet no-op, not a HiveError escaping
-  /// into an already-finished operation (the splash-style prefs
-  /// guard is the same pattern).
-  Box<Map>? get _openBoxOrNull =>
-      Hive.isBoxOpen(boxName) ? _box : null;
+  /// The box if it is open in a readable spelling, else null.
+  /// A download unwinding after cancel/shutdown can race the
+  /// box closing under it; that race must be a quiet no-op,
+  /// not a HiveError escaping into an already-finished
+  /// operation (the splash-style prefs guard is the same
+  /// pattern). A box already open as a foreign typed box
+  /// (`Box<String>` and friends) is the same quiet no-op: a
+  /// plain `Hive.box<Map>(boxName)` then throws HiveError,
+  /// aborting every read/write below despite the fail-closed
+  /// defaults documented on them. Only the
+  /// Map/dynamic/Object?/Object spellings are read or
+  /// written, non-Map values are filtered out, and a
+  /// foreign/closed box is left untouched (fail-closed:
+  /// empty defaults on read, zero-write on write).
+  _ChapterBox? get _openBoxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return _ChapterBox(Hive.box<Map>(boxName));
+    } on HiveError {
+      // Fall through to the dynamic/Object spellings.
+    }
+    try {
+      return _ChapterBox(Hive.box<dynamic>(boxName));
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return _ChapterBox(Hive.box<Object?>(boxName));
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return _ChapterBox(Hive.box<Object>(boxName));
+    } on HiveError {
+      return null;
+    }
+  }
 
   /// Bumped on every successful add/update/delete, shared across
   /// instances. A revision notifier instead of the box's own
@@ -95,12 +123,12 @@ class ChapterDownloadStore {
     // instance it was parsed from: a write through any store
     // instance drops it, and a closed/reopened box (shutdown,
     // tests) never serves the previous box's records.
-    if (cached != null && identical(_cacheBox, box)) return cached;
+    if (cached != null && identical(_cacheBox, box.token)) return cached;
     final out = box.values
         .map(ChapterDownload.fromJson)
         .whereType<ChapterDownload>()
         .toList();
-    _cacheBox = box;
+    _cacheBox = box.token;
     return _cache = List.unmodifiable(
       stableSorted<ChapterDownload>(
         out,
@@ -114,7 +142,7 @@ class ChapterDownloadStore {
   }
 
   static List<ChapterDownload>? _cache;
-  static Box<Map>? _cacheBox;
+  static Object? _cacheBox;
 
   /// Serializes put/putAll/remove across instances: a remove
   /// deleting files must not interleave with a put of the same
@@ -492,4 +520,28 @@ class ChapterDownloadStore {
     final trimmed = capped.replaceAll(RegExp(r'[. ]+$'), '');
     return trimmed.isEmpty ? 'source' : trimmed;
   }
+}
+
+
+/// Thin adapter over the readable box spellings
+/// (Map/dynamic/Object?/Object) so the store never touches
+/// a foreign typed box. Values that are not Maps are junk
+/// and are filtered out of reads.
+class _ChapterBox {
+  _ChapterBox(this._box);
+
+  final Box<dynamic> _box;
+
+  /// Identity of the underlying box, for the parse cache.
+  Object get token => _box;
+
+  Iterable<Map> get values => _box.values.whereType<Map>();
+
+  Object? get(Object key) => _box.get(key);
+
+  Future<void> put(Object key, Map value) => _box.put(key, value);
+
+  Future<void> putAll(Map<dynamic, Map> entries) => _box.putAll(entries);
+
+  Future<void> delete(Object key) => _box.delete(key);
 }

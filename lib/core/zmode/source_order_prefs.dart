@@ -223,7 +223,11 @@ List<({EntityId id, String name})> rankByRecord(
     // did not, so A < C < B could coexist with A > B. Unknown sorts last, and
     // two unknowns still compare equal and fall through to index below, which
     // is what keeps the no-history case returning the input untouched.
-    final am = a.r.responseMs, bm = b.r.responseMs;
+    // A negative responseMs is corrupt (Hive/backup), never a real
+    // elapsed time: treat it as unknown so it cannot win as fastest.
+    // Zero is a legit sub-millisecond elapsed and stays exact.
+    final am = (a.r.responseMs ?? -1) < 0 ? null : a.r.responseMs;
+    final bm = (b.r.responseMs ?? -1) < 0 ? null : b.r.responseMs;
     if (am != bm) {
       if (am == null) return 1;
       if (bm == null) return -1;

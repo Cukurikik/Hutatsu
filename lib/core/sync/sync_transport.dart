@@ -107,6 +107,18 @@ abstract interface class SyncTransport {
   Future<SyncPullResponse> pull({required int sinceSeq, required int limit});
 }
 
+/// jarum137: a numeric wire field is absent/null, a finite num
+/// (truncated as before), or malformed. Mistyped values used to
+/// throw a raw TypeError from an `as num?` cast and non-finite
+/// values (JSON 1e999) a raw UnsupportedError from toInt(); both
+/// escaped the engine's SyncException-only handling instead of
+/// the invalid_response a malformed success body must be.
+int? _intOrNull(Object? value) {
+  if (value == null) return null;
+  if (value is num && value.isFinite) return value.toInt();
+  throw const SyncException('invalid_response');
+}
+
 /// HTTP transport to `hutatsu-sync` (`POST /sync/push`,
 /// `POST /sync/pull`) carrying the signed-in user's own Supabase
 /// access token. The Worker verifies it against the project JWKS
@@ -138,7 +150,7 @@ class HttpSyncTransport implements SyncTransport {
       throw const SyncException('invalid_response');
     }
     return SyncPushResponse(
-      latestSeq: (body['latest_seq'] as num?)?.toInt() ?? 0,
+      latestSeq: _intOrNull(body['latest_seq']) ?? 0,
       // A non-Map entry is a contract break, not a row to drop:
       // silently dropping it would leave that mutation unacked
       // with no error anywhere. Fail closed instead.
@@ -162,11 +174,11 @@ class HttpSyncTransport implements SyncTransport {
     return SyncPushResult(
       clientMutationId: id,
       applied: status == 'applied',
-      version: (raw['version'] as num?)?.toInt(),
-      serverSeq: (raw['server_seq'] as num?)?.toInt(),
+      version: _intOrNull(raw['version']),
+      serverSeq: _intOrNull(raw['server_seq']),
       replayed: raw['replayed'] == true,
       error: raw['error'] is String ? raw['error'] as String : null,
-      serverVersion: (raw['server_version'] as num?)?.toInt(),
+      serverVersion: _intOrNull(raw['server_version']),
       serverPayload: serverPayload is Map
           ? serverPayload.map((k, v) => MapEntry('$k', v))
           : null,
@@ -188,7 +200,10 @@ class HttpSyncTransport implements SyncTransport {
     });
     final items = body['items'];
     final nextCursor = body['next_cursor'];
-    if (body['ok'] != true || items is! List || nextCursor is! num) {
+    if (body['ok'] != true ||
+        items is! List ||
+        nextCursor is! num ||
+        !nextCursor.isFinite) {
       throw const SyncException('invalid_response');
     }
     return SyncPullResponse(
@@ -216,7 +231,9 @@ class HttpSyncTransport implements SyncTransport {
     if (collection is! String ||
         itemId is! String ||
         version is! num ||
-        seq is! num) {
+        !version.isFinite ||
+        seq is! num ||
+        !seq.isFinite) {
       throw const SyncException('invalid_response');
     }
     final payload = raw['payload'];

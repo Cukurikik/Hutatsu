@@ -16,9 +16,53 @@ import '../models/provider_info.dart';
 import '../models/watch_status.dart';
 import '../platform/apple_tv.dart';
 import 'tracker.dart';
+import 'tracker_avatar_url.dart';
 import 'tracker_login_bridge.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
+
+/// jarum145: the mangabaka box may already be open as a
+/// typed box, or not open at all. A plain Hive.box call
+/// then throws HiveError, aborting the S48 fail-closed
+/// session reads (disconnected / defaults, never a cast
+/// throw) and every write/delete. Only the untyped /
+/// Object spellings can hold our mixed session values;
+/// any other open type (or closed) reads as the caller's
+/// default and writes/deletes are zero-write, foreign
+/// box untouched.
+class _MangaBakaBox {
+  const _MangaBakaBox();
+
+  Box<dynamic>? get _raw {
+    if (!Hive.isBoxOpen(MangaBakaService.boxName)) return null;
+    try {
+      return Hive.box<dynamic>(MangaBakaService.boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(MangaBakaService.boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(MangaBakaService.boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  dynamic get(dynamic key, {dynamic defaultValue}) =>
+      _raw?.get(key, defaultValue: defaultValue) ?? defaultValue;
+
+  Future<void> put(dynamic key, dynamic value) async {
+    await _raw?.put(key, value);
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _raw?.delete(key);
+  }
+}
 
 /// MangaBaka tracker — **manga, manhwa, manhua AND novels**. No anime: the
 /// site has /manga, /manhwa, /manhua and /novel sections and nothing else, and
@@ -79,11 +123,40 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
 
   static const String boxName = 'mangabaka';
 
+  /// S76: a viewer label is stored and shown verbatim, so
+  /// control, bidi-override/isolate, zero-width/BOM/
+  /// soft-hyphen characters and overlong labels fail
+  /// closed to null instead of spoofing the profile label
+  /// (fake line, reversed text; see Simkl S75). ZWNJ/ZWJ
+  /// (U+200C/U+200D) stay valid for script/emoji names.
+  static String? _cleanLabel(dynamic v) {
+    if (v is! String || v.trim().isEmpty) return null;
+    final s = v.trim();
+    if (s.runes.length > 64) return null;
+    for (final r in s.runes) {
+      if (r <= 0x1F ||
+          (r >= 0x7F && r <= 0x9F) ||
+          r == 0x00AD ||
+          r == 0x061C ||
+          r == 0x180E ||
+          r == 0x200B ||
+          r == 0x200E ||
+          r == 0x200F ||
+          (r >= 0x202A && r <= 0x202E) ||
+          r == 0x2060 ||
+          (r >= 0x2066 && r <= 0x2069) ||
+          r == 0xFEFF) {
+        return null;
+      }
+    }
+    return s;
+  }
+
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box get _box => Hive.box(boxName);
+  _MangaBakaBox get _box => const _MangaBakaBox();
 
   @override
   String get displayName => 'MangaBaka';
@@ -104,17 +177,13 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   }
 
   @override
-  String? get viewerName {
-    final v = _box.get('viewerName');
-    // S49/S50: empty/whitespace viewer is no viewer.
-    return v is String && v.trim().isNotEmpty ? v.trim() : null;
-  }
+  // S49/S50/S76: empty/whitespace/spoofing viewer is no viewer.
+  String? get viewerName => _cleanLabel(_box.get('viewerName'));
 
   @override
   ImageUrl? get viewerAvatar {
     final v = _box.get('viewerAvatar');
-    return ImageUrl.fromNullable(
-        v is String && v.trim().isNotEmpty ? v.trim() : null);
+    return ImageUrl.fromNullable(cleanTrackerAvatarUrl(v));
   }
 
   @override
@@ -519,9 +588,8 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       // S55 audit: first String-valid claim wins, trimmed — a
       // whitespace name must not block preferred_username or
       // overwrite a real viewer label with spaces.
-      String? clean(Object? v) =>
-          v is String && v.trim().isNotEmpty ? v.trim() : null;
-      final name = clean(claims['name']) ?? clean(claims['preferred_username']);
+      final name = _cleanLabel(claims['name']) ??
+          _cleanLabel(claims['preferred_username']);
       if (name != null) {
         await _putViewer('viewerName', name, generation);
       }
@@ -566,15 +634,15 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       if (d is! Map || generation != _loginGeneration) return;
       // S54: first String-valid name wins; whitespace/padded
       // values are trimmed or rejected (review53 jarum 4 family).
-      String? clean(Object? v) =>
-          v is String && v.trim().isNotEmpty ? v.trim() : null;
-      final name = clean(d['name']) ??
-          clean(d['preferred_username']) ??
-          clean(d['given_name']);
+      final name = _cleanLabel(d['name']) ??
+          _cleanLabel(d['preferred_username']) ??
+          _cleanLabel(d['given_name']);
       if (name != null) {
         await _putViewer('viewerName', name, generation);
       }
-      final pic = clean(d['picture']);
+      // S83: avatar https-host fail-closed; picture String
+      // non-https eksplisit ikut jalur clear di bawah.
+      final pic = cleanTrackerAvatarUrl(d['picture']);
       if (pic != null) {
         await _putViewer('viewerAvatar', pic, generation);
       } else if (d['picture'] is String &&
@@ -618,8 +686,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         final v = user[k];
         // S55 audit: whitespace nickname is no name — it must
         // not overwrite the userinfo name or block the fallback.
-        if (v is String && v.trim().isNotEmpty) {
-          await _putViewer('viewerName', v.trim(), generation);
+        final clean = _cleanLabel(v);
+        if (clean != null) {
+          await _putViewer('viewerName', clean, generation);
           break;
         }
       }
@@ -721,7 +790,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
 
   @visibleForTesting
   static WatchStatus statusFrom(Object? raw) {
-    final v = '$raw'.toLowerCase().trim();
+    // S99 jarum99: bukan-String tidak di-stringify jadi
+    // status sah — definisi enum kanonik.
+    final v = trackerEnumText(raw);
     return switch (v) {
       // `reading` and `plan_to_read` are confirmed from the live API (a row's
       // `state`, and the profile's `library_default_state`). The rest follow
@@ -758,7 +829,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         ),
       );
       if (res.statusCode == 401) {
-        await _onUnauthorized(tokenUsed);
+        await _onUnauthorized(tokenUsed, generation: generation);
         return const [];
       }
       // S60 audit: swapped mid-flight — the old account's list
@@ -794,10 +865,13 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         ? raw['Series'] as Map
         : (raw['series'] is Map ? raw['series'] as Map : null);
     if (series == null) return null;
-    final id = series['id'] ?? raw['series_id'];
+    // S94 jarum94: series id stringify '+55'/-3/12.5
+    // jadi EntityId karangan — satu definisi kanonik.
+    final id = trackerPositiveIdText(series['id'] ?? raw['series_id']);
     if (id == null) return null;
-    final title = '${series['title'] ?? ''}';
-    if (title.isEmpty) return null;
+    // S99 jarum99: title spasi lolos isEmpty — trim dulu.
+    final title = trackerEntryTitleText(series['title']);
+    if (title == null) return null;
     return TrackerListItem(
       item: MediaItem(
         // Shaped like the AniList rows on purpose: a `tracker:` id, no url and
@@ -811,7 +885,8 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         // MangaBaka's own `type`: manga | manhwa | manhua | novel | other.
         // Only novel is a different ProviderType here; the three comic kinds
         // are all manga as far as this app is concerned.
-        type: '${series['type']}'.toLowerCase() == 'novel'
+        // S99 jarum99: type ' novel '/'Novel' definisi enum.
+        type: trackerEnumText(series['type']) == 'novel'
             ? ProviderType.novel
             : ProviderType.manga,
         cover: ImageUrl(_coverUrl(series['cover'])),
@@ -821,14 +896,17 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         anilistId: AnilistId.fromNullable(_sourceId(series, 'anilist')),
       ),
       status: statusFrom(raw['state']),
-      progress: raw['progress_chapter'] is num
-          ? (raw['progress_chapter'] as num).round()
+      // S94 jarum94: round negatif/pecahan lolos.
+      progress: trackerCountText(raw['progress_chapter']),
+      // S100: pin S95 utuh — rating string rusak score
+      // null (API num), hanya cover spasi yang diperbaiki.
+      score: (raw['rating'] is num && (raw['rating'] as num).isFinite)
+          ? ratingIn(raw['rating'] as num)
           : null,
-      score: raw['rating'] is num ? ratingIn(raw['rating'] as num) : null,
-      totalEpisodes: series['total_chapters'] is int
-          ? series['total_chapters'] as int
-          : null,
-      updatedAt: DateTime.tryParse('${raw['start_date'] ?? ''}'),
+      totalEpisodes: trackerPositiveIdText(series['total_chapters']),
+      // S97 jarum97: start_date num tidak di-stringify
+      // jadi tanggal karangan — definisi S96 yang sama.
+      updatedAt: trackerDateText(raw['start_date']),
     );
   }
 
@@ -839,17 +917,27 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// Prefer a CDN-resized variant — `raw` is the full scan (1800x2700, ~850KB
   /// for One Punch Man), which is wasteful for a list row.
   static ImageUrl _coverUrl(Object? cover) {
-    if (cover is String) return ImageUrl(cover);
+    // S95 jarum95 + S96: cover bukan-url / x1 kosong
+    // tidak memblokir fallback x2 — satu definisi
+    // trackerHttpUrlText, bukan salinan lokal.
+    if (cover is String) return ImageUrl(trackerHttpUrlText(cover) ?? '');
     if (cover is! Map) return ImageUrl('');
     for (final k in const ['x350', 'x250', 'x150']) {
       final v = cover[k];
       if (v is Map) {
-        final u = v['x1'] ?? v['x2'];
-        if (u is String && u.isNotEmpty) return ImageUrl(u);
+        for (final u in [v['x1'], v['x2']]) {
+          // S100 jarum100: x1 spasi tepi hasil trim
+          // kanonik yang dipakai, bukan string mentah.
+          final url = trackerHttpUrlText(u);
+          if (url != null) return ImageUrl(url);
+        }
       }
     }
     final raw = cover['raw'];
-    if (raw is Map && raw['url'] is String) return ImageUrl(raw['url'] as String);
+    if (raw is Map) {
+      final url = trackerHttpUrlText(raw['url']);
+      if (url != null) return ImageUrl(url);
+    }
     return ImageUrl('');
   }
 
@@ -863,17 +951,25 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     final entry = src[key];
     if (entry is! Map) return null;
     final id = entry['id'];
-    return SourceNumericId.fromNullable(id is int ? id : int.tryParse('$id'));
+    // S93 jarum93: tryParse stringify menerima '+55'/
+    // '0x10'/-3/12.5 jadi cross-id salah — satu definisi
+    // kanonik, string digit sah tetap diterima.
+    return SourceNumericId.fromNullable(trackerPositiveIdText(id));
   }
 
   /// A 401 means the token died (revoked, or a refresh we have not implemented
   /// yet). Drop it so the UI offers Connect again rather than failing silently
   /// on every call from here on.
-  Future<void> _onUnauthorized(Object tokenUsed) async {
+  Future<void> _onUnauthorized(Object tokenUsed,
+      {required int generation}) async {
     // S57 audit: only the token the 401 actually answered may
     // be dropped — a reconnect landing during the request must
     // not lose its new token to the old token's 401.
-    if (_box.get('accessToken') == tokenUsed) {
+    // S66: generation required beside the value — a same-value
+    // re-login during the request passed value equality and
+    // the old session's 401 dropped the new session's token.
+    if (generation == _loginGeneration &&
+        _box.get('accessToken') == tokenUsed) {
       await _box.delete('accessToken');
       notifyListeners();
     }
@@ -906,7 +1002,13 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     if (id == null) return null;
     // S58: token swapped during resolution — abort, never read
     // the new account's entry for the old account's sheet.
-    if (!_tokenStillCurrent(tokenUsed)) return null;
+    // S66: generation too — a same-value re-login during the
+    // search passed the value check and the library GET below
+    // read the new account before the later generation check.
+    if (generation != _loginGeneration ||
+        !_tokenStillCurrent(tokenUsed)) {
+      return null;
+    }
     try {
       final res = await _dio.get<dynamic>(
         '${Environment.mangabakaApi}/v1/my/library/$id',
@@ -941,7 +1043,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
           !_tokenStillCurrent(tokenUsed)) {
         return null;
       }
-      final seriesTitle = '${series?['title'] ?? ''}';
+      // S102 jarum102: seriesTitle spasi-saja bukan
+      // kosong (debug-log + judul spasi) — kanonik S97.
+      final seriesTitle = trackerEntryTitleText(series?['title']) ?? '';
       if (seriesTitle.isEmpty) {
         ErrorReporting.debug('entry $id still has no title; keys=${row.keys.toList()}', context: 'mb');
       }
@@ -950,14 +1054,18 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         onList: true,
         title: seriesTitle,
         status: statusFrom(row['state']),
-        progress: row['progress_chapter'] is num
-            ? (row['progress_chapter'] as num).round()
+        progress: trackerCountText(row['progress_chapter']),
+        score: (row['rating'] is num && (row['rating'] as num).isFinite)
+            ? ratingIn(row['rating'] as num)
             : null,
-        score: row['rating'] is num ? ratingIn(row['rating'] as num) : null,
-        chapters: series?['total_chapters'] is int
-            ? series!['total_chapters'] as int
-            : null,
-        url: WebUrl('${series?['canonical_url'] ?? ''}'),
+        chapters: trackerPositiveIdText(series?['total_chapters']),
+        // S96 jarum96: canonical_url javascript:/data:/
+        // bukan-url jadi '' — satu definisi http(s).
+        // S97 jarum97: canonical rusak tidak memblokir
+        // read_link sah; keduanya definisi http(s) S96.
+        url: WebUrl(trackerHttpUrlText(series?['canonical_url']) ??
+            trackerHttpUrlText(row['read_link']) ??
+            ''),
       );
     } catch (_) {
       return null;
@@ -1003,11 +1111,15 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// Both directions go through these two, deliberately: fixing one half alone
   /// is worse than the bug — write-only puts 86/10 on screen, read-only lands
   /// every new score at 0.8/10.
-  static int ratingOut(double appScore) =>
-      (appScore * 10).round().clamp(0, 100);
+  static int ratingOut(double appScore) => appScore.isFinite
+      ? (appScore * 10).round().clamp(0, 100)
+      : 0;
 
-  static double ratingIn(num mangabakaRating) =>
-      (mangabakaRating / 10).clamp(0, 10).toDouble();
+  // S95 jarum95: NaN clamp jadi 10 karangan — finite
+  // saja; pin clamp 9999->10 / 0->0 utuh.
+  static double ratingIn(num mangabakaRating) => mangabakaRating.isFinite
+      ? (mangabakaRating / 10).clamp(0, 10).toDouble()
+      : 0;
 
   /// The MangaBaka series id for a title, or null when it cannot be resolved.
   ///
@@ -1025,7 +1137,10 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     EntityId? pinnedId,
     bool novel = false,
   }) async {
-    final pinned = int.tryParse(pinnedId ?? '');
+    // S92 jarum92: pinned/server id kanonik positif saja —
+    // tryParse stringify menerima '-3'/'+55'/'0x10'/0 jadi
+    // baca/tulis entri salah; rusak = tidak resolve.
+    final pinned = trackerPositiveIdText(pinnedId);
     if (pinned != null) return pinned;
     final q = (title ?? '').trim();
     if (q.isEmpty) return null;
@@ -1042,7 +1157,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       if (malId != null) {
         for (final r in rows) {
           if (r is Map && _sourceId(r, 'my_anime_list') == SourceNumericId(malId)) {
-            return r['id'] is int ? r['id'] as int : int.tryParse('${r['id']}');
+            return trackerPositiveIdText(r['id']);
           }
         }
         // A malId was given and nothing carried it: better no write than a
@@ -1056,16 +1171,15 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       final wanted = novel ? 'novel' : null;
       if (wanted != null) {
         for (final r in rows) {
-          if (r is Map && '${r['type']}'.toLowerCase() == wanted) {
-            return r['id'] is int ? r['id'] as int : int.tryParse('${r['id']}');
+          // S101 jarum101: type ' Novel ' jatuh entri manga.
+          if (r is Map && trackerEnumText(r['type']) == wanted) {
+            return trackerPositiveIdText(r['id']);
           }
         }
       }
       final first = rows.first;
       if (first is! Map) return null;
-      return first['id'] is int
-          ? first['id'] as int
-          : int.tryParse('${first['id']}');
+      return trackerPositiveIdText(first['id']);
     } catch (_) {
       return null;
     }
@@ -1085,7 +1199,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
   /// the array answers 200. It creates and patches in the one request, so
   /// there is no second PATCH after it.
   Future<bool> _patch(SeriesId seriesId, Map<String, dynamic> body,
-      {required Object tokenUsed}) async {
+      {required Object tokenUsed, required int generation}) async {
     if (body.isEmpty) return true;
     if (!isConnected) return false;
     // S58: callers capture at their public entry (before the
@@ -1093,7 +1207,11 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     // S59: tokenUsed required, never recaptured here
     // (review58 jarum 1) — forgetting to thread it is a
     // compile error, not a silent cross-account write.
-    if (!_tokenStillCurrent(tokenUsed)) return false;
+    // S66: generation required beside the value (same shape).
+    if (generation != _loginGeneration ||
+        !_tokenStillCurrent(tokenUsed)) {
+      return false;
+    }
     try {
       final r = await _dio.patch<dynamic>(
         '${Environment.mangabakaApi}/v1/my/library/$seriesId',
@@ -1103,13 +1221,21 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
-      if (r.statusCode == 401) await _onUnauthorized(tokenUsed);
+      if (r.statusCode == 401) {
+        await _onUnauthorized(tokenUsed, generation: generation);
+      }
       if (r.statusCode != 404) {
         return (r.statusCode ?? 999) < 300;
       }
       // S58: reconnect between PATCH 404 and POST batch must not
       // write the old entry with the new owner's token.
-      if (!_tokenStillCurrent(tokenUsed)) return false;
+      // S66: generation too — a same-value re-login during the
+      // PATCH await passed the value check and the batch add
+      // landed the old entry under the new session.
+      if (generation != _loginGeneration ||
+          !_tokenStillCurrent(tokenUsed)) {
+        return false;
+      }
       final add = await _dio.post<dynamic>(
         '${Environment.mangabakaApi}/v1/my/library/batch',
         data: [
@@ -1120,7 +1246,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
-      if (add.statusCode == 401) await _onUnauthorized(tokenUsed);
+      if (add.statusCode == 401) {
+        await _onUnauthorized(tokenUsed, generation: generation);
+      }
       ErrorReporting.debug('add $seriesId -> ${add.statusCode}', context: 'mb');
       return (add.statusCode ?? 999) < 300;
     } catch (_) {
@@ -1157,7 +1285,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     }
     final ok = await _patch(
         SeriesId(id), {'state': statusOut[WatchStatus.watching] ?? 'reading'},
-        tokenUsed: tokenUsed);
+        tokenUsed: tokenUsed, generation: generation);
     if (!ok) {
       throw const TrackerWriteException('MangaBaka rejected markWatching',
           transient: true);
@@ -1192,7 +1320,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     final ok = await _patch(SeriesId(id), {
       'progress_chapter': episode,
       'state': statusOut[WatchStatus.watching] ?? 'reading',
-    }, tokenUsed: tokenUsed);
+    }, tokenUsed: tokenUsed, generation: generation);
     if (!ok) {
       throw const TrackerWriteException('MangaBaka rejected the scrobble',
           transient: true);
@@ -1221,7 +1349,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
           transient: true);
     }
     final ok = await _patch(SeriesId(id), {'state': statusOut[status] ?? 'reading'},
-        tokenUsed: tokenUsed);
+        tokenUsed: tokenUsed, generation: generation);
     if (!ok) {
       throw const TrackerWriteException('MangaBaka rejected the status write',
           transient: true);
@@ -1264,7 +1392,7 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       if (status != null) 'state': statusOut[status] ?? 'reading',
       'progress_chapter': ?progress,
       if (score != null) 'rating': ratingOut(score),
-    }, tokenUsed: tokenUsed);
+    }, tokenUsed: tokenUsed, generation: generation);
     if (!ok) {
       throw const TrackerWriteException('MangaBaka rejected the entry update',
           transient: true);
@@ -1301,7 +1429,9 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
         validateStatus: (s) => s != null && s < 500,
       ),
     );
-    if (res.statusCode == 401) await _onUnauthorized(tokenUsed);
+    if (res.statusCode == 401) {
+      await _onUnauthorized(tokenUsed, generation: generation);
+    }
     if ((res.statusCode ?? 999) >= 300) {
       throw TrackerWriteException(
           'MangaBaka rejected the removal (${res.statusCode})',
@@ -1327,15 +1457,27 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
       final d = res.data;
       final rows = (d is Map && d['data'] is List) ? d['data'] as List : null;
       if (rows == null) return const [];
+      // S90 jarum90: id search hanya num integral positif —
+      // stringify mentah membuat EntityId '12.5'/'-3'/'55'.
+      // S102 jarum102: title spasi-saja lolos isNotEmpty
+      // mentah + spasi tepi mentah — definisi entry
+      // kanonik S97, baris tanpa judul dibuang (pola '').
+      // S109 jarum109: inline truncate() throw pada id
+      // non-finite (JSON 1e999 = Infinity) -> catch ->
+      // seluruh search []; pakai definisi trackerPositiveId
+      // S91/S108 (non-finite jadi null, baris dibuang).
       return [
         for (final r in rows)
-          if (r is Map && r['id'] != null && '${r['title'] ?? ''}'.isNotEmpty)
-            TrackerSearchResult(
-              trackerName: 'MangaBaka',
-              id: EntityId('${r['id']}'),
-              title: '${r['title']}',
-              cover: ImageUrl.fromNullable(r['cover'] is String ? r['cover'] as String : null),
-            ),
+          if (r is Map && trackerEntryTitleText(r['title']) != null)
+            if (trackerPositiveId(r['id']) case final id?)
+              TrackerSearchResult(
+                trackerName: 'MangaBaka',
+                id: EntityId('$id'),
+                title: trackerEntryTitleText(r['title'])!,
+                cover: _coverUrl(r['cover']).isEmpty
+                    ? null
+                    : _coverUrl(r['cover']),
+              ),
       ];
     } catch (_) {
       return const [];
@@ -1365,8 +1507,8 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
                 rawExpiry <= 253402300799999
             ? rawExpiry
             : null,
-      'viewerName': str('viewerName'),
-      'viewerAvatar': str('viewerAvatar'),
+      'viewerName': _cleanLabel(_box.get('viewerName')),
+      'viewerAvatar': cleanTrackerAvatarUrl(str('viewerAvatar')),
     };
   }
 
@@ -1392,8 +1534,8 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
               (s['expiresAt'] as num) <= 253402300799999
           ? (s['expiresAt'] as num).toInt()
           : null,
-      'viewerName': cleanStr(s['viewerName']),
-      'viewerAvatar': cleanStr(s['viewerAvatar']),
+      'viewerName': _cleanLabel(s['viewerName']),
+      'viewerAvatar': cleanTrackerAvatarUrl(s['viewerAvatar']),
     };
     // S43: import cancels a pending connect; a disconnect
     // during the puts aborts it (no resurrection).

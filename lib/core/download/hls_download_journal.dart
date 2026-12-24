@@ -115,7 +115,14 @@ class HlsDownloadJournal {
           continue;
         }
         entries.add((
-          savedAt: (envelope['savedAt'] as num?)?.toInt() ?? 0,
+          // A corrupt/legacy non-num savedAt must not poison
+          // the whole entry: the job id above is already
+          // proven valid, so fall back to the existing 0
+          // default instead of throwing into the catch below
+          // and deleting a resumable job (siklus190).
+          savedAt: envelope['savedAt'] is num
+              ? (envelope['savedAt'] as num).toInt()
+              : 0,
           job: Map<String, dynamic>.from(rawJob),
         ));
       } catch (_) {

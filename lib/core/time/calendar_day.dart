@@ -71,8 +71,8 @@ String localDateString(DateTime instant) {
 
 final RegExp _isoDatePrefix = RegExp(
   r'^(\d{4})-(\d{2})-(\d{2})'
-  r'(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?'
-  r'(?:Z|[+-]\d{2}:?\d{2})?)?$',
+  r'(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?'
+  r'(?:Z|[+-](\d{2}):?(\d{2}))?)?$',
 );
 
 /// Parses a feed release date into local midnight of its calendar day.
@@ -94,16 +94,36 @@ DateTime? parseReleaseCalendarDate(String raw) {
   final year = int.parse(m.group(1)!);
   final month = int.parse(m.group(2)!);
   final day = int.parse(m.group(3)!);
-  final hour = m.group(4);
-  final isMidnight = hour == null ||
-      (hour == '00' && m.group(5) == '00' && (m.group(6) ?? '00') == '00');
-  if (!isMidnight) {
-    return DateTime.tryParse(raw.trim())?.toLocal();
-  }
   final date = DateTime(year, month, day);
   // Reject overflow dates the constructor would roll over (2026-02-31).
+  // This check covers the non-midnight path too: DateTime.tryParse
+  // normalizes impossible components instead of failing (2026-02-31
+  // 10:00 becomes Mar 3, month 13 becomes next January, 24:00 and
+  // 10:60 roll forward, a +99:99 offset is accepted), so an untrusted
+  // feed row would land on a fabricated calendar day.
   if (date.year != year || date.month != month || date.day != day) {
     return null;
+  }
+  final hour = m.group(4);
+  if (hour == null) return date;
+  final minute = m.group(5)!;
+  final second = m.group(6) ?? '00';
+  final fraction = m.group(7) ?? '';
+  final offsetHour = m.group(8);
+  final offsetMinute = m.group(9);
+  if (int.parse(hour) > 23 ||
+      int.parse(minute) > 59 ||
+      int.parse(second) > 59 ||
+      (offsetHour != null &&
+          (int.parse(offsetHour) > 14 || int.parse(offsetMinute!) > 59))) {
+    return null;
+  }
+  final isMidnight = hour == '00' &&
+      minute == '00' &&
+      second == '00' &&
+      !fraction.contains(RegExp('[1-9]'));
+  if (!isMidnight) {
+    return DateTime.tryParse(raw.trim())?.toLocal();
   }
   return date;
 }

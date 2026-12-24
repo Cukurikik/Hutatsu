@@ -2813,7 +2813,13 @@
 	"seanimeInstallInvalidUrl": "Inserisci un URL https pubblico di marketplace o manifest.",
 	"seanimeInstallNotMarketplace": "Quell'URL non ha restituito un marketplace Seanime.",
 	"seanimeInstallNoSupportedFiltered": "Quel marketplace non elenca estensioni supportate ({count} filtrate: sono supportati solo provider di streaming online e manga).",
-	"@seanimeInstallNoSupportedFiltered": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeInstallNoSupported": "Quel marketplace non elenca estensioni supportate.",
 	"seanimeInstallNotManifest": "Quell'URL non ha restituito un manifest di estensione Seanime.",
 	"seanimeInstallManifestRefreshKept": "Quel manifest non è stato aggiornato; la copia installata è stata mantenuta.",
@@ -2821,12 +2827,24 @@
 	"seanimeInstallRepositoryRemoved": "Questo repository è stato rimosso.",
 	"seanimeInstallExtensionGone": "Questa estensione non è più nel repository.",
 	"seanimeInstallUnsupportedLanguage": "Linguaggio di estensione non supportato: {detail}.",
-	"@seanimeInstallUnsupportedLanguage": {"placeholders": {"detail": {"type": "String"}}},
+	"@seanimeInstallUnsupportedLanguage": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"seanimeInstallFlaggedToggleOff": "Questa estensione è contrassegnata 18+ e l'interruttore delle fonti 18+ è spento.",
 	"seanimeInstallManifestNotJson": "Il manifest dell'estensione non è JSON valido.",
 	"seanimeInstallCodeTooLarge": "Il codice dell'estensione è troppo grande.",
 	"seanimeInstallUnsupportedType": "Tipo di estensione Seanime non supportato: {detail}. Sono supportati solo provider di streaming online e manga.",
-	"@seanimeInstallUnsupportedType": {"placeholders": {"detail": {"type": "String"}}},
+	"@seanimeInstallUnsupportedType": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"seanimeInstallUnsupportedTypeUnknown": "Tipo di estensione Seanime non supportato.",
 	"seanimeInstallManifestTypeMismatch": "Il tipo del manifest dell'estensione non corrisponde alla sua voce nel marketplace.",
 	"seanimeInstallManifestNoId": "Il manifest dell'estensione non ha un id.",
@@ -2838,7 +2856,13 @@
 	"seanimeInstallTimedOut": "La richiesta è scaduta.",
 	"seanimeInstallFileTooLarge": "Quel file è troppo grande.",
 	"seanimeInstallHttpStatus": "L'host ha risposto HTTP {status}.",
-	"@seanimeInstallHttpStatus": {"placeholders": {"status": {"type": "int"}}},
+	"@seanimeInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeInstallRequestFailed": "La richiesta non è riuscita.",
 	"seanimeInstallTooManyRedirects": "Troppi reindirizzamenti.",
 	"shosetsuInstallInvalidUrl": "Inserisci un URL https pubblico di repository Shosetsu.",
@@ -2847,7 +2871,16 @@
 	"shosetsuInstallRepositoryRemoved": "Questo repository è stato rimosso.",
 	"shosetsuInstallExtensionGone": "Questa estensione non è più nel repository.",
 	"shosetsuInstallLibraryVersionUnsupported": "Questa estensione richiede la libreria Shosetsu {version}; questo host supporta {supported}.",
-	"@shosetsuInstallLibraryVersionUnsupported": {"placeholders": {"version": {"type": "String"}, "supported": {"type": "String"}}},
+	"@shosetsuInstallLibraryVersionUnsupported": {
+		"placeholders": {
+			"version": {
+				"type": "String"
+			},
+			"supported": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuInstallFlaggedToggleOff": "Questa estensione è contrassegnata 18+ e l'interruttore delle fonti 18+ è spento.",
 	"shosetsuInstallExtensionHashMismatch": "L'estensione scaricata non corrisponde al suo hash dichiarato.",
 	"shosetsuInstallLibraryHashMismatch": "La libreria scaricata non corrisponde al suo hash dichiarato.",
@@ -2858,14 +2891,26 @@
 	"shosetsuInstallHeaderVersionMismatch": "La versione dell'header dell'estensione non corrisponde all'indice.",
 	"shosetsuInstallHeaderLibraryVersionMismatch": "La versione della libreria dell'header dell'estensione non corrisponde all'indice.",
 	"shosetsuInstallMissingLibrary": "MissingExtensionLibrary: {detail}",
-	"@shosetsuInstallMissingLibrary": {"placeholders": {"detail": {"type": "String"}}},
+	"@shosetsuInstallMissingLibrary": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuInstallNotIndex": "Quell'URL non ha restituito un indice di repository Shosetsu.",
 	"shosetsuInstallOnlyPublicHttps": "È possibile aggiungere solo URL https pubblici.",
 	"shosetsuInstallRateLimited": "L'host sta limitando le richieste. Riprova più tardi.",
 	"shosetsuInstallTimedOut": "La richiesta è scaduta.",
 	"shosetsuInstallFileTooLarge": "Quel file è troppo grande.",
 	"shosetsuInstallHttpStatus": "L'host ha risposto HTTP {status}.",
-	"@shosetsuInstallHttpStatus": {"placeholders": {"status": {"type": "int"}}},
+	"@shosetsuInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuInstallRequestFailed": "La richiesta non è riuscita.",
 	"shosetsuInstallTooManyRedirects": "Troppi reindirizzamenti.",
 	"nuvioScrapersCount": "{count} scraper",
@@ -4141,7 +4186,16 @@
 	"meteredDownloadAnyway": "Download anyway",
 	"meteredWaitWifi": "Wait for Wi-Fi",
 	"offlineReadySummary": "{ready} ready offline · {attention} need attention",
-	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}},
+	"@offlineReadySummary": {
+		"placeholders": {
+			"ready": {
+				"type": "int"
+			},
+			"attention": {
+				"type": "int"
+			}
+		}
+	},
 	"echoLyricsEmpty": "Nessun testo ancora. Importa un file .lrc per questo brano.",
 	"echoLyricsImport": "Importa .lrc",
 	"echoLyricsInvalid": "Impossibile leggere quel file come testo.",
@@ -4156,7 +4210,13 @@
 	"portableExportTitle": "Esportare in formato aperto?",
 	"portableExportWarning": "Questi file NON sono crittografati: chi li ottiene può leggere la tua lista, cronologia e impostazioni. Password e token sono esclusi.",
 	"portableExportSaved": "{count, plural, one {{count} file di esportazione salvato in Downloads/Hutatsu.} other {{count} file di esportazione salvati in Downloads/Hutatsu.}}",
-	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"@portableExportSaved": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"humanErrorOffline": "Nessuna connessione. Controlla internet e riprova.",
 	"humanErrorTimeout": "Ci ha messo troppo tempo. Controlla la connessione e riprova.",
 	"humanErrorRateLimited": "Troppe richieste in questo momento. Aspetta un attimo e riprova.",
@@ -4165,8 +4225,7 @@
 	"humanErrorServer": "Il server della fonte ha avuto un problema. Aspetta un attimo e riprova.",
 	"humanErrorInvalid": "Quei dati non possono essere letti. Controlla il link o prova un'altra fonte.",
 	"humanErrorStorage": "Hutatsu non è riuscito a salvare su questo dispositivo. Libera spazio e riprova.",
-	"humanErrorUnknown": "Qualcosa è andato storto. Riprova o prova un'altra fonte."
-,
+	"humanErrorUnknown": "Qualcosa è andato storto. Riprova o prova un'altra fonte.",
 	"brightnessSwipe": "Scorri luminosità",
 	"volumeSwipe": "Scorri volume",
 	"swapBrightnessVolumeSides": "Scambia i lati di luminosità e volume",
@@ -4174,18 +4233,41 @@
 	"gestureSensitivityLow": "Bassa",
 	"gestureSensitivityNormal": "Normale",
 	"gestureSensitivityHigh": "Alta",
-	"modePresetTitle": "Mode preset"
-,
+	"modePresetTitle": "Mode preset",
 	"detailOfflineTitle": "Offline — dettagli salvati",
 	"detailOfflineBody": "Salvato {saved}. Episodi, capitoli e progressi potrebbero non essere aggiornati finché non ti riconnetti.",
-	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"@detailOfflineBody": {
+		"placeholders": {
+			"saved": {
+				"type": "String"
+			}
+		}
+	},
 	"detailOfflineJustNow": "proprio ora",
 	"detailOfflineMinutesAgo": "{minutes} min fa",
-	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"@detailOfflineMinutesAgo": {
+		"placeholders": {
+			"minutes": {
+				"type": "int"
+			}
+		}
+	},
 	"detailOfflineHoursAgo": "{hours} h fa",
-	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"@detailOfflineHoursAgo": {
+		"placeholders": {
+			"hours": {
+				"type": "int"
+			}
+		}
+	},
 	"detailOfflineDaysAgo": "{days} g fa",
-	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"@detailOfflineDaysAgo": {
+		"placeholders": {
+			"days": {
+				"type": "int"
+			}
+		}
+	},
 	"music": "Musica",
 	"musicContinueListening": "Continua ad ascoltare",
 	"musicFavorites": "Preferiti",
@@ -4205,12 +4287,27 @@
 	"musicDownloadUnavailable": "Scarica (non ancora attivo)",
 	"musicClearHistory": "Cancella",
 	"notificationsUnread": "Notifiche, {count} non lette",
-	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
+	"@notificationsUnread": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"markRead": "Segna come letto",
 	"inboxDownloadDone": "Download completato",
 	"inboxDownloadFailed": "Download non riuscito",
 	"inboxExtensionsUpdatedBody": "{updated} aggiornate · {deferred} da confermare in Fonti",
-	"@inboxExtensionsUpdatedBody": {"placeholders": {"updated": {"type": "int"}, "deferred": {"type": "int"}}},
+	"@inboxExtensionsUpdatedBody": {
+		"placeholders": {
+			"updated": {
+				"type": "int"
+			},
+			"deferred": {
+				"type": "int"
+			}
+		}
+	},
 	"inboxPrivateHidden": "Le notifiche sono nascoste in questa modalità.",
 	"syncCenterTitle": "Sincronizzazione",
 	"syncCenterTileHint": "Stato e conflitti di sincronizzazione",
@@ -4219,11 +4316,29 @@
 	"syncCenterOtherDevicesBody": "Gli altri dispositivi non sono registrati in questa app, quindi non possono essere elencati qui. Le modifiche di un altro dispositivo compaiono sotto come conflitti o trattengono il blocco del profilo mentre sincronizza.",
 	"syncCenterLastSyncNever": "Non ancora sincronizzato su questo dispositivo",
 	"syncCenterLastSync": "Ultima sincronizzazione {time}",
-	"@syncCenterLastSync": {"placeholders": {"time": {"type": "String"}}},
+	"@syncCenterLastSync": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	},
 	"syncCenterPending": "{count} in attesa di sincronizzazione",
-	"@syncCenterPending": {"placeholders": {"count": {"type": "int"}}},
+	"@syncCenterPending": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterConflicts": "Conflitti ({count})",
-	"@syncCenterConflicts": {"placeholders": {"count": {"type": "int"}}},
+	"@syncCenterConflicts": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterUpToDate": "Tutto è sincronizzato",
 	"syncCenterSyncNow": "Sincronizza ora",
 	"syncCenterSyncing": "Sincronizzazione…",
@@ -4243,9 +4358,21 @@
 	"syncCenterDeleted": "eliminato",
 	"syncCenterEdited": "modificato",
 	"syncCenterServerVersion": "versione {version}",
-	"@syncCenterServerVersion": {"placeholders": {"version": {"type": "int"}}},
+	"@syncCenterServerVersion": {
+		"placeholders": {
+			"version": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterDetected": "rilevato {time}",
-	"@syncCenterDetected": {"placeholders": {"time": {"type": "String"}}},
+	"@syncCenterDetected": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	},
 	"syncCenterLeaseHeld": "Un profilo è in uso su un altro dispositivo; alcune modifiche attendono.",
 	"syncCenterErrorGeneric": "L'ultima sincronizzazione non è terminata. Le modifiche restano in coda su questo dispositivo.",
 	"syncCollectionReadingHistory": "Cronologia di lettura",
@@ -4272,8 +4399,7 @@
 	"accessibilitySessionOnly": "Incognito attivo: modifiche solo per questa sessione, non salvate.",
 	"accessibilitySaved": "Impostazioni di accessibilità salvate",
 	"accessibilitySessionApplied": "Applicato solo per questa sessione",
-	"accessibilityUnsaved": "Modifiche non salvate — solo anteprima fino all’applicazione"
-,
+	"accessibilityUnsaved": "Modifiche non salvate — solo anteprima fino all’applicazione",
 	"dataSaver": "Risparmio dati",
 	"dataSaverSubtitle": "Un interruttore limita i dati ovunque",
 	"dataSaverBlurb": "Con il risparmio dati attivo, Hutatsu consuma meno traffico su tutte le superfici qui sotto. Le impostazioni salvate non cambiano: disattivandolo tornano esattamente com'erano.",
@@ -4282,8 +4408,7 @@
 	"dataSaverEffectImages": "Poster e sfondi di una misura più piccoli",
 	"dataSaverEffectDownloads": "Download intelligenti e torrent aspettano il Wi-Fi",
 	"dataSaverEffectTrailer": "I trailer nei Dettagli non partono da soli",
-	"dataSaverManualNote": "Scegliere a mano una qualità superiore nel player funziona ancora: sono limitate solo le scelte automatiche."
-,
+	"dataSaverManualNote": "Scegliere a mano una qualità superiore nel player funziona ancora: sono limitate solo le scelte automatiche.",
 	"scheduleExportFailed": "Impossibile esportare il calendario su questo dispositivo.",
 	"managedExtensionsChangelog": "Registro delle modifiche",
 	"echoLyricsTranslate": "Traduzione",
@@ -4300,8 +4425,7 @@
 	"hapticIntensityLight": "Leggero",
 	"hapticIntensityFull": "Completo",
 	"spoilerShieldUnavailableSubtitle": "Non disponibile prima del caricamento del profilo.",
-	"modeIndicatorOffline": "Offline"
-,
+	"modeIndicatorOffline": "Offline",
 	"themeAndColour": "Tema e colore",
 	"backgroundColour": "Colore di sfondo",
 	"backgroundColourSubtitle": "Dietro ogni schermata; Home e Dettagli usano la tinta adattiva quando è attiva. Resta scuro per un testo leggibile",
@@ -4375,8 +4499,7 @@
 	"coachMarkSettingsSearchTitle": "Trova subito un'impostazione",
 	"coachMarkSettingsSearchBody": "Scrivi nella ricerca qui sopra per andare dritto a un'impostazione senza sfogliare tutte le sezioni.",
 	"coachMarkDownloadsTitle": "I tuoi download sono qui",
-	"coachMarkDownloadsBody": "Episodi e capitoli scaricati compaiono qui e si riproducono offline. Apri un titolo per gestire i suoi episodi."
-,
+	"coachMarkDownloadsBody": "Episodi e capitoli scaricati compaiono qui e si riproducono offline. Apri un titolo per gestire i suoi episodi.",
 	"globalCatalog": "Catalogo globale",
 	"globalCatalogUnavailable": "Impossibile raggiungere il catalogo globale.",
 	"detailEpisodeSourceMatrixTitle": "Disponibilità episodio × sorgente",
@@ -4389,16 +4512,34 @@
 	"detailEpisodeSourceSubtitleNone": "nessuno su questa sorgente",
 	"detailEpisodeSourceAudioUnknown": "sconosciuto",
 	"detailEpisodeSourceUnknownEpisodes": "{count} episodi non ancora verificati",
-	"@detailEpisodeSourceUnknownEpisodes": {"placeholders": {"count": {"type": "int"}}},
+	"@detailEpisodeSourceUnknownEpisodes": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"detailEpisodeSourceMoreSources": "{count} altre sorgenti note non mostrate",
-	"@detailEpisodeSourceMoreSources": {"placeholders": {"count": {"type": "int"}}},
+	"@detailEpisodeSourceMoreSources": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"localLibraryTitle": "Libreria locale",
 	"localLibrarySubtitle": "File EPUB, CBZ e PDF su questo dispositivo",
 	"localLibraryImport": "Importa libro",
 	"localLibraryEmpty": "Nessun libro locale. Importa un file EPUB, CBZ o PDF.",
 	"localLibraryGateClosed": "La libreria locale non è disponibile per questo profilo al momento.",
 	"localLibraryNoReader": "Nessun lettore per {format} ancora. Il file resta nella tua libreria locale.",
-	"@localLibraryNoReader": {"placeholders": {"format": {"type": "String"}}},
+	"@localLibraryNoReader": {
+		"placeholders": {
+			"format": {
+				"type": "String"
+			}
+		}
+	},
 	"localLibraryDeleteTitle": "Eliminare questo libro?",
 	"localLibraryDeleteBody": "Il file importato verrà rimosso da questo dispositivo.",
 	"localLibraryDeleteFailed": "Impossibile eliminare questo libro.",
@@ -4424,7 +4565,9 @@
 	"supportCooldown": "Attendi {seconds}s",
 	"@supportCooldown": {
 		"placeholders": {
-			"seconds": { "type": "int" }
+			"seconds": {
+				"type": "int"
+			}
 		}
 	},
 	"statsStreakToggle": "Mostra serie",
@@ -4447,8 +4590,13 @@
 	"passwordFair": "Discreta",
 	"passwordStrong": "Forte",
 	"passwordVeryStrong": "Molto forte",
-	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
-,
+	"@continueWithProvider": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"navStyleSection": "Stile di navigazione",
 	"navStyleDock": "Dock",
 	"navStyleLiquidGlass": "Vetro liquido",
@@ -4505,9 +4653,21 @@
 	"profileTurnOffWhoWatchingBody": "L’app si aprirà direttamente nel profilo attivo, senza PIN all’avvio. I PIN dei profili restano attivi quando cambi profilo nell’app.",
 	"profileDeleteTitle": "Eliminare il profilo?",
 	"profileDeleteBody": "Eliminare {name} e le sue liste salvate e i progressi da questo account?",
-	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"@profileDeleteBody": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileRecoveryTitle": "{name} è solo su questo telefono",
-	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"@profileRecoveryTitle": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileRecoveryBody": "Questo profilo manca dalla sincronizzazione cloud. Potrebbe essere stato creato offline o eliminato su un altro dispositivo. Ripristinalo solo se lo vuoi su tutti i tuoi dispositivi. I suoi dati locali sono al sicuro in ogni caso.",
 	"profileDontAskAgain": "Non chiedere più",
 	"profileRestoreToCloud": "Ripristina nel cloud",
@@ -4515,7 +4675,13 @@
 	"profileWhoWatching": "Chi sta guardando?",
 	"profilePickUpLeftOff": "Riprendi da dove avevi lasciato.",
 	"profileReadyNextWatch": "Pronto per la prossima visione, {name}?",
-	"@profileReadyNextWatch": {"placeholders": {"name": {"type": "String"}}},
+	"@profileReadyNextWatch": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileChooseWhoWatching": "Scegli chi sta guardando. Ogni profilo mantiene la propria lista e i propri progressi.",
 	"profileAskWhoOnLaunch": "Chiedi chi sta guardando all'avvio",
 	"profileAskWhoOnLaunchSubtitle": "Disattivato apre direttamente il profilo attivo, anche se ha un PIN.",
@@ -4523,28 +4689,64 @@
 	"profileAskOnLaunchSubtitle": "Mostra il selettore del profilo all'apertura dell'app.",
 	"profileCreateAnother": "Crea un altro profilo su questo account",
 	"profileMaxReachedCount": "Raggiunto il massimo di {max} profili",
-	"@profileMaxReachedCount": {"placeholders": {"max": {"type": "int"}}},
+	"@profileMaxReachedCount": {
+		"placeholders": {
+			"max": {
+				"type": "int"
+			}
+		}
+	},
 	"profileMaxReached": "Numero massimo di profili raggiunto",
 	"profileManageProfiles": "Gestisci profili",
 	"profileOtherProfiles": "Altri profili",
 	"profileCurrentProfile": "Profilo attuale",
 	"profileSwitchProfileAction": "Cambia profilo",
 	"profileRecover": "Recupera {name}",
-	"@profileRecover": {"placeholders": {"name": {"type": "String"}}},
+	"@profileRecover": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileAvailableDeviceOnly": "Disponibile solo su questo dispositivo",
 	"profileLockedProfile": "Profilo bloccato",
 	"profileSelectProfile": "Seleziona il profilo {name}",
-	"@profileSelectProfile": {"placeholders": {"name": {"type": "String"}}},
+	"@profileSelectProfile": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileEditNamed": "Modifica {name}",
-	"@profileEditNamed": {"placeholders": {"name": {"type": "String"}}},
+	"@profileEditNamed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileDeleteNamed": "Elimina {name}",
-	"@profileDeleteNamed": {"placeholders": {"name": {"type": "String"}}},
+	"@profileDeleteNamed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileDefaultProfile": "Profilo predefinito",
 	"profileLockSaveRecoveryCode": "Salva il codice di recupero",
 	"profileLockRecoveryCodePrivateBody": "Tieni segreto questo codice. Ti servirà se dimentichi il PIN di questo profilo. Cambiare il PIN sostituisce questo codice.",
 	"profileLockSavedIt": "L’ho salvato",
 	"profileLockDigitsEntered": "{count} cifre inserite",
-	"@profileLockDigitsEntered": {"placeholders": {"count": {"type": "int"}}},
+	"@profileLockDigitsEntered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockBackspace": "Backspace",
 	"profileLockEnter46DigitPin": "Inserisci un PIN di 4 o 6 cifre.",
 	"profileLockPreviousPinBody": "Se questo dispositivo usava un PIN diverso prima della sincronizzazione, inserisci anche quel PIN precedente.",
@@ -4552,7 +4754,13 @@
 	"profileLockForgotPin": "PIN dimenticato?",
 	"profileLockEnterCurrentPin": "Inserisci il PIN attuale.",
 	"profileLockEnterAllDigits": "Inserisci tutte le {length} cifre.",
-	"@profileLockEnterAllDigits": {"placeholders": {"length": {"type": "int"}}},
+	"@profileLockEnterAllDigits": {
+		"placeholders": {
+			"length": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockChoose46DigitPin": "Scegli un PIN di 4 o 6 cifre.",
 	"profileLockRemoveTitle": "Rimuovi blocco profilo",
 	"profileLockEnableFingerprint": "Attiva impronta digitale",
@@ -4563,7 +4771,13 @@
 	"profileLockFingerprintBody": "Il PIN continua a funzionare. Gli altri dispositivi mantengono la propria impostazione.",
 	"profileLockChoosePinLength": "Scegli la lunghezza del PIN",
 	"profileLockDigitsCount": "{length} cifre",
-	"@profileLockDigitsCount": {"placeholders": {"length": {"type": "int"}}},
+	"@profileLockDigitsCount": {
+		"placeholders": {
+			"length": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockUseKeypad": "Usa tastierino PIN",
 	"profileLockUseLegacyPin": "Usa PIN precedente",
 	"profileLockEditCurrentPin": "Modifica PIN attuale",
@@ -4586,7 +4800,13 @@
 	"accountDeleteUnavailableProfile": "L'eliminazione non è disponibile in questo profilo o modalità. Il tuo account non è stato eliminato.",
 	"accountDeleteTitle": "Elimina account",
 	"accountDeleteBody": "Questo elimina definitivamente il tuo account Hutatsu ({email}), tutti i profili, libreria, cronologia e dati cloud, e rimuove questo account da questo dispositivo. Non può essere annullato. Esporta prima i tuoi dati se vuoi una copia.",
-	"@accountDeleteBody": {"placeholders": {"email": {"type": "String"}}},
+	"@accountDeleteBody": {
+		"placeholders": {
+			"email": {
+				"type": "String"
+			}
+		}
+	},
 	"accountDeleteTypeEmail": "Digita la tua email per confermare",
 	"accountDeleteTwoFactorCode": "Codice a due fattori",
 	"accountDeleteMfaUnavailable": "Impossibile controllare lo stato a due fattori, quindi l'eliminazione non è disponibile ora. Il tuo account non è stato eliminato.",
@@ -4596,10 +4816,22 @@
 	"modePresetSaver": "Risparmio",
 	"modePresetLight": "Leggero",
 	"modePresetApplyTitle": "Modalità {name}",
-	"@modePresetApplyTitle": {"placeholders": {"name": {"type": "String"}}},
+	"@modePresetApplyTitle": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"modePresetApplyBody": "Applicare questo preset a qualità di riproduzione, riproduzione automatica, trailer e salto? Le righe singole restano modificabili.",
 	"modePresetApplied": "Modalità {name} applicata",
-	"@modePresetApplied": {"placeholders": {"name": {"type": "String"}}},
+	"@modePresetApplied": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"modePresetLocked": "Il preset modalità è bloccato per questo profilo",
 	"modePresetIncognito": "I preset non vengono salvati in incognito.",
 	"modePresetSomeLocked": "Alcuni preset sono bloccati per questo profilo.",
@@ -4620,7 +4852,13 @@
 	"accountDeleteSubtitle": "Elimina definitivamente account e dati cloud",
 	"sourcePriorityDeadReason": "non ha funzionato di recente",
 	"sourcePriorityPlayedTimes": "riprodotto {count} volte",
-	"@sourcePriorityPlayedTimes": {"placeholders": {"count": {"type": "int"}}},
+	"@sourcePriorityPlayedTimes": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"sourcePrioritySlow": "lento",
 	"sourcePriorityMoveFootnote": "Sposta una fonte per tenerla dove l'hai messa. Tutto il resto è ordinato in base a ciò che ha davvero funzionato per te. Un titolo fissato dalla sua schermata Dettaglio ignora questo elenco.",
 	"sourcePriorityDragFootnote": "Trascina una fonte per tenerla dove l'hai messa. Tutto il resto è ordinato in base a ciò che ha davvero funzionato per te. Un titolo fissato dalla sua schermata Dettaglio ignora questo elenco.",
@@ -4635,9 +4873,21 @@
 	"sourcePriorityStopsHereMove": "Auto Resolve si ferma qui · spostane una in alto per usarla",
 	"sourcePriorityStopsHereDrag": "Auto Resolve si ferma qui · trascinane una in alto per usarla",
 	"sourcePriorityMoveUp": "Sposta {name} in alto",
-	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
+	"@sourcePriorityMoveUp": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"sourcePriorityMoveDown": "Sposta {name} in basso",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"@sourcePriorityMoveDown": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"authVerificationMisconfigured": "La verifica di accesso non è configurata correttamente",
 	"authLoadSignInOptionsFailed": "Impossibile caricare le opzioni di accesso. Controlla la connessione e riprova.",
 	"authCheckEmailConfirm": "Controlla la tua email per confermare l'account, poi accedi.",
@@ -4680,13 +4930,25 @@
 	"authAlreadyHaveAccount": "Hai già un account?",
 	"authCouldNotRestoreNames": "Impossibile ripristinare entrambi i nomi. Controlla la connessione.",
 	"authCouldNotOpenProviderSignIn": "Impossibile aprire l'accesso {provider}. Controlla la connessione e riprova.",
-	"@authCouldNotOpenProviderSignIn": {"placeholders": {"provider": {"type": "String"}}},
+	"@authCouldNotOpenProviderSignIn": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"authCouldNotLoadOtherSignIn": "Impossibile caricare altre opzioni di accesso.",
 	"authOrContinueWith": "oppure continua con",
 	"authLibraryBackupIncomplete": "Backup della libreria incompleto. Riprova.",
 	"authLibrarySyncIncomplete": "Sincronizzazione della libreria incompleta. Riprova.",
 	"authSessionExpiredReconnect": "La sessione è scaduta. Inserisci la password per ricollegare {account} e sincronizzare la libreria.",
-	"@authSessionExpiredReconnect": {"placeholders": {"account": {"type": "String"}}},
+	"@authSessionExpiredReconnect": {
+		"placeholders": {
+			"account": {
+				"type": "String"
+			}
+		}
+	},
 	"authConnectionReady": "Connessione pronta",
 	"authCheckingConnection": "Verifica della connessione",
 	"authAllSetWelcomeBack": "Tutto pronto. Bentornato!",
@@ -4719,29 +4981,125 @@
 	"restoreNotificationFailed": "Una notifica",
 	"restoreProfileSourceListsFailed": "Elenchi delle fonti del profilo",
 	"restoreSourceReposFailed": "Repository {name}",
-	"@restoreSourceReposFailed": {"placeholders": {"name": {"type": "String"}}},
+	"@restoreSourceReposFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceRepoFailed": "Repository {name}: {detail}",
-	"@restoreSourceRepoFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceRepoFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreProviderRepoFailed": "Repository del provider: {detail}",
-	"@restoreProviderRepoFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreProviderRepoFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceRepositoryFailed": "Repository {name}: {detail}",
-	"@restoreSourceRepositoryFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceRepositoryFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceExtensionFailed": "Estensione {name}: {detail}",
-	"@restoreSourceExtensionFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceExtensionFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceScraperFailed": "Scraper {name}: {detail}",
-	"@restoreSourceScraperFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceScraperFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceExtensionUnclaimedFailed": "Estensione {name}: {detail} (il profilo non ha rivendicato questo repository)",
-	"@restoreSourceExtensionUnclaimedFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceExtensionUnclaimedFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourcePluginFailed": "Plugin {name}: {detail}",
-	"@restoreSourcePluginFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourcePluginFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceItemFailed": "Fonte {name}: {detail}",
-	"@restoreSourceItemFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceItemFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreNovelSourceFailed": "Fonte novel: {detail}",
-	"@restoreNovelSourceFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreNovelSourceFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreProviderFailed": "Provider: {detail}",
-	"@restoreProviderFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreProviderFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSmartCollectionsRefused": "Raccolte intelligenti: {imported} ripristinate, {refused} rifiutate (altro profilo, danneggiate o oltre il limite).",
-	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}},
+	"@restoreSmartCollectionsRefused": {
+		"placeholders": {
+			"imported": {
+				"type": "int"
+			},
+			"refused": {
+				"type": "int"
+			}
+		}
+	},
 	"stremioInstallInvalidUrl": "URL componente aggiuntivo non valido",
 	"stremioInstallUrlScheme": "L'URL del componente aggiuntivo deve iniziare con http:// o https://",
 	"stremioInstallAlreadyInstalled": "Il componente aggiuntivo è già installato",
@@ -4866,6 +5224,12 @@
 	"resetPasswordBody": "Inserisci l'indirizzo email del tuo account e ti invieremo un link per impostare una nuova password.",
 	"addToCategory": "Aggiungi a categoria",
 	"bulkRemoveConfirm": "Rimuovere {count} titoli dalla tua lista?",
-	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"@bulkRemoveConfirm": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"libraryLabel": "Libreria"
 }

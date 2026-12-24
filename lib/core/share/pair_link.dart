@@ -86,7 +86,14 @@ class PairLink {
   /// Accepts `hutatsu://pair?…` and the configured [Environment.sitePairUrl].
   static PairLink? parse(Uri uri) {
     if (!_isPairUri(uri)) return null;
-    if ((uri.queryParametersAll['auth']?.length ?? 0) > 1) return null;
+    // A forged link must not smuggle ambiguity: userinfo/port are
+    // never emitted by qrData/deepLink, and a duplicated pairing
+    // parameter would let queryParameters silently pick the last
+    // code/nonce/trackers value.
+    if (uri.userInfo.isNotEmpty || uri.hasPort) return null;
+    for (final key in const ['auth', 'code', 'nonce', 'trackers']) {
+      if ((uri.queryParametersAll[key]?.length ?? 0) > 1) return null;
+    }
     final q = uri.queryParameters;
     final authority = q['auth'] ?? 'cloud';
     // Only the cloud authority exists; a link naming the removed

@@ -17,7 +17,7 @@ enum ChapterDownloadStatus { queued, downloading, done, failed }
 /// Bolting nullable fields onto it would put reading downloads in the way of
 /// video downloads for no gain.
 /// Only the writer is generated: [fromJson] is a tolerant static reader
-/// (null on junk, stringified fields, mid-flight status remapped to
+/// (null on junk, mistyped fields fail-closed, mid-flight status remapped to
 /// failed) that generated code cannot reproduce, so it stays manual.
 @JsonSerializable(createFactory: false)
 class ChapterDownload {
@@ -193,19 +193,31 @@ class ChapterDownload {
 
   static ChapterDownload? fromJson(dynamic raw) {
     if (raw is! Map) return null;
-    final m = Map<String, dynamic>.from(raw);
+    // Corrupt persisted payloads fail closed per-field: a
+    // mistyped value reads as its default instead of throwing
+    // and aborting the whole chapter-downloads list. The
+    // required string fields too (siklus197): a mistyped
+    // legacy identity/title/URL must read as the absent ''
+    // default, never stringified into a garbage identity,
+    // mirroring DownloadRecord.fromMap. Valid strings exact.
+    final m = <String, dynamic>{
+      for (final e in raw.entries)
+        if (e.key is String) e.key as String: e.value,
+    };
+    String? strOrNull(Object? v) => v is String ? v : null;
+    num? numOrNull(Object? v) => v is num ? v : null;
     final id = m['id'];
     if (id is! String || id.isEmpty) return null;
     return ChapterDownload(
       id: EntityId(id),
-      sourceId: SourceId('${m['sourceId'] ?? ''}'),
-      showId: ShowId('${m['showId'] ?? ''}'),
-      showTitle: '${m['showTitle'] ?? ''}',
-      cover: ImageUrl.fromNullable(m['cover'] as String?),
-      thumbnail: ImageUrl.fromNullable(m['thumbnail'] as String?),
-      chapterId: ChapterId('${m['chapterId'] ?? ''}'),
-      chapterUrl: ChapterUrl('${m['chapterUrl'] ?? ''}'),
-      chapterTitle: '${m['chapterTitle'] ?? ''}',
+      sourceId: SourceId(strOrNull(m['sourceId']) ?? ''),
+      showId: ShowId(strOrNull(m['showId']) ?? ''),
+      showTitle: strOrNull(m['showTitle']) ?? '',
+      cover: ImageUrl.fromNullable(strOrNull(m['cover'])),
+      thumbnail: ImageUrl.fromNullable(strOrNull(m['thumbnail'])),
+      chapterId: ChapterId(strOrNull(m['chapterId']) ?? ''),
+      chapterUrl: ChapterUrl(strOrNull(m['chapterUrl']) ?? ''),
+      chapterTitle: strOrNull(m['chapterTitle']) ?? '',
       mode: ContentMode.values.firstWhere(
         (e) => e.name == m['mode'],
         orElse: () => ContentMode.manga,
@@ -217,23 +229,23 @@ class ChapterDownload {
         'failed' => ChapterDownloadStatus.failed,
         _ => ChapterDownloadStatus.failed,
       },
-      pageCount: (m['pageCount'] as num?)?.toInt() ?? 0,
-      pagesDone: (m['pagesDone'] as num?)?.toInt() ?? 0,
-      bytes: (m['bytes'] as num?)?.toInt() ?? 0,
-      error: m['error'] as String?,
-      createdAt: (m['createdAt'] as num?)?.toInt() ?? 0,
-      pagePaths:
-          (m['pagePaths'] as List?)?.map((e) => '$e').toList() ??
-          const <String>[],
-      textPath: m['textPath'] as String?,
-      number: (m['number'] as num?)?.toDouble(),
-      archivePath: m['archivePath'] as String?,
-      origin: DownloadOrigin.fromName(m['origin'] as String?),
-      profileId: ProfileId.fromNullable(m['profileId'] as String?),
+      pageCount: numOrNull(m['pageCount'])?.toInt() ?? 0,
+      pagesDone: numOrNull(m['pagesDone'])?.toInt() ?? 0,
+      bytes: numOrNull(m['bytes'])?.toInt() ?? 0,
+      error: strOrNull(m['error']),
+      createdAt: numOrNull(m['createdAt'])?.toInt() ?? 0,
+      pagePaths: m['pagePaths'] is List
+          ? (m['pagePaths'] as List).whereType<String>().toList()
+          : const <String>[],
+      textPath: strOrNull(m['textPath']),
+      number: numOrNull(m['number'])?.toDouble(),
+      archivePath: strOrNull(m['archivePath']),
+      origin: DownloadOrigin.fromName(strOrNull(m['origin'])),
+      profileId: ProfileId.fromNullable(strOrNull(m['profileId'])),
       pinned: m['pinned'] == true,
-      smartAttempts: (m['smartAttempts'] as num?)?.toInt() ?? 0,
-      nextRetryAtMs: (m['nextRetryAtMs'] as num?)?.toInt(),
-      finishedObservedAtMs: (m['finishedObservedAtMs'] as num?)?.toInt(),
+      smartAttempts: numOrNull(m['smartAttempts'])?.toInt() ?? 0,
+      nextRetryAtMs: numOrNull(m['nextRetryAtMs'])?.toInt(),
+      finishedObservedAtMs: numOrNull(m['finishedObservedAtMs'])?.toInt(),
       deferredMetered: m['deferredMetered'] == true,
     );
   }

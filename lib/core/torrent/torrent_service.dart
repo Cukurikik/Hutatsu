@@ -27,15 +27,26 @@ class TorrentProgress {
   final int upSpeedBps;
   final String? error;
 
+  // Native EventChannel payload is untrusted: a mistyped or
+  // non-finite field must fail closed per field (0/empty/finding/
+  // null) instead of throwing and killing the progress stream, and
+  // negative counts or a buffer fraction outside 0..1 must never
+  // poison the UI. Valid values are preserved exactly.
   static TorrentProgress fromMap(Map<dynamic, dynamic> m) => TorrentProgress(
-    id: EntityId((m['id'] ?? '') as String),
-    state: _stateFrom(m['state'] as String?),
-    bufferPct: ((m['bufferPct'] ?? 0) as num).toDouble(),
-    peers: ((m['peers'] ?? 0) as num).toInt(),
-    downSpeedBps: ((m['downSpeedBps'] ?? 0) as num).toInt(),
-    upSpeedBps: ((m['upSpeedBps'] ?? 0) as num).toInt(),
-    error: m['error'] as String?,
+    id: EntityId(m['id'] is String ? m['id'] as String : ''),
+    state: _stateFrom(m['state'] is String ? m['state'] as String : null),
+    bufferPct: _fraction(m['bufferPct']),
+    peers: _count(m['peers']),
+    downSpeedBps: _count(m['downSpeedBps']),
+    upSpeedBps: _count(m['upSpeedBps']),
+    error: m['error'] is String ? m['error'] as String : null,
   );
+
+  static double _fraction(Object? v) =>
+      v is num && v.isFinite && v >= 0 && v <= 1 ? v.toDouble() : 0;
+
+  static int _count(Object? v) =>
+      v is num && v.isFinite && v >= 0 ? v.toInt() : 0;
 
   static TorrentState _stateFrom(String? s) => switch (s) {
     'finding' => TorrentState.finding,
@@ -81,8 +92,11 @@ class TorrentService {
   EntityId? _activeId;
   Future<Map<String, dynamic>?>? _opening;
   Future<void>? _stopping;
+  // A non-Map native event is corrupt: drop it fail-closed
+  // instead of throwing in the cast and erroring the stream.
   late final Stream<TorrentProgress> _progress = _events
       .receiveBroadcastStream()
+      .where((event) => event is Map)
       .map((event) => TorrentProgress.fromMap(event as Map));
 
   /// Starts streaming a magnet/.torrent; returns the torrent id + a local URL
@@ -125,9 +139,17 @@ class TorrentService {
     if (!_latestStream.isCurrent(generation)) {
       throw StateError('torrent request cancelled');
     }
-    final id = (res?['id'] ?? '') as String;
+    // Native result is untrusted: mistyped id/localUrl fail
+    // closed to empty (same as a null result), valid strings
+    // are preserved exactly.
+    final rawId = res?['id'];
+    final id = rawId is String ? rawId : '';
+    final rawLocalUrl = res?['localUrl'];
     _activeId = EntityId(id);
-    return (id: EntityId(id), localUrl: WebUrl((res?['localUrl'] ?? '') as String));
+    return (
+      id: EntityId(id),
+      localUrl: WebUrl(rawLocalUrl is String ? rawLocalUrl : ''),
+    );
   }
 
   Stream<TorrentProgress> events() => _progress;

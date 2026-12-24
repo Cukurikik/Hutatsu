@@ -30,6 +30,58 @@ class PairPoll {
   final String? trackerBlob;
 }
 
+/// S115 jarum115: one fail-closed definition for text fields in
+/// `pair-tv` payloads. Only a trimmed non-empty String survives;
+/// anything else (num/bool/Map/List/blank) is null. The raw
+/// `as String?` casts threw TypeError on a malformed optional
+/// trackerBlob and destroyed delivery of a valid appSecret (and
+/// vice versa for trackers-only pairing) after the server had
+/// already consumed the pairing row, so the TV kept polling a
+/// dead code until expiry.
+String? pairTextOrNull(Object? value) =>
+    value is String && value.trim().isNotEmpty ? value.trim() : null;
+
+/// Parse one `pair-tv` poll payload into a [PairPoll].
+PairPoll pairPollFromData(Map<String, dynamic> data) {
+  if (data['error'] == 'expired') return const PairPoll.expired();
+  if (data['ok'] != true || data['status'] != 'approved') {
+    return const PairPoll.pending();
+  }
+  return PairPoll.approved(
+    pairTextOrNull(data['appSecret']),
+    pairTextOrNull(data['trackerBlob']),
+  );
+}
+
+/// S118 jarum118: one fail-closed definition for the raw
+/// `pair-tv` invoke payload. A Map keeps only String keys;
+/// a String must decode to a JSON object. Anything else
+/// (JSON array/num/null, invalid JSON, other types) is an
+/// empty map — the old `(jsonDecode(d) as Map)` cast threw
+/// TypeError/FormatException, leaving approve's _busy stuck
+/// (no catch in pair_tv_screen) and poll rethrowing a
+/// non-FunctionException. Empty reads as not-ok/pending,
+/// the same fail-closed shape as a missing payload.
+Map<String, dynamic> pairInvokeDataOrEmpty(Object? data) {
+  final Object? decoded;
+  if (data is Map) {
+    decoded = data;
+  } else if (data is String && data.trim().isNotEmpty) {
+    try {
+      decoded = jsonDecode(data);
+    } catch (_) {
+      return const {};
+    }
+  } else {
+    return const {};
+  }
+  if (decoded is! Map) return const {};
+  return {
+    for (final e in decoded.entries)
+      if (e.key is String) e.key as String: e.value,
+  };
+}
+
 /// TV ↔ phone device pairing over Supabase (Netflix/Hotstar "activate" pattern).
 ///
 /// The signed-OUT TV registers a `pending` `tv_pairings` row (RLS permits a
@@ -81,11 +133,7 @@ class TvPairingService {
       }
       rethrow;
     }
-    if (data['error'] == 'expired') return const PairPoll.expired();
-    if (data['ok'] != true || data['status'] != 'approved') {
-      return const PairPoll.pending();
-    }
-    return PairPoll.approved(data['appSecret'] as String?, data['trackerBlob'] as String?);
+    return pairPollFromData(data);
   }
 
   /// Exchange the minted token hash for a real session — no email needed, the
@@ -110,7 +158,7 @@ class TvPairingService {
   Future<String?> lookup(String code) async {
     try {
       final data = await _invoke({'action': 'info', 'code': _norm(code)});
-      return data['ok'] == true ? data['deviceName'] as String? : null;
+      return data['ok'] == true ? pairTextOrNull(data['deviceName']) : null;
     } catch (_) {
       return null;
     }
@@ -133,12 +181,7 @@ class TvPairingService {
 
   Future<Map<String, dynamic>> _invoke(Map<String, dynamic> body) async {
     final res = await _c.functions.invoke('pair-tv', body: body);
-    final d = res.data;
-    if (d is Map) return d.cast<String, dynamic>();
-    if (d is String && d.isNotEmpty) {
-      return (jsonDecode(d) as Map).cast<String, dynamic>();
-    }
-    return const {};
+    return pairInvokeDataOrEmpty(res.data);
   }
 
   static String _norm(String code) => code.trim().toUpperCase();

@@ -20,6 +20,63 @@ import 'discord_token_store.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+/// S119 jarum119: external-assets payload -> `mp:` key,
+/// fail-closed. The old raw casts threw on a wrong shape
+/// and a blank/space path became a permanently cached
+/// `mp:` key instead of falling back to the app logo.
+String? discordExternalAssetKeyOrNull(Object? data) {
+  if (data is! List || data.isEmpty) return null;
+  final first = data.first;
+  if (first is! Map) return null;
+  final raw = first['external_asset_path'];
+  if (raw is! String) return null;
+  final path = raw.trim();
+  if (path.isEmpty || path.contains(RegExp(r'\s'))) return null;
+  return 'mp:$path';
+}
+
+/// jarum144: the discord box may already be open as a
+/// typed box, or not open at all. A plain Hive.box call
+/// then throws HiveError, aborting the S49 fail-closed
+/// preference reads (defaults, never a cast throw) and
+/// every write/delete. Only the untyped / Object
+/// spellings can hold our mixed prefs; any other open
+/// type (or closed) reads as the caller's default and
+/// writes/deletes are zero-write, foreign box untouched.
+class _DiscordBox {
+  const _DiscordBox();
+
+  Box<dynamic>? get _raw {
+    if (!Hive.isBoxOpen(DiscordRpc.boxName)) return null;
+    try {
+      return Hive.box<dynamic>(DiscordRpc.boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(DiscordRpc.boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(DiscordRpc.boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  dynamic get(dynamic key, {dynamic defaultValue}) =>
+      _raw?.get(key, defaultValue: defaultValue) ?? defaultValue;
+
+  Future<void> put(dynamic key, dynamic value) async {
+    await _raw?.put(key, value);
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _raw?.delete(key);
+  }
+}
+
 /// Orchestrates Discord Rich Presence: holds the Gateway connection, the opt-in
 /// toggle, and builds the "watching" / "browsing" presence. Stays connected
 /// through Android `paused` (the video player routinely fires that). Clears on
@@ -44,7 +101,7 @@ class DiscordRpc {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box get _box => Hive.box(boxName);
+  _DiscordBox get _box => const _DiscordBox();
 
   final AppLinks _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSub;
@@ -495,6 +552,34 @@ class DiscordRpc {
   static String? _cleanToken(Object? v) =>
       v is String && v.trim().isNotEmpty ? v.trim() : null;
 
+  /// S73: a profile label (username / global_name) is stored
+  /// and shown verbatim, so control, bidi-override/isolate,
+  /// zero-width/BOM/soft-hyphen characters and overlong
+  /// labels fail closed to null instead of spoofing the
+  /// profile label (fake line, reversed text). ZWNJ/ZWJ
+  /// (U+200C/U+200D) stay valid for script/emoji names.
+  static String? _cleanLabel(dynamic v) {
+    final s = _cleanToken(v);
+    if (s == null || s.runes.length > 64) return null;
+    for (final r in s.runes) {
+      if (r <= 0x1F ||
+          (r >= 0x7F && r <= 0x9F) ||
+          r == 0x00AD ||
+          r == 0x061C ||
+          r == 0x180E ||
+          r == 0x200B ||
+          r == 0x200E ||
+          r == 0x200F ||
+          (r >= 0x202A && r <= 0x202E) ||
+          r == 0x2060 ||
+          (r >= 0x2066 && r <= 0x2069) ||
+          r == 0xFEFF) {
+        return null;
+      }
+    }
+    return s;
+  }
+
   /// S55: refreshLanded/expiresLanded mark which residue
   /// writes landed before a cancel aborted the store.
   Future<({int expiresAt, bool refreshLanded, bool expiresLanded})?>
@@ -643,9 +728,9 @@ class DiscordRpc {
               trimmedId.codeUnits.every((c) => c >= 0x30 && c <= 0x39)
           ? trimmedId
           : (rawId is int && rawId > 0 ? '$rawId' : '');
-      final username = _cleanToken(d['username']) ?? '';
+      final username = _cleanLabel(d['username']) ?? '';
       final display =
-          _cleanToken(d['global_name']) ?? username;
+          _cleanLabel(d['global_name']) ?? username;
       await _box.put('username', username);
       if (generation != _loginGeneration) {
         if (_box.get('username') == username) {
@@ -1021,9 +1106,8 @@ class DiscordRpc {
         },
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
-      final list = r.data as List<dynamic>;
-      final path = (list.first as Map)['external_asset_path'] as String;
-      final key = 'mp:$path';
+      final key = discordExternalAssetKeyOrNull(r.data);
+      if (key == null) return null;
       _assetCache[url] = key;
       return key;
     } catch (e) {

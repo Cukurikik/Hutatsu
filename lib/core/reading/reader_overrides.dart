@@ -31,11 +31,29 @@ class ReaderOverrideStore {
   String _key(SourceId sourceId, ShowId showId) =>
       hiveKey('$sourceId:$showId');
 
+  static const Set<String> _modes = {'ltr', 'rtl', 'vertical'};
+  static const Set<String> _fits = {
+    'contain',
+    'width',
+    'height',
+    'original',
+    'smart',
+  };
+
   Map<String, dynamic> _entry(SourceId sourceId, ShowId showId) {
     final raw = _box.get(_key(sourceId, showId));
-    if (raw is Map) return Map<String, dynamic>.from(raw);
-    return {};
+    if (raw is! Map) return {};
+    // A stored entry can come back mistyped (corrupt box, foreign
+    // backup import): non-String keys and values must read as "no
+    // override", never throw and never beat the global default.
+    return {
+      for (final e in raw.entries)
+        if (e.key is String) e.key as String: e.value,
+    };
   }
+
+  String? _valid(Object? raw, Set<String> allowed) =>
+      raw is String && allowed.contains(raw) ? raw : null;
 
   /// Writes (or, when [value] is null, deletes) one field of a series'
   /// override entry. Drops the whole entry once it holds nothing, so a title
@@ -60,18 +78,18 @@ class ReaderOverrideStore {
   /// the same values `ReaderPrefs.direction` uses — or null when the title
   /// just follows the global default.
   String? modeOverride(SourceId sourceId, ShowId showId) =>
-      _entry(sourceId, showId)['mode'] as String?;
+      _valid(_entry(sourceId, showId)['mode'], _modes);
 
   Future<void> setModeOverride(SourceId sourceId, ShowId showId, String? value) =>
-      _putField(sourceId, showId, 'mode', value);
+      _putField(sourceId, showId, 'mode', _valid(value, _modes));
 
   /// This series' fit override — same value set as `ReaderPrefs.fitMode` —
   /// or null when it follows the global default.
   String? fitOverride(SourceId sourceId, ShowId showId) =>
-      _entry(sourceId, showId)['fit'] as String?;
+      _valid(_entry(sourceId, showId)['fit'], _fits);
 
   Future<void> setFitOverride(SourceId sourceId, ShowId showId, String? value) =>
-      _putField(sourceId, showId, 'fit', value);
+      _putField(sourceId, showId, 'fit', _valid(value, _fits));
 
   /// The direction this series actually reads with: its own override if
   /// set, else the global default.

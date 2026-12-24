@@ -33,10 +33,27 @@ VideoDestination videoDestination({
   // picked weeks ago must not quietly override "keep my downloads private".
   if (keepPrivate) return VideoDestination.privateStorage;
   final loc = locationUri;
-  if (loc != null && loc.isNotEmpty) {
-    return isUriPath(loc)
-        ? VideoDestination.safTree
-        : VideoDestination.detectedVolume;
+  if (loc == null || loc.isEmpty) {
+    return VideoDestination.publicDownloads;
   }
-  return VideoDestination.publicDownloads;
+  // The persisted location is untrusted (corrupt prefs, restored backup):
+  // only a proven SAF tree or a proven absolute volume path may receive
+  // the file. Anything else stays in private storage instead of being
+  // streamed/moved to an unproven path or a malformed tree URI.
+  if (isUriPath(loc)) {
+    final rest = loc.substring('content://'.length);
+    final authority = rest.split('/').first;
+    return authority.trim().isNotEmpty && rest.contains('/')
+        ? VideoDestination.safTree
+        : VideoDestination.privateStorage;
+  }
+  final segments = loc.split('/');
+  final provenVolume = loc.startsWith('/') &&
+      loc.trim() == loc &&
+      segments.any((segment) => segment.isNotEmpty) &&
+      !segments.contains('..') &&
+      !loc.contains('://');
+  return provenVolume
+      ? VideoDestination.detectedVolume
+      : VideoDestination.privateStorage;
 }

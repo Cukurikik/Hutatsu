@@ -70,14 +70,18 @@ class MetadataProviderPrefs {
 
   /// Romaji by default — AniList's own default, and what the browse rows
   /// always showed. The library used to disagree and show English.
-  TitleLanguage get titleLanguage {
-    final v = _box.get(_kTitleLang) as String?;
-    return TitleLanguage.values.asNameMap()[v] ?? TitleLanguage.romaji;
+  TitleLanguage? get _storedTitleLanguage {
+    final v = _box.get(_kTitleLang);
+    return v is String ? TitleLanguage.values.asNameMap()[v] : null;
   }
 
+  TitleLanguage get titleLanguage =>
+      _storedTitleLanguage ?? TitleLanguage.romaji;
+
   /// Whether the user has ever chosen one. False means [seedTitleLanguage] may
-  /// still adopt the AniList account's setting.
-  bool get titleLanguageChosen => _box.get(_kTitleLang) != null;
+  /// still adopt the AniList account's setting. A corrupt or unknown stored
+  /// value is not a deliberate choice, so seeding can still recover it.
+  bool get titleLanguageChosen => _storedTitleLanguage != null;
 
   Future<void> setTitleLanguage(TitleLanguage l) async {
     if (titleLanguageChosen && l == titleLanguage) return;

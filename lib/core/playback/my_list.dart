@@ -941,7 +941,14 @@ class MyListStore {
       final m = Map<String, dynamic>.from(raw);
       final h = m['coverHeaders'];
       if (h is Map) {
-        m['coverHeaders'] = h.map((k, v) => MapEntry('$k', '$v'));
+        // Only String/String entries survive: a mistyped or
+        // legacy entry must not stringify into a junk header
+        // ('123': 'true', 'X': 'null') sent on cover fetches.
+        m['coverHeaders'] = {
+          for (final e in h.entries)
+            if (e.key is String && e.value is String)
+              e.key as String: e.value as String,
+        };
       }
       return MediaItem.fromJson(m);
     } catch (_) {
@@ -1917,9 +1924,12 @@ class MyListStore {
     // the generated decoder never throws on the local base.
     final rawHeaders = rawItem['coverHeaders'];
     if (rawHeaders is Map) {
-      rawItem['coverHeaders'] = rawHeaders.map(
-        (k, v) => MapEntry('$k', '$v'),
-      );
+      // Same String/String-only rule as _itemFromHive.
+      rawItem['coverHeaders'] = {
+        for (final e in rawHeaders.entries)
+          if (e.key is String && e.value is String)
+            e.key as String: e.value as String,
+      };
     }
     MediaItem item;
     try {

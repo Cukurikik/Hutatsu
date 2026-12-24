@@ -64,6 +64,17 @@ DownloadNetwork downloadNetworkFromGate(NetworkGateState state) =>
 /// [roaming] can never upgrade a path to proven-unmetered when the path
 /// is expensive/metered, and [expensive] null with a satisfied network
 /// is unknown, not Wi-Fi.
+/// One detailed-network fact from the native channel, or
+/// null when absent. Fail-closed (siklus196): a mistyped
+/// legacy fact must read as the existing absent-fact path
+/// in [downloadNetworkFromFacts] (null never upgrades to
+/// unmetered), mirroring PlatformNetworkGate.state()'s
+/// tolerant == true/false reads, instead of throwing on
+/// a cast and discarding every valid sibling fact into
+/// the catch-all unknown/fallback. Valid bools pass
+/// through exactly.
+bool? networkFactBool(Object? value) => value is bool ? value : null;
+
 DownloadNetwork downloadNetworkFromFacts({
   required bool? satisfied,
   required bool? expensive,

@@ -522,9 +522,15 @@ class WatchHistory {
       showId: ShowId(m['showId'] as String),
       showTitle: m['showTitle'] as String? ?? '',
       cover: ImageUrl.fromNullable(m['cover'] as String?),
-      coverHeaders: (m['coverHeaders'] as Map?)?.map(
-        (k, v) => MapEntry('$k', '$v'),
-      ),
+      // Only String/String entries survive: a mistyped or
+      // legacy entry must not stringify into a junk header
+      // ('123': 'true', 'X': 'null') sent on cover fetches.
+      coverHeaders: (m['coverHeaders'] as Map?)?.entries
+          .where((e) => e.key is String && e.value is String)
+          .fold<Map<String, String>>(
+            {},
+            (acc, e) => acc..[e.key as String] = e.value as String,
+          ),
       thumbnail: ImageUrl.fromNullable(m['thumbnail'] as String?),
       showUrl: ShowUrl(m['showUrl'] as String? ?? ''),
       category: m['category'] as String? ?? 'sub',

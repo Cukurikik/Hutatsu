@@ -31,17 +31,29 @@ class TorrentDownloadProgress {
   final String? filePath; // final path/content:// once done
   final String? error;
 
+  // Native EventChannel payload is untrusted: a mistyped or
+  // non-finite field must fail closed per field (0/empty/queued/
+  // null) instead of throwing and killing the download progress
+  // stream, and negative counts or a progress fraction outside
+  // 0..1 must never poison the UI. Valid values are preserved
+  // exactly.
   static TorrentDownloadProgress fromMap(Map<dynamic, dynamic> m) =>
       TorrentDownloadProgress(
-        id: EntityId((m['id'] ?? '') as String),
-        status: (m['status'] ?? 'queued') as String,
-        progress: ((m['progress'] ?? 0) as num).toDouble(),
-        peers: ((m['peers'] ?? 0) as num).toInt(),
-        downSpeedBps: ((m['downSpeedBps'] ?? 0) as num).toInt(),
-        upSpeedBps: ((m['upSpeedBps'] ?? 0) as num).toInt(),
-        filePath: m['filePath'] as String?,
-        error: m['error'] as String?,
+        id: EntityId(m['id'] is String ? m['id'] as String : ''),
+        status: m['status'] is String ? m['status'] as String : 'queued',
+        progress: _fraction(m['progress']),
+        peers: _count(m['peers']),
+        downSpeedBps: _count(m['downSpeedBps']),
+        upSpeedBps: _count(m['upSpeedBps']),
+        filePath: m['filePath'] is String ? m['filePath'] as String : null,
+        error: m['error'] is String ? m['error'] as String : null,
       );
+
+  static double _fraction(Object? v) =>
+      v is num && v.isFinite && v >= 0 && v <= 1 ? v.toDouble() : 0;
+
+  static int _count(Object? v) =>
+      v is num && v.isFinite && v >= 0 ? v.toInt() : 0;
 }
 
 /// Dart client for the native torrent DOWNLOAD engine (offline save). Separate
@@ -150,7 +162,10 @@ class TorrentDownloadService {
     return [for (final id in ids ?? const <String>[]) EntityId(id)];
   }
 
+  // A non-Map native event is corrupt: drop it fail-closed
+  // instead of throwing in the cast and erroring the stream.
   Stream<TorrentDownloadProgress> events() => _events
       .receiveBroadcastStream()
+      .where((x) => x is Map)
       .map((x) => TorrentDownloadProgress.fromMap(x as Map));
 }

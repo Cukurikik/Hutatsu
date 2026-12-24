@@ -63,7 +63,13 @@ class AndroidShareItem {
       items.add(
         AndroidShareItem(
           value: trimmed,
-          createdAtMs: created is num ? created.toInt() : 0,
+          // A corrupt bridge timestamp must never kill the whole
+          // pending list: non-finite toInt() throws, and a negative
+          // value would poison the oldest-first order. Fail closed
+          // to 0 per item; legitimate values pass through exact.
+          createdAtMs: (created is num && created.isFinite && created >= 0)
+              ? created.toInt()
+              : 0,
         ),
       );
       if (items.length >= maxPending) break;

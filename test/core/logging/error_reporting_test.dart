@@ -312,7 +312,9 @@ void main() {
       // diagnostics/debugLog leaf (402 - 4), +2 situs seed repo
       // bawaan (manifest/install gagal, tanpa URL) +1 situs wiring
       // seed terjadwal, jadi 401.
-      expect(debug, 401, reason: 'debug sites (RB6 leaf -4, seed +3)');
+      // Rotasi RB1 vc23906: +1 situs debug sah gateway HELLO malformed
+      // (tanpa payload), jadi 402.
+      expect(debug, 402, reason: 'debug sites (RB6 leaf -4, seed +3, RB1 +1)');
       expect(debugLogSites, 6,
           reason: 'debugLog sites: 4 safe_box + definition + delegate');
       // Firebase F5: +1 info site (App Check monitor status line,

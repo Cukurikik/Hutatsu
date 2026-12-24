@@ -4,6 +4,7 @@ import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
 import 'profile_sync_lease_remote.dart';
 
+import 'sync_store.dart';
 import 'sync_types.dart';
 
 /// C4 lease wiring for exclusive sync operations (viewer-profile
@@ -51,9 +52,23 @@ class ProfileSyncLeaseGate implements SyncLeaseGate {
 
   static Future<String> persistedDeviceId() async {
     if (!Hive.isBoxOpen(_boxName)) await openBoxSafely(_boxName);
-    final box = Hive.box(_boxName);
+    // jarum140: shared box may be open under a foreign type; a
+    // plain Hive.box throws HiveError and an ephemeral id would
+    // break the stable-per-install contract, so fail explicitly.
+    final box = HiveSyncStateStore.boxOrNull();
+    if (box == null) {
+      throw const SyncException('sync_unavailable');
+    }
     final existing = box.get(_deviceKey);
-    if (existing is String && existing.isNotEmpty) return existing;
+    // S122 jarum122: bentuk yang ditolak lease remote
+    // (spasi-saja/tepi/>128) jangan dipertahankan —
+    // regenerasi di bawah menimpa, lease self-heal.
+    if (existing is String &&
+        existing.trim().isNotEmpty &&
+        existing == existing.trim() &&
+        existing.length <= 128) {
+      return existing;
+    }
     final random = Random.secure();
     final id =
         'dev-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}-'

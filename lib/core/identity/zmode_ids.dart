@@ -42,7 +42,22 @@ class ZmodeIds {
     final parts = url.substring(_scheme.length).split('/');
     if (parts.length < 2) return null;
     final kind = ZKind.values.where((k) => k.name == parts[0]).firstOrNull;
-    if (kind == null || parts[1].isEmpty) return null;
+    if (kind == null) return null;
+    // Builders only ever emit `al:<n>` / `mal:<n>` / `tmdb:<n>` with a
+    // positive number. Anything else — no prefix, a non-numeric, empty,
+    // zero or overflowing suffix — is a corrupt deep-link/history/backup
+    // value, not a title: downstream catalogues int.parse the suffix and
+    // would throw on it instead of failing closed here.
+    final id = RegExp(r'^(al|mal|tmdb):(\d+)$').firstMatch(parts[1]);
+    final n = id == null ? null : int.tryParse(id.group(2)!);
+    if (n == null || n <= 0) return null;
+    // Kind and prefix are one identity: movie/tv are TMDB titles,
+    // anime/manga/novel are AniList/MAL titles, and every builder
+    // emits only that pairing. A crossed pair (movie/al:, anime/tmdb:)
+    // is corrupt — the catalogue routed to by kind would read the
+    // number as a different title instead of failing closed here.
+    final tmdbKind = kind == ZKind.movie || kind == ZKind.tv;
+    if (tmdbKind != (id!.group(1) == 'tmdb')) return null;
     return ZCanonical(kind, EntityId(parts[1]));
   }
 
@@ -52,7 +67,9 @@ class ZmodeIds {
     final parts = url.substring(_scheme.length).split('/');
     if (parts.length != 4 || parts[2] != 'ep') return null;
     final n = int.tryParse(parts[3]);
-    if (n == null) return null;
+    // Episodes/chapters are built 1-based (chapter 0 stays legal);
+    // a negative number is a corrupt url, not an episode to resolve.
+    if (n == null || n < 0) return null;
     return (show: show, episode: n);
   }
 }

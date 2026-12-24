@@ -23,8 +23,218 @@ enum MediaKind { anime, manga, movie, tv }
 /// Null/unknown → [MediaKind.anime] — the same default every kind-aware
 /// method in this file already has, and what every entry written before this
 /// parameter existed implicitly meant.
-MediaKind mediaKindFromName(String? name) => MediaKind.values
-    .firstWhere((k) => k.name == name, orElse: () => MediaKind.anime);
+// S105 jarum105: nama kind kanonik satu definisi
+// trackerEnumText S99 (trim + huruf kecil) di sini,
+// bukan hanya di hub — baris pending lama kind
+// ' Manga '/'MANGA' adalah manga yang sama, bukan
+// anime bawaan yang gagal dedupe/remove/replay.
+MediaKind mediaKindFromName(String? name) => MediaKind.values.firstWhere(
+      (k) => k.name == trackerEnumText(name),
+      orElse: () => MediaKind.anime,
+    );
+
+/// S91 jarum91: SATU definisi id entri tracker dari respons
+/// server — hanya num integral positif (int / double integral
+/// eksak). Pecahan TIDAK dipotong ke entri lain (12.5 bukan
+/// 12), negatif/nol/String/null jadi null baris dibuang,
+/// bukan cast-throw yang membunuh seluruh hasil search.
+/// Dipakai search MAL/Simkl/BetaSeries (+fetchList
+/// BetaSeries pola sama); pola AniList/MangaBaka S90.
+// S117 jarum117: batas double yang masih eksak sebagai
+// integer (2^53-1). Di atasnya double JSON/cache sudah
+// terbulatkan (9007199254740993.0 jadi ...992) atau
+// saturasi toInt() ke int64-max (9.223e18) — id/count
+// karangan, jadi null. int/String eksak tidak dibatasi.
+const _trackerMaxExactDoubleInt = 9007199254740991;
+
+int? trackerPositiveId(Object? v) {
+  if (v is int) return v > 0 ? v : null;
+  // S108 jarum108: non-finite (Infinity/NaN) jadi null,
+  // bukan throw UnsupportedError dari truncate()
+  // (pola trackerCountText S107).
+  if (v is double &&
+      v.isFinite &&
+      v == v.truncate() &&
+      v > 0 &&
+      v <= _trackerMaxExactDoubleInt) {
+    return v.toInt();
+  }
+  return null;
+}
+
+/// S92 jarum92: varian untuk API yang NYATA mengembalikan
+/// angka sebagai string digit (Simkl ids.mal "16498") dan
+/// hitungan/tahun/resolve id — num integral positif ATAU
+/// string digit kanonik [1-9][0-9]* saja. '-3'/'+55'/
+/// '0x10'/' 55 '/pecahan/nol jadi null, bukan int.tryParse
+/// stringify yang menerima semuanya jadi entri lain.
+int? trackerPositiveIdText(Object? v) {
+  final n = trackerPositiveId(v);
+  if (n != null) return n;
+  if (v is String && RegExp(r'^[1-9][0-9]*$').hasMatch(v)) {
+    return int.tryParse(v);
+  }
+  return null;
+}
+
+/// S93 jarum93: hitungan yang sah nol (progress) — num
+/// integral >=0 ATAU string digit kanonik (0 / [1-9][0-9]*)
+/// saja. Negatif/pecahan/'+3'/'0x10' jadi null, bukan
+/// dipotong/diterima _asInt/cast mentah.
+int? trackerCountText(Object? v) {
+  if (v is int) return v >= 0 ? v : null;
+  // S107 jarum107: non-finite (Infinity/NaN, mis. args
+  // retry ter-decode penanda nonfinite:) jadi null,
+  // bukan throw UnsupportedError dari truncate().
+  if (v is double &&
+      v.isFinite &&
+      v == v.truncate() &&
+      v >= 0 &&
+      v <= _trackerMaxExactDoubleInt) {
+    return v.toInt();
+  }
+  if (v is String && RegExp(r'^(0|[1-9][0-9]*)$').hasMatch(v)) {
+    return int.tryParse(v);
+  }
+  return null;
+}
+
+/// S95 jarum95: SATU definisi score tampilan 0-10 —
+/// hanya num finite (0,10]. Infinity/11/-3/0/String
+/// jadi null, bukan score karangan di sheet/list.
+/// String numerik Simkl diparse _asDouble dulu.
+double? trackerScore10(Object? v) =>
+    (v is num && v.isFinite && v > 0 && v <= 10) ? v.toDouble() : null;
+
+/// S95 jarum95: judul tracker hanya String asli —
+/// Map/num/null tidak di-stringify jadi judul karangan
+/// ('{x: 1}'/'123') yang lalu dipakai resolve.
+String trackerTitleText(Object? v, [String fallback = '']) =>
+    v is String ? v : fallback;
+
+/// S96 jarum96: SATU definisi URL http(s) tracker —
+/// hanya String http/https berhost tanpa whitespace.
+/// 'bukan-url'/javascript:/data:/num jadi null, bukan
+/// cover/url karangan yang memblokir fallback sah.
+/// Dipakai cover MAL/BetaSeries/MangaBaka + canonical
+/// MangaBaka (pola _coverUrl S95, kini satu definisi).
+String? trackerHttpUrlText(Object? v) {
+  // S100 jarum100: spasi tepi cover sah tidak mengosongkan
+  // cover — trim dulu, whitespace internal tetap ditolak.
+  if (v is! String) return null;
+  final t = v.trim();
+  if (t.isEmpty || t.contains(RegExp(r'\s'))) return null;
+  final uri = Uri.tryParse(t);
+  if (uri == null ||
+      (uri.scheme != 'https' && uri.scheme != 'http') ||
+      uri.host.isEmpty) {
+    return null;
+  }
+  return t;
+}
+
+/// S100 jarum100: SATU definisi angka desimal tracker —
+/// num finite, atau String desimal polos ter-trim
+/// ('8'/'8.5'/' 9 '). '8e0'/'+8'/'NaN'/'Infinity' bukan
+/// rating sah server, jadi null bukan score longgar.
+/// Dipakai Simkl user_rating (API string numerik sah).
+double? trackerFiniteDoubleText(Object? v) {
+  if (v is num) return v.isFinite ? v.toDouble() : null;
+  if (v is! String) return null;
+  final t = v.trim();
+  if (!RegExp(r'^-?(0|[1-9][0-9]*)(\.[0-9]+)?$').hasMatch(t)) {
+    return null;
+  }
+  final n = double.tryParse(t);
+  return (n != null && n.isFinite) ? n : null;
+}
+
+/// S100 jarum100: SATU definisi bool tracker — bool asli,
+/// num 1/0, atau String 'true'/'1'/'false'/'0' (enum
+/// kanonik). Bentuk lain null, bukan tebakan archived.
+bool? trackerBoolText(Object? v) {
+  if (v is bool) return v;
+  if (v is num) return v == 1 ? true : (v == 0 ? false : null);
+  return switch (trackerEnumText(v)) {
+    'true' || '1' => true,
+    'false' || '0' => false,
+    _ => null,
+  };
+}
+
+/// S96 jarum96: tanggal tracker hanya String asli —
+/// num 20260101 tidak di-stringify jadi tanggal
+/// karangan 2026-01-01, Map tidak memblokir fallback.
+/// Spasi Simkl '2026-01-01 10:00:00' tetap sah.
+/// S116 jarum116: komponen overflow tidak dinormalisasi
+/// jadi tanggal karangan lain (2026-13-45 bukan
+/// 2027-02-14, 25:99 bukan hari berikut) — null agar
+/// fallback sah (Simkl added_to_watchlist_at) menang;
+/// spasi tepi tanggal sah di-trim seperti S100.
+DateTime? trackerDateText(Object? v) {
+  if (v is! String) return null;
+  final t = v.trim();
+  if (t.isEmpty) return null;
+  final s = t.replaceFirst(' ', 'T');
+  final parsed = DateTime.tryParse(s);
+  if (parsed == null) return null;
+  final m = RegExp(
+        r'^([+-]?\d{4,6})-(\d{2})-(\d{2})'
+        r'(?:T(\d{2})(?::(\d{2}))?(?::(\d{2}))?)?',
+      ).firstMatch(s) ??
+      RegExp(r'^(\d{4})(\d{2})(\d{2})').firstMatch(s);
+  if (m == null) return null;
+  final year = int.parse(m.group(1)!);
+  final month = int.parse(m.group(2)!);
+  final day = int.parse(m.group(3)!);
+  if (month < 1 || month > 12) return null;
+  final leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+  const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  final maxDay = month == 2 && leap ? 29 : daysInMonth[month - 1];
+  if (day < 1 || day > maxDay) return null;
+  if (m.groupCount >= 4 && m.group(4) != null) {
+    final hour = int.parse(m.group(4)!);
+    final minute = m.group(5) == null ? 0 : int.parse(m.group(5)!);
+    final second = m.group(6) == null ? 0 : int.parse(m.group(6)!);
+    if (hour > 23 || minute > 59 || second > 59) return null;
+  }
+  final offset =
+      RegExp(r'([+-])(\d{2}):?(\d{2})$').firstMatch(s);
+  if (offset != null &&
+      (int.parse(offset.group(2)!) > 14 ||
+          int.parse(offset.group(3)!) > 59)) {
+    return null;
+  }
+  return parsed;
+}
+
+/// S96 jarum96: pinned id kosong/spasi/bukan-String
+/// jadi null (resolve otomatis), bukan EntityId('')
+/// yang mengikat entri karangan. Valid di-trim.
+EntityId? trackerPinnedIdText(Object? v) {
+  if (v is! String) return null;
+  final t = v.trim();
+  return t.isEmpty ? null : EntityId(t);
+}
+
+/// S97 jarum97: judul entry hanya String asli ter-trim
+/// non-kosong — ''/'   '/bukan-String jadi null, bukan
+/// judul kosong yang menutupi fallback tampilan.
+String? trackerEntryTitleText(Object? v) {
+  if (v is! String) return null;
+  final t = v.trim();
+  return t.isEmpty ? null : t;
+}
+
+/// S99 jarum99: SATU definisi teks enum tracker — hanya
+/// String asli ter-trim huruf kecil non-kosong. ' novel '/
+/// 'WATCHING' sah yang sama, bukan-String tidak
+/// di-stringify jadi enum karangan.
+String? trackerEnumText(Object? v) {
+  if (v is! String) return null;
+  final t = v.trim().toLowerCase();
+  return t.isEmpty ? null : t;
+}
 
 /// A tracker write was rejected. [transient] failures (offline, timeout,
 /// rate limit, server error) are worth replaying from the retry queue;

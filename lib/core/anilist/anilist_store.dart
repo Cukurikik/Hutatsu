@@ -5,6 +5,7 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import '../models/tracker.dart' show MediaKind, mediaKindFromName;
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../time/clock.dart';
+import 'anilist_avatar_url.dart';
 
 /// Narrow secure-storage boundary so the AniList token migration can be
 /// tested without invoking the platform keychain or Android keystore
@@ -132,12 +133,11 @@ class AniListStore {
     _cacheLoaded = true;
   }
 
-  Box get _box => Hive.box(boxName);
+  _AniListBox get _box => const _AniListBox();
 
   // ── Session ────────────────────────────────────────────────────────────────
-  String? get token => _cacheLoaded
-      ? _cachedToken
-      : _box.get(_legacyTokenKey) as String?;
+  String? get token =>
+      _cleanToken(_cacheLoaded ? _cachedToken : _box.get(_legacyTokenKey));
 
   /// Persist [value] as the session token: secure storage first, Hive
   /// legacy key removed. If the keystore write fails the token falls back
@@ -148,7 +148,7 @@ class AniListStore {
     // so a slow init read or an earlier queued write can never
     // present itself as newer than this session.
     _generation++;
-    final token = (value != null && value.isNotEmpty) ? value : null;
+    final token = _cleanToken(value);
     _cachedToken = token;
     _cacheLoaded = true;
     return _enqueueWrite(() async {
@@ -168,7 +168,42 @@ class AniListStore {
       }
     });
   }
-  int get expiresAt => (_box.get('expiresAt') as int?) ?? 0;
+  // S82: cast mentah token/expiresAt/viewerId fail-closed — nilai
+  // rusak di box/import (non-tipe, kontrol/whitespace/bidi di token,
+  // id non-positif) jadi tidak ada sesi, bukan TypeError di getter/
+  // export atau token fail-open tak kedaluwarsa.
+  static String? _cleanToken(dynamic v) {
+    if (v is! String) return null;
+    final t = v.trim();
+    if (t.isEmpty || t.length > 16384) return null;
+    for (final r in t.runes) {
+      if (r <= 0x20 ||
+          (r >= 0x7F && r <= 0x9F) ||
+          r == 0x00AD ||
+          r == 0x061C ||
+          r == 0x180E ||
+          r == 0x200B ||
+          (r >= 0x200E && r <= 0x200F) ||
+          (r >= 0x202A && r <= 0x202E) ||
+          r == 0x2060 ||
+          (r >= 0x2066 && r <= 0x2069) ||
+          r == 0xFEFF) {
+        return null;
+      }
+    }
+    return t;
+  }
+
+  // null = legacy tanpa expiry (0, semantik lama); int negatif =
+  // sudah kedaluwarsa; tipe lain rusak = -1 kedaluwarsa fail-closed,
+  // bukan 0 yang membuat token dianggap valid selamanya.
+  static int _cleanExpiresAt(dynamic v) =>
+      v == null ? 0 : (v is int ? v : -1);
+
+  static EntityNumericId? _cleanViewerId(dynamic v) =>
+      v is int && v > 0 ? EntityNumericId(v) : null;
+
+  int get expiresAt => _cleanExpiresAt(_box.get('expiresAt'));
 
   bool get hasValidToken {
     final t = token;
@@ -185,21 +220,48 @@ class AniListStore {
   // deleted - it reappears when the token reads again.
   bool get _hasToken => (token?.isNotEmpty ?? false);
 
-  EntityNumericId? get viewerId => _hasToken
-      ? EntityNumericId.fromNullable(_box.get('viewerId') as int?)
-      : null;
+
+  /// S78: viewer label fail-closed (pola tracker S73-S77) — kontrol,
+  /// bidi/zero-width, >64 rune, atau non-String jadi null, bukan label
+  /// spoofing verbatim. ZWNJ/ZWJ sah tetap lolos.
+  static String? _cleanLabel(dynamic v) {
+    if (v is! String || v.trim().isEmpty) return null;
+    final s = v.trim();
+    if (s.runes.length > 64) return null;
+    for (final r in s.runes) {
+      if (r <= 0x1F ||
+          (r >= 0x7F && r <= 0x9F) ||
+          r == 0x00AD ||
+          r == 0x061C ||
+          r == 0x180E ||
+          r == 0x200B ||
+          r == 0x200E ||
+          r == 0x200F ||
+          (r >= 0x202A && r <= 0x202E) ||
+          r == 0x2060 ||
+          (r >= 0x2066 && r <= 0x2069) ||
+          r == 0xFEFF) {
+        return null;
+      }
+    }
+    return s;
+  }
+
+
+  EntityNumericId? get viewerId =>
+      _hasToken ? _cleanViewerId(_box.get('viewerId')) : null;
   String? get viewerName =>
-      _hasToken ? _box.get('viewerName') as String? : null;
+      _hasToken ? _cleanLabel(_box.get('viewerName')) : null;
   ImageUrl? get viewerAvatar => _hasToken
-      ? ImageUrl.fromNullable(_box.get('viewerAvatar') as String?)
+      ? ImageUrl.fromNullable(cleanAniListAvatarUrl(_box.get('viewerAvatar')))
       : null;
 
   Future<void> saveSession({
     required String token,
     required int expiresAt,
   }) async {
-    await _persistToken(token);
-    await _box.put('expiresAt', expiresAt);
+    await _persistToken(_cleanToken(token));
+    await _box.put('expiresAt', _cleanExpiresAt(expiresAt));
   }
 
   Future<void> saveViewer({
@@ -208,8 +270,8 @@ class AniListStore {
     ImageUrl? avatar,
   }) async {
     await _box.put('viewerId', id);
-    await _box.put('viewerName', name);
-    await _box.put('viewerAvatar', avatar);
+    await _box.put('viewerName', _cleanLabel(name));
+    await _box.put('viewerAvatar', cleanAniListAvatarUrl(avatar));
   }
 
   /// Forget the session + viewer (on disconnect). Keeps the auto-sync
@@ -229,32 +291,63 @@ class AniListStore {
   // ── Session export/import (TV relay) ────────────────────────────────────
   Map<String, dynamic>? exportSession() {
     final token = this.token;
-    final viewerId = _box.get('viewerId') as int?;
+    final viewerId = _cleanViewerId(_box.get('viewerId'));
     if (token == null || token.isEmpty || viewerId == null) return null;
     return {
       'accessToken': token,
-      'expiresAt': _box.get('expiresAt'),
+      'expiresAt': _cleanExpiresAt(_box.get('expiresAt')),
       'viewerId': viewerId,
-      'viewerName': _box.get('viewerName'),
-      'viewerAvatar': _box.get('viewerAvatar'),
+      'viewerName': _cleanLabel(_box.get('viewerName')),
+      'viewerAvatar': cleanAniListAvatarUrl(_box.get('viewerAvatar')),
     };
   }
 
   Future<void> importSession(Map<String, dynamic> s) async {
-    await _persistToken(s['accessToken'] as String?);
-    await _box.put('expiresAt', s['expiresAt']);
-    await _box.put('viewerId', s['viewerId']);
-    await _box.put('viewerName', s['viewerName']);
-    await _box.put('viewerAvatar', s['viewerAvatar']);
+    await _persistToken(_cleanToken(s['accessToken']));
+    await _box.put('expiresAt', _cleanExpiresAt(s['expiresAt']));
+    await _box.put('viewerId', _cleanViewerId(s['viewerId']));
+    await _box.put('viewerName', _cleanLabel(s['viewerName']));
+    await _box.put('viewerAvatar', cleanAniListAvatarUrl(s['viewerAvatar']));
   }
 
   // ── Preferences ──────────────────────────────────────────────────────────
-  bool get autoSync => (_box.get('autoSync') as bool?) ?? true;
+  // S83: cast mentah autoSync/lastSync fail-closed — nilai
+  // rusak di box bukan TypeError getter. autoSync rusak =
+  // default legacy true (hanya bool eksplisit yang dihormati,
+  // pola tracker lain); lastSync rusak/kontrol/bidi/>512 null.
+  bool get autoSync {
+    final v = _box.get('autoSync');
+    return v is bool ? v : true;
+  }
+
   set autoSync(bool v) => _box.put('autoSync', v);
 
+  static String? _cleanLastSync(dynamic v) {
+    if (v is! String) return null;
+    final s = v.trim();
+    if (s.isEmpty || s.length > 512) return null;
+    for (final r in s.runes) {
+      if (r <= 0x1F ||
+          (r >= 0x7F && r <= 0x9F) ||
+          r == 0x00AD ||
+          r == 0x061C ||
+          r == 0x180E ||
+          r == 0x200B ||
+          (r >= 0x200E && r <= 0x200F) ||
+          (r >= 0x202A && r <= 0x202E) ||
+          r == 0x2060 ||
+          (r >= 0x2066 && r <= 0x2069) ||
+          r == 0xFEFF) {
+        return null;
+      }
+    }
+    return s;
+  }
+
   // ── Last sync diagnostic (shown in AniList settings) ───────────────────────
-  String? get lastSyncInfo => _box.get('lastSync') as String?;
-  Future<void> setLastSync(String info) async => _box.put('lastSync', info);
+  String? get lastSyncInfo => _cleanLastSync(_box.get('lastSync'));
+  Future<void> setLastSync(String info) async =>
+      _box.put('lastSync', _cleanLastSync(info));
 
   // ── MAL → AniList media id cache ──────────────────────────────────────────
   // Namespaced by [MediaKind]: MAL's anime and manga id spaces overlap (the
@@ -270,10 +363,25 @@ class AniListStore {
   String _epsMapKey(MediaKind kind) =>
       kind == MediaKind.manga ? 'mediaEps_manga' : 'mediaEps';
 
+  // S89 jarum89: satu definisi baca map cache di batas
+  // box — nilai non-Map (List/String/int/bool dari
+  // box/import korup) jadi cache kosong fail-closed,
+  // kunci non-String dibuang, entri valid utuh persis;
+  // bukan TypeError cast mentah yang meracuni reader
+  // DAN writer cache selamanya (penulisnya ikut cast).
+  Map<String, dynamic> _cacheMap(String key) {
+    final v = _box.get(key);
+    if (v is! Map) return {};
+    return {
+      for (final e in v.entries)
+        if (e.key is String) e.key as String: e.value,
+    };
+  }
+
   MediaId? cachedMediaId(MalId malId, [MediaKind kind = MediaKind.anime]) {
-    final m = _box.get(_malMapKey(kind)) as Map?;
-    final v = m?['$malId'];
-    return MediaId.fromNullable(v is int ? v : null);
+    final v = _rowInt(_cacheMap(_malMapKey(kind))['$malId']);
+    // S92 jarum92: id cache negatif/nol korup = tidak ada.
+    return v != null && v > 0 ? MediaId(v) : null;
   }
 
   Future<void> cacheMediaId(
@@ -282,16 +390,15 @@ class AniListStore {
     MediaKind kind = MediaKind.anime,
   ]) async {
     final key = _malMapKey(kind);
-    final m = Map<String, dynamic>.from((_box.get(key) as Map?) ?? {});
+    final m = _cacheMap(key);
     m['$malId'] = mediaId;
     await _box.put(key, m);
   }
 
   // ── Title → AniList media id cache (fallback when no MAL id) ────────────────
   int? cachedMediaIdByTitle(String key, [MediaKind kind = MediaKind.anime]) {
-    final m = _box.get(_titleMapKey(kind)) as Map?;
-    final v = m?[key];
-    return v is int ? v : null;
+    final v = _rowInt(_cacheMap(_titleMapKey(kind))[key]);
+    return v != null && v > 0 ? v : null;
   }
 
   Future<void> cacheMediaIdByTitle(
@@ -300,16 +407,17 @@ class AniListStore {
     MediaKind kind = MediaKind.anime,
   ]) async {
     final boxKey = _titleMapKey(kind);
-    final m = Map<String, dynamic>.from((_box.get(boxKey) as Map?) ?? {});
+    final m = _cacheMap(boxKey);
     m[key] = mediaId;
     await _box.put(boxKey, m);
   }
 
   // ── Total episodes/chapters per AniList media id (to decide COMPLETED) ─────
   int? cachedEpisodes(MediaId mediaId, [MediaKind kind = MediaKind.anime]) {
-    final m = _box.get(_epsMapKey(kind)) as Map?;
-    final v = m?['$mediaId'];
-    return v is int ? v : null;
+    final v = _rowInt(_cacheMap(_epsMapKey(kind))['$mediaId']);
+    // S92 jarum92: total negatif/nol korup bukan bukti
+    // COMPLETED — null (tidak diketahui), pin positif utuh.
+    return v != null && v > 0 ? v : null;
   }
 
   Future<void> cacheEpisodes(
@@ -318,32 +426,74 @@ class AniListStore {
     MediaKind kind = MediaKind.anime,
   ]) async {
     final key = _epsMapKey(kind);
-    final m = Map<String, dynamic>.from((_box.get(key) as Map?) ?? {});
+    final m = _cacheMap(key);
     m['$mediaId'] = episodes;
     await _box.put(key, m);
   }
 
   // ── Scrobble high-water mark (never push progress backwards / twice) ───────
   int scrobbledProgress(MediaId mediaId) {
-    final m = _box.get('scrobbled') as Map?;
-    final v = m?['$mediaId'];
-    return v is int ? v : 0;
+    final v = _rowInt(_cacheMap('scrobbled')['$mediaId']);
+    // S92 jarum92: high-water negatif korup = 0, bukan
+    // progress mundur yang mendorong push ulang.
+    return v != null && v > 0 ? v : 0;
   }
 
   Future<void> setScrobbledProgress(MediaId mediaId, int progress) async {
-    final m = Map<String, dynamic>.from((_box.get('scrobbled') as Map?) ?? {});
+    final m = _cacheMap('scrobbled');
     m['$mediaId'] = progress;
     await _box.put('scrobbled', m);
   }
 
   // ── Offline scrobble queue (failed pushes, retried on reconnect/launch) ────
+  // S88 jarum88: satu definisi sanitasi baris pending di
+  // batas baca box — field korup (non-tipe dari box/import)
+  // jadi null/false per-field, pola _heldByOwner S70 di
+  // service, bukan TypeError cast mentah yang meracuni
+  // flushPending/queueScrobble/removePending selamanya
+  // (penghapusan baris korupnya sendiri ikut cast).
+  // Baris valid tidak berubah; kunci tak dikenal utuh.
+  // S90 jarum90: double integral (21.0/5.0 dari box/import
+  // JSON) eksak dipulihkan int; non-integral tetap null.
+  static int? _rowInt(Object? v) =>
+      v is int
+          ? v
+          : (v is double && v.isFinite && v == v.truncate()
+              ? v.toInt()
+              : null); // S111 jarum111 non-finite fail-closed
+
+  // S104 jarum104: SATU definisi title pending kanonik —
+  // String asli ter-trim non-kosong, spasi-saja/bukan-
+  // String jadi null (pola trackerEntryTitleText S97 /
+  // aniListTitle S103). Dipakai baca baris, kunci
+  // identitas, dan tulis entry supaya 'Yuru Camp' vs
+  // '  yuru camp  ' satu baris, bukan duplikat yang
+  // tidak bisa dihapus judul bersih.
+  static String? _canonicalPendingTitle(Object? v) {
+    if (v is! String) return null;
+    final t = v.trim();
+    return t.isEmpty ? null : t;
+  }
+
+  static Map<String, dynamic> _cleanPendingRow(Map e) {
+    final row = Map<String, dynamic>.from(e);
+    row['malId'] = _rowInt(row['malId']);
+    row['title'] = _canonicalPendingTitle(row['title']);
+    row['episode'] = _rowInt(row['episode']);
+    row['kind'] = row['kind'] is String ? row['kind'] : null;
+    row['novel'] = row['novel'] is bool ? row['novel'] : false;
+    return row;
+  }
+
   List<Map<String, dynamic>> get pendingScrobbles {
-    final l = _box.get('pending') as List?;
+    final l = _box.get('pending');
     // A growable list, not `const []` — `queueScrobble` calls `.add()` on
     // this when nothing's queued yet (the very first offline scrobble),
     // which throws against an unmodifiable literal.
-    if (l == null) return <Map<String, dynamic>>[];
-    return l.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    // S88: pending non-List korup = antrean kosong, bukan
+    // TypeError `as List?`.
+    if (l is! List) return <Map<String, dynamic>>[];
+    return l.whereType<Map>().map(_cleanPendingRow).toList();
   }
 
   Future<void> _writePending(List<Map<String, dynamic>> list) async =>
@@ -362,7 +512,7 @@ class AniListStore {
     bool novel = false,
   ]) =>
       '${kind.name}${novel ? ':novel' : ''}:'
-      '${malId != null ? 'mal:$malId' : 'title:${(title ?? '').toLowerCase()}'}';
+      '${malId != null ? 'mal:$malId' : 'title:${(_canonicalPendingTitle(title) ?? '').toLowerCase()}'}';
 
   static MediaKind _rowKind(Map<String, dynamic> e) =>
       mediaKindFromName(e['kind'] as String?);
@@ -392,7 +542,7 @@ class AniListStore {
     );
     final entry = {
       'malId': malId,
-      'title': title,
+      'title': _canonicalPendingTitle(title),
       'episode': episode,
       'kind': kind.name,
       'novel': novel,
@@ -425,5 +575,50 @@ class AniListStore {
             key,
       );
     await _writePending(list);
+  }
+}
+
+// Siklus150: box anilist yang terbuka tipe asing/tertutup
+// fail-closed tanpa sesi/default, bukan throw HiveError
+// mentah dari Hive.box polos. Hanya ejaan
+// dynamic/Object?/Object yang sah dibaca-ditulis; tipe
+// asing zero-write, box asing utuh.
+class _AniListBox {
+  const _AniListBox();
+
+  Box<dynamic>? get _raw {
+    if (!Hive.isBoxOpen(AniListStore.boxName)) return null;
+    try {
+      return Hive.box<dynamic>(AniListStore.boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(AniListStore.boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(AniListStore.boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  dynamic get(dynamic key) => _raw?.get(key);
+
+  Future<void> put(dynamic key, dynamic value) async {
+    // Nilai null (token/viewer/avatar bersih-null) di
+    // Box<Object> ditolak TypeError; hapus kunci saja,
+    // get tetap null fail-closed yang sama.
+    if (value == null) {
+      await _raw?.delete(key);
+    } else {
+      await _raw?.put(key, value);
+    }
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _raw?.delete(key);
   }
 }

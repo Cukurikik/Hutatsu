@@ -30,6 +30,7 @@ import 'package:hutatsu/core/supabase/auth_route.dart';
 import 'package:hutatsu/features/auth/auth_connection_screen.dart';
 import 'package:hutatsu/core/logging/crash_reports.dart';
 import 'package:hutatsu/core/notify/push_service.dart';
+import 'package:hutatsu/core/notify/onesignal_service.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/logging/observability.dart';
 import 'package:hutatsu/core/platform/apple_tv.dart';
@@ -307,6 +308,13 @@ void bootHutatsu() {
         );
       }
 
+      // OneSignal (owner 23 Des 2026): fire-and-forget beside the
+      // boot stages. initialize() is timeout-bounded, never throws,
+      // never requests permission and its failure is a degraded log
+      // line only -- no Retry gate, no boot/Home block, no prompt on
+      // a fresh install. Push stays undeliverable until the owner
+      // configures FCM/APNs in the OneSignal dashboard.
+      unawaited(OneSignalPushService.instance.initialize());
       showBootSplash();
       // B2: the auth route is awaited before gate 1, so a throw or hang
       // here used to kill boot on the splash with the gate unreachable.

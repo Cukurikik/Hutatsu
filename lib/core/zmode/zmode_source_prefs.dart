@@ -40,8 +40,13 @@ class ZSourcePrefs {
     return (v == null || v.isEmpty) ? null : v;
   }
 
-  Future<void> set(ZKind kind, SourceId sourceId) =>
-      _box.put(bucketOf(kind), sourceId);
+  Future<void> set(ZKind kind, SourceId sourceId) {
+    // A blank id is corrupt input, never a choice: writing it would
+    // silently erase a legit explicit pick (clear is the erase path).
+    final v = sourceId.trim();
+    if (v.isEmpty) return Future<void>.value();
+    return _box.put(bucketOf(kind), v);
+  }
 
   Future<void> clear(ZKind kind) => _box.delete(bucketOf(kind));
 
@@ -64,8 +69,13 @@ class ZSourcePrefs {
     return (v == null || v.isEmpty) ? null : v;
   }
 
-  Future<void> rememberLastGood(ZKind kind, SourceId sourceId) =>
-      _box.put(_lastGoodKey(kind), sourceId);
+  Future<void> rememberLastGood(ZKind kind, SourceId sourceId) {
+    // Same fail-closed rule as [set]: a blank id must not clobber the
+    // last source that actually produced a match.
+    final v = sourceId.trim();
+    if (v.isEmpty) return Future<void>.value();
+    return _box.put(_lastGoodKey(kind), v);
+  }
 
   Future<void> clearLastGood(ZKind kind) => _box.delete(_lastGoodKey(kind));
 }

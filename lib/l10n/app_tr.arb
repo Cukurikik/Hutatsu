@@ -3020,7 +3020,13 @@
 	"seanimeInstallInvalidUrl": "Herkese açık bir https pazar yeri veya manifest URL'si girin.",
 	"seanimeInstallNotMarketplace": "Bu URL bir Seanime pazar yeri döndürmedi.",
 	"seanimeInstallNoSupportedFiltered": "Bu pazar yeri desteklenen uzantı listelemiyor ({count} filtrelendi: yalnızca çevrimiçi yayın ve manga sağlayıcıları desteklenir).",
-	"@seanimeInstallNoSupportedFiltered": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeInstallNoSupported": "Bu pazar yeri desteklenen uzantı listelemiyor.",
 	"seanimeInstallNotManifest": "Bu URL bir Seanime uzantı manifesti döndürmedi.",
 	"seanimeInstallManifestRefreshKept": "Bu manifest yenilenemedi; yüklü kopya korundu.",
@@ -3028,12 +3034,24 @@
 	"seanimeInstallRepositoryRemoved": "Bu depo kaldırıldı.",
 	"seanimeInstallExtensionGone": "Bu uzantı artık depoda değil.",
 	"seanimeInstallUnsupportedLanguage": "Desteklenmeyen uzantı dili: {detail}.",
-	"@seanimeInstallUnsupportedLanguage": {"placeholders": {"detail": {"type": "String"}}},
+	"@seanimeInstallUnsupportedLanguage": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"seanimeInstallFlaggedToggleOff": "Bu uzantı 18+ işaretli ve 18+ kaynak düğmesi kapalı.",
 	"seanimeInstallManifestNotJson": "Uzantı manifesti geçerli JSON değil.",
 	"seanimeInstallCodeTooLarge": "Uzantı kodu çok büyük.",
 	"seanimeInstallUnsupportedType": "Desteklenmeyen Seanime uzantı türü: {detail}. Yalnızca çevrimiçi yayın ve manga sağlayıcıları desteklenir.",
-	"@seanimeInstallUnsupportedType": {"placeholders": {"detail": {"type": "String"}}},
+	"@seanimeInstallUnsupportedType": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"seanimeInstallUnsupportedTypeUnknown": "Desteklenmeyen Seanime uzantı türü.",
 	"seanimeInstallManifestTypeMismatch": "Uzantı manifesti türü pazar yeri kaydıyla eşleşmiyor.",
 	"seanimeInstallManifestNoId": "Uzantı manifestinin id'si yok.",
@@ -3045,7 +3063,13 @@
 	"seanimeInstallTimedOut": "İstek zaman aşımına uğradı.",
 	"seanimeInstallFileTooLarge": "Bu dosya çok büyük.",
 	"seanimeInstallHttpStatus": "Sunucu HTTP {status} yanıtı verdi.",
-	"@seanimeInstallHttpStatus": {"placeholders": {"status": {"type": "int"}}},
+	"@seanimeInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeInstallRequestFailed": "İstek başarısız oldu.",
 	"seanimeInstallTooManyRedirects": "Çok fazla yönlendirme.",
 	"shosetsuInstallInvalidUrl": "Herkese açık bir https Shosetsu depo URL'si girin.",
@@ -3054,7 +3078,16 @@
 	"shosetsuInstallRepositoryRemoved": "Bu depo kaldırıldı.",
 	"shosetsuInstallExtensionGone": "Bu uzantı artık depoda değil.",
 	"shosetsuInstallLibraryVersionUnsupported": "Bu uzantı Shosetsu kitaplığı {version} gerektiriyor; bu ana makine {supported} destekliyor.",
-	"@shosetsuInstallLibraryVersionUnsupported": {"placeholders": {"version": {"type": "String"}, "supported": {"type": "String"}}},
+	"@shosetsuInstallLibraryVersionUnsupported": {
+		"placeholders": {
+			"version": {
+				"type": "String"
+			},
+			"supported": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuInstallFlaggedToggleOff": "Bu uzantı 18+ işaretli ve 18+ kaynak düğmesi kapalı.",
 	"shosetsuInstallExtensionHashMismatch": "İndirilen uzantı bildirilen karmasıyla eşleşmiyor.",
 	"shosetsuInstallLibraryHashMismatch": "İndirilen kitaplık bildirilen karmasıyla eşleşmiyor.",
@@ -3065,14 +3098,26 @@
 	"shosetsuInstallHeaderVersionMismatch": "Uzantı başlığı sürümü dizinle eşleşmiyor.",
 	"shosetsuInstallHeaderLibraryVersionMismatch": "Uzantı başlığı kitaplık sürümü dizinle eşleşmiyor.",
 	"shosetsuInstallMissingLibrary": "MissingExtensionLibrary: {detail}",
-	"@shosetsuInstallMissingLibrary": {"placeholders": {"detail": {"type": "String"}}},
+	"@shosetsuInstallMissingLibrary": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuInstallNotIndex": "Bu URL bir Shosetsu depo dizini döndürmedi.",
 	"shosetsuInstallOnlyPublicHttps": "Yalnızca herkese açık https URL'leri eklenebilir.",
 	"shosetsuInstallRateLimited": "Sunucu istekleri sınırlıyor. Daha sonra tekrar deneyin.",
 	"shosetsuInstallTimedOut": "İstek zaman aşımına uğradı.",
 	"shosetsuInstallFileTooLarge": "Bu dosya çok büyük.",
 	"shosetsuInstallHttpStatus": "Sunucu HTTP {status} yanıtı verdi.",
-	"@shosetsuInstallHttpStatus": {"placeholders": {"status": {"type": "int"}}},
+	"@shosetsuInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuInstallRequestFailed": "İstek başarısız oldu.",
 	"shosetsuInstallTooManyRedirects": "Çok fazla yönlendirme.",
 	"nuvioScrapersCount": "{count} kazıyıcı",
@@ -4348,7 +4393,16 @@
 	"meteredDownloadAnyway": "Download anyway",
 	"meteredWaitWifi": "Wait for Wi-Fi",
 	"offlineReadySummary": "{ready} ready offline · {attention} need attention",
-	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}},
+	"@offlineReadySummary": {
+		"placeholders": {
+			"ready": {
+				"type": "int"
+			},
+			"attention": {
+				"type": "int"
+			}
+		}
+	},
 	"echoLyricsEmpty": "Henüz söz yok. Bu parça için bir .lrc dosyası içe aktar.",
 	"echoLyricsImport": ".lrc içe aktar",
 	"echoLyricsInvalid": "Bu dosya söz olarak okunamadı.",
@@ -4363,7 +4417,13 @@
 	"portableExportTitle": "Açık biçimde dışa aktarılsın mı?",
 	"portableExportWarning": "Bu dosyalar şifreli DEĞİLDİR: ele geçiren kişi listenizi, geçmişinizi ve ayarlarınızı okuyabilir. Parolalar ve belirteçler dahil edilmez.",
 	"portableExportSaved": "{count, plural, one {{count} dışa aktarma dosyası Downloads/Hutatsu klasörüne kaydedildi.} other {{count} dışa aktarma dosyası Downloads/Hutatsu klasörüne kaydedildi.}}",
-	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"@portableExportSaved": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"humanErrorOffline": "Bağlantı yok. İnternetinizi kontrol edip tekrar deneyin.",
 	"humanErrorTimeout": "Çok uzun sürdü. Bağlantınızı kontrol edip tekrar deneyin.",
 	"humanErrorRateLimited": "Şu anda çok fazla istek var. Bir süre bekleyip tekrar deneyin.",
@@ -4372,8 +4432,7 @@
 	"humanErrorServer": "Kaynak sunucusunda bir sorun oluştu. Bir süre bekleyip tekrar deneyin.",
 	"humanErrorInvalid": "Bu veriler okunamadı. Bağlantıyı kontrol edin veya başka bir kaynak deneyin.",
 	"humanErrorStorage": "Hutatsu bu cihaza kaydedemedi. Alan açıp tekrar deneyin.",
-	"humanErrorUnknown": "Bir şeyler ters gitti. Tekrar deneyin veya başka bir kaynak deneyin."
-,
+	"humanErrorUnknown": "Bir şeyler ters gitti. Tekrar deneyin veya başka bir kaynak deneyin.",
 	"brightnessSwipe": "Parlaklık kaydırma",
 	"volumeSwipe": "Ses kaydırma",
 	"swapBrightnessVolumeSides": "Parlaklık ve ses taraflarını değiştir",
@@ -4381,18 +4440,41 @@
 	"gestureSensitivityLow": "Düşük",
 	"gestureSensitivityNormal": "Normal",
 	"gestureSensitivityHigh": "Yüksek",
-	"modePresetTitle": "Mode preset"
-,
+	"modePresetTitle": "Mode preset",
 	"detailOfflineTitle": "Çevrimdışı — kayıtlı ayrıntılar",
 	"detailOfflineBody": "Kaydedildi {saved}. Yeniden bağlanana kadar bölümler, kısımlar ve ilerleme güncel olmayabilir.",
-	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"@detailOfflineBody": {
+		"placeholders": {
+			"saved": {
+				"type": "String"
+			}
+		}
+	},
 	"detailOfflineJustNow": "az önce",
 	"detailOfflineMinutesAgo": "{minutes} dk önce",
-	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"@detailOfflineMinutesAgo": {
+		"placeholders": {
+			"minutes": {
+				"type": "int"
+			}
+		}
+	},
 	"detailOfflineHoursAgo": "{hours} sa önce",
-	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"@detailOfflineHoursAgo": {
+		"placeholders": {
+			"hours": {
+				"type": "int"
+			}
+		}
+	},
 	"detailOfflineDaysAgo": "{days} g önce",
-	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"@detailOfflineDaysAgo": {
+		"placeholders": {
+			"days": {
+				"type": "int"
+			}
+		}
+	},
 	"music": "Müzik",
 	"musicContinueListening": "Dinlemeye devam et",
 	"musicFavorites": "Favoriler",
@@ -4412,12 +4494,27 @@
 	"musicDownloadUnavailable": "İndir (henüz etkin değil)",
 	"musicClearHistory": "Temizle",
 	"notificationsUnread": "Bildirimler, {count} okunmamış",
-	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
+	"@notificationsUnread": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"markRead": "Okundu işaretle",
 	"inboxDownloadDone": "İndirme tamamlandı",
 	"inboxDownloadFailed": "İndirme başarısız",
 	"inboxExtensionsUpdatedBody": "{updated} güncellendi · {deferred} Kaynaklar'da onay bekliyor",
-	"@inboxExtensionsUpdatedBody": {"placeholders": {"updated": {"type": "int"}, "deferred": {"type": "int"}}},
+	"@inboxExtensionsUpdatedBody": {
+		"placeholders": {
+			"updated": {
+				"type": "int"
+			},
+			"deferred": {
+				"type": "int"
+			}
+		}
+	},
 	"inboxPrivateHidden": "Bildirimler bu modda gizli.",
 	"syncCenterTitle": "Senkronizasyon",
 	"syncCenterTileHint": "Senkronizasyon durumu ve çakışmalar",
@@ -4426,11 +4523,29 @@
 	"syncCenterOtherDevicesBody": "Diğer cihazlar bu uygulamada kayıtlı olmadığı için burada listelenemez. Başka bir cihazın değişiklikleri aşağıda çakışma olarak görünür veya o cihaz senkronize olurken profil kilidini tutar.",
 	"syncCenterLastSyncNever": "Bu cihazda henüz senkronize edilmedi",
 	"syncCenterLastSync": "Son senkronizasyon {time}",
-	"@syncCenterLastSync": {"placeholders": {"time": {"type": "String"}}},
+	"@syncCenterLastSync": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	},
 	"syncCenterPending": "{count} senkronizasyon bekliyor",
-	"@syncCenterPending": {"placeholders": {"count": {"type": "int"}}},
+	"@syncCenterPending": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterConflicts": "Çakışmalar ({count})",
-	"@syncCenterConflicts": {"placeholders": {"count": {"type": "int"}}},
+	"@syncCenterConflicts": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterUpToDate": "Her şey senkronize",
 	"syncCenterSyncNow": "Şimdi senkronize et",
 	"syncCenterSyncing": "Senkronize ediliyor…",
@@ -4450,9 +4565,21 @@
 	"syncCenterDeleted": "silindi",
 	"syncCenterEdited": "düzenlendi",
 	"syncCenterServerVersion": "sürüm {version}",
-	"@syncCenterServerVersion": {"placeholders": {"version": {"type": "int"}}},
+	"@syncCenterServerVersion": {
+		"placeholders": {
+			"version": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterDetected": "tespit {time}",
-	"@syncCenterDetected": {"placeholders": {"time": {"type": "String"}}},
+	"@syncCenterDetected": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	},
 	"syncCenterLeaseHeld": "Bir profil başka cihazda kullanılıyor; bazı değişiklikler bekliyor.",
 	"syncCenterErrorGeneric": "Son senkronizasyon tamamlanmadı. Değişiklikler bu cihazda kuyrukta kalır.",
 	"syncCollectionReadingHistory": "Okuma geçmişi",
@@ -4479,8 +4606,7 @@
 	"accessibilitySessionOnly": "Gizli mod açık: değişiklikler yalnızca bu oturum için, saklanmaz.",
 	"accessibilitySaved": "Erişilebilirlik ayarları saklandı",
 	"accessibilitySessionApplied": "Yalnızca bu oturum için uygulandı",
-	"accessibilityUnsaved": "Kaydedilmemiş değişiklikler — uygulayana kadar yalnızca önizleme"
-,
+	"accessibilityUnsaved": "Kaydedilmemiş değişiklikler — uygulayana kadar yalnızca önizleme",
 	"dataSaver": "Veri Tasarrufu",
 	"dataSaverSubtitle": "Tek düğme her yerde veri kullanımını sınırlar",
 	"dataSaverBlurb": "Veri Tasarrufu açıkken Hutatsu aşağıdaki her yüzeyde daha az veri harcar. Kaydedilmiş ayarların değişmez — kapatmak onları aynen geri getirir.",
@@ -4489,8 +4615,7 @@
 	"dataSaverEffectImages": "Posterler ve arka planlar bir boy küçük",
 	"dataSaverEffectDownloads": "Akıllı indirmeler ve torrentler Wi-Fi bekler",
 	"dataSaverEffectTrailer": "Detay fragmanları otomatik oynamaz",
-	"dataSaverManualNote": "Oynatıcıda elle daha yüksek kalite seçmek hâlâ çalışır — yalnızca otomatik seçimler sınırlanır."
-,
+	"dataSaverManualNote": "Oynatıcıda elle daha yüksek kalite seçmek hâlâ çalışır — yalnızca otomatik seçimler sınırlanır.",
 	"scheduleExportFailed": "Takvim bu cihazda dışa aktarılamadı.",
 	"managedExtensionsChangelog": "Değişiklik günlüğü",
 	"echoLyricsTranslate": "Çeviri",
@@ -4507,8 +4632,7 @@
 	"hapticIntensityLight": "Hafif",
 	"hapticIntensityFull": "Tam",
 	"spoilerShieldUnavailableSubtitle": "Profilin yüklenmeden kullanılamaz.",
-	"modeIndicatorOffline": "Çevrimdışı"
-,
+	"modeIndicatorOffline": "Çevrimdışı",
 	"themeAndColour": "Tema ve renk",
 	"backgroundColour": "Arka plan rengi",
 	"backgroundColourSubtitle": "Her ekranın arkasında; açıkken Ana Sayfa ve Ayrıntılar uyarlanabilir tonu kullanır. Okunaklı metin için koyu kalır",
@@ -4582,8 +4706,7 @@
 	"coachMarkSettingsSearchTitle": "Her ayarı hızlıca bul",
 	"coachMarkSettingsSearchBody": "Tüm bölümleri gezmek yerine yukarıdaki aramaya yazarak doğrudan bir ayara git.",
 	"coachMarkDownloadsTitle": "İndirdiklerin burada",
-	"coachMarkDownloadsBody": "İndirdiğin bölümler ve kısımlar burada görünür ve çevrimdışı oynatılır. Bölümlerini yönetmek için bir başlık aç."
-,
+	"coachMarkDownloadsBody": "İndirdiğin bölümler ve kısımlar burada görünür ve çevrimdışı oynatılır. Bölümlerini yönetmek için bir başlık aç.",
 	"globalCatalog": "Küresel katalog",
 	"globalCatalogUnavailable": "Küresel kataloğa ulaşılamadı.",
 	"detailEpisodeSourceMatrixTitle": "Bölüm × kaynak kullanılabilirliği",
@@ -4596,16 +4719,34 @@
 	"detailEpisodeSourceSubtitleNone": "bu kaynakta yok",
 	"detailEpisodeSourceAudioUnknown": "bilinmiyor",
 	"detailEpisodeSourceUnknownEpisodes": "{count} bölüm henüz kontrol edilmedi",
-	"@detailEpisodeSourceUnknownEpisodes": {"placeholders": {"count": {"type": "int"}}},
+	"@detailEpisodeSourceUnknownEpisodes": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"detailEpisodeSourceMoreSources": "{count} bilinen kaynak daha gösterilmiyor",
-	"@detailEpisodeSourceMoreSources": {"placeholders": {"count": {"type": "int"}}},
+	"@detailEpisodeSourceMoreSources": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"localLibraryTitle": "Yerel kitaplık",
 	"localLibrarySubtitle": "Bu cihazdaki EPUB, CBZ ve PDF dosyaları",
 	"localLibraryImport": "Kitap içe aktar",
 	"localLibraryEmpty": "Henüz yerel kitap yok. EPUB, CBZ veya PDF dosyası içe aktarın.",
 	"localLibraryGateClosed": "Yerel kitaplık bu profil için şu anda kullanılamıyor.",
 	"localLibraryNoReader": "{format} için henüz okuyucu yok. Dosya yerel kitaplığınızda kalır.",
-	"@localLibraryNoReader": {"placeholders": {"format": {"type": "String"}}},
+	"@localLibraryNoReader": {
+		"placeholders": {
+			"format": {
+				"type": "String"
+			}
+		}
+	},
 	"localLibraryDeleteTitle": "Bu kitap silinsin mi?",
 	"localLibraryDeleteBody": "İçe aktarılan dosya bu cihazdan kaldırılacak.",
 	"localLibraryDeleteFailed": "Bu kitap silinemedi.",
@@ -4631,7 +4772,9 @@
 	"supportCooldown": "{seconds} sn bekleyin",
 	"@supportCooldown": {
 		"placeholders": {
-			"seconds": { "type": "int" }
+			"seconds": {
+				"type": "int"
+			}
 		}
 	},
 	"statsStreakToggle": "Seriyi göster",
@@ -4654,8 +4797,13 @@
 	"passwordFair": "Orta",
 	"passwordStrong": "Güçlü",
 	"passwordVeryStrong": "Çok güçlü",
-	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
-,
+	"@continueWithProvider": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"navStyleSection": "Gezinme stili",
 	"navStyleDock": "Dock",
 	"navStyleLiquidGlass": "Sıvı cam",
@@ -4712,9 +4860,21 @@
 	"profileTurnOffWhoWatchingBody": "Uygulama doğrudan etkin profille açılır; açılışta PIN istenmez. Uygulama içinde profil değiştirirken profil PIN’leri etkin kalır.",
 	"profileDeleteTitle": "Profil silinsin mi?",
 	"profileDeleteBody": "{name} ile kayıtlı listeleri ve ilerlemesi bu hesaptan silinsin mi?",
-	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"@profileDeleteBody": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileRecoveryTitle": "{name} yalnızca bu telefonda",
-	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"@profileRecoveryTitle": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileRecoveryBody": "Bu profil bulut senkronizasyonunda yok. Çevrimdışı oluşturulmuş veya başka bir cihazda silinmiş olabilir. Yalnızca tüm cihazlarında olmasını istiyorsan geri yükle. Yerel verileri her durumda güvende.",
 	"profileDontAskAgain": "Bir daha sorma",
 	"profileRestoreToCloud": "Buluta geri yükle",
@@ -4722,7 +4882,13 @@
 	"profileWhoWatching": "Kim izliyor?",
 	"profilePickUpLeftOff": "Kaldığın yerden devam et.",
 	"profileReadyNextWatch": "Sıradaki izlemeye hazır mısın, {name}?",
-	"@profileReadyNextWatch": {"placeholders": {"name": {"type": "String"}}},
+	"@profileReadyNextWatch": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileChooseWhoWatching": "Kimin izlediğini seç. Her profil kendi listesini ve ilerlemesini korur.",
 	"profileAskWhoOnLaunch": "Açılışta kimin izlediğini sor",
 	"profileAskWhoOnLaunchSubtitle": "Kapalıyken, PIN'i olsa bile doğrudan aktif profili açar.",
@@ -4730,28 +4896,64 @@
 	"profileAskOnLaunchSubtitle": "Uygulama açıldığında profil seçiciyi göster.",
 	"profileCreateAnother": "Bu hesapta başka bir profil oluştur",
 	"profileMaxReachedCount": "Maksimum {max} profile ulaşıldı",
-	"@profileMaxReachedCount": {"placeholders": {"max": {"type": "int"}}},
+	"@profileMaxReachedCount": {
+		"placeholders": {
+			"max": {
+				"type": "int"
+			}
+		}
+	},
 	"profileMaxReached": "Maksimum profile ulaşıldı",
 	"profileManageProfiles": "Profilleri yönet",
 	"profileOtherProfiles": "Diğer profiller",
 	"profileCurrentProfile": "Geçerli profil",
 	"profileSwitchProfileAction": "Profil değiştir",
 	"profileRecover": "{name} profilini kurtar",
-	"@profileRecover": {"placeholders": {"name": {"type": "String"}}},
+	"@profileRecover": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileAvailableDeviceOnly": "Yalnızca bu cihazda kullanılabilir",
 	"profileLockedProfile": "Kilitli profil",
 	"profileSelectProfile": "{name} profilini seç",
-	"@profileSelectProfile": {"placeholders": {"name": {"type": "String"}}},
+	"@profileSelectProfile": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileEditNamed": "{name} profilini düzenle",
-	"@profileEditNamed": {"placeholders": {"name": {"type": "String"}}},
+	"@profileEditNamed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileDeleteNamed": "{name} profilini sil",
-	"@profileDeleteNamed": {"placeholders": {"name": {"type": "String"}}},
+	"@profileDeleteNamed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileDefaultProfile": "Varsayılan profil",
 	"profileLockSaveRecoveryCode": "Kurtarma kodunuzu kaydedin",
 	"profileLockRecoveryCodePrivateBody": "Bu kodu gizli tutun. Bu profilin PIN’ini unutursanız gerekli olacak. PIN’i değiştirmek bu kodu yeniler.",
 	"profileLockSavedIt": "Kaydettim",
 	"profileLockDigitsEntered": "{count} rakam girildi",
-	"@profileLockDigitsEntered": {"placeholders": {"count": {"type": "int"}}},
+	"@profileLockDigitsEntered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockBackspace": "Geri sil",
 	"profileLockEnter46DigitPin": "4 veya 6 rakamlı bir PIN girin.",
 	"profileLockPreviousPinBody": "Bu cihaz eşitlemeden önce farklı bir PIN kullanıyorsa o önceki PIN’i de girin.",
@@ -4759,7 +4961,13 @@
 	"profileLockForgotPin": "PIN’i mi unuttunuz?",
 	"profileLockEnterCurrentPin": "Geçerli PIN’inizi girin.",
 	"profileLockEnterAllDigits": "{length} rakamın tümünü girin.",
-	"@profileLockEnterAllDigits": {"placeholders": {"length": {"type": "int"}}},
+	"@profileLockEnterAllDigits": {
+		"placeholders": {
+			"length": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockChoose46DigitPin": "4 veya 6 rakamlı bir PIN seçin.",
 	"profileLockRemoveTitle": "Profil kilidini kaldır",
 	"profileLockEnableFingerprint": "Parmak izini etkinleştir",
@@ -4770,7 +4978,13 @@
 	"profileLockFingerprintBody": "PIN’iniz çalışmaya devam eder. Diğer cihazlar kendi ayarını korur.",
 	"profileLockChoosePinLength": "PIN uzunluğunuzu seçin",
 	"profileLockDigitsCount": "{length} rakam",
-	"@profileLockDigitsCount": {"placeholders": {"length": {"type": "int"}}},
+	"@profileLockDigitsCount": {
+		"placeholders": {
+			"length": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockUseKeypad": "PIN tuş takımını kullan",
 	"profileLockUseLegacyPin": "Eski PIN’i kullan",
 	"profileLockEditCurrentPin": "Geçerli PIN’i düzenle",
@@ -4793,7 +5007,13 @@
 	"accountDeleteUnavailableProfile": "Silme bu profilde veya modda kullanılamıyor. Hesabınız silinmedi.",
 	"accountDeleteTitle": "Hesabı sil",
 	"accountDeleteBody": "Bu, Hutatsu hesabınızı ({email}), tüm profilleri, kitaplığı, geçmişi ve bulut verilerini kalıcı olarak siler ve bu hesabı bu cihazdan kaldırır. Bu geri alınamaz. Bir kopya istiyorsanız önce verilerinizi dışa aktarın.",
-	"@accountDeleteBody": {"placeholders": {"email": {"type": "String"}}},
+	"@accountDeleteBody": {
+		"placeholders": {
+			"email": {
+				"type": "String"
+			}
+		}
+	},
 	"accountDeleteTypeEmail": "Onaylamak için e-postanızı yazın",
 	"accountDeleteTwoFactorCode": "İki faktör kodu",
 	"accountDeleteMfaUnavailable": "İki faktör durumu kontrol edilemedi, bu nedenle silme şu anda kullanılamıyor. Hesabınız silinmedi.",
@@ -4803,10 +5023,22 @@
 	"modePresetSaver": "Tasarruf",
 	"modePresetLight": "Hafif",
 	"modePresetApplyTitle": "{name} modu",
-	"@modePresetApplyTitle": {"placeholders": {"name": {"type": "String"}}},
+	"@modePresetApplyTitle": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"modePresetApplyBody": "Bu ön ayar oynatma kalitesi, otomatik oynatma, fragman ve atlama ayarlarına uygulansın mı? Tek tek satırlar sonra değiştirilebilir.",
 	"modePresetApplied": "{name} modu uygulandı",
-	"@modePresetApplied": {"placeholders": {"name": {"type": "String"}}},
+	"@modePresetApplied": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"modePresetLocked": "Mod ön ayarı bu profil için kilitli",
 	"modePresetIncognito": "Ön ayarlar gizli modda kaydedilmez.",
 	"modePresetSomeLocked": "Bazı ön ayarlar bu profil için kilitli.",
@@ -4827,7 +5059,13 @@
 	"accountDeleteSubtitle": "Hesabı ve bulut verilerini kalıcı olarak sil",
 	"sourcePriorityDeadReason": "son zamanlarda çalışmadı",
 	"sourcePriorityPlayedTimes": "{count} kez oynatıldı",
-	"@sourcePriorityPlayedTimes": {"placeholders": {"count": {"type": "int"}}},
+	"@sourcePriorityPlayedTimes": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"sourcePrioritySlow": "yavaş",
 	"sourcePriorityMoveFootnote": "Bir kaynağı koyduğun yerde tutmak için taşı. Geri kalan her şey senin için gerçekten işe yarayanlara göre sıralanır. Kendi Ayrıntı ekranından sabitlenen bir başlık bu listeyi yok sayar.",
 	"sourcePriorityDragFootnote": "Bir kaynağı koyduğun yerde tutmak için sürükle. Geri kalan her şey senin için gerçekten işe yarayanlara göre sıralanır. Kendi Ayrıntı ekranından sabitlenen bir başlık bu listeyi yok sayar.",
@@ -4842,9 +5080,21 @@
 	"sourcePriorityStopsHereMove": "Auto Resolve burada durur · kullanmak için birini yukarı taşı",
 	"sourcePriorityStopsHereDrag": "Auto Resolve burada durur · kullanmak için birini yukarı sürükle",
 	"sourcePriorityMoveUp": "{name} kaynağını yukarı taşı",
-	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
+	"@sourcePriorityMoveUp": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"sourcePriorityMoveDown": "{name} kaynağını aşağı taşı",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"@sourcePriorityMoveDown": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"authVerificationMisconfigured": "Oturum açma doğrulaması doğru yapılandırılmamış",
 	"authLoadSignInOptionsFailed": "Oturum açma seçenekleri yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.",
 	"authCheckEmailConfirm": "Hesabınızı onaylamak için e-postanızı kontrol edin, ardından oturum açın.",
@@ -4887,13 +5137,25 @@
 	"authAlreadyHaveAccount": "Zaten bir hesabın var mı?",
 	"authCouldNotRestoreNames": "İki ad da geri yüklenemedi. Bağlantını kontrol et.",
 	"authCouldNotOpenProviderSignIn": "{provider} oturum açma ekranı açılamadı. Bağlantını kontrol edip tekrar dene.",
-	"@authCouldNotOpenProviderSignIn": {"placeholders": {"provider": {"type": "String"}}},
+	"@authCouldNotOpenProviderSignIn": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"authCouldNotLoadOtherSignIn": "Diğer oturum açma seçenekleri yüklenemedi.",
 	"authOrContinueWith": "veya şununla devam et",
 	"authLibraryBackupIncomplete": "Kitaplık yedeği eksik. Lütfen tekrar dene.",
 	"authLibrarySyncIncomplete": "Kitaplık eşitlemesi eksik. Lütfen tekrar dene.",
 	"authSessionExpiredReconnect": "Oturumun sona erdi. {account} hesabını yeniden bağlamak ve kitaplığını eşitlemek için parolanı gir.",
-	"@authSessionExpiredReconnect": {"placeholders": {"account": {"type": "String"}}},
+	"@authSessionExpiredReconnect": {
+		"placeholders": {
+			"account": {
+				"type": "String"
+			}
+		}
+	},
 	"authConnectionReady": "Bağlantı hazır",
 	"authCheckingConnection": "Bağlantı kontrol ediliyor",
 	"authAllSetWelcomeBack": "Her şey hazır. Tekrar hoş geldin!",
@@ -4926,29 +5188,125 @@
 	"restoreNotificationFailed": "Bir bildirim",
 	"restoreProfileSourceListsFailed": "Profil kaynak listeleri",
 	"restoreSourceReposFailed": "{name} depoları",
-	"@restoreSourceReposFailed": {"placeholders": {"name": {"type": "String"}}},
+	"@restoreSourceReposFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceRepoFailed": "{name} deposu: {detail}",
-	"@restoreSourceRepoFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceRepoFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreProviderRepoFailed": "Sağlayıcı deposu: {detail}",
-	"@restoreProviderRepoFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreProviderRepoFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceRepositoryFailed": "{name} deposu: {detail}",
-	"@restoreSourceRepositoryFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceRepositoryFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceExtensionFailed": "{name} uzantısı: {detail}",
-	"@restoreSourceExtensionFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceExtensionFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceScraperFailed": "{name} kazıyıcısı: {detail}",
-	"@restoreSourceScraperFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceScraperFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceExtensionUnclaimedFailed": "{name} uzantısı: {detail} (profil bu depoyu sahiplenmedi)",
-	"@restoreSourceExtensionUnclaimedFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceExtensionUnclaimedFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourcePluginFailed": "{name} eklentisi: {detail}",
-	"@restoreSourcePluginFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourcePluginFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceItemFailed": "{name} kaynağı: {detail}",
-	"@restoreSourceItemFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceItemFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreNovelSourceFailed": "Novel kaynağı: {detail}",
-	"@restoreNovelSourceFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreNovelSourceFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreProviderFailed": "Sağlayıcı: {detail}",
-	"@restoreProviderFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreProviderFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSmartCollectionsRefused": "Akıllı koleksiyonlar: {imported} geri yüklendi, {refused} reddedildi (başka profil, bozuk veya sınırın üzerinde).",
-	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}},
+	"@restoreSmartCollectionsRefused": {
+		"placeholders": {
+			"imported": {
+				"type": "int"
+			},
+			"refused": {
+				"type": "int"
+			}
+		}
+	},
 	"stremioInstallInvalidUrl": "Geçersiz eklenti URL'si",
 	"stremioInstallUrlScheme": "Eklenti URL'si http:// veya https:// ile başlamalıdır",
 	"stremioInstallAlreadyInstalled": "Eklenti zaten yüklü",
@@ -5073,6 +5431,12 @@
 	"resetPasswordBody": "Hesabının e-postasını gir, yeni bir şifre belirlemek için bağlantı gönderelim.",
 	"addToCategory": "Kategoriye ekle",
 	"bulkRemoveConfirm": "{count} başlık listenizden kaldırılsın mı?",
-	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"@bulkRemoveConfirm": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"libraryLabel": "Kitaplık"
 }

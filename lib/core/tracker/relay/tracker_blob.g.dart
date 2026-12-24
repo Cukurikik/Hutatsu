@@ -7,7 +7,7 @@ part of 'tracker_blob.dart';
 // **************************************************************************
 
 TrackerBlob _$TrackerBlobFromJson(Map<String, dynamic> json) => TrackerBlob(
-  version: (json['v'] as num?)?.toInt() ?? 0,
+  version: _versionFromJson(json['v']),
   trackers: _trackersFromJson(json['trackers']),
 );
 

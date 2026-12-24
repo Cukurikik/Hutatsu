@@ -233,6 +233,9 @@ void main() {
         episode: 7,
         kind: MediaKind.manga,
       );
+      // S68: stamped queue (legacy unstamped rows are discarded
+      // named, never adopted — see jarum68_s68_test).
+      await Hive.box(AniListStore.boxName).put('pendingOwnerViewerId', 1);
 
       await service.flushPending();
 
@@ -256,6 +259,7 @@ void main() {
           episode: 4,
           kind: MediaKind.anime,
         );
+        await Hive.box(AniListStore.boxName).put('pendingOwnerViewerId', 1);
 
         await service.flushPending();
 

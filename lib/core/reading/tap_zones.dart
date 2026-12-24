@@ -67,6 +67,10 @@ class TapZone {
     final r = num_(raw['r']);
     final b = num_(raw['b']);
     if (l == null || t == null || r == null || b == null) return null;
+    // Bounds are normalised 0..1: a non-finite or offscreen zone can never
+    // be hit, yet would block the default-layout fallback.
+    if (!l.isFinite || !t.isFinite || !r.isFinite || !b.isFinite) return null;
+    if (l < 0 || t < 0 || r > 1 || b > 1) return null;
     if (r <= l || b <= t) return null; // a zone with no area can never be hit
     return TapZone(
       bounds: Rect.fromLTRB(l, t, r, b),

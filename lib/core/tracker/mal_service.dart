@@ -14,6 +14,7 @@ import '../models/provider_info.dart';
 import '../models/watch_status.dart';
 import '../platform/apple_tv.dart';
 import 'tracker.dart';
+import 'tracker_avatar_url.dart';
 import 'tracker_login_bridge.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -78,7 +79,10 @@ String malUserListPath(MediaKind kind) =>
 /// both the anime strings (`watching`/`plan_to_watch`) and the manga ones
 /// (`reading`/`plan_to_read`) — the shared values (`completed`/`on_hold`/
 /// `dropped`) are spelled the same on both lists.
-WatchStatus? malWatchStatus(String? status) => switch (status) {
+// S100 jarum100: status ' Watching '/'COMPLETED' entri
+// dibuang senyap — definisi enum kanonik S99.
+WatchStatus? malWatchStatus(String? status) =>
+    switch (trackerEnumText(status)) {
   'watching' || 'reading' => WatchStatus.watching,
   'plan_to_watch' || 'plan_to_read' => WatchStatus.planning,
   'completed' => WatchStatus.completed,
@@ -95,7 +99,10 @@ WatchStatus? malWatchStatus(String? status) => switch (status) {
 /// bucket beats a silently dropped entry.
 ProviderType malProviderType(MediaKind kind, String? mediaType) {
   if (kind != MediaKind.manga) return ProviderType.anime;
-  return (mediaType == 'novel' || mediaType == 'light_novel')
+  // S99 jarum99: ' novel '/'LIGHT_NOVEL' jatuh ke manga
+  // (mode novel kosong) — definisi enum kanonik.
+  final t = trackerEnumText(mediaType);
+  return (t == 'novel' || t == 'light_novel')
       ? ProviderType.novel
       : ProviderType.manga;
 }
@@ -115,19 +122,31 @@ List<TrackerListItem> parseMalListPage(Object? body, MediaKind kind) {
   final out = <TrackerListItem>[];
   for (final e in data) {
     if (e is! Map) continue;
-    final node = e['node'] as Map?;
-    final ls = e['list_status'] as Map?;
+    // S93 jarum93: cast mentah String membunuh SELURUH
+    // halaman, id pecahan dipotong/negatif lolos — guard
+    // per-baris satu definisi, baris rusak dibuang saja.
+    final node = e['node'] is Map ? e['node'] as Map : null;
+    final ls = e['list_status'] is Map ? e['list_status'] as Map : null;
     if (node == null || ls == null) continue;
-    final id = (node['id'] as num?)?.toInt();
+    final id = trackerPositiveId(node['id']);
     if (id == null) continue;
-    final status = malWatchStatus(ls['status'] as String?);
+    final status =
+        malWatchStatus(ls['status'] is String ? ls['status'] as String : null);
     if (status == null) continue;
-    final pic = node['main_picture'] as Map?;
-    final cover = (pic?['large'] as String?) ?? (pic?['medium'] as String?);
-    final score = (ls['score'] as num?)?.toDouble();
+    final pic = node['main_picture'] is Map
+        ? node['main_picture'] as Map
+        : null;
+    // S96 jarum96: cover bukan-url tidak memblokir
+    // fallback medium — satu definisi http(s) berhost.
+    final cover =
+        trackerHttpUrlText(pic?['large']) ?? trackerHttpUrlText(pic?['medium']);
+    // S95 jarum95: score Infinity/11 lolos score>0.
+    final score = trackerScore10(ls['score']);
     // MAL returns updated_at inside list_status by default, so this needs no
     // change to the request — it was simply being dropped.
-    final updated = DateTime.tryParse('${ls['updated_at'] ?? ''}');
+    // S96 jarum96: updated_at num/Map tidak jadi
+    // tanggal karangan — hanya String asli.
+    final updated = trackerDateText(ls['updated_at']);
     out.add(
       TrackerListItem(
         updatedAt: updated,
@@ -138,25 +157,73 @@ List<TrackerListItem> parseMalListPage(Object? body, MediaKind kind) {
           id: EntityId(kind == MediaKind.manga
               ? 'tracker:mal:manga:$id'
               : 'tracker:mal:$id'),
-          title: '${node['title'] ?? ''}',
+          // S99 jarum99: title list trim, spasi jadi kosong.
+          title: trackerEntryTitleText(node['title']) ?? '',
           cover: ImageUrl.fromNullable(cover),
-          type: malProviderType(kind, node['media_type'] as String?),
+          type: malProviderType(
+              kind,
+              node['media_type'] is String
+                  ? node['media_type'] as String
+                  : null),
           malId: MalId(id),
           url: WebUrl(''),
           sourceId: SourceId(''),
         ),
         status: status,
         // Chapters read for manga/novel, episodes watched for anime.
-        progress: (ls[progressField] as num?)?.toInt(),
-        score: (score != null && score > 0) ? score : null,
+        progress: trackerCountText(ls[progressField]),
+        score: score,
         // The list request already selects the total ([malUserListPath]) —
         // read it instead of dropping it. MAL's list response carries no
         // next-airing field, so that one stays null here.
-        totalEpisodes: (node[malTotalField(kind)] as num?)?.toInt(),
+        totalEpisodes: trackerPositiveIdText(node[malTotalField(kind)]),
       ),
     );
   }
   return out;
+}
+
+/// jarum148: the mal box may already be open as a
+/// typed box, or not open at all. A plain Hive.box call
+/// then throws HiveError, aborting the S48 fail-closed
+/// session reads (disconnected / defaults, never a cast
+/// throw) and every write/delete. Only the untyped /
+/// Object spellings can hold our mixed session values;
+/// any other open type (or closed) reads as the caller's
+/// default and writes/deletes are zero-write, foreign
+/// box untouched.
+class _MalBox {
+  const _MalBox();
+
+  Box<dynamic>? get _raw {
+    if (!Hive.isBoxOpen(MalService.boxName)) return null;
+    try {
+      return Hive.box<dynamic>(MalService.boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(MalService.boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(MalService.boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  dynamic get(dynamic key, {dynamic defaultValue}) =>
+      _raw?.get(key, defaultValue: defaultValue) ?? defaultValue;
+
+  Future<void> put(dynamic key, dynamic value) async {
+    await _raw?.put(key, value);
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _raw?.delete(key);
+  }
 }
 
 /// MyAnimeList tracker. OAuth2 with PKCE (plain method, no client secret).
@@ -201,7 +268,7 @@ class MalService extends ChangeNotifier implements Tracker {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box get _box => Hive.box(boxName);
+  _MalBox get _box => const _MalBox();
 
   @override
   String get displayName => 'MyAnimeList';
@@ -233,8 +300,7 @@ class MalService extends ChangeNotifier implements Tracker {
   @override
   ImageUrl? get viewerAvatar {
     final v = _box.get('viewerAvatar');
-    return ImageUrl.fromNullable(
-        v is String && v.trim().isNotEmpty ? v.trim() : null);
+    return ImageUrl.fromNullable(cleanTrackerAvatarUrl(v));
   }
 
   @override
@@ -450,11 +516,8 @@ class MalService extends ChangeNotifier implements Tracker {
       hasPendingLogin: _exchangingGeneration != _loginGeneration &&
           (_pending != null || _box.get('loginStartedAt') != null),
       pendingSince: _pendingSince ??
-          DateTime.fromMillisecondsSinceEpoch(
-            _box.get('loginStartedAt') is int
-                ? _box.get('loginStartedAt') as int
-                : 0,
-          ),
+          trackerPendingSinceOrEpoch(
+              _box.get('loginStartedAt'), DateTime.now()),
       now: DateTime.now(),
       requireState: true,
       expectedState:
@@ -704,10 +767,11 @@ class MalService extends ChangeNotifier implements Tracker {
     return null;
   }
 
-  Future<void> _fetchViewer([int? generation]) async {
+  Future<void> _fetchViewer(int generation) async {
     // S56: a standalone fetch still owns a generation snapshot,
     // so a login change mid-fetch stops its deletes too.
-    generation ??= _loginGeneration;
+    // S67: generation required — the single caller already
+    // threads it; an omitted marker compiled silently.
     final rawToken = _box.get('accessToken');
     final token = rawToken is String ? rawToken.trim() : null;
     if (token == null || token.isEmpty) return;
@@ -750,9 +814,8 @@ class MalService extends ChangeNotifier implements Tracker {
           }
           return;
         }
-        final rawPic = d['picture'];
-        final pic =
-            rawPic is String && rawPic.trim().isNotEmpty ? rawPic.trim() : null;
+        // S83: avatar https-host fail-closed.
+        final pic = cleanTrackerAvatarUrl(d['picture']);
         if (pic != null) {
           await _box.put('viewerAvatar', pic);
           if (generation != _loginGeneration &&
@@ -823,8 +886,12 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   /// Returns `(id, total episodes)` for the anime, or null.
+  // S66: generation required non-null across the resolve
+  // chain (jarum66 #1) — null meant cache puts without a
+  // guard and a forgotten threading compiled silently.
   Future<({EntityNumericId id, int? total})?> _resolve(MalId? malId, String? title,
-      {int? generation}) async {
+      {required int generation}) async {
+    if (generation != _loginGeneration) return null;
     final token = await _validToken();
     if (token == null) return null;
     if (malId != null) {
@@ -832,8 +899,10 @@ class MalService extends ChangeNotifier implements Tracker {
     }
     if (title == null || title.trim().isEmpty) return null;
     final key = title.trim().toLowerCase();
-    final cached = _cacheMap('title2mal')[key];
-    if (cached is int) {
+    // S94 jarum94: cached resolve negatif/nol tidak
+    // dipakai (cache poison sekelas cast mentah di bawah).
+    final cached = trackerPositiveId(_cacheMap('title2mal')[key]);
+    if (cached != null) {
       return (id: EntityNumericId(cached), total: await _totalEpisodes(EntityNumericId(cached), token, generation: generation));
     }
     try {
@@ -844,20 +913,24 @@ class MalService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
-      final list = (res.data is Map) ? (res.data['data'] as List?) : null;
-      final node = (list != null && list.isNotEmpty)
-          ? (list.first as Map)['node'] as Map?
-          : null;
-      final id = (node?['id'] as num?)?.toInt();
+      // S94 jarum94: cast mentah id/total — String
+      // membunuh resolve, pecahan dipotong, -3/0 lolos +
+      // cache poison. Satu definisi kanonik tracker.dart.
+      final rawList = res.data is Map ? res.data['data'] : null;
+      final list = rawList is List ? rawList : null;
+      final first = (list != null && list.isNotEmpty) ? list.first : null;
+      final nodeRaw = first is Map ? first['node'] : null;
+      final node = nodeRaw is Map ? nodeRaw : null;
+      final id = trackerPositiveIdText(node?['id']);
       if (id == null) return null;
       // S65: resolve cache puts sit inside the generation
       // guard (Beta S64 shape) — no cross-session cache write.
-      if (generation == null || generation == _loginGeneration) {
+      if (generation == _loginGeneration) {
         final m = _cacheMap('title2mal');
         m[key] = id;
         await _box.put('title2mal', m);
       }
-      final total = (node?['num_episodes'] as num?)?.toInt();
+      final total = trackerPositiveIdText(node?['num_episodes']);
       if (total != null && total > 0) {
         await _cacheEps(EntityNumericId(id), total, generation: generation);
       }
@@ -868,9 +941,11 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   Future<int?> _totalEpisodes(EntityNumericId id, String token,
-      {int? generation}) async {
-    final cached = _cacheMap('eps')['$id'];
-    if (cached is int) return cached;
+      {required int generation}) async {
+    final cached = trackerPositiveId(_cacheMap('eps')['$id']);
+    if (cached != null) {
+      return generation == _loginGeneration ? cached : null;
+    }
     try {
       final res = await _dio.get<dynamic>(
         '$_api/anime/$id?fields=num_episodes',
@@ -879,8 +954,8 @@ class MalService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
-      final n = (res.data is Map)
-          ? (res.data['num_episodes'] as num?)?.toInt()
+      final n = res.data is Map
+          ? trackerPositiveIdText(res.data['num_episodes'])
           : null;
       if (n != null && n > 0) await _cacheEps(id, n, generation: generation);
       return (n != null && n > 0) ? n : null;
@@ -890,8 +965,8 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   Future<void> _cacheEps(EntityNumericId id, int total,
-      {int? generation}) async {
-    if (generation != null && generation != _loginGeneration) return;
+      {required int generation}) async {
+    if (generation != _loginGeneration) return;
     final m = _cacheMap('eps');
     m['$id'] = total;
     await _box.put('eps', m);
@@ -908,8 +983,9 @@ class MalService extends ChangeNotifier implements Tracker {
   Future<({EntityNumericId id, int? total})?> _resolveManga(
     MalId? malId,
     String? title, {
-    int? generation,
+    required int generation,
   }) async {
+    if (generation != _loginGeneration) return null;
     final token = await _validToken();
     if (token == null) return null;
     if (malId != null) {
@@ -917,8 +993,8 @@ class MalService extends ChangeNotifier implements Tracker {
     }
     if (title == null || title.trim().isEmpty) return null;
     final key = title.trim().toLowerCase();
-    final cached = _cacheMap('title2mal_manga')[key];
-    if (cached is int) {
+    final cached = trackerPositiveId(_cacheMap('title2mal_manga')[key]);
+    if (cached != null) {
       return (id: EntityNumericId(cached), total: await _totalChapters(EntityNumericId(cached), token, generation: generation));
     }
     try {
@@ -929,18 +1005,22 @@ class MalService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
-      final list = (res.data is Map) ? (res.data['data'] as List?) : null;
-      final node = (list != null && list.isNotEmpty)
-          ? (list.first as Map)['node'] as Map?
-          : null;
-      final id = (node?['id'] as num?)?.toInt();
+      // S94 jarum94: cast mentah id/total — String
+      // membunuh resolve, pecahan dipotong, -3/0 lolos +
+      // cache poison. Satu definisi kanonik tracker.dart.
+      final rawList = res.data is Map ? res.data['data'] : null;
+      final list = rawList is List ? rawList : null;
+      final first = (list != null && list.isNotEmpty) ? list.first : null;
+      final nodeRaw = first is Map ? first['node'] : null;
+      final node = nodeRaw is Map ? nodeRaw : null;
+      final id = trackerPositiveIdText(node?['id']);
       if (id == null) return null;
-      if (generation == null || generation == _loginGeneration) {
+      if (generation == _loginGeneration) {
         final m = _cacheMap('title2mal_manga');
         m[key] = id;
         await _box.put('title2mal_manga', m);
       }
-      final total = (node?['num_chapters'] as num?)?.toInt();
+      final total = trackerPositiveIdText(node?['num_chapters']);
       if (total != null && total > 0) {
         await _cacheChapters(EntityNumericId(id), total,
             generation: generation);
@@ -952,9 +1032,11 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   Future<int?> _totalChapters(EntityNumericId id, String token,
-      {int? generation}) async {
-    final cached = _cacheMap('eps_manga')['$id'];
-    if (cached is int) return cached;
+      {required int generation}) async {
+    final cached = trackerPositiveId(_cacheMap('eps_manga')['$id']);
+    if (cached != null) {
+      return generation == _loginGeneration ? cached : null;
+    }
     try {
       final res = await _dio.get<dynamic>(
         '$_api/${malTotalPath(MediaKind.manga, id)}',
@@ -963,8 +1045,8 @@ class MalService extends ChangeNotifier implements Tracker {
           validateStatus: (s) => s != null && s < 500,
         ),
       );
-      final n = (res.data is Map)
-          ? (res.data['num_chapters'] as num?)?.toInt()
+      final n = res.data is Map
+          ? trackerPositiveIdText(res.data['num_chapters'])
           : null;
       if (n != null && n > 0) await _cacheChapters(id, n, generation: generation);
       return (n != null && n > 0) ? n : null;
@@ -974,8 +1056,8 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   Future<void> _cacheChapters(EntityNumericId id, int total,
-      {int? generation}) async {
-    if (generation != null && generation != _loginGeneration) return;
+      {required int generation}) async {
+    if (generation != _loginGeneration) return;
     final m = _cacheMap('eps_manga');
     m['$id'] = total;
     await _box.put('eps_manga', m);
@@ -987,7 +1069,7 @@ class MalService extends ChangeNotifier implements Tracker {
     MediaKind kind,
     MalId? malId,
     String? title, {
-    int? generation,
+    required int generation,
   }) => kind == MediaKind.manga
       ? _resolveManga(malId, title, generation: generation)
       : _resolve(malId, title, generation: generation);
@@ -1018,14 +1100,16 @@ class MalService extends ChangeNotifier implements Tracker {
     EntityNumericId id,
     MediaKind kind,
     Map<String, dynamic> fields, {
-    int? generation,
+    required int generation,
   }) async {
     final token = await _validToken();
     if (token == null) return false;
     // S63: a swap during _validToken (refresh await) must not
     // let this write land under the new session — recheck in
     // the same synchronous segment that builds the request.
-    if (generation != null && generation != _loginGeneration) {
+    // S67: generation required — every caller already threads
+    // it; an omitted marker compiled silently.
+    if (generation != _loginGeneration) {
       return false;
     }
     try {
@@ -1155,7 +1239,7 @@ class MalService extends ChangeNotifier implements Tracker {
     final generation = _loginGeneration; // S63: see updateEntry
     // A pinned id wins over title/malId resolution — same precedence as
     // fetchEntry, so a corrected match is deleted instead of the guess.
-    final id = int.tryParse(pinnedId ?? '') ??
+    final id = trackerPositiveIdText(pinnedId) ??
         (await _resolveFor(kind, malId, title, generation: generation))?.id;
     if (id == null) return;
     final token = await _validToken();
@@ -1269,7 +1353,7 @@ class MalService extends ChangeNotifier implements Tracker {
           raw.trim() == token;
     }
 
-    final pinned = int.tryParse(pinnedId ?? '');
+    final pinned = trackerPositiveIdText(pinnedId);
     final id = pinned ?? (await _resolveFor(kind, malId, title, generation: generation))?.id;
     if (id == null || !stillCurrent()) return null;
     try {
@@ -1283,21 +1367,25 @@ class MalService extends ChangeNotifier implements Tracker {
       if (!stillCurrent()) return null;
       final d = res.data;
       if (d is! Map) return null;
-      final ls = d['my_list_status'] as Map?;
-      final total = (d[malTotalField(kind)] as num?)?.toInt();
-      final score = (ls?['score'] as num?)?.toDouble();
+      // S93 jarum93: field rusak tidak membunuh entry
+      // (catch null) — guard tipe + satu definisi hitungan.
+      final ls =
+          d['my_list_status'] is Map ? d['my_list_status'] as Map : null;
+      final totalOrNull = trackerPositiveIdText(d[malTotalField(kind)]);
+      final score = trackerScore10(ls?['score']);
       final reading = kind == MediaKind.manga;
-      final totalOrNull = (total != null && total > 0) ? total : null;
       return TrackerEntry(
         trackerName: displayName,
         onList: ls != null,
         url: WebUrl('https://myanimelist.net/${reading ? 'manga' : 'anime'}/$id'),
         // MAL returns id/title/main_picture whether or not `fields` asks for
         // them, so this needs no change to the request path.
-        title: (d['title'] as String?)?.trim(),
-        status: malWatchStatus(ls?['status'] as String?),
-        score: (score == null || score == 0) ? null : score,
-        progress: (ls?[malProgressReadField(kind)] as num?)?.toInt(),
+        // S101 jarum101: title kosong bukan null.
+        title: trackerEntryTitleText(d['title']),
+        status: malWatchStatus(
+            ls?['status'] is String ? ls!['status'] as String : null),
+        score: score,
+        progress: trackerCountText(ls?[malProgressReadField(kind)]),
         maxEpisodes: reading ? null : totalOrNull,
         chapters: reading ? totalOrNull : null,
       );
@@ -1328,7 +1416,7 @@ class MalService extends ChangeNotifier implements Tracker {
     // re-login during resolution must not let this write land
     // under the new session (value-only guards pass it).
     final generation = _loginGeneration;
-    final pinned = int.tryParse(pinnedId ?? '');
+    final pinned = trackerPositiveIdText(pinnedId);
     final id = pinned ?? (await _resolveFor(kind, malId, title, generation: generation))?.id;
     if (id == null) {
       throw const TrackerWriteException('MyAnimeList entry not found',
@@ -1381,21 +1469,33 @@ class MalService extends ChangeNotifier implements Tracker {
         ),
       );
       if (generation != _loginGeneration) return const [];
-      final list = (res.data is Map) ? (res.data['data'] as List?) : null;
+      // S95 jarum95: cast data/node membunuh SELURUH
+      // search (catch []) — guard tipe per-baris.
+      final list = (res.data is Map && res.data['data'] is List)
+          ? res.data['data'] as List
+          : null;
       if (list == null) return const [];
       final out = <TrackerSearchResult>[];
       for (final e in list) {
-        final node = (e is Map) ? e['node'] as Map? : null;
-        final id = (node?['id'] as num?)?.toInt();
+        final node = (e is Map && e['node'] is Map) ? e['node'] as Map : null;
+        final id = trackerPositiveId(node?['id']);
         if (node == null || id == null) continue;
-        final pic = node['main_picture'] as Map?;
-        final total = (node[malTotalField(kind)] as num?)?.toInt();
+        // S92 jarum92: pic/total cast mentah membunuh SELURUH
+        // hasil search (catch []) / memotong pecahan — guard
+        // tipe + definisi kanonik, baris valid lain utuh.
+        final pic =
+            node['main_picture'] is Map ? node['main_picture'] as Map : null;
+        final total = trackerPositiveIdText(node[malTotalField(kind)]);
         out.add(
           TrackerSearchResult(
             trackerName: displayName,
             id: EntityId('$id'),
-            title: '${node['title'] ?? 'Unknown'}',
-            cover: ImageUrl.fromNullable((pic?['medium'] as String?) ?? (pic?['large'] as String?)),
+            // S102 jarum102: title spasi-saja menutupi
+            // fallback Unknown + spasi tepi mentah —
+            // definisi entry kanonik S97.
+            title: trackerEntryTitleText(node['title']) ?? 'Unknown',
+            cover: ImageUrl.fromNullable(trackerHttpUrlText(pic?['medium']) ??
+                trackerHttpUrlText(pic?['large'])),
             subtitle: _searchSubtitle(node),
             maxEpisodes: (total != null && total > 0) ? total : null,
           ),
@@ -1408,8 +1508,14 @@ class MalService extends ChangeNotifier implements Tracker {
   }
 
   static String? _searchSubtitle(Map node) {
-    final type = (node['media_type'] as String?)?.toUpperCase();
-    final year = ((node['start_season'] as Map?)?['year'] as num?)?.toInt();
+    // S92 jarum92: media_type/start_season/year cast mentah
+    // pola sama — guard tipe, tahun kanonik positif saja.
+    // S97 jarum97: media_type spasi jadi subtitle
+    // kosong/' TV ' — trim dulu, kosong dibuang.
+    final type = trackerEntryTitleText(node['media_type'])?.toUpperCase();
+    final season =
+        node['start_season'] is Map ? node['start_season'] as Map : null;
+    final year = trackerPositiveIdText(season?['year']);
     final parts = [
       if (type != null && type.isNotEmpty) type,
       if (year != null) '$year',
@@ -1438,7 +1544,7 @@ class MalService extends ChangeNotifier implements Tracker {
             ? rawExpiry
             : null,
       'viewerName': str('viewerName'),
-      'viewerAvatar': str('viewerAvatar'),
+      'viewerAvatar': cleanTrackerAvatarUrl(str('viewerAvatar')),
     };
   }
 
@@ -1465,7 +1571,7 @@ class MalService extends ChangeNotifier implements Tracker {
           ? (s['expiresAt'] as num).toInt()
           : null,
       'viewerName': cleanStr(s['viewerName']),
-      'viewerAvatar': cleanStr(s['viewerAvatar']),
+      'viewerAvatar': cleanTrackerAvatarUrl(s['viewerAvatar']),
     };
     // S43: import is the newer action — it cancels a pending
     // connect, and a disconnect during the sequential puts

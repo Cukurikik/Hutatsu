@@ -202,7 +202,16 @@ class SyncMutation {
       return null;
     }
     if (itemId is! String || itemId.isEmpty) return null;
-    if (base is! num || deleted is! bool || enqueued is! num) return null;
+    // Non-finite numbers are corrupt entries too: they pass
+    // `is num` but toInt() would throw and abort the whole
+    // store load instead of dropping just this entry.
+    if (base is! num ||
+        !base.isFinite ||
+        deleted is! bool ||
+        enqueued is! num ||
+        !enqueued.isFinite) {
+      return null;
+    }
     final payload = raw['payload'];
     if (!deleted && payload is! Map) return null;
     final lease = raw['lease_profile_id'];
@@ -261,7 +270,14 @@ class SyncMirrorItem {
     final version = raw['version'];
     final seq = raw['server_seq'];
     if (collection is! String || itemId is! String) return null;
-    if (version is! num || seq is! num) return null;
+    // Same non-finite guard as SyncMutation.fromJson: a corrupt
+    // entry drops to null, it never throws out of the load.
+    if (version is! num ||
+        !version.isFinite ||
+        seq is! num ||
+        !seq.isFinite) {
+      return null;
+    }
     final payload = raw['payload'];
     return SyncMirrorItem(
       collection: collection,
@@ -331,19 +347,24 @@ class SyncConflict {
     if (collection is! String || itemId is! String) return null;
     Map<String, dynamic>? asMap(Object? v) =>
         v is Map ? v.map((k, val) => MapEntry('$k', val)) : null;
+    // A mistyped or non-finite stored number degrades to 0, same as
+    // absent: a raw cast / toInt here would throw and abort the
+    // whole HiveSyncStateStore.load(), trapping sync forever on one
+    // corrupt entry instead of degrading it.
+    int intOrZero(Object? v) => v is num && v.isFinite ? v.toInt() : 0;
     return SyncConflict(
       collection: collection,
       itemId: itemId,
       localPayload: asMap(raw['local_payload']),
       localDeleted: raw['local_deleted'] == true,
       serverPayload: asMap(raw['server_payload']),
-      serverVersion: (raw['server_version'] as num?)?.toInt() ?? 0,
-      serverSeq: (raw['server_seq'] as num?)?.toInt() ?? 0,
+      serverVersion: intOrZero(raw['server_version']),
+      serverSeq: intOrZero(raw['server_seq']),
       serverDeleted: raw['server_deleted'] == true,
       error: raw['error'] is String
           ? raw['error'] as String
           : 'base_version_conflict',
-      detectedAtMs: (raw['detected_at_ms'] as num?)?.toInt() ?? 0,
+      detectedAtMs: intOrZero(raw['detected_at_ms']),
     );
   }
 }

@@ -22,7 +22,11 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Outcome of a single scrobble attempt.
-enum _Scrobble { synced, skipped, unmatched, failed }
+// S66: stale (account changed mid-flight) is its own outcome
+// — it is not a sync failure, must not toast "will retry",
+// and must stop a pending-queue flush instead of letting the
+// next row recapture the new session.
+enum _Scrobble { synced, skipped, unmatched, failed, stale }
 
 /// Which [ProviderType] an AniList media of [kind] with this `format` belongs
 /// to. AniList has no novel *type* — light novels live on the MANGA list and
@@ -35,6 +39,71 @@ enum _Scrobble { synced, skipped, unmatched, failed }
 ProviderType aniListProviderType(MediaKind kind, String? format) {
   if (kind != MediaKind.manga) return ProviderType.anime;
   return format == 'NOVEL' ? ProviderType.novel : ProviderType.manga;
+}
+
+// S86+S87: satu definisi parse fail-closed untuk cast mentah
+// jalur fetchList/fetchEntry/search/resolve — nilai non-tipe
+// dari GraphQL jadi null per-field,
+// bukan TypeError yang meruntuhkan seluruh daftar; id hanya num
+// integral positif (1.5 tidak terpotong senyap jadi id lain).
+String? _svcStr(Object? v) => v is String ? v : null;
+// S111 jarum111: non-finite (1e999/NaN) fail-closed null,
+// pola _int/_id anilist_api S110; toInt/truncate throw.
+int? _svcInt(Object? v) => v is num && v.isFinite ? v.toInt() : null;
+double? _svcDouble(Object? v) =>
+    v is num && v.isFinite ? v.toDouble() : null;
+int? _svcId(Object? v) =>
+    v is num && v.isFinite && v == v.truncate() && v > 0 ? v.toInt() : null;
+/// S90 jarum90: int baris box — int utuh, double integral
+/// dipulihkan (5.0 eksak), sisanya null fail-closed.
+int? _svcRowInt(Object? v) =>
+    v is int
+        ? v
+        : (v is double && v.isFinite && v == v.truncate() ? v.toInt() : null);
+
+// Siklus151: box anilist bersama yang terbuka tipe
+// asing/tertutup fail-closed (mark tidak diharapkan,
+// disconnect/import/flush degradasi), bukan throw
+// HiveError mentah dari Hive.box polos. Hanya ejaan
+// dynamic/Object?/Object yang sah dibaca-ditulis; tipe
+// asing zero-write, box asing utuh.
+const _svcBox = _AniListSvcBox();
+
+class _AniListSvcBox {
+  const _AniListSvcBox();
+
+  Box<dynamic>? get _raw {
+    if (!Hive.isBoxOpen(AniListStore.boxName)) return null;
+    try {
+      return Hive.box<dynamic>(AniListStore.boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(AniListStore.boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(AniListStore.boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  dynamic get(dynamic key) => _raw?.get(key);
+
+  Future<void> put(dynamic key, dynamic value) async {
+    if (value == null) {
+      await _raw?.delete(key);
+    } else {
+      await _raw?.put(key, value);
+    }
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _raw?.delete(key);
+  }
 }
 
 /// Parse a `MediaListCollection` response into library stubs. Pure + top-level
@@ -58,11 +127,11 @@ List<TrackerListItem> parseAniListCollection(Object? data, MediaKind kind) {
     if (entries is! List) continue;
     for (final e in entries) {
       if (e is! Map) continue;
-      final status = watchStatusFromAniList(e['status'] as String?);
+      final status = watchStatusFromAniList(_svcStr(e['status']));
       if (status == null) continue;
       final media = e['media'];
       if (media is! Map) continue;
-      final malId = (media['idMal'] as num?)?.toInt();
+      final malId = _svcId(media['idMal']);
       if (malId != null && !seen.add(malId)) continue; // already have it
 
       final t = media['title'];
@@ -71,13 +140,13 @@ List<TrackerListItem> parseAniListCollection(Object? data, MediaKind kind) {
       final title = aniListTitle(t, titleLanguagePref) ?? 'Unknown';
       final altTitle = aniListAltTitle(t, title);
       final cover = (media['coverImage'] is Map)
-          ? (media['coverImage'] as Map)['large'] as String?
+          ? _svcStr((media['coverImage'] as Map)['large'])
           : null;
 
-      final rawScore = (e['score'] as num?)?.toDouble();
+      final rawScore = _svcDouble(e['score']);
       final score = (rawScore == null || rawScore == 0) ? null : rawScore;
 
-      final anilistId = (media['id'] as num?)?.toInt();
+      final anilistId = _svcId(media['id']);
       // Reading kinds get their own id namespace for the same id-space-overlap
       // reason as `seen`; anime keeps the original, unprefixed id. AniList's
       // own id stands in when there is no MAL one, so the row still has a
@@ -103,7 +172,7 @@ List<TrackerListItem> parseAniListCollection(Object? data, MediaKind kind) {
         }
       }
       // AniList reports updatedAt in unix SECONDS; 0 means never set.
-      final updatedSec = (e['updatedAt'] as num?)?.toInt();
+      final updatedSec = _svcInt(e['updatedAt']);
       out.add(TrackerListItem(
         customLists: lists,
         isPrivate: e['private'] == true,
@@ -120,7 +189,7 @@ List<TrackerListItem> parseAniListCollection(Object? data, MediaKind kind) {
           englishTitle: altTitle,
           cover: ImageUrl.fromNullable(cover),
           url: WebUrl(''),
-          type: aniListProviderType(kind, media['format'] as String?),
+          type: aniListProviderType(kind, _svcStr(media['format'])),
           sourceId: SourceId(''),
           malId: MalId.fromNullable(malId),
           anilistId: AnilistId.fromNullable(anilistId),
@@ -128,15 +197,15 @@ List<TrackerListItem> parseAniListCollection(Object? data, MediaKind kind) {
         status: status,
         // Chapters read for a reading kind, episodes watched for anime —
         // AniList uses the one `progress` field for both.
-        progress: (e['progress'] as num?)?.toInt(),
+        progress: _svcInt(e['progress']),
         score: score,
         // Totals ride along on the same list read (no extra requests); manga
         // reports chapters, anime episodes. nextAiringEpisode nests one level.
-        totalEpisodes: (media['episodes'] as num? ?? media['chapters'] as num?)
-            ?.toInt(),
-        nextAiringEpisode: ((media['nextAiringEpisode'] as Map?)?['episode']
-                as num?)
-            ?.toInt(),
+        totalEpisodes:
+            _svcInt(media['episodes']) ?? _svcInt(media['chapters']),
+        nextAiringEpisode: (media['nextAiringEpisode'] is Map)
+            ? _svcInt((media['nextAiringEpisode'] as Map)['episode'])
+            : null,
         isUnreleased: media['status'] == 'NOT_YET_RELEASED',
       ));
       idx++;
@@ -206,6 +275,29 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// The mark lives in the AniList Hive box under its own key;
   /// token storage itself is a different slice's territory.
   static const String _loginStartedKey = 'loginStartedAt';
+
+  // S66: owner of the offline scrobble queue (store rows carry
+  // no account field and anilist_store is RB5 territory, so
+  // the service stamps the queueing viewer beside the queue).
+  static const String _pendingOwnerKey = 'pendingOwnerViewerId';
+  // S68: named discard record for legacy unstamped queue rows
+  // (see _discardLegacyPending) — counted, never silent.
+  static const String _pendingLegacyDiscardedKey =
+      'pendingLegacyDiscardedCount';
+  // S69: per-owner held queue. A failed scrobble while the
+  // main queue is owned by another account used to be dropped
+  // (S67 fail-closed) and lost if no later scrobble retried
+  // it. Held rows sit under their owner's viewer id and only
+  // ever promote/flush for that owner. Capped per owner; cap
+  // drops are counted, never silent.
+  static const String _pendingHeldKey = 'pendingHeldByOwner';
+  static const String _pendingHeldDroppedKey =
+      'pendingHeldDroppedCount';
+  // S70: corrupt held rows (wrong types in the box) are
+  // discarded named+counted, never a cast poison-pill.
+  static const String _pendingHeldCorruptKey =
+      'pendingHeldCorruptDiscardedCount';
+  static const int _pendingHeldCap = 200;
   static const Duration _connectWindow = Duration(minutes: 3);
   Future<bool>? _connecting;
 
@@ -219,7 +311,7 @@ class AniListService extends ChangeNotifier implements Tracker {
 
   bool get _connectExpected {
     final started = _connectMarkStartedAt(
-        Hive.box(AniListStore.boxName).get(_loginStartedKey));
+        _svcBox.get(_loginStartedKey));
     if (started == null) return false;
     final age = DateTime.now().millisecondsSinceEpoch - started;
     return age >= 0 && age <= _connectWindow.inMilliseconds;
@@ -255,14 +347,14 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// must not erase the new attempt's mark (its callback would
   /// then look unsolicited and be ignored).
   Future<void> _clearConnectMarkIf(Object? value) async {
-    final box = Hive.box(AniListStore.boxName);
+    final box = _svcBox;
     if (box.get(_loginStartedKey) == value) {
       await box.delete(_loginStartedKey);
     }
   }
 
   Object? get _connectMark =>
-      Hive.box(AniListStore.boxName).get(_loginStartedKey);
+      _svcBox.get(_loginStartedKey);
 
   void _onLink(Uri uri) {
     if (uri.scheme != Environment.anilistRedirectScheme ||
@@ -383,7 +475,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     // values are known (never a newer session's viewer, and
     // no blind delete past the store's own writes); with no
     // token and no known values the keys are residue (S42).
-    final box = Hive.box(AniListStore.boxName);
+    final box = _svcBox;
     final known = <String, Object?>{
       'viewerId': ?viewerId,
       'viewerName': ?viewerName,
@@ -431,7 +523,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     // Mark BEFORE launching, so a redirect can never arrive at
     // a service that does not expect it yet.
     final startedAt = _newConnectMark();
-    await Hive.box(AniListStore.boxName).put(
+    await _svcBox.put(
       _loginStartedKey,
       startedAt,
     );
@@ -495,20 +587,25 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// otherwise return a stale cross-kind hit.
   // S65: generation-threaded resolve — cache puts after the
   // await must not land cross-session (Beta S64 shape).
+  // S66: generation required non-null (jarum66 #1) — a null
+  // marker meant "put without a guard" and a future caller
+  // forgetting to thread it compiled silently.
   Future<({EntityNumericId id, int? total})?> _resolveByMal(
     MalId malId,
     MediaKind kind,
-    int? generation,
+    int generation,
   ) async {
+    if (generation != _loginGeneration) return null;
     final cached = _store.cachedMediaId(malId, kind);
     if (cached != null) {
       return (id: EntityNumericId(cached), total: _store.cachedEpisodes(MediaId(cached), kind));
     }
     final m = await _api.mediaByMalId(malId, kind: kind);
     if (m == null) return null;
-    if (generation == null || generation == _loginGeneration) {
+    if (generation == _loginGeneration) {
       await _store.cacheMediaId(malId, MediaId(m.id), kind);
-      if (m.episodes case final int episodes) {
+      if (m.episodes case final int episodes
+          when generation == _loginGeneration) {
         await _store.cacheEpisodes(MediaId(m.id), episodes, kind);
       }
     }
@@ -525,11 +622,12 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// 'novel:'-prefixed so a novel and a same-titled manga never collide in
   /// the shared title→id map.
   Future<({EntityNumericId id, int? total})?> _resolveByTitle(
-    String title, [
-    MediaKind kind = MediaKind.anime,
-    bool novel = false,
-    int? generation,
-  ]) async {
+    String title,
+    MediaKind kind,
+    bool novel,
+    int generation,
+  ) async {
+    if (generation != _loginGeneration) return null; // S66
     final trimmed = title.trim().toLowerCase();
     if (trimmed.isEmpty) return null;
     final key = novel ? 'novel:$trimmed' : trimmed;
@@ -546,19 +644,23 @@ class AniListService extends ChangeNotifier implements Tracker {
         perPage: 1,
       );
       final top = results.isEmpty ? null : results.first;
-      m = top == null
+      // S87: top id rusak/non-integral fail-closed null (bukan
+      // TypeError `as num`, bukan terpotong jadi id lain).
+      final topId = top == null ? null : _svcId(top['id']);
+      m = topId == null
           ? null
           : (
-              id: EntityNumericId((top['id'] as num).toInt()),
-              episodes: (top['chapters'] as num?)?.toInt(),
+              id: EntityNumericId(topId),
+              episodes: _svcInt(top!['chapters']),
             );
     } else {
       m = await _api.mediaBySearch(title, kind: kind);
     }
     if (m == null) return null;
-    if (generation == null || generation == _loginGeneration) {
+    if (generation == _loginGeneration) {
       await _store.cacheMediaIdByTitle(key, MediaId(m.id), kind);
-      if (m.episodes case final int episodes) {
+      if (m.episodes case final int episodes
+          when generation == _loginGeneration) {
         await _store.cacheEpisodes(MediaId(m.id), episodes, kind);
       }
     }
@@ -569,11 +671,11 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// the title-search fallback — a [malId] hit is already unambiguous.
   Future<({EntityNumericId id, int? total})?> _resolveMedia(
     MalId? malId,
-    String? title, [
-    MediaKind kind = MediaKind.anime,
-    bool novel = false,
-    int? generation,
-  ]) async {
+    String? title,
+    MediaKind kind,
+    bool novel,
+    int generation,
+  ) async {
     if (malId != null) {
       final m = await _resolveByMal(malId, kind, generation);
       if (m != null) return m;
@@ -626,14 +728,18 @@ class AniListService extends ChangeNotifier implements Tracker {
     required int episode,
     MediaKind kind = MediaKind.anime,
     bool novel = false,
+    int? expectedGeneration,
   }) async {
-    final generation = _loginGeneration; // S63: write-path marker
+    // S66: flushPending pins the generation it started under;
+    // a row must never recapture a newer session.
+    final generation = expectedGeneration ?? _loginGeneration;
+    if (generation != _loginGeneration) return _Scrobble.stale;
     final media = await _resolveMedia(malId, title, kind, novel, generation);
     if (media == null) {
       ErrorReporting.debug('no AniList match for mal=$malId title="$title"', context: 'AniList');
       return _Scrobble.unmatched;
     }
-    if (generation != _loginGeneration) return _Scrobble.failed; // S63
+    if (generation != _loginGeneration) return _Scrobble.stale; // S63/S66
     final mediaId = media.id;
     final total = media.total;
 
@@ -655,7 +761,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     // the mutation must not write the old session's mark, and
     // must never queue a scrobble that would flush onto the
     // new account.
-    if (generation != _loginGeneration) return _Scrobble.failed;
+    if (generation != _loginGeneration) return _Scrobble.stale;
     if (ok) {
       await _store.setScrobbledProgress(MediaId(mediaId), progress);
       await _store.removePending(
@@ -664,7 +770,55 @@ class AniListService extends ChangeNotifier implements Tracker {
         kind: kind,
         novel: novel,
       );
+      if (_store.pendingScrobbles.isEmpty) {
+        await _svcBox.delete(_pendingOwnerKey);
+      }
+      // S69: a synced row must not re-queue from the held
+      // queue at the next flush.
+      final viewer = _store.viewerId;
+      if (viewer != null) {
+        await _removeHeld(
+          _svcBox,
+          viewer.value,
+          malId: malId,
+          title: title,
+          kind: kind,
+          novel: novel,
+        );
+      }
       return _Scrobble.synced;
+    }
+    // S67: a queue already owned by another account must not
+    // be restamped (or mixed into) by this account's failure —
+    // restamping adopted the old rows onto the new account at
+    // the next flush. S69: fail closed no longer means drop —
+    // the row is held under THIS account's viewer id and
+    // promotes at a later flush once the main queue is free,
+    // so it survives even if no later scrobble retries it.
+    final box = _svcBox;
+    final existingOwner = box.get(_pendingOwnerKey);
+    final owner = _store.viewerId;
+    if (existingOwner is int &&
+        owner != null &&
+        existingOwner != owner.value &&
+        _store.pendingScrobbles.isNotEmpty) {
+      await _holdPending(
+        box,
+        owner.value,
+        malId: malId,
+        title: title,
+        episode: episode,
+        kind: kind,
+        novel: novel,
+      );
+      return _Scrobble.failed;
+    }
+    // S68: unstamped rows already queued are legacy rows of
+    // unprovable owner — queueing this row and stamping the
+    // queue would adopt them onto this account. Discard them
+    // named first; only this account's row enters the queue.
+    if (existingOwner == null && _store.pendingScrobbles.isNotEmpty) {
+      await _discardLegacyPending(box);
     }
     await _store.queueScrobble(
       malId: malId,
@@ -673,7 +827,215 @@ class AniListService extends ChangeNotifier implements Tracker {
       kind: kind,
       novel: novel,
     );
+    // S66: stamp the queue owner so a later flush under a
+    // different account is refused (see flushPending).
+    if (owner != null) {
+      await box.put(_pendingOwnerKey, owner.value);
+    }
     return _Scrobble.failed;
+  }
+
+  /// S69: held rows keyed by owner viewer id (string keys so
+  /// the map survives Hive round-trips unchanged).
+  /// S70: parse tolerantly — a corrupt row (wrong field
+  /// types, non-map row, non-list owner entry) is excluded
+  /// and counted in [corrupt] for named discard by the
+  /// caller that writes; it must never throw a cast and
+  /// poison every flush (flushPending has no catch).
+  ({Map<String, List<Map<String, dynamic>>> held, int corrupt})
+      _heldByOwner(_AniListSvcBox box) {
+    final raw = box.get(_pendingHeldKey);
+    if (raw == null) return (held: {}, corrupt: 0);
+    if (raw is! Map) return (held: {}, corrupt: 1);
+    var corrupt = 0;
+    final held = <String, List<Map<String, dynamic>>>{};
+    for (final e in raw.entries) {
+      if (e.value is! List) {
+        corrupt++;
+        continue;
+      }
+      final rows = <Map<String, dynamic>>[];
+      for (final r in e.value as List) {
+        if (r is Map &&
+            _svcRowInt(r['episode']) != null &&
+            (r['malId'] == null || _svcRowInt(r['malId']) != null) &&
+            (r['title'] == null || r['title'] is String) &&
+            (r['kind'] == null || r['kind'] is String) &&
+            (r['novel'] == null || r['novel'] is bool)) {
+          // S90: double integral dipulihkan int persis pola
+          // _cleanPendingRow store, bukan corrupt dibuang.
+          rows.add(Map<String, dynamic>.from(r)
+            ..['episode'] = _svcRowInt(r['episode'])
+            ..['malId'] = _svcRowInt(r['malId']));
+        } else {
+          corrupt++;
+        }
+      }
+      held['${e.key}'] = rows;
+    }
+    return (held: held, corrupt: corrupt);
+  }
+
+  Future<void> _countHeldCorrupt(_AniListSvcBox box, int corrupt) async {
+    if (corrupt <= 0) return;
+    final prev = box.get(_pendingHeldCorruptKey);
+    await box.put(
+        _pendingHeldCorruptKey, (prev is int ? prev : 0) + corrupt);
+  }
+
+  Future<void> _writeHeld(
+    _AniListSvcBox box,
+    Map<String, List<Map<String, dynamic>>> held,
+  ) async {
+    held.removeWhere((_, rows) => rows.isEmpty);
+    if (held.isEmpty) {
+      await box.delete(_pendingHeldKey);
+    } else {
+      await box.put(_pendingHeldKey, held);
+    }
+  }
+
+  // Same identity as the store queue: kind/novel + malId or
+  // title, so a held row dedupes exactly like a queued row.
+  static String _heldKey(
+    MalId? malId,
+    String? title,
+    MediaKind kind,
+    bool novel,
+  ) =>
+      '${kind.name}${novel ? ':novel' : ''}:'
+      '${malId != null ? 'mal:$malId' : 'title:${(title ?? '').toLowerCase()}'}';
+
+  static String _heldRowKey(Map<String, dynamic> r) => _heldKey(
+        MalId.fromNullable(r['malId'] is int ? r['malId'] as int : null),
+        r['title'] is String ? r['title'] as String : null,
+        mediaKindFromName(r['kind'] is String ? r['kind'] as String : null),
+        r['novel'] is bool ? r['novel'] as bool : false,
+      );
+
+  Future<void> _holdPending(
+    _AniListSvcBox box,
+    int owner, {
+    MalId? malId,
+    String? title,
+    required int episode,
+    required MediaKind kind,
+    required bool novel,
+  }) async {
+    final parsed = _heldByOwner(box);
+    final held = parsed.held;
+    final rows = held.putIfAbsent('$owner', () => []);
+    final key = _heldKey(malId, title, kind, novel);
+    final i = rows.indexWhere((r) => _heldRowKey(r) == key);
+    final entry = {
+      'malId': malId,
+      'title': title,
+      'episode': episode,
+      'kind': kind.name,
+      'novel': novel,
+    };
+    if (i >= 0) {
+      if ((rows[i]['episode'] as int? ?? 0) >= episode) return;
+      rows[i] = entry;
+    } else {
+      rows.add(entry);
+    }
+    var dropped = 0;
+    while (rows.length > _pendingHeldCap) {
+      rows.removeAt(0);
+      dropped++;
+    }
+    await _writeHeld(box, held);
+    await _countHeldCorrupt(box, parsed.corrupt);
+    if (dropped > 0) {
+      final prev = box.get(_pendingHeldDroppedKey);
+      await box.put(
+          _pendingHeldDroppedKey, (prev is int ? prev : 0) + dropped);
+    }
+  }
+
+  Future<void> _removeHeld(
+    _AniListSvcBox box,
+    int owner, {
+    MalId? malId,
+    String? title,
+    required MediaKind kind,
+    required bool novel,
+  }) async {
+    final parsed = _heldByOwner(box);
+    final held = parsed.held;
+    final rows = held['$owner'] ?? <Map<String, dynamic>>[];
+    final key = _heldKey(malId, title, kind, novel);
+    final before = rows.length;
+    rows.removeWhere((r) => _heldRowKey(r) == key);
+    if (rows.length != before || parsed.corrupt > 0) {
+      await _writeHeld(box, held);
+      await _countHeldCorrupt(box, parsed.corrupt);
+    }
+  }
+
+  /// S69: promote [viewer]'s held rows into the main queue.
+  /// Only when the main queue is empty or already this
+  /// viewer's — a foreign-owned queue is left untouched and
+  /// the held rows stay held. Legacy unstamped main rows are
+  /// discarded named first (S68), never adopted by promotion.
+  Future<void> _promoteHeld(_AniListSvcBox box, int viewer) async {
+    final parsed = _heldByOwner(box);
+    final held = parsed.held;
+    final rows = held['$viewer'];
+    if (rows == null || rows.isEmpty) {
+      // S70: clear+count corrupt rows even with nothing valid
+      // to promote, so they cannot poison later flushes.
+      if (parsed.corrupt > 0) {
+        await _writeHeld(box, held);
+        await _countHeldCorrupt(box, parsed.corrupt);
+      }
+      return;
+    }
+    final owner = box.get(_pendingOwnerKey);
+    if (owner is int && owner != viewer) return;
+    if (owner == null && _store.pendingScrobbles.isNotEmpty) {
+      await _discardLegacyPending(box);
+    }
+    for (final r in rows) {
+      final episode = r['episode'] as int?;
+      if (episode == null) continue;
+      await _store.queueScrobble(
+        malId: MalId.fromNullable(r['malId'] as int?),
+        title: r['title'] as String?,
+        episode: episode,
+        kind: mediaKindFromName(r['kind'] as String?),
+        novel: r['novel'] as bool? ?? false,
+      );
+    }
+    held.remove('$viewer');
+    await _writeHeld(box, held);
+    await _countHeldCorrupt(box, parsed.corrupt);
+    if (_store.pendingScrobbles.isNotEmpty) {
+      await box.put(_pendingOwnerKey, viewer);
+    }
+  }
+
+  /// S68: discard legacy unstamped pending rows by name.
+  /// Rows queued before the S66 owner stamp carry only
+  /// malId/title/episode — nothing that proves which account
+  /// queued them — so no adoption is safe. Each row is
+  /// removed through the store and the discard is counted
+  /// under [_pendingLegacyDiscardedKey] for observability.
+  Future<void> _discardLegacyPending(_AniListSvcBox box) async {
+    final rows = _store.pendingScrobbles;
+    if (rows.isEmpty) return;
+    for (final p in rows) {
+      await _store.removePending(
+        malId: MalId.fromNullable(p['malId'] as int?),
+        title: p['title'] as String?,
+        kind: mediaKindFromName(p['kind'] as String?),
+        novel: p['novel'] as bool? ?? false,
+      );
+    }
+    final prev = box.get(_pendingLegacyDiscardedKey);
+    await box.put(
+        _pendingLegacyDiscardedKey, (prev is int ? prev : 0) + rows.length);
   }
 
   /// Retry any queued scrobbles (called on launch + after connect). Silent.
@@ -682,9 +1044,52 @@ class AniListService extends ChangeNotifier implements Tracker {
   /// [mediaKindFromName] reads a pre-kind-field row as anime, same as before)
   /// and its own [novel] bit — a novel that failed offline must resolve by
   /// the format:NOVEL search again, not fall back to plain manga.
+  bool _flushingPending = false;
+
   Future<void> flushPending() async {
+    // S67: concurrent flushes (launch + connect + hub retry)
+    // iterated the same rows and double-sent mutations.
+    if (_flushingPending) return;
+    _flushingPending = true;
+    try {
+      await _flushPendingOnce();
+    } finally {
+      _flushingPending = false;
+    }
+  }
+
+  Future<void> _flushPendingOnce() async {
     if (!isConnected) return;
-    for (final p in _store.pendingScrobbles) {
+    // S69: this viewer's held rows join the main queue first
+    // (only if it is free or already theirs); another
+    // viewer's held rows are never touched here.
+    final activeViewer = _store.viewerId?.value;
+    if (activeViewer != null) {
+      await _promoteHeld(_svcBox, activeViewer);
+    }
+    final rows = _store.pendingScrobbles;
+    if (rows.isEmpty) return;
+    // S66: the queue is scoped to the viewer that queued it.
+    // A queue stamped for another account is left untouched —
+    // never flushed onto whoever connected next. S68: a legacy
+    // unstamped queue (pre-S66 rows) carries no proof of its
+    // owner — adopting it onto the current viewer repeats the
+    // stamp bug in migration form, so it is discarded named
+    // (counted in the box), never flushed.
+    final box = _svcBox;
+    final owner = box.get(_pendingOwnerKey);
+    final viewer = _store.viewerId?.value;
+    if (owner is int && owner != viewer) return;
+    if (owner == null) {
+      await _discardLegacyPending(box);
+      return;
+    }
+    final generation = _loginGeneration;
+    for (final p in rows) {
+      if (generation != _loginGeneration ||
+          _store.viewerId?.value != viewer) {
+        break;
+      }
       final episode = p['episode'] as int?;
       if (episode == null) continue;
       final r = await _scrobbleResolved(
@@ -693,8 +1098,12 @@ class AniListService extends ChangeNotifier implements Tracker {
         episode: episode,
         kind: mediaKindFromName(p['kind'] as String?),
         novel: p['novel'] as bool? ?? false,
+        expectedGeneration: generation,
       );
-      if (r == _Scrobble.failed) break; // still offline — retry next time
+      // failed: still offline — retry next time. stale: the
+      // account changed mid-flush — remaining rows stay queued
+      // for their owner, never recaptured by the new session.
+      if (r == _Scrobble.failed || r == _Scrobble.stale) break;
     }
   }
 
@@ -829,8 +1238,16 @@ class AniListService extends ChangeNotifier implements Tracker {
       _titleLanguageSeeded = true; // nothing to adopt, and never ask again
       return;
     }
+    // S67: generation+token guard — a swap during the viewer
+    // read must not seed the new account's language (or mark
+    // seeding done) from the old session's fetch.
+    final generation = _loginGeneration;
+    final tokenUsed = _store.token;
     try {
       final lang = (await _api.viewer())?.titleLanguage;
+      if (generation != _loginGeneration || _store.token != tokenUsed) {
+        return;
+      }
       if (lang != null) await prefs.seedTitleLanguage(lang);
       _titleLanguageSeeded = true;
     } catch (_) {
@@ -975,8 +1392,15 @@ class AniListService extends ChangeNotifier implements Tracker {
       return false;
     }
     if (generation != _loginGeneration) return false; // S63
+    final tokenUsed = _store.token;
+    bool stillCurrent() =>
+        generation == _loginGeneration && _store.token == tokenUsed;
     try {
-      return await _api.saveCustomLists(MediaId(mediaId), names);
+      final ok = await _api.saveCustomLists(MediaId(mediaId), names,
+          stillCurrent: stillCurrent);
+      // S67: a swap mid-mutation must not report stale success
+      // as the current account's.
+      return ok && stillCurrent();
     } catch (e) {
       ErrorReporting.debug('setCustomLists failed: $e', context: 'AniList');
       return false;
@@ -1017,9 +1441,8 @@ class AniListService extends ChangeNotifier implements Tracker {
     if (m == null || !stillCurrent()) return null;
     final entry = m['mediaListEntry'];
     final na = m['nextAiringEpisode'];
-    final airAt = (na is Map) ? (na['airingAt'] as num?)?.toInt() : null;
-    final rawScore =
-        (entry is Map) ? (entry['score'] as num?)?.toDouble() : null;
+    final airAt = (na is Map) ? _svcInt(na['airingAt']) : null;
+    final rawScore = (entry is Map) ? _svcDouble(entry['score']) : null;
     final t = m['title'];
     return TrackerEntry(
       trackerName: displayName,
@@ -1029,15 +1452,15 @@ class AniListService extends ChangeNotifier implements Tracker {
           '${kind == MediaKind.manga ? 'manga' : 'anime'}/$mediaId'),
       title: aniListTitle(t, titleLanguagePref),
       status: (entry is Map)
-          ? watchStatusFromAniList(entry['status'] as String?)
+          ? watchStatusFromAniList(_svcStr(entry['status']))
           : null,
       score: (rawScore == null || rawScore == 0) ? null : rawScore,
-      progress: (entry is Map) ? (entry['progress'] as num?)?.toInt() : null,
+      progress: (entry is Map) ? _svcInt(entry['progress']) : null,
       // Only one of these two is ever selected by the query per [kind], so
       // the field that wasn't asked for is simply absent from the response.
-      maxEpisodes: (m['episodes'] as num?)?.toInt(),
-      chapters: (m['chapters'] as num?)?.toInt(),
-      nextAiringEpisode: (na is Map) ? (na['episode'] as num?)?.toInt() : null,
+      maxEpisodes: _svcInt(m['episodes']),
+      chapters: _svcInt(m['chapters']),
+      nextAiringEpisode: (na is Map) ? _svcInt(na['episode']) : null,
       nextAiringAt: airAt == null
           ? null
           : DateTime.fromMillisecondsSinceEpoch(airAt * 1000),
@@ -1125,18 +1548,22 @@ class AniListService extends ChangeNotifier implements Tracker {
     if (generation != _loginGeneration || _store.token != tokenUsed) {
       return const [];
     }
+    // S90 jarum90: id search hanya num integral positif
+    // (pola _svcId) — stringify mentah membuat EntityId
+    // 'null'/'12.5'/'-3'/'55' yang tidak pernah ter-resolve.
     return [
       for (final m in results)
-        TrackerSearchResult(
-          trackerName: displayName,
-          id: EntityId('${m['id']}'),
-          title: _bestTitle(m['title']),
-          cover: ImageUrl.fromNullable((m['coverImage'] is Map)
-              ? (m['coverImage'] as Map)['medium'] as String?
-              : null),
-          subtitle: _searchSubtitle(m),
-          maxEpisodes: (m['episodes'] as num?)?.toInt(),
-        ),
+        if (_svcId(m['id']) case final int id)
+          TrackerSearchResult(
+            trackerName: displayName,
+            id: EntityId('$id'),
+            title: _bestTitle(m['title']),
+            cover: ImageUrl.fromNullable((m['coverImage'] is Map)
+                ? _svcStr((m['coverImage'] as Map)['medium'])
+                : null),
+            subtitle: _searchSubtitle(m),
+            maxEpisodes: _svcInt(m['episodes']),
+          ),
     ];
   }
 
@@ -1144,8 +1571,8 @@ class AniListService extends ChangeNotifier implements Tracker {
       aniListTitle(t, titleLanguagePref) ?? 'Unknown';
 
   static String? _searchSubtitle(Map m) {
-    final format = (m['format'] as String?)?.replaceAll('_', ' ');
-    final year = (m['seasonYear'] as num?)?.toInt();
+    final format = _svcStr(m['format'])?.replaceAll('_', ' ');
+    final year = _svcInt(m['seasonYear']);
     final parts = [
       if (format != null && format.isNotEmpty) format,
       if (year != null) '$year',
@@ -1177,7 +1604,7 @@ class AniListService extends ChangeNotifier implements Tracker {
     await _clearConnectMarkIf(mark);
     await _store.importSession(session);
     if (generation != _loginGeneration) {
-      final box = Hive.box(AniListStore.boxName);
+      final box = _svcBox;
       for (final k in const [
         'accessToken',
         'expiresAt',

@@ -78,15 +78,52 @@ class HiveSyncStateStore implements SyncStateStore {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box get _box => Hive.box(boxName);
+  /// jarum140: this box is shared with the lease device id, so it
+  /// may already be open as a typed box. A plain `Hive.box(boxName)`
+  /// then throws HiveError, trapping sync instead of the documented
+  /// corrupt-degrades-empty. Only the untyped / Object spellings can
+  /// hold our JSON text + int sections; any other open type reads
+  /// as absent and refuses writes (see load/save/clear).
+  static Box<dynamic>? boxOrNull() {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  Box<dynamic>? get _boxOrNull => boxOrNull();
+
+  Box<dynamic> get _boxForWrite {
+    final box = _boxOrNull;
+    if (box == null) {
+      // jarum140: never write into a foreign-typed shared box, and
+      // never let a save/clear look persisted when it was not.
+      throw const SyncException('sync_unavailable');
+    }
+    return box;
+  }
 
   String _key(String userId, String section) => '$userId:$section';
 
   @override
   Future<SyncPersistedState> load(String userId) async {
     await init();
+    final box = _boxOrNull;
+    if (box == null) return SyncPersistedState();
     List<dynamic> listSection(String section) {
-      final raw = _box.get(_key(userId, section));
+      final raw = box.get(_key(userId, section));
       if (raw is! String) return const [];
       try {
         final decoded = jsonDecode(raw);
@@ -96,58 +133,60 @@ class HiveSyncStateStore implements SyncStateStore {
       }
     }
 
-    final cursorRaw = _box.get(_key(userId, 'cursor'));
+    final cursorRaw = box.get(_key(userId, 'cursor'));
     return SyncPersistedState(
       queue: [
         for (final raw in listSection('queue')) ?SyncMutation.fromJson(raw),
       ],
       mirror: _mirrorByKey(listSection('mirror')),
       conflicts: _conflictsByKey(listSection('conflicts')),
-      blockedHashes: _blockedHashes(_box.get(_key(userId, 'blocked'))),
-      stopCounts: _stopCounts(_box.get(_key(userId, 'stop_counts'))),
+      blockedHashes: _blockedHashes(box.get(_key(userId, 'blocked'))),
+      stopCounts: _stopCounts(box.get(_key(userId, 'stop_counts'))),
       cursor: _cursor(cursorRaw),
-      lastSyncAtMs: _lastSync(_box.get(_key(userId, 'last_sync'))),
+      lastSyncAtMs: _lastSync(box.get(_key(userId, 'last_sync'))),
     );
   }
 
   @override
   Future<void> save(String userId, SyncPersistedState state) async {
     await init();
+    final box = _boxForWrite;
     // Queue first: if the process dies mid-save, a queued mutation
     // surviving without its mirror update replays idempotently,
     // while the reverse could lose the only copy of a local edit.
-    await _box.put(
+    await box.put(
       _key(userId, 'queue'),
       jsonEncode([for (final m in state.queue) m.toJson()]),
     );
-    await _box.put(
+    await box.put(
       _key(userId, 'conflicts'),
       jsonEncode([for (final c in state.conflicts.values) c.toJson()]),
     );
-    await _box.put(
+    await box.put(
       _key(userId, 'mirror'),
       jsonEncode([for (final i in state.mirror.values) i.toJson()]),
     );
-    await _box.put(
+    await box.put(
       _key(userId, 'blocked'),
       jsonEncode(state.blockedHashes),
     );
-    await _box.put(
+    await box.put(
       _key(userId, 'stop_counts'),
       jsonEncode(state.stopCounts),
     );
-    await _box.put(_key(userId, 'cursor'), state.cursor);
+    await box.put(_key(userId, 'cursor'), state.cursor);
     final lastSync = state.lastSyncAtMs;
     if (lastSync == null) {
-      await _box.delete(_key(userId, 'last_sync'));
+      await box.delete(_key(userId, 'last_sync'));
     } else {
-      await _box.put(_key(userId, 'last_sync'), lastSync);
+      await box.put(_key(userId, 'last_sync'), lastSync);
     }
   }
 
   @override
   Future<void> clear(String userId) async {
     await init();
+    final box = _boxForWrite;
     for (final section in const [
       'queue',
       'mirror',
@@ -157,7 +196,7 @@ class HiveSyncStateStore implements SyncStateStore {
       'cursor',
       'last_sync',
     ]) {
-      await _box.delete(_key(userId, section));
+      await box.delete(_key(userId, section));
     }
   }
 }

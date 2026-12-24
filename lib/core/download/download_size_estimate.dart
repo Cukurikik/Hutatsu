@@ -27,10 +27,16 @@ List<HlsVariant> parseHlsVariants(String manifest) {
     if (!line.startsWith('#EXT-X-STREAM-INF:')) continue;
     final bw = RegExp(r'(?:^|[:,])BANDWIDTH=(\d+)').firstMatch(line);
     if (bw == null) continue;
+    // Manifest tak tepercaya: BANDWIDTH digit raksasa tidak boleh
+    // throw, dan 0 bukan ukuran nol yang solid — keduanya
+    // unknowable, variannya dilewati.
+    final bandwidth = int.tryParse(bw.group(1)!);
+    if (bandwidth == null || bandwidth <= 0) continue;
     final res = RegExp(r'RESOLUTION=\d+x(\d+)').firstMatch(line);
+    final height = res == null ? null : int.tryParse(res.group(1)!);
     out.add((
-      bandwidth: int.parse(bw.group(1)!),
-      height: res == null ? null : int.tryParse(res.group(1)!),
+      bandwidth: bandwidth,
+      height: height == null || height <= 0 ? null : height,
     ));
   }
   return stableSorted(out, (a, b) => b.bandwidth.compareTo(a.bandwidth));
@@ -41,7 +47,9 @@ List<HlsVariant> parseHlsVariants(String manifest) {
 int? qualityHeight(String? quality) {
   if (quality == null) return null;
   final m = RegExp(r'(\d{3,4})').firstMatch(quality);
-  return m == null ? null : int.tryParse(m.group(1)!);
+  final height = m == null ? null : int.tryParse(m.group(1)!);
+  // '000p' bukan kualitas: nol tidak boleh memfabrikasi bitrate.
+  return height == null || height <= 0 ? null : height;
 }
 
 /// Total seconds stated by an HLS *media* playlist (EXTINF segments), or
@@ -56,11 +64,15 @@ int? parseHlsMediaDurationSec(String manifest) {
   for (final raw in manifest.split('\n')) {
     final m = RegExp(r'#EXTINF:([\d.]+)').firstMatch(raw.trim());
     if (m != null) {
-      total += double.tryParse(m.group(1)!) ?? 0;
+      final segment = double.tryParse(m.group(1)!);
+      // EXTINF digit raksasa jadi Infinity: unknowable, bukan
+      // throw saat round dan bukan durasi fabrikasi.
+      if (segment == null || !segment.isFinite) return null;
+      total += segment;
       found = true;
     }
   }
-  return found && total > 0 ? total.round() : null;
+  return found && total.isFinite && total > 0 ? total.round() : null;
 }
 
 /// Assumed bits-per-second per height, used ONLY for media playlists that
@@ -95,7 +107,13 @@ int? hlsVariantBytes(
       }
     }
   }
-  return pick.bandwidth ~/ 8 * runtimeSec;
+  if (pick.bandwidth <= 0) return null;
+  final bytesPerSec = pick.bandwidth ~/ 8;
+  // Bandwidth absurd tidak boleh overflow wrap jadi ukuran
+  // negatif/kecil yang terlihat solid.
+  if (bytesPerSec > 9223372036854775807 ~/ runtimeSec) return null;
+  final bytes = bytesPerSec * runtimeSec;
+  return bytes > 0 ? bytes : null;
 }
 
 String formatApproxBytes(int bytes) {

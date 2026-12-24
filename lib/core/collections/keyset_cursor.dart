@@ -287,18 +287,28 @@ KeysetPageState decodeKeysetPageState(Object? raw, {required String scope}) {
 /// page size costs one extra empty fetch before `hasMore` turns
 /// false, exactly as offset paging behaved.
 ///
-/// [advance] is false only for a full page whose last row cannot name
-/// a cursor: the caller must keep the previous state untouched and
-/// let the next scroll retry the same cursor, rather than guessing a
-/// position. A short page always settles the state (the end is known
-/// even if its last row is malformed, so the previous cursor is kept
-/// with `hasMore: false`), and an empty page keeps the cursor.
+/// [advance] is false when progress cannot be proven: a full page
+/// whose last row cannot name a cursor, a full page whose last
+/// cursor does not move strictly after [previous] (the server
+/// ignored the filter or repeated the page — advancing would save
+/// the same cursor and refetch the same page forever), or an
+/// invalid [pageSize] (no page shape can be judged against it, and
+/// an empty page must not bury the history behind a wrong
+/// `hasMore: false`). The caller keeps the previous state untouched
+/// and lets the next scroll retry the same cursor, rather than
+/// guessing a position. A short page always settles the state (the
+/// end is known even if its last row is malformed, so the previous
+/// cursor is kept with `hasMore: false`), and an empty page keeps
+/// the cursor.
 ({HistoryCursor? cursor, bool hasMore, bool advance}) keysetNextState({
   required List<Map<String, dynamic>> rows,
   required int pageSize,
   required String updatedColumn,
   required HistoryCursor? previous,
 }) {
+  if (pageSize <= 0) {
+    return (cursor: previous, hasMore: true, advance: false);
+  }
   if (rows.isEmpty) {
     return (cursor: previous, hasMore: false, advance: true);
   }
@@ -306,7 +316,7 @@ KeysetPageState decodeKeysetPageState(Object? raw, {required String scope}) {
   if (rows.length < pageSize) {
     return (cursor: last ?? previous, hasMore: false, advance: true);
   }
-  if (last == null) {
+  if (last == null || (previous != null && !last.isAfter(previous))) {
     return (cursor: previous, hasMore: true, advance: false);
   }
   return (cursor: last, hasMore: true, advance: true);

@@ -20,12 +20,20 @@ double? parseVttTimestamp(String s) {
   final parts = s.trim().replaceAll(',', '.').split(':');
   if (parts.length < 2 || parts.length > 3) return null;
   final secs = double.tryParse(parts.last);
-  if (secs == null) return null;
+  // A segment is untrusted text: NaN/Infinity/negative seconds and a
+  // seconds field of 60+ are malformed, not a cue to place at 0.
+  if (secs == null || !secs.isFinite || secs < 0 || secs >= 60) return null;
   final mins = int.tryParse(parts[parts.length - 2]);
-  if (mins == null) return null;
+  if (mins == null || mins < 0) return null;
+  // Minutes may exceed 59 only in the short MM:SS form; with an hours
+  // field present, 00:90:00 is malformed rather than 90 minutes.
+  if (parts.length == 3 && mins >= 60) return null;
   final hours = parts.length == 3 ? int.tryParse(parts[0]) : 0;
-  if (hours == null) return null;
-  return hours * 3600 + mins * 60 + secs;
+  if (hours == null || hours < 0) return null;
+  // Double math on purpose: hours * 3600 in int wraps negative for a
+  // huge hours field, which would fabricate a cue before the start.
+  final total = hours * 3600.0 + mins * 60.0 + secs;
+  return total.isFinite ? total : null;
 }
 
 String _fmt(double t) {
@@ -67,11 +75,20 @@ String mergeWebVtt(List<VttSegment> segments) {
       final t = parseVttTimestamp(m.group(1)!);
       if (t != null && t < earliest) earliest = t;
     }
-    final relative =
-        earliest.isFinite && earliest + 1.0 < seg.startSeconds;
-    final offset = relative ? seg.startSeconds : 0.0;
+    // startSeconds is summed from the playlist's EXTINF durations,
+    // which are untrusted: Infinity/NaN/negative must not become an
+    // offset (formatting Infinity throws and loses the whole track,
+    // a negative offset fabricates cues before the segment). Keep
+    // such cues where they are instead of shifting them.
+    final segStart =
+        seg.startSeconds.isFinite && seg.startSeconds >= 0
+            ? seg.startSeconds
+            : 0.0;
+    final relative = earliest.isFinite && earliest + 1.0 < segStart;
+    final offset = relative ? segStart : 0.0;
 
     var wroteAnything = false;
+    var droppingCuePayload = false;
     for (final raw in lines) {
       final line = raw.trimRight();
       final t = line.trim();
@@ -82,7 +99,18 @@ String mergeWebVtt(List<VttSegment> segments) {
       if (m != null) {
         final start = parseVttTimestamp(m.group(1)!);
         final end = parseVttTimestamp(m.group(2)!);
-        if (start == null || end == null) continue; // malformed cue — drop it
+        // Malformed cue — drop it and its payload. An end at or before
+        // the start is malformed too, and a shifted time that is no
+        // longer finite cannot be formatted without throwing.
+        if (start == null ||
+            end == null ||
+            end <= start ||
+            !(start + offset).isFinite ||
+            !(end + offset).isFinite) {
+          droppingCuePayload = true;
+          continue;
+        }
+        droppingCuePayload = false;
         if (!wroteAnything) out.write('\n');
         wroteAnything = true;
         out.writeln(
@@ -90,6 +118,8 @@ String mergeWebVtt(List<VttSegment> segments) {
         );
         continue;
       }
+      if (t.isEmpty) droppingCuePayload = false;
+      if (droppingCuePayload) continue;
       if (t.isEmpty && !wroteAnything) continue; // eat the header's blank lines
       if (wroteAnything) out.writeln(line);
     }

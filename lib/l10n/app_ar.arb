@@ -3020,7 +3020,13 @@
 	"seanimeInstallInvalidUrl": "أدخل عنوان URL عامًا بصيغة https لسوق أو بيان Seanime.",
 	"seanimeInstallNotMarketplace": "لم يُرجع عنوان URL ذلك سوق Seanime.",
 	"seanimeInstallNoSupportedFiltered": "لا يدرج ذلك السوق أي إضافات مدعومة (تمت تصفية {count}: تُدعم فقط موفّرات البث عبر الإنترنت والمانغا).",
-	"@seanimeInstallNoSupportedFiltered": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeInstallNoSupported": "لا يدرج ذلك السوق أي إضافات مدعومة.",
 	"seanimeInstallNotManifest": "لم يُرجع عنوان URL ذلك بيان إضافة Seanime.",
 	"seanimeInstallManifestRefreshKept": "تعذّر تحديث ذلك البيان؛ تم الاحتفاظ بالنسخة المثبتة.",
@@ -3028,12 +3034,24 @@
 	"seanimeInstallRepositoryRemoved": "تمت إزالة هذا المستودع.",
 	"seanimeInstallExtensionGone": "لم تعد هذه الإضافة في المستودع.",
 	"seanimeInstallUnsupportedLanguage": "لغة إضافة غير مدعومة: {detail}.",
-	"@seanimeInstallUnsupportedLanguage": {"placeholders": {"detail": {"type": "String"}}},
+	"@seanimeInstallUnsupportedLanguage": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"seanimeInstallFlaggedToggleOff": "هذه الإضافة موسومة 18+ ومفتاح مصادر 18+ متوقف.",
 	"seanimeInstallManifestNotJson": "بيان الإضافة ليس JSON صالحًا.",
 	"seanimeInstallCodeTooLarge": "كود الإضافة كبير جدًا.",
 	"seanimeInstallUnsupportedType": "نوع إضافة Seanime غير مدعوم: {detail}. تُدعم فقط موفّرات البث عبر الإنترنت والمانغا.",
-	"@seanimeInstallUnsupportedType": {"placeholders": {"detail": {"type": "String"}}},
+	"@seanimeInstallUnsupportedType": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"seanimeInstallUnsupportedTypeUnknown": "نوع إضافة Seanime غير مدعوم.",
 	"seanimeInstallManifestTypeMismatch": "نوع بيان الإضافة لا يطابق إدخاله في السوق.",
 	"seanimeInstallManifestNoId": "بيان الإضافة ليس له معرّف.",
@@ -3045,7 +3063,13 @@
 	"seanimeInstallTimedOut": "انتهت مهلة الطلب.",
 	"seanimeInstallFileTooLarge": "هذا الملف كبير جدًا.",
 	"seanimeInstallHttpStatus": "رد المضيف بـ HTTP {status}.",
-	"@seanimeInstallHttpStatus": {"placeholders": {"status": {"type": "int"}}},
+	"@seanimeInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeInstallRequestFailed": "فشل الطلب.",
 	"seanimeInstallTooManyRedirects": "عدد كبير جدًا من عمليات إعادة التوجيه.",
 	"shosetsuInstallInvalidUrl": "أدخل عنوان URL عامًا بصيغة https لمستودع Shosetsu.",
@@ -3054,7 +3078,16 @@
 	"shosetsuInstallRepositoryRemoved": "تمت إزالة هذا المستودع.",
 	"shosetsuInstallExtensionGone": "لم تعد هذه الإضافة في المستودع.",
 	"shosetsuInstallLibraryVersionUnsupported": "تحتاج هذه الإضافة إلى مكتبة Shosetsu {version}؛ يدعم هذا المضيف {supported}.",
-	"@shosetsuInstallLibraryVersionUnsupported": {"placeholders": {"version": {"type": "String"}, "supported": {"type": "String"}}},
+	"@shosetsuInstallLibraryVersionUnsupported": {
+		"placeholders": {
+			"version": {
+				"type": "String"
+			},
+			"supported": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuInstallFlaggedToggleOff": "هذه الإضافة موسومة 18+ ومفتاح مصادر 18+ متوقف.",
 	"shosetsuInstallExtensionHashMismatch": "الإضافة التي تم تنزيلها لا تطابق التجزئة المعلنة لها.",
 	"shosetsuInstallLibraryHashMismatch": "المكتبة التي تم تنزيلها لا تطابق التجزئة المعلنة لها.",
@@ -3065,14 +3098,26 @@
 	"shosetsuInstallHeaderVersionMismatch": "إصدار ترويسة الإضافة لا يطابق الفهرس.",
 	"shosetsuInstallHeaderLibraryVersionMismatch": "إصدار مكتبة ترويسة الإضافة لا يطابق الفهرس.",
 	"shosetsuInstallMissingLibrary": "MissingExtensionLibrary: {detail}",
-	"@shosetsuInstallMissingLibrary": {"placeholders": {"detail": {"type": "String"}}},
+	"@shosetsuInstallMissingLibrary": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuInstallNotIndex": "لم يُرجع عنوان URL ذلك فهرس مستودع Shosetsu.",
 	"shosetsuInstallOnlyPublicHttps": "يمكن إضافة عناوين URL العامة عبر https فقط.",
 	"shosetsuInstallRateLimited": "يحدّ المضيف من معدل الطلبات. حاول مرة أخرى لاحقًا.",
 	"shosetsuInstallTimedOut": "انتهت مهلة الطلب.",
 	"shosetsuInstallFileTooLarge": "هذا الملف كبير جدًا.",
 	"shosetsuInstallHttpStatus": "رد المضيف بـ HTTP {status}.",
-	"@shosetsuInstallHttpStatus": {"placeholders": {"status": {"type": "int"}}},
+	"@shosetsuInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuInstallRequestFailed": "فشل الطلب.",
 	"shosetsuInstallTooManyRedirects": "عدد كبير جدًا من عمليات إعادة التوجيه.",
 	"nuvioScrapersCount": "{count} أداة",
@@ -4348,7 +4393,16 @@
 	"meteredDownloadAnyway": "Download anyway",
 	"meteredWaitWifi": "Wait for Wi-Fi",
 	"offlineReadySummary": "{ready} ready offline · {attention} need attention",
-	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}},
+	"@offlineReadySummary": {
+		"placeholders": {
+			"ready": {
+				"type": "int"
+			},
+			"attention": {
+				"type": "int"
+			}
+		}
+	},
 	"echoLyricsEmpty": "لا توجد كلمات بعد. استورد ملف .lrc لهذا المسار.",
 	"echoLyricsImport": "استيراد .lrc",
 	"echoLyricsInvalid": "تعذّرت قراءة هذا الملف ككلمات.",
@@ -4363,7 +4417,13 @@
 	"portableExportTitle": "التصدير بصيغة مفتوحة؟",
 	"portableExportWarning": "هذه الملفات غير مشفرة: يمكن لأي شخص يحصل عليها قراءة قائمتك وسجلّك وإعداداتك. كلمات المرور والرموز مستبعدة.",
 	"portableExportSaved": "{count, plural, zero{تم حفظ {count} ملف تصدير في Downloads/Hutatsu.} one{تم حفظ ملف تصدير واحد في Downloads/Hutatsu.} two{تم حفظ ملفا تصدير في Downloads/Hutatsu.} few{تم حفظ {count} ملفات تصدير في Downloads/Hutatsu.} many{تم حفظ {count} ملف تصدير في Downloads/Hutatsu.} other{تم حفظ {count} ملف تصدير في Downloads/Hutatsu.}}",
-	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"@portableExportSaved": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"humanErrorOffline": "لا يوجد اتصال. تحقق من الإنترنت ثم حاول مرة أخرى.",
 	"humanErrorTimeout": "استغرق ذلك وقتًا طويلاً. تحقق من اتصالك ثم حاول مرة أخرى.",
 	"humanErrorRateLimited": "طلبات كثيرة جدًا الآن. انتظر قليلاً ثم حاول مرة أخرى.",
@@ -4372,8 +4432,7 @@
 	"humanErrorServer": "حدثت مشكلة في خادم المصدر. انتظر قليلاً ثم حاول مرة أخرى.",
 	"humanErrorInvalid": "تعذّرت قراءة تلك البيانات. تحقق من الرابط أو جرّب مصدرًا آخر.",
 	"humanErrorStorage": "تعذّر على Hutatsu الحفظ على هذا الجهاز. حرّر مساحة ثم حاول مرة أخرى.",
-	"humanErrorUnknown": "حدث خطأ ما. حاول مرة أخرى أو جرّب مصدرًا آخر."
-,
+	"humanErrorUnknown": "حدث خطأ ما. حاول مرة أخرى أو جرّب مصدرًا آخر.",
 	"brightnessSwipe": "تمرير السطوع",
 	"volumeSwipe": "تمرير مستوى الصوت",
 	"swapBrightnessVolumeSides": "تبديل جانبي السطوع والصوت",
@@ -4381,18 +4440,41 @@
 	"gestureSensitivityLow": "منخفضة",
 	"gestureSensitivityNormal": "عادية",
 	"gestureSensitivityHigh": "عالية",
-	"modePresetTitle": "Mode preset"
-,
+	"modePresetTitle": "Mode preset",
 	"detailOfflineTitle": "غير متصل — عرض التفاصيل المحفوظة",
 	"detailOfflineBody": "حُفظ {saved}. قد تكون الحلقات والفصول والتقدم غير محدثة حتى تعود للاتصال.",
-	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"@detailOfflineBody": {
+		"placeholders": {
+			"saved": {
+				"type": "String"
+			}
+		}
+	},
 	"detailOfflineJustNow": "الآن",
 	"detailOfflineMinutesAgo": "قبل {minutes} دقيقة",
-	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"@detailOfflineMinutesAgo": {
+		"placeholders": {
+			"minutes": {
+				"type": "int"
+			}
+		}
+	},
 	"detailOfflineHoursAgo": "قبل {hours} ساعة",
-	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"@detailOfflineHoursAgo": {
+		"placeholders": {
+			"hours": {
+				"type": "int"
+			}
+		}
+	},
 	"detailOfflineDaysAgo": "قبل {days} يوم",
-	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"@detailOfflineDaysAgo": {
+		"placeholders": {
+			"days": {
+				"type": "int"
+			}
+		}
+	},
 	"music": "الموسيقى",
 	"musicContinueListening": "متابعة الاستماع",
 	"musicFavorites": "المفضلة",
@@ -4412,12 +4494,27 @@
 	"musicDownloadUnavailable": "تنزيل (غير نشط بعد)",
 	"musicClearHistory": "مسح",
 	"notificationsUnread": "الإشعارات، {count} غير مقروءة",
-	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
+	"@notificationsUnread": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"markRead": "تعليم كمقروء",
 	"inboxDownloadDone": "اكتمل التنزيل",
 	"inboxDownloadFailed": "فشل التنزيل",
 	"inboxExtensionsUpdatedBody": "{updated} تم تحديثها · {deferred} تحتاج تأكيدًا في المصادر",
-	"@inboxExtensionsUpdatedBody": {"placeholders": {"updated": {"type": "int"}, "deferred": {"type": "int"}}},
+	"@inboxExtensionsUpdatedBody": {
+		"placeholders": {
+			"updated": {
+				"type": "int"
+			},
+			"deferred": {
+				"type": "int"
+			}
+		}
+	},
 	"inboxPrivateHidden": "الإشعارات مخفية في هذا الوضع.",
 	"syncCenterTitle": "المزامنة",
 	"syncCenterTileHint": "حالة المزامنة والتعارضات",
@@ -4426,11 +4523,29 @@
 	"syncCenterOtherDevicesBody": "الأجهزة الأخرى غير مسجلة في هذا التطبيق، لذا لا يمكن سردها هنا. تظهر تغييرات جهاز آخر أدناه كتعارضات، أو تحتفظ بقفل الملف أثناء مزامنة ذلك الجهاز.",
 	"syncCenterLastSyncNever": "لم تتم المزامنة بعد على هذا الجهاز",
 	"syncCenterLastSync": "آخر مزامنة {time}",
-	"@syncCenterLastSync": {"placeholders": {"time": {"type": "String"}}},
+	"@syncCenterLastSync": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	},
 	"syncCenterPending": "{count} بانتظار المزامنة",
-	"@syncCenterPending": {"placeholders": {"count": {"type": "int"}}},
+	"@syncCenterPending": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterConflicts": "التعارضات ({count})",
-	"@syncCenterConflicts": {"placeholders": {"count": {"type": "int"}}},
+	"@syncCenterConflicts": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterUpToDate": "كل شيء متزامن",
 	"syncCenterSyncNow": "المزامنة الآن",
 	"syncCenterSyncing": "جارٍ المزامنة…",
@@ -4450,9 +4565,21 @@
 	"syncCenterDeleted": "محذوف",
 	"syncCenterEdited": "معدّل",
 	"syncCenterServerVersion": "الإصدار {version}",
-	"@syncCenterServerVersion": {"placeholders": {"version": {"type": "int"}}},
+	"@syncCenterServerVersion": {
+		"placeholders": {
+			"version": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterDetected": "اكتُشف {time}",
-	"@syncCenterDetected": {"placeholders": {"time": {"type": "String"}}},
+	"@syncCenterDetected": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	},
 	"syncCenterLeaseHeld": "ملف قيد الاستخدام على جهاز آخر؛ بعض التغييرات بانتظاره.",
 	"syncCenterErrorGeneric": "لم تكتمل المزامنة الأخيرة. تبقى التغييرات في الانتظار على هذا الجهاز.",
 	"syncCollectionReadingHistory": "سجل القراءة",
@@ -4479,8 +4606,7 @@
 	"accessibilitySessionOnly": "التصفح المتخفي مفعّل: التغييرات لهذه الجلسة فقط ولا تُحفظ.",
 	"accessibilitySaved": "تم حفظ إعدادات إمكانية الوصول",
 	"accessibilitySessionApplied": "طُبّق لهذه الجلسة فقط",
-	"accessibilityUnsaved": "تغييرات غير محفوظة — معاينة فقط حتى التطبيق"
-,
+	"accessibilityUnsaved": "تغييرات غير محفوظة — معاينة فقط حتى التطبيق",
 	"dataSaver": "توفير البيانات",
 	"dataSaverSubtitle": "مفتاح واحد يحد من استخدام البيانات في كل مكان",
 	"dataSaverBlurb": "عند تفعيل توفير البيانات، يستهلك Hutatsu بيانات أقل في كل الأسطح التالية. إعداداتك المحفوظة لا تتغير — وإيقافه يعيدها كما كانت تمامًا.",
@@ -4489,8 +4615,7 @@
 	"dataSaverEffectImages": "الملصقات والخلفيات بحجم أصغر بدرجة",
 	"dataSaverEffectDownloads": "التنزيلات الذكية والتورنت تنتظر Wi-Fi",
 	"dataSaverEffectTrailer": "المقاطع الدعائية لا تعمل تلقائيًا",
-	"dataSaverManualNote": "اختيار جودة أعلى يدويًا داخل المشغل ما زال يعمل — يُحد فقط الاختيار التلقائي."
-,
+	"dataSaverManualNote": "اختيار جودة أعلى يدويًا داخل المشغل ما زال يعمل — يُحد فقط الاختيار التلقائي.",
 	"scheduleExportFailed": "تعذّر تصدير التقويم على هذا الجهاز.",
 	"managedExtensionsChangelog": "سجل التغييرات",
 	"echoLyricsTranslate": "الترجمة",
@@ -4507,8 +4632,7 @@
 	"hapticIntensityLight": "خفيف",
 	"hapticIntensityFull": "كامل",
 	"spoilerShieldUnavailableSubtitle": "غير متاح قبل تحميل ملفك الشخصي.",
-	"modeIndicatorOffline": "غير متصل"
-,
+	"modeIndicatorOffline": "غير متصل",
 	"themeAndColour": "المظهر واللون",
 	"backgroundColour": "لون الخلفية",
 	"backgroundColourSubtitle": "خلف كل شاشة؛ تستخدم الرئيسية والتفاصيل الصبغة التكيفية عند تفعيلها. يبقى داكنًا لنص مقروء",
@@ -4582,8 +4706,7 @@
 	"coachMarkSettingsSearchTitle": "اعثر على أي إعداد بسرعة",
 	"coachMarkSettingsSearchBody": "اكتب في مربع البحث أعلاه للانتقال مباشرة إلى إعداد دون تصفح كل الأقسام.",
 	"coachMarkDownloadsTitle": "تنزيلاتك هنا",
-	"coachMarkDownloadsBody": "تظهر الحلقات والفصول التي تنزّلها هنا وتعمل دون اتصال. افتح عنوانًا لإدارة حلقاته."
-,
+	"coachMarkDownloadsBody": "تظهر الحلقات والفصول التي تنزّلها هنا وتعمل دون اتصال. افتح عنوانًا لإدارة حلقاته.",
 	"globalCatalog": "الكتالوج العالمي",
 	"globalCatalogUnavailable": "تعذّر الوصول إلى الكتالوج العالمي.",
 	"detailEpisodeSourceMatrixTitle": "توفر الحلقة × المصدر",
@@ -4596,16 +4719,34 @@
 	"detailEpisodeSourceSubtitleNone": "لا توجد في هذا المصدر",
 	"detailEpisodeSourceAudioUnknown": "غير معروف",
 	"detailEpisodeSourceUnknownEpisodes": "{count} حلقة لم يتم فحصها بعد",
-	"@detailEpisodeSourceUnknownEpisodes": {"placeholders": {"count": {"type": "int"}}},
+	"@detailEpisodeSourceUnknownEpisodes": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"detailEpisodeSourceMoreSources": "{count} مصدر معروف آخر غير معروض",
-	"@detailEpisodeSourceMoreSources": {"placeholders": {"count": {"type": "int"}}},
+	"@detailEpisodeSourceMoreSources": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"localLibraryTitle": "المكتبة المحلية",
 	"localLibrarySubtitle": "ملفات EPUB وCBZ وPDF على هذا الجهاز",
 	"localLibraryImport": "استيراد كتاب",
 	"localLibraryEmpty": "لا توجد كتب محلية بعد. استورد ملف EPUB أو CBZ أو PDF.",
 	"localLibraryGateClosed": "المكتبة المحلية غير متاحة لهذا الملف الشخصي الآن.",
 	"localLibraryNoReader": "لا يوجد قارئ لملفات {format} بعد. يبقى الملف في مكتبتك المحلية.",
-	"@localLibraryNoReader": {"placeholders": {"format": {"type": "String"}}},
+	"@localLibraryNoReader": {
+		"placeholders": {
+			"format": {
+				"type": "String"
+			}
+		}
+	},
 	"localLibraryDeleteTitle": "حذف هذا الكتاب؟",
 	"localLibraryDeleteBody": "ستتم إزالة الملف المستورد من هذا الجهاز.",
 	"localLibraryDeleteFailed": "تعذر حذف هذا الكتاب.",
@@ -4631,7 +4772,9 @@
 	"supportCooldown": "انتظر {seconds} ث",
 	"@supportCooldown": {
 		"placeholders": {
-			"seconds": { "type": "int" }
+			"seconds": {
+				"type": "int"
+			}
 		}
 	},
 	"statsStreakToggle": "إظهار السلسلة",
@@ -4654,8 +4797,13 @@
 	"passwordFair": "متوسطة",
 	"passwordStrong": "قوية",
 	"passwordVeryStrong": "قوية جدًا",
-	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
-,
+	"@continueWithProvider": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"navStyleSection": "نمط التنقل",
 	"navStyleDock": "Dock",
 	"navStyleLiquidGlass": "الزجاج السائل",
@@ -4712,9 +4860,21 @@
 	"profileTurnOffWhoWatchingBody": "سيفتح التطبيق مباشرة على الملف الشخصي النشط، دون رمز PIN عند التشغيل. تظل رموز PIN للملفات الشخصية مفعّلة عند تبديل الملفات داخل التطبيق.",
 	"profileDeleteTitle": "حذف الملف الشخصي؟",
 	"profileDeleteBody": "حذف {name} وقوائمه المحفوظة وتقدمه من هذا الحساب؟",
-	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"@profileDeleteBody": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileRecoveryTitle": "{name} موجود على هذا الهاتف فقط",
-	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"@profileRecoveryTitle": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileRecoveryBody": "هذا الملف الشخصي غير موجود في مزامنة السحابة. ربما أُنشئ دون اتصال أو حُذف على جهاز آخر. استعده فقط إذا أردته على جميع أجهزتك. بياناته المحلية آمنة في كل الأحوال.",
 	"profileDontAskAgain": "لا تسأل مرة أخرى",
 	"profileRestoreToCloud": "الاستعادة إلى السحابة",
@@ -4722,7 +4882,13 @@
 	"profileWhoWatching": "من يشاهد؟",
 	"profilePickUpLeftOff": "تابع من حيث توقفت.",
 	"profileReadyNextWatch": "هل أنت مستعد للمشاهدة التالية، {name}؟",
-	"@profileReadyNextWatch": {"placeholders": {"name": {"type": "String"}}},
+	"@profileReadyNextWatch": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileChooseWhoWatching": "اختر من يشاهد. يحتفظ كل ملف شخصي بقائمته وتقدمه الخاص.",
 	"profileAskWhoOnLaunch": "اسأل من يشاهد عند التشغيل",
 	"profileAskWhoOnLaunchSubtitle": "إيقافه يفتح الملف الشخصي النشط مباشرة، حتى لو كان له رمز PIN.",
@@ -4730,28 +4896,64 @@
 	"profileAskOnLaunchSubtitle": "إظهار منتقي الملف الشخصي عند فتح التطبيق.",
 	"profileCreateAnother": "إنشاء ملف شخصي آخر على هذا الحساب",
 	"profileMaxReachedCount": "تم الوصول إلى الحد الأقصى {max} ملفات شخصية",
-	"@profileMaxReachedCount": {"placeholders": {"max": {"type": "int"}}},
+	"@profileMaxReachedCount": {
+		"placeholders": {
+			"max": {
+				"type": "int"
+			}
+		}
+	},
 	"profileMaxReached": "تم الوصول إلى الحد الأقصى للملفات الشخصية",
 	"profileManageProfiles": "إدارة الملفات الشخصية",
 	"profileOtherProfiles": "ملفات شخصية أخرى",
 	"profileCurrentProfile": "الملف الشخصي الحالي",
 	"profileSwitchProfileAction": "تبديل الملف الشخصي",
 	"profileRecover": "استعادة {name}",
-	"@profileRecover": {"placeholders": {"name": {"type": "String"}}},
+	"@profileRecover": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileAvailableDeviceOnly": "متاح على هذا الجهاز فقط",
 	"profileLockedProfile": "ملف شخصي مقفل",
 	"profileSelectProfile": "تحديد الملف الشخصي {name}",
-	"@profileSelectProfile": {"placeholders": {"name": {"type": "String"}}},
+	"@profileSelectProfile": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileEditNamed": "تعديل {name}",
-	"@profileEditNamed": {"placeholders": {"name": {"type": "String"}}},
+	"@profileEditNamed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileDeleteNamed": "حذف {name}",
-	"@profileDeleteNamed": {"placeholders": {"name": {"type": "String"}}},
+	"@profileDeleteNamed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileDefaultProfile": "الملف الشخصي الافتراضي",
 	"profileLockSaveRecoveryCode": "احفظ رمز الاسترداد",
 	"profileLockRecoveryCodePrivateBody": "حافظ على سرية هذا الرمز. ستحتاجه إذا نسيت رقم PIN لهذا الملف الشخصي. تغيير رقم PIN يستبدل هذا الرمز.",
 	"profileLockSavedIt": "لقد حفظته",
 	"profileLockDigitsEntered": "تم إدخال {count} أرقام",
-	"@profileLockDigitsEntered": {"placeholders": {"count": {"type": "int"}}},
+	"@profileLockDigitsEntered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockBackspace": "مسافة للخلف",
 	"profileLockEnter46DigitPin": "أدخل رقم PIN من 4 أو 6 أرقام.",
 	"profileLockPreviousPinBody": "إذا كان هذا الجهاز يستخدم رقم PIN مختلفًا قبل المزامنة، فأدخل رقم PIN السابق أيضًا.",
@@ -4759,7 +4961,13 @@
 	"profileLockForgotPin": "نسيت رقم PIN؟",
 	"profileLockEnterCurrentPin": "أدخل رقم PIN الحالي.",
 	"profileLockEnterAllDigits": "أدخل جميع الأرقام الـ{length}.",
-	"@profileLockEnterAllDigits": {"placeholders": {"length": {"type": "int"}}},
+	"@profileLockEnterAllDigits": {
+		"placeholders": {
+			"length": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockChoose46DigitPin": "اختر رقم PIN من 4 أو 6 أرقام.",
 	"profileLockRemoveTitle": "إزالة قفل الملف الشخصي",
 	"profileLockEnableFingerprint": "تفعيل بصمة الإصبع",
@@ -4770,7 +4978,13 @@
 	"profileLockFingerprintBody": "سيظل رقم PIN يعمل. تحتفظ الأجهزة الأخرى بإعداداتها الخاصة.",
 	"profileLockChoosePinLength": "اختر طول رقم PIN",
 	"profileLockDigitsCount": "{length} أرقام",
-	"@profileLockDigitsCount": {"placeholders": {"length": {"type": "int"}}},
+	"@profileLockDigitsCount": {
+		"placeholders": {
+			"length": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockUseKeypad": "استخدام لوحة مفاتيح PIN",
 	"profileLockUseLegacyPin": "استخدام رقم PIN القديم",
 	"profileLockEditCurrentPin": "تحرير رقم PIN الحالي",
@@ -4793,7 +5007,13 @@
 	"accountDeleteUnavailableProfile": "الحذف غير متاح في هذا الملف الشخصي أو الوضع. لم يُحذف حسابك.",
 	"accountDeleteTitle": "حذف الحساب",
 	"accountDeleteBody": "يحذف هذا حساب Hutatsu الخاص بك ({email}) نهائيًا، وجميع الملفات الشخصية والمكتبة والسجل وبيانات السحابة، ويزيل هذا الحساب من هذا الجهاز. لا يمكن التراجع عن هذا. صدّر بياناتك أولًا إذا أردت نسخة.",
-	"@accountDeleteBody": {"placeholders": {"email": {"type": "String"}}},
+	"@accountDeleteBody": {
+		"placeholders": {
+			"email": {
+				"type": "String"
+			}
+		}
+	},
 	"accountDeleteTypeEmail": "اكتب بريدك الإلكتروني للتأكيد",
 	"accountDeleteTwoFactorCode": "رمز العاملين",
 	"accountDeleteMfaUnavailable": "تعذّر التحقق من حالة العاملين، لذا الحذف غير متاح الآن. لم يُحذف حسابك.",
@@ -4803,10 +5023,22 @@
 	"modePresetSaver": "توفير",
 	"modePresetLight": "خفيف",
 	"modePresetApplyTitle": "وضع {name}",
-	"@modePresetApplyTitle": {"placeholders": {"name": {"type": "String"}}},
+	"@modePresetApplyTitle": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"modePresetApplyBody": "تطبيق هذا الإعداد المسبق على جودة التشغيل والتشغيل التلقائي والمقطع الدعائي وإعدادات التخطي؟ يمكن تغيير الصفوف الفردية لاحقًا.",
 	"modePresetApplied": "تم تطبيق وضع {name}",
-	"@modePresetApplied": {"placeholders": {"name": {"type": "String"}}},
+	"@modePresetApplied": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"modePresetLocked": "الإعداد المسبق للوضع مقفل لهذا الملف الشخصي",
 	"modePresetIncognito": "لا تُحفظ الإعدادات المسبقة في وضع التصفح المتخفي.",
 	"modePresetSomeLocked": "بعض الإعدادات المسبقة مقفلة لهذا الملف الشخصي.",
@@ -4827,7 +5059,13 @@
 	"accountDeleteSubtitle": "احذف الحساب وبيانات السحابة نهائيًا",
 	"sourcePriorityDeadReason": "لم يعمل مؤخرًا",
 	"sourcePriorityPlayedTimes": "تم تشغيله {count} مرة",
-	"@sourcePriorityPlayedTimes": {"placeholders": {"count": {"type": "int"}}},
+	"@sourcePriorityPlayedTimes": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"sourcePrioritySlow": "بطيء",
 	"sourcePriorityMoveFootnote": "حرّك مصدرًا لإبقائه حيث وضعته. كل ما عداه مرتّب حسب ما نجح معك فعلًا. العنوان المثبّت من شاشة التفاصيل الخاصة به يتجاهل هذه القائمة.",
 	"sourcePriorityDragFootnote": "اسحب مصدرًا لإبقائه حيث وضعته. كل ما عداه مرتّب حسب ما نجح معك فعلًا. العنوان المثبّت من شاشة التفاصيل الخاصة به يتجاهل هذه القائمة.",
@@ -4842,9 +5080,21 @@
 	"sourcePriorityStopsHereMove": "يتوقف Auto Resolve هنا · حرّك واحدًا لأعلى لاستخدامه",
 	"sourcePriorityStopsHereDrag": "يتوقف Auto Resolve هنا · اسحب واحدًا لأعلى لاستخدامه",
 	"sourcePriorityMoveUp": "حرّك {name} لأعلى",
-	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
+	"@sourcePriorityMoveUp": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"sourcePriorityMoveDown": "حرّك {name} لأسفل",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"@sourcePriorityMoveDown": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"authVerificationMisconfigured": "لم يتم تكوين التحقق من تسجيل الدخول بشكل صحيح",
 	"authLoadSignInOptionsFailed": "تعذر تحميل خيارات تسجيل الدخول. تحقق من اتصالك وحاول مرة أخرى.",
 	"authCheckEmailConfirm": "تحقق من بريدك الإلكتروني لتأكيد حسابك، ثم سجل الدخول.",
@@ -4887,13 +5137,25 @@
 	"authAlreadyHaveAccount": "لديك حساب بالفعل؟",
 	"authCouldNotRestoreNames": "تعذّرت استعادة الاسمين. تحقق من اتصالك.",
 	"authCouldNotOpenProviderSignIn": "تعذّر فتح تسجيل الدخول عبر {provider}. تحقق من اتصالك وحاول مرة أخرى.",
-	"@authCouldNotOpenProviderSignIn": {"placeholders": {"provider": {"type": "String"}}},
+	"@authCouldNotOpenProviderSignIn": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"authCouldNotLoadOtherSignIn": "تعذّر تحميل خيارات تسجيل الدخول الأخرى.",
 	"authOrContinueWith": "أو تابع باستخدام",
 	"authLibraryBackupIncomplete": "النسخ الاحتياطي للمكتبة غير مكتمل. حاول مرة أخرى.",
 	"authLibrarySyncIncomplete": "مزامنة المكتبة غير مكتملة. حاول مرة أخرى.",
 	"authSessionExpiredReconnect": "انتهت جلستك. أدخل كلمة المرور لإعادة توصيل {account} ومزامنة مكتبتك.",
-	"@authSessionExpiredReconnect": {"placeholders": {"account": {"type": "String"}}},
+	"@authSessionExpiredReconnect": {
+		"placeholders": {
+			"account": {
+				"type": "String"
+			}
+		}
+	},
 	"authConnectionReady": "الاتصال جاهز",
 	"authCheckingConnection": "جارٍ التحقق من الاتصال",
 	"authAllSetWelcomeBack": "كل شيء جاهز. مرحبًا بعودتك!",
@@ -4926,29 +5188,125 @@
 	"restoreNotificationFailed": "إشعار",
 	"restoreProfileSourceListsFailed": "قوائم مصادر الملف الشخصي",
 	"restoreSourceReposFailed": "مستودعات {name}",
-	"@restoreSourceReposFailed": {"placeholders": {"name": {"type": "String"}}},
+	"@restoreSourceReposFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceRepoFailed": "مستودع {name}: {detail}",
-	"@restoreSourceRepoFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceRepoFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreProviderRepoFailed": "مستودع المزوّد: {detail}",
-	"@restoreProviderRepoFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreProviderRepoFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceRepositoryFailed": "مستودع {name}: {detail}",
-	"@restoreSourceRepositoryFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceRepositoryFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceExtensionFailed": "إضافة {name}: {detail}",
-	"@restoreSourceExtensionFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceExtensionFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceScraperFailed": "كاشط {name}: {detail}",
-	"@restoreSourceScraperFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceScraperFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceExtensionUnclaimedFailed": "إضافة {name}: {detail} (لم يطالب هذا الملف الشخصي بهذا المستودع)",
-	"@restoreSourceExtensionUnclaimedFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceExtensionUnclaimedFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourcePluginFailed": "مكون {name} الإضافي: {detail}",
-	"@restoreSourcePluginFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourcePluginFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceItemFailed": "مصدر {name}: {detail}",
-	"@restoreSourceItemFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceItemFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreNovelSourceFailed": "مصدر رواية: {detail}",
-	"@restoreNovelSourceFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreNovelSourceFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreProviderFailed": "المزوّد: {detail}",
-	"@restoreProviderFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreProviderFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSmartCollectionsRefused": "المجموعات الذكية: تمت استعادة {imported}، ورُفض {refused} (ملف تعريف آخر أو تالف أو فوق الحد).",
-	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}},
+	"@restoreSmartCollectionsRefused": {
+		"placeholders": {
+			"imported": {
+				"type": "int"
+			},
+			"refused": {
+				"type": "int"
+			}
+		}
+	},
 	"stremioInstallInvalidUrl": "عنوان URL للإضافة غير صالح",
 	"stremioInstallUrlScheme": "يجب أن يبدأ عنوان URL للإضافة بـ http:// أو https://",
 	"stremioInstallAlreadyInstalled": "الإضافة مثبتة بالفعل",
@@ -5073,6 +5431,12 @@
 	"resetPasswordBody": "أدخل بريد حسابك الإلكتروني وسنرسل لك رابطًا لتعيين كلمة مرور جديدة.",
 	"addToCategory": "إضافة إلى فئة",
 	"bulkRemoveConfirm": "إزالة {count} عنوان من قائمتك؟",
-	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"@bulkRemoveConfirm": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"libraryLabel": "المكتبة"
 }

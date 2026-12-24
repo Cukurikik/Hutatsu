@@ -200,7 +200,7 @@ List<String>? normalizePersonalTags(Object? raw) {
 }
 
 bool _validStamp(Object? at, Object? origin, int nowMs) {
-  if (at is! num || origin is! String) return false;
+  if (at is! num || !at.isFinite || origin is! String) return false;
   final atMs = at.toInt();
   if (atMs <= 0 || at.toDouble() != atMs.toDouble()) return false;
   if (atMs > nowMs + PersonalFieldLimits.maxFutureSkewMs) return false;
@@ -454,8 +454,41 @@ class PersonalAnnotationStore {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box get _box => Hive.box(boxName);
-  bool get _boxOpen => Hive.isBoxOpen(boxName);
+  /// jarum141: the box may already be open as a typed box. A
+  /// plain `Hive.box(boxName)` then throws HiveError, aborting
+  /// the documented every-doubt-answers-false opt-in read and
+  /// the unopened origin/read degradations. Only the untyped /
+  /// Object spellings can hold our bool + JSON-text values; any
+  /// other open type reads as absent and refuses writes.
+  Box<dynamic>? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  Box<dynamic> get _boxForWrite {
+    final box = _boxOrNull;
+    if (box == null) {
+      // jarum141: never write into a foreign-typed box, and
+      // never let an opt-in/annotation/purge look persisted or
+      // cleaned when it was not.
+      throw const SyncException('sync_unavailable');
+    }
+    return box;
+  }
 
   String get _userId => _gate().userId ?? '';
   String get _profileId => _currentProfileId();
@@ -487,8 +520,9 @@ class PersonalAnnotationStore {
   String get originId {
     final override = _originIdOverride;
     if (override != null) return override;
-    if (!_boxOpen) return 'unopened';
-    final existing = _box.get('pa1:origin');
+    final box = _boxOrNull;
+    if (box == null) return 'unopened';
+    final existing = box.get('pa1:origin');
     if (existing is String && _originPattern.hasMatch(existing)) {
       return existing;
     }
@@ -497,7 +531,7 @@ class PersonalAnnotationStore {
         'd${List.generate(16, (_) => random.nextInt(16).toRadixString(16)).join()}';
     // Fire-and-forget persistence: the in-memory box value is set
     // synchronously by Hive before the write future completes.
-    _box.put('pa1:origin', generated);
+    box.put('pa1:origin', generated);
     return generated;
   }
 
@@ -535,8 +569,9 @@ class PersonalAnnotationStore {
   /// blocked) the guard still records nothing new — fail closed.
   Future<void> _guardIdentity() async {
     await init();
+    final box = _boxForWrite;
     final identity = _identity;
-    final previous = _box.get('pa1:last_identity');
+    final previous = box.get('pa1:last_identity');
     if (previous is String && previous != identity) {
       final previousUser = previous.split('|').first;
       if (previousUser.isNotEmpty && previousUser != _userId) {
@@ -545,7 +580,7 @@ class PersonalAnnotationStore {
       await _onIdentityChanged?.call(null);
     }
     if (_userId.isNotEmpty) {
-      await _box.put('pa1:last_identity', identity);
+      await box.put('pa1:last_identity', identity);
     }
   }
 
@@ -555,10 +590,11 @@ class PersonalAnnotationStore {
   /// enqueue path; every doubt (box closed, identity drift, gate
   /// blocked) answers false.
   bool isOptedIn(String collection) {
-    if (!_boxOpen || !kSyncCollections.contains(collection)) return false;
+    final box = _boxOrNull;
+    if (box == null || !kSyncCollections.contains(collection)) return false;
     if (_gate().block != null) return false;
-    if (_box.get('pa1:last_identity') != _identity) return false;
-    return _box.get(_optInKey(collection)) == true;
+    if (box.get('pa1:last_identity') != _identity) return false;
+    return box.get(_optInKey(collection)) == true;
   }
 
   /// Turns sync of personal fields on/off for one collection.
@@ -578,7 +614,7 @@ class PersonalAnnotationStore {
       throw const SyncException('sign_in_required');
     }
     if (_userId.isNotEmpty) {
-      await _box.put(_optInKey(collection), enabled);
+      await _boxForWrite.put(_optInKey(collection), enabled);
     }
     if (!enabled) await _onIdentityChanged?.call(collection);
   }
@@ -607,8 +643,9 @@ class PersonalAnnotationStore {
   }
 
   PersonalAnnotation? _read(String collection, String itemKey) {
-    if (!_boxOpen) return null;
-    final stored = _decodeStored(_box.get(_annotationKey(collection, itemKey)));
+    final box = _boxOrNull;
+    if (box == null) return null;
+    final stored = _decodeStored(box.get(_annotationKey(collection, itemKey)));
     if (stored == null ||
         stored['u'] != _userId ||
         stored['p'] != _profileId ||
@@ -673,7 +710,7 @@ class PersonalAnnotationStore {
       deleted: deleted,
     );
     final next = apply(existing ?? const PersonalAnnotation(), stamp);
-    await _box.put(
+    await _boxForWrite.put(
       _annotationKey(collection, itemKey),
       _encodeStored(collection, next),
     );
@@ -681,14 +718,15 @@ class PersonalAnnotationStore {
   }
 
   int _countAnnotations(String collection) {
-    if (!_boxOpen) return 0;
+    final box = _boxOrNull;
+    if (box == null) return 0;
     var count = 0;
-    for (final key in _box.keys) {
+    for (final key in box.keys) {
       if (key is! String ||
           !(key.startsWith('pa1:ann:') || key.startsWith('pa1h:ann:'))) {
         continue;
       }
-      final stored = _decodeStored(_box.get(key));
+      final stored = _decodeStored(box.get(key));
       if (stored != null &&
           stored['u'] == _userId &&
           stored['p'] == _profileId &&
@@ -820,7 +858,7 @@ class PersonalAnnotationStore {
     final merged = mergePersonalAnnotations(existing, remote);
     if (merged.isEmpty) return null;
     if (merged == existing) return existing;
-    await _box.put(
+    await _boxForWrite.put(
       _annotationKey(collection, itemKey),
       _encodeStored(collection, merged),
     );
@@ -832,19 +870,20 @@ class PersonalAnnotationStore {
   /// purge exactly and other profiles are untouched.
   Future<void> purgeProfile(String owner, String profileId) async {
     await init();
+    final box = _boxForWrite;
     final optPrefix = _bucketPrefix('opt', owner, profileId);
-    for (final key in _box.keys.toList()) {
+    for (final key in box.keys.toList()) {
       if (key is! String) continue;
       if (key.startsWith(optPrefix)) {
-        await _box.delete(key);
+        await box.delete(key);
         continue;
       }
       if (key.startsWith('pa1:ann:') || key.startsWith('pa1h:ann:')) {
-        final stored = _decodeStored(_box.get(key));
+        final stored = _decodeStored(box.get(key));
         if (stored != null &&
             stored['u'] == owner &&
             stored['p'] == profileId) {
-          await _box.delete(key);
+          await box.delete(key);
         }
       }
     }
@@ -854,23 +893,24 @@ class PersonalAnnotationStore {
   Future<void> purgeAccount(String owner) async {
     await init();
     if (owner.isEmpty) return;
+    final box = _boxForWrite;
     final optPrefix = 'pa1:opt:${_segment(owner)}:';
-    for (final key in _box.keys.toList()) {
+    for (final key in box.keys.toList()) {
       if (key is! String) continue;
       if (key.startsWith(optPrefix)) {
-        await _box.delete(key);
+        await box.delete(key);
         continue;
       }
       if (key.startsWith('pa1:ann:') || key.startsWith('pa1h:ann:')) {
-        final stored = _decodeStored(_box.get(key));
+        final stored = _decodeStored(box.get(key));
         if (stored != null && stored['u'] == owner) {
-          await _box.delete(key);
+          await box.delete(key);
         }
       }
     }
-    final last = _box.get('pa1:last_identity');
+    final last = box.get('pa1:last_identity');
     if (last is String && last.split('|').first == owner) {
-      await _box.delete('pa1:last_identity');
+      await box.delete('pa1:last_identity');
     }
   }
 }

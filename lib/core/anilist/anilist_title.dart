@@ -1,6 +1,15 @@
 import '../locator/service_locator.dart';
 import '../identity/metadata_provider_prefs.dart';
 
+/// S103 jarum103: SATU definisi judul AniList sah — hanya
+/// String asli ter-trim non-kosong. '   ' bukan judul yang
+/// menutupi fallback, '  Judul  ' dikanonikkan trim.
+String? _canonicalAniListTitle(Object? v) {
+  if (v is! String) return null;
+  final t = v.trim();
+  return t.isEmpty ? null : t;
+}
+
 /// Pick a title out of AniList's `title { romaji english native }` map.
 ///
 /// One place, because the app used to decide this per file: the browse rows
@@ -12,10 +21,7 @@ import '../identity/metadata_provider_prefs.dart';
 /// nothing, romaji first since it exists for everything.
 String? aniListTitle(Object? titleMap, TitleLanguage lang) {
   if (titleMap is! Map) return null;
-  String? at(String key) {
-    final v = titleMap[key];
-    return (v is String && v.isNotEmpty) ? v : null;
-  }
+  String? at(String key) => _canonicalAniListTitle(titleMap[key]);
 
   final wanted = switch (lang) {
     TitleLanguage.romaji => at('romaji'),
@@ -31,8 +37,8 @@ String? aniListTitle(Object? titleMap, TitleLanguage lang) {
 String? aniListAltTitle(Object? titleMap, String? shown) {
   if (titleMap is! Map) return null;
   for (final key in ['romaji', 'english']) {
-    final v = titleMap[key];
-    if (v is String && v.isNotEmpty && v != shown) return v;
+    final v = _canonicalAniListTitle(titleMap[key]);
+    if (v != null && v != shown) return v;
   }
   return null;
 }

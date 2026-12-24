@@ -353,7 +353,8 @@ class TrackerHub {
             tmdbId: tmdbId,
             tmdbIsTv: tmdbIsTv,
             imdbId: imdbId,
-            pinnedId: pinnedIds?[t.displayName],
+            // S101 jarum101: pinnedId spasi tidak sampai tracker.
+            pinnedId: trackerPinnedIdText(pinnedIds?[t.displayName]),
             kind: kind,
             novel: novel,
           );
@@ -406,8 +407,8 @@ class TrackerHub {
         imdbId: imdbId,
         kind: kind,
         extra: {
-          if (pinnedIds?[t.displayName] != null)
-            'pinnedId': pinnedIds![t.displayName],
+          if (trackerPinnedIdText(pinnedIds?[t.displayName]) != null)
+            'pinnedId': trackerPinnedIdText(pinnedIds?[t.displayName]),
           'status': ?status?.name,
           'score': ?score,
           'progress': ?progress,
@@ -422,7 +423,7 @@ class TrackerHub {
         tmdbId: tmdbId,
         tmdbIsTv: tmdbIsTv,
         imdbId: imdbId,
-        pinnedId: pinnedIds?[t.displayName],
+        pinnedId: trackerPinnedIdText(pinnedIds?[t.displayName]),
         status: status,
         score: score,
         progress: progress,
@@ -460,7 +461,7 @@ class TrackerHub {
         imdbId: imdbId,
         kind: kind,
         extra: {
-          'pinnedId': ?pinnedId,
+          'pinnedId': ?trackerPinnedIdText(pinnedId),
           'status': ?status?.name,
           'score': ?score,
           'progress': ?progress,
@@ -474,7 +475,7 @@ class TrackerHub {
         tmdbId: tmdbId,
         tmdbIsTv: tmdbIsTv,
         imdbId: imdbId,
-        pinnedId: pinnedId,
+        pinnedId: trackerPinnedIdText(pinnedId),
         status: status,
         score: score,
         progress: progress,
@@ -508,7 +509,7 @@ class TrackerHub {
         tmdbIsTv: tmdbIsTv,
         imdbId: imdbId,
         kind: kind,
-        extra: {'pinnedId': ?pinnedId},
+        extra: {'pinnedId': ?trackerPinnedIdText(pinnedId)},
       ),
       kind: kind,
       run: (t) => t.removeFromList(
@@ -517,7 +518,7 @@ class TrackerHub {
         tmdbId: tmdbId,
         tmdbIsTv: tmdbIsTv,
         imdbId: imdbId,
-        pinnedId: pinnedId,
+        pinnedId: trackerPinnedIdText(pinnedId),
         kind: kind,
       ),
     );
@@ -604,12 +605,19 @@ class TrackerHub {
 
   Future<void> _replay(Tracker t, TrackerQueuedWrite entry) {
     final a = entry.args;
-    final malId = MalId.fromNullable((a['malId'] as num?)?.toInt());
-    final tmdbId = TmdbId.fromNullable((a['tmdbId'] as num?)?.toInt());
-    final imdbId = ImdbId.fromNullable(a['imdbId'] as String?);
-    final title = a['title'] as String?;
-    final tmdbIsTv = a['tmdbIsTv'] == true;
-    final kind = mediaKindFromName(a['kind'] as String?);
+    // S94 jarum94: args antrean rusak (cast String,
+    // malId/episode negatif, score NaN, progress
+    // pecahan) membunuh replay valid / menulis nilai
+    // karangan — satu definisi kanonik + guard tipe.
+    final malId = MalId.fromNullable(trackerPositiveIdText(a['malId']));
+    final tmdbId = TmdbId.fromNullable(trackerPositiveIdText(a['tmdbId']));
+    // S101 jarum101: replay varian sah (bool 1/'true',
+    // enum spasi-case, title/imdb spasi) hilang senyap
+    // di ==true/cast mentah — definisi kanonik S99/S100.
+    final imdbId = ImdbId.fromNullable(trackerEntryTitleText(a['imdbId']));
+    final title = trackerEntryTitleText(a['title']);
+    final tmdbIsTv = trackerBoolText(a['tmdbIsTv']) == true;
+    final kind = mediaKindFromName(trackerEnumText(a['kind']));
     return switch (entry.op) {
       'markWatching' => t.markWatching(
           malId: malId,
@@ -625,11 +633,11 @@ class TrackerHub {
           tmdbId: tmdbId,
           tmdbIsTv: tmdbIsTv,
           imdbId: imdbId,
-          episode: (a['episode'] as num?)?.toInt() ?? 0,
-          season: (a['season'] as num?)?.toInt(),
-          seasonEpisode: (a['seasonEpisode'] as num?)?.toInt(),
+          episode: trackerCountText(a['episode']) ?? 0,
+          season: trackerCountText(a['season']),
+          seasonEpisode: trackerCountText(a['seasonEpisode']),
           kind: kind,
-          novel: a['novel'] == true,
+          novel: trackerBoolText(a['novel']) == true,
         ),
       'setStatus' => t.setStatus(
           malId: malId,
@@ -637,7 +645,7 @@ class TrackerHub {
           tmdbId: tmdbId,
           tmdbIsTv: tmdbIsTv,
           imdbId: imdbId,
-          status: watchStatusFromName(a['status'] as String?) ??
+          status: watchStatusFromName(trackerEnumText(a['status'])) ??
               WatchStatus.watching,
           kind: kind,
         ),
@@ -647,7 +655,8 @@ class TrackerHub {
           tmdbId: tmdbId,
           tmdbIsTv: tmdbIsTv,
           imdbId: imdbId,
-          pinnedId: EntityId.fromNullable(a['pinnedId'] as String?),
+          // S96 jarum96: pinnedId kosong jadi null.
+          pinnedId: trackerPinnedIdText(a['pinnedId']),
           kind: kind,
         ),
       'updateEntry' => t.updateEntry(
@@ -656,11 +665,16 @@ class TrackerHub {
           tmdbId: tmdbId,
           tmdbIsTv: tmdbIsTv,
           imdbId: imdbId,
-          pinnedId: EntityId.fromNullable(a['pinnedId'] as String?),
-          status: watchStatusFromName(a['status'] as String?),
-          score: (a['score'] as num?)?.toDouble(),
-          progress: (a['progress'] as num?)?.toInt(),
-          isPrivate: a['isPrivate'] as bool?,
+          // S96 jarum96: pinnedId kosong jadi null.
+          pinnedId: trackerPinnedIdText(a['pinnedId']),
+          status: watchStatusFromName(trackerEnumText(a['status'])),
+          // S106 jarum106: score string desimal polos sah
+          // (args varian string S101) tidak hilang senyap —
+          // trackerFiniteDoubleText S100 dulu, batas 0-10
+          // trackerScore10 tetap; NaN/8e0/+8/11 null.
+          score: trackerScore10(trackerFiniteDoubleText(a['score'])),
+          progress: trackerCountText(a['progress']),
+          isPrivate: trackerBoolText(a['isPrivate']),
           kind: kind,
         ),
       _ => Future<void>.value(),

@@ -13,26 +13,69 @@ class TrackerSwitchPrefs {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  static Box? get _boxOrNull =>
-      Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  static _TrackerSwitchBox get _box => const _TrackerSwitchBox();
 
-  /// Display name of the last-picked tracker, or null for the own list.
-  static String? lastTracker() {
-    final saved = _boxOrNull?.get(_key);
-    return saved is String ? saved : null;
+  // Siklus123: satu definisi normalisasi fail-closed —
+  // nama kosong/spasi-saja dari box rusak/restore tidak
+  // pernah match displayName persis, restore mati
+  // diam-diam permanen. Trim; kosong berarti own list.
+  static String? _normalized(Object? value) {
+    if (value is! String) return null;
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
   }
 
+  /// Display name of the last-picked tracker, or null for the own list.
+  static String? lastTracker() => _normalized(_box.get(_key));
+
   static Future<void> saveLastTracker(String? displayName) async {
-    final box = _boxOrNull;
-    if (box == null) return;
     try {
-      if (displayName == null) {
-        await box.delete(_key);
+      final normalized = _normalized(displayName);
+      if (normalized == null) {
+        await _box.delete(_key);
       } else {
-        await box.put(_key, displayName);
+        await _box.put(_key, normalized);
       }
     } catch (_) {
       // Remembering the view is optional; selecting a list must still work.
     }
+  }
+}
+
+// Siklus149: box tracker_switch_prefs yang terbuka tipe
+// asing/tertutup fail-closed own list, bukan throw
+// HiveError mentah dari Hive.box polos. Hanya ejaan
+// dynamic/Object?/Object yang sah dibaca-ditulis; tipe
+// asing zero-write, box asing utuh.
+class _TrackerSwitchBox {
+  const _TrackerSwitchBox();
+
+  Box<dynamic>? get _raw {
+    if (!Hive.isBoxOpen(TrackerSwitchPrefs.boxName)) return null;
+    try {
+      return Hive.box<dynamic>(TrackerSwitchPrefs.boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(TrackerSwitchPrefs.boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(TrackerSwitchPrefs.boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  dynamic get(dynamic key) => _raw?.get(key);
+
+  Future<void> put(dynamic key, dynamic value) async {
+    await _raw?.put(key, value);
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _raw?.delete(key);
   }
 }

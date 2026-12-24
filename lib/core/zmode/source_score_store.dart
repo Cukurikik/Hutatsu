@@ -26,10 +26,20 @@ class SourceScoreStore {
   /// Successful plays recorded for [id]. Zero for a source nobody has used —
   /// never null, because the ranker treats "never played" as a real value
   /// rather than a missing one.
-  int plays(EntityId id) => _box.get(id) ?? 0;
+  int plays(EntityId id) {
+    if (id.trim().isEmpty) return 0;
+    final tally = _box.get(id) ?? 0;
+    // A tally is a count of successful plays, so a negative value can
+    // only be corruption (backup/restore); read it as never played
+    // instead of sinking the source in the ranking forever.
+    return tally < 0 ? 0 : tally;
+  }
 
-  /// One more successful play for [id].
-  Future<void> bump(EntityId id) => _box.put(id, plays(id) + 1);
+  /// One more successful play for [id]. A blank id is corruption, not
+  /// a source: it must not enter a shared bucket every unknown source
+  /// then reads back.
+  Future<void> bump(EntityId id) =>
+      id.trim().isEmpty ? Future<void>.value() : _box.put(id, plays(id) + 1);
 
   Future<void> clear() => _box.clear();
 }

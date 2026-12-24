@@ -695,6 +695,7 @@ void main() {
         title: 'Some Show',
         season: 2,
         episode: 3,
+        generation: svc.loginGeneration,
       );
       expect(ok, isTrue);
       final paths = adapter.requests.map((r) => r.uri.path).toList();
@@ -707,7 +708,8 @@ void main() {
     test('mark movie watched posts state=1', () async {
       final svc = make();
       await seedConnected(svc);
-      final ok = await svc.markMovieWatched(title: 'Some Movie');
+      final ok = await svc.markMovieWatched(
+          title: 'Some Movie', generation: svc.loginGeneration);
       expect(ok, isTrue);
       final post = adapter.requests.last;
       expect(post.uri.path, '/movies/movie');
@@ -1035,7 +1037,10 @@ void main() {
     final svc = make();
     await seedConnected(svc);
     final write = svc.markEpisodeWatched(
-        title: 'Some Show', season: 2, episode: 3);
+        title: 'Some Show',
+        season: 2,
+        episode: 3,
+        generation: svc.loginGeneration);
     await Future<void>.delayed(const Duration(milliseconds: 50));
     await svc.importSession(
         {'accessToken': 'new-token', 'viewerName': 'New Beta'});

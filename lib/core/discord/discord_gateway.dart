@@ -8,6 +8,50 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 import 'discord_presence.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 
+
+/// S112 jarum112: seq gateway fail-closed — num finite
+/// non-negatif saja; cast mentah lama throw pada
+/// 1e999/string dan meruntuhkan _onMessage di luar try
+/// jsonDecode. Null = pertahankan seq sah terakhir.
+int? discordGatewaySeq(Object? v) =>
+    v is num && v.isFinite && v >= 0 && v <= 9007199254740991
+        ? v.toInt()
+        : null;
+
+/// S112 jarum112: heartbeat HELLO fail-closed — d Map +
+/// interval num finite positif (cap 1 hari, jauh di atas
+/// ~41 dtk nyata); cast mentah lama throw pada d bukan
+/// Map/interval string/non-finite. Null = HELLO malformed.
+int? discordHeartbeatIntervalMs(Object? d) {
+  if (d is! Map) return null;
+  final v = d['heartbeat_interval'];
+  return v is num && v.isFinite && v >= 1 && v <= 86400000
+      ? v.toInt()
+      : null;
+}
+
+/// S113 jarum113: tipe dispatch fail-closed - hanya
+/// String asli; cast mentah lama (msg['t'] as String?)
+/// throw pada t num/bool/Map di luar try jsonDecode
+/// dan meruntuhkan _onMessage sebelum READY diproses.
+String? discordDispatchType(Object? v) => v is String ? v : null;
+
+/// S113 jarum113: nama READY fail-closed - d/user harus
+/// Map dan username/global_name String ter-trim
+/// non-kosong; cast mentah lama throw pada d/user
+/// bukan Map, nama num di-stringify jadi karangan.
+/// Malformed jadi '?' seperti user hilang lama.
+String discordReadyName(Object? d) {
+  if (d is! Map) return '?';
+  final user = d['user'];
+  if (user is! Map) return '?';
+  for (final key in const ['username', 'global_name']) {
+    final v = user[key];
+    if (v is String && v.trim().isNotEmpty) return v.trim();
+  }
+  return '?';
+}
+
 /// Minimal Discord Gateway (v10) client for setting a user's Rich Presence.
 /// Connects, IDENTIFYs with the OAuth Bearer token, heartbeats and pushes
 /// presence (op 3). Auto-reconnects on drop / zombie connection. This is a
@@ -70,11 +114,16 @@ class DiscordGateway {
       ErrorReporting.debug('gateway bad json: $e', context: 'discord');
       return;
     }
-    if (msg['s'] != null) _seq = (msg['s'] as num).toInt();
-    switch (msg['op'] as int?) {
+    final seq = discordGatewaySeq(msg['s']);
+    if (seq != null) _seq = seq;
+    switch (discordGatewaySeq(msg['op'])) {
       case 10: // HELLO
-        final interval =
-            ((msg['d'] as Map)['heartbeat_interval'] as num).toInt();
+        final interval = discordHeartbeatIntervalMs(msg['d']);
+        if (interval == null) {
+          ErrorReporting.debug('gateway HELLO malformed — reconnecting', context: 'discord');
+          _scheduleReconnect();
+          return;
+        }
         ErrorReporting.debug('gateway HELLO heartbeat=${interval}ms — identifying', context: 'discord');
         _startHeartbeat(interval);
         _identify();
@@ -90,11 +139,10 @@ class DiscordGateway {
         unawaited(_onInvalidSession());
         return;
       case 0: // dispatch
-        final t = msg['t'] as String?;
+        final t = discordDispatchType(msg['t']);
         if (t == 'READY') {
           _ready = true;
-          final user = (msg['d'] as Map?)?['user'] as Map?;
-          final name = user?['username'] ?? user?['global_name'] ?? '?';
+          final name = discordReadyName(msg['d']);
           ErrorReporting.debug('gateway READY as $name — pushing presence', context: 'discord');
           _sendPresence(_pending, _pendingStatus);
         }

@@ -16,20 +16,43 @@ abstract final class WatchPresencePrefs {
 
   static bool get optedIn => notifier.value;
 
+  /// The shared box, or null when it is already open as a foreign
+  /// typed box. A plain `Hive.box(boxName)` then throws HiveError,
+  /// aborting boot init and the settings toggle; only the
+  /// dynamic/Object?/Object spellings are read or written, and a
+  /// foreign box is left untouched (fail-closed: opted out).
+  static Future<Box<dynamic>?> _box() async {
+    if (!Hive.isBoxOpen(boxName)) return openBoxSafely(boxName);
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
   static Future<void> init() async {
-    final box = Hive.isBoxOpen(boxName)
-        ? Hive.box(boxName)
-        : await openBoxSafely(boxName);
+    final box = await _box();
     // Anything that is not exactly `true` reads as opted out.
-    notifier.value = box.get(_key, defaultValue: false) == true;
+    notifier.value = box?.get(_key, defaultValue: false) == true;
   }
 
   static Future<void> set(bool value) async {
     if (value == notifier.value) return;
-    notifier.value = value;
-    final box = Hive.isBoxOpen(boxName)
-        ? Hive.box(boxName)
-        : await openBoxSafely(boxName);
+    final box = await _box();
+    // Zero-write on a foreign box: the opt-in is not flipped
+    // without a persist behind it (default OFF privacy gate).
+    if (box == null) return;
     await box.put(_key, value);
+    notifier.value = value;
   }
 }

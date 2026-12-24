@@ -95,9 +95,9 @@ class PlatformNetworkGate implements NetworkGate {
         );
         if (env == null) return DownloadNetwork.unknown;
         return downloadNetworkFromFacts(
-          satisfied: env['networkSatisfied'] as bool?,
-          expensive: env['networkExpensive'] as bool?,
-          constrained: env['networkConstrained'] as bool?,
+          satisfied: networkFactBool(env['networkSatisfied']),
+          expensive: networkFactBool(env['networkExpensive']),
+          constrained: networkFactBool(env['networkConstrained']),
         );
       } catch (_) {
         return DownloadNetwork.unknown;
@@ -110,9 +110,9 @@ class PlatformNetworkGate implements NetworkGate {
       );
       if (facts != null) {
         return downloadNetworkFromFacts(
-          satisfied: facts['hasNetwork'] as bool?,
-          expensive: facts['metered'] as bool?,
-          roaming: facts['roaming'] as bool?,
+          satisfied: networkFactBool(facts['hasNetwork']),
+          expensive: networkFactBool(facts['metered']),
+          roaming: networkFactBool(facts['roaming']),
         );
       }
     } catch (_) {

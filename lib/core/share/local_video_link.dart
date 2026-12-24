@@ -43,7 +43,10 @@ class LocalVideoLink {
   static String titleFor(Uri uri) {
     final segs = uri.pathSegments.where((s) => s.isNotEmpty).toList();
     if (segs.isEmpty) return 'Video';
-    final last = Uri.decodeComponent(segs.last);
+    // pathSegments are already percent-decoded once. Decoding again
+    // throws on a literal percent in a real file name (100%.mkv) and
+    // double-decodes escapes the sender deliberately encoded (%2520).
+    final last = segs.last;
     final slash = last.lastIndexOf('/');
     final name = slash >= 0 ? last.substring(slash + 1) : last;
     return name.isEmpty ? 'Video' : name;

@@ -56,9 +56,34 @@ class DiscordAuth {
   }
 
   /// Avatar URL for a `/users/@me` payload (`a_`-prefixed hashes animate).
+  ///
+  /// S72 (jarum72): canonical shapes only, fail-closed to null.
+  /// The id mirrors the S56 snowflake rule (digits, positive,
+  /// no leading zero, at most 20) and the hash must be
+  /// alphanumeric/underscore with an optional `a_` prefix —
+  /// the caller only
+  /// trim-cleaned the hash, so traversal/query shapes such as
+  /// `../../x` or `h?size=4096` flowed verbatim into the stored
+  /// CDN avatar URL.
   static ImageUrl? avatarUrl(UserId userId, String? hash) {
-    if (userId.isEmpty || hash == null || hash.isEmpty) return null;
+    if (hash == null || hash.isEmpty) return null;
+    final id = userId.toString();
+    final idOk = id.isNotEmpty &&
+        id.length <= 20 &&
+        id.codeUnits.first != 0x30 &&
+        id.codeUnits.every((c) => c >= 0x30 && c <= 0x39);
+    if (!idOk) return null;
+    final body = hash.startsWith('a_') ? hash.substring(2) : hash;
+    final hashOk = body.isNotEmpty &&
+        body.codeUnits.every(
+          (c) =>
+              (c >= 0x30 && c <= 0x39) ||
+              (c >= 0x41 && c <= 0x5a) ||
+              (c >= 0x61 && c <= 0x7a) ||
+              c == 0x5f,
+        );
+    if (!hashOk) return null;
     final ext = hash.startsWith('a_') ? 'gif' : 'png';
-    return ImageUrl('https://cdn.discordapp.com/avatars/$userId/$hash.$ext?size=256');
+    return ImageUrl('https://cdn.discordapp.com/avatars/$id/$hash.$ext?size=256');
   }
 }

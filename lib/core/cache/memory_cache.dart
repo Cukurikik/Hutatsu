@@ -34,7 +34,9 @@ enum CacheEvictionTiming { beforeInsert, afterInsert }
 ///   assigned in place, keeping the key's original position (seek
 ///   frames, backdrop failures, every FIFO cache).
 /// * **Capacity.** Null means unbounded, exactly as the old map was.
-///   A capacity never shrinks a cache that was unbounded before.
+///   A capacity never shrinks a cache that was unbounded before. A
+///   non-positive capacity is invalid and stores nothing, as does a
+///   negative TTL (zero TTL keeps the expired-but-retained entry).
 /// * **TTL.** [ttl] is the default lifetime; [put] may override it per
 ///   entry (Stremio's manifest/meta/streams lifetimes). Time comes
 ///   only from the injected [Clock] (round 36), defaulting to
@@ -67,10 +69,9 @@ final class MemoryCache<K, V> {
     this.touchOnPut = false,
     this.evictionTiming = CacheEvictionTiming.afterInsert,
     Clock? clock,
-  }) : _capacity = capacity,
+  }) : _capacity = capacity == null || capacity > 0 ? capacity : 0,
        _ttl = ttl,
-       _clock = clock ?? const SystemClock(),
-       assert(capacity == null || capacity >= 0);
+       _clock = clock ?? const SystemClock();
 
   final int? _capacity;
   final Duration? _ttl;
@@ -159,6 +160,22 @@ final class MemoryCache<K, V> {
   /// actually has a lifetime, so TTL-free caches never read the clock.
   void put(K key, V value, {Duration? ttl}) {
     final capacity = _capacity;
+    // Invalid bounds fail closed instead of retaining entries past
+    // the cap: a non-positive capacity (a negative one was guarded
+    // only by an assert release builds drop, and beforeInsert kept
+    // one entry past a zero cap) stores nothing, and a negative TTL
+    // stores nothing rather than an entry that can never be fresh.
+    // Checked before eviction so an invalid put evicts nobody; a
+    // negative-TTL replacement still drops the entry it replaced.
+    if (capacity != null && capacity <= 0) {
+      _entries.clear();
+      return;
+    }
+    final effectiveTtl = ttl ?? _ttl;
+    if (effectiveTtl != null && effectiveTtl.isNegative) {
+      _entries.remove(key);
+      return;
+    }
     if (evictionTiming == CacheEvictionTiming.beforeInsert &&
         capacity != null &&
         _entries.length >= capacity &&
@@ -166,7 +183,6 @@ final class MemoryCache<K, V> {
       _entries.remove(_entries.keys.first);
     }
     if (touchOnPut) _entries.remove(key);
-    final effectiveTtl = ttl ?? _ttl;
     _entries[key] = _Entry(
       value,
       effectiveTtl == null ? null : _clock.now(),

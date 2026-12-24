@@ -22,5 +22,18 @@ import 'package:crypto/crypto.dart';
 String hiveKey(String raw, {int maxBytes = 255}) {
   final bytes = utf8.encode(raw);
   if (bytes.length <= maxBytes) return raw;
-  return 'h:${md5.convert(bytes)}';
+  // A caller reserving room for a long prefix can leave fewer than the
+  // 34 bytes the full hash needs; returning it anyway would push the
+  // combined key back past the limit this function exists to enforce.
+  // Truncate the digest to fit, and refuse a budget too small to hold
+  // any digest at all rather than minting a colliding key.
+  // maxBytes 0 is the legacy force-hash sentinel existing callers
+  // (bookmark/page-mark keys) rely on: always the 34-byte hash,
+  // whatever the raw length, so stored keys keep their shape.
+  if (maxBytes == 0) return 'h:${md5.convert(bytes)}';
+  if (maxBytes < 3) {
+    throw ArgumentError.value(maxBytes, 'maxBytes', 'too small for a key');
+  }
+  final hashed = 'h:${md5.convert(bytes)}';
+  return hashed.length <= maxBytes ? hashed : hashed.substring(0, maxBytes);
 }

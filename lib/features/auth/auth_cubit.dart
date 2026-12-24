@@ -161,7 +161,7 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   bool get _providerSignInExpected {
-    final pending = _cache?.get(_pendingProviderKey);
+    final pending = _cache.get(_pendingProviderKey);
     return pending is int &&
         DateTime.now().millisecondsSinceEpoch < pending;
   }
@@ -196,8 +196,8 @@ class AuthCubit extends Cubit<AuthState> {
 
   void _clearPendingProvider() {
     try {
-      _cache?.delete(_pendingProviderKey);
-      _cache?.delete(_pendingProviderIdKey);
+      _cache.delete(_pendingProviderKey);
+      _cache.delete(_pendingProviderIdKey);
     } catch (_) {}
   }
 
@@ -208,7 +208,7 @@ class AuthCubit extends Cubit<AuthState> {
   /// linked account still matches. A legacy pending window
   /// with no recorded provider keeps the old behaviour.
   bool _pendingProviderMatches(Map<String, Object?> appMetadata) {
-    final expected = _cache?.get(_pendingProviderIdKey);
+    final expected = _cache.get(_pendingProviderIdKey);
     if (expected is! String || expected.isEmpty) return true;
     if (appMetadata['provider'] == expected) return true;
     final providers = appMetadata['providers'];
@@ -417,13 +417,13 @@ class AuthCubit extends Cubit<AuthState> {
     }
     emit(state.copyWith(busy: true, error: () => null));
     try {
-      _cache?.put(
+      _cache.put(
         _pendingProviderKey,
         DateTime.now()
             .add(const Duration(minutes: 10))
             .millisecondsSinceEpoch,
       );
-      _cache?.put(_pendingProviderIdKey, provider.id);
+      _cache.put(_pendingProviderIdKey, provider.id);
     } catch (_) {}
     try {
       final launched = await _sb.client.auth.signInWithOAuth(
@@ -564,13 +564,12 @@ class AuthCubit extends Cubit<AuthState> {
   static const String cacheBoxName = 'auth_cache';
   static const String _userKey = 'user';
 
-  Box? get _cache =>
-      Hive.isBoxOpen(cacheBoxName) ? Hive.box(cacheBoxName) : null;
+  _AuthCacheBox get _cache => const _AuthCacheBox();
 
   /// The last-known user from the local cache, or null. Never throws.
   AuthUser? _readCachedUser() {
     try {
-      final raw = _cache?.get(_userKey);
+      final raw = _cache.get(_userKey);
       if (raw is String && raw.isNotEmpty) {
         return AuthUser.fromJson(jsonDecode(raw) as Map<String, dynamic>);
       }
@@ -582,7 +581,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   void _writeCachedUser(AuthUser u) {
     try {
-      _cache?.put(_userKey, jsonEncode(u.toJson()));
+      _cache.put(_userKey, jsonEncode(u.toJson()));
     } catch (_) {
       /* best-effort */
     }
@@ -590,7 +589,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   void _clearCachedUser() {
     try {
-      _cache?.delete(_userKey);
+      _cache.delete(_userKey);
     } catch (_) {}
   }
 
@@ -1716,4 +1715,48 @@ class AuthCubit extends Cubit<AuthState> {
 class _AuthGuardRefusal implements Exception {
   const _AuthGuardRefusal(this.message);
   final String message;
+}
+
+// Siklus152: box auth_cache yang terbuka tipe
+// asing/tertutup fail-closed (sesi unsolicited tetap
+// dipurge, pending provider tidak diharapkan), bukan
+// throw HiveError mentah dari Hive.box polos yang
+// mengabort keputusan purge/adopt. Hanya ejaan
+// dynamic/Object?/Object yang sah dibaca-ditulis; tipe
+// asing zero-write, box asing utuh.
+class _AuthCacheBox {
+  const _AuthCacheBox();
+
+  Box<dynamic>? get _raw {
+    if (!Hive.isBoxOpen(AuthCubit.cacheBoxName)) return null;
+    try {
+      return Hive.box<dynamic>(AuthCubit.cacheBoxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(AuthCubit.cacheBoxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(AuthCubit.cacheBoxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  dynamic get(dynamic key) => _raw?.get(key);
+
+  Future<void> put(dynamic key, dynamic value) async {
+    if (value == null) {
+      await _raw?.delete(key);
+    } else {
+      await _raw?.put(key, value);
+    }
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _raw?.delete(key);
+  }
 }

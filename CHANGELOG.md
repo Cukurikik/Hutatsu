@@ -1533,6 +1533,13 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB1 vc23906: stack guava s.d. siklus248 mendarat di atas
+  vc23905 — lokalisasi onboarding/settings/auth/backup 12 bahasa,
+  gate umur dihapus dari sync/backup, tracker AniList/MAL/Simkl/
+  BetaSeries/MangaBaka fail-closed (generation, label/avatar,
+  cast/id kanonik), sync/notify/auth/reading/zmode/torrent
+  payload korup fail-closed, redaksi log, OneSignal init
+  non-blokir, katalog index Cloudflare + pin Ed25519/UI katalog.
 - Rotasi RB6 vc23905: verifikasi dependensi Gradle di runner
   bersih diperbaiki (keyserver ubuntu/openpgp terdaftar,
   trusted-keys plugin Kotlin/AGP/error_prone ter-embed,

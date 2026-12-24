@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'anilist_graphql.dart';
 import '../models/media_extras.dart';
 import '../identity/metadata_provider_prefs.dart';
+import 'anilist_avatar_url.dart';
 import 'anilist_title.dart';
 import '../models/person.dart';
 import '../models/tracker.dart' show MediaKind;
@@ -13,6 +14,17 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// AniList's `type:` enum value for [kind].
 String _anilistType(MediaKind kind) =>
     kind == MediaKind.manga ? 'MANGA' : 'ANIME';
+
+/// S84/S85: GraphQL field rusak (non-tipe) fail-closed null, bukan
+/// TypeError yang menggagalkan seluruh daftar cast/relations/neighbours
+/// atau resolusi media. _id khusus identitas: hanya num integral
+/// positif; String/non-integral tidak terpotong senyap jadi id lain.
+String? _str(Object? v) => v is String ? v : null;
+// S110 jarum110: non-finite (JSON 1e999 = Infinity) fail-closed
+// null, bukan throw truncate/toInt yang meruntuhkan daftar.
+int? _int(Object? v) => v is num && v.isFinite ? v.toInt() : null;
+int? _id(Object? v) =>
+    v is num && v.isFinite && v == v.truncate() && v > 0 ? v.toInt() : null;
 
 /// AniList's total-count field(s) for [kind] — episodes for anime, chapters
 /// + volumes for manga/novel (novels are filed under MANGA on AniList).
@@ -159,7 +171,11 @@ class AniListApi {
       const {},
       auth: true,
     );
-    final opts = (d?['Viewer'] as Map?)?['mediaListOptions'];
+    // S89 jarum89: Viewer non-Map fail-closed [] seperti
+    // opts/list/names di bawah (is-Map), bukan TypeError
+    // cast mentah yang lolos dari customListNames.
+    final viewer = d?['Viewer'];
+    final opts = (viewer is Map) ? viewer['mediaListOptions'] : null;
     final list = (opts is Map) ? opts[field] : null;
     final names = (list is Map) ? list['customLists'] : null;
     if (names is! List) return const [];
@@ -211,7 +227,12 @@ class AniListApi {
   /// it should be in — AniList treats this as the whole membership, so
   /// omitting a name removes it. Names must already exist in the user's
   /// settings; unknown ones are ignored by AniList rather than created.
-  Future<bool> saveCustomLists(MediaId mediaId, List<String> names) async {
+  Future<bool> saveCustomLists(MediaId mediaId, List<String> names,
+      {required bool Function() stillCurrent}) async {
+    // S67: stillCurrent required (customListNames S65 shape) —
+    // a stale session must not even start the mutation, and a
+    // forgotten marker is a compile error.
+    if (!stillCurrent()) return false;
     final d = await _gql(
       'mutation(\$mediaId:Int,\$lists:[String]){'
       ' SaveMediaListEntry(mediaId:\$mediaId, customLists:\$lists){ id } }',
@@ -230,14 +251,32 @@ class AniListApi {
     );
     final v = d?['Viewer'];
     if (v is! Map) return null;
+    // S82: cast mentah viewer fail-closed — id non-num/non-integral/
+    // non-positif atau name non-String/kosong = bukan viewer (bukan
+    // TypeError atau label "null"); avatar large rusak fallback ke
+    // medium lewat definisi bersama store; options rusak = tanpa
+    // titleLanguage, bukan meledak.
+    final rawId = v['id'];
+    if (rawId is! num ||
+        !rawId.isFinite ||
+        rawId != rawId.truncate() ||
+        rawId <= 0) {
+      return null;
+    }
+    final rawName = v['name'];
+    if (rawName is! String || rawName.trim().isEmpty) return null;
     final av = v['avatar'];
+    final options = v['options'];
+    final rawLanguage = options is Map ? options['titleLanguage'] : null;
     return AniListViewer(
-      id: EntityNumericId((v['id'] as num).toInt()),
-      name: '${v['name']}',
-      avatar: ImageUrl.fromNullable(av is Map ? (av['large'] ?? av['medium']) as String? : null),
-      titleLanguage: _titleLanguage(
-        (v['options'] as Map?)?['titleLanguage'] as String?,
-      ),
+      id: EntityNumericId(rawId.toInt()),
+      name: rawName.trim(),
+      avatar: ImageUrl.fromNullable(av is Map
+          ? cleanAniListAvatarUrl(av['large']) ??
+              cleanAniListAvatarUrl(av['medium'])
+          : null),
+      titleLanguage:
+          _titleLanguage(rawLanguage is String ? rawLanguage : null),
     );
   }
 
@@ -249,10 +288,7 @@ class AniListApi {
     MediaKind kind = MediaKind.anime,
   }) async {
     final d = await _gql(mediaByMalIdQuery(kind), {'idMal': malId});
-    final m = d?['Media'];
-    if (m is! Map || m['id'] == null) return null;
-    final total = kind == MediaKind.manga ? m['chapters'] : m['episodes'];
-    return (id: EntityNumericId((m['id'] as num).toInt()), episodes: (total as num?)?.toInt());
+    return _resolvedMedia(d, kind);
   }
 
   /// Resolve an AniList media id (+ total episodes/chapters) by title search.
@@ -262,10 +298,21 @@ class AniListApi {
     MediaKind kind = MediaKind.anime,
   }) async {
     final d = await _gql(mediaBySearchQuery(kind), {'search': search});
+    return _resolvedMedia(d, kind);
+  }
+
+  /// S85: satu definisi parse resolusi media — id rusak = tak
+  /// ter-resolve (null), total rusak = episodes null, id tetap sah.
+  ({EntityNumericId id, int? episodes})? _resolvedMedia(
+    Map<String, dynamic>? d,
+    MediaKind kind,
+  ) {
     final m = d?['Media'];
-    if (m is! Map || m['id'] == null) return null;
+    if (m is! Map) return null;
+    final id = _id(m['id']);
+    if (id == null) return null;
     final total = kind == MediaKind.manga ? m['chapters'] : m['episodes'];
-    return (id: EntityNumericId((m['id'] as num).toInt()), episodes: (total as num?)?.toInt());
+    return (id: EntityNumericId(id), episodes: _int(total));
   }
 
   /// The characters + relations selection, shared by the MAL-id and
@@ -345,17 +392,17 @@ class AniListApi {
       if (e is! Map) continue;
       final node = e['node'];
       final name = (node is Map && node['name'] is Map)
-          ? node['name']['full'] as String?
+          ? _str(node['name']['full'])
           : null;
       if (name == null || name.isEmpty) continue;
       final img = (node is Map && node['image'] is Map)
-          ? node['image']['medium'] as String?
+          ? _str(node['image']['medium'])
           : null;
-      final id = (node is Map) ? (node['id'] as num?)?.toInt() : null;
+      final id = (node is Map) ? _int(node['id']) : null;
       out.add(
         CastMember(
           name: name,
-          role: e['role'] as String?,
+          role: _str(e['role']),
           photo: img,
           // Tappable, so an author's card opens their page and lists everything
           // else they've written. Without the ref the card is inert.
@@ -401,18 +448,18 @@ class AniListApi {
       final node = e['node'];
       if (node is! Map) continue;
       final title = aniListTitle(node['title'], titleLanguagePref);
-      final id = (node['id'] as num?)?.toInt();
+      final id = _int(node['id']);
       if (title == null || title.isEmpty || id == null) continue;
       out.add((
-        relation: (e['relationType'] as String?) ?? '',
+        relation: _str(e['relationType']) ?? '',
         id: EntityNumericId(id),
-        idMal: MalId.fromNullable((node['idMal'] as num?)?.toInt()),
-        format: node['format'] as String?,
+        idMal: MalId.fromNullable(_int(node['idMal'])),
+        format: _str(node['format']),
         title: title,
         cover: ImageUrl.fromNullable((node['coverImage'] is Map)
-            ? node['coverImage']['large'] as String?
+            ? _str(node['coverImage']['large'])
             : null),
-        episodes: (node['episodes'] as num?)?.toInt(),
+        episodes: _int(node['episodes']),
       ));
     }
     return out;
@@ -504,7 +551,7 @@ class AniListApi {
         {'search': s},
       );
       final media = d?['Media'];
-      return media is Map ? (media['idMal'] as num?)?.toInt() : null;
+      return media is Map ? _id(media['idMal']) : null;
     }
 
     var id = await tryOne(title);
@@ -568,11 +615,11 @@ class AniListApi {
         if (e is! Map) continue;
         final node = e['node'];
         final name = (node is Map && node['name'] is Map)
-            ? node['name']['full'] as String?
+            ? _str(node['name']['full'])
             : null;
         if (name == null || name.isEmpty) continue;
         final img = (node is Map && node['image'] is Map)
-            ? node['image']['medium'] as String?
+            ? _str(node['image']['medium'])
             : null;
         final vas = e['voiceActors'];
         final va =
@@ -580,9 +627,9 @@ class AniListApi {
                 vas.isNotEmpty &&
                 vas.first is Map &&
                 (vas.first as Map)['name'] is Map)
-            ? (vas.first as Map)['name']['full'] as String?
+            ? _str((vas.first as Map)['name']['full'])
             : null;
-        final charId = (node is Map) ? (node['id'] as num?)?.toInt() : null;
+        final charId = (node is Map) ? _int(node['id']) : null;
         cast.add(
           CastMember(
             name: name,
@@ -611,11 +658,11 @@ class AniListApi {
         final node = e['node'];
         if (node is! Map || !keepTypes.contains(node['type'])) continue;
         final t = node['title'];
-        final romaji = (t is Map) ? t['romaji'] as String? : null;
+        final romaji = (t is Map) ? _str(t['romaji']) : null;
         final title = aniListTitle(t, titleLanguagePref);
         if (title == null || title.isEmpty) continue;
         final cover = (node['coverImage'] is Map)
-            ? node['coverImage']['large'] as String?
+            ? _str(node['coverImage']['large'])
             : null;
         relations.add(
           MediaRelation(
@@ -623,11 +670,11 @@ class AniListApi {
             romaji: romaji,
             cover: ImageUrl.fromNullable(cover),
             relation: _relationLabel(
-              e['relationType'] as String?,
-              node['format'] as String?,
+              _str(e['relationType']),
+              _str(node['format']),
             ),
-            malId: MalId.fromNullable((node['idMal'] as num?)?.toInt()),
-            anilistId: AnilistId.fromNullable((node['id'] as num?)?.toInt()),
+            malId: MalId.fromNullable(_int(node['idMal'])),
+            anilistId: AnilistId.fromNullable(_int(node['id'])),
             isReading: node['type'] == 'MANGA',
           ),
         );
@@ -655,13 +702,13 @@ class AniListApi {
         recommendations.add(
           MediaRelation(
             title: title,
-            romaji: (t is Map) ? t['romaji'] as String? : null,
+            romaji: (t is Map) ? _str(t['romaji']) : null,
             cover: ImageUrl.fromNullable((rec['coverImage'] is Map)
-                ? rec['coverImage']['large'] as String?
+                ? _str(rec['coverImage']['large'])
                 : null),
             relation: 'Recommended',
-            malId: MalId.fromNullable((rec['idMal'] as num?)?.toInt()),
-            anilistId: AnilistId.fromNullable((rec['id'] as num?)?.toInt()),
+            malId: MalId.fromNullable(_int(rec['idMal'])),
+            anilistId: AnilistId.fromNullable(_int(rec['id'])),
             isReading: rec['type'] == 'MANGA',
           ),
         );
@@ -718,15 +765,22 @@ class AniListApi {
       {'mediaId': mediaId},
       auth: true,
     );
-    final entry = (d?['Media'] as Map?)?['mediaListEntry'];
-    final id = (entry is Map) ? (entry['id'] as num?)?.toInt() : null;
-    if (id == null) return true; // not on the list → nothing to delete
+    // S85: lookup gagal/rusak atau entry hadir tapi id rusak BUKAN
+    // bukti tidak ada di daftar — fail-closed false. Hanya
+    // mediaListEntry null eksplisit = tidak di daftar.
+    final media = d?['Media'];
+    if (media is! Map) return false;
+    final entry = media['mediaListEntry'];
+    if (entry == null) return true; // not on the list → nothing to delete
+    final id = (entry is Map) ? _id(entry['id']) : null;
+    if (id == null) return false;
     final r = await _gql(
       'mutation(\$id:Int){ DeleteMediaListEntry(id:\$id){ deleted } }',
       {'id': id},
       auth: true,
     );
-    return (r?['DeleteMediaListEntry'] as Map?)?['deleted'] == true;
+    final deleted = r?['DeleteMediaListEntry'];
+    return deleted is Map && deleted['deleted'] == true;
   }
 
   /// The user's list entry for [mediaId] plus the media's episode/chapter +

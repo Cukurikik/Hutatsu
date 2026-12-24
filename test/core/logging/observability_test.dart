@@ -465,10 +465,12 @@ void main() {
       // Rotasi RB3 vc23895: +2 situs warning sync yang sama, jadi 391.
       // Rotasi RB4 vc23896: +4 situs warning catch kosong yang kini
       // mencatat kegagalannya (stack durian+yuzu + remoteMode), jadi 395.
+      // Rotasi RB1 vc23906: +1 situs debug gateway HELLO malformed
+      // bermigrasi, jadi 396.
       expect(
         migrated,
-        395,
-      ); // R29 +113, vc23875 +4, vc23880 +11, vc23889 +2, rotasi RB3 +2, rotasi RB4 +4.
+        396,
+      ); // R29 +113, vc23875 +4, vc23880 +11, vc23889 +2, rotasi RB3 +2, rotasi RB4 +4, rotasi RB1 +1.
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.

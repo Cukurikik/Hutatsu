@@ -2813,7 +2813,13 @@
 	"seanimeInstallInvalidUrl": "请输入公开 https 的市场或清单 URL。",
 	"seanimeInstallNotMarketplace": "该 URL 未返回 Seanime 市场。",
 	"seanimeInstallNoSupportedFiltered": "该市场未列出受支持的扩展（已过滤 {count} 个：仅支持在线流媒体和漫画提供商）。",
-	"@seanimeInstallNoSupportedFiltered": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeInstallNoSupported": "该市场未列出受支持的扩展。",
 	"seanimeInstallNotManifest": "该 URL 未返回 Seanime 扩展清单。",
 	"seanimeInstallManifestRefreshKept": "该清单无法刷新；已保留已安装的副本。",
@@ -2821,12 +2827,24 @@
 	"seanimeInstallRepositoryRemoved": "此仓库已被移除。",
 	"seanimeInstallExtensionGone": "此扩展已不在仓库中。",
 	"seanimeInstallUnsupportedLanguage": "不支持的扩展语言：{detail}。",
-	"@seanimeInstallUnsupportedLanguage": {"placeholders": {"detail": {"type": "String"}}},
+	"@seanimeInstallUnsupportedLanguage": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"seanimeInstallFlaggedToggleOff": "此扩展标记为18+，且18+来源开关已关闭。",
 	"seanimeInstallManifestNotJson": "扩展清单不是有效的 JSON。",
 	"seanimeInstallCodeTooLarge": "扩展代码过大。",
 	"seanimeInstallUnsupportedType": "不支持的 Seanime 扩展类型：{detail}。仅支持在线流媒体和漫画提供商。",
-	"@seanimeInstallUnsupportedType": {"placeholders": {"detail": {"type": "String"}}},
+	"@seanimeInstallUnsupportedType": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"seanimeInstallUnsupportedTypeUnknown": "不支持的 Seanime 扩展类型。",
 	"seanimeInstallManifestTypeMismatch": "扩展清单类型与其市场条目不匹配。",
 	"seanimeInstallManifestNoId": "扩展清单没有 id。",
@@ -2838,7 +2856,13 @@
 	"seanimeInstallTimedOut": "请求超时。",
 	"seanimeInstallFileTooLarge": "该文件太大。",
 	"seanimeInstallHttpStatus": "主机返回了 HTTP {status}。",
-	"@seanimeInstallHttpStatus": {"placeholders": {"status": {"type": "int"}}},
+	"@seanimeInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeInstallRequestFailed": "请求失败。",
 	"seanimeInstallTooManyRedirects": "重定向过多。",
 	"shosetsuInstallInvalidUrl": "请输入公开 https 的 Shosetsu 仓库 URL。",
@@ -2847,7 +2871,16 @@
 	"shosetsuInstallRepositoryRemoved": "此仓库已被移除。",
 	"shosetsuInstallExtensionGone": "此扩展已不在仓库中。",
 	"shosetsuInstallLibraryVersionUnsupported": "此扩展需要 Shosetsu 库 {version}；此主机支持 {supported}。",
-	"@shosetsuInstallLibraryVersionUnsupported": {"placeholders": {"version": {"type": "String"}, "supported": {"type": "String"}}},
+	"@shosetsuInstallLibraryVersionUnsupported": {
+		"placeholders": {
+			"version": {
+				"type": "String"
+			},
+			"supported": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuInstallFlaggedToggleOff": "此扩展标记为18+，且18+来源开关已关闭。",
 	"shosetsuInstallExtensionHashMismatch": "下载的扩展与其声明的哈希不匹配。",
 	"shosetsuInstallLibraryHashMismatch": "下载的库与其声明的哈希不匹配。",
@@ -2858,14 +2891,26 @@
 	"shosetsuInstallHeaderVersionMismatch": "扩展标头版本与索引不匹配。",
 	"shosetsuInstallHeaderLibraryVersionMismatch": "扩展标头库版本与索引不匹配。",
 	"shosetsuInstallMissingLibrary": "MissingExtensionLibrary: {detail}",
-	"@shosetsuInstallMissingLibrary": {"placeholders": {"detail": {"type": "String"}}},
+	"@shosetsuInstallMissingLibrary": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuInstallNotIndex": "该 URL 未返回 Shosetsu 仓库索引。",
 	"shosetsuInstallOnlyPublicHttps": "只能添加公开的 https URL。",
 	"shosetsuInstallRateLimited": "主机正在限制请求速率。请稍后再试。",
 	"shosetsuInstallTimedOut": "请求超时。",
 	"shosetsuInstallFileTooLarge": "该文件太大。",
 	"shosetsuInstallHttpStatus": "主机返回了 HTTP {status}。",
-	"@shosetsuInstallHttpStatus": {"placeholders": {"status": {"type": "int"}}},
+	"@shosetsuInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuInstallRequestFailed": "请求失败。",
 	"shosetsuInstallTooManyRedirects": "重定向过多。",
 	"nuvioScrapersCount": "{count} 个抓取器",
@@ -4141,7 +4186,16 @@
 	"meteredDownloadAnyway": "Download anyway",
 	"meteredWaitWifi": "Wait for Wi-Fi",
 	"offlineReadySummary": "{ready} ready offline · {attention} need attention",
-	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}},
+	"@offlineReadySummary": {
+		"placeholders": {
+			"ready": {
+				"type": "int"
+			},
+			"attention": {
+				"type": "int"
+			}
+		}
+	},
 	"echoLyricsEmpty": "暂无歌词。为这首歌导入 .lrc 文件。",
 	"echoLyricsImport": "导入 .lrc",
 	"echoLyricsInvalid": "无法将该文件读作歌词。",
@@ -4156,7 +4210,13 @@
 	"portableExportTitle": "导出开放格式？",
 	"portableExportWarning": "这些文件未加密：任何获得它们的人都能读取你的列表、历史记录和设置。密码和令牌不会包含在内。",
 	"portableExportSaved": "{count, plural, one {已将 {count} 个导出文件保存到 Downloads/Hutatsu。} other {已将 {count} 个导出文件保存到 Downloads/Hutatsu。}}",
-	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"@portableExportSaved": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"humanErrorOffline": "没有连接。请检查网络后重试。",
 	"humanErrorTimeout": "耗时太长。请检查连接后重试。",
 	"humanErrorRateLimited": "当前请求过多。请稍等片刻后重试。",
@@ -4165,8 +4225,7 @@
 	"humanErrorServer": "来源服务器出现问题。请稍等片刻后重试。",
 	"humanErrorInvalid": "无法读取该数据。请检查链接，或尝试其他来源。",
 	"humanErrorStorage": "Hutatsu 无法保存到此设备。请释放空间后重试。",
-	"humanErrorUnknown": "出现问题。请重试，或尝试其他来源。"
-,
+	"humanErrorUnknown": "出现问题。请重试，或尝试其他来源。",
 	"brightnessSwipe": "滑动调亮度",
 	"volumeSwipe": "滑动调音量",
 	"swapBrightnessVolumeSides": "交换亮度与音量两侧",
@@ -4174,18 +4233,41 @@
 	"gestureSensitivityLow": "低",
 	"gestureSensitivityNormal": "正常",
 	"gestureSensitivityHigh": "高",
-	"modePresetTitle": "Mode preset"
-,
+	"modePresetTitle": "Mode preset",
 	"detailOfflineTitle": "离线 — 正在显示已保存的详情",
 	"detailOfflineBody": "保存于 {saved}。重新连接前，剧集、章节和进度可能不是最新的。",
-	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"@detailOfflineBody": {
+		"placeholders": {
+			"saved": {
+				"type": "String"
+			}
+		}
+	},
 	"detailOfflineJustNow": "刚刚",
 	"detailOfflineMinutesAgo": "{minutes} 分钟前",
-	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"@detailOfflineMinutesAgo": {
+		"placeholders": {
+			"minutes": {
+				"type": "int"
+			}
+		}
+	},
 	"detailOfflineHoursAgo": "{hours} 小时前",
-	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"@detailOfflineHoursAgo": {
+		"placeholders": {
+			"hours": {
+				"type": "int"
+			}
+		}
+	},
 	"detailOfflineDaysAgo": "{days} 天前",
-	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"@detailOfflineDaysAgo": {
+		"placeholders": {
+			"days": {
+				"type": "int"
+			}
+		}
+	},
 	"music": "音乐",
 	"musicContinueListening": "继续收听",
 	"musicFavorites": "收藏",
@@ -4205,12 +4287,27 @@
 	"musicDownloadUnavailable": "下载（尚未启用）",
 	"musicClearHistory": "清除",
 	"notificationsUnread": "通知，{count} 条未读",
-	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
+	"@notificationsUnread": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"markRead": "标为已读",
 	"inboxDownloadDone": "下载完成",
 	"inboxDownloadFailed": "下载失败",
 	"inboxExtensionsUpdatedBody": "{updated} 个已更新 · {deferred} 个需在来源中确认",
-	"@inboxExtensionsUpdatedBody": {"placeholders": {"updated": {"type": "int"}, "deferred": {"type": "int"}}},
+	"@inboxExtensionsUpdatedBody": {
+		"placeholders": {
+			"updated": {
+				"type": "int"
+			},
+			"deferred": {
+				"type": "int"
+			}
+		}
+	},
 	"inboxPrivateHidden": "此模式下通知已隐藏。",
 	"syncCenterTitle": "同步",
 	"syncCenterTileHint": "同步状态与冲突",
@@ -4219,11 +4316,29 @@
 	"syncCenterOtherDevicesBody": "其他设备未在此应用中注册，因此无法在此列出。其他设备的更改会作为冲突显示在下方，或在该设备同步时持有个人资料租约。",
 	"syncCenterLastSyncNever": "此设备尚未同步",
 	"syncCenterLastSync": "上次同步 {time}",
-	"@syncCenterLastSync": {"placeholders": {"time": {"type": "String"}}},
+	"@syncCenterLastSync": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	},
 	"syncCenterPending": "{count} 项等待同步",
-	"@syncCenterPending": {"placeholders": {"count": {"type": "int"}}},
+	"@syncCenterPending": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterConflicts": "冲突 ({count})",
-	"@syncCenterConflicts": {"placeholders": {"count": {"type": "int"}}},
+	"@syncCenterConflicts": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterUpToDate": "全部已同步",
 	"syncCenterSyncNow": "立即同步",
 	"syncCenterSyncing": "同步中…",
@@ -4243,9 +4358,21 @@
 	"syncCenterDeleted": "已删除",
 	"syncCenterEdited": "已编辑",
 	"syncCenterServerVersion": "版本 {version}",
-	"@syncCenterServerVersion": {"placeholders": {"version": {"type": "int"}}},
+	"@syncCenterServerVersion": {
+		"placeholders": {
+			"version": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterDetected": "检测于 {time}",
-	"@syncCenterDetected": {"placeholders": {"time": {"type": "String"}}},
+	"@syncCenterDetected": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	},
 	"syncCenterLeaseHeld": "某个个人资料正在其他设备上使用；部分更改正在等待。",
 	"syncCenterErrorGeneric": "上次同步未完成。更改仍在此设备上排队。",
 	"syncCollectionReadingHistory": "阅读历史",
@@ -4272,8 +4399,7 @@
 	"accessibilitySessionOnly": "无痕模式已开启：更改仅适用于本次会话，不会保存。",
 	"accessibilitySaved": "无障碍设置已保存",
 	"accessibilitySessionApplied": "仅应用于本次会话",
-	"accessibilityUnsaved": "未保存的更改 — 应用前仅为预览"
-,
+	"accessibilityUnsaved": "未保存的更改 — 应用前仅为预览",
 	"dataSaver": "省流量模式",
 	"dataSaverSubtitle": "一个开关在所有界面限制流量使用",
 	"dataSaverBlurb": "省流量模式开启时，Hutatsu 在以下所有界面都会少用流量。你保存的设置不会被改动——关闭后会完全恢复原样。",
@@ -4282,8 +4408,7 @@
 	"dataSaverEffectImages": "海报和背景图加载小一号尺寸",
 	"dataSaverEffectDownloads": "智能下载和种子等待 Wi-Fi",
 	"dataSaverEffectTrailer": "详情页预告片不自动播放",
-	"dataSaverManualNote": "在播放器里手动选择更高画质仍然可以——省流量只限制自动选择。"
-,
+	"dataSaverManualNote": "在播放器里手动选择更高画质仍然可以——省流量只限制自动选择。",
 	"scheduleExportFailed": "无法在此设备上导出日历。",
 	"managedExtensionsChangelog": "更新日志",
 	"echoLyricsTranslate": "翻译",
@@ -4300,8 +4425,7 @@
 	"hapticIntensityLight": "轻",
 	"hapticIntensityFull": "强",
 	"spoilerShieldUnavailableSubtitle": "个人资料加载前不可用。",
-	"modeIndicatorOffline": "离线"
-,
+	"modeIndicatorOffline": "离线",
 	"themeAndColour": "主题与颜色",
 	"backgroundColour": "背景颜色",
 	"backgroundColourSubtitle": "位于每个屏幕之后；开启时主页和详情使用自适应色调。保持深色以便文字可读",
@@ -4375,8 +4499,7 @@
 	"coachMarkSettingsSearchTitle": "快速找到任何设置",
 	"coachMarkSettingsSearchBody": "在上方搜索框输入，即可直接跳到某个设置，无需浏览所有部分。",
 	"coachMarkDownloadsTitle": "你的下载在这里",
-	"coachMarkDownloadsBody": "下载的剧集和章节会显示在这里，可离线播放。打开标题可管理其剧集。"
-,
+	"coachMarkDownloadsBody": "下载的剧集和章节会显示在这里，可离线播放。打开标题可管理其剧集。",
 	"globalCatalog": "全球目录",
 	"globalCatalogUnavailable": "无法连接全球目录。",
 	"detailEpisodeSourceMatrixTitle": "剧集 × 来源可用性",
@@ -4389,16 +4512,34 @@
 	"detailEpisodeSourceSubtitleNone": "此来源无字幕",
 	"detailEpisodeSourceAudioUnknown": "未知",
 	"detailEpisodeSourceUnknownEpisodes": "{count} 集尚未检查",
-	"@detailEpisodeSourceUnknownEpisodes": {"placeholders": {"count": {"type": "int"}}},
+	"@detailEpisodeSourceUnknownEpisodes": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"detailEpisodeSourceMoreSources": "另有 {count} 个已知来源未显示",
-	"@detailEpisodeSourceMoreSources": {"placeholders": {"count": {"type": "int"}}},
+	"@detailEpisodeSourceMoreSources": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"localLibraryTitle": "本地书库",
 	"localLibrarySubtitle": "此设备上的 EPUB、CBZ 和 PDF 文件",
 	"localLibraryImport": "导入书籍",
 	"localLibraryEmpty": "尚无本地书籍。导入 EPUB、CBZ 或 PDF 文件。",
 	"localLibraryGateClosed": "此个人资料目前无法使用本地书库。",
 	"localLibraryNoReader": "尚无 {format} 阅读器。文件仍保留在本地书库中。",
-	"@localLibraryNoReader": {"placeholders": {"format": {"type": "String"}}},
+	"@localLibraryNoReader": {
+		"placeholders": {
+			"format": {
+				"type": "String"
+			}
+		}
+	},
 	"localLibraryDeleteTitle": "删除这本书？",
 	"localLibraryDeleteBody": "导入的文件将从此设备中删除。",
 	"localLibraryDeleteFailed": "无法删除这本书。",
@@ -4424,7 +4565,9 @@
 	"supportCooldown": "等待 {seconds} 秒",
 	"@supportCooldown": {
 		"placeholders": {
-			"seconds": { "type": "int" }
+			"seconds": {
+				"type": "int"
+			}
 		}
 	},
 	"statsStreakToggle": "显示连续记录",
@@ -4447,8 +4590,13 @@
 	"passwordFair": "一般",
 	"passwordStrong": "强",
 	"passwordVeryStrong": "非常强",
-	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
-,
+	"@continueWithProvider": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"navStyleSection": "导航样式",
 	"navStyleDock": "Dock",
 	"navStyleLiquidGlass": "液态玻璃",
@@ -4505,9 +4653,21 @@
 	"profileTurnOffWhoWatchingBody": "应用将直接打开当前个人资料，启动时不要求 PIN。在应用内切换个人资料时，PIN 仍保持启用。",
 	"profileDeleteTitle": "删除个人资料？",
 	"profileDeleteBody": "要从此帐户中删除 {name} 及其保存的列表和进度吗？",
-	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"@profileDeleteBody": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileRecoveryTitle": "{name} 仅在此手机上",
-	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"@profileRecoveryTitle": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileRecoveryBody": "此个人资料不在云同步中。它可能是在离线时创建的，或已在另一台设备上删除。仅当你希望它出现在所有设备上时才恢复它。无论如何，其本地数据都是安全的。",
 	"profileDontAskAgain": "不再询问",
 	"profileRestoreToCloud": "恢复到云端",
@@ -4515,7 +4675,13 @@
 	"profileWhoWatching": "谁在观看？",
 	"profilePickUpLeftOff": "从上次停下的地方继续。",
 	"profileReadyNextWatch": "准备好下一次观看了吗，{name}？",
-	"@profileReadyNextWatch": {"placeholders": {"name": {"type": "String"}}},
+	"@profileReadyNextWatch": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileChooseWhoWatching": "选择谁在观看。每个个人资料都有自己的列表和进度。",
 	"profileAskWhoOnLaunch": "启动时询问谁在观看",
 	"profileAskWhoOnLaunchSubtitle": "关闭后会直接打开当前个人资料，即使它有 PIN 码。",
@@ -4523,28 +4689,64 @@
 	"profileAskOnLaunchSubtitle": "应用打开时显示个人资料选择器。",
 	"profileCreateAnother": "在此帐户上创建另一个个人资料",
 	"profileMaxReachedCount": "已达到 {max} 个个人资料上限",
-	"@profileMaxReachedCount": {"placeholders": {"max": {"type": "int"}}},
+	"@profileMaxReachedCount": {
+		"placeholders": {
+			"max": {
+				"type": "int"
+			}
+		}
+	},
 	"profileMaxReached": "已达到个人资料上限",
 	"profileManageProfiles": "管理个人资料",
 	"profileOtherProfiles": "其他个人资料",
 	"profileCurrentProfile": "当前个人资料",
 	"profileSwitchProfileAction": "切换个人资料",
 	"profileRecover": "恢复 {name}",
-	"@profileRecover": {"placeholders": {"name": {"type": "String"}}},
+	"@profileRecover": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileAvailableDeviceOnly": "仅在此设备上可用",
 	"profileLockedProfile": "已锁定的个人资料",
 	"profileSelectProfile": "选择个人资料 {name}",
-	"@profileSelectProfile": {"placeholders": {"name": {"type": "String"}}},
+	"@profileSelectProfile": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileEditNamed": "编辑 {name}",
-	"@profileEditNamed": {"placeholders": {"name": {"type": "String"}}},
+	"@profileEditNamed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileDeleteNamed": "删除 {name}",
-	"@profileDeleteNamed": {"placeholders": {"name": {"type": "String"}}},
+	"@profileDeleteNamed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileDefaultProfile": "默认个人资料",
 	"profileLockSaveRecoveryCode": "保存您的恢复代码",
 	"profileLockRecoveryCodePrivateBody": "请保密此代码。如果忘记此个人资料的 PIN，您将需要它。更改 PIN 会替换此代码。",
 	"profileLockSavedIt": "我已保存",
 	"profileLockDigitsEntered": "已输入 {count} 位数字",
-	"@profileLockDigitsEntered": {"placeholders": {"count": {"type": "int"}}},
+	"@profileLockDigitsEntered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockBackspace": "退格",
 	"profileLockEnter46DigitPin": "输入 4 位或 6 位 PIN。",
 	"profileLockPreviousPinBody": "如果此设备在同步前使用不同的 PIN，也请输入之前的 PIN。",
@@ -4552,7 +4754,13 @@
 	"profileLockForgotPin": "忘记 PIN？",
 	"profileLockEnterCurrentPin": "输入您当前的 PIN。",
 	"profileLockEnterAllDigits": "输入全部 {length} 位数字。",
-	"@profileLockEnterAllDigits": {"placeholders": {"length": {"type": "int"}}},
+	"@profileLockEnterAllDigits": {
+		"placeholders": {
+			"length": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockChoose46DigitPin": "选择 4 位或 6 位 PIN。",
 	"profileLockRemoveTitle": "移除个人资料锁定",
 	"profileLockEnableFingerprint": "启用指纹",
@@ -4563,7 +4771,13 @@
 	"profileLockFingerprintBody": "您的 PIN 仍可使用。其他设备保留各自的设置。",
 	"profileLockChoosePinLength": "选择 PIN 长度",
 	"profileLockDigitsCount": "{length} 位数字",
-	"@profileLockDigitsCount": {"placeholders": {"length": {"type": "int"}}},
+	"@profileLockDigitsCount": {
+		"placeholders": {
+			"length": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockUseKeypad": "使用 PIN 键盘",
 	"profileLockUseLegacyPin": "使用旧 PIN",
 	"profileLockEditCurrentPin": "编辑当前 PIN",
@@ -4586,7 +4800,13 @@
 	"accountDeleteUnavailableProfile": "此个人资料或模式下无法删除。您的账户未被删除。",
 	"accountDeleteTitle": "删除账户",
 	"accountDeleteBody": "这将永久删除您的 Hutatsu 账户（{email}）、所有个人资料、资料库、历史记录和云端数据，并从此设备移除此账户。此操作无法撤销。如需副本，请先导出您的数据。",
-	"@accountDeleteBody": {"placeholders": {"email": {"type": "String"}}},
+	"@accountDeleteBody": {
+		"placeholders": {
+			"email": {
+				"type": "String"
+			}
+		}
+	},
 	"accountDeleteTypeEmail": "输入您的电子邮件以确认",
 	"accountDeleteTwoFactorCode": "双重验证码",
 	"accountDeleteMfaUnavailable": "无法检查双重验证状态，因此目前无法删除。您的账户未被删除。",
@@ -4596,10 +4816,22 @@
 	"modePresetSaver": "省流",
 	"modePresetLight": "轻量",
 	"modePresetApplyTitle": "{name}模式",
-	"@modePresetApplyTitle": {"placeholders": {"name": {"type": "String"}}},
+	"@modePresetApplyTitle": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"modePresetApplyBody": "将此预设应用于播放质量、自动播放、预告片和快进设置？之后仍可单独修改各项。",
 	"modePresetApplied": "已应用{name}模式",
-	"@modePresetApplied": {"placeholders": {"name": {"type": "String"}}},
+	"@modePresetApplied": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"modePresetLocked": "此个人资料已锁定模式预设",
 	"modePresetIncognito": "无痕模式下不会保存预设。",
 	"modePresetSomeLocked": "部分预设已对此个人资料锁定。",
@@ -4620,7 +4852,13 @@
 	"accountDeleteSubtitle": "永久删除账户和云端数据",
 	"sourcePriorityDeadReason": "最近无法使用",
 	"sourcePriorityPlayedTimes": "已播放{count}次",
-	"@sourcePriorityPlayedTimes": {"placeholders": {"count": {"type": "int"}}},
+	"@sourcePriorityPlayedTimes": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"sourcePrioritySlow": "慢",
 	"sourcePriorityMoveFootnote": "移动来源可将其固定在你放置的位置。其余按实际对你有效的顺序排序。在其详情页面固定的标题会忽略此列表。",
 	"sourcePriorityDragFootnote": "拖动来源可将其固定在你放置的位置。其余按实际对你有效的顺序排序。在其详情页面固定的标题会忽略此列表。",
@@ -4635,9 +4873,21 @@
 	"sourcePriorityStopsHereMove": "Auto Resolve在此停止 · 将一个上移即可使用",
 	"sourcePriorityStopsHereDrag": "Auto Resolve在此停止 · 将一个向上拖动即可使用",
 	"sourcePriorityMoveUp": "上移{name}",
-	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
+	"@sourcePriorityMoveUp": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"sourcePriorityMoveDown": "下移{name}",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"@sourcePriorityMoveDown": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"authVerificationMisconfigured": "登录验证配置不正确",
 	"authLoadSignInOptionsFailed": "无法加载登录选项。请检查连接后重试。",
 	"authCheckEmailConfirm": "请查看邮箱确认账户，然后登录。",
@@ -4680,13 +4930,25 @@
 	"authAlreadyHaveAccount": "已经有账号了？",
 	"authCouldNotRestoreNames": "无法恢复两个名称。请检查你的连接。",
 	"authCouldNotOpenProviderSignIn": "无法打开 {provider} 登录。请检查连接后重试。",
-	"@authCouldNotOpenProviderSignIn": {"placeholders": {"provider": {"type": "String"}}},
+	"@authCouldNotOpenProviderSignIn": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"authCouldNotLoadOtherSignIn": "无法加载其他登录选项。",
 	"authOrContinueWith": "或使用以下方式继续",
 	"authLibraryBackupIncomplete": "资料库备份未完成。请重试。",
 	"authLibrarySyncIncomplete": "资料库同步未完成。请重试。",
 	"authSessionExpiredReconnect": "你的会话已过期。输入密码以重新连接 {account} 并同步你的资料库。",
-	"@authSessionExpiredReconnect": {"placeholders": {"account": {"type": "String"}}},
+	"@authSessionExpiredReconnect": {
+		"placeholders": {
+			"account": {
+				"type": "String"
+			}
+		}
+	},
 	"authConnectionReady": "连接已就绪",
 	"authCheckingConnection": "正在检查连接",
 	"authAllSetWelcomeBack": "一切就绪。欢迎回来！",
@@ -4719,29 +4981,125 @@
 	"restoreNotificationFailed": "一条通知",
 	"restoreProfileSourceListsFailed": "个人资料来源列表",
 	"restoreSourceReposFailed": "{name} 仓库",
-	"@restoreSourceReposFailed": {"placeholders": {"name": {"type": "String"}}},
+	"@restoreSourceReposFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceRepoFailed": "{name} 仓库：{detail}",
-	"@restoreSourceRepoFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceRepoFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreProviderRepoFailed": "提供商仓库：{detail}",
-	"@restoreProviderRepoFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreProviderRepoFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceRepositoryFailed": "{name} 仓库：{detail}",
-	"@restoreSourceRepositoryFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceRepositoryFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceExtensionFailed": "{name} 扩展：{detail}",
-	"@restoreSourceExtensionFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceExtensionFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceScraperFailed": "{name} 抓取器：{detail}",
-	"@restoreSourceScraperFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceScraperFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceExtensionUnclaimedFailed": "{name} 扩展：{detail}（个人资料尚未认领此仓库）",
-	"@restoreSourceExtensionUnclaimedFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceExtensionUnclaimedFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourcePluginFailed": "{name} 插件：{detail}",
-	"@restoreSourcePluginFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourcePluginFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceItemFailed": "{name} 来源：{detail}",
-	"@restoreSourceItemFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceItemFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreNovelSourceFailed": "小说来源：{detail}",
-	"@restoreNovelSourceFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreNovelSourceFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreProviderFailed": "提供商：{detail}",
-	"@restoreProviderFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreProviderFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSmartCollectionsRefused": "智能收藏：已恢复 {imported} 个，拒绝 {refused} 个（其他个人资料、损坏或超出上限）。",
-	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}},
+	"@restoreSmartCollectionsRefused": {
+		"placeholders": {
+			"imported": {
+				"type": "int"
+			},
+			"refused": {
+				"type": "int"
+			}
+		}
+	},
 	"stremioInstallInvalidUrl": "插件 URL 无效",
 	"stremioInstallUrlScheme": "插件 URL 必须以 http:// 或 https:// 开头",
 	"stremioInstallAlreadyInstalled": "插件已安装",
@@ -4866,6 +5224,12 @@
 	"resetPasswordBody": "请输入您的账户邮箱，我们将发送一个链接供您设置新密码。",
 	"addToCategory": "添加到分类",
 	"bulkRemoveConfirm": "从列表中移除 {count} 个标题？",
-	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"@bulkRemoveConfirm": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"libraryLabel": "资料库"
 }

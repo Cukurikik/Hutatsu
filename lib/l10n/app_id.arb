@@ -3108,7 +3108,13 @@
 	"seanimeInstallInvalidUrl": "Masukkan URL marketplace atau manifes https publik.",
 	"seanimeInstallNotMarketplace": "URL itu tidak mengembalikan marketplace Seanime.",
 	"seanimeInstallNoSupportedFiltered": "Marketplace itu tidak mencantumkan ekstensi yang didukung ({count} tersaring: hanya penyedia streaming online dan manga yang didukung).",
-	"@seanimeInstallNoSupportedFiltered": {"placeholders": {"count": {"type": "int"}}},
+	"@seanimeInstallNoSupportedFiltered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeInstallNoSupported": "Marketplace itu tidak mencantumkan ekstensi yang didukung.",
 	"seanimeInstallNotManifest": "URL itu tidak mengembalikan manifes ekstensi Seanime.",
 	"seanimeInstallManifestRefreshKept": "Manifes itu tidak dapat diperbarui; salinan terpasang dipertahankan.",
@@ -3116,12 +3122,24 @@
 	"seanimeInstallRepositoryRemoved": "Repositori ini telah dihapus.",
 	"seanimeInstallExtensionGone": "Ekstensi ini tidak lagi ada di repositori.",
 	"seanimeInstallUnsupportedLanguage": "Bahasa ekstensi tidak didukung: {detail}.",
-	"@seanimeInstallUnsupportedLanguage": {"placeholders": {"detail": {"type": "String"}}},
+	"@seanimeInstallUnsupportedLanguage": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"seanimeInstallFlaggedToggleOff": "Ekstensi ini ditandai 18+ dan tombol sumber 18+ mati.",
 	"seanimeInstallManifestNotJson": "Manifes ekstensi bukan JSON yang valid.",
 	"seanimeInstallCodeTooLarge": "Kode ekstensi terlalu besar.",
 	"seanimeInstallUnsupportedType": "Jenis ekstensi Seanime tidak didukung: {detail}. Hanya penyedia streaming online dan manga yang didukung.",
-	"@seanimeInstallUnsupportedType": {"placeholders": {"detail": {"type": "String"}}},
+	"@seanimeInstallUnsupportedType": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"seanimeInstallUnsupportedTypeUnknown": "Jenis ekstensi Seanime tidak didukung.",
 	"seanimeInstallManifestTypeMismatch": "Jenis manifes ekstensi tidak cocok dengan entri marketplace-nya.",
 	"seanimeInstallManifestNoId": "Manifes ekstensi tidak memiliki id.",
@@ -3133,7 +3151,13 @@
 	"seanimeInstallTimedOut": "Permintaan kehabisan waktu.",
 	"seanimeInstallFileTooLarge": "File itu terlalu besar.",
 	"seanimeInstallHttpStatus": "Host menjawab HTTP {status}.",
-	"@seanimeInstallHttpStatus": {"placeholders": {"status": {"type": "int"}}},
+	"@seanimeInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
 	"seanimeInstallRequestFailed": "Permintaan gagal.",
 	"seanimeInstallTooManyRedirects": "Terlalu banyak pengalihan.",
 	"shosetsuInstallInvalidUrl": "Masukkan URL repositori Shosetsu https publik.",
@@ -3142,7 +3166,16 @@
 	"shosetsuInstallRepositoryRemoved": "Repositori ini telah dihapus.",
 	"shosetsuInstallExtensionGone": "Ekstensi ini tidak lagi ada di repositori.",
 	"shosetsuInstallLibraryVersionUnsupported": "Ekstensi ini membutuhkan pustaka Shosetsu {version}; host ini mendukung {supported}.",
-	"@shosetsuInstallLibraryVersionUnsupported": {"placeholders": {"version": {"type": "String"}, "supported": {"type": "String"}}},
+	"@shosetsuInstallLibraryVersionUnsupported": {
+		"placeholders": {
+			"version": {
+				"type": "String"
+			},
+			"supported": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuInstallFlaggedToggleOff": "Ekstensi ini ditandai 18+ dan tombol sumber 18+ mati.",
 	"shosetsuInstallExtensionHashMismatch": "Ekstensi yang diunduh tidak cocok dengan hash yang dinyatakannya.",
 	"shosetsuInstallLibraryHashMismatch": "Pustaka yang diunduh tidak cocok dengan hash yang dinyatakannya.",
@@ -3153,14 +3186,26 @@
 	"shosetsuInstallHeaderVersionMismatch": "Versi header ekstensi tidak cocok dengan indeks.",
 	"shosetsuInstallHeaderLibraryVersionMismatch": "Versi pustaka header ekstensi tidak cocok dengan indeks.",
 	"shosetsuInstallMissingLibrary": "MissingExtensionLibrary: {detail}",
-	"@shosetsuInstallMissingLibrary": {"placeholders": {"detail": {"type": "String"}}},
+	"@shosetsuInstallMissingLibrary": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"shosetsuInstallNotIndex": "URL itu tidak mengembalikan indeks repositori Shosetsu.",
 	"shosetsuInstallOnlyPublicHttps": "Hanya URL https publik yang dapat ditambahkan.",
 	"shosetsuInstallRateLimited": "Host membatasi laju permintaan. Coba lagi nanti.",
 	"shosetsuInstallTimedOut": "Permintaan kehabisan waktu.",
 	"shosetsuInstallFileTooLarge": "File itu terlalu besar.",
 	"shosetsuInstallHttpStatus": "Host menjawab HTTP {status}.",
-	"@shosetsuInstallHttpStatus": {"placeholders": {"status": {"type": "int"}}},
+	"@shosetsuInstallHttpStatus": {
+		"placeholders": {
+			"status": {
+				"type": "int"
+			}
+		}
+	},
 	"shosetsuInstallRequestFailed": "Permintaan gagal.",
 	"shosetsuInstallTooManyRedirects": "Terlalu banyak pengalihan.",
 	"nuvioScrapersCount": "{count} scraper",
@@ -4412,7 +4457,16 @@
 	"meteredDownloadAnyway": "Tetap unduh",
 	"meteredWaitWifi": "Tunggu Wi-Fi",
 	"offlineReadySummary": "{ready} siap offline · {attention} perlu perhatian",
-	"@offlineReadySummary": {"placeholders": {"ready": {"type": "int"}, "attention": {"type": "int"}}},
+	"@offlineReadySummary": {
+		"placeholders": {
+			"ready": {
+				"type": "int"
+			},
+			"attention": {
+				"type": "int"
+			}
+		}
+	},
 	"echoLyricsEmpty": "Belum ada lirik. Impor file .lrc untuk lagu ini.",
 	"echoLyricsImport": "Impor .lrc",
 	"echoLyricsInvalid": "File itu tidak bisa dibaca sebagai lirik.",
@@ -4428,7 +4482,13 @@
 	"portableExportTitle": "Ekspor format terbuka?",
 	"portableExportWarning": "Berkas ini TIDAK terenkripsi: siapa pun yang mendapatkannya bisa membaca daftar, riwayat, dan pengaturan kamu. Kata sandi dan token tidak disertakan.",
 	"portableExportSaved": "{count, plural, one {{count} berkas ekspor tersimpan di Downloads/Hutatsu.} other {{count} berkas ekspor tersimpan di Downloads/Hutatsu.}}",
-	"@portableExportSaved": {"placeholders": {"count": {"type": "int"}}},
+	"@portableExportSaved": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"humanErrorOffline": "Tidak ada koneksi. Periksa internetmu, lalu coba lagi.",
 	"humanErrorTimeout": "Terlalu lama. Periksa koneksimu, lalu coba lagi.",
 	"humanErrorRateLimited": "Terlalu banyak permintaan saat ini. Tunggu sebentar, lalu coba lagi.",
@@ -4437,8 +4497,7 @@
 	"humanErrorServer": "Server sumber bermasalah. Tunggu sebentar, lalu coba lagi.",
 	"humanErrorInvalid": "Data itu tidak bisa dibaca. Periksa tautannya, atau coba sumber lain.",
 	"humanErrorStorage": "Hutatsu tidak bisa menyimpan ke perangkat ini. Bebaskan ruang, lalu coba lagi.",
-	"humanErrorUnknown": "Terjadi kesalahan. Coba lagi, atau coba sumber lain."
-,
+	"humanErrorUnknown": "Terjadi kesalahan. Coba lagi, atau coba sumber lain.",
 	"brightnessSwipe": "Geser kecerahan",
 	"volumeSwipe": "Geser volume",
 	"swapBrightnessVolumeSides": "Tukar sisi kecerahan dan volume",
@@ -4446,18 +4505,41 @@
 	"gestureSensitivityLow": "Rendah",
 	"gestureSensitivityNormal": "Normal",
 	"gestureSensitivityHigh": "Tinggi",
-	"modePresetTitle": "Mode preset"
-,
+	"modePresetTitle": "Mode preset",
 	"detailOfflineTitle": "Luring — menampilkan detail tersimpan",
 	"detailOfflineBody": "Tersimpan {saved}. Episode, chapter, dan progres mungkin belum terbaru sampai kamu terhubung lagi.",
-	"@detailOfflineBody": {"placeholders": {"saved": {"type": "String"}}},
+	"@detailOfflineBody": {
+		"placeholders": {
+			"saved": {
+				"type": "String"
+			}
+		}
+	},
 	"detailOfflineJustNow": "baru saja",
 	"detailOfflineMinutesAgo": "{minutes} mnt lalu",
-	"@detailOfflineMinutesAgo": {"placeholders": {"minutes": {"type": "int"}}},
+	"@detailOfflineMinutesAgo": {
+		"placeholders": {
+			"minutes": {
+				"type": "int"
+			}
+		}
+	},
 	"detailOfflineHoursAgo": "{hours} jam lalu",
-	"@detailOfflineHoursAgo": {"placeholders": {"hours": {"type": "int"}}},
+	"@detailOfflineHoursAgo": {
+		"placeholders": {
+			"hours": {
+				"type": "int"
+			}
+		}
+	},
 	"detailOfflineDaysAgo": "{days} hari lalu",
-	"@detailOfflineDaysAgo": {"placeholders": {"days": {"type": "int"}}},
+	"@detailOfflineDaysAgo": {
+		"placeholders": {
+			"days": {
+				"type": "int"
+			}
+		}
+	},
 	"music": "Musik",
 	"musicContinueListening": "Lanjut dengar",
 	"musicFavorites": "Favorit",
@@ -4477,12 +4559,27 @@
 	"musicDownloadUnavailable": "Unduh (belum aktif)",
 	"musicClearHistory": "Hapus",
 	"notificationsUnread": "Notifikasi, {count} belum dibaca",
-	"@notificationsUnread": {"placeholders": {"count": {"type": "int"}}},
+	"@notificationsUnread": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"markRead": "Tandai dibaca",
 	"inboxDownloadDone": "Unduhan selesai",
 	"inboxDownloadFailed": "Unduhan gagal",
 	"inboxExtensionsUpdatedBody": "{updated} diperbarui · {deferred} perlu konfirmasi di Sumber",
-	"@inboxExtensionsUpdatedBody": {"placeholders": {"updated": {"type": "int"}, "deferred": {"type": "int"}}},
+	"@inboxExtensionsUpdatedBody": {
+		"placeholders": {
+			"updated": {
+				"type": "int"
+			},
+			"deferred": {
+				"type": "int"
+			}
+		}
+	},
 	"inboxPrivateHidden": "Notifikasi disembunyikan dalam mode ini.",
 	"syncCenterTitle": "Sinkronisasi",
 	"syncCenterTileHint": "Status dan konflik sinkronisasi",
@@ -4491,11 +4588,29 @@
 	"syncCenterOtherDevicesBody": "Perangkat lain tidak terdaftar di aplikasi ini, jadi tidak bisa didaftar di sini. Perubahan dari perangkat lain muncul di bawah sebagai konflik, atau menahan lease profil selama perangkat itu menyinkronkan.",
 	"syncCenterLastSyncNever": "Belum pernah sinkron di perangkat ini",
 	"syncCenterLastSync": "Terakhir sinkron {time}",
-	"@syncCenterLastSync": {"placeholders": {"time": {"type": "String"}}},
+	"@syncCenterLastSync": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	},
 	"syncCenterPending": "{count} menunggu sinkron",
-	"@syncCenterPending": {"placeholders": {"count": {"type": "int"}}},
+	"@syncCenterPending": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterConflicts": "Konflik ({count})",
-	"@syncCenterConflicts": {"placeholders": {"count": {"type": "int"}}},
+	"@syncCenterConflicts": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterUpToDate": "Semua sudah sinkron",
 	"syncCenterSyncNow": "Sinkronkan sekarang",
 	"syncCenterSyncing": "Menyinkronkan…",
@@ -4515,9 +4630,21 @@
 	"syncCenterDeleted": "dihapus",
 	"syncCenterEdited": "diubah",
 	"syncCenterServerVersion": "versi {version}",
-	"@syncCenterServerVersion": {"placeholders": {"version": {"type": "int"}}},
+	"@syncCenterServerVersion": {
+		"placeholders": {
+			"version": {
+				"type": "int"
+			}
+		}
+	},
 	"syncCenterDetected": "terdeteksi {time}",
-	"@syncCenterDetected": {"placeholders": {"time": {"type": "String"}}},
+	"@syncCenterDetected": {
+		"placeholders": {
+			"time": {
+				"type": "String"
+			}
+		}
+	},
 	"syncCenterLeaseHeld": "Sebuah profil sedang dipakai di perangkat lain; sebagian perubahan menunggu.",
 	"syncCenterErrorGeneric": "Sinkron terakhir tidak selesai. Perubahan tetap antre di perangkat ini.",
 	"syncCollectionReadingHistory": "Riwayat bacaan",
@@ -4544,8 +4671,7 @@
 	"accessibilitySessionOnly": "Incognito aktif: perubahan hanya berlaku sesi ini dan tidak disimpan.",
 	"accessibilitySaved": "Pengaturan aksesibilitas disimpan",
 	"accessibilitySessionApplied": "Diterapkan hanya untuk sesi ini",
-	"accessibilityUnsaved": "Perubahan belum disimpan — hanya pratinjau sampai diterapkan"
-,
+	"accessibilityUnsaved": "Perubahan belum disimpan — hanya pratinjau sampai diterapkan",
 	"dataSaver": "Hemat Data",
 	"dataSaverSubtitle": "Satu saklar membatasi pemakaian data di semua permukaan",
 	"dataSaverBlurb": "Selama Hemat Data aktif, Hutatsu memakai lebih sedikit kuota di semua permukaan di bawah. Pengaturan tersimpanmu tidak diubah — mematikan Hemat Data mengembalikannya persis seperti semula.",
@@ -4554,8 +4680,7 @@
 	"dataSaverEffectImages": "Poster dan backdrop dimuat satu ukuran lebih kecil",
 	"dataSaverEffectDownloads": "Unduhan pintar dan torrent menunggu Wi-Fi",
 	"dataSaverEffectTrailer": "Trailer Detail tidak putar otomatis",
-	"dataSaverManualNote": "Memilih kualitas lebih tinggi manual di player tetap bisa — Hemat Data hanya membatasi pilihan otomatis."
-,
+	"dataSaverManualNote": "Memilih kualitas lebih tinggi manual di player tetap bisa — Hemat Data hanya membatasi pilihan otomatis.",
 	"scheduleExportFailed": "Kalender tidak dapat diekspor di perangkat ini.",
 	"managedExtensionsChangelog": "Catatan perubahan",
 	"echoLyricsTranslate": "Terjemahan",
@@ -4572,8 +4697,7 @@
 	"hapticIntensityLight": "Ringan",
 	"hapticIntensityFull": "Penuh",
 	"spoilerShieldUnavailableSubtitle": "Tidak tersedia sebelum profilmu termuat.",
-	"modeIndicatorOffline": "Luring"
-,
+	"modeIndicatorOffline": "Luring",
 	"themeAndColour": "Tema & warna",
 	"backgroundColour": "Warna latar",
 	"backgroundColourSubtitle": "Di belakang setiap layar; Beranda dan Detail memakai rona adaptif saat aktif. Tetap gelap agar teks terbaca",
@@ -4647,8 +4771,7 @@
 	"coachMarkSettingsSearchTitle": "Temukan pengaturan dengan cepat",
 	"coachMarkSettingsSearchBody": "Ketik di kotak pencarian di atas untuk langsung menuju pengaturan tanpa membuka semua bagian.",
 	"coachMarkDownloadsTitle": "Unduhanmu ada di sini",
-	"coachMarkDownloadsBody": "Episode dan bab yang kamu unduh tampil di sini dan bisa diputar offline. Buka judul untuk mengelola episodenya."
-,
+	"coachMarkDownloadsBody": "Episode dan bab yang kamu unduh tampil di sini dan bisa diputar offline. Buka judul untuk mengelola episodenya.",
 	"globalCatalog": "Katalog global",
 	"globalCatalogUnavailable": "Katalog global tidak dapat dijangkau.",
 	"detailEpisodeSourceMatrixTitle": "Ketersediaan episode × sumber",
@@ -4661,16 +4784,34 @@
 	"detailEpisodeSourceSubtitleNone": "tidak ada di sumber ini",
 	"detailEpisodeSourceAudioUnknown": "belum diketahui",
 	"detailEpisodeSourceUnknownEpisodes": "{count} episode belum dicek",
-	"@detailEpisodeSourceUnknownEpisodes": {"placeholders": {"count": {"type": "int"}}},
+	"@detailEpisodeSourceUnknownEpisodes": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"detailEpisodeSourceMoreSources": "{count} sumber lain yang diketahui tidak ditampilkan",
-	"@detailEpisodeSourceMoreSources": {"placeholders": {"count": {"type": "int"}}},
+	"@detailEpisodeSourceMoreSources": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"localLibraryTitle": "Perpustakaan lokal",
 	"localLibrarySubtitle": "Berkas EPUB, CBZ, dan PDF di perangkat ini",
 	"localLibraryImport": "Impor buku",
 	"localLibraryEmpty": "Belum ada buku lokal. Impor berkas EPUB, CBZ, atau PDF.",
 	"localLibraryGateClosed": "Perpustakaan lokal tidak tersedia untuk profil ini saat ini.",
 	"localLibraryNoReader": "Belum ada pembaca untuk {format}. Berkas tetap tersimpan di perpustakaan lokalmu.",
-	"@localLibraryNoReader": {"placeholders": {"format": {"type": "String"}}},
+	"@localLibraryNoReader": {
+		"placeholders": {
+			"format": {
+				"type": "String"
+			}
+		}
+	},
 	"localLibraryDeleteTitle": "Hapus buku ini?",
 	"localLibraryDeleteBody": "Berkas hasil impor akan dihapus dari perangkat ini.",
 	"localLibraryDeleteFailed": "Buku itu tidak bisa dihapus.",
@@ -4696,7 +4837,9 @@
 	"supportCooldown": "Tunggu {seconds} dtk",
 	"@supportCooldown": {
 		"placeholders": {
-			"seconds": { "type": "int" }
+			"seconds": {
+				"type": "int"
+			}
 		}
 	},
 	"statsStreakToggle": "Tampilkan runtutan",
@@ -4719,8 +4862,13 @@
 	"passwordFair": "Cukup",
 	"passwordStrong": "Kuat",
 	"passwordVeryStrong": "Sangat kuat",
-	"@continueWithProvider": {"placeholders": {"provider": {"type": "String"}}}
-,
+	"@continueWithProvider": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"navStyleSection": "Gaya navigasi",
 	"navStyleDock": "Dock",
 	"navStyleLiquidGlass": "Kaca cair",
@@ -4798,9 +4946,21 @@
 	"profileTurnOffWhoWatchingBody": "Aplikasi akan langsung membuka profil aktif — tanpa PIN saat dibuka. PIN profil tetap aktif untuk berganti profil di dalam aplikasi.",
 	"profileDeleteTitle": "Hapus profil?",
 	"profileDeleteBody": "Hapus {name} beserta daftar tersimpan dan progresnya dari akun ini?",
-	"@profileDeleteBody": {"placeholders": {"name": {"type": "String"}}},
+	"@profileDeleteBody": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileRecoveryTitle": "{name} hanya ada di ponsel ini",
-	"@profileRecoveryTitle": {"placeholders": {"name": {"type": "String"}}},
+	"@profileRecoveryTitle": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileRecoveryBody": "Profil ini tidak ada di sinkronisasi cloud. Mungkin dibuat saat offline atau dihapus di perangkat lain. Pulihkan hanya jika kamu ingin profil ini ada di semua perangkatmu. Data lokalnya aman apa pun pilihanmu.",
 	"profileDontAskAgain": "Jangan tanya lagi",
 	"profileRestoreToCloud": "Pulihkan ke cloud",
@@ -4808,7 +4968,13 @@
 	"profileWhoWatching": "Siapa yang menonton?",
 	"profilePickUpLeftOff": "Lanjutkan dari tempat terakhir.",
 	"profileReadyNextWatch": "Siap menonton berikutnya, {name}?",
-	"@profileReadyNextWatch": {"placeholders": {"name": {"type": "String"}}},
+	"@profileReadyNextWatch": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileChooseWhoWatching": "Pilih siapa yang menonton. Setiap profil punya daftar dan progresnya sendiri.",
 	"profileAskWhoOnLaunch": "Tanya siapa yang menonton saat aplikasi dibuka",
 	"profileAskWhoOnLaunchSubtitle": "Jika mati, aplikasi langsung membuka profil aktif, meskipun punya PIN.",
@@ -4816,28 +4982,64 @@
 	"profileAskOnLaunchSubtitle": "Tampilkan pemilih profil saat aplikasi dibuka.",
 	"profileCreateAnother": "Buat profil lain di akun ini",
 	"profileMaxReachedCount": "Maksimum {max} profil tercapai",
-	"@profileMaxReachedCount": {"placeholders": {"max": {"type": "int"}}},
+	"@profileMaxReachedCount": {
+		"placeholders": {
+			"max": {
+				"type": "int"
+			}
+		}
+	},
 	"profileMaxReached": "Jumlah profil maksimum tercapai",
 	"profileManageProfiles": "Kelola profil",
 	"profileOtherProfiles": "Profil lain",
 	"profileCurrentProfile": "Profil saat ini",
 	"profileSwitchProfileAction": "Ganti profil",
 	"profileRecover": "Pulihkan {name}",
-	"@profileRecover": {"placeholders": {"name": {"type": "String"}}},
+	"@profileRecover": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileAvailableDeviceOnly": "Hanya tersedia di perangkat ini",
 	"profileLockedProfile": "Profil terkunci",
 	"profileSelectProfile": "Pilih profil {name}",
-	"@profileSelectProfile": {"placeholders": {"name": {"type": "String"}}},
+	"@profileSelectProfile": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileEditNamed": "Edit {name}",
-	"@profileEditNamed": {"placeholders": {"name": {"type": "String"}}},
+	"@profileEditNamed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileDeleteNamed": "Hapus {name}",
-	"@profileDeleteNamed": {"placeholders": {"name": {"type": "String"}}},
+	"@profileDeleteNamed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"profileDefaultProfile": "Profil bawaan",
 	"profileLockSaveRecoveryCode": "Simpan kode pemulihan Anda",
 	"profileLockRecoveryCodePrivateBody": "Jaga kode ini tetap rahasia. Anda memerlukannya jika lupa PIN profil ini. Mengganti PIN akan mengganti kode ini.",
 	"profileLockSavedIt": "Sudah saya simpan",
 	"profileLockDigitsEntered": "{count} digit dimasukkan",
-	"@profileLockDigitsEntered": {"placeholders": {"count": {"type": "int"}}},
+	"@profileLockDigitsEntered": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockBackspace": "Hapus mundur",
 	"profileLockEnter46DigitPin": "Masukkan PIN 4 atau 6 digit.",
 	"profileLockPreviousPinBody": "Jika perangkat ini memakai PIN berbeda sebelum sinkronisasi, masukkan PIN sebelumnya juga.",
@@ -4845,7 +5047,13 @@
 	"profileLockForgotPin": "Lupa PIN?",
 	"profileLockEnterCurrentPin": "Masukkan PIN Anda saat ini.",
 	"profileLockEnterAllDigits": "Masukkan semua {length} digit.",
-	"@profileLockEnterAllDigits": {"placeholders": {"length": {"type": "int"}}},
+	"@profileLockEnterAllDigits": {
+		"placeholders": {
+			"length": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockChoose46DigitPin": "Pilih PIN 4 atau 6 digit.",
 	"profileLockRemoveTitle": "Hapus kunci profil",
 	"profileLockEnableFingerprint": "Aktifkan sidik jari",
@@ -4856,7 +5064,13 @@
 	"profileLockFingerprintBody": "PIN Anda tetap berfungsi. Perangkat lain mempertahankan pengaturannya sendiri.",
 	"profileLockChoosePinLength": "Pilih panjang PIN Anda",
 	"profileLockDigitsCount": "{length} digit",
-	"@profileLockDigitsCount": {"placeholders": {"length": {"type": "int"}}},
+	"@profileLockDigitsCount": {
+		"placeholders": {
+			"length": {
+				"type": "int"
+			}
+		}
+	},
 	"profileLockUseKeypad": "Gunakan keypad PIN",
 	"profileLockUseLegacyPin": "Gunakan PIN lama",
 	"profileLockEditCurrentPin": "Edit PIN saat ini",
@@ -4879,7 +5093,13 @@
 	"accountDeleteUnavailableProfile": "Penghapusan tidak tersedia di profil atau mode ini. Akun Anda tidak dihapus.",
 	"accountDeleteTitle": "Hapus akun",
 	"accountDeleteBody": "Ini menghapus permanen akun Hutatsu Anda ({email}), semua profil, perpustakaan, riwayat, dan data cloud, serta menghapus akun ini dari perangkat ini. Ini tidak dapat dibatalkan. Ekspor data Anda dulu jika ingin salinannya.",
-	"@accountDeleteBody": {"placeholders": {"email": {"type": "String"}}},
+	"@accountDeleteBody": {
+		"placeholders": {
+			"email": {
+				"type": "String"
+			}
+		}
+	},
 	"accountDeleteTypeEmail": "Ketik email Anda untuk konfirmasi",
 	"accountDeleteTwoFactorCode": "Kode dua faktor",
 	"accountDeleteMfaUnavailable": "Tidak dapat memeriksa status dua faktor, jadi penghapusan tidak tersedia saat ini. Akun Anda tidak dihapus.",
@@ -4889,10 +5109,22 @@
 	"modePresetSaver": "Hemat",
 	"modePresetLight": "Ringan",
 	"modePresetApplyTitle": "Mode {name}",
-	"@modePresetApplyTitle": {"placeholders": {"name": {"type": "String"}}},
+	"@modePresetApplyTitle": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"modePresetApplyBody": "Terapkan preset ini ke kualitas pemutaran, putar otomatis, trailer, dan pengaturan lompat? Baris individual tetap bisa diubah sesudahnya.",
 	"modePresetApplied": "Mode {name} diterapkan",
-	"@modePresetApplied": {"placeholders": {"name": {"type": "String"}}},
+	"@modePresetApplied": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"modePresetLocked": "Preset mode terkunci untuk profil ini",
 	"modePresetIncognito": "Preset tidak disimpan dalam mode samaran.",
 	"modePresetSomeLocked": "Beberapa preset terkunci untuk profil ini.",
@@ -4913,7 +5145,13 @@
 	"accountDeleteSubtitle": "Hapus akun dan data cloud secara permanen",
 	"sourcePriorityDeadReason": "belum lama ini tidak bekerja",
 	"sourcePriorityPlayedTimes": "diputar {count} kali",
-	"@sourcePriorityPlayedTimes": {"placeholders": {"count": {"type": "int"}}},
+	"@sourcePriorityPlayedTimes": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"sourcePrioritySlow": "lambat",
 	"sourcePriorityMoveFootnote": "Pindahkan sumber untuk mempertahankannya di posisi yang kamu letakkan. Sisanya diurutkan menurut yang benar-benar bekerja untukmu. Judul yang disematkan dari layar Detail-nya sendiri mengabaikan daftar ini.",
 	"sourcePriorityDragFootnote": "Seret sumber untuk mempertahankannya di posisi yang kamu letakkan. Sisanya diurutkan menurut yang benar-benar bekerja untukmu. Judul yang disematkan dari layar Detail-nya sendiri mengabaikan daftar ini.",
@@ -4928,9 +5166,21 @@
 	"sourcePriorityStopsHereMove": "Auto Resolve berhenti di sini · pindahkan satu ke atas untuk memakainya",
 	"sourcePriorityStopsHereDrag": "Auto Resolve berhenti di sini · seret satu ke atas untuk memakainya",
 	"sourcePriorityMoveUp": "Pindahkan {name} ke atas",
-	"@sourcePriorityMoveUp": {"placeholders": {"name": {"type": "String"}}},
+	"@sourcePriorityMoveUp": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"sourcePriorityMoveDown": "Pindahkan {name} ke bawah",
-	"@sourcePriorityMoveDown": {"placeholders": {"name": {"type": "String"}}},
+	"@sourcePriorityMoveDown": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"authVerificationMisconfigured": "Verifikasi masuk tidak dikonfigurasi dengan benar",
 	"authLoadSignInOptionsFailed": "Tidak bisa memuat pilihan masuk. Periksa koneksi lalu coba lagi.",
 	"authCheckEmailConfirm": "Periksa email untuk mengonfirmasi akun, lalu masuk.",
@@ -4973,13 +5223,25 @@
 	"authAlreadyHaveAccount": "Sudah punya akun?",
 	"authCouldNotRestoreNames": "Tidak bisa memulihkan kedua nama. Periksa koneksimu.",
 	"authCouldNotOpenProviderSignIn": "Tidak bisa membuka masuk {provider}. Periksa koneksimu lalu coba lagi.",
-	"@authCouldNotOpenProviderSignIn": {"placeholders": {"provider": {"type": "String"}}},
+	"@authCouldNotOpenProviderSignIn": {
+		"placeholders": {
+			"provider": {
+				"type": "String"
+			}
+		}
+	},
 	"authCouldNotLoadOtherSignIn": "Tidak bisa memuat opsi masuk lainnya.",
 	"authOrContinueWith": "atau lanjutkan dengan",
 	"authLibraryBackupIncomplete": "Cadangan perpustakaan belum lengkap. Coba lagi.",
 	"authLibrarySyncIncomplete": "Sinkronisasi perpustakaan belum lengkap. Coba lagi.",
 	"authSessionExpiredReconnect": "Sesimu kedaluwarsa. Masukkan kata sandimu untuk menyambungkan lagi {account} dan menyinkronkan perpustakaanmu.",
-	"@authSessionExpiredReconnect": {"placeholders": {"account": {"type": "String"}}},
+	"@authSessionExpiredReconnect": {
+		"placeholders": {
+			"account": {
+				"type": "String"
+			}
+		}
+	},
 	"authConnectionReady": "Koneksi siap",
 	"authCheckingConnection": "Memeriksa koneksi",
 	"authAllSetWelcomeBack": "Semua siap. Selamat datang kembali!",
@@ -5012,29 +5274,125 @@
 	"restoreNotificationFailed": "Sebuah notifikasi",
 	"restoreProfileSourceListsFailed": "Daftar sumber profil",
 	"restoreSourceReposFailed": "Repo {name}",
-	"@restoreSourceReposFailed": {"placeholders": {"name": {"type": "String"}}},
+	"@restoreSourceReposFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceRepoFailed": "Repo {name}: {detail}",
-	"@restoreSourceRepoFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceRepoFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreProviderRepoFailed": "Repo penyedia: {detail}",
-	"@restoreProviderRepoFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreProviderRepoFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceRepositoryFailed": "Repositori {name}: {detail}",
-	"@restoreSourceRepositoryFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceRepositoryFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceExtensionFailed": "Ekstensi {name}: {detail}",
-	"@restoreSourceExtensionFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceExtensionFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceScraperFailed": "Scraper {name}: {detail}",
-	"@restoreSourceScraperFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceScraperFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceExtensionUnclaimedFailed": "Ekstensi {name}: {detail} (profil belum mengklaim repositori ini)",
-	"@restoreSourceExtensionUnclaimedFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceExtensionUnclaimedFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourcePluginFailed": "Plugin {name}: {detail}",
-	"@restoreSourcePluginFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourcePluginFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSourceItemFailed": "Sumber {name}: {detail}",
-	"@restoreSourceItemFailed": {"placeholders": {"name": {"type": "String"}, "detail": {"type": "String"}}},
+	"@restoreSourceItemFailed": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreNovelSourceFailed": "Sumber novel: {detail}",
-	"@restoreNovelSourceFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreNovelSourceFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreProviderFailed": "Penyedia: {detail}",
-	"@restoreProviderFailed": {"placeholders": {"detail": {"type": "String"}}},
+	"@restoreProviderFailed": {
+		"placeholders": {
+			"detail": {
+				"type": "String"
+			}
+		}
+	},
 	"restoreSmartCollectionsRefused": "Koleksi pintar: {imported} dipulihkan, {refused} ditolak (profil lain, rusak, atau melebihi batas).",
-	"@restoreSmartCollectionsRefused": {"placeholders": {"imported": {"type": "int"}, "refused": {"type": "int"}}},
+	"@restoreSmartCollectionsRefused": {
+		"placeholders": {
+			"imported": {
+				"type": "int"
+			},
+			"refused": {
+				"type": "int"
+			}
+		}
+	},
 	"stremioInstallInvalidUrl": "URL addon tidak valid",
 	"stremioInstallUrlScheme": "URL addon harus diawali http:// atau https://",
 	"stremioInstallAlreadyInstalled": "addon sudah terpasang",
@@ -5159,6 +5517,12 @@
 	"resetPasswordBody": "Masukkan email akunmu dan kami akan mengirim tautan untuk membuat kata sandi baru.",
 	"addToCategory": "Tambah ke kategori",
 	"bulkRemoveConfirm": "Hapus {count} judul dari daftar Anda?",
-	"@bulkRemoveConfirm": {"placeholders": {"count": {"type": "int"}}},
+	"@bulkRemoveConfirm": {
+		"placeholders": {
+			"count": {
+				"type": "int"
+			}
+		}
+	},
 	"libraryLabel": "Pustaka"
 }

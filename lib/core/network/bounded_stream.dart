@@ -32,18 +32,34 @@ Future<List<int>> readStreamBounded(
   late final StreamSubscription<List<int>> sub;
   Timer? timer;
 
+  void abandon() {
+    try {
+      onAbandon?.call();
+    } catch (_) {
+      // Cutting the sender off is best-effort: a throwing cancel
+      // must never swallow the bounded-read error itself.
+    }
+  }
+
   void fail(BoundedStreamFailure failure) {
     if (completer.isCompleted) return;
     timer?.cancel();
-    onAbandon?.call();
+    abandon();
     unawaited(sub.cancel());
     completer.completeError(BoundedStreamException(failure));
   }
 
   final remaining = deadline.difference(DateTime.now());
-  if (remaining <= Duration.zero) {
+  if (maxBytes < 0 || remaining <= Duration.zero) {
+    // Already over budget before subscribing: still abandon, or a
+    // Dio body keeps downloading into its sink uncut.
+    abandon();
     return Future.error(
-      const BoundedStreamException(BoundedStreamFailure.timedOut),
+      BoundedStreamException(
+        maxBytes < 0
+            ? BoundedStreamFailure.tooLarge
+            : BoundedStreamFailure.timedOut,
+      ),
     );
   }
   timer = Timer(

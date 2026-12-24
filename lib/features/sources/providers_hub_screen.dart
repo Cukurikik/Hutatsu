@@ -41,6 +41,7 @@ import 'hutatsu_site_ext_screen.dart';
 import 'hutatsu_site_ext_wiring.dart';
 import '../../core/hutatsu_site_ext/hutatsu_site_ext.dart';
 import 'managed_extension_catalog_screen.dart';
+import 'cloudflare_ext_catalog_wiring.dart';
 import 'shosetsu_sources_screen.dart';
 import 'tsundoku_sources_screen.dart';
 import 'ireader_sources_screen.dart';
@@ -271,6 +272,22 @@ class _HubPhoneView extends StatelessWidget {
               (nav) => nav.push<void>(
                 MaterialPageRoute(
                   builder: (_) => const ManagedExtensionCatalogScreen(),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _EcoRow(
+            icon: Icons.inventory_2_outlined,
+            title: 'Katalog Paket Hutatsu',
+            desc: 'Index Cloudflare terverifikasi tanda tangan Ed25519',
+            info: 'Kandidat bawaan ditandai · pasang belum tersedia',
+            active: false,
+            updateCount: 0,
+            onTap: () => open(
+              (nav) => nav.push<void>(
+                MaterialPageRoute(
+                  builder: (_) => cloudflareExtCatalogScreen(),
                 ),
               ),
             ),
@@ -1069,6 +1086,18 @@ class _HubTvViewState extends State<_HubTvView> {
                           MaterialPageRoute(
                             builder: (_) =>
                                 const ManagedExtensionCatalogScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    row(
+                      icon: Icons.inventory_2_outlined,
+                      title: 'Katalog Paket Hutatsu',
+                      subtitle: 'Index Cloudflare terverifikasi Ed25519',
+                      onTap: () => _openRoute(
+                        (nav) => nav.push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => cloudflareExtCatalogScreen(),
                           ),
                         ),
                       ),

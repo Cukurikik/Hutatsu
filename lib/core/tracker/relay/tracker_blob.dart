@@ -8,6 +8,14 @@ part 'tracker_blob.g.dart';
 /// and copied each session map with [Map.from], so a Hive-decoded
 /// `Map<dynamic, dynamic>` reads exactly like a JSON-decoded one. The
 /// generated cast would throw on both; keep the old tolerance verbatim.
+/// S112 jarum112: version fail-closed — num finite saja
+/// (truncasi double lama utuh); cast generated mentah
+/// throw pada v 1e999/string/bool dan meruntuhkan decode
+/// blob utuh termasuk trackers sah. Sisanya 0 seperti
+/// missing/null lama.
+int _versionFromJson(Object? value) =>
+    value is num && value.isFinite ? value.toInt() : 0;
+
 Map<String, Map<String, dynamic>> _trackersFromJson(Object? value) =>
     ((value as Map?) ?? const {}).map(
       (k, v) => MapEntry(k as String, Map<String, dynamic>.from(v as Map)),
@@ -22,7 +30,7 @@ class TrackerBlob {
 
   static const int currentVersion = 1;
 
-  @JsonKey(name: 'v', defaultValue: 0)
+  @JsonKey(name: 'v', fromJson: _versionFromJson)
   final int version;
   @JsonKey(fromJson: _trackersFromJson)
   final Map<String, Map<String, dynamic>> trackers;

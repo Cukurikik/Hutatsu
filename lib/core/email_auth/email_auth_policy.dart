@@ -381,6 +381,10 @@ EmailRedemption redeemEmailToken({
   if (!token.wellFormed || !_sha256HexRe.hasMatch(presentedHash)) {
     return EmailRedemption.malformed;
   }
+  // S124 jarum124: token belum terbit (now < issuedAt,
+  // jam miring/catatan masa depan) fail-closed — jendela
+  // redeem hanya [issuedAt, expiresAt).
+  if (now.isBefore(token.issuedAt)) return EmailRedemption.malformed;
   if (!constantTimeEquals(token.tokenHash, presentedHash)) {
     return EmailRedemption.malformed;
   }

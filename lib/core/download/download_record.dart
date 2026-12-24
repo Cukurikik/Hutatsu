@@ -22,6 +22,17 @@ DownloadStatus _statusFromName(String? n) => DownloadStatus.values.firstWhere(
   orElse: () => DownloadStatus.queued,
 );
 
+
+// Persisted records can be corrupt (older schema, partial write, manual
+// edit): a mistyped field must fail closed to its default instead of
+// throwing in a cast and aborting the whole downloads-box load.
+Map<String, dynamic> _stringKeyed(Map raw) => {
+  for (final e in raw.entries)
+    if (e.key is String) e.key as String: e.value,
+};
+String? _strOrNull(Object? v) => v is String ? v : null;
+num? _numOrNull(Object? v) => v is num ? v : null;
+
 /// A subtitle track saved to disk alongside a download, so soft-subbed sources
 /// (e.g. HiAnime — the video stream carries no burned-in text) still have
 /// subtitles offline. [path] is a local file the player loads via
@@ -53,12 +64,12 @@ class OfflineSubtitle {
   };
 
   factory OfflineSubtitle.fromMap(Map raw) {
-    final m = Map<String, dynamic>.from(raw);
+    final m = _stringKeyed(raw);
     return OfflineSubtitle(
-      lang: m['lang'] as String? ?? 'Sub',
-      label: m['label'] as String?,
-      path: m['path'] as String? ?? '',
-      publicPath: m['publicPath'] as String?,
+      lang: _strOrNull(m['lang']) ?? 'Sub',
+      label: _strOrNull(m['label']),
+      path: _strOrNull(m['path']) ?? '',
+      publicPath: _strOrNull(m['publicPath']),
       isDefault: m['default'] == true,
     );
   }
@@ -307,49 +318,57 @@ class DownloadRecord {
   };
 
   factory DownloadRecord.fromMap(Map raw) {
-    final m = Map<String, dynamic>.from(raw);
+    final m = _stringKeyed(raw);
+    final headers = m['coverHeaders'];
+    final subs = m['subtitles'];
     return DownloadRecord(
-      id: EntityId(m['id'] as String),
-      sourceId: SourceId(m['sourceId'] as String? ?? ''),
-      showId: ShowId(m['showId'] as String? ?? ''),
-      showTitle: m['showTitle'] as String? ?? '',
-      cover: ImageUrl.fromNullable(m['cover'] as String?),
-      coverHeaders: (m['coverHeaders'] as Map?)?.map(
-        (k, v) => MapEntry('$k', '$v'),
+      id: EntityId(_strOrNull(m['id']) ?? ''),
+      sourceId: SourceId(_strOrNull(m['sourceId']) ?? ''),
+      showId: ShowId(_strOrNull(m['showId']) ?? ''),
+      showTitle: _strOrNull(m['showTitle']) ?? '',
+      cover: ImageUrl.fromNullable(_strOrNull(m['cover'])),
+      coverHeaders: headers is Map
+          ? {
+              for (final e in headers.entries)
+                if (e.key is String && e.value is String)
+                  e.key as String: e.value as String,
+            }
+          : null,
+      showUrl: ShowUrl(_strOrNull(m['showUrl']) ?? ''),
+      episodeId: EpisodeId(_strOrNull(m['episodeId']) ?? ''),
+      episodeUrl: EpisodeUrl(_strOrNull(m['episodeUrl']) ?? ''),
+      episodeNumber: _numOrNull(m['episodeNumber'])?.toDouble(),
+      episodeSeason: _numOrNull(m['episodeSeason'])?.toInt(),
+      episodeTitle: _strOrNull(m['episodeTitle']) ?? '',
+      episodeThumbnail: ImageUrl.fromNullable(
+        _strOrNull(m['episodeThumbnail']),
       ),
-      showUrl: ShowUrl(m['showUrl'] as String? ?? ''),
-      episodeId: EpisodeId(m['episodeId'] as String? ?? ''),
-      episodeUrl: EpisodeUrl(m['episodeUrl'] as String? ?? ''),
-      episodeNumber: (m['episodeNumber'] as num?)?.toDouble(),
-      episodeSeason: (m['episodeSeason'] as num?)?.toInt(),
-      episodeTitle: m['episodeTitle'] as String? ?? '',
-      episodeThumbnail: ImageUrl.fromNullable(m['episodeThumbnail'] as String?),
-      category: m['category'] as String? ?? 'sub',
-      quality: m['quality'] as String? ?? 'best',
-      status: _statusFromName(m['status'] as String?),
-      progress: (m['progress'] as num?)?.toDouble() ?? 0,
-      bytesTotal: (m['bytesTotal'] as num?)?.toInt() ?? 0,
-      partialBytes: (m['partialBytes'] as num?)?.toInt() ?? 0,
-      filePath: m['filePath'] as String?,
-      supersededPath: m['supersededPath'] as String?,
-      error: m['error'] as String?,
-      subtitles: ((m['subtitles'] as List?) ?? const [])
+      category: _strOrNull(m['category']) ?? 'sub',
+      quality: _strOrNull(m['quality']) ?? 'best',
+      status: _statusFromName(_strOrNull(m['status'])),
+      progress: _numOrNull(m['progress'])?.toDouble() ?? 0,
+      bytesTotal: _numOrNull(m['bytesTotal'])?.toInt() ?? 0,
+      partialBytes: _numOrNull(m['partialBytes'])?.toInt() ?? 0,
+      filePath: _strOrNull(m['filePath']),
+      supersededPath: _strOrNull(m['supersededPath']),
+      error: _strOrNull(m['error']),
+      subtitles: (subs is List ? subs : const [])
           .whereType<Map>()
           .map(OfflineSubtitle.fromMap)
           .where((s) => s.path.isNotEmpty)
           .toList(),
-      malId: MalId.fromNullable((m['malId'] as num?)?.toInt()),
-      isTorrent: (m['isTorrent'] as bool?) ?? false,
+      malId: MalId.fromNullable(_numOrNull(m['malId'])?.toInt()),
+      isTorrent: m['isTorrent'] == true,
       isHls: m['isHls'] == true,
-      createdAt: (m['createdAt'] as num?)?.toInt() ?? 0,
-      origin: DownloadOrigin.fromName(m['origin'] as String?),
-      profileId: ProfileId.fromNullable(m['profileId'] as String?),
+      createdAt: _numOrNull(m['createdAt'])?.toInt() ?? 0,
+      origin: DownloadOrigin.fromName(_strOrNull(m['origin'])),
+      profileId: ProfileId.fromNullable(_strOrNull(m['profileId'])),
       pinned: m['pinned'] == true,
-      smartAttempts: (m['smartAttempts'] as num?)?.toInt() ?? 0,
-      nextRetryAtMs: (m['nextRetryAtMs'] as num?)?.toInt(),
-      finishedObservedAtMs: (m['finishedObservedAtMs'] as num?)?.toInt(),
+      smartAttempts: _numOrNull(m['smartAttempts'])?.toInt() ?? 0,
+      nextRetryAtMs: _numOrNull(m['nextRetryAtMs'])?.toInt(),
+      finishedObservedAtMs: _numOrNull(m['finishedObservedAtMs'])?.toInt(),
       deferredMetered: m['deferredMetered'] == true,
-      queuePriority: (m['queuePriority'] as num?)?.toInt(),
+      queuePriority: _numOrNull(m['queuePriority'])?.toInt(),
     );
   }
 }

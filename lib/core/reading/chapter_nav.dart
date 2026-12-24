@@ -28,10 +28,10 @@ int? adjacentChapterIndex(
     if (scanlatorLabel(chapters[i].scanlator) == group) return i;
   }
 
-  final n = current.number;
+  final n = _validChapterNumber(current.number);
   if (n != null) {
     for (var i = from + step; i >= 0 && i < chapters.length; i += step) {
-      final m = chapters[i].number;
+      final m = _validChapterNumber(chapters[i].number);
       if (m == null) continue;
       if (step > 0 ? m > n : m < n) return i;
     }
@@ -51,7 +51,7 @@ int? adjacentChapterIndex(
 /// is only a fallback for a source that numbers nothing.
 String chapterNumberLabel(List<Episode> chapters, int index) {
   if (index < 0 || index >= chapters.length) return '${index + 1}';
-  final n = chapters[index].number;
+  final n = _validChapterNumber(chapters[index].number);
   if (n == null) return '${index + 1}';
   return n == n.truncateToDouble() ? '${n.toInt()}' : '$n';
 }
@@ -62,7 +62,7 @@ String chapterCountLabel(List<Episode> chapters) {
   var highest = 0.0;
   var numbered = false;
   for (final c in chapters) {
-    final n = c.number;
+    final n = _validChapterNumber(c.number);
     if (n == null) continue;
     numbered = true;
     if (n > highest) highest = n;
@@ -85,3 +85,13 @@ bool hasNextChapter(List<Episode> chapters, int index) =>
 /// Whether a previous chapter actually exists from [index].
 bool hasPrevChapter(List<Episode> chapters, int index) =>
     adjacentChapterIndex(chapters, index, step: -1) != null;
+/// A source-reported chapter number fit to order or print, or null.
+///
+/// The number is whatever the source sent: JSON `1e999` decodes to
+/// Infinity (whose `toInt()` throws mid-build), a sentinel `-1` or a
+/// NaN is not a chapter, and an absurd magnitude only saturates the
+/// label. Those read as unnumbered — the row-position fallback the
+/// unnumbered paths already use. Zero (prologue/special) and
+/// fractions (10.5) stay valid.
+double? _validChapterNumber(double? n) =>
+    (n != null && n.isFinite && n >= 0 && n <= 999999) ? n : null;

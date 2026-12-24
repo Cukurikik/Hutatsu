@@ -16,6 +16,7 @@ import '../models/provider_info.dart';
 import '../models/watch_status.dart';
 import '../platform/apple_tv.dart';
 import 'tracker.dart';
+import 'tracker_avatar_url.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// Exchanges an OAuth authorization [code] for a BetaSeries access token.
@@ -26,6 +27,55 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// Returns null on any failure. Implementations must never log the code or
 /// the returned token.
 typedef BetaSeriesCodeExchange = Future<String?> Function(String code);
+
+/// jarum146: the betaseries box may already be open as a
+/// typed box, or not open at all. A plain Hive.box call
+/// then throws HiveError, aborting the S48 fail-closed
+/// session reads (disconnected / defaults, never a cast
+/// throw) and every write/delete. Only the untyped /
+/// Object spellings can hold our mixed session values;
+/// any other open type (or closed) reads as the caller's
+/// default and writes/deletes are zero-write, foreign
+/// box untouched.
+class _BetaSeriesBox {
+  const _BetaSeriesBox();
+
+  Box<dynamic>? get _raw {
+    if (!Hive.isBoxOpen(BetaSeriesService.boxName)) return null;
+    try {
+      return Hive.box<dynamic>(BetaSeriesService.boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(BetaSeriesService.boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(BetaSeriesService.boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  dynamic get(dynamic key, {dynamic defaultValue}) =>
+      _raw?.get(key, defaultValue: defaultValue) ?? defaultValue;
+
+  Future<void> put(dynamic key, dynamic value) async {
+    await _raw?.put(key, value);
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _raw?.delete(key);
+  }
+
+  Iterable<dynamic> get keys => _raw?.keys ?? const <dynamic>[];
+
+  Future<void> deleteAll(Iterable<dynamic> keys) async {
+    await _raw?.deleteAll(keys);
+  }
+}
 
 /// BetaSeries tracker (shows + movies).
 ///
@@ -91,6 +141,13 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   /// or viewer fetch still in flight cannot resurrect a
   /// session the user just cancelled.
   int _loginGeneration = 0;
+
+  /// S68: capture-at-intent accessor for the public writers
+  /// whose generation is required (markEpisodeWatched /
+  /// markMovieWatched) — a caller that decided to write under
+  /// this session passes this value, so a swap before the
+  /// call fails at the door instead of recapturing silently.
+  int get loginGeneration => _loginGeneration;
   // S50: see Simkl — disconnect marker for import rollback.
   int _disconnectGeneration = 0;
 
@@ -115,7 +172,37 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box get _box => Hive.box(boxName);
+  _BetaSeriesBox get _box => const _BetaSeriesBox();
+
+  /// S77: a viewer label is stored and shown verbatim, so
+  /// control, bidi-override/isolate, zero-width/BOM/
+  /// soft-hyphen characters and overlong labels fail
+  /// closed to null instead of spoofing the profile label
+  /// (fake line, reversed text; see MangaBaka S76).
+  /// ZWNJ/ZWJ (U+200C/U+200D) stay valid for script/emoji
+  /// names.
+  static String? _cleanLabel(dynamic v) {
+    if (v is! String || v.trim().isEmpty) return null;
+    final s = v.trim();
+    if (s.runes.length > 64) return null;
+    for (final r in s.runes) {
+      if (r <= 0x1F ||
+          (r >= 0x7F && r <= 0x9F) ||
+          r == 0x00AD ||
+          r == 0x061C ||
+          r == 0x180E ||
+          r == 0x200B ||
+          r == 0x200E ||
+          r == 0x200F ||
+          (r >= 0x202A && r <= 0x202E) ||
+          r == 0x2060 ||
+          (r >= 0x2066 && r <= 0x2069) ||
+          r == 0xFEFF) {
+        return null;
+      }
+    }
+    return s;
+  }
 
   /// True only when a build-time API key was injected. The settings UI
   /// surfaces the unconfigured state instead of offering a dead connect.
@@ -132,6 +219,12 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }
 
   String _key(String name) => '$_scopePrefix$name';
+
+  // S67: async session flows capture the scope prefix at entry
+  // and thread it — _key() recomputes from the live profile, so
+  // a profile switch mid-await (which bumps no generation)
+  // wrote profile A's token/viewer into profile B's scope.
+  String _scopedKey(String scope, String name) => '$scope$name';
 
   bool get _sessionActive =>
       _incognito() &&
@@ -167,31 +260,21 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
 
   @override
   String? get viewerName {
-    // S49/S50: empty/whitespace viewer is no viewer.
-    if (_sessionActive) {
-      final session = _sessionViewerName;
-      return session != null && session.trim().isNotEmpty
-          ? session.trim()
-          : null;
-    }
+    // S49/S50/S77: empty/whitespace/spoofing viewer is no viewer.
+    if (_sessionActive) return _cleanLabel(_sessionViewerName);
     if (_incognito()) return null;
-    final v = _box.get(_key('viewerName'));
-    return v is String && v.trim().isNotEmpty ? v.trim() : null;
+    return _cleanLabel(_box.get(_key('viewerName')));
   }
 
   @override
   ImageUrl? get viewerAvatar {
     if (_sessionActive) {
       final session = _sessionViewerAvatar;
-      return ImageUrl.fromNullable(
-          session != null && session.trim().isNotEmpty
-              ? session.trim()
-              : null);
+      return ImageUrl.fromNullable(cleanTrackerAvatarUrl(session));
     }
     if (_incognito()) return ImageUrl.fromNullable(null);
     final v = _box.get(_key('viewerAvatar'));
-    return ImageUrl.fromNullable(
-        v is String && v.trim().isNotEmpty ? v.trim() : null);
+    return ImageUrl.fromNullable(cleanTrackerAvatarUrl(v));
   }
 
   @override
@@ -286,31 +369,33 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   Future<bool> _connectOnce() async {
     if (!isConfigured || !_gateOpen || _exchangeCode == null) return false;
     final generation = ++_loginGeneration;
+    final scope = _scopePrefix; // S67: see _scopedKey
     final mark = _newConnectMark();
     final state = _randomState();
     if (_incognito()) {
       _sessionConnectStartedAt = mark;
       _sessionConnectState = state;
-      _sessionScope = _scopePrefix;
+      _sessionScope = scope;
     } else {
       // S47: state BEFORE the mark (Simkl/MAL order). Writing
       // the mark first left a window where a stale cleanup
       // resuming between the two puts saw this attempt's mark
       // with no state present and could erase it, so the real
       // callback then looked unsolicited and timed out.
-      await _box.put(_key('connectState'), state);
+      await _box.put(_scopedKey(scope, 'connectState'), state);
       // S44: never initiate the mark put for a cancelled
       // attempt — it could land after a reconnect's pair.
       if (generation != _loginGeneration) {
-        await _clearConnectMarkerIf(state, mark);
+        await _clearConnectMarkerIf(state, mark, scope);
         return false;
       }
-      await _box.put(_key('connectStartedAt'), mark);
+      await _box.put(_scopedKey(scope, 'connectStartedAt'), mark);
     }
-    if (generation != _loginGeneration) {
-      // Disconnected while the marker was being written: do not
-      // leave a live marker/state behind, and never launch.
-      await _clearConnectMarkerIf(state, mark);
+    if (generation != _loginGeneration || scope != _scopePrefix) {
+      // Disconnected (or profile switched) while the marker was
+      // being written: do not leave a live marker/state behind,
+      // and never launch under the new profile.
+      await _clearConnectMarkerIf(state, mark, scope);
       return false;
     }
     final pending = Completer<bool>();
@@ -322,9 +407,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (!ok) {
       if (generation == _loginGeneration) {
         if (identical(_pending, pending)) _pending = null;
-        await _clearConnectMarkerIf(state, mark);
+        await _clearConnectMarkerIf(state, mark, scope);
       } else {
-        await _clearConnectMarkerIf(state, mark);
+        await _clearConnectMarkerIf(state, mark, scope);
       }
       return false;
     }
@@ -335,7 +420,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       if (generation == _loginGeneration) {
         _loginGeneration++;
         if (identical(_pending, pending)) _pending = null;
-        await _clearConnectMarkerIf(state, mark);
+        await _clearConnectMarkerIf(state, mark, scope);
       }
       return false;
     }
@@ -364,7 +449,8 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
 
   /// Clear the marker only if it is still this attempt's (a
   /// newer connect's marker must survive a stale cleanup).
-  Future<void> _clearConnectMarkerIf(String state, Object? startedAt) async {
+  Future<void> _clearConnectMarkerIf(
+      String state, Object? startedAt, String scope) async {
     // S44: per-key value match — the other half of the pair
     // may already belong to a reconnect.
     if (_incognito()) {
@@ -378,12 +464,12 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       }
       return;
     }
-    if (_box.get(_key('connectState')) == state) {
-      await _box.delete(_key('connectState'));
+    if (_box.get(_scopedKey(scope, 'connectState')) == state) {
+      await _box.delete(_scopedKey(scope, 'connectState'));
     }
-    if (_box.get(_key('connectStartedAt')) == startedAt &&
-        _box.get(_key('connectState')) == null) {
-      await _box.delete(_key('connectStartedAt'));
+    if (_box.get(_scopedKey(scope, 'connectStartedAt')) == startedAt &&
+        _box.get(_scopedKey(scope, 'connectState')) == null) {
+      await _box.delete(_scopedKey(scope, 'connectStartedAt'));
     }
   }
 
@@ -391,7 +477,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   /// only the exact token it stored, never a newer session's.
   /// With no token stored, viewer keys are residue of the
   /// cancelled attempt and go too.
-  Future<void> _rollbackStoredToken(String token) async {
+  Future<void> _rollbackStoredToken(String token, String scope) async {
     if (_incognito()) {
       // S57: session viewer only dies with this attempt's own
       // session token; with the token already gone it may be a
@@ -406,7 +492,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       }
       return;
     }
-    final stored = _box.get(_key('accessToken'));
+    final stored = _box.get(_scopedKey(scope, 'accessToken'));
     if (stored != token && stored != null) return;
     // S57: viewer keys only while this attempt's token is still
     // stored, value-matched against a synchronous capture —
@@ -417,15 +503,17 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // (viewer label only, reconnect refetches), marker = board.
     final captured = <String, Object?>{
       for (final k in const ['viewerName', 'viewerAvatar'])
-        k: _box.get(_key(k)),
+        k: _box.get(_scopedKey(scope, k)),
     };
-    if (stored == token && _box.get(_key('accessToken')) == token) {
-      await _box.delete(_key('accessToken'));
+    if (stored == token &&
+        _box.get(_scopedKey(scope, 'accessToken')) == token) {
+      await _box.delete(_scopedKey(scope, 'accessToken'));
     }
     if (stored == token) {
       for (final e in captured.entries) {
-        if (e.value != null && _box.get(_key(e.key)) == e.value) {
-          await _box.delete(_key(e.key));
+        if (e.value != null &&
+            _box.get(_scopedKey(scope, e.key)) == e.value) {
+          await _box.delete(_scopedKey(scope, e.key));
         }
       }
     }
@@ -474,7 +562,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // betaseries-oauth Edge Function; the code alone is useless
     // without that secret, and the redirect URI is pinned
     // server-side.)
-    final rawState = _incognito() ? null : _box.get(_key('connectState'));
+    final scope = _scopePrefix; // S67: see _scopedKey
+    final rawState =
+        _incognito() ? null : _box.get(_scopedKey(scope, 'connectState'));
     final expectedState =
         _incognito() ? _sessionConnectState : (rawState is String ? rawState : null);
     final stateOk = expectedState != null &&
@@ -487,10 +577,10 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // delete awaits must not lose its new marker pair.
     final startedAt = _incognito()
         ? _sessionConnectStartedAt
-        : _box.get(_key('connectStartedAt'));
+        : _box.get(_scopedKey(scope, 'connectStartedAt'));
     final generation = _loginGeneration;
     _callbackGeneration = generation;
-    await _clearConnectMarkerIf(expectedState, startedAt);
+    await _clearConnectMarkerIf(expectedState, startedAt, scope);
     if (code == null) {
       // S46: provider error answering THIS connect (state exact):
       // fail promptly instead of waiting out the 3-minute timeout
@@ -509,13 +599,16 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       }
       // Disconnect/timeout/newer connect during the exchange
       // wins: never store a token for a cancelled attempt.
-      if (generation != _loginGeneration) {
+      // S67: a profile switch during the exchange also wins —
+      // this connect belongs to the captured scope, and storing
+      // under the live scope planted A's token in B.
+      if (generation != _loginGeneration || scope != _scopePrefix) {
         _resolvePendingFor(pending, false);
         return false;
       }
-      await _storeToken(token);
-      if (generation != _loginGeneration) {
-        await _rollbackStoredToken(token);
+      await _storeToken(token, scope);
+      if (generation != _loginGeneration || scope != _scopePrefix) {
+        await _rollbackStoredToken(token, scope);
         _resolvePendingFor(pending, false);
         return false;
       }
@@ -526,17 +619,17 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         _sessionViewerAvatar = null;
       } else {
         // S56: recheck between deletes (review55 jarum 1 family).
-        await _box.delete(_key('viewerName'));
-        if (generation != _loginGeneration) {
-          await _rollbackStoredToken(token);
+        await _box.delete(_scopedKey(scope, 'viewerName'));
+        if (generation != _loginGeneration || scope != _scopePrefix) {
+          await _rollbackStoredToken(token, scope);
           _resolvePendingFor(pending, false);
           return false;
         }
-        await _box.delete(_key('viewerAvatar'));
+        await _box.delete(_scopedKey(scope, 'viewerAvatar'));
       }
-      await _fetchViewer(generation);
-      if (generation != _loginGeneration) {
-        await _rollbackStoredToken(token);
+      await _fetchViewer(generation, scope);
+      if (generation != _loginGeneration || scope != _scopePrefix) {
+        await _rollbackStoredToken(token, scope);
         _resolvePendingFor(pending, false);
         return false;
       }
@@ -558,14 +651,14 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     if (!pending.isCompleted) pending.complete(ok);
   }
 
-  Future<void> _storeToken(String token) async {
+  Future<void> _storeToken(String token, String scope) async {
     final clean = token.trim();
     if (_incognito()) {
       _sessionToken = clean;
-      _sessionScope = _scopePrefix;
+      _sessionScope = scope;
       return;
     }
-    await _box.put(_key('accessToken'), clean);
+    await _box.put(_scopedKey(scope, 'accessToken'), clean);
   }
 
   @override
@@ -689,8 +782,9 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
   }
 
   /// Member info for the connected account (`GET /members/infos`).
-  Future<void> _fetchViewer([int? generation]) async {
-    generation ??= _loginGeneration; // S56: see MAL.
+  // S66: generation required (single caller already threads
+  // it) — an omitted marker compiled silently before.
+  Future<void> _fetchViewer(int generation, String scope) async {
     // S59: capture synchronously; no token, no request.
     final tokenUsed = _token;
     if (tokenUsed == null) return;
@@ -699,28 +793,31 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
           generation: generation);
       final member = d is Map ? d['member'] : null;
       if (member is! Map) return;
-      if (generation != _loginGeneration) return;
+      // S67: profile switch mid-fetch — the viewer belongs to
+      // the captured scope; never write it under the live one.
+      if (generation != _loginGeneration || scope != _scopePrefix) return;
       // S53: mistyped viewer name/avatar is no viewer,
       // never stringified or cast-crashed (see MAL).
       // S54: first String-valid name wins — a mistyped or
       // whitespace login must not block a valid name/username
       // fallback; avatar is trimmed or rejected (review53
       // jarum 4).
-      String? clean(Object? v) =>
-          v is String && v.trim().isNotEmpty ? v.trim() : null;
-      final name = clean(member['login']) ??
-          clean(member['name']) ??
-          clean(member['username']);
+      // S77: name fields fail closed on spoofing labels.
+      // S83: avatar https-host fail-closed (cleanTrackerAvatarUrl).
+      final name = _cleanLabel(member['login']) ??
+          _cleanLabel(member['name']) ??
+          _cleanLabel(member['username']);
       if (name == null) {
-        // S55: an explicit whitespace name field is no viewer —
-        // clear a retained pair; absent/mistyped retains
-        // (broken response, not an identity statement).
-        final explicitWhitespace = [
+        // S55/S77: an explicit whitespace or spoofing name
+        // field is no viewer — clear a retained pair;
+        // absent/mistyped retains (broken response, not an
+        // identity statement).
+        final explicitBadLabel = [
           member['login'],
           member['name'],
           member['username'],
-        ].any((v) => v is String && v.trim().isEmpty);
-        if (explicitWhitespace) {
+        ].any((v) => v is String && _cleanLabel(v) == null);
+        if (explicitBadLabel) {
           // S56 decision (review55 jarum 3): one explicit
           // whitespace field among absent/mistyped siblings
           // still clears the pair; purely absent/mistyped
@@ -730,54 +827,55 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
             _sessionViewerName = null;
             _sessionViewerAvatar = null;
           } else {
-            final retainedName = _box.get(_key('viewerName'));
-            final retainedAvatar = _box.get(_key('viewerAvatar'));
+            final retainedName = _box.get(_scopedKey(scope, 'viewerName'));
+            final retainedAvatar = _box.get(_scopedKey(scope, 'viewerAvatar'));
             if (retainedName != null &&
-                _box.get(_key('viewerName')) == retainedName) {
-              await _box.delete(_key('viewerName'));
+                _box.get(_scopedKey(scope, 'viewerName')) == retainedName) {
+              await _box.delete(_scopedKey(scope, 'viewerName'));
             }
             if (generation != _loginGeneration) return;
             if (retainedAvatar != null &&
-                _box.get(_key('viewerAvatar')) == retainedAvatar) {
-              await _box.delete(_key('viewerAvatar'));
+                _box.get(_scopedKey(scope, 'viewerAvatar')) == retainedAvatar) {
+              await _box.delete(_scopedKey(scope, 'viewerAvatar'));
             }
           }
         }
         return;
       }
       final avatar = member['avatar'];
-      final avatarUrl =
-          avatar is Map ? clean(avatar['url']) : clean(avatar);
+      final avatarUrl = avatar is Map
+          ? cleanTrackerAvatarUrl(avatar['url'])
+          : cleanTrackerAvatarUrl(avatar);
       if (_incognito()) {
         if (generation != _loginGeneration) return;
         _sessionViewerName = name;
         _sessionViewerAvatar = avatarUrl;
       } else {
-        await _box.put(_key('viewerName'), name);
+        await _box.put(_scopedKey(scope, 'viewerName'), name);
         if (generation != _loginGeneration) {
           // Cancel landed during the write: remove this
           // attempt's viewer keys if they are still ours.
-          if (_box.get(_key('viewerName')) == name) {
-            await _box.delete(_key('viewerName'));
+          if (_box.get(_scopedKey(scope, 'viewerName')) == name) {
+            await _box.delete(_scopedKey(scope, 'viewerName'));
           }
           return;
         }
         if (avatarUrl != null) {
-          await _box.put(_key('viewerAvatar'), avatarUrl);
+          await _box.put(_scopedKey(scope, 'viewerAvatar'), avatarUrl);
           if (generation != _loginGeneration &&
-              _box.get(_key('viewerAvatar')) == avatarUrl) {
-            await _box.delete(_key('viewerAvatar'));
+              _box.get(_scopedKey(scope, 'viewerAvatar')) == avatarUrl) {
+            await _box.delete(_scopedKey(scope, 'viewerAvatar'));
           }
         } else {
           // S55: valid name + no usable avatar clears a
           // retained avatar (review54 jarum 3; see MAL).
           // Incognito already sets the session avatar null.
           // S56: generation + value-match guard (see MAL).
-          final retainedAvatar = _box.get(_key('viewerAvatar'));
+          final retainedAvatar = _box.get(_scopedKey(scope, 'viewerAvatar'));
           if (generation != _loginGeneration) return;
           if (retainedAvatar != null &&
-              _box.get(_key('viewerAvatar')) == retainedAvatar) {
-            await _box.delete(_key('viewerAvatar'));
+              _box.get(_scopedKey(scope, 'viewerAvatar')) == retainedAvatar) {
+            await _box.delete(_scopedKey(scope, 'viewerAvatar'));
           }
         }
       }
@@ -793,20 +891,28 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       ImdbId? imdbId,
       required String tokenUsed,
       required int generation}) async {
+    // S66: a stale generation resolves nothing — the cache-hit
+    // path below returned an id with no generation check and
+    // only the caller's post guard failed closed, misreported
+    // as a rejected write.
+    if (generation != _loginGeneration) return null;
     if (imdbId != null && imdbId.value.isNotEmpty) {
       try {
         final d = await _get(
             '/shows/display', {'imdb_id': imdbId.value}, tokenUsed,
             generation: generation);
         final show = d is Map ? d['show'] : null;
-        final id = show is Map ? (show['id'] as num?)?.toInt() : null;
+        final id = show is Map ? trackerPositiveId(show['id']) : null;
         if (id != null) return id;
       } catch (_) {}
     }
     if (title == null || title.trim().isEmpty) return null;
     final cacheKey = _key('show:${_normTitle(title)}');
-    final cached = _box.get(cacheKey);
-    if (cached is int) return cached;
+    // S94 jarum94: cached resolve negatif/nol tidak dipakai.
+    final cached = trackerPositiveId(_box.get(cacheKey));
+    if (cached != null) {
+      return generation == _loginGeneration ? cached : null;
+    }
     final results = await _searchShows(title,
         tokenUsed: tokenUsed, generation: generation);
     if (results.isEmpty) return null;
@@ -825,6 +931,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     required String tokenUsed,
     required int generation,
   }) async {
+    if (generation != _loginGeneration) return null; // S66: see show
     final query = <String, dynamic>{
       if (tmdbId != null) 'tmdb_id': tmdbId.value,
       if (tmdbId == null && imdbId != null && imdbId.value.isNotEmpty)
@@ -835,14 +942,17 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         final d = await _get('/movies/movie', query, tokenUsed,
             generation: generation);
         final movie = d is Map ? d['movie'] : null;
-        final id = movie is Map ? (movie['id'] as num?)?.toInt() : null;
+        final id = movie is Map ? trackerPositiveId(movie['id']) : null;
         if (id != null) return id;
       } catch (_) {}
     }
     if (title == null || title.trim().isEmpty) return null;
     final cacheKey = _key('movie:${_normTitle(title)}');
-    final cached = _box.get(cacheKey);
-    if (cached is int) return cached;
+    // S94 jarum94: cached resolve negatif/nol tidak dipakai.
+    final cached = trackerPositiveId(_box.get(cacheKey));
+    if (cached != null) {
+      return generation == _loginGeneration ? cached : null;
+    }
     final results = await _searchMovies(title,
         tokenUsed: tokenUsed, generation: generation);
     if (results.isEmpty) return null;
@@ -893,13 +1003,24 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     final out = <({int id, String title, String? cover})>[];
     for (final e in list) {
       if (e is! Map) continue;
-      final id = (e['id'] as num?)?.toInt();
+      final id = trackerPositiveId(e['id']);
       if (id == null) continue;
       final images = e['images'];
+      // S94 jarum94: poster cast String? membunuh
+      // SELURUH search (catch []) — guard tipe per-baris.
+      // S96 jarum96: poster bukan-url tidak memblokir
+      // fallback show — satu definisi http(s) berhost.
       final cover = images is Map
-          ? (images['poster'] as String? ?? images['show'] as String?)
+          ? (trackerHttpUrlText(images['poster']) ??
+              trackerHttpUrlText(images['show']))
           : null;
-      out.add((id: id, title: '${e['title'] ?? ''}', cover: cover));
+      // S100 jarum100: search title mentah spasi — trim
+      // kanonik, kosong tetap baris judul kosong.
+      out.add((
+        id: id,
+        title: trackerEntryTitleText(e['title']) ?? '',
+        cover: cover
+      ));
     }
     return out;
   }
@@ -999,10 +1120,15 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     int? showId,
     required int season,
     required int episode,
-    int? generation,
+    required int generation,
   }) async {
     if (!_canWrite) return false;
-    generation ??= _loginGeneration; // S64: writer marker
+    // S66/S68: a stale captured generation fails at the door,
+    // before the new session's token is captured. Required —
+    // a public caller cannot forget the capture silently.
+    if (generation != _loginGeneration) {
+      return false;
+    }
     final tokenUsed = _token;
     if (tokenUsed == null) return false;
     final sid = showId ??
@@ -1022,7 +1148,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       if (episodes is! List || episodes.isEmpty) return false;
       final first = episodes.first;
       final episodeId =
-          first is Map ? (first['id'] as num?)?.toInt() : null;
+          first is Map ? trackerPositiveId(first['id']) : null;
       if (episodeId == null) return false;
       return _post('/episodes/watched', {'id': episodeId},
           tokenUsed: tokenUsed, generation: generation);
@@ -1038,10 +1164,12 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     TmdbId? tmdbId,
     ImdbId? imdbId,
     int? movieId,
-    int? generation,
+    required int generation,
   }) async {
     if (!_canWrite) return false;
-    generation ??= _loginGeneration; // S64: writer marker
+    if (generation != _loginGeneration) {
+      return false; // S66/S68: see markEpisodeWatched
+    }
     final tokenUsed = _token;
     if (tokenUsed == null) return false;
     final id = movieId ??
@@ -1068,6 +1196,13 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     int? generation,
   }) async {
     if (!_canWrite || kind == MediaKind.manga) return;
+    // S66: stale explicit generation is an account change,
+    // not an entry-not-found / rejected write.
+    if (generation != null && generation != _loginGeneration) {
+      throw const TrackerWriteException(
+          'BetaSeries write aborted: account changed',
+          transient: true);
+    }
     generation ??= _loginGeneration; // S64: writer marker
     final tokenUsed = _token;
     if (tokenUsed == null) return;
@@ -1136,7 +1271,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     final generation = _loginGeneration; // S63: see updateEntry
     final tokenUsed = _token;
     if (tokenUsed == null) return;
-    final pinned = pinnedId == null ? null : int.tryParse(pinnedId.value);
+    final pinned = pinnedId == null ? null : trackerPositiveIdText(pinnedId.value);
     if (_isMovie(kind)) {
       final id = pinned ??
           await _resolveMovieId(
@@ -1187,19 +1322,26 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       if (shows is List) {
         for (final e in shows) {
           if (e is! Map) continue;
-          final id = (e['id'] as num?)?.toInt();
+          final id = trackerPositiveId(e['id']);
           if (id == null) continue;
           final user = e['user'];
-          final archived = user is Map && user['archived'] == true;
+          // S100 jarum100: archived 1/'true' tetap watching
+          // — definisi bool kanonik.
+          final archived =
+              user is Map && trackerBoolText(user['archived']) == true;
           final images = e['images'];
           out.add(
             TrackerListItem(
               item: MediaItem(
                 id: EntityId('tracker:betaseries:$id'),
-                title: '${e['title'] ?? ''}',
-                cover: ImageUrl.fromNullable(
-                  images is Map ? images['poster'] as String? : null,
-                ),
+                // S99 jarum99: title list trim (entry S97).
+                title: trackerEntryTitleText(e['title']) ?? '',
+                // S97 jarum97: poster list rusak tidak
+                // memblokir fallback show (pola search S96).
+                cover: ImageUrl.fromNullable(images is Map
+                    ? (trackerHttpUrlText(images['poster']) ??
+                        trackerHttpUrlText(images['show']))
+                    : null),
                 type: ProviderType.anime,
                 url: WebUrl(''),
                 sourceId: SourceId(''),
@@ -1226,17 +1368,19 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         if (movies is! List) continue;
         for (final e in movies) {
           if (e is! Map) continue;
-          final id = (e['id'] as num?)?.toInt();
+          final id = trackerPositiveId(e['id']);
           if (id == null) continue;
           final images = e['images'];
           out.add(
             TrackerListItem(
               item: MediaItem(
                 id: EntityId('tracker:betaseries:movie:$id'),
-                title: '${e['title'] ?? ''}',
-                cover: ImageUrl.fromNullable(
-                  images is Map ? images['poster'] as String? : null,
-                ),
+                // S99 jarum99: title list trim (entry S97).
+                title: trackerEntryTitleText(e['title']) ?? '',
+                cover: ImageUrl.fromNullable(images is Map
+                    ? (trackerHttpUrlText(images['poster']) ??
+                        trackerHttpUrlText(images['show']))
+                    : null),
                 type: ProviderType.movie,
                 url: WebUrl(''),
                 sourceId: SourceId(''),
@@ -1274,7 +1418,7 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     // disconnect + re-import of the identical token mid-flight
     // passes value comparison, generation fails closed.
     final generation = _loginGeneration;
-    final pinned = pinnedId == null ? null : int.tryParse(pinnedId.value);
+    final pinned = pinnedId == null ? null : trackerPositiveIdText(pinnedId.value);
     try {
       if (_isMovie(kind)) {
         final id = pinned ??
@@ -1300,11 +1444,11 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
           return null;
         }
         final user = movie['user'];
-        final state = user is Map ? (user['state'] as num?)?.toInt() : null;
+        final state = user is Map ? trackerCountText(user['state']) : null;
         return TrackerEntry(
           trackerName: displayName,
           onList: user is Map,
-          title: movie['title'] as String?,
+          title: trackerEntryTitleText(movie['title']),
           status: switch (state) {
             1 => WatchStatus.completed,
             2 => WatchStatus.dropped,
@@ -1333,11 +1477,12 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
         return null;
       }
       final user = show['user'];
-      final archived = user is Map && user['archived'] == true;
+      final archived =
+          user is Map && trackerBoolText(user['archived']) == true;
       return TrackerEntry(
         trackerName: displayName,
         onList: user is Map,
-        title: show['title'] as String?,
+        title: trackerEntryTitleText(show['title']),
         status: user is Map
             ? (archived ? WatchStatus.dropped : WatchStatus.watching)
             : null,
@@ -1480,8 +1625,8 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
 
     return {
       'accessToken': str('accessToken'),
-      'viewerName': str('viewerName'),
-      'viewerAvatar': str('viewerAvatar'),
+      'viewerName': _cleanLabel(str('viewerName')),
+      'viewerAvatar': cleanTrackerAvatarUrl(str('viewerAvatar')),
     };
   }
 
@@ -1494,19 +1639,18 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     final rawToken = s['accessToken'];
     final token = rawToken is String ? rawToken.trim() : null;
     if (token == null || token.trim().isEmpty) return;
-    String? cleanStr(Object? v) =>
-        v is String && v.trim().isNotEmpty ? v.trim() : null;
-    final cleanViewerName = cleanStr(s['viewerName']);
-    final cleanViewerAvatar = cleanStr(s['viewerAvatar']);
+    final cleanViewerName = _cleanLabel(s['viewerName']);
+    final cleanViewerAvatar = cleanTrackerAvatarUrl(s['viewerAvatar']);
     // S43: import cancels a pending connect; a disconnect
     // during the puts aborts it (no resurrection).
     final generation = ++_loginGeneration;
+    final scope = _scopePrefix; // S67: see _scopedKey
     _connecting = null;
     // S46: resolve only the pending captured synchronously.
     _resolvePendingFor(_pending, false);
     if (_incognito()) {
       _sessionToken = token;
-      _sessionScope = _scopePrefix;
+      _sessionScope = scope;
       _sessionViewerName = cleanViewerName;
       _sessionViewerAvatar = cleanViewerAvatar;
     } else {
@@ -1514,18 +1658,20 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
       final disconnectAtStart = _disconnectGeneration;
       final previous = <String, Object?>{
         for (final k in const ['accessToken', 'viewerName', 'viewerAvatar'])
-          k: _box.get(_key(k)),
+          k: _box.get(_scopedKey(scope, k)),
       };
       final written = <String, Object?>{};
       for (final k in const ['accessToken', 'viewerName', 'viewerAvatar']) {
-        if (generation != _loginGeneration) break;
+        // S67: profile switch mid-import aborts into the same
+        // rollback as a supersede, scoped to the captured keys.
+        if (generation != _loginGeneration || scope != _scopePrefix) break;
         final v = k == 'accessToken'
             ? token
             : (k == 'viewerName' ? cleanViewerName : cleanViewerAvatar);
-        await _box.put(_key(k), v);
+        await _box.put(_scopedKey(scope, k), v);
         written[k] = v;
       }
-      if (generation != _loginGeneration) {
+      if (generation != _loginGeneration || scope != _scopePrefix) {
         // S51: recheck per iteration (see Simkl restore).
         final restoreGeneration = _loginGeneration;
         final restored = <String, Object?>{};
@@ -1538,18 +1684,18 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
           // (see Simkl restore).
           final superseded =
               !disconnected && _loginGeneration != restoreGeneration;
-          if (_box.get(_key(e.key)) != e.value) continue;
+          if (_box.get(_scopedKey(scope, e.key)) != e.value) continue;
           if (disconnected || superseded || previous[e.key] == null) {
-            await _box.delete(_key(e.key));
+            await _box.delete(_scopedKey(scope, e.key));
           } else {
             final genBeforePut = _loginGeneration;
-            await _box.put(_key(e.key), previous[e.key]);
+            await _box.put(_scopedKey(scope, e.key), previous[e.key]);
             restored[e.key] = previous[e.key];
             // S53: undo on ANY generation change during the
             // put, incl. disconnect+reconnect (see Simkl).
             if (_loginGeneration != genBeforePut &&
-                _box.get(_key(e.key)) == previous[e.key]) {
-              await _box.delete(_key(e.key));
+                _box.get(_scopedKey(scope, e.key)) == previous[e.key]) {
+              await _box.delete(_scopedKey(scope, e.key));
             }
           }
         }
@@ -1566,8 +1712,8 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
           final sweepGeneration = _loginGeneration;
           for (final e in restored.entries) {
             if (_loginGeneration != sweepGeneration) break;
-            if (_box.get(_key(e.key)) == e.value) {
-              await _box.delete(_key(e.key));
+            if (_box.get(_scopedKey(scope, e.key)) == e.value) {
+              await _box.delete(_scopedKey(scope, e.key));
             }
           }
         }

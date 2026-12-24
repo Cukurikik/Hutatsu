@@ -52,21 +52,55 @@ class DownloadPrefs {
     }
   }
 
-  Box get _box => Hive.box(boxName);
+  /// The box, or null when it is closed or already open as a
+  /// foreign typed box. A plain `Hive.box(boxName)` then throws
+  /// HiveError, aborting every getter/setter below despite the
+  /// fail-safe defaults documented on them; only the
+  /// dynamic/Object?/Object spellings are read or written, and a
+  /// foreign/closed box is left untouched (fail-closed: safe
+  /// defaults on read, zero-write on write).
+  Box<dynamic>? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box<dynamic>(boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  Object? _get(String key) => _boxOrNull?.get(key);
 
   /// The picked SAF directory tree URI, or null for the default location.
-  ResourceUri? get locationUri => ResourceUri.fromNullable(_box.get('locationUri') as String?);
+  ResourceUri? get locationUri {
+    final v = _get('locationUri');
+    return ResourceUri.fromNullable(v is String ? v : null);
+  }
 
   /// A short human name for the picked folder (for the settings subtitle).
-  String? get locationLabel => _box.get('locationLabel') as String?;
+  String? get locationLabel {
+    final v = _get('locationLabel');
+    return v is String ? v : null;
+  }
 
   Future<void> setLocation(ResourceUri? uri, String? label) async {
+    final box = _boxOrNull;
+    if (box == null) return;
     if (uri == null) {
-      await _box.delete('locationUri');
-      await _box.delete('locationLabel');
+      await box.delete('locationUri');
+      await box.delete('locationLabel');
     } else {
-      await _box.put('locationUri', uri);
-      await _box.put('locationLabel', label);
+      await box.put('locationUri', uri);
+      await box.put('locationLabel', label);
     }
   }
 
@@ -76,10 +110,11 @@ class DownloadPrefs {
   ///
   /// Off by default: files in the private directory are invisible to every
   /// file manager and are deleted when the app is uninstalled.
-  bool get keepPrivate =>
-      _box.get('keepPrivate', defaultValue: false) as bool;
+  bool get keepPrivate => _get('keepPrivate') == true;
 
-  Future<void> setKeepPrivate(bool value) => _box.put('keepPrivate', value);
+  Future<void> setKeepPrivate(bool value) async {
+    await _boxOrNull?.put('keepPrivate', value);
+  }
 
   // ── Parallel downloads (CloudStream-style) ────────────────────────────────
   // Only the HLS path was serial (one episode at a time); MP4 already runs
@@ -90,18 +125,27 @@ class DownloadPrefs {
   static const int connectionsMax = 8;
 
   /// How many different episodes download at the same time. Default 3.
-  int get parallelDownloads =>
-      (_box.get('parallel') as int? ?? 3).clamp(parallelMin, parallelMax);
+  int get parallelDownloads {
+    final v = _get('parallel');
+    return (v is int ? v : 3).clamp(parallelMin, parallelMax);
+  }
 
-  Future<void> setParallelDownloads(int n) =>
-      _box.put('parallel', n.clamp(parallelMin, parallelMax));
+  Future<void> setParallelDownloads(int n) async {
+    await _boxOrNull?.put('parallel', n.clamp(parallelMin, parallelMax));
+  }
 
   /// How many segment connections a single HLS download uses. Default 4.
-  int get connectionsPerDownload =>
-      (_box.get('connections') as int? ?? 4).clamp(connectionsMin, connectionsMax);
+  int get connectionsPerDownload {
+    final v = _get('connections');
+    return (v is int ? v : 4).clamp(connectionsMin, connectionsMax);
+  }
 
-  Future<void> setConnectionsPerDownload(int n) =>
-      _box.put('connections', n.clamp(connectionsMin, connectionsMax));
+  Future<void> setConnectionsPerDownload(int n) async {
+    await _boxOrNull?.put(
+      'connections',
+      n.clamp(connectionsMin, connectionsMax),
+    );
+  }
 
   // ── Smart downloads (ronde 68), per profile ─────────────────────────────
   // Defaults are the safe ones: opt-in OFF, Wi-Fi-only ON, next 3, no cap,
@@ -121,17 +165,17 @@ class DownloadPrefs {
   /// Setting a real value (or off) in settings rewrites the key
   /// and clears the flag.
   bool _storedBool(String key, {required bool fallback}) {
-    final v = _box.get(key);
+    final v = _get(key);
     return v is bool ? v : fallback;
   }
 
   int? _storedInt(String key) {
-    final v = _box.get(key);
+    final v = _get(key);
     return v is int ? v : null;
   }
 
   ({int bytes, bool corrupt}) _storedBytes(String key) {
-    final raw = _box.get(key);
+    final raw = _get(key);
     if (raw == null) return (bytes: 0, corrupt: false);
     if (raw is int && raw >= 0) return (bytes: raw, corrupt: false);
     // Present but unreadable (wrong type or negative): corrupt.
@@ -139,7 +183,7 @@ class DownloadPrefs {
   }
 
   SmartDownloadPrefs get smart {
-    if (!Hive.isBoxOpen(boxName)) return const SmartDownloadPrefs();
+    if (_boxOrNull == null) return const SmartDownloadPrefs();
     final cap = _storedBytes(_smartKey('capBytes'));
     final budget = _storedBytes(_smartKey('budgetBytes'));
     return SmartDownloadPrefs(
@@ -180,19 +224,18 @@ class DownloadPrefs {
   }
 
   bool get bgTasksEnabled =>
-      Hive.isBoxOpen(boxName) &&
       (_ownerId?.call().isNotEmpty ?? false) &&
-      (_box.get(_bgKey('enabled'), defaultValue: false) as bool);
+      _get(_bgKey('enabled')) == true;
 
-  Future<void> setBgTasksEnabled(bool value) =>
-      _box.put(_bgKey('enabled'), value);
+  Future<void> setBgTasksEnabled(bool value) async {
+    await _boxOrNull?.put(_bgKey('enabled'), value);
+  }
 
-  bool get bgWifiOnly =>
-      !Hive.isBoxOpen(boxName) ||
-      (_box.get(_bgKey('wifiOnly'), defaultValue: true) as bool);
+  bool get bgWifiOnly => _get(_bgKey('wifiOnly')) != false;
 
-  Future<void> setBgWifiOnly(bool value) =>
-      _box.put(_bgKey('wifiOnly'), value);
+  Future<void> setBgWifiOnly(bool value) async {
+    await _boxOrNull?.put(_bgKey('wifiOnly'), value);
+  }
 
   // ── Kebijakan metered/Wi-Fi unduhan manual (B8), per owner+profil ──
   // Bawaan aman: Wi-Fi-only, cap metered 100 MiB, jaringan unknown
@@ -205,20 +248,16 @@ class DownloadPrefs {
   }
 
   MeteredDownloadPrefs get metered {
-    if (!Hive.isBoxOpen(boxName) ||
-        !(_ownerId?.call().isNotEmpty ?? false)) {
+    if (_boxOrNull == null || !(_ownerId?.call().isNotEmpty ?? false)) {
       return const MeteredDownloadPrefs();
     }
+    final mode = _get(_meteredKey('mode'));
+    final cap = _get(_meteredKey('capBytes'));
     return MeteredDownloadPrefs(
-      mode: MeteredDownloadMode.fromName(
-        _box.get(_meteredKey('mode')) as String?,
-      ),
+      mode: MeteredDownloadMode.fromName(mode is String ? mode : null),
       meteredCapBytes:
-          (_box.get(_meteredKey('capBytes')) as int?) ??
-          MeteredDownloadPrefs.defaultMeteredCapBytes,
-      holdOnUnknown:
-          _box.get(_meteredKey('holdOnUnknown'), defaultValue: false)
-              as bool,
+          cap is int ? cap : MeteredDownloadPrefs.defaultMeteredCapBytes,
+      holdOnUnknown: _get(_meteredKey('holdOnUnknown')) == true,
     );
   }
 
@@ -226,11 +265,13 @@ class DownloadPrefs {
   /// ke scope yang belum terbukti pemiliknya.
   Future<bool> setMetered(MeteredDownloadPrefs value) async {
     if (!(_ownerId?.call().isNotEmpty ?? false)) return false;
-    await _box.put(_meteredKey('mode'), value.mode.name);
-    await _box.put(_meteredKey('capBytes'), value.clampedCapBytes);
-    await _box.put(_meteredKey('holdOnUnknown'), value.holdOnUnknown);
+    final box = _boxOrNull;
+    if (box == null) return false;
+    await box.put(_meteredKey('mode'), value.mode.name);
+    await box.put(_meteredKey('capBytes'), value.clampedCapBytes);
+    await box.put(_meteredKey('holdOnUnknown'), value.holdOnUnknown);
     // B8 unify (wave10): dialog policy mirrors guard mode.
-    await _box.put(
+    await box.put(
       _meteredPolicyKey(),
       switch (value.mode) {
         MeteredDownloadMode.wifiOnly => MeteredPolicy.wifiOnly,
@@ -253,16 +294,19 @@ class DownloadPrefs {
   }
 
   MeteredPolicy get meteredPolicy {
-    if (!Hive.isBoxOpen(boxName)) return MeteredPolicy.warn;
+    if (_boxOrNull == null) return MeteredPolicy.warn;
     if (!(_ownerId?.call().isNotEmpty ?? false)) return MeteredPolicy.warn;
-    return MeteredPolicy.fromName(_box.get(_meteredPolicyKey()) as String?);
+    final v = _get(_meteredPolicyKey());
+    return MeteredPolicy.fromName(v is String ? v : null);
   }
 
   Future<void> setMeteredPolicy(MeteredPolicy value) async {
-    await _box.put(_meteredPolicyKey(), value.name);
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.put(_meteredPolicyKey(), value.name);
     // B8 unify (wave10): guard mode mirrors dialog policy, so a
     // confirmed dialog is never silently deferred by the queue.
-    await _box.put(
+    await box.put(
       _meteredKey('mode'),
       switch (value) {
         MeteredPolicy.wifiOnly => MeteredDownloadMode.wifiOnly,
@@ -274,28 +318,32 @@ class DownloadPrefs {
 
   /// Profile purge: drop this profile's stored policy so a re-created
   /// profile with the same id starts from the safe default.
-  Future<void> clearMeteredPolicy() => _box.delete(_meteredPolicyKey());
+  Future<void> clearMeteredPolicy() async {
+    await _boxOrNull?.delete(_meteredPolicyKey());
+  }
 
   Future<void> setSmart(SmartDownloadPrefs value) async {
-    await _box.put(_smartKey('enabled'), value.enabled);
-    await _box.put(
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.put(_smartKey('enabled'), value.enabled);
+    await box.put(
       _smartKey('count'),
       value.count.clamp(
         SmartDownloadPrefs.countMin,
         SmartDownloadPrefs.countMax,
       ),
     );
-    await _box.put(_smartKey('wifiOnly'), value.wifiOnly);
+    await box.put(_smartKey('wifiOnly'), value.wifiOnly);
     // A corrupt stored limit is left untouched until the user
     // explicitly sets that limit (the settings steppers clear the
     // flag): rewriting it as 0 on an unrelated toggle would
     // silently turn the corrupt limit into "no limit".
     if (!value.capCorrupt) {
-      await _box.put(_smartKey('capBytes'), value.clampedCapBytes);
+      await box.put(_smartKey('capBytes'), value.clampedCapBytes);
     }
     if (!value.budgetCorrupt) {
-      await _box.put(_smartKey('budgetBytes'), value.clampedBudgetBytes);
+      await box.put(_smartKey('budgetBytes'), value.clampedBudgetBytes);
     }
-    await _box.put(_smartKey('deleteFinished'), value.deleteFinished);
+    await box.put(_smartKey('deleteFinished'), value.deleteFinished);
   }
 }
