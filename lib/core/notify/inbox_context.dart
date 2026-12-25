@@ -10,7 +10,6 @@ InboxContext inboxContextOf(ViewerProfileStore? profiles) {
   if (profiles == null) return InboxContext.unloaded;
   return InboxContext(
     identityLoaded: profiles.isLoadedForCurrentUser,
-    isKids: profiles.activeProfile.isKids,
     incognito: IncognitoMode.on,
     profileId: profiles.dataProfileId.value,
   );

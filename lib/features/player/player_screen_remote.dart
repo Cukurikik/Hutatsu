@@ -75,7 +75,10 @@ class ScreenRemotePlayer implements TvRemotePlayer {
   /// Episode label in the in-player episodes panel's style:
   /// `Episode N · title`, or `Episode N` when there is no real name.
   static String psEpisodeLabel(Episode e, int i) {
-    final n = e.number?.toInt() ?? (i + 1);
+    final rawNumber = e.number;
+    final n =
+        (rawNumber != null && rawNumber.isFinite ? rawNumber.toInt() : null) ??
+            (i + 1);
     final title = episodeDisplayTitle(e, number: n) ?? '';
     return title.isEmpty ? 'Episode $n' : 'Episode $n · $title';
   }

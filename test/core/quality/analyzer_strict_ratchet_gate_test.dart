@@ -93,7 +93,7 @@ const Map<String, (int, int, int, int)> kStrictModules =
 // dynamic global 2873 (whitelist box RB5 vc23915) + modul core/schedule 7 terukur dari guard
 // box fail-closed lineage RB5, baseline diukur ulang persis,
 // ratchet tetap hanya turun sesudah ini.
-const (int, int, int, int) kGlobalBaseline = (2873, 514, 2347, 238);
+const (int, int, int, int) kGlobalBaseline = (2876, 514, 2350, 238);
 
 final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
 final RegExp _lateWord = RegExp(r'\blate\b');

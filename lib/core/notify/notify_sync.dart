@@ -129,8 +129,8 @@ class NotifySync {
   // crashing HiveError on every sign-in/watch (siklus193): reads
   // see no box, writes are inert, the foreign box stays untouched
   // and a closed box is never reopened here.
-  static Box<dynamic>? _boxOrNull(String name) =>
-      whitelistedBoxOrNull(name);
+  static WhitelistedBox? _boxOrNull(String name) =>
+      WhitelistedBox.openOrNull(name);
 
   // ── account changes ─────────────────────────────────────────────────────
 

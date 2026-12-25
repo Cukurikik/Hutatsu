@@ -24,7 +24,13 @@ Future<bool> showEpisodeUnavailable(
   bool reading = false,
 }) async {
   final what = reading ? 'chapter' : 'episode';
-  final n = ep.number?.toInt();
+  // Non-finite numbers (Infinity/NaN from a source) are
+  // unnumbered: toInt() throws for them, so they take the
+  // same wording as a null number.
+  final rawNumber = ep.number;
+  final n = rawNumber != null && rawNumber.isFinite
+      ? rawNumber.toInt()
+      : null;
   final reason = ep.unavailable ?? 'Not available';
   final out = await showDialog<bool>(
     context: context,

@@ -228,39 +228,26 @@ enum MpvPresetGate {
 
   /// Incognito is on: preset changes are not recorded.
   incognito,
-
-  /// Kids profile: only Hemat may be selected. Anime/Maks pull the shader
-  /// download and heavy GPU work, which a Kids profile must not trigger.
-  kidsRestricted,
 }
 
 MpvPresetGate evaluateMpvPresetGate({
   required MpvQualityPreset? preset,
   required bool identityLoaded,
-  required bool isKids,
   required bool incognito,
 }) {
   if (!identityLoaded) return MpvPresetGate.identityNotLoaded;
   if (incognito) return MpvPresetGate.incognito;
-  if (isKids && preset != null && preset != MpvQualityPreset.hemat) {
-    return MpvPresetGate.kidsRestricted;
-  }
   return MpvPresetGate.allowed;
 }
 
 /// What playback should actually use for a stored preset under the current
-/// profile context. A profile that became Kids after Maks was stored (or an
-/// identity that is not loaded yet) must not run the heavy bundle:
-/// Kids falls back to Hemat, unknown identity falls back to legacy (null).
+/// profile context. An identity that is not loaded yet must not run the
+/// heavy bundle: unknown identity falls back to legacy (null).
 MpvQualityPreset? effectiveMpvPreset({
   required MpvQualityPreset? stored,
   required bool identityLoaded,
-  required bool isKids,
 }) {
   if (stored == null || !identityLoaded) return null;
-  if (isKids && stored != MpvQualityPreset.hemat) {
-    return MpvQualityPreset.hemat;
-  }
   return stored;
 }
 
@@ -361,13 +348,11 @@ Future<MpvPresetApplyResult> applyMpvQualityPreset({
 String effectiveMpvShaderStyle({
   required PlaybackPrefs prefs,
   required String? identity,
-  required bool isKids,
 }) {
   if (identity == null) return prefs.videoShaderStyle;
   final preset = effectiveMpvPreset(
     stored: mpvQualityPresetFromId(prefs.mpvQualityPresetIdFor(identity)),
     identityLoaded: true,
-    isKids: isKids,
   );
   if (preset == null) return prefs.videoShaderStyle;
   return mpvQualityBundleFor(preset).shaderStyle;

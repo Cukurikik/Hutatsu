@@ -515,7 +515,7 @@ class MetadataRepository implements CatalogueRepository {
       sl.isRegistered<PlaybackPrefs>() &&
       sl<PlaybackPrefs>().adultMetadata &&
       (!sl.isRegistered<ViewerProfileStore>() ||
-          sl<ViewerProfileStore>().adultMetadataAllowed);
+          sl<ViewerProfileStore>().isLoadedForCurrentUser);
 
   /// Whether the CHOSEN provider filters server-side.
   ///

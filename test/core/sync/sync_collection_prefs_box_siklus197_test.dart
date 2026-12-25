@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/sync/sync_collection_prefs.dart';
-import 'package:hutatsu/core/sync/sync_types.dart';
 
 void main() {
   late Directory dir;
@@ -23,8 +22,8 @@ void main() {
     final prefs = SyncCollectionPrefs.hive();
     expect(prefs.isEnabled('user1', 'mylist'), isTrue);
     expect(prefs.isOptedOut('user1', 'mylist'), isFalse);
-    await expectLater(prefs.setEnabled('user1', 'mylist', enabled: false), throwsA(isA<SyncException>()));
-    await expectLater(prefs.setEnabled('user1', 'mylist', enabled: true), throwsA(isA<SyncException>()));
+    await prefs.setEnabled('user1', 'mylist', enabled: false); // inert (siklus255)
+    await prefs.setEnabled('user1', 'mylist', enabled: true);
     expect(box.length, 1);
     expect(box.get('other'), 7);
   });

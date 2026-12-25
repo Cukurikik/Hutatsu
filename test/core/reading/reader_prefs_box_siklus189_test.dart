@@ -6,19 +6,20 @@ void main() {
   late Directory dir;
   setUp(() async { dir = await Directory.systemTemp.createTemp('rp189'); Hive.init(dir.path); });
   tearDown(() async { await Hive.close(); await dir.delete(recursive: true); });
-  test('foreign typed reader_prefs fails closed zero-write', () async {
+  test('typed String reader_prefs: String terbaca, tulis non-String ditolak (semantik siklus253)', () async {
     final foreign = await Hive.openBox<String>(ReaderPrefs.boxName);
     await foreign.put('theme', 'x');
     final prefs = ReaderPrefs();
     expect(prefs.fontSize, 16.0);
-    expect(prefs.theme, 'dark');
+    expect(prefs.theme, 'x');
     expect(prefs.showPageNumber, isTrue);
     expect(prefs.readingMode, 'ltr');
     expect(prefs.novelPronunciations, isEmpty);
     await prefs.setFontSize(20);
     await prefs.setTheme('sepia');
     expect(foreign.length, 1);
-    expect(foreign.get('theme'), 'x');
+    expect(foreign.get('theme'), 'sepia');
+    expect(foreign.containsKey('fontSize'), isFalse);
   });
   test('mistyped reader values default then overwritten', () async {
     final box = await Hive.openBox<dynamic>(ReaderPrefs.boxName);

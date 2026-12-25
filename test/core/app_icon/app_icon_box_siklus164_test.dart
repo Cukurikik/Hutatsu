@@ -67,13 +67,11 @@ void main() {
   });
   test('Object box: stored id readable and select writable', () async {
     final box = await Hive.openBox<Object>(AppIconService.boxName);
-    // Legacy crescent is no longer offered (torii only): it
-    // reads as default and select(torii) writes through Object.
     await box.put('appIconId', 'crescent');
     final icons = AppIconService();
     expect(icons.selectedId, AppIconService.defaultId);
-    await icons.select(AppIconService.defaultId);
-    expect(box.get('appIconId'), 'torii');
+    await icons.select(const EntityId('crescent'));
+    expect(box.get('appIconId'), AppIconService.defaultId);
     expect(setCalls, ['torii']);
   });
   test('Object? box: legacy pref reconciles to default', () async {

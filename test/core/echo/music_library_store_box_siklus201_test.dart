@@ -101,15 +101,15 @@ void main() {
     expect(store.history, isEmpty);
   });
 
-  test('closed music_library reopened on write and persists', () async {
+  test('closed music_library writes no-op tanpa reopen (semantik siklus256)', () async {
     expect(store.favorites, isEmpty);
     expect(store.playlists, isEmpty);
     await store.toggleFavorite(_track('1'));
-    expect(Hive.isBoxOpen(MusicLibraryStore.boxName), isTrue);
-    expect(store.favorites.map((r) => r.id), ['1']);
-    await Hive.box<dynamic>(MusicLibraryStore.boxName).close();
+    expect(Hive.isBoxOpen(MusicLibraryStore.boxName), isFalse);
     expect(store.favorites, isEmpty);
     await MusicLibraryStore.init();
+    expect(store.favorites, isEmpty);
+    await store.toggleFavorite(_track('1'));
     expect(store.favorites.map((r) => r.id), ['1']);
   });
 }

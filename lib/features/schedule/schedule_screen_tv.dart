@@ -67,7 +67,6 @@ class ScheduleScreenTv extends StatefulWidget {
     super.key,
     this.onExportIcs,
     this.identityLoadedOverride,
-    this.isKidsOverride,
     this.incognitoOverride,
     this.allowAdultOverride,
     this.calendarGateOverride,
@@ -80,7 +79,6 @@ class ScheduleScreenTv extends StatefulWidget {
   /// Test seams for the fail-closed gate; null resolves live from the
   /// profile store / incognito switch / the 18+ catalogue toggle.
   final bool? identityLoadedOverride;
-  final bool? isKidsOverride;
   final bool? incognitoOverride;
   final bool? allowAdultOverride;
   final ScheduleCalendarGate? calendarGateOverride;
@@ -121,7 +119,6 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
   ScheduleIcsExport get _icsExport => ScheduleIcsExport(
         onExportIcs: widget.onExportIcs,
         identityLoadedOverride: widget.identityLoadedOverride,
-        isKidsOverride: widget.isKidsOverride,
         incognitoOverride: widget.incognitoOverride,
         allowAdultOverride: widget.allowAdultOverride,
       );
@@ -164,8 +161,8 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
       _scope.addDisposable(node.dispose);
     }
     _scope.addDisposable(_rowsController.dispose);
-    // The export gate is live: toggling incognito or switching to a
-    // Kids profile while this screen is open closes exporting at once.
+    // The export gate is live: toggling incognito while this screen
+    // is open closes exporting at once.
     _icsExport.addGateListener(_onGateChanged);
   }
 
@@ -365,7 +362,7 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
   }
 
   /// The calendar-export pill. Dimmed while the fail-closed gate is
-  /// closed (identity not loaded / Kids / incognito / nothing followed),
+  /// closed (identity not loaded / incognito / nothing followed),
   /// but still focusable: pressing OK then explains why instead of
   /// exporting, exactly like the phone header button. Down bridges to
   /// the picked day pill, the same landing as Down from the tabs;
@@ -624,7 +621,7 @@ class _ScheduleScreenTvState extends State<ScheduleScreenTv> {
   }
 
   /// UX12 calendar rows: one row per day of [weekStart]'s week, followed
-  /// episodes only. A closed gate (Kids/incognito/unloaded identity)
+  /// episodes only. A closed gate (incognito/unloaded identity)
   /// yields a single title-free row — no followed title reaches the
   /// cards or the backdrop.
   List<_ScheduleRow> _calendarRows(

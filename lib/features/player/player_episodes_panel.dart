@@ -86,10 +86,18 @@ class EpisodesPanelState extends State<EpisodesPanel> {
     super.dispose();
   }
 
+  // Non-finite numbers (Infinity/NaN from a source) are
+  // unnumbered: toInt() throws for them, so they take the
+  // same index+1 fallback as a null number.
+  int _epNum(Episode e, int i) {
+    final number = e.number;
+    return number != null && number.isFinite ? number.toInt() : i + 1;
+  }
+
   bool matches(Episode e, int i) {
     if (query.isEmpty) return true;
     final q = query.toLowerCase();
-    final n = (e.number?.toInt() ?? (i + 1)).toString();
+    final n = _epNum(e, i).toString();
     return n == q || n.startsWith(q) || e.title.toLowerCase().contains(q);
   }
 
@@ -470,7 +478,7 @@ class EpisodesPanelState extends State<EpisodesPanel> {
   /// wrong place. That's also why the title clamps to one line.
   Widget card(Episode e, int i, double thumbH, double s, double pad) {
     final cur = i == widget.currentIndex;
-    final n = e.number?.toInt() ?? (i + 1);
+    final n = _epNum(e, i);
     final title = episodeDisplayTitle(e, number: n) ?? '';
     final hasTitle = title.isNotEmpty;
     final thumb = (e.thumbnail != null && e.thumbnail!.isNotEmpty)

@@ -95,7 +95,7 @@ DanmakuImportGateContext danmakuNativeGateSnapshot() {
       : null;
   return DanmakuImportGateContext(
     identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
-    isKidsProfile: profiles?.activeProfile.isKids ?? true,
+    isKidsProfile: false,
     incognito: IncognitoMode.on,
     contentProvenSafe: false,
     adultToggleEnabled:

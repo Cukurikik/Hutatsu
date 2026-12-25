@@ -78,7 +78,6 @@ void main() {
     WidgetTester tester, {
     required void Function(String) onExport,
     bool identityLoaded = true,
-    bool isKids = false,
     bool incognito = false,
     bool followed = true,
   }) async {
@@ -94,7 +93,6 @@ void main() {
           child: ScheduleScreenTv(
             onExportIcs: onExport,
             identityLoadedOverride: identityLoaded,
-            isKidsOverride: isKids,
             incognitoOverride: incognito,
             allowAdultOverride: false,
           ),
@@ -121,15 +119,14 @@ void main() {
     expect(exported, contains('BEGIN:VCALENDAR'));
   });
 
-  testWidgets('TV Kids, incognito, and unloaded identity block export',
+  testWidgets('TV incognito and unloaded identity block export',
       (tester) async {
-    for (final gate in ['kids', 'incognito', 'identity']) {
+    for (final gate in ['incognito', 'identity']) {
       String? exported;
       await pump(
         tester,
         onExport: (ics) => exported = ics,
         identityLoaded: gate != 'identity',
-        isKids: gate == 'kids',
         incognito: gate == 'incognito',
       );
       await tester.tap(find.byKey(const ValueKey('schedule-export-ics-tv')));

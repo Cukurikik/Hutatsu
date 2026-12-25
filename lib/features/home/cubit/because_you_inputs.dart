@@ -284,7 +284,7 @@ List<BecauseYouPick> becauseYouPicks({
       Hive.isBoxOpen(PlaybackPrefs.boxName) &&
       sl<PlaybackPrefs>().adultMetadata;
   final adultAllowed =
-      adultMetadata && profiles.adultMetadataAllowed;
+      adultMetadata && profiles.isLoadedForCurrentUser;
 
   final myList = sl.isRegistered<MyListStore>() ? sl<MyListStore>() : null;
   final statusStore = sl.isRegistered<ListStatusStore>()
@@ -298,21 +298,20 @@ List<BecauseYouPick> becauseYouPicks({
   // fingerprinted either way: a tracker copy flipping to adult
   // must bust the memo, or the veto would arrive one paint late.
   // The fingerprint is an in-memory memo key, never shown or kept.
-  final isKids = profiles.activeProfile.isKids;
   // AY31: "Less like this" was recorded (UX11) but never read back —
   // the scorer's hidden/penalty inputs had no production caller, so
   // rejected titles kept returning. Read this profile's feedback
-  // under the same gate that recorded it (Kids/blocked reads empty;
+  // under the same gate that recorded it (blocked reads empty;
   // incognito already returned above, so no session feedback here).
   final feedback = BecauseYouFeedbackStore.read(
     profileId,
     becauseYouFeedbackMode(
       identityLoaded: true,
-      isKids: isKids,
+      isKids: false, // gate umur dihapus
       incognito: false,
     ),
   );
-  final tracker = profileId == kDefaultProfileId && !isKids
+  final tracker = profileId == kDefaultProfileId
       ? trackerLibrary
       : null;
   final now = DateTime.now();
@@ -323,7 +322,6 @@ List<BecauseYouPick> becauseYouPicks({
     // midnight must bust the memo even when no input changed.
     '${now.year}-${now.month}-${now.day}',
     adultAllowed,
-    isKids,
     feedback.fingerprint,
     Object.hashAll([
       for (final section in sections) ...[

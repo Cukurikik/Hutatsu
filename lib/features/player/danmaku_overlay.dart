@@ -63,16 +63,15 @@ String? sanitizeDanmakuText(String raw) {
 /// Whether the danmaku opt-in may be turned ON from settings.
 ///
 /// This is the identity half of [DanmakuGateContext.canShow]: a loaded
-/// identity, a non-Kids profile, and incognito off. The content half
+/// identity and incognito off. The content half
 /// (proven-safe title or the 18+ toggle) is per-title and stays a
 /// playback-time check, so enabling the opt-in here never by itself
 /// shows danmaku on an unproven-safe title. Turning the opt-in OFF is
 /// always allowed and does not consult this gate.
 bool danmakuOptInCanEnable({
   required bool identityLoaded,
-  required bool isKidsProfile,
   required bool incognito,
-}) => identityLoaded && !isKidsProfile && !incognito;
+}) => identityLoaded && !incognito;
 
 /// Fail-closed gate for showing danmaku. Every default is the closed
 /// value, mirroring the managed-extension and backup plugin gates: a

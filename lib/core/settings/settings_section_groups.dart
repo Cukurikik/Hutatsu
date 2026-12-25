@@ -13,9 +13,9 @@ import '../playback/playback_prefs.dart';
 /// sections without resettable keys (account, about, ...) expose
 /// no reset at all instead of a fake one.
 ///
-/// Fail-closed: identity not loaded, a Kids actor, or incognito
-/// blocks reset with zero deletes (reset is a persistent device
-/// change; Kids/incognito must not alter adult settings).
+/// Fail-closed: identity not loaded or incognito blocks reset
+/// with zero deletes (reset is a persistent device change;
+/// incognito must not alter stored settings).
 class SettingsSectionGroup {
   const SettingsSectionGroup({
     required this.section,

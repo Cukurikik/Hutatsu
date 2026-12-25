@@ -27,8 +27,8 @@ import 'public_https_url.dart';
 /// - Search/title query parameters and oversized query values are
 ///   fetched but never cached, so titles never enter a cache key.
 /// - The gate is checked on every call: identity not loaded or NSFW
-///   media without the explicit 18+ toggle blocks the fetch; Kids,
-///   incognito, and NSFW-with-toggle fetches bypass the cache
+///   media without the explicit 18+ toggle blocks the fetch;
+///   incognito and NSFW-with-toggle fetches bypass the cache
 ///   completely (no read, no write) through a second Dio that has no
 ///   cache interceptor at all. Bypass deliberately avoids the
 ///   package's `noCache` policy, whose response phase deletes any
@@ -70,14 +70,12 @@ import 'public_https_url.dart';
 class PublicHttpCacheGateContext {
   const PublicHttpCacheGateContext({
     required this.identityLoaded,
-    required this.isKids,
     required this.isIncognito,
     required this.adultToggle18,
     required this.profileScope,
   });
 
   final bool identityLoaded;
-  final bool isKids;
   final bool isIncognito;
 
   /// Explicit 18+ toggle on an adult profile.
@@ -101,7 +99,7 @@ enum PublicHttpCacheDisposition {
   cacheHit,
 
   /// Fetched from the network with the cache completely bypassed
-  /// (Kids, incognito, NSFW, or a non-cacheable request shape).
+  /// (incognito, NSFW, or a non-cacheable request shape).
   bypassed,
 
   /// Refused before any network or cache access; see
@@ -123,7 +121,6 @@ enum PublicHttpCacheBlock {
 
 /// Why a fetch bypassed the cache.
 enum PublicHttpCacheBypass {
-  kidsProfile,
   incognito,
   nsfwMedia,
   searchQuery,
@@ -323,9 +320,7 @@ class PublicHttpCache {
       );
     }
 
-    final bypass = gate.isKids
-        ? PublicHttpCacheBypass.kidsProfile
-        : gate.isIncognito
+    final bypass = gate.isIncognito
         ? PublicHttpCacheBypass.incognito
         : isNsfw
         ? PublicHttpCacheBypass.nsfwMedia

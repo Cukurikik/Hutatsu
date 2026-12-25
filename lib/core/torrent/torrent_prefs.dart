@@ -16,14 +16,14 @@ class TorrentPrefs {
   // A closed box (boot race, test seam) or a foreign-typed open box
   // must fail closed to the Wi-Fi-only default, never crash callers
   // in download/player/settings paths. Reads never reopen the box.
-  Box<dynamic>? get _boxOrNull =>
-      whitelistedBoxOrNull(boxName);
+  WhitelistedBox? get _boxOrNull =>
+      WhitelistedBox.openOrNull(boxName, typed: ['bool','int']);
 
   bool get allowMobileData =>
       _boxOrNull?.get('allowMobileData', defaultValue: false) == true;
 
   Future<void> setAllowMobileData(bool value) async {
-    final box = await whitelistedBoxOrOpen(boxName);
+    final box = _boxOrNull;
     if (box == null) return;
     await box.put('allowMobileData', value);
   }
@@ -37,7 +37,7 @@ class TorrentPrefs {
   }
 
   Future<void> setDownloadLimitKbps(int kbps) async {
-    final box = await whitelistedBoxOrOpen(boxName);
+    final box = _boxOrNull;
     if (box == null) return;
     await box.put('downloadLimitKbps', clampTorrentLimitKbps(kbps));
   }
@@ -49,7 +49,7 @@ class TorrentPrefs {
   }
 
   Future<void> setUploadLimitKbps(int kbps) async {
-    final box = await whitelistedBoxOrOpen(boxName);
+    final box = _boxOrNull;
     if (box == null) return;
     await box.put('uploadLimitKbps', clampTorrentLimitKbps(kbps));
   }
@@ -62,7 +62,7 @@ class TorrentPrefs {
   }
 
   Future<void> setDhtEnabled(bool value) async {
-    final box = await whitelistedBoxOrOpen(boxName);
+    final box = _boxOrNull;
     if (box == null) return;
     await box.put('dhtEnabled', value);
   }
@@ -73,18 +73,20 @@ class TorrentPrefs {
       _boxOrNull?.get('lsdEnabled', defaultValue: false) == true;
 
   Future<void> setLsdEnabled(bool value) async {
-    final box = await whitelistedBoxOrOpen(boxName);
+    final box = _boxOrNull;
     if (box == null) return;
     await box.put('lsdEnabled', value);
   }
 
   /// When on, torrents fail closed unless the transport is
   /// a proven VPN (see torrentVpnGate).
-  bool get requireVpn =>
-      _boxOrNull?.get('requireVpn', defaultValue: false) == true;
+  bool get requireVpn {
+    final v = _boxOrNull?.get('requireVpn');
+    return v == null ? false : v != false; // junk fail-closed
+  }
 
   Future<void> setRequireVpn(bool value) async {
-    final box = await whitelistedBoxOrOpen(boxName);
+    final box = _boxOrNull;
     if (box == null) return;
     await box.put('requireVpn', value);
   }

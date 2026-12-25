@@ -10,7 +10,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 // sama. today adalah hari lokal dari instant now,
 // bukan field y/m/d mentah instant UTC.
 void main() {
-  const open = (identityLoaded: true, isKids: false, incognito: false);
+  const open = (identityLoaded: true, incognito: false);
 
   ComingSoonEntry soon(DateTime date) => ComingSoonEntry(
         tmdbId: const TmdbId(7),

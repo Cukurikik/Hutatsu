@@ -219,7 +219,13 @@ class SourceHealthStore extends ChangeNotifier {
   /// Mapping: ok/empty → ok (empty is NOT a strike); slow → slow; timeout →
   /// dead("timeout"); blocked → dead("blocked"); error → dead("error").
   Future<void> record(EntityId id, SourceOutcome outcome, {int? responseMs}) async {
-    if (!Hive.isBoxOpen(boxName)) await init();
+    if (!Hive.isBoxOpen(boxName)) {
+      try {
+        await init();
+      } catch (_) {
+        return; // best-effort, lihat _putOrFalse
+      }
+    }
     // Only a hard error is "dead" (and thus skippable in search). slow / timeout
     // (just slow — e.g. Stremio's addon search) / Cloudflare-blocked / empty all
     // mean the source is ALIVE, so they read as ok.
@@ -387,7 +393,15 @@ class SourceHealthStore extends ChangeNotifier {
       WhitelistedBox.openOrNull(boxName)?.get(key);
 
   Future<bool> _putOrFalse(String key, Object? value) async {
-    if (!Hive.isBoxOpen(boxName)) await init();
+    if (!Hive.isBoxOpen(boxName)) {
+      try {
+        await init();
+      } catch (_) {
+        // Best-effort: Hive belum init/path null tidak boleh
+        // meledak sesudah probe selesai (source_health_screen).
+        return false;
+      }
+    }
     final box = WhitelistedBox.openOrNull(boxName);
     if (box == null) return false;
     await box.put(key, value);
@@ -395,7 +409,13 @@ class SourceHealthStore extends ChangeNotifier {
   }
 
   Future<bool> _deleteOrFalse(String key) async {
-    if (!Hive.isBoxOpen(boxName)) await init();
+    if (!Hive.isBoxOpen(boxName)) {
+      try {
+        await init();
+      } catch (_) {
+        return false;
+      }
+    }
     final box = WhitelistedBox.openOrNull(boxName);
     if (box == null) return false;
     await box.delete(key);

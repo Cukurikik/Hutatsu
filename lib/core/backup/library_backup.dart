@@ -25,72 +25,33 @@ class _LibraryMapBox {
   final Future<void> Function(String key) _delete;
 
   static _LibraryMapBox open(String name) {
-    for (final open in <_LibraryMapBox Function()>[
-      () {
-        final box = Hive.box<Map>(name);
-        return _LibraryMapBox._(
-          () => box.keys,
-          box.get,
-          box.containsKey,
-          (key, value) => box.put(key, value),
-          box.delete,
-        );
-      },
-      () {
-        final box = Hive.box<dynamic>(name);
-        return _LibraryMapBox._(
-          () => box.keys,
-          box.get,
-          box.containsKey,
-          (key, value) => box.put(key, value),
-          box.delete,
-        );
-      },
-      // Siklus118: box library terbuka Box<Object?> oleh
-      // jalur lain membuat Map/dynamic mismatch HiveError
-      // abort build()/merge backup walau Map terbaca.
-      () {
-        final box = Hive.box<Object?>(name);
-        return _LibraryMapBox._(
-          () => box.keys,
-          box.get,
-          box.containsKey,
-          (key, value) => box.put(key, value),
-          box.delete,
-        );
-      },
-      // Siklus119: Box<Object> non-nullable sama akar
-      // Object? siklus118 — ketiga opener mismatch
-      // HiveError abort backup walau Map terbaca.
-      () {
-        final box = Hive.box<Object>(name);
-        return _LibraryMapBox._(
-          () => box.keys,
-          box.get,
-          box.containsKey,
-          (key, value) => box.put(key, value),
-          box.delete,
-        );
-      },
-    ]) {
+    _LibraryMapBox? tryBox<T>(String type) {
       try {
-        return open();
+        final box = Hive.box<T>(name);
+        if (!box.runtimeType.toString().contains('<$type')) return null;
+        return _LibraryMapBox._(
+          () => box.keys,
+          box.get,
+          box.containsKey,
+          (key, value) => box.put(key, value as T),
+          box.delete,
+        );
       } on HiveError {
-        continue;
+        return null;
       }
     }
-    // Siklus122: box library terbuka tipe asing
-    // (Box<String>/List/skalar jalur lain) sama akar
-    // siklus118-121 — throw di sini abort SELURUH
-    // build()/merge backup. Fail-closed: box kosong,
-    // dump []/{} merge no-op, bagian lain tetap jalan.
-    return _LibraryMapBox._(
-      () => const [],
-      (_) => null,
-      (_) => false,
-      (_, _) async {},
-      (_) async {},
-    );
+
+    return tryBox<Map>('Map') ??
+        tryBox<dynamic>('dynamic') ??
+        tryBox<Object?>('Object?') ??
+        tryBox<Object>('Object') ??
+        _LibraryMapBox._(
+          () => const [],
+          (_) => null,
+          (_) => false,
+          (_, _) async {},
+          (_) async {},
+        );
   }
 
   Iterable<dynamic> get keys => _keys();
@@ -184,20 +145,21 @@ class LibraryBackup {
 
   static _LibBox? _boxFor(String name, {bool map = true}) {
     if (!Hive.isBoxOpen(name)) return null;
-    final attempts = <_LibBox Function()>[
-      if (map) () => _LibBox.of(Hive.box<Map>(name)),
-      () => _LibBox.of(Hive.box<dynamic>(name)),
-      () => _LibBox.of(Hive.box<Object?>(name)),
-      () => _LibBox.of(Hive.box<Object>(name)),
-    ];
-    for (final attempt in attempts) {
+    _LibBox? tryBox<T>(String type) {
       try {
-        return attempt();
+        final box = Hive.box<T>(name);
+        if (!box.runtimeType.toString().contains('<$type')) return null;
+        return _LibBox.of(box);
       } catch (_) {
-        continue;
+        return null;
       }
     }
-    return null;
+
+    return tryBox<Map>('Map') ??
+        tryBox<dynamic>('dynamic') ??
+        tryBox<String>('String') ??
+        tryBox<Object?>('Object?') ??
+        tryBox<Object>('Object');
   }
 
   Map<String, dynamic> build() => {
@@ -248,8 +210,9 @@ class LibraryBackup {
     final b = _LibraryMapBox.open(box);
     return [
       for (final key in b.keys)
-        if (!key.toString().startsWith('p:') && b.get(key) != null)
-          _withoutCoverHeaders(b.get(key)!),
+        if (!key.toString().startsWith('p:'))
+          if (b.get(key) case final row?)
+            _withoutCoverHeaders(row),
     ];
   }
 
@@ -261,8 +224,9 @@ class LibraryBackup {
     final b = _LibraryMapBox.open(box);
     return {
       for (final key in b.keys)
-        if (key.toString().startsWith('p:') && b.get(key) != null)
-          key.toString(): _withoutCoverHeaders(b.get(key)!),
+        if (key.toString().startsWith('p:'))
+          if (b.get(key) case final row?)
+            key.toString(): _withoutCoverHeaders(row),
     };
   }
 
@@ -274,11 +238,8 @@ class LibraryBackup {
   /// opened elsewhere (Box<Map> vs the untyped Box list_status uses) — Hive
   /// throws if you reopen a box under a different type parameter.
   Map<String, dynamic> _dumpKeyed(String box, {required bool asMap}) {
-    if (!Hive.isBoxOpen(box)) return const {};
-    // Scalar boxes (list_status) may be Box<String>, which
-    // _boxFor rejects; the typed readers below handle it.
     final b = _boxFor(box, map: asMap);
-    if (asMap && b == null) return const {};
+    if (b == null) return const {};
     if (asMap) {
       final b = _LibraryMapBox.open(box);
       return {
@@ -298,18 +259,22 @@ class LibraryBackup {
     for (final read in <Map<String, dynamic> Function()>[
       () {
         final b = Hive.box<dynamic>(box);
+        if (!b.runtimeType.toString().contains('<dynamic>')) throw HiveError('type');
         return {for (final k in b.keys) k.toString(): b.get(k)};
       },
       () {
         final b = Hive.box<String>(box);
+        if (!b.runtimeType.toString().contains('<String>')) throw HiveError('type');
         return {for (final k in b.keys) k.toString(): b.get(k)};
       },
       () {
         final b = Hive.box<Object?>(box);
+        if (!b.runtimeType.toString().contains('<Object?>')) throw HiveError('type');
         return {for (final k in b.keys) k.toString(): b.get(k)};
       },
       () {
         final b = Hive.box<Object>(box);
+        if (!b.runtimeType.toString().contains('<Object>')) throw HiveError('type');
         return {for (final k in b.keys) k.toString(): b.get(k)};
       },
     ]) {
@@ -331,7 +296,7 @@ class LibraryBackup {
       profileId,
       SmartCollectionStore.payloadKey,
     );
-    final smart = _boxFor(_smartBox, map: true);
+    final smart = _boxFor(_smartBox, map: false);
     if (smart == null) return const {};
     final value = smart.getRaw(key);
     return value == null ? const {} : {key: value};
@@ -842,9 +807,8 @@ class LibraryBackup {
     Object? raw, {
     required bool asMap,
   }) async {
-    if (raw is! Map || !Hive.isBoxOpen(box)) return;
     final b = _boxFor(box, map: asMap);
-    if (asMap && b == null) return;
+    if (b == null || raw is! Map) return;
     if (asMap) {
       final b = _LibraryMapBox.open(box);
       for (final e in raw.entries) {
@@ -862,6 +826,7 @@ class LibraryBackup {
     for (final write in <Future<void> Function()>[
       () async {
         final b = Hive.box<dynamic>(box);
+        if (!b.runtimeType.toString().contains('<dynamic>')) throw HiveError('type');
         for (final e in raw.entries) {
           final key = hiveKey(e.key.toString());
           if (!b.containsKey(key)) await b.put(key, e.value);
@@ -869,6 +834,7 @@ class LibraryBackup {
       },
       () async {
         final b = Hive.box<String>(box);
+        if (!b.runtimeType.toString().contains('<String>')) throw HiveError('type');
         for (final e in raw.entries) {
           final key = hiveKey(e.key.toString());
           if (!b.containsKey(key) && e.value is String) {
@@ -878,6 +844,7 @@ class LibraryBackup {
       },
       () async {
         final b = Hive.box<Object?>(box);
+        if (!b.runtimeType.toString().contains('<Object?>')) throw HiveError('type');
         for (final e in raw.entries) {
           final key = hiveKey(e.key.toString());
           if (!b.containsKey(key) && e.value is String) {
@@ -887,6 +854,7 @@ class LibraryBackup {
       },
       () async {
         final b = Hive.box<Object>(box);
+        if (!b.runtimeType.toString().contains('<Object>')) throw HiveError('type');
         for (final e in raw.entries) {
           final key = hiveKey(e.key.toString());
           if (!b.containsKey(key) && e.value is String) {

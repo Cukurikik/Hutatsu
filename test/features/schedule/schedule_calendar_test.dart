@@ -54,28 +54,21 @@ void main() {
   });
 
   group('gate', () {
-    test('fails closed by default and for Kids/incognito/unloaded', () {
+    test('fails closed by default and for incognito/unloaded', () {
       expect(const ScheduleCalendarGate().mayShowTitles, isFalse);
       expect(
-        const ScheduleCalendarGate(
-          identityLoaded: true,
-          isKids: true,
-        ).mayShowTitles,
-        isFalse,
+        const ScheduleCalendarGate(identityLoaded: true).mayShowTitles,
+        isTrue,
       );
       expect(
         const ScheduleCalendarGate(
           identityLoaded: true,
-          isKids: false,
           incognito: true,
         ).mayShowTitles,
         isFalse,
       );
       expect(
-        const ScheduleCalendarGate(
-          identityLoaded: false,
-          isKids: false,
-        ).mayShowTitles,
+        const ScheduleCalendarGate(identityLoaded: false).mayShowTitles,
         isFalse,
       );
       expect(const ScheduleCalendarGate.open().mayShowTitles, isTrue);

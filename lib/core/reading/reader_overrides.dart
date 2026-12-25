@@ -31,8 +31,22 @@ class ReaderOverrideStore {
   /// override reads happen synchronously while building the
   /// reader. Fail closed — no override, global prefs apply,
   /// setters inert — instead of crashing the reading surface.
-  Box<dynamic>? get _boxOrNull =>
-      whitelistedBoxOrNull(boxName);
+  Box? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <Box Function()>[
+      () => Hive.box<dynamic>(boxName),
+      () => Hive.box<Object?>(boxName),
+      () => Hive.box<Object>(boxName),
+      () => Hive.box<Map>(boxName),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    return null;
+  }
 
   String _key(SourceId sourceId, ShowId showId) =>
       hiveKey('$sourceId:$showId');

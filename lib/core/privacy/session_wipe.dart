@@ -53,25 +53,23 @@ class SessionWipe {
   List<String> get names => [for (final w in _wipers) w.name];
 
   Future<SessionWipeReport> run() async {
-    final failed = <String>[];
-    for (final wiper in _wipers) {
-      // Guard first so a throw — synchronous, immediate, or after
-      // the timeout — is always handled here and never surfaces as
-      // an unhandled asynchronous error once run() has moved on.
-      final guarded = Future<void>.sync(wiper.wipe).then(
-        (_) => true,
-        onError: (Object _) => false,
-      );
-      final landed = await guarded.timeout(
-        wiperTimeout,
-        onTimeout: () => false,
-      );
-      if (!landed) {
-        // Keep going: one broken or hung store must not leave the
-        // rest behind.
-        failed.add(wiper.name);
-      }
-    }
-    return SessionWipeReport(failed);
+    // Gabungan durian200 + lemon259: semua wiper mulai bersamaan
+    // (Future.wait), tiap wiper dibatasi wiperTimeout, kegagalan
+    // tercatat urutan registrasi, run() tidak pernah throw.
+    final outcomes = await Future.wait([
+      for (final wiper in _wipers)
+        () async {
+          final guarded = Future<void>.sync(wiper.wipe).then(
+            (_) => true,
+            onError: (Object _) => false,
+          );
+          final landed = await guarded.timeout(
+            wiperTimeout,
+            onTimeout: () => false,
+          );
+          return landed ? null : wiper.name;
+        }(),
+    ]);
+    return SessionWipeReport([for (final name in outcomes) ?name]);
   }
 }

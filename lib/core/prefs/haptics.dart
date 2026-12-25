@@ -101,7 +101,7 @@ enum HapticKind { selection, light, medium }
 /// here so the gate is honoured everywhere, not per-widget.
 ///
 /// Fail-closed: no haptic fires while the identity/profile is not
-/// loaded yet, on a Kids profile, in incognito, or after the user
+/// loaded yet, in incognito, or after the user
 /// opts out in Appearance. Before [registerGate] runs (early boot,
 /// tests) the gate is closed.
 class AppHaptics {
@@ -171,31 +171,26 @@ class AppHaptics {
   static void medium() => instance.fire(HapticKind.medium);
 
   static bool Function()? _identityLoaded;
-  static bool Function()? _isKids;
 
   /// Wired once by the injector, which owns the profile store.
   static void registerGate({
     required bool Function() identityLoaded,
-    required bool Function() isKids,
   }) {
     _identityLoaded = identityLoaded;
-    _isKids = isKids;
   }
 
   @visibleForTesting
   static bool gateAllows({
     required bool enabled,
     required bool identityLoaded,
-    required bool isKids,
     required bool incognito,
-  }) => enabled && identityLoaded && !isKids && !incognito;
+  }) => enabled && identityLoaded && !incognito;
 
   static bool get _allowed {
     try {
       return gateAllows(
         enabled: HapticsPrefs.enabled,
         identityLoaded: _identityLoaded?.call() ?? false,
-        isKids: _isKids?.call() ?? true,
         incognito: IncognitoMode.on,
       );
     } catch (_) {
@@ -214,7 +209,6 @@ class AppHaptics {
   @visibleForTesting
   static void resetForTest() {
     _identityLoaded = null;
-    _isKids = null;
     debugSink = null;
     HapticsPrefs.enabled = true;
   }

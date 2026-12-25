@@ -3,14 +3,12 @@ import 'package:hutatsu/core/search/tv_voice_search_gate.dart';
 
 TvVoiceGateFacts facts({
   bool identityLoaded = true,
-  bool isKids = false,
   bool incognito = false,
   bool recognizerAvailable = true,
   bool microphoneGranted = true,
   String contextKey = 'owner/viewer',
 }) => TvVoiceGateFacts(
   identityLoaded: identityLoaded,
-  isKids: isKids,
   incognito: incognito,
   recognizerAvailable: recognizerAvailable,
   microphoneGranted: microphoneGranted,
@@ -24,10 +22,9 @@ void main() {
       expect(facts().affordanceVisible, isTrue);
     });
 
-    test('identity, Kids, and incognito hide the affordance entirely', () {
+    test('identity and incognito hide the affordance entirely', () {
       for (final f in [
         facts(identityLoaded: false),
-        facts(isKids: true),
         facts(incognito: true),
         facts(recognizerAvailable: false),
       ]) {
@@ -42,17 +39,13 @@ void main() {
       expect(f.block, TvVoiceBlock.microphoneDenied);
     });
 
-    test('block order decides Kids/incognito before the microphone', () {
-      expect(
-        facts(isKids: true, microphoneGranted: false).block,
-        TvVoiceBlock.kids,
-      );
+    test('block order decides incognito before the microphone', () {
       expect(
         facts(incognito: true, microphoneGranted: false).block,
         TvVoiceBlock.incognito,
       );
       expect(
-        facts(identityLoaded: false, isKids: true).block,
+        facts(identityLoaded: false, incognito: true).block,
         TvVoiceBlock.identityNotLoaded,
       );
     });
@@ -64,7 +57,7 @@ void main() {
         isFalse,
       );
       expect(facts().sameContextAs(facts(incognito: true)), isFalse);
-      expect(facts().sameContextAs(facts(isKids: true)), isFalse);
+      expect(facts().sameContextAs(facts(identityLoaded: false)), isFalse);
     });
   });
 

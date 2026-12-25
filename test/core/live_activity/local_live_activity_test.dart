@@ -140,7 +140,7 @@ void main() {
       );
     });
 
-    test('playback title needs proven-safe AND opt-in AND not Kids', () {
+    test('playback title needs proven-safe AND opt-in AND not incognito', () {
       const pb = PlaybackActivityInput(
         title: 'Safe Show',
         episodeLabel: 'E3',
@@ -152,7 +152,17 @@ void main() {
       expect(
         build(
           playback: pb,
-          privacy: const LocalActivityPrivacy(isKids: true, showTitlesOptIn: true),
+          privacy: const LocalActivityPrivacy(
+            incognito: true,
+            showTitlesOptIn: true,
+          ),
+        ),
+        isNull,
+      );
+      expect(
+        build(
+          playback: pb,
+          privacy: const LocalActivityPrivacy(showTitlesOptIn: false),
         )!['title'],
         'Now playing',
       );

@@ -102,7 +102,12 @@ class _DetailShareSheetState extends State<_DetailShareSheet> {
         widget.item.type == ProviderType.manga ||
         widget.item.type == ProviderType.novel;
     final number = ep.number;
-    final numberText = number == null
+    // Non-finite numbers are unnumbered, like null: Infinity
+    // equals its own truncateToDouble() so toInt() below
+    // would throw during build, and NaN would bake
+    // "Episode NaN" into the sheet. ShareLink already drops
+    // a non-finite ep param from the link/QR.
+    final numberText = (number == null || !number.isFinite)
         ? ep.title
         : (number == number.truncateToDouble()
               ? number.toInt().toString()

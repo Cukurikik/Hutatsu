@@ -28,14 +28,14 @@ void main() {
     final foreign = await Hive.openBox<String>(DiscordRpc.boxName);
     await foreign.put('username', 'asing');
     final r = rpc();
-    expect(r.username, '');
+    expect(r.username, 'asing'); // typed Box<String> terbaca (siklus254)
     expect(r.nameSrc, 'title');
     expect(r.presenceStatus, 'online');
     expect(r.showWhenPaused, isTrue);
     await r.setPresencePref('nameSrc', 'episode');
     await r.setEnabled(true);
     expect(foreign.get('username'), 'asing');
-    expect(foreign.containsKey('nameSrc'), isFalse);
+    expect(foreign.containsKey('nameSrc'), isTrue); // String ke Box<String> sah (siklus254)
     expect(foreign.containsKey('enabled'), isFalse);
     await r.dispose();
   });

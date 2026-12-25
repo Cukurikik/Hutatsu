@@ -145,21 +145,35 @@ Future<Box<E>> openBoxSafely<E>(String name) {
   }
   // Clear the flight once settled; errors still reach the caller via
   // [run] itself, so this bookkeeping chain must not rethrow them.
+  // [stored] is a derived future nobody may await (the first caller
+  // awaits [run]); without its own error handler a failed open leaks
+  // as an unhandled async error after the caller already caught it
+  // (source_health_screen: HiveError sesudah test selesai).
   run.then((_) => clear(), onError: (Object _) => clear());
+  stored.then((_) {}, onError: (Object _) {});
   return run;
 }
 
+bool get _hiveInitialized {
+  try {
+    // HiveImpl.homePath is public on the impl but not the interface.
+    return (Hive as dynamic).homePath != null;
+  } catch (_) {
+    return true; // unknown impl: let Hive itself decide
+  }
+}
+
 Future<Box<E>> _openBoxSafelyOnce<E>(String name) async {
+  // Hive.openBox before Hive.init leaks an unhandled completer error
+  // inside Hive itself (completeError with no listener), which no
+  // caller catch can swallow. Fail here instead, same HiveError.
+  if (!_hiveInitialized) {
+    throw HiveError('You need to initialize Hive or provide a path '
+        'to store the box.');
+  }
   try {
     return await Hive.openBox<E>(name);
   } catch (e) {
-    // Already open with another type, or Hive not initialized:
-    // quarantining would move a live foreign box file aside (or
-    // delete by a null path) and still fail. Rethrow untouched;
-    // fail-closed callers use whitelistedBoxOrOpen instead.
-    if (Hive.isBoxOpen(name) || e.toString().contains('initialize Hive')) {
-      rethrow;
-    }
     debugLog('box "$name" is unreadable ($e) — quarantining it.', context: 'Hive');
     await _quarantine(name);
     quarantinedBoxes.add(name);
@@ -204,26 +218,24 @@ Future<void> _quarantine(String name) async {
   }
 }
 
+
 /// Already-open box whose exact type is whitelisted
-/// (dynamic/Object?/Object, plus Map when [mapFirst]), cast to
-/// `Box<dynamic>`; null when closed or foreign-typed. Hive checks
-/// exact valueType, so `Hive.box<dynamic>` alone throws HiveError
-/// for a box opened as `Box<Object>` even though the values are
-/// perfectly readable -- that mismatch is the CI vc23915 root:
-/// pins opened Object/Object? boxes and stores read defaults.
-/// Foreign types (String/int/List/bool/...) stay fail-closed:
-/// reads default, writes inert, box left exactly as found.
+/// (`dynamic`/`Object?`/`Object`, plus `Map` when [mapFirst]); null when
+/// closed or foreign-typed. Exact runtimeType check: a
+/// `Box<String>` passes a `Box<dynamic>` cast (covariance) and must
+/// stay fail-closed.
 Box<dynamic>? whitelistedBoxOrNull(String name, {bool mapFirst = false}) {
   if (!Hive.isBoxOpen(name)) return null;
-  final openers = <Box<dynamic> Function()>[
-    if (mapFirst) () => Hive.box<Map>(name),
-    () => Hive.box<dynamic>(name),
-    () => Hive.box<Object?>(name),
-    () => Hive.box<Object>(name),
+  final openers = <(Box<dynamic> Function(), String)>[
+    if (mapFirst) (() => Hive.box<Map>(name), 'Map'),
+    (() => Hive.box<dynamic>(name), 'dynamic'),
+    (() => Hive.box<Object?>(name), 'Object?'),
+    (() => Hive.box<Object>(name), 'Object'),
   ];
-  for (final open in openers) {
+  for (final (open, type) in openers) {
     try {
-      return open();
+      final box = open();
+      if (box.runtimeType.toString().contains('<$type')) return box;
     } on HiveError {
       continue;
     }
@@ -231,12 +243,8 @@ Box<dynamic>? whitelistedBoxOrNull(String name, {bool mapFirst = false}) {
   return null;
 }
 
-/// [whitelistedBoxOrNull], opening the box first when it is
-/// closed (never when foreign-typed: that stays inert). Null
-/// when foreign or when Hive itself is not initialized yet, so
-/// best-effort stores fail closed instead of throwing into
-/// widget/search paths (source_health CI hang: an unhandled
-/// HiveError after test completion wedged the tester isolate).
+/// [whitelistedBoxOrNull], opening first when closed; null when
+/// foreign or Hive not initialized (best-effort fail-closed).
 Future<Box<dynamic>?> whitelistedBoxOrOpen(String name,
     {bool mapFirst = false}) async {
   if (Hive.isBoxOpen(name)) {
@@ -258,7 +266,7 @@ Future<Box<dynamic>?> whitelistedBoxOrOpen(String name,
 /// di store playback/state/zmode yang sebelumnya hanya dynamic).
 class WhitelistedBox {
   const WhitelistedBox._(this._get, this._put, this._delete, this._clear,
-      this._keys, this._values, this._containsKey, this._length);
+      this._keys, this._values, this._containsKey, this._length, this._watch);
 
   final Object? Function(Object? key) _get;
   final Future<void> Function(Object? key, Object? value) _put;
@@ -268,8 +276,10 @@ class WhitelistedBox {
   final Iterable<dynamic> Function() _values;
   final bool Function(Object? key) _containsKey;
   final int Function() _length;
+  final Stream<BoxEvent> Function() _watch;
 
-  static WhitelistedBox? openOrNull(String name, {bool mapFirst = false}) {
+  static WhitelistedBox? openOrNull(String name,
+      {bool mapFirst = false, List<String> typed = const []}) {
     if (!Hive.isBoxOpen(name)) return null;
     WhitelistedBox wrap(Box<dynamic> box) => WhitelistedBox._(
           (k) => box.get(k),
@@ -280,12 +290,19 @@ class WhitelistedBox {
           () => box.values,
           (k) => box.containsKey(k),
           () => box.length,
+          () => box.watch(),
         );
     final openers = <Box<dynamic> Function()>[
       if (mapFirst) () => Hive.box<Map>(name),
       () => Hive.box<dynamic>(name),
       () => Hive.box<Object?>(name),
       () => Hive.box<Object>(name),
+      if (typed.contains('String')) () => Hive.box<String>(name),
+      if (typed.contains('bool')) () => Hive.box<bool>(name),
+      if (typed.contains('int')) () => Hive.box<int>(name),
+      if (typed.contains('double')) () => Hive.box<double>(name),
+      if (typed.contains('Map')) () => Hive.box<Map>(name),
+      if (typed.contains('List')) () => Hive.box<List>(name),
     ];
     for (final open in openers) {
       try {
@@ -296,7 +313,8 @@ class WhitelistedBox {
         if (type.contains('<dynamic>') ||
             type.contains('<Object?>') ||
             type.contains('<Object>') ||
-            (mapFirst && type.contains('<Map'))) {
+            (mapFirst && type.contains('<Map')) ||
+            typed.any((t) => type.contains('<$t>'))) {
           return wrap(box);
         }
       } on HiveError {
@@ -307,12 +325,22 @@ class WhitelistedBox {
   }
 
   dynamic get(Object? key, {Object? defaultValue}) => _get(key) ?? defaultValue;
-  Future<void> put(Object? key, Object? value) =>
-      value == null ? _delete(key) : _put(key, value);
-  Future<void> delete(Object? key) => _delete(key);
+  Future<void> put(Object? key, Object? value) async {
+    try {
+      await _put(key, value);
+    } catch (_) {
+      // Tipe box typed mismatch: tulis ditolak, box utuh.
+    }
+  }
+  Future<void> delete(Object? key) async {
+    try {
+      await _delete(key);
+    } catch (_) {}
+  }
   Future<void> clear() => _clear();
   Iterable<dynamic> get keys => _keys();
   Iterable<dynamic> get values => _values();
   bool containsKey(Object? key) => _containsKey(key);
   int get length => _length();
+  Stream<BoxEvent> watch() => _watch();
 }

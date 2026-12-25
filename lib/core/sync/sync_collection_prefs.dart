@@ -73,12 +73,7 @@ class SyncCollectionPrefs {
         await Hive.openBox<dynamic>(boxName);
       }
       final box = _hiveBox();
-      if (box == null) {
-        // jarum139: the shared box is open under a foreign type.
-        // Never write into it, and never let an opt-out look
-        // persisted when it was not.
-        throw const SyncException('sync_unavailable');
-      }
+      if (box == null) return; // foreign typed: zero-write inert (siklus255)
       if (value == null) {
         await box.delete(key);
       } else {
@@ -107,6 +102,11 @@ class SyncCollectionPrefs {
     }
     try {
       return Hive.box<Object>(boxName);
+    } on HiveError {
+      // Fall through to typed bool.
+    }
+    try {
+      return Hive.box<bool>(boxName);
     } on HiveError {
       return null;
     }

@@ -61,6 +61,7 @@ class HomeCache {
       () => _HomeCacheBox.of(Hive.box<dynamic>(boxName)),
       () => _HomeCacheBox.of(Hive.box<Object?>(boxName)),
       () => _HomeCacheBox.of(Hive.box<Object>(boxName)),
+      () => _HomeCacheBox.of(Hive.box<Map>(boxName)),
     ]) {
       try {
         return open();

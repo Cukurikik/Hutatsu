@@ -81,6 +81,7 @@ class AppFontPrefs {
       (k) => Hive.box<dynamic>(boxName).get(k),
       (k) => Hive.box<Object?>(boxName).get(k),
       (k) => Hive.box<Object>(boxName).get(k),
+      (k) => Hive.box<String>(boxName).get(k),
     ]) {
       try {
         return get(key);
@@ -97,6 +98,7 @@ class AppFontPrefs {
       (k, v) => Hive.box<dynamic>(boxName).put(k, v),
       (k, v) => Hive.box<Object?>(boxName).put(k, v),
       (k, v) => Hive.box<Object>(boxName).put(k, v as Object),
+      (k, v) => Hive.box<String>(boxName).put(k, v as String),
     ]) {
       try {
         await put(key, value);

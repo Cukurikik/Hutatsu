@@ -37,8 +37,8 @@ class LocaleController {
   /// opened with a foreign type: a plain Hive.box call crashes
   /// with HiveError in both states, so reads fall back to
   /// [systemTag] and writes are inert instead.
-  static Box<dynamic>? get _boxOrNull =>
-      whitelistedBoxOrNull(boxName);
+  static WhitelistedBox? get _boxOrNull =>
+      WhitelistedBox.openOrNull(boxName);
 
   /// Opens the box. Call once during bootstrap, next to [ThemeController.init].
   static Future<void> init() async {
@@ -68,7 +68,8 @@ class LocaleController {
   static Future<void> setTag(String? value) async {
     final next = (value == null || value.isEmpty) ? systemTag : value;
     if (next == tag) return;
-    final box = await whitelistedBoxOrOpen(boxName);
+    if (!Hive.isBoxOpen(boxName)) await init();
+    final box = _boxOrNull;
     if (box == null) return;
     await box.put(_key, next);
     revision.value++;

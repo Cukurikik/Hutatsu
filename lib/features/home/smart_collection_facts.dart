@@ -2,7 +2,10 @@ import '../../core/collections/smart_collection.dart';
 import '../../core/collections/smart_collection_evaluator.dart';
 import '../../core/models/media_item.dart';
 import '../../core/models/provider_info.dart';
+import 'package:hive/hive.dart';
+
 import '../../core/di/injector.dart';
+import '../../core/playback/playback_prefs.dart';
 import '../../core/playback/watch_history.dart';
 import '../../core/profiles/viewer_profile.dart';
 import '../../core/reading/read_history.dart';
@@ -44,23 +47,29 @@ class SmartFactsBuilder {
   }
 
   /// From the registered stores, when present (widget tests may
-  /// register none — then history is honestly empty and the kids
+  /// register none — then history is honestly empty and the adult
   /// gate FAILS CLOSED: with no profile store there is no evidence
   /// this viewer may see adult titles, so they stay gated).
   factory SmartFactsBuilder.fromStores() {
-    // Fail closed twice over: no profile store registered, or a
-    // store registered but not yet loaded for the current user
-    // (its active profile may still be the previous account's)
-    // — either way there is no evidence this viewer may see
-    // adult titles.
+    // Fail closed: no profile store registered, a store registered
+    // but not yet loaded for the current user (its active profile
+    // may still be the previous account's), or the global
+    // adult-metadata switch off/unavailable — either way there is
+    // no evidence this viewer may see adult titles. The same
+    // shape because-you and the metadata repository enforce:
+    // switch AND loaded identity, no profile-kind leg.
     final profiles = sl.isRegistered<ViewerProfileStore>()
         ? sl<ViewerProfileStore>()
         : null;
+    final adultMetadata =
+        sl.isRegistered<PlaybackPrefs>() &&
+        Hive.isBoxOpen(PlaybackPrefs.boxName) &&
+        sl<PlaybackPrefs>().adultMetadata;
     return SmartFactsBuilder(
       adultAllowed:
+          adultMetadata &&
           profiles != null &&
-          profiles.isLoadedForCurrentUser &&
-          profiles.adultMetadataAllowed,
+          profiles.isLoadedForCurrentUser,
       watchHistory: sl.isRegistered<WatchHistory>()
           ? sl<WatchHistory>().all()
           : const [],

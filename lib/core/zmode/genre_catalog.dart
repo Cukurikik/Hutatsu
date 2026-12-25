@@ -33,7 +33,7 @@ class GenreCatalog {
   static List<String> get cached {
     final raw = _getOrNull()?.call(_kGenres);
     if (raw is! List) return const [];
-    return [for (final g in raw) '$g'];
+    return [for (final g in raw) if (g is String && g.isNotEmpty) g];
   }
 
   static bool get isStale {

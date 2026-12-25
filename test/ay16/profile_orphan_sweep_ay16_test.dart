@@ -231,7 +231,6 @@ void main() {
       CoachMarks.shouldShow(
         CoachMarkRegistry.settingsSearch,
         profileId: id,
-        isKids: false,
       ),
       isFalse,
     );
@@ -258,7 +257,6 @@ void main() {
       CoachMarks.shouldShow(
         CoachMarkRegistry.settingsSearch,
         profileId: id,
-        isKids: false,
       ),
       isTrue,
     );

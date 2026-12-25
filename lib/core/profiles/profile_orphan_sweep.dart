@@ -598,30 +598,19 @@ abstract final class ProfileOrphanSweep {
   /// The already-open box regardless of its value type; a
   /// mismatched `Hive.box<E>(name)` throws for typed boxes.
   static dynamic _openBox(String name) {
-    try {
-      return Hive.box<Map>(name);
-    } catch (_) {
-      /* not a Box<Map> */
+    Object? tryBox<T>(String type) {
+      try {
+        final box = Hive.box<T>(name);
+        return box.runtimeType.toString().contains('<$type') ? box : null;
+      } catch (_) {
+        return null;
+      }
     }
-    try {
-      return Hive.box<String>(name);
-    } catch (_) {
-      /* not a Box<String> */
-    }
-    try {
-      return Hive.box(name);
-    } catch (_) {
-      /* not a Box<dynamic> */
-    }
-    try {
-      return Hive.box<Object?>(name);
-    } catch (_) {
-      /* not a Box<Object?> */
-    }
-    try {
-      return Hive.box<Object>(name);
-    } catch (_) {
-      return null;
-    }
+
+    return tryBox<Map>('Map') ??
+        tryBox<String>('String') ??
+        tryBox<dynamic>('dynamic') ??
+        tryBox<Object?>('Object?') ??
+        tryBox<Object>('Object');
   }
 }

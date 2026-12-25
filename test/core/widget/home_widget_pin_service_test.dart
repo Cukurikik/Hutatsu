@@ -7,7 +7,6 @@ void main() {
   group('HomeWidgetPinService.requestPin', () {
     HomeWidgetPinService service({
       bool identityLoaded = true,
-      bool isKids = false,
       bool incognito = false,
       PlatformInfo? platform,
       bool isTv = false,
@@ -19,7 +18,6 @@ void main() {
     }) {
       return HomeWidgetPinService(
         identityLoaded: () => identityLoaded,
-        isKids: () => isKids,
         incognito: () => incognito,
         platform: platform ?? const PlatformInfo.android(),
         isTv: () => isTv,
@@ -52,11 +50,10 @@ void main() {
       expect(requested, ['com.hutatsu.app.ContinueWidgetSmall']);
     });
 
-    test('Kids, incognito and unloaded identity are gated, '
+    test('incognito and unloaded identity are gated, '
         'plugin untouched', () async {
       var supportCalls = 0;
       for (final s in [
-        service(isKids: true, onSupport: () => supportCalls++),
         service(incognito: true, onSupport: () => supportCalls++),
         service(identityLoaded: false, onSupport: () => supportCalls++),
       ]) {
@@ -66,15 +63,14 @@ void main() {
     });
 
     test('gate flip during launcher check re-gates before pin', () async {
-      var kids = false;
+      var incognito = false;
       final requested = <String>[];
       final s = HomeWidgetPinService(
         identityLoaded: () => true,
-        isKids: () => kids,
-        incognito: () => false,
+        incognito: () => incognito,
         platform: const PlatformInfo.android(),
         pinSupported: () async {
-          kids = true;
+          incognito = true;
           return true;
         },
         pinRequest: (name) async => requested.add(name),
@@ -89,7 +85,6 @@ void main() {
       HomeWidgetPinService make(PlatformInfo platform, {bool tv = false}) {
         return HomeWidgetPinService(
           identityLoaded: () => true,
-          isKids: () => false,
           incognito: () => false,
           platform: platform,
           isTv: () => tv,
@@ -138,15 +133,14 @@ void main() {
 
   group('HomeWidgetPinService.installedContinueCount', () {
     HomeWidgetPinService service({
-      bool isKids = false,
+      bool incognito = false,
       PlatformInfo? platform,
       List<HomeWidgetInfo> widgets = const [],
       bool throwOnInstalled = false,
     }) {
       return HomeWidgetPinService(
         identityLoaded: () => true,
-        isKids: () => isKids,
-        incognito: () => false,
+        incognito: () => incognito,
         platform: platform ?? const PlatformInfo.android(),
         pinSupported: () async => true,
         pinRequest: (_) async {},
@@ -216,7 +210,7 @@ void main() {
 
     test('gated, unsupported and failure are unknown, never zero', () async {
       expect(
-        await service(isKids: true).installedContinueCount(),
+        await service(incognito: true).installedContinueCount(),
         isNull,
       );
       expect(

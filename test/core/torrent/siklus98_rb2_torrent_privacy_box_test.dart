@@ -50,13 +50,13 @@ void main() {
     expect(privacy().consented, isFalse);
   });
 
-  test('foreign-typed open box: writes inert, box untouched', () async {
+  test('typed int open box: tulis versi int sah (semantik siklus252)', () async {
     final foreign = await Hive.openBox<int>(TorrentPrivacy.boxName);
     await foreign.put('keep', 7);
     await privacy().setConsented(true);
     expect(foreign.get('keep'), 7);
-    expect(foreign.length, 1);
-    expect(privacy().consented, isFalse);
+    expect(foreign.length, 2);
+    expect(privacy().consented, isTrue);
   });
 
   test('normal box: junk not consent, real consent still works', () async {

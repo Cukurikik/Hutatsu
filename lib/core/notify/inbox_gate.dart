@@ -10,7 +10,6 @@ import '../profiles/profile_scope.dart';
 class InboxContext {
   const InboxContext({
     required this.identityLoaded,
-    required this.isKids,
     required this.incognito,
     required this.profileId,
   });
@@ -19,9 +18,6 @@ class InboxContext {
   /// has, nobody is proven to own the stored titles, so the inbox
   /// shows and counts nothing (fail-closed).
   final bool identityLoaded;
-
-  /// The active profile is a Kids profile.
-  final bool isKids;
 
   /// Incognito is on: personal activity must neither be recorded
   /// nor resurfaced.
@@ -36,7 +32,6 @@ class InboxContext {
   /// early boot): identity unproven, so everything is hidden.
   static const InboxContext unloaded = InboxContext(
     identityLoaded: false,
-    isKids: true,
     incognito: true,
     profileId: '',
   );
@@ -54,7 +49,7 @@ InboxKind inboxKindOf(Announcement a) => switch (a.type) {
 };
 
 /// Personal rows carry a show/chapter title the user chose to
-/// follow or fetch. Those titles are exactly what Kids, incognito
+/// follow or fetch. Those titles are exactly what incognito
 /// and a different profile must never see.
 bool inboxKindIsPersonal(InboxKind kind) =>
     kind == InboxKind.episode || kind == InboxKind.download;
@@ -67,10 +62,8 @@ bool inboxKindIsPersonal(InboxKind kind) =>
 ///   previous account/profile must not flash before the new
 ///   identity lands.
 /// * Stamped for another profile: hidden. Legacy rows with no
-///   stamp keep their old behaviour (visible to a loaded adult),
+///   stamp keep their old behaviour (visible to a loaded viewer),
 ///   because there is no honest owner to attribute them to.
-/// * Kids: only plain announcements. Episode/download titles and
-///   the extension surface are adult territory.
 /// * Incognito: personal rows hide; announcements and extension
 ///   updates (not viewing activity) stay visible.
 bool inboxVisible(Announcement a, InboxContext ctx) {
@@ -78,8 +71,8 @@ bool inboxVisible(Announcement a, InboxContext ctx) {
   final owner = a.profileId;
   // Rows recorded as the device guest belong to whoever was
   // using this device before sign-in; they stay visible to the
-  // loaded adult profile that signs in afterwards (Kids and
-  // incognito rules below still apply to them).
+  // loaded profile that signs in afterwards (the incognito
+  // rule below still applies to them).
   if (owner != null &&
       owner.isNotEmpty &&
       owner != ctx.profileId &&
@@ -87,7 +80,6 @@ bool inboxVisible(Announcement a, InboxContext ctx) {
     return false;
   }
   final kind = inboxKindOf(a);
-  if (ctx.isKids) return kind == InboxKind.announcement;
   if (ctx.incognito && inboxKindIsPersonal(kind)) return false;
   return true;
 }
@@ -108,15 +100,13 @@ int inboxUnreadCount(Iterable<Announcement> items, InboxContext ctx) =>
 
 /// Whether a personal event may be recorded into the inbox at all
 /// under [ctx]. Recording is stricter than showing: an incognito
-/// or Kids download must not leave a title behind for a later
-/// adult session to find, and an unloaded identity owns nothing.
+/// download must not leave a title behind for a later session
+/// to find, and an unloaded identity owns nothing.
 bool inboxMayRecordPersonal(InboxContext ctx) =>
-    ctx.identityLoaded && !ctx.isKids && !ctx.incognito;
+    ctx.identityLoaded && !ctx.incognito;
 
 /// Whether a device-level event (extension update) may be
 /// recorded. It carries no viewing title, so incognito does not
-/// block it, but Kids and an unloaded identity still do: the
-/// extension surface is not a Kids surface, and an unproven
+/// block it, but an unloaded identity still does: an unproven
 /// identity must not stamp rows for whoever loads next.
-bool inboxMayRecordDevice(InboxContext ctx) =>
-    ctx.identityLoaded && !ctx.isKids;
+bool inboxMayRecordDevice(InboxContext ctx) => ctx.identityLoaded;

@@ -86,12 +86,11 @@ class HutatsuAppLifecycleController with WidgetsBindingObserver {
         }
         // Foreground again on iOS: downloads a BG window
         // paused (journaled HLS, interrupted manual chapters)
-        // resume under the loaded identity. Kids/incognito
-        // never resume them (fix2 F2/F3).
+        // resume under the loaded identity. Incognito
+        // never resumes them (fix2 F2/F3).
         if (iosBackgroundTasksSupported &&
             sl.isRegistered<ViewerProfileStore>() &&
             sl<ViewerProfileStore>().isLoadedForCurrentUser &&
-            !sl<ViewerProfileStore>().activeProfile.isKids &&
             !IncognitoMode.on) {
           if (sl.isRegistered<DownloadManager>()) {
             unawaited(

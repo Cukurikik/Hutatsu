@@ -110,6 +110,15 @@ String _formatEpisodeNumber(double episodeNumber) {
       : '$episodeNumber';
 }
 
+/// Whole numbers read 'Episode 4'; a fractional special keeps its
+/// fraction ('Ep 4.5', as the titled path already showed) instead of
+/// truncating into the whole episode before it.
+String _episodeLabel(AppLocalizations l10n, double episodeNumber) {
+  return episodeNumber == episodeNumber.roundToDouble()
+      ? l10n.episodeLabel(episodeNumber.toInt())
+      : l10n.nextUpEpisodePrefix(_formatEpisodeNumber(episodeNumber));
+}
+
 /// Resolves the single-line episode subtitle, preferring an explicit [subtitle]
 /// and otherwise formatting optional [seasonNumber], [episodeNumber], and
 /// [episodeTitle] with localized fallbacks.
@@ -122,6 +131,13 @@ String? formatContinueSubtitle(
 }) {
   final custom = subtitle?.trim();
   if (custom != null && custom.isNotEmpty) return custom;
+  // A non-finite number (Infinity/NaN, e.g. parsed from source text and
+  // persisted into watch history) is unnumbered, exactly like null: the
+  // label paths below call toInt(), which throws on non-finite values,
+  // and _formatEpisodeNumber would otherwise leak 'NaN' into the card.
+  if (episodeNumber != null && !episodeNumber.isFinite) {
+    episodeNumber = null;
+  }
   final epTitle = episodeTitle?.trim();
   final hasEpTitle = epTitle != null && epTitle.isNotEmpty;
   if (seasonNumber != null && episodeNumber != null) {
@@ -131,14 +147,14 @@ String? formatContinueSubtitle(
     );
     final tail = hasEpTitle
         ? epTitle
-        : l10n.episodeLabel(episodeNumber.toInt());
+        : _episodeLabel(l10n, episodeNumber);
     return '$se · $tail';
   }
   if (episodeNumber != null) {
     if (hasEpTitle) {
       return '${l10n.nextUpEpisodePrefix(_formatEpisodeNumber(episodeNumber))} · $epTitle';
     }
-    return l10n.episodeLabel(episodeNumber.toInt());
+    return _episodeLabel(l10n, episodeNumber);
   }
   return hasEpTitle ? epTitle : null;
 }

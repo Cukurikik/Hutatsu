@@ -22,7 +22,7 @@ enum GalleryBlock { identityUnknown, incognito }
 /// Anything adult, and anything whose adult status is *unknown*
 /// (catalogue never reported a flag and no genres prove it), is treated
 /// as adult: it needs a loaded identity and incognito off. There is no
-/// age/Kids leg and no 18+ toggle leg (owner deleted the age gate
+/// age leg and no 18+ toggle leg (owner deleted the age gate
 /// totally); identity/incognito stay fail-closed privacy controls that
 /// apply to every profile. Unknown never opens by default.
 class ImageGalleryGate {

@@ -23,12 +23,10 @@ import '../theme/app_text.dart';
 ///
 /// Fail-closed rules:
 ///  * Toggling needs a loaded identity, so the preference is never
-///    written into the wrong profile's bucket. Kids profiles may toggle
-///    (the shield is protective); incognito toggles session-only.
-///  * Revealing needs a loaded identity, and a Kids profile can never
-///    reveal an adult title's synopsis/thumbnail through the shield.
-///    Adult content itself stays gated by the existing Kids/identity
-///    gates — this is the spoiler layer, not a second adult gate.
+///    written into the wrong profile's bucket; incognito toggles
+///    session-only.
+///  * Revealing needs a loaded identity. This is the spoiler layer,
+///    not an adult gate.
 ///  * A wrong-typed stored value reads OFF, never crashes a list.
 
 /// Whether an episode's synopsis/thumbnail should be covered.
@@ -42,11 +40,8 @@ bool spoilerShieldShouldCover({
 bool spoilerShieldCanToggle({required bool identityLoaded}) => identityLoaded;
 
 /// Whether a covered item may be revealed right now.
-bool spoilerShieldCanReveal({
-  required bool identityLoaded,
-  required bool isKidsProfile,
-  required bool isAdultTitle,
-}) => identityLoaded && !(isKidsProfile && isAdultTitle);
+bool spoilerShieldCanReveal({required bool identityLoaded}) =>
+    identityLoaded;
 
 /// Per-profile shield preference (Hive `ui_prefs`, profile-scoped key)
 /// plus the incognito session-only override.
@@ -141,7 +136,7 @@ abstract final class SpoilerShieldPrefs {
 /// no profile store / identity not loaded reads disabled + cannot
 /// toggle + cannot reveal (old behaviour, nothing leaks by guessing).
 ({bool enabled, bool canToggle, bool canReveal, String itemScope})
-spoilerShieldNow({required bool isAdultTitle}) {
+spoilerShieldNow() {
   final store = sl.isRegistered<ViewerProfileStore>()
       ? sl<ViewerProfileStore>()
       : null;
@@ -159,11 +154,7 @@ spoilerShieldNow({required bool isAdultTitle}) {
   return (
     enabled: SpoilerShieldPrefs.enabledFor(profileId, incognito: incognito),
     canToggle: spoilerShieldCanToggle(identityLoaded: true),
-    canReveal: spoilerShieldCanReveal(
-      identityLoaded: true,
-      isKidsProfile: store.activeProfile.isKids,
-      isAdultTitle: isAdultTitle,
-    ),
+    canReveal: spoilerShieldCanReveal(identityLoaded: true),
     itemScope: '${store.ownerKey}|$profileId|${incognito ? 'incognito' : 'normal'}',
   );
 }
@@ -245,7 +236,7 @@ class _SpoilerShieldState extends State<SpoilerShield> {
 
   @override
   Widget build(BuildContext context) {
-    final now = spoilerShieldNow(isAdultTitle: false);
+    final now = spoilerShieldNow();
     final covered = widget.covered ?? (now.enabled && !widget.started);
     final canReveal = widget.canReveal ?? now.canReveal;
     final revealLabel = widget.revealLabel ?? 'Spoiler hidden. Tap to reveal.';
@@ -330,7 +321,7 @@ class SpoilerShieldedArt extends StatelessWidget {
       valueListenable: SpoilerShieldPrefs.changes,
       builder: (context, _, _) {
         final shielded =
-            spoilerShieldNow(isAdultTitle: false).enabled && !started;
+            spoilerShieldNow().enabled && !started;
         if (!shielded) return child;
         return Stack(
           fit: StackFit.expand,

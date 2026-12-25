@@ -71,7 +71,7 @@ Future<void> registerHutatsuMode(GetIt sl) async {
         AniListCatalogue.dioGql(sl<Dio>()),
         adultAllowed: () =>
             sl<PlaybackPrefs>().adultMetadata &&
-            sl<ViewerProfileStore>().adultMetadataAllowed,
+            sl<ViewerProfileStore>().isLoadedForCurrentUser,
       ),
       tmdb: TmdbCatalogue(TmdbCatalogue.dioGet(sl<Dio>())),
       searchCandidates: sweepCandidates,

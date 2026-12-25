@@ -37,7 +37,7 @@ BecauseYouFeedbackMode becauseYouFeedbackModeNow() {
   final profiles = _profiles;
   return becauseYouFeedbackMode(
     identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
-    isKids: profiles?.activeProfile.isKids ?? false,
+    isKids: false,
     incognito: IncognitoMode.on,
   );
 }

@@ -11,8 +11,8 @@ import 'coach_marks.dart';
 
 /// A dismissible one-time hint card for [def], rendered inline at the surface
 /// it explains. Renders nothing when the mark was already seen on this
-/// profile, when coach marks are turned off, when identity is not loaded yet
-/// (fail-closed), or when the mark is not kids-safe on a Kids profile.
+/// profile, when coach marks are turned off, or when identity is not loaded
+/// yet (fail-closed).
 ///
 /// The dismiss action is a [TvFocusable] so a D-pad can reach and activate it
 /// on TV; on touch devices the same widget handles the tap.
@@ -41,8 +41,7 @@ class CoachMarkBanner extends StatelessWidget {
         final store = sl<ViewerProfileStore>();
         if (!store.isLoadedForCurrentUser) return const SizedBox.shrink();
         final profileId = store.dataProfileId.value;
-        final isKids = store.activeProfile.isKids;
-        if (!CoachMarks.shouldShow(def, profileId: profileId, isKids: isKids)) {
+        if (!CoachMarks.shouldShow(def, profileId: profileId)) {
           return const SizedBox.shrink();
         }
         return Padding(

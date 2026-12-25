@@ -46,34 +46,57 @@ String? discordExternalAssetKeyOrNull(Object? data) {
 class _DiscordBox {
   const _DiscordBox();
 
-  Box<dynamic>? get _raw {
-    if (!Hive.isBoxOpen(DiscordRpc.boxName)) return null;
-    try {
-      return Hive.box<dynamic>(DiscordRpc.boxName);
-    } on HiveError {
-      // Fall through to the Object spellings.
+  // Siklus254: a shared box already open as Box<String> or
+  // Box<bool> still reads its own typed values; a write of
+  // the other type is rejected zero-write, box intact.
+  dynamic get(dynamic key, {dynamic defaultValue}) {
+    if (!Hive.isBoxOpen(DiscordRpc.boxName)) return defaultValue;
+    for (final get in <dynamic Function()>[
+      () => Hive.box<dynamic>(DiscordRpc.boxName).get(key),
+      () => Hive.box<Object?>(DiscordRpc.boxName).get(key),
+      () => Hive.box<Object>(DiscordRpc.boxName).get(key),
+      () => Hive.box<String>(DiscordRpc.boxName).get(key),
+      () => Hive.box<bool>(DiscordRpc.boxName).get(key),
+    ]) {
+      try {
+        return get() ?? defaultValue;
+      } catch (_) {}
     }
-    try {
-      return Hive.box<Object?>(DiscordRpc.boxName);
-    } on HiveError {
-      // Fall through.
-    }
-    try {
-      return Hive.box<Object>(DiscordRpc.boxName);
-    } on HiveError {
-      return null;
-    }
+    return defaultValue;
   }
 
-  dynamic get(dynamic key, {dynamic defaultValue}) =>
-      _raw?.get(key, defaultValue: defaultValue) ?? defaultValue;
-
   Future<void> put(dynamic key, dynamic value) async {
-    await _raw?.put(key, value);
+    if (!Hive.isBoxOpen(DiscordRpc.boxName)) return;
+    for (final put in <Future<void> Function()>[
+      () => Hive.box<dynamic>(DiscordRpc.boxName).put(key, value),
+      () => Hive.box<Object?>(DiscordRpc.boxName).put(key, value),
+      () => Hive.box<Object>(DiscordRpc.boxName).put(key, value),
+      if (value is String)
+        () => Hive.box<String>(DiscordRpc.boxName).put(key, value),
+      if (value is bool)
+        () => Hive.box<bool>(DiscordRpc.boxName).put(key, value),
+    ]) {
+      try {
+        await put();
+        return;
+      } catch (_) {}
+    }
   }
 
   Future<void> delete(dynamic key) async {
-    await _raw?.delete(key);
+    if (!Hive.isBoxOpen(DiscordRpc.boxName)) return;
+    for (final delete in <Future<void> Function()>[
+      () => Hive.box<dynamic>(DiscordRpc.boxName).delete(key),
+      () => Hive.box<Object?>(DiscordRpc.boxName).delete(key),
+      () => Hive.box<Object>(DiscordRpc.boxName).delete(key),
+      () => Hive.box<String>(DiscordRpc.boxName).delete(key),
+      () => Hive.box<bool>(DiscordRpc.boxName).delete(key),
+    ]) {
+      try {
+        await delete();
+        return;
+      } catch (_) {}
+    }
   }
 }
 

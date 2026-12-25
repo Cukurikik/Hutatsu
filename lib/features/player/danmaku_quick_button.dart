@@ -42,14 +42,13 @@ bool danmakuOptInOn() {
 
 /// Whether the opt-in may be turned ON right now (identity half of the
 /// overlay gate). A profile store that is not registered yet reads
-/// closed: unloaded identity + Kids.
+/// closed: unloaded identity.
 bool danmakuCanEnableNow() {
   final store = sl.isRegistered<ViewerProfileStore>()
       ? sl<ViewerProfileStore>()
       : null;
   return danmakuOptInCanEnable(
     identityLoaded: store?.isLoadedForCurrentUser ?? false,
-    isKidsProfile: store?.activeProfile.isKids ?? true,
     incognito: IncognitoMode.on,
   );
 }

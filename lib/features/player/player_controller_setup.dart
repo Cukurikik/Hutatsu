@@ -522,12 +522,8 @@ extension PlayerCubitSetup on PlayerCubit {
     return '${store.ownerKey}:${store.dataProfileId}';
   }
 
-  bool get _mpvPresetIsKids =>
-      sl.isRegistered<ViewerProfileStore>() &&
-      sl<ViewerProfileStore>().activeProfile.isKids;
-
   /// The preset stored for the current profile, downgraded fail-closed
-  /// (Kids never runs Anime/Maks; unknown identity is legacy).
+  /// (unknown identity is legacy).
   MpvQualityPreset? get currentMpvQualityPreset {
     final identity = mpvPresetIdentity;
     if (identity == null) return null;
@@ -536,7 +532,6 @@ extension PlayerCubitSetup on PlayerCubit {
         sl<PlaybackPrefs>().mpvQualityPresetIdFor(identity),
       ),
       identityLoaded: true,
-      isKids: _mpvPresetIsKids,
     );
   }
 
@@ -578,7 +573,7 @@ extension PlayerCubitSetup on PlayerCubit {
   }
 
   /// Live-apply [preset] (null clears back to legacy) as a transaction:
-  /// gate (identity/incognito/Kids, fail-closed) → render properties →
+  /// gate (identity/incognito, fail-closed) → render properties →
   /// persist per profile → shader chain. Any failure rolls back to the
   /// exact previous snapshot. Returns the result for UI feedback.
   Future<MpvPresetApplyResult> setMpvQualityPreset(
@@ -589,7 +584,6 @@ extension PlayerCubitSetup on PlayerCubit {
     final gate = evaluateMpvPresetGate(
       preset: preset,
       identityLoaded: identity != null,
-      isKids: _mpvPresetIsKids,
       incognito: IncognitoMode.on,
     );
     final previousPreset = identity == null

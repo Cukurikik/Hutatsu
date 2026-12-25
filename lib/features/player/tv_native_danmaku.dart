@@ -25,7 +25,7 @@ import 'tv_native_state.dart';
 /// Danmaku state handed to the Android TV native ExoPlayer player
 /// (launch payload and the `toggleDanmaku` reply). Same fail-closed
 /// gate as every other surface: [canEnable] is the identity half
-/// (loaded identity, non-Kids, incognito off) that decides whether
+/// (loaded identity, incognito off) that decides whether
 /// the Settings-menu toggle may turn the opt-in ON; turning OFF is
 /// always allowed. [displayAllowed] additionally requires the opt-in
 /// and the content half (proven-safe title or the 18+ toggle), so the
@@ -78,10 +78,10 @@ Map<String, bool> tvNativeDanmakuState() => nativeExoDanmakuPayload(
 
 /// Full fail-closed gate for the overlay session, recomputed from
 /// live profile/incognito/prefs state at call time. A profile store
-/// that is not registered yet reads as unloaded identity + Kids.
+/// that is not registered yet reads as unloaded identity.
 DanmakuGateContext _danmakuGate() => DanmakuGateContext(
   identityLoaded: _danmakuStore?.isLoadedForCurrentUser ?? false,
-  isKidsProfile: _danmakuStore?.activeProfile.isKids ?? true,
+  isKidsProfile: false,
   incognito: IncognitoMode.on,
   provenSafeContent: provenSafeTitle(
     genres: tvNativeShowGenres,

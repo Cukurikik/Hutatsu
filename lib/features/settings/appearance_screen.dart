@@ -117,7 +117,7 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
   }
 
   Future<void> _onSpoilerShieldChanged(bool value) async {
-    final shield = spoilerShieldNow(isAdultTitle: false);
+    final shield = spoilerShieldNow();
     if (!shield.canToggle && widget.setSpoilerShield == null) {
       if (mounted) setState(() {});
       return;
@@ -690,9 +690,9 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
           SettingsCard(
             children: [
               SpoilerShieldToggleRow(
-                value: spoilerShieldNow(isAdultTitle: false).enabled,
+                value: spoilerShieldNow().enabled,
                 canToggle: !_writeBusy &&
-                    spoilerShieldNow(isAdultTitle: false).canToggle,
+                    spoilerShieldNow().canToggle,
                 onChanged: _onSpoilerShieldChanged,
               ),
               _switchTile(

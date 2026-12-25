@@ -85,7 +85,36 @@ class SeasonChain {
     int? currentEpisodes,
   }) async {
     final hit = _cache[anilistId];
-    if (hit != null) return hit;
+    if (hit != null) {
+      // The cached list was numbered around whichever title built it, so
+      // its isCurrent (and that title's own name/cover) belong to THAT
+      // open, not this one. Remap onto the title being opened now —
+      // still no re-walk, siblings and numbering untouched.
+      return [
+        for (final s in hit)
+          if (s.anilistId == anilistId)
+            SeasonEntry(
+              number: s.number,
+              title: currentTitle,
+              anilistId: s.anilistId,
+              malId: currentMalId ?? s.malId,
+              cover: currentCover ?? s.cover,
+              episodes: currentEpisodes ?? s.episodes,
+              isCurrent: true,
+            )
+          else if (s.isCurrent)
+            SeasonEntry(
+              number: s.number,
+              title: s.title,
+              anilistId: s.anilistId,
+              malId: s.malId,
+              cover: s.cover,
+              episodes: s.episodes,
+            )
+          else
+            s,
+      ];
+    }
 
     // Walk backwards first: the head of the chain is season 1, and numbering
     // cannot start until it is known.

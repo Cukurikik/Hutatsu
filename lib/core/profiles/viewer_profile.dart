@@ -835,7 +835,7 @@ class ViewerProfileStore {
       avatar: avatar is num && avatar.isFinite
           ? avatar.toInt().clamp(0, 11)
           : 0,
-      isKids: json['isKids'] == true,
+      isKids: false, // gate umur dihapus total; flag lama diabaikan
       photoUrl: ImageUrl.fromNullable(url(json['photoUrl'])),
       coverUrl: ImageUrl.fromNullable(url(json['coverUrl'])),
       accentColor: accent is num && accent.isFinite

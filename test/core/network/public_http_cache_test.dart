@@ -65,14 +65,12 @@ _Handler _ok(
 
 PublicHttpCacheGateContext _gate({
   bool identityLoaded = true,
-  bool isKids = false,
   bool isIncognito = false,
   bool adultToggle18 = false,
   String profileScope = 'profile-a',
 }) {
   return PublicHttpCacheGateContext(
     identityLoaded: identityLoaded,
-    isKids: isKids,
     isIncognito: isIncognito,
     adultToggle18: adultToggle18,
     profileScope: profileScope,
@@ -559,25 +557,24 @@ void main() {
   });
 
   group('PublicHttpCache bypass and partition discipline', () {
-    test('Kids bypasses, is never served adult cache, flip clears', () async {
+    test('scope flip is never served other cache, flip clears', () async {
       final adapter = _FakeAdapter([
         _ok('{"v":"adult"}'),
-        _ok('{"v":"kids"}'),
+        _ok('{"v":"other"}'),
         _ok('{"v":"adult-again"}'),
       ]);
       final cache = PublicHttpCache(adapter: adapter);
       addTearDown(cache.dispose);
 
       await cache.get(_url, gate: _gate());
-      final kids = await cache.get(
+      final other = await cache.get(
         _url,
-        gate: _gate(isKids: true, profileScope: 'profile-kids'),
+        gate: _gate(profileScope: 'profile-other'),
       );
       final adultAgain = await cache.get(_url, gate: _gate());
 
-      expect(kids.disposition, PublicHttpCacheDisposition.bypassed);
-      expect(kids.bypass, PublicHttpCacheBypass.kidsProfile);
-      expect(kids.data, {'v': 'kids'});
+      expect(other.disposition, PublicHttpCacheDisposition.network);
+      expect(other.data, {'v': 'other'});
       expect(adultAgain.disposition, PublicHttpCacheDisposition.network);
       expect(adultAgain.data, {'v': 'adult-again'});
       expect(adapter.calls, 3);

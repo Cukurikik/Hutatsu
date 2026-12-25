@@ -91,16 +91,14 @@ final class DigestPolicy {
   const DigestPolicy({
     required this.activeProfileId,
     required this.adultAllowed,
-    this.isKids = false,
     this.incognito = false,
     this.maxItems = 5,
   });
 
   final ProfileId activeProfileId;
 
-  /// False under Kids or with adult metadata off.
+  /// False with adult metadata off.
   final bool adultAllowed;
-  final bool isKids;
   final bool incognito;
 
   /// Most lines one digest names; the rest become [DigestPlan.overflow].
@@ -116,7 +114,7 @@ final class DigestLine {
   });
 
   /// Display title: the show's name, or a generic label when
-  /// redacted / under Kids.
+  /// redacted.
   final String title;
   final int number;
   final bool reading;
@@ -232,7 +230,7 @@ DigestPlan planAlertDigest(List<DigestAlert> alerts, DigestPolicy policy) {
 }
 
 String _lineTitle(DigestAlert alert, DigestPolicy policy) {
-  if (alert.redactTitle || policy.isKids) {
+  if (alert.redactTitle) {
     return alert.reading ? 'New chapter' : 'New episode';
   }
   final clean = InboxLog.sanitize(alert.title);

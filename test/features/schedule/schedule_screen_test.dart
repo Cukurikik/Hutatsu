@@ -355,7 +355,7 @@ void main() {
       String? exported;
       await pumpExport(
         tester,
-        gate: (identityLoaded: true, isKids: false, incognito: false),
+        gate: (identityLoaded: true, incognito: false),
         onExport: (ics) => exported = ics,
       );
       await tester.tap(find.byKey(const ValueKey('schedule-export-ics')));
@@ -365,11 +365,11 @@ void main() {
       expect(exported, contains('Exportable Show'));
     });
 
-    testWidgets('Kids gate exports nothing and says so', (tester) async {
+    testWidgets('incognito gate exports nothing and says so', (tester) async {
       String? exported;
       await pumpExport(
         tester,
-        gate: (identityLoaded: true, isKids: true, incognito: false),
+        gate: (identityLoaded: true, incognito: true),
         onExport: (ics) => exported = ics,
       );
       await tester.tap(find.byKey(const ValueKey('schedule-export-ics')));

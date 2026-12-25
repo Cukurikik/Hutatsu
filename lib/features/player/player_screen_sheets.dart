@@ -747,7 +747,7 @@ extension PlayerScreenStateSheets on PlayerScreenState {
             : null;
     DanmakuImportGateContext gate() => DanmakuImportGateContext(
       identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
-      isKidsProfile: profiles?.activeProfile.isKids ?? true,
+      isKidsProfile: false,
       incognito: IncognitoMode.on,
       contentProvenSafe: false,
       adultToggleEnabled:

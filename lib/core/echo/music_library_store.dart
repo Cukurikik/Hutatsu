@@ -99,13 +99,15 @@ class MusicTrackRef {
             if (a is String && a.isNotEmpty) a,
       ],
       album: raw['album'] is String ? raw['album'] as String : null,
-      durationMs: raw['durationMs'] is num
+      durationMs: raw['durationMs'] is num &&
+              (raw['durationMs'] as num).isFinite
           ? (raw['durationMs'] as num).toInt()
           : null,
       coverUrl: raw['coverUrl'] is String ? raw['coverUrl'] as String : null,
       isExplicit: raw['isExplicit'] == true,
       explicitUnknown: raw['explicitUnknown'] == true,
-      savedAtMs: raw['savedAtMs'] is num
+      savedAtMs: raw['savedAtMs'] is num &&
+              (raw['savedAtMs'] as num).isFinite
           ? (raw['savedAtMs'] as num).toInt()
           : 0,
     );
@@ -205,6 +207,7 @@ class MusicLibraryStore extends ChangeNotifier {
       (k) => Hive.box<dynamic>(boxName).get(k),
       (k) => Hive.box<Object?>(boxName).get(k),
       (k) => Hive.box<Object>(boxName).get(k),
+      (k) => Hive.box<String>(boxName).get(k),
     ]) {
       try {
         return get(key);
@@ -214,11 +217,12 @@ class MusicLibraryStore extends ChangeNotifier {
   }
 
   Future<bool> _putOrFalse(String key, Object value) async {
-    if (!Hive.isBoxOpen(boxName)) await init();
+    if (!Hive.isBoxOpen(boxName)) return false;
     for (final put in <Future<void> Function(String, Object)>[
       (k, v) => Hive.box<dynamic>(boxName).put(k, v),
       (k, v) => Hive.box<Object?>(boxName).put(k, v),
       (k, v) => Hive.box<Object>(boxName).put(k, v),
+      (k, v) => Hive.box<String>(boxName).put(k, v as String),
     ]) {
       try {
         await put(key, value);
@@ -235,6 +239,7 @@ class MusicLibraryStore extends ChangeNotifier {
       (k) => Hive.box<dynamic>(boxName).delete(k),
       (k) => Hive.box<Object?>(boxName).delete(k),
       (k) => Hive.box<Object>(boxName).delete(k),
+      (k) => Hive.box<String>(boxName).delete(k),
     ]) {
       try {
         await delete(key);
@@ -374,12 +379,13 @@ class MusicLibraryStore extends ChangeNotifier {
     }
   }
 
-  Future<void> _writePlaylists(List<MusicPlaylist> playlists) async {
+  Future<bool> _writePlaylists(List<MusicPlaylist> playlists) async {
     final written = await _putOrFalse(
       _key('playlists'),
       jsonEncode([for (final p in playlists) p.toJson()]),
     );
     if (written) notifyListeners();
+    return written;
   }
 
   Future<MusicPlaylist?> createPlaylist(String name) async {
@@ -391,8 +397,8 @@ class MusicLibraryStore extends ChangeNotifier {
       id: 'pl-${DateTime.now().microsecondsSinceEpoch}',
       name: trimmed,
     );
-    await _writePlaylists([...current, playlist]);
-    return playlist;
+    final written = await _writePlaylists([...current, playlist]);
+    return written ? playlist : null;
   }
 
   Future<void> deletePlaylist(String playlistId) => _writePlaylists([

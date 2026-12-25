@@ -5,14 +5,13 @@ import 'schedule_models.dart';
 
 /// Why a schedule calendar export is closed. Fail-closed: anything but
 /// [ok] produces no ICS at all — no partial file, no profile data.
-enum IcsExportGate { ok, identityNotLoaded, kids, incognito, empty }
+enum IcsExportGate { ok, identityNotLoaded, incognito, empty }
 
 /// Live gate inputs, resolved by the caller at tap time.
-typedef IcsGateInputs = ({bool identityLoaded, bool isKids, bool incognito});
+typedef IcsGateInputs = ({bool identityLoaded, bool incognito});
 
 IcsExportGate icsExportGate(IcsGateInputs inputs) {
   if (!inputs.identityLoaded) return IcsExportGate.identityNotLoaded;
-  if (inputs.isKids) return IcsExportGate.kids;
   if (inputs.incognito) return IcsExportGate.incognito;
   return IcsExportGate.ok;
 }
@@ -31,8 +30,8 @@ const int kIcsMaxTitleChars = 200;
 
 /// Builds an RFC 5545 calendar from schedule rows already loaded on
 /// screen — no fetch, no profile/account fields, no synopsis. Airing
-/// rows already exclude adult titles at the service; the Kids gate
-/// above closes the whole export regardless. Titles are escaped and
+/// rows already exclude adult titles at the service. Titles are
+/// escaped and
 /// capped; UIDs carry ids/times only, never title text.
 IcsExportResult buildScheduleIcs({
   required IcsGateInputs gate,

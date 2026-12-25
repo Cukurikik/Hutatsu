@@ -224,7 +224,7 @@ class _SubscriptionsScreenTvState extends State<SubscriptionsScreenTv> {
     final l10n = context.l10n;
     final ctx = _ctx;
     final personalVisible =
-        ctx.identityLoaded && !ctx.isKids && !ctx.incognito;
+        ctx.identityLoaded && !ctx.incognito;
     final subs = personalVisible ? _store.all() : const <Subscription>[];
     final announcements = inboxVisibleItems(_announcements.all(), ctx);
     final unread = announcements.where((a) => !a.seenFor(_ctx.profileId)).length;

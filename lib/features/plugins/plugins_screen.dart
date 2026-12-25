@@ -15,7 +15,7 @@ import 'plugin_surface.dart';
 /// ekstensi yang siap; jenis lain dinyatakan belum tersedia,
 /// bukan diklaim aktif. Layar ini tidak memasang, mengaktifkan,
 /// atau menjalankan kode pihak ketiga apa pun — plugin hanya
-/// pernah deklaratif dan tanpa kredensial. Gate Kids/incognito/
+/// pernah deklaratif dan tanpa kredensial. Gate incognito/
 /// identitas fail-closed: saat terblokir daftar tidak tampil.
 class PluginsScreen extends StatelessWidget {
   const PluginsScreen({super.key, this.gateContextOverride});
@@ -37,7 +37,7 @@ class PluginsScreen extends StatelessWidget {
     final profiles = sl<ViewerProfileStore>();
     return PluginSurfaceGateContext(
       identityLoaded: profiles.isLoadedForCurrentUser,
-      isKids: profiles.activeProfile.isKids,
+      isKids: false,
       incognito: IncognitoMode.on,
     );
   }

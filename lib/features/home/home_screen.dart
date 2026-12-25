@@ -860,14 +860,13 @@ class _HomeViewState extends State<_HomeView> {
     _lastWidgetAt = now;
     // Same fail-closed gate as the Siri/widget continue link:
     // a titled widget snapshot can outlive the profile that
-    // produced it (switch to Kids, incognito on, identity still
-    // loading), and its tap must not autoplay the previous
-    // identity's title. The toast names no title.
+    // produced it (incognito on, identity still loading), and
+    // its tap must not autoplay the previous identity's title.
+    // The toast names no title.
     final widgetGateBlocked =
         IncognitoMode.on ||
         !sl.isRegistered<ViewerProfileStore>() ||
         !sl<ViewerProfileStore>().isLoadedForCurrentUser ||
-        sl<ViewerProfileStore>().activeProfile.isKids ||
         // No gated resolve available: fail closed, naming nothing.
         !sl.isRegistered<OpenLinkService>();
     if (widgetGateBlocked) {

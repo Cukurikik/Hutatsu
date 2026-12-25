@@ -24,7 +24,7 @@ class SubtitleStyleSheetState extends State<SubtitleStyleSheet> {
   PlaybackPrefs get psPrefs => sl<PlaybackPrefs>();
 
   /// Fresh fail-closed write gate (UX13): identity must be loaded for the
-  /// current user, the active profile must not be Kids, and incognito must
+  /// current user and incognito must
   /// be off. Anything unknown reads as blocked, never as allowed.
   bool get styleWriteAllowed {
     final profiles = sl.isRegistered<ViewerProfileStore>()
@@ -32,7 +32,6 @@ class SubtitleStyleSheetState extends State<SubtitleStyleSheet> {
         : null;
     return subtitleStyleWriteAllowed(
       identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
-      isKidsProfile: profiles?.activeProfile.isKids ?? true,
       incognito: IncognitoMode.on,
     );
   }

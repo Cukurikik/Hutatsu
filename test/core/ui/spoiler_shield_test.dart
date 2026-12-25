@@ -42,39 +42,9 @@ void main() {
       expect(spoilerShieldCanToggle(identityLoaded: false), isFalse);
     });
 
-    test('reveal: unloaded blocked, Kids+adult blocked, rest allowed', () {
-      expect(
-        spoilerShieldCanReveal(
-          identityLoaded: false,
-          isKidsProfile: false,
-          isAdultTitle: false,
-        ),
-        isFalse,
-      );
-      expect(
-        spoilerShieldCanReveal(
-          identityLoaded: true,
-          isKidsProfile: true,
-          isAdultTitle: true,
-        ),
-        isFalse,
-      );
-      expect(
-        spoilerShieldCanReveal(
-          identityLoaded: true,
-          isKidsProfile: true,
-          isAdultTitle: false,
-        ),
-        isTrue,
-      );
-      expect(
-        spoilerShieldCanReveal(
-          identityLoaded: true,
-          isKidsProfile: false,
-          isAdultTitle: true,
-        ),
-        isTrue,
-      );
+    test('reveal: unloaded blocked, loaded identity allowed', () {
+      expect(spoilerShieldCanReveal(identityLoaded: false), isFalse);
+      expect(spoilerShieldCanReveal(identityLoaded: true), isTrue);
     });
   });
 

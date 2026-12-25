@@ -238,14 +238,16 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   ActivityLedger get _ledger => widget.ledger ?? sl<ActivityLedger>();
 
-  /// Kids gate, fail-closed: the active profile decides unless a test
-  /// override is set. No registered store means the profile is
+  /// Identity gate, fail-closed: no registered store or a profile
+  /// not yet loaded for the current user means the identity is
   /// unknown, so the gate applies — never fail open into ungated
-  /// adult/unknown titles.
+  /// adult/unknown titles. A loaded profile is not gated by kind:
+  /// the age gate was removed, so a Kids profile's own statistics
+  /// count in full like any other loaded profile.
   bool get _isKids =>
       widget.isKidsOverride ??
       (!sl.isRegistered<ViewerProfileStore>() ||
-          sl<ViewerProfileStore>().activeProfile.isKids);
+          !sl<ViewerProfileStore>().isLoadedForCurrentUser);
 
   bool get _incognito => widget.incognitoOverride ?? IncognitoMode.on;
 
@@ -389,8 +391,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     });
   }
 
-  /// Fail-closed share gate, resolved live at build and again at tap
-  /// time. An explicit [StatisticsScreen.profileId] is the caller
+  /// Fail-closed share gate (identity/incognito), resolved live at
+  /// build and again at tap time. An explicit
+  /// [StatisticsScreen.profileId] is the caller
   /// asserting whose data this is (test seam); in production the
   /// profile must be loaded for the current user, and a missing store
   /// blocks sharing instead of guessing.
@@ -407,10 +410,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           widget.identityLoadedOverride ??
           (widget.profileId != null ||
               (store?.isLoadedForCurrentUser ?? false)),
-      // No store and no override: fail closed like the screen gate,
-      // never guess an adult profile.
-      isKids:
-          widget.isKidsOverride ?? (store?.activeProfile.isKids ?? true),
       incognito: widget.incognitoOverride ?? IncognitoMode.on,
       since: _since,
       invalidEntries: _invalidEntries,

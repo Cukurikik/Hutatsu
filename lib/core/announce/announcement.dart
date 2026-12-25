@@ -437,7 +437,7 @@ class _AnnouncementBox {
   const _AnnouncementBox(this._box);
   const _AnnouncementBox.inert() : _box = null;
 
-  final Box<dynamic>? _box;
+  final WhitelistedBox? _box;
 
   bool containsKey(dynamic key) => _box?.containsKey(key) ?? false;
 
@@ -475,9 +475,7 @@ class AnnouncementStore {
   }
 
   _AnnouncementBox get _box {
-    final box = whitelistedBoxOrNull(boxName);
-    // Closed or foreign-typed: inert zero-write, foreign box
-    // left exactly as found. Object/Object? boxes are readable.
+    final box = WhitelistedBox.openOrNull(boxName);
     return box == null
         ? const _AnnouncementBox.inert()
         : _AnnouncementBox(box);

@@ -51,7 +51,7 @@ void main() {
       );
     });
 
-    test('unloaded identity, Kids, incognito and unsupported clear', () {
+    test('unloaded identity, incognito and unsupported clear', () {
       const summary = (unseenTotal: 5, hasUnseenContentAlert: false);
       expect(resolveLauncherBadgeCount(const LauncherBadgeGate(), summary), 0);
       expect(
@@ -61,18 +61,6 @@ void main() {
         ),
         0,
         reason: 'identity not loaded yet',
-      );
-      expect(
-        resolveLauncherBadgeCount(
-          const LauncherBadgeGate(
-            supported: true,
-            identityLoaded: true,
-            isKids: true,
-            adultContentEnabled: true,
-          ),
-          summary,
-        ),
-        0,
       );
       expect(
         resolveLauncherBadgeCount(

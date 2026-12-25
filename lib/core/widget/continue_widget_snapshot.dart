@@ -18,7 +18,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 ///
 /// A widget is readable by anyone holding the phone, so the real
 /// title and cover appear only when ALL of these hold: the user
-/// opted in (default off), the profile is not Kids, the source is
+/// opted in (default off), the source is
 /// PROVEN non-NSFW (allowlist, ronde 75 fix H2 — the ronde 74
 /// pattern across every ecosystem; a source merely absent from an
 /// NSFW denylist, an ecosystem without a per-source flag, or an
@@ -117,7 +117,6 @@ ContinueWidgetSnapshot buildContinueWidgetSnapshot(
   final title = _cleanTitle(entry.showTitle);
   final titled =
       gate.showTitlesOptIn &&
-      !gate.isKids &&
       title.isNotEmpty &&
       gate.sourceProvenSafe(entry.sourceId) &&
       !isAdultGenreName(entry.showTitle);
@@ -154,7 +153,10 @@ String continueEpisodeLine({
   required Duration position,
   required ContinueWidgetLabels labels,
 }) {
-  final label = number == null
+  // A non-finite number (NaN/Infinity from a poisoned history
+  // entry) is unnumbered like null: truncate()/toInt() would
+  // throw and poison every widget refresh.
+  final label = number == null || !number.isFinite
       ? labels.episode
       : labels.episodeNumber(
           number == number.truncate() ? '${number.toInt()}' : '$number',

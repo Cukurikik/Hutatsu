@@ -30,6 +30,12 @@ class _ReaderPrefsBox {
       () => Hive.box<dynamic>(ReaderPrefs.boxName),
       () => Hive.box<Object?>(ReaderPrefs.boxName),
       () => Hive.box<Object>(ReaderPrefs.boxName),
+      () => Hive.box<String>(ReaderPrefs.boxName),
+      () => Hive.box<bool>(ReaderPrefs.boxName),
+      () => Hive.box<double>(ReaderPrefs.boxName),
+      () => Hive.box<int>(ReaderPrefs.boxName),
+      () => Hive.box<Map>(ReaderPrefs.boxName),
+      () => Hive.box<List>(ReaderPrefs.boxName),
     ]) {
       try {
         return open();
@@ -43,11 +49,12 @@ class _ReaderPrefsBox {
   dynamic get(dynamic key, {dynamic defaultValue}) {
     final box = _raw;
     if (box == null) return defaultValue;
-    final stored = box.get(key, defaultValue: defaultValue);
+    final stored = box.get(key) ?? defaultValue;
+    if (stored is num && !stored.isFinite) return defaultValue;
     if (stored == null || defaultValue == null) return stored;
-    if (defaultValue is int && stored is num) return stored.toInt();
     final ok =
-        (defaultValue is num && stored is num) ||
+        (defaultValue is double && stored is num) ||
+        (defaultValue is int && stored is int) ||
         (defaultValue is String && stored is String) ||
         (defaultValue is bool && stored is bool) ||
         (defaultValue is List && stored is List) ||
@@ -56,10 +63,19 @@ class _ReaderPrefsBox {
     return ok ? stored : defaultValue;
   }
 
-  Future<void> put(dynamic key, dynamic value) async =>
-      _raw?.put(key, value);
+  Future<void> put(dynamic key, dynamic value) async {
+    try {
+      await _raw?.put(key, value);
+    } catch (_) {
+      // Tipe box asing: tulis ditolak, box utuh.
+    }
+  }
 
-  Future<void> delete(dynamic key) async => _raw?.delete(key);
+  Future<void> delete(dynamic key) async {
+    try {
+      await _raw?.delete(key);
+    } catch (_) {}
+  }
 }
 
 class ReaderPrefs {
@@ -492,11 +508,9 @@ class ReaderPrefs {
   /// [theme] is 'custom', and only honoured at WCAG AA contrast
   /// (see novelReaderTheme) — the defaults are a readable pair.
   int get novelCustomBgArgb =>
-      (_box.get('novelCustomBgArgb', defaultValue: 0xFF1E2A38) as num)
-          .toInt();
+      (_box.get('novelCustomBgArgb') as num?)?.toInt() ?? 0xFF1E2A38;
   int get novelCustomTextArgb =>
-      (_box.get('novelCustomTextArgb', defaultValue: 0xFFE8E0C8) as num)
-          .toInt();
+      (_box.get('novelCustomTextArgb') as num?)?.toInt() ?? 0xFFE8E0C8;
   Future<void> setNovelCustomTheme(int bgArgb, int textArgb) async {
     await _box.put('novelCustomBgArgb', bgArgb);
     await _box.put('novelCustomTextArgb', textArgb);

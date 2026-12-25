@@ -149,6 +149,7 @@ void main() {
           session(id: 'guest-recent'),
           session(
             id: 'guest-idle01',
+            createdAt: now.subtract(const Duration(days: 100)),
             lastActiveAt: now.subtract(const Duration(days: 91)),
           ),
           session(
@@ -194,6 +195,7 @@ void main() {
           session(
             id: 'guest-${i.toString().padLeft(4, '0')}',
             state: GuestSessionState.discarded,
+            createdAt: now.subtract(const Duration(days: 40)),
             lastActiveAt: now.subtract(Duration(days: 30 - i)),
           ),
       ];

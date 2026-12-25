@@ -25,17 +25,17 @@ void main() {
     test('shows once per feature per profile', () async {
       const def = CoachMarkRegistry.settingsSearch;
       expect(
-        CoachMarks.shouldShow(def, profileId: 'p1', isKids: false),
+        CoachMarks.shouldShow(def, profileId: 'p1'),
         isTrue,
       );
       await CoachMarks.dismiss(def, profileId: 'p1', incognito: false);
       expect(
-        CoachMarks.shouldShow(def, profileId: 'p1', isKids: false),
+        CoachMarks.shouldShow(def, profileId: 'p1'),
         isFalse,
       );
       // Another profile still gets its own first sighting.
       expect(
-        CoachMarks.shouldShow(def, profileId: 'p2', isKids: false),
+        CoachMarks.shouldShow(def, profileId: 'p2'),
         isTrue,
       );
       // And another feature on the same profile is unaffected.
@@ -43,7 +43,6 @@ void main() {
         CoachMarks.shouldShow(
           CoachMarkRegistry.downloadsLibrary,
           profileId: 'p1',
-          isKids: false,
         ),
         isTrue,
       );
@@ -61,7 +60,6 @@ void main() {
         CoachMarks.shouldShow(
           CoachMarkRegistry.downloadsLibrary,
           profileId: 'p1',
-          isKids: false,
         ),
         isFalse,
       );
@@ -71,7 +69,7 @@ void main() {
       await CoachMarks.setEnabled(false);
       for (final def in CoachMarkRegistry.all) {
         expect(
-          CoachMarks.shouldShow(def, profileId: 'p1', isKids: false),
+          CoachMarks.shouldShow(def, profileId: 'p1'),
           isFalse,
         );
       }
@@ -84,45 +82,27 @@ void main() {
       const def = CoachMarkRegistry.settingsSearch;
       await CoachMarks.dismiss(def, profileId: 'p1', incognito: true);
       expect(
-        CoachMarks.shouldShow(def, profileId: 'p1', isKids: false),
+        CoachMarks.shouldShow(def, profileId: 'p1'),
         isFalse,
       );
       CoachMarks.debugResetForTest();
       await CoachMarks.init();
       expect(
-        CoachMarks.shouldShow(def, profileId: 'p1', isKids: false),
+        CoachMarks.shouldShow(def, profileId: 'p1'),
         isTrue,
       );
     });
 
-    test('fail-closed: unknown id, empty profile, non-kids-safe on Kids', () {
+    test('fail-closed: unknown id and empty profile hide', () {
       const unknown = CoachMarkDef('nope', kidsSafe: true);
-      const adultOnly = CoachMarkDef('settingsSearch', kidsSafe: false);
+      expect(CoachMarks.shouldShow(unknown, profileId: 'p1'), isFalse);
       expect(
-        CoachMarks.shouldShow(unknown, profileId: 'p1', isKids: false),
+        CoachMarks.shouldShow(CoachMarkRegistry.settingsSearch, profileId: ''),
         isFalse,
       );
-      expect(
-        CoachMarks.shouldShow(
-          CoachMarkRegistry.settingsSearch,
-          profileId: '',
-          isKids: false,
-        ),
-        isFalse,
-      );
-      expect(
-        CoachMarks.shouldShow(adultOnly, profileId: 'p1', isKids: true),
-        isFalse,
-      );
-      // Registered marks are generic guidance, safe on a Kids profile.
-      expect(
-        CoachMarks.shouldShow(
-          CoachMarkRegistry.settingsSearch,
-          profileId: 'p1',
-          isKids: true,
-        ),
-        isTrue,
-      );
+      // No age gate: a registered mark shows regardless of kidsSafe.
+      const notKidsSafe = CoachMarkDef('settingsSearch', kidsSafe: false);
+      expect(CoachMarks.shouldShow(notKidsSafe, profileId: 'p1'), isTrue);
     });
 
     test('registry ids are unique and stable', () {

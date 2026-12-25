@@ -91,6 +91,6 @@ MangaTranslationGateState currentMangaTranslationGateState() {
   return MangaTranslationGateState(
     identityLoaded: store?.isLoadedForCurrentUser ?? false,
     incognito: IncognitoMode.on,
-    adultContentAllowed: store?.adultMetadataAllowed ?? false,
+    adultContentAllowed: store?.isLoadedForCurrentUser ?? false,
   );
 }

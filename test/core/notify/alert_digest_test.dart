@@ -67,17 +67,16 @@ void main() {
       expect(plan.suppressedIncognito, 2);
     });
 
-    test('adult dropped when not allowed; Kids titles generic', () {
+    test('adult dropped when not allowed; clean title shown', () {
       final plan = planAlertDigest(
         [_alert('Clean Show'), _alert('Adult Show', isAdult: true)],
         const DigestPolicy(
           activeProfileId: ProfileId('p1'),
           adultAllowed: false,
-          isKids: true,
         ),
       );
       expect(plan.suppressedAdult, 1);
-      expect(plan.lines.single.title, 'New episode');
+      expect(plan.lines.single.title, 'Clean Show');
     });
 
     test('redacted alert carries a generic title', () {

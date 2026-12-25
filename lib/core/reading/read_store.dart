@@ -120,8 +120,8 @@ class ReadStore {
   /// Null when the box is closed or open with a foreign type
   /// (legacy/hand-edited), so every read is empty and every write
   /// is inert instead of throwing HiveError from Hive.box<Map>.
-  Box<dynamic>? get _boxOrNull =>
-      whitelistedBoxOrNull(boxName, mapFirst: true);
+  WhitelistedBox? get _boxOrNull =>
+      WhitelistedBox.openOrNull(boxName, mapFirst: true);
 
   // Key includes the SHOW because chapter ids can repeat across titles —
   // without it, one show's read position collides with another's.
@@ -145,9 +145,9 @@ class ReadStore {
     ShowId showId,
     ChapterId chapterId, {
     required bool bookmarked,
-  }) async {
-    final box = await whitelistedBoxOrOpen(boxName, mapFirst: true);
-    if (box == null) return;
+  }) {
+    final box = _boxOrNull;
+    if (box == null) return Future<void>.value();
     final key = _bookmarkKey(sourceId, showId, chapterId);
     return bookmarked
         ? box.put(key, const <String, dynamic>{})
@@ -163,16 +163,20 @@ class ReadStore {
     int? sentenceIndex,
   }) async {
     if (IncognitoMode.on) return; // incognito: don't remember reading position
-    final box = await whitelistedBoxOrOpen(boxName, mapFirst: true);
+    if (!Hive.isBoxOpen(boxName)) await init();
+    final box = _boxOrNull;
     if (box == null) return;
     final key = _key(sourceId, showId, chapterId);
     // Carry a hand-set read flag across. This REPLACES the record, so without
     // this, marking a chapter read and then scrolling a single pixel wiped the
     // flag on the next autosave and the chapter quietly un-marked itself.
-    final prev = box.get(key);
-    final wasMarkedRead = prev is Map && prev['read'] == true;
-    final sentence =
-        sentenceIndex ?? (prev is Map ? prev['sentenceIndex'] : null);
+    final prevRaw = box.get(key);
+    final prev = prevRaw is Map ? prevRaw : null;
+    final wasMarkedRead = prev?['read'] == true;
+    final sentence = sentenceIndex ??
+        (prev?['sentenceIndex'] is num
+            ? (prev!['sentenceIndex'] as num).toInt()
+            : null);
     await box.put(key, {
       'pos': pos,
       'total': total,
@@ -188,17 +192,20 @@ class ReadStore {
   ) {
     final raw = _boxOrNull?.get(_key(sourceId, showId, chapterId));
     if (raw is! Map) return null;
-    final m = Map<String, dynamic>.from(raw);
+    final m = <String, dynamic>{
+      for (final e in raw.entries)
+        if (e.key is String) e.key as String: e.value,
+    };
     return (
       pos: (m['pos'] as num?)?.toInt() ?? 0,
       total: (m['total'] as num?)?.toInt() ?? 0,
     );
   }
 
-  int? sentenceIndex(SourceId sourceId, ShowId showId, ChapterId chapterId) {
-    final raw = _boxOrNull?.get(_key(sourceId, showId, chapterId));
-    return raw is Map ? (raw['sentenceIndex'] as num?)?.toInt() : null;
-  }
+  int? sentenceIndex(SourceId sourceId, ShowId showId, ChapterId chapterId) =>
+      (_boxOrNull?.get(_key(sourceId, showId, chapterId))?['sentenceIndex']
+              as num?)
+          ?.toInt();
 
   /// True when the chapter is effectively done: last page (manga) or ≥95%
   /// scrolled (novel, where total is always 1000).
@@ -219,13 +226,16 @@ class ReadStore {
     ChapterId chapterId, {
     required bool read,
   }) async {
+    if (!Hive.isBoxOpen(boxName)) await init();
     final box = _boxOrNull;
     if (box == null) return;
     final key = _key(sourceId, showId, chapterId);
     final raw = box.get(key);
-    final m = raw is Map
-        ? Map<String, dynamic>.from(raw)
-        : <String, dynamic>{};
+    final m = raw == null
+        ? <String, dynamic>{}
+        : raw is Map
+            ? {for (final e in raw.entries) if (e.key is String) e.key as String: e.value}
+            : <String, dynamic>{};
     if (read) {
       m['read'] = true;
     } else {
@@ -268,7 +278,10 @@ class ReadStore {
         read: false,
       );
     }
-    final m = Map<String, dynamic>.from(raw);
+    final m = <String, dynamic>{
+      for (final e in raw.entries)
+        if (e.key is String) e.key as String: e.value,
+    };
     return ReadMarkSnapshot(
       existed: true,
       pos: (m['pos'] as num?)?.toInt() ?? 0,

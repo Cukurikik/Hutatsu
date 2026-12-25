@@ -29,24 +29,28 @@ abstract final class WatchPresencePrefs {
   _openBoxOrNull() {
     try {
       final box = Hive.box(boxName);
+      if (!box.runtimeType.toString().contains('<dynamic>')) throw HiveError('type');
       return (get: () => box.get(_key), put: (v) => box.put(_key, v));
     } on HiveError {
       // fall through to the bool-compatible typed boxes
     }
     try {
       final box = Hive.box<Object?>(boxName);
+      if (!box.runtimeType.toString().contains('<Object?>')) throw HiveError('type');
       return (get: () => box.get(_key), put: (v) => box.put(_key, v));
     } on HiveError {
       // fall through
     }
     try {
       final box = Hive.box<Object>(boxName);
+      if (!box.runtimeType.toString().contains('<Object>')) throw HiveError('type');
       return (get: () => box.get(_key), put: (v) => box.put(_key, v));
     } on HiveError {
       // fall through
     }
     try {
       final box = Hive.box<bool>(boxName);
+      if (!box.runtimeType.toString().contains('<bool>')) throw HiveError('type');
       return (get: () => box.get(_key), put: (v) => box.put(_key, v));
     } on HiveError {
       return null;
@@ -78,7 +82,11 @@ abstract final class WatchPresencePrefs {
       // Incompatible foreign box (jarum153): zero-write and the
       // notifier is NOT flipped without persist — presence must
       // never broadcast on a choice that was not stored.
-      if (box == null) return;
+      if (box == null) {
+        // Opt-out selalu berlaku di sesi walau persist mustahil.
+        if (value == false) notifier.value = false;
+        return;
+      }
       await box.put(value);
       notifier.value = value;
       return;

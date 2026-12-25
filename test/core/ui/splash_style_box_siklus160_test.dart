@@ -14,13 +14,13 @@ void main() {
     await Hive.close();
     await dir.delete(recursive: true);
   });
-  test('foreign String app_prefs splash fail-closed zero-write', () async {
+  test('typed String app_prefs splash sah round-trip (semantik siklus247)', () async {
     final foreign = await Hive.openBox<String>(SplashStyle.boxName);
     await foreign.put('k', 'v');
     expect(SplashStyle.selectedId, SplashStyle.defaultId);
     await SplashStyle.select(EntityId('wordmark'));
-    expect(SplashStyle.selectedId, SplashStyle.defaultId);
-    expect(foreign.length, 1);
+    expect(SplashStyle.selectedId, EntityId('wordmark'));
+    expect(foreign.length, 2);
     expect(foreign.get('k'), 'v');
   });
   test('foreign int app_prefs splash fail-closed zero-write', () async {

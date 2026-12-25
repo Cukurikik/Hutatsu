@@ -25,7 +25,6 @@ void main() {
         AppHaptics.gateAllows(
           enabled: true,
           identityLoaded: true,
-          isKids: false,
           incognito: false,
         ),
         isTrue,
@@ -34,7 +33,6 @@ void main() {
         AppHaptics.gateAllows(
           enabled: false,
           identityLoaded: true,
-          isKids: false,
           incognito: false,
         ),
         isFalse,
@@ -43,7 +41,6 @@ void main() {
         AppHaptics.gateAllows(
           enabled: true,
           identityLoaded: false,
-          isKids: false,
           incognito: false,
         ),
         isFalse,
@@ -52,16 +49,6 @@ void main() {
         AppHaptics.gateAllows(
           enabled: true,
           identityLoaded: true,
-          isKids: true,
-          incognito: false,
-        ),
-        isFalse,
-      );
-      expect(
-        AppHaptics.gateAllows(
-          enabled: true,
-          identityLoaded: true,
-          isKids: false,
           incognito: true,
         ),
         isFalse,
@@ -80,21 +67,18 @@ void main() {
     test('open gate fires each kind once', () async {
       final fired = <String>[];
       AppHaptics.debugSink = fired.add;
-      AppHaptics.registerGate(identityLoaded: () => true, isKids: () => false);
+      AppHaptics.registerGate(identityLoaded: () => true);
       await AppHaptics.selectionClick();
       await AppHaptics.lightImpact();
       await AppHaptics.mediumImpact();
       expect(fired, ['selectionClick', 'lightImpact', 'mediumImpact']);
     });
 
-    test('kids, incognito and opt-out each close the gate', () async {
+    test('incognito and opt-out each close the gate', () async {
       final fired = <String>[];
       AppHaptics.debugSink = fired.add;
 
-      AppHaptics.registerGate(identityLoaded: () => true, isKids: () => true);
-      await AppHaptics.selectionClick();
-
-      AppHaptics.registerGate(identityLoaded: () => true, isKids: () => false);
+      AppHaptics.registerGate(identityLoaded: () => true);
       IncognitoMode.notifier.value = true;
       await AppHaptics.selectionClick();
       IncognitoMode.notifier.value = false;
@@ -110,7 +94,6 @@ void main() {
       AppHaptics.debugSink = fired.add;
       AppHaptics.registerGate(
         identityLoaded: () => false,
-        isKids: () => false,
       );
       await AppHaptics.mediumImpact();
       expect(fired, isEmpty);
@@ -121,7 +104,6 @@ void main() {
       AppHaptics.debugSink = fired.add;
       AppHaptics.registerGate(
         identityLoaded: () => throw StateError('not registered'),
-        isKids: () => false,
       );
       await AppHaptics.selectionClick();
       expect(fired, isEmpty);

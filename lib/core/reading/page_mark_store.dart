@@ -1,6 +1,5 @@
-import 'package:hive/hive.dart';
-import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/hive/hive_key.dart';
+import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import '../privacy/incognito_mode.dart';
@@ -172,8 +171,8 @@ class PageMarkStore {
   /// or foreign-typed box (legacy/hand-edited) yields null so
   /// reads are empty and writes inert instead of throwing
   /// HiveError from Hive.box<Map> (mirrors ReadStore siklus110).
-  Box<dynamic>? get _boxOrNull =>
-      whitelistedBoxOrNull(ReadStore.boxName, mapFirst: true);
+  WhitelistedBox? get _boxOrNull =>
+      WhitelistedBox.openOrNull(ReadStore.boxName, mapFirst: true);
 
   String _key(SourceId sourceId, ShowId showId, ChapterId chapterId) =>
       profileScopedKey(

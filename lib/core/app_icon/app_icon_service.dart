@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:hive/hive.dart';
-import '../hive/safe_box.dart';
+
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import '../hive/safe_box.dart';
 import '../platform/platform_info.dart';
 
 /// One selectable home-screen icon.
@@ -76,8 +76,7 @@ class AppIconService {
   /// Null when the shared box is closed or was opened with a
   /// foreign type: a plain Hive.box call crashes HiveError
   /// there, and selectedId is read synchronously by Settings.
-  Box<dynamic>? get _boxOrNull =>
-      whitelistedBoxOrNull(boxName);
+  WhitelistedBox? get _boxOrNull => WhitelistedBox.openOrNull(boxName);
 
   /// The selected icon id. Falls back to [defaultId] for anything unknown, so a
   /// build that drops an option can't leave the UI with no selection.
@@ -95,11 +94,12 @@ class AppIconService {
   /// even when the process dies mid-switch.
   Future<void> select(EntityId id) async {
     if (!supported) return;
-    if (!options.any((o) => o.id == id)) return;
+    final target = legacyIds.contains(id) ? defaultId : id;
+    if (!options.any((o) => o.id == target)) return;
     final box = _boxOrNull;
     if (box == null) return;
-    await box.put(_key, id);
-    await _ch.invokeMethod<bool>('set', {'id': id});
+    await box.put(_key, target);
+    await _ch.invokeMethod<bool>('set', {'id': target});
   }
 
   /// The alias actually enabled right now, straight from PackageManager.

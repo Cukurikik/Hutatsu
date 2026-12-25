@@ -7,7 +7,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 void main() {
   final now = DateTime(2026, 12, 19, 12);
-  const open = (identityLoaded: true, isKids: false, incognito: false);
+  const open = (identityLoaded: true, incognito: false);
 
   AiringEntry airing({
     String title = 'Show, One; Two',
@@ -42,11 +42,10 @@ void main() {
         synopsis: 'secret synopsis must not export',
       );
 
-  test('gate fail-closed: identity, Kids, incognito produce no ICS', () {
+  test('gate fail-closed: identity, incognito produce no ICS', () {
     for (final gate in [
-      (identityLoaded: false, isKids: false, incognito: false),
-      (identityLoaded: true, isKids: true, incognito: false),
-      (identityLoaded: true, isKids: false, incognito: true),
+      (identityLoaded: false, incognito: false),
+      (identityLoaded: true, incognito: true),
     ]) {
       final r = buildScheduleIcs(
         gate: gate,

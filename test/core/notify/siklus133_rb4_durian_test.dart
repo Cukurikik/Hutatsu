@@ -25,7 +25,6 @@ void main() {
       store,
       context: () => const InboxContext(
         identityLoaded: true,
-        isKids: false,
         incognito: false,
         profileId: 'adult-1',
       ),

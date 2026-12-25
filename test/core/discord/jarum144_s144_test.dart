@@ -41,9 +41,11 @@ void main() {
       await rpc.setPresencePref('presenceStatus', 'idle');
       await rpc.logout();
 
-      expect(rpc.presenceStatus, 'online');
+      // Siklus254 typed semantics supersede: String values in a
+      // Box<String> are readable/writable, bool writes rejected.
+      expect(rpc.presenceStatus, 'idle');
       expect(foreign.get('foreign'), 'keep');
-      expect(foreign.length, 1);
+      expect(foreign.length, 2);
     });
 
     test('tertutup: default, tulis/hapus degradasi tanpa throw', () async {

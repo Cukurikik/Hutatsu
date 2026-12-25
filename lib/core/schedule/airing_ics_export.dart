@@ -27,7 +27,7 @@ class IcsAiringEvent {
 }
 
 /// Why an export produced nothing. Every gate fails closed.
-enum AiringIcsBlock { identityNotLoaded, kids, incognito, empty }
+enum AiringIcsBlock { identityNotLoaded, incognito, empty }
 
 class AiringIcsOutcome {
   const AiringIcsOutcome._({
@@ -53,10 +53,10 @@ const int kAiringIcsMaxEvents = 200;
 
 /// Builds a privacy-safe .ics (RFC 5545) of followed airing episodes.
 ///
-/// Fail-closed, in order: identity not loaded, Kids profile, then
-/// incognito each block the whole export (nothing is written). Adult
-/// events are dropped unless [allowAdult] (the 18+ catalogue toggle)
-/// is on; Kids blocks regardless. Events are deduplicated, sorted by
+/// Fail-closed, in order: identity not loaded, then incognito each
+/// block the whole export (nothing is written). Adult events are
+/// dropped unless [allowAdult] (the 18+ catalogue toggle) is on.
+/// Events are deduplicated, sorted by
 /// instant, and capped at [maxEvents]. UIDs are a stable hash of
 /// title+episode+instant only — no user identity enters them, and
 /// re-exporting the same schedule yields the same UIDs so calendar
@@ -64,7 +64,6 @@ const int kAiringIcsMaxEvents = 200;
 AiringIcsOutcome buildAiringIcs({
   required List<IcsAiringEvent> events,
   required bool identityLoaded,
-  required bool isKids,
   required bool incognito,
   required bool allowAdult,
   required DateTime nowUtc,
@@ -72,9 +71,6 @@ AiringIcsOutcome buildAiringIcs({
 }) {
   if (!identityLoaded) {
     return const AiringIcsOutcome._(block: AiringIcsBlock.identityNotLoaded);
-  }
-  if (isKids) {
-    return const AiringIcsOutcome._(block: AiringIcsBlock.kids);
   }
   if (incognito) {
     return const AiringIcsOutcome._(block: AiringIcsBlock.incognito);

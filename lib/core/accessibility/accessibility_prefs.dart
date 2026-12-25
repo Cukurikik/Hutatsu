@@ -150,7 +150,10 @@ abstract final class AccessibilityPrefs {
         subtitleScale: playback.subtitleScale,
       ).normalized();
 
-  static Future<Box<dynamic>?> _open() => whitelistedBoxOrOpen(boxName);
+  static Future<WhitelistedBox?> _open() async {
+    if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
+    return WhitelistedBox.openOrNull(boxName);
+  }
 
   static bool _incognitoListenerAttached = false;
 

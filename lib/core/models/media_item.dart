@@ -11,15 +11,38 @@ export 'package:hutatsu/core/types/title_text.dart'
 
 part 'media_item.g.dart';
 
-/// Tracker ids arrive as JSON numbers; a payload spelling one as a double
-/// (`123.0`, e.g. from a JS provider) must read exactly like the pre-extension
-/// -type `(num?)?.toInt()` cast did instead of throwing on `as MalId?`.
-MalId? _malIdFromJson(num? value) =>
-    value == null ? null : MalId(value.toInt());
-AnilistId? _anilistIdFromJson(num? value) =>
-    value == null ? null : AnilistId(value.toInt());
-TmdbId? _tmdbIdFromJson(num? value) =>
-    value == null ? null : TmdbId(value.toInt());
+/// Tracker ids arrive as JSON numbers; a payload spelling one as a
+/// whole double (`123.0`, e.g. from a JS provider) must read exactly
+/// like the pre-extension-type `(num?)?.toInt()` cast did instead of
+/// throwing on `as MalId?`. Anything that states no real tracker
+/// identity — a fractional id (truncating it would silently attach
+/// tracker sync to a different title), a non-finite double (whose
+/// `toInt()` throws and crashes the whole row), zero or a negative —
+/// reads as unknown instead, fail-closed like [_releaseYearFromJson].
+int? _trackerIdFromJson(num? value) {
+  if (value is int) return value > 0 ? value : null;
+  if (value is double) {
+    return (value.isFinite && value > 0 && value == value.truncateToDouble())
+        ? value.toInt()
+        : null;
+  }
+  return null;
+}
+
+MalId? _malIdFromJson(num? value) {
+  final id = _trackerIdFromJson(value);
+  return id == null ? null : MalId(id);
+}
+
+AnilistId? _anilistIdFromJson(num? value) {
+  final id = _trackerIdFromJson(value);
+  return id == null ? null : AnilistId(id);
+}
+
+TmdbId? _tmdbIdFromJson(num? value) {
+  final id = _trackerIdFromJson(value);
+  return id == null ? null : TmdbId(id);
+}
 
 /// The window a release year may live in. Anything outside it is
 /// corrupt metadata (a 0, a timestamp, a typo), never a year a rule
@@ -120,11 +143,14 @@ int? _releaseYearFromMetadata(Object? value) {
       final ss = m.group(6) == null ? 0 : int.parse(m.group(6)!);
       if (hh > 23 || mm > 59 || ss > 59) return null;
       if (m.group(7) != null) {
-        // A real UTC offset: at most 14:00, minutes under 60.
-        // `+24:00` / `+09:60` / `+14:30` state no real instant.
+        // A real UTC offset runs -12:00..+14:00, minutes under
+        // 60. `+24:00` / `+09:60` / `+14:30` / `-12:01` state
+        // no real instant, so they state no year either.
         final oh = int.parse(m.group(8)!);
         final om = int.parse(m.group(9)!);
-        if (oh > 14 || om > 59 || (oh == 14 && om != 0)) return null;
+        final totalMinutes = oh * 60 + om;
+        final limitMinutes = m.group(7) == '-' ? 12 * 60 : 14 * 60;
+        if (om > 59 || totalMinutes > limitMinutes) return null;
       }
     }
     return validReleaseYear(year);

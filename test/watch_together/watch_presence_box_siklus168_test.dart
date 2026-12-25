@@ -25,15 +25,15 @@ void main() {
     expect(foreign.length, 1);
     expect(foreign.get('k'), 7);
   });
-  test('bool privacy_prefs is compatible and readable (siklus196)', () async {
+  test('typed bool privacy_prefs sah terbaca (semantik siklus196)', () async {
     final foreign = await Hive.openBox<bool>(WatchPresencePrefs.boxName);
     await foreign.put('watch_presence_opt_in', true);
     await WatchPresencePrefs.init();
     expect(WatchPresencePrefs.optedIn, isTrue);
     await WatchPresencePrefs.set(false);
     expect(WatchPresencePrefs.optedIn, isFalse);
-    expect(foreign.get('watch_presence_opt_in'), isFalse);
     expect(foreign.length, 1);
+    expect(foreign.get('watch_presence_opt_in'), isFalse);
   });
   test('mistyped dynamic defaults, overwrite and re-read work', () async {
     final box = await Hive.openBox<dynamic>(WatchPresencePrefs.boxName);

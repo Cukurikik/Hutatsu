@@ -15,15 +15,15 @@ void main() {
     await Hive.close();
     await dir.delete(recursive: true);
   });
-  test('foreign int box defaults zero-write init safe', () async {
+  test('typed int box: tulis versi int sah, init aman (semantik siklus252)', () async {
     final foreign = await Hive.openBox<int>(TorrentPrivacy.boxName);
     await foreign.put('k', 7);
     expect(privacy.consented, isFalse);
     await TorrentPrivacy.init();
     await privacy.setConsented(true);
-    expect(foreign.length, 1);
+    expect(foreign.length, 2);
     expect(foreign.get('k'), 7);
-    expect(privacy.consented, isFalse);
+    expect(privacy.consented, isTrue);
   });
   test('mistyped dynamic defaults, overwrite works', () async {
     final box = await Hive.openBox<dynamic>(TorrentPrivacy.boxName);

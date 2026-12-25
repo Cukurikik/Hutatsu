@@ -303,7 +303,7 @@ class DetailPersonalSection extends StatelessWidget {
         ]),
         builder: (context, _) {
           // Gate closed or identity switched while the editor is
-          // open (async profile merge landing as Kids, incognito
+          // open (async profile merge landing, incognito
           // flip, account/profile switch): pull the note text out
           // of the tree at once. Save re-checks too.
           if (!stillBound()) return const SizedBox.shrink();

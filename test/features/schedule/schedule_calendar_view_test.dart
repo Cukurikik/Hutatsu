@@ -132,7 +132,7 @@ void main() {
     testWidgets('closed gate hides every followed title', (tester) async {
       await pump(
         tester,
-        const ScheduleCalendarGate(identityLoaded: true, isKids: true),
+        const ScheduleCalendarGate(identityLoaded: true, incognito: true),
       );
       expect(find.text('Followed Show'), findsNothing);
       expect(find.text('Stranger Show'), findsNothing);

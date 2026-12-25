@@ -148,8 +148,8 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   }
 
   /// Danmaku opt-in gate (identity half of the overlay gate):
-  /// enabling needs a loaded identity, a non-Kids profile, and
-  /// incognito off. Unregistered stores read as not-loaded / Kids so
+  /// enabling needs a loaded identity and incognito off.
+  /// Unregistered stores read as not-loaded so
   /// a missing identity can never enable. Disabling is always
   /// allowed; the per-title content check stays at playback time.
   bool get _canEnableDanmaku => danmakuOptInCanEnable(
@@ -158,7 +158,6 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
         sl<ViewerProfileStore>().isLoadedForCurrentUser,
     // Gate umur dihapus (owner 20 Des): profil tidak mengunci;
     // identityLoaded di atas tetap fail-closed bila store absen.
-    isKidsProfile: false,
     incognito: IncognitoMode.on,
   );
 
@@ -189,7 +188,6 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
     return effectiveMpvPreset(
       stored: mpvQualityPresetFromId(_prefs.mpvQualityPresetIdFor(identity)),
       identityLoaded: true,
-      isKids: false, // gate umur dihapus; identity/incognito tetap
     );
   }
 
@@ -210,7 +208,6 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
     final gate = evaluateMpvPresetGate(
       preset: preset,
       identityLoaded: identity != null,
-      isKids: false, // gate umur dihapus; identity/incognito tetap
       incognito: IncognitoMode.on,
     );
     if (gate != MpvPresetGate.allowed) {

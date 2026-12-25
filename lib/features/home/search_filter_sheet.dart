@@ -781,15 +781,15 @@ class SearchFilterSheet extends StatelessWidget {
     );
   }
 
-  /// Fail-closed adult gate for facet derivation: Kids, incognito,
-  /// identity-not-loaded and 18+-off all answer false, so adult rows
-  /// count toward nothing and adult genre chips never appear. Same
-  /// pattern the search screen uses for its adult toggle.
+  /// Fail-closed adult gate for facet derivation: opt-in off or
+  /// identity not loaded for the current user answers false, so adult
+  /// rows count toward nothing and adult genre chips never appear.
+  /// Same pattern the search screen uses for its adult toggle.
   bool get _adultAllowed =>
       sl.isRegistered<PlaybackPrefs>() &&
       sl<PlaybackPrefs>().adultMetadata &&
       (!sl.isRegistered<ViewerProfileStore>() ||
-          sl<ViewerProfileStore>().adultMetadataAllowed);
+          sl<ViewerProfileStore>().isLoadedForCurrentUser);
 
   static String _cap(String v) =>
       v.isEmpty ? v : '${v[0].toUpperCase()}${v.substring(1)}';

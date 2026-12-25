@@ -129,7 +129,7 @@ class _GenresScreenState extends State<GenresScreen> {
       sl.isRegistered<PlaybackPrefs>() &&
       sl<PlaybackPrefs>().adultMetadata &&
       (!sl.isRegistered<ViewerProfileStore>() ||
-          sl<ViewerProfileStore>().adultMetadataAllowed);
+          sl<ViewerProfileStore>().isLoadedForCurrentUser);
 
   @override
   void initState() {

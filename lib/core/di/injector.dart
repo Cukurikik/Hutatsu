@@ -1179,26 +1179,21 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   await TitlePrefsStore.init();
   await DetailRestorationStore.init();
   // UX15: per-series audio/subtitle memory is per profile and
-  // fail-closed — no read/write while identity is not loaded or
-  // the active profile is Kids.
+  // fail-closed — no read/write while identity is not loaded.
   sl.registerSingleton<TitlePrefsStore>(
     TitlePrefsStore(
       currentProfileId: () => sl<ViewerProfileStore>().dataProfileId,
       trackMemoryAllowed: () =>
-          sl<ViewerProfileStore>().isLoadedForCurrentUser &&
-          !sl<ViewerProfileStore>().activeProfile.isKids,
+          sl<ViewerProfileStore>().isLoadedForCurrentUser,
     ),
   );
   await HomeCache.init();
   // Remembered Home rows are partitioned by profile scope:
-  // unloaded identity or incognito reads/writes nothing, and
-  // Kids rows never mix with the adult profile's (the scope
-  // carries the Kids flag, so a policy flip re-partitions).
+  // unloaded identity or incognito reads/writes nothing.
   HomeCache.setScopeProvider(() {
     final store = sl<ViewerProfileStore>();
     if (!store.isLoadedForCurrentUser || IncognitoMode.on) return null;
-    return '${store.ownerKey}:${store.dataProfileId}:'
-        '${store.activeProfile.isKids}';
+    return '${store.ownerKey}:${store.dataProfileId}';
   });
   await PlaybackPrefs.init();
   await CustomPosterPrefs.init();
@@ -1318,13 +1313,12 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   sl.registerSingleton<SearchHistory>(
     SearchHistory(
       // Fail-closed history gate, live on every add/read: identity not
-      // loaded yet, a kids profile, or the isolated guest bucket records
+      // loaded yet or the isolated guest bucket records
       // and shows NOTHING. Profile switch re-gates with no rewiring.
       canRecord: () {
         if (!sl.isRegistered<ViewerProfileStore>()) return false;
         final store = sl<ViewerProfileStore>();
         return store.isLoadedForCurrentUser &&
-            store.adultMetadataAllowed &&
             store.dataProfileId != kGuestProfileId;
       },
     ),
@@ -1344,7 +1338,6 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   AppHaptics.registerGate(
     identityLoaded: () =>
         sl<ViewerProfileStore>().isLoadedForCurrentUser,
-    isKids: () => sl<ViewerProfileStore>().activeProfile.isKids,
   );
   await StreakPrefs.init(); // D8 streak opt-out/show-hide (per identity)
   await AccessibilityPrefs.init(); // UX18 font scale + high contrast
@@ -1471,9 +1464,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   await CatalogHttpCache.init();
   String? catalogScope() {
     final store = sl<ViewerProfileStore>();
-    if (!store.isLoadedForCurrentUser ||
-        store.activeProfile.isKids ||
-        IncognitoMode.on) {
+    if (!store.isLoadedForCurrentUser || IncognitoMode.on) {
       return null;
     }
     return store.torrentIdentity;
@@ -1563,14 +1554,13 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       dio,
       anilistToken: () => sl<AniListService>().store.token,
       // Key-less Jikan/Kitsu MAL-id fallback (audit skills B2): the
-      // gate is read live and fails closed — identity unloaded, Kids
-      // or incognito means no request leaves the device, and adult
+      // gate is read live and fails closed — identity unloaded or
+      // incognito means no request leaves the device, and adult
       // results are never allowed on this path.
       jikanKitsu: JikanKitsuMetadataClient(
         dio,
         gate: () =>
             sl<ViewerProfileStore>().isLoadedForCurrentUser &&
-            !sl<ViewerProfileStore>().activeProfile.isKids &&
             !IncognitoMode.on,
       ),
     ),
@@ -2906,21 +2896,20 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       sl<SubscriptionStore>(),
       sl<EpisodeAlertLog>(),
       // Ronde 74 iOS gates (foreground resume + BGTask refresh):
-      // Kids / incognito / unloaded identity check nothing, and
+      // incognito / unloaded identity check nothing, and
       // only proven-safe sources are ever checked on iOS
       // (fail-closed allowlist, fix H2).
       // Android keeps its existing behaviour exactly.
       (sub) {
         if (!iosBackgroundTasksSupported) return true;
         if (IncognitoMode.on ||
-            !sl<ViewerProfileStore>().isLoadedForCurrentUser ||
-            sl<ViewerProfileStore>().activeProfile.isKids) {
+            !sl<ViewerProfileStore>().isLoadedForCurrentUser) {
           return false;
         }
         return iosBgSubscriptionAllowed(sub, iosKnownSafeSourceIds());
       },
       // Generic Lock Screen title while any adult/NSFW switch
-      // is on, under Kids/incognito, or when the subscription's
+      // is on, under incognito, or when the subscription's
       // source is not proven safe.
       (sub) {
         if (!iosBackgroundTasksSupported) return false;
@@ -2932,7 +2921,6 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
               prefs.showNsfwAniyomi ||
               prefs.posterAdultBadge ||
               IncognitoMode.on ||
-              sl<ViewerProfileStore>().activeProfile.isKids ||
               !sl<ViewerProfileStore>().isLoadedForCurrentUser,
           sourceProvenSafe: iosKnownSafeSourceIds().contains(sub.sourceId),
         );
@@ -2941,13 +2929,26 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   );
 
   // Audit B9: one digest notification per subscription sweep,
-  // planned under the live profile/Kids/incognito gate at emit.
+  // planned under the live profile/incognito gate at emit.
   sl<SubscriptionChecker>().digestPolicy = () {
     final profiles = sl<ViewerProfileStore>();
+    // Adult digest titles follow the global adult-metadata
+    // switch plus a loaded identity, the same shape
+    // because-you/smart facts/metadata enforce; no
+    // profile-kind leg. Unregistered/unreadable prefs or an
+    // unloaded identity fail closed (adult titles dropped).
+    var adultMetadata = false;
+    try {
+      adultMetadata =
+          sl.isRegistered<PlaybackPrefs>() &&
+          Hive.isBoxOpen(PlaybackPrefs.boxName) &&
+          sl<PlaybackPrefs>().adultMetadata;
+    } catch (_) {
+      adultMetadata = false;
+    }
     return DigestPolicy(
       activeProfileId: ProfileId(profiles.activeId),
-      adultAllowed: profiles.adultMetadataAllowed,
-      isKids: profiles.activeProfile.isKids,
+      adultAllowed: adultMetadata && profiles.isLoadedForCurrentUser,
       incognito: IncognitoMode.on,
     );
   };
@@ -3070,7 +3071,6 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       },
       privacy: () => LocalActivityPrivacy(
         incognito: IncognitoMode.on,
-        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
         showTitlesOptIn: sl<PlaybackPrefs>().liveActivityShowTitles,
       ),
     ),
@@ -3085,12 +3085,11 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     await sl<LocalLiveActivity>().endNow();
     sl<LocalLiveActivity>().onDownloadsChanged(sl<DownloadManager>().all);
   }());
-  // TV-remote Live Activity: generic title under Kids / incognito /
+  // TV-remote Live Activity: generic title under incognito /
   // any NSFW switch, real title otherwise (ronde 72).
   AppleCompanion.instance.remoteTitleRedacted = () {
     final prefs = sl<PlaybackPrefs>();
     return IncognitoMode.on ||
-        sl<ViewerProfileStore>().activeProfile.isKids ||
         prefs.nsfwSources ||
         prefs.adultMetadata ||
         prefs.showNsfwAniyomi;
@@ -3203,7 +3202,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     signedInHealthy:
         sl<AuthCubit>().state.isLoggedIn &&
         !sl<AuthCubit>().state.needsReconnect,
-    isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+    isKids: !sl<ViewerProfileStore>().isLoadedForCurrentUser,
     incognito: IncognitoMode.on,
     optedOut: RemoteConfigOptOut.optedOut,
   );
@@ -3236,7 +3235,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     signedInHealthy:
         sl<AuthCubit>().state.isLoggedIn &&
         !sl<AuthCubit>().state.needsReconnect,
-    isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+    isKids: !sl<ViewerProfileStore>().isLoadedForCurrentUser,
     incognito: IncognitoMode.on,
     optedOut: CrashlyticsOptOut.optedOut,
     debugBuild: kDebugMode,
@@ -3274,7 +3273,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     signedInHealthy:
         sl<AuthCubit>().state.isLoggedIn &&
         !sl<AuthCubit>().state.needsReconnect,
-    isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+    isKids: !sl<ViewerProfileStore>().isLoadedForCurrentUser,
     incognito: IncognitoMode.on,
     optedOut: PushOptOut.optedOut,
   );
@@ -3491,7 +3490,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   unawaited(sl<WatchNextService>().purgeNow());
   // Launcher icon badge (audit skills B2): the unseen-notification
   // total behind the in-app bell, capped, behind a total
-  // fail-closed gate — identity unloaded, Kids, or incognito clear
+  // fail-closed gate — identity unloaded or incognito clear
   // it, and any unseen content alert of unknown adult status
   // clears it whole while the explicit 18+ toggles are off (both
   // toggles: an alert can come from an NSFW source or an
@@ -3504,7 +3503,6 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       gate: () => LauncherBadgeGate(
         supported: !(sl.isRegistered<AppMode>() && sl<AppMode>().isTv),
         identityLoaded: sl<ViewerProfileStore>().isLoadedForCurrentUser,
-        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
         incognito: IncognitoMode.on,
         adultContentEnabled: sl<PlaybackPrefs>().nsfwSources &&
             sl<PlaybackPrefs>().adultMetadata,
@@ -3604,7 +3602,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
           : ProfileCachePurgeReason.incognitoExit,
     );
   });
-  // Cold start straight into Kids/incognito: the first load
+  // Cold start straight into incognito: the first load
   // bumps no contextRevision, so purge the previous session's
   // unpartitioned caches once identity first lands gated.
   var firstIdentityChecked = false;
@@ -3613,7 +3611,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     final store = sl<ViewerProfileStore>();
     if (!store.isLoadedForCurrentUser) return;
     firstIdentityChecked = true;
-    if (store.activeProfile.isKids || IncognitoMode.on) {
+    if (IncognitoMode.on) {
       purgeProfileCaches(ProfileCachePurgeReason.kidsOrIncognito);
     }
   });
@@ -3692,13 +3690,11 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     // an engine-change trigger) must not run smart cycles
     // ungated by battery/Wi-Fi/deadline. Never from a cold
     // BG launch before identity loads, an auth transition
-    // in the background, Kids, or incognito.
+    // in the background, or incognito.
     workAllowed: () {
       if (!iosBackgroundTasksSupported) return true;
       final store = sl<ViewerProfileStore>();
-      if (!store.isLoadedForCurrentUser ||
-          store.activeProfile.isKids ||
-          IncognitoMode.on) {
+      if (!store.isLoadedForCurrentUser || IncognitoMode.on) {
         return false;
       }
       if (WidgetsBinding.instance.lifecycleState ==
@@ -3732,7 +3728,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
         optedIn: sl<DownloadPrefs>().bgTasksEnabled,
         wifiOnly: sl<DownloadPrefs>().bgWifiOnly,
         incognito: IncognitoMode.on,
-        isKids: sl<ViewerProfileStore>().activeProfile.isKids,
+        isKids: !sl<ViewerProfileStore>().isLoadedForCurrentUser,
         identityKey:
             '${sl<ViewerProfileStore>().ownerKey}:'
             '${sl<ViewerProfileStore>().dataProfileId}',
@@ -4055,7 +4051,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
               auth.status != AuthStatus.unknown &&
               profiles.isLoadedForCurrentUser,
           signedIn: auth.isLoggedIn && !auth.needsReconnect,
-          isKids: profiles.activeProfile.isKids,
+          isKids: !profiles.isLoadedForCurrentUser,
           incognito: IncognitoMode.on,
           optedOut: sl<PlaybackPrefs>().analyticsOptOut,
           identityKey: auth.isLoggedIn
@@ -4083,7 +4079,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
               auth.status != AuthStatus.unknown &&
               profiles.isLoadedForCurrentUser,
           signedIn: auth.isLoggedIn && !auth.needsReconnect,
-          isKids: profiles.activeProfile.isKids,
+          isKids: !profiles.isLoadedForCurrentUser,
           incognito: IncognitoMode.on,
         ),
       ),
@@ -4107,7 +4103,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
               auth.status != AuthStatus.unknown &&
               profiles.isLoadedForCurrentUser,
           signedIn: auth.isLoggedIn && !auth.needsReconnect,
-          isKids: profiles.activeProfile.isKids,
+          isKids: !profiles.isLoadedForCurrentUser,
           incognito: IncognitoMode.on,
           optedOut: sl<PlaybackPrefs>().analyticsOptOut,
           identityKey: auth.isLoggedIn
@@ -4118,20 +4114,13 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     );
   }
 
-  // Log privacy gate. Same Kids/incognito inputs as the Firebase
-  // gates: a Kids or incognito session drops log bodies fail-closed
+  // Log privacy gate. An incognito session drops log bodies fail-closed
   // (static tag only) and clears the pre-switch buffer/file, so titles
   // and queries never reach the log export, the log-intake upload or
-  // Crashlytics. Incognito wins over Kids when both are on; either one
-  // closing is enough.
+  // Crashlytics.
   void syncLogPrivacyGate() {
-    final profiles = sl<ViewerProfileStore>();
     AppLogger.instance.setPrivacyMode(
-      IncognitoMode.on
-          ? LogPrivacyMode.incognito
-          : profiles.activeProfile.isKids
-              ? LogPrivacyMode.kids
-              : LogPrivacyMode.normal,
+      IncognitoMode.on ? LogPrivacyMode.incognito : LogPrivacyMode.normal,
     );
   }
 

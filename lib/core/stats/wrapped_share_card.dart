@@ -6,8 +6,8 @@
 /// incognito attempt leaves no trace.
 ///
 /// Fail-closed gates, in order: identity not loaded yet (we cannot know
-/// whose numbers these are, nor whether the profile is Kids), Kids
-/// profile, incognito on. Only then are rows aggregated, and rows the
+/// whose numbers these are), incognito on. Only then are rows
+/// aggregated, and rows the
 /// ledger marked adult (`isAdult == true`) are excluded entirely, so
 /// adult activity does not even move the shared totals. Unknown-adult
 /// rows still count toward anonymous totals (no title is ever quoted),
@@ -20,7 +20,7 @@ import '../models/media_item.dart' show normalizeTitle;
 import '../privacy/adult_genre.dart';
 import 'stats_aggregate.dart';
 
-enum WrappedShareBlock { identityNotLoaded, kids, incognito, empty }
+enum WrappedShareBlock { identityNotLoaded, incognito, empty }
 
 /// Aggregate-only share payload. Deliberately no title/profile field.
 class WrappedShareCard {
@@ -122,7 +122,6 @@ WrappedShareOutcome buildWrappedShareCard({
   required StatsPeriod period,
   required DateTime nowLocal,
   required bool identityLoaded,
-  required bool isKids,
   required bool incognito,
   DateTime? since,
   int invalidEntries = 0,
@@ -131,9 +130,6 @@ WrappedShareOutcome buildWrappedShareCard({
     return const WrappedShareOutcome.blocked(
       WrappedShareBlock.identityNotLoaded,
     );
-  }
-  if (isKids) {
-    return const WrappedShareOutcome.blocked(WrappedShareBlock.kids);
   }
   if (incognito) {
     return const WrappedShareOutcome.blocked(WrappedShareBlock.incognito);

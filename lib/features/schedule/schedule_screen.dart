@@ -188,7 +188,6 @@ class ScheduleBody extends StatefulWidget {
     this.onExportIcs,
     this.icsGate,
     this.identityLoadedOverride,
-    this.isKidsOverride,
     this.incognitoOverride,
     this.allowAdultOverride,
     this.calendarGateOverride,
@@ -200,7 +199,6 @@ class ScheduleBody extends StatefulWidget {
   /// Test seam: gate inputs; production reads the live profile/incognito.
   final IcsGateInputs Function()? icsGate;
   final bool? identityLoadedOverride;
-  final bool? isKidsOverride;
   final bool? incognitoOverride;
   final bool? allowAdultOverride;
   final ScheduleCalendarGate? calendarGateOverride;
@@ -224,7 +222,6 @@ class _ScheduleBodyState extends State<ScheduleBody>
         onExportIcs: widget.onExportIcs,
         identityLoadedOverride:
             widget.identityLoadedOverride ?? widget.icsGate?.call().identityLoaded,
-        isKidsOverride: widget.isKidsOverride ?? widget.icsGate?.call().isKids,
         incognitoOverride:
             widget.incognitoOverride ?? widget.icsGate?.call().incognito,
         allowAdultOverride: widget.allowAdultOverride,
@@ -257,8 +254,8 @@ class _ScheduleBodyState extends State<ScheduleBody>
         if (mounted) setState(() {});
       }),
     );
-    // The export gate is live: toggling incognito or switching to a
-    // Kids profile while this screen is open closes exporting at once.
+    // The export gate is live: toggling incognito while this screen
+    // is open closes exporting at once.
     _icsExport.addGateListener(_onGateChanged);
   }
 

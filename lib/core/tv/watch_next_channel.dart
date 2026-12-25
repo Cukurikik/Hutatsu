@@ -161,6 +161,15 @@ WatchNextPlan buildWatchNextPlan(
       continue;
     }
     if (e.sourceId.isEmpty || e.showUrl.isEmpty) continue;
+    // A non-finite episode number is unnumbered here: the
+    // production label builder truncates the number (which
+    // throws for NaN/Infinity, poisoning every launcher sync
+    // while the entry lives) and the native payload must never
+    // carry NaN/Infinity. Finite numbers pass through exactly.
+    final episodeNumber =
+        (e.episodeNumber != null && e.episodeNumber!.isFinite)
+        ? e.episodeNumber
+        : null;
     final internalId = '${e.sourceId}|${e.showId}';
     if (!seen.add(internalId)) continue;
     final intent = Uri(
@@ -177,11 +186,11 @@ WatchNextPlan buildWatchNextPlan(
       WatchNextProgram(
         internalId: internalId,
         title: title,
-        episodeTitle: _clean(episodeLabel(e.episodeNumber)),
+        episodeTitle: _clean(episodeLabel(episodeNumber)),
         intentUri: intent,
         lastEngagementMillis: e.updatedAt,
         posterUri: _poster(e),
-        episodeNumber: e.episodeNumber,
+        episodeNumber: episodeNumber,
         durationMillis: e.duration.inMilliseconds,
         playbackPositionMillis: e.position.inMilliseconds,
       ),

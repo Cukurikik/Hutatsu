@@ -35,7 +35,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// outcomes, extension updates and developer announcements in one
 /// list, then the "new episode" subscriptions. Opening it does
 /// NOT clear the badge — rows are marked read per item or all at
-/// once, and only rows the live gate (Kids / incognito / profile /
+/// once, and only rows the live gate (incognito / profile /
 /// identity) lets this viewer see are shown, counted or touched.
 class SubscriptionsScreen extends StatefulWidget {
   const SubscriptionsScreen({
@@ -583,7 +583,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     if (sl<AppMode>().isTv) return const SubscriptionsScreenTv();
     final ctx = _ctx;
     final personalVisible =
-        ctx.identityLoaded && !ctx.isKids && !ctx.incognito;
+        ctx.identityLoaded && !ctx.incognito;
     final subs = personalVisible ? _store.all() : const <Subscription>[];
     final announcements = [
       for (final a in inboxVisibleItems(_announcements.all(), ctx))

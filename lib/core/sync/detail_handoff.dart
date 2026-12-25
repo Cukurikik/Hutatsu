@@ -131,6 +131,7 @@ class DetailHandoff {
         title == null ||
         originDeviceId == null ||
         updatedAtMs is! num ||
+        !updatedAtMs.isFinite ||
         updatedAtMs <= 0) {
       return null;
     }
@@ -166,9 +167,13 @@ class DetailHandoff {
       isAdult: raw['is_adult'] != false,
       episodeId: episodeRaw as String?,
       episodeNumber: (numberRaw as num?)?.toDouble(),
-      season: seasonRaw is num ? seasonRaw.toInt().clamp(1, 999) : 1,
+      // Non-finite season/tab are garbled like a non-num (default),
+      // never a toInt() throw out of this strict parse.
+      season: seasonRaw is num && seasonRaw.isFinite
+          ? seasonRaw.toInt().clamp(1, 999)
+          : 1,
       category: category == 'dub' ? 'dub' : 'sub',
-      tab: tabRaw is num ? tabRaw.toInt().clamp(0, 2) : 0,
+      tab: tabRaw is num && tabRaw.isFinite ? tabRaw.toInt().clamp(0, 2) : 0,
       scrollFraction: scrollRaw is num && scrollRaw.isFinite
           ? scrollRaw.toDouble().clamp(0.0, 1.0)
           : 0,

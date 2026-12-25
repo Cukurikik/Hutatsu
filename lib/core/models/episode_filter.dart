@@ -1,5 +1,16 @@
 import 'episode.dart';
 
+/// An episode/chapter number fit to filter, sort and label by, or null
+/// when the row is numberless: missing, non-finite (Infinity/NaN, which
+/// double.tryParse happily produces from source text), negative, or past
+/// the repo's episode bound of 99999 (ReleaseSchedule / episode_title).
+/// Junk numbers must not leak through as a fake identity: a negative
+/// pins itself first in every sort and labels itself "-3", and a huge
+/// integral saturates toInt() into 9223372036854775807. Fractional
+/// numbers inside the range (a 1.5 special) stay exact.
+double? _validEpisodeNumber(double? n) =>
+    (n != null && n.isFinite && n >= 0 && n <= 99999) ? n : null;
+
 /// CloudStream-style chunk size for long season navigation (1–50, 51–100, …).
 const kEpisodeRangeChunk = 50;
 
@@ -12,7 +23,9 @@ List<Episode> filterEpisodes(List<Episode> episodes, String query) {
   if (q.isEmpty) return episodes;
   return episodes.where((e) {
     if (e.title.toLowerCase().contains(q)) return true;
-    final n = e.number;
+    final n = _validEpisodeNumber(e.number);
+    // A junk number is numberless here: it can never be what a numeric
+    // query means, so only the title can match.
     if (n != null) {
       final s = n == n.roundToDouble() ? n.toInt().toString() : n.toString();
       if (s.contains(q)) return true;
@@ -41,8 +54,12 @@ List<Episode> sortEpisodesSmart(
   final indexed = <(int, Episode)>[
     for (var i = 0; i < episodes.length; i++) (i, episodes[i]),
   ];
-  double keyOf((int, Episode) entry) =>
-      entry.$2.number ?? (entry.$1 + 1).toDouble();
+  double keyOf((int, Episode) entry) {
+    final n = _validEpisodeNumber(entry.$2.number);
+    // Junk numbers sort by list position, like numberless rows: their
+    // keys would pin the row to an end in both directions.
+    return n ?? (entry.$1 + 1).toDouble();
+  }
   indexed.sort((a, b) {
     final byKey = keyOf(a).compareTo(keyOf(b));
     if (byKey != 0) {
@@ -123,8 +140,13 @@ int episodePositionForNumber(int number, int total, {bool reversed = false}) =>
 }
 
 /// Display label for a range chip, e.g. `1–50` or `51–60`.
-String episodeNumLabel(Episode e, int fallback) =>
-    (e.number?.toInt() ?? fallback).toString();
+String episodeNumLabel(Episode e, int fallback) {
+  final n = _validEpisodeNumber(e.number);
+  // Junk numbers fall back like numberless rows. A fractional number
+  // labels exactly ("1.5"), never truncated into the episode before it.
+  if (n == null) return fallback.toString();
+  return n == n.roundToDouble() ? n.toInt().toString() : n.toString();
+}
 
 String episodeRangeLabel(
   List<Episode> episodes,

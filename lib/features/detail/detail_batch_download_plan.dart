@@ -1,6 +1,6 @@
 // Batch download planning for one season (video) or one volume
 // (manga/novel chapters): storage budget, unwatched-first priority and
-// the Kids/NSFW gate. Pure logic, no Flutter, no services — the sheet
+// the NSFW gate. Pure logic, no Flutter, no services — the sheet
 // and the download actions feed it plain values so every rule here is
 // unit-testable without a device.
 import '../../core/models/episode.dart';
@@ -22,13 +22,12 @@ enum BatchDownloadGateBlock {
 /// A batch queues a whole season/volume at once, so it gets the strict
 /// reading: adult titles need the NSFW toggle on and a loaded
 /// identity. There is no age/Kids leg (owner deleted the age gate
-/// totally; ViewerProfile.isKids is constant false), and an
+/// totally), and an
 /// unreported adult flag keeps today's behaviour (most sources
 /// never send one).
 BatchDownloadGateBlock? batchDownloadGate({
   required bool identityLoaded,
   required bool isAdult,
-  required bool adultFlagReported,
   required bool nsfwAllowed,
 }) {
   if (!isAdult) return null;

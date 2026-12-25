@@ -93,10 +93,10 @@ void main() {
         ),
       ];
       const ctxA = InboxContext(
-          identityLoaded: true, isKids: false, incognito: false,
+          identityLoaded: true, incognito: false,
           profileId: 'profA');
       const ctxB = InboxContext(
-          identityLoaded: true, isKids: false, incognito: false,
+          identityLoaded: true, incognito: false,
           profileId: 'profB');
       expect(inboxUnreadCount(items, ctxA), 0);
       expect(inboxUnreadCount(items, ctxB), 1);

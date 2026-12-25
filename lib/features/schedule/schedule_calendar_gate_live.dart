@@ -15,13 +15,12 @@ ScheduleCalendarGate liveScheduleCalendarGate() {
   final store = sl<ViewerProfileStore>();
   return ScheduleCalendarGate(
     identityLoaded: store.isLoadedForCurrentUser,
-    isKids: store.activeProfile.isKids,
     incognito: IncognitoMode.on,
   );
 }
 
 /// Rebuilds [builder] whenever the live gate inputs change (identity
-/// load, profile switch, incognito flip), so a Kids/incognito switch
+/// load, profile switch, incognito flip), so an incognito switch
 /// hides followed titles immediately instead of on the next rebuild.
 class ScheduleCalendarGateBuilder extends StatelessWidget {
   const ScheduleCalendarGateBuilder({

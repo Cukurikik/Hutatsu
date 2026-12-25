@@ -38,7 +38,11 @@ class EpubWriter {
   /// prepending gave "Chapter 1: Chapter 1 [IMG]" on a real export. So the
   /// number goes on only when it is not there already.
   static String chapterTitle(String title, num? number, {required bool includeNumber}) {
-    if (!includeNumber || number == null) return title;
+    // A non-finite number (NaN/Infinity riding in on Episode.number) is
+    // unnumbered like null: Infinity equals its own roundToDouble, so
+    // toInt() below would throw and kill the whole export, and NaN would
+    // bake "Chapter NaN:" into the book.
+    if (!includeNumber || number == null || !number.isFinite) return title;
     final n = number == number.roundToDouble()
         ? number.toInt().toString()
         : number.toString();

@@ -51,8 +51,21 @@ class ThemeController {
   /// foreign type: a plain Hive.box call crashes HiveError
   /// there, and theme getters are read synchronously while
   /// building Detail/Settings/player surfaces.
-  static Box<dynamic>? get _boxOrNull =>
-      whitelistedBoxOrNull(boxName);
+  static Box? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <Box Function()>[
+      () => Hive.box<dynamic>(boxName),
+      () => Hive.box<Object?>(boxName),
+      () => Hive.box<Object>(boxName),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    return null;
+  }
 
   static bool _bool(String key, bool fallback) {
     final v = _boxOrNull?.get(key);
@@ -112,6 +125,8 @@ class ThemeController {
 
   /// Persist + apply the device-wide Material You fallback.
   static Future<void> setMaterialYou(bool on) async {
+    final box = _boxOrNull;
+    if (box == null) return;
     // Background may change under an active poster accent; its
     // contrast was proven against the old background only.
     _posterAccent = null;
@@ -227,6 +242,8 @@ class ThemeController {
   /// keep the adaptive poster tint when that is on; every other screen uses
   /// this colour.
   static Future<void> setBackgroundColour(Color? colour) async {
+    final box = _boxOrNull;
+    if (box == null) return;
     _posterAccent = null; // contrast was proven against the old bg
     if (colour == null) {
       await _boxOrNull?.delete(_bgKey);
@@ -269,6 +286,8 @@ class ThemeController {
 
   /// Persist + apply the device-wide AMOLED fallback.
   static Future<void> setAmoled(bool on) async {
+    final box = _boxOrNull;
+    if (box == null) return;
     _posterAccent = null; // contrast was proven against the old bg
     await _boxOrNull?.put(_amoledKey, on);
     _applyColors();
@@ -390,6 +409,8 @@ class ThemeController {
   static Future<void> setAccent(Color color) async {
     // A manual pick takes effect now; a stale poster accent must not
     // keep overriding the colour the user just chose.
+    final box = _boxOrNull;
+    if (box == null) return;
     _posterAccent = null;
     await _boxOrNull?.put(_key, color.toARGB32());
     _applyColors();

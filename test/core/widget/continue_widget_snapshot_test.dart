@@ -65,10 +65,11 @@ void main() {
       expect(s.sourceId, const SourceId('src1'));
     });
 
-    test('Kids never titled, even opted in', () {
+    test('Kids gate no longer blocks titled when opted in', () {
       final s = build(entry(), optIn: true, isKids: true);
-      expect(s.kind, ContinueWidgetKind.generic);
-      expect(s.coverUrl, isNull);
+      expect(s.kind, ContinueWidgetKind.titled);
+      expect(s.title, 'Frieren');
+      expect(s.coverUrl, isNotNull);
     });
 
     test('NSFW source never titled', () {

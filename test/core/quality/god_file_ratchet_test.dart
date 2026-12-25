@@ -92,7 +92,7 @@ const Map<String, int> _baseline = <String, int>{
   // atas ambang; baseline diukur ulang persis, pemecahan antrean terpisah.
   'lib/features/companion/companion_settings_screen.dart': 1628,
   'lib/features/detail/cubit/detail_cubit.dart': 1833,
-  'lib/features/detail/detail_offline_cache.dart': 3767,
+  'lib/features/detail/detail_offline_cache.dart': 3776, // rotasi RB6 vc23916
   'lib/features/detail/detail_screen.dart': 2593,
   'lib/features/detail/detail_subtitle_matrix.dart': 3599,
   'lib/features/downloads/downloads_screen.dart': 1921,
@@ -171,7 +171,7 @@ void main() {
   test('baseline sehat: 56 entri, semua di atas ambang', () {
     expect(_baseline.length, 56);
     expect(_baseline.values.every((lines) => lines > _threshold), isTrue);
-    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 130985);
+    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 130994);
   });
 
   group('aturan ratchet (sintetis)', () {

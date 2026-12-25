@@ -57,7 +57,7 @@ class _GenresScreenTvState extends State<GenresScreenTv> {
       sl.isRegistered<PlaybackPrefs>() &&
       sl<PlaybackPrefs>().adultMetadata &&
       (!sl.isRegistered<ViewerProfileStore>() ||
-          sl<ViewerProfileStore>().adultMetadataAllowed);
+          sl<ViewerProfileStore>().isLoadedForCurrentUser);
 
   bool get _canFilter {
     if (!sl.isRegistered<MetadataRepository>()) return false;

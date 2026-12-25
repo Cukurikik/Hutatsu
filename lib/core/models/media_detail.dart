@@ -9,12 +9,31 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 part 'media_detail.g.dart';
 
-/// See `_malIdFromJson` in media_item.dart: keep the old `(num?)?.toInt()`
-/// tolerance for tracker ids spelled as JSON doubles.
-MalId? _malIdFromJson(num? value) =>
-    value == null ? null : MalId(value.toInt());
-TmdbId? _tmdbIdFromJson(num? value) =>
-    value == null ? null : TmdbId(value.toInt());
+/// A tracker id states a real identity only as a positive whole
+/// number. A fractional, non-finite, zero or negative value names no
+/// title, so it reads as unknown (null) — never truncated into a
+/// different title's id, and never throwing and crashing the whole
+/// detail. A whole double from a JS-shaped payload (`5114.0`) still
+/// reads exactly, matching `_trackerIdFromJson` in media_item.dart.
+int? _trackerIdFromJson(num? value) {
+  if (value is int) return value > 0 ? value : null;
+  if (value is double) {
+    return (value.isFinite && value > 0 && value == value.truncateToDouble())
+        ? value.toInt()
+        : null;
+  }
+  return null;
+}
+
+MalId? _malIdFromJson(num? value) {
+  final id = _trackerIdFromJson(value);
+  return id == null ? null : MalId(id);
+}
+
+TmdbId? _tmdbIdFromJson(num? value) {
+  final id = _trackerIdFromJson(value);
+  return id == null ? null : TmdbId(id);
+}
 
 enum MediaStatus {
   @JsonValue('ongoing')

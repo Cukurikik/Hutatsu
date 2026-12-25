@@ -322,10 +322,10 @@ Map<String, bool> tvAvNativeDanmakuState() => appleTvDanmakuPayload(
 
 /// Full fail-closed gate for the overlay session, recomputed from
 /// live profile/incognito/prefs state at call time. A profile store
-/// that is not registered yet reads as unloaded identity + Kids.
+/// that is not registered yet reads as unloaded identity.
 DanmakuGateContext tvAvNativeDanmakuGate() => DanmakuGateContext(
   identityLoaded: tvAvNativeDanmakuStore?.isLoadedForCurrentUser ?? false,
-  isKidsProfile: tvAvNativeDanmakuStore?.activeProfile.isKids ?? true,
+  isKidsProfile: false,
   incognito: IncognitoMode.on,
   provenSafeContent: provenSafeTitle(
     genres: tvAvNativeShowGenres,

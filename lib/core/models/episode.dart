@@ -176,7 +176,11 @@ final class Episode extends Equatable {
 /// what every caller already has.
 int? seasonEpisodeOf(List<Episode> eps, Episode ep) {
   final season = ep.season;
-  if (season == null) return null;
+  // Same plausibility ceiling seasonOf/seasonsOf apply (0 is specials,
+  // 999 the detail ceiling): an impossible season has no position
+  // within it to persist or send, so it answers like a missing one
+  // instead of counting inside the junk group.
+  if (season == null || season < 0 || season > 999) return null;
   var n = 0;
   for (final e in eps) {
     if (e.season != season) continue;

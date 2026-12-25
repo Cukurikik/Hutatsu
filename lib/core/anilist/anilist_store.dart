@@ -58,6 +58,15 @@ class AniListStore {
   /// their own store but must see one session.
   static String? _cachedToken;
   static bool _cacheLoaded = false;
+  static int? _cacheBoxHash;
+
+  /// Test seam: drop the shared session cache between suites
+  /// that reinit Hive in a fresh directory.
+  static void resetSessionCacheForTest() {
+    _cachedToken = null;
+    _cacheLoaded = false;
+    _cacheBoxHash = null;
+  }
 
   /// Bumped by every session write (save/import/clear). A slow
   /// [init] read that started before the write must not apply
@@ -132,26 +141,24 @@ class AniListStore {
       _cachedToken = (legacy != null && legacy.isNotEmpty) ? legacy : null;
     }
     _cacheLoaded = true;
+    _cacheBoxHash = _box.identityHash;
   }
 
   static _AniListBox get _box => const _AniListBox();
 
   // ── Session ────────────────────────────────────────────────────────────────
   String? get token {
-    // Closed/foreign box: no session can be proven, fail
-    // closed instead of resurrecting the in-memory cache
-    // after a wipe/reinit (pin218).
-    if (whitelistedBoxOrNull(boxName) == null) return null;
+    // Box tertutup/dibuka ulang (instance baru): cache sesi lama
+    // tidak boleh bocor ke box baru (pin218).
+    final hash = _box.identityHash;
+    if (hash == null) return null;
+    if (_cacheLoaded && hash != _cacheBoxHash) {
+      _cachedToken = null;
+      _cacheLoaded = false;
+      _cacheBoxHash = hash;
+    }
     return _cleanToken(
         _cacheLoaded ? _cachedToken : _box.get(_legacyTokenKey));
-  }
-
-  /// Test seam: drop the shared session cache between suites
-  /// that reinit Hive in a fresh directory.
-  static void resetSessionCacheForTest() {
-    _cachedToken = null;
-    _cacheLoaded = false;
-    _generation++;
   }
 
   /// Persist [value] as the session token: secure storage first, Hive
@@ -166,6 +173,7 @@ class AniListStore {
     final token = _cleanToken(value);
     _cachedToken = token;
     _cacheLoaded = true;
+    _cacheBoxHash = _box.identityHash;
     return _enqueueWrite(() async {
       try {
         if (token == null) {
@@ -621,6 +629,8 @@ class _AniListBox {
       return null;
     }
   }
+
+  int? get identityHash => _raw?.hashCode;
 
   dynamic get(dynamic key) => _raw?.get(key);
 

@@ -42,40 +42,22 @@ class TrackerSwitchPrefs {
   }
 }
 
-// Siklus149: box tracker_switch_prefs yang terbuka tipe
-// asing/tertutup fail-closed own list, bukan throw
-// HiveError mentah dari Hive.box polos. Hanya ejaan
-// dynamic/Object?/Object yang sah dibaca-ditulis; tipe
-// asing zero-write, box asing utuh.
+// Siklus149/249: box tracker_switch_prefs yang terbuka tipe
+// asing/tertutup fail-closed own list; dynamic/Object?/Object
+// dan Box<String> sah dibaca-ditulis lewat whitelist.
 class _TrackerSwitchBox {
   const _TrackerSwitchBox();
 
-  Box<dynamic>? get _raw {
-    if (!Hive.isBoxOpen(TrackerSwitchPrefs.boxName)) return null;
-    try {
-      return Hive.box<dynamic>(TrackerSwitchPrefs.boxName);
-    } on HiveError {
-      // Fall through to the Object spellings.
-    }
-    try {
-      return Hive.box<Object?>(TrackerSwitchPrefs.boxName);
-    } on HiveError {
-      // Fall through.
-    }
-    try {
-      return Hive.box<Object>(TrackerSwitchPrefs.boxName);
-    } on HiveError {
-      return null;
-    }
-  }
+  WhitelistedBox? get _raw =>
+      WhitelistedBox.openOrNull(TrackerSwitchPrefs.boxName, typed: ['String']);
 
-  dynamic get(dynamic key) => _raw?.get(key);
+  Object? get(Object? key) => _raw?.get(key);
 
-  Future<void> put(dynamic key, dynamic value) async {
+  Future<void> put(Object? key, Object? value) async {
     await _raw?.put(key, value);
   }
 
-  Future<void> delete(dynamic key) async {
+  Future<void> delete(Object? key) async {
     await _raw?.delete(key);
   }
 }

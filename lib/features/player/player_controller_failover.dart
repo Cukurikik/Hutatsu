@@ -26,7 +26,6 @@ import 'player_controller.dart';
 import 'player_ab_repeat.dart';
 import 'player_audio_eq.dart';
 import '../../core/privacy/incognito_mode.dart';
-import '../../core/profiles/viewer_profile.dart';
 
 extension PlayerCubitFailover on PlayerCubit {
   /// [pcResolveSources], plus a note on whether this source could produce any
@@ -614,12 +613,9 @@ extension PlayerCubitFailover on PlayerCubit {
   bool get eqEnabled =>
       eqSessionEnabled ?? sl<PlaybackPrefs>().audioEqEnabled;
 
-  /// Persisting EQ is refused in Kids/incognito sessions (fail-closed):
+  /// Persisting EQ is refused in incognito sessions (fail-closed):
   /// the change still applies live for this session only.
-  bool get eqPersistAllowed =>
-      !IncognitoMode.on &&
-      !(sl.isRegistered<ViewerProfileStore>() &&
-          sl<ViewerProfileStore>().activeProfile.isKids);
+  bool get eqPersistAllowed => !IncognitoMode.on;
 
   Future<void> _storeEq(List<double> gains, bool enabled) async {
     final clean = sanitiseEqGains(gains);

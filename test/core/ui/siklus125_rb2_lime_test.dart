@@ -31,7 +31,6 @@ void main() {
       CoachMarks.shouldShow(
         CoachMarkRegistry.settingsSearch,
         profileId: 'p1',
-        isKids: false,
       ),
       isTrue,
     );
@@ -44,7 +43,6 @@ void main() {
       CoachMarks.shouldShow(
         CoachMarkRegistry.settingsSearch,
         profileId: 'p1',
-        isKids: false,
       ),
       isFalse,
     );
@@ -66,7 +64,6 @@ void main() {
       CoachMarks.shouldShow(
         CoachMarkRegistry.settingsSearch,
         profileId: 'p1',
-        isKids: false,
       ),
       isTrue,
     );
@@ -74,7 +71,6 @@ void main() {
       CoachMarks.shouldShow(
         CoachMarkRegistry.settingsSearch,
         profileId: 'p2',
-        isKids: false,
       ),
       isFalse,
     );
@@ -97,7 +93,6 @@ void main() {
       CoachMarks.shouldShow(
         CoachMarkRegistry.downloadsLibrary,
         profileId: 'p1',
-        isKids: false,
       ),
       isFalse,
     );

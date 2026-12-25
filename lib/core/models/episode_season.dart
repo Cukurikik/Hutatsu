@@ -3,19 +3,27 @@
 // detail_cubit re-exports these for existing callers).
 import 'episode.dart';
 
+/// A season a source can plausibly report: 0 is specials (the downloads
+/// queue keeps season 0 rows) and 999 is the detail ceiling the
+/// handoff/restoration clamps already apply. Outside that is junk data:
+/// a negative or six-figure season used to reach [seasonsOf] verbatim and
+/// turn a single-season list into a fake multi-season picker.
+int? _validSeason(int? season) =>
+    (season != null && season >= 0 && season <= 999) ? season : null;
+
 /// Parse the season number from the start of an episode title.
 /// Returns null if no such prefix exists.
 /// E.g. "S1 E3 - Attack" gives 1; "Episode 5" gives null.
 int? parseSeason(String title) {
   final m = RegExp(r'^S(\d+)').firstMatch(title.trim());
   if (m == null) return null;
-  return int.tryParse(m.group(1)!);
+  return _validSeason(int.tryParse(m.group(1)!));
 }
 
 /// The season an episode belongs to: the source-reported field when present
 /// (CloudStream sets it per episode), else parsed from the title's `S<n>`
 /// prefix. Sources that report neither are treated as single-season.
-int? seasonOf(Episode ep) => ep.season ?? parseSeason(ep.title);
+int? seasonOf(Episode ep) => _validSeason(ep.season) ?? parseSeason(ep.title);
 
 /// Derive the set of seasons present in the episode list.
 ///

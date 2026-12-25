@@ -86,13 +86,12 @@ typedef HomeWidgetInstalled = Future<List<HomeWidgetInfo>> Function();
 /// is invented here.
 ///
 /// Gate is fail-closed, mirroring the snapshot gate: pinning
-/// and counting happen only for a loaded identity, a non-Kids
-/// profile, and incognito off, on an Android phone (never TV).
+/// and counting happen only for a loaded identity and
+/// incognito off, on an Android phone (never TV).
 /// A gated call touches no plugin method at all.
 class HomeWidgetPinService {
   HomeWidgetPinService({
     required bool Function() identityLoaded,
-    required bool Function() isKids,
     required bool Function() incognito,
     PlatformInfo? platform,
     bool Function()? isTv,
@@ -100,7 +99,6 @@ class HomeWidgetPinService {
     HomeWidgetPinRequest? pinRequest,
     HomeWidgetInstalled? installed,
   }) : _identityLoaded = identityLoaded,
-       _isKids = isKids,
        _incognito = incognito,
        _platform = platform ?? PlatformInfo.system(),
        _isTv = isTv ?? (() => false),
@@ -113,7 +111,6 @@ class HomeWidgetPinService {
        _installed = installed ?? HomeWidget.getInstalledWidgets;
 
   final bool Function() _identityLoaded;
-  final bool Function() _isKids;
   final bool Function() _incognito;
   final PlatformInfo _platform;
   final bool Function() _isTv;
@@ -126,7 +123,7 @@ class HomeWidgetPinService {
   static const String iosContinueKind = 'HutatsuContinueWidget';
 
   bool get _gateOpen =>
-      _identityLoaded() && !_isKids() && !_incognito();
+      _identityLoaded() && !_incognito();
 
   /// Whether the pin tile may be offered at all: Android phone
   /// only. The live gate is re-checked on tap in [requestPin],
@@ -143,7 +140,7 @@ class HomeWidgetPinService {
     if (!_gateOpen) return HomeWidgetPinResult.gated;
     try {
       final supported = await _pinSupported();
-      // Re-gate after the await: a Kids/incognito flip while
+      // Re-gate after the await: an identity/incognito flip while
       // the launcher check was in flight must not pin.
       if (!_gateOpen) return HomeWidgetPinResult.gated;
       if (supported != true) {

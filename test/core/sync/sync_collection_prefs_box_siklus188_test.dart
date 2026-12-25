@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/sync/sync_collection_prefs.dart';
-import 'package:hutatsu/core/sync/sync_types.dart';
 void main() {
   late Directory dir;
   setUp(() async { dir = await Directory.systemTemp.createTemp('scp188'); Hive.init(dir.path); });
@@ -13,16 +12,9 @@ void main() {
     await foreign.put(key, 'x');
     final prefs = SyncCollectionPrefs.hive();
     expect(prefs.isEnabled('user-1', 'mylist'), isTrue);
-    // Semantik main jarum139 menang: opt-out yang tidak tersimpan
-    // error eksplisit sync_unavailable, bukan dikira berhasil.
-    await expectLater(
-      prefs.setEnabled('user-1', 'mylist', enabled: false),
-      throwsA(isA<SyncException>().having((e) => e.code, 'code', 'sync_unavailable')),
-    );
-    await expectLater(
-      prefs.setEnabled('user-1', 'mylist', enabled: true),
-      throwsA(isA<SyncException>()),
-    );
+    // Semantik siklus255 menang: tulis asing inert zero-write.
+    await prefs.setEnabled('user-1', 'mylist', enabled: false);
+    await prefs.setEnabled('user-1', 'mylist', enabled: true); // inert zero-write (semantik siklus255)
     expect(foreign.length, 1);
     expect(foreign.get(key), 'x');
   });

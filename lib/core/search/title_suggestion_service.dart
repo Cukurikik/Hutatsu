@@ -99,8 +99,12 @@ class TitleSuggestionService {
         if (m is! Map) continue;
         final t = m['title'];
         if (t is! Map) continue;
-        final english = t['english'] as String?;
-        final romaji = t['romaji'] as String?;
+        // Junk-typed fields degrade per-entry: a cast here threw
+        // into the outer catch and took every valid sibling down
+        // with it. Only a real String counts; the other title
+        // form is the fallback.
+        final english = _stringOrNull(t['english']);
+        final romaji = _stringOrNull(t['romaji']);
         final title = (english != null && english.isNotEmpty)
             ? english
             : (romaji ?? '');
@@ -137,10 +141,13 @@ class TitleSuggestionService {
         final out = <String>[];
         for (final r in list) {
           if (r is! Map) continue;
-          final mt = r['media_type'] as String?;
+          final mt = _stringOrNull(r['media_type']);
           if (mt != 'movie' && mt != 'tv') continue; // skip people
-          final title =
-              (r['title'] ?? r['name']) as String?; // movie=title, tv=name
+          // Junk title falls back to a valid name (and vice
+          // versa); a cast here threw, retried, and emptied the
+          // whole list including valid siblings.
+          final title = _stringOrNull(r['title']) ??
+              _stringOrNull(r['name']); // movie=title, tv=name
           if (title != null && title.isNotEmpty) out.add(title);
           if (out.length >= limit) break;
         }
@@ -158,4 +165,7 @@ class TitleSuggestionService {
     }
     return const [];
   }
+
+  static String? _stringOrNull(Object? value) =>
+      value is String ? value : null;
 }

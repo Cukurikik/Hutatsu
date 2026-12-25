@@ -22,14 +22,14 @@ void main() {
     expect(foreign.length, 1);
     expect(foreign.get('k'), 7);
   });
-  test('foreign bool torrent_prefs defaults zero-write', () async {
+  test('typed bool torrent_prefs terbaca/ditulis (semantik siklus251)', () async {
     final foreign = await Hive.openBox<bool>(TorrentPrefs.boxName);
     await foreign.put('allowMobileData', true);
     final prefs = TorrentPrefs();
-    expect(prefs.allowMobileData, isFalse);
+    expect(prefs.allowMobileData, isTrue);
     await prefs.setAllowMobileData(false);
     expect(foreign.length, 1);
-    expect(foreign.get('allowMobileData'), isTrue);
+    expect(foreign.get('allowMobileData'), isFalse);
   });
   test('mistyped dynamic defaults, overwrite and re-read work', () async {
     final box = await Hive.openBox<dynamic>(TorrentPrefs.boxName);

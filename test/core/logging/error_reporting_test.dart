@@ -323,10 +323,9 @@ void main() {
       // context: 'performance', no title/URL/user data), so 49.
       // Cloudflare C5: +3 info sites (sync run/conflict lines,
       // context: 'sync', collection + error code only), so 52.
-      // Squash RB5 vc23915: +9 info sites sah dari stack
-      // plum119-336 (context statis, tanpa payload), diukur
-      // ulang fix CI vc23915, jadi 61.
-      expect(info, 61, reason: 'info sites (squash RB5 +9)');
+      // Rotasi RB2-RB6 vc23911-vc23916: +9 info sites sah dari stack
+      // gabungan (status sync/health, tanpa payload pengguna), jadi 61.
+      expect(info, 61, reason: 'info sites (rotasi RB2-RB6 +9)');
       // Audit R29: +113 situs warning 'swallowed <runtimeType> in <op>'
       // (tipe error saja, tanpa pesan/payload, context: statis) dari
       // catch yang sebelumnya kosong, jadi 152.
@@ -363,11 +362,10 @@ void main() {
       // hutatsu_app), jadi 43.
       // Rotasi RB4 vc23896: +3 situs logError sah dari stack
       // gabungan durian+yuzu (tanpa payload pengguna), jadi 46.
-      // Squash RB5 vc23915: +9 situs logError sah dari stack
-      // plum119-336 (context statis, tanpa payload), diukur
-      // ulang fix CI vc23915, jadi 55.
+      // Rotasi RB2-RB6 vc23911-vc23916: +9 situs logError sah dari
+      // stack gabungan (tanpa payload pengguna), jadi 55.
       expect(logError, 55,
-          reason: 'log-only error sites (rotasi RB4 +3, squash RB5 +9)');
+          reason: 'log-only error sites (rotasi RB4 +3, RB2-RB6 +9)');
       expect(reportError, 3, reason: 'zone-handler pairs');
       // Fix39: +2 toast error 'Could not remove from <tracker>' (R11)
       // dialihkan dari showGlobalSnack ke showError, jadi 26.

@@ -53,7 +53,6 @@ BatchDownloadGateBlock? batchGateForDetail(MediaDetail detail) {
   return batchDownloadGate(
     identityLoaded: store?.isLoadedForCurrentUser ?? false,
     isAdult: detail.isAdult,
-    adultFlagReported: detail.adultFlagReported,
     // Either explicit 18+ opt-in counts: adult catalogue titles or
     // NSFW sources. Both default off behind a confirmation. A prefs
     // box that is not open yet reads as off (fail-closed), never a crash.

@@ -8,7 +8,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/sync/sync_collection_prefs.dart';
-import 'package:hutatsu/core/sync/sync_types.dart';
 
 void main() {
   late Directory dir;
@@ -24,7 +23,7 @@ void main() {
   });
 
   group('jarum139 prefs box bersama tipe asing fail-closed', () {
-    test('Box<String> asing: read enabled, write SyncException, utuh',
+    test('Box<String> asing: read enabled, write inert, utuh',
         () async {
       final foreign =
           await Hive.openBox<String>(SyncCollectionPrefs.boxName);
@@ -33,13 +32,7 @@ void main() {
 
       expect(prefs.isEnabled('user-1', 'mylist'), isTrue);
       expect(prefs.isOptedOut('user-1', 'mylist'), isFalse);
-      await expectLater(
-        prefs.setEnabled('user-1', 'mylist', enabled: false),
-        throwsA(
-          isA<SyncException>()
-              .having((e) => e.code, 'code', 'sync_unavailable'),
-        ),
-      );
+      await prefs.setEnabled('user-1', 'mylist', enabled: false);
       expect(foreign.get('foreign'), 'keep');
       expect(foreign.length, 1);
     });

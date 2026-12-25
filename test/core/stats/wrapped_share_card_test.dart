@@ -37,7 +37,6 @@ LedgerEntry entry({
 WrappedShareOutcome build(
   List<LedgerEntry> entries, {
   bool identityLoaded = true,
-  bool isKids = false,
   bool incognito = false,
   StatsPeriod period = StatsPeriod.all,
 }) => buildWrappedShareCard(
@@ -46,7 +45,6 @@ WrappedShareOutcome build(
   period: period,
   nowLocal: DateTime(2026, 12, 16, 20),
   identityLoaded: identityLoaded,
-  isKids: isKids,
   incognito: incognito,
 );
 
@@ -58,10 +56,10 @@ void main() {
       expect(o.block, WrappedShareBlock.identityNotLoaded);
     });
 
-    test('kids blocks, and identity gate wins over kids', () {
-      expect(build([entry()], isKids: true).block, WrappedShareBlock.kids);
+    test('no profile gate: data shares, identity gate still wins', () {
+      expect(build([entry()]).canShare, isTrue);
       expect(
-        build([entry()], isKids: true, identityLoaded: false).block,
+        build([entry()], identityLoaded: false, incognito: true).block,
         WrappedShareBlock.identityNotLoaded,
       );
     });

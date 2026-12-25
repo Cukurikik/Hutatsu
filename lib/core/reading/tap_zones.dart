@@ -61,7 +61,8 @@ class TapZone {
 
   static TapZone? fromJson(dynamic raw) {
     if (raw is! Map) return null;
-    double? num_(Object? v) => v is num ? v.toDouble() : null;
+    double? num_(Object? v) =>
+        v is num && v.isFinite ? v.toDouble() : null;
     final l = num_(raw['l']);
     final t = num_(raw['t']);
     final r = num_(raw['r']);

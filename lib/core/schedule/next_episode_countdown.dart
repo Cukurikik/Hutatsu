@@ -28,7 +28,7 @@ import 'schedule_models.dart';
 ///
 /// A widget is readable by anyone holding the phone, so a real
 /// title appears only under the same conditions as Continue:
-/// user opt-in (default off), non-Kids profile, a source proven
+/// user opt-in (default off), a source proven
 /// non-NSFW, and no adult marker on the title or the candidate.
 /// Release subscriptions deliberately store no title text, so a
 /// subscription candidate can never be titled — it renders the
@@ -224,7 +224,6 @@ NextEpisodeWidgetSnapshot buildNextEpisodeWidgetSnapshot(
   final sourceId = next.sourceId;
   final titled =
       gate.showTitlesOptIn &&
-      !gate.isKids &&
       title.isNotEmpty &&
       !next.isAdult &&
       !isAdultGenreName(title) &&

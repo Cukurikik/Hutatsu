@@ -75,7 +75,6 @@ void main() {
     WidgetTester tester, {
     required void Function(String) onExport,
     bool identityLoaded = true,
-    bool isKids = false,
     bool incognito = false,
   }) async {
     await tester.pumpWidget(
@@ -88,7 +87,6 @@ void main() {
             onExportIcs: onExport,
             icsGate: () => (
               identityLoaded: identityLoaded,
-              isKids: isKids,
               incognito: incognito,
             ),
           ),
@@ -109,15 +107,14 @@ void main() {
     expect(exported, contains('BEGIN:VCALENDAR'));
   });
 
-  testWidgets('Kids, incognito, and unloaded identity block export',
+  testWidgets('incognito and unloaded identity block export',
       (tester) async {
-    for (final gate in ['kids', 'incognito', 'identity']) {
+    for (final gate in ['incognito', 'identity']) {
       String? exported;
       await pump(
         tester,
         onExport: (ics) => exported = ics,
         identityLoaded: gate != 'identity',
-        isKids: gate == 'kids',
         incognito: gate == 'incognito',
       );
       await tester.tap(find.byKey(const ValueKey('schedule-export-ics')));

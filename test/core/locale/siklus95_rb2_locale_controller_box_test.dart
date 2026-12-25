@@ -50,10 +50,11 @@ void main() {
 
   test('closed box: tag system, setTag inert without reopen', () async {
     expect(LocaleController.tag, LocaleController.systemTag);
-    final before = LocaleController.revision.value;
+    // Siklus138/169 menang atas siklus95: setTag tertutup membuka
+    // lagi dan persist, bukan inert.
     await LocaleController.setTag('ja');
-    expect(Hive.isBoxOpen(LocaleController.boxName), isFalse);
-    expect(LocaleController.revision.value, before);
+    expect(Hive.isBoxOpen(LocaleController.boxName), isTrue);
+    expect(LocaleController.tag, 'ja');
   });
 
   test('normal box: set, read and reset still work', () async {

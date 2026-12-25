@@ -114,17 +114,16 @@ class LocalActivityLabels {
 class LocalActivityPrivacy {
   const LocalActivityPrivacy({
     this.incognito = false,
-    this.isKids = false,
     this.showTitlesOptIn = false,
   });
 
   final bool incognito;
-  final bool isKids;
   final bool showTitlesOptIn;
 
-  /// A real title may reach the Lock Screen only under all three gates.
+  /// A real title may reach the Lock Screen only when proven safe,
+  /// opted in, and not incognito.
   bool titleAllowed({required bool provenSafe}) =>
-      provenSafe && showTitlesOptIn && !incognito && !isKids;
+      provenSafe && showTitlesOptIn && !incognito;
 }
 
 /// Positive evidence a playback title is safe for the Lock Screen:

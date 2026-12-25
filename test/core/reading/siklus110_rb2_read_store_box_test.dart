@@ -56,13 +56,15 @@ void main() {
     expect(Hive.isBoxOpen(ReadStore.boxName), isTrue);
   });
 
-  test('closed box: reads empty, writes inert, no reopen', () async {
+  test('closed box: reads empty, write reopen persists (semantik siklus202)', () async {
     final s = ReadStore();
     expect(s.get(src, show, ch), isNull);
     expect(s.finished(src, show, ch), isFalse);
     await s.save(src, show, ch, pos: 3, total: 20);
     await s.setBookmarked(src, show, ch, bookmarked: true);
-    expect(Hive.isBoxOpen(ReadStore.boxName), isFalse);
+    expect(Hive.isBoxOpen(ReadStore.boxName), isTrue);
+    expect(s.get(src, show, ch), (pos: 3, total: 20));
+    expect(s.isBookmarked(src, show, ch), isTrue);
   });
 
   test('normal box: save/get/bookmark/read round-trip still works', () async {

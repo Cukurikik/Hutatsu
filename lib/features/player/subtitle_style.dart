@@ -136,14 +136,13 @@ Alignment subtitlePositionAlignment(int position) =>
 
 /// Fail-closed write gate for the subtitle-style sheet (UX13). Style prefs
 /// are global (not per profile) and picking a font can download/write files,
-/// so a Kids profile, incognito session, or not-yet-loaded identity must
+/// so an incognito session or not-yet-loaded identity must
 /// never persist a change — the sheet still shows the current style in the
 /// preview, it just cannot write. Read fresh before every mutation.
 bool subtitleStyleWriteAllowed({
   required bool identityLoaded,
-  required bool isKidsProfile,
   required bool incognito,
-}) => identityLoaded && !isKidsProfile && !incognito;
+}) => identityLoaded && !incognito;
 
 /// Live preview frame for Pengaturan Gaya Subtitle (Player > Subtitle >
 /// Gaya): a fake video surface whose sample uses the SAME

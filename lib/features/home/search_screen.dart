@@ -684,7 +684,7 @@ null)).then((_) {
     sl.isRegistered<PlaybackPrefs>() &&
         sl<PlaybackPrefs>().adultMetadata &&
         (!sl.isRegistered<ViewerProfileStore>() ||
-            sl<ViewerProfileStore>().adultMetadataAllowed),
+            sl<ViewerProfileStore>().isLoadedForCurrentUser),
   );
 
   /// What this search will actually look through.
@@ -1470,7 +1470,7 @@ null)).then((_) {
             if (widget.scope == SearchScope.library &&
                 sl<PlaybackPrefs>().adultMetadata &&
                 (!sl.isRegistered<ViewerProfileStore>() ||
-                    sl<ViewerProfileStore>().adultMetadataAllowed))
+                    sl<ViewerProfileStore>().isLoadedForCurrentUser))
               _adultToggleWidget(),
             Expanded(child: _controlRowLeft(modeSources)),
             // Per-source filter sheet — Library scope has no per-source

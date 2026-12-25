@@ -15,14 +15,12 @@ void main() {
   AiringIcsOutcome build(
     List<IcsAiringEvent> events, {
     bool identityLoaded = true,
-    bool isKids = false,
     bool incognito = false,
     bool allowAdult = false,
     int maxEvents = kAiringIcsMaxEvents,
   }) => buildAiringIcs(
     events: events,
     identityLoaded: identityLoaded,
-    isKids: isKids,
     incognito: incognito,
     allowAdult: allowAdult,
     nowUtc: now,
@@ -77,16 +75,14 @@ void main() {
       build(sample, identityLoaded: false).block,
       AiringIcsBlock.identityNotLoaded,
     );
-    expect(build(sample, isKids: true).block, AiringIcsBlock.kids);
     expect(build(sample, incognito: true).block, AiringIcsBlock.incognito);
-    // Kids wins over an adult toggle and over incognito ordering.
+    // Identity wins over incognito ordering.
     expect(
-      build(sample, isKids: true, allowAdult: true).block,
-      AiringIcsBlock.kids,
+      build(sample, identityLoaded: false, incognito: true).block,
+      AiringIcsBlock.identityNotLoaded,
     );
     for (final out in [
       build(sample, identityLoaded: false),
-      build(sample, isKids: true),
       build(sample, incognito: true),
     ]) {
       expect(out.ics, isNull);

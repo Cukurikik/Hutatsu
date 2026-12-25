@@ -26,7 +26,7 @@ import 'subtitle_style.dart' show subtitleStyleWriteAllowed;
 /// subtitle. The user's chosen font stays.
 ///
 /// Writes go through the same fail-closed gate as the style sheet
-/// (UX13): Kids profile, incognito, or a not-yet-loaded identity means
+/// (UX13): incognito or a not-yet-loaded identity means
 /// no prefs are written and nothing is pushed live.
 
 /// Subtitle-style prefs values derived from one ASS style.
@@ -149,7 +149,6 @@ bool assStyleWriteAllowedNow() {
       : null;
   return subtitleStyleWriteAllowed(
     identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
-    isKidsProfile: profiles?.activeProfile.isKids ?? true,
     incognito: IncognitoMode.on,
   );
 }

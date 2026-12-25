@@ -429,8 +429,7 @@ class _HutatsuAppState extends State<HutatsuApp> {
     if (iosBackgroundTasksSupported &&
         WidgetsBinding.instance.lifecycleState ==
             AppLifecycleState.resumed &&
-        !IncognitoMode.on &&
-        !sl<ViewerProfileStore>().activeProfile.isKids) {
+        !IncognitoMode.on) {
       if (sl.isRegistered<DownloadManager>()) {
         unawaited(
           sl<DownloadManager>().recoverBackgroundHlsJobs(

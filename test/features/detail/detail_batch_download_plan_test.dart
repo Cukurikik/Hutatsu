@@ -15,18 +15,16 @@ void main() {
     BatchDownloadGateBlock? gate({
       bool identityLoaded = true,
       bool isAdult = false,
-      bool adultFlagReported = true,
       bool nsfwAllowed = false,
     }) => batchDownloadGate(
       identityLoaded: identityLoaded,
       isAdult: isAdult,
-      adultFlagReported: adultFlagReported,
       nsfwAllowed: nsfwAllowed,
     );
 
     test('non-adult title passes, reported or not', () {
       expect(gate(), isNull);
-      expect(gate(adultFlagReported: false), isNull);
+      expect(gate(isAdult: false, nsfwAllowed: false), isNull);
     });
 
     test('adult with toggle on and identity loaded passes', () {

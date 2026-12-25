@@ -39,10 +39,11 @@ void main() {
     expect(TorrentPrefs().allowMobileData, isFalse);
   });
 
-  test('closed torrent_prefs reads false, set opens and persists', () async {
+  test('closed torrent_prefs reads false, set no-op tanpa reopen (semantik siklus251)', () async {
     final p = TorrentPrefs();
     expect(p.allowMobileData, isFalse);
     await p.setAllowMobileData(true);
-    expect(p.allowMobileData, isTrue);
+    expect(p.allowMobileData, isFalse);
+    expect(Hive.isBoxOpen(TorrentPrefs.boxName), isFalse);
   });
 }

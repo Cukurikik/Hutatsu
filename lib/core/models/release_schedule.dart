@@ -81,7 +81,8 @@ class ReleaseSchedule {
   /// mandatory: a naive or date-only value (TMDB's `air_date`, for one)
   /// names a calendar day, not an instant, and silently reading it as
   /// device-local would fabricate a release time. Invalid components
-  /// (Feb 30, hour 24, offset past ±14:00) are unknown, never normalised.
+  /// (Feb 30, hour 24, offset outside -12:00..+14:00) are unknown,
+  /// never normalised.
   static DateTime? parseIsoStrict(Object? raw) {
     if (raw is! String) return null;
     final m = _isoStrict.firstMatch(raw.trim());
@@ -106,7 +107,13 @@ class ReleaseSchedule {
     if (zone != 'Z') {
       final oh = int.parse(zone.substring(1, 3));
       final om = int.parse(zone.substring(4, 6));
-      if (oh > 14 || om > 59 || (oh == 14 && om != 0)) return null;
+      if (om > 59) return null;
+      // Real UTC offsets run -12:00..+14:00, so the bound is
+      // sign-aware: a symmetric hour check laundered impossible
+      // negative offsets (-12:01..-14:00) into a shifted instant.
+      final totalMinutes = oh * 60 + om;
+      if (zone.startsWith('+') && totalMinutes > 14 * 60) return null;
+      if (zone.startsWith('-') && totalMinutes > 12 * 60) return null;
       offset = Duration(hours: oh, minutes: om);
       if (zone.startsWith('-')) offset = -offset;
     }
@@ -188,8 +195,8 @@ class ReleaseGate {
 
 /// The title a local release notification may carry. An adult title is
 /// never named outside the app — the notification can surface on a lock
-/// screen or under a different (Kids) profile than the one that
-/// subscribed — so it gets the caller's generic wording instead.
+/// screen or under a different profile than the one that subscribed — so
+/// it gets the caller's generic wording instead.
 String releaseNotificationTitle({
   required String title,
   required bool isAdult,

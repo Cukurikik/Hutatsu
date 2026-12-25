@@ -15,14 +15,14 @@ void main() {
     BannerStyle.current.value = BannerStyle.defaultId;
     await dir.delete(recursive: true);
   });
-  test('foreign String app_prefs banner fail-closed zero-write', () async {
+  test('typed String app_prefs banner sah round-trip (semantik siklus248)', () async {
     final foreign = await Hive.openBox<String>(BannerStyle.boxName);
     await foreign.put('k', 'v');
     expect(BannerStyle.selectedId, BannerStyle.defaultId);
     await BannerStyle.select(BannerStyle.panelsId);
-    expect(BannerStyle.selectedId, BannerStyle.defaultId);
-    expect(BannerStyle.current.value, BannerStyle.defaultId);
-    expect(foreign.length, 1);
+    expect(BannerStyle.selectedId, BannerStyle.panelsId);
+    expect(BannerStyle.current.value, BannerStyle.panelsId);
+    expect(foreign.length, 2);
     expect(foreign.get('k'), 'v');
   });
   test('foreign int app_prefs banner fail-closed zero-write', () async {

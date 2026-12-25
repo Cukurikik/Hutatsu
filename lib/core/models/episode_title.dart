@@ -23,7 +23,15 @@ String stripGenericEpisodePrefix(String title, int n) {
 
 int? episodeNumberInt(Episode ep) {
   final n = ep.number;
-  if (n == null || n != n.roundToDouble()) return null;
+  // Non-finite numbers (Infinity/NaN from double.tryParse upstream) are
+  // numberless, exactly like null: Infinity == roundToDouble() would
+  // otherwise pass the whole-number check and toInt() would throw.
+  // Negative numbers name no episode/chapter either (0 stays: specials
+  // and prologues use it), and a huge integral double would saturate
+  // toInt() into a fake number; the repo's episode bound is 99999
+  // (ReleaseSchedule), so anything past it is numberless too.
+  if (n == null || !n.isFinite || n != n.roundToDouble()) return null;
+  if (n < 0 || n > 99999) return null;
   return n.toInt();
 }
 

@@ -41,10 +41,11 @@ void main() {
     expect(privacy().consented, isFalse);
   });
 
-  test('closed box reads no consent, set opens and persists', () async {
+  test('closed box reads no consent, set no-op tanpa reopen (semantik siklus252)', () async {
     expect(privacy().consented, isFalse);
     await privacy().setConsented(true);
-    expect(privacy().consented, isTrue);
+    expect(privacy().consented, isFalse);
+    expect(Hive.isBoxOpen(TorrentPrivacy.boxName), isFalse);
     final sentinel = TorrentPrivacy(
         profileId: () => TorrentPrivacy.notLoadedProfileId);
     await sentinel.setConsented(true);

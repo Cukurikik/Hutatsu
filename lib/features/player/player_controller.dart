@@ -63,7 +63,6 @@ String? pcResolveVideoOutput() {
     shaderStyle: effectiveMpvShaderStyle(
       prefs: sl<PlaybackPrefs>(),
       identity: identity,
-      isKids: store?.activeProfile.isKids ?? false,
     ),
   );
 }

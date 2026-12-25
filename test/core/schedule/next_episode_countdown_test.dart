@@ -115,19 +115,10 @@ void main() {
       expect(snap.toPayload()['airsAtMs'], '${snap.airsAtMs}');
     });
 
-    test('generic when opt-in off, Kids, adult, or unproven source', () {
+    test('generic when opt-in off, adult, or unproven source', () {
       final cases = <(ContinueWidgetGate, NextReleaseCandidate)>[
         (
           const ContinueWidgetGate(identityLoaded: true),
-          cand(title: 'Frieren', sourceId: const SourceId('safe-src')),
-        ),
-        (
-          const ContinueWidgetGate(
-            identityLoaded: true,
-            isKids: true,
-            showTitlesOptIn: true,
-            provenSafeSourceIds: {SourceId('safe-src')},
-          ),
           cand(title: 'Frieren', sourceId: const SourceId('safe-src')),
         ),
         (
@@ -158,6 +149,22 @@ void main() {
         expect(snap.title, 'Release schedule');
         expect(snap.sub, 'Episode 12 · in 2d 3h');
       }
+    });
+
+    test('Kids gate no longer blocks titled when opted in', () {
+      final snap = buildNextEpisodeWidgetSnapshot(
+        [cand(title: 'Frieren', sourceId: const SourceId('safe-src'))],
+        gate: const ContinueWidgetGate(
+          identityLoaded: true,
+          isKids: true,
+          showTitlesOptIn: true,
+          provenSafeSourceIds: {SourceId('safe-src')},
+        ),
+        labels: NextEpisodeWidgetLabels.english,
+        clock: clock,
+      );
+      expect(snap.kind, NextEpisodeWidgetKind.titled);
+      expect(snap.title, 'Frieren');
     });
 
     test('adult-marked title stays generic even when proven safe', () {

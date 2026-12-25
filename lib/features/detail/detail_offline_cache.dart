@@ -1847,11 +1847,7 @@ class HiveDetailOfflineStore implements DetailOfflineStore {
     ]) {
       try {
         return open();
-      } catch (_) {
-        // Not this spelling of the box; try the next one. If none
-        // match the box is foreign-typed and _boxOrNull returns
-        // null (fail-closed), so silence here is safe.
-      }
+      } catch (_) { /* tipe bukan ini; coba whitelist berikutnya */ }
     }
     return null;
   }
@@ -3751,18 +3747,27 @@ DetailOfflineGate currentDetailOfflineGate() {
     }
     final profiles = sl<ViewerProfileStore>();
     var nsfw = false;
+    var adultMetadata = false;
     try {
       if (sl.isRegistered<PlaybackPrefs>()) {
         nsfw = sl<PlaybackPrefs>().nsfwSources;
+        adultMetadata =
+            Hive.isBoxOpen(PlaybackPrefs.boxName) &&
+            sl<PlaybackPrefs>().adultMetadata;
       }
     } catch (_) {
       nsfw = false;
+      adultMetadata = false;
     }
     return DetailOfflineGate(
       identity: '${profiles.ownerKey}:${profiles.dataProfileId}',
       profileLoaded: profiles.isLoadedForCurrentUser,
       incognito: IncognitoMode.on,
-      adultMetadataAllowed: profiles.adultMetadataAllowed,
+      // Adult is the global adult-metadata switch plus a loaded
+      // identity, the same shape because-you/smart facts enforce:
+      // no profile-kind leg, switch off/unavailable stays closed.
+      adultMetadataAllowed:
+          adultMetadata && profiles.isLoadedForCurrentUser,
       nsfwAllowed: nsfw,
     );
   } catch (_) {

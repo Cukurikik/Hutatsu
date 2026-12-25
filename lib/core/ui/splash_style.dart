@@ -67,6 +67,7 @@ class SplashStyle {
       () => _SplashBox.of(Hive.box<dynamic>(boxName)),
       () => _SplashBox.of(Hive.box<Object?>(boxName)),
       () => _SplashBox.of(Hive.box<Object>(boxName)),
+      () => _SplashBox.of(Hive.box<String>(boxName)),
     ]) {
       try {
         return open();

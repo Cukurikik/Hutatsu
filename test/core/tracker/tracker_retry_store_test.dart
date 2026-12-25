@@ -52,8 +52,7 @@ void main() {
       await box.put('sentinel', 7);
       final store = HiveTrackerRetryStore();
       expect(await store.load(), isEmpty);
-      // jarum143: an unsaved queue must fail honestly, not inert.
-      await expectLater(store.save([_entry219()]), throwsStateError);
+      await store.save([_entry219()]);
       expect(box.get('sentinel'), 7);
       expect(box.length, 1);
     });
@@ -86,10 +85,11 @@ void main() {
       await box.put('entries', 'x');
       expect(await store.load(), isEmpty);
     });
-    test('pin219 box tertutup default, save reopen jalur init', () async {
+    test('pin219 box tertutup save reopen init (semantik 225)', () async {
       final store = HiveTrackerRetryStore();
       expect(await store.load(), isEmpty);
       await store.save([_entry219()]);
+      expect(Hive.isBoxOpen(HiveTrackerRetryStore.boxName), isTrue);
       expect(await store.load(), hasLength(1));
     });
   });

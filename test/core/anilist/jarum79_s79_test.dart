@@ -62,10 +62,10 @@ void main() {
 
   test('S79 avatar https sah tetap lolos semua jalur', () async {
     const good = 'https://s4.anilist.co/file/anilistcdn/user/avatar/large/a.png';
+    await box.put('accessToken', 'test-token');
     await store.saveViewer(
         id: EntityNumericId(1), name: 'tester', avatar: ImageUrl(good));
     expect(store.viewerAvatar, good);
-    await box.put('accessToken', 'test-token');
     expect(store.exportSession()?['viewerAvatar'], good);
     await store.importSession({
       'accessToken': 'test-token',

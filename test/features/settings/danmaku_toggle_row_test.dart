@@ -12,38 +12,33 @@ Widget _host(Widget child) => MaterialApp(
 
 void main() {
   group('danmakuOptInCanEnable', () {
-    test('loaded non-Kids non-incognito may enable', () {
+    test('loaded non-incognito may enable', () {
       expect(
         danmakuOptInCanEnable(
           identityLoaded: true,
-          isKidsProfile: false,
           incognito: false,
         ),
         isTrue,
       );
     });
 
-    // Each closed factor alone blocks enabling: identity not loaded,
-    // Kids profile, and incognito are all fail-closed.
+    // Each closed factor alone blocks enabling: identity not loaded
+    // and incognito are both fail-closed.
     final closed = <String, bool Function()>{
       'identity not loaded': () => danmakuOptInCanEnable(
         identityLoaded: false,
-        isKidsProfile: false,
         incognito: false,
       ),
-      'kids profile': () => danmakuOptInCanEnable(
+      'identity loaded but incognito on': () => danmakuOptInCanEnable(
         identityLoaded: true,
-        isKidsProfile: true,
-        incognito: false,
+        incognito: true,
       ),
       'incognito': () => danmakuOptInCanEnable(
         identityLoaded: true,
-        isKidsProfile: false,
         incognito: true,
       ),
       'nothing known yet': () => danmakuOptInCanEnable(
         identityLoaded: false,
-        isKidsProfile: true,
         incognito: true,
       ),
     };

@@ -10,7 +10,7 @@ import 'package:app_badge_plus/app_badge_plus.dart';
 /// the phone sees it — so the gate is fail-closed and total, never
 /// partial:
 ///
-/// - identity not loaded yet, a Kids profile, or incognito: badge
+/// - identity not loaded yet or incognito: badge
 ///   cleared (0), whatever the unseen total is;
 /// - any unseen content alert (new episode/chapter, push, or an
 ///   unknown type — its adult status is not recorded, so it counts
@@ -32,7 +32,6 @@ class LauncherBadgeGate {
   const LauncherBadgeGate({
     this.supported = false,
     this.identityLoaded = false,
-    this.isKids = false,
     this.incognito = false,
     this.adultContentEnabled = false,
   });
@@ -41,7 +40,6 @@ class LauncherBadgeGate {
   /// to 0 so a stale badge from another surface is cleared.
   final bool supported;
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
 
   /// The explicit 18+ toggles. Content alerts carry no adult flag,
@@ -59,10 +57,7 @@ int resolveLauncherBadgeCount(
   LauncherBadgeGate gate,
   LauncherBadgeSummary summary,
 ) {
-  if (!gate.supported ||
-      !gate.identityLoaded ||
-      gate.isKids ||
-      gate.incognito) {
+  if (!gate.supported || !gate.identityLoaded || gate.incognito) {
     return 0;
   }
   if (summary.hasUnseenContentAlert && !gate.adultContentEnabled) {

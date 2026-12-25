@@ -33,6 +33,8 @@ class TvPlaybackPrefs {
     }
   }
 
+  _TvPlaybackBox get _box => const _TvPlaybackBox();
+
   /// Null while identity is unloaded: no bucket is read or written.
   String? get _scope {
     final owner = _ownerId();
@@ -40,16 +42,23 @@ class TvPlaybackPrefs {
     return hiveKey('$owner:${_currentProfileId()}', maxBytes: 200);
   }
 
+  /// Closed box writes stay inert without reopen (siklus94);
+  /// a foreign-typed open box stays zero-write (null).
+  Future<_TvPlaybackBox?> _boxForWrite() async {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    return _box._raw == null ? null : _box;
+  }
+
   bool _read(String field) {
     final scope = _scope;
     if (scope == null) return false;
-    return _getOrNull()?.call('$scope::$field') == true;
+    return _box.get('$scope::$field') == true;
   }
 
   Future<void> _write(String field, bool value) async {
     final scope = _scope;
     if (scope == null) return;
-    await _putOrFalse('$scope::$field', value);
+    await (await _boxForWrite())?.put('$scope::$field', value);
   }
 
   TvPlaybackChoices get choices => TvPlaybackChoices(
@@ -75,6 +84,8 @@ class TvPlaybackPrefs {
   Future<void> clearCurrentProfile() async {
     final scope = _scope;
     if (scope == null) return;
+    final box = await _boxForWrite();
+    if (box == null) return;
     for (final field in const [
       'matchFrameRate',
       'preferHdr',
@@ -82,61 +93,50 @@ class TvPlaybackPrefs {
       'watchNextOptIn',
       'launcherChannelOptIn',
     ]) {
-      await _deleteOrFalse('$scope::$field');
+      await box.delete('$scope::$field');
     }
   }
-  /// Box tv_playback_prefs yang terbuka sebagai
-  /// dynamic/Object?/Object dari jalur lain tetap terbaca
-  /// (whitelist saja); tipe asing/tertutup fail-closed (null
-  /// di pemanggil: safe default false) tanpa menyentuh box
-  /// asing. `Hive.box` polos throw pada tipe asing.
-  Object? Function(String key)? _getOrNull() {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    for (final open in <Object? Function(String) Function()>[
-      () => Hive.box<dynamic>(boxName).get,
-      () => Hive.box<Object?>(boxName).get,
-      () => Hive.box<Object>(boxName).get,
-    ]) {
-      try {
-        return open();
-      } catch (_) {}
-    }
-    return null;
-  }
-
-  /// Pasangan tulis [_getOrNull]: whitelist
-  /// dynamic/Object?/Object saja; tipe asing/tertutup
-  /// fail-closed (false, zero write).
-  Future<bool> _putOrFalse(String key, Object value) async {
-    if (!Hive.isBoxOpen(boxName)) return false;
-    for (final open in <Future<void> Function(String, Object) Function()>[
-      () => Hive.box<dynamic>(boxName).put,
-      () => Hive.box<Object?>(boxName).put,
-      () => Hive.box<Object>(boxName).put,
-    ]) {
-      try {
-        await open()(key, value);
-        return true;
-      } catch (_) {}
-    }
-    return false;
-  }
-
-  /// Pasangan hapus [_getOrNull], fail-closed yang sama.
-  Future<bool> _deleteOrFalse(String key) async {
-    if (!Hive.isBoxOpen(boxName)) return false;
-    for (final open in <Future<void> Function(String) Function()>[
-      () => Hive.box<dynamic>(boxName).delete,
-      () => Hive.box<Object?>(boxName).delete,
-      () => Hive.box<Object>(boxName).delete,
-    ]) {
-      try {
-        await open()(key);
-        return true;
-      } catch (_) {}
-    }
-    return false;
-  }
-
 }
 
+// Siklus157: box tv_playback_prefs yang terbuka tipe
+// asing/tertutup fail-closed safe default, bukan throw
+// HiveError mentah dari Hive.box polos. Hanya ejaan
+// dynamic/Object?/Object yang sah dibaca-ditulis; tipe
+// asing zero-write, box asing utuh.
+class _TvPlaybackBox {
+  const _TvPlaybackBox();
+
+  Box<dynamic>? get _raw {
+    if (!Hive.isBoxOpen(TvPlaybackPrefs.boxName)) return null;
+    try {
+      return Hive.box<dynamic>(TvPlaybackPrefs.boxName);
+    } on HiveError {
+      // Fall through to the Object spellings.
+    }
+    try {
+      return Hive.box<Object?>(TvPlaybackPrefs.boxName);
+    } on HiveError {
+      // Fall through.
+    }
+    try {
+      return Hive.box<Object>(TvPlaybackPrefs.boxName);
+    } on HiveError {
+      // Fall through to the bool spelling (siklus240).
+    }
+    try {
+      return Hive.box<bool>(TvPlaybackPrefs.boxName);
+    } on HiveError {
+      return null;
+    }
+  }
+
+  dynamic get(dynamic key) => _raw?.get(key);
+
+  Future<void> put(dynamic key, dynamic value) async {
+    await _raw?.put(key, value);
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _raw?.delete(key);
+  }
+}

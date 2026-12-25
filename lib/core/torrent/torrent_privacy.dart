@@ -60,7 +60,7 @@ class TorrentPrivacy {
       if (key is! String || !key.startsWith('p2pConsent:')) continue;
       final identity = key.substring('p2pConsent:'.length);
       if (identity == notLoadedProfileId || !identity.contains(':')) {
-        await _deleteOrFalse(key);
+        await box.delete(key);
       }
     }
   }
@@ -69,15 +69,15 @@ class TorrentPrivacy {
   /// consent must fail closed (never consented, writes inert)
   /// instead of crashing on a plain Hive.box call. Reads never
   /// reopen the box; [init] is what opens it.
-  static Box<dynamic>? get _boxOrNull =>
-      whitelistedBoxOrNull(boxName);
+  static WhitelistedBox? get _boxOrNull =>
+      WhitelistedBox.openOrNull(boxName, typed: ['bool','int']);
 
   String get _key => 'p2pConsent:${_profileId()}';
 
   bool get consented {
     if (_profileId() == notLoadedProfileId) return false;
     final stored = _boxOrNull?.get(_key);
-    return stored == currentConsentVersion ||
+    return (stored is int && stored == currentConsentVersion) ||
         (stored == true && currentConsentVersion == 1);
   }
 
@@ -103,28 +103,13 @@ class TorrentPrivacy {
   /// cleaned); the actual profile still has to consent once
   /// it loads — fail-safe, never a leak.
   Future<void> setConsented(bool value) async {
-    final box = await whitelistedBoxOrOpen(boxName);
+    final box = _boxOrNull;
     if (box == null) return;
     if (_profileId() == notLoadedProfileId) {
       await box.delete(_key);
       return;
     }
     await box.put(_key, value ? currentConsentVersion : false);
-  }
-  /// Pasangan hapus [_getOrNull], fail-closed yang sama.
-  static Future<bool> _deleteOrFalse(String key) async {
-    if (!Hive.isBoxOpen(boxName)) return false;
-    for (final open in <Future<void> Function(String) Function()>[
-      () => Hive.box<dynamic>(boxName).delete,
-      () => Hive.box<Object?>(boxName).delete,
-      () => Hive.box<Object>(boxName).delete,
-    ]) {
-      try {
-        await open()(key);
-        return true;
-      } catch (_) {}
-    }
-    return false;
   }
 
 }

@@ -115,16 +115,11 @@ abstract final class CoachMarks {
     }
   }
 
-  /// Fail-closed: unknown ids, an empty profile id, a disabled switch, an
-  /// already-seen mark, or a non-kids-safe mark on a Kids profile all hide.
-  static bool shouldShow(
-    CoachMarkDef def, {
-    required String profileId,
-    required bool isKids,
-  }) {
+  /// Fail-closed: unknown ids, an empty profile id, a disabled switch, or
+  /// an already-seen mark all hide.
+  static bool shouldShow(CoachMarkDef def, {required String profileId}) {
     if (!enabled || profileId.isEmpty) return false;
     if (CoachMarkRegistry.byId(def.id) == null) return false;
-    if (isKids && !def.kidsSafe) return false;
     if (_sessionDismissed.contains('${def.id}:$profileId')) return false;
     return !(_seenByProfile[profileId]?.contains(def.id) ?? false);
   }

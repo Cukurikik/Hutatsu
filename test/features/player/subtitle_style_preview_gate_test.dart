@@ -21,30 +21,20 @@ void main() {
   });
 
   group('subtitleStyleWriteAllowed (fail-closed)', () {
-    test('only loaded adult non-incognito may write', () {
+    test('only loaded non-incognito may write', () {
       expect(
         subtitleStyleWriteAllowed(
           identityLoaded: true,
-          isKidsProfile: false,
           incognito: false,
         ),
         isTrue,
       );
     });
 
-    test('Kids, incognito and unloaded identity each block alone', () {
+    test('incognito and unloaded identity each block alone', () {
       expect(
         subtitleStyleWriteAllowed(
           identityLoaded: true,
-          isKidsProfile: true,
-          incognito: false,
-        ),
-        isFalse,
-      );
-      expect(
-        subtitleStyleWriteAllowed(
-          identityLoaded: true,
-          isKidsProfile: false,
           incognito: true,
         ),
         isFalse,
@@ -52,7 +42,6 @@ void main() {
       expect(
         subtitleStyleWriteAllowed(
           identityLoaded: false,
-          isKidsProfile: false,
           incognito: false,
         ),
         isFalse,
@@ -60,7 +49,6 @@ void main() {
       expect(
         subtitleStyleWriteAllowed(
           identityLoaded: false,
-          isKidsProfile: true,
           incognito: true,
         ),
         isFalse,

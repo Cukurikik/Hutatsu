@@ -15,17 +15,17 @@ void main() {
     if (await dir.exists()) await dir.delete(recursive: true);
   });
 
-  test('foreign typed box reads defaults and writes are zero-write',
+  test('typed String box: String terbaca/ditulis, double ditolak (semantik siklus253)',
       () async {
     final foreign = await Hive.openBox<String>(ReaderPrefs.boxName);
     await foreign.put('theme', 'sepia');
     final p = ReaderPrefs();
-    expect(p.theme, 'dark');
+    expect(p.theme, 'sepia');
     expect(p.fontSize, 16);
     expect(p.novelPronunciations, isEmpty);
     await p.setTheme('black');
     await p.setFontSize(20);
-    expect(foreign.get('theme'), 'sepia');
+    expect(foreign.get('theme'), 'black');
     expect(foreign.containsKey('fontSize'), isFalse);
   });
 

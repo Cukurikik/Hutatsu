@@ -49,7 +49,7 @@ void main() {
     expect(foreign.get('keep'), 7);
   });
 
-  test('closed box: reads empty, writes inert without reopening', () async {
+  test('closed box: reads empty, add reopen persists (semantik siklus200)', () async {
     await SubscriptionStore.init();
     await Hive.box(SubscriptionStore.boxName).close();
     final store = SubscriptionStore();
@@ -59,9 +59,11 @@ void main() {
     expect(store.removals(), isEmpty);
     expect(store.removedAt(sub.sourceId, sub.url), isNull);
     await store.add(sub);
+    expect(store.all().single.title, 'One');
     await store.remove(sub.sourceId, sub.url);
+    expect(store.all(), isEmpty);
     await store.clearLocal();
-    expect(Hive.isBoxOpen(SubscriptionStore.boxName), isFalse);
+    expect(Hive.isBoxOpen(SubscriptionStore.boxName), isTrue);
   });
 
   test('valid subscription round-trips, count, removal and clear', () async {

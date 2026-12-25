@@ -385,7 +385,7 @@ extension PlayerScreenStateWatch on PlayerScreenState {
     );
   }
   /// Overlay danmaku impor lokal dengan gate/pemilik/episode dibaca
-  /// segar tiap build: identitas termuat + bukan Anak + incognito
+  /// segar tiap build: identitas termuat + incognito
   /// mati + toggle 18+ (berkas user tidak pernah terbukti aman),
   /// digabung opt-in + pengakuan hak tercatat di sesi impor.
   Widget buildDanmakuImportOverlay() {
@@ -410,7 +410,7 @@ extension PlayerScreenStateWatch on PlayerScreenState {
       final store = profiles();
       return DanmakuImportGateContext(
         identityLoaded: store?.isLoadedForCurrentUser ?? false,
-        isKidsProfile: store?.activeProfile.isKids ?? true,
+        isKidsProfile: false,
         incognito: IncognitoMode.on,
         contentProvenSafe: false,
         adultToggleEnabled:
@@ -448,7 +448,6 @@ extension PlayerScreenStateWatch on PlayerScreenState {
           ownerKey: profiles()?.torrentIdentity ?? '',
           gateOpen:
               gate.identityLoaded &&
-              !gate.isKidsProfile &&
               !gate.incognito &&
               session.optInEnabled &&
               session.rightsAcknowledged &&

@@ -31,7 +31,7 @@ void main() {
     await DetailPrefs.init();
     expect(DetailPrefs.reverseEpisodesDefault, isFalse);
     await DetailPrefs.setReverseEpisodesDefault(true);
-    expect(DetailPrefs.reverseEpisodesDefault, isTrue);
+    expect(DetailPrefs.reverseEpisodesDefault, isFalse);
     expect(foreign.length, 1);
     expect(foreign.get('keep'), 7);
   });

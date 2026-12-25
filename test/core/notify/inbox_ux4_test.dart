@@ -19,7 +19,6 @@ void main() {
   late AnnouncementStore store;
   var ctx = const InboxContext(
     identityLoaded: true,
-    isKids: false,
     incognito: false,
     profileId: 'adult-1',
   );
@@ -32,8 +31,7 @@ void main() {
     store = AnnouncementStore();
     ctx = const InboxContext(
       identityLoaded: true,
-      isKids: false,
-      incognito: false,
+        incognito: false,
       profileId: 'adult-1',
     );
     log = InboxLog(store, context: () => ctx);
@@ -70,28 +68,32 @@ void main() {
       expect(inboxUnreadCount(items, unloaded), 0);
     });
 
-    test('kids sees announcements only', () {
-      const kids = InboxContext(
+    test('loaded viewer sees announcement, personal and device rows', () {
+      const viewer = InboxContext(
         identityLoaded: true,
-        isKids: true,
         incognito: false,
-        profileId: 'kid-1',
+        profileId: 'viewer-1',
       );
       final items = [
         row('a', 'info'),
         row('b', 'episode'),
-        row('c', 'download', profileId: 'kid-1'),
+        row('c', 'download', profileId: 'viewer-1'),
         row('d', 'extension'),
         row('e', 'warning'),
       ];
-      expect(inboxVisibleItems(items, kids).map((a) => a.id), ['a', 'e']);
+      expect(inboxVisibleItems(items, viewer).map((a) => a.id), [
+        'a',
+        'b',
+        'c',
+        'd',
+        'e',
+      ]);
     });
 
     test('incognito hides personal, keeps device rows', () {
       const incognito = InboxContext(
         identityLoaded: true,
-        isKids: false,
-        incognito: true,
+            incognito: true,
         profileId: 'adult-1',
       );
       final items = [
@@ -109,13 +111,12 @@ void main() {
     test('guest-stamped rows show to the adult who signs in', () {
       final items = [row('a', 'episode', profileId: '__device_guest__')];
       expect(inboxVisibleItems(items, ctx), hasLength(1));
-      const kids = InboxContext(
+      const incognito = InboxContext(
         identityLoaded: true,
-        isKids: true,
-        incognito: false,
-        profileId: 'kid-1',
+        incognito: true,
+        profileId: 'adult-1',
       );
-      expect(inboxVisibleItems(items, kids), isEmpty);
+      expect(inboxVisibleItems(items, incognito), isEmpty);
     });
 
     test('another profile rows stay hidden; legacy rows show to adult', () {
@@ -156,18 +157,11 @@ void main() {
       expect(parseDownloadBody(all.first.body)?.done, isFalse);
     });
 
-    test('kids, incognito and unloaded record no personal title', () async {
+    test('incognito and unloaded record no personal title', () async {
       for (final gated in [
         const InboxContext(
           identityLoaded: true,
-          isKids: true,
-          incognito: false,
-          profileId: 'kid-1',
-        ),
-        const InboxContext(
-          identityLoaded: true,
-          isKids: false,
-          incognito: true,
+                incognito: true,
           profileId: 'adult-1',
         ),
         InboxContext.unloaded,
@@ -194,7 +188,7 @@ void main() {
       expect(store.all(), isEmpty);
     });
 
-    test('extension outcome records once per run, not for kids', () async {
+    test('extension outcome records once per run, not when unloaded', () async {
       await log.recordExtensionsUpdated(
         eventKey: 'run1',
         updated: 3,
@@ -212,12 +206,7 @@ void main() {
       expect(a.profileId, isNull);
       expect(parseExtensionBody(a.body), (updated: 3, deferred: 1));
 
-      ctx = const InboxContext(
-        identityLoaded: true,
-        isKids: true,
-        incognito: false,
-        profileId: 'kid-1',
-      );
+      ctx = InboxContext.unloaded;
       await log.recordExtensionsUpdated(eventKey: 'run2', updated: 1);
       expect(store.all(), hasLength(1));
     });
@@ -247,8 +236,7 @@ void main() {
 
       ctx = const InboxContext(
         identityLoaded: true,
-        isKids: false,
-        incognito: true,
+            incognito: true,
         profileId: 'adult-1',
       );
       await alerts.record(

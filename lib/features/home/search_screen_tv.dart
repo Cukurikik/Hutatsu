@@ -215,7 +215,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
     setState(() {});
   }
 
-  /// Kids/incognito/identity changed: the mic affordance follows the
+  /// Incognito/identity changed: the mic affordance follows the
   /// gate immediately instead of waiting for the next rebuild.
   void _onVoiceGateChanged() {
     if (mounted) setState(() {});
@@ -239,7 +239,6 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
         : null;
     return TvVoiceGateFacts(
       identityLoaded: profiles?.isLoadedForCurrentUser ?? false,
-      isKids: profiles?.activeProfile.isKids ?? true,
       incognito: IncognitoMode.on,
       recognizerAvailable: _voiceAvailable,
       microphoneGranted: microphoneGranted,
@@ -250,14 +249,14 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
   }
 
   /// The mic is rendered only while the gate allows the affordance:
-  /// recogniser present, identity loaded, not Kids, not incognito.
+  /// recogniser present, identity loaded, not incognito.
   bool get _voiceVisible =>
       _voiceFacts(microphoneGranted: true).affordanceVisible;
 
   /// Open the system voice dialog; on a recognised phrase, fill the field
   /// and run the search (same path as pressing OK on the keyboard).
   ///
-  /// Fail-closed (C5): identity/Kids/incognito are decided before any
+  /// Fail-closed (C5): identity/incognito are decided before any
   /// permission prompt, the microphone permission must be granted to
   /// this app before the system dialog opens (the dialog would record
   /// in the system process even after a denial here), and the result
@@ -758,7 +757,7 @@ class _SearchScreenTvState extends State<SearchScreenTv> {
         sl.isRegistered<PlaybackPrefs>() &&
         sl<PlaybackPrefs>().adultMetadata &&
         (!sl.isRegistered<ViewerProfileStore>() ||
-            sl<ViewerProfileStore>().adultMetadataAllowed);
+            sl<ViewerProfileStore>().isLoadedForCurrentUser);
     return Padding(
       padding: const EdgeInsets.fromLTRB(48, 0, 48, 20),
       child: Row(

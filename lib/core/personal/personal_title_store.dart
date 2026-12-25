@@ -58,7 +58,7 @@ class PersonalTitleEntry {
 
   /// Adult flag snapshot from the title at save time. Consumers that
   /// quote personal data outside Detail (statistics) fail closed on
-  /// it for Kids / adult-metadata-off / incognito, exactly like the
+  /// it for adult-metadata-off / incognito, exactly like the
   /// activity ledger's adult snapshot.
   final bool isAdult;
 
@@ -512,7 +512,7 @@ class PersonalTitleStore {
   /// loaded, incognito off, adult gate open, same owner+profile as
   /// when the editor opened): it is checked before the write and
   /// again after, and a gate that closed mid-write rolls the
-  /// previous value back, so a flip to Kids/incognito or another
+  /// previous value back, so a flip to incognito or another
   /// profile during the save cannot leave a persistent write
   /// behind. Returns false when nothing was kept.
   Future<bool> save(

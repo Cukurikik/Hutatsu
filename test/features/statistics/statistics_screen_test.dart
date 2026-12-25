@@ -451,7 +451,7 @@ void main() {
     expect(find.textContaining('Titles you rated: 2'), findsOneWidget);
   });
 
-  testWidgets('Kids: adult/unknown hidden, legacy hidden, share off',
+  testWidgets('Kids: adult/unknown hidden, legacy hidden, share aggregate',
       (tester) async {
     tester.view.physicalSize = const Size(900, 4000);
     tester.view.devicePixelRatio = 1;
@@ -479,11 +479,15 @@ void main() {
     expect(find.text('Rahasia'), findsNothing);
     expect(find.text('Misteri'), findsNothing);
     expect(find.textContaining('History on this device'), findsNothing);
+    // Share gate Kids dicabut: kartu agregat terbit, judul/genre
+    // dewasa tetap tidak pernah ikut.
     final share = tester.widget<FilledButton>(find.byType(FilledButton));
-    expect(share.onPressed, isNull);
+    expect(share.onPressed, isNotNull);
     await tester.tap(find.text('Share Wrapped'));
     await settle(tester);
-    expect(shared, isNull);
+    expect(shared, isNotNull);
+    expect(shared, isNot(contains('Judul Dewasa')));
+    expect(shared, isNot(contains('Rahasia')));
   });
 
   testWidgets('incognito: banner, share off, live toggle takes effect',
@@ -626,9 +630,14 @@ void main() {
     expect(find.text('Judul Dewasa'), findsNothing);
     expect(find.text('Judul Misterius'), findsNothing);
     expect(find.textContaining('History on this device'), findsNothing);
+    // Identity eksplisit dari caller: share agregat terbit tanpa
+    // judul dewasa; gate layar Kids residual di atas utuh.
     final share = tester.widget<FilledButton>(find.byType(FilledButton));
-    expect(share.onPressed, isNull);
-    expect(shared, isNull);
+    expect(share.onPressed, isNotNull);
+    await tester.tap(find.text('Share Wrapped'));
+    await settle(tester);
+    expect(shared, isNotNull);
+    expect(shared, isNot(contains('Judul Dewasa')));
   });
 
   test('delta label: locale decimal, sign kept for tiny deltas', () {
@@ -643,12 +652,11 @@ void main() {
     expect(statsDeltaPercentLabel('en', -0.001), '<-0.01');
   });
 
-  testWidgets('kids / identity-not-loaded / incognito close sharing', (
+  testWidgets('identity-not-loaded / incognito close sharing', (
     tester,
   ) async {
     await tester.runAsync(seed);
     for (final gate in [
-      (identity: null, kids: true, incognito: null),
       (identity: false, kids: null, incognito: null),
       (identity: null, kids: null, incognito: true),
     ]) {

@@ -106,12 +106,10 @@ void main() {
     MpvPresetGate gate(
       MpvQualityPreset? preset, {
       bool identityLoaded = true,
-      bool isKids = false,
       bool incognito = false,
     }) => evaluateMpvPresetGate(
       preset: preset,
       identityLoaded: identityLoaded,
-      isKids: isKids,
       incognito: incognito,
     );
 
@@ -135,30 +133,25 @@ void main() {
           MpvPresetGate.incognito);
     });
 
-    test('kids may only pick hemat or clear', () {
-      expect(gate(MpvQualityPreset.hemat, isKids: true),
-          MpvPresetGate.allowed);
-      expect(gate(null, isKids: true), MpvPresetGate.allowed);
-      expect(gate(MpvQualityPreset.anime, isKids: true),
-          MpvPresetGate.kidsRestricted);
-      expect(gate(MpvQualityPreset.maks, isKids: true),
-          MpvPresetGate.kidsRestricted);
+    test('loaded identity may pick hemat, anime, maks or clear', () {
+      expect(gate(MpvQualityPreset.hemat), MpvPresetGate.allowed);
+      expect(gate(null), MpvPresetGate.allowed);
+      expect(gate(MpvQualityPreset.anime), MpvPresetGate.allowed);
+      expect(gate(MpvQualityPreset.maks), MpvPresetGate.allowed);
     });
 
-    test('effective preset: kids downgrade, unknown identity is legacy', () {
+    test('effective preset: stored stands, unknown identity is legacy', () {
       expect(
         effectiveMpvPreset(
           stored: MpvQualityPreset.maks,
           identityLoaded: true,
-          isKids: true,
         ),
-        MpvQualityPreset.hemat,
+        MpvQualityPreset.maks,
       );
       expect(
         effectiveMpvPreset(
           stored: MpvQualityPreset.maks,
           identityLoaded: false,
-          isKids: false,
         ),
         isNull,
       );
@@ -166,12 +159,11 @@ void main() {
         effectiveMpvPreset(
           stored: MpvQualityPreset.anime,
           identityLoaded: true,
-          isKids: false,
         ),
         MpvQualityPreset.anime,
       );
       expect(
-        effectiveMpvPreset(stored: null, identityLoaded: true, isKids: false),
+        effectiveMpvPreset(stored: null, identityLoaded: true),
         isNull,
       );
     });
@@ -215,7 +207,7 @@ void main() {
         target: target,
         previousPreset: MpvQualityPreset.hemat,
         previous: previous,
-        gate: MpvPresetGate.kidsRestricted,
+        gate: MpvPresetGate.incognito,
         setProperty: (k, v) async => touched = true,
         persist: ({required preset, required previousPreset, required previous}) async =>
             touched = true,
@@ -223,7 +215,7 @@ void main() {
       );
       expect(result.applied, isFalse);
       expect(result.rolledBack, isFalse);
-      expect(result.gate, MpvPresetGate.kidsRestricted);
+      expect(result.gate, MpvPresetGate.incognito);
       expect(touched, isFalse);
     });
 
@@ -368,7 +360,7 @@ void main() {
       );
     });
 
-    test('effective shader style follows preset, kids downgrade, legacy',
+    test('effective shader style follows preset and legacy',
         () async {
       await prefs.setVideoShaderStyle('off');
       await prefs.storeMpvQualityPreset(
@@ -381,22 +373,20 @@ void main() {
         effectiveMpvShaderStyle(
           prefs: prefs,
           identity: 'owner:profile',
-          isKids: false,
         ),
         'a',
       );
-      // Kids downgrade to Hemat: no shader.
+      // Stored Maks is never downgraded: shader style stands.
       expect(
         effectiveMpvShaderStyle(
           prefs: prefs,
           identity: 'owner:profile',
-          isKids: true,
         ),
-        'off',
+        'a',
       );
       // Unknown identity: legacy app-wide style.
       expect(
-        effectiveMpvShaderStyle(prefs: prefs, identity: null, isKids: false),
+        effectiveMpvShaderStyle(prefs: prefs, identity: null),
         'off',
       );
       // Other profile without a preset: legacy.
@@ -404,7 +394,6 @@ void main() {
         effectiveMpvShaderStyle(
           prefs: prefs,
           identity: 'owner:other',
-          isKids: false,
         ),
         'off',
       );

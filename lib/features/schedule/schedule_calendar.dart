@@ -9,38 +9,34 @@ enum ScheduleViewMode { list, calendar }
 ///
 /// The calendar is a personal view — it names the shows this profile
 /// follows and when their episodes land — so it fails closed: titles are
-/// only shown for a loaded, non-Kids identity with incognito off. The
+/// only shown for a loaded identity with incognito off. The
 /// default constructor is the closed state, so a caller that cannot prove
 /// the identity (store not registered yet, first frame before load) gets
 /// the hidden placeholder instead of a flash of followed titles.
 class ScheduleCalendarGate {
   const ScheduleCalendarGate({
     this.identityLoaded = false,
-    this.isKids = true,
     this.incognito = false,
   });
 
   /// The fully-open gate, for tests and proven-safe callers only.
   const ScheduleCalendarGate.open()
     : identityLoaded = true,
-      isKids = false,
       incognito = false;
 
   final bool identityLoaded;
-  final bool isKids;
   final bool incognito;
 
-  bool get mayShowTitles => identityLoaded && !isKids && !incognito;
+  bool get mayShowTitles => identityLoaded && !incognito;
 
   @override
   bool operator ==(Object other) =>
       other is ScheduleCalendarGate &&
       other.identityLoaded == identityLoaded &&
-      other.isKids == isKids &&
       other.incognito == incognito;
 
   @override
-  int get hashCode => Object.hash(identityLoaded, isKids, incognito);
+  int get hashCode => Object.hash(identityLoaded, incognito);
 }
 
 /// Local midnight of [day].

@@ -201,7 +201,6 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen>
     identityLoaded: () =>
         sl.isRegistered<ViewerProfileStore>() &&
         sl<ViewerProfileStore>().isLoadedForCurrentUser,
-    isKids: () => false, // gate umur dihapus
     incognito: () => IncognitoMode.on,
     isTv: () => sl.isRegistered<AppMode>() && sl<AppMode>().isTv,
   );

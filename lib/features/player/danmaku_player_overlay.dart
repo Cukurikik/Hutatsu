@@ -116,7 +116,7 @@ class _PlayerDanmakuOverlayState extends State<PlayerDanmakuOverlay> {
         : null;
     _gate = DanmakuGateContext(
       identityLoaded: _store?.isLoadedForCurrentUser ?? false,
-      isKidsProfile: _store?.activeProfile.isKids ?? true,
+      isKidsProfile: false,
       incognito: IncognitoMode.on,
       provenSafeContent: widget.provenSafeContent,
       adultToggleOn: _adultToggleOn(prefs),

@@ -19,7 +19,7 @@ import 'schedule_cubit.dart';
 /// drift between them.
 ///
 /// Gate, resolved live at build and again at tap time: identity not
-/// loaded, a Kids profile, or incognito each block the whole export
+/// loaded or incognito each block the whole export
 /// (nothing is written). A missing profile store means identity is not
 /// loaded, which blocks exporting instead of guessing. Only episodes of
 /// followed titles are exported; the airing feed is already adult-free
@@ -31,7 +31,6 @@ class ScheduleIcsExport {
   const ScheduleIcsExport({
     this.onExportIcs,
     this.identityLoadedOverride,
-    this.isKidsOverride,
     this.incognitoOverride,
     this.allowAdultOverride,
   });
@@ -42,12 +41,11 @@ class ScheduleIcsExport {
 
   /// Test seams for the fail-closed gate; null resolves live.
   final bool? identityLoadedOverride;
-  final bool? isKidsOverride;
   final bool? incognitoOverride;
   final bool? allowAdultOverride;
 
-  /// The gate is live: toggling incognito or switching to a Kids
-  /// profile while a Schedule screen is open closes exporting at once,
+  /// The gate is live: toggling incognito while a Schedule screen
+  /// is open closes exporting at once,
   /// so screens listen and rebuild their button's dimmed state.
   void addGateListener(VoidCallback listener) {
     IncognitoMode.notifier.addListener(listener);
@@ -72,13 +70,10 @@ class ScheduleIcsExport {
   bool get _identityLoaded =>
       identityLoadedOverride ?? (_store?.isLoadedForCurrentUser ?? false);
 
-  bool get _isKids => isKidsOverride ?? (_store?.activeProfile.isKids ?? true);
-
   bool get _incognito => incognitoOverride ?? IncognitoMode.on;
 
   /// The full outcome, with the built .ics when the gate is open.
   AiringIcsOutcome outcome(ScheduleState state) {
-    final isKids = _isKids;
     return buildAiringIcs(
       events: [
         for (final entry in state.airingAll)
@@ -90,12 +85,10 @@ class ScheduleIcsExport {
             ),
       ],
       identityLoaded: _identityLoaded,
-      isKids: isKids,
       incognito: _incognito,
       allowAdult:
           allowAdultOverride ??
-          (!isKids &&
-              sl.isRegistered<PlaybackPrefs>() &&
+          (sl.isRegistered<PlaybackPrefs>() &&
               sl<PlaybackPrefs>().adultMetadata),
       nowUtc: DateTime.now().toUtc(),
     );
@@ -105,12 +98,12 @@ class ScheduleIcsExport {
   /// outcome (with the built .ics) is resolved at tap time in [run],
   /// so rebuilds never build a calendar nobody asked for.
   bool gateClosed(ScheduleState state) {
-    if (!_identityLoaded || _isKids || _incognito) return true;
+    if (!_identityLoaded || _incognito) return true;
     return !state.airingAll.any(state.followed.matches);
   }
 
   /// Exports, re-resolving the gate at tap time: a gate that closed
-  /// after build (Kids switch, incognito on, identity reload) must not
+  /// after build (incognito on, identity reload) must not
   /// export. A blocked or empty attempt writes nothing and says so.
   ///
   /// Sharing goes through the same OS share sheet as the phone screen.

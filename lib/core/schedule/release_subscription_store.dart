@@ -177,6 +177,7 @@ class ReleaseSubscriptionStore {
       get(owner, profileId, sourceId, url) != null;
 
   Future<void> put(ReleaseSubscription sub) async {
+    if (!Hive.isBoxOpen(boxName)) await init();
     await _putOrFalse(
       _key(sub.owner, sub.profileId, sub.sourceId, sub.url),
       sub.toMap(),
