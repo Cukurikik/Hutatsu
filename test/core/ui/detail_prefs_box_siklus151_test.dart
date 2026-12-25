@@ -20,8 +20,9 @@ void main() {
     DetailPrefs.reverseEpisodesDefault = true;
     await DetailPrefs.init();
     expect(DetailPrefs.reverseEpisodesDefault, isFalse);
+    // Semantik siklus126: in-memory berlaku, box asing zero-write.
     await DetailPrefs.setReverseEpisodesDefault(true);
-    expect(DetailPrefs.reverseEpisodesDefault, isFalse);
+    expect(DetailPrefs.reverseEpisodesDefault, isTrue);
     expect(foreign.length, 1);
     expect(foreign.get('k'), 'v');
   });

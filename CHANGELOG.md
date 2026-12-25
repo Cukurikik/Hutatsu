@@ -21,14 +21,6 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 
-### Fixed
-- Rotasi CI-fix vc23916: whitelist Hive box Object/Object? di semua
-  store (akar 80 fail CI vc23915) + timeout per test 120s, perbaikan
-  33 unit test native Phone/Tv/Torrent, workflow Apple (pool Intel +
-  cron jam sepi) + Patrol (Java zulu) + Podfile guard, dan republish
-  index R2 (region auto, checksum when_required, transfer classic,
-  dispatch dry-run default); pin version code diselaraskan ke 23916.
-
 ### Added
 - Rotasi RB6 vc23918 (di atas CI-fix vc23916): stack lemon siklus131-346 digabung ke
   main, session_wipe gabungan timeout per wiper + paralel.
@@ -1557,6 +1549,16 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi CI-fix vc23919: pin animasi/detail siklus151/165 diselaraskan
+  ke semantik siklus126 (in-memory berlaku, box asing zero-write),
+  urutan kategori Unreleased dipulihkan, ratchet dynamic diturunkan;
+  pin version code diselaraskan ke 23919.
+- Rotasi CI-fix vc23916: whitelist Hive box Object/Object? di semua
+  store (akar 80 fail CI vc23915) + timeout per test 120s, perbaikan
+  33 unit test native Phone/Tv/Torrent, workflow Apple (pool Intel +
+  cron jam sepi) + Patrol (Java zulu) + Podfile guard, dan republish
+  index R2 (region auto, checksum when_required, transfer classic,
+  dispatch dry-run default); pin version code diselaraskan ke 23916.
 - Rotasi RB2 vc23911: stack lime siklus79-163 (box/junk
   fail-closed, hero tag) digabung ke main di atas vc23910;
   pin version code diselaraskan ke 23911.

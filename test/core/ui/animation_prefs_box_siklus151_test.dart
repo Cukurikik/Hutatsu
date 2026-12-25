@@ -26,12 +26,12 @@ void main() {
     await AnimationPrefs.init();
     expect(AnimationPrefs.listAnimations, isTrue);
     expect(AnimationPrefs.style, ListAnimStyle.rise);
-    final rev = AnimationPrefs.revision.value;
+    // Siklus126 menang: pilihan in-memory tetap berlaku walau box
+    // asing zero-write; yang dijaga di sini box asingnya utuh.
     await AnimationPrefs.setListAnimations(false);
     await AnimationPrefs.setStyle(ListAnimStyle.fade);
-    expect(AnimationPrefs.listAnimations, isTrue);
-    expect(AnimationPrefs.style, ListAnimStyle.rise);
-    expect(AnimationPrefs.revision.value, rev);
+    expect(AnimationPrefs.listAnimations, isFalse);
+    expect(AnimationPrefs.style, ListAnimStyle.fade);
     expect(foreign.length, 1);
     expect(foreign.get('k'), 'v');
   });

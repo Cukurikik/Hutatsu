@@ -23,12 +23,19 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  test:
+    # Rotasi CI-fix vc23919: suite sehat melewati hang guard Test
+    # 150 menit di satu runner 2-vCPU (run 51808792027 timeout,
+    # bukan gagal test; pola berulang 45->60->90->150). Suite
+    # dipecah 4 shard paralel, semua test tetap jalan, guard
+    # per shard tetap 150/210; build APK menunggu semua shard.
+    name: test (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
-    # 90 (was 60): suite is >13k tests and growing; Analyze+Test+Build
-    # run sequentially in this one job, so the job guard must leave
-    # headroom above the sum of healthy step times, not squeeze them.
     timeout-minutes: 210
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -51,6 +58,7 @@ jobs:
         run: flutter pub get --enforce-lockfile
 
       - name: Analyze
+        if: matrix.shard == 0
         # Info ratchet: --no-fatal-infos alone let info findings grow
         # without bound (251 at run #4). Baseline measured on this
         # checkout (vc23784, Flutter 3.44.7): "No issues found!", so the
@@ -173,7 +181,33 @@ jobs:
         # 51773817594 went silent after 11:58UTC and burned the
         # full 150m step timeout; a wedged test must fail fast
         # and name itself instead of hanging both workers.
-        run: flutter test --concurrency=2 --timeout=120s
+        run: flutter test --concurrency=2 --timeout=120s --total-shards=4 --shard-index=${{ matrix.shard }}
+
+
+  build:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: zulu
+          java-version: "17.0.13"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: "3.44.7"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
 
       - name: Provide google-services.json when the secret exists
         # Firebase config is gitignored (android/.gitignore) and only exists
@@ -211,11 +245,8 @@ jobs:
         # the real rebrand package com.hutatsu.app (see
         # android/app/build.gradle.kts).
         #
-        # Steps stay SEQUENTIAL in this one job (Analyze -> Test -> Build):
-        # on a 2-vCPU / 8 GB machine, running the test suite and the Gradle
-        # build at the same time blows CPU and RAM (Gradle alone OOM-killed
-        # once on the box when gradle.properties asked for -Xmx8G). The APK
-        # waits for Test on purpose — stability first, speed second.
+        # Build menunggu job test (needs: test): APK hanya dibuat
+        # sesudah semua shard hijau, di runner terpisah.
         timeout-minutes: 40
         env:
           HUTATSU_NO_DISCORD: "1"

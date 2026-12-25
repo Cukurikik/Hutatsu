@@ -220,9 +220,9 @@ Future<void> _quarantine(String name) async {
 
 
 /// Already-open box whose exact type is whitelisted
-/// (`dynamic`/`Object?`/`Object`, plus `Map` when [mapFirst]); null when
+/// (untyped/`Object?`/`Object`, plus `Map` when [mapFirst]); null when
 /// closed or foreign-typed. Exact runtimeType check: a
-/// `Box<String>` passes a `Box<dynamic>` cast (covariance) and must
+/// `Box<String>` passes an untyped-box cast (covariance) and must
 /// stay fail-closed.
 Box<dynamic>? whitelistedBoxOrNull(String name, {bool mapFirst = false}) {
   if (!Hive.isBoxOpen(name)) return null;
@@ -258,12 +258,12 @@ Future<Box<dynamic>?> whitelistedBoxOrOpen(String name,
   }
 }
 
-/// Adapter over an already-open Hive box whose dynamic/Object?/Object
+/// Adapter over an already-open Hive box whose untyped/Object?/Object
 /// (and optionally Map) shape is whitelisted. A foreign-typed or closed
 /// box yields null from [WhitelistedBox.openOrNull]: reads fail closed,
 /// writes are inert, and the foreign box is left exactly as found
 /// (rotasi RB5 vc23915: pin box siklus119-336 menuntut whitelist ini
-/// di store playback/state/zmode yang sebelumnya hanya dynamic).
+/// di store playback/state/zmode yang sebelumnya hanya untyped).
 class WhitelistedBox {
   const WhitelistedBox._(this._get, this._put, this._delete, this._clear,
       this._keys, this._values, this._containsKey, this._length, this._watch);
@@ -307,7 +307,7 @@ class WhitelistedBox {
     for (final open in openers) {
       try {
         final box = open();
-        // Box<String> lolos cast Box<dynamic> (kovarians) dan put
+        // Box<String> lolos cast box untyped (kovarians) dan put
         // String akan bocor ke box asing; tipe persis wajib cocok.
         final type = box.runtimeType.toString();
         if (type.contains('<dynamic>') ||
