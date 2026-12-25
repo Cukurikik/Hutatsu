@@ -133,6 +133,15 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
+    // The logo row's asset images decode asynchronously; without
+    // precaching, the golden capture races the wordmark decode
+    // and intermittently captures it missing (0.44% diff).
+    await tester.runAsync(() async {
+      final ctx = tester.element(find.byType(OnbAccountPage));
+      await precacheImage(const AssetImage('assets/icon/logo_mark.png'), ctx);
+      await precacheImage(const AssetImage('assets/icon/wordmark.png'), ctx);
+    });
+    await tester.pump();
     expect(find.text('Continue with Discord'), findsOneWidget);
     expect(find.text('Continue with X'), findsOneWidget);
     expect(find.textContaining('Continue without'), findsOneWidget);

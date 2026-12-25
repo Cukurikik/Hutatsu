@@ -181,4 +181,21 @@ void main() {
       expect(store.bestFor(manga)?.showUrl, '/series/x');
     });
   });
+
+  test('closed box reads empty and writes no-op, never HiveError', () async {
+    final store = await MatchStore.open();
+    await store.save(fma, allanime);
+    await store.rememberLastPlayed(fma, SourceId('allanime'));
+    await Hive.close();
+    expect(store.get(fma, SourceId('allanime')), isNull);
+    expect(store.pinnedFor(fma), isNull);
+    expect(store.bestFor(fma), isNull);
+    expect(store.lastPlayed(fma), isNull);
+    await store.save(fma, hianime);
+    await store.pin(fma, hianime);
+    await store.unpinAll(fma);
+    await store.forget(fma, SourceId('allanime'));
+    await store.rememberLastPlayed(fma, SourceId('hianime'));
+    await store.clearLastPlayed(fma);
+  });
 }

@@ -29,6 +29,16 @@ void main() {
     profiles = _TestViewerProfileStore();
     await profiles.loadForUser();
     auth = _TestAuthCubit();
+    // Opening the Remote tile starts the app-wide RemoteSession,
+    // which asks the native companion channel for connection state.
+    // Without a mock handler that call never answers in the test
+    // binding and its 20s deadline timer is still pending at
+    // teardown (first-in-shard failure).
+    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('hutatsu/companion'),
+          (call) async => null,
+        );
     await GetIt.instance.reset();
     GetIt.instance
       ..registerSingleton<AppMode>(const AppMode(isTv: false))

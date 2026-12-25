@@ -85,12 +85,18 @@ class MatchStore {
 
   String _key(ZCanonical c, SourceId sourceId) => '${c.key}@$sourceId';
 
-  SourceMatch? get(ZCanonical c, SourceId sourceId) =>
-      SourceMatch.fromMap(_box.get(_key(c, sourceId)));
+  // A closed box (session wipe / teardown racing a late resolve)
+  // reads as empty and writes as no-op, never HiveError: the
+  // playback sweep that lands after close must not crash on
+  // bookkeeping for a match nobody will read.
+  SourceMatch? get(ZCanonical c, SourceId sourceId) => !_box.isOpen
+      ? null
+      : SourceMatch.fromMap(_box.get(_key(c, sourceId)));
 
   /// A guess for [m.sourceId]. Does nothing if that source is already pinned
   /// for this title.
   Future<void> save(ZCanonical c, SourceMatch m) async {
+    if (!_box.isOpen) return;
     if (get(c, m.sourceId)?.pinned == true) return;
     await _box.put(_key(c, m.sourceId), m.toMap());
   }
@@ -102,6 +108,7 @@ class MatchStore {
   /// has one chosen source, and leaving two pinned would make [pinnedFor]
   /// answer whichever the box listed first.
   Future<void> pin(ZCanonical c, SourceMatch m) async {
+    if (!_box.isOpen) return;
     await unpinAll(c, except: m.sourceId);
     await _box.put(
       _key(c, m.sourceId),
@@ -123,6 +130,7 @@ class MatchStore {
   /// remembered result for that source, it just is not the user's choice any
   /// more.
   Future<void> unpinAll(ZCanonical c, {String? except}) async {
+    if (!_box.isOpen) return;
     final prefix = '${c.key}@';
     for (final k in _box.keys.toList()) {
       if (k is! String || !k.startsWith(prefix)) continue;
@@ -141,6 +149,7 @@ class MatchStore {
   /// the prefix ends in `@`, and no other title's key can start with
   /// `'${c.key}@'` because the character after a key is either `@` or nothing.
   SourceMatch? pinnedFor(ZCanonical c) {
+    if (!_box.isOpen) return null;
     final prefix = '${c.key}@';
     for (final k in _box.keys) {
       if (k is! String || !k.startsWith(prefix)) continue;
@@ -162,6 +171,7 @@ class MatchStore {
   /// One pass over the title's own keys, same cheap prefix scan as
   /// [pinnedFor].
   SourceMatch? bestFor(ZCanonical c) {
+    if (!_box.isOpen) return null;
     final prefix = '${c.key}@';
     final last = lastPlayed(c);
     SourceMatch? played;
@@ -177,8 +187,10 @@ class MatchStore {
     return played ?? any;
   }
 
-  Future<void> forget(ZCanonical c, SourceId sourceId) =>
-      _box.delete(_key(c, sourceId));
+  Future<void> forget(ZCanonical c, SourceId sourceId) async {
+    if (!_box.isOpen) return;
+    await _box.delete(_key(c, sourceId));
+  }
 
   static const String _lastPrefix = 'last:';
 
@@ -186,15 +198,22 @@ class MatchStore {
 
   /// The source that last successfully played this title, if any.
   String? lastPlayed(ZCanonical c) {
+    if (!_box.isOpen) return null;
     final v = _box.get(_lastKey(c))?['sourceId'];
     return v is String && v.isNotEmpty ? v : null;
   }
 
-  Future<void> clearLastPlayed(ZCanonical c) => _box.delete(_lastKey(c));
+  Future<void> clearLastPlayed(ZCanonical c) async {
+    if (!_box.isOpen) return;
+    await _box.delete(_lastKey(c));
+  }
 
   /// Remember which source served this title on the last successful play.
-  Future<void> rememberLastPlayed(ZCanonical c, SourceId sourceId) => _box.put(
-    _lastKey(c),
-    {'sourceId': sourceId, 'at': DateTime.now().millisecondsSinceEpoch},
-  );
+  Future<void> rememberLastPlayed(ZCanonical c, SourceId sourceId) async {
+    if (!_box.isOpen) return;
+    await _box.put(_lastKey(c), {
+      'sourceId': sourceId,
+      'at': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
 }

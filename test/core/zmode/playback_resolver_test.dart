@@ -19,6 +19,18 @@ import 'package:hutatsu/core/zmode/zmode_source_prefs.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 const _show = ZCanonical(ZKind.anime, EntityId('mal:100'));
+
+/// The sweep's match save is real Hive IO: under CI load a single
+/// pumpEventQueue can return before episodes/sources are asked.
+/// Wait (bounded) for the log entry instead of asserting on a
+/// half-landed sweep, which then leaked HiveError after teardown.
+Future<void> _waitForLog(_SweepSrc src, String entry) async {
+  for (var i = 0; i < 200 && !src.log.contains(entry); i++) {
+    await pumpEventQueue();
+    if (src.log.contains(entry)) break;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
 const _ep2 = 'zm://anime/mal:100/ep/2';
 
 class _SweepSrc implements SourceRepository {
@@ -1013,7 +1025,7 @@ void main() {
       expect(src.speculativeLog, ['speculative:https://a/2:src-a']);
       r.invalidateShow(_show);
       final play = r.sources(EpisodeUrl(_ep2), fast: true);
-      await pumpEventQueue();
+      await _waitForLog(src, 'sources:https://b/2:src-b');
       // The sweep ran instead of waiting on the gated guess.
       expect(src.log, contains('sources:https://b/2:src-b'));
       expect(src.revivedSpeculative, isEmpty,
@@ -1035,7 +1047,7 @@ void main() {
       expect(src.speculativeLog, ['speculative:https://a/2:src-a']);
       r.invalidateShow(_show);
       final first = r.resolveProgressive(EpisodeUrl(_ep2)).first;
-      await pumpEventQueue();
+      await _waitForLog(src, 'sources:https://b/2:src-b');
       expect(src.log, contains('sources:https://b/2:src-b'));
       expect(src.revivedSpeculative, isEmpty,
           reason: 'stale warm must not be promoted');

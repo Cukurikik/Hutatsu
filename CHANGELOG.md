@@ -1549,6 +1549,12 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi CI-fix vc23921: zona ketuk di luar layar (0..1) ditolak utuh
+  (jarum171), timer cek update saat launch dibatalkan bersama layar
+  Home yang ditutup (pending-timer shell pertama-per-shard),
+  MatchStore box tertutup membaca kosong/menulis no-op bukan
+  HiveError, tunggu log sweep playback deterministik, dan golden
+  onboarding memuat logo+wordmark sebelum capture.
 - Rotasi RB6 vc23920: TapZone finite out-of-range utuh, banner
   Box<String> sah (siklus248), pin animasi/detail siklus126/127
   diselaraskan in-memory, gate umur dihapus dari host gate

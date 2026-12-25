@@ -27,6 +27,7 @@ Future<void> maybeShowUpdateDialog(
   MinimumVersionSource minimumVersionSource =
       const FirebaseRemoteConfigMinimumVersionSource(),
   Duration checkTimeout = const Duration(seconds: 30),
+  Future<void>? cancelSignal,
 }) async {
   service ??= UpdateService();
   // P0 RB4 isi ulang 12: a manual check used to give no feedback at
@@ -51,7 +52,12 @@ Future<void> maybeShowUpdateDialog(
       gate: gate,
       minimumVersionSource: minimumVersionSource,
       checkTimeout: checkTimeout,
+      cancelSignal: cancelSignal,
     );
+  } on _LaunchCheckCancelled {
+    // The screen that asked for the launch check is gone; its
+    // check timer is cancelled with it, silently.
+    return;
   } catch (_) {
     if (manual && context.mounted) {
       final messenger = ScaffoldMessenger.of(context);
@@ -70,23 +76,28 @@ Future<void> _maybeShowUpdateDialog(
   required ForceUpdateGate gate,
   required MinimumVersionSource minimumVersionSource,
   required Duration checkTimeout,
+  required Future<void>? cancelSignal,
 }) async {
   // Force-update gate first: a build below the remotely configured minimum
   // gets a dialog it cannot skip or dismiss — but only when a newer release
   // is actually downloadable. A blocked verdict with no actionable update
   // (release not published yet, GitHub unreachable) fails open into the
   // optional flow below rather than trapping the user with no way forward.
-  final decision = await gate
-      .check(
-        source: minimumVersionSource,
-        currentVersion: service.currentVersion,
-      )
-      .timeout(checkTimeout);
+  final decision = await _bounded(
+    gate.check(
+      source: minimumVersionSource,
+      currentVersion: service.currentVersion,
+    ),
+    checkTimeout,
+    cancelSignal,
+  );
   if (!context.mounted) return;
   if (decision.isBlocked) {
-    final forcedInfo = await service
-        .checkForUpdateStrict()
-        .timeout(checkTimeout);
+    final forcedInfo = await _bounded(
+      service.checkForUpdateStrict(),
+      checkTimeout,
+      cancelSignal,
+    );
     if (!context.mounted) return;
     if (forcedInfo != null) {
       await showUpdateDialog(
@@ -98,9 +109,11 @@ Future<void> _maybeShowUpdateDialog(
       return;
     }
   }
-  final info = await service
-      .checkForUpdateStrict(respectSkip: !manual)
-      .timeout(checkTimeout);
+  final info = await _bounded(
+    service.checkForUpdateStrict(respectSkip: !manual),
+    checkTimeout,
+    cancelSignal,
+  );
   if (!context.mounted) return;
   if (info == null) {
     if (manual) {
@@ -118,6 +131,52 @@ Future<void> _maybeShowUpdateDialog(
     return;
   }
   await showUpdateDialog(context, info: info, service: service);
+}
+
+/// The launch check's owner went away before the check landed.
+class _LaunchCheckCancelled implements Exception {
+  const _LaunchCheckCancelled();
+}
+
+/// [Future.timeout] with an owner: when [cancelSignal] fires first
+/// the timeout timer is cancelled instead of lingering for the full
+/// [timeout] after the asking screen is disposed (the pending-timer
+/// failure the shell tests hit as first-in-shard). A late answer or
+/// error from [future] is swallowed, never unhandled.
+Future<T> _bounded<T>(
+  Future<T> future,
+  Duration timeout,
+  Future<void>? cancelSignal,
+) {
+  if (cancelSignal == null) return future.timeout(timeout);
+  final completer = Completer<T>();
+  var done = false;
+  late final Timer timer;
+  void finish(void Function() complete) {
+    if (done) return;
+    done = true;
+    timer.cancel();
+    complete();
+  }
+
+  timer = Timer(timeout, () {
+    finish(
+      () => completer.completeError(
+        TimeoutException('update check timed out', timeout),
+      ),
+    );
+  });
+  future.then(
+    (value) => finish(() => completer.complete(value)),
+    onError: (Object e, StackTrace st) =>
+        finish(() => completer.completeError(e, st)),
+  );
+  cancelSignal.then(
+    (_) => finish(
+      () => completer.completeError(const _LaunchCheckCancelled()),
+    ),
+  );
+  return completer.future;
 }
 
 bool get _isTv => sl.isRegistered<AppMode>() && sl<AppMode>().isTv;

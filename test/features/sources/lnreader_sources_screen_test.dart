@@ -59,6 +59,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/di/injector.dart' show sl;
@@ -161,6 +162,14 @@ void main() {
         await Directory.systemTemp.createTemp('lnreader_sources_screen_test_');
     Hive.init(tempDir.path);
     await Hive.openBox<String>(kLnReaderReposBoxName);
+    // Plugin icons render through CachedNetworkImage, whose cache
+    // manager resolves its store via path_provider. Without a mock
+    // the MissingPluginException lands asynchronously in whichever
+    // test is running when the singleton init fails (first-in-shard).
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => tempDir.path,
+    );
   });
 
   tearDownAll(() async {

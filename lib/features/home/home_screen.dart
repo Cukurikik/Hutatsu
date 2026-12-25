@@ -190,6 +190,11 @@ class _HomeViewState extends State<_HomeView> {
   // or tab revisit). Static so it survives this widget being recreated.
   static bool _updateChecked = false;
 
+  /// Completed on dispose so the fire-and-forget launch update
+  /// check cancels its timeout timer with this screen instead of
+  /// leaving it pending after the tree is gone.
+  final _launchCheckCancel = Completer<void>();
+
   /// Continue cards mid-dissolve (key → ghost entry), retained in the row
   /// until the ash finishes and [_commitContinueExit] removes them for real —
   /// same exiting-retention as My List's poster grid.
@@ -208,6 +213,9 @@ class _HomeViewState extends State<_HomeView> {
   void initState() {
     super.initState();
     _listenForWidgetResume();
+    _scope.addDisposable(() {
+      if (!_launchCheckCancel.isCompleted) _launchCheckCancel.complete();
+    });
     _scope.addDisposable(() => _sourceCatalogueModeSubscription?.cancel());
     _sourceCatalogueSelection = HomeCataloguePrefs.sourceSelection;
     _scope.addListener(
@@ -260,7 +268,10 @@ class _HomeViewState extends State<_HomeView> {
     _updateChecked = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      await maybeShowUpdateDialog(context);
+      await maybeShowUpdateDialog(
+        context,
+        cancelSignal: _launchCheckCancel.future,
+      );
       if (mounted) await maybeShowAnnouncement(context);
     });
     _checkSourceUpdates();
