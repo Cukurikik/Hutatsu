@@ -124,7 +124,10 @@ void main() {
         total: 5000
       ),
       2: (
-        offsets: [for (var i = 0; i < 38; i++) 3600 + i * 60],
+        // Siklus96: offsets meneruskan page1 (probe:
+        // entri pertama >= terakhir page1), bukan
+        // mengulang dari 3600.
+        offsets: [for (var i = 0; i < 38; i++) 6600 + i * 60],
         hasNext: false,
         last: 2,
         total: 88

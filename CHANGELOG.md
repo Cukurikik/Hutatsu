@@ -22,6 +22,9 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Rotasi RB3 vc23912: stack plantain+luna siklus96-294 (airing
+  partial fail-closed gap Cn/format, gate README jarum s.d.295)
+  digabung ke main; pin version code diselaraskan ke 23912.
 - Rotasi RB6 vc23901: stack lemon s.d. siklus130 (arsitektur
   modul, keamanan AY, cabut gate Kids seam plugin/Echo), reader
   siklus95, dan repositori bawaan Hutatsu digabung ke main.

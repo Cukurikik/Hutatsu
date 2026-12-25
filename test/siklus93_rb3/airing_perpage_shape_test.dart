@@ -46,7 +46,7 @@ class _Adapter implements HttpClientAdapter {
     final spec = pages[page]!;
     Map<String, Object?> entry(int i) => {
           'episode': 1,
-          'airingAt': start + 3600 + i * 60,
+          'airingAt': start + 3600 + (page - 1) * 3000 + i * 60,
           'media': {
             'idMal': 1000 + page * 100 + i,
             'title': {'romaji': 'Show $page-$i', 'english': null},
