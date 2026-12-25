@@ -206,9 +206,9 @@ Future<void> _quarantine(String name) async {
 
 /// Already-open box whose exact type is whitelisted
 /// (dynamic/Object?/Object, plus Map when [mapFirst]), cast to
-/// Box<dynamic>; null when closed or foreign-typed. Hive checks
-/// exact valueType, so Hive.box<dynamic> alone throws HiveError
-/// for a box opened as Box<Object> even though the values are
+/// `Box<dynamic>`; null when closed or foreign-typed. Hive checks
+/// exact valueType, so `Hive.box<dynamic>` alone throws HiveError
+/// for a box opened as `Box<Object>` even though the values are
 /// perfectly readable -- that mismatch is the CI vc23915 root:
 /// pins opened Object/Object? boxes and stores read defaults.
 /// Foreign types (String/int/List/bool/...) stay fail-closed:

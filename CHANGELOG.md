@@ -22,6 +22,11 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Fixed
+- Rotasi CI-fix vc23917: doc comment safe_box memakai backtick untuk
+  tipe generik Hive agar analyze bersih (2 info
+  unintended_html_in_doc_comment vs ratchet baseline 0 yang membuat
+  CI vc23916 gagal di step Analyze); pin version code diselaraskan
+  ke 23917.
 - Rotasi CI-fix vc23916: whitelist Hive box Object/Object? di semua
   store (akar 80 fail CI vc23915) + timeout per test 120s, perbaikan
   33 unit test native Phone/Tv/Torrent, workflow Apple (pool Intel +
